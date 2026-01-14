@@ -2,8 +2,8 @@ import { KeyboardControls, Stats, useKeyboardControls, useProgress } from "@reac
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
-import { useIsTouchDevice } from "~/src/use-is-touch-device";
-import { clamp, lerp } from "~/src/utils";
+import { useIsTouchDevice } from "@/use-is-touch-device";
+import { clamp, lerp } from "@/utils";
 import {
   CHUNK_FADE_MARGIN,
   CHUNK_OFFSETS,

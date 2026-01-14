@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { hashString, seededRandom } from "~/src/utils";
+import { hashString, seededRandom } from "@/utils";
 import { CHUNK_SIZE } from "./constants";
 import type { PlaneData } from "./types";
 
