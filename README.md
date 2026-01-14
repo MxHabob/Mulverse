@@ -1,36 +1,46 @@
-buiThis is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Infinite Canvas
+
+_An infinite 3D canvas built with React Three Fiber for exploring and displaying media in a seamless, immersive space._
+
+![Image Title](https://tympanus.net/codrops/wp-content/uploads/2025/12/edoardo-lunardi-infinite-canvas-featured-image.jpg)
+
+[Article on Codrops](https://tympanus.net/codrops/?p=106679)
+
+[Demo](https://tympanus.net/Tutorials/InfiniteCanvas/)
+
+## Features
+
+- **Infinite 3D space** - Navigate through an endless grid of media items
+- **Performance optimized** - Chunk-based rendering with distance-based culling
+- **Touch & mouse controls** - Drag to pan, pinch/scroll to zoom
+- **Keyboard navigation** - WASD to move, QE for up/down
+- **Progressive loading** - Textures load on-demand with progress tracking
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tech Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- React 19
+- Three.js
+- React Three Fiber
+- TypeScript
+- Vite
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Credits
 
-## Learn More
+- Images courtesy of [The Art Institute of Chicago](https://www.artic.edu/open-access/public-api)
 
-To learn more about Next.js, take a look at the following resources:
+## Misc
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Follow Edoardo: [Instagram](https://www.instagram.com/edo.tsx/), [GitHub](https://github.com/edoardolunardi), [LinkedIn](https://www.linkedin.com/in/edoardolunardi/)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Follow Codrops: [X](http://www.x.com/codrops), [Facebook](https://www.facebook.com/codrops), [Instagram](https://www.instagram.com/codropsss/), [LinkedIn](https://www.linkedin.com/company/codrops/), [GitHub](https://github.com/codrops)
 
-## Deploy on Vercel
+## License
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+[MIT](LICENSE)
