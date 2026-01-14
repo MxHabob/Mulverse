@@ -1,12 +1,12 @@
 import * as React from "react";
-import manifest from "@/artworks/manifest.json";
-import { Frame } from "@/frame";
-import { InfiniteCanvas } from "@/infinite-canvas";
-import type { MediaItem } from "@/infinite-canvas/types";
-import { PageLoader } from "@/loader";
-import { ThemeProvider } from "../lib/providers/theme-provider";
+import manifest from "@/constants/artworks.json";
+import { Headers } from "@/components/layouts/headers";
+import { InfiniteCanvas } from "@/components/infinite-canvas";
+import type { MediaItem } from "@/components/infinite-canvas/types";
+import { PageLoader } from "@/components/loader";
+import { Provider } from "@/lib/providers";
 import { Routes, Route } from "react-router-dom";
-import NotFound from "@/pages/NotFound";
+import NotFound from "@/pages/not-found";
 
 function Main() {
   const [media] = React.useState<MediaItem[]>(manifest);
@@ -18,7 +18,7 @@ function Main() {
 
   return (
     <>
-      <Frame />
+      <Headers />
       <PageLoader progress={textureProgress} />
       <InfiniteCanvas media={media} onTextureProgress={setTextureProgress} />
     </>
@@ -27,11 +27,11 @@ function Main() {
 
 export function App() {
   return (
-  <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+  <Provider>
     <Routes>
       <Route path="/" element={<Main />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
-  </ThemeProvider>
+  </Provider>
   );
 }

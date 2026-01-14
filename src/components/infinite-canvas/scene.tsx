@@ -2,8 +2,8 @@ import { KeyboardControls, Stats, useKeyboardControls, useProgress } from "@reac
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
-import { useIsTouchDevice } from "@/use-is-touch-device";
-import { clamp, lerp } from "@/utils";
+import { useIsTouchDevice } from "@/hooks/use-is-touch-device";
+import { clamp, lerp } from "@/lib/utils";
 import {
   CHUNK_FADE_MARGIN,
   CHUNK_OFFSETS,
@@ -520,7 +520,7 @@ export function InfiniteCanvasScene({
   cameraFar = 500,
   fogNear = 120,
   fogFar = 320,
-  backgroundColor = "#070707",
+  backgroundColor = "#000000",
   fogColor = "#ffffff",
 }: InfiniteCanvasProps) {
   const isTouchDevice = useIsTouchDevice();
