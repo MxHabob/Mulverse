@@ -22,6 +22,7 @@ import styles from "./style.module.css";
 import { getTexture } from "./texture-manager";
 import type { ChunkData, InfiniteCanvasProps, MediaItem, PlaneData } from "./types";
 import { generateChunkPlanesCached, getChunkUpdateThrottleMs, shouldThrottleUpdate } from "./utils";
+import { useTheme } from "@/lib/providers/theme-provider";
 
 const PLANE_GEOMETRY = new THREE.PlaneGeometry(1, 1);
 
@@ -510,6 +511,46 @@ function SceneController({ media, onTextureProgress }: { media: MediaItem[]; onT
   );
 }
 
+function SceneEnvironment({
+  theme,
+  fogNear,
+  fogFar,
+}: {
+  theme: "dark" | "light" | "system";
+  fogNear: number;
+  fogFar: number;
+}) {
+  const { scene } = useThree();
+
+  // حسم system → dark | light
+  const resolvedTheme = React.useMemo<"dark" | "light">(() => {
+    if (theme !== "system") return theme;
+
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }, [theme]);
+
+  React.useEffect(() => {
+    const color = new THREE.Color(
+      resolvedTheme === "dark" ? "#000000" : "#ffffff"
+    );
+
+    scene.background = color;
+
+    if (!scene.fog || !(scene.fog instanceof THREE.Fog)) {
+      scene.fog = new THREE.Fog(color, fogNear, fogFar);
+    } else {
+      scene.fog.color.copy(color);
+      scene.fog.near = fogNear;
+      scene.fog.far = fogFar;
+    }
+  }, [scene, resolvedTheme, fogNear, fogFar]);
+
+  return null;
+}
+
+
 export function InfiniteCanvasScene({
   media,
   onTextureProgress,
@@ -520,11 +561,10 @@ export function InfiniteCanvasScene({
   cameraFar = 500,
   fogNear = 120,
   fogFar = 320,
-  backgroundColor = "#000000",
-  fogColor = "#ffffff",
 }: InfiniteCanvasProps) {
   const isTouchDevice = useIsTouchDevice();
   const dpr = Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.5);
+  const { theme } = useTheme();
 
   if (!media.length) {
     return null;
@@ -540,8 +580,8 @@ export function InfiniteCanvasScene({
           gl={{ antialias: false, powerPreference: "high-performance" }}
           className={styles.canvas}
         >
-          <color attach="background" args={[backgroundColor]} />
-          <fog attach="fog" args={[fogColor, fogNear, fogFar]} />
+          <SceneEnvironment theme={theme} fogNear={fogNear} fogFar={fogFar} />
+          <SceneController media={media} onTextureProgress={onTextureProgress} />
           <SceneController media={media} onTextureProgress={onTextureProgress} />
           {showFps && <Stats className={styles.stats} />}
         </Canvas>
