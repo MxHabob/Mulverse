@@ -582,7 +582,6 @@ export function InfiniteCanvasScene({
         >
           <SceneEnvironment theme={theme} fogNear={fogNear} fogFar={fogFar} />
           <SceneController media={media} onTextureProgress={onTextureProgress} />
-          <SceneController media={media} onTextureProgress={onTextureProgress} />
           {showFps && <Stats className={styles.stats} />}
         </Canvas>
 
