@@ -18,7 +18,6 @@ import {
   VELOCITY_DECAY,
   VELOCITY_LERP,
 } from "./constants";
-import styles from "./style.module.css";
 import { getTexture } from "./texture-manager";
 import type { ChunkData, InfiniteCanvasProps, MediaItem, PlaneData } from "./types";
 import { generateChunkPlanesCached, getChunkUpdateThrottleMs, shouldThrottleUpdate } from "./utils";
@@ -572,21 +571,21 @@ export function InfiniteCanvasScene({
 
   return (
     <KeyboardControls map={KEYBOARD_MAP}>
-      <div className={styles.container}>
+      <div className="h-full w-full absolute inset-0 touch-none">
         <Canvas
           camera={{ position: [0, 0, INITIAL_CAMERA_Z], fov: cameraFov, near: cameraNear, far: cameraFar }}
           dpr={dpr}
           flat
           gl={{ antialias: false, powerPreference: "high-performance" }}
-          className={styles.canvas}
+          className="h-full w-full bg-background absolute inset-0 touch-none"
         >
           <SceneEnvironment theme={theme} fogNear={fogNear} fogFar={fogFar} />
           <SceneController media={media} onTextureProgress={onTextureProgress} />
-          {showFps && <Stats className={styles.stats} />}
+          {showFps && <Stats className="absolute! top-4! right-4! left-auto!" />}
         </Canvas>
 
         {showControls && (
-          <div className={styles.controlsPanel}>
+          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 backdrop-blur-md bg-opacity-50 text-sm px-3 py-1 rounded-md select-none pointer-events-none">
             {isTouchDevice ? (
               <>
                 <b>Drag</b> Pan · <b>Pinch</b> Zoom

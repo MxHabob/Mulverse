@@ -20,18 +20,18 @@ function Main() {
     <>
       <Headers />
       <PageLoader progress={textureProgress} />
-      <InfiniteCanvas media={media} onTextureProgress={setTextureProgress} />
+      <InfiniteCanvas media={media} onTextureProgress={setTextureProgress} showControls />
     </>
   );
 }
 
 export function App() {
   return (
-  <Provider>
-    <Routes>
-      <Route path="/" element={<Main />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
-  </Provider>
+    <Provider>
+      <Routes>
+        <Route path="/" element={<Main />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Provider>
   );
 }

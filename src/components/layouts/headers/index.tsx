@@ -1,16 +1,13 @@
 import { ModeToggle } from "@/components/mode-toggle";
-import styles from "./style.module.css";
 
 export function Headers() {
   return (
-    <header className={`frame ${styles.frame}`}>
-      <a className={styles.frame__back} href="https://tympanus.net/codrops/?p=106679">
-        Article
-      </a>
+    <header className="relative flex items-center justify-between p-4 z-1000 bg-transparent uppercase font-sans">
+      <a href="/" className="text-2xl font-bold">Mulverse</a>
       <ModeToggle/>
-      <div className={styles.frame__credits}>
+      <div className="">
         <span>By </span>
-        <a href="https://www.edoardolunardi.dev/">Mulverse</a>
+        <a href="#">Mohamed</a>
       </div>
     </header>
   );

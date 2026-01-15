@@ -2,6 +2,7 @@ import type * as THREE from "three";
 
 export type MediaItem = {
   url: string;
+  link?: string;
   width: number;
   height: number;
 };
