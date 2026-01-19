@@ -7,6 +7,7 @@ import { PageLoader } from "@/components/loader";
 import { Provider } from "@/lib/providers";
 import { Routes, Route } from "react-router-dom";
 import NotFound from "@/pages/not-found";
+import { CartoonReality } from "@/universes/cartoon-reality";
 
 function Main() {
   const [media] = React.useState<MediaItem[]>(manifest);
@@ -30,6 +31,7 @@ export function App() {
     <Provider>
       <Routes>
         <Route path="/" element={<Main />} />
+        <Route path="/cartoon-reality" element={<CartoonReality />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Provider>
