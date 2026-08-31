@@ -1,0 +1,3 @@
+{
+  "extends": "@orbis/tsconfig/base.json"
+}
