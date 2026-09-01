@@ -14,8 +14,8 @@ const PrimaryBtn = ({title} : {title ?: string}) => {
                 whileHover={{ borderColor: "#fff" }}
               >
                 <Link
-                  href="https://zuksky.site"
-                  target="_blanck"
+                  href="https://lab.mulverse.com"
+                  target="_blank"
                   className="flex items-center w-36 gap-x-2 h-6 overflow-hidden"
                 >
                   <motion.div
@@ -23,10 +23,10 @@ const PrimaryBtn = ({title} : {title ?: string}) => {
                     whileHover={{ y: -25 }}
                   >
                     <span className="text-white text-xs lg:text-sm lg:font-base uppercase">
-                      {title ? title : 'GET IN TOUCH'} 
+                      {title ? title : 'MULVERSE LAB'} 
                     </span>
                     <span className="text-white text-xs lg:text-sm lg:font-base mt-2 uppercase">
-                      {title ? title : 'GET IN TOUCH'} 
+                      {title ? title : 'MULVERSE LAB'} 
                     </span>
                   </motion.div>
 

@@ -69,21 +69,21 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="h-[400vh] w-screen">
+            {/* <div className="h-[400vh] w-screen">
               <Featured />
-            </div>
+            </div> */}
 
-            <div className="h-full w-screen">
+            {/* <div className="h-full w-screen">
               <About2 />
-            </div>
+            </div> */}
 
             <div className="h-full w-screen">
               <HeroBanner />
             </div>
 
-            <div className="h-full w-screen">
+            {/* <div className="h-full w-screen">
               <Featured2 />
-            </div>
+            </div> */}
 
             <div className="w-screen h-full bg-black">
               <Team />

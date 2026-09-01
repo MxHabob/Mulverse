@@ -7,8 +7,8 @@ import Link from "next/link";
 
 import styles from "./styles.module.scss";
 import Icon1 from "../../icons/twiter-icon";
-import Icon2 from "../../icons/insta-icon";
-import Icon3 from "../../icons/linkd-icon";
+import Icon2 from "../../icons/discord-icon";
+import Icon3 from "../../icons/github-icon";
 import { MoveUpRight } from "lucide-react";
 
 const links = [
@@ -90,12 +90,12 @@ const Header = ({ toggleNav }: { toggleNav: () => void }) => {
           <motion.div className="flex lg:hidden my-4" {...anim(opacity)}>
             <div className={styles.navItem}>
               <Link
-                href="https://zuksky.site"
-                target="_blanck"
+                href="https://lab.mulverse.com"
+                target="_blank"
                 className="flex items-center w-28 gap-x-2 h-6 justify-between overflow-hidden"
               >
                 <span className="text-white text-xs leading-tight">
-                  GET IN TOUCH
+                  MULVERSE LAB
                 </span>
 
                 <span className="text-white opacity-50">
@@ -111,22 +111,22 @@ const Header = ({ toggleNav }: { toggleNav: () => void }) => {
             className="text-white font-medium text-sm"
             {...anim(popOut)}
           >
-            <Link href={"/"}>HELLO@MULVERSE.COM</Link>
+            <Link href={"mailto:hello@mulverse.com"}>HELLO@MULVERSE.COM</Link>
           </motion.div>
 
           <div className="nav-icons flex gap-x-4">
             <motion.div className={styles.navIcons} {...anim(popOut)}>
-              <Link href={"/"} onClick={() => toggleNav()}>
+              <Link href={"https://x.com/mulverseco"} target="_blank" onClick={() => toggleNav()}>
                 <Icon1 />
               </Link>
             </motion.div>
             <motion.div className={styles.navIcons} {...anim(popOut)}>
-              <Link href={"/"} onClick={() => toggleNav()}>
+              <Link href={"https://discord.gg/e64gRQZhP"} target="_blank" onClick={() => toggleNav()}>
                 <Icon2 />
               </Link>
             </motion.div>
             <motion.div className={styles.navIcons} {...anim(popOut)}>
-              <Link href={"/"} onClick={() => toggleNav()}>
+              <Link href={"https://github.com/mulverseco"} target="_blank" onClick={() => toggleNav()}>
                 <Icon3 />
               </Link>
             </motion.div>
