@@ -4,29 +4,24 @@ import React, { use, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, useInView } from "framer-motion";
 import { Minus } from "lucide-react";
+import PrimaryBtn from "@/components/primary-btn";
 
-import PrimaryBtn from "../../primary-btn";
-
-import Image1 from "@/public/assets/asset 26.png"
-import Image3 from "@/public/assets/asset 28.png"
-import Image2 from "@/public/assets/asset 27.png"
-import Footer from "../../footer";
 
 const imageClips = [
   {
-    image: Image1,
+    image: "/assets/asset 26.png",
     title: "comiccon la",
     text: "001",
     index: 0,
   },
   {
-    image: Image2,
+    image: "/assets/asset 27.png",
     title: "organic olivia",
     text: "002",
     index: 1,
   },
   {
-    image: Image3,
+    image: "/assets/asset 28.png",
     title: "pani water",
     text: "003",
     index: 2,
@@ -145,6 +140,8 @@ const Team = () => {
               <Image
                 src={imageClips[imageIndex].image}
                 alt="image"
+                width={272}
+                height={256}
                 className="w-[17rem] h-[16rem] object-fill"
               />
             </div>

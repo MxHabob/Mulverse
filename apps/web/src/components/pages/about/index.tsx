@@ -4,28 +4,24 @@ import React, { use, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, useInView } from "framer-motion";
 import { Minus } from "lucide-react";
+import PrimaryBtn from "@/components/primary-btn";
 
-import PrimaryBtn from "../../primary-btn";
-
-import Image3 from "@/public/assets/asset 7.png";
-import Image1 from "@/public/assets/asset 5.png";
-import Image2 from "@/public/assets/asset 6.jpeg";
 
 const imageClips = [
   {
-    image: Image1,
+    image: "/assets/asset 5.png",
     title: "fest auto",
     text: "001",
     index: 0,
   },
   {
-    image: Image2,
+    image: "/assets/asset 6.jpeg",
     title: "within light",
     text: "002",
     index: 1,
   },
   {
-    image: Image3,
+    image: "/assets/asset 7.png",
     title: "wild child",
     text: "003",
     index: 2,
@@ -144,6 +140,8 @@ const About = () => {
               <Image
                 src={imageClips[imageIndex].image}
                 alt="image"
+                width={272}
+                height={256}
                 className="w-[17rem] h-[16rem] object-fill"
               />
             </div>

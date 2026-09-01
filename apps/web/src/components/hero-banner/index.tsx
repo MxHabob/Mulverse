@@ -6,10 +6,6 @@ import { MotionProps, easeInOut, motion , useScroll , useTransform } from 'frame
 
 import styles from './styles.module.scss'
 
-import image1 from '@/public/assets/asset 16.png';
-import image2 from '@/public/assets/asset 17.png';
-import image3 from '@/public/assets/asset 18.png';
-
 const HeroBanner = () => {
 
   const container = useRef<HTMLDivElement | null>(null);
@@ -79,8 +75,10 @@ const HeroBanner = () => {
           style={{ y : y1}}
         >
           <Image 
-            src={image1}
+            src="/assets/asset 16.png"
             alt='image1'
+            width={350}
+            height={400}
             className='w-[150px] h-[175px] md:w-[350px] md:h-[400px]'
           />
         </motion.div>
@@ -88,8 +86,10 @@ const HeroBanner = () => {
         <motion.div className='absolute left-[10%] top-1/2 z-20 transition-all duration-75 ease-in-out'
         >
           <Image 
-            src={image2}
+            src="/assets/asset 17.png"
             alt='image1'
+            width={250}
+            height={250}
             className='w-[100px] h-[120px] md:w-[250px] md:h-[250px]'
           />
         </motion.div>
@@ -98,8 +98,10 @@ const HeroBanner = () => {
           style={{ y : y1}}
         >
           <Image 
-            src={image3}
+            src="/assets/asset 18.png"
             alt='image1'
+            width={250}
+            height={250}
             className='w-[100px] h-[120px] md:w-[250px] md:h-[250px]'
           />
         </motion.div>

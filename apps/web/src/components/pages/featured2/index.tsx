@@ -4,43 +4,36 @@ import React  from "react";
 import { MotionProps, motion, useMotionValue, useSpring } from "framer-motion";
 import styles from "./styles.module.scss";
 
-import image1 from "@/public/assets/asset 19.png";
-import image2 from "@/public/assets/asset 20.jpeg";
-import image3 from "@/public/assets/asset 21.jpeg";
-import image4 from "@/public/assets/asset 22.gif";
-import image5 from "@/public/assets/asset 23.png";
-import image6 from "@/public/assets/asset 24.jpeg";
-import image7 from "@/public/assets/asset 25.png";
 import Image from "next/image";
 
 const content = [
   {
     title: "creative direction",
-    image: image1,
+    image: "/assets/asset 19.png",
   },
   {
     title: "visual identity",
-    image: image2,
+    image: "/assets/asset 20.jpeg",
   },
   {
     title: "branding",
-    image: image3,
+    image: "/assets/asset 21.jpeg",
   },
   {
     title: "website",
-    image: image4,
+    image: "/assets/asset 22.gif",
   },
   {
     title: "digital design",
-    image: image5,
+    image: "/assets/asset 23.png",
   },
   {
     title: "packing",
-    image: image6,
+    image: "/assets/asset 24.jpeg",
   },
   {
     title: "community",
-    image: image7,
+    image: "/assets/asset 25.png",
   },
 ];
 
@@ -115,6 +108,8 @@ const Featured2 = () => {
                   <Image 
                     src={item.image}
                     alt="image"
+                    width={250}
+                    height={350}
                     className="object-cover object-center lg:h-[350px] lg:w-[250px]"
                   />
                 </motion.div>

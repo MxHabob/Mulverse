@@ -6,33 +6,28 @@ import Image from "next/image";
 
 import styles from "./styles.module.scss";
 
-import image1 from "@/public/assets/asset 8.png";
-import image2 from "@/public/assets/asset 10.png";
-import image3 from "@/public/assets/asset 11.png";
-import image4 from "@/public/assets/asset 12.png";
-
 import Link from "next/link";
 import { MotionProps, motion  } from "framer-motion";
 
 const content = [
   {
     heading: "within Light",
-    image: image1,
+    image: "/assets/asset 8.png",
     tag: ["creative direction", "website"],
   },
   {
     heading: "uru sports",
-    image: image2,
+    image: "/assets/asset 10.png",
     tag: ["visual identity", "website"],
   },
   {
     heading: "pani water",
-    image: image3,
+    image: "/assets/asset 11.png",
     tag: ["creative direction", "branding", "visual identity"],
   },
   {
     heading: "era carbon",
-    image: image4,
+    image: "/assets/asset 12.png",
     tag: ["website"],
   },
 ];
