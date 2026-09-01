@@ -6,8 +6,8 @@ import localFont from 'next/font/local'
 const heleveticaNeue = localFont({
   src: [
     {
-      path: '../public/font/Light.woff',
-      weight: '300 900',
+      path: '../../public/font/Light.woff',
+      weight: '900',
       style: 'normal',
     },
   ],
