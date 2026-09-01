@@ -13,12 +13,12 @@ const Footer = () => {
           <div className='my-2 z-50'>
             <PrimaryBtn />
           </div>
-          <h1 className={styles.heading}>Eureach</h1>
+          <h1 className={styles.heading}>Mulverse</h1>
       </div>
 
       <div id="contact" className='flex items-center p-4 h-[5%]'>
         <p>
-          <span >© 2024 Eureach. All rights reserved.</span>
+          <span >© 2024 Mulverse. All rights reserved.</span>
         </p>
       </div>
     </div>  
