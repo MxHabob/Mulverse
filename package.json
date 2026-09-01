@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
-    "dev:web": "turbo dev --filter=web",
+    "dev:web": "turbo dev --filter=@mulverse/web",
+    "dev:lab": "turbo dev --filter=@mulverse/lab",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
     "test": "turbo test"
