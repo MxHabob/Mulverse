@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 
-import Lenis from "@studio-freight/lenis";
+import Lenis from "lenis";
 import { motion , AnimatePresence, LayoutGroup } from "framer-motion";
 
 import Hero from "../components/hero";
