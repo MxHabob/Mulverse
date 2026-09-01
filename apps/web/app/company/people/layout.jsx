@@ -1,4 +1,4 @@
-import './globals.css';
+import './people.css';
 
 export const metadata = {
     title: 'Truus — We make advertising for you',
