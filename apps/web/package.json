@@ -1,12 +1,14 @@
 {
   "name": "@mulverse/web",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "build": "NODE_ENV=production next build --turbopack",
+    "clean": "git clean -xdf .next .turbo node_modules",
+    "dev": "TZ=UTC next dev --turbopack -p 3000",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "start": "next start"
   },
   "dependencies": {
     "framer-motion": "^13.1.1",
@@ -19,12 +21,10 @@
     "sass": "^1.103.1"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@mulverse/tsconfig": "workspace:*",
+    "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.5",
-    "autoprefixer": "^10.5.4",
-    "postcss": "^8",
-    "tailwindcss": "^4.3.3",
-    "typescript": "^7.0.2"
+    "autoprefixer": "^10.4.23",
+    "postcss": "^8.5.6"
   }
 }
