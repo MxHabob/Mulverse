@@ -29,7 +29,7 @@ const imageClips = [
 ];
 
 const aboutUs = [
-  "Eurecah transcends the ordinary and instead,",
+  "Mulverse transcends the ordinary and instead,",
   "expresses a unique voice. Our team of experts",
   "in design, development, and marketing works",
   "tirelessly to cut through the noise, delivering",

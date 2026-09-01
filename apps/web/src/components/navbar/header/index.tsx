@@ -111,7 +111,7 @@ const Header = ({ toggleNav }: { toggleNav: () => void }) => {
             className="text-white font-medium text-sm"
             {...anim(popOut)}
           >
-            <Link href={"/"}>HELLO@EURECAH.COM</Link>
+            <Link href={"/"}>HELLO@MULVERSE.COM</Link>
           </motion.div>
 
           <div className="nav-icons flex gap-x-4">
