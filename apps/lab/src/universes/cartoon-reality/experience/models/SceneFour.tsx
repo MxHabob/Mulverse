@@ -1,16 +1,21 @@
-import React, { useRef } from "react";
+import { useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktxLoader";
 import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 
-export default function Model(props) {
-  const { nodes, materials } = useGLTF("/models/scene_4.glb");
-  const scene_4 = useKTX2Texture("/textures/scene_4.ktx2");
+interface ModelProps {
+  [key: string]: any;
+}
 
-  const ghostRef = useRef();
-  const zombieHandRef = useRef();
-  const firstPaperRef = useRef();
-  const secondPaperRef = useRef();
+export default function Model(props: ModelProps) {
+  const { nodes } = useGLTF("/models/scene_4.glb") as any;
+  const scene_4 = useKTX2Texture("/textures/scene_4.ktx2") as any;
+
+  const ghostRef = useRef<THREE.Mesh>(null);
+  const zombieHandRef = useRef<THREE.Mesh>(null);
+  const firstPaperRef = useRef<THREE.Mesh>(null);
+  const secondPaperRef = useRef<THREE.Mesh>(null);
 
   const firstPaperHovered = useRef(false);
   const secondPaperHovered = useRef(false);

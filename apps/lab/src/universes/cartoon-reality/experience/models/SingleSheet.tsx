@@ -6,20 +6,25 @@ import { useFrame } from "@react-three/fiber";
 import { gsap } from "gsap";
 import * as THREE from "three";
 
-export default function Model({ scrollProgress, ...props }) {
-  const { nodes, materials } = useGLTF("/models/single_sheet.glb");
+interface ModelProps {
+  scrollProgress: { current: number };
+  [key: string]: any;
+}
 
-  const singlesheet = useKTX2Texture("/textures/single_sheet.ktx2");
-  const kpop = useKTX2Texture("/textures/kpop.ktx2");
+export default function Model({ scrollProgress, ...props }: ModelProps) {
+  const { nodes } = useGLTF("/models/single_sheet.glb") as any;
 
-  const kpopRumiRef = useRef();
-  const kpopSignRef = useRef();
+  const singlesheet = useKTX2Texture("/textures/single_sheet.ktx2") as any;
+  const kpop = useKTX2Texture("/textures/kpop.ktx2") as any;
 
-  const kpopRumiGroupRef = useRef();
-  const kpopSignGroupRef = useRef();
+  const kpopRumiRef = useRef<THREE.Mesh>(null);
+  const kpopSignRef = useRef<THREE.Mesh>(null);
 
-  const lastScrollStateRumi = useRef(null);
-  const lastScrollStateSign = useRef(null);
+  const kpopRumiGroupRef = useRef<THREE.Group>(null);
+  const kpopSignGroupRef = useRef<THREE.Group>(null);
+
+  const lastScrollStateRumi = useRef<boolean | null>(null);
+  const lastScrollStateSign = useRef<boolean | null>(null);
 
   const [randomOffsets] = useState(() => ({
     kpopRumi: {
@@ -38,8 +43,7 @@ export default function Model({ scrollProgress, ...props }) {
     },
   }));
 
-  useFrame((state, delta) => {
-    const t = state.clock.elapsedTime;
+  useFrame((_state, delta) => {
     const currentProgress = scrollProgress.current;
 
     const isAbove089 = currentProgress >= 0.76;

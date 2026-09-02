@@ -4,11 +4,11 @@ import { useLoader, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 
 export const useKTX2Texture = (
-  textureUrl,
-  transparent = true,
-  alphaTestValue = 0.6,
-  side = "front"
-) => {
+  textureUrl: string,
+  transparent: boolean = true,
+  alphaTestValue: number = 0.6,
+  side: string = "front"
+): THREE.MeshBasicMaterial | null => {
   const { gl } = useThree();
 
   const texture = useLoader(KTX2Loader, textureUrl, (loader) => {
@@ -36,7 +36,7 @@ export const useKTX2Texture = (
   return material;
 };
 
-useKTX2Texture.preload = (url) =>
+useKTX2Texture.preload = (url: string) =>
   useLoader.preload(KTX2Loader, url, (loader) => {
     loader.setTranscoderPath("/basis/");
   });

@@ -10,14 +10,20 @@ import {
   pandaCurve,
 } from "../components/curve";
 
-export default function Model({ scrollProgress, cameraScrollCurve, ...props }) {
-  const { nodes, materials } = useGLTF("/models/Panda.glb");
-  const regular = useKTX2Texture("/textures/regular.ktx2");
-  const samurai = useKTX2Texture("/textures/samurai.ktx2");
-  const pirate = useKTX2Texture("/textures/pirate.ktx2");
-  const desert = useKTX2Texture("/textures/desert.ktx2");
-  const zombie = useKTX2Texture("/textures/zombie.ktx2");
-  const pandaRef = useRef();
+interface ModelProps {
+  scrollProgress: { current: number };
+  cameraScrollCurve: any;
+  [key: string]: any;
+}
+
+export default function Model({ scrollProgress, cameraScrollCurve, ...props }: ModelProps) {
+  const { nodes } = useGLTF("/models/Panda.glb") as { nodes: any };
+  const regular = useKTX2Texture("/textures/regular.ktx2") as any;
+  const samurai = useKTX2Texture("/textures/samurai.ktx2") as any;
+  const pirate = useKTX2Texture("/textures/pirate.ktx2") as any;
+  const desert = useKTX2Texture("/textures/desert.ktx2") as any;
+  const zombie = useKTX2Texture("/textures/zombie.ktx2") as any;
+  const pandaRef = useRef<THREE.Mesh>(null);
 
   const textureMap = useMemo(
     () => [
@@ -31,7 +37,7 @@ export default function Model({ scrollProgress, cameraScrollCurve, ...props }) {
     [regular, samurai, pirate, desert, zombie]
   );
 
-  const getCurrentTexture = (progress) => {
+  const getCurrentTexture = (progress: number) => {
     let currentTexture = textureMap[0];
 
     for (let i = textureMap.length - 1; i >= 0; i--) {
@@ -50,18 +56,18 @@ export default function Model({ scrollProgress, cameraScrollCurve, ...props }) {
     time: 0,
   }));
 
-  const currentTextureRef = useRef(regular);
+  const currentTextureRef = useRef<any>(regular);
 
-  const pandaScrollCurve = useScrollCurve(
-    pandaCurve,
-    initialPandaPoints,
-    PANDA_SHIFT_X_AMOUNT
-  );
+  const pandaScrollCurve = useScrollCurve({
+    initialCurve: pandaCurve,
+    initialPoints: initialPandaPoints,
+    shiftAmount: PANDA_SHIFT_X_AMOUNT,
+  });
 
-  useFrame((state, delta) => {
+  useFrame((_state, delta) => {
     if (pandaRef.current && scrollProgress && cameraScrollCurve) {
       let currentProgress = scrollProgress.current;
-      if (!cameraScrollCurve.transitionCurveActive.current) {
+      if (!cameraScrollCurve.isTransitionActive.current) {
         const newTexture = getCurrentTexture(currentProgress);
         if (newTexture !== currentTextureRef.current) {
           currentTextureRef.current = newTexture;
@@ -72,13 +78,13 @@ export default function Model({ scrollProgress, cameraScrollCurve, ...props }) {
       }
 
       if (
-        cameraScrollCurve.transitionCurveActive.current !==
-        pandaScrollCurve.transitionCurveActive.current
+        cameraScrollCurve.isTransitionActive.current !==
+        pandaScrollCurve.isTransitionActive.current
       ) {
-        pandaScrollCurve.transitionCurveActive.current =
-          cameraScrollCurve.transitionCurveActive.current;
+        pandaScrollCurve.isTransitionActive.current =
+          cameraScrollCurve.isTransitionActive.current;
 
-        if (cameraScrollCurve.transitionCurveActive.current) {
+        if (cameraScrollCurve.isTransitionActive.current) {
           pandaScrollCurve.loopCounter.current =
             cameraScrollCurve.loopCounter.current;
           pandaScrollCurve.initiateTransitionCurve();
@@ -95,7 +101,7 @@ export default function Model({ scrollProgress, cameraScrollCurve, ...props }) {
         }
       }
 
-      const pandaPoint = pandaScrollCurve.getCurrentPoint(currentProgress);
+      const pandaPoint = pandaScrollCurve.getPointAt(currentProgress);
 
       randomOffset.time += delta;
 

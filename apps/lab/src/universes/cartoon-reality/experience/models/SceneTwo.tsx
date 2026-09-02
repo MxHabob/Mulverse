@@ -3,17 +3,22 @@ import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktx
 import { useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 
-export default function Model(props) {
-  const { nodes, materials } = useGLTF("/models/scene_2.glb");
+interface ModelProps {
+  [key: string]: any;
+}
 
-  const scene_2 = useKTX2Texture("/textures/scene_2.ktx2");
+export default function Model(props: ModelProps) {
+  const { nodes } = useGLTF("/models/scene_2.glb") as any;
 
-  const oceanOne = useRef();
-  const oceanTwo = useRef();
-  const oceanThree = useRef();
-  const dolphinRef = useRef();
-  const treasureChestTopGroupRef = useRef();
+  const scene_2 = useKTX2Texture("/textures/scene_2.ktx2") as any;
+
+  const oceanOne = useRef<THREE.Mesh>(null);
+  const oceanTwo = useRef<THREE.Mesh>(null);
+  const oceanThree = useRef<THREE.Mesh>(null);
+  const dolphinRef = useRef<THREE.Mesh>(null);
+  const treasureChestTopGroupRef = useRef<THREE.Group>(null);
 
   const treasureChestHovered = useRef(false);
   const treasureChestOriginalY = 1.259;
@@ -23,12 +28,20 @@ export default function Model(props) {
   useFrame((state) => {
     const t = state.clock.elapsedTime;
 
-    oceanOne.current.position.y = 0.24 * Math.sin(t + Math.PI / 4) + 1;
-    oceanTwo.current.position.y = 0.2 * Math.sin(t) + 1.4;
-    oceanThree.current.position.y = 0.2 * Math.sin(t + Math.PI / 3) + 1.8;
+    if (oceanOne.current) {
+      oceanOne.current.position.y = 0.24 * Math.sin(t + Math.PI / 4) + 1;
+    }
+    if (oceanTwo.current) {
+      oceanTwo.current.position.y = 0.2 * Math.sin(t) + 1.4;
+    }
+    if (oceanThree.current) {
+      oceanThree.current.position.y = 0.2 * Math.sin(t + Math.PI / 3) + 1.8;
+    }
 
-    dolphinRef.current.position.y = 1.5 * Math.sin(t * 2 + Math.PI / 3) + 2.3;
-    dolphinRef.current.rotation.y = 1.5 * Math.sin(t * 2);
+    if (dolphinRef.current) {
+      dolphinRef.current.position.y = 1.5 * Math.sin(t * 2 + Math.PI / 3) + 2.3;
+      dolphinRef.current.rotation.y = 1.5 * Math.sin(t * 2);
+    }
 
     if (treasureChestTopGroupRef.current) {
       const targetY = treasureChestHovered.current
