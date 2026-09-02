@@ -21,6 +21,17 @@ const WORLD_BACK_TRIGGER = 0.91;
 const SINGLE_FORWARD_TRIGGER = 0.5;
 const SINGLE_BACK_TRIGGER = 0.35;
 
+interface SceneProps {
+  cameraGroup: React.MutableRefObject<THREE.Group | null>;
+  camera: React.MutableRefObject<THREE.PerspectiveCamera | null>;
+  scrollProgress: { current: number };
+  targetScrollProgress: { current: number };
+  lerpFactor: number;
+  mousePositionOffset: { current: THREE.Vector2 };
+  mouseRotationOffset: { current: THREE.Euler };
+  scrollSpeedMultiplier: { current: number };
+}
+
 const Scene = ({
   cameraGroup,
   camera,
@@ -30,15 +41,15 @@ const Scene = ({
   mousePositionOffset,
   mouseRotationOffset,
   scrollSpeedMultiplier,
-}) => {
-  const cameraScrollCurve = useScrollCurve(
-    initialCameraCurve,
-    initialCameraPoints,
-    SHIFT_X_AMOUNT
-  );
+}: SceneProps) => {
+  const cameraScrollCurve = useScrollCurve({
+    initialCurve: initialCameraCurve,
+    initialPoints: initialCameraPoints,
+    shiftAmount: SHIFT_X_AMOUNT,
+  });
 
-  const sceneGroupRef = useRef();
-  const singleSheetRef = useRef();
+  const sceneGroupRef = useRef<THREE.Group>(null);
+  const singleSheetRef = useRef<THREE.Group>(null);
 
   const shiftWorld = (direction = "forward") => {
     if (!sceneGroupRef.current) return;
@@ -62,8 +73,8 @@ const Scene = ({
     new THREE.Quaternion().setFromEuler(rotationTargets[0].rotation)
   );
 
-  const getLerpedRotation = (progress) => {
-    if (cameraScrollCurve.transitionCurveActive.current) {
+  const getLerpedRotation = (progress: number) => {
+    if (cameraScrollCurve.isTransitionActive.current) {
       const lerpFactor = (progress - 0) / (1 - 0);
       const startQuaternion = new THREE.Quaternion().setFromEuler(
         rotationTargets[rotationTargets.length - 1].rotation
@@ -114,24 +125,24 @@ const Scene = ({
     );
 
     if (newProgress >= 1) {
-      if (cameraScrollCurve.transitionCurveActive.current) {
-        cameraScrollCurve.transitionCurveActive.current = false;
+      if (cameraScrollCurve.isTransitionActive.current) {
+        cameraScrollCurve.isTransitionActive.current = false;
         cameraScrollCurve.shiftCurvePoints("forward");
         cameraScrollCurve.loopCounter.current++;
       } else {
-        cameraScrollCurve.transitionCurveActive.current = true;
+        cameraScrollCurve.isTransitionActive.current = true;
         cameraScrollCurve.initiateTransitionCurve();
       }
       scrollProgress.current -= 1;
       targetScrollProgress.current -= 1;
       newProgress -= 1;
     } else if (newProgress < 0) {
-      if (cameraScrollCurve.transitionCurveActive.current) {
-        cameraScrollCurve.transitionCurveActive.current = false;
+      if (cameraScrollCurve.isTransitionActive.current) {
+        cameraScrollCurve.isTransitionActive.current = false;
         cameraScrollCurve.shiftCurvePoints("backward");
       } else {
         cameraScrollCurve.loopCounter.current--;
-        cameraScrollCurve.transitionCurveActive.current = true;
+        cameraScrollCurve.isTransitionActive.current = true;
         cameraScrollCurve.initiateTransitionCurve();
       }
       scrollProgress.current += 1;
@@ -141,7 +152,7 @@ const Scene = ({
 
     scrollProgress.current = newProgress;
 
-    if (cameraScrollCurve.transitionCurveActive.current) {
+    if (cameraScrollCurve.isTransitionActive.current) {
       scrollSpeedMultiplier.current = newProgress <= 0.95 ? 6 : 1;
     } else {
       scrollSpeedMultiplier.current = 1;
@@ -149,75 +160,83 @@ const Scene = ({
 
     if (
       newProgress > WORLD_FORWARD_TRIGGER &&
-      !cameraScrollCurve.transitionCurveActive.current
+      !cameraScrollCurve.isTransitionActive.current
     ) {
       shiftWorld("forward");
     }
     if (
       newProgress <= WORLD_BACK_TRIGGER &&
-      !cameraScrollCurve.transitionCurveActive.current
+      !cameraScrollCurve.isTransitionActive.current
     ) {
       shiftWorld("backward");
     }
     if (
       newProgress >= SINGLE_FORWARD_TRIGGER &&
-      !cameraScrollCurve.transitionCurveActive.current
+      !cameraScrollCurve.isTransitionActive.current
     ) {
       shiftSingleSheet("forward");
     }
     if (
       newProgress <= SINGLE_BACK_TRIGGER &&
-      !cameraScrollCurve.transitionCurveActive.current
+      !cameraScrollCurve.isTransitionActive.current
     ) {
       shiftSingleSheet("backward");
     }
 
-    const basePoint = cameraScrollCurve.getCurrentPoint(newProgress);
+    const basePoint = cameraScrollCurve.getPointAt(newProgress);
 
     // console.log(basePoint);
 
-    cameraGroup.current.position.x = THREE.MathUtils.lerp(
-      cameraGroup.current.position.x,
-      basePoint.x,
-      0.1
-    );
-    cameraGroup.current.position.y = THREE.MathUtils.lerp(
-      cameraGroup.current.position.y,
-      basePoint.y,
-      0.1
-    );
-    cameraGroup.current.position.z = THREE.MathUtils.lerp(
-      cameraGroup.current.position.z,
-      basePoint.z,
-      0.1
-    );
+    if (cameraGroup.current) {
+      cameraGroup.current.position.x = THREE.MathUtils.lerp(
+        cameraGroup.current.position.x,
+        basePoint.x,
+        0.1
+      );
+      cameraGroup.current.position.y = THREE.MathUtils.lerp(
+        cameraGroup.current.position.y,
+        basePoint.y,
+        0.1
+      );
+      cameraGroup.current.position.z = THREE.MathUtils.lerp(
+        cameraGroup.current.position.z,
+        basePoint.z,
+        0.1
+      );
+    }
 
-    camera.current.position.x = THREE.MathUtils.lerp(
-      camera.current.position.x,
-      mousePositionOffset.current.x,
-      0.1
-    );
-    camera.current.position.y = THREE.MathUtils.lerp(
-      camera.current.position.y,
-      -mousePositionOffset.current.y,
-      0.1
-    );
-    camera.current.position.z = 0;
+    if (camera.current) {
+      camera.current.position.x = THREE.MathUtils.lerp(
+        camera.current.position.x,
+        mousePositionOffset.current.x,
+        0.1
+      );
+      camera.current.position.y = THREE.MathUtils.lerp(
+        camera.current.position.y,
+        -mousePositionOffset.current.y,
+        0.1
+      );
+      camera.current.position.z = 0;
+    }
 
     const targetRotation = getLerpedRotation(newProgress);
     rotationBufferQuat.slerp(targetRotation, 0.05);
-    cameraGroup.current.quaternion.copy(rotationBufferQuat);
+    if (cameraGroup.current) {
+      cameraGroup.current.quaternion.copy(rotationBufferQuat);
+    }
 
-    camera.current.rotation.x = THREE.MathUtils.lerp(
-      camera.current.rotation.x,
-      -mouseRotationOffset.current.x,
-      0.1
-    );
-    camera.current.rotation.y = THREE.MathUtils.lerp(
-      camera.current.rotation.y,
-      -mouseRotationOffset.current.y,
-      0.1
-    );
+    if (camera.current) {
+      camera.current.rotation.x = THREE.MathUtils.lerp(
+        camera.current.rotation.x,
+        -mouseRotationOffset.current.x,
+        0.1
+      );
+      camera.current.rotation.y = THREE.MathUtils.lerp(
+        camera.current.rotation.y,
+        -mouseRotationOffset.current.y,
+        0.1
+      );
+    }
   });
 
   return (

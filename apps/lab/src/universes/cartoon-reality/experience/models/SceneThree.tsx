@@ -3,15 +3,21 @@ import { useGLTF } from "@react-three/drei";
 import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktxLoader";
 import { useFrame } from "@react-three/fiber";
 import { gsap } from "gsap";
+import * as THREE from "three";
 
-export default function Model({ scrollProgress, ...props }) {
-  const { nodes, materials } = useGLTF("/models/scene_3.glb");
+interface ModelProps {
+  scrollProgress: { current: number };
+  [key: string]: any;
+}
 
-  const pyramidDoorRef = useRef();
-  const lastScrollState = useRef(null);
+export default function Model({ scrollProgress, ...props }: ModelProps) {
+  const { nodes } = useGLTF("/models/scene_3.glb") as any;
 
-  const firstJobRef = useRef(null);
-  const secondJobRef = useRef(null);
+  const pyramidDoorRef = useRef<THREE.Mesh>(null);
+  const lastScrollState = useRef<boolean | null>(null);
+
+  const firstJobRef = useRef<THREE.Mesh>(null);
+  const secondJobRef = useRef<THREE.Mesh>(null);
 
   const firstJobHovered = useRef(false);
   const secondJobHovered = useRef(false);
@@ -24,7 +30,7 @@ export default function Model({ scrollProgress, ...props }) {
 
   const lerpFactor = 0.08;
 
-  const scene_3 = useKTX2Texture("/textures/scene_3.ktx2");
+  const scene_3 = useKTX2Texture("/textures/scene_3.ktx2") as any;
 
   useFrame(() => {
     if (pyramidDoorRef.current) {

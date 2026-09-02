@@ -6,20 +6,20 @@ import * as THREE from "three/webgpu";
 import normalizeWheel from "normalize-wheel";
 
 const Experience = () => {
-  const camera = useRef();
-  const cameraGroup = useRef();
-  const scrollProgress = useRef(0);
-  const targetScrollProgress = useRef(0);
+  const camera = useRef<THREE.PerspectiveCamera>(null);
+  const cameraGroup = useRef<THREE.Group>(null);
+  const scrollProgress = useRef<number>(0);
+  const targetScrollProgress = useRef<number>(0);
   const baseScrollSpeed = 0.0085;
   const scrollSpeedMultiplier = useRef(1);
   const lerpFactor = 0.1;
   const isSwiping = useRef(false);
-  const mousePositionOffset = useRef(new THREE.Vector3());
+  const mousePositionOffset = useRef(new THREE.Vector2());
   const mouseRotationOffset = useRef(new THREE.Euler());
-  const lastTouchY = useRef(null);
+  const lastTouchY = useRef<number | null>(null);
 
   useEffect(() => {
-    const handleWheel = (e) => {
+    const handleWheel = (e: WheelEvent) => {
       const normalized = normalizeWheel(e);
 
       targetScrollProgress.current +=
@@ -29,7 +29,7 @@ const Experience = () => {
         Math.min(Math.abs(normalized.pixelY) / 100, 1);
     };
 
-    const handleMouseMove = (e) => {
+    const handleMouseMove = (e: MouseEvent) => {
       const mouseX = (e.clientX / window.innerWidth) * 2 - 1;
       const mouseY = (e.clientY / window.innerHeight) * 2 - 1;
 
@@ -46,12 +46,12 @@ const Experience = () => {
       mouseRotationOffset.current.y = mouseX * rotationSensitivityY;
     };
 
-    const handleTouchStart = (e) => {
+    const handleTouchStart = (e: TouchEvent) => {
       isSwiping.current = true;
       lastTouchY.current = e.touches[0].clientY;
     };
 
-    const handleTouchMove = (e) => {
+    const handleTouchMove = (e: TouchEvent) => {
       if (!isSwiping.current) return;
 
       if (lastTouchY.current !== null) {
@@ -66,44 +66,44 @@ const Experience = () => {
       lastTouchY.current = e.touches[0].clientY;
     };
 
-    const handleTouchEnd = (e) => {
+    const handleTouchEnd = (_e: TouchEvent) => {
       isSwiping.current = false;
       lastTouchY.current = null;
     };
 
-    const handleMouseDown = (e) => {
+    const handleMouseDown = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       isSwiping.current = true;
     };
 
-    const handleMouseDrag = (e) => {
+    const handleMouseDrag = (e: PointerEvent) => {
       if (!isSwiping.current || e.pointerType === "touch") return;
       const mouseMultiplier = 0.2;
       targetScrollProgress.current +=
-        Math.sign(e.movementY) * scrollSpeed * mouseMultiplier;
+        Math.sign(e.movementY) * baseScrollSpeed * mouseMultiplier;
     };
 
     const handleMouseUp = () => {
       isSwiping.current = false;
     };
 
-    window.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("wheel", handleWheel as any, { passive: false });
     window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mousemove", handleMouseDrag);
+    window.addEventListener("mousemove", handleMouseDrag as any);
     window.addEventListener("mouseup", handleMouseUp);
-    window.addEventListener("touchstart", handleTouchStart, { passive: false });
-    window.addEventListener("touchmove", handleTouchMove, { passive: false });
-    window.addEventListener("touchend", handleTouchEnd);
+    window.addEventListener("touchstart", handleTouchStart as any, { passive: false });
+    window.addEventListener("touchmove", handleTouchMove as any, { passive: false });
+    window.addEventListener("touchend", handleTouchEnd as any);
 
     return () => {
-      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("wheel", handleWheel as any);
       window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mousedown", handleMouseDown);
-      window.removeEventListener("mousemove", handleMouseDrag);
+      window.removeEventListener("mousedown", handleMouseDown as any);
+      window.removeEventListener("mousemove", handleMouseDrag as any);
       window.removeEventListener("mouseup", handleMouseUp);
-      window.removeEventListener("touchstart", handleTouchStart);
-      window.removeEventListener("touchmove", handleTouchMove);
-      window.removeEventListener("touchend", handleTouchEnd);
+      window.removeEventListener("touchstart", handleTouchStart as any);
+      window.removeEventListener("touchmove", handleTouchMove as any);
+      window.removeEventListener("touchend", handleTouchEnd as any);
     };
   }, []);
 
@@ -112,8 +112,8 @@ const Experience = () => {
       shadows
       flat={true}
       gl={(props) => {
-        extend(THREE);
-        const renderer = new THREE.WebGPURenderer(props);
+        extend(THREE as any);
+        const renderer = new (THREE as any).WebGPURenderer(props);
         return renderer.init().then(() => renderer);
       }}
       style={{ width: "100vw", height: "100vh" }}

@@ -2,35 +2,40 @@ import { useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktxLoader";
 import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 
-export default function Model(props) {
-  const { nodes } = useGLTF("/models/scene_1.glb");
+interface ModelProps {
+  [key: string]: any;
+}
 
-  const mrsPandaRef = useRef();
+export default function Model(props: ModelProps) {
+  const { nodes } = useGLTF("/models/scene_1.glb") as any;
 
-  const dragonHead = useRef();
-  const dragonLegFrontLeft = useRef();
-  const dragonLegBackLeft = useRef();
-  const dragonLegFrontRight = useRef();
-  const dragonLegBackRight = useRef();
+  const mrsPandaRef = useRef<THREE.Mesh>(null);
 
-  const waterfall = useRef();
-  const waterfallFoam = useRef();
+  const dragonHead = useRef<THREE.Mesh>(null);
+  const dragonLegFrontLeft = useRef<THREE.Mesh>(null);
+  const dragonLegBackLeft = useRef<THREE.Mesh>(null);
+  const dragonLegFrontRight = useRef<THREE.Mesh>(null);
+  const dragonLegBackRight = useRef<THREE.Mesh>(null);
 
-  const grass1 = useRef();
-  const grass2 = useRef();
-  const grass3 = useRef();
-  const grass4 = useRef();
-  const grass5 = useRef();
-  const grass6 = useRef();
-  const grass7 = useRef();
-  const grass8 = useRef();
-  const grass9 = useRef();
-  const grass10 = useRef();
-  const grass11 = useRef();
+  const waterfall = useRef<THREE.Mesh>(null);
+  const waterfallFoam = useRef<THREE.Mesh>(null);
 
-  const introRef = useRef();
-  const aboutRef = useRef();
+  const grass1 = useRef<THREE.Mesh>(null);
+  const grass2 = useRef<THREE.Mesh>(null);
+  const grass3 = useRef<THREE.Mesh>(null);
+  const grass4 = useRef<THREE.Mesh>(null);
+  const grass5 = useRef<THREE.Mesh>(null);
+  const grass6 = useRef<THREE.Mesh>(null);
+  const grass7 = useRef<THREE.Mesh>(null);
+  const grass8 = useRef<THREE.Mesh>(null);
+  const grass9 = useRef<THREE.Mesh>(null);
+  const grass10 = useRef<THREE.Mesh>(null);
+  const grass11 = useRef<THREE.Mesh>(null);
+
+  const introRef = useRef<THREE.Mesh>(null);
+  const aboutRef = useRef<THREE.Mesh>(null);
   const introHovered = useRef(false);
   const aboutHovered = useRef(false);
   const introOriginalZ = -2.752;
@@ -44,25 +49,35 @@ export default function Model(props) {
 
   const lerpFactor = 0.08;
 
-  const waterfallone = useKTX2Texture("/textures/waterfall_one.ktx2");
-  const waterfalltwo = useKTX2Texture("/textures/waterfall_two.ktx2");
+  const waterfallone = useKTX2Texture("/textures/waterfall_one.ktx2") as any;
+  const waterfalltwo = useKTX2Texture("/textures/waterfall_two.ktx2") as any;
   const not_waterfall = useKTX2Texture(
     "/textures/not_waterfall.ktx2",
     true,
     0.6,
     "double"
-  );
-  const scene_1_bg = useKTX2Texture("/textures/scene_1_bg.ktx2");
-  const scene_1 = useKTX2Texture("/textures/scene_1.ktx2");
+  ) as any;
+  const scene_1_bg = useKTX2Texture("/textures/scene_1_bg.ktx2") as any;
+  const scene_1 = useKTX2Texture("/textures/scene_1.ktx2") as any;
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
 
-    dragonHead.current.rotation.y = 0.2 * Math.sin(t * 0.8);
-    dragonLegFrontLeft.current.rotation.y = 0.3 * Math.sin(t + Math.PI);
-    dragonLegBackLeft.current.rotation.y = 0.3 * Math.sin(t * 0.9 + Math.PI);
-    dragonLegFrontRight.current.rotation.y = 0.2 * Math.sin(t);
-    dragonLegBackRight.current.rotation.y = 0.2 * Math.sin(t + Math.PI);
+    if (dragonHead.current) {
+      dragonHead.current.rotation.y = 0.2 * Math.sin(t * 0.8);
+    }
+    if (dragonLegFrontLeft.current) {
+      dragonLegFrontLeft.current.rotation.y = 0.3 * Math.sin(t + Math.PI);
+    }
+    if (dragonLegBackLeft.current) {
+      dragonLegBackLeft.current.rotation.y = 0.3 * Math.sin(t * 0.9 + Math.PI);
+    }
+    if (dragonLegFrontRight.current) {
+      dragonLegFrontRight.current.rotation.y = 0.2 * Math.sin(t);
+    }
+    if (dragonLegBackRight.current) {
+      dragonLegBackRight.current.rotation.y = 0.2 * Math.sin(t + Math.PI);
+    }
 
     const useAlt = Math.sin(t * 4) > 0;
     const mat = useAlt ? waterfalltwo : waterfallone;
@@ -83,15 +98,35 @@ export default function Model(props) {
 
     if (grass1.current) {
       grass1.current.scale.z = 0.1 * Math.sin(t * 2.98) + 0.9;
+    }
+    if (grass2.current) {
       grass2.current.scale.z = 0.1 * Math.sin(t * 3.12) + 0.9;
+    }
+    if (grass3.current) {
       grass3.current.scale.z = 0.1 * Math.sin(t * 2.95) + 0.9;
+    }
+    if (grass4.current) {
       grass4.current.scale.z = 0.1 * Math.sin(t * 3.01) + 0.9;
+    }
+    if (grass5.current) {
       grass5.current.scale.z = 0.1 * Math.sin(t * 3.02) + 0.9;
+    }
+    if (grass6.current) {
       grass6.current.scale.z = 0.1 * Math.sin(t * 3.05) + 0.9;
+    }
+    if (grass7.current) {
       grass7.current.scale.z = 0.1 * Math.sin(t * 2.89) + 0.9;
+    }
+    if (grass8.current) {
       grass8.current.scale.z = 0.1 * Math.sin(t * 2.99) + 0.9;
+    }
+    if (grass9.current) {
       grass9.current.scale.z = 0.1 * Math.sin(t * 3) + 0.9;
+    }
+    if (grass10.current) {
       grass10.current.scale.z = 0.1 * Math.sin(t * 2.9) + 0.9;
+    }
+    if (grass11.current) {
       grass11.current.scale.z = 0.1 * Math.sin(t * 2.998) + 0.9;
     }
 

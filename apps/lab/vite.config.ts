@@ -10,6 +10,7 @@ export default defineConfig({
   base: "./",
   plugins: [
     react({
+      // @ts-expect-error babel config is supported at runtime
       babel: {
         plugins: ["babel-plugin-react-compiler"],
       },

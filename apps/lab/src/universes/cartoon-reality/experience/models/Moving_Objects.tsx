@@ -5,26 +5,31 @@ import { useFrame } from "@react-three/fiber";
 
 import * as THREE from "three";
 
-export default function Model({ scrollProgress, ...props }) {
-  const { nodes, materials } = useGLTF("/models/Moving_Extras.glb");
+interface ModelProps {
+  scrollProgress: { current: number };
+  [key: string]: any;
+}
 
-  const material = useKTX2Texture("/textures/Moving_extras.ktx2");
-  const dirtMaterial = useKTX2Texture("/textures/dirt.ktx2");
-  const camelGroupRef = useRef();
-  const camelFrontRightRef = useRef();
-  const camelBackRightRef = useRef();
-  const camelFrontLeftRef = useRef();
-  const camelBackLeftRef = useRef();
-  const bikeGroupRef = useRef();
-  const frontWheelRef = useRef();
-  const backWheelRef = useRef();
-  const bikePedalHolderRef = useRef();
-  const gearRef = useRef();
-  const bikePedalRef = useRef();
-  const shipGroupRef = useRef();
-  const skeletonGroupRef = useRef();
-  const planeRef = useRef();
-  const dirtParticleRef = useRef();
+export default function Model({ scrollProgress, ...props }: ModelProps) {
+  const { nodes } = useGLTF("/models/Moving_Extras.glb") as { nodes: any };
+
+  const material = useKTX2Texture("/textures/Moving_extras.ktx2") as any;
+  const dirtMaterial = useKTX2Texture("/textures/dirt.ktx2") as any;
+  const camelGroupRef = useRef<THREE.Group>(null);
+  const camelFrontRightRef = useRef<THREE.Mesh>(null);
+  const camelBackRightRef = useRef<THREE.Mesh>(null);
+  const camelFrontLeftRef = useRef<THREE.Mesh>(null);
+  const camelBackLeftRef = useRef<THREE.Mesh>(null);
+  const bikeGroupRef = useRef<THREE.Group>(null);
+  const frontWheelRef = useRef<THREE.Mesh>(null);
+  const backWheelRef = useRef<THREE.Mesh>(null);
+  const bikePedalHolderRef = useRef<THREE.Group>(null);
+  const gearRef = useRef<THREE.Mesh>(null);
+  const bikePedalRef = useRef<THREE.Mesh>(null);
+  const shipGroupRef = useRef<THREE.Group>(null);
+  const skeletonGroupRef = useRef<THREE.Group>(null);
+  const planeRef = useRef<THREE.Mesh>(null);
+  const dirtParticleRef = useRef<THREE.Mesh>(null);
 
   const [prevScrollProgress] = useState(() => ({ value: 0 }));
 
@@ -58,8 +63,10 @@ export default function Model({ scrollProgress, ...props }) {
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
 
-    planeRef.current.position.y = 0.2 * Math.sin(t * 0.4) + 8.3;
-    planeRef.current.rotation.y = 0.02 * Math.sin(t * 0.4);
+    if (planeRef.current) {
+      planeRef.current.position.y = 0.2 * Math.sin(t * 0.4) + 8.3;
+      planeRef.current.rotation.y = 0.02 * Math.sin(t * 0.4);
+    }
 
     randomOffsets.camel.time += delta;
     randomOffsets.bike.time += delta;
