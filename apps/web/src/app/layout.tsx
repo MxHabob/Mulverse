@@ -4,7 +4,7 @@ import './globals.css'
 import localFont from 'next/font/local'
 
 const helveticaNeue = localFont({
-  src: '../../public/font/light.woff',
+  src: '../../public/font/Light.woff',
   weight: '300',
   style: 'normal',
   display: 'swap',
