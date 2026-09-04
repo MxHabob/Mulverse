@@ -187,9 +187,9 @@ export default function VimeoHero({ content }) {
 
                 <div className="home-header__title">
                     <h1 className="vimeo-hero__title" ref={titleRef} onClick={(e) => e.stopPropagation()}>
-                        <span className="vimeo-hero__word">{content.profile.hero.title}</span>
+                        <span className="vimeo-hero__word">{content.profile.name}</span>
                     </h1>
-                    <p className="vimeo-hero__description">{content.profile.hero.description}</p>
+                    <p className="vimeo-hero__description">{content.profile.hero.title}</p>
                 </div>
 
                 {/* ① Controls — bottom LEFT: pause/play + fullscreen */}

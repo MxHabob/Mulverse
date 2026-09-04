@@ -87,6 +87,16 @@
     cursor: url("/assets/Cursor SVG/cursor-text.svg") 2 0, text;
 }
 
+.vimeo-hero__description {
+    max-width: 42rem;
+    color: color-mix(in srgb, var(--color-white) 82%, transparent);
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(1rem, 1.5vw, 1.35rem);
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: start;
+}
+
 .vimeo-hero__title * {
     cursor: url("/assets/Cursor SVG/cursor-text.svg") 2 0, text;
 }
