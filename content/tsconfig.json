@@ -1,0 +1,10 @@
+{
+  "extends": "@mulverse/tsconfig/base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true
+  },
+  "include": ["src", "assets.d.ts"],
+  "exclude": ["node_modules"]
+}

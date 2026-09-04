@@ -130,7 +130,7 @@ function MediaPlane({
     mesh.visible = state.opacity > INVIS_THRESHOLD;
   });
 
-  // Calculate display scale from media dimensions (from manifest)
+  // Calculate display scale from the world image dimensions.
   const displayScale = React.useMemo(() => {
     if (media.width && media.height) {
       const aspect = media.width / media.height;
