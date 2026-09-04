@@ -5,6 +5,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CARDS_DATA } from '@/lib/data';
 import { founder as founderContent } from '@mulverse/content';
+import ServiceCard from './service-card';
 
 export default function ServiceCards() {
     useEffect(() => {
@@ -40,31 +41,7 @@ export default function ServiceCards() {
             {/* ─── Service Cards ─── */}
             <div className="cards-wrapper" id="cards-wrapper">
                 {(founderContent.services.length ? founderContent.services : CARDS_DATA).map((card) => (
-                    <div key={card.color} className={`card card-${card.color}`}>
-                        <div className={`card-sticker sticker-${card.sticker}`}>
-                            <img
-                                src={`/assets/Card-Sticker SVG/sticker-${card.sticker}.svg`}
-                                alt=""
-                                width="100%"
-                                loading="lazy"
-                                aria-hidden="true"
-                            />
-                        </div>
-                        <h3 className="card-title">{card.title}</h3>
-                        <svg width="100%" height="10" className="card-divider-svg" aria-hidden="true">
-                            <use href="#card-divider" />
-                        </svg>
-                        <ul className="card-list">
-                            {card.services.map((service) => (
-                                <li key={service}>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="16" className="services-card__bullet-svg" aria-hidden="true">
-                                        <use href="#bullet-icon" />
-                                    </svg>
-                                    {service}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
+                    <ServiceCard key={card.color} card={card} />
                 ))}
             </div>
         </>
