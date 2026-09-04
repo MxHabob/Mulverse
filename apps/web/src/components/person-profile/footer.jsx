@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SOCIAL_ICONS, WIGGLE_CONFIG } from '@/lib/data';
+import { SOCIAL_ICONS, WIGGLE_CONFIG } from '@mulverse/content';
 
 function initWiggle(element, intensity) {
     const target = element.querySelector('[data-wiggle-target]') || element;
@@ -17,6 +17,14 @@ function initWiggle(element, intensity) {
 }
 
 export default function Footer({ content }) {
+    const socialLinks = [
+        { label: 'LinkedIn', href: content.links.linkedin, svg: SOCIAL_ICONS.LinkedIn },
+        { label: 'GitHub', href: content.links.github, svg: SOCIAL_ICONS.GitHub },
+        { label: 'Instagram', href: content.links.instagram, svg: SOCIAL_ICONS.Instagram },
+        { label: 'X', href: content.links.twitter, svg: SOCIAL_ICONS.X },
+        { label: 'Telegram', href: content.links.telegram, svg: SOCIAL_ICONS.Telegram },
+    ].filter((link) => link.href);
+
     useEffect(() => {
         gsap.registerPlugin(ScrollTrigger);
 
@@ -180,10 +188,14 @@ export default function Footer({ content }) {
                 <div className="footer-column">
                     <span className="footer-badge">contact</span>
                     <a href={`mailto:${content.profile.email}`} className="footer-email">{content.profile.email}</a>
-                    <a href="#" className="footer-whatsapp">send us a whatsapp*</a>
+                    {content.links.whatsapp && (
+                        <a href={content.links.whatsapp} target="_blank" rel="noopener noreferrer" className="footer-whatsapp">
+                            send us a whatsapp*
+                        </a>
+                    )}
                     <p className="footer-note">*we&apos;re millennials and gen-z: please do not call us.</p>
                     <div className="footer-socials" id="footer-socials">
-                        {SOCIAL_ICONS.map(({ href, label, svg }) => (
+                        {socialLinks.map(({ href, label, svg }) => (
                             <a
                                 key={label}
                                 href={href}
@@ -192,7 +204,8 @@ export default function Footer({ content }) {
                                 className="single-social w-inline-block"
                                 aria-label={label}
                                 dangerouslySetInnerHTML={{ __html: svg }}
-                            />
+                            >
+                            </a>
                         ))}
                     </div>
                 </div>

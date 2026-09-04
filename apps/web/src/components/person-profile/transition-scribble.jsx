@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { gsap } from 'gsap';
-import { ANIMATION_CONFIG } from '@/lib/data';
+import { ANIMATION_CONFIG } from '@mulverse/content';
 
 export default function TransitionScribble() {
     useEffect(() => {

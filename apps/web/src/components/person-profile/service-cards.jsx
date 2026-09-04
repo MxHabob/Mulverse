@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { CARDS_DATA } from '@/lib/data';
 import ServiceCard from './service-card';
 
 export default function ServiceCards({ content }) {
@@ -39,7 +38,7 @@ export default function ServiceCards({ content }) {
 
             {/* ─── Service Cards ─── */}
             <div className="cards-wrapper" id="cards-wrapper">
-                {(content.services.length ? content.services : CARDS_DATA).map((card) => (
+                {content.services.map((card) => (
                     <ServiceCard key={card.color} card={card} />
                 ))}
             </div>

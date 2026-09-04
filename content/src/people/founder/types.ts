@@ -25,8 +25,8 @@ export type Project = {
     url: string;
 };
 
-export type Links = { website: string; linkedin: string; github: string; instagram: string; behance: string; cv: string };
+export type Links = { website: string; linkedin: string; github: string; whatsapp: string; instagram: string; twitter: string; telegram: string; behance: string; cv: string };
 
-export type Media = { portrait: string; heroVideo: string; showreel: string; projectImages: string };
+export type Media = { portrait: string; heroVideo: string; showreel: string; projectImages: string; whatsappQr: string };
 
 export type PersonContent = { profile: Profile; services: Service[]; projects: Project[]; links: Links; media: Media };

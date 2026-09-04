@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { gsap } from 'gsap';
-import { WIGGLE_CONFIG } from '@/lib/data';
+import { WIGGLE_CONFIG } from '@mulverse/content';
 
 function initWiggle(element, intensity) {
     const target = element.querySelector('[data-wiggle-target]') || element;
@@ -22,7 +22,7 @@ function initWiggle(element, intensity) {
     };
 }
 
-export default function Navbar() {
+export default function Navbar({ content }) {
     useEffect(() => {
         const navbar = document.querySelector('.navbar');
         const contentSection = document.querySelector('.content-section');
@@ -355,7 +355,7 @@ export default function Navbar() {
                         {/* Pop-out Box for Right Side */}
                         <div className="nav-popout nav-wa-box">
                             <div className="nav-popout-inner">
-                                <img src="/assets/wa_qr_code.png" className="nav-wa-qr" alt="WhatsApp QR Code" />
+                                <img src={content.media.whatsappQr} className="nav-wa-qr" alt="WhatsApp QR Code" />
                                 <h4 className="nav-wa-title">whatsapp us</h4>
                                 <p className="nav-wa-desc">Scan the QR code to chat with us via your smartphone.</p>
                                 <a href="#" className="nav-wa-link">

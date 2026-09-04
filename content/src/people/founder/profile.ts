@@ -2,13 +2,13 @@ import type { Profile } from './types';
 
 const profile: Profile = {
     slug: 'founder',
-    name: 'Your Name',
-    role: 'Founder and creative technologist',
-    location: 'Remote / Worldwide',
-    email: 'hello@example.com',
-    hero: { eyebrow: 'Independent digital maker', title: 'I build clear, memorable digital experiences.', description: 'A focused portfolio for selected work, experiments, and the ideas behind them.', videoSrc: '' },
-    intro: { title: 'Built for the next idea.', subtitle: 'From first sketch to final interaction.', description: 'I combine strategy, design, and technology to turn ambitious ideas into useful experiences people want to return to.' },
-    contact: { availability: 'Available for selected collaborations.', cta: 'Let\'s make something useful.' },
+    name: 'Mohamed Abdullah AlHabob',
+    role: 'Software & AI Engineer | Technical Product Builder',
+    location: 'Saudi Arabia',
+    email: 'alhapopy@gmail.com',
+    hero: { eyebrow: 'Software & AI Engineer', title: 'I build intelligent digital products.', description: 'AI and software products built for production.', videoSrc: '' },
+    intro: { title: 'From models to products.', subtitle: 'AI, software, and systems.', description: 'I turn complex technical ideas into reliable products across AI, backend, web, mobile, and infrastructure.' },
+    contact: { availability: 'Open to technical product opportunities.', cta: "Let's build something useful." },
 };
 
 export default profile;

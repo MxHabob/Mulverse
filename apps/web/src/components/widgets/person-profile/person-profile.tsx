@@ -25,7 +25,7 @@ export default function PersonProfile({ content }: PersonProfileProps): React.Re
             <SmoothScroll content={content} />
             <CursorBubble />
             <header className="main-header">
-                <Navbar />
+                <Navbar content={content} />
                 <VimeoHero content={content} />
             </header>
             <HorizontalWords />

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { brands, colors } from '@/lib/data';
+import { brands, colors } from '@mulverse/content';
 
 // ─── Shuffle helpers ─────────────────────────────────────────────────────────
 function shuffleArray(array) {

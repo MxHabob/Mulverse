@@ -4,32 +4,32 @@ const services: Service[] = [
     {
         color: 'green',
         sticker: 'camera',
-        title: 'Brand',
-        services: ['Brand Strategy', '360 Creative', 'Art Direction', 'Copywriting', 'Editing', 'Motion Graphics', 'DTP'],
+        title: 'AI / ML',
+        services: ['PyTorch', 'TensorFlow', 'Deep Learning', 'Computer Vision', 'Dataset Creation', 'Model Training', 'AI Inference'],
     },
     {
         color: 'darkblue',
         sticker: 'phone',
-        title: 'Social',
-        services: ['Social Media Strategy', 'Social Media Creative', 'TikTok/Social Shoots', 'Influencer Campaign', 'Scheduling Support', 'Community Management', 'Social Listening'],
+        title: 'Backend',
+        services: ['FastAPI', 'Rust', 'Nest.js', 'APIs', 'System Architecture', 'WebSockets', 'WebRTC'],
     },
     {
         color: 'orange',
         sticker: 'smiley',
-        title: 'Activations',
-        services: ['Activation Strategy', 'Event Planning', 'Art Direction', 'Production'],
+        title: 'Frontend / Mobile',
+        services: ['Next.js', 'Svelte', 'React Native', 'Vite', 'Three.js', 'Real-time Interfaces'],
     },
     {
         color: 'maroon',
         sticker: 'hand',
-        title: 'Video Production',
-        services: ['Campaign Video', 'Branded Content', 'Social Content', 'Marketing Material'],
+        title: 'Data & Infrastructure',
+        services: ['PostgreSQL', 'Redis', 'Docker', 'Kubernetes', 'Linux', 'Nginx', 'CI/CD'],
     },
     {
         color: 'pink',
         sticker: 'heart',
-        title: 'With Partners',
-        services: ['PR/Journalism', '3D / VFX', 'Food Styling', 'Photography'],
+        title: 'Products',
+        services: ['Authen', 'Pharsy', 'Safar', 'PainFX', 'Technical Leadership', 'Product Building'],
     },
 ];
 
