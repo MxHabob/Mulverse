@@ -28,7 +28,7 @@ export default function PersonProfile({ content }: PersonProfileProps): React.Re
                 <Navbar content={content} />
                 <VimeoHero content={content} />
             </header>
-            <HorizontalWords />
+            <HorizontalWords content={content} />
             <main>
                 <div className="content-section motion-cards-wrapper">
                     <MotionCards content={content} />

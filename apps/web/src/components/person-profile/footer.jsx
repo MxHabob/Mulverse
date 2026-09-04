@@ -17,6 +17,8 @@ function initWiggle(element, intensity) {
 }
 
 export default function Footer({ content }) {
+    const nameParts = content.profile.name.split(' ');
+    const shortName = `${nameParts[0]} ${nameParts[nameParts.length - 1]}`;
     const socialLinks = [
         { label: 'LinkedIn', href: content.links.linkedin, svg: SOCIAL_ICONS.LinkedIn },
         { label: 'GitHub', href: content.links.github, svg: SOCIAL_ICONS.GitHub },
@@ -49,7 +51,7 @@ export default function Footer({ content }) {
             const creditsItems = creditsBox.querySelectorAll('.credits-item');
 
             // Temporarily make the box visible to measure full dimensions
-            gsap.set(creditsBox, { visibility: 'visible', width: 'auto', height: 'auto', opacity: 1 });
+            gsap.set(creditsBox, { visibility: 'visible', height: 'auto', opacity: 1 });
             const boxRect = creditsBox.getBoundingClientRect();
             const fullWidth = boxRect.width;
             const fullHeight = boxRect.height;
@@ -166,12 +168,12 @@ export default function Footer({ content }) {
             <div className="footer-top">
                 {/* Jobs */}
                 <div className="footer-column">
-                    <span className="footer-badge">looking for a job?</span>
+                    <span className="footer-badge">available for work</span>
                     <h3>{content.profile.contact.availability}</h3>
                 </div>
                 {/* Office */}
                 <div className="footer-column">
-                    <span className="footer-badge">office</span>
+                    <span className="footer-badge">based in</span>
                     <address>
                         {content.profile.name}<br />
                         {content.profile.location}
@@ -190,7 +192,7 @@ export default function Footer({ content }) {
                     <a href={`mailto:${content.profile.email}`} className="footer-email">{content.profile.email}</a>
                     {content.links.whatsapp && (
                         <a href={content.links.whatsapp} target="_blank" rel="noopener noreferrer" className="footer-whatsapp">
-                            send us a whatsapp*
+                            message me on WhatsApp*
                         </a>
                     )}
                     <p className="footer-note">*we&apos;re millennials and gen-z: please do not call us.</p>
@@ -240,26 +242,6 @@ export default function Footer({ content }) {
                     </div>
                     <div className="footer-sticker sticker-boom">
                         <img src="/assets/Footer-Sticker SVG/footer-sticker-boom.svg" width="100%" alt="" data-scroll-animation-target="" aria-hidden="true" />
-                    </div>
-                </div>
-
-                {/* Bottom row: credits */}
-                <div className="footer-bottom-row">
-                    <div></div>
-                    <div className="footer-credits-wrapper">
-                        <div className="credits-box">
-                            <div className="credits-content">
-                                <div className="credits-item credit-wiggle">
-                                    <div className="overflow-wrapper"><span className="credits-label">design by</span></div>
-                                    <div className="overflow-wrapper"><a href="#" className="credits-name" data-wiggle-target="true">Jordan</a></div>
-                                </div>
-                                <div className="credits-item credit-wiggle">
-                                    <div className="overflow-wrapper"><span className="credits-label">code by</span></div>
-                                    <div className="overflow-wrapper"><a href="#" className="credits-name" data-wiggle-target="true">Dennis</a></div>
-                                </div>
-                            </div>
-                        </div>
-                        <a href="#" className="footer-credits">credits</a>
                     </div>
                 </div>
             </div>

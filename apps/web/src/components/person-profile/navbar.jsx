@@ -307,32 +307,32 @@ export default function Navbar({ content }) {
                             <div className="nav-popout-inner">
                                 <div className="nav-work-item">
                                     <div className="nav-work-item__img-wrap">
-                                        <img src="https://cdn.prod.website-files.com/683863cbe1f5a81b667b9939/68a46f25779a71fac3a11903_SnapInsta.jpg" loading="eager" alt="Feestje bouwe? App Douwe" className="nav-work-item__img" />
+                                        {content.projects[0]?.image && <img src={content.projects[0].image} loading="eager" alt={content.projects[0].title} className="nav-work-item__img" />}
                                     </div>
                                     <div className="nav-work-item__text">
-                                        <span className="nav-work-badge badge-maroon">douwe egberts</span>
-                                        <h4 className="nav-work-title">feestje bouwe? app douwe</h4>
+                                        <span className="nav-work-badge badge-maroon">{content.projects[0]?.client}</span>
+                                        <h4 className="nav-work-title">{content.projects[0]?.title}</h4>
                                     </div>
                                 </div>
                                 <div className="nav-work-item">
                                     <div className="nav-work-item__img-wrap">
-                                        <img src="https://cdn.prod.website-files.com/683863cbe1f5a81b667b9939/6880a344675f3a6144ed04df_01_HEMA_Back2School.avif" loading="eager" alt="Skibidi school" sizes="100vw" srcSet="https://cdn.prod.website-files.com/683863cbe1f5a81b667b9939/6880a344675f3a6144ed04df_01_HEMA_Back2School-p-500.avif 500w, https://cdn.prod.website-files.com/683863cbe1f5a81b667b9939/6880a344675f3a6144ed04df_01_HEMA_Back2School.avif 1080w" className="nav-work-item__img" />
+                                        {content.projects[1]?.image && <img src={content.projects[1].image} loading="eager" alt={content.projects[1].title} className="nav-work-item__img" />}
                                     </div>
                                     <div className="nav-work-item__text">
-                                        <span className="nav-work-badge badge-pink">hema</span>
-                                        <h4 className="nav-work-title">skibidi school</h4>
+                                        <span className="nav-work-badge badge-pink">{content.projects[1]?.client}</span>
+                                        <h4 className="nav-work-title">{content.projects[1]?.title}</h4>
                                     </div>
                                 </div>
                                 <div className="nav-work-item">
                                     <div className="nav-work-item__img-wrap">
-                                        <img src="https://cdn.prod.website-files.com/683863cbe1f5a81b667b9939/686b7e0ed3ab3045b28a2012_3.avif" loading="eager" alt="Hema socials" sizes="100vw" srcSet="https://cdn.prod.website-files.com/683863cbe1f5a81b667b9939/686b7e0ed3ab3045b28a2012_3-p-500.avif 500w, https://cdn.prod.website-files.com/683863cbe1f5a81b667b9939/686b7e0ed3ab3045b28a2012_3.avif 1080w" className="nav-work-item__img" />
+                                        {content.projects[2]?.image && <img src={content.projects[2].image} loading="eager" alt={content.projects[2].title} className="nav-work-item__img" />}
                                     </div>
                                     <div className="nav-work-item__text">
-                                        <span className="nav-work-badge badge-pink">hema</span>
-                                        <h4 className="nav-work-title">hema socials</h4>
+                                        <span className="nav-work-badge badge-pink">{content.projects[2]?.client}</span>
+                                        <h4 className="nav-work-title">{content.projects[2]?.title}</h4>
                                     </div>
                                 </div>
-                                <a href="#" className="nav-work-btn"><span className="nav-work-btn__text">All our work</span></a>
+                                <a href="#showreel-section" className="nav-work-btn"><span className="nav-work-btn__text">All projects</span></a>
                             </div>
                         </div>
                     </div>

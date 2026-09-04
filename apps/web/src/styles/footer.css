@@ -216,72 +216,13 @@
     cursor: url("/assets/Cursor SVG/cursor-pointer.svg") 12 12, pointer;
 }
 
-.credits-box {
-    position: absolute;
-    bottom: calc(100% + 15px);
-    right: 0;
-    background: var(--color-black);
-    border-radius: 12px;
-    opacity: 0;
-    visibility: hidden;
-    transform-origin: bottom right;
-    border: 3px solid var(--color-white);
-    pointer-events: auto;
-    overflow: hidden;
-    z-index: 1;
-
-    /* Act as a clipping mask anchoring content bottom-right */
-    box-sizing: border-box;
-    display: flex;
-    justify-content: flex-end;
-    align-items: flex-end;
-}
-
-.credits-content {
-    display: flex;
-    /* REDUCED BOX SIZE: Makes the box smaller without changing text size */
-    gap: 38px;
-    padding: 34px 26px;
-    white-space: nowrap;
-    width: max-content;
-    height: max-content;
-}
-
-
-.credits-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
 .overflow-wrapper {
     overflow: visible;
 }
 
-.credits-label,
-.credits-name {
-    display: inline-block;
-}
 
-.credits-label {
-    color: var(--color-white);
-    font-size: 1.3rem;
-    font-weight: 950;
-    font-family: 'Epilogue', sans-serif;
-}
 
-.credits-name {
-    color: var(--color-white);
-    font-size: 1.1rem;
-    font-weight: 450;
-    font-family: 'Epilogue', sans-serif;
-    opacity: 0.9;
-    text-decoration: none;
-    /* Removed underline since it's an <a> tag now */
-    cursor: url("/assets/Cursor SVG/cursor-pointer.svg") 12 12, pointer;
-    /* Added custom pointer */
-    display: inline-block;
-}
+
 
 /* ─── Footer Stickers ────────────────────────────────────────────────────── */
 .footer-stickers {
