@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useGLTF } from "@react-three/drei";
-import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktxLoader";
+import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktx-loader";
 import { SHIFT_X_AMOUNT } from "@/universes/cartoon-reality/experience/components/curve";
 import { useFrame } from "@react-three/fiber";
 import { gsap } from "gsap";

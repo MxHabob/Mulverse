@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useGLTF } from "@react-three/drei";
-import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktxLoader";
+import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktx-loader";
 import { useFrame } from "@react-three/fiber";
 
 import * as THREE from "three";

@@ -1,7 +1,7 @@
 import { useRef, useEffect } from "react";
 import { Canvas, extend } from "@react-three/fiber";
 import { PerspectiveCamera } from "@react-three/drei";
-import Scene from "./Scene";
+import Scene from "./scene";
 import * as THREE from "three/webgpu";
 import normalizeWheel from "normalize-wheel";
 

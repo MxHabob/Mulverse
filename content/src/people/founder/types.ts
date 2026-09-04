@@ -1,0 +1,31 @@
+export type ServiceColor = 'pink' | 'orange' | 'blue';
+
+export type Profile = {
+    slug: string;
+    name: string;
+    role: string;
+    location: string;
+    email: string;
+    hero: { eyebrow: string; title: string; description: string; videoSrc: string };
+    intro: { title: string; subtitle: string; description: string };
+    contact: { availability: string; cta: string };
+};
+
+export type Service = { color: ServiceColor; sticker: string; title: string; services: string[] };
+
+export type Project = {
+    slug: string;
+    title: string;
+    client: string;
+    year: string;
+    category: string;
+    summary: string;
+    image: string;
+    url: string;
+};
+
+export type Links = { website: string; linkedin: string; github: string; instagram: string; behance: string; cv: string };
+
+export type Media = { portrait: string; heroVideo: string; showreel: string; projectImages: string };
+
+export type PersonContent = { profile: Profile; services: Service[]; projects: Project[]; links: Links; media: Media };

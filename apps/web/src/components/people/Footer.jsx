@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SOCIAL_ICONS, WIGGLE_CONFIG } from '@/lib/data';
+import { founder as founderContent } from '@mulverse/content';
 
 function initWiggle(element, intensity) {
     const target = element.querySelector('[data-wiggle-target]') || element;
@@ -159,14 +160,14 @@ export default function Footer() {
                 {/* Jobs */}
                 <div className="footer-column">
                     <span className="footer-badge">looking for a job?</span>
-                    <h3>not hiring right now :(</h3>
+                    <h3>{founderContent.profile.contact.availability}</h3>
                 </div>
                 {/* Office */}
                 <div className="footer-column">
                     <span className="footer-badge">office</span>
                     <address>
-                        papaverhof 21<br />
-                        1032 LX amsterdam
+                        {founderContent.profile.name}<br />
+                        {founderContent.profile.location}
                     </address>
                     <a href="#" className="footer-map-link">
                         <span>Google Maps</span>
@@ -179,7 +180,7 @@ export default function Footer() {
                 {/* Contact */}
                 <div className="footer-column">
                     <span className="footer-badge">contact</span>
-                    <a href="mailto:hello@truus.co" className="footer-email">hello@truus.co</a>
+                    <a href={`mailto:${founderContent.profile.email}`} className="footer-email">{founderContent.profile.email}</a>
                     <a href="#" className="footer-whatsapp">send us a whatsapp*</a>
                     <p className="footer-note">*we&apos;re millennials and gen-z: please do not call us.</p>
                     <div className="footer-socials" id="footer-socials">

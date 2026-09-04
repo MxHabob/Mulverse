@@ -1,4 +1,4 @@
-import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktxLoader";
+import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktx-loader";
 
 import { useRef } from "react";
 import { useGLTF } from "@react-three/drei";

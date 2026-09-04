@@ -4,6 +4,7 @@ import gsap from "gsap";
 import React, { useEffect, useRef } from "react";
 import { InertiaPlugin } from "gsap/InertiaPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { founder as founderContent } from '@mulverse/content';
 
 gsap.registerPlugin(InertiaPlugin, ScrollTrigger);
 
@@ -128,12 +129,12 @@ export default function MotionCards() {
             {/* ─── Part 1: Bold Heading Text with SVG Sticker Placeholders ─── */}
             <div className="motion-card__heading">
                 <h2 className="motion-card__title">
-                    an agency built
+                    {founderContent.profile.intro.title}
                     <br />
-                    for the future.
+                    {founderContent.profile.intro.subtitle}
                 </h2>
                 <p className="motion-card__subtitle">
-                    from TV to TikTok.
+                    {founderContent.profile.intro.description}
                     {/* SVG sticker placeholder — top-right area */}
                     <span className="motion-card__sticker motion-card__sticker--top">
                         <img

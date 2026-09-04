@@ -1,20 +1,20 @@
 import { Suspense, useState, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import MovingObjects from "./models/Moving_Objects";
-import SceneOne from "./models/SceneOne";
-import SceneTwo from "./models/SceneTwo";
-import SceneThree from "./models/SceneThree";
-import SceneFour from "./models/SceneFour";
-import SingleSheet from "./models/SingleSheet";
-import Panda from "./models/Panda";
+import MovingObjects from "./models/moving-objects";
+import SceneOne from "./models/scene-one";
+import SceneTwo from "./models/scene-two";
+import SceneThree from "./models/scene-three";
+import SceneFour from "./models/scene-four";
+import SingleSheet from "./models/single-sheet";
+import Panda from "./models/panda";
 import {
   cameraCurve as initialCameraCurve,
   initialCameraPoints,
   SHIFT_X_AMOUNT,
   rotationTargets,
 } from "./components/curve";
-import { useScrollCurve } from "@/universes/cartoon-reality/experience/hooks/useScrollCurve";
+import { useScrollCurve } from "@/universes/cartoon-reality/experience/hooks/use-scroll-curve";
 
 const WORLD_FORWARD_TRIGGER = 0.92;
 const WORLD_BACK_TRIGGER = 0.91;

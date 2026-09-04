@@ -1,0 +1,12 @@
+export { default as people } from './people';
+export { default as founder } from './people/founder';
+export type { PersonSlug } from './people';
+export type {
+    Links,
+    Media,
+    PersonContent,
+    Profile,
+    Project,
+    Service,
+    ServiceColor,
+} from './people/founder/types';

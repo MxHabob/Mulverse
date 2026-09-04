@@ -1,7 +1,7 @@
 import { useRef, useState, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
-import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktxLoader";
-import { useScrollCurve } from "@/universes/cartoon-reality/experience/hooks/useScrollCurve";
+import { useKTX2Texture } from "@/universes/cartoon-reality/experience/utils/ktx-loader";
+import { useScrollCurve } from "@/universes/cartoon-reality/experience/hooks/use-scroll-curve";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import {
