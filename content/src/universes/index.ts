@@ -1,6 +1,7 @@
 import americaChavezHome from './america-chavez-home';
 import baxterFoundation from './baxter-foundation';
 import bookOfVishantiRealm from './book-of-vishanti-realm';
+import cartoonReality from './cartoon-reality';
 import comicUniverse from './comic-universe';
 import cubeUniverse from './cube-universe';
 import darkholdRealm from './darkhold-realm';
@@ -42,4 +43,5 @@ export const universes = [
 	bookOfVishantiRealm,
 	americaChavezHome,
 	incursionRuins,
+	cartoonReality,
 ];

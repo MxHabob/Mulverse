@@ -6,7 +6,7 @@ import { PageLoader } from "@/components/loader";
 import { Provider } from "@/lib/providers";
 import { Routes, Route } from "react-router-dom";
 import NotFound from "@/pages/not-found";
-import { universes } from "@/universes";
+import { universes } from "@mulverse/content/universes";
 
 function Main() {
   const [media] = React.useState<MediaItem[]>(

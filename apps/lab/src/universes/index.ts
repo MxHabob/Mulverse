@@ -1,1 +1,0 @@
-export { universes } from "@mulverse/content/universes";

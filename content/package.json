@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@mulverse/tsconfig": "workspace:*"
+    "@mulverse/tsconfig": "workspace:*",
+    "vite": "^8.2.2"
   }
 }
