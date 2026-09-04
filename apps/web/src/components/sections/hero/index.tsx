@@ -54,7 +54,7 @@ const Hero = () => {
           </div>
             <motion.div className="uppercase w-full text-center lg:mt-2 overflow-hidden p-4 ">
               <h1 className={styles.heroline}>
-                {getChars("Silence")} {getChars("The")} {getChars("Noice")}
+                {getChars("Silence")} {getChars("The")} {getChars("Noise")}
               </h1> 
             </motion.div>
         </motion.div>
