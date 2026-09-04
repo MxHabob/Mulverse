@@ -3,14 +3,11 @@ import './globals.css'
 
 import localFont from 'next/font/local'
 
-const heleveticaNeue = localFont({
-  src: [
-    {
-      path: '../../public/font/Light.woff',
-      weight: '900',
-      style: 'normal',
-    },
-  ],
+const helveticaNeue = localFont({
+  src: '../../public/font/light.woff',
+  weight: '300',
+  style: 'normal',
+  display: 'swap',
 })
 
 export const metadata: Metadata = {
@@ -24,10 +21,8 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
-      <body className={heleveticaNeue.className}>
-        {children}
-      </body>
+    <html lang="en" className={helveticaNeue.className}>
+      <body>{children}</body>
     </html>
   )
 }

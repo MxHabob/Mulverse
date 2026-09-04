@@ -65,6 +65,15 @@
     z-index: 2;
 }
 
+.card-blue {
+    background-color: var(--color-lightblue);
+    color: var(--color-dark);
+    left: calc(50% - 430px);
+    top: 100px;
+    transform: rotate(-5deg);
+    z-index: 2;
+}
+
 .card-orange {
     background-color: var(--color-orange);
     color: var(--color-dark);
@@ -93,6 +102,7 @@
 
 /* Expand hit area for middle cards to bridge gaps */
 .card-darkblue::after,
+.card-blue::after,
 .card-orange::after,
 .card-maroon::after {
     content: "";
@@ -106,7 +116,8 @@
 /* Light card divider overrides */
 .card-pink .card-divider-svg,
 .card-orange .card-divider-svg,
-.card-darkblue .card-divider-svg {
+.card-darkblue .card-divider-svg,
+.card-blue .card-divider-svg {
     color: rgba(0, 0, 0, 0.8);
 }
 
@@ -209,4 +220,12 @@
     top: var(--sticker-heart-top);
     right: var(--sticker-heart-right);
     transform: rotate(1deg);
+}
+
+.card-sticker.sticker-star {
+    width: var(--sticker-smiley-w);
+    height: auto;
+    top: var(--sticker-smiley-top);
+    left: 70%;
+    transform: translateX(-50%) rotate(4deg);
 }

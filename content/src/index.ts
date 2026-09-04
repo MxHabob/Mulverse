@@ -9,4 +9,5 @@ export type {
     Project,
     Service,
     ServiceColor,
+    ServiceSticker,
 } from './people/founder/types';

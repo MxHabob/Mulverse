@@ -1,4 +1,5 @@
 export type ServiceColor = 'pink' | 'orange' | 'blue';
+export type ServiceSticker = 'camera' | 'hand' | 'heart' | 'phone' | 'smiley';
 
 export type Profile = {
     slug: string;
@@ -11,7 +12,7 @@ export type Profile = {
     contact: { availability: string; cta: string };
 };
 
-export type Service = { color: ServiceColor; sticker: string; title: string; services: string[] };
+export type Service = { color: ServiceColor; sticker: ServiceSticker; title: string; services: string[] };
 
 export type Project = {
     slug: string;
