@@ -1,5 +1,4 @@
 import * as React from "react";
-import manifest from "@/constants/artworks.json";
 import { Headers } from "@/components/layouts/headers";
 import { InfiniteCanvas } from "@/components/infinite-canvas";
 import type { MediaItem } from "@/components/infinite-canvas/types";
@@ -7,10 +6,17 @@ import { PageLoader } from "@/components/loader";
 import { Provider } from "@/lib/providers";
 import { Routes, Route } from "react-router-dom";
 import NotFound from "@/pages/not-found";
-import { CartoonReality } from "@/universes/cartoon-reality";
+import { universes } from "@mulverse/content/universes";
 
 function Main() {
-  const [media] = React.useState<MediaItem[]>(manifest);
+  const [media] = React.useState<MediaItem[]>(
+    universes.map(({ resources, ...universe }) => ({
+      id: universe.id,
+      url: resources.image,
+      width: resources.width,
+      height: resources.height,
+    })),
+  );
   const [textureProgress, setTextureProgress] = React.useState(0);
 
   if (!media.length) {
@@ -31,7 +37,6 @@ export function App() {
     <Provider>
       <Routes>
         <Route path="/" element={<Main />} />
-        <Route path="/cartoon-reality" element={<CartoonReality />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Provider>

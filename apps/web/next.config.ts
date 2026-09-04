@@ -4,6 +4,7 @@ const config = {
   reactStrictMode: true,
   trailingSlash: true,
   transpilePackages: [
+    "@mulverse/content",
     "@mulverse/ui",
     "next-mdx-remote",
   ],
