@@ -1,4 +1,4 @@
-export type ServiceColor = 'pink' | 'orange' | 'blue';
+export type ServiceColor = 'green' | 'darkblue' | 'blue' | 'orange' | 'maroon' | 'pink';
 export type ServiceSticker = 'camera' | 'hand' | 'heart' | 'phone' | 'smiley';
 
 export type Profile = {
