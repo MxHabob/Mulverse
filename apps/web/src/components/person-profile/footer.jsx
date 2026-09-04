@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SOCIAL_ICONS, WIGGLE_CONFIG } from '@/lib/data';
-import { founder as founderContent } from '@mulverse/content';
 
 function initWiggle(element, intensity) {
     const target = element.querySelector('[data-wiggle-target]') || element;
@@ -17,7 +16,7 @@ function initWiggle(element, intensity) {
     return () => { element.removeEventListener('mouseenter', onEnter); element.removeEventListener('mouseleave', onLeave); };
 }
 
-export default function Footer() {
+export default function Footer({ content }) {
     useEffect(() => {
         gsap.registerPlugin(ScrollTrigger);
 
@@ -160,14 +159,14 @@ export default function Footer() {
                 {/* Jobs */}
                 <div className="footer-column">
                     <span className="footer-badge">looking for a job?</span>
-                    <h3>{founderContent.profile.contact.availability}</h3>
+                    <h3>{content.profile.contact.availability}</h3>
                 </div>
                 {/* Office */}
                 <div className="footer-column">
                     <span className="footer-badge">office</span>
                     <address>
-                        {founderContent.profile.name}<br />
-                        {founderContent.profile.location}
+                        {content.profile.name}<br />
+                        {content.profile.location}
                     </address>
                     <a href="#" className="footer-map-link">
                         <span>Google Maps</span>
@@ -180,7 +179,7 @@ export default function Footer() {
                 {/* Contact */}
                 <div className="footer-column">
                     <span className="footer-badge">contact</span>
-                    <a href={`mailto:${founderContent.profile.email}`} className="footer-email">{founderContent.profile.email}</a>
+                    <a href={`mailto:${content.profile.email}`} className="footer-email">{content.profile.email}</a>
                     <a href="#" className="footer-whatsapp">send us a whatsapp*</a>
                     <p className="footer-note">*we&apos;re millennials and gen-z: please do not call us.</p>
                     <div className="footer-socials" id="footer-socials">

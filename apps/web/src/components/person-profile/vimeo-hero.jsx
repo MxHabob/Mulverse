@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { founder as founderContent } from '@mulverse/content';
 import { gsap } from 'gsap';
 
-export default function VimeoHero() {
+export default function VimeoHero({ content }) {
     const iframeRef = useRef(null);
     const playerRef = useRef(null);
     const bubbleRef = useRef(null);
@@ -174,7 +173,7 @@ export default function VimeoHero() {
                 */}
                 <video
                     ref={iframeRef}
-                    src={founderContent.media.heroVideo || undefined}
+                    src={content.media.heroVideo || undefined}
                     autoPlay
                     loop
                     muted
@@ -188,9 +187,9 @@ export default function VimeoHero() {
 
                 <div className="home-header__title">
                     <h1 className="vimeo-hero__title" ref={titleRef} onClick={(e) => e.stopPropagation()}>
-                        <span className="vimeo-hero__word">{founderContent.profile.hero.title}</span>
+                        <span className="vimeo-hero__word">{content.profile.hero.title}</span>
                     </h1>
-                    <p className="vimeo-hero__description">{founderContent.profile.hero.description}</p>
+                    <p className="vimeo-hero__description">{content.profile.hero.description}</p>
                 </div>
 
                 {/* ① Controls — bottom LEFT: pause/play + fullscreen */}

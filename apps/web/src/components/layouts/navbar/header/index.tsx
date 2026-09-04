@@ -2,13 +2,13 @@
 import React, { ReactNode } from "react";
 
 import { MotionProps, motion } from "framer-motion";
-import { anim, height, opacity, popOut, slide, translate } from "../../anim/anim";
+import { anim, height, opacity, popOut, slide, translate } from "@/components/animation/anim";
 import Link from "next/link";
 
 import styles from "./styles.module.scss";
-import Icon1 from "../../icons/twiter-icon";
-import Icon2 from "../../icons/discord-icon";
-import Icon3 from "../../icons/github-icon";
+import Icon1 from "@/components/icons/twiter-icon";
+import Icon2 from "@/components/icons/discord-icon";
+import Icon3 from "@/components/icons/github-icon";
 import { MoveUpRight } from "lucide-react";
 
 const links = [

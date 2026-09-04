@@ -4,7 +4,7 @@ import React, { ReactNode } from "react";
 import { motion } from "framer-motion";
 
 import styles from "./styles.module.scss";
-import { anim , inject, opacity } from "../anim/anim";
+import { anim , inject, opacity } from "@/components/animation/anim";
 
 // TODO : Modify inject animation
 

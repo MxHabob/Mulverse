@@ -1,7 +1,7 @@
 import React from 'react'
 
 import styles from './styles.module.scss';
-import PrimaryBtn from '../primary-btn';
+import PrimaryBtn from '@/components/ui/primary-btn';
 
 const Footer = () => {
   return (

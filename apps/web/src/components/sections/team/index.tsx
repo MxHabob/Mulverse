@@ -2,43 +2,43 @@
 import React, { use, useEffect, useRef, useState } from "react";
 
 import Image from "next/image";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, type Variants } from "framer-motion";
 import { Minus } from "lucide-react";
-import PrimaryBtn from "@/components/primary-btn";
+import PrimaryBtn from "@/components/ui/primary-btn";
 
 
 const imageClips = [
   {
-    image: "/assets/asset 5.png",
-    title: "fest auto",
+    image: "/assets/asset 26.png",
+    title: "comiccon la",
     text: "001",
     index: 0,
   },
   {
-    image: "/assets/asset 6.jpeg",
-    title: "within light",
+    image: "/assets/asset 27.png",
+    title: "organic olivia",
     text: "002",
     index: 1,
   },
   {
-    image: "/assets/asset 7.png",
-    title: "wild child",
+    image: "/assets/asset 28.png",
+    title: "pani water",
     text: "003",
     index: 2,
   },
 ];
 
 const aboutUs = [
-  "Mulverse transcends the ordinary and instead,",
-  "expresses a unique voice. Our team of experts",
-  "in design, development, and marketing works",
-  "tirelessly to cut through the noise, delivering",
-  "work that transcends the ordinary, breaks",
-  "barriers, and stands out in the ever-evolving",
-  "digital landscape.",
+  "We're a bunch of creatives and tech experts.",
+  "From design to coding, we've got a mix that's",
+  "as diverse as us. With a small team in the US,",
+  "UK and Latin America, we're a group that",
+  "thrives on collaboration and a healthy dose of",
+  "fun. Expect lots of enthusiasm and attention to",
+  "detail when working with us.",
 ];
 
-const About = () => {
+const Team = () => {
   const [imageIndex, setImageIndex] = useState(0);
 
   useEffect(() => {
@@ -55,7 +55,8 @@ const About = () => {
   const isIndexInView = useInView(indexContainer);
   const isParaInView = useInView(paraContainer);
 
-  const roll = {
+  const activeClip = imageClips[imageIndex] ?? imageClips[0]!;
+  const roll: Variants = {
     initial: {
       y: "100%",
     },
@@ -63,7 +64,7 @@ const About = () => {
       y: "0%",
       transition: {
         duration: 1,
-        ease: [0.76, 0, 0.24, 1],
+        ease: [0.76, 0, 0.24, 1] as const,
         delay: i * 0.3,
       },
     }),
@@ -71,14 +72,14 @@ const About = () => {
       y: "100%",
       transition: {
         duration: 1,
-        ease: [0.76, 0, 0.24, 1],
+        ease: [0.76, 0, 0.24, 1] as const,
         delay: i * 0.3,
       },
     }),
   };
 
   return (
-    <div className="w-screen text-white h-full">
+    <div id="community" className="w-screen text-white h-full relative">
       <div className="pt-[5vh] lg:pt-[15vh]">
         <div className="px-8 lg:px-16 grid-container1">
           <div className=" flex items-center justify-start  index">
@@ -99,7 +100,7 @@ const About = () => {
                 animate={isIndexInView ? "enter" : "exit"}
                 custom={2}
               >
-                1
+                3
               </motion.span>
             </div>
             <span className="text-7xl text-white lg:text-9xl">
@@ -110,7 +111,7 @@ const About = () => {
           <div className="h-full lg:block content" ref={paraContainer}>
             <div className="mt-12">
               <p className="font-medium text-xs uppercase opacity-60 text-white lg:text-base">
-                [NORTH]
+                [TEAM]
               </p>
             </div>
 
@@ -135,32 +136,30 @@ const About = () => {
             </div>
           </div>
 
-          <div className="lg:float-left h-[16rem] w-[17rem] mt-4 mb-20 clip-area">
+          <div className="lg:float-left h-64 w-68 mt-4 mb-20 clip-area">
             <div className="h-full w-full">
               <Image
-                src={imageClips[imageIndex].image}
+                src={activeClip.image}
                 alt="image"
                 width={272}
                 height={256}
-                className="w-[17rem] h-[16rem] object-fill"
+                className="w-68 h-64 object-fill"
               />
             </div>
             <div className="flex items-center justify-between text-sm uppercase">
               <div>
-                <p>{imageClips[imageIndex].title}</p>
+                <p>{activeClip.title}</p>
               </div>
 
               <div>
-                <p>{imageClips[imageIndex].text}</p>
+                <p>{activeClip.text}</p>
               </div>
             </div>
           </div>
         </div>
       </div>
-
-      <div></div>
     </div>
   );
 };
 
-export default About;
+export default Team;

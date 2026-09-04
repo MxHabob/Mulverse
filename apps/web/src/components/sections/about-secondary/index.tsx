@@ -2,9 +2,9 @@
 import React, { use, useEffect, useRef, useState } from "react";
 
 import Image from "next/image";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, type Variants } from "framer-motion";
 import { Minus } from "lucide-react";
-import PrimaryBtn from "@/components/primary-btn";
+import PrimaryBtn from "@/components/ui/primary-btn";
 
 const imageClips = [
   {
@@ -50,7 +50,8 @@ const About2 = () => {
   const isIndexInView = useInView(indexContainer);
   const isParaInView = useInView(paraContainer);
 
-  const roll = {
+  const activeClip = imageClips[imageIndex] ?? imageClips[0]!;
+  const roll: Variants = {
     initial: {
       y: "100%",
     },
@@ -58,7 +59,7 @@ const About2 = () => {
       y: "0%",
       transition: {
         duration: 1,
-        ease: [0.76, 0, 0.24, 1],
+        ease: [0.76, 0, 0.24, 1] as const,
         delay: i * 0.3,
       },
     }),
@@ -66,7 +67,7 @@ const About2 = () => {
       y: "100%",
       transition: {
         duration: 1,
-        ease: [0.76, 0, 0.24, 1],
+        ease: [0.76, 0, 0.24, 1] as const,
         delay: i * 0.3,
       },
     }),
@@ -133,7 +134,7 @@ const About2 = () => {
           <div className="h-[17rem] w-[16rem] mt-4 clip-area2">
             <div className="h-full w-full">
               <Image
-                src={imageClips[imageIndex].image}
+                src={activeClip.image}
                 alt="image"
                 width={256}
                 height={272}
@@ -142,11 +143,11 @@ const About2 = () => {
             </div>
             <div className="flex items-center justify-between text-sm uppercase">
               <div>
-                <p>{imageClips[imageIndex].title}</p>
+                <p>{activeClip.title}</p>
               </div>
 
               <div>
-                <p>{imageClips[imageIndex].text}</p>
+                <p>{activeClip.text}</p>
               </div>
             </div>
           </div>

@@ -4,17 +4,17 @@ import React, { useEffect, useState } from "react";
 import Lenis from "lenis";
 import { motion , AnimatePresence, LayoutGroup } from "framer-motion";
 
-import Hero from "../components/hero";
-import Navbar from "../components/navbar/navbar";
-import { anim, popIn } from "../components/anim/anim";
-import About from "../components/pages/about";
-import Featured from "../components/pages/feature";
-import About2 from "../components/pages/about2";
-import HeroBanner from "../components/hero-banner";
-import Featured2 from "../components/pages/featured2";
-import Team from "../components/pages/team";
-import Footer from "../components/footer";
-import Loading from "../components/loading";
+import Hero from "@/components/sections/hero";
+import Navbar from "@/components/layouts/navbar/navbar";
+import { anim, popIn } from "@/components/animation/anim";
+import About from "@/components/sections/about";
+import Featured from "@/components/sections/featured-work";
+import About2 from "@/components/sections/about-secondary";
+import HeroBanner from "@/components/sections/hero-banner";
+import Featured2 from "@/components/sections/featured-work-secondary";
+import Team from "@/components/sections/team";
+import Footer from "@/components/layouts/footer";
+import Loading from "@/components/ui/loading";
 
 export default function Home() {
   const [dimensions, setDimensions] = useState({width:0, height: 0});

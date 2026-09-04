@@ -4,11 +4,10 @@ import gsap from "gsap";
 import React, { useEffect, useRef } from "react";
 import { InertiaPlugin } from "gsap/InertiaPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { founder as founderContent } from '@mulverse/content';
 
 gsap.registerPlugin(InertiaPlugin, ScrollTrigger);
 
-export default function MotionCards() {
+export default function MotionCards({ content }) {
     const sectionRef = useRef(null);
     const containerRef = useRef(null);
 
@@ -129,12 +128,12 @@ export default function MotionCards() {
             {/* ─── Part 1: Bold Heading Text with SVG Sticker Placeholders ─── */}
             <div className="motion-card__heading">
                 <h2 className="motion-card__title">
-                    {founderContent.profile.intro.title}
+                    {content.profile.intro.title}
                     <br />
-                    {founderContent.profile.intro.subtitle}
+                    {content.profile.intro.subtitle}
                 </h2>
                 <p className="motion-card__subtitle">
-                    {founderContent.profile.intro.description}
+                    {content.profile.intro.description}
                     {/* SVG sticker placeholder — top-right area */}
                     <span className="motion-card__sticker motion-card__sticker--top">
                         <img

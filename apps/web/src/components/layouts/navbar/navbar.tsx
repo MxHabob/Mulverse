@@ -4,10 +4,10 @@ import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MoveUpRight } from "lucide-react";
 
-import Logo from "../logo/logo";
+import Logo from "@/components/ui/logo/logo";
 import styles from "./styles.module.scss";
 import Header from "./header";
-import PrimaryBtn from "../primary-btn";
+import PrimaryBtn from "@/components/ui/primary-btn";
 
 const Navbar = () => {
   const [isActive, setIsActive] = useState(false);

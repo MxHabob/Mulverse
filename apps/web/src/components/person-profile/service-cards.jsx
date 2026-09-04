@@ -4,10 +4,9 @@ import { useEffect } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CARDS_DATA } from '@/lib/data';
-import { founder as founderContent } from '@mulverse/content';
 import ServiceCard from './service-card';
 
-export default function ServiceCards() {
+export default function ServiceCards({ content }) {
     useEffect(() => {
         gsap.registerPlugin(ScrollTrigger);
 
@@ -31,7 +30,7 @@ export default function ServiceCards() {
         <>
             {/* ─── Services heading ─── */}
             <div className="title-container">
-                <h2 className="main-title">{founderContent.profile.contact.cta}</h2>
+                <h2 className="main-title">{content.profile.contact.cta}</h2>
                 <svg xmlns="http://www.w3.org/2000/svg" width="160" viewBox="0 0 159 17" fill="none" className="title-underline-svg">
                     <path d="M1 12.1515C53.0771 5.7187 105.529 2.30552 158 1.93652" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></path>
                     <path d="M30.2672 15.9461C64.1899 12.8158 98.2663 11.3583 132.33 11.5735" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></path>
@@ -40,7 +39,7 @@ export default function ServiceCards() {
 
             {/* ─── Service Cards ─── */}
             <div className="cards-wrapper" id="cards-wrapper">
-                {(founderContent.services.length ? founderContent.services : CARDS_DATA).map((card) => (
+                {(content.services.length ? content.services : CARDS_DATA).map((card) => (
                     <ServiceCard key={card.color} card={card} />
                 ))}
             </div>

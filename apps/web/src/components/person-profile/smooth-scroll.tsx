@@ -1,6 +1,6 @@
 'use client';
 
-import { founder as founderContent } from '@mulverse/content';
+import type { PersonContent } from '@mulverse/content';
 import Lenis from 'lenis';
 import { useEffect } from 'react';
 import { gsap } from 'gsap';
@@ -12,7 +12,9 @@ declare global {
     }
 }
 
-export default function SmoothScroll(): null {
+type SmoothScrollProps = { content: PersonContent };
+
+export default function SmoothScroll({ content }: SmoothScrollProps): null {
     useEffect(() => {
         gsap.registerPlugin(ScrollTrigger);
 
@@ -32,7 +34,7 @@ export default function SmoothScroll(): null {
 
         const handleVisibilityChange = (): void => {
             document.title = document.hidden
-                ? `Come back soon - ${founderContent.profile.name}`
+                ? `Come back soon - ${content.profile.name}`
                 : originalTitle;
         };
 
