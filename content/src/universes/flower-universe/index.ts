@@ -1,9 +1,10 @@
 import type { Universe } from '../types';
+import { createPreviewDataUri } from '../preview';
 
 export const flowerUniverse: Universe = {
-    id: 'universe-08', slug: 'flower-universe', title: 'Flower Universe',
-    description: 'A brief organic reality seen during the multiversal fall.', source: 'travel-sequence',
-    resources: { image: new URL('./assets/preview.svg', import.meta.url).href, width: 1200, height: 700, palette: { background: '#203a2b', accent: '#ff7b9c' } },
+    id: 'universe-07', slug: 'flower-universe', title: 'Flower Universe',
+    description: 'A botanical dimension where every bloom feels alive and watchful.', source: 'travel-sequence',
+    resources: { image: createPreviewDataUri('#203a2b', '#ff7b9c'), width: 1200, height: 700, palette: { background: '#203a2b', accent: '#ff7b9c' } },
 };
 
 export default flowerUniverse;
