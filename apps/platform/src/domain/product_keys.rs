@@ -1,0 +1,88 @@
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+// ─── Entities ────────────────────────────────────────────────────────────────
+
+/// A centrally issued product key.
+/// Product keys are NOT the license identity — they are activation tokens
+/// that may be associated with a license upon activation.
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct ProductKey {
+    pub id: Uuid,
+    pub product_id: Uuid,
+    pub edition_id: Option<Uuid>,
+    pub plan_id: Option<Uuid>,
+    /// BLAKE3 hash of the normalized key. The raw key is never stored.
+    pub key_hash: String,
+    /// First 5 characters for identification/lookup without exposing the full key.
+    pub key_prefix: String,
+    pub status: ProductKeyStatus,
+    pub issued_to_organization_id: Option<Uuid>,
+    pub generated_at: DateTime<Utc>,
+    pub issued_at: Option<DateTime<Utc>>,
+    pub activated_at: Option<DateTime<Utc>>,
+    pub revoked_at: Option<DateTime<Utc>>,
+    pub revoked_by: Option<String>,
+    pub revocation_reason: Option<String>,
+    pub expires_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+}
+
+// ─── Value Objects ───────────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ProductKeyStatus {
+    Generated,
+    Issued,
+    Activated,
+    Revoked,
+    Expired,
+    Replaced,
+}
+
+impl ProductKeyStatus {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Generated => "generated",
+            Self::Issued => "issued",
+            Self::Activated => "activated",
+            Self::Revoked => "revoked",
+            Self::Expired => "expired",
+            Self::Replaced => "replaced",
+        }
+    }
+
+    pub fn from_str(s: &str) -> Option<Self> {
+        match s {
+            "generated" => Some(Self::Generated),
+            "issued" => Some(Self::Issued),
+            "activated" => Some(Self::Activated),
+            "revoked" => Some(Self::Revoked),
+            "expired" => Some(Self::Expired),
+            "replaced" => Some(Self::Replaced),
+            _ => None,
+        }
+    }
+
+    /// A product key can only be activated if it is in Generated or Issued state.
+    pub fn can_activate(&self) -> bool {
+        matches!(self, Self::Generated | Self::Issued)
+    }
+}
+
+// ─── Repository Trait ────────────────────────────────────────────────────────
+
+#[async_trait::async_trait]
+pub trait ProductKeyRepository: Send + Sync {
+    async fn create(&self, key: &ProductKey) -> crate::error::Result<()>;
+    async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<ProductKey>>;
+    async fn find_by_hash(&self, key_hash: &str) -> crate::error::Result<Option<ProductKey>>;
+    async fn list_by_product(&self, product_id: Uuid) -> crate::error::Result<Vec<ProductKey>>;
+    async fn list_by_organization(
+        &self,
+        organization_id: Uuid,
+    ) -> crate::error::Result<Vec<ProductKey>>;
+    async fn update(&self, key: &ProductKey) -> crate::error::Result<()>;
+}

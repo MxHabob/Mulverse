@@ -1,0 +1,190 @@
+use std::sync::Arc;
+use chrono::{Duration, Utc};
+use rand::Rng;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::domain::audit::{AuditEvent, AuditRepository};
+use crate::domain::product_keys::{ProductKey, ProductKeyRepository, ProductKeyStatus};
+use crate::domain::products::ProductRepository;
+use crate::error::{AppError, Result};
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct GenerateKeyRequest {
+    pub edition_id: Option<Uuid>,
+    pub plan_id: Option<Uuid>,
+    pub issued_to_organization_id: Option<Uuid>,
+    pub validity_days: Option<i64>,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct GeneratedKeyResponse {
+    pub product_key: ProductKey,
+    /// The raw key string is returned ONLY ONCE upon creation and never stored.
+    pub raw_key: String,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct RevokeKeyRequest {
+    pub reason: String,
+    pub revoked_by: Option<String>,
+}
+
+pub struct ProductKeyService {
+    product_key_repo: Arc<dyn ProductKeyRepository>,
+    product_repo: Arc<dyn ProductRepository>,
+    audit_repo: Arc<dyn AuditRepository>,
+}
+
+impl ProductKeyService {
+    pub fn new(
+        product_key_repo: Arc<dyn ProductKeyRepository>,
+        product_repo: Arc<dyn ProductRepository>,
+        audit_repo: Arc<dyn AuditRepository>,
+    ) -> Self {
+        Self {
+            product_key_repo,
+            product_repo,
+            audit_repo,
+        }
+    }
+
+    /// Generate a cryptographically secure random product key string.
+    /// Format: `<PRODUCT_KEY>-XXXX-XXXX-XXXX-XXXX`
+    fn generate_raw_key(product_prefix: &str) -> String {
+        const CHARSET: &[u8] = b"23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // Crockford Base32-like (no 0, 1, I, O)
+        let mut rng = rand::thread_rng();
+
+        let mut groups = Vec::with_capacity(4);
+        for _ in 0..4 {
+            let chunk: String = (0..4)
+                .map(|_| {
+                    let idx = rng.gen_range(0..CHARSET.len());
+                    CHARSET[idx] as char
+                })
+                .collect();
+            groups.push(chunk);
+        }
+
+        format!("{}-{}", product_prefix.to_uppercase(), groups.join("-"))
+    }
+
+    /// Normalize a raw key string for hashing/lookup (strip whitespace and uppercase).
+    pub fn normalize_key(raw: &str) -> String {
+        raw.trim().to_uppercase()
+    }
+
+    /// Compute BLAKE3 hash of a normalized key.
+    pub fn hash_key(normalized: &str) -> String {
+        blake3::hash(normalized.as_bytes()).to_hex().to_string()
+    }
+
+    pub async fn generate_key(
+        &self,
+        product_id: Uuid,
+        req: GenerateKeyRequest,
+    ) -> Result<GeneratedKeyResponse> {
+        let product = self
+            .product_repo
+            .find_by_id(product_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
+
+        let raw_key = Self::generate_raw_key(&product.stable_key);
+        let normalized = Self::normalize_key(&raw_key);
+        let key_hash = Self::hash_key(&normalized);
+        let key_prefix = raw_key.chars().take(8).collect::<String>();
+
+        let now = Utc::now();
+        let expires_at = req.validity_days.map(|days| now + Duration::days(days));
+        let status = if req.issued_to_organization_id.is_some() {
+            ProductKeyStatus::Issued
+        } else {
+            ProductKeyStatus::Generated
+        };
+
+        let product_key = ProductKey {
+            id: Uuid::new_v4(),
+            product_id,
+            edition_id: req.edition_id,
+            plan_id: req.plan_id,
+            key_hash,
+            key_prefix,
+            status,
+            issued_to_organization_id: req.issued_to_organization_id,
+            generated_at: now,
+            issued_at: if req.issued_to_organization_id.is_some() { Some(now) } else { None },
+            activated_at: None,
+            revoked_at: None,
+            revoked_by: None,
+            revocation_reason: None,
+            expires_at,
+            created_at: now,
+        };
+
+        self.product_key_repo.create(&product_key).await?;
+
+        let mut audit = AuditEvent::new(
+            "PRODUCT_KEY_GENERATED",
+            "ProductKey",
+            product_key.id.to_string(),
+            "GENERATE",
+        )
+        .with_product(product_id)
+        .with_details(format!("Generated key with prefix {}", product_key.key_prefix));
+
+        if let Some(org_id) = req.issued_to_organization_id {
+            audit = audit.with_organization(org_id);
+        }
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(GeneratedKeyResponse {
+            product_key,
+            raw_key,
+        })
+    }
+
+    pub async fn get_key_by_id(&self, id: Uuid) -> Result<ProductKey> {
+        self.product_key_repo
+            .find_by_id(id)
+            .await?
+            .ok_or_else(|| AppError::not_found("ProductKey", id.to_string()))
+    }
+
+    pub async fn find_by_raw_key(&self, raw_key: &str) -> Result<Option<ProductKey>> {
+        let normalized = Self::normalize_key(raw_key);
+        let hash = Self::hash_key(&normalized);
+        self.product_key_repo.find_by_hash(&hash).await
+    }
+
+    pub async fn revoke_key(&self, id: Uuid, req: RevokeKeyRequest) -> Result<ProductKey> {
+        let mut key = self.get_key_by_id(id).await?;
+
+        if key.status == ProductKeyStatus::Revoked {
+            return Ok(key);
+        }
+
+        let now = Utc::now();
+        key.status = ProductKeyStatus::Revoked;
+        key.revoked_at = Some(now);
+        key.revoked_by = req.revoked_by;
+        key.revocation_reason = Some(req.reason.clone());
+
+        self.product_key_repo.update(&key).await?;
+
+        let audit = AuditEvent::new("PRODUCT_KEY_REVOKED", "ProductKey", key.id.to_string(), "REVOKE")
+            .with_product(key.product_id)
+            .with_details(format!("Revoked key prefix {}: {}", key.key_prefix, req.reason));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(key)
+    }
+
+    pub async fn list_by_product(&self, product_id: Uuid) -> Result<Vec<ProductKey>> {
+        self.product_key_repo.list_by_product(product_id).await
+    }
+
+    pub async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<ProductKey>> {
+        self.product_key_repo.list_by_organization(org_id).await
+    }
+}

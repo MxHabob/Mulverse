@@ -1,0 +1,137 @@
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+// ─── Entities ────────────────────────────────────────────────────────────────
+
+/// Cryptographic signing key used to sign license/entitlement documents.
+/// Private keys are stored encrypted. Products only receive the public key.
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct SigningKey {
+    pub id: Uuid,
+    pub key_version: i32,
+    pub algorithm: String,
+    /// Base64-encoded public key bytes.
+    pub public_key_b64: String,
+    /// Base64-encoded encrypted private key bytes.
+    /// In production, this should be encrypted with a master key from a KMS.
+    /// For the initial implementation, the raw private key is base64-encoded.
+    pub private_key_encrypted_b64: String,
+    pub status: SigningKeyStatus,
+    pub created_at: DateTime<Utc>,
+    pub rotated_at: Option<DateTime<Utc>>,
+}
+
+/// A signed entitlement document that can be verified offline by a product.
+/// This is the artifact delivered to the product runtime.
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct SignedEntitlement {
+    /// Document format version.
+    pub v: u32,
+    /// Signing key ID for key rotation support.
+    pub kid: String,
+    /// Algorithm identifier.
+    pub alg: String,
+    /// The entitlement payload.
+    pub payload: EntitlementPayload,
+    /// Base64-encoded Ed25519 signature of the canonical JSON payload.
+    pub sig: String,
+}
+
+/// The entitlement payload included in the signed document.
+/// Contains only information needed by the product runtime.
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct EntitlementPayload {
+    pub license_id: String,
+    pub product_key: String,
+    pub product_id: String,
+    pub organization_id: String,
+    pub edition_key: Option<String>,
+    pub plan_key: Option<String>,
+    pub entitlements: Vec<EntitlementGrant>,
+    pub limits: Vec<LimitGrant>,
+    pub activation_id: String,
+    pub installation_id: String,
+    pub issued_at: String,
+    pub valid_from: String,
+    pub valid_until: Option<String>,
+    pub offline_allowed: bool,
+    pub offline_grace_period_days: Option<i32>,
+    pub verification_interval_hours: Option<i32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct EntitlementGrant {
+    pub key: String,
+    pub granted: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct LimitGrant {
+    pub key: String,
+    pub max_value: i64,
+}
+
+// ─── Value Objects ───────────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SigningKeyStatus {
+    Active,
+    Rotated,
+    Revoked,
+}
+
+impl SigningKeyStatus {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Active => "active",
+            Self::Rotated => "rotated",
+            Self::Revoked => "revoked",
+        }
+    }
+
+    pub fn from_str(s: &str) -> Option<Self> {
+        match s {
+            "active" => Some(Self::Active),
+            "rotated" => Some(Self::Rotated),
+            "revoked" => Some(Self::Revoked),
+            _ => None,
+        }
+    }
+}
+
+// ─── Signing Service Trait ───────────────────────────────────────────────────
+
+#[async_trait::async_trait]
+pub trait SigningService: Send + Sync {
+    /// Sign an entitlement payload and return a complete signed document.
+    async fn sign_entitlement(
+        &self,
+        payload: EntitlementPayload,
+    ) -> crate::error::Result<SignedEntitlement>;
+
+    /// Verify a signed entitlement document.
+    async fn verify_entitlement(
+        &self,
+        document: &SignedEntitlement,
+    ) -> crate::error::Result<bool>;
+
+    /// Get the active public key for products to embed.
+    async fn get_active_public_key(&self) -> crate::error::Result<(String, String)>;
+
+    /// Rotate the signing key. The old key is marked as Rotated but kept for verification.
+    async fn rotate_key(&self) -> crate::error::Result<SigningKey>;
+}
+
+// ─── Signing Key Repository ─────────────────────────────────────────────────
+
+#[async_trait::async_trait]
+pub trait SigningKeyRepository: Send + Sync {
+    async fn create(&self, key: &SigningKey) -> crate::error::Result<()>;
+    async fn find_active(&self) -> crate::error::Result<Option<SigningKey>>;
+    async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<SigningKey>>;
+    async fn find_by_kid(&self, kid: &str) -> crate::error::Result<Option<SigningKey>>;
+    async fn list_all(&self) -> crate::error::Result<Vec<SigningKey>>;
+    async fn update(&self, key: &SigningKey) -> crate::error::Result<()>;
+}

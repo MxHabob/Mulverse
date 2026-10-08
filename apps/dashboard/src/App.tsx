@@ -1,0 +1,62 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ProtectedRoute } from './components/auth/protected-route';
+import { DashboardLayout } from './components/layout/dashboard-layout';
+import { LoginPage } from './components/pages/login-page';
+import { AcceptInvitationPage } from './components/pages/accept-invitation-page';
+import { OverviewPage } from './components/pages/overview-page';
+import { ProductsPage } from './components/pages/products-page';
+import { LicensesPage } from './components/pages/licenses-page';
+import { ActivationsPage } from './components/pages/activations-page';
+import { KeysPage } from './components/pages/keys-page';
+import { ReleasesPage } from './components/pages/releases-page';
+import { IdentityPage } from './components/pages/identity-page';
+import { AuditPage } from './components/pages/audit-page';
+import { SettingsPage } from './components/pages/settings-page';
+import { NotFoundPage } from './components/pages/not-found-page';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 30,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <Routes>
+          {/* Public Authentication Routes */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
+
+          {/* Protected Dashboard Routes */}
+          <Route
+            element={
+              <ProtectedRoute>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/" element={<Navigate to="/overview" replace />} />
+            <Route path="/overview" element={<OverviewPage />} />
+            <Route path="/products" element={<ProductsPage />} />
+            <Route path="/licenses" element={<LicensesPage />} />
+            <Route path="/activations" element={<ActivationsPage />} />
+            <Route path="/keys" element={<KeysPage />} />
+            <Route path="/releases" element={<ReleasesPage />} />
+            <Route path="/identity" element={<IdentityPage />} />
+            <Route path="/audit" element={<AuditPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/account" element={<Navigate to="/settings" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}

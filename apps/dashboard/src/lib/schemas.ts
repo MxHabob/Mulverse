@@ -1,0 +1,107 @@
+import { z } from 'zod';
+
+export const createProductSchema = z.object({
+  name: z.string().min(2, 'Product name must be at least 2 characters'),
+  slug: z.string().min(2, 'Slug must be at least 2 characters').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
+  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
+  product_type: z.enum(['desktop_application', 'web_application', 'saa_s', 'api', 'service', 'library'] as const),
+  description: z.string().optional(),
+});
+
+export type CreateProductFormValues = z.infer<typeof createProductSchema>;
+
+export const createEditionSchema = z.object({
+  name: z.string().min(2, 'Edition name must be at least 2 characters'),
+  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
+  description: z.string().optional(),
+  display_order: z.number().int().min(0).default(0),
+});
+
+export type CreateEditionFormValues = z.infer<typeof createEditionSchema>;
+
+export const createPlanSchema = z.object({
+  edition_id: z.string().min(1, 'Edition is required'),
+  name: z.string().min(2, 'Plan name must be at least 2 characters'),
+  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
+  description: z.string().optional(),
+  display_order: z.number().int().min(0).default(0),
+});
+
+export type CreatePlanFormValues = z.infer<typeof createPlanSchema>;
+
+export const createEntitlementSchema = z.object({
+  name: z.string().min(2, 'Entitlement name must be at least 2 characters'),
+  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
+  entitlement_type: z.enum(['boolean', 'limit', 'tier'] as const),
+  description: z.string().optional(),
+});
+
+export type CreateEntitlementFormValues = z.infer<typeof createEntitlementSchema>;
+
+export const createLicenseSchema = z.object({
+  product_id: z.string().min(1, 'Product is required'),
+  organization_id: z.string().min(1, 'Organization is required'),
+  edition_id: z.string().optional(),
+  plan_id: z.string().optional(),
+  max_activations: z.number().int().min(1, 'Must have at least 1 activation seat').default(1),
+  offline_allowed: z.boolean().default(true),
+  offline_grace_period_days: z.number().int().min(0).default(30),
+  valid_from: z.string().optional(),
+  valid_until: z.string().optional(),
+});
+
+export type CreateLicenseFormValues = z.infer<typeof createLicenseSchema>;
+
+export const generateKeySchema = z.object({
+  product_id: z.string().min(1, 'Product is required'),
+  edition_id: z.string().optional(),
+  plan_id: z.string().optional(),
+  issued_to_organization_id: z.string().optional(),
+  validity_days: z.number().int().min(1).default(365),
+});
+
+export type GenerateKeyFormValues = z.infer<typeof generateKeySchema>;
+
+export const createChannelSchema = z.object({
+  name: z.string().min(2, 'Channel name is required'),
+  stable_key: z.string().min(2, 'Stable key is required').regex(/^[a-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
+  description: z.string().optional(),
+  display_order: z.number().int().min(0).default(0),
+});
+
+export type CreateChannelFormValues = z.infer<typeof createChannelSchema>;
+
+export const createReleaseSchema = z.object({
+  channel_id: z.string().min(1, 'Channel is required'),
+  version: z.string().min(1, 'Semver version is required').regex(/^v?\d+\.\d+\.\d+/, 'Must follow semantic versioning (e.g. 1.0.0)'),
+  release_notes: z.string().optional(),
+  min_upgrade_version: z.string().optional(),
+});
+
+export type CreateReleaseFormValues = z.infer<typeof createReleaseSchema>;
+
+export const createOrganizationSchema = z.object({
+  name: z.string().min(2, 'Organization name is required'),
+  slug: z.string().min(2, 'Slug is required').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
+});
+
+export type CreateOrganizationFormValues = z.infer<typeof createOrganizationSchema>;
+
+export const inviteMemberSchema = z.object({
+  email: z.string().email('Valid email address is required'),
+  role_id: z.string().min(1, 'Role is required'),
+  invited_by: z.string().min(1, 'Inviter ID is required'),
+});
+
+export type InviteMemberFormValues = z.infer<typeof inviteMemberSchema>;
+
+export const createUserSchema = z.object({
+  email: z.string().email('Valid email address is required'),
+  first_name: z.string().min(1, 'First name is required'),
+  last_name: z.string().min(1, 'Last name is required'),
+  password: z.string().min(8, 'Password must be at least 8 characters').optional(),
+  timezone: z.string().default('UTC'),
+  locale: z.string().default('en-US'),
+});
+
+export type CreateUserFormValues = z.infer<typeof createUserSchema>;

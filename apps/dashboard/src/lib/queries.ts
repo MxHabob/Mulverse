@@ -1,0 +1,566 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  listProducts,
+  createProduct,
+  listEditions,
+  createEdition,
+  listPlans,
+  createPlan,
+  listEntitlements,
+  createEntitlement,
+  listLimits,
+  listOrganizations,
+  createOrganization,
+  listLicensesByProduct,
+  listLicensesByOrg,
+  createLicense,
+  renewLicense,
+  revokeLicense,
+  suspendLicense,
+  listKeysByProduct,
+  generateKey,
+  revokeKey,
+  listChannels,
+  createChannel,
+  listReleases,
+  createRelease,
+  publishRelease,
+  withdrawRelease,
+  addArtifact,
+  listArtifacts,
+  listUsers,
+  createUser,
+  listEmployees,
+  listDepartments,
+  listRoles,
+  listPermissions,
+  listRecentAudit,
+  getActivePublicKey,
+  type CreateProductRequest,
+  type CreateEditionRequest,
+  type CreatePlanRequest,
+  type CreateEntitlementRequest,
+  type CreateOrganizationRequest,
+  type CreateLicenseRequest,
+  type GenerateKeyRequest,
+  type CreateChannelRequest,
+  type CreateReleaseRequest,
+  type CreateArtifactRequest,
+  type CreateUserRequest,
+} from '@mulverse/sdk';
+
+// Query Keys
+export const queryKeys = {
+  publicKey: ['publicKey'] as const,
+  products: ['products'] as const,
+  product: (id: string) => ['products', id] as const,
+  editions: (productId: string) => ['products', productId, 'editions'] as const,
+  plans: (productId: string) => ['products', productId, 'plans'] as const,
+  entitlements: (productId: string) => ['products', productId, 'entitlements'] as const,
+  limits: (productId: string) => ['products', productId, 'limits'] as const,
+  channels: (productId: string) => ['products', productId, 'channels'] as const,
+  releases: (productId: string) => ['products', productId, 'releases'] as const,
+  artifacts: (releaseId: string) => ['releases', releaseId, 'artifacts'] as const,
+  keysByProduct: (productId: string) => ['products', productId, 'keys'] as const,
+  licensesByProduct: (productId: string) => ['products', productId, 'licenses'] as const,
+  licensesByOrg: (orgId: string) => ['organizations', orgId, 'licenses'] as const,
+  organizations: ['organizations'] as const,
+  employees: (orgId: string) => ['organizations', orgId, 'employees'] as const,
+  departments: (orgId: string) => ['organizations', orgId, 'departments'] as const,
+  roles: (orgId: string) => ['organizations', orgId, 'roles'] as const,
+  permissions: ['permissions'] as const,
+  users: ['users'] as const,
+  audit: ['audit'] as const,
+};
+
+// ==========================================
+// Cryptographic Authority Queries
+// ==========================================
+export const usePublicKeyQuery = () => {
+  return useQuery({
+    queryKey: queryKeys.publicKey,
+    queryFn: async () => {
+      const resp = await getActivePublicKey({});
+      return resp.data ?? null;
+    },
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
+};
+
+// ==========================================
+// Products & Catalog Queries & Mutations
+// ==========================================
+export const useProductsQuery = () => {
+  return useQuery({
+    queryKey: queryKeys.products,
+    queryFn: async () => {
+      const resp = await listProducts({});
+      return resp.data ?? [];
+    },
+  });
+};
+
+export const useCreateProductMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateProductRequest) => {
+      const resp = await createProduct({ body });
+      if (resp.error) throw new Error('Failed to create product');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.products });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useEditionsQuery = (productId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.editions(productId ?? ''),
+    queryFn: async () => {
+      if (!productId) return [];
+      const resp = await listEditions({ path: { product_id: productId } });
+      return resp.data ?? [];
+    },
+    enabled: !!productId,
+  });
+};
+
+export const useCreateEditionMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateEditionRequest) => {
+      const resp = await createEdition({ path: { product_id: productId }, body });
+      if (resp.error) throw new Error('Failed to create edition');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.editions(productId) });
+    },
+  });
+};
+
+export const usePlansQuery = (productId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.plans(productId ?? ''),
+    queryFn: async () => {
+      if (!productId) return [];
+      const resp = await listPlans({ path: { product_id: productId } });
+      return resp.data ?? [];
+    },
+    enabled: !!productId,
+  });
+};
+
+export const useCreatePlanMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreatePlanRequest) => {
+      const resp = await createPlan({ path: { product_id: productId }, body });
+      if (resp.error) throw new Error('Failed to create plan');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.plans(productId) });
+    },
+  });
+};
+
+export const useEntitlementsQuery = (productId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.entitlements(productId ?? ''),
+    queryFn: async () => {
+      if (!productId) return [];
+      const resp = await listEntitlements({ path: { product_id: productId } });
+      return resp.data ?? [];
+    },
+    enabled: !!productId,
+  });
+};
+
+export const useCreateEntitlementMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateEntitlementRequest) => {
+      const resp = await createEntitlement({ path: { product_id: productId }, body });
+      if (resp.error) throw new Error('Failed to create entitlement');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.entitlements(productId) });
+    },
+  });
+};
+
+export const useLimitsQuery = (productId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.limits(productId ?? ''),
+    queryFn: async () => {
+      if (!productId) return [];
+      const resp = await listLimits({ path: { product_id: productId } });
+      return resp.data ?? [];
+    },
+    enabled: !!productId,
+  });
+};
+
+// ==========================================
+// Organizations Queries & Mutations
+// ==========================================
+export const useOrganizationsQuery = () => {
+  return useQuery({
+    queryKey: queryKeys.organizations,
+    queryFn: async () => {
+      const resp = await listOrganizations({});
+      return resp.data ?? [];
+    },
+  });
+};
+
+export const useCreateOrganizationMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateOrganizationRequest) => {
+      const resp = await createOrganization({ body });
+      if (resp.error) throw new Error('Failed to create organization');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.organizations });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+// ==========================================
+// Licenses Queries & Mutations
+// ==========================================
+export const useLicensesByProductQuery = (productId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.licensesByProduct(productId ?? ''),
+    queryFn: async () => {
+      if (!productId) return [];
+      const resp = await listLicensesByProduct({ path: { product_id: productId } });
+      return resp.data ?? [];
+    },
+    enabled: !!productId,
+  });
+};
+
+export const useLicensesByOrgQuery = (orgId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.licensesByOrg(orgId ?? ''),
+    queryFn: async () => {
+      if (!orgId) return [];
+      const resp = await listLicensesByOrg({ path: { id: orgId } });
+      return resp.data ?? [];
+    },
+    enabled: !!orgId,
+  });
+};
+
+export const useCreateLicenseMutation = (productId?: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateLicenseRequest) => {
+      const resp = await createLicense({ body });
+      if (resp.error) throw new Error('Failed to create license');
+      return resp.data;
+    },
+    onSuccess: () => {
+      if (productId) qc.invalidateQueries({ queryKey: queryKeys.licensesByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useRenewLicenseMutation = (licenseId: string, productId?: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (newValidUntil: string) => {
+      const resp = await renewLicense({ path: { id: licenseId }, body: { new_valid_until: newValidUntil } });
+      if (resp.error) throw new Error('Failed to renew license');
+      return resp.data;
+    },
+    onSuccess: () => {
+      if (productId) qc.invalidateQueries({ queryKey: queryKeys.licensesByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useRevokeLicenseMutation = (licenseId: string, productId?: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (reason: string) => {
+      const resp = await revokeLicense({ path: { id: licenseId }, body: { reason } });
+      if (resp.error) throw new Error('Failed to revoke license');
+      return resp.data;
+    },
+    onSuccess: () => {
+      if (productId) qc.invalidateQueries({ queryKey: queryKeys.licensesByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useSuspendLicenseMutation = (licenseId: string, productId?: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const resp = await suspendLicense({ path: { id: licenseId } });
+      if (resp.error) throw new Error('Failed to suspend license');
+      return resp.data;
+    },
+    onSuccess: () => {
+      if (productId) qc.invalidateQueries({ queryKey: queryKeys.licensesByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+// ==========================================
+// Product Keys Queries & Mutations
+// ==========================================
+export const useKeysByProductQuery = (productId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.keysByProduct(productId ?? ''),
+    queryFn: async () => {
+      if (!productId) return [];
+      const resp = await listKeysByProduct({ path: { product_id: productId } });
+      return resp.data ?? [];
+    },
+    enabled: !!productId,
+  });
+};
+
+export const useGenerateKeyMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: GenerateKeyRequest) => {
+      const resp = await generateKey({ path: { product_id: productId }, body });
+      if (resp.error) throw new Error('Failed to generate product key');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.keysByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useRevokeKeyMutation = (productId?: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ keyId, reason }: { keyId: string; reason: string }) => {
+      const resp = await revokeKey({ path: { id: keyId }, body: { reason } });
+      if (resp.error) throw new Error('Failed to revoke key');
+      return resp.data;
+    },
+    onSuccess: () => {
+      if (productId) qc.invalidateQueries({ queryKey: queryKeys.keysByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+// ==========================================
+// Releases & Channels Queries & Mutations
+// ==========================================
+export const useChannelsQuery = (productId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.channels(productId ?? ''),
+    queryFn: async () => {
+      if (!productId) return [];
+      const resp = await listChannels({ path: { product_id: productId } });
+      return resp.data ?? [];
+    },
+    enabled: !!productId,
+  });
+};
+
+export const useCreateChannelMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateChannelRequest) => {
+      const resp = await createChannel({ path: { product_id: productId }, body });
+      if (resp.error) throw new Error('Failed to create channel');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.channels(productId) });
+    },
+  });
+};
+
+export const useReleasesQuery = (productId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.releases(productId ?? ''),
+    queryFn: async () => {
+      if (!productId) return [];
+      const resp = await listReleases({ path: { product_id: productId } });
+      return resp.data ?? [];
+    },
+    enabled: !!productId,
+  });
+};
+
+export const useCreateReleaseMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateReleaseRequest) => {
+      const resp = await createRelease({ path: { product_id: productId }, body });
+      if (resp.error) throw new Error('Failed to create release');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.releases(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const usePublishReleaseMutation = (productId?: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (releaseId: string) => {
+      const resp = await publishRelease({ path: { id: releaseId } });
+      if (resp.error) throw new Error('Failed to publish release');
+      return resp.data;
+    },
+    onSuccess: () => {
+      if (productId) qc.invalidateQueries({ queryKey: queryKeys.releases(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useWithdrawReleaseMutation = (productId?: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (releaseId: string) => {
+      const resp = await withdrawRelease({ path: { id: releaseId } });
+      if (resp.error) throw new Error('Failed to withdraw release');
+      return resp.data;
+    },
+    onSuccess: () => {
+      if (productId) qc.invalidateQueries({ queryKey: queryKeys.releases(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useArtifactsQuery = (releaseId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.artifacts(releaseId ?? ''),
+    queryFn: async () => {
+      if (!releaseId) return [];
+      const resp = await listArtifacts({ path: { id: releaseId } });
+      return resp.data ?? [];
+    },
+    enabled: !!releaseId,
+  });
+};
+
+export const useAddArtifactMutation = (releaseId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateArtifactRequest) => {
+      const resp = await addArtifact({ path: { id: releaseId }, body });
+      if (resp.error) throw new Error('Failed to attach artifact');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.artifacts(releaseId) });
+    },
+  });
+};
+
+// ==========================================
+// Identity, Users, RBAC Queries & Mutations
+// ==========================================
+export const useUsersQuery = () => {
+  return useQuery({
+    queryKey: queryKeys.users,
+    queryFn: async () => {
+      const resp = await listUsers({ path: { limit: 50, offset: 0 } });
+      return resp.data ?? [];
+    },
+  });
+};
+
+export const useCreateUserMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateUserRequest) => {
+      const resp = await createUser({ body });
+      if (resp.error) throw new Error('Failed to create user');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.users });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useEmployeesQuery = (orgId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.employees(orgId ?? ''),
+    queryFn: async () => {
+      if (!orgId) return [];
+      const resp = await listEmployees({ path: { id: orgId } });
+      return resp.data ?? [];
+    },
+    enabled: !!orgId,
+  });
+};
+
+export const useDepartmentsQuery = (orgId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.departments(orgId ?? ''),
+    queryFn: async () => {
+      if (!orgId) return [];
+      const resp = await listDepartments({ path: { id: orgId } });
+      return resp.data ?? [];
+    },
+    enabled: !!orgId,
+  });
+};
+
+export const useRolesQuery = (orgId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.roles(orgId ?? ''),
+    queryFn: async () => {
+      if (!orgId) return [];
+      const resp = await listRoles({ path: { id: orgId } });
+      return resp.data ?? [];
+    },
+    enabled: !!orgId,
+  });
+};
+
+export const usePermissionsQuery = () => {
+  return useQuery({
+    queryKey: queryKeys.permissions,
+    queryFn: async () => {
+      const resp = await listPermissions({});
+      return resp.data ?? [];
+    },
+  });
+};
+
+// ==========================================
+// Audit Trail Queries
+// ==========================================
+export const useAuditQuery = () => {
+  return useQuery({
+    queryKey: queryKeys.audit,
+    queryFn: async () => {
+      const resp = await listRecentAudit({ path: { limit: 50, offset: 0 } });
+      return resp.data ?? [];
+    },
+  });
+};

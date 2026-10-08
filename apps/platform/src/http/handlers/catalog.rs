@@ -1,0 +1,174 @@
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::response::IntoResponse;
+use axum::Json;
+use uuid::Uuid;
+
+use crate::application::catalog::{
+    CreateEditionRequest, CreatePlanRequest, UpdateEditionRequest, UpdatePlanRequest,
+};
+use crate::domain::catalog::{ProductEdition, ProductPlan};
+use crate::error::Result;
+use crate::http::state::AppState;
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/products/{product_id}/editions",
+    tag = "catalog",
+    params(
+        ("product_id" = Uuid, Path, description = "Product ID")
+    ),
+    responses(
+        (status = 200, description = "List editions for product", body = Vec<ProductEdition>)
+    )
+)]
+pub async fn list_editions(
+    State(state): State<AppState>,
+    Path(product_id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    let editions = state.catalog_service.list_editions(product_id).await?;
+    Ok(Json(editions))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/products/{product_id}/editions",
+    tag = "catalog",
+    params(
+        ("product_id" = Uuid, Path, description = "Product ID")
+    ),
+    request_body = CreateEditionRequest,
+    responses(
+        (status = 201, description = "Edition created", body = ProductEdition)
+    )
+)]
+pub async fn create_edition(
+    State(state): State<AppState>,
+    Path(product_id): Path<Uuid>,
+    Json(req): Json<CreateEditionRequest>,
+) -> Result<impl IntoResponse> {
+    let edition = state.catalog_service.create_edition(product_id, req).await?;
+    Ok((StatusCode::CREATED, Json(edition)))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/editions/{id}",
+    tag = "catalog",
+    params(
+        ("id" = Uuid, Path, description = "Edition ID")
+    ),
+    responses(
+        (status = 200, description = "Edition details", body = ProductEdition),
+        (status = 404, description = "Edition not found")
+    )
+)]
+pub async fn get_edition(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    let edition = state.catalog_service.get_edition(id).await?;
+    Ok(Json(edition))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/editions/{id}",
+    tag = "catalog",
+    params(
+        ("id" = Uuid, Path, description = "Edition ID")
+    ),
+    request_body = UpdateEditionRequest,
+    responses(
+        (status = 200, description = "Edition updated", body = ProductEdition)
+    )
+)]
+pub async fn update_edition(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<UpdateEditionRequest>,
+) -> Result<impl IntoResponse> {
+    let edition = state.catalog_service.update_edition(id, req).await?;
+    Ok(Json(edition))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/products/{product_id}/plans",
+    tag = "catalog",
+    params(
+        ("product_id" = Uuid, Path, description = "Product ID")
+    ),
+    responses(
+        (status = 200, description = "List plans for product", body = Vec<ProductPlan>)
+    )
+)]
+pub async fn list_plans(
+    State(state): State<AppState>,
+    Path(product_id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    let plans = state.catalog_service.list_plans_by_product(product_id).await?;
+    Ok(Json(plans))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/products/{product_id}/plans",
+    tag = "catalog",
+    params(
+        ("product_id" = Uuid, Path, description = "Product ID")
+    ),
+    request_body = CreatePlanRequest,
+    responses(
+        (status = 201, description = "Plan created", body = ProductPlan)
+    )
+)]
+pub async fn create_plan(
+    State(state): State<AppState>,
+    Path(product_id): Path<Uuid>,
+    Json(req): Json<CreatePlanRequest>,
+) -> Result<impl IntoResponse> {
+    let plan = state.catalog_service.create_plan(product_id, req).await?;
+    Ok((StatusCode::CREATED, Json(plan)))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/plans/{id}",
+    tag = "catalog",
+    params(
+        ("id" = Uuid, Path, description = "Plan ID")
+    ),
+    responses(
+        (status = 200, description = "Plan details", body = ProductPlan),
+        (status = 404, description = "Plan not found")
+    )
+)]
+pub async fn get_plan(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    let plan = state.catalog_service.get_plan(id).await?;
+    Ok(Json(plan))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/plans/{id}",
+    tag = "catalog",
+    params(
+        ("id" = Uuid, Path, description = "Plan ID")
+    ),
+    request_body = UpdatePlanRequest,
+    responses(
+        (status = 200, description = "Plan updated", body = ProductPlan)
+    )
+)]
+pub async fn update_plan(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<UpdatePlanRequest>,
+) -> Result<impl IntoResponse> {
+    let plan = state.catalog_service.update_plan(id, req).await?;
+    Ok(Json(plan))
+}
