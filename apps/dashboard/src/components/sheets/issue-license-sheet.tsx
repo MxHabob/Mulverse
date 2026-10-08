@@ -84,15 +84,23 @@ export const IssueLicenseSheet: React.FC<Props> = ({
 
   const onSubmit = async (data: CreateLicenseFormValues) => {
     try {
+      let validUntilIso: string | undefined = undefined;
+      if (data.valid_until && data.valid_until.trim() !== '') {
+        const parsed = new Date(data.valid_until);
+        if (!isNaN(parsed.getTime())) {
+          validUntilIso = parsed.toISOString();
+        }
+      }
+
       await mutation.mutateAsync({
         product_id: data.product_id,
         organization_id: data.organization_id,
-        edition_id: data.edition_id || undefined,
-        plan_id: data.plan_id || undefined,
-        max_activations: data.max_activations,
-        offline_allowed: data.offline_allowed,
-        offline_grace_period_days: data.offline_grace_period_days,
-        valid_until: data.valid_until || undefined,
+        edition_id: data.edition_id && data.edition_id.trim() !== '' ? data.edition_id : undefined,
+        plan_id: data.plan_id && data.plan_id.trim() !== '' ? data.plan_id : undefined,
+        max_activations: Number(data.max_activations) || 5,
+        offline_allowed: data.offline_allowed ?? true,
+        offline_grace_period_days: Number(data.offline_grace_period_days) || 30,
+        valid_until: validUntilIso,
       });
       toast.success('Commercial license issued', {
         description: 'The cryptographic license certificate has been minted and signed.',
