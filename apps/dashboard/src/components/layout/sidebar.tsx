@@ -1,0 +1,133 @@
+import React from 'react';
+import { NavLink } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  Box,
+  KeyRound,
+  ShieldCheck,
+  Laptop,
+  GitBranch,
+  Users,
+  History,
+  Settings,
+  Server,
+  Sparkles,
+} from 'lucide-react';
+import { usePlatform } from '../../context/platform-context';
+import { Badge } from '@mulverse/ui/components/badge';
+
+interface NavItem {
+  path: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badgeKey?: 'products' | 'identity';
+}
+
+const navItems: NavItem[] = [
+  { path: '/overview', label: 'Overview', icon: LayoutDashboard },
+  { path: '/products', label: 'Products & Catalog', icon: Box, badgeKey: 'products' },
+  { path: '/licenses', label: 'Licenses & Grants', icon: ShieldCheck },
+  { path: '/activations', label: 'Device Seats', icon: Laptop },
+  { path: '/keys', label: 'Product Keys', icon: KeyRound },
+  { path: '/releases', label: 'Releases & Updates', icon: GitBranch },
+  { path: '/identity', label: 'Identity & RBAC', icon: Users, badgeKey: 'identity' },
+  { path: '/audit', label: 'Audit Trail', icon: History },
+  { path: '/settings', label: 'Settings & Security', icon: Settings },
+];
+
+export const Sidebar: React.FC = () => {
+  const { isBackendConnected, products, organizations } = usePlatform();
+
+  return (
+    <aside className="w-64 border-r border-slate-800/80 bg-slate-950/60 backdrop-blur-xl flex flex-col justify-between shrink-0 select-none">
+      {/* Brand Header */}
+      <div>
+        <div className="h-16 flex items-center px-6 border-b border-slate-800/80 gap-3">
+          <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 ring-1 ring-white/20">
+            <Sparkles className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-base tracking-tight text-white">MULVERSE</span>
+              <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 border-indigo-500/40 text-indigo-300 bg-indigo-500/10">
+                PRO
+              </Badge>
+            </div>
+            <p className="text-[11px] text-slate-400">Platform Management</p>
+          </div>
+        </div>
+
+        {/* Navigation items */}
+        <div className="px-3 py-4 space-y-1">
+          <div className="px-3 py-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+            Core Modules
+          </div>
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={({ isActive }) =>
+                  `w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 group ${
+                    isActive
+                      ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/30 shadow-sm shadow-indigo-500/10 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon
+                      className={`h-4 w-4 transition-colors ${
+                        isActive ? 'text-indigo-400' : 'text-slate-500 group-hover:text-slate-300'
+                      }`}
+                    />
+                    <span className="flex-1 text-left">{item.label}</span>
+                    {item.badgeKey === 'products' && products.length > 0 && (
+                      <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 font-mono">
+                        {products.length}
+                      </span>
+                    )}
+                    {item.badgeKey === 'identity' && organizations.length > 0 && (
+                      <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 font-mono">
+                        {organizations.length}
+                      </span>
+                    )}
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Footer System Health Status */}
+      <div className="p-4 border-t border-slate-800/80 m-3 rounded-xl bg-slate-900/40 border">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-2">
+            <Server className="h-4 w-4 text-slate-400" />
+            <span className="text-xs font-semibold text-slate-300">Engine Node</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                isBackendConnected
+                  ? 'bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]'
+                  : 'bg-amber-500'
+              }`}
+            />
+            <span className="text-[11px] text-slate-400 font-mono">
+              {isBackendConnected ? 'Online' : 'Standby'}
+            </span>
+          </div>
+        </div>
+        <div className="text-[11px] text-slate-500 flex items-center justify-between">
+          <span>Port 8080</span>
+          <span className="font-mono">v0.1.0-dalek</span>
+        </div>
+      </div>
+    </aside>
+  );
+};
+
