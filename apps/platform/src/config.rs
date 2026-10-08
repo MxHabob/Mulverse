@@ -14,7 +14,7 @@ impl AppConfig {
             port: std::env::var("MULVERSE_PORT")
                 .ok()
                 .and_then(|v| v.parse().ok())
-                .unwrap_or(3100),
+                .unwrap_or(8080),
             database_url: std::env::var("MULVERSE_DATABASE_URL")
                 .unwrap_or_else(|_| "sqlite:mulverse_platform.db?mode=rwc".to_string()),
             signing_key_dir: std::env::var("MULVERSE_SIGNING_KEY_DIR")

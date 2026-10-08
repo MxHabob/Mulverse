@@ -33,6 +33,7 @@ pub async fn run(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         (12, "create_users_and_identity", include_str!("sql/012_users_and_identity.sql")),
         (13, "create_employees_and_departments", include_str!("sql/013_employees_and_departments.sql")),
         (14, "create_rbac_and_memberships", include_str!("sql/014_rbac_and_memberships.sql")),
+        (15, "seed_initial_data", include_str!("sql/015_seed_data.sql")),
     ];
 
     for (version, name, sql) in &migrations {
