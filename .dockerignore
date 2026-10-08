@@ -1,0 +1,29 @@
+# Version control
+.git/
+.github/
+
+# Monorepo and Node artifacts
+node_modules/
+.next/
+.turbo/
+dist/
+out/
+
+# Rust artifacts
+target/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Local databases and runtime state
+*.db
+*.db-shm
+*.db-wal
+keys/
+.tmp/
+.temp/
+
+# Logs
+*.log
