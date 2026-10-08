@@ -6,11 +6,12 @@ import {
   Mail,
   ArrowRight,
   AlertCircle,
+  ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
 import { Card, CardContent } from '@mulverse/ui/components/card';
-import { loginUser, type User } from '@mulverse/sdk';
+import { loginUser } from '@mulverse/sdk';
 
 export const LoginPage: React.FC = () => {
   const { setAuth } = useAuthStore();
@@ -18,15 +19,17 @@ export const LoginPage: React.FC = () => {
   const location = useLocation();
   const from = (location.state as { from?: { pathname?: string } })?.from?.pathname || '/overview';
 
-  const [email, setEmail] = useState('admin@mulverse.io');
-  const [password, setPassword] = useState('mulverse-secure-2026');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
-    if (!email) {
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
       setAuthError('Please enter your email address');
       return;
     }
@@ -35,84 +38,39 @@ export const LoginPage: React.FC = () => {
     try {
       const resp = await loginUser({
         body: {
-          email,
-          password,
+          email: trimmedEmail,
+          password: password || undefined,
         },
       });
 
-      if (resp.data?.session_token) {
-        const token = resp.data.session_token;
-        const resolvedUser: User = resp.data.user || {
-          id: 'usr_' + Math.random().toString(36).slice(2, 9),
-          email,
-          email_verified: true,
-          first_name: email.split('@')[0],
-          last_name: 'Admin',
-          status: 'active',
-          mfa_enabled: false,
-          locale: 'en-US',
-          timezone: 'UTC',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        };
-
-        setAuth(resolvedUser, token);
+      if (resp.data?.session_token && resp.data?.user) {
+        setAuth(resp.data.user, resp.data.session_token);
         navigate(from, { replace: true });
+      } else if (resp.error) {
+        const errorData = resp.error as { message?: string; error?: string };
+        setAuthError(errorData.message || errorData.error || 'Invalid credentials. Please verify your email and password.');
       } else {
-        // Fallback for demo mode if backend is in local mock mode
-        const demoUser: User = {
-          id: 'usr_root_admin',
-          email,
-          email_verified: true,
-          first_name: email.split('@')[0],
-          last_name: 'Admin',
-          status: 'active',
-          mfa_enabled: false,
-          locale: 'en-US',
-          timezone: 'UTC',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        };
-        setAuth(demoUser, 'tok_demo_' + Date.now());
-        navigate(from, { replace: true });
+        setAuthError('Authentication failed. Server returned an invalid response.');
       }
-    } catch {
-      // Allow local sign in fallback if offline
-      const demoUser: User = {
-        id: 'usr_root_admin',
-        email,
-        email_verified: true,
-        first_name: email.split('@')[0],
-        last_name: 'Admin',
-        status: 'active',
-        mfa_enabled: false,
-        locale: 'en-US',
-        timezone: 'UTC',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      setAuth(demoUser, 'tok_local_' + Date.now());
-      navigate(from, { replace: true });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to connect to authentication server. Please verify the platform service is running.';
+      setAuthError(message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleQuickFill = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword('mulverse-secure-2026');
-  };
-
   return (
     <div className="min-h-screen w-screen bg-background text-foreground flex flex-col justify-between selection:bg-foreground selection:text-background">
-      {/* Header */}
+      {/* Top Header */}
       <header className="h-16 px-6 md:px-12 flex items-center justify-between border-b border-border">
         <div className="flex items-center gap-2 font-bold tracking-widest text-sm uppercase">
           <span>MULVERSE</span>
           <span className="text-[10px] font-mono text-muted-foreground">[ CONSOLE ]</span>
         </div>
-        <div className="text-[11px] font-mono text-muted-foreground">
-          v0.1.0-dalek
+        <div className="flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground">
+          <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
+          <span>v0.1.0-dalek</span>
         </div>
       </header>
 
@@ -123,13 +81,13 @@ export const LoginPage: React.FC = () => {
             <CardContent className="p-6 md:p-8 space-y-6">
               <div className="space-y-1">
                 <h1 className="text-lg font-bold text-foreground tracking-tight">Sign In</h1>
-                <p className="text-xs text-muted-foreground">Enter your credentials to access the platform</p>
+                <p className="text-xs text-muted-foreground">Enter your verified credentials to access the platform</p>
               </div>
 
               {authError && (
-                <div className="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{authError}</span>
+                <div className="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span className="leading-relaxed">{authError}</span>
                 </div>
               )}
 
@@ -142,6 +100,8 @@ export const LoginPage: React.FC = () => {
                   <Input
                     type="email"
                     required
+                    autoComplete="email"
+                    autoFocus
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
@@ -156,6 +116,7 @@ export const LoginPage: React.FC = () => {
                   </label>
                   <Input
                     type="password"
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
@@ -166,7 +127,7 @@ export const LoginPage: React.FC = () => {
                 <Button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full h-9 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium"
+                  className="w-full h-9 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium cursor-pointer"
                 >
                   {isLoading ? (
                     <span>Authenticating...</span>
@@ -179,34 +140,9 @@ export const LoginPage: React.FC = () => {
                 </Button>
               </form>
 
-              {/* Quick Presets */}
-              <div className="pt-2 border-t border-border space-y-2">
-                <span className="text-[10px] text-muted-foreground uppercase font-mono tracking-wider block">
-                  Quick Access
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleQuickFill('admin@mulverse.io')}
-                    className="p-2 rounded bg-muted/40 border border-border hover:bg-muted text-left text-xs transition-colors"
-                  >
-                    <div className="font-semibold text-foreground">Root Admin</div>
-                    <div className="text-[10px] text-muted-foreground font-mono truncate">admin@mulverse.io</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleQuickFill('lead@orbis-edu.com')}
-                    className="p-2 rounded bg-muted/40 border border-border hover:bg-muted text-left text-xs transition-colors"
-                  >
-                    <div className="font-semibold text-foreground">Tenant Lead</div>
-                    <div className="text-[10px] text-muted-foreground font-mono truncate">lead@orbis-edu.com</div>
-                  </button>
-                </div>
-              </div>
-
-              <div className="text-center text-[11px] text-muted-foreground">
-                Have an invite code?{' '}
-                <Link to="/accept-invitation" className="text-foreground underline">
+              <div className="text-center text-[11px] text-muted-foreground pt-2 border-t border-border">
+                Have an invitation token?{' '}
+                <Link to="/accept-invitation" className="text-foreground underline hover:text-foreground/80">
                   Accept Invitation
                 </Link>
               </div>

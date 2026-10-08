@@ -40,22 +40,25 @@ export const AcceptInvitationPage: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await acceptInvitation({
+      const resp = await acceptInvitation({
         body: {
           token,
           user_id: userId,
         },
       });
-      setIsSuccess(true);
-      setTimeout(() => {
-        navigate('/login');
-      }, 2000);
-    } catch {
-      // Demo acceptance fallback
-      setIsSuccess(true);
-      setTimeout(() => {
-        navigate('/login');
-      }, 2000);
+
+      if (resp.error) {
+        const errData = resp.error as { message?: string; error?: string };
+        setFormError(errData.message || errData.error || 'Failed to accept invitation. Invalid or expired token.');
+      } else {
+        setIsSuccess(true);
+        setTimeout(() => {
+          navigate('/login');
+        }, 2000);
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to connect to server. Please try again.';
+      setFormError(message);
     } finally {
       setIsLoading(false);
     }

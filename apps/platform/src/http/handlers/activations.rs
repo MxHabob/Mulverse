@@ -4,7 +4,7 @@ use axum::response::IntoResponse;
 use axum::Json;
 use uuid::Uuid;
 
-use crate::application::activations::{ActivateRequest, ActivationResponse, DeactivateRequest, VerifyOrRefreshRequest};
+use crate::application::activations::{ActivateRequest, DeactivateRequest, VerifyOrRefreshRequest};
 use crate::domain::activations::Activation;
 use crate::error::Result;
 use crate::http::state::AppState;

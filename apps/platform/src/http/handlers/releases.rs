@@ -5,7 +5,7 @@ use axum::Json;
 use uuid::Uuid;
 
 use crate::application::releases::{
-    CheckUpdateRequest, CheckUpdateResponse, CreateArtifactRequest, CreateChannelRequest, CreateReleaseRequest,
+    CheckUpdateRequest, CreateArtifactRequest, CreateChannelRequest, CreateReleaseRequest,
 };
 use crate::domain::artifacts::ReleaseArtifact;
 use crate::domain::releases::{Release, ReleaseChannel};

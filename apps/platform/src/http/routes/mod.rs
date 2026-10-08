@@ -147,7 +147,6 @@ pub fn build_router(state: AppState) -> Router {
 
     Router::new()
         .merge(utoipa_swagger_ui::SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", crate::http::openapi::ApiDoc::openapi()))
-        .route("/api-docs/openapi.json", get(|| async { axum::Json(crate::http::openapi::ApiDoc::openapi()) }))
         .route("/health", get(health::health_check))
         .route("/ready", get(health::readiness_check))
         .nest("/api/v1/public", public_routes)
