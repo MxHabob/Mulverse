@@ -1,10 +1,14 @@
 {
   "name": "@mulverse/sdk",
   "version": "1.0.0",
+  "type": "module",
   "description": "Unified API Client SDK (Enterprise Edition) for Mulverse Platform and Applications",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
   "files": [
     "dist",
     "openapi.json"
