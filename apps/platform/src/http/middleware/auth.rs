@@ -17,12 +17,6 @@ impl FromRequestParts<AppState> for ReleaseAutomationAuth {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let Some(expected) = state.release_api_token.as_deref() else {
-            tracing::error!("Release automation token is not configured");
-            return Err(AppError::unauthorized(
-                "Release automation is not configured",
-            ));
-        };
         let supplied = parts
             .headers
             .get("authorization")
@@ -31,13 +25,25 @@ impl FromRequestParts<AppState> for ReleaseAutomationAuth {
             .map(str::trim)
             .unwrap_or_default();
 
-        if expected.as_bytes().ct_eq(supplied.as_bytes()).unwrap_u8() == 1 && !supplied.is_empty() {
-            Ok(Self)
-        } else {
-            Err(AppError::unauthorized(
-                "Missing or invalid release automation token",
-            ))
+        if supplied.is_empty() {
+            return Err(AppError::unauthorized("Missing authorization token"));
         }
+
+        // 1. Check release automation token if configured
+        if let Some(expected) = state.release_api_token.as_deref() {
+            if expected.as_bytes().ct_eq(supplied.as_bytes()).unwrap_u8() == 1 {
+                return Ok(Self);
+            }
+        }
+
+        // 2. Allow authenticated platform users (e.g. logged into Dashboard)
+        if state.user_service.validate_session(supplied).await.is_ok() {
+            return Ok(Self);
+        }
+
+        Err(AppError::unauthorized(
+            "Missing or invalid authorization token",
+        ))
     }
 }
 

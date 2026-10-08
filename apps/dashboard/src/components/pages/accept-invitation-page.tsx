@@ -13,6 +13,7 @@ import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
 import { Card, CardContent } from '@mulverse/ui/components/card';
 import { acceptInvitation } from '@mulverse/sdk';
+import { extractErrorMessage } from '@/lib/api';
 
 export const AcceptInvitationPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -50,8 +51,10 @@ export const AcceptInvitationPage: React.FC = () => {
       });
 
       if (resp.error) {
-        const errData = resp.error as { message?: string; error?: string };
-        const msg = errData.message || errData.error || 'Failed to accept invitation. Invalid or expired token.';
+        const msg = extractErrorMessage(
+          resp.error,
+          'Failed to accept invitation. Invalid or expired token.'
+        );
         setFormError(msg);
         toast.error('Invitation activation failed', { description: msg });
       } else {
@@ -64,7 +67,7 @@ export const AcceptInvitationPage: React.FC = () => {
         }, 2000);
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to connect to server. Please try again.';
+      const message = extractErrorMessage(err, 'Failed to connect to server. Please try again.');
       setFormError(message);
       toast.error('Connection error', { description: message });
     } finally {

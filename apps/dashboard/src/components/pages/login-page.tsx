@@ -13,6 +13,7 @@ import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
 import { Card, CardContent } from '@mulverse/ui/components/card';
 import { loginUser } from '@mulverse/sdk';
+import { extractErrorMessage } from '@/lib/api';
 
 export const LoginPage: React.FC = () => {
   const { setAuth } = useAuthStore();
@@ -51,16 +52,19 @@ export const LoginPage: React.FC = () => {
         });
         navigate(from, { replace: true });
       } else if (resp.error) {
-        const errorData = resp.error as { message?: string; error?: string };
-        const msg = errorData.message || errorData.error || 'Invalid credentials. Please verify your email and password.';
+        const msg = extractErrorMessage(
+          resp.error,
+          'Invalid credentials. Please verify your email and password.'
+        );
         setAuthError(msg);
         toast.error('Authentication failed', { description: msg });
       } else {
-        setAuthError('Authentication failed. Server returned an invalid response.');
-        toast.error('Authentication failed');
+        const msg = 'Authentication failed. Server returned an invalid response.';
+        setAuthError(msg);
+        toast.error('Authentication failed', { description: msg });
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Unable to connect to authentication server.';
+      const message = extractErrorMessage(err, 'Unable to connect to authentication server.');
       setAuthError(message);
       toast.error('Connection error', { description: message });
     } finally {
