@@ -30,6 +30,8 @@ import {
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
 
+import { extractErrorMessage } from '@/lib/api';
+
 interface Props {
   defaultProductId?: string | null;
   defaultOrgId?: string | null;
@@ -46,6 +48,9 @@ export const IssueLicenseSheet: React.FC<Props> = ({
   const { data: products = [] } = useProductsQuery();
   const { data: organizations = [] } = useOrganizationsQuery();
 
+  const activeProdId = defaultProductId || products[0]?.id || '';
+  const activeOrgId = defaultOrgId || organizations[0]?.id || '';
+
   const {
     register,
     handleSubmit,
@@ -55,17 +60,20 @@ export const IssueLicenseSheet: React.FC<Props> = ({
     formState: { errors, isSubmitting },
   } = useForm<CreateLicenseFormValues>({
     resolver: zodResolver(createLicenseSchema),
-    defaultValues: {
-      product_id: defaultProductId || products[0]?.id || '',
-      organization_id: defaultOrgId || organizations[0]?.id || '',
+    values: {
+      product_id: activeProdId,
+      organization_id: activeOrgId,
       max_activations: 5,
       offline_allowed: true,
       offline_grace_period_days: 30,
     },
+    resetOptions: {
+      keepDirtyValues: true,
+    },
   });
 
-  const selectedProdId = watch('product_id') || defaultProductId || products[0]?.id || '';
-  const selectedOrgId = watch('organization_id') || defaultOrgId || organizations[0]?.id || '';
+  const selectedProdId = watch('product_id') || activeProdId;
+  const selectedOrgId = watch('organization_id') || activeOrgId;
   const selectedEditionId = watch('edition_id') || '';
   const selectedPlanId = watch('plan_id') || '';
 
@@ -91,9 +99,9 @@ export const IssueLicenseSheet: React.FC<Props> = ({
       });
       reset();
       onOpenChange(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error('Failed to issue license', {
-        description: err?.message || 'An error occurred while creating the license.',
+        description: extractErrorMessage(err, 'An error occurred while creating the license.'),
       });
     }
   };

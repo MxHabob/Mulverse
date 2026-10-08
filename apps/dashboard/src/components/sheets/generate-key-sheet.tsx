@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { generateKeySchema, type GenerateKeyFormValues } from '@/lib/schemas';
+import { extractErrorMessage } from '@/lib/api';
 import {
   useGenerateKeyMutation,
   useProductsQuery,
@@ -44,6 +45,8 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const activeProductId = defaultProductId || products[0]?.id || '';
+
   const {
     register,
     handleSubmit,
@@ -53,13 +56,16 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
     formState: { errors, isSubmitting },
   } = useForm<GenerateKeyFormValues>({
     resolver: zodResolver(generateKeySchema),
-    defaultValues: {
-      product_id: defaultProductId || products[0]?.id || '',
+    values: {
+      product_id: activeProductId,
       validity_days: 365,
+    },
+    resetOptions: {
+      keepDirtyValues: true,
     },
   });
 
-  const selectedProdId = watch('product_id') || defaultProductId || products[0]?.id || '';
+  const selectedProdId = watch('product_id') || activeProductId;
   const selectedEditionId = watch('edition_id') || '';
   const selectedPlanId = watch('plan_id') || '';
   const selectedOrgId = watch('issued_to_organization_id') || '';
@@ -84,9 +90,9 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
           description: 'Copy the key now. Plaintext keys cannot be retrieved after closing.',
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error('Failed to generate key', {
-        description: err?.message || 'Could not generate product key.',
+        description: extractErrorMessage(err, 'Could not generate product key.'),
       });
     }
   };
