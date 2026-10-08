@@ -44,15 +44,15 @@ export const KeysPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            <KeyRound className="h-5 w-5 text-indigo-400" />
-            <span>Product Key Management</span>
+          <h1 className="text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
+            <KeyRound className="h-4 w-4 text-muted-foreground" />
+            <span>Product Keys</span>
           </h1>
-          <p className="text-xs text-slate-400">
-            Generate and manage hashed product keys with automated one-way cryptographic verification.
+          <p className="text-xs text-muted-foreground">
+            Mint and manage hashed product activation keys with automated cryptographic verification.
           </p>
         </div>
 
@@ -61,10 +61,10 @@ export const KeysPage: React.FC = () => {
             <select
               value={currentProductId || ''}
               onChange={(e) => setSelectedProductId(e.target.value)}
-              className="h-9 rounded-md bg-slate-900 border border-slate-800 px-3 text-xs text-slate-200 outline-none"
+              className="h-8 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
             >
               {products.map((p) => (
-                <option key={p.id} value={p.id}>
+                <option key={p.id} value={p.id} className="bg-popover text-popover-foreground">
                   {p.name}
                 </option>
               ))}
@@ -73,7 +73,8 @@ export const KeysPage: React.FC = () => {
 
           <Button
             onClick={() => setIsGenerateSheetOpen(true)}
-            className="h-9 gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-xs shadow-lg shadow-indigo-500/20 shrink-0"
+            size="sm"
+            className="h-8 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Generate Key</span>
@@ -82,75 +83,71 @@ export const KeysPage: React.FC = () => {
       </div>
 
       {/* Keys Table Card */}
-      <Card className="bg-slate-900/40 border-slate-800 overflow-hidden">
+      <Card className="bg-card border-border overflow-hidden">
         <CardContent className="p-0">
           {loadingKeys ? (
-            <div className="p-12 text-center text-xs text-slate-500">Loading product keys...</div>
+            <div className="p-12 text-center text-xs text-muted-foreground font-mono">Loading product keys...</div>
           ) : keys.length === 0 ? (
-            <div className="p-12 text-center text-xs text-slate-500">
-              No keys generated yet for this product. Click &quot;Generate Key&quot; to issue an activation key.
+            <div className="p-12 text-center text-xs text-muted-foreground font-mono">
+              [ NO PRODUCT KEYS GENERATED ]
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-950/60 border-b border-slate-800/80 text-slate-400 font-semibold uppercase text-[10px] tracking-wider">
+                <thead className="bg-muted/40 border-b border-border text-muted-foreground font-mono uppercase text-[10px] tracking-wider">
                   <tr>
-                    <th className="p-4">Key ID / Prefix</th>
-                    <th className="p-4">Status</th>
-                    <th className="p-4">Created Date</th>
-                    <th className="p-4">Expires</th>
-                    <th className="p-4 text-right">Actions</th>
+                    <th className="p-3.5">Key Prefix / ID</th>
+                    <th className="p-3.5">Status</th>
+                    <th className="p-3.5">Created</th>
+                    <th className="p-3.5">Expires</th>
+                    <th className="p-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                <tbody className="divide-y divide-border text-foreground font-mono">
                   {keys.map((k) => (
-                    <tr key={k.id} className="hover:bg-slate-950/30 transition-colors font-mono">
-                      <td className="p-4">
+                    <tr key={k.id} className="hover:bg-muted/30 transition-colors">
+                      <td className="p-3.5">
                         <div className="flex items-center gap-2">
-                          <KeyRound className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
-                          <span className="font-bold text-slate-100">{k.key_prefix || k.id.slice(0, 12)}...</span>
+                          <KeyRound className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                          <span className="font-bold text-foreground">{k.key_prefix || k.id.slice(0, 12)}...</span>
                           <button
                             onClick={() => handleCopy(k.id)}
-                            className="text-slate-500 hover:text-slate-300 transition-colors ml-1"
+                            className="text-muted-foreground hover:text-foreground transition-colors ml-1"
                             title="Copy Key ID"
                           >
-                            {copiedKey === k.id ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                            {copiedKey === k.id ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
                           </button>
                         </div>
                       </td>
-                      <td className="p-4">
+                      <td className="p-3.5">
                         <Badge
                           variant="outline"
-                          className={`text-[10px] font-sans ${
-                            k.status === 'active'
-                              ? 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10'
-                              : 'border-rose-500/40 text-rose-400 bg-rose-500/10'
-                          }`}
+                          className="text-[10px] border-border font-mono text-muted-foreground"
                         >
                           {k.status.toUpperCase()}
                         </Badge>
                       </td>
-                      <td className="p-4 text-slate-400 text-[11px]">
+                      <td className="p-3.5 text-muted-foreground text-[11px] font-sans">
                         {new Date(k.created_at).toLocaleDateString()}
                       </td>
-                      <td className="p-4 text-slate-400 text-[11px]">
+                      <td className="p-3.5 text-muted-foreground text-[11px] font-sans">
                         {k.expires_at ? (
-                          <span className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3 text-slate-500" />
+                          <span className="flex items-center gap-1 font-mono text-[11px]">
+                            <Calendar className="h-3 w-3 text-muted-foreground" />
                             {new Date(k.expires_at).toLocaleDateString()}
                           </span>
                         ) : (
                           'Never'
                         )}
                       </td>
-                      <td className="p-4 text-right">
-                        {k.status === 'active' && (
+                      <td className="p-3.5 text-right font-sans">
+                        {k.status !== 'revoked' && (
                           <Button
                             onClick={() => handleRevoke(k.id)}
                             disabled={revokeMutation.isPending}
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 text-xs"
+                            className="h-7 px-2 text-destructive hover:bg-destructive/10 text-xs"
                           >
                             <Ban className="h-3 w-3 mr-1" />
                             <span>Revoke</span>

@@ -1,21 +1,23 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FileQuestion, Home } from 'lucide-react';
+import { FileQuestion, ArrowLeft } from 'lucide-react';
 import { Button } from '@mulverse/ui/components/button';
 
 export const NotFoundPage: React.FC = () => {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-8">
-      <div className="h-16 w-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-6">
-        <FileQuestion className="h-8 w-8 text-indigo-400" />
+    <div className="flex flex-col items-center justify-center min-h-[50vh] text-center p-8 space-y-4">
+      <div className="h-12 w-12 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground">
+        <FileQuestion className="h-6 w-6" />
       </div>
-      <h1 className="text-2xl font-bold text-white mb-2">Page Not Found</h1>
-      <p className="text-sm text-slate-400 max-w-md mb-6">
-        The route you requested does not exist or has been moved within the platform console.
-      </p>
+      <div className="space-y-1">
+        <h1 className="text-base font-bold text-foreground">Resource Not Found</h1>
+        <p className="text-xs text-muted-foreground max-w-sm font-mono">
+          [ 404: ROUTE_UNDEFINED ]
+        </p>
+      </div>
       <Link to="/overview">
-        <Button className="h-9 gap-2 bg-indigo-600 hover:bg-indigo-500 text-xs">
-          <Home className="h-4 w-4" />
+        <Button size="sm" className="h-8 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs">
+          <ArrowLeft className="h-3.5 w-3.5" />
           <span>Return to Overview</span>
         </Button>
       </Link>

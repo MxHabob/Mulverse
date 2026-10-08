@@ -13,7 +13,7 @@ import {
 } from '@mulverse/ui/components/sheet';
 import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
-import { Box, Sparkles } from 'lucide-react';
+import { Box } from 'lucide-react';
 
 interface Props {
   open: boolean;
@@ -27,7 +27,6 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
     register,
     handleSubmit,
     setValue,
-    watch,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<CreateProductFormValues>({
@@ -41,7 +40,6 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
     },
   });
 
-  // Auto slug generation helper
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setValue('name', val);
@@ -68,17 +66,17 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-lg bg-slate-950 border-l border-slate-800 text-slate-100 p-0 flex flex-col justify-between">
+      <SheetContent side="right" className="w-full sm:max-w-md bg-background border-l border-border text-foreground p-0 flex flex-col justify-between">
         <div>
-          <SheetHeader className="p-6 border-b border-slate-800/80 bg-slate-900/40">
+          <SheetHeader className="p-6 border-b border-border bg-card">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+              <div className="h-8 w-8 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground">
                 <Box className="h-4 w-4" />
               </div>
               <div>
-                <SheetTitle className="text-base font-bold text-white">Create New Product</SheetTitle>
-                <SheetDescription className="text-xs text-slate-400">
-                  Register a licensed application, desktop software, or microservice
+                <SheetTitle className="text-sm font-bold text-foreground">New Product</SheetTitle>
+                <SheetDescription className="text-xs text-muted-foreground">
+                  Register a licensed application model or service
                 </SheetDescription>
               </div>
             </div>
@@ -86,72 +84,72 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
 
           <form id="create-product-form" onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Product Name *</label>
+              <label className="text-xs font-medium text-foreground">Product Name *</label>
               <Input
                 {...register('name')}
                 onChange={handleNameChange}
-                placeholder="e.g. Orbis Education Core"
-                className="bg-slate-900/80 border-slate-800 text-xs text-slate-200"
+                placeholder="e.g. Core Suite"
+                className="bg-muted/40 border-border text-xs text-foreground"
               />
-              {errors.name && <p className="text-[11px] text-rose-400">{errors.name.message}</p>}
+              {errors.name && <p className="text-[11px] text-destructive">{errors.name.message}</p>}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">URL Slug *</label>
+                <label className="text-xs font-medium text-foreground">Slug *</label>
                 <Input
                   {...register('slug')}
-                  placeholder="orbis-core"
-                  className="bg-slate-900/80 border-slate-800 text-xs font-mono text-slate-200"
+                  placeholder="core-suite"
+                  className="bg-muted/40 border-border text-xs font-mono text-foreground"
                 />
-                {errors.slug && <p className="text-[11px] text-rose-400">{errors.slug.message}</p>}
+                {errors.slug && <p className="text-[11px] text-destructive">{errors.slug.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">Stable Key *</label>
+                <label className="text-xs font-medium text-foreground">Stable Key *</label>
                 <Input
                   {...register('stable_key')}
-                  placeholder="orbis_core"
-                  className="bg-slate-900/80 border-slate-800 text-xs font-mono text-slate-200"
+                  placeholder="core_suite"
+                  className="bg-muted/40 border-border text-xs font-mono text-foreground"
                 />
-                {errors.stable_key && <p className="text-[11px] text-rose-400">{errors.stable_key.message}</p>}
+                {errors.stable_key && <p className="text-[11px] text-destructive">{errors.stable_key.message}</p>}
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Product Runtime Type *</label>
+              <label className="text-xs font-medium text-foreground">Runtime Type *</label>
               <select
                 {...register('product_type')}
-                className="w-full h-9 rounded-md bg-slate-900/80 border border-slate-800 px-3 text-xs text-slate-200 outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
               >
-                <option value="desktop_application">Desktop Application (Offline-First / Ed25519)</option>
-                <option value="web_application">Web Application</option>
-                <option value="saa_s">SaaS Platform</option>
-                <option value="service">Backend Microservice / Agent Engine</option>
-                <option value="api">API Service</option>
-                <option value="library">SDK / Embedded Library</option>
+                <option value="desktop_application" className="bg-popover text-popover-foreground">Desktop Application (Offline-First / Ed25519)</option>
+                <option value="web_application" className="bg-popover text-popover-foreground">Web Application</option>
+                <option value="saa_s" className="bg-popover text-popover-foreground">SaaS Platform</option>
+                <option value="service" className="bg-popover text-popover-foreground">Backend Microservice / Node</option>
+                <option value="api" className="bg-popover text-popover-foreground">API Service</option>
+                <option value="library" className="bg-popover text-popover-foreground">SDK / Embedded Library</option>
               </select>
-              {errors.product_type && <p className="text-[11px] text-rose-400">{errors.product_type.message}</p>}
+              {errors.product_type && <p className="text-[11px] text-destructive">{errors.product_type.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Description</label>
+              <label className="text-xs font-medium text-foreground">Description</label>
               <textarea
                 {...register('description')}
                 rows={3}
                 placeholder="Product description and purpose..."
-                className="w-full rounded-md bg-slate-900/80 border border-slate-800 p-2.5 text-xs text-slate-200 placeholder:text-slate-500 outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full rounded-md bg-muted/40 border border-border p-2.5 text-xs text-foreground placeholder:text-muted-foreground outline-none"
               />
             </div>
           </form>
         </div>
 
-        <SheetFooter className="p-4 border-t border-slate-800/80 bg-slate-900/40 flex flex-row items-center justify-end gap-2">
+        <SheetFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-end gap-2">
           <Button
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-slate-400 hover:text-white"
+            className="text-xs text-muted-foreground hover:text-foreground"
           >
             Cancel
           </Button>
@@ -159,16 +157,9 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
             form="create-product-form"
             type="submit"
             disabled={isSubmitting || createProductMutation.isPending}
-            className="bg-indigo-600 hover:bg-indigo-500 text-xs shadow-lg shadow-indigo-500/20"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs"
           >
-            {createProductMutation.isPending ? (
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 animate-spin" />
-                <span>Creating...</span>
-              </span>
-            ) : (
-              'Create Product'
-            )}
+            {createProductMutation.isPending ? 'Creating...' : 'Create Product'}
           </Button>
         </SheetFooter>
       </SheetContent>

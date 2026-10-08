@@ -1,8 +1,8 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createEntitlementSchema, type CreateEntitlementFormValues } from '../../lib/schemas';
-import { useCreateEntitlementMutation } from '../../lib/queries';
+import { createEntitlementSchema, type CreateEntitlementFormValues } from '@/lib/schemas';
+import { useCreateEntitlementMutation } from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -63,16 +63,16 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md bg-slate-950 border-l border-slate-800 text-slate-100 p-0 flex flex-col justify-between">
+      <SheetContent side="right" className="w-full sm:max-w-md bg-background border-l border-border text-foreground p-0 flex flex-col justify-between">
         <div>
-          <SheetHeader className="p-6 border-b border-slate-800/80 bg-slate-900/40">
+          <SheetHeader className="p-6 border-b border-border bg-card">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+              <div className="h-8 w-8 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground">
                 <ToggleLeft className="h-4 w-4" />
               </div>
               <div>
-                <SheetTitle className="text-base font-bold text-white">Add Feature Entitlement</SheetTitle>
-                <SheetDescription className="text-xs text-slate-400">
+                <SheetTitle className="text-sm font-bold text-foreground">Add Feature Entitlement</SheetTitle>
+                <SheetDescription className="text-xs text-muted-foreground">
                   Feature flag or capability granted in signed license payload
                 </SheetDescription>
               </div>
@@ -81,56 +81,56 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
 
           <form id="create-ent-form" onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Entitlement Name *</label>
+              <label className="text-xs font-medium text-foreground">Entitlement Name *</label>
               <Input
                 {...register('name')}
                 onChange={handleNameChange}
                 placeholder="e.g. AI Assistant Integration"
-                className="bg-slate-900/80 border-slate-800 text-xs text-slate-200"
+                className="bg-muted/40 border-border text-xs text-foreground"
               />
-              {errors.name && <p className="text-[11px] text-rose-400">{errors.name.message}</p>}
+              {errors.name && <p className="text-[11px] text-destructive">{errors.name.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Stable Key *</label>
+              <label className="text-xs font-medium text-foreground">Stable Key *</label>
               <Input
                 {...register('stable_key')}
                 placeholder="ai_assistant"
-                className="bg-slate-900/80 border-slate-800 text-xs font-mono text-slate-200"
+                className="bg-muted/40 border-border text-xs font-mono text-foreground"
               />
-              {errors.stable_key && <p className="text-[11px] text-rose-400">{errors.stable_key.message}</p>}
+              {errors.stable_key && <p className="text-[11px] text-destructive">{errors.stable_key.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Type *</label>
+              <label className="text-xs font-medium text-foreground">Type *</label>
               <select
                 {...register('entitlement_type')}
-                className="w-full h-9 rounded-md bg-slate-900/80 border border-slate-800 px-3 text-xs text-slate-200 outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
               >
-                <option value="boolean">Boolean Flag (Enabled / Disabled)</option>
-                <option value="limit">Numeric Limit</option>
-                <option value="tier">Tier Level</option>
+                <option value="boolean" className="bg-popover text-popover-foreground">Boolean Flag (Enabled / Disabled)</option>
+                <option value="limit" className="bg-popover text-popover-foreground">Numeric Limit</option>
+                <option value="tier" className="bg-popover text-popover-foreground">Tier Level</option>
               </select>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Description</label>
+              <label className="text-xs font-medium text-foreground">Description</label>
               <textarea
                 {...register('description')}
                 rows={3}
                 placeholder="Entitlement description..."
-                className="w-full rounded-md bg-slate-900/80 border border-slate-800 p-2.5 text-xs text-slate-200 placeholder:text-slate-500 outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full rounded-md bg-muted/40 border border-border p-2.5 text-xs text-foreground placeholder:text-muted-foreground outline-none"
               />
             </div>
           </form>
         </div>
 
-        <SheetFooter className="p-4 border-t border-slate-800/80 bg-slate-900/40 flex flex-row items-center justify-end gap-2">
+        <SheetFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-end gap-2">
           <Button
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-slate-400 hover:text-white"
+            className="text-xs text-muted-foreground hover:text-foreground"
           >
             Cancel
           </Button>
@@ -138,7 +138,7 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
             form="create-ent-form"
             type="submit"
             disabled={isSubmitting || mutation.isPending}
-            className="bg-indigo-600 hover:bg-indigo-500 text-xs"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs"
           >
             {mutation.isPending ? 'Saving...' : 'Add Entitlement'}
           </Button>

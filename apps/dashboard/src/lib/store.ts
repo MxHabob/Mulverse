@@ -31,8 +31,10 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
+  isLoading: boolean;
   setAuth: (user: User, token: string) => void;
   setUser: (user: User | null) => void;
+  setLoading: (isLoading: boolean) => void;
   logout: () => void;
 }
 
@@ -42,18 +44,20 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       token: null,
       isAuthenticated: false,
+      isLoading: false,
       setAuth: (user, token) => {
         client.setConfig({
           headers: {
             Authorization: `Bearer ${token}`,
           },
         });
-        set({ user, token, isAuthenticated: true });
+        set({ user, token, isAuthenticated: true, isLoading: false });
       },
       setUser: (user) => set({ user }),
+      setLoading: (isLoading) => set({ isLoading }),
       logout: () => {
         client.setConfig({ headers: {} });
-        set({ user: null, token: null, isAuthenticated: false });
+        set({ user: null, token: null, isAuthenticated: false, isLoading: false });
       },
     }),
     {

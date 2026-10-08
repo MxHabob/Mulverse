@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { generateKeySchema, type GenerateKeyFormValues } from '../../lib/schemas';
+import { generateKeySchema, type GenerateKeyFormValues } from '@/lib/schemas';
 import {
   useGenerateKeyMutation,
   useProductsQuery,
   useOrganizationsQuery,
   useEditionsQuery,
   usePlansQuery,
-} from '../../lib/queries';
+} from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -19,7 +19,7 @@ import {
 } from '@mulverse/ui/components/sheet';
 import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
-import { KeyRound, Copy, CheckCircle2, Sparkles } from 'lucide-react';
+import { KeyRound, Copy, Check } from 'lucide-react';
 
 interface Props {
   defaultProductId?: string | null;
@@ -87,16 +87,16 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
 
   return (
     <Sheet open={open} onOpenChange={handleClose}>
-      <SheetContent side="right" className="w-full sm:max-w-lg bg-slate-950 border-l border-slate-800 text-slate-100 p-0 flex flex-col justify-between">
+      <SheetContent side="right" className="w-full sm:max-w-lg bg-background border-l border-border text-foreground p-0 flex flex-col justify-between">
         <div>
-          <SheetHeader className="p-6 border-b border-slate-800/80 bg-slate-900/40">
+          <SheetHeader className="p-6 border-b border-border bg-card">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+              <div className="h-8 w-8 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground">
                 <KeyRound className="h-4 w-4" />
               </div>
               <div>
-                <SheetTitle className="text-base font-bold text-white">Generate Product Key</SheetTitle>
-                <SheetDescription className="text-xs text-slate-400">
+                <SheetTitle className="text-sm font-bold text-foreground">Generate Product Key</SheetTitle>
+                <SheetDescription className="text-xs text-muted-foreground">
                   Mint a single-use or reusable activation key
                 </SheetDescription>
               </div>
@@ -105,25 +105,26 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
 
           {generatedKey ? (
             <div className="p-6 space-y-4">
-              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
-                <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>Key Generated Successfully!</span>
+              <div className="p-4 rounded-md bg-muted/40 border border-border space-y-3">
+                <div className="flex items-center gap-2 text-foreground text-xs font-semibold">
+                  <Check className="h-4 w-4 text-emerald-500" />
+                  <span>Key Generated Successfully</span>
                 </div>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-[11px] text-muted-foreground">
                   Save this key now. The plaintext raw key is only shown once and cannot be retrieved again from the engine.
                 </p>
                 <div className="flex items-center gap-2">
                   <Input
                     readOnly
                     value={generatedKey}
-                    className="bg-slate-950 border-slate-800 text-xs font-mono text-emerald-300 font-bold"
+                    className="bg-card border-border text-xs font-mono text-foreground font-bold"
                   />
                   <Button
                     onClick={handleCopy}
-                    className="bg-slate-800 hover:bg-slate-700 text-xs gap-1.5 shrink-0"
+                    variant="outline"
+                    className="text-xs gap-1.5 shrink-0 border-border bg-card hover:bg-muted"
                   >
-                    {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
                     <span>{copied ? 'Copied' : 'Copy'}</span>
                   </Button>
                 </div>
@@ -132,31 +133,31 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
           ) : (
             <form id="generate-key-form" onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">Product *</label>
+                <label className="text-xs font-medium text-foreground">Product *</label>
                 <select
                   {...register('product_id')}
-                  className="w-full h-9 rounded-md bg-slate-900/80 border border-slate-800 px-3 text-xs text-slate-200 outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
                 >
                   <option value="">Select product...</option>
                   {products.map((p) => (
-                    <option key={p.id} value={p.id}>
+                    <option key={p.id} value={p.id} className="bg-popover text-popover-foreground">
                       {p.name}
                     </option>
                   ))}
                 </select>
-                {errors.product_id && <p className="text-[11px] text-rose-400">{errors.product_id.message}</p>}
+                {errors.product_id && <p className="text-[11px] text-destructive">{errors.product_id.message}</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-300">Edition (Optional)</label>
+                  <label className="text-xs font-medium text-foreground">Edition (Optional)</label>
                   <select
                     {...register('edition_id')}
-                    className="w-full h-9 rounded-md bg-slate-900/80 border border-slate-800 px-3 text-xs text-slate-200 outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
                   >
                     <option value="">Any Edition</option>
                     {editions.map((ed) => (
-                      <option key={ed.id} value={ed.id}>
+                      <option key={ed.id} value={ed.id} className="bg-popover text-popover-foreground">
                         {ed.name}
                       </option>
                     ))}
@@ -164,14 +165,14 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-300">Plan (Optional)</label>
+                  <label className="text-xs font-medium text-foreground">Plan (Optional)</label>
                   <select
                     {...register('plan_id')}
-                    className="w-full h-9 rounded-md bg-slate-900/80 border border-slate-800 px-3 text-xs text-slate-200 outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
                   >
                     <option value="">Any Plan</option>
                     {plans.map((pl) => (
-                      <option key={pl.id} value={pl.id}>
+                      <option key={pl.id} value={pl.id} className="bg-popover text-popover-foreground">
                         {pl.name}
                       </option>
                     ))}
@@ -180,14 +181,14 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">Issued Organization (Optional)</label>
+                <label className="text-xs font-medium text-foreground">Issued Organization (Optional)</label>
                 <select
                   {...register('issued_to_organization_id')}
-                  className="w-full h-9 rounded-md bg-slate-900/80 border border-slate-800 px-3 text-xs text-slate-200 outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
                 >
                   <option value="">Unassigned (Public Key)</option>
                   {organizations.map((org) => (
-                    <option key={org.id} value={org.id}>
+                    <option key={org.id} value={org.id} className="bg-popover text-popover-foreground">
                       {org.name}
                     </option>
                   ))}
@@ -195,24 +196,24 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">Validity (Days)</label>
+                <label className="text-xs font-medium text-foreground">Validity (Days)</label>
                 <Input
                   type="number"
                   {...register('validity_days', { valueAsNumber: true })}
                   placeholder="365"
-                  className="bg-slate-900/80 border-slate-800 text-xs text-slate-200"
+                  className="bg-muted/40 border-border text-xs text-foreground"
                 />
               </div>
             </form>
           )}
         </div>
 
-        <SheetFooter className="p-4 border-t border-slate-800/80 bg-slate-900/40 flex flex-row items-center justify-end gap-2">
+        <SheetFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-end gap-2">
           <Button
             type="button"
             variant="ghost"
             onClick={handleClose}
-            className="text-xs text-slate-400 hover:text-white"
+            className="text-xs text-muted-foreground hover:text-foreground"
           >
             {generatedKey ? 'Done' : 'Cancel'}
           </Button>
@@ -221,7 +222,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
               form="generate-key-form"
               type="submit"
               disabled={isSubmitting || mutation.isPending}
-              className="bg-indigo-600 hover:bg-indigo-500 text-xs shadow-lg shadow-indigo-500/20"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs"
             >
               {mutation.isPending ? 'Generating...' : 'Generate Key'}
             </Button>

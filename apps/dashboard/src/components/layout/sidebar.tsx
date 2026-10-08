@@ -11,10 +11,8 @@ import {
   History,
   Settings,
   Server,
-  Sparkles,
 } from 'lucide-react';
 import { useProductsQuery, useOrganizationsQuery, usePublicKeyQuery } from '@/lib/queries';
-import { Badge } from '@mulverse/ui/components/badge';
 
 interface NavItem {
   path: string;
@@ -32,7 +30,7 @@ const navItems: NavItem[] = [
   { path: '/releases', label: 'Releases & Updates', icon: GitBranch },
   { path: '/identity', label: 'Identity & RBAC', icon: Users, badgeKey: 'identity' },
   { path: '/audit', label: 'Audit Trail', icon: History },
-  { path: '/settings', label: 'Settings & Security', icon: Settings },
+  { path: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export const Sidebar: React.FC = () => {
@@ -41,28 +39,34 @@ export const Sidebar: React.FC = () => {
   const { isSuccess: isBackendConnected } = usePublicKeyQuery();
 
   return (
-    <aside className="w-64 border-r border-border bg-card/40 backdrop-blur-xl flex flex-col justify-between shrink-0 select-none">
+    <aside className="w-64 border-r border-border bg-background flex flex-col justify-between shrink-0 select-none">
       {/* Brand Header */}
       <div>
-        <div className="h-16 flex items-center px-6 border-b border-border gap-3">
-          <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-lg shadow-primary/25">
-            <Sparkles className="h-5 w-5" />
+        <div className="h-16 flex items-center justify-between px-5 border-b border-border">
+          <div className="flex items-center gap-2.5">
+            <span className="font-bold text-sm tracking-widest text-foreground uppercase">
+              MULVERSE
+            </span>
+            <span className="text-[10px] font-mono text-muted-foreground tracking-tighter">
+              [ ENGINE ]
+            </span>
           </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-base tracking-tight text-foreground">MULVERSE</span>
-              <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 border-primary/40 text-primary bg-primary/10">
-                PRO
-              </Badge>
-            </div>
-            <p className="text-[11px] text-muted-foreground">Platform Console</p>
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                isBackendConnected ? 'bg-emerald-500' : 'bg-amber-500'
+              }`}
+            />
+            <span className="text-[10px] font-mono text-muted-foreground uppercase">
+              {isBackendConnected ? 'LIVE' : 'STANDBY'}
+            </span>
           </div>
         </div>
 
         {/* Navigation items */}
         <div className="px-3 py-4 space-y-1">
-          <div className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-            Core Modules
+          <div className="px-3 py-1.5 text-[10px] font-mono text-muted-foreground uppercase tracking-widest">
+            Navigation
           </div>
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -71,28 +75,28 @@ export const Sidebar: React.FC = () => {
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
-                  `w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 group ${
+                  `w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium transition-all duration-150 group ${
                     isActive
-                      ? 'bg-primary/15 text-primary border border-primary/30 shadow-xs font-semibold'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 border border-transparent'
+                      ? 'bg-muted text-foreground font-semibold border border-border'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-transparent'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
                     <Icon
-                      className={`h-4 w-4 transition-colors ${
+                      className={`h-4 w-4 shrink-0 transition-colors ${
                         isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'
                       }`}
                     />
-                    <span className="flex-1 text-left">{item.label}</span>
+                    <span className="flex-1 text-left truncate">{item.label}</span>
                     {item.badgeKey === 'products' && products.length > 0 && (
-                      <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground font-mono">
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-muted-foreground/10 text-muted-foreground font-mono">
                         {products.length}
                       </span>
                     )}
                     {item.badgeKey === 'identity' && organizations.length > 0 && (
-                      <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground font-mono">
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-muted-foreground/10 text-muted-foreground font-mono">
                         {organizations.length}
                       </span>
                     )}
@@ -104,29 +108,18 @@ export const Sidebar: React.FC = () => {
         </div>
       </div>
 
-      {/* Footer System Health Status */}
-      <div className="p-4 border-t border-border m-3 rounded-xl bg-muted/40 border">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <Server className="h-4 w-4 text-muted-foreground" />
-            <span className="text-xs font-semibold text-foreground">Engine Node</span>
-          </div>
+      {/* Footer System Node Status */}
+      <div className="p-3 border-t border-border m-3 rounded-md bg-card border">
+        <div className="flex items-center justify-between mb-1.5">
           <div className="flex items-center gap-1.5">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                isBackendConnected
-                  ? 'bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]'
-                  : 'bg-amber-500'
-              }`}
-            />
-            <span className="text-[11px] text-muted-foreground font-mono">
-              {isBackendConnected ? 'Online' : 'Standby'}
-            </span>
+            <Server className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-xs font-medium text-foreground">Node Authority</span>
           </div>
+          <span className="text-[10px] font-mono text-muted-foreground">Port 8080</span>
         </div>
-        <div className="text-[11px] text-muted-foreground flex items-center justify-between">
-          <span>Port 8080</span>
-          <span className="font-mono">v0.1.0-dalek</span>
+        <div className="text-[10px] text-muted-foreground font-mono flex items-center justify-between">
+          <span>Ed25519 Engine</span>
+          <span>v0.1.0</span>
         </div>
       </div>
     </aside>
