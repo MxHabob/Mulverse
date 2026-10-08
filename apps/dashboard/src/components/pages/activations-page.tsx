@@ -1,25 +1,45 @@
 import React, { useState } from 'react';
 import {
-  Laptop,
   Ban,
-  Cpu,
   RefreshCw,
+  ShieldCheck,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   useOrganizationsQuery,
   useLicensesByOrgQuery,
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
+import { useSearchFilter, useStatusFilter } from '@/lib/filters';
+import { DataFilterBar } from '@/components/layout/data-filter-bar';
 import { Card, CardContent } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@mulverse/ui/components/select';
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from '@mulverse/ui/components/table';
 import { listActivationsByLicense, publicDeactivate, type Activation } from '@mulverse/sdk';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 export const ActivationsPage: React.FC = () => {
   const { data: organizations = [] } = useOrganizationsQuery();
-  const { selectedOrgId, setSelectedOrgId } = usePlatformStore();
+  const { selectedOrgId } = usePlatformStore();
   const currentOrgId = selectedOrgId || organizations[0]?.id || null;
+
+  const [search, setSearch] = useSearchFilter('q', '');
+  const [statusFilter, setStatusFilter] = useStatusFilter('status', 'all');
 
   const { data: licenses = [] } = useLicensesByOrgQuery(currentOrgId);
   const [selectedLicenseId, setSelectedLicenseId] = useState<string>('');
@@ -53,59 +73,80 @@ export const ActivationsPage: React.FC = () => {
     },
   });
 
+  const filteredActivations = activations.filter((act) => {
+    if (statusFilter !== 'all' && act.status.toLowerCase() !== statusFilter.toLowerCase()) {
+      return false;
+    }
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (
+      (act.machine_label && act.machine_label.toLowerCase().includes(q)) ||
+      act.installation_id.toLowerCase().includes(q) ||
+      (act.platform && act.platform.toLowerCase().includes(q))
+    );
+  });
+
   const handleDeactivate = async (act: Activation) => {
     if (!confirm(`Release seat for machine "${act.machine_label || act.installation_id}"?`)) return;
-    await deactivateMutation.mutateAsync(act);
+    toast.promise(deactivateMutation.mutateAsync(act), {
+      loading: 'Releasing seat...',
+      success: 'Seat released',
+      error: 'Failed to release seat',
+    });
   };
 
+  const selectedLicense = licenses.find((l) => l.id === activeLicenseId) || licenses[0];
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Laptop className="h-4 w-4 text-muted-foreground" />
-            <span>Device Seat Activations</span>
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Hardware seat validation, machine fingerprints, and client heartbeats.
-          </p>
-        </div>
+    <div className="space-y-4">
+      {/* License selector & refresh */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <DataFilterBar
+          searchQuery={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Filter device seats..."
+          statusFilter={statusFilter}
+          onStatusChange={setStatusFilter}
+          statusOptions={[
+            { label: 'All Statuses', value: 'all' },
+            { label: 'Active', value: 'active' },
+            { label: 'Deactivated', value: 'deactivated' },
+          ]}
+          totalCount={activations.length}
+          filteredCount={filteredActivations.length}
+          resourceName="seats"
+        />
 
         <div className="flex items-center gap-2">
-          {organizations.length > 0 && (
-            <select
-              value={currentOrgId || ''}
-              onChange={(e) => setSelectedOrgId(e.target.value)}
-              className="h-8 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
-            >
-              {organizations.map((org) => (
-                <option key={org.id} value={org.id} className="bg-popover text-popover-foreground">
-                  {org.name}
-                </option>
-              ))}
-            </select>
-          )}
-
           {licenses.length > 0 && (
-            <select
+            <Select
               value={activeLicenseId}
-              onChange={(e) => setSelectedLicenseId(e.target.value)}
-              className="h-8 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+              onValueChange={(val) => setSelectedLicenseId(val)}
             >
-              {licenses.map((lic) => (
-                <option key={lic.id} value={lic.id} className="bg-popover text-popover-foreground">
-                  License {lic.id.slice(0, 10)}... ({lic.max_activations || 'Unlimited'} seats)
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="h-8.5 text-xs bg-card/80 border-border font-medium text-foreground gap-1.5 rounded-lg max-w-[220px]">
+                <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                <SelectValue placeholder="Select License">
+                  {selectedLicense ? `Lic: ${selectedLicense.id.slice(0, 8)}... (${selectedLicense.max_activations || 'Unlimited'})` : 'Select License'}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {licenses.map((lic) => (
+                  <SelectItem key={lic.id} value={lic.id} className="text-xs">
+                    License {lic.id.slice(0, 8)}... <span className="text-muted-foreground">({lic.max_activations || 'Unlimited'})</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
 
           <Button
             variant="outline"
             size="sm"
-            onClick={() => refetch()}
-            className="h-8 gap-1 text-xs border-border bg-card hover:bg-muted"
+            onClick={() => {
+              refetch();
+              toast.info('Refreshed');
+            }}
+            className="h-8.5 gap-1.5 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Refresh</span>
@@ -113,79 +154,71 @@ export const ActivationsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Activations List */}
-      <Card className="bg-card border-border overflow-hidden">
+      {/* Activations List Table */}
+      <Card className="bg-card border-border overflow-hidden rounded-xl">
         <CardContent className="p-0">
           {loadingActivations ? (
-            <div className="p-12 text-center text-xs text-muted-foreground font-mono">Loading device seats...</div>
-          ) : activations.length === 0 ? (
-            <div className="p-12 text-center text-xs text-muted-foreground font-mono">
-              [ NO ACTIVE SEAT ACTIVATIONS ]
+            <div className="p-8 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+          ) : filteredActivations.length === 0 ? (
+            <div className="p-8 text-center text-xs text-muted-foreground font-mono">
+              No active seats
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-muted/40 border-b border-border text-muted-foreground font-mono uppercase text-[10px] tracking-wider">
-                  <tr>
-                    <th className="p-3.5">Machine / Node</th>
-                    <th className="p-3.5">Platform</th>
-                    <th className="p-3.5">Status</th>
-                    <th className="p-3.5">Activated</th>
-                    <th className="p-3.5">Last Seen</th>
-                    <th className="p-3.5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border text-foreground font-mono">
-                  {activations.map((act) => (
-                    <tr key={act.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="p-3.5">
-                        <div className="flex items-center gap-2">
-                          <Cpu className="h-4 w-4 text-muted-foreground shrink-0" />
-                          <div>
-                            <div className="font-semibold text-foreground font-sans">{act.machine_label || 'Workstation Node'}</div>
-                            <div className="text-[10px] text-muted-foreground truncate max-w-[180px]">
-                              ID: {act.installation_id}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="p-3.5 text-muted-foreground">
-                        <div>{act.platform}</div>
-                        <div className="text-[10px] font-sans">v{act.app_version || '1.0.0'}</div>
-                      </td>
-                      <td className="p-3.5">
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] border-border font-mono text-muted-foreground"
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Machine / Node</TableHead>
+                  <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Platform</TableHead>
+                  <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Status</TableHead>
+                  <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Activated</TableHead>
+                  <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
+                {filteredActivations.map((act) => (
+                  <TableRow key={act.id} className="hover:bg-muted/30 border-border">
+                    <TableCell className="px-4 py-2.5">
+                      <div className="font-semibold text-xs text-foreground font-sans">{act.machine_label || 'Workstation Node'}</div>
+                      <div className="text-[10px] text-muted-foreground font-mono truncate max-w-[180px]">
+                        {act.installation_id}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-muted-foreground text-xs">
+                      {act.platform}
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5">
+                      <Badge
+                        variant={act.status === 'active' ? 'outline' : 'secondary'}
+                        className={`text-[10px] px-1.5 py-0 border font-mono uppercase ${
+                          act.status === 'active'
+                            ? 'border-emerald-500/30 text-emerald-500'
+                            : 'border-border text-muted-foreground'
+                        }`}
+                      >
+                        {act.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-muted-foreground text-xs font-sans">
+                      {new Date(act.activated_at).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right font-sans">
+                      {act.status === 'active' && (
+                        <Button
+                          onClick={() => handleDeactivate(act)}
+                          disabled={deactivateMutation.isPending}
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-destructive hover:bg-destructive/10 text-xs rounded-lg"
                         >
-                          {act.status.toUpperCase()}
-                        </Badge>
-                      </td>
-                      <td className="p-3.5 text-muted-foreground text-[11px] font-sans">
-                        {new Date(act.activated_at).toLocaleDateString()}
-                      </td>
-                      <td className="p-3.5 text-muted-foreground text-[11px] font-sans">
-                        {act.last_seen_at ? new Date(act.last_seen_at).toLocaleTimeString() : 'Recent'}
-                      </td>
-                      <td className="p-3.5 text-right font-sans">
-                        {act.status === 'active' && (
-                          <Button
-                            onClick={() => handleDeactivate(act)}
-                            disabled={deactivateMutation.isPending}
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2 text-destructive hover:bg-destructive/10 text-xs"
-                          >
-                            <Ban className="h-3 w-3 mr-1" />
-                            <span>Deactivate</span>
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                          <Ban className="h-3 w-3 mr-1" />
+                          <span>Deactivate</span>
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
         </CardContent>
       </Card>

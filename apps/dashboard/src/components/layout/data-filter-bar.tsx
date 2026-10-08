@@ -1,0 +1,163 @@
+import React from 'react';
+import { Search, X, Filter, RotateCcw } from 'lucide-react';
+import { Input } from '@mulverse/ui/components/input';
+import { Button } from '@mulverse/ui/components/button';
+import { Badge } from '@mulverse/ui/components/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@mulverse/ui/components/select';
+
+export interface FilterOption {
+  label: string;
+  value: string;
+}
+
+interface DataFilterBarProps {
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  searchPlaceholder?: string;
+  statusFilter?: string;
+  onStatusChange?: (value: string) => void;
+  statusOptions?: FilterOption[];
+  productFilter?: string;
+  onProductChange?: (value: string) => void;
+  productOptions?: FilterOption[];
+  totalCount?: number;
+  filteredCount?: number;
+  resourceName?: string;
+  onReset?: () => void;
+  children?: React.ReactNode;
+}
+
+export const DataFilterBar: React.FC<DataFilterBarProps> = ({
+  searchQuery,
+  onSearchChange,
+  searchPlaceholder = 'Filter items...',
+  statusFilter,
+  onStatusChange,
+  statusOptions = [],
+  productFilter,
+  onProductChange,
+  productOptions = [],
+  totalCount,
+  filteredCount,
+  resourceName = 'items',
+  onReset,
+  children,
+}) => {
+  const hasActiveFilters =
+    Boolean(searchQuery) ||
+    (statusFilter && statusFilter !== 'all') ||
+    (productFilter && productFilter !== 'all' && productFilter !== '');
+
+  const handleReset = () => {
+    onSearchChange('');
+    if (onStatusChange) onStatusChange('all');
+    if (onProductChange) onProductChange('');
+    if (onReset) onReset();
+  };
+
+  const selectedProductLabel =
+    productOptions.find((p) => p.value === productFilter)?.label || 'All Products';
+  const selectedStatusLabel =
+    statusOptions.find((s) => s.value === statusFilter)?.label || 'All Statuses';
+
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-1">
+      {/* Search & Select Filters */}
+      <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+        {/* Search Input */}
+        <div className="relative w-full sm:w-64 max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            type="text"
+            placeholder={searchPlaceholder}
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="pl-8.5 pr-8 h-8.5 bg-card/60 border-border text-xs text-foreground placeholder:text-muted-foreground rounded-lg focus-visible:ring-1 focus-visible:ring-ring"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => onSearchChange('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Product Filter Dropdown */}
+        {productOptions.length > 0 && onProductChange && (
+          <Select
+            value={productFilter || 'all'}
+            onValueChange={(val) => onProductChange(val === 'all' ? '' : val)}
+          >
+            <SelectTrigger className="h-8.5 text-xs bg-card/60 border-border text-foreground gap-1.5 rounded-lg max-w-[170px]">
+              <Filter className="h-3 w-3 text-muted-foreground shrink-0" />
+              <SelectValue placeholder="All Products">{selectedProductLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all" className="text-xs">
+                All Products
+              </SelectItem>
+              {productOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+
+        {/* Status Filter Dropdown */}
+        {statusOptions.length > 0 && onStatusChange && (
+          <Select
+            value={statusFilter || 'all'}
+            onValueChange={(val) => onStatusChange(val)}
+          >
+            <SelectTrigger className="h-8.5 text-xs bg-card/60 border-border text-foreground gap-1.5 rounded-lg capitalize">
+              <span className="text-[11px] text-muted-foreground">Status:</span>
+              <SelectValue placeholder="All Statuses">{selectedStatusLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {statusOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value || 'all'} className="text-xs capitalize">
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+
+        {/* Reset Filters button */}
+        {hasActiveFilters && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleReset}
+            className="h-8.5 px-2.5 text-xs text-muted-foreground hover:text-foreground gap-1.5 rounded-lg"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>Reset</span>
+          </Button>
+        )}
+
+        {/* Counts badge */}
+        {totalCount !== undefined && (
+          <Badge variant="outline" className="h-7 text-[11px] font-mono text-muted-foreground border-border">
+            {filteredCount !== undefined && filteredCount !== totalCount
+              ? `${filteredCount} of ${totalCount} ${resourceName}`
+              : `${totalCount} ${resourceName}`}
+          </Badge>
+        )}
+      </div>
+
+      {/* Action Button Slot (e.g. "+ New Product") */}
+      {children && <div className="flex items-center gap-2 shrink-0">{children}</div>}
+    </div>
+  );
+};

@@ -1,9 +1,45 @@
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
+use subtle::ConstantTimeEq;
 
 use crate::domain::users::User;
 use crate::error::AppError;
 use crate::http::state::AppState;
+
+/// Bearer-token authentication for automated release operations.
+#[derive(Debug, Clone, Copy)]
+pub struct ReleaseAutomationAuth;
+
+impl FromRequestParts<AppState> for ReleaseAutomationAuth {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let Some(expected) = state.release_api_token.as_deref() else {
+            tracing::error!("Release automation token is not configured");
+            return Err(AppError::unauthorized(
+                "Release automation is not configured",
+            ));
+        };
+        let supplied = parts
+            .headers
+            .get("authorization")
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.strip_prefix("Bearer "))
+            .map(str::trim)
+            .unwrap_or_default();
+
+        if expected.as_bytes().ct_eq(supplied.as_bytes()).unwrap_u8() == 1 && !supplied.is_empty() {
+            Ok(Self)
+        } else {
+            Err(AppError::unauthorized(
+                "Missing or invalid release automation token",
+            ))
+        }
+    }
+}
 
 /// Authenticated user context injected into request extractors.
 #[derive(Debug, Clone)]
@@ -14,7 +50,10 @@ pub struct AuthUser {
 impl FromRequestParts<AppState> for AuthUser {
     type Rejection = AppError;
 
-    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
         // Check Authorization: Bearer <session_token>
         if let Some(auth_header) = parts.headers.get("authorization") {
             if let Ok(auth_str) = auth_header.to_str() {
@@ -25,7 +64,9 @@ impl FromRequestParts<AppState> for AuthUser {
             }
         }
 
-        Err(AppError::unauthorized("Missing or invalid authorization token"))
+        Err(AppError::unauthorized(
+            "Missing or invalid authorization token",
+        ))
     }
 }
 
@@ -38,7 +79,10 @@ pub struct OptionalAuthUser {
 impl FromRequestParts<AppState> for OptionalAuthUser {
     type Rejection = std::convert::Infallible;
 
-    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
         if let Some(auth_header) = parts.headers.get("authorization") {
             if let Ok(auth_str) = auth_header.to_str() {
                 if let Some(token) = auth_str.strip_prefix("Bearer ").map(|s| s.trim()) {

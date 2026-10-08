@@ -1,6 +1,7 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import { createProductSchema, type CreateProductFormValues } from '@/lib/schemas';
 import { useCreateProductMutation } from '@/lib/queries';
 import {
@@ -8,12 +9,21 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
+  SheetBody,
   SheetFooter,
 } from '@mulverse/ui/components/sheet';
 import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
-import { Box } from 'lucide-react';
+import { Textarea } from '@mulverse/ui/components/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@mulverse/ui/components/select';
+import { Label } from '@mulverse/ui/components/label';
+import { Loader2 } from 'lucide-react';
 
 interface Props {
   open: boolean;
@@ -27,6 +37,7 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
     register,
     handleSubmit,
     setValue,
+    watch,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<CreateProductFormValues>({
@@ -39,6 +50,8 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
       description: '',
     },
   });
+
+  const productType = watch('product_type');
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -57,99 +70,111 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
         product_type: data.product_type,
         description: data.description || undefined,
       });
+      toast.success('Product created successfully', {
+        description: `Product "${data.name}" (${data.slug}) has been registered in the catalog.`,
+      });
       reset();
       onOpenChange(false);
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      toast.error('Failed to create product', {
+        description: err?.message || 'An unexpected error occurred while creating the product.',
+      });
     }
   };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md bg-background border-l border-border text-foreground p-0 flex flex-col justify-between">
-        <div>
-          <SheetHeader className="p-6 border-b border-border bg-card">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground">
-                <Box className="h-4 w-4" />
-              </div>
-              <div>
-                <SheetTitle className="text-sm font-bold text-foreground">New Product</SheetTitle>
-                <SheetDescription className="text-xs text-muted-foreground">
-                  Register a licensed application model or service
-                </SheetDescription>
-              </div>
-            </div>
-          </SheetHeader>
+      <SheetContent side="right" variant="floating" className="w-full sm:max-w-md md:max-w-lg p-0 flex flex-col justify-between">
+        <SheetHeader>
+          <SheetTitle className="text-sm font-semibold text-foreground">New Product</SheetTitle>
+        </SheetHeader>
 
-          <form id="create-product-form" onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
+        <SheetBody>
+          <form id="create-product-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Product Name *</label>
+              <Label className="text-xs font-medium text-foreground">Product Name *</Label>
               <Input
                 {...register('name')}
                 onChange={handleNameChange}
                 placeholder="e.g. Core Suite"
-                className="bg-muted/40 border-border text-xs text-foreground"
+                className="h-8.5 text-xs"
               />
               {errors.name && <p className="text-[11px] text-destructive">{errors.name.message}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Slug *</label>
+                <Label className="text-xs font-medium text-foreground">Slug *</Label>
                 <Input
                   {...register('slug')}
                   placeholder="core-suite"
-                  className="bg-muted/40 border-border text-xs font-mono text-foreground"
+                  className="h-8.5 text-xs font-mono"
                 />
                 {errors.slug && <p className="text-[11px] text-destructive">{errors.slug.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Stable Key *</label>
+                <Label className="text-xs font-medium text-foreground">Stable Key *</Label>
                 <Input
                   {...register('stable_key')}
                   placeholder="core_suite"
-                  className="bg-muted/40 border-border text-xs font-mono text-foreground"
+                  className="h-8.5 text-xs font-mono"
                 />
                 {errors.stable_key && <p className="text-[11px] text-destructive">{errors.stable_key.message}</p>}
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Runtime Type *</label>
-              <select
-                {...register('product_type')}
-                className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+              <Label className="text-xs font-medium text-foreground">Runtime / Product Type *</Label>
+              <Select
+                value={productType}
+                onValueChange={(val: any) => setValue('product_type', val)}
               >
-                <option value="desktop_application" className="bg-popover text-popover-foreground">Desktop Application (Offline-First / Ed25519)</option>
-                <option value="web_application" className="bg-popover text-popover-foreground">Web Application</option>
-                <option value="saa_s" className="bg-popover text-popover-foreground">SaaS Platform</option>
-                <option value="service" className="bg-popover text-popover-foreground">Backend Microservice / Node</option>
-                <option value="api" className="bg-popover text-popover-foreground">API Service</option>
-                <option value="library" className="bg-popover text-popover-foreground">SDK / Embedded Library</option>
-              </select>
+                <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="desktop_application" className="text-xs">
+                    Desktop Application (Ed25519)
+                  </SelectItem>
+                  <SelectItem value="web_application" className="text-xs">
+                    Web Application
+                  </SelectItem>
+                  <SelectItem value="saa_s" className="text-xs">
+                    SaaS Platform
+                  </SelectItem>
+                  <SelectItem value="service" className="text-xs">
+                    Backend Service / Node
+                  </SelectItem>
+                  <SelectItem value="api" className="text-xs">
+                    API Service
+                  </SelectItem>
+                  <SelectItem value="library" className="text-xs">
+                    SDK / Embedded Library
+                  </SelectItem>
+                </SelectContent>
+              </Select>
               {errors.product_type && <p className="text-[11px] text-destructive">{errors.product_type.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Description</label>
-              <textarea
+              <Label className="text-xs font-medium text-foreground">Description</Label>
+              <Textarea
                 {...register('description')}
                 rows={3}
                 placeholder="Product description and purpose..."
-                className="w-full rounded-md bg-muted/40 border border-border p-2.5 text-xs text-foreground placeholder:text-muted-foreground outline-none"
+                className="text-xs"
               />
             </div>
           </form>
-        </div>
+        </SheetBody>
 
-        <SheetFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-end gap-2">
+        <SheetFooter>
           <Button
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-muted-foreground hover:text-foreground"
+            className="text-xs text-muted-foreground hover:text-foreground h-9"
           >
             Cancel
           </Button>
@@ -157,9 +182,16 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
             form="create-product-form"
             type="submit"
             disabled={isSubmitting || createProductMutation.isPending}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs"
+            className="text-xs h-9 gap-1.5 font-medium"
           >
-            {createProductMutation.isPending ? 'Creating...' : 'Create Product'}
+            {createProductMutation.isPending ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Creating...</span>
+              </>
+            ) : (
+              'Create Product'
+            )}
           </Button>
         </SheetFooter>
       </SheetContent>

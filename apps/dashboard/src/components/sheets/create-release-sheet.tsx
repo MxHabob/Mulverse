@@ -1,6 +1,7 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import { createReleaseSchema, type CreateReleaseFormValues } from '@/lib/schemas';
 import { useCreateReleaseMutation, useChannelsQuery } from '@/lib/queries';
 import {
@@ -8,12 +9,21 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
+  SheetBody,
   SheetFooter,
 } from '@mulverse/ui/components/sheet';
 import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
-import { GitBranch } from 'lucide-react';
+import { Textarea } from '@mulverse/ui/components/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@mulverse/ui/components/select';
+import { Label } from '@mulverse/ui/components/label';
+import { Loader2 } from 'lucide-react';
 
 interface Props {
   productId: string;
@@ -28,6 +38,8 @@ export const CreateReleaseSheet: React.FC<Props> = ({ productId, open, onOpenCha
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<CreateReleaseFormValues>({
@@ -40,6 +52,8 @@ export const CreateReleaseSheet: React.FC<Props> = ({ productId, open, onOpenCha
     },
   });
 
+  const channelId = watch('channel_id');
+
   const onSubmit = async (data: CreateReleaseFormValues) => {
     try {
       await mutation.mutateAsync({
@@ -48,85 +62,84 @@ export const CreateReleaseSheet: React.FC<Props> = ({ productId, open, onOpenCha
         release_notes: data.release_notes || undefined,
         min_upgrade_version: data.min_upgrade_version || undefined,
       });
+      toast.success('Release drafted successfully', {
+        description: `Version v${data.version} has been created in draft state.`,
+      });
       reset();
       onOpenChange(false);
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      toast.error('Failed to draft release', {
+        description: err?.message || 'Could not draft new release.',
+      });
     }
   };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md bg-background border-l border-border text-foreground p-0 flex flex-col justify-between">
-        <div>
-          <SheetHeader className="p-6 border-b border-border bg-card">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground">
-                <GitBranch className="h-4 w-4" />
-              </div>
-              <div>
-                <SheetTitle className="text-sm font-bold text-foreground">Draft New Release</SheetTitle>
-                <SheetDescription className="text-xs text-muted-foreground">
-                  Target a distribution channel with a semver version
-                </SheetDescription>
-              </div>
-            </div>
-          </SheetHeader>
+      <SheetContent side="right" variant="floating" className="w-full sm:max-w-md md:max-w-lg p-0 flex flex-col justify-between">
+        <SheetHeader>
+          <SheetTitle className="text-sm font-semibold text-foreground">Draft Release</SheetTitle>
+        </SheetHeader>
 
-          <form id="create-release-form" onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
+        <SheetBody>
+          <form id="create-release-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Release Channel *</label>
-              <select
-                {...register('channel_id')}
-                className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+              <Label className="text-xs font-medium text-foreground">Release Channel *</Label>
+              <Select
+                value={channelId}
+                onValueChange={(val) => setValue('channel_id', val)}
               >
-                <option value="">Select a channel...</option>
-                {channels.map((ch) => (
-                  <option key={ch.id} value={ch.id} className="bg-popover text-popover-foreground">
-                    {ch.name} ({ch.stable_key})
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                  <SelectValue placeholder="Select a channel..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {channels.map((ch) => (
+                    <SelectItem key={ch.id} value={ch.id} className="text-xs">
+                      {ch.name} <span className="text-muted-foreground font-mono">({ch.stable_key})</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               {errors.channel_id && <p className="text-[11px] text-destructive">{errors.channel_id.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Semver Version *</label>
+              <Label className="text-xs font-medium text-foreground">Semver Version *</Label>
               <Input
                 {...register('version')}
                 placeholder="1.0.0"
-                className="bg-muted/40 border-border text-xs font-mono text-foreground"
+                className="h-8.5 text-xs font-mono"
               />
               {errors.version && <p className="text-[11px] text-destructive">{errors.version.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Minimum Upgrade Version (Optional)</label>
+              <Label className="text-xs font-medium text-foreground">Minimum Upgrade Version (Optional)</Label>
               <Input
                 {...register('min_upgrade_version')}
                 placeholder="0.9.0"
-                className="bg-muted/40 border-border text-xs font-mono text-foreground"
+                className="h-8.5 text-xs font-mono"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Release Notes / Changelog</label>
-              <textarea
+              <Label className="text-xs font-medium text-foreground">Release Notes / Changelog</Label>
+              <Textarea
                 {...register('release_notes')}
-                rows={4}
-                placeholder="List features, bug fixes, breaking changes..."
-                className="w-full rounded-md bg-muted/40 border border-border p-2.5 text-xs text-foreground placeholder:text-muted-foreground outline-none font-mono"
+                rows={3}
+                placeholder="List features, patches..."
+                className="text-xs font-mono"
               />
             </div>
           </form>
-        </div>
+        </SheetBody>
 
-        <SheetFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-end gap-2">
+        <SheetFooter>
           <Button
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-muted-foreground hover:text-foreground"
+            className="text-xs text-muted-foreground hover:text-foreground h-9"
           >
             Cancel
           </Button>
@@ -134,9 +147,16 @@ export const CreateReleaseSheet: React.FC<Props> = ({ productId, open, onOpenCha
             form="create-release-form"
             type="submit"
             disabled={isSubmitting || mutation.isPending}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs"
+            className="text-xs h-9 gap-1.5 font-medium"
           >
-            {mutation.isPending ? 'Drafting...' : 'Create Release'}
+            {mutation.isPending ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Drafting...</span>
+              </>
+            ) : (
+              'Create Release'
+            )}
           </Button>
         </SheetFooter>
       </SheetContent>

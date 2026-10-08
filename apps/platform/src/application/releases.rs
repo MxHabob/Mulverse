@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::artifacts::{ArtifactRepository, ArtifactStatus, ReleaseArtifact};
@@ -47,14 +47,53 @@ pub struct CheckUpdateRequest {
     pub architecture: String,
 }
 
-#[derive(Debug, Serialize, utoipa::ToSchema)]
+#[derive(Debug)]
 pub struct CheckUpdateResponse {
     pub update_available: bool,
     pub current_version: String,
     pub latest_version: Option<String>,
     pub release_notes: Option<String>,
     pub published_at: Option<String>,
+    pub min_upgrade_version: Option<String>,
     pub artifact: Option<ReleaseArtifact>,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct PublicUpdateCheckResponse {
+    pub update_available: bool,
+    pub current_version: String,
+    pub latest_version: Option<String>,
+    pub release_notes: Option<String>,
+    pub published_at: Option<String>,
+    pub min_upgrade_version: Option<String>,
+    pub artifact: Option<PublicUpdateArtifact>,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct PublicUpdateArtifact {
+    pub file_name: String,
+    pub download_url: String,
+    pub checksum_sha256: String,
+    pub signature: Option<String>,
+    pub file_size_bytes: i64,
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct TauriUpdateRequest {
+    pub product_key: String,
+    pub channel: Option<String>,
+    pub current_version: String,
+    pub target: String,
+    pub arch: String,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct TauriUpdateManifest {
+    pub version: String,
+    pub notes: Option<String>,
+    pub pub_date: Option<String>,
+    pub url: String,
+    pub signature: String,
 }
 
 pub struct ReleaseService {
@@ -143,7 +182,10 @@ impl ReleaseService {
             return Err(AppError::validation("Channel stable_key cannot be empty"));
         }
 
-        let existing = self.release_repo.list_channels_by_product(product_id).await?;
+        let existing = self
+            .release_repo
+            .list_channels_by_product(product_id)
+            .await?;
         if existing.iter().any(|c| c.stable_key == stable_key) {
             return Err(AppError::conflict(format!(
                 "Channel '{stable_key}' already exists for product '{}'",
@@ -201,7 +243,9 @@ impl ReleaseService {
             .ok_or_else(|| AppError::not_found("ReleaseChannel", req.channel_id.to_string()))?;
 
         if channel.product_id != product_id {
-            return Err(AppError::validation("Channel does not belong to specified product"));
+            return Err(AppError::validation(
+                "Channel does not belong to specified product",
+            ));
         }
 
         let (major, minor, patch, pre) = Self::parse_semver(&req.version)?;
@@ -224,14 +268,31 @@ impl ReleaseService {
             withdrawn_at: None,
         };
 
-        self.release_repo.create_release(&release).await?;
+        if let Err(error) = self.release_repo.create_release(&release).await {
+            return match error {
+                AppError::Database(sqlx::Error::Database(database_error))
+                    if database_error.is_unique_violation() =>
+                {
+                    Err(AppError::conflict(format!(
+                        "Release version '{}' already exists for this product",
+                        release.version
+                    )))
+                }
+                error => Err(error),
+            };
+        }
 
-        let audit = AuditEvent::new("RELEASE_CREATED", "Release", release.id.to_string(), "CREATE")
-            .with_product(product_id)
-            .with_details(format!(
-                "Created release {} for channel {}",
-                release.version, channel.name
-            ));
+        let audit = AuditEvent::new(
+            "RELEASE_CREATED",
+            "Release",
+            release.id.to_string(),
+            "CREATE",
+        )
+        .with_product(product_id)
+        .with_details(format!(
+            "Created release {} for channel {}",
+            release.version, channel.name
+        ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(release)
@@ -243,6 +304,14 @@ impl ReleaseService {
             .find_release_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Release", id.to_string()))?;
+        if release.status == ReleaseStatus::Published {
+            return Ok(release);
+        }
+        if release.status == ReleaseStatus::Withdrawn {
+            return Err(AppError::conflict(
+                "A withdrawn release cannot be published",
+            ));
+        }
 
         let now = Utc::now();
         release.status = ReleaseStatus::Published;
@@ -250,9 +319,14 @@ impl ReleaseService {
 
         self.release_repo.update_release(&release).await?;
 
-        let audit = AuditEvent::new("RELEASE_PUBLISHED", "Release", release.id.to_string(), "PUBLISH")
-            .with_product(release.product_id)
-            .with_details(format!("Published release {}", release.version));
+        let audit = AuditEvent::new(
+            "RELEASE_PUBLISHED",
+            "Release",
+            release.id.to_string(),
+            "PUBLISH",
+        )
+        .with_product(release.product_id)
+        .with_details(format!("Published release {}", release.version));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(release)
@@ -271,9 +345,14 @@ impl ReleaseService {
 
         self.release_repo.update_release(&release).await?;
 
-        let audit = AuditEvent::new("RELEASE_WITHDRAWN", "Release", release.id.to_string(), "WITHDRAW")
-            .with_product(release.product_id)
-            .with_details(format!("Withdrew release {}", release.version));
+        let audit = AuditEvent::new(
+            "RELEASE_WITHDRAWN",
+            "Release",
+            release.id.to_string(),
+            "WITHDRAW",
+        )
+        .with_product(release.product_id)
+        .with_details(format!("Withdrew release {}", release.version));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(release)
@@ -298,23 +377,41 @@ impl ReleaseService {
         req: CreateArtifactRequest,
     ) -> Result<ReleaseArtifact> {
         let release = self.get_release(release_id).await?;
+        let platform = req.platform.to_lowercase();
+        let architecture = req.architecture.to_lowercase();
+        if let Some(existing) = self
+            .artifact_repo
+            .find_by_platform(release.id, &platform, &architecture)
+            .await?
+        {
+            return Self::reuse_matching_artifact(existing, &req, &platform, &architecture);
+        }
 
         let now = Utc::now();
         let artifact = ReleaseArtifact {
             id: Uuid::new_v4(),
             release_id: release.id,
-            platform: req.platform.to_lowercase(),
-            architecture: req.architecture.to_lowercase(),
-            file_name: req.file_name,
-            storage_path: req.storage_path,
-            checksum_sha256: req.checksum_sha256,
-            signature: req.signature,
+            platform: platform.clone(),
+            architecture: architecture.clone(),
+            file_name: req.file_name.clone(),
+            storage_path: req.storage_path.clone(),
+            checksum_sha256: req.checksum_sha256.clone(),
+            signature: req.signature.clone(),
             file_size_bytes: req.file_size_bytes,
             status: ArtifactStatus::Available,
             created_at: now,
         };
 
-        self.artifact_repo.create(&artifact).await?;
+        if let Err(create_error) = self.artifact_repo.create(&artifact).await {
+            if let Some(existing) = self
+                .artifact_repo
+                .find_by_platform(release.id, &platform, &architecture)
+                .await?
+            {
+                return Self::reuse_matching_artifact(existing, &req, &platform, &architecture);
+            }
+            return Err(create_error);
+        }
 
         let audit = AuditEvent::new(
             "ARTIFACT_ATTACHED",
@@ -330,6 +427,34 @@ impl ReleaseService {
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(artifact)
+    }
+
+    fn reuse_matching_artifact(
+        existing: ReleaseArtifact,
+        req: &CreateArtifactRequest,
+        platform: &str,
+        architecture: &str,
+    ) -> Result<ReleaseArtifact> {
+        if existing.file_name == req.file_name
+            && existing.platform == platform
+            && existing.architecture == architecture
+            && existing.checksum_sha256 == req.checksum_sha256
+            && existing.signature == req.signature
+            && existing.file_size_bytes == req.file_size_bytes
+        {
+            Ok(existing)
+        } else {
+            Err(AppError::conflict(format!(
+                "Artifact already exists for {platform}-{architecture} with different content"
+            )))
+        }
+    }
+
+    pub async fn get_artifact(&self, id: Uuid) -> Result<ReleaseArtifact> {
+        self.artifact_repo
+            .find_by_id(id)
+            .await?
+            .ok_or_else(|| AppError::not_found("ReleaseArtifact", id.to_string()))
     }
 
     pub async fn list_artifacts(&self, release_id: Uuid) -> Result<Vec<ReleaseArtifact>> {
@@ -361,7 +486,9 @@ impl ReleaseService {
             );
 
             let has_newer = match current_parsed {
-                Some((maj, min, patch, _)) => Self::is_newer_version((maj, min, patch), latest_parsed),
+                Some((maj, min, patch, _)) => {
+                    Self::is_newer_version((maj, min, patch), latest_parsed)
+                }
                 None => true,
             };
 
@@ -374,15 +501,19 @@ impl ReleaseService {
                         &req.architecture.to_lowercase(),
                     )
                     .await?;
-
-                return Ok(CheckUpdateResponse {
-                    update_available: true,
-                    current_version: req.current_version,
-                    latest_version: Some(latest_rel.version),
-                    release_notes: latest_rel.release_notes,
-                    published_at: latest_rel.published_at.map(|dt| dt.to_rfc3339()),
-                    artifact,
-                });
+                if let Some(artifact) =
+                    artifact.filter(|artifact| artifact.status == ArtifactStatus::Available)
+                {
+                    return Ok(CheckUpdateResponse {
+                        update_available: true,
+                        current_version: req.current_version,
+                        latest_version: Some(latest_rel.version),
+                        release_notes: latest_rel.release_notes,
+                        published_at: latest_rel.published_at.map(|dt| dt.to_rfc3339()),
+                        min_upgrade_version: latest_rel.min_upgrade_version,
+                        artifact: Some(artifact),
+                    });
+                }
             }
         }
 
@@ -392,7 +523,65 @@ impl ReleaseService {
             latest_version: None,
             release_notes: None,
             published_at: None,
+            min_upgrade_version: None,
             artifact: None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ReleaseService;
+    use crate::application::releases::CreateArtifactRequest;
+    use crate::domain::artifacts::{ArtifactStatus, ReleaseArtifact};
+    use chrono::Utc;
+    use uuid::Uuid;
+
+    #[test]
+    fn reuses_identical_artifacts_and_rejects_replacements() {
+        let existing = ReleaseArtifact {
+            id: Uuid::new_v4(),
+            release_id: Uuid::new_v4(),
+            platform: "windows".to_string(),
+            architecture: "x86_64".to_string(),
+            file_name: "Orbis.nsis.zip".to_string(),
+            storage_path: "previous-upload".to_string(),
+            checksum_sha256: "a".repeat(64),
+            signature: Some("signature".to_string()),
+            file_size_bytes: 1024,
+            status: ArtifactStatus::Available,
+            created_at: Utc::now(),
+        };
+        let matching_request = CreateArtifactRequest {
+            platform: "WINDOWS".to_string(),
+            architecture: "X86_64".to_string(),
+            file_name: existing.file_name.clone(),
+            storage_path: "retry-upload".to_string(),
+            checksum_sha256: existing.checksum_sha256.clone(),
+            signature: existing.signature.clone(),
+            file_size_bytes: existing.file_size_bytes,
+        };
+
+        let reused = ReleaseService::reuse_matching_artifact(
+            existing.clone(),
+            &matching_request,
+            "windows",
+            "x86_64",
+        )
+        .unwrap();
+        assert_eq!(reused.id, existing.id);
+        assert_eq!(reused.storage_path, "previous-upload");
+
+        let mut conflicting_request = matching_request;
+        conflicting_request.checksum_sha256 = "b".repeat(64);
+        assert!(
+            ReleaseService::reuse_matching_artifact(
+                existing,
+                &conflicting_request,
+                "windows",
+                "x86_64"
+            )
+            .is_err()
+        );
     }
 }

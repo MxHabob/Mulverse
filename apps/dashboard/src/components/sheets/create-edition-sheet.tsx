@@ -1,6 +1,7 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import { createEditionSchema, type CreateEditionFormValues } from '@/lib/schemas';
 import { useCreateEditionMutation } from '@/lib/queries';
 import {
@@ -8,12 +9,14 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
+  SheetBody,
   SheetFooter,
 } from '@mulverse/ui/components/sheet';
 import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
-import { Layers } from 'lucide-react';
+import { Textarea } from '@mulverse/ui/components/textarea';
+import { Label } from '@mulverse/ui/components/label';
+import { Loader2 } from 'lucide-react';
 
 interface Props {
   productId: string;
@@ -54,81 +57,76 @@ export const CreateEditionSheet: React.FC<Props> = ({ productId, open, onOpenCha
         description: data.description || undefined,
         display_order: data.display_order,
       });
+      toast.success('Edition added successfully', {
+        description: `Edition "${data.name}" has been created for this product.`,
+      });
       reset();
       onOpenChange(false);
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      toast.error('Failed to create edition', {
+        description: err?.message || 'Could not save product edition.',
+      });
     }
   };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md bg-background border-l border-border text-foreground p-0 flex flex-col justify-between">
-        <div>
-          <SheetHeader className="p-6 border-b border-border bg-card">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground">
-                <Layers className="h-4 w-4" />
-              </div>
-              <div>
-                <SheetTitle className="text-sm font-bold text-foreground">Add Product Edition</SheetTitle>
-                <SheetDescription className="text-xs text-muted-foreground">
-                  Define a commercial tier (e.g. Standard, Professional, Enterprise)
-                </SheetDescription>
-              </div>
-            </div>
-          </SheetHeader>
+      <SheetContent side="right" variant="floating" className="w-full sm:max-w-md md:max-w-lg p-0 flex flex-col justify-between">
+        <SheetHeader>
+          <SheetTitle className="text-sm font-semibold text-foreground">Add Edition</SheetTitle>
+        </SheetHeader>
 
-          <form id="create-edition-form" onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
+        <SheetBody>
+          <form id="create-edition-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Edition Name *</label>
+              <Label className="text-xs font-medium text-foreground">Edition Name *</Label>
               <Input
                 {...register('name')}
                 onChange={handleNameChange}
                 placeholder="e.g. Enterprise Edition"
-                className="bg-muted/40 border-border text-xs text-foreground"
+                className="h-8.5 text-xs"
               />
               {errors.name && <p className="text-[11px] text-destructive">{errors.name.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Stable Key *</label>
+              <Label className="text-xs font-medium text-foreground">Stable Key *</Label>
               <Input
                 {...register('stable_key')}
                 placeholder="enterprise"
-                className="bg-muted/40 border-border text-xs font-mono text-foreground"
+                className="h-8.5 text-xs font-mono"
               />
               {errors.stable_key && <p className="text-[11px] text-destructive">{errors.stable_key.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Display Order</label>
+              <Label className="text-xs font-medium text-foreground">Display Order</Label>
               <Input
                 type="number"
                 {...register('display_order', { valueAsNumber: true })}
                 placeholder="1"
-                className="bg-muted/40 border-border text-xs text-foreground"
+                className="h-8.5 text-xs"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Description</label>
-              <textarea
+              <Label className="text-xs font-medium text-foreground">Description</Label>
+              <Textarea
                 {...register('description')}
                 rows={3}
                 placeholder="Edition features summary..."
-                className="w-full rounded-md bg-muted/40 border border-border p-2.5 text-xs text-foreground placeholder:text-muted-foreground outline-none"
+                className="text-xs"
               />
             </div>
           </form>
-        </div>
+        </SheetBody>
 
-        <SheetFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-end gap-2">
+        <SheetFooter>
           <Button
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-muted-foreground hover:text-foreground"
+            className="text-xs text-muted-foreground hover:text-foreground h-9"
           >
             Cancel
           </Button>
@@ -136,9 +134,16 @@ export const CreateEditionSheet: React.FC<Props> = ({ productId, open, onOpenCha
             form="create-edition-form"
             type="submit"
             disabled={isSubmitting || mutation.isPending}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs"
+            className="text-xs h-9 gap-1.5 font-medium"
           >
-            {mutation.isPending ? 'Saving...' : 'Add Edition'}
+            {mutation.isPending ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Saving...</span>
+              </>
+            ) : (
+              'Add Edition'
+            )}
           </Button>
         </SheetFooter>
       </SheetContent>

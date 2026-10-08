@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import { generateKeySchema, type GenerateKeyFormValues } from '@/lib/schemas';
 import {
   useGenerateKeyMutation,
@@ -14,12 +15,21 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
+  SheetBody,
   SheetFooter,
 } from '@mulverse/ui/components/sheet';
 import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
-import { KeyRound, Copy, Check } from 'lucide-react';
+import { Copy, Check, Loader2 } from 'lucide-react';
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@mulverse/ui/components/select';
+import { Label } from '@mulverse/ui/components/label';
 
 interface Props {
   defaultProductId?: string | null;
@@ -37,6 +47,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
   const {
     register,
     handleSubmit,
+    setValue,
     watch,
     reset,
     formState: { errors, isSubmitting },
@@ -48,7 +59,11 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
     },
   });
 
-  const selectedProdId = watch('product_id');
+  const selectedProdId = watch('product_id') || defaultProductId || products[0]?.id || '';
+  const selectedEditionId = watch('edition_id') || '';
+  const selectedPlanId = watch('plan_id') || '';
+  const selectedOrgId = watch('issued_to_organization_id') || '';
+
   const { data: editions = [] } = useEditionsQuery(selectedProdId);
   const { data: plans = [] } = usePlansQuery(selectedProdId);
 
@@ -65,9 +80,14 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
 
       if (resp && 'raw_key' in resp) {
         setGeneratedKey(resp.raw_key);
+        toast.success('Product key generated', {
+          description: 'Copy the key now. Plaintext keys cannot be retrieved after closing.',
+        });
       }
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      toast.error('Failed to generate key', {
+        description: err?.message || 'Could not generate product key.',
+      });
     }
   };
 
@@ -75,6 +95,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
     if (generatedKey) {
       navigator.clipboard.writeText(generatedKey);
       setCopied(true);
+      toast.info('Copied product key to clipboard');
       setTimeout(() => setCopied(false), 2000);
     }
   };
@@ -87,133 +108,142 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
 
   return (
     <Sheet open={open} onOpenChange={handleClose}>
-      <SheetContent side="right" className="w-full sm:max-w-lg bg-background border-l border-border text-foreground p-0 flex flex-col justify-between">
-        <div>
-          <SheetHeader className="p-6 border-b border-border bg-card">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground">
-                <KeyRound className="h-4 w-4" />
-              </div>
-              <div>
-                <SheetTitle className="text-sm font-bold text-foreground">Generate Product Key</SheetTitle>
-                <SheetDescription className="text-xs text-muted-foreground">
-                  Mint a single-use or reusable activation key
-                </SheetDescription>
-              </div>
-            </div>
-          </SheetHeader>
+      <SheetContent side="right" variant="floating" className="w-full sm:max-w-lg md:max-w-xl p-0 flex flex-col justify-between">
+        <SheetHeader>
+          <SheetTitle className="text-sm font-semibold text-foreground">Generate Key</SheetTitle>
+        </SheetHeader>
 
+        <SheetBody>
           {generatedKey ? (
-            <div className="p-6 space-y-4">
-              <div className="p-4 rounded-md bg-muted/40 border border-border space-y-3">
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-3">
                 <div className="flex items-center gap-2 text-foreground text-xs font-semibold">
                   <Check className="h-4 w-4 text-emerald-500" />
                   <span>Key Generated Successfully</span>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
                   Save this key now. The plaintext raw key is only shown once and cannot be retrieved again from the engine.
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 pt-1">
                   <Input
                     readOnly
                     value={generatedKey}
-                    className="bg-card border-border text-xs font-mono text-foreground font-bold"
+                    className="bg-card border-border text-xs font-mono text-foreground font-semibold tracking-wider h-9"
                   />
                   <Button
                     onClick={handleCopy}
                     variant="outline"
-                    className="text-xs gap-1.5 shrink-0 border-border bg-card hover:bg-muted"
+                    className="text-xs gap-1.5 shrink-0 border-border bg-card hover:bg-muted h-9 px-3"
                   >
                     {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-                    <span>{copied ? 'Copied' : 'Copy'}</span>
+                    <span>{copied ? 'Copied' : 'Copy Key'}</span>
                   </Button>
                 </div>
               </div>
             </div>
           ) : (
-            <form id="generate-key-form" onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
+            <form id="generate-key-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Product *</label>
-                <select
-                  {...register('product_id')}
-                  className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+                <Label className="text-xs font-medium text-foreground">Product *</Label>
+                <Select
+                  value={selectedProdId}
+                  onValueChange={(val) => setValue('product_id', val)}
                 >
-                  <option value="">Select product...</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-popover text-popover-foreground">
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                    <SelectValue placeholder="Select product..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {products.map((p) => (
+                      <SelectItem key={p.id} value={p.id} className="text-xs">
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {errors.product_id && <p className="text-[11px] text-destructive">{errors.product_id.message}</p>}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Edition (Optional)</label>
-                  <select
-                    {...register('edition_id')}
-                    className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+                  <Label className="text-xs font-medium text-foreground">Edition (Optional)</Label>
+                  <Select
+                    value={selectedEditionId || 'none'}
+                    onValueChange={(val) => setValue('edition_id', val === 'none' ? '' : val)}
                   >
-                    <option value="">Any Edition</option>
-                    {editions.map((ed) => (
-                      <option key={ed.id} value={ed.id} className="bg-popover text-popover-foreground">
-                        {ed.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                      <SelectValue placeholder="Any Edition" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none" className="text-xs">Any Edition</SelectItem>
+                      {editions.map((ed) => (
+                        <SelectItem key={ed.id} value={ed.id} className="text-xs">
+                          {ed.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Plan (Optional)</label>
-                  <select
-                    {...register('plan_id')}
-                    className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+                  <Label className="text-xs font-medium text-foreground">Plan (Optional)</Label>
+                  <Select
+                    value={selectedPlanId || 'none'}
+                    onValueChange={(val) => setValue('plan_id', val === 'none' ? '' : val)}
                   >
-                    <option value="">Any Plan</option>
-                    {plans.map((pl) => (
-                      <option key={pl.id} value={pl.id} className="bg-popover text-popover-foreground">
-                        {pl.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                      <SelectValue placeholder="Any Plan" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none" className="text-xs">Any Plan</SelectItem>
+                      {plans.map((pl) => (
+                        <SelectItem key={pl.id} value={pl.id} className="text-xs">
+                          {pl.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Issued Organization (Optional)</label>
-                <select
-                  {...register('issued_to_organization_id')}
-                  className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+                <Label className="text-xs font-medium text-foreground">Assigned Organization (Optional)</Label>
+                <Select
+                  value={selectedOrgId || 'none'}
+                  onValueChange={(val) => setValue('issued_to_organization_id', val === 'none' ? '' : val)}
                 >
-                  <option value="">Unassigned (Public Key)</option>
-                  {organizations.map((org) => (
-                    <option key={org.id} value={org.id} className="bg-popover text-popover-foreground">
-                      {org.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                    <SelectValue placeholder="Unassigned (Public Key)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none" className="text-xs">Unassigned (Public Key)</SelectItem>
+                    {organizations.map((org) => (
+                      <SelectItem key={org.id} value={org.id} className="text-xs">
+                        {org.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Validity (Days)</label>
+                <Label className="text-xs font-medium text-foreground">Validity (Days)</Label>
                 <Input
                   type="number"
                   {...register('validity_days', { valueAsNumber: true })}
                   placeholder="365"
-                  className="bg-muted/40 border-border text-xs text-foreground"
+                  className="h-8.5 text-xs"
                 />
               </div>
             </form>
           )}
-        </div>
+        </SheetBody>
 
-        <SheetFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-end gap-2">
+        <SheetFooter>
           <Button
             type="button"
             variant="ghost"
             onClick={handleClose}
-            className="text-xs text-muted-foreground hover:text-foreground"
+            className="text-xs text-muted-foreground hover:text-foreground h-9"
           >
             {generatedKey ? 'Done' : 'Cancel'}
           </Button>
@@ -222,9 +252,16 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
               form="generate-key-form"
               type="submit"
               disabled={isSubmitting || mutation.isPending}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs"
+              className="text-xs h-9 gap-1.5 font-medium"
             >
-              {mutation.isPending ? 'Generating...' : 'Generate Key'}
+              {mutation.isPending ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Generating...</span>
+                </>
+              ) : (
+                'Generate Key'
+              )}
             </Button>
           )}
         </SheetFooter>

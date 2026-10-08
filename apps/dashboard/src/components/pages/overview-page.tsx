@@ -1,15 +1,14 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
   ShieldCheck,
   Users,
-  History,
   Lock,
-  ArrowUpRight,
   Plus,
-  CheckCircle2,
-  Clock,
+  KeyRound,
+  Activity,
+  Layers,
 } from 'lucide-react';
 import {
   useProductsQuery,
@@ -18,9 +17,12 @@ import {
   useAuditQuery,
   usePublicKeyQuery,
 } from '@/lib/queries';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@mulverse/ui/components/card';
+import { openSheet } from '@/lib/sheets';
+import { Card, CardContent, CardHeader } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
+import { Tabs, TabsList, TabsTrigger } from '@mulverse/ui/components/tabs';
+import { MetricCard, ModernAreaChart, DonutChart, type DataPoint, type DonutSegment } from '@/components/charts';
 
 export const OverviewPage: React.FC = () => {
   const navigate = useNavigate();
@@ -28,206 +30,318 @@ export const OverviewPage: React.FC = () => {
   const { data: organizations = [] } = useOrganizationsQuery();
   const { data: users = [] } = useUsersQuery();
   const { data: auditLogs = [] } = useAuditQuery();
-  const { data: publicKeyInfo = null } = usePublicKeyQuery();
+  const { data: publicKeyInfo = null, isSuccess: isBackendConnected } = usePublicKeyQuery();
 
-  const stats = [
-    {
-      title: 'Products & Services',
-      value: products.length,
-      icon: Box,
-      description: 'Catalog models & editions',
-      action: () => navigate('/products'),
-    },
-    {
-      title: 'Organizations',
-      value: organizations.length,
-      icon: Users,
-      description: 'Tenants & enterprise accounts',
-      action: () => navigate('/identity'),
-    },
-    {
-      title: 'Active Users',
-      value: users.length,
-      icon: Users,
-      description: 'Central identity accounts',
-      action: () => navigate('/identity'),
-    },
-    {
-      title: 'Audit Logs',
-      value: auditLogs.length,
-      icon: History,
-      description: 'Immutable security events',
-      action: () => navigate('/audit'),
-    },
-  ];
+  const [activeMetricTab, setActiveMetricTab] = useState<'audit_events' | 'resource_activity'>('audit_events');
+  const [timeRange, setTimeRange] = useState<'24h' | '7d' | '30d' | 'all'>('7d');
+
+  // Compute real time-series chart data strictly from real auditLogs
+  const chartData: DataPoint[] = useMemo(() => {
+    if (auditLogs.length === 0) return [];
+
+    const now = new Date();
+    const cutoff = new Date();
+    if (timeRange === '24h') cutoff.setHours(now.getHours() - 24);
+    else if (timeRange === '7d') cutoff.setDate(now.getDate() - 7);
+    else if (timeRange === '30d') cutoff.setDate(now.getDate() - 30);
+    else cutoff.setTime(0);
+
+    const filtered = auditLogs.filter((log) => new Date(log.timestamp) >= cutoff);
+
+    // Group logs by time bucket
+    const bucketMap: Record<string, number> = {};
+
+    if (timeRange === '24h') {
+      // 24 one-hour buckets
+      for (let i = 23; i >= 0; i--) {
+        const d = new Date(now);
+        d.setHours(now.getHours() - i);
+        const key = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        bucketMap[key] = 0;
+      }
+      filtered.forEach((log) => {
+        const d = new Date(log.timestamp);
+        const key = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        if (bucketMap[key] !== undefined) bucketMap[key]++;
+      });
+    } else {
+      // Daily buckets
+      const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : Math.min(60, Math.max(7, Math.ceil((now.getTime() - cutoff.getTime()) / (1000 * 3600 * 24))));
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const key = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        bucketMap[key] = 0;
+      }
+      filtered.forEach((log) => {
+        const d = new Date(log.timestamp);
+        const key = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        if (bucketMap[key] !== undefined) bucketMap[key]++;
+      });
+    }
+
+    return Object.entries(bucketMap).map(([date, count]) => ({
+      date,
+      label: date,
+      value: count,
+    }));
+  }, [auditLogs, timeRange]);
+
+  // Compute real Product Types distribution segments
+  const productTypeSegments: DonutSegment[] = useMemo(() => {
+    if (products.length === 0) return [];
+    const counts: Record<string, number> = {};
+    products.forEach((p) => {
+      const type = p.product_type || 'unspecified';
+      counts[type] = (counts[type] || 0) + 1;
+    });
+
+    const colors = [
+      'var(--chart-1)',
+      'var(--chart-2)',
+      'var(--chart-3)',
+      'var(--chart-4)',
+      'var(--chart-5)',
+      'var(--primary)',
+    ];
+
+    return Object.entries(counts).map(([type, count], idx) => ({
+      label: type.replace(/_/g, ' '),
+      value: count,
+      colorVar: colors[idx % colors.length],
+    }));
+  }, [products]);
+
+  // Compute real Audit Resource Types distribution segments
+  const auditResourceSegments: DonutSegment[] = useMemo(() => {
+    if (auditLogs.length === 0) return [];
+    const counts: Record<string, number> = {};
+    auditLogs.forEach((log) => {
+      const r = log.resource_type || 'other';
+      counts[r] = (counts[r] || 0) + 1;
+    });
+
+    const colors = [
+      'var(--chart-1)',
+      'var(--chart-2)',
+      'var(--chart-3)',
+      'var(--chart-4)',
+      'var(--chart-5)',
+    ];
+
+    return Object.entries(counts).map(([res, count], idx) => ({
+      label: res,
+      value: count,
+      colorVar: colors[idx % colors.length],
+    }));
+  }, [auditLogs]);
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-foreground">
-            Platform Overview
-          </h1>
-          <p className="text-xs text-muted-foreground font-mono">
-            [ SYSTEM ENGINE STATUS: READY ]
-          </p>
+    <div className="space-y-4">
+      {/* Top Action Bar */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="text-[10px] font-mono border-border gap-1.5 px-2 py-0.5">
+            <span className={`h-1.5 w-1.5 rounded-full ${isBackendConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+            {isBackendConnected ? 'LIVE' : 'STANDBY'}
+          </Badge>
+          {publicKeyInfo && (
+            <span className="text-[11px] font-mono text-muted-foreground hidden sm:inline">
+              KID: {publicKeyInfo.kid.slice(0, 10)}
+            </span>
+          )}
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+
+        <div className="flex items-center gap-2">
           <Button
-            onClick={() => navigate('/products')}
+            onClick={() => openSheet('create-product')}
             size="sm"
-            className="h-8 gap-1.5 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
+            className="h-8 gap-1.5 text-xs rounded-lg font-medium"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>New Product</span>
+            <span>Product</span>
           </Button>
           <Button
-            onClick={() => navigate('/licenses')}
+            onClick={() => openSheet('issue-license')}
             variant="outline"
             size="sm"
-            className="h-8 gap-1.5 text-xs border-border bg-card hover:bg-muted"
+            className="h-8 gap-1.5 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
           >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Issue License</span>
+            <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
+            <span>License</span>
+          </Button>
+          <Button
+            onClick={() => openSheet('generate-key')}
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />
+            <span>Key</span>
           </Button>
         </div>
       </div>
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, i) => {
-          const Icon = stat.icon;
-          return (
-            <Card
-              key={i}
-              onClick={stat.action}
-              className="bg-card border-border hover:border-muted-foreground/30 transition-all cursor-pointer group"
-            >
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-medium text-muted-foreground">
-                  {stat.title}
-                </CardTitle>
-                <div className="p-1.5 rounded-md bg-muted text-muted-foreground">
-                  <Icon className="h-3.5 w-3.5" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-foreground font-mono tracking-tight flex items-center justify-between">
-                  <span>{stat.value}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-1">{stat.description}</p>
-              </CardContent>
-            </Card>
-          );
-        })}
+      {/* Metric Cards (Strictly Real Data, No Fake Values) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <MetricCard
+          title="Products"
+          value={products.length}
+          subtitle={`${products.length} active in catalog`}
+          colorVar="var(--chart-1)"
+          icon={Box}
+          onClick={() => navigate('/products')}
+        />
+        <MetricCard
+          title="Organizations"
+          value={organizations.length}
+          subtitle={`${organizations.length} registered tenants`}
+          colorVar="var(--chart-2)"
+          icon={Users}
+          onClick={() => navigate('/identity')}
+        />
+        <MetricCard
+          title="Identities & Users"
+          value={users.length}
+          subtitle={`${users.length} user accounts`}
+          colorVar="var(--chart-3)"
+          icon={Users}
+          onClick={() => navigate('/identity')}
+        />
+        <MetricCard
+          title="Audit Records"
+          value={auditLogs.length}
+          subtitle={`${auditLogs.length} logged events`}
+          colorVar="var(--chart-4)"
+          icon={Activity}
+          onClick={() => navigate('/audit')}
+        />
       </div>
 
-      {/* Cryptographic Authority & Live Stream */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* Left: Cryptographic Authority Summary */}
-        <Card className="lg:col-span-1 bg-card border-border">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Lock className="h-4 w-4 text-muted-foreground" />
-              <CardTitle className="text-sm font-semibold text-foreground">Cryptographic Authority</CardTitle>
-            </div>
-            <CardDescription className="text-xs text-muted-foreground">
-              Ed25519 signing engine & offline seat verification
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="p-3.5 rounded-md bg-muted/40 border border-border space-y-2 font-mono">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground font-sans">Algorithm</span>
-                <span className="text-foreground">Ed25519</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground font-sans">Active Key ID</span>
-                <span className="text-foreground text-[11px]">
-                  {publicKeyInfo ? publicKeyInfo.kid.slice(0, 14) + '...' : 'Standby'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground font-sans">Engine Standard</span>
-                <Badge variant="outline" className="text-[10px] border-border text-foreground">
-                  WebCrypto Native
-                </Badge>
-              </div>
-            </div>
+      {/* Main Interactive Time-Series Analytics Hub */}
+      <Card className="bg-card border-border rounded-xl">
+        <CardHeader className="p-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Tabs
+              value={activeMetricTab}
+              onValueChange={(val) => setActiveMetricTab(val as any)}
+              className="w-auto"
+            >
+              <TabsList className="bg-muted/40 border border-border p-0.5 rounded-lg h-8">
+                <TabsTrigger value="audit_events" className="text-xs rounded-md px-3 h-7 data-[state=active]:bg-card">
+                  Audit Telemetry
+                </TabsTrigger>
+                <TabsTrigger value="resource_activity" className="text-xs rounded-md px-3 h-7 data-[state=active]:bg-card">
+                  Event Volume
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
 
-            <div className="space-y-2 text-xs text-muted-foreground leading-relaxed">
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 text-foreground shrink-0 mt-0.5" />
-                <span>Zero-network offline validation enabled for desktop and embedded clients.</span>
+          <div className="flex items-center gap-1.5 self-end sm:self-auto">
+            {(['24h', '7d', '30d', 'all'] as const).map((r) => (
+              <button
+                key={r}
+                onClick={() => setTimeRange(r)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition-colors ${
+                  timeRange === r
+                    ? 'bg-primary/10 text-primary font-semibold border border-primary/20'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/30'
+                }`}
+              >
+                {r.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </CardHeader>
+
+        <CardContent className="p-4 pt-6">
+          <ModernAreaChart
+            data={chartData}
+            metricLabel="Audit Events"
+            colorVar="var(--chart-1)"
+            height={220}
+          />
+        </CardContent>
+      </Card>
+
+      {/* Distribution & Breakdown Row */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* Product Type Breakdown Donut */}
+        <Card className="bg-card border-border rounded-xl">
+          <CardHeader className="p-4 border-b border-border">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Layers className="h-3.5 w-3.5 text-primary" />
+                <span className="text-xs font-semibold text-foreground">Product Types</span>
               </div>
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 text-foreground shrink-0 mt-0.5" />
-                <span>Hardware machine-fingerprint seat binding with configurable offline windows.</span>
-              </div>
+              <span className="text-[10px] font-mono text-muted-foreground">Catalog</span>
             </div>
+          </CardHeader>
+          <CardContent className="p-4">
+            <DonutChart
+              segments={productTypeSegments}
+              centerLabel="Products"
+              size={120}
+              thickness={12}
+            />
           </CardContent>
         </Card>
 
-        {/* Right: Live Activity Stream */}
-        <Card className="lg:col-span-2 bg-card border-border">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <div>
+        {/* Audit Resource Types Breakdown Donut */}
+        <Card className="bg-card border-border rounded-xl">
+          <CardHeader className="p-4 border-b border-border">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <History className="h-4 w-4 text-muted-foreground" />
-                <CardTitle className="text-sm font-semibold text-foreground">Platform Activity Stream</CardTitle>
+                <Activity className="h-3.5 w-3.5 text-primary" />
+                <span className="text-xs font-semibold text-foreground">Audit Resource Breakdown</span>
               </div>
-              <CardDescription className="text-xs text-muted-foreground">
-                Recent immutable audit log events
-              </CardDescription>
+              <span className="text-[10px] font-mono text-muted-foreground">Audit</span>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate('/audit')}
-              className="text-xs text-muted-foreground hover:text-foreground h-8"
-            >
-              View Full Audit →
-            </Button>
           </CardHeader>
-          <CardContent>
-            {auditLogs.length === 0 ? (
-              <div className="py-12 text-center text-muted-foreground text-xs font-mono">
-                [ NO EVENTS RECORDED ]
+          <CardContent className="p-4">
+            <DonutChart
+              segments={auditResourceSegments}
+              centerLabel="Events"
+              size={120}
+              thickness={12}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Authority Node Cryptographic Status & Telemetry */}
+        <Card className="bg-card border-border rounded-xl md:col-span-2 lg:col-span-1">
+          <CardHeader className="p-4 border-b border-border">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Lock className="h-3.5 w-3.5 text-primary" />
+                <span className="text-xs font-semibold text-foreground">Authority Node</span>
               </div>
-            ) : (
-              <div className="space-y-2">
-                {auditLogs.slice(0, 5).map((log) => (
-                  <div
-                    key={log.id}
-                    className="p-3 rounded-md bg-muted/30 border border-border flex items-center justify-between gap-4 text-xs hover:bg-muted/50 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="h-7 w-7 rounded-md bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground font-mono text-[10px]">
-                        LOG
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-foreground">{log.action}</span>
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-muted-foreground/10 text-muted-foreground font-mono">
-                            {log.resource_type}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground truncate max-w-md">
-                          {log.details || `Modified ${log.resource_type} ${log.resource_id}`}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="text-[11px] text-muted-foreground font-mono shrink-0 flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      <span>{new Date(log.timestamp).toLocaleTimeString()}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+              <span className={`text-[10px] font-mono ${isBackendConnected ? 'text-emerald-500' : 'text-amber-500'}`}>
+                {isBackendConnected ? 'SECURE' : 'STANDBY'}
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 space-y-2.5 text-xs font-mono">
+            <div className="flex items-center justify-between p-2 rounded-lg bg-muted/20 border border-border">
+              <span className="text-muted-foreground font-sans">Algorithm</span>
+              <span className="text-foreground font-bold">Ed25519</span>
+            </div>
+            <div className="flex items-center justify-between p-2 rounded-lg bg-muted/20 border border-border">
+              <span className="text-muted-foreground font-sans">Key ID</span>
+              <span className="text-foreground text-[11px] truncate max-w-[130px]">
+                {publicKeyInfo ? publicKeyInfo.kid : 'Standby'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between p-2 rounded-lg bg-muted/20 border border-border">
+              <span className="text-muted-foreground font-sans">Recent Events</span>
+              <button
+                onClick={() => navigate('/audit')}
+                className="text-primary hover:underline text-[11px]"
+              >
+                {auditLogs.length} logged →
+              </button>
+            </div>
           </CardContent>
         </Card>
       </div>

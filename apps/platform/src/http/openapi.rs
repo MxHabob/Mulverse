@@ -40,6 +40,8 @@ use crate::http::handlers::*;
         public::public_refresh,
         public::public_deactivate,
         public::public_check_updates,
+        public::public_check_tauri_updates,
+        public::public_download_update_artifact,
         users::list_users,
         users::get_user,
         users::create_user,
@@ -105,6 +107,7 @@ use crate::http::handlers::*;
         releases::withdraw_release,
         releases::add_artifact,
         releases::list_artifacts,
+        releases::upload_artifact,
         audit::list_recent_audit,
         audit::list_product_audit,
         audit::list_org_audit
@@ -129,10 +132,12 @@ use crate::http::handlers::*;
             Activation, ActivationStatus, ActivateRequest, DeactivateRequest, VerifyOrRefreshRequest, ActivationResponse,
             SigningKey, SigningKeyStatus, SignedEntitlement, EntitlementPayload, EntitlementGrant, LimitGrant, public::PublicKeyResponse,
             ReleaseChannel, ChannelStatus, Release, ReleaseStatus, ReleaseArtifact, ArtifactStatus,
-            CreateChannelRequest, CreateReleaseRequest, CreateArtifactRequest, CheckUpdateRequest, CheckUpdateResponse,
+            CreateChannelRequest, CreateReleaseRequest, CreateArtifactRequest, CheckUpdateRequest,
+            PublicUpdateCheckResponse, PublicUpdateArtifact, TauriUpdateManifest,
             AuditEvent, audit::AuditQuery
         )
     ),
+    modifiers(&ReleaseSecurityAddon),
     tags(
         (name = "public", description = "Public client activation, verification, and update endpoints"),
         (name = "users", description = "User identity and authentication"),
@@ -151,3 +156,18 @@ use crate::http::handlers::*;
 )]
 pub struct ApiDoc;
 
+struct ReleaseSecurityAddon;
+
+impl utoipa::Modify for ReleaseSecurityAddon {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        use utoipa::openapi::security::{Http, HttpAuthScheme, SecurityScheme};
+
+        openapi
+            .components
+            .get_or_insert_with(Default::default)
+            .add_security_scheme(
+                "releaseBearer",
+                SecurityScheme::Http(Http::new(HttpAuthScheme::Bearer)),
+            );
+    }
+}

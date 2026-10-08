@@ -1,6 +1,7 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import { createLicenseSchema, type CreateLicenseFormValues } from '@/lib/schemas';
 import {
   useCreateLicenseMutation,
@@ -14,12 +15,20 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
+  SheetBody,
   SheetFooter,
 } from '@mulverse/ui/components/sheet';
 import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
-import { ShieldCheck } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@mulverse/ui/components/select';
+import { Label } from '@mulverse/ui/components/label';
+import { Loader2 } from 'lucide-react';
 
 interface Props {
   defaultProductId?: string | null;
@@ -40,6 +49,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
   const {
     register,
     handleSubmit,
+    setValue,
     watch,
     reset,
     formState: { errors, isSubmitting },
@@ -54,7 +64,11 @@ export const IssueLicenseSheet: React.FC<Props> = ({
     },
   });
 
-  const selectedProdId = watch('product_id');
+  const selectedProdId = watch('product_id') || defaultProductId || products[0]?.id || '';
+  const selectedOrgId = watch('organization_id') || defaultOrgId || organizations[0]?.id || '';
+  const selectedEditionId = watch('edition_id') || '';
+  const selectedPlanId = watch('plan_id') || '';
+
   const { data: editions = [] } = useEditionsQuery(selectedProdId);
   const { data: plans = [] } = usePlansQuery(selectedProdId);
 
@@ -72,138 +86,151 @@ export const IssueLicenseSheet: React.FC<Props> = ({
         offline_grace_period_days: data.offline_grace_period_days,
         valid_until: data.valid_until || undefined,
       });
+      toast.success('Commercial license issued', {
+        description: 'The cryptographic license certificate has been minted and signed.',
+      });
       reset();
       onOpenChange(false);
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      toast.error('Failed to issue license', {
+        description: err?.message || 'An error occurred while creating the license.',
+      });
     }
   };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-lg bg-background border-l border-border text-foreground p-0 flex flex-col justify-between">
-        <div>
-          <SheetHeader className="p-6 border-b border-border bg-card">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground">
-                <ShieldCheck className="h-4 w-4" />
-              </div>
-              <div>
-                <SheetTitle className="text-sm font-bold text-foreground">Issue Commercial License</SheetTitle>
-                <SheetDescription className="text-xs text-muted-foreground">
-                  Grant signed cryptographic rights to an organization
-                </SheetDescription>
-              </div>
-            </div>
-          </SheetHeader>
+      <SheetContent side="right" variant="floating" className="w-full sm:max-w-lg md:max-w-xl p-0 flex flex-col justify-between">
+        <SheetHeader>
+          <SheetTitle className="text-sm font-semibold text-foreground">Issue License</SheetTitle>
+        </SheetHeader>
 
-          <form id="issue-license-form" onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+        <SheetBody>
+          <form id="issue-license-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Product *</label>
-                <select
-                  {...register('product_id')}
-                  className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+                <Label className="text-xs font-medium text-foreground">Product *</Label>
+                <Select
+                  value={selectedProdId}
+                  onValueChange={(val) => setValue('product_id', val)}
                 >
-                  <option value="">Select product...</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-popover text-popover-foreground">
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                    <SelectValue placeholder="Select product..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {products.map((p) => (
+                      <SelectItem key={p.id} value={p.id} className="text-xs">
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {errors.product_id && <p className="text-[11px] text-destructive">{errors.product_id.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Organization Tenant *</label>
-                <select
-                  {...register('organization_id')}
-                  className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+                <Label className="text-xs font-medium text-foreground">Organization Tenant *</Label>
+                <Select
+                  value={selectedOrgId}
+                  onValueChange={(val) => setValue('organization_id', val)}
                 >
-                  <option value="">Select organization...</option>
-                  {organizations.map((org) => (
-                    <option key={org.id} value={org.id} className="bg-popover text-popover-foreground">
-                      {org.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                    <SelectValue placeholder="Select organization..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {organizations.map((org) => (
+                      <SelectItem key={org.id} value={org.id} className="text-xs">
+                        {org.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {errors.organization_id && <p className="text-[11px] text-destructive">{errors.organization_id.message}</p>}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Edition</label>
-                <select
-                  {...register('edition_id')}
-                  className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+                <Label className="text-xs font-medium text-foreground">Edition (Optional)</Label>
+                <Select
+                  value={selectedEditionId || 'none'}
+                  onValueChange={(val) => setValue('edition_id', val === 'none' ? '' : val)}
                 >
-                  <option value="">Default Edition</option>
-                  {editions.map((ed) => (
-                    <option key={ed.id} value={ed.id} className="bg-popover text-popover-foreground">
-                      {ed.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                    <SelectValue placeholder="Default Edition" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none" className="text-xs">Default Edition</SelectItem>
+                    {editions.map((ed) => (
+                      <SelectItem key={ed.id} value={ed.id} className="text-xs">
+                        {ed.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Plan</label>
-                <select
-                  {...register('plan_id')}
-                  className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+                <Label className="text-xs font-medium text-foreground">Plan (Optional)</Label>
+                <Select
+                  value={selectedPlanId || 'none'}
+                  onValueChange={(val) => setValue('plan_id', val === 'none' ? '' : val)}
                 >
-                  <option value="">Default Plan</option>
-                  {plans.map((pl) => (
-                    <option key={pl.id} value={pl.id} className="bg-popover text-popover-foreground">
-                      {pl.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                    <SelectValue placeholder="Default Plan" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none" className="text-xs">Default Plan</SelectItem>
+                    {plans.map((pl) => (
+                      <SelectItem key={pl.id} value={pl.id} className="text-xs">
+                        {pl.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Max Seats *</label>
+                <Label className="text-xs font-medium text-foreground">Max Seats / Activations *</Label>
                 <Input
                   type="number"
                   {...register('max_activations', { valueAsNumber: true })}
                   placeholder="5"
-                  className="bg-muted/40 border-border text-xs text-foreground"
+                  className="h-8.5 text-xs"
                 />
                 {errors.max_activations && <p className="text-[11px] text-destructive">{errors.max_activations.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Offline Grace (Days)</label>
+                <Label className="text-xs font-medium text-foreground">Offline Grace (Days)</Label>
                 <Input
                   type="number"
                   {...register('offline_grace_period_days', { valueAsNumber: true })}
                   placeholder="30"
-                  className="bg-muted/40 border-border text-xs text-foreground"
+                  className="h-8.5 text-xs"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Expiration Date</label>
+              <Label className="text-xs font-medium text-foreground">Expiration Date (Optional)</Label>
               <Input
                 type="datetime-local"
                 {...register('valid_until')}
-                className="bg-muted/40 border-border text-xs text-foreground font-mono"
+                className="h-8.5 text-xs font-mono"
               />
             </div>
           </form>
-        </div>
+        </SheetBody>
 
-        <SheetFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-end gap-2">
+        <SheetFooter>
           <Button
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-muted-foreground hover:text-foreground"
+            className="text-xs text-muted-foreground hover:text-foreground h-9"
           >
             Cancel
           </Button>
@@ -211,9 +238,16 @@ export const IssueLicenseSheet: React.FC<Props> = ({
             form="issue-license-form"
             type="submit"
             disabled={isSubmitting || mutation.isPending}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs"
+            className="text-xs h-9 gap-1.5 font-medium"
           >
-            {mutation.isPending ? 'Issuing...' : 'Issue License'}
+            {mutation.isPending ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Issuing...</span>
+              </>
+            ) : (
+              'Issue License'
+            )}
           </Button>
         </SheetFooter>
       </SheetContent>

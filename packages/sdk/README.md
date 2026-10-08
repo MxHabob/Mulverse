@@ -82,17 +82,17 @@ import { publicCheckUpdates } from '@mulverse/sdk';
 async function checkForUpdates(productId: string, currentVersion: string) {
   const resp = await publicCheckUpdates({
     query: {
-      product_id: productId,
+      product_key: productId,
       channel: 'stable',
       current_version: currentVersion,
       platform: 'windows',
-      arch: 'x86_64',
+      architecture: 'x86_64',
     },
   });
 
   if (resp.data?.update_available) {
     console.log('New update available:', resp.data.latest_version);
-    console.log('Download URL:', resp.data.download_url);
+    console.log('Download URL:', resp.data.artifact?.download_url);
   }
 }
 ```

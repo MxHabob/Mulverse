@@ -102,15 +102,6 @@ export type CheckUpdateRequest = {
     product_key: string;
 };
 
-export type CheckUpdateResponse = {
-    artifact?: null | ReleaseArtifact;
-    current_version: string;
-    latest_version?: string | null;
-    published_at?: string | null;
-    release_notes?: string | null;
-    update_available: boolean;
-};
-
 export type CreateArtifactRequest = {
     architecture: string;
     checksum_sha256: string;
@@ -663,6 +654,24 @@ export type PublicKeyResponse = {
     public_key_b64: string;
 };
 
+export type PublicUpdateArtifact = {
+    checksum_sha256: string;
+    download_url: string;
+    file_name: string;
+    file_size_bytes: number;
+    signature?: string | null;
+};
+
+export type PublicUpdateCheckResponse = {
+    artifact?: null | PublicUpdateArtifact;
+    current_version: string;
+    latest_version?: string | null;
+    min_upgrade_version?: string | null;
+    published_at?: string | null;
+    release_notes?: string | null;
+    update_available: boolean;
+};
+
 /**
  * A release of a product version.
  */
@@ -821,6 +830,14 @@ export type SigningKey = {
 };
 
 export type SigningKeyStatus = 'active' | 'rotated' | 'revoked';
+
+export type TauriUpdateManifest = {
+    notes?: string | null;
+    pub_date?: string | null;
+    signature: string;
+    url: string;
+    version: string;
+};
 
 export type UpdateDepartmentRequest = {
     description?: string | null;
@@ -2256,6 +2273,53 @@ export type AddArtifactResponses = {
 
 export type AddArtifactResponse = AddArtifactResponses[keyof AddArtifactResponses];
 
+export type UploadArtifactData = {
+    body: string;
+    headers: {
+        /**
+         * Artifact file name
+         */
+        'x-file-name': string;
+        /**
+         * Expected SHA-256
+         */
+        'x-checksum-sha256': string;
+        /**
+         * Base64-encoded Tauri signature
+         */
+        'x-signature-base64': string;
+    };
+    path: {
+        /**
+         * Release ID
+         */
+        id: string;
+        /**
+         * Target platform
+         */
+        platform: string;
+        /**
+         * Target architecture
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/releases/{id}/artifacts/{platform}/{architecture}';
+};
+
+export type UploadArtifactResponses = {
+    /**
+     * Matching artifact already exists
+     */
+    200: ReleaseArtifact;
+    /**
+     * Artifact uploaded and attached
+     */
+    201: ReleaseArtifact;
+};
+
+export type UploadArtifactResponse = UploadArtifactResponses[keyof UploadArtifactResponses];
+
 export type PublishReleaseData = {
     body?: never;
     path: {
@@ -2526,6 +2590,34 @@ export type PublicRefreshResponses = {
 
 export type PublicRefreshResponse = PublicRefreshResponses[keyof PublicRefreshResponses];
 
+export type PublicDownloadUpdateArtifactData = {
+    body?: never;
+    path: {
+        /**
+         * Published artifact ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/public/updates/artifacts/{id}/download';
+};
+
+export type PublicDownloadUpdateArtifactErrors = {
+    /**
+     * Artifact not found or not publicly available
+     */
+    404: unknown;
+};
+
+export type PublicDownloadUpdateArtifactResponses = {
+    /**
+     * Release artifact binary
+     */
+    200: Blob | File;
+};
+
+export type PublicDownloadUpdateArtifactResponse = PublicDownloadUpdateArtifactResponses[keyof PublicDownloadUpdateArtifactResponses];
+
 export type PublicCheckUpdatesData = {
     body?: never;
     path: {
@@ -2543,10 +2635,36 @@ export type PublicCheckUpdatesResponses = {
     /**
      * Update check resolution
      */
-    200: CheckUpdateResponse;
+    200: PublicUpdateCheckResponse;
 };
 
 export type PublicCheckUpdatesResponse = PublicCheckUpdatesResponses[keyof PublicCheckUpdatesResponses];
+
+export type PublicCheckTauriUpdatesData = {
+    body?: never;
+    path: {
+        product_key: string;
+        channel: string | null;
+        current_version: string;
+        target: string;
+        arch: string;
+    };
+    query?: never;
+    url: '/api/v1/public/updates/tauri';
+};
+
+export type PublicCheckTauriUpdatesResponses = {
+    /**
+     * Tauri updater dynamic manifest
+     */
+    200: TauriUpdateManifest;
+    /**
+     * No update is available for this target
+     */
+    204: void;
+};
+
+export type PublicCheckTauriUpdatesResponse = PublicCheckTauriUpdatesResponses[keyof PublicCheckTauriUpdatesResponses];
 
 export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});

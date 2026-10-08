@@ -1,6 +1,7 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import { createEntitlementSchema, type CreateEntitlementFormValues } from '@/lib/schemas';
 import { useCreateEntitlementMutation } from '@/lib/queries';
 import {
@@ -8,12 +9,21 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
+  SheetBody,
   SheetFooter,
 } from '@mulverse/ui/components/sheet';
 import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
-import { ToggleLeft } from 'lucide-react';
+import { Textarea } from '@mulverse/ui/components/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@mulverse/ui/components/select';
+import { Label } from '@mulverse/ui/components/label';
+import { Loader2 } from 'lucide-react';
 
 interface Props {
   productId: string;
@@ -28,6 +38,7 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
     register,
     handleSubmit,
     setValue,
+    watch,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<CreateEntitlementFormValues>({
@@ -39,6 +50,8 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
       description: '',
     },
   });
+
+  const entType = watch('entitlement_type');
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -54,83 +67,83 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
         entitlement_type: data.entitlement_type,
         description: data.description || undefined,
       });
+      toast.success('Entitlement added successfully', {
+        description: `Feature capability "${data.name}" (${data.stable_key}) has been registered.`,
+      });
       reset();
       onOpenChange(false);
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      toast.error('Failed to add entitlement', {
+        description: err?.message || 'Could not save entitlement.',
+      });
     }
   };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md bg-background border-l border-border text-foreground p-0 flex flex-col justify-between">
-        <div>
-          <SheetHeader className="p-6 border-b border-border bg-card">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground">
-                <ToggleLeft className="h-4 w-4" />
-              </div>
-              <div>
-                <SheetTitle className="text-sm font-bold text-foreground">Add Feature Entitlement</SheetTitle>
-                <SheetDescription className="text-xs text-muted-foreground">
-                  Feature flag or capability granted in signed license payload
-                </SheetDescription>
-              </div>
-            </div>
-          </SheetHeader>
+      <SheetContent side="right" variant="floating" className="w-full sm:max-w-md md:max-w-lg p-0 flex flex-col justify-between">
+        <SheetHeader>
+          <SheetTitle className="text-sm font-semibold text-foreground">Add Entitlement</SheetTitle>
+        </SheetHeader>
 
-          <form id="create-ent-form" onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
+        <SheetBody>
+          <form id="create-ent-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Entitlement Name *</label>
+              <Label className="text-xs font-medium text-foreground">Entitlement Name *</Label>
               <Input
                 {...register('name')}
                 onChange={handleNameChange}
-                placeholder="e.g. AI Assistant Integration"
-                className="bg-muted/40 border-border text-xs text-foreground"
+                placeholder="e.g. Offline Vault Sync"
+                className="h-8.5 text-xs"
               />
               {errors.name && <p className="text-[11px] text-destructive">{errors.name.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Stable Key *</label>
+              <Label className="text-xs font-medium text-foreground">Stable Key *</Label>
               <Input
                 {...register('stable_key')}
-                placeholder="ai_assistant"
-                className="bg-muted/40 border-border text-xs font-mono text-foreground"
+                placeholder="offline_vault_sync"
+                className="h-8.5 text-xs font-mono"
               />
               {errors.stable_key && <p className="text-[11px] text-destructive">{errors.stable_key.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Type *</label>
-              <select
-                {...register('entitlement_type')}
-                className="w-full h-8.5 rounded-md bg-muted/40 border border-border px-3 text-xs text-foreground outline-none"
+              <Label className="text-xs font-medium text-foreground">Type *</Label>
+              <Select
+                value={entType}
+                onValueChange={(val: any) => setValue('entitlement_type', val)}
               >
-                <option value="boolean" className="bg-popover text-popover-foreground">Boolean Flag (Enabled / Disabled)</option>
-                <option value="limit" className="bg-popover text-popover-foreground">Numeric Limit</option>
-                <option value="tier" className="bg-popover text-popover-foreground">Tier Level</option>
-              </select>
+                <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="boolean" className="text-xs">Boolean Flag</SelectItem>
+                  <SelectItem value="limit" className="text-xs">Numeric Quota / Limit</SelectItem>
+                  <SelectItem value="tier" className="text-xs">Tier Level</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Description</label>
-              <textarea
+              <Label className="text-xs font-medium text-foreground">Description</Label>
+              <Textarea
                 {...register('description')}
                 rows={3}
                 placeholder="Entitlement description..."
-                className="w-full rounded-md bg-muted/40 border border-border p-2.5 text-xs text-foreground placeholder:text-muted-foreground outline-none"
+                className="text-xs"
               />
             </div>
           </form>
-        </div>
+        </SheetBody>
 
-        <SheetFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-end gap-2">
+        <SheetFooter>
           <Button
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-muted-foreground hover:text-foreground"
+            className="text-xs text-muted-foreground hover:text-foreground h-9"
           >
             Cancel
           </Button>
@@ -138,9 +151,16 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
             form="create-ent-form"
             type="submit"
             disabled={isSubmitting || mutation.isPending}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs"
+            className="text-xs h-9 gap-1.5 font-medium"
           >
-            {mutation.isPending ? 'Saving...' : 'Add Entitlement'}
+            {mutation.isPending ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Saving...</span>
+              </>
+            ) : (
+              'Add Entitlement'
+            )}
           </Button>
         </SheetFooter>
       </SheetContent>

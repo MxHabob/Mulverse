@@ -6,7 +6,9 @@ import {
   AlertCircle,
   ArrowRight,
   Building2,
+  Loader2,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
 import { Card, CardContent } from '@mulverse/ui/components/card';
@@ -49,9 +51,14 @@ export const AcceptInvitationPage: React.FC = () => {
 
       if (resp.error) {
         const errData = resp.error as { message?: string; error?: string };
-        setFormError(errData.message || errData.error || 'Failed to accept invitation. Invalid or expired token.');
+        const msg = errData.message || errData.error || 'Failed to accept invitation. Invalid or expired token.';
+        setFormError(msg);
+        toast.error('Invitation activation failed', { description: msg });
       } else {
         setIsSuccess(true);
+        toast.success('Invitation accepted successfully!', {
+          description: 'Your membership is now active. Redirecting to login...',
+        });
         setTimeout(() => {
           navigate('/login');
         }, 2000);
@@ -59,6 +66,7 @@ export const AcceptInvitationPage: React.FC = () => {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to connect to server. Please try again.';
       setFormError(message);
+      toast.error('Connection error', { description: message });
     } finally {
       setIsLoading(false);
     }
@@ -67,13 +75,8 @@ export const AcceptInvitationPage: React.FC = () => {
   return (
     <div className="min-h-screen w-screen bg-background text-foreground flex flex-col justify-between selection:bg-foreground selection:text-background">
       {/* Header */}
-      <header className="h-16 px-6 md:px-12 flex items-center justify-between border-b border-border">
-        <div className="flex items-center gap-2 font-bold tracking-widest text-sm uppercase">
-          <span>MULVERSE</span>
-          <span className="text-[10px] font-mono text-muted-foreground">[ ONBOARDING ]</span>
-        </div>
-
-        <Link to="/login" className="text-xs text-muted-foreground hover:text-foreground">
+      <header className="h-16 px-6 md:px-12 flex items-center justify-between border-b border-border bg-card/30 backdrop-blur-xs">
+        <Link to="/login" className="text-xs text-muted-foreground hover:text-foreground font-medium">
           Sign In →
         </Link>
       </header>
@@ -81,38 +84,31 @@ export const AcceptInvitationPage: React.FC = () => {
       {/* Main Content */}
       <main className="flex-1 flex items-center justify-center p-6">
         <div className="max-w-sm w-full">
-          <Card className="bg-card border-border shadow-none">
+          <Card className="bg-card border-border rounded-2xl shadow-xl">
             <CardContent className="p-6 md:p-8 space-y-6">
               
               {isSuccess ? (
-                <div className="text-center py-4 space-y-3">
-                  <div className="h-10 w-10 rounded-full bg-muted border border-border flex items-center justify-center mx-auto text-foreground">
+                <div className="text-center py-3 space-y-2">
+                  <div className="h-10 w-10 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto text-emerald-500">
                     <CheckCircle2 className="h-5 w-5" />
                   </div>
-                  <div className="space-y-1">
-                    <h2 className="text-base font-bold text-foreground">Invitation Accepted</h2>
-                    <p className="text-xs text-muted-foreground">
-                      Your membership has been activated. Redirecting to login...
-                    </p>
-                  </div>
+                  <div className="text-xs font-semibold text-foreground">Invitation Accepted</div>
                   <Button
                     onClick={() => navigate('/login')}
-                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90 text-xs h-8"
+                    className="w-full text-xs h-8 rounded-lg"
                   >
                     Proceed to Login
                   </Button>
                 </div>
               ) : (
                 <>
-                  <div className="space-y-1">
-                    <h1 className="text-lg font-bold text-foreground tracking-tight">Accept Invitation</h1>
-                    <p className="text-xs text-muted-foreground">
-                      Enter your invite token to activate organization access
-                    </p>
+                  <div className="flex items-center justify-between pb-1">
+                    <span className="text-sm font-semibold text-foreground">Accept Invitation</span>
+                    <span className="text-[10px] font-mono text-muted-foreground">INVITE</span>
                   </div>
 
                   {formError && (
-                    <div className="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
+                    <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
                       <AlertCircle className="h-4 w-4 shrink-0" />
                       <span>{formError}</span>
                     </div>
@@ -130,7 +126,7 @@ export const AcceptInvitationPage: React.FC = () => {
                         value={token}
                         onChange={(e) => setToken(e.target.value)}
                         placeholder="inv_tok_..."
-                        className="bg-muted/40 border-border text-foreground text-xs font-mono"
+                        className="h-9 bg-card/60 border-border text-foreground text-xs font-mono rounded-lg"
                       />
                     </div>
 
@@ -145,17 +141,20 @@ export const AcceptInvitationPage: React.FC = () => {
                         value={userId}
                         onChange={(e) => setUserId(e.target.value)}
                         placeholder="usr_..."
-                        className="bg-muted/40 border-border text-foreground text-xs font-mono"
+                        className="h-9 bg-card/60 border-border text-foreground text-xs font-mono rounded-lg"
                       />
                     </div>
 
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full h-9 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium"
+                      className="w-full h-9 gap-1.5 text-xs font-medium rounded-lg"
                     >
                       {isLoading ? (
-                        <span>Validating Token...</span>
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <span>Validating Token...</span>
+                        </>
                       ) : (
                         <>
                           <span>Activate Account</span>
@@ -171,12 +170,6 @@ export const AcceptInvitationPage: React.FC = () => {
           </Card>
         </div>
       </main>
-
-      {/* Footer */}
-      <footer className="h-14 px-6 md:px-12 flex items-center justify-between border-t border-border text-xs text-muted-foreground">
-        <div>Mulverse Engine &copy; 2026</div>
-        <div className="font-mono text-[11px]">[ ONBOARDING ]</div>
-      </footer>
     </div>
   );
 };

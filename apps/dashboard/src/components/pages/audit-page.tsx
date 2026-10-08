@@ -1,15 +1,24 @@
 import React, { useState } from 'react';
 import {
-  History,
-  Search,
   Clock,
   Code2,
+  Copy,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuditQuery } from '@/lib/queries';
+import { useSearchFilter } from '@/lib/filters';
+import { DataFilterBar } from '@/components/layout/data-filter-bar';
 import { Card, CardContent } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
-import { Input } from '@mulverse/ui/components/input';
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from '@mulverse/ui/components/table';
 import {
   Dialog,
   DialogContent,
@@ -21,45 +30,41 @@ import type { AuditEvent } from '@mulverse/sdk';
 
 export const AuditPage: React.FC = () => {
   const { data: logs = [], isLoading } = useAuditQuery();
-  const [filterAction, setFilterAction] = useState<string>('');
+  const [search, setSearch] = useSearchFilter('q', '');
   const [selectedLog, setSelectedLog] = useState<AuditEvent | null>(null);
 
   const filteredLogs = logs.filter((log) => {
-    if (!filterAction) return true;
+    if (!search) return true;
+    const q = search.toLowerCase();
     return (
-      log.action.toLowerCase().includes(filterAction.toLowerCase()) ||
-      log.resource_type.toLowerCase().includes(filterAction.toLowerCase())
+      log.action.toLowerCase().includes(q) ||
+      log.resource_type.toLowerCase().includes(q) ||
+      log.id.toLowerCase().includes(q)
     );
   });
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
-            <History className="h-4 w-4 text-muted-foreground" />
-            <span>Audit Trail</span>
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Immutable chronological records of platform security, licensing, and catalog events.
-          </p>
-        </div>
+  const copyLogPayload = () => {
+    if (selectedLog) {
+      navigator.clipboard.writeText(JSON.stringify(selectedLog, null, 2));
+      toast.info('Copied audit JSON payload to clipboard');
+    }
+  };
 
-        <div className="relative w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder="Filter action or resource..."
-            value={filterAction}
-            onChange={(e) => setFilterAction(e.target.value)}
-            className="pl-8.5 h-8.5 bg-muted/40 border-border text-xs text-foreground placeholder:text-muted-foreground"
-          />
-        </div>
-      </div>
+  return (
+    <div className="space-y-4">
+
+      {/* DataFilterBar */}
+      <DataFilterBar
+        searchQuery={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Filter audit records by action or resource..."
+        totalCount={logs.length}
+        filteredCount={filteredLogs.length}
+        resourceName="audit events"
+      />
 
       {/* Audit Log Table */}
-      <Card className="bg-card border-border overflow-hidden">
+      <Card className="bg-card border-border overflow-hidden rounded-xl shadow-2xs">
         <CardContent className="p-0">
           {isLoading ? (
             <div className="p-12 text-center text-xs text-muted-foreground font-mono">Loading audit records...</div>
@@ -68,74 +73,83 @@ export const AuditPage: React.FC = () => {
               [ NO AUDIT EVENTS RECORDED ]
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-muted/40 border-b border-border text-muted-foreground font-mono uppercase text-[10px] tracking-wider">
-                  <tr>
-                    <th className="p-3.5">Action</th>
-                    <th className="p-3.5">Resource</th>
-                    <th className="p-3.5">Actor</th>
-                    <th className="p-3.5">Timestamp</th>
-                    <th className="p-3.5 text-right">Details</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border text-foreground">
-                  {filteredLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-muted/30 transition-colors font-mono">
-                      <td className="p-3.5">
-                        <Badge
-                          variant="outline"
-                          className="font-mono text-[10px] border-border text-foreground"
-                        >
-                          {log.action}
-                        </Badge>
-                      </td>
-                      <td className="p-3.5">
-                        <div className="font-semibold text-foreground font-sans">{log.resource_type}</div>
-                        <div className="text-[10px] text-muted-foreground truncate max-w-[140px]">
-                          {log.resource_id}
-                        </div>
-                      </td>
-                      <td className="p-3.5 text-muted-foreground text-[11px]">
-                        {log.actor_type || 'system_admin'}
-                      </td>
-                      <td className="p-3.5 text-muted-foreground text-[11px] font-sans">
-                        <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                          <Clock className="h-3 w-3 text-muted-foreground" />
-                          <span>{new Date(log.timestamp).toLocaleString()}</span>
-                        </div>
-                      </td>
-                      <td className="p-3.5 text-right font-sans">
-                        <Button
-                          onClick={() => setSelectedLog(log)}
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 text-xs text-muted-foreground hover:text-foreground gap-1"
-                        >
-                          <Code2 className="h-3.5 w-3.5" />
-                          <span>JSON</span>
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="font-mono uppercase text-[10px] tracking-wider text-muted-foreground h-10 px-5">Action</TableHead>
+                  <TableHead className="font-mono uppercase text-[10px] tracking-wider text-muted-foreground h-10 px-5">Resource</TableHead>
+                  <TableHead className="font-mono uppercase text-[10px] tracking-wider text-muted-foreground h-10 px-5">Actor</TableHead>
+                  <TableHead className="font-mono uppercase text-[10px] tracking-wider text-muted-foreground h-10 px-5">Timestamp</TableHead>
+                  <TableHead className="font-mono uppercase text-[10px] tracking-wider text-muted-foreground h-10 px-5 text-right">Details</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
+                {filteredLogs.map((log) => (
+                  <TableRow key={log.id} className="hover:bg-muted/30 transition-colors border-border font-mono">
+                    <TableCell className="px-5 py-3.5">
+                      <Badge
+                        variant="outline"
+                        className="font-mono text-[10px] border-border text-foreground px-2 py-0.5"
+                      >
+                        {log.action}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="px-5 py-3.5">
+                      <div className="font-semibold text-foreground font-sans text-xs">{log.resource_type}</div>
+                      <div className="text-[10px] text-muted-foreground truncate max-w-[160px]">
+                        {log.resource_id}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-5 py-3.5 text-muted-foreground text-xs font-sans">
+                      {log.actor_type || 'system_admin'}
+                    </TableCell>
+                    <TableCell className="px-5 py-3.5 text-muted-foreground text-xs font-sans">
+                      <div className="flex items-center gap-1.5 font-mono text-xs">
+                        <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span>{new Date(log.timestamp).toLocaleString()}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-5 py-3.5 text-right font-sans">
+                      <Button
+                        onClick={() => setSelectedLog(log)}
+                        variant="ghost"
+                        size="sm"
+                        className="h-7.5 px-2.5 text-xs text-muted-foreground hover:text-foreground gap-1.5 rounded-lg"
+                      >
+                        <Code2 className="h-3.5 w-3.5" />
+                        <span>JSON</span>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
         </CardContent>
       </Card>
 
       {/* JSON Viewer Dialog */}
       <Dialog open={!!selectedLog} onOpenChange={(open) => !open && setSelectedLog(null)}>
-        <DialogContent className="max-w-xl bg-popover border-border text-popover-foreground">
+        <DialogContent className="max-w-xl bg-card border-border text-card-foreground rounded-2xl shadow-2xl p-6">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold text-foreground">Audit Record</DialogTitle>
+            <div className="flex items-center justify-between">
+              <DialogTitle className="text-base font-semibold text-foreground">Audit Record Event</DialogTitle>
+              <Button
+                onClick={copyLogPayload}
+                variant="outline"
+                size="sm"
+                className="h-7.5 gap-1.5 text-xs rounded-lg border-border"
+              >
+                <Copy className="h-3 w-3" />
+                <span>Copy JSON</span>
+              </Button>
+            </div>
             <DialogDescription className="text-xs text-muted-foreground font-mono">
               Event ID: {selectedLog?.id}
             </DialogDescription>
           </DialogHeader>
 
-          <pre className="p-4 rounded-md bg-muted border border-border text-xs text-foreground font-mono overflow-x-auto max-h-96">
+          <pre className="p-4 rounded-xl bg-muted/40 border border-border text-xs text-foreground font-mono overflow-x-auto max-h-96 leading-relaxed">
             {JSON.stringify(selectedLog, null, 2)}
           </pre>
         </DialogContent>

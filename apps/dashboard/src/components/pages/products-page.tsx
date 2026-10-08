@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  Box,
   Plus,
   Layers,
   Tag,
   ToggleLeft,
   ChevronRight,
+  Copy,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   useProductsQuery,
   useEditionsQuery,
@@ -14,215 +15,197 @@ import {
   useEntitlementsQuery,
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@mulverse/ui/components/card';
+import { openSheet } from '@/lib/sheets';
+import { useSearchFilter, useTabFilter } from '@/lib/filters';
+import { Card, CardContent, CardHeader } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@mulverse/ui/components/tabs';
-import { CreateProductSheet } from '@/components/sheets/create-product-sheet';
-import { CreateEditionSheet } from '@/components/sheets/create-edition-sheet';
-import { CreatePlanSheet } from '@/components/sheets/create-plan-sheet';
-import { CreateEntitlementSheet } from '@/components/sheets/create-entitlement-sheet';
+import { Input } from '@mulverse/ui/components/input';
 
 export const ProductsPage: React.FC = () => {
   const { data: products = [], isLoading: loadingProducts } = useProductsQuery();
   const { selectedProductId, setSelectedProductId } = usePlatformStore();
+  const [search, setSearch] = useSearchFilter('q', '');
+  const [activeTab, setActiveTab] = useTabFilter('tab', 'editions');
 
-  const activeProduct = products.find((p) => p.id === selectedProductId) || products[0] || null;
+  const filteredProducts = products.filter((p) => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (
+      p.name.toLowerCase().includes(q) ||
+      p.slug.toLowerCase().includes(q) ||
+      p.stable_key.toLowerCase().includes(q)
+    );
+  });
+
+  const activeProduct =
+    products.find((p) => p.id === selectedProductId) || filteredProducts[0] || products[0] || null;
   const currentProductId = activeProduct?.id || null;
 
   const { data: editions = [], isLoading: loadingEditions } = useEditionsQuery(currentProductId);
   const { data: plans = [], isLoading: loadingPlans } = usePlansQuery(currentProductId);
   const { data: entitlements = [], isLoading: loadingEntitlements } = useEntitlementsQuery(currentProductId);
 
-  const [isProductSheetOpen, setIsProductSheetOpen] = useState(false);
-  const [isEditionSheetOpen, setIsEditionSheetOpen] = useState(false);
-  const [isPlanSheetOpen, setIsPlanSheetOpen] = useState(false);
-  const [isEntitlementSheetOpen, setIsEntitlementSheetOpen] = useState(false);
+  const copyToClipboard = (text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    toast.info(`Copied ${label}`);
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Box className="h-4 w-4 text-muted-foreground" />
-            <span>Product Catalog</span>
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Manage product models, commercial editions, feature flags, and pricing plans.
-          </p>
+    <div className="space-y-4">
+      {/* Top Action Bar (No large title/subtitle) */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="relative w-64 max-w-sm">
+          <Input
+            type="text"
+            placeholder="Search products..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-8 text-xs bg-card/60 border-border rounded-lg"
+          />
         </div>
 
         <Button
-          onClick={() => setIsProductSheetOpen(true)}
+          onClick={() => openSheet('create-product')}
           size="sm"
-          className="h-8 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs shrink-0"
+          className="h-8 gap-1.5 text-xs rounded-lg font-medium shrink-0"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>New Product</span>
         </Button>
       </div>
 
-      {/* Main Grid: Products List & Detail View */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         
         {/* Left Column: Product Selector */}
-        <div className="lg:col-span-4 space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-mono text-muted-foreground uppercase tracking-wider">
-              Products ({products.length})
-            </span>
-          </div>
-
+        <div className="lg:col-span-4 space-y-2">
           {loadingProducts ? (
-            <div className="p-8 text-center text-xs text-muted-foreground font-mono">Loading products...</div>
-          ) : products.length === 0 ? (
-            <Card className="bg-card border-border text-center p-6 space-y-3">
-              <Box className="h-8 w-8 text-muted-foreground mx-auto" />
-              <p className="text-xs text-muted-foreground">No products registered yet.</p>
+            <div className="p-6 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+          ) : filteredProducts.length === 0 ? (
+            <Card className="bg-card border-border text-center p-6 space-y-2 rounded-xl">
+              <p className="text-xs text-muted-foreground">No products found.</p>
               <Button
-                onClick={() => setIsProductSheetOpen(true)}
+                onClick={() => openSheet('create-product')}
                 size="sm"
-                className="text-xs h-8"
+                className="text-xs h-7 rounded-lg"
               >
                 Create Product
               </Button>
             </Card>
           ) : (
-            <div className="space-y-2">
-              {products.map((prod) => {
-                const isSelected = activeProduct?.id === prod.id;
-                return (
-                  <div
-                    key={prod.id}
-                    onClick={() => setSelectedProductId(prod.id)}
-                    className={`p-3.5 rounded-md border transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-muted border-foreground/30 text-foreground font-medium'
-                        : 'bg-card border-border hover:border-muted-foreground/30 text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-foreground">{prod.name}</span>
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] px-1.5 py-0 h-4 border-border font-mono text-muted-foreground"
-                        >
-                          {prod.product_type}
-                        </Badge>
-                      </div>
-                      <ChevronRight
-                        className={`h-4 w-4 transition-transform ${
-                          isSelected ? 'text-foreground translate-x-0.5' : 'text-muted-foreground'
-                        }`}
-                      />
-                    </div>
-                    <div className="flex items-center gap-3 text-[11px] text-muted-foreground font-mono">
-                      <span>slug: {prod.slug}</span>
-                      <span>key: {prod.stable_key}</span>
-                    </div>
-                    {prod.description && (
-                      <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2">{prod.description}</p>
-                    )}
+            filteredProducts.map((prod) => {
+              const isSelected = activeProduct?.id === prod.id;
+              return (
+                <div
+                  key={prod.id}
+                  onClick={() => setSelectedProductId(prod.id)}
+                  className={`p-3 rounded-xl border cursor-pointer ${
+                    isSelected
+                      ? 'bg-card border-primary/50 text-foreground font-medium'
+                      : 'bg-card/60 border-border hover:border-muted-foreground/30 text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-xs text-foreground truncate">{prod.name}</span>
+                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-border font-mono text-muted-foreground">
+                      {prod.product_type}
+                    </Badge>
                   </div>
-                );
-              })}
-            </div>
+                  <div className="text-[11px] text-muted-foreground font-mono mt-1 flex items-center justify-between">
+                    <span>{prod.stable_key}</span>
+                    <ChevronRight className={`h-3.5 w-3.5 ${isSelected ? 'text-foreground' : 'text-muted-foreground'}`} />
+                  </div>
+                </div>
+              );
+            })
           )}
         </div>
 
         {/* Right Column: Catalog Detail (Editions, Plans, Entitlements) */}
         <div className="lg:col-span-8">
           {activeProduct ? (
-            <Card className="bg-card border-border">
-              <CardHeader className="border-b border-border pb-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <CardTitle className="text-base font-bold text-foreground">{activeProduct.name}</CardTitle>
-                      <Badge variant="outline" className="border-border text-foreground text-xs font-mono">
-                        {activeProduct.product_type}
-                      </Badge>
-                    </div>
-                    <CardDescription className="text-xs text-muted-foreground mt-1 font-mono">
-                      ID: {activeProduct.id} • Key: {activeProduct.stable_key}
-                    </CardDescription>
+            <Card className="bg-card border-border rounded-xl">
+              <CardHeader className="border-b border-border p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-foreground">{activeProduct.name}</span>
+                    <Badge variant="outline" className="border-border text-foreground text-[10px] font-mono">
+                      {activeProduct.product_type}
+                    </Badge>
+                    <button
+                      onClick={() => copyToClipboard(activeProduct.stable_key, 'product key')}
+                      className="text-muted-foreground hover:text-foreground"
+                      title="Copy key"
+                    >
+                      <Copy className="h-3 w-3" />
+                    </button>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <Button
-                      onClick={() => setIsEditionSheetOpen(true)}
+                      onClick={() => openSheet('create-edition', { productId: activeProduct.id })}
                       variant="outline"
                       size="sm"
-                      className="h-8 gap-1.5 text-xs border-border bg-card hover:bg-muted"
+                      className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
                     >
-                      <Layers className="h-3.5 w-3.5" />
-                      <span>Add Edition</span>
+                      <Layers className="h-3 w-3" />
+                      <span>Edition</span>
                     </Button>
                     <Button
-                      onClick={() => setIsPlanSheetOpen(true)}
+                      onClick={() => openSheet('create-plan', { productId: activeProduct.id })}
                       variant="outline"
                       size="sm"
-                      className="h-8 gap-1.5 text-xs border-border bg-card hover:bg-muted"
+                      className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
                     >
-                      <Tag className="h-3.5 w-3.5" />
-                      <span>Add Plan</span>
+                      <Tag className="h-3 w-3" />
+                      <span>Plan</span>
                     </Button>
                     <Button
-                      onClick={() => setIsEntitlementSheetOpen(true)}
+                      onClick={() => openSheet('create-entitlement', { productId: activeProduct.id })}
                       variant="outline"
                       size="sm"
-                      className="h-8 gap-1.5 text-xs border-border bg-card hover:bg-muted"
+                      className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
                     >
-                      <ToggleLeft className="h-3.5 w-3.5" />
-                      <span>Add Entitlement</span>
+                      <ToggleLeft className="h-3 w-3" />
+                      <span>Entitlement</span>
                     </Button>
                   </div>
                 </div>
               </CardHeader>
 
-              <CardContent className="p-6">
-                <Tabs defaultValue="editions" className="space-y-4">
-                  <TabsList className="bg-muted/50 border border-border p-1">
-                    <TabsTrigger value="editions" className="text-xs data-[state=active]:bg-card">
+              <CardContent className="p-4">
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-3">
+                  <TabsList className="bg-muted/40 border border-border p-1 rounded-lg">
+                    <TabsTrigger value="editions" className="text-xs rounded-md data-[state=active]:bg-card">
                       Editions ({editions.length})
                     </TabsTrigger>
-                    <TabsTrigger value="plans" className="text-xs data-[state=active]:bg-card">
+                    <TabsTrigger value="plans" className="text-xs rounded-md data-[state=active]:bg-card">
                       Plans ({plans.length})
                     </TabsTrigger>
-                    <TabsTrigger value="entitlements" className="text-xs data-[state=active]:bg-card">
+                    <TabsTrigger value="entitlements" className="text-xs rounded-md data-[state=active]:bg-card">
                       Entitlements ({entitlements.length})
                     </TabsTrigger>
                   </TabsList>
 
                   {/* Editions Tab Content */}
-                  <TabsContent value="editions" className="space-y-3">
+                  <TabsContent value="editions" className="space-y-2">
                     {loadingEditions ? (
-                      <div className="py-8 text-center text-xs text-muted-foreground font-mono">Loading editions...</div>
+                      <div className="py-6 text-center text-xs text-muted-foreground font-mono">Loading...</div>
                     ) : editions.length === 0 ? (
-                      <div className="py-12 text-center text-muted-foreground text-xs border border-dashed border-border rounded-md font-mono">
-                        [ NO EDITIONS CONFIGURED ]
+                      <div className="py-8 text-center text-muted-foreground text-xs font-mono">
+                        No editions configured
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                         {editions.map((ed) => (
                           <div
                             key={ed.id}
-                            className="p-3.5 rounded-md bg-muted/30 border border-border space-y-1.5"
+                            className="p-3 rounded-lg bg-muted/20 border border-border flex items-center justify-between text-xs"
                           >
-                            <div className="flex items-center justify-between">
-                              <span className="font-semibold text-sm text-foreground">{ed.name}</span>
-                              <Badge variant="outline" className="text-[10px] border-border font-mono text-muted-foreground">
-                                order: {ed.display_order}
-                              </Badge>
-                            </div>
-                            <div className="font-mono text-[11px] text-muted-foreground">
-                              key: <span className="text-foreground">{ed.stable_key}</span>
-                            </div>
-                            {ed.description && (
-                              <p className="text-xs text-muted-foreground">{ed.description}</p>
-                            )}
+                            <span className="font-medium text-foreground">{ed.name}</span>
+                            <span className="font-mono text-[11px] text-muted-foreground">{ed.stable_key}</span>
                           </div>
                         ))}
                       </div>
@@ -230,32 +213,22 @@ export const ProductsPage: React.FC = () => {
                   </TabsContent>
 
                   {/* Plans Tab Content */}
-                  <TabsContent value="plans" className="space-y-3">
+                  <TabsContent value="plans" className="space-y-2">
                     {loadingPlans ? (
-                      <div className="py-8 text-center text-xs text-muted-foreground font-mono">Loading plans...</div>
+                      <div className="py-6 text-center text-xs text-muted-foreground font-mono">Loading...</div>
                     ) : plans.length === 0 ? (
-                      <div className="py-12 text-center text-muted-foreground text-xs border border-dashed border-border rounded-md font-mono">
-                        [ NO PLANS DEFINED ]
+                      <div className="py-8 text-center text-muted-foreground text-xs font-mono">
+                        No plans defined
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                         {plans.map((pl) => (
                           <div
                             key={pl.id}
-                            className="p-3.5 rounded-md bg-muted/30 border border-border space-y-1.5"
+                            className="p-3 rounded-lg bg-muted/20 border border-border flex items-center justify-between text-xs"
                           >
-                            <div className="flex items-center justify-between">
-                              <span className="font-semibold text-sm text-foreground">{pl.name}</span>
-                              <Badge variant="outline" className="text-[10px] border-border font-mono text-muted-foreground">
-                                {pl.status}
-                              </Badge>
-                            </div>
-                            <div className="font-mono text-[11px] text-muted-foreground">
-                              key: <span className="text-foreground">{pl.stable_key}</span>
-                            </div>
-                            {pl.description && (
-                              <p className="text-xs text-muted-foreground">{pl.description}</p>
-                            )}
+                            <span className="font-medium text-foreground">{pl.name}</span>
+                            <span className="font-mono text-[11px] text-muted-foreground uppercase">{pl.status}</span>
                           </div>
                         ))}
                       </div>
@@ -263,32 +236,22 @@ export const ProductsPage: React.FC = () => {
                   </TabsContent>
 
                   {/* Entitlements Tab Content */}
-                  <TabsContent value="entitlements" className="space-y-3">
+                  <TabsContent value="entitlements" className="space-y-2">
                     {loadingEntitlements ? (
-                      <div className="py-8 text-center text-xs text-muted-foreground font-mono">Loading entitlements...</div>
+                      <div className="py-6 text-center text-xs text-muted-foreground font-mono">Loading...</div>
                     ) : entitlements.length === 0 ? (
-                      <div className="py-12 text-center text-muted-foreground text-xs border border-dashed border-border rounded-md font-mono">
-                        [ NO ENTITLEMENTS CONFIGURED ]
+                      <div className="py-8 text-center text-muted-foreground text-xs font-mono">
+                        No entitlements configured
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                         {entitlements.map((ent) => (
                           <div
                             key={ent.id}
-                            className="p-3.5 rounded-md bg-muted/30 border border-border space-y-1.5"
+                            className="p-3 rounded-lg bg-muted/20 border border-border flex items-center justify-between text-xs"
                           >
-                            <div className="flex items-center justify-between">
-                              <span className="font-semibold text-sm text-foreground">{ent.name}</span>
-                              <Badge variant="outline" className="text-[10px] border-border font-mono text-muted-foreground">
-                                {ent.entitlement_type}
-                              </Badge>
-                            </div>
-                            <div className="font-mono text-[11px] text-muted-foreground">
-                              key: <span className="text-foreground">{ent.stable_key}</span>
-                            </div>
-                            {ent.description && (
-                              <p className="text-xs text-muted-foreground">{ent.description}</p>
-                            )}
+                            <span className="font-medium text-foreground">{ent.name}</span>
+                            <span className="font-mono text-[11px] text-muted-foreground">{ent.entitlement_type}</span>
                           </div>
                         ))}
                       </div>
@@ -298,34 +261,12 @@ export const ProductsPage: React.FC = () => {
               </CardContent>
             </Card>
           ) : (
-            <Card className="bg-card border-border p-12 text-center text-muted-foreground text-xs font-mono">
-              [ SELECT OR CREATE A PRODUCT TO VIEW CATALOG DEFINITIONS ]
+            <Card className="bg-card border-border p-8 text-center text-muted-foreground text-xs font-mono rounded-xl">
+              Select or create a product to view catalog definitions
             </Card>
           )}
         </div>
       </div>
-
-      {/* Slide-over Sheets */}
-      <CreateProductSheet open={isProductSheetOpen} onOpenChange={setIsProductSheetOpen} />
-      {currentProductId && (
-        <>
-          <CreateEditionSheet
-            productId={currentProductId}
-            open={isEditionSheetOpen}
-            onOpenChange={setIsEditionSheetOpen}
-          />
-          <CreatePlanSheet
-            productId={currentProductId}
-            open={isPlanSheetOpen}
-            onOpenChange={setIsPlanSheetOpen}
-          />
-          <CreateEntitlementSheet
-            productId={currentProductId}
-            open={isEntitlementSheetOpen}
-            onOpenChange={setIsEntitlementSheetOpen}
-          />
-        </>
-      )}
     </div>
   );
 };

@@ -1,14 +1,22 @@
-use axum::extract::{Query, State};
-use axum::http::StatusCode;
-use axum::response::IntoResponse;
 use axum::Json;
+use axum::body::Body;
+use axum::extract::{Path, Query, State};
+use axum::http::{HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
 use serde::Serialize;
+use tokio_util::io::ReaderStream;
+use uuid::Uuid;
 
 use crate::application::activations::{
     ActivateRequest, ActivationResponse, DeactivateRequest, VerifyOrRefreshRequest,
 };
-use crate::application::releases::{CheckUpdateRequest, CheckUpdateResponse};
+use crate::application::releases::{
+    CheckUpdateRequest, PublicUpdateArtifact, PublicUpdateCheckResponse, TauriUpdateManifest,
+    TauriUpdateRequest,
+};
 use crate::domain::activations::Activation;
+use crate::domain::artifacts::ArtifactStatus;
+use crate::domain::releases::ReleaseStatus;
 use crate::error::Result;
 use crate::http::state::AppState;
 
@@ -93,13 +101,142 @@ pub async fn public_deactivate(
     tag = "public",
     params(CheckUpdateRequest),
     responses(
-        (status = 200, description = "Update check resolution", body = CheckUpdateResponse)
+        (status = 200, description = "Update check resolution", body = PublicUpdateCheckResponse)
     )
 )]
 pub async fn public_check_updates(
     State(state): State<AppState>,
     Query(req): Query<CheckUpdateRequest>,
 ) -> Result<impl IntoResponse> {
-    let resp = state.release_service.check_for_updates(req).await?;
-    Ok(Json(resp))
+    let update = state.release_service.check_for_updates(req).await?;
+    let artifact = update.artifact.map(|artifact| PublicUpdateArtifact {
+        file_name: artifact.file_name,
+        download_url: format!(
+            "{}/api/v1/public/updates/artifacts/{}/download",
+            state.public_base_url, artifact.id
+        ),
+        checksum_sha256: artifact.checksum_sha256,
+        signature: artifact.signature,
+        file_size_bytes: artifact.file_size_bytes,
+    });
+    Ok(Json(PublicUpdateCheckResponse {
+        update_available: update.update_available,
+        current_version: update.current_version,
+        latest_version: update.latest_version,
+        release_notes: update.release_notes,
+        published_at: update.published_at,
+        min_upgrade_version: update.min_upgrade_version,
+        artifact,
+    }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/public/updates/tauri",
+    tag = "public",
+    params(TauriUpdateRequest),
+    responses(
+        (status = 200, description = "Tauri updater dynamic manifest", body = TauriUpdateManifest),
+        (status = 204, description = "No update is available for this target")
+    )
+)]
+pub async fn public_check_tauri_updates(
+    State(state): State<AppState>,
+    Query(req): Query<TauriUpdateRequest>,
+) -> crate::error::Result<Response> {
+    let platform = match req.target.split('-').next() {
+        Some("windows") => "windows",
+        Some("darwin") => "macos",
+        Some("linux") => "linux",
+        _ => return Ok(StatusCode::NO_CONTENT.into_response()),
+    };
+    let update = state
+        .release_service
+        .check_for_updates(CheckUpdateRequest {
+            product_key: req.product_key,
+            channel: req.channel,
+            current_version: req.current_version,
+            platform: platform.to_string(),
+            architecture: req.arch,
+        })
+        .await?;
+
+    let (Some(version), Some(artifact)) = (update.latest_version, update.artifact) else {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    };
+    if !update.update_available {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
+    let signature = artifact.signature.ok_or_else(|| {
+        crate::error::AppError::internal(format!(
+            "Published updater artifact {} has no Tauri signature",
+            artifact.id
+        ))
+    })?;
+    let manifest = TauriUpdateManifest {
+        version,
+        notes: update.release_notes,
+        pub_date: update.published_at,
+        url: format!(
+            "{}/api/v1/public/updates/artifacts/{}/download",
+            state.public_base_url, artifact.id
+        ),
+        signature,
+    };
+    Ok((StatusCode::OK, Json(manifest)).into_response())
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/public/updates/artifacts/{id}/download",
+    tag = "public",
+    params(("id" = Uuid, Path, description = "Published artifact ID")),
+    responses(
+        (status = 200, description = "Release artifact binary", content_type = "application/octet-stream"),
+        (status = 404, description = "Artifact not found or not publicly available")
+    )
+)]
+pub async fn public_download_update_artifact(
+    State(state): State<AppState>,
+    Path(artifact_id): Path<Uuid>,
+) -> crate::error::Result<Response> {
+    let artifact = state.release_service.get_artifact(artifact_id).await?;
+    let release = state
+        .release_service
+        .get_release(artifact.release_id)
+        .await?;
+    if release.status != ReleaseStatus::Published || artifact.status != ArtifactStatus::Available {
+        return Err(crate::error::AppError::not_found(
+            "ReleaseArtifact",
+            artifact_id.to_string(),
+        ));
+    }
+
+    let file = state
+        .storage_service
+        .open_artifact(&artifact.storage_path)
+        .await?;
+    let file_size = file
+        .metadata()
+        .await
+        .map_err(|error| {
+            crate::error::AppError::internal(format!("Failed to read artifact metadata: {error}"))
+        })?
+        .len();
+    let mut response = Body::from_stream(ReaderStream::new(file)).into_response();
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/octet-stream"),
+    );
+    response.headers_mut().insert(
+        header::CONTENT_LENGTH,
+        HeaderValue::from_str(&file_size.to_string()).map_err(|error| {
+            crate::error::AppError::internal(format!("Invalid artifact length: {error}"))
+        })?,
+    );
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("public, max-age=31536000, immutable"),
+    );
+    Ok(response)
 }

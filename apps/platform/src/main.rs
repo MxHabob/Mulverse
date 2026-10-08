@@ -4,6 +4,7 @@ use mulverse_platform::config::AppConfig;
 use mulverse_platform::http;
 use mulverse_platform::infrastructure::database;
 use mulverse_platform::infrastructure::signing::Ed25519SigningService;
+use mulverse_platform::infrastructure::storage::{LocalStorageService, StorageService};
 
 #[tokio::main]
 async fn main() {
@@ -28,6 +29,12 @@ async fn main() {
         .expect("Failed to run database migrations");
 
     tracing::info!("Database initialized and migrations applied");
+
+    let storage_service: Arc<dyn StorageService> = Arc::new(
+        LocalStorageService::new(&config.artifact_storage_dir)
+            .await
+            .expect("Failed to initialize artifact storage"),
+    );
 
     // Signing service
     let signing_service = Arc::new(
@@ -163,6 +170,9 @@ async fn main() {
         release_service,
         audit_service,
         signing_service,
+        storage_service,
+        release_api_token: config.release_api_token,
+        public_base_url: config.public_base_url,
     };
 
     let app = http::routes::build_router(app_state);

@@ -19,7 +19,7 @@ pub struct ReleaseArtifact {
     pub storage_path: String,
     /// SHA-256 checksum for integrity verification.
     pub checksum_sha256: String,
-    /// Ed25519 signature of the artifact for authenticity verification.
+    /// Tauri updater signature used to authenticate the artifact.
     pub signature: Option<String>,
     pub file_size_bytes: i64,
     pub status: ArtifactStatus,

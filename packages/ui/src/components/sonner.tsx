@@ -1,42 +1,41 @@
-import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  // Check if dark mode is active on html / document element
+  const isDark = typeof document !== 'undefined' && (
+    document.documentElement.classList.contains('dark') ||
+    document.body.classList.contains('dark')
+  );
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={props.theme || (isDark ? "dark" : "system")}
       className="toaster group"
+      position="bottom-right"
       icons={{
         success: (
-          <CircleCheckIcon className="size-4" />
+          <CircleCheckIcon className="size-4 text-emerald-500" />
         ),
         info: (
-          <InfoIcon className="size-4" />
+          <InfoIcon className="size-4 text-blue-500" />
         ),
         warning: (
-          <TriangleAlertIcon className="size-4" />
+          <TriangleAlertIcon className="size-4 text-amber-500" />
         ),
         error: (
-          <OctagonXIcon className="size-4" />
+          <OctagonXIcon className="size-4 text-rose-500" />
         ),
         loading: (
-          <Loader2Icon className="size-4 animate-spin" />
+          <Loader2Icon className="size-4 animate-spin text-primary" />
         ),
       }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
-        } as React.CSSProperties
-      }
       toastOptions={{
         classNames: {
-          toast: "cn-toast",
+          toast: "group toast group-[.toaster]:bg-card group-[.toaster]:text-card-foreground group-[.toaster]:border-border group-[.toaster]:shadow-xl group-[.toaster]:rounded-xl font-sans text-xs",
+          description: "group-[.toast]:text-muted-foreground text-[11px]",
+          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground text-xs rounded-lg font-medium",
+          cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground text-xs rounded-lg",
         },
       }}
       {...props}
@@ -45,3 +44,4 @@ const Toaster = ({ ...props }: ToasterProps) => {
 }
 
 export { Toaster }
+

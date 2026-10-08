@@ -1580,7 +1580,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -1620,7 +1625,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/products/{product_id}/editions": {
@@ -2065,7 +2075,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -2105,7 +2120,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/releases/{id}": {
@@ -2140,7 +2160,12 @@
           "404": {
             "description": "Release not found"
           }
-        }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/releases/{id}/artifacts": {
@@ -2175,7 +2200,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -2215,7 +2245,114 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/releases/{id}/artifacts/{platform}/{architecture}": {
+      "put": {
+        "tags": [
+          "releases"
+        ],
+        "operationId": "upload_artifact",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Release ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "path",
+            "description": "Target platform",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "architecture",
+            "in": "path",
+            "description": "Target architecture",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-file-name",
+            "in": "header",
+            "description": "Artifact file name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-checksum-sha256",
+            "in": "header",
+            "description": "Expected SHA-256",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-signature-base64",
+            "in": "header",
+            "description": "Base64-encoded Tauri signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Matching artifact already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseArtifact"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Artifact uploaded and attached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseArtifact"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/releases/{id}/publish": {
@@ -2247,7 +2384,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/releases/{id}/withdraw": {
@@ -2279,7 +2421,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/users": {
@@ -2639,6 +2786,37 @@
         }
       }
     },
+    "/api/v1/public/updates/artifacts/{id}/download": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "public_download_update_artifact",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Published artifact ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Release artifact binary",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
+          "404": {
+            "description": "Artifact not found or not publicly available"
+          }
+        }
+      }
+    },
     "/api/v1/public/updates/check": {
       "get": {
         "tags": [
@@ -2696,10 +2874,78 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CheckUpdateResponse"
+                  "$ref": "#/components/schemas/PublicUpdateCheckResponse"
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/public/updates/tauri": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "public_check_tauri_updates",
+        "parameters": [
+          {
+            "name": "product_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "current_version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "arch",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tauri updater dynamic manifest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TauriUpdateManifest"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No update is available for this target"
           }
         }
       }
@@ -3037,49 +3283,6 @@
           },
           "product_key": {
             "type": "string"
-          }
-        }
-      },
-      "CheckUpdateResponse": {
-        "type": "object",
-        "required": [
-          "update_available",
-          "current_version"
-        ],
-        "properties": {
-          "artifact": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ReleaseArtifact"
-              }
-            ]
-          },
-          "current_version": {
-            "type": "string"
-          },
-          "latest_version": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "published_at": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "release_notes": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "update_available": {
-            "type": "boolean"
           }
         }
       },
@@ -5043,6 +5246,85 @@
           }
         }
       },
+      "PublicUpdateArtifact": {
+        "type": "object",
+        "required": [
+          "file_name",
+          "download_url",
+          "checksum_sha256",
+          "file_size_bytes"
+        ],
+        "properties": {
+          "checksum_sha256": {
+            "type": "string"
+          },
+          "download_url": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "file_size_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "signature": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PublicUpdateCheckResponse": {
+        "type": "object",
+        "required": [
+          "update_available",
+          "current_version"
+        ],
+        "properties": {
+          "artifact": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicUpdateArtifact"
+              }
+            ]
+          },
+          "current_version": {
+            "type": "string"
+          },
+          "latest_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "min_upgrade_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "release_notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "update_available": {
+            "type": "boolean"
+          }
+        }
+      },
       "Release": {
         "type": "object",
         "description": "A release of a product version.",
@@ -5445,6 +5727,37 @@
           "rotated",
           "revoked"
         ]
+      },
+      "TauriUpdateManifest": {
+        "type": "object",
+        "required": [
+          "version",
+          "url",
+          "signature"
+        ],
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pub_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signature": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
       },
       "UpdateDepartmentRequest": {
         "type": "object",
@@ -5995,6 +6308,12 @@
             "format": "uuid"
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "releaseBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   },

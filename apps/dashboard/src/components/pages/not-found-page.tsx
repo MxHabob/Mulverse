@@ -10,8 +10,8 @@ export const NotFoundPage: React.FC = () => {
         <FileQuestion className="h-6 w-6" />
       </div>
       <div className="space-y-1">
-        <h1 className="text-base font-bold text-foreground">Resource Not Found</h1>
-        <p className="text-xs text-muted-foreground max-w-sm font-mono">
+        <span className="text-sm font-semibold text-foreground">Resource Not Found</span>
+        <p className="text-xs text-muted-foreground font-mono">
           [ 404: ROUTE_UNDEFINED ]
         </p>
       </div>

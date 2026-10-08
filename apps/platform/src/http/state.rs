@@ -13,6 +13,7 @@ use crate::application::rbac::RbacService;
 use crate::application::releases::ReleaseService;
 use crate::application::users::UserService;
 use crate::domain::signing::SigningService;
+use crate::infrastructure::storage::StorageService;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -29,4 +30,7 @@ pub struct AppState {
     pub release_service: Arc<ReleaseService>,
     pub audit_service: Arc<AuditService>,
     pub signing_service: Arc<dyn SigningService>,
+    pub storage_service: Arc<dyn StorageService>,
+    pub release_api_token: Option<String>,
+    pub public_base_url: String,
 }

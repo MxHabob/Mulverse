@@ -1,5 +1,5 @@
-use axum::routing::{get, post};
 use axum::Router;
+use axum::routing::{get, post, put};
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 use utoipa::OpenApi;
@@ -19,6 +19,11 @@ pub fn build_router(state: AppState) -> Router {
         .route("/licenses/refresh", post(public::public_refresh))
         .route("/licenses/deactivate", post(public::public_deactivate))
         .route("/updates/check", get(public::public_check_updates))
+        .route("/updates/tauri", get(public::public_check_tauri_updates))
+        .route(
+            "/updates/artifacts/{id}/download",
+            get(public::public_download_update_artifact),
+        )
         .route("/auth/login", post(users::login_user))
         .route("/auth/me", get(users::get_current_user))
         .route("/auth/invitations/accept", post(rbac::accept_invitation));
@@ -29,8 +34,14 @@ pub fn build_router(state: AppState) -> Router {
         .route("/users/{id}", get(users::get_user).put(users::update_user))
         .route("/permissions", get(rbac::list_permissions))
         // Products
-        .route("/products", get(products::list_products).post(products::create_product))
-        .route("/products/{id}", get(products::get_product).put(products::update_product))
+        .route(
+            "/products",
+            get(products::list_products).post(products::create_product),
+        )
+        .route(
+            "/products/{id}",
+            get(products::get_product).put(products::update_product),
+        )
         .route(
             "/products/{product_id}/editions",
             get(catalog::list_editions).post(catalog::create_edition),
@@ -64,8 +75,14 @@ pub fn build_router(state: AppState) -> Router {
             get(licenses::list_licenses_by_product),
         )
         // Catalog item details
-        .route("/editions/{id}", get(catalog::get_edition).put(catalog::update_edition))
-        .route("/plans/{id}", get(catalog::get_plan).put(catalog::update_plan))
+        .route(
+            "/editions/{id}",
+            get(catalog::get_edition).put(catalog::update_edition),
+        )
+        .route(
+            "/plans/{id}",
+            get(catalog::get_plan).put(catalog::update_plan),
+        )
         .route(
             "/entitlements/{id}",
             get(entitlements::get_entitlement).put(entitlements::update_entitlement),
@@ -106,14 +123,8 @@ pub fn build_router(state: AppState) -> Router {
             "/organizations/{id}/roles",
             get(rbac::list_roles).post(rbac::create_role),
         )
-        .route(
-            "/organizations/{id}/members",
-            get(rbac::list_members),
-        )
-        .route(
-            "/organizations/{id}/invitations",
-            post(rbac::invite_member),
-        )
+        .route("/organizations/{id}/members", get(rbac::list_members))
+        .route("/organizations/{id}/invitations", post(rbac::invite_member))
         .route(
             "/organizations/{id}/licenses",
             get(licenses::list_licenses_by_org),
@@ -140,13 +151,23 @@ pub fn build_router(state: AppState) -> Router {
             "/releases/{id}/artifacts",
             get(releases::list_artifacts).post(releases::add_artifact),
         )
+        .route(
+            "/releases/{id}/artifacts/{platform}/{architecture}",
+            put(releases::upload_artifact),
+        )
         // Audit
         .route("/audit", get(audit::list_recent_audit))
-        .route("/audit/products/{product_id}", get(audit::list_product_audit))
+        .route(
+            "/audit/products/{product_id}",
+            get(audit::list_product_audit),
+        )
         .route("/audit/organizations/{org_id}", get(audit::list_org_audit));
 
     Router::new()
-        .merge(utoipa_swagger_ui::SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", crate::http::openapi::ApiDoc::openapi()))
+        .merge(utoipa_swagger_ui::SwaggerUi::new("/swagger-ui").url(
+            "/api-docs/openapi.json",
+            crate::http::openapi::ApiDoc::openapi(),
+        ))
         .route("/health", get(health::health_check))
         .route("/ready", get(health::readiness_check))
         .nest("/api/v1/public", public_routes)
