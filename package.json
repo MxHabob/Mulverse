@@ -13,6 +13,8 @@
     "dev:web": "turbo dev --filter=@mulverse/web",
     "dev:lab": "turbo dev --filter=@mulverse/lab",
     "build:lab": "turbo build --filter=@mulverse/lab",
+    "dev:dashboard": "turbo dev --filter=@mulverse/dashboard",
+    "build:dashboard": "turbo build --filter=@mulverse/dashboard",
     "rename:files": "bun scripts/rename-files.ts",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
