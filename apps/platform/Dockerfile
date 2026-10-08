@@ -41,8 +41,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Create dedicated non-root user and persistent storage directories
 RUN groupadd -g 10001 mulverse && \
     useradd -u 10001 -g mulverse -m -s /bin/bash mulverse && \
-    mkdir -p /data/keys && \
-    chown -R mulverse:mulverse /data
+    mkdir -p /data/keys /data/artifacts && \
+    chown -R mulverse:mulverse /data /app
 
 # Copy binary from builder
 COPY --from=builder /usr/local/bin/mulverse-platform /usr/local/bin/mulverse-platform
@@ -52,6 +52,7 @@ ENV MULVERSE_HOST=0.0.0.0
 ENV MULVERSE_PORT=8080
 ENV MULVERSE_DATABASE_URL="sqlite:/data/mulverse_platform.db?mode=rwc"
 ENV MULVERSE_SIGNING_KEY_DIR="/data/keys"
+ENV MULVERSE_ARTIFACT_STORAGE_DIR="/data/artifacts"
 
 # Switch to non-root user
 USER mulverse:mulverse
