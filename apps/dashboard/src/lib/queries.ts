@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { extractErrorMessage } from './api';
 import {
   listProducts,
   createProduct,
@@ -276,12 +277,22 @@ export const useCreateLicenseMutation = (productId?: string) => {
   });
 };
 
-export const useRenewLicenseMutation = (licenseId: string, productId?: string) => {
+export const useRenewLicenseMutation = (productId?: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (newValidUntil: string) => {
-      const resp = await renewLicense({ path: { id: licenseId }, body: { new_valid_until: newValidUntil } });
-      if (resp.error) throw new Error('Failed to renew license');
+    mutationFn: async ({
+      licenseId,
+      newValidUntil,
+    }: {
+      licenseId: string;
+      newValidUntil: string;
+    }) => {
+      if (!licenseId) throw new Error('License ID is required');
+      const resp = await renewLicense({
+        path: { id: licenseId },
+        body: { new_valid_until: newValidUntil },
+      });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to renew license'));
       return resp.data;
     },
     onSuccess: () => {
@@ -291,12 +302,22 @@ export const useRenewLicenseMutation = (licenseId: string, productId?: string) =
   });
 };
 
-export const useRevokeLicenseMutation = (licenseId: string, productId?: string) => {
+export const useRevokeLicenseMutation = (productId?: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (reason: string) => {
-      const resp = await revokeLicense({ path: { id: licenseId }, body: { reason } });
-      if (resp.error) throw new Error('Failed to revoke license');
+    mutationFn: async ({
+      licenseId,
+      reason,
+    }: {
+      licenseId: string;
+      reason: string;
+    }) => {
+      if (!licenseId) throw new Error('License ID is required');
+      const resp = await revokeLicense({
+        path: { id: licenseId },
+        body: { reason },
+      });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to revoke license'));
       return resp.data;
     },
     onSuccess: () => {
@@ -306,12 +327,13 @@ export const useRevokeLicenseMutation = (licenseId: string, productId?: string) 
   });
 };
 
-export const useSuspendLicenseMutation = (licenseId: string, productId?: string) => {
+export const useSuspendLicenseMutation = (productId?: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (licenseId: string) => {
+      if (!licenseId) throw new Error('License ID is required');
       const resp = await suspendLicense({ path: { id: licenseId } });
-      if (resp.error) throw new Error('Failed to suspend license');
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to suspend license'));
       return resp.data;
     },
     onSuccess: () => {

@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
 import { Input } from '@mulverse/ui/components/input';
+import { extractErrorMessage } from '@/lib/api';
 import type { License } from '@mulverse/sdk';
 
 export const LicensesPage: React.FC = () => {
@@ -46,9 +47,9 @@ export const LicensesPage: React.FC = () => {
   const [isRevoking, setIsRevoking] = useState(false);
 
   // Mutations
-  const renewMutation = useRenewLicenseMutation(selectedLicense?.id || '', currentProductId || undefined);
-  const revokeMutation = useRevokeLicenseMutation(selectedLicense?.id || '', currentProductId || undefined);
-  const suspendMutation = useSuspendLicenseMutation(selectedLicense?.id || '', currentProductId || undefined);
+  const renewMutation = useRenewLicenseMutation(currentProductId || undefined);
+  const revokeMutation = useRevokeLicenseMutation(currentProductId || undefined);
+  const suspendMutation = useSuspendLicenseMutation(currentProductId || undefined);
 
   const filteredLicenses = licenses.filter((lic) => {
     if (statusFilter !== 'all' && lic.status.toLowerCase() !== statusFilter.toLowerCase()) {
@@ -70,34 +71,45 @@ export const LicensesPage: React.FC = () => {
       : filteredLicenses[0] || licenses[0] || null;
 
   const handleRenew = async () => {
-    if (!activeLicense) return;
+    if (!activeLicense?.id) return;
     const nextYear = new Date();
     nextYear.setFullYear(nextYear.getFullYear() + 1);
-    toast.promise(renewMutation.mutateAsync(nextYear.toISOString()), {
-      loading: 'Renewing...',
-      success: 'License renewed for 1 year',
-      error: 'Failed to renew license',
-    });
+    toast.promise(
+      renewMutation.mutateAsync({
+        licenseId: activeLicense.id,
+        newValidUntil: nextYear.toISOString(),
+      }),
+      {
+        loading: 'Renewing...',
+        success: 'License renewed for 1 year',
+        error: (err) => extractErrorMessage(err, 'Failed to renew license'),
+      }
+    );
   };
 
   const handleRevoke = async () => {
-    if (!activeLicense || !revokeReason) return;
+    if (!activeLicense?.id || !revokeReason) return;
     try {
-      await revokeMutation.mutateAsync(revokeReason);
+      await revokeMutation.mutateAsync({
+        licenseId: activeLicense.id,
+        reason: revokeReason,
+      });
       toast.success('License revoked');
       setIsRevoking(false);
       setRevokeReason('');
-    } catch (err: any) {
-      toast.error('Failed to revoke license', { description: err?.message });
+    } catch (err: unknown) {
+      toast.error('Failed to revoke license', {
+        description: extractErrorMessage(err, 'Failed to revoke license'),
+      });
     }
   };
 
   const handleSuspend = async () => {
-    if (!activeLicense) return;
-    toast.promise(suspendMutation.mutateAsync(), {
+    if (!activeLicense?.id) return;
+    toast.promise(suspendMutation.mutateAsync(activeLicense.id), {
       loading: 'Updating...',
       success: 'License status updated',
-      error: 'Failed to update license status',
+      error: (err) => extractErrorMessage(err, 'Failed to update license status'),
     });
   };
 
