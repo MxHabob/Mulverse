@@ -7,7 +7,7 @@
   "module": "./src/index.ts",
   "sideEffects": false,
   "scripts": {
-    "codegen": "openapi-ts",
+    "codegen": "openapi-ts -i ./openapi.json -o ./src -c @hey-api/client-fetch",
     "clean": "rm -rf .turbo node_modules dist",
     "build": "tsc -b",
     "typecheck": "tsc --noEmit",
@@ -18,16 +18,6 @@
       "import": "./src/index.ts",
       "types": "./src/index.ts",
       "default": "./src/index.ts"
-    },
-    "./crypto": {
-      "import": "./src/crypto/verifier.ts",
-      "types": "./src/crypto/verifier.ts",
-      "default": "./src/crypto/verifier.ts"
-    },
-    "./types": {
-      "import": "./src/types/index.ts",
-      "types": "./src/types/index.ts",
-      "default": "./src/types/index.ts"
     }
   },
   "dependencies": {
@@ -35,6 +25,7 @@
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.64.0",
+    "@mulverse/tsconfig": "workspace:*",
     "@types/node": "^22.0.0",
     "typescript": "^5.7.0"
   }
