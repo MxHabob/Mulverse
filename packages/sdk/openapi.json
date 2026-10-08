@@ -1,0 +1,348 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Mulverse Platform API",
+    "version": "1.0.0",
+    "description": "Centralized Product, Organization, License, Entitlement, Activation, and Release Management Platform."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3100",
+      "description": "Local Development Server"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "operationId": "getHealth",
+        "responses": {
+          "200": { "description": "Service is healthy" }
+        }
+      }
+    },
+    "/api/v1/public/keys/active": {
+      "get": {
+        "summary": "Get active Ed25519 signing public key",
+        "operationId": "getActivePublicKey",
+        "responses": {
+          "200": {
+            "description": "Active public key",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PublicKeyResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/licenses/activate": {
+      "post": {
+        "summary": "Activate installation seat",
+        "operationId": "publicActivate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ActivateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Activation successful",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ActivationResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/licenses/refresh": {
+      "post": {
+        "summary": "Refresh / verify active activation",
+        "operationId": "publicRefresh",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/VerifyOrRefreshRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Refresh successful",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ActivationResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/licenses/deactivate": {
+      "post": {
+        "summary": "Deactivate installation seat",
+        "operationId": "publicDeactivate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DeactivateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deactivation successful",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Activation" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/updates/check": {
+      "get": {
+        "summary": "Check for application updates",
+        "operationId": "publicCheckUpdates",
+        "parameters": [
+          { "name": "product_key", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "channel", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "current_version", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "platform", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "architecture", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Update check result",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CheckUpdateResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products": {
+      "get": {
+        "summary": "List all products",
+        "operationId": "listProducts",
+        "responses": {
+          "200": {
+            "description": "List of products",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create product",
+        "operationId": "createProduct",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateProductRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Product created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Product" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Product": {
+        "type": "object",
+        "required": ["id", "stable_key", "name", "slug", "status", "product_type", "created_at", "updated_at"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "stable_key": { "type": "string" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "description": { "type": "string", "nullable": true },
+          "status": { "type": "string", "enum": ["active", "disabled", "archived"] },
+          "product_type": { "type": "string", "enum": ["desktop_application", "web_application", "saas", "api", "service", "library"] },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CreateProductRequest": {
+        "type": "object",
+        "required": ["stable_key", "name", "slug", "product_type"],
+        "properties": {
+          "stable_key": { "type": "string" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "description": { "type": "string", "nullable": true },
+          "product_type": { "type": "string" }
+        }
+      },
+      "PublicKeyResponse": {
+        "type": "object",
+        "required": ["kid", "algorithm", "public_key_b64"],
+        "properties": {
+          "kid": { "type": "string" },
+          "algorithm": { "type": "string" },
+          "public_key_b64": { "type": "string" }
+        }
+      },
+      "ActivateRequest": {
+        "type": "object",
+        "required": ["installation_id", "platform"],
+        "properties": {
+          "product_key": { "type": "string", "nullable": true },
+          "license_id": { "type": "string", "format": "uuid", "nullable": true },
+          "installation_id": { "type": "string" },
+          "platform": { "type": "string" },
+          "app_version": { "type": "string", "nullable": true },
+          "machine_label": { "type": "string", "nullable": true }
+        }
+      },
+      "VerifyOrRefreshRequest": {
+        "type": "object",
+        "required": ["license_id", "installation_id"],
+        "properties": {
+          "license_id": { "type": "string", "format": "uuid" },
+          "installation_id": { "type": "string" },
+          "app_version": { "type": "string", "nullable": true }
+        }
+      },
+      "DeactivateRequest": {
+        "type": "object",
+        "required": ["license_id", "installation_id"],
+        "properties": {
+          "license_id": { "type": "string", "format": "uuid" },
+          "installation_id": { "type": "string" }
+        }
+      },
+      "ActivationResponse": {
+        "type": "object",
+        "required": ["activation", "signed_entitlement"],
+        "properties": {
+          "activation": { "$ref": "#/components/schemas/Activation" },
+          "signed_entitlement": { "$ref": "#/components/schemas/SignedEntitlement" }
+        }
+      },
+      "Activation": {
+        "type": "object",
+        "required": ["id", "license_id", "product_id", "organization_id", "installation_id", "platform", "status", "activated_at", "created_at", "updated_at"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "license_id": { "type": "string", "format": "uuid" },
+          "product_id": { "type": "string", "format": "uuid" },
+          "organization_id": { "type": "string", "format": "uuid" },
+          "installation_id": { "type": "string" },
+          "platform": { "type": "string" },
+          "app_version": { "type": "string", "nullable": true },
+          "status": { "type": "string", "enum": ["active", "deactivated", "revoked"] },
+          "activated_at": { "type": "string", "format": "date-time" },
+          "last_seen_at": { "type": "string", "format": "date-time", "nullable": true },
+          "deactivated_at": { "type": "string", "format": "date-time", "nullable": true },
+          "machine_label": { "type": "string", "nullable": true },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "SignedEntitlement": {
+        "type": "object",
+        "required": ["v", "kid", "alg", "payload", "sig"],
+        "properties": {
+          "v": { "type": "integer" },
+          "kid": { "type": "string" },
+          "alg": { "type": "string" },
+          "payload": { "$ref": "#/components/schemas/EntitlementPayload" },
+          "sig": { "type": "string" }
+        }
+      },
+      "EntitlementPayload": {
+        "type": "object",
+        "required": ["license_id", "product_key", "product_id", "organization_id", "entitlements", "limits", "activation_id", "installation_id", "issued_at", "valid_from", "offline_allowed"],
+        "properties": {
+          "license_id": { "type": "string" },
+          "product_key": { "type": "string" },
+          "product_id": { "type": "string" },
+          "organization_id": { "type": "string" },
+          "edition_key": { "type": "string", "nullable": true },
+          "plan_key": { "type": "string", "nullable": true },
+          "entitlements": { "type": "array", "items": { "$ref": "#/components/schemas/EntitlementGrant" } },
+          "limits": { "type": "array", "items": { "$ref": "#/components/schemas/LimitGrant" } },
+          "activation_id": { "type": "string" },
+          "installation_id": { "type": "string" },
+          "issued_at": { "type": "string" },
+          "valid_from": { "type": "string" },
+          "valid_until": { "type": "string", "nullable": true },
+          "offline_allowed": { "type": "boolean" },
+          "offline_grace_period_days": { "type": "integer", "nullable": true },
+          "verification_interval_hours": { "type": "integer", "nullable": true }
+        }
+      },
+      "EntitlementGrant": {
+        "type": "object",
+        "required": ["key", "granted"],
+        "properties": {
+          "key": { "type": "string" },
+          "granted": { "type": "boolean" }
+        }
+      },
+      "LimitGrant": {
+        "type": "object",
+        "required": ["key", "max_value"],
+        "properties": {
+          "key": { "type": "string" },
+          "max_value": { "type": "integer" }
+        }
+      },
+      "CheckUpdateResponse": {
+        "type": "object",
+        "required": ["update_available", "current_version"],
+        "properties": {
+          "update_available": { "type": "boolean" },
+          "current_version": { "type": "string" },
+          "latest_version": { "type": "string", "nullable": true },
+          "release_notes": { "type": "string", "nullable": true },
+          "published_at": { "type": "string", "nullable": true },
+          "artifact": { "$ref": "#/components/schemas/ReleaseArtifact" }
+        }
+      },
+      "ReleaseArtifact": {
+        "type": "object",
+        "required": ["id", "release_id", "platform", "architecture", "file_name", "storage_path", "checksum_sha256", "file_size_bytes", "status", "created_at"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "release_id": { "type": "string", "format": "uuid" },
+          "platform": { "type": "string" },
+          "architecture": { "type": "string" },
+          "file_name": { "type": "string" },
+          "storage_path": { "type": "string" },
+          "checksum_sha256": { "type": "string" },
+          "signature": { "type": "string", "nullable": true },
+          "file_size_bytes": { "type": "integer" },
+          "status": { "type": "string", "enum": ["pending", "available", "withdrawn"] },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,398 @@
+use std::sync::Arc;
+use chrono::Utc;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::domain::artifacts::{ArtifactRepository, ArtifactStatus, ReleaseArtifact};
+use crate::domain::audit::{AuditEvent, AuditRepository};
+use crate::domain::products::ProductRepository;
+use crate::domain::releases::{
+    ChannelStatus, Release, ReleaseChannel, ReleaseRepository, ReleaseStatus,
+};
+use crate::error::{AppError, Result};
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct CreateChannelRequest {
+    pub stable_key: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub display_order: Option<i32>,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct CreateReleaseRequest {
+    pub channel_id: Uuid,
+    pub version: String,
+    pub release_notes: Option<String>,
+    pub min_upgrade_version: Option<String>,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct CreateArtifactRequest {
+    pub platform: String,
+    pub architecture: String,
+    pub file_name: String,
+    pub storage_path: String,
+    pub checksum_sha256: String,
+    pub signature: Option<String>,
+    pub file_size_bytes: i64,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct CheckUpdateRequest {
+    pub product_key: String,
+    pub channel: Option<String>,
+    pub current_version: String,
+    pub platform: String,
+    pub architecture: String,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct CheckUpdateResponse {
+    pub update_available: bool,
+    pub current_version: String,
+    pub latest_version: Option<String>,
+    pub release_notes: Option<String>,
+    pub published_at: Option<String>,
+    pub artifact: Option<ReleaseArtifact>,
+}
+
+pub struct ReleaseService {
+    release_repo: Arc<dyn ReleaseRepository>,
+    artifact_repo: Arc<dyn ArtifactRepository>,
+    product_repo: Arc<dyn ProductRepository>,
+    audit_repo: Arc<dyn AuditRepository>,
+}
+
+impl ReleaseService {
+    pub fn new(
+        release_repo: Arc<dyn ReleaseRepository>,
+        artifact_repo: Arc<dyn ArtifactRepository>,
+        product_repo: Arc<dyn ProductRepository>,
+        audit_repo: Arc<dyn AuditRepository>,
+    ) -> Self {
+        Self {
+            release_repo,
+            artifact_repo,
+            product_repo,
+            audit_repo,
+        }
+    }
+
+    // ── Semantic Version Parsing ─────────────────────────────────────────────
+
+    fn parse_semver(version: &str) -> Result<(i32, i32, i32, Option<String>)> {
+        let v = version.trim().trim_start_matches('v');
+        let parts: Vec<&str> = v.splitn(2, '-').collect();
+        let pre = if parts.len() > 1 {
+            Some(parts[1].to_string())
+        } else {
+            None
+        };
+
+        let nums: Vec<&str> = parts[0].split('.').collect();
+        if nums.is_empty() {
+            return Err(AppError::validation("Invalid version format"));
+        }
+
+        let major = nums[0]
+            .parse::<i32>()
+            .map_err(|_| AppError::validation("Invalid major version"))?;
+        let minor = nums
+            .get(1)
+            .map(|n| n.parse::<i32>())
+            .transpose()
+            .map_err(|_| AppError::validation("Invalid minor version"))?
+            .unwrap_or(0);
+        let patch = nums
+            .get(2)
+            .map(|n| n.parse::<i32>())
+            .transpose()
+            .map_err(|_| AppError::validation("Invalid patch version"))?
+            .unwrap_or(0);
+
+        Ok((major, minor, patch, pre))
+    }
+
+    /// Compare two semver tuples (major, minor, patch). Returns true if v2 > v1.
+    fn is_newer_version(v1: (i32, i32, i32), v2: (i32, i32, i32)) -> bool {
+        if v2.0 != v1.0 {
+            v2.0 > v1.0
+        } else if v2.1 != v1.1 {
+            v2.1 > v1.1
+        } else {
+            v2.2 > v1.2
+        }
+    }
+
+    // ── Channels ─────────────────────────────────────────────────────────────
+
+    pub async fn create_channel(
+        &self,
+        product_id: Uuid,
+        req: CreateChannelRequest,
+    ) -> Result<ReleaseChannel> {
+        let product = self
+            .product_repo
+            .find_by_id(product_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
+
+        let stable_key = req.stable_key.trim().to_lowercase();
+        if stable_key.is_empty() {
+            return Err(AppError::validation("Channel stable_key cannot be empty"));
+        }
+
+        let existing = self.release_repo.list_channels_by_product(product_id).await?;
+        if existing.iter().any(|c| c.stable_key == stable_key) {
+            return Err(AppError::conflict(format!(
+                "Channel '{stable_key}' already exists for product '{}'",
+                product.name
+            )));
+        }
+
+        let channel = ReleaseChannel {
+            id: Uuid::new_v4(),
+            product_id,
+            stable_key,
+            name: req.name.trim().to_string(),
+            description: req.description,
+            status: ChannelStatus::Active,
+            display_order: req.display_order.unwrap_or(0),
+            created_at: Utc::now(),
+        };
+
+        self.release_repo.create_channel(&channel).await?;
+
+        let audit = AuditEvent::new(
+            "RELEASE_CHANNEL_CREATED",
+            "ReleaseChannel",
+            channel.id.to_string(),
+            "CREATE",
+        )
+        .with_product(product_id)
+        .with_details(format!("Created release channel {}", channel.name));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(channel)
+    }
+
+    pub async fn list_channels(&self, product_id: Uuid) -> Result<Vec<ReleaseChannel>> {
+        self.release_repo.list_channels_by_product(product_id).await
+    }
+
+    // ── Releases ─────────────────────────────────────────────────────────────
+
+    pub async fn create_release(
+        &self,
+        product_id: Uuid,
+        req: CreateReleaseRequest,
+    ) -> Result<Release> {
+        let _product = self
+            .product_repo
+            .find_by_id(product_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
+
+        let channel = self
+            .release_repo
+            .find_channel_by_id(req.channel_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("ReleaseChannel", req.channel_id.to_string()))?;
+
+        if channel.product_id != product_id {
+            return Err(AppError::validation("Channel does not belong to specified product"));
+        }
+
+        let (major, minor, patch, pre) = Self::parse_semver(&req.version)?;
+
+        let now = Utc::now();
+        let release = Release {
+            id: Uuid::new_v4(),
+            product_id,
+            channel_id: channel.id,
+            version: req.version.trim().to_string(),
+            version_major: major,
+            version_minor: minor,
+            version_patch: patch,
+            version_pre: pre,
+            status: ReleaseStatus::Draft,
+            release_notes: req.release_notes,
+            min_upgrade_version: req.min_upgrade_version,
+            created_at: now,
+            published_at: None,
+            withdrawn_at: None,
+        };
+
+        self.release_repo.create_release(&release).await?;
+
+        let audit = AuditEvent::new("RELEASE_CREATED", "Release", release.id.to_string(), "CREATE")
+            .with_product(product_id)
+            .with_details(format!(
+                "Created release {} for channel {}",
+                release.version, channel.name
+            ));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(release)
+    }
+
+    pub async fn publish_release(&self, id: Uuid) -> Result<Release> {
+        let mut release = self
+            .release_repo
+            .find_release_by_id(id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Release", id.to_string()))?;
+
+        let now = Utc::now();
+        release.status = ReleaseStatus::Published;
+        release.published_at = Some(now);
+
+        self.release_repo.update_release(&release).await?;
+
+        let audit = AuditEvent::new("RELEASE_PUBLISHED", "Release", release.id.to_string(), "PUBLISH")
+            .with_product(release.product_id)
+            .with_details(format!("Published release {}", release.version));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(release)
+    }
+
+    pub async fn withdraw_release(&self, id: Uuid) -> Result<Release> {
+        let mut release = self
+            .release_repo
+            .find_release_by_id(id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Release", id.to_string()))?;
+
+        let now = Utc::now();
+        release.status = ReleaseStatus::Withdrawn;
+        release.withdrawn_at = Some(now);
+
+        self.release_repo.update_release(&release).await?;
+
+        let audit = AuditEvent::new("RELEASE_WITHDRAWN", "Release", release.id.to_string(), "WITHDRAW")
+            .with_product(release.product_id)
+            .with_details(format!("Withdrew release {}", release.version));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(release)
+    }
+
+    pub async fn get_release(&self, id: Uuid) -> Result<Release> {
+        self.release_repo
+            .find_release_by_id(id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Release", id.to_string()))
+    }
+
+    pub async fn list_releases_by_product(&self, product_id: Uuid) -> Result<Vec<Release>> {
+        self.release_repo.list_releases_by_product(product_id).await
+    }
+
+    // ── Artifacts ────────────────────────────────────────────────────────────
+
+    pub async fn add_artifact(
+        &self,
+        release_id: Uuid,
+        req: CreateArtifactRequest,
+    ) -> Result<ReleaseArtifact> {
+        let release = self.get_release(release_id).await?;
+
+        let now = Utc::now();
+        let artifact = ReleaseArtifact {
+            id: Uuid::new_v4(),
+            release_id: release.id,
+            platform: req.platform.to_lowercase(),
+            architecture: req.architecture.to_lowercase(),
+            file_name: req.file_name,
+            storage_path: req.storage_path,
+            checksum_sha256: req.checksum_sha256,
+            signature: req.signature,
+            file_size_bytes: req.file_size_bytes,
+            status: ArtifactStatus::Available,
+            created_at: now,
+        };
+
+        self.artifact_repo.create(&artifact).await?;
+
+        let audit = AuditEvent::new(
+            "ARTIFACT_ATTACHED",
+            "ReleaseArtifact",
+            artifact.id.to_string(),
+            "ATTACH",
+        )
+        .with_product(release.product_id)
+        .with_details(format!(
+            "Attached artifact {} ({}-{}) to release {}",
+            artifact.file_name, artifact.platform, artifact.architecture, release.version
+        ));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(artifact)
+    }
+
+    pub async fn list_artifacts(&self, release_id: Uuid) -> Result<Vec<ReleaseArtifact>> {
+        self.artifact_repo.list_by_release(release_id).await
+    }
+
+    // ── Update Check ─────────────────────────────────────────────────────────
+
+    pub async fn check_for_updates(&self, req: CheckUpdateRequest) -> Result<CheckUpdateResponse> {
+        let product = self
+            .product_repo
+            .find_by_stable_key(&req.product_key.to_uppercase())
+            .await?
+            .ok_or_else(|| AppError::not_found("Product", &req.product_key))?;
+
+        let channel_key = req.channel.as_deref().unwrap_or("stable");
+        let latest = self
+            .release_repo
+            .find_latest_release(product.id, channel_key)
+            .await?;
+
+        let current_parsed = Self::parse_semver(&req.current_version).ok();
+
+        if let Some(latest_rel) = latest {
+            let latest_parsed = (
+                latest_rel.version_major,
+                latest_rel.version_minor,
+                latest_rel.version_patch,
+            );
+
+            let has_newer = match current_parsed {
+                Some((maj, min, patch, _)) => Self::is_newer_version((maj, min, patch), latest_parsed),
+                None => true,
+            };
+
+            if has_newer {
+                let artifact = self
+                    .artifact_repo
+                    .find_by_platform(
+                        latest_rel.id,
+                        &req.platform.to_lowercase(),
+                        &req.architecture.to_lowercase(),
+                    )
+                    .await?;
+
+                return Ok(CheckUpdateResponse {
+                    update_available: true,
+                    current_version: req.current_version,
+                    latest_version: Some(latest_rel.version),
+                    release_notes: latest_rel.release_notes,
+                    published_at: latest_rel.published_at.map(|dt| dt.to_rfc3339()),
+                    artifact,
+                });
+            }
+        }
+
+        Ok(CheckUpdateResponse {
+            update_available: false,
+            current_version: req.current_version,
+            latest_version: None,
+            release_notes: None,
+            published_at: None,
+            artifact: None,
+        })
+    }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "@mulverse/sdk",
+  "version": "1.0.0",
+  "description": "Unified API Client SDK (Enterprise Edition) for Mulverse Platform and Applications",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "module": "./src/index.ts",
+  "sideEffects": false,
+  "scripts": {
+    "clean": "rm -rf .turbo node_modules dist",
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./crypto": {
+      "import": "./src/crypto/verifier.ts",
+      "types": "./src/crypto/verifier.ts",
+      "default": "./src/crypto/verifier.ts"
+    },
+    "./types": {
+      "import": "./src/types/index.ts",
+      "types": "./src/types/index.ts",
+      "default": "./src/types/index.ts"
+    }
+  },
+  "dependencies": {
+    "@hey-api/client-fetch": "^0.8.0"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "^0.64.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

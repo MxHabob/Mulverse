@@ -1,0 +1,500 @@
+use std::sync::Arc;
+use mulverse_platform::application::activations::{ActivateRequest, ActivationService};
+use mulverse_platform::application::audit::AuditService;
+use mulverse_platform::application::catalog::{CatalogService, CreateEditionRequest, CreatePlanRequest};
+use mulverse_platform::application::entitlements::{
+    CreateEntitlementRequest, CreateLimitRequest, EntitlementService,
+};
+use mulverse_platform::application::licenses::{
+    CreateLicenseRequest, GrantEntitlementInput, GrantLimitInput, LicenseService,
+};
+use mulverse_platform::application::organizations::{
+    AttachProductRequest, CreateOrganizationRequest, OrganizationService,
+};
+use mulverse_platform::application::product_keys::{GenerateKeyRequest, ProductKeyService};
+use mulverse_platform::application::products::{CreateProductRequest, ProductService};
+use mulverse_platform::application::releases::{
+    CheckUpdateRequest, CreateArtifactRequest, CreateChannelRequest, CreateReleaseRequest,
+    ReleaseService,
+};
+use mulverse_platform::domain::entitlements::EntitlementType;
+use mulverse_platform::domain::products::ProductType;
+use mulverse_platform::domain::signing::SigningService;
+use mulverse_platform::infrastructure::database;
+use mulverse_platform::infrastructure::signing::Ed25519SigningService;
+use sqlx::sqlite::SqlitePoolOptions;
+
+async fn setup_test_context() -> (
+    Arc<ProductService>,
+    Arc<OrganizationService>,
+    Arc<CatalogService>,
+    Arc<EntitlementService>,
+    Arc<ProductKeyService>,
+    Arc<LicenseService>,
+    Arc<ActivationService>,
+    Arc<ReleaseService>,
+    Arc<AuditService>,
+    Arc<Ed25519SigningService>,
+) {
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .expect("Failed to create in-memory sqlite pool");
+
+    database::migrations::run(&pool)
+        .await
+        .expect("Failed to run migrations");
+
+    let signing_service = Arc::new(
+        Ed25519SigningService::new(pool.clone())
+            .await
+            .expect("Failed to init signing service"),
+    );
+
+    let product_repo = Arc::new(database::products_repo::SqliteProductRepository::new(pool.clone()));
+    let org_repo = Arc::new(database::organizations_repo::SqliteOrganizationRepository::new(pool.clone()));
+    let catalog_repo = Arc::new(database::catalog_repo::SqliteCatalogRepository::new(pool.clone()));
+    let entitlement_repo = Arc::new(database::entitlements_repo::SqliteEntitlementRepository::new(pool.clone()));
+    let product_key_repo = Arc::new(database::product_keys_repo::SqliteProductKeyRepository::new(pool.clone()));
+    let license_repo = Arc::new(database::licenses_repo::SqliteLicenseRepository::new(pool.clone()));
+    let activation_repo = Arc::new(database::activations_repo::SqliteActivationRepository::new(pool.clone()));
+    let release_repo = Arc::new(database::releases_repo::SqliteReleaseRepository::new(pool.clone()));
+    let artifact_repo = Arc::new(database::artifacts_repo::SqliteArtifactRepository::new(pool.clone()));
+    let audit_repo = Arc::new(database::audit_repo::SqliteAuditRepository::new(pool.clone()));
+
+    let product_service = Arc::new(ProductService::new(product_repo.clone(), audit_repo.clone()));
+    let org_service = Arc::new(OrganizationService::new(org_repo.clone(), product_repo.clone(), audit_repo.clone()));
+    let catalog_service = Arc::new(CatalogService::new(catalog_repo.clone(), product_repo.clone(), audit_repo.clone()));
+    let entitlement_service = Arc::new(EntitlementService::new(entitlement_repo.clone(), product_repo.clone(), audit_repo.clone()));
+    let product_key_service = Arc::new(ProductKeyService::new(product_key_repo.clone(), product_repo.clone(), audit_repo.clone()));
+    let license_service = Arc::new(LicenseService::new(
+        license_repo.clone(),
+        product_repo.clone(),
+        org_repo.clone(),
+        entitlement_repo.clone(),
+        audit_repo.clone(),
+    ));
+    let activation_service = Arc::new(ActivationService::new(
+        activation_repo.clone(),
+        license_repo.clone(),
+        product_key_repo.clone(),
+        signing_service.clone(),
+        audit_repo.clone(),
+    ));
+    let release_service = Arc::new(ReleaseService::new(
+        release_repo.clone(),
+        artifact_repo.clone(),
+        product_repo.clone(),
+        audit_repo.clone(),
+    ));
+    let audit_service = Arc::new(AuditService::new(audit_repo.clone()));
+
+    (
+        product_service,
+        org_service,
+        catalog_service,
+        entitlement_service,
+        product_key_service,
+        license_service,
+        activation_service,
+        release_service,
+        audit_service,
+        signing_service,
+    )
+}
+
+#[tokio::test]
+async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
+    let (
+        product_service,
+        org_service,
+        catalog_service,
+        entitlement_service,
+        product_key_service,
+        license_service,
+        activation_service,
+        _release_service,
+        audit_service,
+        signing_service,
+    ) = setup_test_context().await;
+
+    // 1. Create Product
+    let product = product_service
+        .create_product(CreateProductRequest {
+            stable_key: "ORBIS".to_string(),
+            name: "Orbis Desktop".to_string(),
+            slug: "orbis-desktop".to_string(),
+            description: Some("School & University Management System".to_string()),
+            product_type: ProductType::DesktopApplication,
+        })
+        .await
+        .expect("Failed to create product");
+
+    assert_eq!(product.stable_key, "ORBIS");
+
+    // 2. Create Organization
+    let org = org_service
+        .create_organization(CreateOrganizationRequest {
+            name: "Acme Academy".to_string(),
+            slug: "acme-academy".to_string(),
+        })
+        .await
+        .expect("Failed to create organization");
+
+    assert_eq!(org.slug, "acme-academy");
+
+    // 3. Attach Product to Organization
+    let po = org_service
+        .attach_product(
+            org.id,
+            AttachProductRequest {
+                product_id: product.id,
+                environment: Some("production".to_string()),
+            },
+        )
+        .await
+        .expect("Failed to attach product");
+
+    assert_eq!(po.product_id, product.id);
+
+    // 4. Create Catalog (Edition + Plan)
+    let edition = catalog_service
+        .create_edition(
+            product.id,
+            CreateEditionRequest {
+                stable_key: "SCHOOL".to_string(),
+                name: "School Edition".to_string(),
+                description: Some("For K-12 schools".to_string()),
+                display_order: Some(1),
+            },
+        )
+        .await
+        .expect("Failed to create edition");
+
+    let plan = catalog_service
+        .create_plan(
+            product.id,
+            CreatePlanRequest {
+                edition_id: edition.id,
+                stable_key: "PRO".to_string(),
+                name: "Professional".to_string(),
+                description: Some("Full features".to_string()),
+                display_order: Some(1),
+            },
+        )
+        .await
+        .expect("Failed to create plan");
+
+    // 5. Create Entitlements and Limits definitions
+    let ent_students = entitlement_service
+        .create_entitlement(
+            product.id,
+            CreateEntitlementRequest {
+                stable_key: "students".to_string(),
+                name: "Student Management".to_string(),
+                description: Some("Manage student rosters".to_string()),
+                entitlement_type: EntitlementType::Boolean,
+            },
+        )
+        .await
+        .expect("Failed to create entitlement");
+
+    let ent_ai = entitlement_service
+        .create_entitlement(
+            product.id,
+            CreateEntitlementRequest {
+                stable_key: "ai_grading".to_string(),
+                name: "AI Grading Assistant".to_string(),
+                description: Some("AI assistant for homework".to_string()),
+                entitlement_type: EntitlementType::Boolean,
+            },
+        )
+        .await
+        .expect("Failed to create AI entitlement");
+
+    let limit_students = entitlement_service
+        .create_limit(
+            product.id,
+            CreateLimitRequest {
+                stable_key: "students.max".to_string(),
+                name: "Maximum Students".to_string(),
+                description: Some("Cap on enrolled students".to_string()),
+                unit: Some("students".to_string()),
+            },
+        )
+        .await
+        .expect("Failed to create limit");
+
+    // 6. Generate Product Key
+    let key_gen = product_key_service
+        .generate_key(
+            product.id,
+            GenerateKeyRequest {
+                edition_id: Some(edition.id),
+                plan_id: Some(plan.id),
+                issued_to_organization_id: Some(org.id),
+                validity_days: Some(365),
+            },
+        )
+        .await
+        .expect("Failed to generate key");
+
+    assert!(key_gen.raw_key.starts_with("ORBIS-"));
+
+    // 7. Issue License with Entitlements & Limits
+    let license_details = license_service
+        .create_license(CreateLicenseRequest {
+            product_id: product.id,
+            organization_id: org.id,
+            edition_id: Some(edition.id),
+            plan_id: Some(plan.id),
+            product_key_id: Some(key_gen.product_key.id),
+            valid_from: None,
+            valid_until: Some(chrono::Utc::now() + chrono::Duration::days(365)),
+            max_version: Some("2.x".to_string()),
+            min_version: None,
+            offline_allowed: Some(true),
+            offline_grace_period_days: Some(30),
+            verification_interval_hours: Some(24),
+            max_activations: Some(2), // Max 2 seats
+            entitlements: Some(vec![
+                GrantEntitlementInput {
+                    entitlement_definition_id: ent_students.id,
+                    granted: true,
+                },
+                GrantEntitlementInput {
+                    entitlement_definition_id: ent_ai.id,
+                    granted: true,
+                },
+            ]),
+            limits: Some(vec![GrantLimitInput {
+                limit_definition_id: limit_students.id,
+                max_value: 500,
+            }]),
+        })
+        .await
+        .expect("Failed to create license");
+
+    assert_eq!(license_details.entitlements.len(), 2);
+    assert_eq!(license_details.limits.len(), 1);
+
+    // 8. Activate Seat 1 via Product Key
+    let activation_1 = activation_service
+        .activate(ActivateRequest {
+            product_key: Some(key_gen.raw_key.clone()),
+            license_id: None,
+            installation_id: "inst_app_desktop_001".to_string(),
+            platform: "windows".to_string(),
+            app_version: Some("1.0.0".to_string()),
+            machine_label: Some("Principal PC".to_string()),
+        })
+        .await
+        .expect("Failed to activate seat 1");
+
+    assert_eq!(activation_1.activation.installation_id, "inst_app_desktop_001");
+
+    // 9. Verify Cryptographic Signature of SignedEntitlement
+    let is_valid = signing_service
+        .verify_entitlement(&activation_1.signed_entitlement)
+        .await
+        .expect("Failed to verify entitlement document");
+
+    assert!(is_valid, "Cryptographic signature must be valid!");
+    assert_eq!(activation_1.signed_entitlement.payload.entitlements.len(), 2);
+    assert_eq!(activation_1.signed_entitlement.payload.limits.len(), 1);
+    assert_eq!(activation_1.signed_entitlement.payload.limits[0].max_value, 500);
+
+    // 10. Activate Seat 2
+    let activation_2 = activation_service
+        .activate(ActivateRequest {
+            product_key: Some(key_gen.raw_key.clone()),
+            license_id: None,
+            installation_id: "inst_app_desktop_002".to_string(),
+            platform: "windows".to_string(),
+            app_version: Some("1.0.0".to_string()),
+            machine_label: Some("Admin Lab PC".to_string()),
+        })
+        .await
+        .expect("Failed to activate seat 2");
+
+    assert_eq!(activation_2.activation.installation_id, "inst_app_desktop_002");
+
+    // 11. Activate Seat 3 -> MUST FAIL due to max_activations = 2
+    let activation_3_result = activation_service
+        .activate(ActivateRequest {
+            product_key: Some(key_gen.raw_key.clone()),
+            license_id: None,
+            installation_id: "inst_app_desktop_003".to_string(),
+            platform: "windows".to_string(),
+            app_version: Some("1.0.0".to_string()),
+            machine_label: Some("Teacher PC".to_string()),
+        })
+        .await;
+
+    assert!(activation_3_result.is_err(), "Seat limit of 2 must be enforced!");
+
+    // 12. Deactivate Seat 1
+    let deact = activation_service
+        .deactivate(mulverse_platform::application::activations::DeactivateRequest {
+            license_id: license_details.license.id,
+            installation_id: "inst_app_desktop_001".to_string(),
+        })
+        .await
+        .expect("Failed to deactivate");
+
+    assert_eq!(deact.status, mulverse_platform::domain::activations::ActivationStatus::Deactivated);
+
+    // 13. Now Seat 3 should succeed!
+    let activation_3_retry = activation_service
+        .activate(ActivateRequest {
+            product_key: Some(key_gen.raw_key.clone()),
+            license_id: None,
+            installation_id: "inst_app_desktop_003".to_string(),
+            platform: "windows".to_string(),
+            app_version: Some("1.0.0".to_string()),
+            machine_label: Some("Teacher PC".to_string()),
+        })
+        .await
+        .expect("Seat 3 should now succeed after deactivation of seat 1");
+
+    assert_eq!(activation_3_retry.activation.installation_id, "inst_app_desktop_003");
+
+    // 14. Verify Audit Events
+    let audit_events = audit_service
+        .list_by_product(product.id, Some(50), None)
+        .await
+        .expect("Failed to list audit events");
+
+    assert!(!audit_events.is_empty(), "Audit events must be recorded");
+    assert!(audit_events.iter().any(|e| e.event_type == "LICENSE_ACTIVATED"));
+}
+
+#[tokio::test]
+async fn test_release_management_and_update_resolution() {
+    let (
+        product_service,
+        _org_service,
+        _catalog_service,
+        _entitlement_service,
+        _product_key_service,
+        _license_service,
+        _activation_service,
+        release_service,
+        _audit_service,
+        _signing_service,
+    ) = setup_test_context().await;
+
+    // 1. Create Product
+    let product = product_service
+        .create_product(CreateProductRequest {
+            stable_key: "ORBIS_APP".to_string(),
+            name: "Orbis Desktop".to_string(),
+            slug: "orbis-app".to_string(),
+            description: None,
+            product_type: ProductType::DesktopApplication,
+        })
+        .await
+        .expect("Failed to create product");
+
+    // 2. Create Channels
+    let channel_stable = release_service
+        .create_channel(
+            product.id,
+            CreateChannelRequest {
+                stable_key: "stable".to_string(),
+                name: "Stable".to_string(),
+                description: Some("Production releases".to_string()),
+                display_order: Some(1),
+            },
+        )
+        .await
+        .expect("Failed to create channel");
+
+    // 3. Create Releases: 1.0.0 and 1.1.0
+    let rel_v100 = release_service
+        .create_release(
+            product.id,
+            CreateReleaseRequest {
+                channel_id: channel_stable.id,
+                version: "1.0.0".to_string(),
+                release_notes: Some("Initial release".to_string()),
+                min_upgrade_version: None,
+            },
+        )
+        .await
+        .expect("Failed to create release 1.0.0");
+
+    let rel_v110 = release_service
+        .create_release(
+            product.id,
+            CreateReleaseRequest {
+                channel_id: channel_stable.id,
+                version: "1.1.0".to_string(),
+                release_notes: Some("Added new gradebook".to_string()),
+                min_upgrade_version: Some("1.0.0".to_string()),
+            },
+        )
+        .await
+        .expect("Failed to create release 1.1.0");
+
+    // 4. Publish 1.1.0 and attach Artifact
+    release_service
+        .publish_release(rel_v100.id)
+        .await
+        .expect("Failed to publish 1.0.0");
+
+    let published_110 = release_service
+        .publish_release(rel_v110.id)
+        .await
+        .expect("Failed to publish 1.1.0");
+
+    assert_eq!(published_110.status, mulverse_platform::domain::releases::ReleaseStatus::Published);
+
+    let artifact = release_service
+        .add_artifact(
+            rel_v110.id,
+            CreateArtifactRequest {
+                platform: "windows".to_string(),
+                architecture: "x86_64".to_string(),
+                file_name: "Orbis_Setup_1.1.0.exe".to_string(),
+                storage_path: "artifacts/orbis/1.1.0/windows/x86_64/Orbis_Setup_1.1.0.exe".to_string(),
+                checksum_sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855".to_string(),
+                signature: None,
+                file_size_bytes: 45_000_000,
+            },
+        )
+        .await
+        .expect("Failed to attach artifact");
+
+    // 5. Check for updates from a client on 1.0.0
+    let update_check = release_service
+        .check_for_updates(CheckUpdateRequest {
+            product_key: "ORBIS_APP".to_string(),
+            channel: Some("stable".to_string()),
+            current_version: "1.0.0".to_string(),
+            platform: "windows".to_string(),
+            architecture: "x86_64".to_string(),
+        })
+        .await
+        .expect("Failed to check updates");
+
+    assert!(update_check.update_available);
+    assert_eq!(update_check.latest_version.as_deref(), Some("1.1.0"));
+    assert!(update_check.artifact.is_some());
+    assert_eq!(update_check.artifact.unwrap().file_name, artifact.file_name);
+
+    // 6. Check for updates from a client already on 1.1.0
+    let update_check_current = release_service
+        .check_for_updates(CheckUpdateRequest {
+            product_key: "ORBIS_APP".to_string(),
+            channel: Some("stable".to_string()),
+            current_version: "1.1.0".to_string(),
+            platform: "windows".to_string(),
+            architecture: "x86_64".to_string(),
+        })
+        .await
+        .expect("Failed to check updates");
+
+    assert!(!update_check_current.update_available);
+}
