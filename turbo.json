@@ -1,8 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalEnv": ["VITE_API_BASE_URL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": ["VITE_API_BASE_URL", "NODE_ENV"],
       "outputs": [
         ".next/**",
         "dist/**"
