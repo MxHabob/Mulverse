@@ -73,10 +73,13 @@ VALUES
     ('51111111-1111-4111-8111-666666666666', '11111111-1111-4111-8111-111111111111', 'storage_gb.max', 'Storage Cap', 'Maximum storage capacity in GB', 'gb', 'active', datetime('now'), datetime('now'));
 
 -- 5. Users, departments, and employees
+-- Default Admin Credentials:
+-- Email:    admin@mulverse.com
+-- Password: Admin@123456
+-- Algorithm: Blake3 hex hash -> 087c1512e21e7a25fb434eb820bb3f97d2a8ca990bc2cdb28dbf20a10d860c82
 INSERT OR IGNORE INTO users (id, email, password_hash, first_name, last_name, display_name, avatar_url, phone_number, status, email_verified, mfa_enabled, locale, timezone, created_at, updated_at)
 VALUES
-    ('00000000-0000-0000-0000-000000000001', 'admin@mulverse.io', '36f1e498959446055623f36e34d7d92d69d685bf046b461e13cdd9c80bcccc0b', 'System', 'Administrator', 'Root Administrator', NULL, NULL, 'active', 1, 0, 'en', 'UTC', datetime('now'), datetime('now')),
-    ('00000000-0000-0000-0000-000000000004', 'cto@mulverse.io', '4d6ae5d3dd9e7e5d57ac4c76e924509445b14050974c93ec9c64366849f6c1f5', 'Omar', 'Farooq', 'Omar Farooq (CTO)', NULL, NULL, 'active', 1, 0, 'en', 'UTC', datetime('now'), datetime('now'));
+    ('00000000-0000-0000-0000-000000000001', 'admin@mulverse.com', '087c1512e21e7a25fb434eb820bb3f97d2a8ca990bc2cdb28dbf20a10d860c82', 'Root', 'Administrator', 'Root Administrator', NULL, '+966500000001', 'active', 1, 0, 'en', 'UTC', datetime('now'), datetime('now'));
 
 INSERT OR IGNORE INTO departments (id, organization_id, parent_department_id, name, code, description, status, created_at, updated_at)
 VALUES
@@ -86,8 +89,7 @@ VALUES
 
 INSERT OR IGNORE INTO employees (id, organization_id, user_id, department_id, manager_id, employee_number, first_name, last_name, job_title, work_email, work_phone, employment_type, employment_status, hire_date, created_at, updated_at)
 VALUES
-    ('80000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000001', NULL, 'EMP-CTO-001', 'Omar', 'Farooq', 'Chief Technology Officer (CTO)', 'cto@mulverse.io', '+966500000001', 'full_time', 'active', datetime('now'), datetime('now'), datetime('now')),
-    ('80000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000003', '80000000-0000-0000-0000-000000000001', 'EMP-ADM-001', 'System', 'Administrator', 'Root Administrator', 'admin@mulverse.io', '+966500000002', 'full_time', 'active', datetime('now'), datetime('now'), datetime('now'));
+    ('80000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', NULL, 'EMP-ADM-001', 'Root', 'Administrator', 'Root Administrator', 'admin@mulverse.io', '+966500000001', 'full_time', 'active', datetime('now'), datetime('now'), datetime('now'));
 
 -- 6. RBAC and memberships
 INSERT OR IGNORE INTO roles (id, organization_id, product_id, name, slug, description, is_system, created_at, updated_at)
@@ -122,13 +124,12 @@ WHERE resource IN ('students', 'analytics', 'organization');
 
 INSERT OR IGNORE INTO organization_memberships (id, organization_id, user_id, employee_id, status, joined_at, created_at, updated_at)
 VALUES
-    ('00000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000004', '80000000-0000-0000-0000-000000000001', 'active', datetime('now'), datetime('now'), datetime('now')),
-    ('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', '80000000-0000-0000-0000-000000000002', 'active', datetime('now'), datetime('now'), datetime('now'));
+    ('00000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', '80000000-0000-0000-0000-000000000001', 'active', datetime('now'), datetime('now'), datetime('now'));
 
 INSERT OR IGNORE INTO membership_roles (membership_id, role_id)
 VALUES
     ('00000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000006'),
-    ('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000007');
+    ('00000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000007');
 
 -- 7. Product key and commercial license baseline for Orbis
 INSERT OR IGNORE INTO product_keys (id, product_id, edition_id, plan_id, key_hash, key_prefix, status, issued_to_organization_id, generated_at, issued_at, expires_at, created_at)
