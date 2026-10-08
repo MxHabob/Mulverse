@@ -1,8 +1,8 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createProductSchema, type CreateProductFormValues } from '../../lib/schemas';
-import { useCreateProductMutation } from '../../lib/queries';
+import { createProductSchema, type CreateProductFormValues } from '@/lib/schemas';
+import { useCreateProductMutation } from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -36,12 +36,10 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
       name: '',
       slug: '',
       stable_key: '',
-      product_type: 'desktop',
+      product_type: 'desktop_application',
       description: '',
     },
   });
-
-  const nameVal = watch('name');
 
   // Auto slug generation helper
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -126,9 +124,12 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
                 {...register('product_type')}
                 className="w-full h-9 rounded-md bg-slate-900/80 border border-slate-800 px-3 text-xs text-slate-200 outline-none focus:ring-1 focus:ring-indigo-500"
               >
-                <option value="desktop">Desktop Application (Offline-First / Ed25519)</option>
-                <option value="saas">SaaS Web Application</option>
+                <option value="desktop_application">Desktop Application (Offline-First / Ed25519)</option>
+                <option value="web_application">Web Application</option>
+                <option value="saa_s">SaaS Platform</option>
                 <option value="service">Backend Microservice / Agent Engine</option>
+                <option value="api">API Service</option>
+                <option value="library">SDK / Embedded Library</option>
               </select>
               {errors.product_type && <p className="text-[11px] text-rose-400">{errors.product_type.message}</p>}
             </div>

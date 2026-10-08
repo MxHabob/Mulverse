@@ -1,94 +1,39 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   KeyRound,
   Plus,
   Ban,
   Copy,
   Check,
-  Building2,
   Calendar,
-  Layers,
 } from 'lucide-react';
 import {
-  listKeysByProduct,
-  generateKey,
-  revokeKey,
-  type ProductKey,
-  type GeneratedKeyResponse,
-} from '@mulverse/sdk';
-import { usePlatform } from '../../context/platform-context';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@mulverse/ui/components/card';
+  useProductsQuery,
+  useKeysByProductQuery,
+  useRevokeKeyMutation,
+} from '@/lib/queries';
+import { usePlatformStore } from '@/lib/store';
+import { Card, CardContent } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
-import { Input } from '@mulverse/ui/components/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@mulverse/ui/components/dialog';
+import { GenerateKeySheet } from '@/components/sheets/generate-key-sheet';
 
 export const KeysPage: React.FC = () => {
-  const { products, selectedProductId } = usePlatform();
-  const [keys, setKeys] = useState<ProductKey[]>([]);
-  const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
-  const [generatedKeyResult, setGeneratedKeyResult] = useState<GeneratedKeyResponse | null>(null);
+  const { data: products = [] } = useProductsQuery();
+  const { selectedProductId, setSelectedProductId } = usePlatformStore();
+
+  const currentProductId = selectedProductId || products[0]?.id || null;
+  const { data: keys = [], isLoading: loadingKeys } = useKeysByProductQuery(currentProductId);
+
+  const [isGenerateSheetOpen, setIsGenerateSheetOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Form states
-  const [maxActivations, setMaxActivations] = useState<number>(1);
-  const [notes, setNotes] = useState<string>('');
-
-  const loadKeys = useCallback(async () => {
-    if (!selectedProductId) return;
-    try {
-      const resp = await listKeysByProduct({ path: { product_id: selectedProductId } });
-      if (resp.data) {
-        setKeys(resp.data);
-      }
-    } catch (e) {
-      console.error('Failed to load keys:', e);
-    }
-  }, [selectedProductId]);
-
-  useEffect(() => {
-    loadKeys();
-  }, [loadKeys]);
-
-  const handleGenerateKey = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedProductId) return;
-    try {
-      const resp = await generateKey({
-        path: { product_id: selectedProductId },
-        body: {
-          max_activations: Number(maxActivations),
-          notes: notes || undefined,
-        },
-      });
-      if (resp.data) {
-        setGeneratedKeyResult(resp.data);
-        loadKeys();
-      }
-    } catch (err) {
-      alert('Failed to generate key: ' + (err instanceof Error ? err.message : String(err)));
-    }
-  };
+  const revokeMutation = useRevokeKeyMutation(currentProductId || undefined);
 
   const handleRevoke = async (id: string) => {
     const reason = prompt('Enter revocation reason:');
     if (!reason) return;
-    try {
-      await revokeKey({
-        path: { id },
-        body: { reason },
-      });
-      loadKeys();
-    } catch (err) {
-      alert('Failed to revoke key: ' + (err instanceof Error ? err.message : String(err)));
-    }
+    await revokeMutation.mutateAsync({ keyId: id, reason });
   };
 
   const handleCopy = (text: string) => {
@@ -99,170 +44,136 @@ export const KeysPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Top Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
             <KeyRound className="h-5 w-5 text-indigo-400" />
-            Centrally Issued Product Keys
+            <span>Product Key Management</span>
           </h1>
           <p className="text-xs text-slate-400">
-            Generate and manage formatted activation keys (e.g. MULV-XXXX-XXXX-XXXX-XXXX).
+            Generate and manage hashed product keys with automated one-way cryptographic verification.
           </p>
         </div>
-        <Button
-          onClick={() => {
-            setGeneratedKeyResult(null);
-            setIsGenerateModalOpen(true);
-          }}
-          className="h-9 gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-xs shadow-md shadow-indigo-500/20"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Generate Key</span>
-        </Button>
+
+        <div className="flex items-center gap-2">
+          {products.length > 0 && (
+            <select
+              value={currentProductId || ''}
+              onChange={(e) => setSelectedProductId(e.target.value)}
+              className="h-9 rounded-md bg-slate-900 border border-slate-800 px-3 text-xs text-slate-200 outline-none"
+            >
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <Button
+            onClick={() => setIsGenerateSheetOpen(true)}
+            className="h-9 gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-xs shadow-lg shadow-indigo-500/20 shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Generate Key</span>
+          </Button>
+        </div>
       </div>
 
-      {/* Keys List */}
-      <Card className="bg-slate-900/40 border-slate-800/80">
-        <CardHeader className="border-b border-slate-800/80 pb-3">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-sm font-semibold text-white">Product Keys</CardTitle>
-            <span className="text-xs text-slate-400">{keys.length} Keys</span>
-          </div>
-        </CardHeader>
+      {/* Keys Table Card */}
+      <Card className="bg-slate-900/40 border-slate-800 overflow-hidden">
         <CardContent className="p-0">
-          {keys.length === 0 ? (
-            <div className="py-16 text-center text-xs text-slate-400">
-              No product keys generated for this product yet. Click "Generate Key" to create one.
+          {loadingKeys ? (
+            <div className="p-12 text-center text-xs text-slate-500">Loading product keys...</div>
+          ) : keys.length === 0 ? (
+            <div className="p-12 text-center text-xs text-slate-500">
+              No keys generated yet for this product. Click &quot;Generate Key&quot; to issue an activation key.
             </div>
           ) : (
-            <div className="divide-y divide-slate-800/60">
-              {keys.map((k) => {
-                const isActive = k.status === 'active';
-                return (
-                  <div
-                    key={k.id}
-                    className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-900/60 transition-colors"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-white">
-                          {k.key_prefix}••••-••••-••••
-                        </span>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-950/60 border-b border-slate-800/80 text-slate-400 font-semibold uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th className="p-4">Key ID / Prefix</th>
+                    <th className="p-4">Status</th>
+                    <th className="p-4">Created Date</th>
+                    <th className="p-4">Expires</th>
+                    <th className="p-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                  {keys.map((k) => (
+                    <tr key={k.id} className="hover:bg-slate-950/30 transition-colors font-mono">
+                      <td className="p-4">
+                        <div className="flex items-center gap-2">
+                          <KeyRound className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+                          <span className="font-bold text-slate-100">{k.key_prefix || k.id.slice(0, 12)}...</span>
+                          <button
+                            onClick={() => handleCopy(k.id)}
+                            className="text-slate-500 hover:text-slate-300 transition-colors ml-1"
+                            title="Copy Key ID"
+                          >
+                            {copiedKey === k.id ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                          </button>
+                        </div>
+                      </td>
+                      <td className="p-4">
                         <Badge
                           variant="outline"
-                          className={`text-[10px] uppercase font-mono ${
-                            isActive
+                          className={`text-[10px] font-sans ${
+                            k.status === 'active'
                               ? 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10'
-                              : 'border-red-500/40 text-red-400 bg-red-500/10'
+                              : 'border-rose-500/40 text-rose-400 bg-rose-500/10'
                           }`}
                         >
-                          {k.status}
+                          {k.status.toUpperCase()}
                         </Badge>
-                      </div>
-                      <div className="text-[11px] text-slate-400 flex flex-wrap gap-x-4 gap-y-1">
-                        <span>Activations: <strong className="text-slate-200">{k.activation_count} / {k.max_activations}</strong></span>
-                        <span>Created: <strong className="text-slate-200">{new Date(k.created_at).toLocaleDateString()}</strong></span>
-                        {k.notes && <span>Notes: <strong className="text-slate-300">{k.notes}</strong></span>}
-                      </div>
-                    </div>
-
-                    {/* Action */}
-                    {isActive && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleRevoke(k.id)}
-                        className="h-8 text-xs border-slate-700 hover:border-red-500/40 text-red-400 shrink-0"
-                      >
-                        <Ban className="h-3 w-3 mr-1" />
-                        Revoke
-                      </Button>
-                    )}
-                  </div>
-                );
-              })}
+                      </td>
+                      <td className="p-4 text-slate-400 text-[11px]">
+                        {new Date(k.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="p-4 text-slate-400 text-[11px]">
+                        {k.expires_at ? (
+                          <span className="flex items-center gap-1">
+                            <Calendar className="h-3 w-3 text-slate-500" />
+                            {new Date(k.expires_at).toLocaleDateString()}
+                          </span>
+                        ) : (
+                          'Never'
+                        )}
+                      </td>
+                      <td className="p-4 text-right">
+                        {k.status === 'active' && (
+                          <Button
+                            onClick={() => handleRevoke(k.id)}
+                            disabled={revokeMutation.isPending}
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 text-xs"
+                          >
+                            <Ban className="h-3 w-3 mr-1" />
+                            <span>Revoke</span>
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Modal: Generate Key */}
-      <Dialog open={isGenerateModalOpen} onOpenChange={setIsGenerateModalOpen}>
-        <DialogContent className="bg-slate-950 border-slate-800 text-white sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Generate Product Key</DialogTitle>
-            <DialogDescription className="text-xs text-slate-400">
-              Create a single-use or multi-seat license activation key.
-            </DialogDescription>
-          </DialogHeader>
-
-          {generatedKeyResult ? (
-            <div className="space-y-4 py-2">
-              <div className="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-center space-y-2">
-                <span className="text-xs text-emerald-400 font-medium">Key Generated Successfully</span>
-                <div className="flex items-center justify-center gap-2 p-2 bg-slate-900 rounded-lg border border-slate-800">
-                  <span className="font-mono text-sm font-bold text-white">
-                    {generatedKeyResult.raw_key}
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => handleCopy(generatedKeyResult.raw_key)}
-                    className="h-7 w-7 p-0 text-slate-400 hover:text-white"
-                  >
-                    {copiedKey === generatedKeyResult.raw_key ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </Button>
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  Copy and distribute this key to the customer. The raw secret is not stored in plaintext.
-                </p>
-              </div>
-              <DialogFooter>
-                <Button onClick={() => setIsGenerateModalOpen(false)} className="text-xs w-full">
-                  Done
-                </Button>
-              </DialogFooter>
-            </div>
-          ) : (
-            <form onSubmit={handleGenerateKey} className="space-y-3">
-              <div>
-                <label className="text-xs font-medium text-slate-300">Max Activations</label>
-                <Input
-                  type="number"
-                  min="1"
-                  value={maxActivations}
-                  onChange={(e) => setMaxActivations(parseInt(e.target.value) || 1)}
-                  className="mt-1 bg-slate-900 border-slate-800 text-xs font-mono"
-                  required
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-slate-300">Customer / Internal Notes</label>
-                <Input
-                  type="text"
-                  placeholder="e.g. Enterprise pilot customer key"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="mt-1 bg-slate-900 border-slate-800 text-xs"
-                />
-              </div>
-              <DialogFooter className="mt-4">
-                <Button type="button" variant="outline" onClick={() => setIsGenerateModalOpen(false)} className="text-xs">
-                  Cancel
-                </Button>
-                <Button type="submit" className="text-xs bg-indigo-600 hover:bg-indigo-500">
-                  Generate
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Slide-over Generate Key Sheet */}
+      {currentProductId && (
+        <GenerateKeySheet
+          defaultProductId={currentProductId}
+          open={isGenerateSheetOpen}
+          onOpenChange={setIsGenerateSheetOpen}
+        />
+      )}
     </div>
   );
 };

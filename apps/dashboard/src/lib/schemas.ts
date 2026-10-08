@@ -4,7 +4,7 @@ export const createProductSchema = z.object({
   name: z.string().min(2, 'Product name must be at least 2 characters'),
   slug: z.string().min(2, 'Slug must be at least 2 characters').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
   stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
-  product_type: z.enum(['desktop', 'saas', 'service'] as const),
+  product_type: z.enum(['desktop_application', 'web_application', 'saa_s', 'api', 'service', 'library'] as const),
   description: z.string().optional(),
 });
 

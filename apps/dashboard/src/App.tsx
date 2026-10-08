@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/auth-context';
 import { PlatformProvider } from './context/platform-context';
 import { ProtectedRoute } from './components/auth/protected-route';
@@ -17,11 +18,22 @@ import { AuditPage } from './components/pages/audit-page';
 import { SettingsPage } from './components/pages/settings-page';
 import { NotFoundPage } from './components/pages/not-found-page';
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 30,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <PlatformProvider>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AuthProvider>
+          <PlatformProvider>
           <Routes>
             {/* Public Authentication Routes */}
             <Route path="/login" element={<LoginPage />} />
@@ -52,5 +64,6 @@ export default function App() {
         </PlatformProvider>
       </AuthProvider>
     </BrowserRouter>
-  );
+  </QueryClientProvider>
+);
 }

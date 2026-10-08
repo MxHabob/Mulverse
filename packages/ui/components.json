@@ -16,5 +16,9 @@
     "hooks": "@mulverse/ui/hooks",
     "lib": "@mulverse/ui/lib",
     "ui": "@mulverse/ui/components"
-  }
+  },
+  "rtl": false,
+  "menuColor": "default",
+  "menuAccent": "subtle",
+  "registries": {}
 }

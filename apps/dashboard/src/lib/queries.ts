@@ -9,7 +9,6 @@ import {
   listEntitlements,
   createEntitlement,
   listLimits,
-  createLimit,
   listOrganizations,
   createOrganization,
   listLicensesByProduct,
@@ -41,7 +40,6 @@ import {
   type CreateEditionRequest,
   type CreatePlanRequest,
   type CreateEntitlementRequest,
-  type CreateLimitRequest,
   type CreateOrganizationRequest,
   type CreateLicenseRequest,
   type GenerateKeyRequest,
@@ -256,7 +254,7 @@ export const useLicensesByOrgQuery = (orgId?: string | null) => {
     queryKey: queryKeys.licensesByOrg(orgId ?? ''),
     queryFn: async () => {
       if (!orgId) return [];
-      const resp = await listLicensesByOrg({ path: { org_id: orgId } });
+      const resp = await listLicensesByOrg({ path: { id: orgId } });
       return resp.data ?? [];
     },
     enabled: !!orgId,
@@ -281,8 +279,8 @@ export const useCreateLicenseMutation = (productId?: string) => {
 export const useRenewLicenseMutation = (licenseId: string, productId?: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (validUntil?: string) => {
-      const resp = await renewLicense({ path: { id: licenseId }, body: { valid_until: validUntil } });
+    mutationFn: async (newValidUntil: string) => {
+      const resp = await renewLicense({ path: { id: licenseId }, body: { new_valid_until: newValidUntil } });
       if (resp.error) throw new Error('Failed to renew license');
       return resp.data;
     },

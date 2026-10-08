@@ -1,16 +1,13 @@
 import React, { useState } from 'react';
-import { useAuth } from '../../context/auth-context';
-import { usePlatform } from '../../context/platform-context';
+import { useAuth } from '@/context/auth-context';
+import { usePlatform } from '@/context/platform-context';
 import {
   User,
   Shield,
   Key,
   Lock,
-  Mail,
   Building2,
-  Server,
   LogOut,
-  Sparkles,
   CheckCircle2,
   Globe,
   Clock,

@@ -1,84 +1,64 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   Laptop,
   CheckCircle2,
   XCircle,
   Clock,
   Ban,
-  Shield,
-  Monitor,
   Cpu,
   RefreshCw,
 } from 'lucide-react';
 import {
-  listLicensesByOrg,
-  listActivationsByLicense,
-  publicDeactivate,
-  type License,
-  type Activation,
-} from '@mulverse/sdk';
-import { usePlatform } from '../../context/platform-context';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@mulverse/ui/components/card';
+  useOrganizationsQuery,
+  useLicensesByOrgQuery,
+} from '@/lib/queries';
+import { usePlatformStore } from '@/lib/store';
+import { Card, CardContent } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
+import { listActivationsByLicense, publicDeactivate, type Activation } from '@mulverse/sdk';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 export const ActivationsPage: React.FC = () => {
-  const { selectedOrgId } = usePlatform();
-  const [licenses, setLicenses] = useState<License[]>([]);
+  const { data: organizations = [] } = useOrganizationsQuery();
+  const { selectedOrgId, setSelectedOrgId } = usePlatformStore();
+  const currentOrgId = selectedOrgId || organizations[0]?.id || null;
+
+  const { data: licenses = [] } = useLicensesByOrgQuery(currentOrgId);
   const [selectedLicenseId, setSelectedLicenseId] = useState<string>('');
-  const [activations, setActivations] = useState<Activation[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
 
-  // Load licenses
-  useEffect(() => {
-    if (!selectedOrgId) return;
-    listLicensesByOrg({ path: { id: selectedOrgId } }).then((resp) => {
-      if (resp.data && resp.data.length > 0) {
-        setLicenses(resp.data);
-        if (!selectedLicenseId) {
-          setSelectedLicenseId(resp.data[0].id);
-        }
-      } else {
-        setLicenses([]);
-        setSelectedLicenseId('');
-        setActivations([]);
-      }
-    });
-  }, [selectedOrgId, selectedLicenseId]);
+  const activeLicenseId = selectedLicenseId || licenses[0]?.id || '';
 
-  // Load activations for selected license
-  const loadActivations = useCallback(async () => {
-    if (!selectedLicenseId) return;
-    setIsLoading(true);
-    try {
-      const resp = await listActivationsByLicense({ path: { id: selectedLicenseId } });
-      if (resp.data) {
-        setActivations(resp.data);
-      }
-    } catch (e) {
-      console.error('Failed to load activations:', e);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [selectedLicenseId]);
+  const qc = useQueryClient();
 
-  useEffect(() => {
-    loadActivations();
-  }, [loadActivations]);
+  const { data: activations = [], isLoading: loadingActivations, refetch } = useQuery({
+    queryKey: ['activations', activeLicenseId],
+    queryFn: async () => {
+      if (!activeLicenseId) return [];
+      const resp = await listActivationsByLicense({ path: { id: activeLicenseId } });
+      return resp.data ?? [];
+    },
+    enabled: !!activeLicenseId,
+  });
 
-  const handleDeactivate = async (act: Activation) => {
-    if (!confirm(`Are you sure you want to release seat for machine "${act.machine_name || act.machine_id}"?`)) return;
-    try {
+  const deactivateMutation = useMutation({
+    mutationFn: async (act: Activation) => {
       await publicDeactivate({
         body: {
-          license_key: licenses.find((l) => l.id === selectedLicenseId)?.license_key || '',
-          machine_id: act.machine_id,
+          installation_id: act.installation_id,
+          license_id: act.license_id,
         },
       });
-      loadActivations();
-    } catch (err) {
-      alert('Failed to deactivate seat: ' + (err instanceof Error ? err.message : String(err)));
-    }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['activations', activeLicenseId] });
+      qc.invalidateQueries({ queryKey: ['audit'] });
+    },
+  });
+
+  const handleDeactivate = async (act: Activation) => {
+    if (!confirm(`Are you sure you want to release seat "${act.machine_label || act.installation_id}"?`)) return;
+    await deactivateMutation.mutateAsync(act);
   };
 
   return (
@@ -86,103 +66,132 @@ export const ActivationsPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            <Laptop className="h-5 w-5 text-cyan-400" />
-            Device Seat Activations
+          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <Laptop className="h-5 w-5 text-primary" />
+            <span>Device Seat Activations</span>
           </h1>
-          <p className="text-xs text-slate-400">
-            Real-time active hardware seats, machine fingerprints, and client application heartbeats.
+          <p className="text-xs text-muted-foreground">
+            Real-time active hardware seats, machine fingerprints, and client runtime heartbeats.
           </p>
         </div>
+
         <div className="flex items-center gap-2">
-          {licenses.length > 0 && (
+          {organizations.length > 0 && (
             <select
-              value={selectedLicenseId}
-              onChange={(e) => setSelectedLicenseId(e.target.value)}
-              className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 outline-none cursor-pointer"
+              value={currentOrgId || ''}
+              onChange={(e) => setSelectedOrgId(e.target.value)}
+              className="h-9 rounded-md bg-muted/60 border border-border px-3 text-xs text-foreground outline-none"
             >
-              {licenses.map((lic) => (
-                <option key={lic.id} value={lic.id}>
-                  {lic.license_key} (Seats: {lic.max_seats})
+              {organizations.map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.name}
                 </option>
               ))}
             </select>
           )}
+
+          {licenses.length > 0 && (
+            <select
+              value={activeLicenseId}
+              onChange={(e) => setSelectedLicenseId(e.target.value)}
+              className="h-9 rounded-md bg-muted/60 border border-border px-3 text-xs text-foreground outline-none"
+            >
+              {licenses.map((lic) => (
+                <option key={lic.id} value={lic.id}>
+                  License {lic.id.slice(0, 10)}... ({lic.max_activations || 'Unlimited'} seats)
+                </option>
+              ))}
+            </select>
+          )}
+
           <Button
-            size="sm"
             variant="outline"
-            onClick={loadActivations}
-            disabled={isLoading}
-            className="h-8 text-xs border-slate-800 bg-slate-900/60"
+            size="sm"
+            onClick={() => refetch()}
+            className="h-9 gap-1 text-xs border-border bg-muted/60 hover:bg-muted"
           >
-            <RefreshCw className={`h-3.5 w-3.5 mr-1 ${isLoading ? 'animate-spin text-cyan-400' : ''}`} />
-            Refresh
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Refresh</span>
           </Button>
         </div>
       </div>
 
-      {/* Activations list */}
-      <Card className="bg-slate-900/40 border-slate-800/80">
-        <CardHeader className="border-b border-slate-800/80 pb-3">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-sm font-semibold text-white">Active Machine Seats</CardTitle>
-            <span className="text-xs text-slate-400">{activations.length} Registered Devices</span>
-          </div>
-        </CardHeader>
+      {/* Activations List */}
+      <Card className="bg-card border-border overflow-hidden">
         <CardContent className="p-0">
-          {activations.length === 0 ? (
-            <div className="py-16 text-center text-xs text-slate-400">
-              No active seats registered for this license yet. Run the client application to activate a seat.
+          {loadingActivations ? (
+            <div className="p-12 text-center text-xs text-muted-foreground">Loading device seats...</div>
+          ) : activations.length === 0 ? (
+            <div className="p-12 text-center text-xs text-muted-foreground">
+              No active device activations recorded for this license.
             </div>
           ) : (
-            <div className="divide-y divide-slate-800/60">
-              {activations.map((act) => {
-                const isActive = act.status === 'active';
-                return (
-                  <div
-                    key={act.id}
-                    className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-900/60 transition-colors"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        <Monitor className="h-4 w-4 text-cyan-400" />
-                        <span className="font-semibold text-sm text-white">
-                          {act.machine_name || 'Generic Device'}
-                        </span>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-muted/50 border-b border-border text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th className="p-4">Machine / Installation</th>
+                    <th className="p-4">Platform & Version</th>
+                    <th className="p-4">Status</th>
+                    <th className="p-4">Activated Date</th>
+                    <th className="p-4">Last Seen</th>
+                    <th className="p-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border text-foreground font-mono">
+                  {activations.map((act) => (
+                    <tr key={act.id} className="hover:bg-muted/30 transition-colors">
+                      <td className="p-4">
+                        <div className="flex items-center gap-2">
+                          <Cpu className="h-4 w-4 text-primary shrink-0" />
+                          <div>
+                            <div className="font-bold text-foreground font-sans">{act.machine_label || 'Workstation Node'}</div>
+                            <div className="text-[10px] text-muted-foreground truncate max-w-[180px]">
+                              ID: {act.installation_id}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-4 text-muted-foreground">
+                        <div>{act.platform}</div>
+                        <div className="text-[10px] text-muted-foreground font-sans">v{act.app_version || '1.0.0'}</div>
+                      </td>
+                      <td className="p-4">
                         <Badge
                           variant="outline"
-                          className={`text-[10px] uppercase font-mono ${
-                            isActive
+                          className={`text-[10px] font-sans ${
+                            act.status === 'active'
                               ? 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10'
-                              : 'border-slate-700 text-slate-400'
+                              : 'border-rose-500/40 text-rose-400 bg-rose-500/10'
                           }`}
                         >
-                          {act.status}
+                          {act.status.toUpperCase()}
                         </Badge>
-                      </div>
-                      <div className="text-[11px] text-slate-400 font-mono flex flex-wrap gap-x-4 gap-y-1">
-                        <span>Hardware ID: <strong className="text-slate-300">{act.machine_id}</strong></span>
-                        <span>OS: <strong className="text-slate-300">{act.platform || 'Unknown'}</strong></span>
-                        <span>App Version: <strong className="text-slate-300">{act.app_version || '1.0.0'}</strong></span>
-                        <span>Last Heartbeat: <strong className="text-slate-300">{new Date(act.last_verified_at).toLocaleString()}</strong></span>
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    {isActive && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleDeactivate(act)}
-                        className="h-8 text-xs border-slate-700 hover:border-red-500/40 text-red-400 shrink-0"
-                      >
-                        <Ban className="h-3 w-3 mr-1" />
-                        Release Seat
-                      </Button>
-                    )}
-                  </div>
-                );
-              })}
+                      </td>
+                      <td className="p-4 text-muted-foreground text-[11px] font-sans">
+                        {new Date(act.activated_at).toLocaleDateString()}
+                      </td>
+                      <td className="p-4 text-muted-foreground text-[11px] font-sans">
+                        {act.last_seen_at ? new Date(act.last_seen_at).toLocaleTimeString() : 'Recent'}
+                      </td>
+                      <td className="p-4 text-right">
+                        {act.status === 'active' && (
+                          <Button
+                            onClick={() => handleDeactivate(act)}
+                            disabled={deactivateMutation.isPending}
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2 text-rose-400 hover:text-rose-300 hover:bg-destructive/10 text-xs"
+                          >
+                            <Ban className="h-3 w-3 mr-1" />
+                            <span>Deactivate</span>
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </CardContent>

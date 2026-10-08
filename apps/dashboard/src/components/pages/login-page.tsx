@@ -1,15 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { useAuth } from '../../context/auth-context';
+import { useAuth } from '@/context/auth-context';
 import {
   Sparkles,
   Lock,
   Mail,
   ArrowRight,
   ShieldCheck,
-  Server,
   Layers,
-  CheckCircle2,
   AlertCircle,
   KeyRound,
 } from 'lucide-react';

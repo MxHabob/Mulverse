@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { useAuth } from '../../context/auth-context';
+import { useAuth } from '@/context/auth-context';
 import {
   Sparkles,
   KeyRound,
@@ -9,7 +9,6 @@ import {
   ArrowRight,
   UserCheck,
   Building2,
-  Mail,
 } from 'lucide-react';
 import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
