@@ -5,7 +5,8 @@ use axum::Json;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use crate::application::users::{CreateUserRequest, LoginRequest, UpdateUserRequest};
+use crate::application::users::{CreateUserRequest, LoginRequest, LoginResponse, UpdateUserRequest};
+use crate::domain::users::User;
 use crate::error::Result;
 use crate::http::middleware::auth::AuthUser;
 use crate::http::state::AppState;
@@ -16,6 +17,15 @@ pub struct UserQuery {
     pub offset: Option<i64>,
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/users",
+    tag = "users",
+    params(UserQuery),
+    responses(
+        (status = 200, description = "List registered users", body = Vec<User>)
+    )
+)]
 pub async fn list_users(
     State(state): State<AppState>,
     Query(query): Query<UserQuery>,
@@ -24,6 +34,18 @@ pub async fn list_users(
     Ok(Json(users))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/users/{id}",
+    tag = "users",
+    params(
+        ("id" = Uuid, Path, description = "User ID")
+    ),
+    responses(
+        (status = 200, description = "User details", body = User),
+        (status = 404, description = "User not found")
+    )
+)]
 pub async fn get_user(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -32,6 +54,16 @@ pub async fn get_user(
     Ok(Json(user))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/users",
+    tag = "users",
+    request_body = CreateUserRequest,
+    responses(
+        (status = 201, description = "User created", body = User),
+        (status = 409, description = "User already exists")
+    )
+)]
 pub async fn create_user(
     State(state): State<AppState>,
     Json(req): Json<CreateUserRequest>,
@@ -40,6 +72,18 @@ pub async fn create_user(
     Ok((StatusCode::CREATED, Json(user)))
 }
 
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/users/{id}",
+    tag = "users",
+    params(
+        ("id" = Uuid, Path, description = "User ID")
+    ),
+    request_body = UpdateUserRequest,
+    responses(
+        (status = 200, description = "User updated", body = User)
+    )
+)]
 pub async fn update_user(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -49,6 +93,16 @@ pub async fn update_user(
     Ok(Json(user))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/public/auth/login",
+    tag = "users",
+    request_body = LoginRequest,
+    responses(
+        (status = 200, description = "Login successful", body = LoginResponse),
+        (status = 401, description = "Invalid credentials")
+    )
+)]
 pub async fn login_user(
     State(state): State<AppState>,
     Json(req): Json<LoginRequest>,
@@ -57,6 +111,15 @@ pub async fn login_user(
     Ok(Json(resp))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/public/auth/me",
+    tag = "users",
+    responses(
+        (status = 200, description = "Current authenticated user profile", body = User),
+        (status = 401, description = "Unauthenticated")
+    )
+)]
 pub async fn get_current_user(auth: AuthUser) -> Result<impl IntoResponse> {
     Ok(Json(auth.user))
 }

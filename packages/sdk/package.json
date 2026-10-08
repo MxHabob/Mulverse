@@ -7,6 +7,7 @@
   "module": "./src/index.ts",
   "sideEffects": false,
   "scripts": {
+    "codegen": "openapi-ts",
     "clean": "rm -rf .turbo node_modules dist",
     "build": "tsc -b",
     "typecheck": "tsc --noEmit",

@@ -5,14 +5,35 @@ use axum::Json;
 use uuid::Uuid;
 
 use crate::application::products::{CreateProductRequest, UpdateProductRequest};
+use crate::domain::products::Product;
 use crate::error::Result;
 use crate::http::state::AppState;
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/products",
+    tag = "products",
+    responses(
+        (status = 200, description = "List registered products", body = Vec<Product>)
+    )
+)]
 pub async fn list_products(State(state): State<AppState>) -> Result<impl IntoResponse> {
     let products = state.product_service.list_products().await?;
     Ok(Json(products))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/products/{id}",
+    tag = "products",
+    params(
+        ("id" = Uuid, Path, description = "Product ID")
+    ),
+    responses(
+        (status = 200, description = "Product details", body = Product),
+        (status = 404, description = "Product not found")
+    )
+)]
 pub async fn get_product(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -21,6 +42,16 @@ pub async fn get_product(
     Ok(Json(product))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/products",
+    tag = "products",
+    request_body = CreateProductRequest,
+    responses(
+        (status = 201, description = "Product created", body = Product),
+        (status = 409, description = "Product slug already exists")
+    )
+)]
 pub async fn create_product(
     State(state): State<AppState>,
     Json(req): Json<CreateProductRequest>,
@@ -29,6 +60,19 @@ pub async fn create_product(
     Ok((StatusCode::CREATED, Json(product)))
 }
 
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/products/{id}",
+    tag = "products",
+    params(
+        ("id" = Uuid, Path, description = "Product ID")
+    ),
+    request_body = UpdateProductRequest,
+    responses(
+        (status = 200, description = "Product updated", body = Product),
+        (status = 404, description = "Product not found")
+    )
+)]
 pub async fn update_product(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,

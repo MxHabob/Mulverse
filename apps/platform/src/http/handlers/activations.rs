@@ -4,7 +4,8 @@ use axum::response::IntoResponse;
 use axum::Json;
 use uuid::Uuid;
 
-use crate::application::activations::{ActivateRequest, DeactivateRequest, VerifyOrRefreshRequest};
+use crate::application::activations::{ActivateRequest, ActivationResponse, DeactivateRequest, VerifyOrRefreshRequest};
+use crate::domain::activations::Activation;
 use crate::error::Result;
 use crate::http::state::AppState;
 
@@ -32,6 +33,17 @@ pub async fn refresh_activation(
     Ok(Json(resp))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/licenses/{id}/activations",
+    tag = "activations",
+    params(
+        ("id" = Uuid, Path, description = "License ID")
+    ),
+    responses(
+        (status = 200, description = "List activations for license", body = Vec<Activation>)
+    )
+)]
 pub async fn list_activations_by_license(
     State(state): State<AppState>,
     Path(license_id): Path<Uuid>,

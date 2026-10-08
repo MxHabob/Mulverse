@@ -4,6 +4,7 @@ use axum::Json;
 use serde::Deserialize;
 use uuid::Uuid;
 
+use crate::domain::audit::AuditEvent;
 use crate::error::Result;
 use crate::http::state::AppState;
 
@@ -13,6 +14,15 @@ pub struct AuditQuery {
     pub offset: Option<i64>,
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/audit",
+    tag = "audit",
+    params(AuditQuery),
+    responses(
+        (status = 200, description = "Recent platform audit events", body = Vec<AuditEvent>)
+    )
+)]
 pub async fn list_recent_audit(
     State(state): State<AppState>,
     Query(query): Query<AuditQuery>,
@@ -21,6 +31,18 @@ pub async fn list_recent_audit(
     Ok(Json(events))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/audit/products/{product_id}",
+    tag = "audit",
+    params(
+        ("product_id" = Uuid, Path, description = "Product ID"),
+        AuditQuery
+    ),
+    responses(
+        (status = 200, description = "Audit trail for product", body = Vec<AuditEvent>)
+    )
+)]
 pub async fn list_product_audit(
     State(state): State<AppState>,
     Path(product_id): Path<Uuid>,
@@ -33,6 +55,18 @@ pub async fn list_product_audit(
     Ok(Json(events))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/audit/organizations/{org_id}",
+    tag = "audit",
+    params(
+        ("org_id" = Uuid, Path, description = "Organization ID"),
+        AuditQuery
+    ),
+    responses(
+        (status = 200, description = "Audit trail for organization", body = Vec<AuditEvent>)
+    )
+)]
 pub async fn list_org_audit(
     State(state): State<AppState>,
     Path(org_id): Path<Uuid>,

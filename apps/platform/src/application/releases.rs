@@ -38,7 +38,7 @@ pub struct CreateArtifactRequest {
     pub file_size_bytes: i64,
 }
 
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
 pub struct CheckUpdateRequest {
     pub product_key: String,
     pub channel: Option<String>,

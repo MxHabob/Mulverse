@@ -5,11 +5,21 @@ use axum::Json;
 use uuid::Uuid;
 
 use crate::application::licenses::{
-    CreateLicenseRequest, RenewLicenseRequest, RevokeLicenseRequest,
+    CreateLicenseRequest, LicenseDetails, RenewLicenseRequest, RevokeLicenseRequest,
 };
+use crate::domain::licenses::License;
 use crate::error::Result;
 use crate::http::state::AppState;
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/licenses",
+    tag = "licenses",
+    request_body = CreateLicenseRequest,
+    responses(
+        (status = 201, description = "Commercial license created", body = LicenseDetails)
+    )
+)]
 pub async fn create_license(
     State(state): State<AppState>,
     Json(req): Json<CreateLicenseRequest>,
@@ -18,6 +28,18 @@ pub async fn create_license(
     Ok((StatusCode::CREATED, Json(details)))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/licenses/{id}",
+    tag = "licenses",
+    params(
+        ("id" = Uuid, Path, description = "License ID")
+    ),
+    responses(
+        (status = 200, description = "License details and entitlement grants", body = LicenseDetails),
+        (status = 404, description = "License not found")
+    )
+)]
 pub async fn get_license_details(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -26,6 +48,18 @@ pub async fn get_license_details(
     Ok(Json(details))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/licenses/{id}/revoke",
+    tag = "licenses",
+    params(
+        ("id" = Uuid, Path, description = "License ID")
+    ),
+    request_body = RevokeLicenseRequest,
+    responses(
+        (status = 200, description = "License revoked", body = License)
+    )
+)]
 pub async fn revoke_license(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -35,6 +69,17 @@ pub async fn revoke_license(
     Ok(Json(license))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/licenses/{id}/suspend",
+    tag = "licenses",
+    params(
+        ("id" = Uuid, Path, description = "License ID")
+    ),
+    responses(
+        (status = 200, description = "License suspended", body = License)
+    )
+)]
 pub async fn suspend_license(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -43,6 +88,18 @@ pub async fn suspend_license(
     Ok(Json(license))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/licenses/{id}/renew",
+    tag = "licenses",
+    params(
+        ("id" = Uuid, Path, description = "License ID")
+    ),
+    request_body = RenewLicenseRequest,
+    responses(
+        (status = 200, description = "License renewed", body = License)
+    )
+)]
 pub async fn renew_license(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -52,6 +109,17 @@ pub async fn renew_license(
     Ok(Json(license))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/products/{product_id}/licenses",
+    tag = "licenses",
+    params(
+        ("product_id" = Uuid, Path, description = "Product ID")
+    ),
+    responses(
+        (status = 200, description = "List licenses for product", body = Vec<License>)
+    )
+)]
 pub async fn list_licenses_by_product(
     State(state): State<AppState>,
     Path(product_id): Path<Uuid>,
@@ -60,6 +128,17 @@ pub async fn list_licenses_by_product(
     Ok(Json(licenses))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/organizations/{id}/licenses",
+    tag = "licenses",
+    params(
+        ("id" = Uuid, Path, description = "Organization ID")
+    ),
+    responses(
+        (status = 200, description = "List licenses for organization", body = Vec<License>)
+    )
+)]
 pub async fn list_licenses_by_org(
     State(state): State<AppState>,
     Path(org_id): Path<Uuid>,

@@ -5,11 +5,24 @@ use axum::Json;
 use uuid::Uuid;
 
 use crate::application::releases::{
-    CheckUpdateRequest, CreateArtifactRequest, CreateChannelRequest, CreateReleaseRequest,
+    CheckUpdateRequest, CheckUpdateResponse, CreateArtifactRequest, CreateChannelRequest, CreateReleaseRequest,
 };
+use crate::domain::artifacts::ReleaseArtifact;
+use crate::domain::releases::{Release, ReleaseChannel};
 use crate::error::Result;
 use crate::http::state::AppState;
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/products/{product_id}/channels",
+    tag = "releases",
+    params(
+        ("product_id" = Uuid, Path, description = "Product ID")
+    ),
+    responses(
+        (status = 200, description = "List release channels", body = Vec<ReleaseChannel>)
+    )
+)]
 pub async fn list_channels(
     State(state): State<AppState>,
     Path(product_id): Path<Uuid>,
@@ -18,6 +31,18 @@ pub async fn list_channels(
     Ok(Json(channels))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/products/{product_id}/channels",
+    tag = "releases",
+    params(
+        ("product_id" = Uuid, Path, description = "Product ID")
+    ),
+    request_body = CreateChannelRequest,
+    responses(
+        (status = 201, description = "Release channel created", body = ReleaseChannel)
+    )
+)]
 pub async fn create_channel(
     State(state): State<AppState>,
     Path(product_id): Path<Uuid>,
@@ -27,6 +52,17 @@ pub async fn create_channel(
     Ok((StatusCode::CREATED, Json(channel)))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/products/{product_id}/releases",
+    tag = "releases",
+    params(
+        ("product_id" = Uuid, Path, description = "Product ID")
+    ),
+    responses(
+        (status = 200, description = "List releases for product", body = Vec<Release>)
+    )
+)]
 pub async fn list_releases(
     State(state): State<AppState>,
     Path(product_id): Path<Uuid>,
@@ -35,6 +71,18 @@ pub async fn list_releases(
     Ok(Json(releases))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/products/{product_id}/releases",
+    tag = "releases",
+    params(
+        ("product_id" = Uuid, Path, description = "Product ID")
+    ),
+    request_body = CreateReleaseRequest,
+    responses(
+        (status = 201, description = "Draft release created", body = Release)
+    )
+)]
 pub async fn create_release(
     State(state): State<AppState>,
     Path(product_id): Path<Uuid>,
@@ -44,6 +92,18 @@ pub async fn create_release(
     Ok((StatusCode::CREATED, Json(release)))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/releases/{id}",
+    tag = "releases",
+    params(
+        ("id" = Uuid, Path, description = "Release ID")
+    ),
+    responses(
+        (status = 200, description = "Release details", body = Release),
+        (status = 404, description = "Release not found")
+    )
+)]
 pub async fn get_release(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -52,6 +112,17 @@ pub async fn get_release(
     Ok(Json(release))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/releases/{id}/publish",
+    tag = "releases",
+    params(
+        ("id" = Uuid, Path, description = "Release ID")
+    ),
+    responses(
+        (status = 200, description = "Release published", body = Release)
+    )
+)]
 pub async fn publish_release(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -60,6 +131,17 @@ pub async fn publish_release(
     Ok(Json(release))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/releases/{id}/withdraw",
+    tag = "releases",
+    params(
+        ("id" = Uuid, Path, description = "Release ID")
+    ),
+    responses(
+        (status = 200, description = "Release withdrawn", body = Release)
+    )
+)]
 pub async fn withdraw_release(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -68,6 +150,18 @@ pub async fn withdraw_release(
     Ok(Json(release))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/releases/{id}/artifacts",
+    tag = "releases",
+    params(
+        ("id" = Uuid, Path, description = "Release ID")
+    ),
+    request_body = CreateArtifactRequest,
+    responses(
+        (status = 201, description = "Artifact attached to release", body = ReleaseArtifact)
+    )
+)]
 pub async fn add_artifact(
     State(state): State<AppState>,
     Path(release_id): Path<Uuid>,
@@ -77,6 +171,17 @@ pub async fn add_artifact(
     Ok((StatusCode::CREATED, Json(artifact)))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/releases/{id}/artifacts",
+    tag = "releases",
+    params(
+        ("id" = Uuid, Path, description = "Release ID")
+    ),
+    responses(
+        (status = 200, description = "List artifacts for release", body = Vec<ReleaseArtifact>)
+    )
+)]
 pub async fn list_artifacts(
     State(state): State<AppState>,
     Path(release_id): Path<Uuid>,

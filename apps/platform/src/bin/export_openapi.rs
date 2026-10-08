@@ -9,7 +9,7 @@ fn main() {
         .to_pretty_json()
         .expect("Failed to serialize OpenAPI spec to JSON");
 
-    let targets = vec!["D:/projects/Mulverse/packages/sdk"];
+    let targets = vec!["../../packages/sdk/openapi.json", "packages/sdk/openapi.json", "D:/projects/Mulverse/packages/sdk/openapi.json"];
 
     for target in targets {
         let path = Path::new(target);

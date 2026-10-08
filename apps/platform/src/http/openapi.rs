@@ -25,10 +25,7 @@ use crate::domain::rbac::*;
 use crate::domain::releases::*;
 use crate::domain::signing::*;
 use crate::domain::users::*;
-use crate::http::handlers::audit::AuditQuery;
-use crate::http::handlers::public::PublicKeyResponse;
-use crate::http::handlers::rbac::AcceptInvitationRequest;
-use crate::http::handlers::users::UserQuery;
+use crate::http::handlers::*;
 
 #[derive(OpenApi)]
 #[openapi(
@@ -37,16 +34,91 @@ use crate::http::handlers::users::UserQuery;
         version = "1.0.0",
         description = "Enterprise Centralized Product, Organization, Identity, Employee, License, Entitlement, Activation, and Release Management Platform."
     ),
+    paths(
+        public::get_active_public_key,
+        public::public_activate,
+        public::public_refresh,
+        public::public_deactivate,
+        public::public_check_updates,
+        users::list_users,
+        users::get_user,
+        users::create_user,
+        users::update_user,
+        users::login_user,
+        users::get_current_user,
+        employees::list_departments,
+        employees::create_department,
+        employees::list_employees,
+        employees::create_employee,
+        employees::get_employee,
+        rbac::list_roles,
+        rbac::create_role,
+        rbac::list_permissions,
+        rbac::list_members,
+        rbac::invite_member,
+        rbac::accept_invitation,
+        products::list_products,
+        products::get_product,
+        products::create_product,
+        products::update_product,
+        organizations::list_organizations,
+        organizations::get_organization,
+        organizations::create_organization,
+        organizations::update_organization,
+        organizations::attach_product_to_org,
+        organizations::list_org_products,
+        catalog::list_editions,
+        catalog::create_edition,
+        catalog::get_edition,
+        catalog::update_edition,
+        catalog::list_plans,
+        catalog::create_plan,
+        catalog::get_plan,
+        catalog::update_plan,
+        entitlements::list_entitlements,
+        entitlements::create_entitlement,
+        entitlements::get_entitlement,
+        entitlements::update_entitlement,
+        entitlements::list_limits,
+        entitlements::create_limit,
+        entitlements::get_limit,
+        entitlements::update_limit,
+        product_keys::generate_key,
+        product_keys::get_key,
+        product_keys::revoke_key,
+        product_keys::list_keys_by_product,
+        product_keys::list_keys_by_org,
+        licenses::create_license,
+        licenses::get_license_details,
+        licenses::revoke_license,
+        licenses::suspend_license,
+        licenses::renew_license,
+        licenses::list_licenses_by_product,
+        licenses::list_licenses_by_org,
+        activations::list_activations_by_license,
+        releases::list_channels,
+        releases::create_channel,
+        releases::list_releases,
+        releases::create_release,
+        releases::get_release,
+        releases::publish_release,
+        releases::withdraw_release,
+        releases::add_artifact,
+        releases::list_artifacts,
+        audit::list_recent_audit,
+        audit::list_product_audit,
+        audit::list_org_audit
+    ),
     components(
         schemas(
             Product, ProductStatus, ProductType, CreateProductRequest, UpdateProductRequest,
             Organization, OrganizationStatus, ProductOrganization, ProductOrganizationStatus,
             CreateOrganizationRequest, UpdateOrganizationRequest, AttachProductRequest,
-            User, UserStatus, UserSession, CreateUserRequest, UpdateUserRequest, LoginRequest, LoginResponse, UserQuery,
+            User, UserStatus, UserSession, CreateUserRequest, UpdateUserRequest, LoginRequest, LoginResponse, users::UserQuery,
             Department, DepartmentStatus, CreateDepartmentRequest, UpdateDepartmentRequest,
             Employee, EmploymentType, EmploymentStatus, CreateEmployeeRequest, UpdateEmployeeRequest,
             Role, Permission, OrganizationMembership, MembershipStatus, OrganizationInvitation, InvitationStatus,
-            CreateRoleRequest, InviteMemberRequest, InviteMemberResponse, AcceptInvitationRequest,
+            CreateRoleRequest, InviteMemberRequest, InviteMemberResponse, rbac::AcceptInvitationRequest,
             ProductEdition, ProductPlan, CatalogItemStatus,
             CreateEditionRequest, UpdateEditionRequest, CreatePlanRequest, UpdatePlanRequest,
             EntitlementDefinition, LimitDefinition, EntitlementType, DefinitionStatus,
@@ -55,10 +127,10 @@ use crate::http::handlers::users::UserQuery;
             License, LicenseStatus, RenewalState, LicenseEntitlement, LicenseLimit, LicenseDetails,
             CreateLicenseRequest, GrantEntitlementInput, GrantLimitInput, RevokeLicenseRequest, RenewLicenseRequest,
             Activation, ActivationStatus, ActivateRequest, DeactivateRequest, VerifyOrRefreshRequest, ActivationResponse,
-            SigningKey, SigningKeyStatus, SignedEntitlement, EntitlementPayload, EntitlementGrant, LimitGrant, PublicKeyResponse,
+            SigningKey, SigningKeyStatus, SignedEntitlement, EntitlementPayload, EntitlementGrant, LimitGrant, public::PublicKeyResponse,
             ReleaseChannel, ChannelStatus, Release, ReleaseStatus, ReleaseArtifact, ArtifactStatus,
             CreateChannelRequest, CreateReleaseRequest, CreateArtifactRequest, CheckUpdateRequest, CheckUpdateResponse,
-            AuditEvent, AuditQuery
+            AuditEvent, audit::AuditQuery
         )
     ),
     tags(
@@ -78,3 +150,4 @@ use crate::http::handlers::users::UserQuery;
     )
 )]
 pub struct ApiDoc;
+
