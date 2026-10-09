@@ -135,6 +135,7 @@ async fn main() {
         mulverse_platform::application::product_keys::ProductKeyService::new(
             product_key_repo.clone(),
             product_repo.clone(),
+            org_repo.clone(),
             audit_repo.clone(),
         ),
     );
@@ -143,6 +144,7 @@ async fn main() {
             license_repo.clone(),
             product_repo.clone(),
             org_repo.clone(),
+            product_key_repo.clone(),
             entitlement_repo.clone(),
             audit_repo.clone(),
         ),

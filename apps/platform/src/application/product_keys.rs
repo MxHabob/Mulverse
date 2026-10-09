@@ -5,6 +5,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
+use crate::domain::organizations::{OrganizationRepository, OrganizationStatus};
 use crate::domain::product_keys::{ProductKey, ProductKeyRepository, ProductKeyStatus};
 use crate::domain::products::ProductRepository;
 use crate::error::{AppError, Result};
@@ -13,7 +14,7 @@ use crate::error::{AppError, Result};
 pub struct GenerateKeyRequest {
     pub edition_id: Option<Uuid>,
     pub plan_id: Option<Uuid>,
-    pub issued_to_organization_id: Option<Uuid>,
+    pub issued_to_organization_id: Uuid,
     pub validity_days: Option<i64>,
 }
 
@@ -33,6 +34,7 @@ pub struct RevokeKeyRequest {
 pub struct ProductKeyService {
     product_key_repo: Arc<dyn ProductKeyRepository>,
     product_repo: Arc<dyn ProductRepository>,
+    organization_repo: Arc<dyn OrganizationRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
 
@@ -40,11 +42,13 @@ impl ProductKeyService {
     pub fn new(
         product_key_repo: Arc<dyn ProductKeyRepository>,
         product_repo: Arc<dyn ProductRepository>,
+        organization_repo: Arc<dyn OrganizationRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
             product_key_repo,
             product_repo,
+            organization_repo,
             audit_repo,
         }
     }
@@ -90,6 +94,21 @@ impl ProductKeyService {
             .await?
             .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
 
+        let organization_id = req.issued_to_organization_id;
+        let organization = self
+            .organization_repo
+            .find_by_id(organization_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))?;
+        if organization.status != OrganizationStatus::Active {
+            return Err(AppError::validation("Organization is not active"));
+        }
+        if req.validity_days.is_some_and(|days| days <= 0) {
+            return Err(AppError::validation(
+                "Key validity must be greater than zero days",
+            ));
+        }
+
         let raw_key = Self::generate_raw_key(&product.stable_key);
         let normalized = Self::normalize_key(&raw_key);
         let key_hash = Self::hash_key(&normalized);
@@ -97,11 +116,7 @@ impl ProductKeyService {
 
         let now = Utc::now();
         let expires_at = req.validity_days.map(|days| now + Duration::days(days));
-        let status = if req.issued_to_organization_id.is_some() {
-            ProductKeyStatus::Issued
-        } else {
-            ProductKeyStatus::Generated
-        };
+        let status = ProductKeyStatus::Issued;
 
         let product_key = ProductKey {
             id: Uuid::new_v4(),
@@ -111,13 +126,9 @@ impl ProductKeyService {
             key_hash,
             key_prefix,
             status,
-            issued_to_organization_id: req.issued_to_organization_id,
+            issued_to_organization_id: Some(organization_id),
             generated_at: now,
-            issued_at: if req.issued_to_organization_id.is_some() {
-                Some(now)
-            } else {
-                None
-            },
+            issued_at: Some(now),
             activated_at: None,
             revoked_at: None,
             revoked_by: None,
@@ -140,9 +151,7 @@ impl ProductKeyService {
             product_key.key_prefix
         ));
 
-        if let Some(org_id) = req.issued_to_organization_id {
-            audit = audit.with_organization(org_id);
-        }
+        audit = audit.with_organization(organization_id);
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(GeneratedKeyResponse {

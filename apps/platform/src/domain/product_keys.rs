@@ -66,9 +66,9 @@ impl ProductKeyStatus {
         }
     }
 
-    /// A product key can only be activated if it is in Generated or Issued state.
+    /// Issued keys can activate, and activated keys can add seats to their license.
     pub fn can_activate(&self) -> bool {
-        matches!(self, Self::Generated | Self::Issued)
+        matches!(self, Self::Issued | Self::Activated)
     }
 }
 

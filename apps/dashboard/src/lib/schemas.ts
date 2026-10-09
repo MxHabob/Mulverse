@@ -41,6 +41,7 @@ export type CreateEntitlementFormValues = z.infer<typeof createEntitlementSchema
 export const createLicenseSchema = z.object({
   product_id: z.string().min(1, 'Product is required'),
   organization_id: z.string().min(1, 'Organization is required'),
+  product_key_id: z.string().optional(),
   edition_id: z.string().optional(),
   plan_id: z.string().optional(),
   max_activations: z.number().int().min(1, 'Must have at least 1 activation seat').default(1),
@@ -56,7 +57,7 @@ export const generateKeySchema = z.object({
   product_id: z.string().min(1, 'Product is required'),
   edition_id: z.string().optional(),
   plan_id: z.string().optional(),
-  issued_to_organization_id: z.string().optional(),
+  issued_to_organization_id: z.string().min(1, 'Organization is required'),
   validity_days: z.number().int().min(1).default(365),
 });
 

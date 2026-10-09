@@ -2,6 +2,7 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
+import { usePlatformStore } from '@/lib/store';
 import { createLicenseSchema, type CreateLicenseFormValues } from '@/lib/schemas';
 import {
   useCreateLicenseMutation,
@@ -9,6 +10,7 @@ import {
   useOrganizationsQuery,
   useEditionsQuery,
   usePlansQuery,
+  useKeysByProductQuery,
 } from '@/lib/queries';
 import {
   Sheet,
@@ -47,9 +49,10 @@ export const IssueLicenseSheet: React.FC<Props> = ({
 }) => {
   const { data: products = [] } = useProductsQuery();
   const { data: organizations = [] } = useOrganizationsQuery();
+  const { selectedOrgId: activeOrganizationId } = usePlatformStore();
 
   const activeProdId = defaultProductId || products[0]?.id || '';
-  const activeOrgId = defaultOrgId || organizations[0]?.id || '';
+  const activeOrgId = defaultOrgId || activeOrganizationId || organizations[0]?.id || '';
 
   const {
     register,
@@ -76,31 +79,39 @@ export const IssueLicenseSheet: React.FC<Props> = ({
   const selectedOrgId = watch('organization_id') || activeOrgId;
   const selectedEditionId = watch('edition_id') || '';
   const selectedPlanId = watch('plan_id') || '';
+  const selectedKeyId = watch('product_key_id') || '';
 
   const { data: editions = [] } = useEditionsQuery(selectedProdId);
   const { data: plans = [] } = usePlansQuery(selectedProdId);
+  const { data: productKeys = [] } = useKeysByProductQuery(selectedProdId);
+  const availableKeys = productKeys.filter(
+    (key) =>
+      key.issued_to_organization_id === selectedOrgId &&
+      key.status === 'issued' &&
+      (!key.expires_at || new Date(key.expires_at).getTime() > Date.now()),
+  );
 
   const mutation = useCreateLicenseMutation(selectedProdId);
 
   const onSubmit = async (data: CreateLicenseFormValues) => {
     try {
-      let validUntilIso: string | undefined = undefined;
-      if (data.valid_until && data.valid_until.trim() !== '') {
-        const parsed = new Date(data.valid_until);
-        if (!isNaN(parsed.getTime())) {
-          validUntilIso = parsed.toISOString();
-        }
-      }
+      const parseOptionalDate = (value?: string) => {
+        if (!value?.trim()) return undefined;
+        const parsed = new Date(value);
+        return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+      };
 
       await mutation.mutateAsync({
         product_id: data.product_id,
         organization_id: data.organization_id,
+        product_key_id: data.product_key_id || undefined,
         edition_id: data.edition_id && data.edition_id.trim() !== '' ? data.edition_id : undefined,
         plan_id: data.plan_id && data.plan_id.trim() !== '' ? data.plan_id : undefined,
         max_activations: Number(data.max_activations) || 5,
         offline_allowed: data.offline_allowed ?? true,
         offline_grace_period_days: Number(data.offline_grace_period_days) || 30,
-        valid_until: validUntilIso,
+        valid_from: parseOptionalDate(data.valid_from),
+        valid_until: parseOptionalDate(data.valid_until),
       });
       toast.success('Commercial license issued', {
         description: 'The cryptographic license certificate has been minted and signed.',
@@ -128,7 +139,10 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                 <Label className="text-xs font-medium text-foreground">Product *</Label>
                 <Select
                   value={selectedProdId}
-                  onValueChange={(val) => setValue('product_id', val)}
+                  onValueChange={(val) => {
+                    setValue('product_id', val);
+                    setValue('product_key_id', '');
+                  }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
                     <SelectValue placeholder="Select product..." />
@@ -145,10 +159,13 @@ export const IssueLicenseSheet: React.FC<Props> = ({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">Organization Tenant *</Label>
+                <Label className="text-xs font-medium text-foreground">Customer Organization *</Label>
                 <Select
                   value={selectedOrgId}
-                  onValueChange={(val) => setValue('organization_id', val)}
+                  onValueChange={(val) => {
+                    setValue('organization_id', val);
+                    setValue('product_key_id', '');
+                  }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
                     <SelectValue placeholder="Select organization..." />
@@ -163,6 +180,26 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                 </Select>
                 {errors.organization_id && <p className="text-[11px] text-destructive">{errors.organization_id.message}</p>}
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-foreground">Activation Key (Optional)</Label>
+              <Select
+                value={selectedKeyId || 'none'}
+                onValueChange={(val) => setValue('product_key_id', val === 'none' ? '' : val)}
+              >
+                <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                  <SelectValue placeholder="Direct license activation" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none" className="text-xs">Direct license activation</SelectItem>
+                  {availableKeys.map((key) => (
+                    <SelectItem key={key.id} value={key.id} className="text-xs">
+                      {key.key_prefix} ({key.status})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -231,7 +268,16 @@ export const IssueLicenseSheet: React.FC<Props> = ({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">Expiration Date (Optional)</Label>
+              <Label className="text-xs font-medium text-foreground">License Valid From (Optional)</Label>
+              <Input
+                type="datetime-local"
+                {...register('valid_from')}
+                className="h-8.5 text-xs font-mono"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-foreground">License Expires (Optional)</Label>
               <Input
                 type="datetime-local"
                 {...register('valid_until')}

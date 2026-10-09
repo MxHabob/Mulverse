@@ -325,7 +325,7 @@ export type EntitlementType = 'boolean' | 'limit' | 'tier';
 
 export type GenerateKeyRequest = {
     edition_id?: string | null;
-    issued_to_organization_id?: string | null;
+    issued_to_organization_id: string;
     plan_id?: string | null;
     validity_days?: number | null;
 };

@@ -4294,6 +4294,9 @@
       },
       "GenerateKeyRequest": {
         "type": "object",
+        "required": [
+          "issued_to_organization_id"
+        ],
         "properties": {
           "edition_id": {
             "type": [
@@ -4303,10 +4306,7 @@
             "format": "uuid"
           },
           "issued_to_organization_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string",
             "format": "uuid"
           },
           "plan_id": {

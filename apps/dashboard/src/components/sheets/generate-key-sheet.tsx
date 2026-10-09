@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
+import { usePlatformStore } from '@/lib/store';
 import { generateKeySchema, type GenerateKeyFormValues } from '@/lib/schemas';
 import { extractErrorMessage } from '@/lib/api';
 import {
@@ -41,11 +42,13 @@ interface Props {
 export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOpenChange }) => {
   const { data: products = [] } = useProductsQuery();
   const { data: organizations = [] } = useOrganizationsQuery();
+  const { selectedOrgId: activeOrganizationId } = usePlatformStore();
 
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const activeProductId = defaultProductId || products[0]?.id || '';
+  const activeOrgId = activeOrganizationId || organizations[0]?.id || '';
 
   const {
     register,
@@ -58,6 +61,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
     resolver: zodResolver(generateKeySchema),
     values: {
       product_id: activeProductId,
+      issued_to_organization_id: activeOrgId,
       validity_days: 365,
     },
     resetOptions: {
@@ -80,7 +84,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
       const resp = await mutation.mutateAsync({
         edition_id: data.edition_id || undefined,
         plan_id: data.plan_id || undefined,
-        issued_to_organization_id: data.issued_to_organization_id || undefined,
+        issued_to_organization_id: data.issued_to_organization_id,
         validity_days: data.validity_days,
       });
 
@@ -212,16 +216,15 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">Assigned Organization (Optional)</Label>
+                <Label className="text-xs font-medium text-foreground">Customer Organization *</Label>
                 <Select
-                  value={selectedOrgId || 'none'}
-                  onValueChange={(val) => setValue('issued_to_organization_id', val === 'none' ? '' : val)}
+                  value={selectedOrgId}
+                  onValueChange={(val) => setValue('issued_to_organization_id', val)}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
-                    <SelectValue placeholder="Unassigned (Public Key)" />
+                    <SelectValue placeholder="Select customer organization..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none" className="text-xs">Unassigned (Public Key)</SelectItem>
                     {organizations.map((org) => (
                       <SelectItem key={org.id} value={org.id} className="text-xs">
                         {org.name}
@@ -229,10 +232,11 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                     ))}
                   </SelectContent>
                 </Select>
+                {errors.issued_to_organization_id && <p className="text-[11px] text-destructive">{errors.issued_to_organization_id.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">Validity (Days)</Label>
+                <Label className="text-xs font-medium text-foreground">Activation Window (Days)</Label>
                 <Input
                   type="number"
                   {...register('validity_days', { valueAsNumber: true })}

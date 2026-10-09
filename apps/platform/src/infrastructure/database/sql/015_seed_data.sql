@@ -73,13 +73,10 @@ VALUES
     ('51111111-1111-4111-8111-666666666666', '11111111-1111-4111-8111-111111111111', 'storage_gb.max', 'Storage Cap', 'Maximum storage capacity in GB', 'gb', 'active', datetime('now'), datetime('now'));
 
 -- 5. Users, departments, and employees
--- Default Admin Credentials:
--- Email:    admin@mulverse.com
--- Password: Admin@123456
--- Algorithm: Blake3 hex hash -> 087c1512e21e7a25fb434eb820bb3f97d2a8ca990bc2cdb28dbf20a10d860c82
+-- No default administrator credential is seeded. Provision credentials securely per deployment.
 INSERT OR IGNORE INTO users (id, email, password_hash, first_name, last_name, display_name, avatar_url, phone_number, status, email_verified, mfa_enabled, locale, timezone, created_at, updated_at)
 VALUES
-    ('00000000-0000-0000-0000-000000000001', 'admin@mulverse.com', '087c1512e21e7a25fb434eb820bb3f97d2a8ca990bc2cdb28dbf20a10d860c82', 'Root', 'Administrator', 'Root Administrator', NULL, '+966500000001', 'active', 1, 0, 'en', 'UTC', datetime('now'), datetime('now'));
+    ('00000000-0000-0000-0000-000000000001', 'admin@mulverse.com', NULL, 'Root', 'Administrator', 'Root Administrator', NULL, '+966500000001', 'deactivated', 0, 0, 'en', 'UTC', datetime('now'), datetime('now'));
 
 INSERT OR IGNORE INTO departments (id, organization_id, parent_department_id, name, code, description, status, created_at, updated_at)
 VALUES
@@ -89,7 +86,7 @@ VALUES
 
 INSERT OR IGNORE INTO employees (id, organization_id, user_id, department_id, manager_id, employee_number, first_name, last_name, job_title, work_email, work_phone, employment_type, employment_status, hire_date, created_at, updated_at)
 VALUES
-    ('80000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', NULL, 'EMP-ADM-001', 'Root', 'Administrator', 'Root Administrator', 'admin@mulverse.io', '+966500000001', 'full_time', 'active', datetime('now'), datetime('now'), datetime('now'));
+    ('80000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', NULL, 'EMP-ADM-001', 'Root', 'Administrator', 'Root Administrator', 'admin@mulverse.com', '+966500000001', 'full_time', 'active', datetime('now'), datetime('now'), datetime('now'));
 
 -- 6. RBAC and memberships
 INSERT OR IGNORE INTO roles (id, organization_id, product_id, name, slug, description, is_system, created_at, updated_at)
@@ -132,7 +129,7 @@ VALUES
     ('00000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000007');
 
 -- 7. Product key and commercial license baseline for Orbis
-INSERT OR IGNORE INTO product_keys (id, product_id, edition_id, plan_id, key_hash, key_prefix, status, issued_to_organization_id, generated_at, issued_at, expires_at, created_at)
+INSERT OR IGNORE INTO product_keys (id, product_id, edition_id, plan_id, key_hash, key_prefix, status, issued_to_organization_id, generated_at, issued_at, activated_at, expires_at, created_at)
 VALUES (
     '55555555-5555-4555-8555-555555555555',
     '11111111-1111-4111-8111-111111111111',
@@ -140,10 +137,11 @@ VALUES (
     '31111111-1111-4111-8111-222222222222',
     '7506c3746c2058d17b6f5e8f07f306a1bd3aae4f8068d96d99f3f7f0d19af9ed',
     'ORBIS',
-    'active',
+    'activated',
     '00000000-0000-0000-0000-000000000002',
     datetime('now'),
     datetime('now', '-30 days'),
+    datetime('now', '-2 days'),
     datetime('now', '+365 days'),
     datetime('now')
 );
@@ -165,7 +163,7 @@ VALUES (
     30,
     24,
     50,
-    'auto',
+    'none',
     datetime('now'),
     datetime('now')
 );
@@ -183,7 +181,7 @@ INSERT OR IGNORE INTO license_limits (id, license_id, limit_definition_id, limit
 VALUES
     ('a1111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444', '51111111-1111-4111-8111-111111111111', 'students.max', 5000, datetime('now')),
     ('a1111111-1111-4111-8111-222222222222', '44444444-4444-4444-8444-444444444444', '51111111-1111-4111-8111-222222222222', 'staff.max', 250, datetime('now')),
-    ('a1111111-1111-4111-8111-333333333333', '44444444-4444-4444-8444-444444444444', '51111111-1111-4111-8111-333333333333', 'devices.max', 200, datetime('now')),
+    ('a1111111-1111-4111-8111-333333333333', '44444444-4444-4444-8444-444444444444', '51111111-1111-4111-8111-333333333333', 'devices.max', 50, datetime('now')),
     ('a1111111-1111-4111-8111-444444444444', '44444444-4444-4444-8444-444444444444', '51111111-1111-4111-8111-444444444444', 'branches.max', 12, datetime('now')),
     ('a1111111-1111-4111-8111-555555555555', '44444444-4444-4444-8444-444444444444', '51111111-1111-4111-8111-555555555555', 'classes.max', 120, datetime('now'));
 

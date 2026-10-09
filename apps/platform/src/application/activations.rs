@@ -43,6 +43,25 @@ pub struct ActivationResponse {
     pub signed_entitlement: SignedEntitlement,
 }
 
+fn validate_license_window(license: &License, now: chrono::DateTime<Utc>) -> Result<()> {
+    if license.status != LicenseStatus::Active {
+        return Err(AppError::forbidden(format!(
+            "License is not active (status: {:?})",
+            license.status
+        )));
+    }
+    if license
+        .valid_until
+        .is_some_and(|valid_until| now >= valid_until)
+    {
+        return Err(AppError::forbidden("License has expired"));
+    }
+    if now < license.valid_from {
+        return Err(AppError::forbidden("License is not yet valid"));
+    }
+    Ok(())
+}
+
 pub struct ActivationService {
     activation_repo: Arc<dyn ActivationRepository>,
     license_repo: Arc<dyn LicenseRepository>,
@@ -100,8 +119,13 @@ impl ActivationService {
             if key.status == ProductKeyStatus::Expired {
                 return Err(AppError::forbidden("Product key has expired"));
             }
+            if !key.status.can_activate() {
+                return Err(AppError::forbidden("Product key is no longer usable"));
+            }
 
-            if let Some(expires_at) = key.expires_at {
+            if key.status != ProductKeyStatus::Activated
+                && let Some(expires_at) = key.expires_at
+            {
                 if Utc::now() > expires_at {
                     return Err(AppError::forbidden("Product key has expired"));
                 }
@@ -115,15 +139,13 @@ impl ActivationService {
             let licenses = self.license_repo.list_by_organization(org_id).await?;
             let found_lic = licenses
                 .into_iter()
-                .find(|l| {
-                    l.product_id == key.product_id
-                        && (l.product_key_id == Some(key.id) || l.status == LicenseStatus::Active)
+                .find(|license| {
+                    license.product_id == key.product_id
+                        && license.organization_id == org_id
+                        && license.product_key_id == Some(key.id)
                 })
                 .ok_or_else(|| {
-                    AppError::not_found(
-                        "License",
-                        "No active license associated with this key/organization",
-                    )
+                    AppError::not_found("License", "No license is assigned to this product key")
                 })?;
 
             license = found_lic;
@@ -140,23 +162,8 @@ impl ActivationService {
             ));
         }
 
-        // Validate license status
-        if license.status != LicenseStatus::Active {
-            return Err(AppError::forbidden(format!(
-                "License is not active (status: {:?})",
-                license.status
-            )));
-        }
-
         let now = Utc::now();
-        if let Some(valid_until) = license.valid_until {
-            if now > valid_until {
-                return Err(AppError::forbidden("License has expired"));
-            }
-        }
-        if now < license.valid_from {
-            return Err(AppError::forbidden("License is not yet valid"));
-        }
+        validate_license_window(&license, now)?;
 
         // Check if this installation is already activated for this license
         let existing_activation = self
@@ -166,7 +173,23 @@ impl ActivationService {
 
         let activation = match existing_activation {
             Some(mut act) => {
-                // If deactivated or revoked, re-activate
+                if act.status == ActivationStatus::Revoked {
+                    return Err(AppError::forbidden("Activation has been revoked"));
+                }
+                if act.status == ActivationStatus::Deactivated {
+                    if let Some(max_activations) = license.max_activations {
+                        let active_count = self
+                            .license_repo
+                            .count_active_activations(license.id)
+                            .await?;
+                        if active_count >= max_activations {
+                            return Err(AppError::conflict(format!(
+                                "License maximum activation limit reached ({}/{})",
+                                active_count, max_activations
+                            )));
+                        }
+                    }
+                }
                 act.status = ActivationStatus::Active;
                 act.last_seen_at = Some(now);
                 if req.app_version.is_some() {
@@ -353,11 +376,8 @@ impl ActivationService {
             .await?
             .ok_or_else(|| AppError::not_found("License", req.license_id.to_string()))?;
 
-        if license.status != LicenseStatus::Active {
-            return Err(AppError::forbidden("Associated license is not active"));
-        }
-
         let now = Utc::now();
+        validate_license_window(&license, now)?;
         activation.last_seen_at = Some(now);
         if req.app_version.is_some() {
             activation.app_version = req.app_version;

@@ -78,6 +78,16 @@ pub async fn run(pool: &SqlitePool) -> Result<(), sqlx::Error> {
             "seed_initial_data",
             include_str!("sql/015_seed_data.sql"),
         ),
+        (
+            16,
+            "unique_license_product_keys",
+            include_str!("sql/016_license_product_key_unique.sql"),
+        ),
+        (
+            17,
+            "repair_seeded_baseline",
+            include_str!("sql/017_repair_seeded_baseline.sql"),
+        ),
     ];
 
     for (version, name, sql) in &migrations {

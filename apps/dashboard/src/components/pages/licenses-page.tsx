@@ -30,14 +30,18 @@ import type { License } from '@mulverse/sdk';
 export const LicensesPage: React.FC = () => {
   const { data: products = [] } = useProductsQuery();
   const { data: organizations = [] } = useOrganizationsQuery();
-  const { selectedProductId, setSelectedProductId } = usePlatformStore();
+  const { selectedProductId, selectedOrgId, setSelectedProductId } = usePlatformStore();
 
   const [search, setSearch] = useSearchFilter('q', '');
   const [statusFilter, setStatusFilter] = useStatusFilter('status', 'all');
   const [productParam, setProductParam] = useProductFilter('productId', '');
 
   const currentProductId = productParam || selectedProductId || products[0]?.id || null;
+  const currentOrgId = selectedOrgId || organizations[0]?.id || null;
   const { data: licenses = [], isLoading: loadingLicenses } = useLicensesByProductQuery(currentProductId);
+  const organizationLicenses = licenses.filter(
+    (license) => !currentOrgId || license.organization_id === currentOrgId,
+  );
 
   // Selected License for details
   const [selectedLicense, setSelectedLicense] = useState<License | null>(null);
@@ -51,7 +55,7 @@ export const LicensesPage: React.FC = () => {
   const revokeMutation = useRevokeLicenseMutation(currentProductId || undefined);
   const suspendMutation = useSuspendLicenseMutation(currentProductId || undefined);
 
-  const filteredLicenses = licenses.filter((lic) => {
+  const filteredLicenses = organizationLicenses.filter((lic) => {
     if (statusFilter !== 'all' && lic.status.toLowerCase() !== statusFilter.toLowerCase()) {
       return false;
     }
@@ -66,13 +70,14 @@ export const LicensesPage: React.FC = () => {
   });
 
   const activeLicense =
-    selectedLicense && licenses.some((l) => l.id === selectedLicense.id)
+    selectedLicense && organizationLicenses.some((l) => l.id === selectedLicense.id)
       ? selectedLicense
-      : filteredLicenses[0] || licenses[0] || null;
+      : filteredLicenses[0] || organizationLicenses[0] || null;
 
   const handleRenew = async () => {
     if (!activeLicense?.id) return;
-    const nextYear = new Date();
+    const currentEnd = activeLicense.valid_until ? new Date(activeLicense.valid_until) : new Date();
+    const nextYear = currentEnd > new Date() ? currentEnd : new Date();
     nextYear.setFullYear(nextYear.getFullYear() + 1);
     toast.promise(
       renewMutation.mutateAsync({
@@ -140,7 +145,7 @@ export const LicensesPage: React.FC = () => {
           setSelectedProductId(id || null);
         }}
         productOptions={products.map((p) => ({ label: p.name, value: p.id }))}
-        totalCount={licenses.length}
+        totalCount={organizationLicenses.length}
         filteredCount={filteredLicenses.length}
         resourceName="licenses"
       >
@@ -222,7 +227,7 @@ export const LicensesPage: React.FC = () => {
               <CardHeader className="border-b border-border p-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-foreground font-mono truncate max-w-[200px]">
+                    <span className="text-sm font-semibold text-foreground font-mono truncate max-w-50">
                       {activeLicense.id}
                     </span>
                     <button
@@ -246,7 +251,7 @@ export const LicensesPage: React.FC = () => {
                   <div className="flex items-center gap-1.5">
                     <Button
                       onClick={handleRenew}
-                      disabled={renewMutation.isPending}
+                      disabled={renewMutation.isPending || activeLicense.status === 'revoked'}
                       variant="outline"
                       size="sm"
                       className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
@@ -256,7 +261,11 @@ export const LicensesPage: React.FC = () => {
                     </Button>
                     <Button
                       onClick={handleSuspend}
-                      disabled={suspendMutation.isPending}
+                      disabled={
+                        suspendMutation.isPending ||
+                        activeLicense.status === 'suspended' ||
+                        activeLicense.status === 'revoked'
+                      }
                       variant="outline"
                       size="sm"
                       className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"

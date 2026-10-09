@@ -8,7 +8,10 @@ use crate::domain::entitlements::EntitlementRepository;
 use crate::domain::licenses::{
     License, LicenseEntitlement, LicenseLimit, LicenseRepository, LicenseStatus, RenewalState,
 };
-use crate::domain::organizations::OrganizationRepository;
+use crate::domain::organizations::{
+    OrganizationRepository, OrganizationStatus, ProductOrganizationStatus,
+};
+use crate::domain::product_keys::{ProductKeyRepository, ProductKeyStatus};
 use crate::domain::products::ProductRepository;
 use crate::error::{AppError, Result};
 
@@ -66,6 +69,7 @@ pub struct LicenseService {
     license_repo: Arc<dyn LicenseRepository>,
     product_repo: Arc<dyn ProductRepository>,
     org_repo: Arc<dyn OrganizationRepository>,
+    product_key_repo: Arc<dyn ProductKeyRepository>,
     entitlement_repo: Arc<dyn EntitlementRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
@@ -75,6 +79,7 @@ impl LicenseService {
         license_repo: Arc<dyn LicenseRepository>,
         product_repo: Arc<dyn ProductRepository>,
         org_repo: Arc<dyn OrganizationRepository>,
+        product_key_repo: Arc<dyn ProductKeyRepository>,
         entitlement_repo: Arc<dyn EntitlementRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
@@ -82,6 +87,7 @@ impl LicenseService {
             license_repo,
             product_repo,
             org_repo,
+            product_key_repo,
             entitlement_repo,
             audit_repo,
         }
@@ -99,6 +105,18 @@ impl LicenseService {
             .find_by_id(req.organization_id)
             .await?
             .ok_or_else(|| AppError::not_found("Organization", req.organization_id.to_string()))?;
+        if org.status != OrganizationStatus::Active {
+            return Err(AppError::validation("Organization is not active"));
+        }
+
+        if req.max_activations.is_some_and(|value| value <= 0)
+            || req.offline_grace_period_days.is_some_and(|value| value < 0)
+            || req
+                .verification_interval_hours
+                .is_some_and(|value| value <= 0)
+        {
+            return Err(AppError::validation("License limits must be positive"));
+        }
 
         // Ensure product organization mapping exists or create one
         let po = match self
@@ -122,8 +140,66 @@ impl LicenseService {
             }
         };
 
+        if po.status != ProductOrganizationStatus::Active {
+            return Err(AppError::validation(
+                "Product is not active for this organization",
+            ));
+        }
+
         let now = Utc::now();
         let valid_from = req.valid_from.unwrap_or(now);
+        if req
+            .valid_until
+            .is_some_and(|valid_until| valid_until <= valid_from)
+        {
+            return Err(AppError::validation(
+                "License expiration must be after its start date",
+            ));
+        }
+
+        if let Some(product_key_id) = req.product_key_id {
+            let key = self
+                .product_key_repo
+                .find_by_id(product_key_id)
+                .await?
+                .ok_or_else(|| AppError::not_found("ProductKey", product_key_id.to_string()))?;
+            if key.product_id != req.product_id
+                || key.issued_to_organization_id != Some(req.organization_id)
+            {
+                return Err(AppError::validation(
+                    "Product key must belong to the selected product and organization",
+                ));
+            }
+            if key.status != ProductKeyStatus::Issued
+                || key.expires_at.is_some_and(|expires_at| expires_at <= now)
+            {
+                return Err(AppError::validation(
+                    "Product key is not available for a license",
+                ));
+            }
+            if key
+                .edition_id
+                .is_some_and(|edition_id| Some(edition_id) != req.edition_id)
+                || key
+                    .plan_id
+                    .is_some_and(|plan_id| Some(plan_id) != req.plan_id)
+            {
+                return Err(AppError::validation(
+                    "License edition and plan must match the product key",
+                ));
+            }
+            if self
+                .license_repo
+                .list_by_product(req.product_id)
+                .await?
+                .iter()
+                .any(|license| license.product_key_id == Some(product_key_id))
+            {
+                return Err(AppError::conflict(
+                    "Product key is already assigned to a license",
+                ));
+            }
+        }
 
         let license = License {
             id: Uuid::new_v4(),
@@ -318,6 +394,14 @@ impl LicenseService {
             .ok_or_else(|| AppError::not_found("License", id.to_string()))?;
 
         let now = Utc::now();
+        if license.status == LicenseStatus::Revoked {
+            return Err(AppError::conflict("A revoked license cannot be renewed"));
+        }
+        if req.new_valid_until <= now || req.new_valid_until <= license.valid_until.unwrap_or(now) {
+            return Err(AppError::validation(
+                "Renewal expiration must extend the current license term",
+            ));
+        }
         license.valid_until = Some(req.new_valid_until);
         license.renewal_state = RenewalState::Renewed;
         license.status = LicenseStatus::Active;

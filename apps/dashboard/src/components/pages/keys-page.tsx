@@ -8,6 +8,7 @@ import {
 import { toast } from 'sonner';
 import {
   useProductsQuery,
+  useOrganizationsQuery,
   useKeysByProductQuery,
   useRevokeKeyMutation,
 } from '@/lib/queries';
@@ -29,20 +30,26 @@ import {
 
 export const KeysPage: React.FC = () => {
   const { data: products = [] } = useProductsQuery();
-  const { selectedProductId, setSelectedProductId } = usePlatformStore();
+  const { data: organizations = [] } = useOrganizationsQuery();
+  const { selectedProductId, selectedOrgId, setSelectedProductId } = usePlatformStore();
 
   const [search, setSearch] = useSearchFilter('q', '');
   const [statusFilter, setStatusFilter] = useStatusFilter('status', 'all');
   const [productParam, setProductParam] = useProductFilter('productId', '');
 
   const currentProductId = productParam || selectedProductId || products[0]?.id || null;
+  const currentOrgId = selectedOrgId || organizations[0]?.id || null;
   const { data: keys = [], isLoading: loadingKeys } = useKeysByProductQuery(currentProductId);
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const revokeMutation = useRevokeKeyMutation(currentProductId || undefined);
 
   const filteredKeys = keys.filter((k) => {
-    if (statusFilter !== 'all' && k.status.toLowerCase() !== statusFilter.toLowerCase()) {
+    if (currentOrgId && k.issued_to_organization_id !== currentOrgId) return false;
+    const isExpired =
+      k.status !== 'activated' && k.expires_at && new Date(k.expires_at).getTime() <= Date.now();
+    const displayStatus = isExpired ? 'expired' : k.status;
+    if (statusFilter !== 'all' && displayStatus !== statusFilter.toLowerCase()) {
       return false;
     }
     if (!search) return true;
@@ -94,7 +101,7 @@ export const KeysPage: React.FC = () => {
           setSelectedProductId(id || null);
         }}
         productOptions={products.map((p) => ({ label: p.name, value: p.id }))}
-        totalCount={keys.length}
+        totalCount={keys.filter((key) => !currentOrgId || key.issued_to_organization_id === currentOrgId).length}
         filteredCount={filteredKeys.length}
         resourceName="keys"
       >
@@ -122,6 +129,7 @@ export const KeysPage: React.FC = () => {
               <TableHeader>
                 <TableRow className="border-border hover:bg-transparent">
                   <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Key / ID</TableHead>
+                  <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Organization</TableHead>
                   <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Status</TableHead>
                   <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Created</TableHead>
                   <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Expires</TableHead>
@@ -130,7 +138,10 @@ export const KeysPage: React.FC = () => {
               </TableHeader>
               <TableBody className="divide-y divide-border">
                 {filteredKeys.map((k) => {
-                  const isKeyValid = k.status === 'generated' || k.status === 'issued' || k.status === 'activated';
+                  const isExpired =
+                    k.status !== 'activated' && k.expires_at && new Date(k.expires_at).getTime() <= Date.now();
+                  const displayStatus = isExpired ? 'expired' : k.status;
+                  const isKeyValid = ['generated', 'issued', 'activated'].includes(displayStatus);
                   return (
                     <TableRow key={k.id} className="hover:bg-muted/30 border-border">
                       <TableCell className="px-4 py-2.5 font-mono text-xs">
@@ -145,6 +156,9 @@ export const KeysPage: React.FC = () => {
                           </button>
                         </div>
                       </TableCell>
+                      <TableCell className="px-4 py-2.5 text-muted-foreground text-xs">
+                        {organizations.find((organization) => organization.id === k.issued_to_organization_id)?.name ?? 'Unknown organization'}
+                      </TableCell>
                       <TableCell className="px-4 py-2.5">
                         <Badge
                           variant={isKeyValid ? 'outline' : 'secondary'}
@@ -154,7 +168,7 @@ export const KeysPage: React.FC = () => {
                               : 'border-border text-muted-foreground'
                           }`}
                         >
-                          {k.status}
+                          {displayStatus}
                         </Badge>
                       </TableCell>
                     <TableCell className="px-4 py-2.5 text-muted-foreground text-xs font-sans">

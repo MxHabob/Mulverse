@@ -104,12 +104,14 @@ async fn setup_test_context() -> (
     let product_key_service = Arc::new(ProductKeyService::new(
         product_key_repo.clone(),
         product_repo.clone(),
+        org_repo.clone(),
         audit_repo.clone(),
     ));
     let license_service = Arc::new(LicenseService::new(
         license_repo.clone(),
         product_repo.clone(),
         org_repo.clone(),
+        product_key_repo.clone(),
         entitlement_repo.clone(),
         audit_repo.clone(),
     ));
@@ -160,7 +162,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
     // 1. Create Product
     let product = product_service
         .create_product(CreateProductRequest {
-            stable_key: "ORBIS".to_string(),
+            stable_key: "ORBIS_LIFECYCLE_TEST".to_string(),
             name: "Orbis Desktop".to_string(),
             slug: "orbis-desktop".to_string(),
             description: Some("School & University Management System".to_string()),
@@ -169,7 +171,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .await
         .expect("Failed to create product");
 
-    assert_eq!(product.stable_key, "ORBIS");
+    assert_eq!(product.stable_key, "ORBIS_LIFECYCLE_TEST");
 
     // 2. Create Organization
     let org = org_service
@@ -271,14 +273,14 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
             GenerateKeyRequest {
                 edition_id: Some(edition.id),
                 plan_id: Some(plan.id),
-                issued_to_organization_id: Some(org.id),
+                issued_to_organization_id: org.id,
                 validity_days: Some(365),
             },
         )
         .await
         .expect("Failed to generate key");
 
-    assert!(key_gen.raw_key.starts_with("ORBIS-"));
+    assert!(key_gen.raw_key.starts_with("ORBIS_LIFECYCLE_TEST-"));
 
     // 7. Issue License with Entitlements & Limits
     let license_details = license_service
@@ -316,6 +318,33 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
 
     assert_eq!(license_details.entitlements.len(), 2);
     assert_eq!(license_details.limits.len(), 1);
+
+    let unmatched_key = product_key_service
+        .generate_key(
+            product.id,
+            GenerateKeyRequest {
+                edition_id: Some(edition.id),
+                plan_id: Some(plan.id),
+                issued_to_organization_id: org.id,
+                validity_days: Some(365),
+            },
+        )
+        .await
+        .expect("Failed to generate unmatched key");
+    let unmatched_key_result = activation_service
+        .activate(ActivateRequest {
+            product_key: Some(unmatched_key.raw_key),
+            license_id: None,
+            installation_id: "unmatched-key-installation".to_string(),
+            platform: "windows".to_string(),
+            app_version: Some("1.0.0".to_string()),
+            machine_label: None,
+        })
+        .await;
+    assert!(
+        unmatched_key_result.is_err(),
+        "An unassigned product key must not fall back to another organization license"
+    );
 
     // 8. Activate Seat 1 via Product Key
     let activation_1 = activation_service
@@ -419,6 +448,57 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
     assert_eq!(
         activation_3_retry.activation.installation_id,
         "inst_app_desktop_003"
+    );
+
+    let full_seat_reactivation = activation_service
+        .activate(ActivateRequest {
+            product_key: Some(key_gen.raw_key.clone()),
+            license_id: None,
+            installation_id: "inst_app_desktop_001".to_string(),
+            platform: "windows".to_string(),
+            app_version: Some("1.0.0".to_string()),
+            machine_label: None,
+        })
+        .await;
+    assert!(
+        full_seat_reactivation.is_err(),
+        "Reactivating a deactivated installation must respect the full seat limit"
+    );
+
+    let now = chrono::Utc::now();
+    let expired_license = license_service
+        .create_license(CreateLicenseRequest {
+            product_id: product.id,
+            organization_id: org.id,
+            edition_id: None,
+            plan_id: None,
+            product_key_id: None,
+            valid_from: Some(now - chrono::Duration::days(2)),
+            valid_until: Some(now - chrono::Duration::days(1)),
+            max_version: None,
+            min_version: None,
+            offline_allowed: Some(false),
+            offline_grace_period_days: None,
+            verification_interval_hours: None,
+            max_activations: Some(1),
+            entitlements: None,
+            limits: None,
+        })
+        .await
+        .expect("A historically valid expired license can be recorded");
+    let expired_activation = activation_service
+        .activate(ActivateRequest {
+            product_key: None,
+            license_id: Some(expired_license.license.id),
+            installation_id: "expired-license-installation".to_string(),
+            platform: "windows".to_string(),
+            app_version: None,
+            machine_label: None,
+        })
+        .await;
+    assert!(
+        expired_activation.is_err(),
+        "Expired licenses must not activate"
     );
 
     // 14. Verify Audit Events
