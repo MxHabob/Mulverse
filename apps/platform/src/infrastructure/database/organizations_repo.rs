@@ -1,14 +1,14 @@
 use crate::domain::organizations::*;
 use crate::error::Result;
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
-pub struct SqliteOrganizationRepository {
-    pool: SqlitePool,
+pub struct PgOrganizationRepository {
+    pool: PgPool,
 }
 
-impl SqliteOrganizationRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgOrganizationRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
@@ -20,10 +20,10 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 }
 
 #[async_trait::async_trait]
-impl OrganizationRepository for SqliteOrganizationRepository {
+impl OrganizationRepository for PgOrganizationRepository {
     async fn create(&self, org: &Organization) -> Result<()> {
         sqlx::query(
-            "INSERT INTO organizations (id, name, slug, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO organizations (id, name, slug, status, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6)",
         )
         .bind(org.id.to_string()).bind(&org.name).bind(&org.slug)
         .bind(org.status.as_str()).bind(org.created_at.to_rfc3339()).bind(org.updated_at.to_rfc3339())
@@ -32,7 +32,7 @@ impl OrganizationRepository for SqliteOrganizationRepository {
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Organization>> {
-        let row = sqlx::query_as::<_, OrgRow>("SELECT * FROM organizations WHERE id = ?")
+        let row = sqlx::query_as::<_, OrgRow>("SELECT * FROM organizations WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -40,7 +40,7 @@ impl OrganizationRepository for SqliteOrganizationRepository {
     }
 
     async fn find_by_slug(&self, slug: &str) -> Result<Option<Organization>> {
-        let row = sqlx::query_as::<_, OrgRow>("SELECT * FROM organizations WHERE slug = ?")
+        let row = sqlx::query_as::<_, OrgRow>("SELECT * FROM organizations WHERE slug = $1")
             .bind(slug)
             .fetch_optional(&self.pool)
             .await?;
@@ -56,7 +56,7 @@ impl OrganizationRepository for SqliteOrganizationRepository {
 
     async fn update(&self, org: &Organization) -> Result<()> {
         sqlx::query(
-            "UPDATE organizations SET name = ?, slug = ?, status = ?, updated_at = ? WHERE id = ?",
+            "UPDATE organizations SET name = $1, slug = $2, status = $3, updated_at = $4 WHERE id = $5",
         )
         .bind(&org.name)
         .bind(&org.slug)
@@ -71,7 +71,7 @@ impl OrganizationRepository for SqliteOrganizationRepository {
     async fn create_product_organization(&self, po: &ProductOrganization) -> Result<()> {
         sqlx::query(
             "INSERT INTO product_organizations (id, product_id, organization_id, status, environment, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?)",
+             VALUES ($1, $2, $3, $4, $5, $6, $7)",
         )
         .bind(po.id.to_string()).bind(po.product_id.to_string()).bind(po.organization_id.to_string())
         .bind(po.status.as_str()).bind(&po.environment)
@@ -86,7 +86,7 @@ impl OrganizationRepository for SqliteOrganizationRepository {
         organization_id: Uuid,
     ) -> Result<Option<ProductOrganization>> {
         let row = sqlx::query_as::<_, PORow>(
-            "SELECT * FROM product_organizations WHERE product_id = ? AND organization_id = ?",
+            "SELECT * FROM product_organizations WHERE product_id = $1 AND organization_id = $2",
         )
         .bind(product_id.to_string())
         .bind(organization_id.to_string())
@@ -100,7 +100,7 @@ impl OrganizationRepository for SqliteOrganizationRepository {
         organization_id: Uuid,
     ) -> Result<Vec<ProductOrganization>> {
         let rows = sqlx::query_as::<_, PORow>(
-            "SELECT * FROM product_organizations WHERE organization_id = ?",
+            "SELECT * FROM product_organizations WHERE organization_id = $1",
         )
         .bind(organization_id.to_string())
         .fetch_all(&self.pool)
@@ -110,7 +110,7 @@ impl OrganizationRepository for SqliteOrganizationRepository {
 
     async fn list_by_product(&self, product_id: Uuid) -> Result<Vec<ProductOrganization>> {
         let rows =
-            sqlx::query_as::<_, PORow>("SELECT * FROM product_organizations WHERE product_id = ?")
+            sqlx::query_as::<_, PORow>("SELECT * FROM product_organizations WHERE product_id = $1")
                 .bind(product_id.to_string())
                 .fetch_all(&self.pool)
                 .await?;
@@ -118,7 +118,7 @@ impl OrganizationRepository for SqliteOrganizationRepository {
     }
 
     async fn update_product_organization(&self, po: &ProductOrganization) -> Result<()> {
-        sqlx::query("UPDATE product_organizations SET status = ?, environment = ?, updated_at = ? WHERE id = ?")
+        sqlx::query("UPDATE product_organizations SET status = $1, environment = $2, updated_at = $3 WHERE id = $4")
             .bind(po.status.as_str()).bind(&po.environment)
             .bind(po.updated_at.to_rfc3339()).bind(po.id.to_string())
             .execute(&self.pool).await?;

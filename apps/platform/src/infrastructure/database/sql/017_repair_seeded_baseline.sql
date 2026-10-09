@@ -1,6 +1,12 @@
 UPDATE product_keys
 SET status = 'activated',
-    activated_at = COALESCE(activated_at, datetime('now', '-2 days'))
+    activated_at = COALESCE(
+        activated_at,
+        to_char(
+            CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - INTERVAL '2 days',
+            'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+        )
+    )
 WHERE id = '55555555-5555-4555-8555-555555555555'
   AND status = 'active';
 
@@ -24,7 +30,7 @@ WHERE id = '80000000-0000-0000-0000-000000000001'
 UPDATE users
 SET password_hash = NULL,
     status = 'active',
-    email_verified = 1,
-    updated_at = datetime('now')
+    email_verified = TRUE,
+    updated_at = to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
 WHERE id = '00000000-0000-0000-0000-000000000001'
   AND email = 'admin@mulverse.com';

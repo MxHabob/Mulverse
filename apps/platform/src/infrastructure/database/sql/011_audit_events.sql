@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS audit_events (
     action TEXT NOT NULL,
     details TEXT,
     ip_address TEXT,
-    timestamp TEXT NOT NULL DEFAULT (datetime('now'))
+    timestamp TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_events_product ON audit_events(product_id);

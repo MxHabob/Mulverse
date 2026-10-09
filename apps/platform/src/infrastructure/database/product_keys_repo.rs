@@ -1,13 +1,13 @@
 use crate::domain::product_keys::*;
 use crate::error::Result;
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
-pub struct SqliteProductKeyRepository {
-    pool: SqlitePool,
+pub struct PgProductKeyRepository {
+    pool: PgPool,
 }
-impl SqliteProductKeyRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgProductKeyRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
@@ -26,10 +26,10 @@ fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
 }
 
 #[async_trait::async_trait]
-impl ProductKeyRepository for SqliteProductKeyRepository {
+impl ProductKeyRepository for PgProductKeyRepository {
     async fn create(&self, k: &ProductKey) -> Result<()> {
         sqlx::query(
-            "INSERT INTO product_keys (id,product_id,edition_id,plan_id,key_hash,key_prefix,status,issued_to_organization_id,generated_at,issued_at,activated_at,revoked_at,revoked_by,revocation_reason,expires_at,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+            "INSERT INTO product_keys (id,product_id,edition_id,plan_id,key_hash,key_prefix,status,issued_to_organization_id,generated_at,issued_at,activated_at,revoked_at,revoked_by,revocation_reason,expires_at,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)")
             .bind(k.id.to_string()).bind(k.product_id.to_string())
             .bind(k.edition_id.map(|v| v.to_string())).bind(k.plan_id.map(|v| v.to_string()))
             .bind(&k.key_hash).bind(&k.key_prefix).bind(k.status.as_str())
@@ -43,7 +43,7 @@ impl ProductKeyRepository for SqliteProductKeyRepository {
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<ProductKey>> {
-        let row = sqlx::query_as::<_, KeyRow>("SELECT * FROM product_keys WHERE id = ?")
+        let row = sqlx::query_as::<_, KeyRow>("SELECT * FROM product_keys WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -51,7 +51,7 @@ impl ProductKeyRepository for SqliteProductKeyRepository {
     }
 
     async fn find_by_hash(&self, key_hash: &str) -> Result<Option<ProductKey>> {
-        let row = sqlx::query_as::<_, KeyRow>("SELECT * FROM product_keys WHERE key_hash = ?")
+        let row = sqlx::query_as::<_, KeyRow>("SELECT * FROM product_keys WHERE key_hash = $1")
             .bind(key_hash)
             .fetch_optional(&self.pool)
             .await?;
@@ -60,7 +60,7 @@ impl ProductKeyRepository for SqliteProductKeyRepository {
 
     async fn list_by_product(&self, product_id: Uuid) -> Result<Vec<ProductKey>> {
         let rows = sqlx::query_as::<_, KeyRow>(
-            "SELECT * FROM product_keys WHERE product_id = ? ORDER BY created_at DESC",
+            "SELECT * FROM product_keys WHERE product_id = $1 ORDER BY created_at DESC",
         )
         .bind(product_id.to_string())
         .fetch_all(&self.pool)
@@ -69,13 +69,13 @@ impl ProductKeyRepository for SqliteProductKeyRepository {
     }
 
     async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<ProductKey>> {
-        let rows = sqlx::query_as::<_, KeyRow>("SELECT * FROM product_keys WHERE issued_to_organization_id = ? ORDER BY created_at DESC")
+        let rows = sqlx::query_as::<_, KeyRow>("SELECT * FROM product_keys WHERE issued_to_organization_id = $1 ORDER BY created_at DESC")
             .bind(org_id.to_string()).fetch_all(&self.pool).await?;
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
 
     async fn update(&self, k: &ProductKey) -> Result<()> {
-        sqlx::query("UPDATE product_keys SET status=?,issued_to_organization_id=?,issued_at=?,activated_at=?,revoked_at=?,revoked_by=?,revocation_reason=?,expires_at=? WHERE id=?")
+        sqlx::query("UPDATE product_keys SET status=$1,issued_to_organization_id=$2,issued_at=$3,activated_at=$4,revoked_at=$5,revoked_by=$6,revocation_reason=$7,expires_at=$8 WHERE id=$9")
             .bind(k.status.as_str())
             .bind(k.issued_to_organization_id.map(|v| v.to_string()))
             .bind(k.issued_at.map(|v| v.to_rfc3339())).bind(k.activated_at.map(|v| v.to_rfc3339()))

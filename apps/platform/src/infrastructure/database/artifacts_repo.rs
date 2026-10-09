@@ -1,13 +1,13 @@
 use crate::domain::artifacts::*;
 use crate::error::Result;
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
-pub struct SqliteArtifactRepository {
-    pool: SqlitePool,
+pub struct PgArtifactRepository {
+    pool: PgPool,
 }
-impl SqliteArtifactRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgArtifactRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
@@ -19,9 +19,9 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 }
 
 #[async_trait::async_trait]
-impl ArtifactRepository for SqliteArtifactRepository {
+impl ArtifactRepository for PgArtifactRepository {
     async fn create(&self, a: &ReleaseArtifact) -> Result<()> {
-        sqlx::query("INSERT INTO release_artifacts (id,release_id,platform,architecture,file_name,storage_path,checksum_sha256,signature,file_size_bytes,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+        sqlx::query("INSERT INTO release_artifacts (id,release_id,platform,architecture,file_name,storage_path,checksum_sha256,signature,file_size_bytes,status,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)")
             .bind(a.id.to_string()).bind(a.release_id.to_string()).bind(&a.platform).bind(&a.architecture)
             .bind(&a.file_name).bind(&a.storage_path).bind(&a.checksum_sha256).bind(&a.signature)
             .bind(a.file_size_bytes).bind(a.status.as_str()).bind(a.created_at.to_rfc3339())
@@ -30,7 +30,7 @@ impl ArtifactRepository for SqliteArtifactRepository {
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<ReleaseArtifact>> {
-        let row = sqlx::query_as::<_, ArtRow>("SELECT * FROM release_artifacts WHERE id = ?")
+        let row = sqlx::query_as::<_, ArtRow>("SELECT * FROM release_artifacts WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -39,7 +39,7 @@ impl ArtifactRepository for SqliteArtifactRepository {
 
     async fn list_by_release(&self, rid: Uuid) -> Result<Vec<ReleaseArtifact>> {
         let rows = sqlx::query_as::<_, ArtRow>(
-            "SELECT * FROM release_artifacts WHERE release_id = ? ORDER BY platform, architecture",
+            "SELECT * FROM release_artifacts WHERE release_id = $1 ORDER BY platform, architecture",
         )
         .bind(rid.to_string())
         .fetch_all(&self.pool)
@@ -53,13 +53,13 @@ impl ArtifactRepository for SqliteArtifactRepository {
         platform: &str,
         arch: &str,
     ) -> Result<Option<ReleaseArtifact>> {
-        let row = sqlx::query_as::<_, ArtRow>("SELECT * FROM release_artifacts WHERE release_id = ? AND platform = ? AND architecture = ?")
+        let row = sqlx::query_as::<_, ArtRow>("SELECT * FROM release_artifacts WHERE release_id = $1 AND platform = $2 AND architecture = $3")
             .bind(rid.to_string()).bind(platform).bind(arch).fetch_optional(&self.pool).await?;
         Ok(row.map(|r| r.into_domain()))
     }
 
     async fn update(&self, a: &ReleaseArtifact) -> Result<()> {
-        sqlx::query("UPDATE release_artifacts SET status=?,checksum_sha256=?,signature=?,file_size_bytes=? WHERE id=?")
+        sqlx::query("UPDATE release_artifacts SET status=$1,checksum_sha256=$2,signature=$3,file_size_bytes=$4 WHERE id=$5")
             .bind(a.status.as_str()).bind(&a.checksum_sha256).bind(&a.signature).bind(a.file_size_bytes).bind(a.id.to_string())
             .execute(&self.pool).await?;
         Ok(())

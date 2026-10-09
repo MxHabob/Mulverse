@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS release_channels (
     description TEXT,
     status TEXT NOT NULL DEFAULT 'active',
     display_order INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     UNIQUE(product_id, stable_key)
 );
 
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS releases (
     status TEXT NOT NULL DEFAULT 'draft',
     release_notes TEXT,
     min_upgrade_version TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     published_at TEXT,
     withdrawn_at TEXT,
     UNIQUE(product_id, version)

@@ -8,15 +8,15 @@ CREATE TABLE IF NOT EXISTS users (
     avatar_url TEXT,
     phone_number TEXT,
     status TEXT NOT NULL DEFAULT 'active',
-    email_verified INTEGER NOT NULL DEFAULT 0,
-    mfa_enabled INTEGER NOT NULL DEFAULT 0,
+    email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     mfa_secret TEXT,
     locale TEXT NOT NULL DEFAULT 'en',
     timezone TEXT NOT NULL DEFAULT 'UTC',
     last_login_at TEXT,
     last_login_ip TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+    updated_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
@@ -29,10 +29,10 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     device_info TEXT,
     ip_address TEXT,
     user_agent TEXT,
-    is_revoked INTEGER NOT NULL DEFAULT 0,
+    is_revoked BOOLEAN NOT NULL DEFAULT FALSE,
     expires_at TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    last_active_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+    last_active_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);

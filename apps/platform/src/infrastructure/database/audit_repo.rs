@@ -1,13 +1,13 @@
 use crate::domain::audit::*;
 use crate::error::Result;
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
-pub struct SqliteAuditRepository {
-    pool: SqlitePool,
+pub struct PgAuditRepository {
+    pool: PgPool,
 }
-impl SqliteAuditRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgAuditRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
@@ -19,9 +19,9 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 }
 
 #[async_trait::async_trait]
-impl AuditRepository for SqliteAuditRepository {
+impl AuditRepository for PgAuditRepository {
     async fn create(&self, e: &AuditEvent) -> Result<()> {
-        sqlx::query("INSERT INTO audit_events (id,event_type,actor_id,actor_type,product_id,organization_id,resource_type,resource_id,action,details,ip_address,timestamp) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+        sqlx::query("INSERT INTO audit_events (id,event_type,actor_id,actor_type,product_id,organization_id,resource_type,resource_id,action,details,ip_address,timestamp) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)")
             .bind(e.id.to_string()).bind(&e.event_type).bind(&e.actor_id).bind(&e.actor_type)
             .bind(e.product_id.map(|v| v.to_string())).bind(e.organization_id.map(|v| v.to_string()))
             .bind(&e.resource_type).bind(&e.resource_id).bind(&e.action).bind(&e.details).bind(&e.ip_address)
@@ -31,7 +31,7 @@ impl AuditRepository for SqliteAuditRepository {
     }
 
     async fn list_by_product(&self, pid: Uuid, limit: i64, offset: i64) -> Result<Vec<AuditEvent>> {
-        let rows = sqlx::query_as::<_, EvRow>("SELECT * FROM audit_events WHERE product_id = ? ORDER BY timestamp DESC LIMIT ? OFFSET ?")
+        let rows = sqlx::query_as::<_, EvRow>("SELECT * FROM audit_events WHERE product_id = $1 ORDER BY timestamp DESC LIMIT $2 OFFSET $3")
             .bind(pid.to_string()).bind(limit).bind(offset).fetch_all(&self.pool).await?;
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
@@ -42,7 +42,7 @@ impl AuditRepository for SqliteAuditRepository {
         limit: i64,
         offset: i64,
     ) -> Result<Vec<AuditEvent>> {
-        let rows = sqlx::query_as::<_, EvRow>("SELECT * FROM audit_events WHERE organization_id = ? ORDER BY timestamp DESC LIMIT ? OFFSET ?")
+        let rows = sqlx::query_as::<_, EvRow>("SELECT * FROM audit_events WHERE organization_id = $1 ORDER BY timestamp DESC LIMIT $2 OFFSET $3")
             .bind(oid.to_string()).bind(limit).bind(offset).fetch_all(&self.pool).await?;
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
@@ -54,14 +54,14 @@ impl AuditRepository for SqliteAuditRepository {
         limit: i64,
         offset: i64,
     ) -> Result<Vec<AuditEvent>> {
-        let rows = sqlx::query_as::<_, EvRow>("SELECT * FROM audit_events WHERE resource_type = ? AND resource_id = ? ORDER BY timestamp DESC LIMIT ? OFFSET ?")
+        let rows = sqlx::query_as::<_, EvRow>("SELECT * FROM audit_events WHERE resource_type = $1 AND resource_id = $2 ORDER BY timestamp DESC LIMIT $3 OFFSET $4")
             .bind(resource_type).bind(resource_id).bind(limit).bind(offset).fetch_all(&self.pool).await?;
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
 
     async fn list_recent(&self, limit: i64, offset: i64) -> Result<Vec<AuditEvent>> {
         let rows = sqlx::query_as::<_, EvRow>(
-            "SELECT * FROM audit_events ORDER BY timestamp DESC LIMIT ? OFFSET ?",
+            "SELECT * FROM audit_events ORDER BY timestamp DESC LIMIT $1 OFFSET $2",
         )
         .bind(limit)
         .bind(offset)

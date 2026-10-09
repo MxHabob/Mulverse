@@ -1,14 +1,14 @@
 use crate::domain::users::*;
 use crate::error::Result;
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
-pub struct SqliteUserRepository {
-    pool: SqlitePool,
+pub struct PgUserRepository {
+    pool: PgPool,
 }
 
-impl SqliteUserRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgUserRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
@@ -28,11 +28,11 @@ fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
 }
 
 #[async_trait::async_trait]
-impl UserRepository for SqliteUserRepository {
+impl UserRepository for PgUserRepository {
     async fn create(&self, u: &User) -> Result<()> {
         sqlx::query(
             "INSERT INTO users (id, email, password_hash, first_name, last_name, display_name, avatar_url, phone_number, status, email_verified, mfa_enabled, mfa_secret, locale, timezone, last_login_at, last_login_ip, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)"
         )
         .bind(u.id.to_string())
         .bind(&u.email)
@@ -43,8 +43,8 @@ impl UserRepository for SqliteUserRepository {
         .bind(&u.avatar_url)
         .bind(&u.phone_number)
         .bind(u.status.as_str())
-        .bind(if u.email_verified { 1 } else { 0 })
-        .bind(if u.mfa_enabled { 1 } else { 0 })
+        .bind(u.email_verified)
+        .bind(u.mfa_enabled)
         .bind(&u.mfa_secret)
         .bind(&u.locale)
         .bind(&u.timezone)
@@ -59,7 +59,7 @@ impl UserRepository for SqliteUserRepository {
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<User>> {
-        let row = sqlx::query_as::<_, UserRow>("SELECT * FROM users WHERE id = ?")
+        let row = sqlx::query_as::<_, UserRow>("SELECT * FROM users WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -68,7 +68,7 @@ impl UserRepository for SqliteUserRepository {
     }
 
     async fn find_by_email(&self, email: &str) -> Result<Option<User>> {
-        let row = sqlx::query_as::<_, UserRow>("SELECT * FROM users WHERE email = ?")
+        let row = sqlx::query_as::<_, UserRow>("SELECT * FROM users WHERE email = $1")
             .bind(email)
             .fetch_optional(&self.pool)
             .await?;
@@ -78,7 +78,7 @@ impl UserRepository for SqliteUserRepository {
 
     async fn list_all(&self, limit: i64, offset: i64) -> Result<Vec<User>> {
         let rows = sqlx::query_as::<_, UserRow>(
-            "SELECT * FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?",
+            "SELECT * FROM users ORDER BY created_at DESC LIMIT $1 OFFSET $2",
         )
         .bind(limit)
         .bind(offset)
@@ -90,7 +90,7 @@ impl UserRepository for SqliteUserRepository {
 
     async fn update(&self, u: &User) -> Result<()> {
         sqlx::query(
-            "UPDATE users SET email=?, password_hash=?, first_name=?, last_name=?, display_name=?, avatar_url=?, phone_number=?, status=?, email_verified=?, mfa_enabled=?, mfa_secret=?, locale=?, timezone=?, last_login_at=?, last_login_ip=?, updated_at=? WHERE id=?"
+            "UPDATE users SET email=$1, password_hash=$2, first_name=$3, last_name=$4, display_name=$5, avatar_url=$6, phone_number=$7, status=$8, email_verified=$9, mfa_enabled=$10, mfa_secret=$11, locale=$12, timezone=$13, last_login_at=$14, last_login_ip=$15, updated_at=$16 WHERE id=$17"
         )
         .bind(&u.email)
         .bind(&u.password_hash)
@@ -100,8 +100,8 @@ impl UserRepository for SqliteUserRepository {
         .bind(&u.avatar_url)
         .bind(&u.phone_number)
         .bind(u.status.as_str())
-        .bind(if u.email_verified { 1 } else { 0 })
-        .bind(if u.mfa_enabled { 1 } else { 0 })
+        .bind(u.email_verified)
+        .bind(u.mfa_enabled)
         .bind(&u.mfa_secret)
         .bind(&u.locale)
         .bind(&u.timezone)
@@ -118,7 +118,7 @@ impl UserRepository for SqliteUserRepository {
     async fn create_session(&self, s: &UserSession) -> Result<()> {
         sqlx::query(
             "INSERT INTO user_sessions (id, user_id, token_hash, device_info, ip_address, user_agent, is_revoked, expires_at, created_at, last_active_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
         )
         .bind(s.id.to_string())
         .bind(s.user_id.to_string())
@@ -126,7 +126,7 @@ impl UserRepository for SqliteUserRepository {
         .bind(&s.device_info)
         .bind(&s.ip_address)
         .bind(&s.user_agent)
-        .bind(if s.is_revoked { 1 } else { 0 })
+        .bind(s.is_revoked)
         .bind(s.expires_at.to_rfc3339())
         .bind(s.created_at.to_rfc3339())
         .bind(s.last_active_at.to_rfc3339())
@@ -138,7 +138,7 @@ impl UserRepository for SqliteUserRepository {
 
     async fn find_session_by_token_hash(&self, token_hash: &str) -> Result<Option<UserSession>> {
         let row = sqlx::query_as::<_, SessionRow>(
-            "SELECT * FROM user_sessions WHERE token_hash = ? AND is_revoked = 0",
+            "SELECT * FROM user_sessions WHERE token_hash = $1 AND is_revoked = FALSE",
         )
         .bind(token_hash)
         .fetch_optional(&self.pool)
@@ -149,7 +149,7 @@ impl UserRepository for SqliteUserRepository {
 
     async fn list_sessions_by_user(&self, user_id: Uuid) -> Result<Vec<UserSession>> {
         let rows = sqlx::query_as::<_, SessionRow>(
-            "SELECT * FROM user_sessions WHERE user_id = ? ORDER BY created_at DESC",
+            "SELECT * FROM user_sessions WHERE user_id = $1 ORDER BY created_at DESC",
         )
         .bind(user_id.to_string())
         .fetch_all(&self.pool)
@@ -159,7 +159,7 @@ impl UserRepository for SqliteUserRepository {
     }
 
     async fn revoke_session(&self, session_id: Uuid) -> Result<()> {
-        sqlx::query("UPDATE user_sessions SET is_revoked = 1 WHERE id = ?")
+        sqlx::query("UPDATE user_sessions SET is_revoked = TRUE WHERE id = $1")
             .bind(session_id.to_string())
             .execute(&self.pool)
             .await?;
@@ -168,7 +168,7 @@ impl UserRepository for SqliteUserRepository {
     }
 
     async fn update_session_activity(&self, session_id: Uuid) -> Result<()> {
-        sqlx::query("UPDATE user_sessions SET last_active_at = ? WHERE id = ?")
+        sqlx::query("UPDATE user_sessions SET last_active_at = $1 WHERE id = $2")
             .bind(chrono::Utc::now().to_rfc3339())
             .bind(session_id.to_string())
             .execute(&self.pool)
@@ -189,8 +189,8 @@ struct UserRow {
     avatar_url: Option<String>,
     phone_number: Option<String>,
     status: String,
-    email_verified: i64,
-    mfa_enabled: i64,
+    email_verified: bool,
+    mfa_enabled: bool,
     mfa_secret: Option<String>,
     locale: String,
     timezone: String,
@@ -212,8 +212,8 @@ impl UserRow {
             avatar_url: self.avatar_url,
             phone_number: self.phone_number,
             status: UserStatus::from_str(&self.status).unwrap_or(UserStatus::Active),
-            email_verified: self.email_verified != 0,
-            mfa_enabled: self.mfa_enabled != 0,
+            email_verified: self.email_verified,
+            mfa_enabled: self.mfa_enabled,
             mfa_secret: self.mfa_secret,
             locale: self.locale,
             timezone: self.timezone,
@@ -233,7 +233,7 @@ struct SessionRow {
     device_info: Option<String>,
     ip_address: Option<String>,
     user_agent: Option<String>,
-    is_revoked: i64,
+    is_revoked: bool,
     expires_at: String,
     created_at: String,
     last_active_at: String,
@@ -248,7 +248,7 @@ impl SessionRow {
             device_info: self.device_info,
             ip_address: self.ip_address,
             user_agent: self.user_agent,
-            is_revoked: self.is_revoked != 0,
+            is_revoked: self.is_revoked,
             expires_at: parse_dt(&self.expires_at),
             created_at: parse_dt(&self.created_at),
             last_active_at: parse_dt(&self.last_active_at),

@@ -6,8 +6,8 @@ CREATE TABLE IF NOT EXISTS products (
     description TEXT,
     status TEXT NOT NULL DEFAULT 'active',
     product_type TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+    updated_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_stable_key ON products(stable_key);

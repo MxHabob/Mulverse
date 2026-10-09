@@ -1,26 +1,26 @@
 use chrono::NaiveDate;
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::domain::employees::*;
 use crate::error::Result;
 
-pub struct SqliteDepartmentRepository {
-    pool: SqlitePool,
+pub struct PgDepartmentRepository {
+    pool: PgPool,
 }
 
-impl SqliteDepartmentRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgDepartmentRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
 
-pub struct SqliteEmployeeRepository {
-    pool: SqlitePool,
+pub struct PgEmployeeRepository {
+    pool: PgPool,
 }
 
-impl SqliteEmployeeRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgEmployeeRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
@@ -32,11 +32,11 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 }
 
 #[async_trait::async_trait]
-impl DepartmentRepository for SqliteDepartmentRepository {
+impl DepartmentRepository for PgDepartmentRepository {
     async fn create(&self, d: &Department) -> Result<()> {
         sqlx::query(
             "INSERT INTO departments (id, organization_id, parent_department_id, name, code, description, status, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
         )
         .bind(d.id.to_string())
         .bind(d.organization_id.to_string())
@@ -54,7 +54,7 @@ impl DepartmentRepository for SqliteDepartmentRepository {
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Department>> {
-        let row = sqlx::query_as::<_, DeptRow>("SELECT * FROM departments WHERE id = ?")
+        let row = sqlx::query_as::<_, DeptRow>("SELECT * FROM departments WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -64,7 +64,7 @@ impl DepartmentRepository for SqliteDepartmentRepository {
 
     async fn find_by_code(&self, org_id: Uuid, code: &str) -> Result<Option<Department>> {
         let row = sqlx::query_as::<_, DeptRow>(
-            "SELECT * FROM departments WHERE organization_id = ? AND code = ?",
+            "SELECT * FROM departments WHERE organization_id = $1 AND code = $2",
         )
         .bind(org_id.to_string())
         .bind(code)
@@ -76,7 +76,7 @@ impl DepartmentRepository for SqliteDepartmentRepository {
 
     async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<Department>> {
         let rows = sqlx::query_as::<_, DeptRow>(
-            "SELECT * FROM departments WHERE organization_id = ? ORDER BY name ASC",
+            "SELECT * FROM departments WHERE organization_id = $1 ORDER BY name ASC",
         )
         .bind(org_id.to_string())
         .fetch_all(&self.pool)
@@ -87,7 +87,7 @@ impl DepartmentRepository for SqliteDepartmentRepository {
 
     async fn update(&self, d: &Department) -> Result<()> {
         sqlx::query(
-            "UPDATE departments SET parent_department_id=?, name=?, code=?, description=?, status=?, updated_at=? WHERE id=?"
+            "UPDATE departments SET parent_department_id=$1, name=$2, code=$3, description=$4, status=$5, updated_at=$6 WHERE id=$7"
         )
         .bind(d.parent_department_id.map(|v| v.to_string()))
         .bind(&d.name)
@@ -104,11 +104,11 @@ impl DepartmentRepository for SqliteDepartmentRepository {
 }
 
 #[async_trait::async_trait]
-impl EmployeeRepository for SqliteEmployeeRepository {
+impl EmployeeRepository for PgEmployeeRepository {
     async fn create(&self, e: &Employee) -> Result<()> {
         sqlx::query(
             "INSERT INTO employees (id, organization_id, user_id, department_id, manager_id, employee_number, first_name, last_name, job_title, work_email, work_phone, employment_type, employment_status, hire_date, termination_date, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)"
         )
         .bind(e.id.to_string())
         .bind(e.organization_id.to_string())
@@ -134,7 +134,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Employee>> {
-        let row = sqlx::query_as::<_, EmpRow>("SELECT * FROM employees WHERE id = ?")
+        let row = sqlx::query_as::<_, EmpRow>("SELECT * FROM employees WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -144,7 +144,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
 
     async fn find_by_number(&self, org_id: Uuid, number: &str) -> Result<Option<Employee>> {
         let row = sqlx::query_as::<_, EmpRow>(
-            "SELECT * FROM employees WHERE organization_id = ? AND employee_number = ?",
+            "SELECT * FROM employees WHERE organization_id = $1 AND employee_number = $2",
         )
         .bind(org_id.to_string())
         .bind(number)
@@ -156,7 +156,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
 
     async fn find_by_work_email(&self, org_id: Uuid, email: &str) -> Result<Option<Employee>> {
         let row = sqlx::query_as::<_, EmpRow>(
-            "SELECT * FROM employees WHERE organization_id = ? AND work_email = ?",
+            "SELECT * FROM employees WHERE organization_id = $1 AND work_email = $2",
         )
         .bind(org_id.to_string())
         .bind(email)
@@ -168,7 +168,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
 
     async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<Employee>> {
         let rows = sqlx::query_as::<_, EmpRow>(
-            "SELECT * FROM employees WHERE organization_id = ? ORDER BY first_name ASC",
+            "SELECT * FROM employees WHERE organization_id = $1 ORDER BY first_name ASC",
         )
         .bind(org_id.to_string())
         .fetch_all(&self.pool)
@@ -179,7 +179,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
 
     async fn list_by_department(&self, dept_id: Uuid) -> Result<Vec<Employee>> {
         let rows = sqlx::query_as::<_, EmpRow>(
-            "SELECT * FROM employees WHERE department_id = ? ORDER BY first_name ASC",
+            "SELECT * FROM employees WHERE department_id = $1 ORDER BY first_name ASC",
         )
         .bind(dept_id.to_string())
         .fetch_all(&self.pool)
@@ -190,7 +190,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
 
     async fn list_by_manager(&self, manager_id: Uuid) -> Result<Vec<Employee>> {
         let rows = sqlx::query_as::<_, EmpRow>(
-            "SELECT * FROM employees WHERE manager_id = ? ORDER BY first_name ASC",
+            "SELECT * FROM employees WHERE manager_id = $1 ORDER BY first_name ASC",
         )
         .bind(manager_id.to_string())
         .fetch_all(&self.pool)
@@ -201,7 +201,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
 
     async fn update(&self, e: &Employee) -> Result<()> {
         sqlx::query(
-            "UPDATE employees SET user_id=?, department_id=?, manager_id=?, first_name=?, last_name=?, job_title=?, work_email=?, work_phone=?, employment_type=?, employment_status=?, hire_date=?, termination_date=?, updated_at=? WHERE id=?"
+            "UPDATE employees SET user_id=$1, department_id=$2, manager_id=$3, first_name=$4, last_name=$5, job_title=$6, work_email=$7, work_phone=$8, employment_type=$9, employment_status=$10, hire_date=$11, termination_date=$12, updated_at=$13 WHERE id=$14"
         )
         .bind(e.user_id.map(|v| v.to_string()))
         .bind(e.department_id.map(|v| v.to_string()))

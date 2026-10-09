@@ -1,13 +1,13 @@
 use crate::domain::catalog::*;
 use crate::error::Result;
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
-pub struct SqliteCatalogRepository {
-    pool: SqlitePool,
+pub struct PgCatalogRepository {
+    pool: PgPool,
 }
-impl SqliteCatalogRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgCatalogRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 
@@ -15,14 +15,14 @@ impl SqliteCatalogRepository {
         &self,
         plan_id: &str,
     ) -> Result<(Vec<PlanEntitlement>, Vec<PlanLimit>)> {
-        let entitlement_rows = sqlx::query_as::<_, (String, i64)>(
-            "SELECT entitlement_definition_id, granted FROM plan_entitlements WHERE plan_id = ?",
+        let entitlement_rows = sqlx::query_as::<_, (String, bool)>(
+            "SELECT entitlement_definition_id, granted FROM plan_entitlements WHERE plan_id = $1",
         )
         .bind(plan_id)
         .fetch_all(&self.pool)
         .await?;
         let limit_rows = sqlx::query_as::<_, (String, i64)>(
-            "SELECT limit_definition_id, max_value FROM plan_limits WHERE plan_id = ?",
+            "SELECT limit_definition_id, max_value FROM plan_limits WHERE plan_id = $1",
         )
         .bind(plan_id)
         .fetch_all(&self.pool)
@@ -33,7 +33,7 @@ impl SqliteCatalogRepository {
                 .into_iter()
                 .map(|(id, granted)| PlanEntitlement {
                     entitlement_definition_id: Uuid::parse_str(&id).unwrap(),
-                    granted: granted != 0,
+                    granted,
                 })
                 .collect(),
             limit_rows
@@ -54,9 +54,9 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 }
 
 #[async_trait::async_trait]
-impl CatalogRepository for SqliteCatalogRepository {
+impl CatalogRepository for PgCatalogRepository {
     async fn create_edition(&self, e: &ProductEdition) -> Result<()> {
-        sqlx::query("INSERT INTO product_editions (id, product_id, stable_key, name, description, status, display_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+        sqlx::query("INSERT INTO product_editions (id, product_id, stable_key, name, description, status, display_order, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)")
             .bind(e.id.to_string()).bind(e.product_id.to_string()).bind(&e.stable_key).bind(&e.name).bind(&e.description)
             .bind(e.status.as_str()).bind(e.display_order).bind(e.created_at.to_rfc3339()).bind(e.updated_at.to_rfc3339())
             .execute(&self.pool).await?;
@@ -64,7 +64,7 @@ impl CatalogRepository for SqliteCatalogRepository {
     }
 
     async fn find_edition_by_id(&self, id: Uuid) -> Result<Option<ProductEdition>> {
-        let row = sqlx::query_as::<_, EditionRow>("SELECT * FROM product_editions WHERE id = ?")
+        let row = sqlx::query_as::<_, EditionRow>("SELECT * FROM product_editions WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -73,7 +73,7 @@ impl CatalogRepository for SqliteCatalogRepository {
 
     async fn list_editions_by_product(&self, product_id: Uuid) -> Result<Vec<ProductEdition>> {
         let rows = sqlx::query_as::<_, EditionRow>(
-            "SELECT * FROM product_editions WHERE product_id = ? ORDER BY display_order",
+            "SELECT * FROM product_editions WHERE product_id = $1 ORDER BY display_order",
         )
         .bind(product_id.to_string())
         .fetch_all(&self.pool)
@@ -82,14 +82,14 @@ impl CatalogRepository for SqliteCatalogRepository {
     }
 
     async fn update_edition(&self, e: &ProductEdition) -> Result<()> {
-        sqlx::query("UPDATE product_editions SET name=?, description=?, status=?, display_order=?, updated_at=? WHERE id=?")
+        sqlx::query("UPDATE product_editions SET name=$1, description=$2, status=$3, display_order=$4, updated_at=$5 WHERE id=$6")
             .bind(&e.name).bind(&e.description).bind(e.status.as_str()).bind(e.display_order).bind(e.updated_at.to_rfc3339()).bind(e.id.to_string())
             .execute(&self.pool).await?;
         Ok(())
     }
 
     async fn delete_edition(&self, id: Uuid) -> Result<()> {
-        sqlx::query("DELETE FROM product_editions WHERE id = ?")
+        sqlx::query("DELETE FROM product_editions WHERE id = $1")
             .bind(id.to_string())
             .execute(&self.pool)
             .await
@@ -102,20 +102,20 @@ impl CatalogRepository for SqliteCatalogRepository {
 
     async fn create_plan(&self, p: &ProductPlan) -> Result<()> {
         let mut tx = self.pool.begin().await?;
-        sqlx::query("INSERT INTO product_plans (id, product_id, edition_id, stable_key, name, description, status, display_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+        sqlx::query("INSERT INTO product_plans (id, product_id, edition_id, stable_key, name, description, status, display_order, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)")
             .bind(p.id.to_string()).bind(p.product_id.to_string()).bind(p.edition_id.to_string()).bind(&p.stable_key).bind(&p.name)
             .bind(&p.description).bind(p.status.as_str()).bind(p.display_order).bind(p.created_at.to_rfc3339()).bind(p.updated_at.to_rfc3339())
             .execute(&mut *tx).await?;
         for entitlement in &p.entitlements {
-            sqlx::query("INSERT INTO plan_entitlements (plan_id, entitlement_definition_id, granted) VALUES (?, ?, ?)")
+            sqlx::query("INSERT INTO plan_entitlements (plan_id, entitlement_definition_id, granted) VALUES ($1, $2, $3)")
                 .bind(p.id.to_string())
                 .bind(entitlement.entitlement_definition_id.to_string())
-                .bind(i64::from(entitlement.granted))
+                .bind(entitlement.granted)
                 .execute(&mut *tx)
                 .await?;
         }
         for limit in &p.limits {
-            sqlx::query("INSERT INTO plan_limits (plan_id, limit_definition_id, max_value) VALUES (?, ?, ?)")
+            sqlx::query("INSERT INTO plan_limits (plan_id, limit_definition_id, max_value) VALUES ($1, $2, $3)")
                 .bind(p.id.to_string())
                 .bind(limit.limit_definition_id.to_string())
                 .bind(limit.max_value)
@@ -127,7 +127,7 @@ impl CatalogRepository for SqliteCatalogRepository {
     }
 
     async fn find_plan_by_id(&self, id: Uuid) -> Result<Option<ProductPlan>> {
-        let row = sqlx::query_as::<_, PlanRow>("SELECT * FROM product_plans WHERE id = ?")
+        let row = sqlx::query_as::<_, PlanRow>("SELECT * FROM product_plans WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -142,7 +142,7 @@ impl CatalogRepository for SqliteCatalogRepository {
 
     async fn list_plans_by_edition(&self, edition_id: Uuid) -> Result<Vec<ProductPlan>> {
         let rows = sqlx::query_as::<_, PlanRow>(
-            "SELECT * FROM product_plans WHERE edition_id = ? ORDER BY display_order",
+            "SELECT * FROM product_plans WHERE edition_id = $1 ORDER BY display_order",
         )
         .bind(edition_id.to_string())
         .fetch_all(&self.pool)
@@ -157,7 +157,7 @@ impl CatalogRepository for SqliteCatalogRepository {
 
     async fn list_plans_by_product(&self, product_id: Uuid) -> Result<Vec<ProductPlan>> {
         let rows = sqlx::query_as::<_, PlanRow>(
-            "SELECT * FROM product_plans WHERE product_id = ? ORDER BY display_order",
+            "SELECT * FROM product_plans WHERE product_id = $1 ORDER BY display_order",
         )
         .bind(product_id.to_string())
         .fetch_all(&self.pool)
@@ -172,27 +172,27 @@ impl CatalogRepository for SqliteCatalogRepository {
 
     async fn update_plan(&self, p: &ProductPlan) -> Result<()> {
         let mut tx = self.pool.begin().await?;
-        sqlx::query("UPDATE product_plans SET name=?, description=?, status=?, display_order=?, updated_at=? WHERE id=?")
+        sqlx::query("UPDATE product_plans SET name=$1, description=$2, status=$3, display_order=$4, updated_at=$5 WHERE id=$6")
             .bind(&p.name).bind(&p.description).bind(p.status.as_str()).bind(p.display_order).bind(p.updated_at.to_rfc3339()).bind(p.id.to_string())
             .execute(&mut *tx).await?;
-        sqlx::query("DELETE FROM plan_entitlements WHERE plan_id = ?")
+        sqlx::query("DELETE FROM plan_entitlements WHERE plan_id = $1")
             .bind(p.id.to_string())
             .execute(&mut *tx)
             .await?;
-        sqlx::query("DELETE FROM plan_limits WHERE plan_id = ?")
+        sqlx::query("DELETE FROM plan_limits WHERE plan_id = $1")
             .bind(p.id.to_string())
             .execute(&mut *tx)
             .await?;
         for entitlement in &p.entitlements {
-            sqlx::query("INSERT INTO plan_entitlements (plan_id, entitlement_definition_id, granted) VALUES (?, ?, ?)")
+            sqlx::query("INSERT INTO plan_entitlements (plan_id, entitlement_definition_id, granted) VALUES ($1, $2, $3)")
                 .bind(p.id.to_string())
                 .bind(entitlement.entitlement_definition_id.to_string())
-                .bind(i64::from(entitlement.granted))
+                .bind(entitlement.granted)
                 .execute(&mut *tx)
                 .await?;
         }
         for limit in &p.limits {
-            sqlx::query("INSERT INTO plan_limits (plan_id, limit_definition_id, max_value) VALUES (?, ?, ?)")
+            sqlx::query("INSERT INTO plan_limits (plan_id, limit_definition_id, max_value) VALUES ($1, $2, $3)")
                 .bind(p.id.to_string())
                 .bind(limit.limit_definition_id.to_string())
                 .bind(limit.max_value)
@@ -204,7 +204,7 @@ impl CatalogRepository for SqliteCatalogRepository {
     }
 
     async fn delete_plan(&self, id: Uuid) -> Result<()> {
-        sqlx::query("DELETE FROM product_plans WHERE id = ?")
+        sqlx::query("DELETE FROM product_plans WHERE id = $1")
             .bind(id.to_string())
             .execute(&self.pool)
             .await

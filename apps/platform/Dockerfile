@@ -34,7 +34,6 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     libssl3 \
-    sqlite3 \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -50,7 +49,6 @@ COPY --from=builder /usr/local/bin/mulverse-platform /usr/local/bin/mulverse-pla
 # Set runtime defaults
 ENV MULVERSE_HOST=0.0.0.0
 ENV MULVERSE_PORT=8080
-ENV MULVERSE_DATABASE_URL="sqlite:/data/mulverse_platform.db?mode=rwc"
 ENV MULVERSE_SIGNING_KEY_DIR="/data/keys"
 ENV MULVERSE_ARTIFACT_STORAGE_DIR="/data/artifacts"
 

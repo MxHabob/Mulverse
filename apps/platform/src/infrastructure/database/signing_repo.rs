@@ -1,13 +1,13 @@
 use crate::domain::signing::*;
 use crate::error::Result;
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
-pub struct SqliteSigningKeyRepository {
-    pool: SqlitePool,
+pub struct PgSigningKeyRepository {
+    pool: PgPool,
 }
-impl SqliteSigningKeyRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgSigningKeyRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
@@ -26,9 +26,9 @@ fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
 }
 
 #[async_trait::async_trait]
-impl SigningKeyRepository for SqliteSigningKeyRepository {
+impl SigningKeyRepository for PgSigningKeyRepository {
     async fn create(&self, k: &SigningKey) -> Result<()> {
-        sqlx::query("INSERT INTO signing_keys (id,key_version,algorithm,public_key_b64,private_key_encrypted_b64,status,created_at,rotated_at) VALUES (?,?,?,?,?,?,?,?)")
+        sqlx::query("INSERT INTO signing_keys (id,key_version,algorithm,public_key_b64,private_key_encrypted_b64,status,created_at,rotated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)")
             .bind(k.id.to_string()).bind(k.key_version).bind(&k.algorithm).bind(&k.public_key_b64).bind(&k.private_key_encrypted_b64)
             .bind(k.status.as_str()).bind(k.created_at.to_rfc3339()).bind(k.rotated_at.map(|v| v.to_rfc3339()))
             .execute(&self.pool).await?;
@@ -45,7 +45,7 @@ impl SigningKeyRepository for SqliteSigningKeyRepository {
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<SigningKey>> {
-        let row = sqlx::query_as::<_, SKRow>("SELECT * FROM signing_keys WHERE id = ?")
+        let row = sqlx::query_as::<_, SKRow>("SELECT * FROM signing_keys WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -53,7 +53,7 @@ impl SigningKeyRepository for SqliteSigningKeyRepository {
     }
 
     async fn find_by_kid(&self, kid: &str) -> Result<Option<SigningKey>> {
-        let row = sqlx::query_as::<_, SKRow>("SELECT * FROM signing_keys WHERE id = ?")
+        let row = sqlx::query_as::<_, SKRow>("SELECT * FROM signing_keys WHERE id = $1")
             .bind(kid)
             .fetch_optional(&self.pool)
             .await?;
@@ -69,7 +69,7 @@ impl SigningKeyRepository for SqliteSigningKeyRepository {
     }
 
     async fn update(&self, k: &SigningKey) -> Result<()> {
-        sqlx::query("UPDATE signing_keys SET status=?,rotated_at=? WHERE id=?")
+        sqlx::query("UPDATE signing_keys SET status=$1,rotated_at=$2 WHERE id=$3")
             .bind(k.status.as_str())
             .bind(k.rotated_at.map(|v| v.to_rfc3339()))
             .bind(k.id.to_string())

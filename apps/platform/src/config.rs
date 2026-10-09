@@ -22,7 +22,7 @@ impl AppConfig {
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(8080),
             database_url: std::env::var("MULVERSE_DATABASE_URL")
-                .unwrap_or_else(|_| "sqlite:mulverse_platform.db?mode=rwc".to_string()),
+                .expect("MULVERSE_DATABASE_URL must be set to a PostgreSQL connection string"),
             signing_key_dir: std::env::var("MULVERSE_SIGNING_KEY_DIR")
                 .unwrap_or_else(|_| "./keys".to_string()),
             artifact_storage_dir: std::env::var("MULVERSE_ARTIFACT_STORAGE_DIR")

@@ -7,14 +7,14 @@ CREATE TABLE IF NOT EXISTS product_keys (
     key_prefix TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'generated',
     issued_to_organization_id TEXT REFERENCES organizations(id),
-    generated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    generated_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     issued_at TEXT,
     activated_at TEXT,
     revoked_at TEXT,
     revoked_by TEXT,
     revocation_reason TEXT,
     expires_at TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_product_keys_hash ON product_keys(key_hash);

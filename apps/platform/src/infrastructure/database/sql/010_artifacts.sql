@@ -7,9 +7,9 @@ CREATE TABLE IF NOT EXISTS release_artifacts (
     storage_path TEXT NOT NULL,
     checksum_sha256 TEXT NOT NULL,
     signature TEXT,
-    file_size_bytes INTEGER NOT NULL,
+    file_size_bytes BIGINT NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending',
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     UNIQUE(release_id, platform, architecture)
 );
 

@@ -1,14 +1,14 @@
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 
 /// Run all database migrations in order.
 /// Each migration is idempotent (uses IF NOT EXISTS).
-pub async fn run(pool: &SqlitePool) -> Result<(), sqlx::Error> {
+pub async fn run(pool: &PgPool) -> Result<(), sqlx::Error> {
     // Ensure migrations tracking table exists
     sqlx::query(
         "CREATE TABLE IF NOT EXISTS _migrations (
-            version INTEGER PRIMARY KEY,
+            version BIGINT PRIMARY KEY,
             name TEXT NOT NULL,
-            applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+            applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text
         )",
     )
     .execute(pool)
@@ -103,7 +103,7 @@ pub async fn run(pool: &SqlitePool) -> Result<(), sqlx::Error> {
                 }
             }
 
-            sqlx::query("INSERT INTO _migrations (version, name) VALUES (?, ?)")
+            sqlx::query("INSERT INTO _migrations (version, name) VALUES ($1, $2)")
                 .bind(version)
                 .bind(name)
                 .execute(pool)
@@ -118,15 +118,33 @@ pub async fn run(pool: &SqlitePool) -> Result<(), sqlx::Error> {
 #[cfg(test)]
 mod tests {
     use super::run;
-    use sqlx::sqlite::SqlitePoolOptions;
+    use sqlx::postgres::PgPoolOptions;
+    use sqlx::Executor;
 
     #[tokio::test]
     async fn rerunning_seed_migrations_preserves_existing_user_data() {
-        let pool = SqlitePoolOptions::new()
+        let database_url = std::env::var("MULVERSE_TEST_DATABASE_URL")
+            .expect("MULVERSE_TEST_DATABASE_URL must be set to run database tests");
+        let admin_pool = PgPoolOptions::new()
             .max_connections(1)
-            .connect("sqlite::memory:")
+            .connect(&database_url)
             .await
-            .expect("Failed to create in-memory SQLite pool");
+            .expect("Failed to connect to the PostgreSQL test database");
+        let schema = format!("mulverse_test_{}", uuid::Uuid::new_v4().simple());
+        let create_schema = format!("CREATE SCHEMA {schema}");
+        admin_pool
+            .execute(create_schema.as_str())
+            .await
+            .expect("Failed to create an isolated test schema");
+        let separator = if database_url.contains('?') { '&' } else { '?' };
+        let schema_url =
+            format!("{database_url}{separator}options=-c%20search_path%3D{schema}");
+        let pool = PgPoolOptions::new()
+            .max_connections(1)
+            .connect(&schema_url)
+            .await
+            .expect("Failed to connect to the isolated PostgreSQL test schema");
+        drop(admin_pool);
 
         run(&pool).await.expect("Failed to run initial migrations");
 
@@ -134,7 +152,7 @@ mod tests {
             "UPDATE users
              SET password_hash = 'existing-password-hash',
                  status = 'suspended',
-                 email_verified = 0
+                 email_verified = FALSE
              WHERE email = 'admin@mulverse.com'",
         )
         .execute(&pool)
@@ -150,7 +168,7 @@ mod tests {
             .await
             .expect("Failed to rerun seed migrations");
 
-        let user = sqlx::query_as::<_, (Option<String>, String, i64)>(
+        let user = sqlx::query_as::<_, (Option<String>, String, bool)>(
             "SELECT password_hash, status, email_verified
              FROM users
              WHERE email = 'admin@mulverse.com'",
@@ -164,7 +182,7 @@ mod tests {
             (
                 Some("existing-password-hash".to_string()),
                 "suspended".to_string(),
-                0,
+                false,
             )
         );
     }

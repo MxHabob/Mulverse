@@ -1,13 +1,13 @@
 use crate::domain::entitlements::*;
 use crate::error::Result;
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
-pub struct SqliteEntitlementRepository {
-    pool: SqlitePool,
+pub struct PgEntitlementRepository {
+    pool: PgPool,
 }
-impl SqliteEntitlementRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgEntitlementRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
@@ -19,9 +19,9 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 }
 
 #[async_trait::async_trait]
-impl EntitlementRepository for SqliteEntitlementRepository {
+impl EntitlementRepository for PgEntitlementRepository {
     async fn create_entitlement(&self, d: &EntitlementDefinition) -> Result<()> {
-        sqlx::query("INSERT INTO entitlement_definitions (id,product_id,stable_key,name,description,entitlement_type,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+        sqlx::query("INSERT INTO entitlement_definitions (id,product_id,stable_key,name,description,entitlement_type,status,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)")
             .bind(d.id.to_string()).bind(d.product_id.to_string()).bind(&d.stable_key).bind(&d.name).bind(&d.description)
             .bind(d.entitlement_type.as_str()).bind(d.status.as_str()).bind(d.created_at.to_rfc3339()).bind(d.updated_at.to_rfc3339())
             .execute(&self.pool).await?;
@@ -29,7 +29,7 @@ impl EntitlementRepository for SqliteEntitlementRepository {
     }
 
     async fn find_entitlement_by_id(&self, id: Uuid) -> Result<Option<EntitlementDefinition>> {
-        let row = sqlx::query_as::<_, EntRow>("SELECT * FROM entitlement_definitions WHERE id = ?")
+        let row = sqlx::query_as::<_, EntRow>("SELECT * FROM entitlement_definitions WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -42,7 +42,7 @@ impl EntitlementRepository for SqliteEntitlementRepository {
         stable_key: &str,
     ) -> Result<Option<EntitlementDefinition>> {
         let row = sqlx::query_as::<_, EntRow>(
-            "SELECT * FROM entitlement_definitions WHERE product_id = ? AND stable_key = ?",
+            "SELECT * FROM entitlement_definitions WHERE product_id = $1 AND stable_key = $2",
         )
         .bind(product_id.to_string())
         .bind(stable_key)
@@ -56,7 +56,7 @@ impl EntitlementRepository for SqliteEntitlementRepository {
         product_id: Uuid,
     ) -> Result<Vec<EntitlementDefinition>> {
         let rows = sqlx::query_as::<_, EntRow>(
-            "SELECT * FROM entitlement_definitions WHERE product_id = ? ORDER BY stable_key",
+            "SELECT * FROM entitlement_definitions WHERE product_id = $1 ORDER BY stable_key",
         )
         .bind(product_id.to_string())
         .fetch_all(&self.pool)
@@ -65,14 +65,14 @@ impl EntitlementRepository for SqliteEntitlementRepository {
     }
 
     async fn update_entitlement(&self, d: &EntitlementDefinition) -> Result<()> {
-        sqlx::query("UPDATE entitlement_definitions SET name=?,description=?,entitlement_type=?,status=?,updated_at=? WHERE id=?")
+        sqlx::query("UPDATE entitlement_definitions SET name=$1,description=$2,entitlement_type=$3,status=$4,updated_at=$5 WHERE id=$6")
             .bind(&d.name).bind(&d.description).bind(d.entitlement_type.as_str()).bind(d.status.as_str()).bind(d.updated_at.to_rfc3339()).bind(d.id.to_string())
             .execute(&self.pool).await?;
         Ok(())
     }
 
     async fn delete_entitlement(&self, id: Uuid) -> Result<()> {
-        sqlx::query("DELETE FROM entitlement_definitions WHERE id = ?")
+        sqlx::query("DELETE FROM entitlement_definitions WHERE id = $1")
             .bind(id.to_string())
             .execute(&self.pool)
             .await
@@ -86,7 +86,7 @@ impl EntitlementRepository for SqliteEntitlementRepository {
     }
 
     async fn create_limit(&self, d: &LimitDefinition) -> Result<()> {
-        sqlx::query("INSERT INTO limit_definitions (id,product_id,stable_key,name,description,unit,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+        sqlx::query("INSERT INTO limit_definitions (id,product_id,stable_key,name,description,unit,status,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)")
             .bind(d.id.to_string()).bind(d.product_id.to_string()).bind(&d.stable_key).bind(&d.name).bind(&d.description)
             .bind(&d.unit).bind(d.status.as_str()).bind(d.created_at.to_rfc3339()).bind(d.updated_at.to_rfc3339())
             .execute(&self.pool).await?;
@@ -94,7 +94,7 @@ impl EntitlementRepository for SqliteEntitlementRepository {
     }
 
     async fn find_limit_by_id(&self, id: Uuid) -> Result<Option<LimitDefinition>> {
-        let row = sqlx::query_as::<_, LimRow>("SELECT * FROM limit_definitions WHERE id = ?")
+        let row = sqlx::query_as::<_, LimRow>("SELECT * FROM limit_definitions WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -107,7 +107,7 @@ impl EntitlementRepository for SqliteEntitlementRepository {
         stable_key: &str,
     ) -> Result<Option<LimitDefinition>> {
         let row = sqlx::query_as::<_, LimRow>(
-            "SELECT * FROM limit_definitions WHERE product_id = ? AND stable_key = ?",
+            "SELECT * FROM limit_definitions WHERE product_id = $1 AND stable_key = $2",
         )
         .bind(product_id.to_string())
         .bind(stable_key)
@@ -118,7 +118,7 @@ impl EntitlementRepository for SqliteEntitlementRepository {
 
     async fn list_limits_by_product(&self, product_id: Uuid) -> Result<Vec<LimitDefinition>> {
         let rows = sqlx::query_as::<_, LimRow>(
-            "SELECT * FROM limit_definitions WHERE product_id = ? ORDER BY stable_key",
+            "SELECT * FROM limit_definitions WHERE product_id = $1 ORDER BY stable_key",
         )
         .bind(product_id.to_string())
         .fetch_all(&self.pool)
@@ -127,7 +127,7 @@ impl EntitlementRepository for SqliteEntitlementRepository {
     }
 
     async fn update_limit(&self, d: &LimitDefinition) -> Result<()> {
-        sqlx::query("UPDATE limit_definitions SET name=?,description=?,unit=?,status=?,updated_at=? WHERE id=?")
+        sqlx::query("UPDATE limit_definitions SET name=$1,description=$2,unit=$3,status=$4,updated_at=$5 WHERE id=$6")
             .bind(&d.name).bind(&d.description).bind(&d.unit).bind(d.status.as_str()).bind(d.updated_at.to_rfc3339()).bind(d.id.to_string())
             .execute(&self.pool).await?;
         Ok(())

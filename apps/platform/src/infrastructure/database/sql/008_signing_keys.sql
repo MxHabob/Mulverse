@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS signing_keys (
     public_key_b64 TEXT NOT NULL,
     private_key_encrypted_b64 TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'active',
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     rotated_at TEXT
 );
 

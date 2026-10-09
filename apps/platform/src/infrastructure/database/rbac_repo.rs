@@ -1,15 +1,15 @@
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::domain::rbac::*;
 use crate::error::Result;
 
-pub struct SqliteRbacRepository {
-    pool: SqlitePool,
+pub struct PgRbacRepository {
+    pool: PgPool,
 }
 
-impl SqliteRbacRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgRbacRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
@@ -29,13 +29,13 @@ fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
 }
 
 #[async_trait::async_trait]
-impl RbacRepository for SqliteRbacRepository {
+impl RbacRepository for PgRbacRepository {
     // ── Roles ────────────────────────────────────────────────────────────────
 
     async fn create_role(&self, r: &Role) -> Result<()> {
         sqlx::query(
             "INSERT INTO roles (id, organization_id, product_id, name, slug, description, is_system, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
         )
         .bind(r.id.to_string())
         .bind(r.organization_id.map(|v| v.to_string()))
@@ -43,7 +43,7 @@ impl RbacRepository for SqliteRbacRepository {
         .bind(&r.name)
         .bind(&r.slug)
         .bind(&r.description)
-        .bind(if r.is_system { 1 } else { 0 })
+        .bind(r.is_system)
         .bind(r.created_at.to_rfc3339())
         .bind(r.updated_at.to_rfc3339())
         .execute(&self.pool)
@@ -53,7 +53,7 @@ impl RbacRepository for SqliteRbacRepository {
     }
 
     async fn find_role_by_id(&self, id: Uuid) -> Result<Option<Role>> {
-        let row = sqlx::query_as::<_, RoleRow>("SELECT * FROM roles WHERE id = ?")
+        let row = sqlx::query_as::<_, RoleRow>("SELECT * FROM roles WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -63,7 +63,7 @@ impl RbacRepository for SqliteRbacRepository {
 
     async fn list_roles_by_organization(&self, org_id: Uuid) -> Result<Vec<Role>> {
         let rows = sqlx::query_as::<_, RoleRow>(
-            "SELECT * FROM roles WHERE organization_id = ? OR is_system = 1 ORDER BY name ASC",
+            "SELECT * FROM roles WHERE organization_id = $1 OR is_system = TRUE ORDER BY name ASC",
         )
         .bind(org_id.to_string())
         .fetch_all(&self.pool)
@@ -74,7 +74,7 @@ impl RbacRepository for SqliteRbacRepository {
 
     async fn list_system_roles(&self) -> Result<Vec<Role>> {
         let rows = sqlx::query_as::<_, RoleRow>(
-            "SELECT * FROM roles WHERE is_system = 1 ORDER BY name ASC",
+            "SELECT * FROM roles WHERE is_system = TRUE ORDER BY name ASC",
         )
         .fetch_all(&self.pool)
         .await?;
@@ -87,7 +87,7 @@ impl RbacRepository for SqliteRbacRepository {
     async fn create_permission(&self, p: &Permission) -> Result<()> {
         sqlx::query(
             "INSERT INTO permissions (id, resource, action, scope, description, created_at)
-             VALUES (?, ?, ?, ?, ?, ?)",
+             VALUES ($1, $2, $3, $4, $5, $6)",
         )
         .bind(p.id.to_string())
         .bind(&p.resource)
@@ -112,7 +112,7 @@ impl RbacRepository for SqliteRbacRepository {
 
     async fn assign_permission_to_role(&self, role_id: Uuid, permission_id: Uuid) -> Result<()> {
         sqlx::query(
-            "INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)",
+            "INSERT INTO role_permissions (role_id, permission_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
         )
         .bind(role_id.to_string())
         .bind(permission_id.to_string())
@@ -126,7 +126,7 @@ impl RbacRepository for SqliteRbacRepository {
         let rows = sqlx::query_as::<_, PermRow>(
             "SELECT p.* FROM permissions p
              INNER JOIN role_permissions rp ON p.id = rp.permission_id
-             WHERE rp.role_id = ?",
+             WHERE rp.role_id = $1",
         )
         .bind(role_id.to_string())
         .fetch_all(&self.pool)
@@ -140,7 +140,7 @@ impl RbacRepository for SqliteRbacRepository {
     async fn create_membership(&self, m: &OrganizationMembership) -> Result<()> {
         sqlx::query(
             "INSERT INTO organization_memberships (id, organization_id, user_id, employee_id, status, joined_at, invited_by, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
         )
         .bind(m.id.to_string())
         .bind(m.organization_id.to_string())
@@ -163,7 +163,7 @@ impl RbacRepository for SqliteRbacRepository {
         user_id: Uuid,
     ) -> Result<Option<OrganizationMembership>> {
         let row = sqlx::query_as::<_, MemRow>(
-            "SELECT * FROM organization_memberships WHERE organization_id = ? AND user_id = ?",
+            "SELECT * FROM organization_memberships WHERE organization_id = $1 AND user_id = $2",
         )
         .bind(org_id.to_string())
         .bind(user_id.to_string())
@@ -178,7 +178,7 @@ impl RbacRepository for SqliteRbacRepository {
         org_id: Uuid,
     ) -> Result<Vec<OrganizationMembership>> {
         let rows = sqlx::query_as::<_, MemRow>(
-            "SELECT * FROM organization_memberships WHERE organization_id = ? ORDER BY joined_at DESC"
+            "SELECT * FROM organization_memberships WHERE organization_id = $1 ORDER BY joined_at DESC"
         )
         .bind(org_id.to_string())
         .fetch_all(&self.pool)
@@ -189,7 +189,7 @@ impl RbacRepository for SqliteRbacRepository {
 
     async fn assign_role_to_membership(&self, membership_id: Uuid, role_id: Uuid) -> Result<()> {
         sqlx::query(
-            "INSERT OR IGNORE INTO membership_roles (membership_id, role_id) VALUES (?, ?)",
+            "INSERT INTO membership_roles (membership_id, role_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
         )
         .bind(membership_id.to_string())
         .bind(role_id.to_string())
@@ -203,7 +203,7 @@ impl RbacRepository for SqliteRbacRepository {
         let rows = sqlx::query_as::<_, RoleRow>(
             "SELECT r.* FROM roles r
              INNER JOIN membership_roles mr ON r.id = mr.role_id
-             WHERE mr.membership_id = ?",
+             WHERE mr.membership_id = $1",
         )
         .bind(membership_id.to_string())
         .fetch_all(&self.pool)
@@ -217,7 +217,7 @@ impl RbacRepository for SqliteRbacRepository {
     async fn create_invitation(&self, inv: &OrganizationInvitation) -> Result<()> {
         sqlx::query(
             "INSERT INTO organization_invitations (id, organization_id, email, role_id, token_hash, invited_by, status, expires_at, created_at, accepted_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
         )
         .bind(inv.id.to_string())
         .bind(inv.organization_id.to_string())
@@ -240,7 +240,7 @@ impl RbacRepository for SqliteRbacRepository {
         token_hash: &str,
     ) -> Result<Option<OrganizationInvitation>> {
         let row = sqlx::query_as::<_, InvRow>(
-            "SELECT * FROM organization_invitations WHERE token_hash = ?",
+            "SELECT * FROM organization_invitations WHERE token_hash = $1",
         )
         .bind(token_hash)
         .fetch_optional(&self.pool)
@@ -250,7 +250,7 @@ impl RbacRepository for SqliteRbacRepository {
     }
 
     async fn update_invitation(&self, inv: &OrganizationInvitation) -> Result<()> {
-        sqlx::query("UPDATE organization_invitations SET status = ?, accepted_at = ? WHERE id = ?")
+        sqlx::query("UPDATE organization_invitations SET status = $1, accepted_at = $2 WHERE id = $3")
             .bind(inv.status.as_str())
             .bind(inv.accepted_at.map(|v| v.to_rfc3339()))
             .bind(inv.id.to_string())
@@ -269,7 +269,7 @@ struct RoleRow {
     name: String,
     slug: String,
     description: Option<String>,
-    is_system: i64,
+    is_system: bool,
     created_at: String,
     updated_at: String,
 }
@@ -289,7 +289,7 @@ impl RoleRow {
             name: self.name,
             slug: self.slug,
             description: self.description,
-            is_system: self.is_system != 0,
+            is_system: self.is_system,
             created_at: parse_dt(&self.created_at),
             updated_at: parse_dt(&self.updated_at),
         }

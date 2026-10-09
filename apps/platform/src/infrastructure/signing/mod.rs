@@ -2,7 +2,7 @@ use base64::Engine;
 use chrono::Utc;
 use ed25519_dalek::{Signature, Signer, SigningKey as DalekSigningKey, Verifier, VerifyingKey};
 use rand::rngs::OsRng;
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -11,21 +11,21 @@ use crate::domain::signing::{
     SigningService,
 };
 use crate::error::{AppError, Result};
-use crate::infrastructure::database::signing_repo::SqliteSigningKeyRepository;
+use crate::infrastructure::database::signing_repo::PgSigningKeyRepository;
 
 pub struct Ed25519SigningService {
-    repo: Arc<SqliteSigningKeyRepository>,
+    repo: Arc<PgSigningKeyRepository>,
 }
 
 impl Ed25519SigningService {
-    pub async fn new(pool: SqlitePool) -> Result<Self> {
-        let repo = Arc::new(SqliteSigningKeyRepository::new(pool));
+    pub async fn new(pool: PgPool) -> Result<Self> {
+        let repo = Arc::new(PgSigningKeyRepository::new(pool));
         let service = Self { repo };
         service.ensure_active_key().await?;
         Ok(service)
     }
 
-    pub fn with_repo(repo: Arc<SqliteSigningKeyRepository>) -> Self {
+    pub fn with_repo(repo: Arc<PgSigningKeyRepository>) -> Self {
         Self { repo }
     }
 

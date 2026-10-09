@@ -7,12 +7,12 @@ CREATE TABLE IF NOT EXISTS licenses (
     plan_id TEXT REFERENCES product_plans(id),
     product_key_id TEXT REFERENCES product_keys(id),
     status TEXT NOT NULL DEFAULT 'active',
-    issued_at TEXT NOT NULL DEFAULT (datetime('now')),
+    issued_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     valid_from TEXT NOT NULL,
     valid_until TEXT,
     max_version TEXT,
     min_version TEXT,
-    offline_allowed INTEGER NOT NULL DEFAULT 0,
+    offline_allowed BOOLEAN NOT NULL DEFAULT FALSE,
     offline_grace_period_days INTEGER,
     verification_interval_hours INTEGER,
     max_activations INTEGER,
@@ -21,8 +21,8 @@ CREATE TABLE IF NOT EXISTS licenses (
     revoked_at TEXT,
     revoked_by TEXT,
     revocation_reason TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+    updated_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_licenses_product ON licenses(product_id);
@@ -35,8 +35,8 @@ CREATE TABLE IF NOT EXISTS license_entitlements (
     license_id TEXT NOT NULL REFERENCES licenses(id),
     entitlement_definition_id TEXT NOT NULL REFERENCES entitlement_definitions(id),
     entitlement_key TEXT NOT NULL,
-    granted INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    granted BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     UNIQUE(license_id, entitlement_definition_id)
 );
 
@@ -47,8 +47,8 @@ CREATE TABLE IF NOT EXISTS license_limits (
     license_id TEXT NOT NULL REFERENCES licenses(id),
     limit_definition_id TEXT NOT NULL REFERENCES limit_definitions(id),
     limit_key TEXT NOT NULL,
-    max_value INTEGER NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    max_value BIGINT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     UNIQUE(license_id, limit_definition_id)
 );
 

@@ -47,43 +47,43 @@ async fn main() {
     );
 
     // Repositories
-    let product_repo = Arc::new(database::products_repo::SqliteProductRepository::new(
+    let product_repo = Arc::new(database::products_repo::PgProductRepository::new(
         db_pool.clone(),
     ));
     let org_repo =
-        Arc::new(database::organizations_repo::SqliteOrganizationRepository::new(db_pool.clone()));
-    let catalog_repo = Arc::new(database::catalog_repo::SqliteCatalogRepository::new(
+        Arc::new(database::organizations_repo::PgOrganizationRepository::new(db_pool.clone()));
+    let catalog_repo = Arc::new(database::catalog_repo::PgCatalogRepository::new(
         db_pool.clone(),
     ));
     let entitlement_repo =
-        Arc::new(database::entitlements_repo::SqliteEntitlementRepository::new(db_pool.clone()));
+        Arc::new(database::entitlements_repo::PgEntitlementRepository::new(db_pool.clone()));
     let product_key_repo =
-        Arc::new(database::product_keys_repo::SqliteProductKeyRepository::new(db_pool.clone()));
-    let license_repo = Arc::new(database::licenses_repo::SqliteLicenseRepository::new(
+        Arc::new(database::product_keys_repo::PgProductKeyRepository::new(db_pool.clone()));
+    let license_repo = Arc::new(database::licenses_repo::PgLicenseRepository::new(
         db_pool.clone(),
     ));
-    let activation_repo = Arc::new(database::activations_repo::SqliteActivationRepository::new(
+    let activation_repo = Arc::new(database::activations_repo::PgActivationRepository::new(
         db_pool.clone(),
     ));
-    let release_repo = Arc::new(database::releases_repo::SqliteReleaseRepository::new(
+    let release_repo = Arc::new(database::releases_repo::PgReleaseRepository::new(
         db_pool.clone(),
     ));
-    let artifact_repo = Arc::new(database::artifacts_repo::SqliteArtifactRepository::new(
+    let artifact_repo = Arc::new(database::artifacts_repo::PgArtifactRepository::new(
         db_pool.clone(),
     ));
-    let audit_repo = Arc::new(database::audit_repo::SqliteAuditRepository::new(
+    let audit_repo = Arc::new(database::audit_repo::PgAuditRepository::new(
         db_pool.clone(),
     ));
-    let user_repo = Arc::new(database::users_repo::SqliteUserRepository::new(
+    let user_repo = Arc::new(database::users_repo::PgUserRepository::new(
         db_pool.clone(),
     ));
-    let dept_repo = Arc::new(database::employees_repo::SqliteDepartmentRepository::new(
+    let dept_repo = Arc::new(database::employees_repo::PgDepartmentRepository::new(
         db_pool.clone(),
     ));
-    let employee_repo = Arc::new(database::employees_repo::SqliteEmployeeRepository::new(
+    let employee_repo = Arc::new(database::employees_repo::PgEmployeeRepository::new(
         db_pool.clone(),
     ));
-    let rbac_repo = Arc::new(database::rbac_repo::SqliteRbacRepository::new(
+    let rbac_repo = Arc::new(database::rbac_repo::PgRbacRepository::new(
         db_pool.clone(),
     ));
 

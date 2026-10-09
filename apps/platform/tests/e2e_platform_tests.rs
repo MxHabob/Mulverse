@@ -22,8 +22,32 @@ use mulverse_platform::domain::products::ProductType;
 use mulverse_platform::domain::signing::SigningService;
 use mulverse_platform::infrastructure::database;
 use mulverse_platform::infrastructure::signing::Ed25519SigningService;
-use sqlx::sqlite::SqlitePoolOptions;
+use sqlx::postgres::PgPoolOptions;
 use std::sync::Arc;
+
+async fn test_pool() -> sqlx::PgPool {
+    let database_url = std::env::var("MULVERSE_TEST_DATABASE_URL")
+        .expect("MULVERSE_TEST_DATABASE_URL must be set to run platform tests");
+    let admin_pool = PgPoolOptions::new()
+        .max_connections(1)
+        .connect(&database_url)
+        .await
+        .expect("Failed to connect to the PostgreSQL test database");
+    let schema = format!("mulverse_test_{}", uuid::Uuid::new_v4().simple());
+    let create_schema = format!("CREATE SCHEMA {schema}");
+    sqlx::Executor::execute(&admin_pool, create_schema.as_str())
+        .await
+        .expect("Failed to create an isolated test schema");
+    let separator = if database_url.contains('?') { '&' } else { '?' };
+    let schema_url = format!("{database_url}{separator}options=-c%20search_path%3D{schema}");
+    let pool = PgPoolOptions::new()
+        .max_connections(1)
+        .connect(&schema_url)
+        .await
+        .expect("Failed to connect to the isolated PostgreSQL test schema");
+    drop(admin_pool);
+    pool
+}
 
 async fn setup_test_context() -> (
     Arc<ProductService>,
@@ -37,11 +61,7 @@ async fn setup_test_context() -> (
     Arc<AuditService>,
     Arc<Ed25519SigningService>,
 ) {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .expect("Failed to create in-memory sqlite pool");
+    let pool = test_pool().await;
 
     database::migrations::run(&pool)
         .await
@@ -53,31 +73,31 @@ async fn setup_test_context() -> (
             .expect("Failed to init signing service"),
     );
 
-    let product_repo = Arc::new(database::products_repo::SqliteProductRepository::new(
+    let product_repo = Arc::new(database::products_repo::PgProductRepository::new(
         pool.clone(),
     ));
     let org_repo =
-        Arc::new(database::organizations_repo::SqliteOrganizationRepository::new(pool.clone()));
-    let catalog_repo = Arc::new(database::catalog_repo::SqliteCatalogRepository::new(
+        Arc::new(database::organizations_repo::PgOrganizationRepository::new(pool.clone()));
+    let catalog_repo = Arc::new(database::catalog_repo::PgCatalogRepository::new(
         pool.clone(),
     ));
     let entitlement_repo =
-        Arc::new(database::entitlements_repo::SqliteEntitlementRepository::new(pool.clone()));
+        Arc::new(database::entitlements_repo::PgEntitlementRepository::new(pool.clone()));
     let product_key_repo =
-        Arc::new(database::product_keys_repo::SqliteProductKeyRepository::new(pool.clone()));
-    let license_repo = Arc::new(database::licenses_repo::SqliteLicenseRepository::new(
+        Arc::new(database::product_keys_repo::PgProductKeyRepository::new(pool.clone()));
+    let license_repo = Arc::new(database::licenses_repo::PgLicenseRepository::new(
         pool.clone(),
     ));
-    let activation_repo = Arc::new(database::activations_repo::SqliteActivationRepository::new(
+    let activation_repo = Arc::new(database::activations_repo::PgActivationRepository::new(
         pool.clone(),
     ));
-    let release_repo = Arc::new(database::releases_repo::SqliteReleaseRepository::new(
+    let release_repo = Arc::new(database::releases_repo::PgReleaseRepository::new(
         pool.clone(),
     ));
-    let artifact_repo = Arc::new(database::artifacts_repo::SqliteArtifactRepository::new(
+    let artifact_repo = Arc::new(database::artifacts_repo::PgArtifactRepository::new(
         pool.clone(),
     ));
-    let audit_repo = Arc::new(database::audit_repo::SqliteAuditRepository::new(
+    let audit_repo = Arc::new(database::audit_repo::PgAuditRepository::new(
         pool.clone(),
     ));
 

@@ -1,13 +1,13 @@
 use crate::domain::licenses::*;
 use crate::error::Result;
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
-pub struct SqliteLicenseRepository {
-    pool: SqlitePool,
+pub struct PgLicenseRepository {
+    pool: PgPool,
 }
-impl SqliteLicenseRepository {
-    pub fn new(pool: SqlitePool) -> Self {
+impl PgLicenseRepository {
+    pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
@@ -26,10 +26,10 @@ fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
 }
 
 #[async_trait::async_trait]
-impl LicenseRepository for SqliteLicenseRepository {
+impl LicenseRepository for PgLicenseRepository {
     async fn create(&self, l: &License) -> Result<()> {
         sqlx::query(
-            "INSERT INTO licenses (id,product_id,organization_id,product_organization_id,edition_id,plan_id,product_key_id,status,issued_at,valid_from,valid_until,max_version,min_version,offline_allowed,offline_grace_period_days,verification_interval_hours,max_activations,renewal_state,suspended_at,revoked_at,revoked_by,revocation_reason,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+            "INSERT INTO licenses (id,product_id,organization_id,product_organization_id,edition_id,plan_id,product_key_id,status,issued_at,valid_from,valid_until,max_version,min_version,offline_allowed,offline_grace_period_days,verification_interval_hours,max_activations,renewal_state,suspended_at,revoked_at,revoked_by,revocation_reason,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)")
             .bind(l.id.to_string()).bind(l.product_id.to_string()).bind(l.organization_id.to_string())
             .bind(l.product_organization_id.to_string())
             .bind(l.edition_id.map(|v| v.to_string())).bind(l.plan_id.map(|v| v.to_string()))
@@ -46,7 +46,7 @@ impl LicenseRepository for SqliteLicenseRepository {
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<License>> {
-        let row = sqlx::query_as::<_, LicRow>("SELECT * FROM licenses WHERE id = ?")
+        let row = sqlx::query_as::<_, LicRow>("SELECT * FROM licenses WHERE id = $1")
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
@@ -55,7 +55,7 @@ impl LicenseRepository for SqliteLicenseRepository {
 
     async fn list_by_product(&self, pid: Uuid) -> Result<Vec<License>> {
         let rows = sqlx::query_as::<_, LicRow>(
-            "SELECT * FROM licenses WHERE product_id = ? ORDER BY created_at DESC",
+            "SELECT * FROM licenses WHERE product_id = $1 ORDER BY created_at DESC",
         )
         .bind(pid.to_string())
         .fetch_all(&self.pool)
@@ -65,7 +65,7 @@ impl LicenseRepository for SqliteLicenseRepository {
 
     async fn list_by_organization(&self, oid: Uuid) -> Result<Vec<License>> {
         let rows = sqlx::query_as::<_, LicRow>(
-            "SELECT * FROM licenses WHERE organization_id = ? ORDER BY created_at DESC",
+            "SELECT * FROM licenses WHERE organization_id = $1 ORDER BY created_at DESC",
         )
         .bind(oid.to_string())
         .fetch_all(&self.pool)
@@ -74,7 +74,7 @@ impl LicenseRepository for SqliteLicenseRepository {
     }
 
     async fn update(&self, l: &License) -> Result<()> {
-        sqlx::query("UPDATE licenses SET product_key_id=?,status=?,valid_until=?,max_version=?,min_version=?,offline_allowed=?,offline_grace_period_days=?,verification_interval_hours=?,max_activations=?,renewal_state=?,suspended_at=?,revoked_at=?,revoked_by=?,revocation_reason=?,updated_at=? WHERE id=?")
+        sqlx::query("UPDATE licenses SET product_key_id=$1,status=$2,valid_until=$3,max_version=$4,min_version=$5,offline_allowed=$6,offline_grace_period_days=$7,verification_interval_hours=$8,max_activations=$9,renewal_state=$10,suspended_at=$11,revoked_at=$12,revoked_by=$13,revocation_reason=$14,updated_at=$15 WHERE id=$16")
             .bind(l.product_key_id.map(|v| v.to_string())).bind(l.status.as_str()).bind(l.valid_until.map(|v| v.to_rfc3339()))
             .bind(&l.max_version).bind(&l.min_version).bind(l.offline_allowed)
             .bind(l.offline_grace_period_days).bind(l.verification_interval_hours).bind(l.max_activations)
@@ -87,7 +87,7 @@ impl LicenseRepository for SqliteLicenseRepository {
 
     async fn count_active_activations(&self, license_id: Uuid) -> Result<i32> {
         let count: i32 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM activations WHERE license_id = ? AND status = 'active'",
+            "SELECT COUNT(*)::integer FROM activations WHERE license_id = $1 AND status = 'active'",
         )
         .bind(license_id.to_string())
         .fetch_one(&self.pool)
@@ -96,7 +96,7 @@ impl LicenseRepository for SqliteLicenseRepository {
     }
 
     async fn add_entitlement(&self, e: &LicenseEntitlement) -> Result<()> {
-        sqlx::query("INSERT INTO license_entitlements (id,license_id,entitlement_definition_id,entitlement_key,granted,created_at) VALUES (?,?,?,?,?,?)")
+        sqlx::query("INSERT INTO license_entitlements (id,license_id,entitlement_definition_id,entitlement_key,granted,created_at) VALUES ($1,$2,$3,$4,$5,$6)")
             .bind(e.id.to_string()).bind(e.license_id.to_string()).bind(e.entitlement_definition_id.to_string())
             .bind(&e.entitlement_key).bind(e.granted).bind(e.created_at.to_rfc3339())
             .execute(&self.pool).await?;
@@ -105,7 +105,7 @@ impl LicenseRepository for SqliteLicenseRepository {
 
     async fn list_entitlements(&self, license_id: Uuid) -> Result<Vec<LicenseEntitlement>> {
         let rows =
-            sqlx::query_as::<_, LERow>("SELECT * FROM license_entitlements WHERE license_id = ?")
+            sqlx::query_as::<_, LERow>("SELECT * FROM license_entitlements WHERE license_id = $1")
                 .bind(license_id.to_string())
                 .fetch_all(&self.pool)
                 .await?;
@@ -113,7 +113,7 @@ impl LicenseRepository for SqliteLicenseRepository {
     }
 
     async fn add_limit(&self, l: &LicenseLimit) -> Result<()> {
-        sqlx::query("INSERT INTO license_limits (id,license_id,limit_definition_id,limit_key,max_value,created_at) VALUES (?,?,?,?,?,?)")
+        sqlx::query("INSERT INTO license_limits (id,license_id,limit_definition_id,limit_key,max_value,created_at) VALUES ($1,$2,$3,$4,$5,$6)")
             .bind(l.id.to_string()).bind(l.license_id.to_string()).bind(l.limit_definition_id.to_string())
             .bind(&l.limit_key).bind(l.max_value).bind(l.created_at.to_rfc3339())
             .execute(&self.pool).await?;
@@ -121,7 +121,7 @@ impl LicenseRepository for SqliteLicenseRepository {
     }
 
     async fn list_limits(&self, license_id: Uuid) -> Result<Vec<LicenseLimit>> {
-        let rows = sqlx::query_as::<_, LLRow>("SELECT * FROM license_limits WHERE license_id = ?")
+        let rows = sqlx::query_as::<_, LLRow>("SELECT * FROM license_limits WHERE license_id = $1")
             .bind(license_id.to_string())
             .fetch_all(&self.pool)
             .await?;

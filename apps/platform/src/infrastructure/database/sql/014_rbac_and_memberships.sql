@@ -4,10 +4,10 @@ CREATE TABLE IF NOT EXISTS organization_memberships (
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     employee_id TEXT REFERENCES employees(id) ON DELETE SET NULL,
     status TEXT NOT NULL DEFAULT 'active',
-    joined_at TEXT NOT NULL DEFAULT (datetime('now')),
+    joined_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     invited_by TEXT REFERENCES users(id) ON DELETE SET NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+    updated_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     UNIQUE(organization_id, user_id)
 );
 
@@ -21,9 +21,9 @@ CREATE TABLE IF NOT EXISTS roles (
     name TEXT NOT NULL,
     slug TEXT NOT NULL,
     description TEXT,
-    is_system INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    is_system BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+    updated_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_roles_org ON roles(organization_id);
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS permissions (
     action TEXT NOT NULL,
     scope TEXT NOT NULL DEFAULT 'organization',
     description TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     UNIQUE(resource, action, scope)
 );
 
@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS organization_invitations (
     invited_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     status TEXT NOT NULL DEFAULT 'pending',
     expires_at TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    created_at TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
     accepted_at TEXT
 );
 
