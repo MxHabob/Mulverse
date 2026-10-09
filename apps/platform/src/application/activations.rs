@@ -131,40 +131,30 @@ impl ActivationService {
                 }
             }
 
-            // Find license associated with this key or org
-            let org_id = key.issued_to_organization_id.ok_or_else(|| {
-                AppError::validation("Product key is not assigned to an organization")
+            let organization_id = key.issued_to_organization_id.ok_or_else(|| {
+                AppError::conflict(
+                    "This product key is not assigned to an organization. Assign it before activation.",
+                )
             })?;
-
-            let licenses = self.license_repo.list_by_organization(org_id).await?;
-            let matching_licenses: Vec<_> = licenses
-                .iter()
-                .filter(|license| {
-                    license.product_id == key.product_id && license.organization_id == org_id
-                })
-                .cloned()
-                .collect();
-            let found_lic = matching_licenses
-                .iter()
-                .find(|license| license.product_key_id == Some(key.id))
-                .cloned()
-                .or_else(|| {
-                    matching_licenses
-                        .into_iter()
-                        .find(|license| license.product_key_id.is_none())
-                })
+            let assigned_license = self
+                .license_repo
+                .find_by_product_key_id(key.id)
+                .await?
                 .ok_or_else(|| {
-                    AppError::not_found("License", "No license is assigned to this product key")
+                    AppError::conflict(
+                        "No license is assigned to this product key. Issue a license and explicitly select this key.",
+                    )
                 })?;
 
-            let mut repaired_lic = found_lic.clone();
-            if repaired_lic.product_key_id.is_none() {
-                repaired_lic.product_key_id = Some(key.id);
-                repaired_lic.updated_at = Utc::now();
-                self.license_repo.update(&repaired_lic).await?;
+            if assigned_license.product_id != key.product_id
+                || assigned_license.organization_id != organization_id
+            {
+                return Err(AppError::conflict(
+                    "The license assigned to this product key does not match its product or organization.",
+                ));
             }
 
-            license = repaired_lic;
+            license = assigned_license;
             matched_key = Some(key);
         } else if let Some(lic_id) = req.license_id {
             license = self
@@ -533,6 +523,19 @@ mod tests {
                 .find(|license| license.id == id))
         }
 
+        async fn find_by_product_key_id(
+            &self,
+            product_key_id: Uuid,
+        ) -> crate::error::Result<Option<License>> {
+            Ok(self
+                .licenses
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|license| license.product_key_id == Some(product_key_id))
+                .cloned())
+        }
+
         async fn list_by_product(&self, product_id: Uuid) -> crate::error::Result<Vec<License>> {
             Ok(self
                 .licenses
@@ -700,7 +703,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn activate_accepts_license_with_same_org_and_product_when_key_link_is_missing() {
+    async fn activate_requires_license_to_be_explicitly_linked_to_product_key() {
         let product_id = Uuid::new_v4();
         let organization_id = Uuid::new_v4();
         let license_id = Uuid::new_v4();
@@ -765,6 +768,29 @@ mod tests {
             Arc::new(StubAuditRepo),
         );
 
+        let request = ActivateRequest {
+            product_key: Some(raw_key.to_string()),
+            license_id: None,
+            installation_id: "install-123".to_string(),
+            platform: "windows".to_string(),
+            app_version: None,
+            machine_label: None,
+        };
+
+        let result = service.activate(request).await;
+        assert!(
+            matches!(result, Err(crate::error::AppError::Conflict { .. })),
+            "an unlinked license must not be selected by matching its organization/product: {:?}",
+            result
+        );
+
+        let unchanged = repo.find_by_id(license_id).await.unwrap().unwrap();
+        assert_eq!(unchanged.product_key_id, None);
+
+        let mut explicitly_linked = unchanged;
+        explicitly_linked.product_key_id = Some(key.id);
+        repo.update(&explicitly_linked).await.unwrap();
+
         let result = service
             .activate(ActivateRequest {
                 product_key: Some(raw_key.to_string()),
@@ -775,8 +801,11 @@ mod tests {
                 machine_label: None,
             })
             .await;
-
-        assert!(result.is_ok(), "activation should accept a valid key when the org/product license exists without a key link: {:?}", result);
+        assert!(
+            result.is_ok(),
+            "a license explicitly linked to the key should activate: {:?}",
+            result
+        );
 
         let updated = repo.find_by_id(license_id).await.unwrap().unwrap();
         assert_eq!(updated.product_key_id, Some(key.id));

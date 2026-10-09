@@ -131,6 +131,14 @@ impl LicenseRepository for PgLicenseRepository {
             .map(license_into_domain))
     }
 
+    async fn find_by_product_key_id(&self, product_key_id: Uuid) -> Result<Option<License>> {
+        Ok(licenses::Entity::find()
+            .filter(licenses::Column::ProductKeyId.eq(product_key_id.to_string()))
+            .one(&self.db)
+            .await?
+            .map(license_into_domain))
+    }
+
     async fn list_by_product(&self, pid: Uuid) -> Result<Vec<License>> {
         let rows = licenses::Entity::find()
             .filter(licenses::Column::ProductId.eq(pid.to_string()))

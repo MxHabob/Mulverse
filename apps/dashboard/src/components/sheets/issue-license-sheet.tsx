@@ -203,16 +203,16 @@ export const IssueLicenseSheet: React.FC<Props> = ({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">Activation Key (Optional)</Label>
+              <Label className="text-xs font-medium text-foreground">Product Key (Optional)</Label>
               <Select
                 value={selectedKeyId || 'none'}
                 onValueChange={(val) => setValue('product_key_id', val === 'none' ? '' : val)}
               >
                 <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
-                  <SelectValue placeholder="Direct license activation" />
+                  <SelectValue placeholder="No product key" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none" className="text-xs">Direct license activation</SelectItem>
+                  <SelectItem value="none" className="text-xs">No product key (activate by license ID)</SelectItem>
                   {availableKeys.map((key) => (
                     <SelectItem key={key.id} value={key.id} className="text-xs">
                       {key.key_prefix} ({key.status})
@@ -220,6 +220,11 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                   ))}
                 </SelectContent>
               </Select>
+              {!selectedKeyId && (
+                <p role="status" className="text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">
+                  No product key will be linked. Orbis activation requires a product key; use this option only for clients that activate by license ID.
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

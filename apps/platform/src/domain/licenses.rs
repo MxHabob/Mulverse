@@ -136,6 +136,10 @@ impl RenewalState {
 pub trait LicenseRepository: Send + Sync {
     async fn create(&self, license: &License) -> crate::error::Result<()>;
     async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<License>>;
+    async fn find_by_product_key_id(
+        &self,
+        product_key_id: Uuid,
+    ) -> crate::error::Result<Option<License>>;
     async fn list_by_product(&self, product_id: Uuid) -> crate::error::Result<Vec<License>>;
     async fn list_by_organization(
         &self,

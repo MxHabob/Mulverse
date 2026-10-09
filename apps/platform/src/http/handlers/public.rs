@@ -50,7 +50,11 @@ pub async fn get_active_public_key(State(state): State<AppState>) -> Result<impl
     tag = "public",
     request_body = ActivateRequest,
     responses(
-        (status = 201, description = "Seat activated successfully", body = ActivationResponse)
+        (status = 201, description = "Seat activated successfully", body = ActivationResponse),
+        (status = 400, description = "Invalid activation request"),
+        (status = 403, description = "Product key or license is not usable"),
+        (status = 404, description = "Product key or license was not found"),
+        (status = 409, description = "Product key has no explicitly assigned license, assignment is inconsistent, or activation limit is reached")
     )
 )]
 pub async fn public_activate(

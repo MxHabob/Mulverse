@@ -167,6 +167,9 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                     <span>{copied ? 'Copied' : 'Copy Key'}</span>
                   </Button>
                 </div>
+                <p role="status" className="text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">
+                  Generating a key does not issue a license. To activate it, issue a license and select this key under Product Key.
+                </p>
               </div>
             </div>
           ) : (

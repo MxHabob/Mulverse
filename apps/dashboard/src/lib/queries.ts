@@ -449,7 +449,7 @@ export const useCreateLicenseMutation = () => {
   return useMutation({
     mutationFn: async (body: CreateLicenseRequest) => {
       const resp = await createLicense({ body });
-      if (resp.error) throw new Error('Failed to create license');
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to create license'));
       return resp.data;
     },
     onSuccess: () => {
