@@ -264,6 +264,34 @@ mod tests {
             .await
             .expect("Failed to initialize schema and seeds");
 
+        let plans = entities::product_plans::Entity::find()
+            .filter(
+                entities::product_plans::Column::ProductId
+                    .eq("11111111-1111-4111-8111-111111111111"),
+            )
+            .all(&db)
+            .await
+            .expect("Failed to query seeded Orbis plans");
+        assert_eq!(plans.len(), 5);
+
+        let trial_limits = entities::plan_limits::Entity::find()
+            .filter(
+                entities::plan_limits::Column::PlanId.eq("41000000-0000-4000-8000-000000000001"),
+            )
+            .all(&db)
+            .await
+            .expect("Failed to query seeded trial limits");
+        assert_eq!(
+            trial_limits
+                .iter()
+                .map(|limit| (limit.limit_definition_id.as_str(), limit.max_value))
+                .collect::<std::collections::HashSet<_>>(),
+            std::collections::HashSet::from([
+                ("30000000-0000-4000-8000-000000000001", 100),
+                ("30000000-0000-4000-8000-000000000002", 25),
+            ])
+        );
+
         let user = entities::users::Entity::find()
             .filter(entities::users::Column::Email.eq("admin@mulverse.com"))
             .one(&db)

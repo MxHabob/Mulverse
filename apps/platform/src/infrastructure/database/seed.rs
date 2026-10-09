@@ -58,6 +58,8 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     )
     .await?;
 
+    seed_orbis_catalog(db, &product_id, &now).await?;
+
     insert_if_missing::<entities::product_organizations::Entity>(
         entities::product_organizations::ActiveModel {
             id: Set("12121212-1212-4212-8212-121212121212".to_owned()),
@@ -268,6 +270,249 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
         db,
     )
     .await?;
+
+    Ok(())
+}
+
+async fn seed_orbis_catalog(
+    db: &DatabaseConnection,
+    product_id: &str,
+    now: &str,
+) -> Result<(), sea_orm::DbErr> {
+    const EDITION_ID: &str = "40000000-0000-4000-8000-000000000001";
+    const ENTITLEMENTS: [(&str, &str, &str); 8] = [
+        (
+            "20000000-0000-4000-8000-000000000001",
+            "students",
+            "Student information and academic records.",
+        ),
+        (
+            "20000000-0000-4000-8000-000000000002",
+            "ai_grading",
+            "Automated grading and AI-assisted assessment.",
+        ),
+        (
+            "20000000-0000-4000-8000-000000000003",
+            "multi_branch",
+            "Manage multiple campuses or branches.",
+        ),
+        (
+            "20000000-0000-4000-8000-000000000004",
+            "offline_sync",
+            "Synchronize locally over a LAN without internet access.",
+        ),
+        (
+            "20000000-0000-4000-8000-000000000005",
+            "parent_portal",
+            "Parent portal and student progress access.",
+        ),
+        (
+            "20000000-0000-4000-8000-000000000006",
+            "campus_analytics",
+            "Advanced campus analytics and reporting.",
+        ),
+        (
+            "20000000-0000-4000-8000-000000000007",
+            "sso",
+            "Single sign-on integrations.",
+        ),
+        (
+            "20000000-0000-4000-8000-000000000008",
+            "exam_tools",
+            "Exam engine, question banks, and scheduling.",
+        ),
+    ];
+    const LIMITS: [(&str, &str, &str, &str); 6] = [
+        (
+            "30000000-0000-4000-8000-000000000001",
+            "students.max",
+            "Maximum enrolled students.",
+            "students",
+        ),
+        (
+            "30000000-0000-4000-8000-000000000002",
+            "staff.max",
+            "Maximum staff accounts.",
+            "users",
+        ),
+        (
+            "30000000-0000-4000-8000-000000000003",
+            "branches.max",
+            "Maximum campuses or branches.",
+            "branches",
+        ),
+        (
+            "30000000-0000-4000-8000-000000000004",
+            "devices.max",
+            "Maximum activated devices.",
+            "devices",
+        ),
+        (
+            "30000000-0000-4000-8000-000000000005",
+            "classes.max",
+            "Maximum classes.",
+            "classes",
+        ),
+        (
+            "30000000-0000-4000-8000-000000000006",
+            "storage_gb.max",
+            "Storage quota in gigabytes.",
+            "GB",
+        ),
+    ];
+    const PLANS: [(&str, &str, &str, [bool; 8], [Option<i64>; 6]); 5] = [
+        (
+            "41000000-0000-4000-8000-000000000001",
+            "TRIAL",
+            "Free Trial",
+            [true, true, true, true, true, true, true, true],
+            [Some(100), Some(25), None, None, None, None],
+        ),
+        (
+            "41000000-0000-4000-8000-000000000002",
+            "STARTER",
+            "Starter",
+            [true, false, false, true, false, false, false, true],
+            [Some(300), Some(30), Some(1), Some(3), Some(30), Some(10)],
+        ),
+        (
+            "41000000-0000-4000-8000-000000000003",
+            "GROWTH",
+            "Growth",
+            [true, false, true, true, true, true, false, true],
+            [
+                Some(1_500),
+                Some(150),
+                Some(3),
+                Some(10),
+                Some(150),
+                Some(100),
+            ],
+        ),
+        (
+            "41000000-0000-4000-8000-000000000004",
+            "PROFESSIONAL",
+            "Professional",
+            [true, true, true, true, true, true, false, true],
+            [
+                Some(5_000),
+                Some(500),
+                Some(10),
+                Some(30),
+                Some(500),
+                Some(500),
+            ],
+        ),
+        (
+            "41000000-0000-4000-8000-000000000005",
+            "ENTERPRISE",
+            "Enterprise",
+            [true, true, true, true, true, true, true, true],
+            [None; 6],
+        ),
+    ];
+
+    insert_if_missing::<entities::product_editions::Entity>(
+        entities::product_editions::ActiveModel {
+            id: Set(EDITION_ID.to_owned()),
+            product_id: Set(product_id.to_owned()),
+            stable_key: Set("SCHOOL".to_owned()),
+            name: Set("School".to_owned()),
+            description: Set(Some("Orbis plans for schools and campuses.".to_owned())),
+            status: Set("active".to_owned()),
+            display_order: Set(0),
+            created_at: Set(now.to_owned()),
+            updated_at: Set(now.to_owned()),
+        },
+        db,
+    )
+    .await?;
+
+    for (id, stable_key, description) in ENTITLEMENTS {
+        insert_if_missing::<entities::entitlement_definitions::Entity>(
+            entities::entitlement_definitions::ActiveModel {
+                id: Set(id.to_owned()),
+                product_id: Set(product_id.to_owned()),
+                stable_key: Set(stable_key.to_owned()),
+                name: Set(stable_key.to_owned()),
+                description: Set(Some(description.to_owned())),
+                entitlement_type: Set("boolean".to_owned()),
+                status: Set("active".to_owned()),
+                created_at: Set(now.to_owned()),
+                updated_at: Set(now.to_owned()),
+            },
+            db,
+        )
+        .await?;
+    }
+
+    for (id, stable_key, description, unit) in LIMITS {
+        insert_if_missing::<entities::limit_definitions::Entity>(
+            entities::limit_definitions::ActiveModel {
+                id: Set(id.to_owned()),
+                product_id: Set(product_id.to_owned()),
+                stable_key: Set(stable_key.to_owned()),
+                name: Set(stable_key.to_owned()),
+                description: Set(Some(description.to_owned())),
+                unit: Set(Some(unit.to_owned())),
+                status: Set("active".to_owned()),
+                created_at: Set(now.to_owned()),
+                updated_at: Set(now.to_owned()),
+            },
+            db,
+        )
+        .await?;
+    }
+
+    for (display_order, (id, stable_key, name, features, limits)) in PLANS.into_iter().enumerate() {
+        let description = match stable_key {
+            "TRIAL" => "30-day evaluation; set license validity to 30 days when issuing.",
+            "ENTERPRISE" => "All Orbis features; quotas are agreed per customer.",
+            _ => "Orbis school subscription tier.",
+        };
+        insert_if_missing::<entities::product_plans::Entity>(
+            entities::product_plans::ActiveModel {
+                id: Set(id.to_owned()),
+                product_id: Set(product_id.to_owned()),
+                edition_id: Set(EDITION_ID.to_owned()),
+                stable_key: Set(stable_key.to_owned()),
+                name: Set(name.to_owned()),
+                description: Set(Some(description.to_owned())),
+                status: Set("active".to_owned()),
+                display_order: Set(display_order as i32),
+                created_at: Set(now.to_owned()),
+                updated_at: Set(now.to_owned()),
+            },
+            db,
+        )
+        .await?;
+
+        for ((definition_id, _, _), granted) in ENTITLEMENTS.into_iter().zip(features) {
+            insert_if_missing::<entities::plan_entitlements::Entity>(
+                entities::plan_entitlements::ActiveModel {
+                    plan_id: Set(id.to_owned()),
+                    entitlement_definition_id: Set(definition_id.to_owned()),
+                    granted: Set(granted),
+                },
+                db,
+            )
+            .await?;
+        }
+
+        for ((definition_id, _, _, _), max_value) in LIMITS.into_iter().zip(limits) {
+            if let Some(max_value) = max_value {
+                insert_if_missing::<entities::plan_limits::Entity>(
+                    entities::plan_limits::ActiveModel {
+                        plan_id: Set(id.to_owned()),
+                        limit_definition_id: Set(definition_id.to_owned()),
+                        max_value: Set(max_value),
+                    },
+                    db,
+                )
+                .await?;
+            }
+        }
+    }
 
     Ok(())
 }

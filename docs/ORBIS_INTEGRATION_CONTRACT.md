@@ -74,7 +74,7 @@ sequenceDiagram
     "product_id": "11111111-1111-4111-8111-111111111111",
     "organization_id": "00000000-0000-0000-0000-000000000002",
     "edition_key": "SCHOOL",
-    "plan_key": "SCHOOL_PRO",
+    "plan_key": "PROFESSIONAL",
     "entitlements": [
       { "key": "students", "granted": true },
       { "key": "ai_grading", "granted": true },
@@ -87,11 +87,11 @@ sequenceDiagram
     ],
     "limits": [
       { "key": "students.max", "max_value": 5000 },
-      { "key": "staff.max", "max_value": 250 },
-      { "key": "devices.max", "max_value": 200 },
-      { "key": "branches.max", "max_value": 12 },
-      { "key": "classes.max", "max_value": 120 },
-      { "key": "storage_gb.max", "max_value": 50 }
+      { "key": "staff.max", "max_value": 500 },
+      { "key": "devices.max", "max_value": 30 },
+      { "key": "branches.max", "max_value": 10 },
+      { "key": "classes.max", "max_value": 500 },
+      { "key": "storage_gb.max", "max_value": 500 }
     ],
     "activation_id": "66666666-6666-4666-8666-666666666666",
     "installation_id": "inst_win_8b9f71c42de34",
@@ -133,6 +133,22 @@ sequenceDiagram
 | `branches.max` | `branches` | الحد الأقصى لعدد الفروع المسموح إنشاؤها. |
 | `classes.max` | `classes` | الحد الأقصى لعدد الفصول والشُعب الدراسية. |
 | `storage_gb.max` | `GB` | السعة التخزينية المخصصة للمرفقات والنسخ الاحتياطي. |
+
+### 4.3 الخطط الافتراضية المزروعة في المنصة
+
+تُضاف الخطط التالية ضمن إصدار `SCHOOL` لمنتج Orbis. لا تتضمن هذه الخطط أسعارًا؛
+وتُضبط مدة صلاحية الترخيص التجريبي عند إصداره، إذ لا تخزن الخطة مدة الاشتراك.
+
+| الخطة | الطلاب | الموظفون | الفروع | الأجهزة | الصفوف | التخزين (GB) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `TRIAL` | 100 | 25 | — | — | — | — |
+| `STARTER` | 300 | 30 | 1 | 3 | 30 | 10 |
+| `GROWTH` | 1,500 | 150 | 3 | 10 | 150 | 100 |
+| `PROFESSIONAL` | 5,000 | 500 | 10 | 30 | 500 | 500 |
+| `ENTERPRISE` | حسب الاتفاق | حسب الاتفاق | حسب الاتفاق | حسب الاتفاق | حسب الاتفاق | حسب الاتفاق |
+
+الشرطة تعني أن الخطة لا تضع حدًا افتراضيًا لذلك المورد. تفعّل `TRIAL` و`ENTERPRISE`
+جميع الميزات؛ وتُحدد حدود Enterprise حسب اتفاق العميل.
 
 ---
 
