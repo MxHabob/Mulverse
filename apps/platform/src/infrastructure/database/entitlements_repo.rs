@@ -1,14 +1,25 @@
 use crate::domain::entitlements::*;
 use crate::error::Result;
-use sqlx::PgPool;
+use crate::infrastructure::database::entities::{
+    entitlement_definitions::{
+        ActiveModel as EntActiveModel, Column as EntColumn, Entity as EntEntity, Model as EntModel,
+    },
+    limit_definitions::{
+        ActiveModel as LimitActiveModel, Column as LimitColumn, Entity as LimitEntity,
+        Model as LimitModel,
+    },
+};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+};
 use uuid::Uuid;
 
 pub struct PgEntitlementRepository {
-    pool: PgPool,
+    db: DatabaseConnection,
 }
 impl PgEntitlementRepository {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub fn new(db: DatabaseConnection) -> Self {
+        Self { db }
     }
 }
 
@@ -21,19 +32,28 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 #[async_trait::async_trait]
 impl EntitlementRepository for PgEntitlementRepository {
     async fn create_entitlement(&self, d: &EntitlementDefinition) -> Result<()> {
-        sqlx::query("INSERT INTO entitlement_definitions (id,product_id,stable_key,name,description,entitlement_type,status,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)")
-            .bind(d.id.to_string()).bind(d.product_id.to_string()).bind(&d.stable_key).bind(&d.name).bind(&d.description)
-            .bind(d.entitlement_type.as_str()).bind(d.status.as_str()).bind(d.created_at.to_rfc3339()).bind(d.updated_at.to_rfc3339())
-            .execute(&self.pool).await?;
+        EntActiveModel {
+            id: Set(d.id.to_string()),
+            product_id: Set(d.product_id.to_string()),
+            stable_key: Set(d.stable_key.clone()),
+            name: Set(d.name.clone()),
+            description: Set(d.description.clone()),
+            entitlement_type: Set(d.entitlement_type.as_str().to_owned()),
+            status: Set(d.status.as_str().to_owned()),
+            created_at: Set(d.created_at.to_rfc3339()),
+            updated_at: Set(d.updated_at.to_rfc3339()),
+        }
+        .insert(&self.db)
+        .await?;
         Ok(())
     }
 
     async fn find_entitlement_by_id(&self, id: Uuid) -> Result<Option<EntitlementDefinition>> {
-        let row = sqlx::query_as::<_, EntRow>("SELECT * FROM entitlement_definitions WHERE id = $1")
-            .bind(id.to_string())
-            .fetch_optional(&self.pool)
-            .await?;
-        Ok(row.map(|r| r.into_domain()))
+        Ok(EntEntity::find()
+            .filter(EntColumn::Id.eq(id.to_string()))
+            .one(&self.db)
+            .await?
+            .map(EntModel::into_domain))
     }
 
     async fn find_entitlement_by_key(
@@ -41,64 +61,82 @@ impl EntitlementRepository for PgEntitlementRepository {
         product_id: Uuid,
         stable_key: &str,
     ) -> Result<Option<EntitlementDefinition>> {
-        let row = sqlx::query_as::<_, EntRow>(
-            "SELECT * FROM entitlement_definitions WHERE product_id = $1 AND stable_key = $2",
-        )
-        .bind(product_id.to_string())
-        .bind(stable_key)
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| r.into_domain()))
+        Ok(EntEntity::find()
+            .filter(EntColumn::ProductId.eq(product_id.to_string()))
+            .filter(EntColumn::StableKey.eq(stable_key))
+            .one(&self.db)
+            .await?
+            .map(EntModel::into_domain))
     }
 
     async fn list_entitlements_by_product(
         &self,
         product_id: Uuid,
     ) -> Result<Vec<EntitlementDefinition>> {
-        let rows = sqlx::query_as::<_, EntRow>(
-            "SELECT * FROM entitlement_definitions WHERE product_id = $1 ORDER BY stable_key",
-        )
-        .bind(product_id.to_string())
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        Ok(EntEntity::find()
+            .filter(EntColumn::ProductId.eq(product_id.to_string()))
+            .order_by_asc(EntColumn::StableKey)
+            .all(&self.db)
+            .await?
+            .into_iter()
+            .map(EntModel::into_domain)
+            .collect())
     }
 
     async fn update_entitlement(&self, d: &EntitlementDefinition) -> Result<()> {
-        sqlx::query("UPDATE entitlement_definitions SET name=$1,description=$2,entitlement_type=$3,status=$4,updated_at=$5 WHERE id=$6")
-            .bind(&d.name).bind(&d.description).bind(d.entitlement_type.as_str()).bind(d.status.as_str()).bind(d.updated_at.to_rfc3339()).bind(d.id.to_string())
-            .execute(&self.pool).await?;
+        EntActiveModel {
+            id: Set(d.id.to_string()),
+            name: Set(d.name.clone()),
+            description: Set(d.description.clone()),
+            entitlement_type: Set(d.entitlement_type.as_str().to_owned()),
+            status: Set(d.status.as_str().to_owned()),
+            updated_at: Set(d.updated_at.to_rfc3339()),
+            ..Default::default()
+        }
+        .update(&self.db)
+        .await?;
         Ok(())
     }
 
     async fn delete_entitlement(&self, id: Uuid) -> Result<()> {
-        sqlx::query("DELETE FROM entitlement_definitions WHERE id = $1")
-            .bind(id.to_string())
-            .execute(&self.pool)
-            .await
-            .map_err(|error| {
-                crate::error::AppError::delete_conflict(
-                    error,
-                    "Entitlement cannot be deleted because it is assigned to one or more licenses.",
-                )
-            })?;
+        EntActiveModel {
+            id: Set(id.to_string()),
+            ..Default::default()
+        }
+        .delete(&self.db)
+        .await
+        .map_err(|error| {
+            crate::error::AppError::delete_conflict(
+                error,
+                "Entitlement cannot be deleted because it is assigned to one or more licenses.",
+            )
+        })?;
         Ok(())
     }
 
     async fn create_limit(&self, d: &LimitDefinition) -> Result<()> {
-        sqlx::query("INSERT INTO limit_definitions (id,product_id,stable_key,name,description,unit,status,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)")
-            .bind(d.id.to_string()).bind(d.product_id.to_string()).bind(&d.stable_key).bind(&d.name).bind(&d.description)
-            .bind(&d.unit).bind(d.status.as_str()).bind(d.created_at.to_rfc3339()).bind(d.updated_at.to_rfc3339())
-            .execute(&self.pool).await?;
+        LimitActiveModel {
+            id: Set(d.id.to_string()),
+            product_id: Set(d.product_id.to_string()),
+            stable_key: Set(d.stable_key.clone()),
+            name: Set(d.name.clone()),
+            description: Set(d.description.clone()),
+            unit: Set(d.unit.clone()),
+            status: Set(d.status.as_str().to_owned()),
+            created_at: Set(d.created_at.to_rfc3339()),
+            updated_at: Set(d.updated_at.to_rfc3339()),
+        }
+        .insert(&self.db)
+        .await?;
         Ok(())
     }
 
     async fn find_limit_by_id(&self, id: Uuid) -> Result<Option<LimitDefinition>> {
-        let row = sqlx::query_as::<_, LimRow>("SELECT * FROM limit_definitions WHERE id = $1")
-            .bind(id.to_string())
-            .fetch_optional(&self.pool)
-            .await?;
-        Ok(row.map(|r| r.into_domain()))
+        Ok(LimitEntity::find()
+            .filter(LimitColumn::Id.eq(id.to_string()))
+            .one(&self.db)
+            .await?
+            .map(LimitModel::into_domain))
     }
 
     async fn find_limit_by_key(
@@ -106,47 +144,42 @@ impl EntitlementRepository for PgEntitlementRepository {
         product_id: Uuid,
         stable_key: &str,
     ) -> Result<Option<LimitDefinition>> {
-        let row = sqlx::query_as::<_, LimRow>(
-            "SELECT * FROM limit_definitions WHERE product_id = $1 AND stable_key = $2",
-        )
-        .bind(product_id.to_string())
-        .bind(stable_key)
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| r.into_domain()))
+        Ok(LimitEntity::find()
+            .filter(LimitColumn::ProductId.eq(product_id.to_string()))
+            .filter(LimitColumn::StableKey.eq(stable_key))
+            .one(&self.db)
+            .await?
+            .map(LimitModel::into_domain))
     }
 
     async fn list_limits_by_product(&self, product_id: Uuid) -> Result<Vec<LimitDefinition>> {
-        let rows = sqlx::query_as::<_, LimRow>(
-            "SELECT * FROM limit_definitions WHERE product_id = $1 ORDER BY stable_key",
-        )
-        .bind(product_id.to_string())
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        Ok(LimitEntity::find()
+            .filter(LimitColumn::ProductId.eq(product_id.to_string()))
+            .order_by_asc(LimitColumn::StableKey)
+            .all(&self.db)
+            .await?
+            .into_iter()
+            .map(LimitModel::into_domain)
+            .collect())
     }
 
     async fn update_limit(&self, d: &LimitDefinition) -> Result<()> {
-        sqlx::query("UPDATE limit_definitions SET name=$1,description=$2,unit=$3,status=$4,updated_at=$5 WHERE id=$6")
-            .bind(&d.name).bind(&d.description).bind(&d.unit).bind(d.status.as_str()).bind(d.updated_at.to_rfc3339()).bind(d.id.to_string())
-            .execute(&self.pool).await?;
+        LimitActiveModel {
+            id: Set(d.id.to_string()),
+            name: Set(d.name.clone()),
+            description: Set(d.description.clone()),
+            unit: Set(d.unit.clone()),
+            status: Set(d.status.as_str().to_owned()),
+            updated_at: Set(d.updated_at.to_rfc3339()),
+            ..Default::default()
+        }
+        .update(&self.db)
+        .await?;
         Ok(())
     }
 }
 
-#[derive(sqlx::FromRow)]
-struct EntRow {
-    id: String,
-    product_id: String,
-    stable_key: String,
-    name: String,
-    description: Option<String>,
-    entitlement_type: String,
-    status: String,
-    created_at: String,
-    updated_at: String,
-}
-impl EntRow {
+impl EntModel {
     fn into_domain(self) -> EntitlementDefinition {
         EntitlementDefinition {
             id: Uuid::parse_str(&self.id).unwrap(),
@@ -163,19 +196,7 @@ impl EntRow {
     }
 }
 
-#[derive(sqlx::FromRow)]
-struct LimRow {
-    id: String,
-    product_id: String,
-    stable_key: String,
-    name: String,
-    description: Option<String>,
-    unit: Option<String>,
-    status: String,
-    created_at: String,
-    updated_at: String,
-}
-impl LimRow {
+impl LimitModel {
     fn into_domain(self) -> LimitDefinition {
         LimitDefinition {
             id: Uuid::parse_str(&self.id).unwrap(),

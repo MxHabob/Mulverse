@@ -1,13 +1,18 @@
 use crate::domain::artifacts::*;
 use crate::error::Result;
-use sqlx::PgPool;
+use crate::infrastructure::database::entities::release_artifacts::{
+    ActiveModel, Column, Entity, Model,
+};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+};
 use uuid::Uuid;
 
 pub struct PgArtifactRepository {
-    pool: PgPool,
+    pool: DatabaseConnection,
 }
 impl PgArtifactRepository {
-    pub fn new(pool: PgPool) -> Self {
+    pub fn new(pool: DatabaseConnection) -> Self {
         Self { pool }
     }
 }
@@ -21,30 +26,40 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 #[async_trait::async_trait]
 impl ArtifactRepository for PgArtifactRepository {
     async fn create(&self, a: &ReleaseArtifact) -> Result<()> {
-        sqlx::query("INSERT INTO release_artifacts (id,release_id,platform,architecture,file_name,storage_path,checksum_sha256,signature,file_size_bytes,status,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)")
-            .bind(a.id.to_string()).bind(a.release_id.to_string()).bind(&a.platform).bind(&a.architecture)
-            .bind(&a.file_name).bind(&a.storage_path).bind(&a.checksum_sha256).bind(&a.signature)
-            .bind(a.file_size_bytes).bind(a.status.as_str()).bind(a.created_at.to_rfc3339())
-            .execute(&self.pool).await?;
+        ActiveModel {
+            id: Set(a.id.to_string()),
+            release_id: Set(a.release_id.to_string()),
+            platform: Set(a.platform.clone()),
+            architecture: Set(a.architecture.clone()),
+            file_name: Set(a.file_name.clone()),
+            storage_path: Set(a.storage_path.clone()),
+            checksum_sha256: Set(a.checksum_sha256.clone()),
+            signature: Set(a.signature.clone()),
+            file_size_bytes: Set(a.file_size_bytes),
+            status: Set(a.status.as_str().to_string()),
+            created_at: Set(a.created_at.to_rfc3339()),
+        }
+        .insert(&self.pool)
+        .await?;
         Ok(())
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<ReleaseArtifact>> {
-        let row = sqlx::query_as::<_, ArtRow>("SELECT * FROM release_artifacts WHERE id = $1")
-            .bind(id.to_string())
-            .fetch_optional(&self.pool)
+        let model = Entity::find()
+            .filter(Column::Id.eq(id.to_string()))
+            .one(&self.pool)
             .await?;
-        Ok(row.map(|r| r.into_domain()))
+        Ok(model.map(Model::into_domain))
     }
 
     async fn list_by_release(&self, rid: Uuid) -> Result<Vec<ReleaseArtifact>> {
-        let rows = sqlx::query_as::<_, ArtRow>(
-            "SELECT * FROM release_artifacts WHERE release_id = $1 ORDER BY platform, architecture",
-        )
-        .bind(rid.to_string())
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let models = Entity::find()
+            .filter(Column::ReleaseId.eq(rid.to_string()))
+            .order_by_asc(Column::Platform)
+            .order_by_asc(Column::Architecture)
+            .all(&self.pool)
+            .await?;
+        Ok(models.into_iter().map(Model::into_domain).collect())
     }
 
     async fn find_by_platform(
@@ -53,35 +68,31 @@ impl ArtifactRepository for PgArtifactRepository {
         platform: &str,
         arch: &str,
     ) -> Result<Option<ReleaseArtifact>> {
-        let row = sqlx::query_as::<_, ArtRow>("SELECT * FROM release_artifacts WHERE release_id = $1 AND platform = $2 AND architecture = $3")
-            .bind(rid.to_string()).bind(platform).bind(arch).fetch_optional(&self.pool).await?;
-        Ok(row.map(|r| r.into_domain()))
+        let model = Entity::find()
+            .filter(Column::ReleaseId.eq(rid.to_string()))
+            .filter(Column::Platform.eq(platform))
+            .filter(Column::Architecture.eq(arch))
+            .one(&self.pool)
+            .await?;
+        Ok(model.map(Model::into_domain))
     }
 
     async fn update(&self, a: &ReleaseArtifact) -> Result<()> {
-        sqlx::query("UPDATE release_artifacts SET status=$1,checksum_sha256=$2,signature=$3,file_size_bytes=$4 WHERE id=$5")
-            .bind(a.status.as_str()).bind(&a.checksum_sha256).bind(&a.signature).bind(a.file_size_bytes).bind(a.id.to_string())
-            .execute(&self.pool).await?;
+        ActiveModel {
+            id: Set(a.id.to_string()),
+            status: Set(a.status.as_str().to_string()),
+            checksum_sha256: Set(a.checksum_sha256.clone()),
+            signature: Set(a.signature.clone()),
+            file_size_bytes: Set(a.file_size_bytes),
+            ..Default::default()
+        }
+        .update(&self.pool)
+        .await?;
         Ok(())
     }
 }
 
-#[derive(sqlx::FromRow)]
-struct ArtRow {
-    id: String,
-    release_id: String,
-    platform: String,
-    architecture: String,
-    file_name: String,
-    storage_path: String,
-    checksum_sha256: String,
-    signature: Option<String>,
-    file_size_bytes: i64,
-    status: String,
-    created_at: String,
-}
-
-impl ArtRow {
+impl Model {
     fn into_domain(self) -> ReleaseArtifact {
         ReleaseArtifact {
             id: Uuid::parse_str(&self.id).unwrap(),

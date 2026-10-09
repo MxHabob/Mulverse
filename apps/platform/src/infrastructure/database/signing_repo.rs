@@ -1,14 +1,20 @@
 use crate::domain::signing::*;
 use crate::error::Result;
-use sqlx::PgPool;
+use crate::infrastructure::database::entities::signing_keys::{
+    ActiveModel as SigningKeyActiveModel, Column as SigningKeyColumn, Entity as SigningKeyEntity,
+    Model as SigningKeyModel,
+};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+};
 use uuid::Uuid;
 
 pub struct PgSigningKeyRepository {
-    pool: PgPool,
+    db: DatabaseConnection,
 }
 impl PgSigningKeyRepository {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub fn new(db: DatabaseConnection) -> Self {
+        Self { db }
     }
 }
 
@@ -28,70 +34,70 @@ fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
 #[async_trait::async_trait]
 impl SigningKeyRepository for PgSigningKeyRepository {
     async fn create(&self, k: &SigningKey) -> Result<()> {
-        sqlx::query("INSERT INTO signing_keys (id,key_version,algorithm,public_key_b64,private_key_encrypted_b64,status,created_at,rotated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)")
-            .bind(k.id.to_string()).bind(k.key_version).bind(&k.algorithm).bind(&k.public_key_b64).bind(&k.private_key_encrypted_b64)
-            .bind(k.status.as_str()).bind(k.created_at.to_rfc3339()).bind(k.rotated_at.map(|v| v.to_rfc3339()))
-            .execute(&self.pool).await?;
+        SigningKeyActiveModel {
+            id: Set(k.id.to_string()),
+            key_version: Set(k.key_version),
+            algorithm: Set(k.algorithm.clone()),
+            public_key_b64: Set(k.public_key_b64.clone()),
+            private_key_encrypted_b64: Set(k.private_key_encrypted_b64.clone()),
+            status: Set(k.status.as_str().to_owned()),
+            created_at: Set(k.created_at.to_rfc3339()),
+            rotated_at: Set(k.rotated_at.map(|v| v.to_rfc3339())),
+        }
+        .insert(&self.db)
+        .await?;
         Ok(())
     }
 
     async fn find_active(&self) -> Result<Option<SigningKey>> {
-        let row = sqlx::query_as::<_, SKRow>(
-            "SELECT * FROM signing_keys WHERE status = 'active' ORDER BY key_version DESC LIMIT 1",
-        )
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| r.into_domain()))
+        Ok(SigningKeyEntity::find()
+            .filter(SigningKeyColumn::Status.eq("active"))
+            .order_by_desc(SigningKeyColumn::KeyVersion)
+            .one(&self.db)
+            .await?
+            .map(SigningKeyModel::into_domain))
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<SigningKey>> {
-        let row = sqlx::query_as::<_, SKRow>("SELECT * FROM signing_keys WHERE id = $1")
-            .bind(id.to_string())
-            .fetch_optional(&self.pool)
-            .await?;
-        Ok(row.map(|r| r.into_domain()))
+        Ok(SigningKeyEntity::find()
+            .filter(SigningKeyColumn::Id.eq(id.to_string()))
+            .one(&self.db)
+            .await?
+            .map(SigningKeyModel::into_domain))
     }
 
     async fn find_by_kid(&self, kid: &str) -> Result<Option<SigningKey>> {
-        let row = sqlx::query_as::<_, SKRow>("SELECT * FROM signing_keys WHERE id = $1")
-            .bind(kid)
-            .fetch_optional(&self.pool)
-            .await?;
-        Ok(row.map(|r| r.into_domain()))
+        Ok(SigningKeyEntity::find()
+            .filter(SigningKeyColumn::Id.eq(kid))
+            .one(&self.db)
+            .await?
+            .map(SigningKeyModel::into_domain))
     }
 
     async fn list_all(&self) -> Result<Vec<SigningKey>> {
-        let rows =
-            sqlx::query_as::<_, SKRow>("SELECT * FROM signing_keys ORDER BY key_version DESC")
-                .fetch_all(&self.pool)
-                .await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        Ok(SigningKeyEntity::find()
+            .order_by_desc(SigningKeyColumn::KeyVersion)
+            .all(&self.db)
+            .await?
+            .into_iter()
+            .map(SigningKeyModel::into_domain)
+            .collect())
     }
 
     async fn update(&self, k: &SigningKey) -> Result<()> {
-        sqlx::query("UPDATE signing_keys SET status=$1,rotated_at=$2 WHERE id=$3")
-            .bind(k.status.as_str())
-            .bind(k.rotated_at.map(|v| v.to_rfc3339()))
-            .bind(k.id.to_string())
-            .execute(&self.pool)
-            .await?;
+        SigningKeyActiveModel {
+            id: Set(k.id.to_string()),
+            status: Set(k.status.as_str().to_owned()),
+            rotated_at: Set(k.rotated_at.map(|v| v.to_rfc3339())),
+            ..Default::default()
+        }
+        .update(&self.db)
+        .await?;
         Ok(())
     }
 }
 
-#[derive(sqlx::FromRow)]
-struct SKRow {
-    id: String,
-    key_version: i32,
-    algorithm: String,
-    public_key_b64: String,
-    private_key_encrypted_b64: String,
-    status: String,
-    created_at: String,
-    rotated_at: Option<String>,
-}
-
-impl SKRow {
+impl SigningKeyModel {
     fn into_domain(self) -> SigningKey {
         SigningKey {
             id: Uuid::parse_str(&self.id).unwrap(),

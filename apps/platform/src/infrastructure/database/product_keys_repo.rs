@@ -1,14 +1,19 @@
 use crate::domain::product_keys::*;
 use crate::error::Result;
-use sqlx::PgPool;
+use crate::infrastructure::database::entities::product_keys::{
+    ActiveModel as KeyActiveModel, Column as KeyColumn, Entity as KeyEntity, Model as KeyModel,
+};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+};
 use uuid::Uuid;
 
 pub struct PgProductKeyRepository {
-    pool: PgPool,
+    db: DatabaseConnection,
 }
 impl PgProductKeyRepository {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub fn new(db: DatabaseConnection) -> Self {
+        Self { db }
     }
 }
 
@@ -28,85 +33,87 @@ fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
 #[async_trait::async_trait]
 impl ProductKeyRepository for PgProductKeyRepository {
     async fn create(&self, k: &ProductKey) -> Result<()> {
-        sqlx::query(
-            "INSERT INTO product_keys (id,product_id,edition_id,plan_id,key_hash,key_prefix,status,issued_to_organization_id,generated_at,issued_at,activated_at,revoked_at,revoked_by,revocation_reason,expires_at,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)")
-            .bind(k.id.to_string()).bind(k.product_id.to_string())
-            .bind(k.edition_id.map(|v| v.to_string())).bind(k.plan_id.map(|v| v.to_string()))
-            .bind(&k.key_hash).bind(&k.key_prefix).bind(k.status.as_str())
-            .bind(k.issued_to_organization_id.map(|v| v.to_string()))
-            .bind(k.generated_at.to_rfc3339())
-            .bind(k.issued_at.map(|v| v.to_rfc3339())).bind(k.activated_at.map(|v| v.to_rfc3339()))
-            .bind(k.revoked_at.map(|v| v.to_rfc3339())).bind(&k.revoked_by).bind(&k.revocation_reason)
-            .bind(k.expires_at.map(|v| v.to_rfc3339())).bind(k.created_at.to_rfc3339())
-            .execute(&self.pool).await?;
+        KeyActiveModel {
+            id: Set(k.id.to_string()),
+            product_id: Set(k.product_id.to_string()),
+            edition_id: Set(k.edition_id.map(|v| v.to_string())),
+            plan_id: Set(k.plan_id.map(|v| v.to_string())),
+            key_hash: Set(k.key_hash.clone()),
+            key_prefix: Set(k.key_prefix.clone()),
+            status: Set(k.status.as_str().to_owned()),
+            issued_to_organization_id: Set(k.issued_to_organization_id.map(|v| v.to_string())),
+            generated_at: Set(k.generated_at.to_rfc3339()),
+            issued_at: Set(k.issued_at.map(|v| v.to_rfc3339())),
+            activated_at: Set(k.activated_at.map(|v| v.to_rfc3339())),
+            revoked_at: Set(k.revoked_at.map(|v| v.to_rfc3339())),
+            revoked_by: Set(k.revoked_by.clone()),
+            revocation_reason: Set(k.revocation_reason.clone()),
+            expires_at: Set(k.expires_at.map(|v| v.to_rfc3339())),
+            created_at: Set(k.created_at.to_rfc3339()),
+        }
+        .insert(&self.db)
+        .await?;
         Ok(())
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<ProductKey>> {
-        let row = sqlx::query_as::<_, KeyRow>("SELECT * FROM product_keys WHERE id = $1")
-            .bind(id.to_string())
-            .fetch_optional(&self.pool)
-            .await?;
-        Ok(row.map(|r| r.into_domain()))
+        Ok(KeyEntity::find()
+            .filter(KeyColumn::Id.eq(id.to_string()))
+            .one(&self.db)
+            .await?
+            .map(KeyModel::into_domain))
     }
 
     async fn find_by_hash(&self, key_hash: &str) -> Result<Option<ProductKey>> {
-        let row = sqlx::query_as::<_, KeyRow>("SELECT * FROM product_keys WHERE key_hash = $1")
-            .bind(key_hash)
-            .fetch_optional(&self.pool)
-            .await?;
-        Ok(row.map(|r| r.into_domain()))
+        Ok(KeyEntity::find()
+            .filter(KeyColumn::KeyHash.eq(key_hash))
+            .one(&self.db)
+            .await?
+            .map(KeyModel::into_domain))
     }
 
     async fn list_by_product(&self, product_id: Uuid) -> Result<Vec<ProductKey>> {
-        let rows = sqlx::query_as::<_, KeyRow>(
-            "SELECT * FROM product_keys WHERE product_id = $1 ORDER BY created_at DESC",
-        )
-        .bind(product_id.to_string())
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        Ok(KeyEntity::find()
+            .filter(KeyColumn::ProductId.eq(product_id.to_string()))
+            .order_by_desc(KeyColumn::CreatedAt)
+            .all(&self.db)
+            .await?
+            .into_iter()
+            .map(KeyModel::into_domain)
+            .collect())
     }
 
     async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<ProductKey>> {
-        let rows = sqlx::query_as::<_, KeyRow>("SELECT * FROM product_keys WHERE issued_to_organization_id = $1 ORDER BY created_at DESC")
-            .bind(org_id.to_string()).fetch_all(&self.pool).await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        Ok(KeyEntity::find()
+            .filter(KeyColumn::IssuedToOrganizationId.eq(org_id.to_string()))
+            .order_by_desc(KeyColumn::CreatedAt)
+            .all(&self.db)
+            .await?
+            .into_iter()
+            .map(KeyModel::into_domain)
+            .collect())
     }
 
     async fn update(&self, k: &ProductKey) -> Result<()> {
-        sqlx::query("UPDATE product_keys SET status=$1,issued_to_organization_id=$2,issued_at=$3,activated_at=$4,revoked_at=$5,revoked_by=$6,revocation_reason=$7,expires_at=$8 WHERE id=$9")
-            .bind(k.status.as_str())
-            .bind(k.issued_to_organization_id.map(|v| v.to_string()))
-            .bind(k.issued_at.map(|v| v.to_rfc3339())).bind(k.activated_at.map(|v| v.to_rfc3339()))
-            .bind(k.revoked_at.map(|v| v.to_rfc3339())).bind(&k.revoked_by).bind(&k.revocation_reason)
-            .bind(k.expires_at.map(|v| v.to_rfc3339())).bind(k.id.to_string())
-            .execute(&self.pool).await?;
+        KeyActiveModel {
+            id: Set(k.id.to_string()),
+            status: Set(k.status.as_str().to_owned()),
+            issued_to_organization_id: Set(k.issued_to_organization_id.map(|v| v.to_string())),
+            issued_at: Set(k.issued_at.map(|v| v.to_rfc3339())),
+            activated_at: Set(k.activated_at.map(|v| v.to_rfc3339())),
+            revoked_at: Set(k.revoked_at.map(|v| v.to_rfc3339())),
+            revoked_by: Set(k.revoked_by.clone()),
+            revocation_reason: Set(k.revocation_reason.clone()),
+            expires_at: Set(k.expires_at.map(|v| v.to_rfc3339())),
+            ..Default::default()
+        }
+        .update(&self.db)
+        .await?;
         Ok(())
     }
 }
 
-#[derive(sqlx::FromRow)]
-struct KeyRow {
-    id: String,
-    product_id: String,
-    edition_id: Option<String>,
-    plan_id: Option<String>,
-    key_hash: String,
-    key_prefix: String,
-    status: String,
-    issued_to_organization_id: Option<String>,
-    generated_at: String,
-    issued_at: Option<String>,
-    activated_at: Option<String>,
-    revoked_at: Option<String>,
-    revoked_by: Option<String>,
-    revocation_reason: Option<String>,
-    expires_at: Option<String>,
-    created_at: String,
-}
-
-impl KeyRow {
+impl KeyModel {
     fn into_domain(self) -> ProductKey {
         ProductKey {
             id: Uuid::parse_str(&self.id).unwrap(),

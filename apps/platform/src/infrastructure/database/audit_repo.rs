@@ -1,13 +1,17 @@
 use crate::domain::audit::*;
 use crate::error::Result;
-use sqlx::PgPool;
+use crate::infrastructure::database::entities::audit_events::{ActiveModel, Column, Entity, Model};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
+    QuerySelect, Set,
+};
 use uuid::Uuid;
 
 pub struct PgAuditRepository {
-    pool: PgPool,
+    pool: DatabaseConnection,
 }
 impl PgAuditRepository {
-    pub fn new(pool: PgPool) -> Self {
+    pub fn new(pool: DatabaseConnection) -> Self {
         Self { pool }
     }
 }
@@ -21,19 +25,34 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 #[async_trait::async_trait]
 impl AuditRepository for PgAuditRepository {
     async fn create(&self, e: &AuditEvent) -> Result<()> {
-        sqlx::query("INSERT INTO audit_events (id,event_type,actor_id,actor_type,product_id,organization_id,resource_type,resource_id,action,details,ip_address,timestamp) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)")
-            .bind(e.id.to_string()).bind(&e.event_type).bind(&e.actor_id).bind(&e.actor_type)
-            .bind(e.product_id.map(|v| v.to_string())).bind(e.organization_id.map(|v| v.to_string()))
-            .bind(&e.resource_type).bind(&e.resource_id).bind(&e.action).bind(&e.details).bind(&e.ip_address)
-            .bind(e.timestamp.to_rfc3339())
-            .execute(&self.pool).await?;
+        ActiveModel {
+            id: Set(e.id.to_string()),
+            event_type: Set(e.event_type.clone()),
+            actor_id: Set(e.actor_id.clone()),
+            actor_type: Set(e.actor_type.clone()),
+            product_id: Set(e.product_id.map(|v| v.to_string())),
+            organization_id: Set(e.organization_id.map(|v| v.to_string())),
+            resource_type: Set(e.resource_type.clone()),
+            resource_id: Set(e.resource_id.clone()),
+            action: Set(e.action.clone()),
+            details: Set(e.details.clone()),
+            ip_address: Set(e.ip_address.clone()),
+            timestamp: Set(e.timestamp.to_rfc3339()),
+        }
+        .insert(&self.pool)
+        .await?;
         Ok(())
     }
 
     async fn list_by_product(&self, pid: Uuid, limit: i64, offset: i64) -> Result<Vec<AuditEvent>> {
-        let rows = sqlx::query_as::<_, EvRow>("SELECT * FROM audit_events WHERE product_id = $1 ORDER BY timestamp DESC LIMIT $2 OFFSET $3")
-            .bind(pid.to_string()).bind(limit).bind(offset).fetch_all(&self.pool).await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let models = Entity::find()
+            .filter(Column::ProductId.eq(pid.to_string()))
+            .order_by_desc(Column::Timestamp)
+            .limit(limit.max(0) as u64)
+            .offset(offset.max(0) as u64)
+            .all(&self.pool)
+            .await?;
+        Ok(models.into_iter().map(Model::into_domain).collect())
     }
 
     async fn list_by_organization(
@@ -42,9 +61,14 @@ impl AuditRepository for PgAuditRepository {
         limit: i64,
         offset: i64,
     ) -> Result<Vec<AuditEvent>> {
-        let rows = sqlx::query_as::<_, EvRow>("SELECT * FROM audit_events WHERE organization_id = $1 ORDER BY timestamp DESC LIMIT $2 OFFSET $3")
-            .bind(oid.to_string()).bind(limit).bind(offset).fetch_all(&self.pool).await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let models = Entity::find()
+            .filter(Column::OrganizationId.eq(oid.to_string()))
+            .order_by_desc(Column::Timestamp)
+            .limit(limit.max(0) as u64)
+            .offset(offset.max(0) as u64)
+            .all(&self.pool)
+            .await?;
+        Ok(models.into_iter().map(Model::into_domain).collect())
     }
 
     async fn list_by_resource(
@@ -54,40 +78,29 @@ impl AuditRepository for PgAuditRepository {
         limit: i64,
         offset: i64,
     ) -> Result<Vec<AuditEvent>> {
-        let rows = sqlx::query_as::<_, EvRow>("SELECT * FROM audit_events WHERE resource_type = $1 AND resource_id = $2 ORDER BY timestamp DESC LIMIT $3 OFFSET $4")
-            .bind(resource_type).bind(resource_id).bind(limit).bind(offset).fetch_all(&self.pool).await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let models = Entity::find()
+            .filter(Column::ResourceType.eq(resource_type))
+            .filter(Column::ResourceId.eq(resource_id))
+            .order_by_desc(Column::Timestamp)
+            .limit(limit.max(0) as u64)
+            .offset(offset.max(0) as u64)
+            .all(&self.pool)
+            .await?;
+        Ok(models.into_iter().map(Model::into_domain).collect())
     }
 
     async fn list_recent(&self, limit: i64, offset: i64) -> Result<Vec<AuditEvent>> {
-        let rows = sqlx::query_as::<_, EvRow>(
-            "SELECT * FROM audit_events ORDER BY timestamp DESC LIMIT $1 OFFSET $2",
-        )
-        .bind(limit)
-        .bind(offset)
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let models = Entity::find()
+            .order_by_desc(Column::Timestamp)
+            .limit(limit.max(0) as u64)
+            .offset(offset.max(0) as u64)
+            .all(&self.pool)
+            .await?;
+        Ok(models.into_iter().map(Model::into_domain).collect())
     }
 }
 
-#[derive(sqlx::FromRow)]
-struct EvRow {
-    id: String,
-    event_type: String,
-    actor_id: Option<String>,
-    actor_type: Option<String>,
-    product_id: Option<String>,
-    organization_id: Option<String>,
-    resource_type: String,
-    resource_id: String,
-    action: String,
-    details: Option<String>,
-    ip_address: Option<String>,
-    timestamp: String,
-}
-
-impl EvRow {
+impl Model {
     fn into_domain(self) -> AuditEvent {
         AuditEvent {
             id: Uuid::parse_str(&self.id).unwrap(),

@@ -21,7 +21,7 @@ pub enum AppError {
     Forbidden { message: String },
 
     #[error("Database error: {0}")]
-    Database(#[from] sqlx::Error),
+    Database(#[from] sea_orm::DbErr),
 
     #[error("Signing error: {message}")]
     Signing { message: String },
@@ -31,11 +31,11 @@ pub enum AppError {
 }
 
 impl AppError {
-    pub fn delete_conflict(error: sqlx::Error, message: &'static str) -> Self {
+    pub fn delete_conflict(error: sea_orm::DbErr, message: &'static str) -> Self {
         if matches!(
             &error,
-            sqlx::Error::Database(database_error)
-                if database_error.code().as_deref() == Some("787")
+            sea_orm::DbErr::Exec(sea_orm::RuntimeErr::SqlxError(database_error))
+                if database_error.as_database_error().is_some_and(|error| error.code().as_deref() == Some("23503"))
         ) {
             Self::conflict(message)
         } else {

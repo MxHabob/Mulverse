@@ -1,46 +1,63 @@
 use crate::domain::catalog::*;
 use crate::error::Result;
-use sqlx::PgPool;
+use crate::infrastructure::database::entities::{
+    plan_entitlements::{
+        ActiveModel as PlanEntitlementActiveModel, Column as PlanEntitlementColumn,
+        Entity as PlanEntitlementEntity,
+    },
+    plan_limits::{
+        ActiveModel as PlanLimitActiveModel, Column as PlanLimitColumn, Entity as PlanLimitEntity,
+    },
+    product_editions::{
+        ActiveModel as EditionActiveModel, Column as EditionColumn, Entity as EditionEntity,
+        Model as EditionModel,
+    },
+    product_plans::{
+        ActiveModel as PlanActiveModel, Column as PlanColumn, Entity as PlanEntity,
+        Model as PlanModel,
+    },
+};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    TransactionTrait,
+};
 use uuid::Uuid;
 
 pub struct PgCatalogRepository {
-    pool: PgPool,
+    db: DatabaseConnection,
 }
 impl PgCatalogRepository {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub fn new(db: DatabaseConnection) -> Self {
+        Self { db }
     }
 
     async fn load_plan_config(
         &self,
         plan_id: &str,
     ) -> Result<(Vec<PlanEntitlement>, Vec<PlanLimit>)> {
-        let entitlement_rows = sqlx::query_as::<_, (String, bool)>(
-            "SELECT entitlement_definition_id, granted FROM plan_entitlements WHERE plan_id = $1",
-        )
-        .bind(plan_id)
-        .fetch_all(&self.pool)
-        .await?;
-        let limit_rows = sqlx::query_as::<_, (String, i64)>(
-            "SELECT limit_definition_id, max_value FROM plan_limits WHERE plan_id = $1",
-        )
-        .bind(plan_id)
-        .fetch_all(&self.pool)
-        .await?;
+        let entitlement_rows = PlanEntitlementEntity::find()
+            .filter(PlanEntitlementColumn::PlanId.eq(plan_id))
+            .all(&self.db)
+            .await?;
+        let limit_rows = PlanLimitEntity::find()
+            .filter(PlanLimitColumn::PlanId.eq(plan_id))
+            .all(&self.db)
+            .await?;
 
         Ok((
             entitlement_rows
                 .into_iter()
-                .map(|(id, granted)| PlanEntitlement {
-                    entitlement_definition_id: Uuid::parse_str(&id).unwrap(),
-                    granted,
+                .map(|row| PlanEntitlement {
+                    entitlement_definition_id: Uuid::parse_str(&row.entitlement_definition_id)
+                        .unwrap(),
+                    granted: row.granted,
                 })
                 .collect(),
             limit_rows
                 .into_iter()
-                .map(|(id, max_value)| PlanLimit {
-                    limit_definition_id: Uuid::parse_str(&id).unwrap(),
-                    max_value,
+                .map(|row| PlanLimit {
+                    limit_definition_id: Uuid::parse_str(&row.limit_definition_id).unwrap(),
+                    max_value: row.max_value,
                 })
                 .collect(),
         ))
@@ -56,80 +73,114 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 #[async_trait::async_trait]
 impl CatalogRepository for PgCatalogRepository {
     async fn create_edition(&self, e: &ProductEdition) -> Result<()> {
-        sqlx::query("INSERT INTO product_editions (id, product_id, stable_key, name, description, status, display_order, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)")
-            .bind(e.id.to_string()).bind(e.product_id.to_string()).bind(&e.stable_key).bind(&e.name).bind(&e.description)
-            .bind(e.status.as_str()).bind(e.display_order).bind(e.created_at.to_rfc3339()).bind(e.updated_at.to_rfc3339())
-            .execute(&self.pool).await?;
+        EditionActiveModel {
+            id: Set(e.id.to_string()),
+            product_id: Set(e.product_id.to_string()),
+            stable_key: Set(e.stable_key.clone()),
+            name: Set(e.name.clone()),
+            description: Set(e.description.clone()),
+            status: Set(e.status.as_str().to_owned()),
+            display_order: Set(e.display_order),
+            created_at: Set(e.created_at.to_rfc3339()),
+            updated_at: Set(e.updated_at.to_rfc3339()),
+        }
+        .insert(&self.db)
+        .await?;
         Ok(())
     }
 
     async fn find_edition_by_id(&self, id: Uuid) -> Result<Option<ProductEdition>> {
-        let row = sqlx::query_as::<_, EditionRow>("SELECT * FROM product_editions WHERE id = $1")
-            .bind(id.to_string())
-            .fetch_optional(&self.pool)
-            .await?;
-        Ok(row.map(|r| r.into_domain()))
+        Ok(EditionEntity::find()
+            .filter(EditionColumn::Id.eq(id.to_string()))
+            .one(&self.db)
+            .await?
+            .map(EditionModel::into_domain))
     }
 
     async fn list_editions_by_product(&self, product_id: Uuid) -> Result<Vec<ProductEdition>> {
-        let rows = sqlx::query_as::<_, EditionRow>(
-            "SELECT * FROM product_editions WHERE product_id = $1 ORDER BY display_order",
-        )
-        .bind(product_id.to_string())
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        Ok(EditionEntity::find()
+            .filter(EditionColumn::ProductId.eq(product_id.to_string()))
+            .order_by_asc(EditionColumn::DisplayOrder)
+            .all(&self.db)
+            .await?
+            .into_iter()
+            .map(EditionModel::into_domain)
+            .collect())
     }
 
     async fn update_edition(&self, e: &ProductEdition) -> Result<()> {
-        sqlx::query("UPDATE product_editions SET name=$1, description=$2, status=$3, display_order=$4, updated_at=$5 WHERE id=$6")
-            .bind(&e.name).bind(&e.description).bind(e.status.as_str()).bind(e.display_order).bind(e.updated_at.to_rfc3339()).bind(e.id.to_string())
-            .execute(&self.pool).await?;
+        EditionActiveModel {
+            id: Set(e.id.to_string()),
+            name: Set(e.name.clone()),
+            description: Set(e.description.clone()),
+            status: Set(e.status.as_str().to_owned()),
+            display_order: Set(e.display_order),
+            updated_at: Set(e.updated_at.to_rfc3339()),
+            ..Default::default()
+        }
+        .update(&self.db)
+        .await?;
         Ok(())
     }
 
     async fn delete_edition(&self, id: Uuid) -> Result<()> {
-        sqlx::query("DELETE FROM product_editions WHERE id = $1")
-            .bind(id.to_string())
-            .execute(&self.pool)
-            .await
-            .map_err(|error| crate::error::AppError::delete_conflict(
+        EditionActiveModel {
+            id: Set(id.to_string()),
+            ..Default::default()
+        }
+        .delete(&self.db)
+        .await
+        .map_err(|error| {
+            crate::error::AppError::delete_conflict(
                 error,
                 "Edition cannot be deleted while plans, licenses, or product keys reference it.",
-            ))?;
+            )
+        })?;
         Ok(())
     }
 
     async fn create_plan(&self, p: &ProductPlan) -> Result<()> {
-        let mut tx = self.pool.begin().await?;
-        sqlx::query("INSERT INTO product_plans (id, product_id, edition_id, stable_key, name, description, status, display_order, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)")
-            .bind(p.id.to_string()).bind(p.product_id.to_string()).bind(p.edition_id.to_string()).bind(&p.stable_key).bind(&p.name)
-            .bind(&p.description).bind(p.status.as_str()).bind(p.display_order).bind(p.created_at.to_rfc3339()).bind(p.updated_at.to_rfc3339())
-            .execute(&mut *tx).await?;
+        let tx = self.db.begin().await?;
+        PlanActiveModel {
+            id: Set(p.id.to_string()),
+            product_id: Set(p.product_id.to_string()),
+            edition_id: Set(p.edition_id.to_string()),
+            stable_key: Set(p.stable_key.clone()),
+            name: Set(p.name.clone()),
+            description: Set(p.description.clone()),
+            status: Set(p.status.as_str().to_owned()),
+            display_order: Set(p.display_order),
+            created_at: Set(p.created_at.to_rfc3339()),
+            updated_at: Set(p.updated_at.to_rfc3339()),
+        }
+        .insert(&tx)
+        .await?;
         for entitlement in &p.entitlements {
-            sqlx::query("INSERT INTO plan_entitlements (plan_id, entitlement_definition_id, granted) VALUES ($1, $2, $3)")
-                .bind(p.id.to_string())
-                .bind(entitlement.entitlement_definition_id.to_string())
-                .bind(entitlement.granted)
-                .execute(&mut *tx)
-                .await?;
+            PlanEntitlementActiveModel {
+                plan_id: Set(p.id.to_string()),
+                entitlement_definition_id: Set(entitlement.entitlement_definition_id.to_string()),
+                granted: Set(entitlement.granted),
+            }
+            .insert(&tx)
+            .await?;
         }
         for limit in &p.limits {
-            sqlx::query("INSERT INTO plan_limits (plan_id, limit_definition_id, max_value) VALUES ($1, $2, $3)")
-                .bind(p.id.to_string())
-                .bind(limit.limit_definition_id.to_string())
-                .bind(limit.max_value)
-                .execute(&mut *tx)
-                .await?;
+            PlanLimitActiveModel {
+                plan_id: Set(p.id.to_string()),
+                limit_definition_id: Set(limit.limit_definition_id.to_string()),
+                max_value: Set(limit.max_value),
+            }
+            .insert(&tx)
+            .await?;
         }
         tx.commit().await?;
         Ok(())
     }
 
     async fn find_plan_by_id(&self, id: Uuid) -> Result<Option<ProductPlan>> {
-        let row = sqlx::query_as::<_, PlanRow>("SELECT * FROM product_plans WHERE id = $1")
-            .bind(id.to_string())
-            .fetch_optional(&self.pool)
+        let row = PlanEntity::find()
+            .filter(PlanColumn::Id.eq(id.to_string()))
+            .one(&self.db)
             .await?;
         match row {
             Some(row) => {
@@ -141,12 +192,11 @@ impl CatalogRepository for PgCatalogRepository {
     }
 
     async fn list_plans_by_edition(&self, edition_id: Uuid) -> Result<Vec<ProductPlan>> {
-        let rows = sqlx::query_as::<_, PlanRow>(
-            "SELECT * FROM product_plans WHERE edition_id = $1 ORDER BY display_order",
-        )
-        .bind(edition_id.to_string())
-        .fetch_all(&self.pool)
-        .await?;
+        let rows = PlanEntity::find()
+            .filter(PlanColumn::EditionId.eq(edition_id.to_string()))
+            .order_by_asc(PlanColumn::DisplayOrder)
+            .all(&self.db)
+            .await?;
         let mut plans = Vec::with_capacity(rows.len());
         for row in rows {
             let (entitlements, limits) = self.load_plan_config(&row.id).await?;
@@ -156,12 +206,11 @@ impl CatalogRepository for PgCatalogRepository {
     }
 
     async fn list_plans_by_product(&self, product_id: Uuid) -> Result<Vec<ProductPlan>> {
-        let rows = sqlx::query_as::<_, PlanRow>(
-            "SELECT * FROM product_plans WHERE product_id = $1 ORDER BY display_order",
-        )
-        .bind(product_id.to_string())
-        .fetch_all(&self.pool)
-        .await?;
+        let rows = PlanEntity::find()
+            .filter(PlanColumn::ProductId.eq(product_id.to_string()))
+            .order_by_asc(PlanColumn::DisplayOrder)
+            .all(&self.db)
+            .await?;
         let mut plans = Vec::with_capacity(rows.len());
         for row in rows {
             let (entitlements, limits) = self.load_plan_config(&row.id).await?;
@@ -171,67 +220,60 @@ impl CatalogRepository for PgCatalogRepository {
     }
 
     async fn update_plan(&self, p: &ProductPlan) -> Result<()> {
-        let mut tx = self.pool.begin().await?;
-        sqlx::query("UPDATE product_plans SET name=$1, description=$2, status=$3, display_order=$4, updated_at=$5 WHERE id=$6")
-            .bind(&p.name).bind(&p.description).bind(p.status.as_str()).bind(p.display_order).bind(p.updated_at.to_rfc3339()).bind(p.id.to_string())
-            .execute(&mut *tx).await?;
-        sqlx::query("DELETE FROM plan_entitlements WHERE plan_id = $1")
-            .bind(p.id.to_string())
-            .execute(&mut *tx)
+        let tx = self.db.begin().await?;
+        PlanActiveModel {
+            id: Set(p.id.to_string()),
+            name: Set(p.name.clone()),
+            description: Set(p.description.clone()),
+            status: Set(p.status.as_str().to_owned()),
+            display_order: Set(p.display_order),
+            updated_at: Set(p.updated_at.to_rfc3339()),
+            ..Default::default()
+        }
+        .update(&tx)
+        .await?;
+        PlanEntitlementEntity::delete_many()
+            .filter(PlanEntitlementColumn::PlanId.eq(p.id.to_string()))
+            .exec(&tx)
             .await?;
-        sqlx::query("DELETE FROM plan_limits WHERE plan_id = $1")
-            .bind(p.id.to_string())
-            .execute(&mut *tx)
+        PlanLimitEntity::delete_many()
+            .filter(PlanLimitColumn::PlanId.eq(p.id.to_string()))
+            .exec(&tx)
             .await?;
         for entitlement in &p.entitlements {
-            sqlx::query("INSERT INTO plan_entitlements (plan_id, entitlement_definition_id, granted) VALUES ($1, $2, $3)")
-                .bind(p.id.to_string())
-                .bind(entitlement.entitlement_definition_id.to_string())
-                .bind(entitlement.granted)
-                .execute(&mut *tx)
-                .await?;
+            PlanEntitlementActiveModel {
+                plan_id: Set(p.id.to_string()),
+                entitlement_definition_id: Set(entitlement.entitlement_definition_id.to_string()),
+                granted: Set(entitlement.granted),
+            }
+            .insert(&tx)
+            .await?;
         }
         for limit in &p.limits {
-            sqlx::query("INSERT INTO plan_limits (plan_id, limit_definition_id, max_value) VALUES ($1, $2, $3)")
-                .bind(p.id.to_string())
-                .bind(limit.limit_definition_id.to_string())
-                .bind(limit.max_value)
-                .execute(&mut *tx)
-                .await?;
+            PlanLimitActiveModel {
+                plan_id: Set(p.id.to_string()),
+                limit_definition_id: Set(limit.limit_definition_id.to_string()),
+                max_value: Set(limit.max_value),
+            }
+            .insert(&tx)
+            .await?;
         }
         tx.commit().await?;
         Ok(())
     }
 
     async fn delete_plan(&self, id: Uuid) -> Result<()> {
-        sqlx::query("DELETE FROM product_plans WHERE id = $1")
-            .bind(id.to_string())
-            .execute(&self.pool)
-            .await
-            .map_err(|error| {
-                crate::error::AppError::delete_conflict(
-                    error,
-                    "Plan cannot be deleted while licenses or product keys reference it.",
-                )
-            })?;
+        PlanActiveModel {
+            id: Set(id.to_string()),
+            ..Default::default()
+        }
+        .delete(&self.db)
+        .await?;
         Ok(())
     }
 }
 
-#[derive(sqlx::FromRow)]
-struct EditionRow {
-    id: String,
-    product_id: String,
-    stable_key: String,
-    name: String,
-    description: Option<String>,
-    status: String,
-    display_order: i32,
-    created_at: String,
-    updated_at: String,
-}
-
-impl EditionRow {
+impl EditionModel {
     fn into_domain(self) -> ProductEdition {
         ProductEdition {
             id: Uuid::parse_str(&self.id).unwrap(),
@@ -247,21 +289,7 @@ impl EditionRow {
     }
 }
 
-#[derive(sqlx::FromRow)]
-struct PlanRow {
-    id: String,
-    product_id: String,
-    edition_id: String,
-    stable_key: String,
-    name: String,
-    description: Option<String>,
-    status: String,
-    display_order: i32,
-    created_at: String,
-    updated_at: String,
-}
-
-impl PlanRow {
+impl PlanModel {
     fn into_domain(
         self,
         entitlements: Vec<PlanEntitlement>,

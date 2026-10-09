@@ -2,7 +2,7 @@ use base64::Engine;
 use chrono::Utc;
 use ed25519_dalek::{Signature, Signer, SigningKey as DalekSigningKey, Verifier, VerifyingKey};
 use rand::rngs::OsRng;
-use sqlx::PgPool;
+use sea_orm::DatabaseConnection;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -18,8 +18,8 @@ pub struct Ed25519SigningService {
 }
 
 impl Ed25519SigningService {
-    pub async fn new(pool: PgPool) -> Result<Self> {
-        let repo = Arc::new(PgSigningKeyRepository::new(pool));
+    pub async fn new(db: DatabaseConnection) -> Result<Self> {
+        let repo = Arc::new(PgSigningKeyRepository::new(db));
         let service = Self { repo };
         service.ensure_active_key().await?;
         Ok(service)

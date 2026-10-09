@@ -270,8 +270,11 @@ impl ReleaseService {
 
         if let Err(error) = self.release_repo.create_release(&release).await {
             return match error {
-                AppError::Database(sqlx::Error::Database(database_error))
-                    if database_error.is_unique_violation() =>
+                AppError::Database(sea_orm::DbErr::Exec(sea_orm::RuntimeErr::SqlxError(
+                    database_error,
+                ))) if database_error
+                    .as_database_error()
+                    .is_some_and(|error| error.is_unique_violation()) =>
                 {
                     Err(AppError::conflict(format!(
                         "Release version '{}' already exists for this product",

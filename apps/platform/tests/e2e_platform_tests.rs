@@ -22,27 +22,31 @@ use mulverse_platform::domain::products::ProductType;
 use mulverse_platform::domain::signing::SigningService;
 use mulverse_platform::infrastructure::database;
 use mulverse_platform::infrastructure::signing::Ed25519SigningService;
-use sqlx::postgres::PgPoolOptions;
+use sea_orm::{ConnectOptions, ConnectionTrait, Database, DatabaseConnection, Statement};
 use std::sync::Arc;
 
-async fn test_pool() -> sqlx::PgPool {
+async fn test_pool() -> DatabaseConnection {
     let database_url = std::env::var("MULVERSE_TEST_DATABASE_URL")
         .expect("MULVERSE_TEST_DATABASE_URL must be set to run platform tests");
-    let admin_pool = PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&database_url)
+    let mut options = ConnectOptions::new(database_url.clone());
+    options.max_connections(1);
+    let admin_pool = Database::connect(options)
         .await
         .expect("Failed to connect to the PostgreSQL test database");
     let schema = format!("mulverse_test_{}", uuid::Uuid::new_v4().simple());
     let create_schema = format!("CREATE SCHEMA {schema}");
-    sqlx::Executor::execute(&admin_pool, create_schema.as_str())
+    admin_pool
+        .execute(Statement::from_string(
+            sea_orm::DatabaseBackend::Postgres,
+            create_schema,
+        ))
         .await
         .expect("Failed to create an isolated test schema");
     let separator = if database_url.contains('?') { '&' } else { '?' };
     let schema_url = format!("{database_url}{separator}options=-c%20search_path%3D{schema}");
-    let pool = PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&schema_url)
+    let mut options = ConnectOptions::new(schema_url);
+    options.max_connections(1);
+    let pool = Database::connect(options)
         .await
         .expect("Failed to connect to the isolated PostgreSQL test schema");
     drop(admin_pool);
@@ -76,15 +80,18 @@ async fn setup_test_context() -> (
     let product_repo = Arc::new(database::products_repo::PgProductRepository::new(
         pool.clone(),
     ));
-    let org_repo =
-        Arc::new(database::organizations_repo::PgOrganizationRepository::new(pool.clone()));
+    let org_repo = Arc::new(database::organizations_repo::PgOrganizationRepository::new(
+        pool.clone(),
+    ));
     let catalog_repo = Arc::new(database::catalog_repo::PgCatalogRepository::new(
         pool.clone(),
     ));
-    let entitlement_repo =
-        Arc::new(database::entitlements_repo::PgEntitlementRepository::new(pool.clone()));
-    let product_key_repo =
-        Arc::new(database::product_keys_repo::PgProductKeyRepository::new(pool.clone()));
+    let entitlement_repo = Arc::new(database::entitlements_repo::PgEntitlementRepository::new(
+        pool.clone(),
+    ));
+    let product_key_repo = Arc::new(database::product_keys_repo::PgProductKeyRepository::new(
+        pool.clone(),
+    ));
     let license_repo = Arc::new(database::licenses_repo::PgLicenseRepository::new(
         pool.clone(),
     ));
@@ -97,9 +104,7 @@ async fn setup_test_context() -> (
     let artifact_repo = Arc::new(database::artifacts_repo::PgArtifactRepository::new(
         pool.clone(),
     ));
-    let audit_repo = Arc::new(database::audit_repo::PgAuditRepository::new(
-        pool.clone(),
-    ));
+    let audit_repo = Arc::new(database::audit_repo::PgAuditRepository::new(pool.clone()));
 
     let product_service = Arc::new(ProductService::new(
         product_repo.clone(),

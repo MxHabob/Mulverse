@@ -1,22 +1,30 @@
-use sqlx::PgPool;
+use sea_orm::{
+    ActiveModelTrait, ActiveValue::Set, ConnectionTrait, DatabaseBackend, DatabaseConnection,
+    EntityTrait, QueryOrder, Statement,
+};
+
+use super::entities;
 
 /// Run all database migrations in order.
 /// Each migration is idempotent (uses IF NOT EXISTS).
-pub async fn run(pool: &PgPool) -> Result<(), sqlx::Error> {
-    // Ensure migrations tracking table exists
-    sqlx::query(
+pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
+    db.execute(Statement::from_string(
+        DatabaseBackend::Postgres,
         "CREATE TABLE IF NOT EXISTS _migrations (
             version BIGINT PRIMARY KEY,
             name TEXT NOT NULL,
             applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text
         )",
-    )
-    .execute(pool)
+    ))
     .await?;
 
-    let applied: Vec<i64> = sqlx::query_scalar("SELECT version FROM _migrations ORDER BY version")
-        .fetch_all(pool)
-        .await?;
+    let applied: Vec<i64> = entities::_migrations::Entity::find()
+        .order_by_asc(entities::_migrations::Column::Version)
+        .all(db)
+        .await?
+        .into_iter()
+        .map(|migration| migration.version)
+        .collect();
 
     let migrations: Vec<(i64, &str, &str)> = vec![
         (1, "create_products", include_str!("sql/001_products.sql")),
@@ -95,19 +103,24 @@ pub async fn run(pool: &PgPool) -> Result<(), sqlx::Error> {
         if !applied.contains(version) {
             tracing::info!("Applying migration {}: {}", version, name);
 
-            // Execute each statement in the migration
             for statement in sql.split(';') {
                 let trimmed = statement.trim();
                 if !trimmed.is_empty() {
-                    sqlx::query(trimmed).execute(pool).await?;
+                    db.execute(Statement::from_string(
+                        DatabaseBackend::Postgres,
+                        trimmed.to_owned(),
+                    ))
+                    .await?;
                 }
             }
 
-            sqlx::query("INSERT INTO _migrations (version, name) VALUES ($1, $2)")
-                .bind(version)
-                .bind(name)
-                .execute(pool)
-                .await?;
+            entities::_migrations::ActiveModel {
+                version: Set(*version),
+                name: Set((*name).to_owned()),
+                applied_at: Set(chrono::Utc::now().to_rfc3339()),
+            }
+            .insert(db)
+            .await?;
         }
     }
 
@@ -117,73 +130,83 @@ pub async fn run(pool: &PgPool) -> Result<(), sqlx::Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::run;
-    use sqlx::postgres::PgPoolOptions;
-    use sqlx::Executor;
+    use sea_orm::{
+        ActiveModelTrait, ActiveValue::Set, ColumnTrait, ConnectOptions, ConnectionTrait, Database,
+        DatabaseBackend, EntityTrait, QueryFilter, Statement,
+    };
+
+    use super::{entities, run};
 
     #[tokio::test]
     async fn rerunning_seed_migrations_preserves_existing_user_data() {
         let database_url = std::env::var("MULVERSE_TEST_DATABASE_URL")
             .expect("MULVERSE_TEST_DATABASE_URL must be set to run database tests");
-        let admin_pool = PgPoolOptions::new()
-            .max_connections(1)
-            .connect(&database_url)
+        let mut options = ConnectOptions::new(database_url.clone());
+        options.max_connections(1);
+        let admin_db = Database::connect(options)
             .await
             .expect("Failed to connect to the PostgreSQL test database");
         let schema = format!("mulverse_test_{}", uuid::Uuid::new_v4().simple());
-        let create_schema = format!("CREATE SCHEMA {schema}");
-        admin_pool
-            .execute(create_schema.as_str())
+        admin_db
+            .execute(Statement::from_string(
+                DatabaseBackend::Postgres,
+                format!("CREATE SCHEMA {schema}"),
+            ))
             .await
             .expect("Failed to create an isolated test schema");
         let separator = if database_url.contains('?') { '&' } else { '?' };
-        let schema_url =
-            format!("{database_url}{separator}options=-c%20search_path%3D{schema}");
-        let pool = PgPoolOptions::new()
-            .max_connections(1)
-            .connect(&schema_url)
+        let schema_url = format!("{database_url}{separator}options=-c%20search_path%3D{schema}");
+        let mut options = ConnectOptions::new(schema_url);
+        options.max_connections(1);
+        let db = Database::connect(options)
             .await
             .expect("Failed to connect to the isolated PostgreSQL test schema");
-        drop(admin_pool);
 
-        run(&pool).await.expect("Failed to run initial migrations");
+        run(&db).await.expect("Failed to run initial migrations");
 
-        sqlx::query(
-            "UPDATE users
-             SET password_hash = 'existing-password-hash',
-                 status = 'suspended',
-                 email_verified = FALSE
-             WHERE email = 'admin@mulverse.com'",
-        )
-        .execute(&pool)
-        .await
-        .expect("Failed to set existing user data");
+        let user = entities::users::Entity::find()
+            .filter(entities::users::Column::Email.eq("admin@mulverse.com"))
+            .one(&db)
+            .await
+            .expect("Failed to find seeded user")
+            .expect("Seeded user should exist");
+        let mut user: entities::users::ActiveModel = user.into();
+        user.password_hash = Set(Some("existing-password-hash".to_owned()));
+        user.status = Set("suspended".to_owned());
+        user.email_verified = Set(false);
+        user.update(&db)
+            .await
+            .expect("Failed to set existing user data");
 
-        sqlx::query("DELETE FROM _migrations WHERE version >= 15")
-            .execute(&pool)
+        entities::_migrations::Entity::delete_many()
+            .filter(entities::_migrations::Column::Version.gte(15))
+            .exec(&db)
             .await
             .expect("Failed to reset seed migration history");
 
-        run(&pool)
-            .await
-            .expect("Failed to rerun seed migrations");
+        run(&db).await.expect("Failed to rerun seed migrations");
 
-        let user = sqlx::query_as::<_, (Option<String>, String, bool)>(
-            "SELECT password_hash, status, email_verified
-             FROM users
-             WHERE email = 'admin@mulverse.com'",
-        )
-        .fetch_one(&pool)
-        .await
-        .expect("Seeded user should still exist");
+        let user = entities::users::Entity::find()
+            .filter(entities::users::Column::Email.eq("admin@mulverse.com"))
+            .one(&db)
+            .await
+            .expect("Failed to query seeded user")
+            .expect("Seeded user should still exist");
 
         assert_eq!(
-            user,
-            (
-                Some("existing-password-hash".to_string()),
-                "suspended".to_string(),
-                false,
-            )
+            user.password_hash.as_deref(),
+            Some("existing-password-hash")
         );
+        assert_eq!(user.status, "suspended");
+        assert!(!user.email_verified);
+
+        drop(db);
+        admin_db
+            .execute(Statement::from_string(
+                DatabaseBackend::Postgres,
+                format!("DROP SCHEMA {schema} CASCADE"),
+            ))
+            .await
+            .expect("Failed to remove the isolated test schema");
     }
 }

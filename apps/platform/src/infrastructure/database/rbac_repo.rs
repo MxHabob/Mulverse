@@ -1,16 +1,22 @@
-use sqlx::PgPool;
-use uuid::Uuid;
-
 use crate::domain::rbac::*;
 use crate::error::Result;
+use crate::infrastructure::database::entities::{
+    membership_roles, organization_invitations, organization_memberships, permissions,
+    role_permissions, roles,
+};
+use sea_orm::sea_query::OnConflict;
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+};
+use uuid::Uuid;
 
 pub struct PgRbacRepository {
-    pool: PgPool,
+    db: DatabaseConnection,
 }
 
 impl PgRbacRepository {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub fn new(db: DatabaseConnection) -> Self {
+        Self { db }
     }
 }
 
@@ -28,132 +34,194 @@ fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
     })
 }
 
+fn role_into_domain(row: roles::Model) -> Role {
+    Role {
+        id: Uuid::parse_str(&row.id).unwrap(),
+        organization_id: row
+            .organization_id
+            .as_deref()
+            .and_then(|v| Uuid::parse_str(v).ok()),
+        product_id: row
+            .product_id
+            .as_deref()
+            .and_then(|v| Uuid::parse_str(v).ok()),
+        name: row.name,
+        slug: row.slug,
+        description: row.description,
+        is_system: row.is_system,
+        created_at: parse_dt(&row.created_at),
+        updated_at: parse_dt(&row.updated_at),
+    }
+}
+
+fn permission_into_domain(row: permissions::Model) -> Permission {
+    Permission {
+        id: Uuid::parse_str(&row.id).unwrap(),
+        resource: row.resource,
+        action: row.action,
+        scope: row.scope,
+        description: row.description,
+        created_at: parse_dt(&row.created_at),
+    }
+}
+
+fn membership_into_domain(row: organization_memberships::Model) -> OrganizationMembership {
+    OrganizationMembership {
+        id: Uuid::parse_str(&row.id).unwrap(),
+        organization_id: Uuid::parse_str(&row.organization_id).unwrap(),
+        user_id: Uuid::parse_str(&row.user_id).unwrap(),
+        employee_id: row
+            .employee_id
+            .as_deref()
+            .and_then(|v| Uuid::parse_str(v).ok()),
+        status: MembershipStatus::from_str(&row.status).unwrap_or(MembershipStatus::Active),
+        joined_at: parse_dt(&row.joined_at),
+        invited_by: row
+            .invited_by
+            .as_deref()
+            .and_then(|v| Uuid::parse_str(v).ok()),
+        created_at: parse_dt(&row.created_at),
+        updated_at: parse_dt(&row.updated_at),
+    }
+}
+
+fn invitation_into_domain(row: organization_invitations::Model) -> OrganizationInvitation {
+    OrganizationInvitation {
+        id: Uuid::parse_str(&row.id).unwrap(),
+        organization_id: Uuid::parse_str(&row.organization_id).unwrap(),
+        email: row.email,
+        role_id: Uuid::parse_str(&row.role_id).unwrap(),
+        token_hash: row.token_hash,
+        invited_by: Uuid::parse_str(&row.invited_by).unwrap(),
+        status: InvitationStatus::from_str(&row.status).unwrap_or(InvitationStatus::Pending),
+        expires_at: parse_dt(&row.expires_at),
+        created_at: parse_dt(&row.created_at),
+        accepted_at: parse_opt_dt(&row.accepted_at),
+    }
+}
+
 #[async_trait::async_trait]
 impl RbacRepository for PgRbacRepository {
-    // ── Roles ────────────────────────────────────────────────────────────────
-
     async fn create_role(&self, r: &Role) -> Result<()> {
-        sqlx::query(
-            "INSERT INTO roles (id, organization_id, product_id, name, slug, description, is_system, created_at, updated_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
-        )
-        .bind(r.id.to_string())
-        .bind(r.organization_id.map(|v| v.to_string()))
-        .bind(r.product_id.map(|v| v.to_string()))
-        .bind(&r.name)
-        .bind(&r.slug)
-        .bind(&r.description)
-        .bind(r.is_system)
-        .bind(r.created_at.to_rfc3339())
-        .bind(r.updated_at.to_rfc3339())
-        .execute(&self.pool)
+        roles::ActiveModel {
+            id: Set(r.id.to_string()),
+            organization_id: Set(r.organization_id.map(|v| v.to_string())),
+            product_id: Set(r.product_id.map(|v| v.to_string())),
+            name: Set(r.name.clone()),
+            slug: Set(r.slug.clone()),
+            description: Set(r.description.clone()),
+            is_system: Set(r.is_system),
+            created_at: Set(r.created_at.to_rfc3339()),
+            updated_at: Set(r.updated_at.to_rfc3339()),
+        }
+        .insert(&self.db)
         .await?;
-
         Ok(())
     }
 
     async fn find_role_by_id(&self, id: Uuid) -> Result<Option<Role>> {
-        let row = sqlx::query_as::<_, RoleRow>("SELECT * FROM roles WHERE id = $1")
-            .bind(id.to_string())
-            .fetch_optional(&self.pool)
-            .await?;
-
-        Ok(row.map(|r| r.into_domain()))
+        Ok(roles::Entity::find_by_id(id.to_string())
+            .one(&self.db)
+            .await?
+            .map(role_into_domain))
     }
 
     async fn list_roles_by_organization(&self, org_id: Uuid) -> Result<Vec<Role>> {
-        let rows = sqlx::query_as::<_, RoleRow>(
-            "SELECT * FROM roles WHERE organization_id = $1 OR is_system = TRUE ORDER BY name ASC",
-        )
-        .bind(org_id.to_string())
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let rows = roles::Entity::find()
+            .filter(
+                roles::Column::OrganizationId
+                    .eq(org_id.to_string())
+                    .or(roles::Column::IsSystem.eq(true)),
+            )
+            .order_by_asc(roles::Column::Name)
+            .all(&self.db)
+            .await?;
+        Ok(rows.into_iter().map(role_into_domain).collect())
     }
 
     async fn list_system_roles(&self) -> Result<Vec<Role>> {
-        let rows = sqlx::query_as::<_, RoleRow>(
-            "SELECT * FROM roles WHERE is_system = TRUE ORDER BY name ASC",
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let rows = roles::Entity::find()
+            .filter(roles::Column::IsSystem.eq(true))
+            .order_by_asc(roles::Column::Name)
+            .all(&self.db)
+            .await?;
+        Ok(rows.into_iter().map(role_into_domain).collect())
     }
 
-    // ── Permissions ──────────────────────────────────────────────────────────
-
     async fn create_permission(&self, p: &Permission) -> Result<()> {
-        sqlx::query(
-            "INSERT INTO permissions (id, resource, action, scope, description, created_at)
-             VALUES ($1, $2, $3, $4, $5, $6)",
-        )
-        .bind(p.id.to_string())
-        .bind(&p.resource)
-        .bind(&p.action)
-        .bind(&p.scope)
-        .bind(&p.description)
-        .bind(p.created_at.to_rfc3339())
-        .execute(&self.pool)
+        permissions::ActiveModel {
+            id: Set(p.id.to_string()),
+            resource: Set(p.resource.clone()),
+            action: Set(p.action.clone()),
+            scope: Set(p.scope.clone()),
+            description: Set(p.description.clone()),
+            created_at: Set(p.created_at.to_rfc3339()),
+        }
+        .insert(&self.db)
         .await?;
-
         Ok(())
     }
 
     async fn list_permissions(&self) -> Result<Vec<Permission>> {
-        let rows =
-            sqlx::query_as::<_, PermRow>("SELECT * FROM permissions ORDER BY resource, action ASC")
-                .fetch_all(&self.pool)
-                .await?;
-
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let rows = permissions::Entity::find()
+            .order_by_asc(permissions::Column::Resource)
+            .order_by_asc(permissions::Column::Action)
+            .all(&self.db)
+            .await?;
+        Ok(rows.into_iter().map(permission_into_domain).collect())
     }
 
     async fn assign_permission_to_role(&self, role_id: Uuid, permission_id: Uuid) -> Result<()> {
-        sqlx::query(
-            "INSERT INTO role_permissions (role_id, permission_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        role_permissions::Entity::insert(role_permissions::ActiveModel {
+            role_id: Set(role_id.to_string()),
+            permission_id: Set(permission_id.to_string()),
+        })
+        .on_conflict(
+            OnConflict::columns([
+                role_permissions::Column::RoleId,
+                role_permissions::Column::PermissionId,
+            ])
+            .do_nothing()
+            .to_owned(),
         )
-        .bind(role_id.to_string())
-        .bind(permission_id.to_string())
-        .execute(&self.pool)
+        .exec(&self.db)
         .await?;
-
         Ok(())
     }
 
     async fn list_role_permissions(&self, role_id: Uuid) -> Result<Vec<Permission>> {
-        let rows = sqlx::query_as::<_, PermRow>(
-            "SELECT p.* FROM permissions p
-             INNER JOIN role_permissions rp ON p.id = rp.permission_id
-             WHERE rp.role_id = $1",
-        )
-        .bind(role_id.to_string())
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let assignments = role_permissions::Entity::find()
+            .filter(role_permissions::Column::RoleId.eq(role_id.to_string()))
+            .all(&self.db)
+            .await?;
+        let ids = assignments
+            .into_iter()
+            .map(|assignment| assignment.permission_id)
+            .collect::<Vec<_>>();
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let rows = permissions::Entity::find()
+            .filter(permissions::Column::Id.is_in(ids))
+            .all(&self.db)
+            .await?;
+        Ok(rows.into_iter().map(permission_into_domain).collect())
     }
 
-    // ── Memberships ──────────────────────────────────────────────────────────
-
     async fn create_membership(&self, m: &OrganizationMembership) -> Result<()> {
-        sqlx::query(
-            "INSERT INTO organization_memberships (id, organization_id, user_id, employee_id, status, joined_at, invited_by, created_at, updated_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"
-        )
-        .bind(m.id.to_string())
-        .bind(m.organization_id.to_string())
-        .bind(m.user_id.to_string())
-        .bind(m.employee_id.map(|v| v.to_string()))
-        .bind(m.status.as_str())
-        .bind(m.joined_at.to_rfc3339())
-        .bind(m.invited_by.map(|v| v.to_string()))
-        .bind(m.created_at.to_rfc3339())
-        .bind(m.updated_at.to_rfc3339())
-        .execute(&self.pool)
+        organization_memberships::ActiveModel {
+            id: Set(m.id.to_string()),
+            organization_id: Set(m.organization_id.to_string()),
+            user_id: Set(m.user_id.to_string()),
+            employee_id: Set(m.employee_id.map(|v| v.to_string())),
+            status: Set(m.status.as_str().to_owned()),
+            joined_at: Set(m.joined_at.to_rfc3339()),
+            invited_by: Set(m.invited_by.map(|v| v.to_string())),
+            created_at: Set(m.created_at.to_rfc3339()),
+            updated_at: Set(m.updated_at.to_rfc3339()),
+        }
+        .insert(&self.db)
         .await?;
-
         Ok(())
     }
 
@@ -162,76 +230,78 @@ impl RbacRepository for PgRbacRepository {
         org_id: Uuid,
         user_id: Uuid,
     ) -> Result<Option<OrganizationMembership>> {
-        let row = sqlx::query_as::<_, MemRow>(
-            "SELECT * FROM organization_memberships WHERE organization_id = $1 AND user_id = $2",
-        )
-        .bind(org_id.to_string())
-        .bind(user_id.to_string())
-        .fetch_optional(&self.pool)
-        .await?;
-
-        Ok(row.map(|r| r.into_domain()))
+        Ok(organization_memberships::Entity::find()
+            .filter(organization_memberships::Column::OrganizationId.eq(org_id.to_string()))
+            .filter(organization_memberships::Column::UserId.eq(user_id.to_string()))
+            .one(&self.db)
+            .await?
+            .map(membership_into_domain))
     }
 
     async fn list_members_by_organization(
         &self,
         org_id: Uuid,
     ) -> Result<Vec<OrganizationMembership>> {
-        let rows = sqlx::query_as::<_, MemRow>(
-            "SELECT * FROM organization_memberships WHERE organization_id = $1 ORDER BY joined_at DESC"
-        )
-        .bind(org_id.to_string())
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let rows = organization_memberships::Entity::find()
+            .filter(organization_memberships::Column::OrganizationId.eq(org_id.to_string()))
+            .order_by_desc(organization_memberships::Column::JoinedAt)
+            .all(&self.db)
+            .await?;
+        Ok(rows.into_iter().map(membership_into_domain).collect())
     }
 
     async fn assign_role_to_membership(&self, membership_id: Uuid, role_id: Uuid) -> Result<()> {
-        sqlx::query(
-            "INSERT INTO membership_roles (membership_id, role_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        membership_roles::Entity::insert(membership_roles::ActiveModel {
+            membership_id: Set(membership_id.to_string()),
+            role_id: Set(role_id.to_string()),
+        })
+        .on_conflict(
+            OnConflict::columns([
+                membership_roles::Column::MembershipId,
+                membership_roles::Column::RoleId,
+            ])
+            .do_nothing()
+            .to_owned(),
         )
-        .bind(membership_id.to_string())
-        .bind(role_id.to_string())
-        .execute(&self.pool)
+        .exec(&self.db)
         .await?;
-
         Ok(())
     }
 
     async fn list_membership_roles(&self, membership_id: Uuid) -> Result<Vec<Role>> {
-        let rows = sqlx::query_as::<_, RoleRow>(
-            "SELECT r.* FROM roles r
-             INNER JOIN membership_roles mr ON r.id = mr.role_id
-             WHERE mr.membership_id = $1",
-        )
-        .bind(membership_id.to_string())
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let assignments = membership_roles::Entity::find()
+            .filter(membership_roles::Column::MembershipId.eq(membership_id.to_string()))
+            .all(&self.db)
+            .await?;
+        let ids = assignments
+            .into_iter()
+            .map(|assignment| assignment.role_id)
+            .collect::<Vec<_>>();
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let rows = roles::Entity::find()
+            .filter(roles::Column::Id.is_in(ids))
+            .all(&self.db)
+            .await?;
+        Ok(rows.into_iter().map(role_into_domain).collect())
     }
 
-    // ── Invitations ──────────────────────────────────────────────────────────
-
     async fn create_invitation(&self, inv: &OrganizationInvitation) -> Result<()> {
-        sqlx::query(
-            "INSERT INTO organization_invitations (id, organization_id, email, role_id, token_hash, invited_by, status, expires_at, created_at, accepted_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
-        )
-        .bind(inv.id.to_string())
-        .bind(inv.organization_id.to_string())
-        .bind(&inv.email)
-        .bind(inv.role_id.to_string())
-        .bind(&inv.token_hash)
-        .bind(inv.invited_by.to_string())
-        .bind(inv.status.as_str())
-        .bind(inv.expires_at.to_rfc3339())
-        .bind(inv.created_at.to_rfc3339())
-        .bind(inv.accepted_at.map(|v| v.to_rfc3339()))
-        .execute(&self.pool)
+        organization_invitations::ActiveModel {
+            id: Set(inv.id.to_string()),
+            organization_id: Set(inv.organization_id.to_string()),
+            email: Set(inv.email.clone()),
+            role_id: Set(inv.role_id.to_string()),
+            token_hash: Set(inv.token_hash.clone()),
+            invited_by: Set(inv.invited_by.to_string()),
+            status: Set(inv.status.as_str().to_owned()),
+            expires_at: Set(inv.expires_at.to_rfc3339()),
+            created_at: Set(inv.created_at.to_rfc3339()),
+            accepted_at: Set(inv.accepted_at.map(|v| v.to_rfc3339())),
+        }
+        .insert(&self.db)
         .await?;
-
         Ok(())
     }
 
@@ -239,148 +309,22 @@ impl RbacRepository for PgRbacRepository {
         &self,
         token_hash: &str,
     ) -> Result<Option<OrganizationInvitation>> {
-        let row = sqlx::query_as::<_, InvRow>(
-            "SELECT * FROM organization_invitations WHERE token_hash = $1",
-        )
-        .bind(token_hash)
-        .fetch_optional(&self.pool)
-        .await?;
-
-        Ok(row.map(|r| r.into_domain()))
+        Ok(organization_invitations::Entity::find()
+            .filter(organization_invitations::Column::TokenHash.eq(token_hash))
+            .one(&self.db)
+            .await?
+            .map(invitation_into_domain))
     }
 
     async fn update_invitation(&self, inv: &OrganizationInvitation) -> Result<()> {
-        sqlx::query("UPDATE organization_invitations SET status = $1, accepted_at = $2 WHERE id = $3")
-            .bind(inv.status.as_str())
-            .bind(inv.accepted_at.map(|v| v.to_rfc3339()))
-            .bind(inv.id.to_string())
-            .execute(&self.pool)
-            .await?;
-
+        organization_invitations::ActiveModel {
+            id: Set(inv.id.to_string()),
+            status: Set(inv.status.as_str().to_owned()),
+            accepted_at: Set(inv.accepted_at.map(|v| v.to_rfc3339())),
+            ..Default::default()
+        }
+        .update(&self.db)
+        .await?;
         Ok(())
-    }
-}
-
-#[derive(sqlx::FromRow)]
-struct RoleRow {
-    id: String,
-    organization_id: Option<String>,
-    product_id: Option<String>,
-    name: String,
-    slug: String,
-    description: Option<String>,
-    is_system: bool,
-    created_at: String,
-    updated_at: String,
-}
-
-impl RoleRow {
-    fn into_domain(self) -> Role {
-        Role {
-            id: Uuid::parse_str(&self.id).unwrap(),
-            organization_id: self
-                .organization_id
-                .as_deref()
-                .and_then(|v| Uuid::parse_str(v).ok()),
-            product_id: self
-                .product_id
-                .as_deref()
-                .and_then(|v| Uuid::parse_str(v).ok()),
-            name: self.name,
-            slug: self.slug,
-            description: self.description,
-            is_system: self.is_system,
-            created_at: parse_dt(&self.created_at),
-            updated_at: parse_dt(&self.updated_at),
-        }
-    }
-}
-
-#[derive(sqlx::FromRow)]
-struct PermRow {
-    id: String,
-    resource: String,
-    action: String,
-    scope: String,
-    description: Option<String>,
-    created_at: String,
-}
-
-impl PermRow {
-    fn into_domain(self) -> Permission {
-        Permission {
-            id: Uuid::parse_str(&self.id).unwrap(),
-            resource: self.resource,
-            action: self.action,
-            scope: self.scope,
-            description: self.description,
-            created_at: parse_dt(&self.created_at),
-        }
-    }
-}
-
-#[derive(sqlx::FromRow)]
-struct MemRow {
-    id: String,
-    organization_id: String,
-    user_id: String,
-    employee_id: Option<String>,
-    status: String,
-    joined_at: String,
-    invited_by: Option<String>,
-    created_at: String,
-    updated_at: String,
-}
-
-impl MemRow {
-    fn into_domain(self) -> OrganizationMembership {
-        OrganizationMembership {
-            id: Uuid::parse_str(&self.id).unwrap(),
-            organization_id: Uuid::parse_str(&self.organization_id).unwrap(),
-            user_id: Uuid::parse_str(&self.user_id).unwrap(),
-            employee_id: self
-                .employee_id
-                .as_deref()
-                .and_then(|v| Uuid::parse_str(v).ok()),
-            status: MembershipStatus::from_str(&self.status).unwrap_or(MembershipStatus::Active),
-            joined_at: parse_dt(&self.joined_at),
-            invited_by: self
-                .invited_by
-                .as_deref()
-                .and_then(|v| Uuid::parse_str(v).ok()),
-            created_at: parse_dt(&self.created_at),
-            updated_at: parse_dt(&self.updated_at),
-        }
-    }
-}
-
-#[derive(sqlx::FromRow)]
-struct InvRow {
-    id: String,
-    organization_id: String,
-    email: String,
-    role_id: String,
-    token_hash: String,
-    invited_by: String,
-    status: String,
-    expires_at: String,
-    created_at: String,
-    accepted_at: Option<String>,
-}
-
-impl InvRow {
-    fn into_domain(self) -> OrganizationInvitation {
-        OrganizationInvitation {
-            id: Uuid::parse_str(&self.id).unwrap(),
-            organization_id: Uuid::parse_str(&self.organization_id).unwrap(),
-            email: self.email,
-            role_id: Uuid::parse_str(&self.role_id).unwrap(),
-            token_hash: self.token_hash,
-            invited_by: Uuid::parse_str(&self.invited_by).unwrap(),
-            status: InvitationStatus::from_str(&self.status).unwrap_or(InvitationStatus::Pending),
-            expires_at: parse_dt(&self.expires_at),
-            created_at: parse_dt(&self.created_at),
-            accepted_at: parse_opt_dt(&self.accepted_at),
-        }
     }
 }
