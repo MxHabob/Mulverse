@@ -27,11 +27,6 @@ pub async fn run(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         ),
         (3, "create_catalog", include_str!("sql/003_catalog.sql")),
         (
-            4,
-            "create_entitlements",
-            include_str!("sql/004_entitlements.sql"),
-        ),
-        (
             5,
             "create_product_keys",
             include_str!("sql/005_product_keys.sql"),
@@ -83,8 +78,17 @@ pub async fn run(pool: &SqlitePool) -> Result<(), sqlx::Error> {
             "unique_license_product_keys",
             include_str!("sql/016_license_product_key_unique.sql"),
         ),
-        // Version 17 is intentionally not applied: it updates seeded records and could
-        // overwrite changes made to an existing database. Reserve future changes for v18+.
+        (
+            18,
+            "entitlements_and_plan_configuration",
+            include_str!("sql/018_entitlements_and_plan_configuration.sql"),
+        ),
+        (
+            19,
+            "normalize_entitlement_types",
+            include_str!("sql/019_normalize_entitlement_types.sql"),
+        ),
+        // Version 17 is intentionally not applied because it could overwrite seeded data.
     ];
 
     for (version, name, sql) in &migrations {

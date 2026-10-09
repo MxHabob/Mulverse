@@ -13,6 +13,7 @@ import {
   Server,
   Terminal,
 } from 'lucide-react';
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/sheet';
 import { useProductsQuery, useOrganizationsQuery } from '@/lib/queries';
 
 interface NavItem {
@@ -34,12 +35,17 @@ const navItems: NavItem[] = [
   { path: '/settings', label: 'Engine Settings', icon: Settings },
 ];
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+const NavigationContents: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) => {
   const { data: products = [] } = useProductsQuery();
   const { data: organizations = [] } = useOrganizationsQuery();
 
   return (
-    <aside className="w-64 border-r border-border bg-card/30 backdrop-blur-xs flex flex-col justify-between shrink-0 select-none">
+    <div className="flex h-full flex-col justify-between select-none">
       {/* Brand Header */}
       <div>
         <div className="h-16 flex items-center justify-between px-5 border-b border-border">
@@ -69,6 +75,7 @@ export const Sidebar: React.FC = () => {
               <NavLink
                 key={item.path}
                 to={item.path}
+                onClick={onNavigate}
                 className={({ isActive }) =>
                   `w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 group ${
                     isActive
@@ -120,6 +127,31 @@ export const Sidebar: React.FC = () => {
           <span>v1.0.0</span>
         </div>
       </div>
-    </aside>
+    </div>
   );
 };
+
+export const Sidebar: React.FC<SidebarProps> = ({ open, onOpenChange }) => (
+  <>
+    <aside className="hidden w-64 shrink-0 border-r border-border bg-card/30 backdrop-blur-xs md:flex">
+      <NavigationContents />
+    </aside>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="left"
+        variant="edge"
+        className="w-[min(82vw,20rem)] p-0 md:hidden"
+      >
+        <SheetHeader>
+          <SheetTitle className="flex items-center gap-2.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-xs font-black text-primary-foreground">M</span>
+            <span className="text-xs font-bold tracking-wider">MULVERSE</span>
+          </SheetTitle>
+        </SheetHeader>
+        <SheetBody className="p-0">
+          <NavigationContents onNavigate={() => onOpenChange(false)} />
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
+  </>
+);

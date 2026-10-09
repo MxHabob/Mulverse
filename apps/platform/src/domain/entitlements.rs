@@ -52,8 +52,6 @@ pub struct LimitDefinition {
 pub enum EntitlementType {
     /// Boolean entitlement: granted or not.
     Boolean,
-    /// Numeric limit entitlement: up to N.
-    Limit,
     /// Tiered entitlement: specific tier level.
     Tier,
 }
@@ -62,7 +60,6 @@ impl EntitlementType {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Boolean => "boolean",
-            Self::Limit => "limit",
             Self::Tier => "tier",
         }
     }
@@ -70,7 +67,6 @@ impl EntitlementType {
     pub fn from_str(s: &str) -> Option<Self> {
         match s {
             "boolean" => Some(Self::Boolean),
-            "limit" => Some(Self::Limit),
             "tier" => Some(Self::Tier),
             _ => None,
         }

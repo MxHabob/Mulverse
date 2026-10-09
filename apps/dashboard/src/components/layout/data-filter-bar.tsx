@@ -67,11 +67,11 @@ export const DataFilterBar: React.FC<DataFilterBarProps> = ({
     statusOptions.find((s) => s.value === statusFilter)?.label || 'All Statuses';
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-1">
+    <div className="flex min-w-0 flex-col gap-3 p-1 sm:flex-row sm:items-center sm:justify-between">
       {/* Search & Select Filters */}
       <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
         {/* Search Input */}
-        <div className="relative w-full sm:w-64 max-w-sm">
+        <div className="relative w-full min-w-0 sm:w-64 sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             type="text"
@@ -157,7 +157,7 @@ export const DataFilterBar: React.FC<DataFilterBarProps> = ({
       </div>
 
       {/* Action Button Slot (e.g. "+ New Product") */}
-      {children && <div className="flex items-center gap-2 shrink-0">{children}</div>}
+      {children && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">{children}</div>}
     </div>
   );
 };

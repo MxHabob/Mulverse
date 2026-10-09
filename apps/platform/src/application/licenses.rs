@@ -4,6 +4,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
+use crate::domain::catalog::CatalogRepository;
 use crate::domain::entitlements::EntitlementRepository;
 use crate::domain::licenses::{
     License, LicenseEntitlement, LicenseLimit, LicenseRepository, LicenseStatus, RenewalState,
@@ -67,6 +68,7 @@ pub struct LicenseDetails {
 
 pub struct LicenseService {
     license_repo: Arc<dyn LicenseRepository>,
+    catalog_repo: Arc<dyn CatalogRepository>,
     product_repo: Arc<dyn ProductRepository>,
     org_repo: Arc<dyn OrganizationRepository>,
     product_key_repo: Arc<dyn ProductKeyRepository>,
@@ -77,6 +79,7 @@ pub struct LicenseService {
 impl LicenseService {
     pub fn new(
         license_repo: Arc<dyn LicenseRepository>,
+        catalog_repo: Arc<dyn CatalogRepository>,
         product_repo: Arc<dyn ProductRepository>,
         org_repo: Arc<dyn OrganizationRepository>,
         product_key_repo: Arc<dyn ProductKeyRepository>,
@@ -85,6 +88,7 @@ impl LicenseService {
     ) -> Self {
         Self {
             license_repo,
+            catalog_repo,
             product_repo,
             org_repo,
             product_key_repo,
@@ -99,6 +103,52 @@ impl LicenseService {
             .find_by_id(req.product_id)
             .await?
             .ok_or_else(|| AppError::not_found("Product", req.product_id.to_string()))?;
+
+        let plan = match req.plan_id {
+            Some(plan_id) => {
+                let plan = self
+                    .catalog_repo
+                    .find_plan_by_id(plan_id)
+                    .await?
+                    .ok_or_else(|| AppError::not_found("ProductPlan", plan_id.to_string()))?;
+                if plan.product_id != req.product_id
+                    || req
+                        .edition_id
+                        .is_some_and(|edition_id| edition_id != plan.edition_id)
+                {
+                    return Err(AppError::validation(
+                        "Plan must belong to the selected product and edition",
+                    ));
+                }
+                Some(plan)
+            }
+            None => None,
+        };
+        let edition_id = req
+            .edition_id
+            .or_else(|| plan.as_ref().map(|plan| plan.edition_id));
+        let entitlements = req.entitlements.or_else(|| {
+            plan.as_ref().map(|plan| {
+                plan.entitlements
+                    .iter()
+                    .map(|item| GrantEntitlementInput {
+                        entitlement_definition_id: item.entitlement_definition_id,
+                        granted: item.granted,
+                    })
+                    .collect()
+            })
+        });
+        let limits = req.limits.or_else(|| {
+            plan.as_ref().map(|plan| {
+                plan.limits
+                    .iter()
+                    .map(|item| GrantLimitInput {
+                        limit_definition_id: item.limit_definition_id,
+                        max_value: item.max_value,
+                    })
+                    .collect()
+            })
+        });
 
         let org = self
             .org_repo
@@ -179,7 +229,7 @@ impl LicenseService {
             }
             if key
                 .edition_id
-                .is_some_and(|edition_id| Some(edition_id) != req.edition_id)
+                .is_some_and(|key_edition_id| Some(key_edition_id) != edition_id)
                 || key
                     .plan_id
                     .is_some_and(|plan_id| Some(plan_id) != req.plan_id)
@@ -206,7 +256,7 @@ impl LicenseService {
             product_id: req.product_id,
             organization_id: req.organization_id,
             product_organization_id: po.id,
-            edition_id: req.edition_id,
+            edition_id,
             plan_id: req.plan_id,
             product_key_id: req.product_key_id,
             status: LicenseStatus::Active,
@@ -232,7 +282,7 @@ impl LicenseService {
 
         // Add entitlements
         let mut granted_entitlements = Vec::new();
-        if let Some(ents) = req.entitlements {
+        if let Some(ents) = entitlements {
             for item in ents {
                 let def = self
                     .entitlement_repo
@@ -260,7 +310,7 @@ impl LicenseService {
 
         // Add limits
         let mut granted_limits = Vec::new();
-        if let Some(limits) = req.limits {
+        if let Some(limits) = limits {
             for item in limits {
                 let def = self
                     .entitlement_repo

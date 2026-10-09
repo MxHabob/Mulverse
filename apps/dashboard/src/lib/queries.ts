@@ -18,6 +18,7 @@ import {
   updateEntitlement,
   deleteEntitlement,
   listLimits,
+  createLimit,
   listOrganizations,
   createOrganization,
   updateOrganization,
@@ -57,6 +58,7 @@ import {
   type CreatePlanRequest,
   type UpdatePlanRequest,
   type CreateEntitlementRequest,
+  type CreateLimitRequest,
   type UpdateEntitlementRequest,
   type CreateOrganizationRequest,
   type UpdateOrganizationRequest,
@@ -339,6 +341,20 @@ export const useLimitsQuery = (productId?: string | null) => {
       return resp.data ?? [];
     },
     enabled: !!productId,
+  });
+};
+
+export const useCreateLimitMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateLimitRequest) => {
+      const resp = await createLimit({ path: { product_id: productId }, body });
+      if (resp.error) throw new Error('Failed to create limit');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.limits(productId) });
+    },
   });
 };
 

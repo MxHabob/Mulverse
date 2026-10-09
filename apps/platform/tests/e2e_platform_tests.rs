@@ -1,14 +1,12 @@
 use mulverse_platform::application::activations::{ActivateRequest, ActivationService};
 use mulverse_platform::application::audit::AuditService;
 use mulverse_platform::application::catalog::{
-    CatalogService, CreateEditionRequest, CreatePlanRequest,
+    CatalogService, CreateEditionRequest, CreatePlanRequest, UpdatePlanRequest,
 };
 use mulverse_platform::application::entitlements::{
     CreateEntitlementRequest, CreateLimitRequest, EntitlementService,
 };
-use mulverse_platform::application::licenses::{
-    CreateLicenseRequest, GrantEntitlementInput, GrantLimitInput, LicenseService,
-};
+use mulverse_platform::application::licenses::{CreateLicenseRequest, LicenseService};
 use mulverse_platform::application::organizations::{
     AttachProductRequest, CreateOrganizationRequest, OrganizationService,
 };
@@ -18,6 +16,7 @@ use mulverse_platform::application::releases::{
     CheckUpdateRequest, CreateArtifactRequest, CreateChannelRequest, CreateReleaseRequest,
     ReleaseService,
 };
+use mulverse_platform::domain::catalog::{PlanEntitlement, PlanLimit};
 use mulverse_platform::domain::entitlements::EntitlementType;
 use mulverse_platform::domain::products::ProductType;
 use mulverse_platform::domain::signing::SigningService;
@@ -93,6 +92,7 @@ async fn setup_test_context() -> (
     ));
     let catalog_service = Arc::new(CatalogService::new(
         catalog_repo.clone(),
+        entitlement_repo.clone(),
         product_repo.clone(),
         audit_repo.clone(),
     ));
@@ -109,6 +109,7 @@ async fn setup_test_context() -> (
     ));
     let license_service = Arc::new(LicenseService::new(
         license_repo.clone(),
+        catalog_repo.clone(),
         product_repo.clone(),
         org_repo.clone(),
         product_key_repo.clone(),
@@ -221,6 +222,8 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
                 name: "Professional".to_string(),
                 description: Some("Full features".to_string()),
                 display_order: Some(1),
+                entitlements: Vec::new(),
+                limits: Vec::new(),
             },
         )
         .await
@@ -266,6 +269,33 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .await
         .expect("Failed to create limit");
 
+    catalog_service
+        .update_plan(
+            plan.id,
+            UpdatePlanRequest {
+                name: None,
+                description: None,
+                status: None,
+                display_order: None,
+                entitlements: Some(vec![
+                    PlanEntitlement {
+                        entitlement_definition_id: ent_students.id,
+                        granted: true,
+                    },
+                    PlanEntitlement {
+                        entitlement_definition_id: ent_ai.id,
+                        granted: true,
+                    },
+                ]),
+                limits: Some(vec![PlanLimit {
+                    limit_definition_id: limit_students.id,
+                    max_value: 500,
+                }]),
+            },
+        )
+        .await
+        .expect("Failed to configure plan grants");
+
     // 6. Generate Product Key
     let key_gen = product_key_service
         .generate_key(
@@ -287,7 +317,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .create_license(CreateLicenseRequest {
             product_id: product.id,
             organization_id: org.id,
-            edition_id: Some(edition.id),
+            edition_id: None,
             plan_id: Some(plan.id),
             product_key_id: Some(key_gen.product_key.id),
             valid_from: None,
@@ -298,26 +328,15 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
             offline_grace_period_days: Some(30),
             verification_interval_hours: Some(24),
             max_activations: Some(2), // Max 2 seats
-            entitlements: Some(vec![
-                GrantEntitlementInput {
-                    entitlement_definition_id: ent_students.id,
-                    granted: true,
-                },
-                GrantEntitlementInput {
-                    entitlement_definition_id: ent_ai.id,
-                    granted: true,
-                },
-            ]),
-            limits: Some(vec![GrantLimitInput {
-                limit_definition_id: limit_students.id,
-                max_value: 500,
-            }]),
+            entitlements: None,
+            limits: None,
         })
         .await
         .expect("Failed to create license");
 
     assert_eq!(license_details.entitlements.len(), 2);
     assert_eq!(license_details.limits.len(), 1);
+    assert_eq!(license_details.license.edition_id, Some(edition.id));
 
     let unmatched_key = product_key_service
         .generate_key(

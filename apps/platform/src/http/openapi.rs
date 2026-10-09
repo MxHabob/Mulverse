@@ -126,7 +126,7 @@ use crate::http::handlers::*;
             Employee, EmploymentType, EmploymentStatus, CreateEmployeeRequest, UpdateEmployeeRequest,
             Role, Permission, OrganizationMembership, MembershipStatus, OrganizationInvitation, InvitationStatus,
             CreateRoleRequest, InviteMemberRequest, InviteMemberResponse, rbac::AcceptInvitationRequest,
-            ProductEdition, ProductPlan, CatalogItemStatus,
+            ProductEdition, ProductPlan, PlanEntitlement, PlanLimit, CatalogItemStatus,
             CreateEditionRequest, UpdateEditionRequest, CreatePlanRequest, UpdatePlanRequest,
             EntitlementDefinition, LimitDefinition, EntitlementType, DefinitionStatus,
             CreateEntitlementRequest, UpdateEntitlementRequest, CreateLimitRequest, UpdateLimitRequest,

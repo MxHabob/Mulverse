@@ -34,8 +34,22 @@ pub struct ProductPlan {
     pub description: Option<String>,
     pub status: CatalogItemStatus,
     pub display_order: i32,
+    pub entitlements: Vec<PlanEntitlement>,
+    pub limits: Vec<PlanLimit>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct PlanEntitlement {
+    pub entitlement_definition_id: Uuid,
+    pub granted: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct PlanLimit {
+    pub limit_definition_id: Uuid,
+    pub max_value: i64,
 }
 
 // ─── Value Objects ───────────────────────────────────────────────────────────

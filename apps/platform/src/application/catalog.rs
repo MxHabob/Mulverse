@@ -4,7 +4,10 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
-use crate::domain::catalog::{CatalogItemStatus, CatalogRepository, ProductEdition, ProductPlan};
+use crate::domain::catalog::{
+    CatalogItemStatus, CatalogRepository, PlanEntitlement, PlanLimit, ProductEdition, ProductPlan,
+};
+use crate::domain::entitlements::EntitlementRepository;
 use crate::domain::products::ProductRepository;
 use crate::error::{AppError, Result};
 
@@ -31,6 +34,10 @@ pub struct CreatePlanRequest {
     pub name: String,
     pub description: Option<String>,
     pub display_order: Option<i32>,
+    #[serde(default)]
+    pub entitlements: Vec<PlanEntitlement>,
+    #[serde(default)]
+    pub limits: Vec<PlanLimit>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -39,10 +46,13 @@ pub struct UpdatePlanRequest {
     pub description: Option<String>,
     pub status: Option<CatalogItemStatus>,
     pub display_order: Option<i32>,
+    pub entitlements: Option<Vec<PlanEntitlement>>,
+    pub limits: Option<Vec<PlanLimit>>,
 }
 
 pub struct CatalogService {
     catalog_repo: Arc<dyn CatalogRepository>,
+    entitlement_repo: Arc<dyn EntitlementRepository>,
     product_repo: Arc<dyn ProductRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
@@ -50,11 +60,13 @@ pub struct CatalogService {
 impl CatalogService {
     pub fn new(
         catalog_repo: Arc<dyn CatalogRepository>,
+        entitlement_repo: Arc<dyn EntitlementRepository>,
         product_repo: Arc<dyn ProductRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
             catalog_repo,
+            entitlement_repo,
             product_repo,
             audit_repo,
         }
@@ -217,6 +229,41 @@ impl CatalogService {
             )));
         }
 
+        for item in &req.entitlements {
+            let definition = self
+                .entitlement_repo
+                .find_entitlement_by_id(item.entitlement_definition_id)
+                .await?
+                .ok_or_else(|| {
+                    AppError::not_found(
+                        "EntitlementDefinition",
+                        item.entitlement_definition_id.to_string(),
+                    )
+                })?;
+            if definition.product_id != product_id {
+                return Err(AppError::validation(
+                    "Entitlement does not belong to specified product",
+                ));
+            }
+        }
+        for item in &req.limits {
+            if item.max_value < 0 {
+                return Err(AppError::validation("Plan limits cannot be negative"));
+            }
+            let definition = self
+                .entitlement_repo
+                .find_limit_by_id(item.limit_definition_id)
+                .await?
+                .ok_or_else(|| {
+                    AppError::not_found("LimitDefinition", item.limit_definition_id.to_string())
+                })?;
+            if definition.product_id != product_id {
+                return Err(AppError::validation(
+                    "Limit does not belong to specified product",
+                ));
+            }
+        }
+
         let now = Utc::now();
         let plan = ProductPlan {
             id: Uuid::new_v4(),
@@ -227,6 +274,8 @@ impl CatalogService {
             description: req.description,
             status: CatalogItemStatus::Active,
             display_order: req.display_order.unwrap_or(0),
+            entitlements: req.entitlements,
+            limits: req.limits,
             created_at: now,
             updated_at: now,
         };
@@ -273,6 +322,46 @@ impl CatalogService {
         }
         if let Some(order) = req.display_order {
             plan.display_order = order;
+        }
+        if let Some(entitlements) = req.entitlements {
+            for item in &entitlements {
+                let definition = self
+                    .entitlement_repo
+                    .find_entitlement_by_id(item.entitlement_definition_id)
+                    .await?
+                    .ok_or_else(|| {
+                        AppError::not_found(
+                            "EntitlementDefinition",
+                            item.entitlement_definition_id.to_string(),
+                        )
+                    })?;
+                if definition.product_id != plan.product_id {
+                    return Err(AppError::validation(
+                        "Entitlement does not belong to specified product",
+                    ));
+                }
+            }
+            plan.entitlements = entitlements;
+        }
+        if let Some(limits) = req.limits {
+            for item in &limits {
+                if item.max_value < 0 {
+                    return Err(AppError::validation("Plan limits cannot be negative"));
+                }
+                let definition = self
+                    .entitlement_repo
+                    .find_limit_by_id(item.limit_definition_id)
+                    .await?
+                    .ok_or_else(|| {
+                        AppError::not_found("LimitDefinition", item.limit_definition_id.to_string())
+                    })?;
+                if definition.product_id != plan.product_id {
+                    return Err(AppError::validation(
+                        "Limit does not belong to specified product",
+                    ));
+                }
+            }
+            plan.limits = limits;
         }
         plan.updated_at = Utc::now();
 

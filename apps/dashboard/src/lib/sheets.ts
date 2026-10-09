@@ -13,6 +13,7 @@ export type SheetType =
   | 'create-edition'
   | 'create-plan'
   | 'create-entitlement'
+  | 'create-limit'
   | 'issue-license'
   | 'generate-key'
   | 'create-release'
@@ -24,6 +25,7 @@ export interface SheetDataMap {
   'create-edition': { productId?: string; edit?: ProductEdition };
   'create-plan': { productId?: string; edit?: ProductPlan };
   'create-entitlement': { productId?: string; edit?: EntitlementDefinition };
+  'create-limit': { productId?: string };
   'issue-license': { productId?: string; orgId?: string };
   'generate-key': { productId?: string };
   'create-release': { productId?: string };

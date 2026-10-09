@@ -188,6 +188,8 @@ export type CreatePlanRequest = {
     description?: string | null;
     display_order?: number | null;
     edition_id: string;
+    entitlements?: Array<PlanEntitlement>;
+    limits?: Array<PlanLimit>;
     name: string;
     stable_key: string;
 };
@@ -321,7 +323,7 @@ export type EntitlementPayload = {
     verification_interval_hours?: number | null;
 };
 
-export type EntitlementType = 'boolean' | 'limit' | 'tier';
+export type EntitlementType = 'boolean' | 'tier';
 
 export type GenerateKeyRequest = {
     edition_id?: string | null;
@@ -532,6 +534,16 @@ export type Permission = {
     scope: string;
 };
 
+export type PlanEntitlement = {
+    entitlement_definition_id: string;
+    granted: boolean;
+};
+
+export type PlanLimit = {
+    limit_definition_id: string;
+    max_value: number;
+};
+
 /**
  * A Product is a first-class entity representing any software offering managed
  * by the Mulverse Platform. It is product-agnostic: Orbis, future desktop apps,
@@ -633,7 +645,9 @@ export type ProductPlan = {
     description?: string | null;
     display_order: number;
     edition_id: string;
+    entitlements: Array<PlanEntitlement>;
     id: string;
+    limits: Array<PlanLimit>;
     name: string;
     product_id: string;
     /**
@@ -888,6 +902,8 @@ export type UpdateOrganizationRequest = {
 export type UpdatePlanRequest = {
     description?: string | null;
     display_order?: number | null;
+    entitlements?: Array<PlanEntitlement> | null;
+    limits?: Array<PlanLimit> | null;
     name?: string | null;
     status?: null | CatalogItemStatus;
 };

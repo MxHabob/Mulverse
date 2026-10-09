@@ -120,6 +120,7 @@ async fn main() {
     let catalog_service = Arc::new(
         mulverse_platform::application::catalog::CatalogService::new(
             catalog_repo.clone(),
+            entitlement_repo.clone(),
             product_repo.clone(),
             audit_repo.clone(),
         ),
@@ -142,6 +143,7 @@ async fn main() {
     let license_service = Arc::new(
         mulverse_platform::application::licenses::LicenseService::new(
             license_repo.clone(),
+            catalog_repo.clone(),
             product_repo.clone(),
             org_repo.clone(),
             product_key_repo.clone(),

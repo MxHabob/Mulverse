@@ -10,6 +10,41 @@ impl SqliteCatalogRepository {
     pub fn new(pool: SqlitePool) -> Self {
         Self { pool }
     }
+
+    async fn load_plan_config(
+        &self,
+        plan_id: &str,
+    ) -> Result<(Vec<PlanEntitlement>, Vec<PlanLimit>)> {
+        let entitlement_rows = sqlx::query_as::<_, (String, i64)>(
+            "SELECT entitlement_definition_id, granted FROM plan_entitlements WHERE plan_id = ?",
+        )
+        .bind(plan_id)
+        .fetch_all(&self.pool)
+        .await?;
+        let limit_rows = sqlx::query_as::<_, (String, i64)>(
+            "SELECT limit_definition_id, max_value FROM plan_limits WHERE plan_id = ?",
+        )
+        .bind(plan_id)
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok((
+            entitlement_rows
+                .into_iter()
+                .map(|(id, granted)| PlanEntitlement {
+                    entitlement_definition_id: Uuid::parse_str(&id).unwrap(),
+                    granted: granted != 0,
+                })
+                .collect(),
+            limit_rows
+                .into_iter()
+                .map(|(id, max_value)| PlanLimit {
+                    limit_definition_id: Uuid::parse_str(&id).unwrap(),
+                    max_value,
+                })
+                .collect(),
+        ))
+    }
 }
 
 fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
@@ -66,10 +101,28 @@ impl CatalogRepository for SqliteCatalogRepository {
     }
 
     async fn create_plan(&self, p: &ProductPlan) -> Result<()> {
+        let mut tx = self.pool.begin().await?;
         sqlx::query("INSERT INTO product_plans (id, product_id, edition_id, stable_key, name, description, status, display_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
             .bind(p.id.to_string()).bind(p.product_id.to_string()).bind(p.edition_id.to_string()).bind(&p.stable_key).bind(&p.name)
             .bind(&p.description).bind(p.status.as_str()).bind(p.display_order).bind(p.created_at.to_rfc3339()).bind(p.updated_at.to_rfc3339())
-            .execute(&self.pool).await?;
+            .execute(&mut *tx).await?;
+        for entitlement in &p.entitlements {
+            sqlx::query("INSERT INTO plan_entitlements (plan_id, entitlement_definition_id, granted) VALUES (?, ?, ?)")
+                .bind(p.id.to_string())
+                .bind(entitlement.entitlement_definition_id.to_string())
+                .bind(i64::from(entitlement.granted))
+                .execute(&mut *tx)
+                .await?;
+        }
+        for limit in &p.limits {
+            sqlx::query("INSERT INTO plan_limits (plan_id, limit_definition_id, max_value) VALUES (?, ?, ?)")
+                .bind(p.id.to_string())
+                .bind(limit.limit_definition_id.to_string())
+                .bind(limit.max_value)
+                .execute(&mut *tx)
+                .await?;
+        }
+        tx.commit().await?;
         Ok(())
     }
 
@@ -78,7 +131,13 @@ impl CatalogRepository for SqliteCatalogRepository {
             .bind(id.to_string())
             .fetch_optional(&self.pool)
             .await?;
-        Ok(row.map(|r| r.into_domain()))
+        match row {
+            Some(row) => {
+                let (entitlements, limits) = self.load_plan_config(&row.id).await?;
+                Ok(Some(row.into_domain(entitlements, limits)))
+            }
+            None => Ok(None),
+        }
     }
 
     async fn list_plans_by_edition(&self, edition_id: Uuid) -> Result<Vec<ProductPlan>> {
@@ -88,7 +147,12 @@ impl CatalogRepository for SqliteCatalogRepository {
         .bind(edition_id.to_string())
         .fetch_all(&self.pool)
         .await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let mut plans = Vec::with_capacity(rows.len());
+        for row in rows {
+            let (entitlements, limits) = self.load_plan_config(&row.id).await?;
+            plans.push(row.into_domain(entitlements, limits));
+        }
+        Ok(plans)
     }
 
     async fn list_plans_by_product(&self, product_id: Uuid) -> Result<Vec<ProductPlan>> {
@@ -98,13 +162,44 @@ impl CatalogRepository for SqliteCatalogRepository {
         .bind(product_id.to_string())
         .fetch_all(&self.pool)
         .await?;
-        Ok(rows.into_iter().map(|r| r.into_domain()).collect())
+        let mut plans = Vec::with_capacity(rows.len());
+        for row in rows {
+            let (entitlements, limits) = self.load_plan_config(&row.id).await?;
+            plans.push(row.into_domain(entitlements, limits));
+        }
+        Ok(plans)
     }
 
     async fn update_plan(&self, p: &ProductPlan) -> Result<()> {
+        let mut tx = self.pool.begin().await?;
         sqlx::query("UPDATE product_plans SET name=?, description=?, status=?, display_order=?, updated_at=? WHERE id=?")
             .bind(&p.name).bind(&p.description).bind(p.status.as_str()).bind(p.display_order).bind(p.updated_at.to_rfc3339()).bind(p.id.to_string())
-            .execute(&self.pool).await?;
+            .execute(&mut *tx).await?;
+        sqlx::query("DELETE FROM plan_entitlements WHERE plan_id = ?")
+            .bind(p.id.to_string())
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("DELETE FROM plan_limits WHERE plan_id = ?")
+            .bind(p.id.to_string())
+            .execute(&mut *tx)
+            .await?;
+        for entitlement in &p.entitlements {
+            sqlx::query("INSERT INTO plan_entitlements (plan_id, entitlement_definition_id, granted) VALUES (?, ?, ?)")
+                .bind(p.id.to_string())
+                .bind(entitlement.entitlement_definition_id.to_string())
+                .bind(i64::from(entitlement.granted))
+                .execute(&mut *tx)
+                .await?;
+        }
+        for limit in &p.limits {
+            sqlx::query("INSERT INTO plan_limits (plan_id, limit_definition_id, max_value) VALUES (?, ?, ?)")
+                .bind(p.id.to_string())
+                .bind(limit.limit_definition_id.to_string())
+                .bind(limit.max_value)
+                .execute(&mut *tx)
+                .await?;
+        }
+        tx.commit().await?;
         Ok(())
     }
 
@@ -167,7 +262,11 @@ struct PlanRow {
 }
 
 impl PlanRow {
-    fn into_domain(self) -> ProductPlan {
+    fn into_domain(
+        self,
+        entitlements: Vec<PlanEntitlement>,
+        limits: Vec<PlanLimit>,
+    ) -> ProductPlan {
         ProductPlan {
             id: Uuid::parse_str(&self.id).unwrap(),
             product_id: Uuid::parse_str(&self.product_id).unwrap(),
@@ -177,6 +276,8 @@ impl PlanRow {
             description: self.description,
             status: CatalogItemStatus::from_str(&self.status).unwrap_or(CatalogItemStatus::Active),
             display_order: self.display_order,
+            entitlements,
+            limits,
             created_at: parse_dt(&self.created_at),
             updated_at: parse_dt(&self.updated_at),
         }

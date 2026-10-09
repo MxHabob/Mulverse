@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const createProductSchema = z.object({
   name: z.string().min(2, 'Product name must be at least 2 characters'),
   slug: z.string().min(2, 'Slug must be at least 2 characters').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
-  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
+  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be lowercase alphanumeric, underscores or dots'),
   product_type: z.enum(['desktop_application', 'web_application', 'saa_s', 'api', 'service', 'library'] as const),
   description: z.string().optional(),
 });
@@ -12,7 +12,7 @@ export type CreateProductFormValues = z.infer<typeof createProductSchema>;
 
 export const createEditionSchema = z.object({
   name: z.string().min(2, 'Edition name must be at least 2 characters'),
-  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
+  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[A-Za-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
   description: z.string().optional(),
   display_order: z.number().int().min(0).default(0),
 });
@@ -22,21 +22,38 @@ export type CreateEditionFormValues = z.infer<typeof createEditionSchema>;
 export const createPlanSchema = z.object({
   edition_id: z.string().min(1, 'Edition is required'),
   name: z.string().min(2, 'Plan name must be at least 2 characters'),
-  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
+  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[A-Za-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
   description: z.string().optional(),
   display_order: z.number().int().min(0).default(0),
+  entitlements: z.array(z.object({
+    entitlement_definition_id: z.string().min(1),
+    granted: z.boolean(),
+  })),
+  limits: z.array(z.object({
+    limit_definition_id: z.string().min(1),
+    max_value: z.number().int().nonnegative().nullable(),
+  })),
 });
 
 export type CreatePlanFormValues = z.infer<typeof createPlanSchema>;
 
 export const createEntitlementSchema = z.object({
   name: z.string().min(2, 'Entitlement name must be at least 2 characters'),
-  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
-  entitlement_type: z.enum(['boolean', 'limit', 'tier'] as const),
+  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[A-Za-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
+  entitlement_type: z.enum(['boolean', 'tier'] as const),
   description: z.string().optional(),
 });
 
 export type CreateEntitlementFormValues = z.infer<typeof createEntitlementSchema>;
+
+export const createLimitSchema = z.object({
+  name: z.string().min(2, 'Limit name must be at least 2 characters'),
+  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be lowercase alphanumeric, underscores or dots'),
+  description: z.string().optional(),
+  unit: z.string().optional(),
+});
+
+export type CreateLimitFormValues = z.infer<typeof createLimitSchema>;
 
 export const createLicenseSchema = z.object({
   product_id: z.string().min(1, 'Product is required'),

@@ -145,7 +145,6 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, editEntitle
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="boolean" className="text-xs">Boolean Flag</SelectItem>
-                  <SelectItem value="limit" className="text-xs">Numeric Quota / Limit</SelectItem>
                   <SelectItem value="tier" className="text-xs">Tier Level</SelectItem>
                 </SelectContent>
               </Select>

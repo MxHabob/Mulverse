@@ -3787,6 +3787,18 @@
             "type": "string",
             "format": "uuid"
           },
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanEntitlement"
+            }
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanLimit"
+            }
+          },
           "name": {
             "type": "string"
           },
@@ -4288,7 +4300,6 @@
         "type": "string",
         "enum": [
           "boolean",
-          "limit",
           "tier"
         ]
       },
@@ -4999,6 +5010,39 @@
           }
         }
       },
+      "PlanEntitlement": {
+        "type": "object",
+        "required": [
+          "entitlement_definition_id",
+          "granted"
+        ],
+        "properties": {
+          "entitlement_definition_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "granted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PlanLimit": {
+        "type": "object",
+        "required": [
+          "limit_definition_id",
+          "max_value"
+        ],
+        "properties": {
+          "limit_definition_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "max_value": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Product": {
         "type": "object",
         "description": "A Product is a first-class entity representing any software offering managed\nby the Mulverse Platform. It is product-agnostic: Orbis, future desktop apps,\nSaaS, APIs, and services are all products.",
@@ -5278,6 +5322,8 @@
           "name",
           "status",
           "display_order",
+          "entitlements",
+          "limits",
           "created_at",
           "updated_at"
         ],
@@ -5300,9 +5346,21 @@
             "type": "string",
             "format": "uuid"
           },
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanEntitlement"
+            }
+          },
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanLimit"
+            }
           },
           "name": {
             "type": "string"
@@ -6121,6 +6179,24 @@
               "null"
             ],
             "format": "int32"
+          },
+          "entitlements": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlanEntitlement"
+            }
+          },
+          "limits": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlanLimit"
+            }
           },
           "name": {
             "type": [

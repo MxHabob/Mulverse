@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   KeyRound,
   GitBranch,
+  Menu,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOrganizationsQuery, usePublicKeyQuery } from '@/lib/queries';
@@ -34,7 +35,11 @@ import {
   DropdownMenuSeparator,
 } from '@mulverse/ui/components/dropdown-menu';
 
-export const Header: React.FC = () => {
+interface HeaderProps {
+  onOpenNavigation: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({ onOpenNavigation }) => {
   const { data: organizations = [], refetch: refetchOrgs } = useOrganizationsQuery();
   const { data: publicKeyInfo = null, isSuccess: isBackendConnected, isFetching, refetch: refetchPK } = usePublicKeyQuery();
   
@@ -63,11 +68,21 @@ export const Header: React.FC = () => {
   const currentOrg = organizations.find((organization) => organization.id === activeOrgId);
 
   return (
-    <header className="h-16 border-b border-border bg-card/50 backdrop-blur-xs px-6 flex items-center justify-between gap-4 shrink-0">
+    <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-card/50 px-3 py-2 backdrop-blur-xs sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-0">
       {/* Left: Organization Switcher */}
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:gap-3">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Open navigation"
+          onClick={onOpenNavigation}
+          className="h-9 w-9 shrink-0 md:hidden"
+        >
+          <Menu className="h-4 w-4" />
+        </Button>
         {organizations.length > 0 && (
-          <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1 sm:flex-initial">
             <Select
               value={activeOrgId}
               onValueChange={(val) => {
@@ -75,9 +90,9 @@ export const Header: React.FC = () => {
                 toast.info(`Switched active organization`);
               }}
             >
-              <SelectTrigger className="h-8 text-xs bg-card/80 border-border font-medium text-foreground gap-2 rounded-lg">
+              <SelectTrigger className="h-9 w-full min-w-0 gap-2 truncate rounded-lg border-border bg-card/80 text-xs font-medium text-foreground sm:w-auto sm:min-w-40 sm:max-w-64">
                 <Building2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                <SelectValue placeholder="Select Organization">
+                <SelectValue className="truncate" placeholder="Select Organization">
                   {currentOrg ? `${currentOrg.name}` : 'Select Organization'}
                 </SelectValue>
               </SelectTrigger>
@@ -102,12 +117,12 @@ export const Header: React.FC = () => {
       </div>
 
       {/* Right controls */}
-      <div className="flex items-center gap-2">
+      <div className="flex w-full shrink-0 items-center justify-end gap-1.5 sm:w-auto sm:gap-2">
         {/* Quick Action Sheet Trigger Menu (Midday style) */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" className="h-8.5 px-3 gap-1.5 text-xs rounded-lg shadow-xs">
-              <Plus className="h-3.5 w-3.5" />
+            <Button size="sm" className="h-9 w-9 gap-1.5 rounded-lg px-2 text-xs shadow-xs sm:w-auto sm:px-3">
+              <Plus className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">Create</span>
             </Button>
           </DropdownMenuTrigger>
@@ -150,7 +165,7 @@ export const Header: React.FC = () => {
           size="sm"
           onClick={handleSync}
           disabled={isFetching}
-          className="h-8.5 gap-1.5 text-xs border-border bg-card/60 hover:bg-muted rounded-lg shadow-2xs"
+          className="h-9 w-9 gap-1.5 rounded-lg border-border bg-card/60 text-xs shadow-2xs hover:bg-muted sm:w-auto sm:px-3"
         >
           <RefreshCw className={`h-3 w-3 ${isFetching ? 'animate-spin text-primary' : 'text-muted-foreground'}`} />
           <span className="hidden sm:inline">Sync</span>
@@ -159,19 +174,19 @@ export const Header: React.FC = () => {
         {/* Node Status */}
         <Badge
           variant="outline"
-          className="h-8 px-2.5 text-[10px] font-mono gap-1.5 border-border rounded-lg"
+          className="h-9 gap-1.5 rounded-lg border-border px-2 text-[10px] font-mono sm:px-2.5"
         >
           <span className={`h-1.5 w-1.5 rounded-full ${isBackendConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
           {isBackendConnected ? 'LIVE' : 'STANDBY'}
         </Badge>
 
         {/* User Account / Settings Link */}
-        <div className="flex items-center gap-1 pl-2 border-l border-border">
+        <div className="flex items-center gap-1 border-l border-border pl-1.5 sm:pl-2">
           <Link to="/settings">
             <Button
               variant="ghost"
               size="sm"
-              className="h-8.5 px-2.5 gap-2 text-xs text-foreground hover:bg-muted rounded-lg"
+              className="h-9 gap-2 rounded-lg px-2 text-xs text-foreground hover:bg-muted sm:px-2.5"
             >
               <div className="h-5 w-5 rounded-full bg-primary/10 border border-border flex items-center justify-center text-[10px] font-semibold text-foreground">
                 {user?.first_name ? user.first_name[0]?.toUpperCase() : <UserIcon className="h-3 w-3" />}

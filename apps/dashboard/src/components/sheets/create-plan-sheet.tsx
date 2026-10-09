@@ -3,7 +3,13 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createPlanSchema, type CreatePlanFormValues } from '@/lib/schemas';
-import { useCreatePlanMutation, useEditionsQuery, useUpdatePlanMutation } from '@/lib/queries';
+import {
+  useCreatePlanMutation,
+  useEditionsQuery,
+  useEntitlementsQuery,
+  useLimitsQuery,
+  useUpdatePlanMutation,
+} from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -35,6 +41,9 @@ interface Props {
 
 export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, onOpenChange }) => {
   const { data: editions = [] } = useEditionsQuery(productId);
+  const { data: entitlements = [] } = useEntitlementsQuery(productId);
+  const { data: limits = [] } = useLimitsQuery(productId);
+  const featureEntitlements = entitlements;
   const createMutation = useCreatePlanMutation(productId);
   const updateMutation = useUpdatePlanMutation(productId);
 
@@ -53,12 +62,28 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, on
       stable_key: editPlan.stable_key,
       description: editPlan.description || '',
       display_order: editPlan.display_order,
+      entitlements: featureEntitlements.map((entitlement) => ({
+        entitlement_definition_id: entitlement.id,
+        granted: editPlan.entitlements.find((item) => item.entitlement_definition_id === entitlement.id)?.granted ?? false,
+      })),
+      limits: limits.map((limit) => ({
+        limit_definition_id: limit.id,
+        max_value: editPlan.limits.find((item) => item.limit_definition_id === limit.id)?.max_value ?? null,
+      })),
     } : {
       edition_id: editions[0]?.id || '',
       name: '',
       stable_key: '',
       description: '',
       display_order: 0,
+      entitlements: featureEntitlements.map((entitlement) => ({
+        entitlement_definition_id: entitlement.id,
+        granted: false,
+      })),
+      limits: limits.map((limit) => ({
+        limit_definition_id: limit.id,
+        max_value: null,
+      })),
     },
   });
 
@@ -74,6 +99,19 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, on
 
   const onSubmit = async (data: CreatePlanFormValues) => {
     try {
+      const configuration = {
+        entitlements: featureEntitlements.flatMap((entitlement, index) =>
+          data.entitlements[index]?.granted
+            ? [{ entitlement_definition_id: entitlement.id, granted: true }]
+            : [],
+        ),
+        limits: limits.flatMap((limit, index) => {
+          const maxValue = data.limits[index]?.max_value;
+          return maxValue == null
+            ? []
+            : [{ limit_definition_id: limit.id, max_value: maxValue }];
+        }),
+      };
       if (editPlan) {
         await updateMutation.mutateAsync({
           id: editPlan.id,
@@ -81,6 +119,7 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, on
             name: data.name,
             description: data.description || '',
             display_order: data.display_order,
+            ...configuration,
           },
         });
         toast.success('Plan updated successfully');
@@ -91,6 +130,7 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, on
           stable_key: data.stable_key,
           description: data.description || undefined,
           display_order: data.display_order,
+          ...configuration,
         });
         toast.success('Plan added successfully', {
           description: `Plan "${data.name}" has been created.`,
@@ -167,6 +207,53 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, on
                 placeholder="1"
                 className="h-8.5 text-xs"
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-foreground">Included Features</Label>
+              {featureEntitlements.length === 0 ? (
+                <p className="text-[11px] text-muted-foreground">Add feature entitlements before configuring this plan.</p>
+              ) : featureEntitlements.map((entitlement, index) => (
+                <label key={entitlement.id} className="flex items-center gap-2 text-xs">
+                  <input
+                    type="hidden"
+                    {...register(`entitlements.${index}.entitlement_definition_id`)}
+                  />
+                  <input
+                    type="checkbox"
+                    {...register(`entitlements.${index}.granted`)}
+                    className="accent-primary"
+                  />
+                  <span>{entitlement.name}</span>
+                  <code className="text-[10px] text-muted-foreground">{entitlement.stable_key}</code>
+                </label>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-foreground">Usage Limits</Label>
+              {limits.length === 0 ? (
+                <p className="text-[11px] text-muted-foreground">Add limit definitions before configuring quotas. Leave a quota blank for unlimited.</p>
+              ) : limits.map((limit, index) => (
+                <div key={limit.id} className="grid grid-cols-2 items-center gap-2">
+                  <input type="hidden" {...register(`limits.${index}.limit_definition_id`)} />
+                  <Label className="text-xs">
+                    {limit.name} <code className="text-[10px] text-muted-foreground">({limit.stable_key})</code>
+                  </Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={watch(`limits.${index}.max_value`) ?? ''}
+                    onChange={(event) => setValue(
+                      `limits.${index}.max_value`,
+                      event.target.value === '' ? null : Number(event.target.value),
+                      { shouldValidate: true },
+                    )}
+                    placeholder="Unlimited"
+                    className="h-8.5 text-xs"
+                  />
+                </div>
+              ))}
             </div>
 
             <div className="space-y-1.5">

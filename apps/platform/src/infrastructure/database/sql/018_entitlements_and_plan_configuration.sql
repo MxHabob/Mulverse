@@ -26,4 +26,18 @@ CREATE TABLE IF NOT EXISTS limit_definitions (
     UNIQUE(product_id, stable_key)
 );
 
-CREATE INDEX IF NOT EXISTS idx_limit_defs_product ON limit_definitions(product_id)
+CREATE INDEX IF NOT EXISTS idx_limit_defs_product ON limit_definitions(product_id);
+
+CREATE TABLE IF NOT EXISTS plan_entitlements (
+    plan_id TEXT NOT NULL REFERENCES product_plans(id) ON DELETE CASCADE,
+    entitlement_definition_id TEXT NOT NULL REFERENCES entitlement_definitions(id),
+    granted INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (plan_id, entitlement_definition_id)
+);
+
+CREATE TABLE IF NOT EXISTS plan_limits (
+    plan_id TEXT NOT NULL REFERENCES product_plans(id) ON DELETE CASCADE,
+    limit_definition_id TEXT NOT NULL REFERENCES limit_definitions(id),
+    max_value INTEGER NOT NULL CHECK (max_value >= 0),
+    PRIMARY KEY (plan_id, limit_definition_id)
+);

@@ -139,8 +139,8 @@ export const OverviewPage: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Top Action Bar */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Badge variant="outline" className="text-[10px] font-mono border-border gap-1.5 px-2 py-0.5">
             <span className={`h-1.5 w-1.5 rounded-full ${isBackendConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
             {isBackendConnected ? 'LIVE' : 'STANDBY'}

@@ -6,6 +6,7 @@ import { CreateProductSheet } from '@/components/sheets/create-product-sheet';
 import { CreateEditionSheet } from '@/components/sheets/create-edition-sheet';
 import { CreatePlanSheet } from '@/components/sheets/create-plan-sheet';
 import { CreateEntitlementSheet } from '@/components/sheets/create-entitlement-sheet';
+import { CreateLimitSheet } from '@/components/sheets/create-limit-sheet';
 import { IssueLicenseSheet } from '@/components/sheets/issue-license-sheet';
 import { GenerateKeySheet } from '@/components/sheets/generate-key-sheet';
 import { CreateReleaseSheet } from '@/components/sheets/create-release-sheet';
@@ -45,6 +46,12 @@ export const SheetsRenderer: React.FC = () => {
         productId={fallbackProductId}
         editEntitlement={sheetData?.edit}
         open={activeSheet === 'create-entitlement'}
+        onOpenChange={(open) => !open && closeSheet()}
+      />
+
+      <CreateLimitSheet
+        productId={fallbackProductId}
+        open={activeSheet === 'create-limit'}
         onOpenChange={(open) => !open && closeSheet()}
       />
 

@@ -207,7 +207,15 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                 <Label className="text-xs font-medium text-foreground">Edition (Optional)</Label>
                 <Select
                   value={selectedEditionId || 'none'}
-                  onValueChange={(val) => setValue('edition_id', val === 'none' ? '' : val)}
+                  onValueChange={(val) => {
+                    const nextEditionId = val === 'none' ? '' : val;
+                    setValue('edition_id', nextEditionId);
+                    if (selectedPlanId && !plans.some(
+                      (plan) => plan.id === selectedPlanId && (!nextEditionId || plan.edition_id === nextEditionId),
+                    )) {
+                      setValue('plan_id', '');
+                    }
+                  }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
                     <SelectValue placeholder="Default Edition" />
@@ -227,14 +235,20 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                 <Label className="text-xs font-medium text-foreground">Plan (Optional)</Label>
                 <Select
                   value={selectedPlanId || 'none'}
-                  onValueChange={(val) => setValue('plan_id', val === 'none' ? '' : val)}
+                  onValueChange={(val) => {
+                    const plan = plans.find((item) => item.id === val);
+                    setValue('plan_id', val === 'none' ? '' : val);
+                    if (plan) setValue('edition_id', plan.edition_id);
+                  }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
                     <SelectValue placeholder="Default Plan" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none" className="text-xs">Default Plan</SelectItem>
-                    {plans.map((pl) => (
+                    {plans
+                      .filter((plan) => !selectedEditionId || plan.edition_id === selectedEditionId)
+                      .map((pl) => (
                       <SelectItem key={pl.id} value={pl.id} className="text-xs">
                         {pl.name}
                       </SelectItem>

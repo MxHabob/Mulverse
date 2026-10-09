@@ -15,6 +15,7 @@ import {
   useEditionsQuery,
   usePlansQuery,
   useEntitlementsQuery,
+  useLimitsQuery,
   useDeleteProductMutation,
   useDeleteEditionMutation,
   useDeletePlanMutation,
@@ -54,6 +55,7 @@ export const ProductsPage: React.FC = () => {
   const { data: editions = [], isLoading: loadingEditions } = useEditionsQuery(currentProductId);
   const { data: plans = [], isLoading: loadingPlans } = usePlansQuery(currentProductId);
   const { data: entitlements = [], isLoading: loadingEntitlements } = useEntitlementsQuery(currentProductId);
+  const { data: limits = [], isLoading: loadingLimits } = useLimitsQuery(currentProductId);
   const deleteProductMutation = useDeleteProductMutation();
   const deleteEditionMutation = useDeleteEditionMutation(currentProductId || '');
   const deletePlanMutation = useDeletePlanMutation(currentProductId || '');
@@ -83,8 +85,8 @@ export const ProductsPage: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Top Action Bar (No large title/subtitle) */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="relative w-64 max-w-sm">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="relative w-full min-w-0 sm:w-64 sm:max-w-sm">
           <Input
             type="text"
             placeholder="Search products..."
@@ -197,7 +199,7 @@ export const ProductsPage: React.FC = () => {
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
                     <Button
                       onClick={() => openSheet('create-product', { edit: activeProduct })}
                       variant="outline"
@@ -234,21 +236,33 @@ export const ProductsPage: React.FC = () => {
                       <ToggleLeft className="h-3 w-3" />
                       <span>Entitlement</span>
                     </Button>
+                    <Button
+                      onClick={() => openSheet('create-limit', { productId: activeProduct.id })}
+                      variant="outline"
+                      size="sm"
+                      className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>Limit</span>
+                    </Button>
                   </div>
                 </div>
               </CardHeader>
 
               <CardContent className="p-4">
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-3">
-                  <TabsList className="bg-muted/40 border border-border p-1 rounded-lg">
-                    <TabsTrigger value="editions" className="text-xs rounded-md data-[state=active]:bg-card">
+                  <TabsList className="max-w-full overflow-x-auto bg-muted/40 border border-border p-1 rounded-lg">
+                    <TabsTrigger value="editions" className="shrink-0 text-xs rounded-md data-[state=active]:bg-card">
                       Editions ({editions.length})
                     </TabsTrigger>
-                    <TabsTrigger value="plans" className="text-xs rounded-md data-[state=active]:bg-card">
+                    <TabsTrigger value="plans" className="shrink-0 text-xs rounded-md data-[state=active]:bg-card">
                       Plans ({plans.length})
                     </TabsTrigger>
-                    <TabsTrigger value="entitlements" className="text-xs rounded-md data-[state=active]:bg-card">
+                    <TabsTrigger value="entitlements" className="shrink-0 text-xs rounded-md data-[state=active]:bg-card">
                       Entitlements ({entitlements.length})
+                    </TabsTrigger>
+                    <TabsTrigger value="limits" className="shrink-0 text-xs rounded-md data-[state=active]:bg-card">
+                      Limits ({limits.length})
                     </TabsTrigger>
                   </TabsList>
 
@@ -299,6 +313,31 @@ export const ProductsPage: React.FC = () => {
                     )}
                   </TabsContent>
 
+                  <TabsContent value="limits" className="space-y-2">
+                    {loadingLimits ? (
+                      <ListSkeleton rows={3} compact />
+                    ) : limits.length === 0 ? (
+                      <div className="py-8 text-center text-muted-foreground text-xs font-mono">
+                        No usage limits configured
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {limits.map((limit) => (
+                          <div
+                            key={limit.id}
+                            className="p-3 rounded-lg bg-muted/20 border border-border flex items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-medium text-foreground">{limit.name}</span>
+                              <span className="block font-mono text-[11px] text-muted-foreground">{limit.stable_key}</span>
+                            </div>
+                            <Badge variant="outline" className="text-[10px]">{limit.unit || 'quota'}</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </TabsContent>
+
                   {/* Plans Tab Content */}
                   <TabsContent value="plans" className="space-y-2">
                     {loadingPlans ? (
@@ -316,7 +355,20 @@ export const ProductsPage: React.FC = () => {
                           >
                             <div className="min-w-0">
                               <span className="font-medium text-foreground">{pl.name}</span>
-                              <span className="block font-mono text-[11px] text-muted-foreground uppercase">{pl.status}</span>
+                              <span className="block font-mono text-[11px] text-muted-foreground">
+                                {pl.stable_key} · {editions.find((edition) => edition.id === pl.edition_id)?.name || 'Edition'} · {pl.status}
+                              </span>
+                              <span className="block text-[11px] text-muted-foreground">
+                                Features: {pl.entitlements
+                                  .filter((item) => item.granted)
+                                  .map((item) => entitlements.find((definition) => definition.id === item.entitlement_definition_id)?.stable_key || item.entitlement_definition_id)
+                                  .join(', ') || 'None'}
+                              </span>
+                              <span className="block text-[11px] text-muted-foreground">
+                                Limits: {pl.limits
+                                  .map((item) => `${limits.find((definition) => definition.id === item.limit_definition_id)?.stable_key || item.limit_definition_id}: ${item.max_value}`)
+                                  .join(', ') || 'Unlimited'}
+                              </span>
                             </div>
                             <div className="flex shrink-0 items-center gap-1">
                               <Button
