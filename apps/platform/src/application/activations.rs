@@ -137,18 +137,34 @@ impl ActivationService {
             })?;
 
             let licenses = self.license_repo.list_by_organization(org_id).await?;
-            let found_lic = licenses
-                .into_iter()
-                .find(|license| {
-                    license.product_id == key.product_id
-                        && license.organization_id == org_id
-                        && license.product_key_id == Some(key.id)
+            let matching_licenses: Vec<_> = licenses
+                .iter()
+                .filter(|license| {
+                    license.product_id == key.product_id && license.organization_id == org_id
+                })
+                .cloned()
+                .collect();
+            let found_lic = matching_licenses
+                .iter()
+                .find(|license| license.product_key_id == Some(key.id))
+                .cloned()
+                .or_else(|| {
+                    matching_licenses
+                        .into_iter()
+                        .find(|license| license.product_key_id.is_none())
                 })
                 .ok_or_else(|| {
                     AppError::not_found("License", "No license is assigned to this product key")
                 })?;
 
-            license = found_lic;
+            let mut repaired_lic = found_lic.clone();
+            if repaired_lic.product_key_id.is_none() {
+                repaired_lic.product_key_id = Some(key.id);
+                repaired_lic.updated_at = Utc::now();
+                self.license_repo.update(&repaired_lic).await?;
+            }
+
+            license = repaired_lic;
             matched_key = Some(key);
         } else if let Some(lic_id) = req.license_id {
             license = self
@@ -433,5 +449,336 @@ impl ActivationService {
 
     pub async fn list_by_license(&self, license_id: Uuid) -> Result<Vec<Activation>> {
         self.activation_repo.list_by_license(license_id).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::application::product_keys::ProductKeyService;
+    use crate::domain::activations::{Activation, ActivationRepository};
+    use crate::domain::audit::AuditRepository;
+    use crate::domain::licenses::{
+        License, LicenseRepository, LicenseStatus, RenewalState,
+    };
+    use crate::domain::product_keys::{ProductKey, ProductKeyRepository, ProductKeyStatus};
+    use crate::domain::signing::{EntitlementPayload, SignedEntitlement, SigningService};
+    use async_trait::async_trait;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Clone, Default)]
+    struct StubActivationRepo {
+        activations: Arc<Mutex<Vec<Activation>>>,
+    }
+
+    #[async_trait]
+    impl ActivationRepository for StubActivationRepo {
+        async fn create(&self, activation: &Activation) -> crate::error::Result<()> {
+            self.activations.lock().unwrap().push(activation.clone());
+            Ok(())
+        }
+
+        async fn find_by_id(&self, _id: Uuid) -> crate::error::Result<Option<Activation>> {
+            Ok(self.activations.lock().unwrap().iter().cloned().find(|a| a.id == _id))
+        }
+
+        async fn find_by_installation(
+            &self,
+            _license_id: Uuid,
+            _installation_id: &str,
+        ) -> crate::error::Result<Option<Activation>> {
+            Ok(None)
+        }
+
+        async fn list_by_license(&self, _license_id: Uuid) -> crate::error::Result<Vec<Activation>> {
+            Ok(self.activations.lock().unwrap().clone())
+        }
+
+        async fn list_by_product(&self, _product_id: Uuid) -> crate::error::Result<Vec<Activation>> {
+            Ok(vec![])
+        }
+
+        async fn update(&self, activation: &Activation) -> crate::error::Result<()> {
+            let mut acts = self.activations.lock().unwrap();
+            if let Some(existing) = acts.iter_mut().find(|a| a.id == activation.id) {
+                *existing = activation.clone();
+            }
+            Ok(())
+        }
+
+        async fn count_active_by_license(&self, _license_id: Uuid) -> crate::error::Result<i32> {
+            Ok(0)
+        }
+    }
+
+    #[derive(Clone)]
+    struct StubLicenseRepo {
+        licenses: Arc<Mutex<Vec<License>>>,
+    }
+
+    #[async_trait]
+    impl LicenseRepository for StubLicenseRepo {
+        async fn create(&self, license: &License) -> crate::error::Result<()> {
+            self.licenses.lock().unwrap().push(license.clone());
+            Ok(())
+        }
+
+        async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<License>> {
+            Ok(self
+                .licenses
+                .lock()
+                .unwrap()
+                .iter()
+                .cloned()
+                .find(|license| license.id == id))
+        }
+
+        async fn list_by_product(&self, product_id: Uuid) -> crate::error::Result<Vec<License>> {
+            Ok(self
+                .licenses
+                .lock()
+                .unwrap()
+                .iter()
+                .cloned()
+                .filter(|license| license.product_id == product_id)
+                .collect())
+        }
+
+        async fn list_by_organization(
+            &self,
+            organization_id: Uuid,
+        ) -> crate::error::Result<Vec<License>> {
+            Ok(self
+                .licenses
+                .lock()
+                .unwrap()
+                .iter()
+                .cloned()
+                .filter(|license| license.organization_id == organization_id)
+                .collect())
+        }
+
+        async fn update(&self, license: &License) -> crate::error::Result<()> {
+            let mut licenses = self.licenses.lock().unwrap();
+            if let Some(existing) = licenses.iter_mut().find(|l| l.id == license.id) {
+                *existing = license.clone();
+            }
+            Ok(())
+        }
+
+        async fn count_active_activations(&self, _license_id: Uuid) -> crate::error::Result<i32> {
+            Ok(0)
+        }
+
+        async fn add_entitlement(&self, _ent: &crate::domain::licenses::LicenseEntitlement) -> crate::error::Result<()> {
+            Ok(())
+        }
+
+        async fn list_entitlements(&self, _license_id: Uuid) -> crate::error::Result<Vec<crate::domain::licenses::LicenseEntitlement>> {
+            Ok(vec![])
+        }
+
+        async fn add_limit(&self, _limit: &crate::domain::licenses::LicenseLimit) -> crate::error::Result<()> {
+            Ok(())
+        }
+
+        async fn list_limits(&self, _license_id: Uuid) -> crate::error::Result<Vec<crate::domain::licenses::LicenseLimit>> {
+            Ok(vec![])
+        }
+    }
+
+    #[derive(Clone)]
+    struct StubProductKeyRepo {
+        key: ProductKey,
+    }
+
+    #[async_trait]
+    impl ProductKeyRepository for StubProductKeyRepo {
+        async fn create(&self, _key: &ProductKey) -> crate::error::Result<()> {
+            Ok(())
+        }
+
+        async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<ProductKey>> {
+            Ok((self.key.id == id).then_some(self.key.clone()))
+        }
+
+        async fn find_by_hash(&self, key_hash: &str) -> crate::error::Result<Option<ProductKey>> {
+            Ok((self.key.key_hash == key_hash).then_some(self.key.clone()))
+        }
+
+        async fn list_by_product(&self, product_id: Uuid) -> crate::error::Result<Vec<ProductKey>> {
+            Ok((self.key.product_id == product_id).then_some(vec![self.key.clone()]).unwrap_or_default())
+        }
+
+        async fn list_by_organization(
+            &self,
+            organization_id: Uuid,
+        ) -> crate::error::Result<Vec<ProductKey>> {
+            Ok((self.key.issued_to_organization_id == Some(organization_id))
+                .then_some(vec![self.key.clone()])
+                .unwrap_or_default())
+        }
+
+        async fn update(&self, key: &ProductKey) -> crate::error::Result<()> {
+            let mut repo = self.clone();
+            repo.key = key.clone();
+            Ok(())
+        }
+    }
+
+    #[derive(Clone, Default)]
+    struct StubAuditRepo;
+
+    #[async_trait]
+    impl AuditRepository for StubAuditRepo {
+        async fn create(&self, _event: &crate::domain::audit::AuditEvent) -> crate::error::Result<()> {
+            Ok(())
+        }
+
+        async fn list_by_product(
+            &self,
+            _product_id: Uuid,
+            _limit: i64,
+            _offset: i64,
+        ) -> crate::error::Result<Vec<crate::domain::audit::AuditEvent>> {
+            Ok(vec![])
+        }
+
+        async fn list_by_organization(
+            &self,
+            _organization_id: Uuid,
+            _limit: i64,
+            _offset: i64,
+        ) -> crate::error::Result<Vec<crate::domain::audit::AuditEvent>> {
+            Ok(vec![])
+        }
+
+        async fn list_by_resource(
+            &self,
+            _resource_type: &str,
+            _resource_id: &str,
+            _limit: i64,
+            _offset: i64,
+        ) -> crate::error::Result<Vec<crate::domain::audit::AuditEvent>> {
+            Ok(vec![])
+        }
+
+        async fn list_recent(&self, _limit: i64, _offset: i64) -> crate::error::Result<Vec<crate::domain::audit::AuditEvent>> {
+            Ok(vec![])
+        }
+    }
+
+    #[derive(Clone, Default)]
+    struct StubSigningService;
+
+    #[async_trait]
+    impl SigningService for StubSigningService {
+        async fn sign_entitlement(
+            &self,
+            _payload: EntitlementPayload,
+        ) -> crate::error::Result<SignedEntitlement> {
+            Ok(SignedEntitlement {
+                v: 1,
+                kid: "test".to_string(),
+                alg: "test".to_string(),
+                payload: _payload,
+                sig: "sig".to_string(),
+            })
+        }
+
+        async fn verify_entitlement(&self, _document: &SignedEntitlement) -> crate::error::Result<bool> {
+            Ok(true)
+        }
+
+        async fn get_active_public_key(&self) -> crate::error::Result<(String, String)> {
+            Ok(("pub".to_string(), "key".to_string()))
+        }
+
+        async fn rotate_key(&self) -> crate::error::Result<crate::domain::signing::SigningKey> {
+            unimplemented!()
+        }
+    }
+
+    #[tokio::test]
+    async fn activate_accepts_license_with_same_org_and_product_when_key_link_is_missing() {
+        let product_id = Uuid::new_v4();
+        let organization_id = Uuid::new_v4();
+        let license_id = Uuid::new_v4();
+        let now = Utc::now();
+        let raw_key = "ORBIS-ABCD-EFGH-IJKL-MNOP";
+        let key = ProductKey {
+            id: Uuid::new_v4(),
+            product_id,
+            edition_id: None,
+            plan_id: None,
+            key_hash: ProductKeyService::hash_key(
+                &ProductKeyService::normalize_key(raw_key),
+            ),
+            key_prefix: "ORBIS-ABCD".to_string(),
+            status: ProductKeyStatus::Issued,
+            issued_to_organization_id: Some(organization_id),
+            generated_at: now,
+            issued_at: Some(now),
+            activated_at: None,
+            revoked_at: None,
+            revoked_by: None,
+            revocation_reason: None,
+            expires_at: None,
+            created_at: now,
+        };
+
+        let license = License {
+            id: license_id,
+            product_id,
+            organization_id,
+            product_organization_id: Uuid::new_v4(),
+            edition_id: None,
+            plan_id: None,
+            product_key_id: None,
+            status: LicenseStatus::Active,
+            issued_at: now,
+            valid_from: now - chrono::Duration::days(1),
+            valid_until: None,
+            max_version: None,
+            min_version: None,
+            offline_allowed: true,
+            offline_grace_period_days: Some(14),
+            verification_interval_hours: Some(24),
+            max_activations: Some(1),
+            renewal_state: RenewalState::None,
+            suspended_at: None,
+            revoked_at: None,
+            revoked_by: None,
+            revocation_reason: None,
+            created_at: now,
+            updated_at: now,
+        };
+
+        let repo = StubLicenseRepo {
+            licenses: Arc::new(Mutex::new(vec![license.clone()])),
+        };
+        let service = ActivationService::new(
+            Arc::new(StubActivationRepo::default()),
+            Arc::new(repo.clone()),
+            Arc::new(StubProductKeyRepo { key: key.clone() }),
+            Arc::new(StubSigningService),
+            Arc::new(StubAuditRepo),
+        );
+
+        let result = service
+            .activate(ActivateRequest {
+                product_key: Some(raw_key.to_string()),
+                license_id: None,
+                installation_id: "install-123".to_string(),
+                platform: "windows".to_string(),
+                app_version: None,
+                machine_label: None,
+            })
+            .await;
+
+        assert!(result.is_ok(), "activation should accept a valid key when the org/product license exists without a key link: {:?}", result);
+
+        let updated = repo.find_by_id(license_id).await.unwrap().unwrap();
+        assert_eq!(updated.product_key_id, Some(key.id));
     }
 }

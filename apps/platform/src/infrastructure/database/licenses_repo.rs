@@ -74,8 +74,8 @@ impl LicenseRepository for SqliteLicenseRepository {
     }
 
     async fn update(&self, l: &License) -> Result<()> {
-        sqlx::query("UPDATE licenses SET status=?,valid_until=?,max_version=?,min_version=?,offline_allowed=?,offline_grace_period_days=?,verification_interval_hours=?,max_activations=?,renewal_state=?,suspended_at=?,revoked_at=?,revoked_by=?,revocation_reason=?,updated_at=? WHERE id=?")
-            .bind(l.status.as_str()).bind(l.valid_until.map(|v| v.to_rfc3339()))
+        sqlx::query("UPDATE licenses SET product_key_id=?,status=?,valid_until=?,max_version=?,min_version=?,offline_allowed=?,offline_grace_period_days=?,verification_interval_hours=?,max_activations=?,renewal_state=?,suspended_at=?,revoked_at=?,revoked_by=?,revocation_reason=?,updated_at=? WHERE id=?")
+            .bind(l.product_key_id.map(|v| v.to_string())).bind(l.status.as_str()).bind(l.valid_until.map(|v| v.to_rfc3339()))
             .bind(&l.max_version).bind(&l.min_version).bind(l.offline_allowed)
             .bind(l.offline_grace_period_days).bind(l.verification_interval_hours).bind(l.max_activations)
             .bind(l.renewal_state.as_str()).bind(l.suspended_at.map(|v| v.to_rfc3339()))
