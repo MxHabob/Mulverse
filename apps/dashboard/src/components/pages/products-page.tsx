@@ -359,13 +359,13 @@ export const ProductsPage: React.FC = () => {
                                 {pl.stable_key} · {editions.find((edition) => edition.id === pl.edition_id)?.name || 'Edition'} · {pl.status}
                               </span>
                               <span className="block text-[11px] text-muted-foreground">
-                                Features: {pl.entitlements
+                                Features: {(pl.entitlements || [])
                                   .filter((item) => item.granted)
                                   .map((item) => entitlements.find((definition) => definition.id === item.entitlement_definition_id)?.stable_key || item.entitlement_definition_id)
                                   .join(', ') || 'None'}
                               </span>
                               <span className="block text-[11px] text-muted-foreground">
-                                Limits: {pl.limits
+                                Limits: {(pl.limits || [])
                                   .map((item) => `${limits.find((definition) => definition.id === item.limit_definition_id)?.stable_key || item.limit_definition_id}: ${item.max_value}`)
                                   .join(', ') || 'Unlimited'}
                               </span>

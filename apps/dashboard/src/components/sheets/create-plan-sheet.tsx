@@ -64,11 +64,11 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, on
       display_order: editPlan.display_order,
       entitlements: featureEntitlements.map((entitlement) => ({
         entitlement_definition_id: entitlement.id,
-        granted: editPlan.entitlements.find((item) => item.entitlement_definition_id === entitlement.id)?.granted ?? false,
+        granted: (editPlan.entitlements || []).find((item) => item.entitlement_definition_id === entitlement.id)?.granted ?? false,
       })),
       limits: limits.map((limit) => ({
         limit_definition_id: limit.id,
-        max_value: editPlan.limits.find((item) => item.limit_definition_id === limit.id)?.max_value ?? null,
+        max_value: (editPlan.limits || []).find((item) => item.limit_definition_id === limit.id)?.max_value ?? null,
       })),
     } : {
       edition_id: editions[0]?.id || '',
