@@ -34,7 +34,7 @@ pub struct SignedEntitlement {
     pub alg: String,
     /// The entitlement payload.
     pub payload: EntitlementPayload,
-    /// Base64-encoded Ed25519 signature of the canonical JSON payload.
+    /// Base64-encoded Ed25519 signature of the compact serde_json payload.
     pub sig: String,
 }
 
@@ -70,6 +70,41 @@ pub struct EntitlementGrant {
 pub struct LimitGrant {
     pub key: String,
     pub max_value: i64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn entitlement_payload_serializes_utc_timestamps_as_datetime_values() {
+        let timestamp = DateTime::parse_from_rfc3339("2026-10-10T00:53:49.435+00:00")
+            .expect("timestamp should be valid")
+            .with_timezone(&Utc);
+        let payload = EntitlementPayload {
+            license_id: "license".to_owned(),
+            product_key: "ORBIS-TEST".to_owned(),
+            product_id: "product".to_owned(),
+            organization_id: "organization".to_owned(),
+            edition_key: None,
+            plan_key: None,
+            entitlements: Vec::new(),
+            limits: Vec::new(),
+            activation_id: "activation".to_owned(),
+            installation_id: "installation".to_owned(),
+            issued_at: timestamp,
+            valid_from: timestamp,
+            valid_until: Some(timestamp),
+            offline_allowed: true,
+            offline_grace_period_days: Some(7),
+            verification_interval_hours: Some(1),
+        };
+
+        let serialized = serde_json::to_value(payload).expect("payload should serialize");
+        assert_eq!(serialized["issued_at"], "2026-10-10T00:53:49.435Z");
+        assert_eq!(serialized["valid_from"], "2026-10-10T00:53:49.435Z");
+        assert_eq!(serialized["valid_until"], "2026-10-10T00:53:49.435Z");
+    }
 }
 
 // ─── Value Objects ───────────────────────────────────────────────────────────

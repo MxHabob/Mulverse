@@ -79,7 +79,7 @@ impl SigningService for Ed25519SigningService {
 
         let dalek_key = DalekSigningKey::from_bytes(&priv_array);
 
-        // Serialize payload canonically using serde_json
+        // Sign the compact serde_json representation shared with Orbis.
         let payload_bytes = serde_json::to_vec(&payload).map_err(|e| {
             AppError::signing(format!("Failed to serialize entitlement payload: {e}"))
         })?;

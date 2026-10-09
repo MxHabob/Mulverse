@@ -319,7 +319,7 @@ pub fn verify_offline_license(
     )
     .map_err(|_| "INVALID_PUBLIC_KEY")?;
 
-    let canonical_payload = serde_json::to_string(&signed_doc.payload)
+    let serialized_payload = serde_json::to_string(&signed_doc.payload)
         .map_err(|_| "SERIALIZATION_FAILED")?;
 
     let sig_bytes = base64::engine::general_purpose::STANDARD
@@ -330,7 +330,7 @@ pub fn verify_offline_license(
         .map_err(|_| "INVALID_SIG_LENGTH")?;
 
     verifying_key
-        .verify(canonical_payload.as_bytes(), &signature)
+        .verify(serialized_payload.as_bytes(), &signature)
         .map_err(|_| "TAMPERED_OR_INVALID_LICENSE_SIGNATURE")?;
 
     Ok(true)
