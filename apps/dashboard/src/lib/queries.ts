@@ -124,6 +124,7 @@ export const useProductsQuery = () => {
     queryKey: queryKeys.products,
     queryFn: async () => {
       const resp = await listProducts({});
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load products'));
       return resp.data ?? [];
     },
   });
@@ -179,6 +180,7 @@ export const useEditionsQuery = (productId?: string | null) => {
     queryFn: async () => {
       if (!productId) return [];
       const resp = await listEditions({ path: { product_id: productId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load editions'));
       return resp.data ?? [];
     },
     enabled: !!productId,
@@ -232,6 +234,7 @@ export const usePlansQuery = (productId?: string | null) => {
     queryFn: async () => {
       if (!productId) return [];
       const resp = await listPlans({ path: { product_id: productId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load plans'));
       return resp.data ?? [];
     },
     enabled: !!productId,
@@ -285,6 +288,7 @@ export const useEntitlementsQuery = (productId?: string | null) => {
     queryFn: async () => {
       if (!productId) return [];
       const resp = await listEntitlements({ path: { product_id: productId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load entitlements'));
       return resp.data ?? [];
     },
     enabled: !!productId,
@@ -338,6 +342,7 @@ export const useLimitsQuery = (productId?: string | null) => {
     queryFn: async () => {
       if (!productId) return [];
       const resp = await listLimits({ path: { product_id: productId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load limits'));
       return resp.data ?? [];
     },
     enabled: !!productId,
@@ -366,6 +371,7 @@ export const useOrganizationsQuery = () => {
     queryKey: queryKeys.organizations,
     queryFn: async () => {
       const resp = await listOrganizations({});
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load organizations'));
       return resp.data ?? [];
     },
   });

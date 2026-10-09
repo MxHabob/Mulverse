@@ -5,6 +5,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
+use crate::domain::catalog::CatalogRepository;
 use crate::domain::organizations::{OrganizationRepository, OrganizationStatus};
 use crate::domain::product_keys::{ProductKey, ProductKeyRepository, ProductKeyStatus};
 use crate::domain::products::ProductRepository;
@@ -35,6 +36,7 @@ pub struct ProductKeyService {
     product_key_repo: Arc<dyn ProductKeyRepository>,
     product_repo: Arc<dyn ProductRepository>,
     organization_repo: Arc<dyn OrganizationRepository>,
+    catalog_repo: Arc<dyn CatalogRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
 
@@ -43,12 +45,14 @@ impl ProductKeyService {
         product_key_repo: Arc<dyn ProductKeyRepository>,
         product_repo: Arc<dyn ProductRepository>,
         organization_repo: Arc<dyn OrganizationRepository>,
+        catalog_repo: Arc<dyn CatalogRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
             product_key_repo,
             product_repo,
             organization_repo,
+            catalog_repo,
             audit_repo,
         }
     }
@@ -94,6 +98,42 @@ impl ProductKeyService {
             .await?
             .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
 
+        let edition_id = match req.plan_id {
+            Some(plan_id) => {
+                let plan = self
+                    .catalog_repo
+                    .find_plan_by_id(plan_id)
+                    .await?
+                    .ok_or_else(|| AppError::not_found("ProductPlan", plan_id.to_string()))?;
+                if plan.product_id != product_id
+                    || req.edition_id.is_some_and(|edition_id| edition_id != plan.edition_id)
+                {
+                    return Err(AppError::validation(
+                        "Plan must belong to the selected product and edition",
+                    ));
+                }
+                Some(plan.edition_id)
+            }
+            None => match req.edition_id {
+                Some(edition_id) => {
+                    let edition = self
+                        .catalog_repo
+                        .find_edition_by_id(edition_id)
+                        .await?
+                        .ok_or_else(|| {
+                            AppError::not_found("ProductEdition", edition_id.to_string())
+                        })?;
+                    if edition.product_id != product_id {
+                        return Err(AppError::validation(
+                            "Edition does not belong to the selected product",
+                        ));
+                    }
+                    Some(edition_id)
+                }
+                None => None,
+            },
+        };
+
         let organization_id = req.issued_to_organization_id;
         let organization = self
             .organization_repo
@@ -121,7 +161,7 @@ impl ProductKeyService {
         let product_key = ProductKey {
             id: Uuid::new_v4(),
             product_id,
-            edition_id: req.edition_id,
+            edition_id,
             plan_id: req.plan_id,
             key_hash,
             key_prefix,

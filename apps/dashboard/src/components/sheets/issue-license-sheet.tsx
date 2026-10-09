@@ -81,8 +81,16 @@ export const IssueLicenseSheet: React.FC<Props> = ({
   const selectedPlanId = watch('plan_id') || '';
   const selectedKeyId = watch('product_key_id') || '';
 
-  const { data: editions = [] } = useEditionsQuery(selectedProdId);
-  const { data: plans = [] } = usePlansQuery(selectedProdId);
+  const {
+    data: editions = [],
+    isError: editionsError,
+    error: editionsErrorDetails,
+  } = useEditionsQuery(selectedProdId);
+  const {
+    data: plans = [],
+    isError: plansError,
+    error: plansErrorDetails,
+  } = usePlansQuery(selectedProdId);
   const { data: productKeys = [] } = useKeysByProductQuery(selectedProdId, selectedOrgId);
   const availableKeys = productKeys.filter(
     (key) =>
@@ -133,6 +141,16 @@ export const IssueLicenseSheet: React.FC<Props> = ({
         </SheetHeader>
 
         <SheetBody>
+          {editionsError && (
+            <p role="alert" className="mb-3 text-xs text-destructive">
+              {extractErrorMessage(editionsErrorDetails, 'Failed to load editions.')}
+            </p>
+          )}
+          {plansError && (
+            <p role="alert" className="mb-3 text-xs text-destructive">
+              {extractErrorMessage(plansErrorDetails, 'Failed to load plans.')}
+            </p>
+          )}
           <form id="issue-license-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -141,6 +159,8 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                   value={selectedProdId}
                   onValueChange={(val) => {
                     setValue('product_id', val);
+                    setValue('edition_id', '');
+                    setValue('plan_id', '');
                     setValue('product_key_id', '');
                   }}
                 >

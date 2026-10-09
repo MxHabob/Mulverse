@@ -136,6 +136,7 @@ async fn main() {
             product_key_repo.clone(),
             product_repo.clone(),
             org_repo.clone(),
+            catalog_repo.clone(),
             audit_repo.clone(),
         ),
     );

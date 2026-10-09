@@ -33,7 +33,12 @@ import { Input } from '@mulverse/ui/components/input';
 import { extractErrorMessage } from '@/lib/api';
 
 export const ProductsPage: React.FC = () => {
-  const { data: products = [], isLoading: loadingProducts } = useProductsQuery();
+  const {
+    data: products = [],
+    isLoading: loadingProducts,
+    isError: productsError,
+    error: productsErrorDetails,
+  } = useProductsQuery();
   const { selectedProductId, setSelectedProductId } = usePlatformStore();
   const [search, setSearch] = useSearchFilter('q', '');
   const [activeTab, setActiveTab] = useTabFilter('tab', 'editions');
@@ -52,10 +57,30 @@ export const ProductsPage: React.FC = () => {
     products.find((p) => p.id === selectedProductId) || filteredProducts[0] || products[0] || null;
   const currentProductId = activeProduct?.id || null;
 
-  const { data: editions = [], isLoading: loadingEditions } = useEditionsQuery(currentProductId);
-  const { data: plans = [], isLoading: loadingPlans } = usePlansQuery(currentProductId);
-  const { data: entitlements = [], isLoading: loadingEntitlements } = useEntitlementsQuery(currentProductId);
-  const { data: limits = [], isLoading: loadingLimits } = useLimitsQuery(currentProductId);
+  const {
+    data: editions = [],
+    isLoading: loadingEditions,
+    isError: editionsError,
+    error: editionsErrorDetails,
+  } = useEditionsQuery(currentProductId);
+  const {
+    data: plans = [],
+    isLoading: loadingPlans,
+    isError: plansError,
+    error: plansErrorDetails,
+  } = usePlansQuery(currentProductId);
+  const {
+    data: entitlements = [],
+    isLoading: loadingEntitlements,
+    isError: entitlementsError,
+    error: entitlementsErrorDetails,
+  } = useEntitlementsQuery(currentProductId);
+  const {
+    data: limits = [],
+    isLoading: loadingLimits,
+    isError: limitsError,
+    error: limitsErrorDetails,
+  } = useLimitsQuery(currentProductId);
   const deleteProductMutation = useDeleteProductMutation();
   const deleteEditionMutation = useDeleteEditionMutation(currentProductId || '');
   const deletePlanMutation = useDeletePlanMutation(currentProductId || '');
@@ -113,6 +138,12 @@ export const ProductsPage: React.FC = () => {
         <div className="lg:col-span-4 space-y-2">
           {loadingProducts ? (
             <ListSkeleton rows={4} />
+          ) : productsError ? (
+            <Card role="alert" className="bg-card border-border text-center p-6 rounded-xl">
+              <p className="text-xs text-destructive">
+                {extractErrorMessage(productsErrorDetails, 'Failed to load products.')}
+              </p>
+            </Card>
           ) : filteredProducts.length === 0 ? (
             <Card className="bg-card border-border text-center p-6 space-y-2 rounded-xl">
               <p className="text-xs text-muted-foreground">No products found.</p>
@@ -270,6 +301,10 @@ export const ProductsPage: React.FC = () => {
                   <TabsContent value="editions" className="space-y-2">
                     {loadingEditions ? (
                       <ListSkeleton rows={3} compact />
+                    ) : editionsError ? (
+                      <p role="alert" className="py-8 text-center text-destructive text-xs">
+                        {extractErrorMessage(editionsErrorDetails, 'Failed to load editions.')}
+                      </p>
                     ) : editions.length === 0 ? (
                       <div className="py-8 text-center text-muted-foreground text-xs font-mono">
                         No editions configured
@@ -316,6 +351,10 @@ export const ProductsPage: React.FC = () => {
                   <TabsContent value="limits" className="space-y-2">
                     {loadingLimits ? (
                       <ListSkeleton rows={3} compact />
+                    ) : limitsError ? (
+                      <p role="alert" className="py-8 text-center text-destructive text-xs">
+                        {extractErrorMessage(limitsErrorDetails, 'Failed to load limits.')}
+                      </p>
                     ) : limits.length === 0 ? (
                       <div className="py-8 text-center text-muted-foreground text-xs font-mono">
                         No usage limits configured
@@ -342,6 +381,10 @@ export const ProductsPage: React.FC = () => {
                   <TabsContent value="plans" className="space-y-2">
                     {loadingPlans ? (
                       <ListSkeleton rows={3} compact />
+                    ) : plansError ? (
+                      <p role="alert" className="py-8 text-center text-destructive text-xs">
+                        {extractErrorMessage(plansErrorDetails, 'Failed to load plans.')}
+                      </p>
                     ) : plans.length === 0 ? (
                       <div className="py-8 text-center text-muted-foreground text-xs font-mono">
                         No plans defined
@@ -402,6 +445,10 @@ export const ProductsPage: React.FC = () => {
                   <TabsContent value="entitlements" className="space-y-2">
                     {loadingEntitlements ? (
                       <ListSkeleton rows={3} compact />
+                    ) : entitlementsError ? (
+                      <p role="alert" className="py-8 text-center text-destructive text-xs">
+                        {extractErrorMessage(entitlementsErrorDetails, 'Failed to load entitlements.')}
+                      </p>
                     ) : entitlements.length === 0 ? (
                       <div className="py-8 text-center text-muted-foreground text-xs font-mono">
                         No entitlements configured

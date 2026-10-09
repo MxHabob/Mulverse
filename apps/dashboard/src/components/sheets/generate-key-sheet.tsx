@@ -74,8 +74,16 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
   const selectedPlanId = watch('plan_id') || '';
   const selectedOrgId = watch('issued_to_organization_id') || '';
 
-  const { data: editions = [] } = useEditionsQuery(selectedProdId);
-  const { data: plans = [] } = usePlansQuery(selectedProdId);
+  const {
+    data: editions = [],
+    isError: editionsError,
+    error: editionsErrorDetails,
+  } = useEditionsQuery(selectedProdId);
+  const {
+    data: plans = [],
+    isError: plansError,
+    error: plansErrorDetails,
+  } = usePlansQuery(selectedProdId);
 
   const mutation = useGenerateKeyMutation(selectedProdId);
 
@@ -124,6 +132,16 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
         </SheetHeader>
 
         <SheetBody>
+          {editionsError && (
+            <p role="alert" className="mb-3 text-xs text-destructive">
+              {extractErrorMessage(editionsErrorDetails, 'Failed to load editions.')}
+            </p>
+          )}
+          {plansError && (
+            <p role="alert" className="mb-3 text-xs text-destructive">
+              {extractErrorMessage(plansErrorDetails, 'Failed to load plans.')}
+            </p>
+          )}
           {generatedKey ? (
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-3">
@@ -157,7 +175,11 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                 <Label className="text-xs font-medium text-foreground">Product *</Label>
                 <Select
                   value={selectedProdId}
-                  onValueChange={(val) => setValue('product_id', val)}
+                  onValueChange={(val) => {
+                    setValue('product_id', val);
+                    setValue('edition_id', '');
+                    setValue('plan_id', '');
+                  }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
                     <SelectValue placeholder="Select product..." />
@@ -178,7 +200,15 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                   <Label className="text-xs font-medium text-foreground">Edition (Optional)</Label>
                   <Select
                     value={selectedEditionId || 'none'}
-                    onValueChange={(val) => setValue('edition_id', val === 'none' ? '' : val)}
+                    onValueChange={(val) => {
+                      const nextEditionId = val === 'none' ? '' : val;
+                      setValue('edition_id', nextEditionId);
+                      if (selectedPlanId && !plans.some(
+                        (plan) => plan.id === selectedPlanId && (!nextEditionId || plan.edition_id === nextEditionId),
+                      )) {
+                        setValue('plan_id', '');
+                      }
+                    }}
                   >
                     <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
                       <SelectValue placeholder="Any Edition" />
@@ -198,14 +228,20 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                   <Label className="text-xs font-medium text-foreground">Plan (Optional)</Label>
                   <Select
                     value={selectedPlanId || 'none'}
-                    onValueChange={(val) => setValue('plan_id', val === 'none' ? '' : val)}
+                    onValueChange={(val) => {
+                      const plan = plans.find((item) => item.id === val);
+                      setValue('plan_id', val === 'none' ? '' : val);
+                      if (plan) setValue('edition_id', plan.edition_id);
+                    }}
                   >
                     <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
                       <SelectValue placeholder="Any Plan" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none" className="text-xs">Any Plan</SelectItem>
-                      {plans.map((pl) => (
+                      {plans
+                        .filter((plan) => !selectedEditionId || plan.edition_id === selectedEditionId)
+                        .map((pl) => (
                         <SelectItem key={pl.id} value={pl.id} className="text-xs">
                           {pl.name}
                         </SelectItem>
