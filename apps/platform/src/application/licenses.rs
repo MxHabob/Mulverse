@@ -198,13 +198,67 @@ impl LicenseService {
 
         let now = Utc::now();
         let valid_from = req.valid_from.unwrap_or(now);
-        if req
-            .valid_until
-            .is_some_and(|valid_until| valid_until <= valid_from)
-        {
+        let valid_until = resolve_valid_until(
+            plan.as_ref().map(|plan| plan.stable_key.as_str()),
+            req.valid_until,
+            valid_from,
+        );
+        if valid_until.is_some_and(|valid_until| valid_until <= valid_from) {
             return Err(AppError::validation(
                 "License expiration must be after its start date",
             ));
+        }
+
+        fn resolve_valid_until(
+            plan_key: Option<&str>,
+            requested: Option<DateTime<Utc>>,
+            valid_from: DateTime<Utc>,
+        ) -> Option<DateTime<Utc>> {
+            if plan_key == Some("TRIAL") {
+                let trial_expiration = valid_from + chrono::Duration::days(30);
+                Some(requested.map_or(trial_expiration, |requested| {
+                    requested.min(trial_expiration)
+                }))
+            } else {
+                requested
+            }
+        }
+
+        #[cfg(test)]
+        mod tests {
+            use chrono::{Duration, Utc};
+
+            use super::resolve_valid_until;
+
+            #[test]
+            fn trial_license_defaults_to_thirty_days_and_cannot_exceed_them() {
+                let valid_from = Utc::now();
+                let requested = valid_from + Duration::days(90);
+
+                assert_eq!(
+                    resolve_valid_until(Some("TRIAL"), None, valid_from),
+                    Some(valid_from + Duration::days(30))
+                );
+                assert_eq!(
+                    resolve_valid_until(Some("TRIAL"), Some(requested), valid_from),
+                    Some(valid_from + Duration::days(30))
+                );
+            }
+
+            #[test]
+            fn non_trial_license_keeps_requested_expiration() {
+                let valid_from = Utc::now();
+                let requested = valid_from + Duration::days(365);
+
+                assert_eq!(
+                    resolve_valid_until(Some("PROFESSIONAL"), Some(requested), valid_from),
+                    Some(requested)
+                );
+                assert_eq!(
+                    resolve_valid_until(Some("PROFESSIONAL"), None, valid_from),
+                    None
+                );
+            }
         }
 
         if let Some(product_key_id) = req.product_key_id {
@@ -262,7 +316,7 @@ impl LicenseService {
             status: LicenseStatus::Active,
             issued_at: now,
             valid_from,
-            valid_until: req.valid_until,
+            valid_until,
             max_version: req.max_version,
             min_version: req.min_version,
             offline_allowed: req.offline_allowed.unwrap_or(true),

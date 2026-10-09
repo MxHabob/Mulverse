@@ -24,6 +24,7 @@ use mulverse_platform::infrastructure::database;
 use mulverse_platform::infrastructure::signing::Ed25519SigningService;
 use sea_orm::{ConnectOptions, ConnectionTrait, Database, DatabaseConnection, Statement};
 use std::sync::Arc;
+use uuid::Uuid;
 
 async fn test_pool() -> DatabaseConnection {
     let database_url = std::env::var("MULVERSE_TEST_DATABASE_URL")
@@ -335,6 +336,19 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         )
         .await
         .expect("Failed to generate key");
+
+    let invalid_plan_key = product_key_service
+        .generate_key(
+            product.id,
+            GenerateKeyRequest {
+                edition_id: Some(Uuid::new_v4()),
+                plan_id: Some(plan.id),
+                issued_to_organization_id: org.id,
+                validity_days: Some(365),
+            },
+        )
+        .await;
+    assert!(invalid_plan_key.is_err());
 
     assert!(key_gen.raw_key.starts_with("ORBIS_LIFECYCLE_TEST-"));
 

@@ -106,7 +106,9 @@ impl ProductKeyService {
                     .await?
                     .ok_or_else(|| AppError::not_found("ProductPlan", plan_id.to_string()))?;
                 if plan.product_id != product_id
-                    || req.edition_id.is_some_and(|edition_id| edition_id != plan.edition_id)
+                    || req
+                        .edition_id
+                        .is_some_and(|edition_id| edition_id != plan.edition_id)
                 {
                     return Err(AppError::validation(
                         "Plan must belong to the selected product and edition",

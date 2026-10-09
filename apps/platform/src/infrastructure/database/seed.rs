@@ -1,5 +1,6 @@
 use sea_orm::{
-    ActiveModelTrait, ActiveValue::Set, DatabaseConnection, EntityTrait, sea_query::OnConflict,
+    ActiveModelTrait, ActiveValue::Set, DatabaseConnection, EntityTrait, TryInsert,
+    sea_query::OnConflict,
 };
 
 use super::entities;
@@ -12,10 +13,11 @@ where
     E: EntityTrait,
     E::ActiveModel: ActiveModelTrait<Entity = E>,
 {
-    E::insert(model)
-        .on_conflict(OnConflict::new().do_nothing().to_owned())
-        .exec(db)
-        .await?;
+    let _ = TryInsert::from_insert(
+        E::insert(model).on_conflict(OnConflict::new().do_nothing().to_owned()),
+    )
+    .exec_without_returning(db)
+    .await?;
     Ok(())
 }
 
