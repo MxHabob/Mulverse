@@ -83,11 +83,8 @@ pub async fn run(pool: &SqlitePool) -> Result<(), sqlx::Error> {
             "unique_license_product_keys",
             include_str!("sql/016_license_product_key_unique.sql"),
         ),
-        (
-            17,
-            "repair_seeded_baseline",
-            include_str!("sql/017_repair_seeded_baseline.sql"),
-        ),
+        // Version 17 is intentionally not applied: it updates seeded records and could
+        // overwrite changes made to an existing database. Reserve future changes for v18+.
     ];
 
     for (version, name, sql) in &migrations {
@@ -112,4 +109,59 @@ pub async fn run(pool: &SqlitePool) -> Result<(), sqlx::Error> {
 
     tracing::info!("All migrations applied successfully");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::run;
+    use sqlx::sqlite::SqlitePoolOptions;
+
+    #[tokio::test]
+    async fn rerunning_seed_migrations_preserves_existing_user_data() {
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .expect("Failed to create in-memory SQLite pool");
+
+        run(&pool).await.expect("Failed to run initial migrations");
+
+        sqlx::query(
+            "UPDATE users
+             SET password_hash = 'existing-password-hash',
+                 status = 'suspended',
+                 email_verified = 0
+             WHERE email = 'admin@mulverse.com'",
+        )
+        .execute(&pool)
+        .await
+        .expect("Failed to set existing user data");
+
+        sqlx::query("DELETE FROM _migrations WHERE version >= 15")
+            .execute(&pool)
+            .await
+            .expect("Failed to reset seed migration history");
+
+        run(&pool)
+            .await
+            .expect("Failed to rerun seed migrations");
+
+        let user = sqlx::query_as::<_, (Option<String>, String, i64)>(
+            "SELECT password_hash, status, email_verified
+             FROM users
+             WHERE email = 'admin@mulverse.com'",
+        )
+        .fetch_one(&pool)
+        .await
+        .expect("Seeded user should still exist");
+
+        assert_eq!(
+            user,
+            (
+                Some("existing-password-hash".to_string()),
+                "suspended".to_string(),
+                0,
+            )
+        );
+    }
 }
