@@ -209,58 +209,6 @@ impl LicenseService {
             ));
         }
 
-        fn resolve_valid_until(
-            plan_key: Option<&str>,
-            requested: Option<DateTime<Utc>>,
-            valid_from: DateTime<Utc>,
-        ) -> Option<DateTime<Utc>> {
-            if plan_key == Some("TRIAL") {
-                let trial_expiration = valid_from + chrono::Duration::days(30);
-                Some(requested.map_or(trial_expiration, |requested| {
-                    requested.min(trial_expiration)
-                }))
-            } else {
-                requested
-            }
-        }
-
-        #[cfg(test)]
-        mod tests {
-            use chrono::{Duration, Utc};
-
-            use super::resolve_valid_until;
-
-            #[test]
-            fn trial_license_defaults_to_thirty_days_and_cannot_exceed_them() {
-                let valid_from = Utc::now();
-                let requested = valid_from + Duration::days(90);
-
-                assert_eq!(
-                    resolve_valid_until(Some("TRIAL"), None, valid_from),
-                    Some(valid_from + Duration::days(30))
-                );
-                assert_eq!(
-                    resolve_valid_until(Some("TRIAL"), Some(requested), valid_from),
-                    Some(valid_from + Duration::days(30))
-                );
-            }
-
-            #[test]
-            fn non_trial_license_keeps_requested_expiration() {
-                let valid_from = Utc::now();
-                let requested = valid_from + Duration::days(365);
-
-                assert_eq!(
-                    resolve_valid_until(Some("PROFESSIONAL"), Some(requested), valid_from),
-                    Some(requested)
-                );
-                assert_eq!(
-                    resolve_valid_until(Some("PROFESSIONAL"), None, valid_from),
-                    None
-                );
-            }
-        }
-
         if let Some(product_key_id) = req.product_key_id {
             let key = self
                 .product_key_repo
@@ -533,5 +481,57 @@ impl LicenseService {
 
     pub async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<License>> {
         self.license_repo.list_by_organization(org_id).await
+    }
+}
+
+fn resolve_valid_until(
+    plan_key: Option<&str>,
+    requested: Option<DateTime<Utc>>,
+    valid_from: DateTime<Utc>,
+) -> Option<DateTime<Utc>> {
+    if plan_key == Some("TRIAL") {
+        let trial_expiration = valid_from + chrono::Duration::days(30);
+        Some(requested.map_or(trial_expiration, |requested| {
+            requested.min(trial_expiration)
+        }))
+    } else {
+        requested
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::{Duration, Utc};
+
+    use super::resolve_valid_until;
+
+    #[test]
+    fn trial_license_defaults_to_thirty_days_and_cannot_exceed_them() {
+        let valid_from = Utc::now();
+        let requested = valid_from + Duration::days(90);
+
+        assert_eq!(
+            resolve_valid_until(Some("TRIAL"), None, valid_from),
+            Some(valid_from + Duration::days(30))
+        );
+        assert_eq!(
+            resolve_valid_until(Some("TRIAL"), Some(requested), valid_from),
+            Some(valid_from + Duration::days(30))
+        );
+    }
+
+    #[test]
+    fn non_trial_license_keeps_requested_expiration() {
+        let valid_from = Utc::now();
+        let requested = valid_from + Duration::days(365);
+
+        assert_eq!(
+            resolve_valid_until(Some("PROFESSIONAL"), Some(requested), valid_from),
+            Some(requested)
+        );
+        assert_eq!(
+            resolve_valid_until(Some("PROFESSIONAL"), None, valid_from),
+            None
+        );
     }
 }

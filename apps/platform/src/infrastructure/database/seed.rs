@@ -1,6 +1,6 @@
 use sea_orm::{
-    ActiveModelTrait, ActiveValue::Set, DatabaseConnection, EntityTrait, TryInsert,
-    sea_query::OnConflict,
+    sea_query::OnConflict, ActiveModelTrait, ActiveValue::Set, DatabaseConnection, EntityTrait,
+    IntoActiveModel, TryInsert,
 };
 
 use super::entities;
@@ -12,6 +12,7 @@ async fn insert_if_missing<E>(
 where
     E: EntityTrait,
     E::ActiveModel: ActiveModelTrait<Entity = E>,
+    E::Model: IntoActiveModel<E::ActiveModel>,
 {
     let _ = TryInsert::from_insert(
         E::insert(model).on_conflict(OnConflict::new().do_nothing().to_owned()),
