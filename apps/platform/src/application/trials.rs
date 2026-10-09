@@ -1,6 +1,7 @@
 use base64::Engine;
 use chrono::{DateTime, Duration, Utc};
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use rand::RngCore;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
     sea_query::OnConflict,
@@ -17,7 +18,7 @@ use crate::domain::signing::{
 use crate::error::{AppError, Result};
 use crate::infrastructure::database::entities::{
     entitlement_definitions, limit_definitions, plan_entitlements, plan_limits, product_plans,
-    trial_devices,
+    trial_challenges, trial_devices,
 };
 
 const ORBIS_PRODUCT_ID: &str = "11111111-1111-4111-8111-111111111111";
@@ -28,8 +29,8 @@ const TRIAL_OFFLINE_GRACE_DAYS: i32 = 7;
 pub struct RegisterTrialRequest {
     pub device_public_key: String,
     pub device_signature: String,
-    pub nonce: String,
-    pub organization_id: Option<Uuid>,
+    pub challenge_id: Uuid,
+    pub challenge: String,
     pub installation_id: String,
     pub platform: String,
     pub app_version: String,
@@ -41,7 +42,8 @@ pub struct RefreshTrialRequest {
     pub trial_id: Uuid,
     pub device_public_key: String,
     pub device_signature: String,
-    pub nonce: String,
+    pub challenge_id: Uuid,
+    pub challenge: String,
     pub installation_id: String,
     pub app_version: String,
 }
@@ -49,6 +51,13 @@ pub struct RefreshTrialRequest {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateTrialStatusRequest {
     pub status: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TrialChallengeDto {
+    pub challenge_id: Uuid,
+    pub challenge: String,
+    pub expires_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -91,6 +100,28 @@ impl TrialService {
         }
     }
 
+    pub async fn issue_challenge(&self) -> Result<TrialChallengeDto> {
+        let mut token = [0_u8; 32];
+        rand::rngs::OsRng.fill_bytes(&mut token);
+        let challenge = base64::engine::general_purpose::STANDARD.encode(token);
+        let now = Utc::now();
+        let expires_at = now + Duration::minutes(2);
+        let challenge_id = Uuid::new_v4();
+        trial_challenges::ActiveModel {
+            id: Set(challenge_id.to_string()),
+            token_hash: Set(sha256_hex(&token)),
+            expires_at: Set(expires_at.to_rfc3339()),
+            created_at: Set(now.to_rfc3339()),
+        }
+        .insert(&self.db)
+        .await?;
+        Ok(TrialChallengeDto {
+            challenge_id,
+            challenge,
+            expires_at,
+        })
+    }
+
     pub async fn register(
         &self,
         request: RegisterTrialRequest,
@@ -102,17 +133,17 @@ impl TrialService {
         verify_device_proof(
             &public_key,
             &request.device_signature,
-            &request.nonce,
+            &request.challenge,
             &[
-                request
-                    .organization_id
-                    .map(|id| id.to_string())
-                    .unwrap_or_default(),
+                "register".to_owned(),
+                request.challenge_id.to_string(),
                 installation_id.to_owned(),
                 platform.to_owned(),
                 app_version.to_owned(),
             ],
         )?;
+        self.consume_challenge(request.challenge_id, &request.challenge)
+            .await?;
 
         let device_id = device_id(&public_key);
         let existing = self.find_device(&device_id).await?;
@@ -122,11 +153,6 @@ impl TrialService {
             let dto = trial_device_into_dto(existing.clone())?;
             if dto.status != "active" {
                 return Err(AppError::forbidden("This device trial is no longer active"));
-            }
-            if dto.organization_id != request.organization_id {
-                return Err(AppError::conflict(
-                    "This device already has a trial registered to another organization.",
-                ));
             }
             if now >= dto.trial_expires_at {
                 return Err(AppError::forbidden("The 30-day trial period has expired"));
@@ -150,7 +176,7 @@ impl TrialService {
             id: Set(trial_id.to_string()),
             device_id: Set(device_id.clone()),
             device_public_key: Set(request.device_public_key),
-            organization_id: Set(request.organization_id.map(|id| id.to_string())),
+            organization_id: Set(None),
             installation_id: Set(installation_id.to_owned()),
             platform: Set(platform.to_owned()),
             app_version: Set(app_version.to_owned()),
@@ -177,11 +203,6 @@ impl TrialService {
             .await?
             .ok_or_else(|| AppError::internal("Trial registration was not persisted"))?;
         let created_dto = trial_device_into_dto(created.clone())?;
-        if created_dto.organization_id != request.organization_id {
-            return Err(AppError::conflict(
-                "This device already has a trial registered to another organization.",
-            ));
-        }
         if created_dto.status != "active" || now >= created_dto.trial_expires_at {
             return Err(AppError::forbidden("This device trial is no longer active"));
         }
@@ -208,13 +229,17 @@ impl TrialService {
         verify_device_proof(
             &public_key,
             &request.device_signature,
-            &request.nonce,
+            &request.challenge,
             &[
+                "refresh".to_owned(),
+                request.challenge_id.to_string(),
                 request.trial_id.to_string(),
                 installation_id.to_owned(),
                 app_version.to_owned(),
             ],
         )?;
+        self.consume_challenge(request.challenge_id, &request.challenge)
+            .await?;
 
         let dto = trial_device_into_dto(model.clone())?;
         let now = Utc::now();
@@ -386,6 +411,28 @@ impl TrialService {
             .one(&self.db)
             .await?)
     }
+
+    async fn consume_challenge(&self, id: Uuid, challenge: &str) -> Result<()> {
+        let token = base64::engine::general_purpose::STANDARD
+            .decode(challenge)
+            .map_err(|_| AppError::forbidden("Trial challenge is invalid"))?;
+        if token.len() != 32 {
+            return Err(AppError::forbidden("Trial challenge is invalid"));
+        }
+        let token_hash = sha256_hex(&token);
+        let result = trial_challenges::Entity::delete_many()
+            .filter(trial_challenges::Column::Id.eq(id.to_string()))
+            .filter(trial_challenges::Column::TokenHash.eq(token_hash))
+            .filter(trial_challenges::Column::ExpiresAt.gt(Utc::now().to_rfc3339()))
+            .exec(&self.db)
+            .await?;
+        if result.rows_affected != 1 {
+            return Err(AppError::forbidden(
+                "Trial challenge is expired, invalid, or already used",
+            ));
+        }
+        Ok(())
+    }
 }
 
 fn validate_required<'a>(value: &'a str, field: &str) -> Result<&'a str> {
@@ -407,6 +454,13 @@ fn decode_device_key(encoded: &str) -> Result<[u8; 32]> {
 
 fn device_id(public_key: &[u8; 32]) -> String {
     Sha256::digest(public_key)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+fn sha256_hex(value: &[u8]) -> String {
+    Sha256::digest(value)
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()

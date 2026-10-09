@@ -287,6 +287,55 @@ impl RbacRepository for PgRbacRepository {
         Ok(rows.into_iter().map(role_into_domain).collect())
     }
 
+    async fn user_has_permission(
+        &self,
+        user_id: Uuid,
+        resource: &str,
+        action: &str,
+    ) -> Result<bool> {
+        let memberships = organization_memberships::Entity::find()
+            .filter(organization_memberships::Column::UserId.eq(user_id.to_string()))
+            .filter(organization_memberships::Column::Status.eq("active"))
+            .all(&self.db)
+            .await?;
+        for membership in memberships {
+            let roles = membership_roles::Entity::find()
+                .filter(membership_roles::Column::MembershipId.eq(membership.id))
+                .all(&self.db)
+                .await?;
+            for assignment in roles {
+                let role = match roles::Entity::find_by_id(assignment.role_id)
+                    .one(&self.db)
+                    .await?
+                {
+                    Some(role) => role,
+                    None => continue,
+                };
+                if !role.is_system || role.slug != "super_admin" {
+                    continue;
+                }
+                let permission = permissions::Entity::find()
+                    .filter(permissions::Column::Resource.eq(resource))
+                    .filter(permissions::Column::Action.eq(action))
+                    .one(&self.db)
+                    .await?;
+                let Some(permission) = permission else {
+                    continue;
+                };
+                if role_permissions::Entity::find()
+                    .filter(role_permissions::Column::RoleId.eq(role.id))
+                    .filter(role_permissions::Column::PermissionId.eq(permission.id))
+                    .one(&self.db)
+                    .await?
+                    .is_some()
+                {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
     async fn create_invitation(&self, inv: &OrganizationInvitation) -> Result<()> {
         organization_invitations::ActiveModel {
             id: Set(inv.id.to_string()),

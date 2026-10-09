@@ -11,8 +11,8 @@ use crate::application::products::*;
 use crate::application::rbac::*;
 use crate::application::releases::*;
 use crate::application::trials::{
-    BindTrialOrganizationRequest, RefreshTrialRequest, RegisterTrialRequest, TrialDeviceDto,
-    TrialRegistrationResponse, UpdateTrialStatusRequest,
+    BindTrialOrganizationRequest, RefreshTrialRequest, RegisterTrialRequest, TrialChallengeDto,
+    TrialDeviceDto, TrialRegistrationResponse, UpdateTrialStatusRequest,
 };
 use crate::application::users::*;
 use crate::domain::activations::*;
@@ -44,6 +44,7 @@ use crate::http::handlers::*;
         public::public_refresh,
         public::public_deactivate,
         trials::register_trial,
+        trials::create_trial_challenge,
         trials::refresh_trial,
         trials::list_trial_devices,
         trials::revoke_trial_device,
@@ -150,7 +151,7 @@ use crate::http::handlers::*;
             PublicUpdateCheckResponse, PublicUpdateArtifact, TauriUpdateManifest,
             trials::TrialDevicesResponse, TrialRegistrationResponse,
             TrialDeviceDto, RegisterTrialRequest, RefreshTrialRequest, UpdateTrialStatusRequest,
-            BindTrialOrganizationRequest,
+            BindTrialOrganizationRequest, TrialChallengeDto,
             AuditEvent, audit::AuditQuery
         )
     ),

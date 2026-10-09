@@ -26,5 +26,6 @@ pub mod role_permissions;
 pub mod roles;
 pub mod signing_keys;
 pub mod trial_devices;
+pub mod trial_challenges;
 pub mod user_sessions;
 pub mod users;

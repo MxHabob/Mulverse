@@ -4,16 +4,28 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use crate::application::trials::{
-    BindTrialOrganizationRequest, RefreshTrialRequest, RegisterTrialRequest, TrialDeviceDto,
-    TrialRegistrationResponse, UpdateTrialStatusRequest,
+    BindTrialOrganizationRequest, RefreshTrialRequest, RegisterTrialRequest, TrialChallengeDto,
+    TrialDeviceDto, TrialRegistrationResponse, UpdateTrialStatusRequest,
 };
-use crate::error::Result;
+use crate::error::{AppError, Result};
 use crate::http::middleware::auth::AuthUser;
 use crate::http::state::AppState;
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct TrialDevicesResponse {
     pub devices: Vec<TrialDeviceDto>,
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/public/trials/challenge",
+    tag = "public",
+    responses((status = 200, description = "Short-lived, single-use trial challenge", body = TrialChallengeDto))
+)]
+pub async fn create_trial_challenge(
+    State(state): State<AppState>,
+) -> Result<Json<TrialChallengeDto>> {
+    Ok(Json(state.trial_service.issue_challenge().await?))
 }
 
 #[utoipa::path(
@@ -59,9 +71,10 @@ pub async fn refresh_trial(
     responses((status = 200, description = "Registered trial devices", body = TrialDevicesResponse))
 )]
 pub async fn list_trial_devices(
-    _auth: AuthUser,
+    auth: AuthUser,
     State(state): State<AppState>,
 ) -> Result<Json<TrialDevicesResponse>> {
+    require_trial_admin(&state, &auth).await?;
     Ok(Json(TrialDevicesResponse {
         devices: state.trial_service.list().await?,
     }))
@@ -75,10 +88,11 @@ pub async fn list_trial_devices(
     responses((status = 200, description = "Trial device revoked", body = TrialDeviceDto))
 )]
 pub async fn revoke_trial_device(
-    _auth: AuthUser,
+    auth: AuthUser,
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<TrialDeviceDto>> {
+    require_trial_admin(&state, &auth).await?;
     Ok(Json(state.trial_service.revoke(id).await?))
 }
 
@@ -91,11 +105,12 @@ pub async fn revoke_trial_device(
     responses((status = 200, description = "Trial device status updated", body = TrialDeviceDto))
 )]
 pub async fn update_trial_device_status(
-    _auth: AuthUser,
+    auth: AuthUser,
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<UpdateTrialStatusRequest>,
 ) -> Result<Json<TrialDeviceDto>> {
+    require_trial_admin(&state, &auth).await?;
     Ok(Json(
         state.trial_service.set_status(id, &request.status).await?,
     ))
@@ -110,15 +125,30 @@ pub async fn update_trial_device_status(
     responses((status = 200, description = "Trial device organization assigned", body = TrialDeviceDto))
 )]
 pub async fn bind_trial_device_organization(
-    _auth: AuthUser,
+    auth: AuthUser,
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<BindTrialOrganizationRequest>,
 ) -> Result<Json<TrialDeviceDto>> {
+    require_trial_admin(&state, &auth).await?;
     Ok(Json(
         state
             .trial_service
             .bind_organization(id, request.organization_id)
             .await?,
     ))
+}
+
+async fn require_trial_admin(state: &AppState, auth: &AuthUser) -> Result<()> {
+    if state
+        .rbac_service
+        .user_can_manage_platform_trials(auth.user.id)
+        .await?
+    {
+        Ok(())
+    } else {
+        Err(AppError::forbidden(
+            "The rbac:manage permission is required to administer trial devices",
+        ))
+    }
 }

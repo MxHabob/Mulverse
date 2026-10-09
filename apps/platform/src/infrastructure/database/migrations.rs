@@ -48,6 +48,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::license_limits::Entity);
     ensure_entity!(db, schema, entities::activations::Entity);
     ensure_entity!(db, schema, entities::trial_devices::Entity);
+    ensure_entity!(db, schema, entities::trial_challenges::Entity);
     ensure_entity!(db, schema, entities::releases::Entity);
     ensure_entity!(db, schema, entities::release_artifacts::Entity);
     ensure_entity!(db, schema, entities::audit_events::Entity);

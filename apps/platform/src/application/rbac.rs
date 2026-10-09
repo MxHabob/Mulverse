@@ -85,6 +85,12 @@ impl RbacService {
         self.rbac_repo.list_permissions().await
     }
 
+    pub async fn user_can_manage_platform_trials(&self, user_id: Uuid) -> Result<bool> {
+        self.rbac_repo
+            .user_has_permission(user_id, "rbac", "manage")
+            .await
+    }
+
     pub async fn list_members(&self, org_id: Uuid) -> Result<Vec<OrganizationMembership>> {
         self.rbac_repo.list_members_by_organization(org_id).await
     }

@@ -20,6 +20,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/licenses/deactivate", post(public::public_deactivate))
         .route("/trials/register", post(trials::register_trial))
         .route("/trials/refresh", post(trials::refresh_trial))
+        .route("/trials/challenge", post(trials::create_trial_challenge))
         .route("/updates/check", get(public::public_check_updates))
         .route("/updates/tauri", get(public::public_check_tauri_updates))
         .route(

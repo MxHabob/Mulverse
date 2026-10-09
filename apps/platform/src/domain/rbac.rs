@@ -151,6 +151,12 @@ pub trait RbacRepository: Send + Sync {
         role_id: Uuid,
     ) -> crate::error::Result<()>;
     async fn list_membership_roles(&self, membership_id: Uuid) -> crate::error::Result<Vec<Role>>;
+    async fn user_has_permission(
+        &self,
+        user_id: Uuid,
+        resource: &str,
+        action: &str,
+    ) -> crate::error::Result<bool>;
 
     // Invitations
     async fn create_invitation(&self, inv: &OrganizationInvitation) -> crate::error::Result<()>;
