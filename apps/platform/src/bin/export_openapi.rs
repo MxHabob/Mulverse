@@ -10,8 +10,6 @@ fn main() {
         .expect("Failed to serialize OpenAPI spec to JSON");
 
     let targets = vec![
-        "../../packages/sdk/openapi.json",
-        "packages/sdk/openapi.json",
         "D:/projects/Mulverse/packages/sdk/openapi.json",
     ];
 

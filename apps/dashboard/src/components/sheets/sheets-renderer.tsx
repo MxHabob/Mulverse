@@ -68,11 +68,13 @@ export const SheetsRenderer: React.FC = () => {
       />
 
       <CreateOrganizationSheet
+        editOrganization={sheetData?.edit}
         open={activeSheet === 'create-organization'}
         onOpenChange={(open) => !open && closeSheet()}
       />
 
       <CreateUserSheet
+        editUser={sheetData?.edit}
         open={activeSheet === 'create-user'}
         onOpenChange={(open) => !open && closeSheet()}
       />

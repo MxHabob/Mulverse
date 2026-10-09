@@ -15,7 +15,7 @@ export type ActivateRequest = {
     machine_label?: string | null;
     platform: string;
     /**
-     * Product key string (e.g. "ORBIS-XXXX-XXXX-XXXX-XXXX") OR direct license ID
+     * Product key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX") OR direct license ID
      */
     product_key?: string | null;
 };

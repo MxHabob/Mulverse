@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -38,29 +38,18 @@ export const CreateEditionSheet: React.FC<Props> = ({ productId, editEdition, op
     formState: { errors, isSubmitting },
   } = useForm<CreateEditionFormValues>({
     resolver: zodResolver(createEditionSchema),
-    defaultValues: {
+    values: editEdition ? {
+      name: editEdition.name,
+      stable_key: editEdition.stable_key,
+      description: editEdition.description || '',
+      display_order: editEdition.display_order,
+    } : {
       name: '',
       stable_key: '',
       description: '',
       display_order: 0,
     },
   });
-
-  useEffect(() => {
-    if (open) {
-      reset(editEdition ? {
-        name: editEdition.name,
-        stable_key: editEdition.stable_key,
-        description: editEdition.description || '',
-        display_order: editEdition.display_order,
-      } : {
-        name: '',
-        stable_key: '',
-        description: '',
-        display_order: 0,
-      });
-    }
-  }, [editEdition, open, reset]);
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;

@@ -4,6 +4,8 @@ import type {
   Product,
   ProductEdition,
   ProductPlan,
+  Organization,
+  User,
 } from '@mulverse/sdk';
 
 export type SheetType =
@@ -25,8 +27,8 @@ export interface SheetDataMap {
   'issue-license': { productId?: string; orgId?: string };
   'generate-key': { productId?: string };
   'create-release': { productId?: string };
-  'create-organization': Record<string, never>;
-  'create-user': { orgId?: string };
+  'create-organization': { edit?: Organization };
+  'create-user': { orgId?: string; edit?: User };
 }
 
 interface SheetState {

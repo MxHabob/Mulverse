@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -45,7 +45,13 @@ export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenC
     formState: { errors, isSubmitting },
   } = useForm<CreateProductFormValues>({
     resolver: zodResolver(createProductSchema),
-    defaultValues: {
+    values: editProduct ? {
+      name: editProduct.name,
+      slug: editProduct.slug,
+      stable_key: editProduct.stable_key,
+      product_type: editProduct.product_type,
+      description: editProduct.description || '',
+    } : {
       name: '',
       slug: '',
       stable_key: '',
@@ -55,24 +61,6 @@ export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenC
   });
 
   const productType = watch('product_type');
-
-  useEffect(() => {
-    if (open) {
-      reset(editProduct ? {
-        name: editProduct.name,
-        slug: editProduct.slug,
-        stable_key: editProduct.stable_key,
-        product_type: editProduct.product_type,
-        description: editProduct.description || '',
-      } : {
-        name: '',
-        slug: '',
-        stable_key: '',
-        product_type: 'desktop_application',
-        description: '',
-      });
-    }
-  }, [editProduct, open, reset]);
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;

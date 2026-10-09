@@ -14,6 +14,7 @@ import {
   usePublishReleaseMutation,
   useWithdrawReleaseMutation,
   useAddArtifactMutation,
+  useCreateChannelMutation,
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
@@ -23,6 +24,7 @@ import { Card, CardContent, CardHeader } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
 import { Input } from '@mulverse/ui/components/input';
+import { extractErrorMessage } from '@/lib/api';
 import {
   Select,
   SelectContent,
@@ -46,6 +48,10 @@ export const ReleasesPage: React.FC = () => {
 
   const [selectedRelease, setSelectedRelease] = useState<Release | null>(null);
   const [isArtifactFormOpen, setIsArtifactFormOpen] = useState(false);
+  const [isChannelFormOpen, setIsChannelFormOpen] = useState(false);
+  const [channelName, setChannelName] = useState('');
+  const [channelKey, setChannelKey] = useState('');
+  const [channelDescription, setChannelDescription] = useState('');
 
   // New artifact form state
   const [artPlatform, setArtPlatform] = useState('windows');
@@ -76,6 +82,7 @@ export const ReleasesPage: React.FC = () => {
   const publishMutation = usePublishReleaseMutation(currentProductId || undefined);
   const withdrawMutation = useWithdrawReleaseMutation(currentProductId || undefined);
   const addArtifactMutation = useAddArtifactMutation(activeRelease?.id || '');
+  const createChannelMutation = useCreateChannelMutation(currentProductId || '');
 
   const handlePublish = async (releaseId: string) => {
     toast.promise(publishMutation.mutateAsync(releaseId), {
@@ -115,6 +122,27 @@ export const ReleasesPage: React.FC = () => {
     }
   };
 
+  const handleCreateChannel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentProductId || !channelName.trim() || !channelKey.trim()) return;
+    try {
+      await createChannelMutation.mutateAsync({
+        name: channelName.trim(),
+        stable_key: channelKey.trim(),
+        description: channelDescription.trim() || undefined,
+      });
+      toast.success('Release channel created');
+      setIsChannelFormOpen(false);
+      setChannelName('');
+      setChannelKey('');
+      setChannelDescription('');
+    } catch (error: unknown) {
+      toast.error('Failed to create release channel', {
+        description: extractErrorMessage(error, 'Could not create release channel.'),
+      });
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* DataFilterBar */}
@@ -148,7 +176,55 @@ export const ReleasesPage: React.FC = () => {
           <Plus className="h-3.5 w-3.5" />
           <span>Draft Release</span>
         </Button>
+        <Button
+          onClick={() => setIsChannelFormOpen((open) => !open)}
+          disabled={!currentProductId}
+          variant="outline"
+          size="sm"
+          className="h-8.5 gap-1.5 text-xs rounded-lg shrink-0"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          <span>Channel</span>
+        </Button>
       </DataFilterBar>
+
+      {isChannelFormOpen && (
+        <Card className="bg-card border-border p-4 rounded-xl">
+          <form onSubmit={handleCreateChannel} className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <Input
+              required
+              placeholder="Channel name"
+              value={channelName}
+              onChange={(event) => {
+                setChannelName(event.target.value);
+                setChannelKey(event.target.value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
+              }}
+              className="h-8 text-xs"
+            />
+            <Input
+              required
+              placeholder="Stable key"
+              value={channelKey}
+              onChange={(event) => setChannelKey(event.target.value)}
+              className="h-8 text-xs font-mono"
+            />
+            <Input
+              placeholder="Description (optional)"
+              value={channelDescription}
+              onChange={(event) => setChannelDescription(event.target.value)}
+              className="h-8 text-xs"
+            />
+            <div className="flex items-center justify-end gap-1.5">
+              <Button type="button" onClick={() => setIsChannelFormOpen(false)} variant="ghost" size="sm" className="h-8 text-xs">
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createChannelMutation.isPending} size="sm" className="h-8 text-xs">
+                {createChannelMutation.isPending ? 'Saving...' : 'Create Channel'}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
 
       {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

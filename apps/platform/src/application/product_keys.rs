@@ -50,14 +50,14 @@ impl ProductKeyService {
     }
 
     /// Generate a cryptographically secure random product key string.
-    /// Format: `<PRODUCT_KEY>-XXXX-XXXX-XXXX-XXXX`
+    /// Format: `<PRODUCT_KEY>-XXXXX-XXXXX-XXXXX-XXXXX`
     fn generate_raw_key(product_prefix: &str) -> String {
         const CHARSET: &[u8] = b"23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // Crockford Base32-like (no 0, 1, I, O)
         let mut rng = rand::thread_rng();
 
         let mut groups = Vec::with_capacity(4);
         for _ in 0..4 {
-            let chunk: String = (0..4)
+            let chunk: String = (0..5)
                 .map(|_| {
                     let idx = rng.gen_range(0..CHARSET.len());
                     CHARSET[idx] as char
@@ -201,5 +201,20 @@ impl ProductKeyService {
 
     pub async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<ProductKey>> {
         self.product_key_repo.list_by_organization(org_id).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ProductKeyService;
+
+    #[test]
+    fn generated_key_matches_orbis_format() {
+        let key = ProductKeyService::generate_raw_key("ORBIS");
+        let groups: Vec<_> = key.split('-').collect();
+
+        assert_eq!(groups.len(), 5);
+        assert_eq!(groups[0], "ORBIS");
+        assert!(groups[1..].iter().all(|group| group.len() == 5));
     }
 }

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -47,7 +47,13 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, on
     formState: { errors, isSubmitting },
   } = useForm<CreatePlanFormValues>({
     resolver: zodResolver(createPlanSchema),
-    defaultValues: {
+    values: editPlan ? {
+      edition_id: editPlan.edition_id,
+      name: editPlan.name,
+      stable_key: editPlan.stable_key,
+      description: editPlan.description || '',
+      display_order: editPlan.display_order,
+    } : {
       edition_id: editions[0]?.id || '',
       name: '',
       stable_key: '',
@@ -55,24 +61,6 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, on
       display_order: 0,
     },
   });
-
-  useEffect(() => {
-    if (open) {
-      reset(editPlan ? {
-        edition_id: editPlan.edition_id,
-        name: editPlan.name,
-        stable_key: editPlan.stable_key,
-        description: editPlan.description || '',
-        display_order: editPlan.display_order,
-      } : {
-        edition_id: editions[0]?.id || '',
-        name: '',
-        stable_key: '',
-        description: '',
-        display_order: 0,
-      });
-    }
-  }, [editPlan, editions, open, reset]);
 
   const editionId = watch('edition_id');
 

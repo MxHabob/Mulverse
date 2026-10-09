@@ -1,7 +1,7 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { useCreateUserMutation } from '@/lib/queries';
+import { useCreateUserMutation, useUpdateUserMutation } from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -14,8 +14,10 @@ import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
+import type { User } from '@mulverse/sdk';
 
 interface Props {
+  editUser?: User;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -28,8 +30,9 @@ interface FormValues {
   timezone?: string;
 }
 
-export const CreateUserSheet: React.FC<Props> = ({ open, onOpenChange }) => {
-  const mutation = useCreateUserMutation();
+export const CreateUserSheet: React.FC<Props> = ({ editUser, open, onOpenChange }) => {
+  const createMutation = useCreateUserMutation();
+  const updateMutation = useUpdateUserMutation();
 
   const {
     register,
@@ -37,13 +40,15 @@ export const CreateUserSheet: React.FC<Props> = ({ open, onOpenChange }) => {
     reset,
     formState: { isSubmitting },
   } = useForm<FormValues>({
-    defaultValues: {
-      email: '',
-      first_name: '',
-      last_name: '',
-      password: '',
-      timezone: 'UTC',
-    },
+    values: editUser
+      ? {
+          email: editUser.email,
+          first_name: editUser.first_name,
+          last_name: editUser.last_name,
+          password: '',
+          timezone: editUser.timezone || 'UTC',
+        }
+      : { email: '', first_name: '', last_name: '', password: '', timezone: 'UTC' },
   });
 
   const onSubmit = async (data: FormValues) => {
@@ -52,16 +57,28 @@ export const CreateUserSheet: React.FC<Props> = ({ open, onOpenChange }) => {
       return;
     }
     try {
-      await mutation.mutateAsync({
-        email: data.email.trim(),
-        first_name: data.first_name.trim(),
-        last_name: data.last_name.trim(),
-        password: data.password?.trim() || undefined,
-        timezone: data.timezone?.trim() || 'UTC',
-      });
-      toast.success('User account created', {
-        description: `Account for ${data.first_name} ${data.last_name} (${data.email}) created.`,
-      });
+      if (editUser) {
+        await updateMutation.mutateAsync({
+          id: editUser.id,
+          body: {
+            first_name: data.first_name.trim(),
+            last_name: data.last_name.trim(),
+            timezone: data.timezone?.trim() || 'UTC',
+          },
+        });
+        toast.success('User account updated');
+      } else {
+        await createMutation.mutateAsync({
+          email: data.email.trim(),
+          first_name: data.first_name.trim(),
+          last_name: data.last_name.trim(),
+          password: data.password?.trim() || undefined,
+          timezone: data.timezone?.trim() || 'UTC',
+        });
+        toast.success('User account created', {
+          description: `Account for ${data.first_name} ${data.last_name} (${data.email}) created.`,
+        });
+      }
       reset();
       onOpenChange(false);
     } catch (err: any) {
@@ -75,7 +92,9 @@ export const CreateUserSheet: React.FC<Props> = ({ open, onOpenChange }) => {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" variant="floating" className="w-full sm:max-w-md md:max-w-lg p-0 flex flex-col justify-between">
         <SheetHeader>
-          <SheetTitle className="text-sm font-semibold text-foreground">New User</SheetTitle>
+          <SheetTitle className="text-sm font-semibold text-foreground">
+            {editUser ? 'Edit User' : 'New User'}
+          </SheetTitle>
         </SheetHeader>
 
         <SheetBody>
@@ -86,6 +105,7 @@ export const CreateUserSheet: React.FC<Props> = ({ open, onOpenChange }) => {
                 type="email"
                 required
                 {...register('email')}
+                readOnly={!!editUser}
                 placeholder="user@enterprise.com"
                 className="h-8.5 text-xs font-mono"
               />
@@ -137,16 +157,16 @@ export const CreateUserSheet: React.FC<Props> = ({ open, onOpenChange }) => {
           <Button
             form="create-user-form"
             type="submit"
-            disabled={isSubmitting || mutation.isPending}
+            disabled={isSubmitting || createMutation.isPending || updateMutation.isPending}
             className="text-xs h-9 gap-1.5 font-medium"
           >
-            {mutation.isPending ? (
+            {createMutation.isPending || updateMutation.isPending ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span>Creating...</span>
               </>
             ) : (
-              'Create User'
+              editUser ? 'Save Changes' : 'Create User'
             )}
           </Button>
         </SheetFooter>

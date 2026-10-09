@@ -20,6 +20,7 @@ import {
   listLimits,
   listOrganizations,
   createOrganization,
+  updateOrganization,
   listLicensesByProduct,
   listLicensesByOrg,
   createLicense,
@@ -39,9 +40,12 @@ import {
   listArtifacts,
   listUsers,
   createUser,
+  updateUser,
   listEmployees,
+  createEmployee,
   listDepartments,
   listRoles,
+  createRole,
   listPermissions,
   listRecentAudit,
   getActivePublicKey,
@@ -54,12 +58,16 @@ import {
   type CreateEntitlementRequest,
   type UpdateEntitlementRequest,
   type CreateOrganizationRequest,
+  type UpdateOrganizationRequest,
   type CreateLicenseRequest,
   type GenerateKeyRequest,
   type CreateChannelRequest,
   type CreateReleaseRequest,
   type CreateArtifactRequest,
   type CreateUserRequest,
+  type UpdateUserRequest,
+  type CreateEmployeeRequest,
+  type CreateRoleRequest,
 } from '@mulverse/sdk';
 
 // Query Keys
@@ -348,6 +356,21 @@ export const useCreateOrganizationMutation = () => {
     mutationFn: async (body: CreateOrganizationRequest) => {
       const resp = await createOrganization({ body });
       if (resp.error) throw new Error('Failed to create organization');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.organizations });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useUpdateOrganizationMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: string; body: UpdateOrganizationRequest }) => {
+      const resp = await updateOrganization({ path: { id }, body });
+      if (resp.error) throw new Error('Failed to update organization');
       return resp.data;
     },
     onSuccess: () => {
@@ -650,6 +673,21 @@ export const useCreateUserMutation = () => {
   });
 };
 
+export const useUpdateUserMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: string; body: UpdateUserRequest }) => {
+      const resp = await updateUser({ path: { id }, body });
+      if (resp.error) throw new Error('Failed to update user');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.users });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
 export const useEmployeesQuery = (orgId?: string | null) => {
   return useQuery({
     queryKey: queryKeys.employees(orgId ?? ''),
@@ -659,6 +697,21 @@ export const useEmployeesQuery = (orgId?: string | null) => {
       return resp.data ?? [];
     },
     enabled: !!orgId,
+  });
+};
+
+export const useCreateEmployeeMutation = (orgId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateEmployeeRequest) => {
+      const resp = await createEmployee({ path: { id: orgId }, body });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to create employee'));
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.employees(orgId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
   });
 };
 
@@ -683,6 +736,21 @@ export const useRolesQuery = (orgId?: string | null) => {
       return resp.data ?? [];
     },
     enabled: !!orgId,
+  });
+};
+
+export const useCreateRoleMutation = (orgId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateRoleRequest) => {
+      const resp = await createRole({ path: { id: orgId }, body });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to create role'));
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.roles(orgId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
   });
 };
 

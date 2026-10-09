@@ -1,7 +1,7 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { useCreateOrganizationMutation } from '@/lib/queries';
+import { useCreateOrganizationMutation, useUpdateOrganizationMutation } from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -14,8 +14,10 @@ import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
+import type { Organization } from '@mulverse/sdk';
 
 interface Props {
+  editOrganization?: Organization;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -25,8 +27,9 @@ interface FormValues {
   slug: string;
 }
 
-export const CreateOrganizationSheet: React.FC<Props> = ({ open, onOpenChange }) => {
-  const mutation = useCreateOrganizationMutation();
+export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, open, onOpenChange }) => {
+  const createMutation = useCreateOrganizationMutation();
+  const updateMutation = useUpdateOrganizationMutation();
 
   const {
     register,
@@ -35,16 +38,17 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ open, onOpenChange })
     reset,
     formState: { isSubmitting },
   } = useForm<FormValues>({
-    defaultValues: {
-      name: '',
-      slug: '',
-    },
+    values: editOrganization
+      ? { name: editOrganization.name, slug: editOrganization.slug }
+      : { name: '', slug: '' },
   });
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setValue('name', val);
-    setValue('slug', val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
+    if (!editOrganization) {
+      setValue('slug', val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
+    }
   };
 
   const onSubmit = async (data: FormValues) => {
@@ -53,13 +57,21 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ open, onOpenChange })
       return;
     }
     try {
-      await mutation.mutateAsync({
-        name: data.name.trim(),
-        slug: data.slug.trim(),
-      });
-      toast.success('Organization created successfully', {
-        description: `Organization "${data.name}" has been registered.`,
-      });
+      if (editOrganization) {
+        await updateMutation.mutateAsync({
+          id: editOrganization.id,
+          body: { name: data.name.trim() },
+        });
+        toast.success('Organization updated successfully');
+      } else {
+        await createMutation.mutateAsync({
+          name: data.name.trim(),
+          slug: data.slug.trim(),
+        });
+        toast.success('Organization created successfully', {
+          description: `Organization "${data.name}" has been registered.`,
+        });
+      }
       reset();
       onOpenChange(false);
     } catch (err: any) {
@@ -73,7 +85,9 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ open, onOpenChange })
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" variant="floating" className="w-full sm:max-w-md p-0 flex flex-col justify-between">
         <SheetHeader>
-          <SheetTitle className="text-sm font-semibold text-foreground">New Organization</SheetTitle>
+          <SheetTitle className="text-sm font-semibold text-foreground">
+            {editOrganization ? 'Edit Organization' : 'New Organization'}
+          </SheetTitle>
         </SheetHeader>
 
         <SheetBody>
@@ -93,6 +107,7 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ open, onOpenChange })
               <Label className="text-xs font-medium text-foreground">Slug *</Label>
               <Input
                 {...register('slug')}
+                readOnly={!!editOrganization}
                 required
                 placeholder="acme-corp"
                 className="h-8.5 text-xs font-mono"
@@ -113,16 +128,16 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ open, onOpenChange })
           <Button
             form="create-org-form"
             type="submit"
-            disabled={isSubmitting || mutation.isPending}
+            disabled={isSubmitting || createMutation.isPending || updateMutation.isPending}
             className="text-xs h-9 gap-1.5 font-medium"
           >
-            {mutation.isPending ? (
+            {createMutation.isPending || updateMutation.isPending ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span>Creating...</span>
               </>
             ) : (
-              'Create Organization'
+              editOrganization ? 'Save Changes' : 'Create Organization'
             )}
           </Button>
         </SheetFooter>

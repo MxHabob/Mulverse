@@ -4,6 +4,9 @@ import {
   Plus,
   Send,
   Copy,
+  Pencil,
+  Ban,
+  CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -14,6 +17,10 @@ import {
   usePermissionsQuery,
   useCreateOrganizationMutation,
   useCreateUserMutation,
+  useCreateEmployeeMutation,
+  useCreateRoleMutation,
+  useUpdateOrganizationMutation,
+  useUpdateUserMutation,
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
 import { useTabFilter } from '@/lib/filters';
@@ -39,6 +46,7 @@ import {
   TableCell,
 } from '@mulverse/ui/components/table';
 import { inviteMember } from '@mulverse/sdk';
+import { extractErrorMessage } from '@/lib/api';
 
 export const IdentityPage: React.FC = () => {
   const { data: users = [] } = useUsersQuery();
@@ -55,6 +63,10 @@ export const IdentityPage: React.FC = () => {
   // Mutations
   const createOrgMutation = useCreateOrganizationMutation();
   const createUserMutation = useCreateUserMutation();
+  const createEmployeeMutation = useCreateEmployeeMutation(currentOrgId || '');
+  const createRoleMutation = useCreateRoleMutation(currentOrgId || '');
+  const updateOrgMutation = useUpdateOrganizationMutation();
+  const updateUserMutation = useUpdateUserMutation();
 
   // Dialog / Form states
   const [isNewOrgOpen, setIsNewOrgOpen] = useState(false);
@@ -65,6 +77,18 @@ export const IdentityPage: React.FC = () => {
   const [userEmail, setUserEmail] = useState('');
   const [userFirstName, setUserFirstName] = useState('');
   const [userLastName, setUserLastName] = useState('');
+
+  const [isNewEmployeeOpen, setIsNewEmployeeOpen] = useState(false);
+  const [employeeNumber, setEmployeeNumber] = useState('');
+  const [employeeFirstName, setEmployeeFirstName] = useState('');
+  const [employeeLastName, setEmployeeLastName] = useState('');
+  const [employeeJobTitle, setEmployeeJobTitle] = useState('');
+  const [employeeEmail, setEmployeeEmail] = useState('');
+
+  const [isNewRoleOpen, setIsNewRoleOpen] = useState(false);
+  const [roleName, setRoleName] = useState('');
+  const [roleSlug, setRoleSlug] = useState('');
+  const [roleDescription, setRoleDescription] = useState('');
 
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -104,6 +128,50 @@ export const IdentityPage: React.FC = () => {
     }
   };
 
+  const handleCreateEmployee = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentOrgId || !employeeNumber || !employeeFirstName || !employeeLastName || !employeeJobTitle || !employeeEmail) return;
+    try {
+      await createEmployeeMutation.mutateAsync({
+        employee_number: employeeNumber.trim(),
+        first_name: employeeFirstName.trim(),
+        last_name: employeeLastName.trim(),
+        job_title: employeeJobTitle.trim(),
+        work_email: employeeEmail.trim(),
+        employment_type: 'full_time',
+        hire_date: new Date().toISOString().slice(0, 10),
+      });
+      toast.success('Employee added');
+      setIsNewEmployeeOpen(false);
+      setEmployeeNumber('');
+      setEmployeeFirstName('');
+      setEmployeeLastName('');
+      setEmployeeJobTitle('');
+      setEmployeeEmail('');
+    } catch (error: unknown) {
+      toast.error('Failed to add employee', { description: extractErrorMessage(error) });
+    }
+  };
+
+  const handleCreateRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentOrgId || !roleName.trim() || !roleSlug.trim()) return;
+    try {
+      await createRoleMutation.mutateAsync({
+        name: roleName.trim(),
+        slug: roleSlug.trim(),
+        description: roleDescription.trim() || undefined,
+      });
+      toast.success('Role created');
+      setIsNewRoleOpen(false);
+      setRoleName('');
+      setRoleSlug('');
+      setRoleDescription('');
+    } catch (error: unknown) {
+      toast.error('Failed to create role', { description: extractErrorMessage(error) });
+    }
+  };
+
   const handleInviteMember = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentOrgId || !inviteEmail || !inviteRoleId) return;
@@ -128,6 +196,28 @@ export const IdentityPage: React.FC = () => {
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
     toast.info(`Copied ${label}`);
+  };
+
+  const setOrganizationStatus = async (id: string, status: 'active' | 'suspended') => {
+    try {
+      await updateOrgMutation.mutateAsync({ id, body: { status } });
+      toast.success(status === 'active' ? 'Organization reactivated' : 'Organization suspended');
+    } catch (error: unknown) {
+      toast.error('Failed to update organization', {
+        description: extractErrorMessage(error),
+      });
+    }
+  };
+
+  const setUserStatus = async (id: string, status: 'active' | 'suspended') => {
+    try {
+      await updateUserMutation.mutateAsync({ id, body: { status } });
+      toast.success(status === 'active' ? 'User reactivated' : 'User suspended');
+    } catch (error: unknown) {
+      toast.error('Failed to update user', {
+        description: extractErrorMessage(error),
+      });
+    }
   };
 
   return (
@@ -170,6 +260,28 @@ export const IdentityPage: React.FC = () => {
             <Plus className="h-3.5 w-3.5" />
             <span>User</span>
           </Button>
+          {activeTab === 'employees' && (
+            <Button
+              onClick={() => setIsNewEmployeeOpen((open) => !open)}
+              disabled={!currentOrgId}
+              size="sm"
+              className="h-8 gap-1.5 text-xs rounded-lg font-medium"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Employee</span>
+            </Button>
+          )}
+          {activeTab === 'rbac' && (
+            <Button
+              onClick={() => setIsNewRoleOpen((open) => !open)}
+              disabled={!currentOrgId}
+              size="sm"
+              className="h-8 gap-1.5 text-xs rounded-lg font-medium"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Role</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -301,18 +413,45 @@ export const IdentityPage: React.FC = () => {
                   </div>
                   <div className="text-[11px] text-muted-foreground font-mono flex items-center justify-between pt-1 border-t border-border">
                     <span>{org.slug}</span>
-                    <Button
-                      onClick={() => {
-                        setSelectedOrgId(org.id);
-                        setIsInviteOpen(true);
-                      }}
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 text-[11px] text-muted-foreground hover:text-foreground p-0 gap-1"
-                    >
-                      <Send className="h-3 w-3" />
-                      <span>Invite</span>
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        onClick={() => openSheet('create-organization', { edit: org })}
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Edit ${org.name}`}
+                        title="Edit organization"
+                        className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </Button>
+                      {org.status !== 'terminated' && (
+                        <Button
+                          onClick={() => void setOrganizationStatus(
+                            org.id,
+                            org.status === 'active' ? 'suspended' : 'active',
+                          )}
+                          variant="ghost"
+                          size="sm"
+                          aria-label={org.status === 'active' ? `Suspend ${org.name}` : `Reactivate ${org.name}`}
+                          title={org.status === 'active' ? 'Suspend organization' : 'Reactivate organization'}
+                          className={`h-6 w-6 p-0 ${org.status === 'active' ? 'text-muted-foreground hover:text-destructive' : 'text-emerald-500'}`}
+                        >
+                          {org.status === 'active' ? <Ban className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
+                        </Button>
+                      )}
+                      <Button
+                        onClick={() => {
+                          setSelectedOrgId(org.id);
+                          setIsInviteOpen(true);
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 text-[11px] text-muted-foreground hover:text-foreground p-0 gap-1"
+                      >
+                        <Send className="h-3 w-3" />
+                        <span>Invite</span>
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -379,6 +518,7 @@ export const IdentityPage: React.FC = () => {
                     <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Status</TableHead>
                     <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">MFA</TableHead>
                     <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Created</TableHead>
+                    <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4 text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-border">
@@ -408,6 +548,30 @@ export const IdentityPage: React.FC = () => {
                       <TableCell className="px-4 py-2.5 text-muted-foreground text-xs font-sans">
                         {new Date(u.created_at).toLocaleDateString()}
                       </TableCell>
+                      <TableCell className="px-4 py-2.5 text-right">
+                        <Button
+                          onClick={() => openSheet('create-user', { edit: u })}
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Edit ${u.email}`}
+                          title="Edit user"
+                          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </Button>
+                        {(u.status === 'active' || u.status === 'suspended') && (
+                          <Button
+                            onClick={() => void setUserStatus(u.id, u.status === 'active' ? 'suspended' : 'active')}
+                            variant="ghost"
+                            size="sm"
+                            aria-label={u.status === 'active' ? `Suspend ${u.email}` : `Reactivate ${u.email}`}
+                            title={u.status === 'active' ? 'Suspend user' : 'Reactivate user'}
+                            className={`h-7 w-7 p-0 ${u.status === 'active' ? 'text-muted-foreground hover:text-destructive' : 'text-emerald-500'}`}
+                          >
+                            {u.status === 'active' ? <Ban className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
+                          </Button>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -418,6 +582,23 @@ export const IdentityPage: React.FC = () => {
 
         {/* Employees Tab */}
         <TabsContent value="employees" className="space-y-3">
+          {isNewEmployeeOpen && (
+            <Card className="bg-card border-border p-4 rounded-xl">
+              <form onSubmit={handleCreateEmployee} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <Input required placeholder="Employee number" value={employeeNumber} onChange={(e) => setEmployeeNumber(e.target.value)} className="h-8 text-xs" />
+                <Input required placeholder="First name" value={employeeFirstName} onChange={(e) => setEmployeeFirstName(e.target.value)} className="h-8 text-xs" />
+                <Input required placeholder="Last name" value={employeeLastName} onChange={(e) => setEmployeeLastName(e.target.value)} className="h-8 text-xs" />
+                <Input required placeholder="Job title" value={employeeJobTitle} onChange={(e) => setEmployeeJobTitle(e.target.value)} className="h-8 text-xs" />
+                <Input required type="email" placeholder="Work email" value={employeeEmail} onChange={(e) => setEmployeeEmail(e.target.value)} className="h-8 text-xs" />
+                <div className="flex items-center justify-end gap-1.5">
+                  <Button type="button" onClick={() => setIsNewEmployeeOpen(false)} variant="ghost" size="sm" className="h-8 text-xs">Cancel</Button>
+                  <Button type="submit" disabled={createEmployeeMutation.isPending} size="sm" className="h-8 text-xs">
+                    {createEmployeeMutation.isPending ? 'Saving...' : 'Add Employee'}
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          )}
           <Card className="bg-card border-border overflow-hidden rounded-xl">
             <CardContent className="p-0">
               {loadingEmployees ? (
@@ -462,6 +643,30 @@ export const IdentityPage: React.FC = () => {
 
         {/* RBAC Matrix Tab */}
         <TabsContent value="rbac" className="space-y-3">
+          {isNewRoleOpen && (
+            <Card className="bg-card border-border p-4 rounded-xl">
+              <form onSubmit={handleCreateRole} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <Input
+                  required
+                  placeholder="Role name"
+                  value={roleName}
+                  onChange={(e) => {
+                    setRoleName(e.target.value);
+                    setRoleSlug(e.target.value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
+                  }}
+                  className="h-8 text-xs"
+                />
+                <Input required placeholder="Slug" value={roleSlug} onChange={(e) => setRoleSlug(e.target.value)} className="h-8 text-xs font-mono" />
+                <div className="flex items-center justify-end gap-1.5">
+                  <Button type="button" onClick={() => setIsNewRoleOpen(false)} variant="ghost" size="sm" className="h-8 text-xs">Cancel</Button>
+                  <Button type="submit" disabled={createRoleMutation.isPending} size="sm" className="h-8 text-xs">
+                    {createRoleMutation.isPending ? 'Saving...' : 'Create Role'}
+                  </Button>
+                </div>
+                <Input placeholder="Description (optional)" value={roleDescription} onChange={(e) => setRoleDescription(e.target.value)} className="h-8 text-xs sm:col-span-3" />
+              </form>
+            </Card>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {roles.map((role) => (
               <Card key={role.id} className="bg-card border-border rounded-xl">

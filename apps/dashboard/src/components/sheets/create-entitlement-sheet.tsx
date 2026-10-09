@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -46,29 +46,18 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, editEntitle
     formState: { errors, isSubmitting },
   } = useForm<CreateEntitlementFormValues>({
     resolver: zodResolver(createEntitlementSchema),
-    defaultValues: {
+    values: editEntitlement ? {
+      name: editEntitlement.name,
+      stable_key: editEntitlement.stable_key,
+      entitlement_type: editEntitlement.entitlement_type,
+      description: editEntitlement.description || '',
+    } : {
       name: '',
       stable_key: '',
       entitlement_type: 'boolean',
       description: '',
     },
   });
-
-  useEffect(() => {
-    if (open) {
-      reset(editEntitlement ? {
-        name: editEntitlement.name,
-        stable_key: editEntitlement.stable_key,
-        entitlement_type: editEntitlement.entitlement_type,
-        description: editEntitlement.description || '',
-      } : {
-        name: '',
-        stable_key: '',
-        entitlement_type: 'boolean',
-        description: '',
-      });
-    }
-  }, [editEntitlement, open, reset]);
 
   const entType = watch('entitlement_type');
 

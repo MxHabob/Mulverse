@@ -14,7 +14,7 @@ use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct ActivateRequest {
-    /// Product key string (e.g. "ORBIS-XXXX-XXXX-XXXX-XXXX") OR direct license ID
+    /// Product key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX") OR direct license ID
     pub product_key: Option<String>,
     pub license_id: Option<Uuid>,
     /// Unique application installation ID generated on the client machine

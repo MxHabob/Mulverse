@@ -3123,7 +3123,7 @@
               "string",
               "null"
             ],
-            "description": "Product key string (e.g. \"ORBIS-XXXX-XXXX-XXXX-XXXX\") OR direct license ID"
+            "description": "Product key string (e.g. \"ORBIS-XXXXX-XXXXX-XXXXX-XXXXX\") OR direct license ID"
           }
         }
       },
