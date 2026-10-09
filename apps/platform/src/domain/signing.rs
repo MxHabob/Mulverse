@@ -48,6 +48,8 @@ pub struct EntitlementPayload {
     pub organization_id: String,
     pub edition_key: Option<String>,
     pub plan_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan_name: Option<String>,
     pub entitlements: Vec<EntitlementGrant>,
     pub limits: Vec<LimitGrant>,
     pub activation_id: String,
@@ -69,7 +71,7 @@ pub struct EntitlementGrant {
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct LimitGrant {
     pub key: String,
-    pub max_value: i64,
+    pub max_value: Option<i64>,
 }
 
 #[cfg(test)]
@@ -88,6 +90,7 @@ mod tests {
             organization_id: "organization".to_owned(),
             edition_key: None,
             plan_key: None,
+            plan_name: None,
             entitlements: Vec::new(),
             limits: Vec::new(),
             activation_id: "activation".to_owned(),

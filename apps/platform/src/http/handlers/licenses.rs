@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use crate::application::licenses::{
     CreateLicenseRequest, LicenseDetails, RenewLicenseRequest, RevokeLicenseRequest,
+    UpdateLicenseRequest,
 };
 use crate::domain::licenses::License;
 use crate::error::Result;
@@ -45,6 +46,28 @@ pub async fn get_license_details(
     Path(id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
     let details = state.license_service.get_license_details(id).await?;
+    Ok(Json(details))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/licenses/{id}",
+    tag = "licenses",
+    params(
+        ("id" = Uuid, Path, description = "License ID")
+    ),
+    request_body = UpdateLicenseRequest,
+    responses(
+        (status = 200, description = "Updated license and entitlement grants", body = LicenseDetails),
+        (status = 404, description = "License not found")
+    )
+)]
+pub async fn update_license(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<UpdateLicenseRequest>,
+) -> Result<impl IntoResponse> {
+    let details = state.license_service.update_license(id, req).await?;
     Ok(Json(details))
 }
 

@@ -1,6 +1,6 @@
 use sea_orm::{
-    ConnectionTrait, DatabaseBackend, DatabaseConnection, Schema,
-    sea_query::{Expr, Index},
+    ConnectionTrait, DatabaseBackend, DatabaseConnection, Schema, Statement, TransactionTrait,
+    sea_query::Index,
 };
 
 use super::{entities, seed};
@@ -22,7 +22,7 @@ macro_rules! ensure_entity {
     }};
 }
 
-/// Create missing tables and indexes from the SeaORM entities, then apply seeds.
+/// Create missing tables and indexes, apply versioned schema migrations, then seed data.
 pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     let schema = Schema::new(DatabaseBackend::Postgres);
 
@@ -56,20 +56,167 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::role_permissions::Entity);
     ensure_entity!(db, schema, entities::membership_roles::Entity);
     ensure_entity!(db, schema, entities::plan_entitlements::Entity);
-    let mut plan_limits_table = schema.create_table_from_entity(entities::plan_limits::Entity);
-    plan_limits_table
-        .if_not_exists()
-        .check(Expr::col(entities::plan_limits::Column::MaxValue).gte(0));
-    db.execute(
-        db.get_database_backend()
-            .build(&plan_limits_table.to_owned()),
-    )
-    .await?;
+    ensure_entity!(db, schema, entities::plan_limits::Entity);
 
     ensure_composite_indexes(db).await?;
+    run_schema_migrations(db).await?;
     seed::run(db).await?;
 
     tracing::info!("Database schema is up to date and seed data is present");
+    Ok(())
+}
+
+async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
+    db.execute_unprepared(
+        "CREATE TABLE IF NOT EXISTS schema_migrations (
+            version BIGINT PRIMARY KEY,
+            applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )",
+    )
+    .await?;
+
+    let migration_applied = db
+        .query_one(Statement::from_string(
+            DatabaseBackend::Postgres,
+            "SELECT version FROM schema_migrations WHERE version = 1".to_owned(),
+        ))
+        .await?
+        .is_some();
+    if migration_applied {
+        return Ok(());
+    }
+
+    let tx = db.begin().await?;
+    let has_legacy_activation_limit = tx
+        .query_one(Statement::from_string(
+            DatabaseBackend::Postgres,
+            "SELECT column_name FROM information_schema.columns
+             WHERE table_schema = current_schema()
+               AND table_name = 'licenses'
+               AND column_name = 'max_activations'"
+                .to_owned(),
+        ))
+        .await?
+        .is_some();
+
+    if has_legacy_activation_limit {
+        tx.execute_unprepared(
+            "INSERT INTO limit_definitions
+                (id, product_id, stable_key, name, description, unit, status, created_at, updated_at)
+             SELECT gen_random_uuid()::text, licenses.product_id, 'devices.max',
+                    'Maximum Devices', 'Maximum concurrently activated devices.',
+                    'devices', 'active', NOW()::text, NOW()::text
+             FROM licenses
+             WHERE licenses.max_activations IS NOT NULL
+             ON CONFLICT (product_id, stable_key) DO NOTHING",
+        )
+        .await?;
+        tx.execute_unprepared(
+            "INSERT INTO license_limits (id, license_id, limit_definition_id, max_value, created_at)
+             SELECT gen_random_uuid()::text, licenses.id, limit_definitions.id,
+                    licenses.max_activations::BIGINT, NOW()::text
+             FROM licenses
+             JOIN limit_definitions
+               ON limit_definitions.product_id = licenses.product_id
+              AND limit_definitions.stable_key = 'devices.max'
+             WHERE licenses.max_activations IS NOT NULL
+             ON CONFLICT (license_id, limit_definition_id)
+             DO UPDATE SET max_value = EXCLUDED.max_value",
+        )
+        .await?;
+    }
+
+    tx.execute_unprepared(
+        "ALTER TABLE licenses
+            ALTER COLUMN issued_at TYPE TIMESTAMPTZ USING issued_at::TIMESTAMPTZ,
+            ALTER COLUMN valid_from TYPE TIMESTAMPTZ USING valid_from::TIMESTAMPTZ,
+            ALTER COLUMN valid_until TYPE TIMESTAMPTZ USING valid_until::TIMESTAMPTZ,
+            ALTER COLUMN suspended_at TYPE TIMESTAMPTZ USING suspended_at::TIMESTAMPTZ,
+            ALTER COLUMN revoked_at TYPE TIMESTAMPTZ USING revoked_at::TIMESTAMPTZ,
+            ALTER COLUMN created_at TYPE TIMESTAMPTZ USING created_at::TIMESTAMPTZ,
+            ALTER COLUMN updated_at TYPE TIMESTAMPTZ USING updated_at::TIMESTAMPTZ",
+    )
+    .await?;
+    tx.execute_unprepared(
+        "ALTER TABLE plan_limits ALTER COLUMN max_value DROP NOT NULL;
+         ALTER TABLE license_limits ALTER COLUMN max_value DROP NOT NULL;
+         ALTER TABLE plan_limits DROP CONSTRAINT IF EXISTS ck_plan_limits_nonnegative;
+         ALTER TABLE license_limits DROP CONSTRAINT IF EXISTS ck_license_limits_nonnegative;
+         ALTER TABLE plan_limits ADD CONSTRAINT ck_plan_limits_nonnegative
+             CHECK (max_value IS NULL OR max_value >= 0);
+         ALTER TABLE license_limits ADD CONSTRAINT ck_license_limits_nonnegative
+             CHECK (max_value IS NULL OR max_value >= 0)",
+    )
+    .await?;
+    tx.execute_unprepared(
+        "ALTER TABLE license_entitlements DROP COLUMN IF EXISTS entitlement_key;
+         ALTER TABLE license_limits DROP COLUMN IF EXISTS limit_key",
+    )
+    .await?;
+    if has_legacy_activation_limit {
+        tx.execute_unprepared("ALTER TABLE licenses DROP COLUMN max_activations")
+            .await?;
+    }
+
+    tx.execute_unprepared(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_product_editions_product_id_id
+             ON product_editions (product_id, id);
+         CREATE UNIQUE INDEX IF NOT EXISTS uq_product_plans_product_id_id
+             ON product_plans (product_id, id);
+         CREATE UNIQUE INDEX IF NOT EXISTS uq_product_plans_id_edition_id
+             ON product_plans (id, edition_id);
+         CREATE UNIQUE INDEX IF NOT EXISTS uq_product_organizations_product_org_id
+             ON product_organizations (product_id, organization_id, id);
+         CREATE UNIQUE INDEX IF NOT EXISTS uq_licenses_id_product_org
+             ON licenses (id, product_id, organization_id);
+         ALTER TABLE product_plans
+             ADD CONSTRAINT fk_plans_edition_product
+             FOREIGN KEY (product_id, edition_id)
+             REFERENCES product_editions (product_id, id);
+         ALTER TABLE licenses
+             ADD CONSTRAINT fk_licenses_edition_product
+             FOREIGN KEY (product_id, edition_id)
+             REFERENCES product_editions (product_id, id),
+             ADD CONSTRAINT fk_licenses_plan_product
+             FOREIGN KEY (product_id, plan_id)
+             REFERENCES product_plans (product_id, id),
+             ADD CONSTRAINT fk_licenses_plan_edition
+             FOREIGN KEY (plan_id, edition_id)
+             REFERENCES product_plans (id, edition_id),
+             ADD CONSTRAINT fk_licenses_product_organization
+             FOREIGN KEY (product_id, organization_id, product_organization_id)
+             REFERENCES product_organizations (product_id, organization_id, id);
+         ALTER TABLE product_keys
+             ADD CONSTRAINT fk_product_keys_edition_product
+             FOREIGN KEY (product_id, edition_id)
+             REFERENCES product_editions (product_id, id),
+             ADD CONSTRAINT fk_product_keys_plan_product
+             FOREIGN KEY (product_id, plan_id)
+             REFERENCES product_plans (product_id, id),
+             ADD CONSTRAINT fk_product_keys_plan_edition
+             FOREIGN KEY (plan_id, edition_id)
+             REFERENCES product_plans (id, edition_id);
+         ALTER TABLE activations
+             ADD CONSTRAINT fk_activations_license_context
+             FOREIGN KEY (license_id, product_id, organization_id)
+             REFERENCES licenses (id, product_id, organization_id);
+         ALTER TABLE license_entitlements
+             ADD CONSTRAINT fk_license_entitlements_definition
+             FOREIGN KEY (entitlement_definition_id)
+             REFERENCES entitlement_definitions (id);
+         ALTER TABLE license_limits
+             ADD CONSTRAINT fk_license_limits_definition
+             FOREIGN KEY (limit_definition_id)
+             REFERENCES limit_definitions (id)",
+    )
+    .await?;
+
+    tx.execute(Statement::from_string(
+        DatabaseBackend::Postgres,
+        "INSERT INTO schema_migrations (version) VALUES (1)".to_owned(),
+    ))
+    .await?;
+    tx.commit().await?;
     Ok(())
 }
 
@@ -289,8 +436,8 @@ mod tests {
                 .map(|limit| (limit.limit_definition_id.as_str(), limit.max_value))
                 .collect::<std::collections::HashSet<_>>(),
             std::collections::HashSet::from([
-                ("30000000-0000-4000-8000-000000000001", 100),
-                ("30000000-0000-4000-8000-000000000002", 25),
+                ("30000000-0000-4000-8000-000000000001", Some(100)),
+                ("30000000-0000-4000-8000-000000000002", Some(25)),
             ])
         );
 

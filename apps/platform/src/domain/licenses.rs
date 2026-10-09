@@ -28,8 +28,6 @@ pub struct License {
     pub offline_allowed: bool,
     pub offline_grace_period_days: Option<i32>,
     pub verification_interval_hours: Option<i32>,
-    // ── Activation policy ──
-    pub max_activations: Option<i32>,
     // ── Lifecycle ──
     pub renewal_state: RenewalState,
     pub suspended_at: Option<DateTime<Utc>>,
@@ -60,7 +58,7 @@ pub struct LicenseLimit {
     pub limit_definition_id: Uuid,
     /// The limit definition's stable_key, denormalized for the signed document.
     pub limit_key: String,
-    pub max_value: i64,
+    pub max_value: Option<i64>,
     pub created_at: DateTime<Utc>,
 }
 
@@ -135,6 +133,12 @@ impl RenewalState {
 #[async_trait::async_trait]
 pub trait LicenseRepository: Send + Sync {
     async fn create(&self, license: &License) -> crate::error::Result<()>;
+    async fn create_with_grants(
+        &self,
+        license: &License,
+        entitlements: &[LicenseEntitlement],
+        limits: &[LicenseLimit],
+    ) -> crate::error::Result<()>;
     async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<License>>;
     async fn find_by_product_key_id(
         &self,
@@ -146,6 +150,12 @@ pub trait LicenseRepository: Send + Sync {
         organization_id: Uuid,
     ) -> crate::error::Result<Vec<License>>;
     async fn update(&self, license: &License) -> crate::error::Result<()>;
+    async fn update_with_grants(
+        &self,
+        license: &License,
+        entitlements: &[LicenseEntitlement],
+        limits: &[LicenseLimit],
+    ) -> crate::error::Result<()>;
     async fn count_active_activations(&self, license_id: Uuid) -> crate::error::Result<i32>;
 
     // License entitlements

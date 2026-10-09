@@ -11,5 +11,5 @@ pub mod products;
 pub mod public;
 pub mod rbac;
 pub mod releases;
-pub mod users;
 pub mod trials;
+pub mod users;

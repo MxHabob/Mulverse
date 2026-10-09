@@ -8,6 +8,8 @@ import { toast } from 'sonner';
 import {
   useOrganizationsQuery,
   useLicensesByOrgQuery,
+  useLicenseDetailsQuery,
+  usePlansQuery,
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
 import { useSearchFilter, useStatusFilter } from '@/lib/filters';
@@ -46,6 +48,7 @@ export const ActivationsPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useStatusFilter('status', 'all');
 
   const { data: licenses = [], isError: licensesError } = useLicensesByOrgQuery(currentOrgId);
+  const { data: plans = [] } = usePlansQuery(licenses[0]?.product_id);
   const [selectedLicenseId, setSelectedLicenseId] = useState<string>('');
 
   const activeLicenseId = licenses.some((license) => license.id === selectedLicenseId)
@@ -110,6 +113,8 @@ export const ActivationsPage: React.FC = () => {
   };
 
   const selectedLicense = licenses.find((l) => l.id === activeLicenseId) || licenses[0];
+  const { data: licenseDetails } = useLicenseDetailsQuery(activeLicenseId);
+  const deviceLimit = licenseDetails?.limits.find((limit) => limit.limit_key === 'devices.max')?.max_value;
 
   return (
     <div className="space-y-4">
@@ -140,13 +145,13 @@ export const ActivationsPage: React.FC = () => {
               <SelectTrigger className="h-8.5 text-xs bg-card/80 border-border font-medium text-foreground gap-1.5 rounded-lg max-w-55">
                 <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <SelectValue placeholder="Select License">
-                  {selectedLicense ? `Lic: ${selectedLicense.id.slice(0, 8)}... (${selectedLicense.max_activations || 'Unlimited'})` : 'Select License'}
+                  {selectedLicense ? `Lic: ${selectedLicense.id.slice(0, 8)}... (${deviceLimit ?? 'Unlimited'} devices)` : 'Select License'}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {licenses.map((lic) => (
                   <SelectItem key={lic.id} value={lic.id} className="text-xs">
-                    License {lic.id.slice(0, 8)}... <span className="text-muted-foreground">({lic.max_activations || 'Unlimited'})</span>
+                    License {lic.id.slice(0, 8)}... <span className="text-muted-foreground">({plans.find((plan) => plan.id === lic.plan_id)?.name || (lic.plan_id ? 'Plan' : 'Custom')})</span>
                   </SelectItem>
                 ))}
               </SelectContent>

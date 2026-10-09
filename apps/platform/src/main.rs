@@ -156,6 +156,7 @@ async fn main() {
             activation_repo.clone(),
             license_repo.clone(),
             product_key_repo.clone(),
+            catalog_repo.clone(),
             signing_service.clone(),
             audit_repo.clone(),
         ),

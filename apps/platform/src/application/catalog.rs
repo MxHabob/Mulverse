@@ -247,7 +247,7 @@ impl CatalogService {
             }
         }
         for item in &req.limits {
-            if item.max_value < 0 {
+            if item.max_value.is_some_and(|value| value < 0) {
                 return Err(AppError::validation("Plan limits cannot be negative"));
             }
             let definition = self
@@ -345,7 +345,7 @@ impl CatalogService {
         }
         if let Some(limits) = req.limits {
             for item in &limits {
-                if item.max_value < 0 {
+                if item.max_value.is_some_and(|value| value < 0) {
                     return Err(AppError::validation("Plan limits cannot be negative"));
                 }
                 let definition = self

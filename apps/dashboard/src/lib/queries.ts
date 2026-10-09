@@ -25,6 +25,8 @@ import {
   listLicensesByProduct,
   listLicensesByOrg,
   createLicense,
+  getLicenseDetails,
+  updateLicense,
   renewLicense,
   revokeLicense,
   suspendLicense,
@@ -63,6 +65,7 @@ import {
   type CreateOrganizationRequest,
   type UpdateOrganizationRequest,
   type CreateLicenseRequest,
+  type UpdateLicenseRequest,
   type GenerateKeyRequest,
   type CreateChannelRequest,
   type CreateReleaseRequest,
@@ -92,6 +95,7 @@ export const queryKeys = {
   licensesByProduct: (productId: string, orgId = 'all') =>
     ['licenses', 'product', productId, 'organization', orgId] as const,
   licensesByOrg: (orgId: string) => ['licenses', 'organization', orgId] as const,
+  licenseDetails: (licenseId: string) => ['licenses', licenseId, 'details'] as const,
   organizations: ['organizations'] as const,
   employees: (orgId: string) => ['organizations', orgId, 'employees'] as const,
   departments: (orgId: string) => ['organizations', orgId, 'departments'] as const,
@@ -454,6 +458,35 @@ export const useCreateLicenseMutation = () => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.licenses });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useLicenseDetailsQuery = (licenseId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.licenseDetails(licenseId ?? ''),
+    queryFn: async () => {
+      if (!licenseId) return null;
+      const resp = await getLicenseDetails({ path: { id: licenseId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load license details'));
+      return resp.data ?? null;
+    },
+    enabled: !!licenseId,
+  });
+};
+
+export const useUpdateLicenseMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ licenseId, body }: { licenseId: string; body: UpdateLicenseRequest }) => {
+      const resp = await updateLicense({ path: { id: licenseId }, body });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to update license'));
+      return resp.data;
+    },
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: queryKeys.licenses });
+      qc.invalidateQueries({ queryKey: queryKeys.licenseDetails(variables.licenseId) });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });

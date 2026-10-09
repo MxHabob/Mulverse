@@ -11,6 +11,7 @@ import {
   useEditionsQuery,
   usePlansQuery,
   useKeysByProductQuery,
+  useLimitsQuery,
 } from '@/lib/queries';
 import {
   Sheet,
@@ -66,7 +67,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
     values: {
       product_id: activeProdId,
       organization_id: activeOrgId,
-      max_activations: 5,
+      limits: [],
       offline_allowed: true,
       offline_grace_period_days: 30,
     },
@@ -80,6 +81,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
   const selectedEditionId = watch('edition_id') || '';
   const selectedPlanId = watch('plan_id') || '';
   const selectedKeyId = watch('product_key_id') || '';
+  const selectedLimits = watch('limits') || [];
 
   const {
     data: editions = [],
@@ -92,6 +94,12 @@ export const IssueLicenseSheet: React.FC<Props> = ({
     error: plansErrorDetails,
   } = usePlansQuery(selectedProdId);
   const { data: productKeys = [] } = useKeysByProductQuery(selectedProdId, selectedOrgId);
+  const {
+    data: limitDefinitions = [],
+    isError: limitsError,
+    error: limitsErrorDetails,
+  } = useLimitsQuery(selectedProdId);
+  const selectedKey = productKeys.find((key) => key.id === selectedKeyId);
   const availableKeys = productKeys.filter(
     (key) =>
       key.issued_to_organization_id === selectedOrgId &&
@@ -108,6 +116,15 @@ export const IssueLicenseSheet: React.FC<Props> = ({
         const parsed = new Date(value);
         return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
       };
+      const limits = data.limits.map(({ limit_definition_id, max_value }) => {
+        if (!limit_definition_id?.trim()) {
+          throw new Error('Each license limit must have a valid definition.');
+        }
+        return {
+          limit_definition_id,
+          max_value: max_value ?? null,
+        };
+      });
 
       await mutation.mutateAsync({
         product_id: data.product_id,
@@ -115,7 +132,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
         product_key_id: data.product_key_id || undefined,
         edition_id: data.edition_id && data.edition_id.trim() !== '' ? data.edition_id : undefined,
         plan_id: data.plan_id && data.plan_id.trim() !== '' ? data.plan_id : undefined,
-        max_activations: Number(data.max_activations) || 5,
+        limits,
         offline_allowed: data.offline_allowed ?? true,
         offline_grace_period_days: Number(data.offline_grace_period_days) || 30,
         valid_from: parseOptionalDate(data.valid_from),
@@ -151,6 +168,11 @@ export const IssueLicenseSheet: React.FC<Props> = ({
               {extractErrorMessage(plansErrorDetails, 'Failed to load plans.')}
             </p>
           )}
+          {limitsError && (
+            <p role="alert" className="mb-3 text-xs text-destructive">
+              {extractErrorMessage(limitsErrorDetails, 'Failed to load plan limits.')}
+            </p>
+          )}
           <form id="issue-license-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -162,6 +184,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                     setValue('edition_id', '');
                     setValue('plan_id', '');
                     setValue('product_key_id', '');
+                    setValue('limits', []);
                   }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
@@ -206,7 +229,25 @@ export const IssueLicenseSheet: React.FC<Props> = ({
               <Label className="text-xs font-medium text-foreground">Product Key (Optional)</Label>
               <Select
                 value={selectedKeyId || 'none'}
-                onValueChange={(val) => setValue('product_key_id', val === 'none' ? '' : val)}
+                onValueChange={(val) => {
+                  const keyId = val === 'none' ? '' : val;
+                  const key = productKeys.find((item) => item.id === keyId);
+                  setValue('product_key_id', keyId);
+                  setValue('plan_id', '');
+                  setValue('edition_id', '');
+                  setValue('limits', []);
+                  if (key?.plan_id) {
+                    setValue('plan_id', key.plan_id);
+                    setValue('edition_id', key.edition_id || '');
+                    const plan = plans.find((item) => item.id === key.plan_id);
+                    setValue('limits', plan?.limits.map((limit) => ({
+                      limit_definition_id: limit.limit_definition_id,
+                      max_value: limit.max_value,
+                    })) || []);
+                  } else if (key?.edition_id) {
+                    setValue('edition_id', key.edition_id);
+                  }
+                }}
               >
                 <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
                   <SelectValue placeholder="No product key" />
@@ -232,6 +273,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                 <Label className="text-xs font-medium text-foreground">Edition (Optional)</Label>
                 <Select
                   value={selectedEditionId || 'none'}
+                  disabled={Boolean(selectedKey?.edition_id)}
                   onValueChange={(val) => {
                     const nextEditionId = val === 'none' ? '' : val;
                     setValue('edition_id', nextEditionId);
@@ -239,6 +281,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                       (plan) => plan.id === selectedPlanId && (!nextEditionId || plan.edition_id === nextEditionId),
                     )) {
                       setValue('plan_id', '');
+                      setValue('limits', []);
                     }
                   }}
                 >
@@ -260,10 +303,15 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                 <Label className="text-xs font-medium text-foreground">Plan (Optional)</Label>
                 <Select
                   value={selectedPlanId || 'none'}
+                  disabled={Boolean(selectedKey?.plan_id)}
                   onValueChange={(val) => {
                     const plan = plans.find((item) => item.id === val);
                     setValue('plan_id', val === 'none' ? '' : val);
                     if (plan) setValue('edition_id', plan.edition_id);
+                    setValue('limits', plan?.limits.map((limit) => ({
+                      limit_definition_id: limit.limit_definition_id,
+                      max_value: limit.max_value,
+                    })) || []);
                   }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
@@ -285,17 +333,6 @@ export const IssueLicenseSheet: React.FC<Props> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">Max Seats / Activations *</Label>
-                <Input
-                  type="number"
-                  {...register('max_activations', { valueAsNumber: true })}
-                  placeholder="5"
-                  className="h-8.5 text-xs"
-                />
-                {errors.max_activations && <p className="text-[11px] text-destructive">{errors.max_activations.message}</p>}
-              </div>
-
-              <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-foreground">Offline Grace (Days)</Label>
                 <Input
                   type="number"
@@ -304,6 +341,43 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                   className="h-8.5 text-xs"
                 />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-foreground">Plan Limits and Manual Overrides</Label>
+              {limitDefinitions.map((definition) => {
+                const configuredLimit = selectedLimits.find(
+                  (limit) => limit.limit_definition_id === definition.id,
+                );
+                return (
+                  <div key={definition.id} className="grid grid-cols-2 items-center gap-3">
+                    <Label htmlFor={`limit-${definition.id}`} className="text-xs text-muted-foreground">
+                      {definition.name} {definition.unit ? `(${definition.unit})` : ''}
+                    </Label>
+                    <Input
+                      id={`limit-${definition.id}`}
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={configuredLimit?.max_value ?? ''}
+                      placeholder="Unlimited"
+                      className="h-8.5 text-xs"
+                      onChange={(event) => {
+                        const maxValue = event.target.value === '' ? null : Number(event.target.value);
+                        if (maxValue !== null && (!Number.isInteger(maxValue) || maxValue < 0)) return;
+                        const nextLimits = selectedLimits.filter(
+                          (limit) => limit.limit_definition_id !== definition.id,
+                        );
+                        nextLimits.push({
+                          limit_definition_id: definition.id,
+                          max_value: maxValue,
+                        });
+                        setValue('limits', nextLimits, { shouldValidate: true });
+                      }}
+                    />
+                  </div>
+                );
+              })}
             </div>
 
             <div className="space-y-1.5">

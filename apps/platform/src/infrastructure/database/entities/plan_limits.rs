@@ -7,7 +7,7 @@ pub struct Model {
     pub plan_id: String,
     #[sea_orm(primary_key, auto_increment = false)]
     pub limit_definition_id: String,
-    pub max_value: i64,
+    pub max_value: Option<i64>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

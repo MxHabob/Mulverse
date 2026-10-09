@@ -342,6 +342,7 @@ impl TrialService {
                 .unwrap_or_default(),
             edition_key: Some("SCHOOL".to_owned()),
             plan_key: Some("TRIAL".to_owned()),
+            plan_name: None,
             entitlements,
             limits,
             activation_id: dto.id.to_string(),

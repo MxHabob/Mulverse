@@ -49,7 +49,7 @@ pub struct PlanEntitlement {
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PlanLimit {
     pub limit_definition_id: Uuid,
-    pub max_value: i64,
+    pub max_value: Option<i64>,
 }
 
 // ─── Value Objects ───────────────────────────────────────────────────────────

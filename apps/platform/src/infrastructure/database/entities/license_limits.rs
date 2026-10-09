@@ -7,8 +7,7 @@ pub struct Model {
     pub id: String,
     pub license_id: String,
     pub limit_definition_id: String,
-    pub limit_key: String,
-    pub max_value: i64,
+    pub max_value: Option<i64>,
     pub created_at: String,
 }
 
@@ -29,3 +28,9 @@ pub enum Relation {
 }
 
 impl ActiveModelBehavior for ActiveModel {}
+
+impl Related<super::limit_definitions::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::LimitDefinitionId.def()
+    }
+}

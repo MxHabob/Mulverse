@@ -6,7 +6,10 @@ use mulverse_platform::application::catalog::{
 use mulverse_platform::application::entitlements::{
     CreateEntitlementRequest, CreateLimitRequest, EntitlementService,
 };
-use mulverse_platform::application::licenses::{CreateLicenseRequest, LicenseService};
+use mulverse_platform::application::licenses::{
+    CreateLicenseRequest, GrantEntitlementInput, GrantLimitInput, LicenseService,
+    UpdateLicenseRequest,
+};
 use mulverse_platform::application::organizations::{
     AttachProductRequest, CreateOrganizationRequest, OrganizationService,
 };
@@ -147,6 +150,7 @@ async fn setup_test_context() -> (
         activation_repo.clone(),
         license_repo.clone(),
         product_key_repo.clone(),
+        catalog_repo.clone(),
         signing_service.clone(),
         audit_repo.clone(),
     ));
@@ -295,6 +299,18 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         )
         .await
         .expect("Failed to create limit");
+    let limit_devices = entitlement_service
+        .create_limit(
+            product.id,
+            CreateLimitRequest {
+                stable_key: "devices.max".to_string(),
+                name: "Maximum Devices".to_string(),
+                description: Some("Maximum concurrently activated devices".to_string()),
+                unit: Some("devices".to_string()),
+            },
+        )
+        .await
+        .expect("Failed to create device limit");
 
     catalog_service
         .update_plan(
@@ -314,10 +330,16 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
                         granted: true,
                     },
                 ]),
-                limits: Some(vec![PlanLimit {
-                    limit_definition_id: limit_students.id,
-                    max_value: 500,
-                }]),
+                limits: Some(vec![
+                    PlanLimit {
+                        limit_definition_id: limit_students.id,
+                        max_value: Some(500),
+                    },
+                    PlanLimit {
+                        limit_definition_id: limit_devices.id,
+                        max_value: Some(2),
+                    },
+                ]),
             },
         )
         .await
@@ -367,7 +389,6 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
             offline_allowed: Some(true),
             offline_grace_period_days: Some(30),
             verification_interval_hours: Some(24),
-            max_activations: Some(2), // Max 2 seats
             entitlements: None,
             limits: None,
         })
@@ -375,7 +396,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .expect("Failed to create license");
 
     assert_eq!(license_details.entitlements.len(), 2);
-    assert_eq!(license_details.limits.len(), 1);
+    assert_eq!(license_details.limits.len(), 2);
     assert_eq!(license_details.license.edition_id, Some(edition.id));
 
     let unmatched_key = product_key_service
@@ -417,6 +438,18 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         })
         .await
         .expect("Failed to activate seat 1");
+    assert_eq!(
+        activation_1.signed_entitlement.payload.edition_key.as_deref(),
+        Some(edition.stable_key.as_str())
+    );
+    assert_eq!(
+        activation_1.signed_entitlement.payload.plan_key.as_deref(),
+        Some(plan.stable_key.as_str())
+    );
+    assert_eq!(
+        activation_1.signed_entitlement.payload.plan_name,
+        Some(plan.name.clone())
+    );
 
     assert_eq!(
         activation_1.activation.installation_id,
@@ -434,10 +467,17 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         activation_1.signed_entitlement.payload.entitlements.len(),
         2
     );
-    assert_eq!(activation_1.signed_entitlement.payload.limits.len(), 1);
+    assert_eq!(activation_1.signed_entitlement.payload.limits.len(), 2);
     assert_eq!(
-        activation_1.signed_entitlement.payload.limits[0].max_value,
-        500
+        activation_1
+            .signed_entitlement
+            .payload
+            .limits
+            .iter()
+            .find(|limit| limit.key == "students.max")
+            .unwrap()
+            .max_value,
+        Some(500)
     );
 
     // 10. Activate Seat 2
@@ -458,7 +498,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         "inst_app_desktop_002"
     );
 
-    // 11. Activate Seat 3 -> MUST FAIL due to max_activations = 2
+    // 11. Activate Seat 3 -> MUST FAIL because the plan's device limit is two.
     let activation_3_result = activation_service
         .activate(ActivateRequest {
             product_key: Some(key_gen.raw_key.clone()),
@@ -524,6 +564,111 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         "Reactivating a deactivated installation must respect the full seat limit"
     );
 
+    let lower_limit_result = license_service
+        .update_license(
+            license_details.license.id,
+            UpdateLicenseRequest {
+                edition_id: Some(edition.id),
+                plan_id: Some(plan.id),
+                valid_from: license_details.license.valid_from,
+                valid_until: license_details.license.valid_until,
+                max_version: license_details.license.max_version.clone(),
+                min_version: license_details.license.min_version.clone(),
+                offline_allowed: license_details.license.offline_allowed,
+                offline_grace_period_days: license_details.license.offline_grace_period_days,
+                verification_interval_hours: license_details.license.verification_interval_hours,
+                entitlements: license_details
+                    .entitlements
+                    .iter()
+                    .map(|entitlement| GrantEntitlementInput {
+                        entitlement_definition_id: entitlement.entitlement_definition_id,
+                        granted: entitlement.granted,
+                    })
+                    .collect(),
+                limits: license_details
+                    .limits
+                    .iter()
+                    .map(|limit| GrantLimitInput {
+                        limit_definition_id: limit.limit_definition_id,
+                        max_value: if limit.limit_key == "devices.max" {
+                            Some(1)
+                        } else {
+                            limit.max_value
+                        },
+                    })
+                    .collect(),
+            },
+        )
+        .await;
+    assert!(
+        lower_limit_result.is_err(),
+        "A device limit cannot be lowered below the active device count"
+    );
+
+    let unlimited_license = license_service
+        .update_license(
+            license_details.license.id,
+            UpdateLicenseRequest {
+                edition_id: Some(edition.id),
+                plan_id: Some(plan.id),
+                valid_from: license_details.license.valid_from,
+                valid_until: license_details.license.valid_until,
+                max_version: license_details.license.max_version.clone(),
+                min_version: license_details.license.min_version.clone(),
+                offline_allowed: license_details.license.offline_allowed,
+                offline_grace_period_days: license_details.license.offline_grace_period_days,
+                verification_interval_hours: license_details.license.verification_interval_hours,
+                entitlements: license_details
+                    .entitlements
+                    .iter()
+                    .map(|entitlement| GrantEntitlementInput {
+                        entitlement_definition_id: entitlement.entitlement_definition_id,
+                        granted: entitlement.granted,
+                    })
+                    .collect(),
+                limits: license_details
+                    .limits
+                    .iter()
+                    .map(|limit| GrantLimitInput {
+                        limit_definition_id: limit.limit_definition_id,
+                        max_value: if limit.limit_key == "devices.max" {
+                            None
+                        } else {
+                            limit.max_value
+                        },
+                    })
+                    .collect(),
+            },
+        )
+        .await
+        .expect("Unlimited device limits should be supported");
+    assert_eq!(unlimited_license.active_activations_count, 2);
+    assert_eq!(
+        unlimited_license
+            .limits
+            .iter()
+            .find(|limit| limit.limit_key == "devices.max")
+            .expect("Device limit should remain in the license snapshot")
+            .max_value,
+        None
+    );
+
+    let activation_4 = activation_service
+        .activate(ActivateRequest {
+            product_key: Some(key_gen.raw_key.clone()),
+            license_id: None,
+            installation_id: "inst_app_desktop_004".to_string(),
+            platform: "windows".to_string(),
+            app_version: Some("1.0.0".to_string()),
+            machine_label: None,
+        })
+        .await
+        .expect("An unlimited device grant should allow another activation");
+    assert_eq!(
+        activation_4.activation.installation_id,
+        "inst_app_desktop_004"
+    );
+
     let now = chrono::Utc::now();
     let expired_license = license_service
         .create_license(CreateLicenseRequest {
@@ -539,7 +684,6 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
             offline_allowed: Some(false),
             offline_grace_period_days: None,
             verification_interval_hours: None,
-            max_activations: Some(1),
             entitlements: None,
             limits: None,
         })

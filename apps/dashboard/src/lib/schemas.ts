@@ -61,7 +61,10 @@ export const createLicenseSchema = z.object({
   product_key_id: z.string().optional(),
   edition_id: z.string().optional(),
   plan_id: z.string().optional(),
-  max_activations: z.number().int().min(1, 'Must have at least 1 activation seat').default(1),
+  limits: z.array(z.object({
+    limit_definition_id: z.string().min(1),
+    max_value: z.number().int().nonnegative().nullable(),
+  })).default([]),
   offline_allowed: z.boolean().default(true),
   offline_grace_period_days: z.number().int().min(0).default(30),
   valid_from: z.string().optional(),

@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use crate::domain::activations::{Activation, ActivationRepository, ActivationStatus};
 use crate::domain::audit::{AuditEvent, AuditRepository};
+use crate::domain::catalog::CatalogRepository;
 use crate::domain::licenses::{License, LicenseRepository, LicenseStatus};
 use crate::domain::product_keys::{ProductKey, ProductKeyRepository, ProductKeyStatus};
 use crate::domain::signing::{
@@ -66,6 +67,7 @@ pub struct ActivationService {
     activation_repo: Arc<dyn ActivationRepository>,
     license_repo: Arc<dyn LicenseRepository>,
     product_key_repo: Arc<dyn ProductKeyRepository>,
+    catalog_repo: Arc<dyn CatalogRepository>,
     signing_service: Arc<dyn SigningService>,
     audit_repo: Arc<dyn AuditRepository>,
 }
@@ -75,6 +77,7 @@ impl ActivationService {
         activation_repo: Arc<dyn ActivationRepository>,
         license_repo: Arc<dyn LicenseRepository>,
         product_key_repo: Arc<dyn ProductKeyRepository>,
+        catalog_repo: Arc<dyn CatalogRepository>,
         signing_service: Arc<dyn SigningService>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
@@ -82,9 +85,61 @@ impl ActivationService {
             activation_repo,
             license_repo,
             product_key_repo,
+            catalog_repo,
             signing_service,
             audit_repo,
         }
+    }
+
+    async fn license_catalog_labels(
+        &self,
+        license: &License,
+    ) -> Result<(Option<String>, Option<String>, Option<String>)> {
+        let plan = match license.plan_id {
+            Some(plan_id) => {
+                let plan = self
+                    .catalog_repo
+                    .find_plan_by_id(plan_id)
+                    .await?
+                    .ok_or_else(|| AppError::not_found("ProductPlan", plan_id.to_string()))?;
+                if plan.product_id != license.product_id
+                    || license
+                        .edition_id
+                        .is_some_and(|edition_id| edition_id != plan.edition_id)
+                {
+                    return Err(AppError::validation(
+                        "License plan and edition do not belong to the license product",
+                    ));
+                }
+                Some(plan)
+            }
+            None => None,
+        };
+        let edition_id = plan
+            .as_ref()
+            .map(|plan| plan.edition_id)
+            .or(license.edition_id);
+        let edition_key = match edition_id {
+            Some(edition_id) => {
+                let edition = self
+                    .catalog_repo
+                    .find_edition_by_id(edition_id)
+                    .await?
+                    .ok_or_else(|| AppError::not_found("ProductEdition", edition_id.to_string()))?;
+                if edition.product_id != license.product_id {
+                    return Err(AppError::validation(
+                        "License edition does not belong to the license product",
+                    ));
+                }
+                Some(edition.stable_key)
+            }
+            None => None,
+        };
+        Ok((
+            edition_key,
+            plan.as_ref().map(|plan| plan.stable_key.clone()),
+            plan.map(|plan| plan.name),
+        ))
     }
 
     pub async fn activate(&self, req: ActivateRequest) -> Result<ActivationResponse> {
@@ -170,6 +225,12 @@ impl ActivationService {
 
         let now = Utc::now();
         validate_license_window(&license, now)?;
+        let (edition_key, plan_key, plan_name) = self.license_catalog_labels(&license).await?;
+        let raw_limits = self.license_repo.list_limits(license.id).await?;
+        let max_devices = raw_limits
+            .iter()
+            .find(|limit| limit.limit_key == "devices.max")
+            .and_then(|limit| limit.max_value);
 
         // Check if this installation is already activated for this license
         let existing_activation = self
@@ -183,15 +244,15 @@ impl ActivationService {
                     return Err(AppError::forbidden("Activation has been revoked"));
                 }
                 if act.status == ActivationStatus::Deactivated {
-                    if let Some(max_activations) = license.max_activations {
+                    if let Some(max_devices) = max_devices {
                         let active_count = self
                             .license_repo
                             .count_active_activations(license.id)
                             .await?;
-                        if active_count >= max_activations {
+                        if i64::from(active_count) >= max_devices {
                             return Err(AppError::conflict(format!(
-                                "License maximum activation limit reached ({}/{})",
-                                active_count, max_activations
+                                "License device limit reached ({}/{})",
+                                active_count, max_devices
                             )));
                         }
                     }
@@ -209,16 +270,15 @@ impl ActivationService {
                 act
             }
             None => {
-                // Check activation seat limit
-                if let Some(max_acts) = license.max_activations {
+                if let Some(max_devices) = max_devices {
                     let current_acts = self
                         .license_repo
                         .count_active_activations(license.id)
                         .await?;
-                    if current_acts >= max_acts {
+                    if i64::from(current_acts) >= max_devices {
                         return Err(AppError::conflict(format!(
-                            "License maximum activation limit reached ({}/{})",
-                            current_acts, max_acts
+                            "License device limit reached ({}/{})",
+                            current_acts, max_devices
                         )));
                     }
                 }
@@ -260,8 +320,6 @@ impl ActivationService {
 
         // Fetch license entitlements and limits
         let raw_entitlements = self.license_repo.list_entitlements(license.id).await?;
-        let raw_limits = self.license_repo.list_limits(license.id).await?;
-
         let entitlements = raw_entitlements
             .into_iter()
             .map(|e| EntitlementGrant {
@@ -285,8 +343,9 @@ impl ActivationService {
                 .unwrap_or_else(|| "DIRECT".to_string()),
             product_id: license.product_id.to_string(),
             organization_id: license.organization_id.to_string(),
-            edition_key: None,
-            plan_key: None,
+            edition_key,
+            plan_key,
+            plan_name,
             entitlements,
             limits,
             activation_id: activation.id.to_string(),
@@ -384,6 +443,7 @@ impl ActivationService {
 
         let now = Utc::now();
         validate_license_window(&license, now)?;
+        let (edition_key, plan_key, plan_name) = self.license_catalog_labels(&license).await?;
         activation.last_seen_at = Some(now);
         if req.app_version.is_some() {
             activation.app_version = req.app_version;
@@ -415,8 +475,9 @@ impl ActivationService {
             product_key: "REFRESH".to_string(),
             product_id: license.product_id.to_string(),
             organization_id: license.organization_id.to_string(),
-            edition_key: None,
-            plan_key: None,
+            edition_key,
+            plan_key,
+            plan_name,
             entitlements,
             limits,
             activation_id: activation.id.to_string(),
@@ -448,13 +509,74 @@ mod tests {
     use crate::application::product_keys::ProductKeyService;
     use crate::domain::activations::{Activation, ActivationRepository};
     use crate::domain::audit::AuditRepository;
-    use crate::domain::licenses::{
-        License, LicenseRepository, LicenseStatus, RenewalState,
-    };
+    use crate::domain::catalog::{CatalogRepository, ProductEdition, ProductPlan};
+    use crate::domain::licenses::{License, LicenseRepository, LicenseStatus, RenewalState};
     use crate::domain::product_keys::{ProductKey, ProductKeyRepository, ProductKeyStatus};
     use crate::domain::signing::{EntitlementPayload, SignedEntitlement, SigningService};
     use async_trait::async_trait;
     use std::sync::{Arc, Mutex};
+
+    #[derive(Clone, Default)]
+    struct StubCatalogRepo;
+
+    #[async_trait]
+    impl CatalogRepository for StubCatalogRepo {
+        async fn create_edition(&self, _: &ProductEdition) -> crate::error::Result<()> {
+            Ok(())
+        }
+
+        async fn find_edition_by_id(
+            &self,
+            _: Uuid,
+        ) -> crate::error::Result<Option<ProductEdition>> {
+            Ok(None)
+        }
+
+        async fn list_editions_by_product(
+            &self,
+            _: Uuid,
+        ) -> crate::error::Result<Vec<ProductEdition>> {
+            Ok(vec![])
+        }
+
+        async fn update_edition(&self, _: &ProductEdition) -> crate::error::Result<()> {
+            Ok(())
+        }
+
+        async fn delete_edition(&self, _: Uuid) -> crate::error::Result<()> {
+            Ok(())
+        }
+
+        async fn create_plan(&self, _: &ProductPlan) -> crate::error::Result<()> {
+            Ok(())
+        }
+
+        async fn find_plan_by_id(&self, _: Uuid) -> crate::error::Result<Option<ProductPlan>> {
+            Ok(None)
+        }
+
+        async fn list_plans_by_edition(
+            &self,
+            _: Uuid,
+        ) -> crate::error::Result<Vec<ProductPlan>> {
+            Ok(vec![])
+        }
+
+        async fn list_plans_by_product(
+            &self,
+            _: Uuid,
+        ) -> crate::error::Result<Vec<ProductPlan>> {
+            Ok(vec![])
+        }
+
+        async fn update_plan(&self, _: &ProductPlan) -> crate::error::Result<()> {
+            Ok(())
+        }
+
+        async fn delete_plan(&self, _: Uuid) -> crate::error::Result<()> {
+            Ok(())
+        }
+    }
 
     #[derive(Clone, Default)]
     struct StubActivationRepo {
@@ -469,7 +591,13 @@ mod tests {
         }
 
         async fn find_by_id(&self, _id: Uuid) -> crate::error::Result<Option<Activation>> {
-            Ok(self.activations.lock().unwrap().iter().cloned().find(|a| a.id == _id))
+            Ok(self
+                .activations
+                .lock()
+                .unwrap()
+                .iter()
+                .cloned()
+                .find(|a| a.id == _id))
         }
 
         async fn find_by_installation(
@@ -480,11 +608,17 @@ mod tests {
             Ok(None)
         }
 
-        async fn list_by_license(&self, _license_id: Uuid) -> crate::error::Result<Vec<Activation>> {
+        async fn list_by_license(
+            &self,
+            _license_id: Uuid,
+        ) -> crate::error::Result<Vec<Activation>> {
             Ok(self.activations.lock().unwrap().clone())
         }
 
-        async fn list_by_product(&self, _product_id: Uuid) -> crate::error::Result<Vec<Activation>> {
+        async fn list_by_product(
+            &self,
+            _product_id: Uuid,
+        ) -> crate::error::Result<Vec<Activation>> {
             Ok(vec![])
         }
 
@@ -509,6 +643,16 @@ mod tests {
     #[async_trait]
     impl LicenseRepository for StubLicenseRepo {
         async fn create(&self, license: &License) -> crate::error::Result<()> {
+            self.licenses.lock().unwrap().push(license.clone());
+            Ok(())
+        }
+
+        async fn create_with_grants(
+            &self,
+            license: &License,
+            _entitlements: &[crate::domain::licenses::LicenseEntitlement],
+            _limits: &[crate::domain::licenses::LicenseLimit],
+        ) -> crate::error::Result<()> {
             self.licenses.lock().unwrap().push(license.clone());
             Ok(())
         }
@@ -569,23 +713,44 @@ mod tests {
             Ok(())
         }
 
+        async fn update_with_grants(
+            &self,
+            license: &License,
+            _entitlements: &[crate::domain::licenses::LicenseEntitlement],
+            _limits: &[crate::domain::licenses::LicenseLimit],
+        ) -> crate::error::Result<()> {
+            self.update(license).await
+        }
+
         async fn count_active_activations(&self, _license_id: Uuid) -> crate::error::Result<i32> {
             Ok(0)
         }
 
-        async fn add_entitlement(&self, _ent: &crate::domain::licenses::LicenseEntitlement) -> crate::error::Result<()> {
+        async fn add_entitlement(
+            &self,
+            _ent: &crate::domain::licenses::LicenseEntitlement,
+        ) -> crate::error::Result<()> {
             Ok(())
         }
 
-        async fn list_entitlements(&self, _license_id: Uuid) -> crate::error::Result<Vec<crate::domain::licenses::LicenseEntitlement>> {
+        async fn list_entitlements(
+            &self,
+            _license_id: Uuid,
+        ) -> crate::error::Result<Vec<crate::domain::licenses::LicenseEntitlement>> {
             Ok(vec![])
         }
 
-        async fn add_limit(&self, _limit: &crate::domain::licenses::LicenseLimit) -> crate::error::Result<()> {
+        async fn add_limit(
+            &self,
+            _limit: &crate::domain::licenses::LicenseLimit,
+        ) -> crate::error::Result<()> {
             Ok(())
         }
 
-        async fn list_limits(&self, _license_id: Uuid) -> crate::error::Result<Vec<crate::domain::licenses::LicenseLimit>> {
+        async fn list_limits(
+            &self,
+            _license_id: Uuid,
+        ) -> crate::error::Result<Vec<crate::domain::licenses::LicenseLimit>> {
             Ok(vec![])
         }
     }
@@ -610,16 +775,20 @@ mod tests {
         }
 
         async fn list_by_product(&self, product_id: Uuid) -> crate::error::Result<Vec<ProductKey>> {
-            Ok((self.key.product_id == product_id).then_some(vec![self.key.clone()]).unwrap_or_default())
+            Ok((self.key.product_id == product_id)
+                .then_some(vec![self.key.clone()])
+                .unwrap_or_default())
         }
 
         async fn list_by_organization(
             &self,
             organization_id: Uuid,
         ) -> crate::error::Result<Vec<ProductKey>> {
-            Ok((self.key.issued_to_organization_id == Some(organization_id))
-                .then_some(vec![self.key.clone()])
-                .unwrap_or_default())
+            Ok(
+                (self.key.issued_to_organization_id == Some(organization_id))
+                    .then_some(vec![self.key.clone()])
+                    .unwrap_or_default(),
+            )
         }
 
         async fn update(&self, key: &ProductKey) -> crate::error::Result<()> {
@@ -634,7 +803,10 @@ mod tests {
 
     #[async_trait]
     impl AuditRepository for StubAuditRepo {
-        async fn create(&self, _event: &crate::domain::audit::AuditEvent) -> crate::error::Result<()> {
+        async fn create(
+            &self,
+            _event: &crate::domain::audit::AuditEvent,
+        ) -> crate::error::Result<()> {
             Ok(())
         }
 
@@ -666,7 +838,11 @@ mod tests {
             Ok(vec![])
         }
 
-        async fn list_recent(&self, _limit: i64, _offset: i64) -> crate::error::Result<Vec<crate::domain::audit::AuditEvent>> {
+        async fn list_recent(
+            &self,
+            _limit: i64,
+            _offset: i64,
+        ) -> crate::error::Result<Vec<crate::domain::audit::AuditEvent>> {
             Ok(vec![])
         }
     }
@@ -689,7 +865,10 @@ mod tests {
             })
         }
 
-        async fn verify_entitlement(&self, _document: &SignedEntitlement) -> crate::error::Result<bool> {
+        async fn verify_entitlement(
+            &self,
+            _document: &SignedEntitlement,
+        ) -> crate::error::Result<bool> {
             Ok(true)
         }
 
@@ -714,9 +893,7 @@ mod tests {
             product_id,
             edition_id: None,
             plan_id: None,
-            key_hash: ProductKeyService::hash_key(
-                &ProductKeyService::normalize_key(raw_key),
-            ),
+            key_hash: ProductKeyService::hash_key(&ProductKeyService::normalize_key(raw_key)),
             key_prefix: "ORBIS-ABCD".to_string(),
             status: ProductKeyStatus::Issued,
             issued_to_organization_id: Some(organization_id),
@@ -747,7 +924,6 @@ mod tests {
             offline_allowed: true,
             offline_grace_period_days: Some(14),
             verification_interval_hours: Some(24),
-            max_activations: Some(1),
             renewal_state: RenewalState::None,
             suspended_at: None,
             revoked_at: None,
@@ -764,6 +940,7 @@ mod tests {
             Arc::new(StubActivationRepo::default()),
             Arc::new(repo.clone()),
             Arc::new(StubProductKeyRepo { key: key.clone() }),
+            Arc::new(StubCatalogRepo),
             Arc::new(StubSigningService),
             Arc::new(StubAuditRepo),
         );

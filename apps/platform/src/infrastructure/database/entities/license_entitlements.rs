@@ -7,7 +7,6 @@ pub struct Model {
     pub id: String,
     pub license_id: String,
     pub entitlement_definition_id: String,
-    pub entitlement_key: String,
     pub granted: bool,
     pub created_at: String,
 }
@@ -29,3 +28,9 @@ pub enum Relation {
 }
 
 impl ActiveModelBehavior for ActiveModel {}
+
+impl Related<super::entitlement_definitions::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::EntitlementDefinitionId.def()
+    }
+}

@@ -162,7 +162,6 @@ export type CreateLicenseRequest = {
     edition_id?: string | null;
     entitlements?: Array<GrantEntitlementInput> | null;
     limits?: Array<GrantLimitInput> | null;
-    max_activations?: number | null;
     max_version?: string | null;
     min_version?: string | null;
     offline_allowed?: boolean | null;
@@ -351,7 +350,7 @@ export type GrantEntitlementInput = {
 
 export type GrantLimitInput = {
     limit_definition_id: string;
-    max_value: number;
+    max_value?: number | null;
 };
 
 export type InvitationStatus = 'pending' | 'accepted' | 'expired' | 'revoked';
@@ -377,7 +376,6 @@ export type License = {
     edition_id?: string | null;
     id: string;
     issued_at: string;
-    max_activations?: number | null;
     /**
      * Maximum version this license supports (e.g. "2.x" or None for unlimited).
      */
@@ -439,7 +437,7 @@ export type LicenseLimit = {
      * The limit definition's stable_key, denormalized for the signed document.
      */
     limit_key: string;
-    max_value: number;
+    max_value?: number | null;
 };
 
 export type LicenseStatus = 'active' | 'suspended' | 'revoked' | 'expired';
@@ -472,7 +470,7 @@ export type LimitDefinition = {
 
 export type LimitGrant = {
     key: string;
-    max_value: number;
+    max_value?: number | null;
 };
 
 export type LoginRequest = {
@@ -545,7 +543,7 @@ export type PlanEntitlement = {
 
 export type PlanLimit = {
     limit_definition_id: string;
-    max_value: number;
+    max_value?: number | null;
 };
 
 /**
@@ -836,7 +834,7 @@ export type SignedEntitlement = {
      */
     payload: EntitlementPayload;
     /**
-     * Base64-encoded Ed25519 signature of the canonical JSON payload.
+     * Base64-encoded Ed25519 signature of the compact serde_json payload.
      */
     sig: string;
     /**
@@ -940,6 +938,20 @@ export type UpdateEntitlementRequest = {
     description?: string | null;
     name?: string | null;
     status?: null | DefinitionStatus;
+};
+
+export type UpdateLicenseRequest = {
+    edition_id?: string | null;
+    entitlements: Array<GrantEntitlementInput>;
+    limits: Array<GrantLimitInput>;
+    max_version?: string | null;
+    min_version?: string | null;
+    offline_allowed: boolean;
+    offline_grace_period_days?: number | null;
+    plan_id?: string | null;
+    valid_from: string;
+    valid_until?: string | null;
+    verification_interval_hours?: number | null;
 };
 
 export type UpdateLimitRequest = {
@@ -1354,6 +1366,34 @@ export type GetLicenseDetailsResponses = {
 };
 
 export type GetLicenseDetailsResponse = GetLicenseDetailsResponses[keyof GetLicenseDetailsResponses];
+
+export type UpdateLicenseData = {
+    body: UpdateLicenseRequest;
+    path: {
+        /**
+         * License ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/licenses/{id}';
+};
+
+export type UpdateLicenseErrors = {
+    /**
+     * License not found
+     */
+    404: unknown;
+};
+
+export type UpdateLicenseResponses = {
+    /**
+     * Updated license and entitlement grants
+     */
+    200: LicenseDetails;
+};
+
+export type UpdateLicenseResponse = UpdateLicenseResponses[keyof UpdateLicenseResponses];
 
 export type ListActivationsByLicenseData = {
     body?: never;

@@ -524,6 +524,49 @@
             "description": "License not found"
           }
         }
+      },
+      "put": {
+        "tags": [
+          "licenses"
+        ],
+        "operationId": "update_license",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "License ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLicenseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated license and entitlement grants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "License not found"
+          }
+        }
       }
     },
     "/api/v1/admin/licenses/{id}/activations": {
@@ -3892,13 +3935,6 @@
               "$ref": "#/components/schemas/GrantLimitInput"
             }
           },
-          "max_activations": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int32"
-          },
           "max_version": {
             "type": [
               "string",
@@ -4491,7 +4527,8 @@
             "type": "string"
           },
           "issued_at": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time"
           },
           "license_id": {
             "type": "string"
@@ -4528,13 +4565,15 @@
             "type": "string"
           },
           "valid_from": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time"
           },
           "valid_until": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "format": "date-time"
           },
           "verification_interval_hours": {
             "type": [
@@ -4620,8 +4659,7 @@
       "GrantLimitInput": {
         "type": "object",
         "required": [
-          "limit_definition_id",
-          "max_value"
+          "limit_definition_id"
         ],
         "properties": {
           "limit_definition_id": {
@@ -4629,7 +4667,10 @@
             "format": "uuid"
           },
           "max_value": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64"
           }
         }
@@ -4714,13 +4755,6 @@
           "issued_at": {
             "type": "string",
             "format": "date-time"
-          },
-          "max_activations": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int32"
           },
           "max_version": {
             "type": [
@@ -4903,7 +4937,6 @@
           "license_id",
           "limit_definition_id",
           "limit_key",
-          "max_value",
           "created_at"
         ],
         "properties": {
@@ -4928,7 +4961,10 @@
             "description": "The limit definition's stable_key, denormalized for the signed document."
           },
           "max_value": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64"
           }
         }
@@ -4999,15 +5035,17 @@
       "LimitGrant": {
         "type": "object",
         "required": [
-          "key",
-          "max_value"
+          "key"
         ],
         "properties": {
           "key": {
             "type": "string"
           },
           "max_value": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64"
           }
         }
@@ -5278,8 +5316,7 @@
       "PlanLimit": {
         "type": "object",
         "required": [
-          "limit_definition_id",
-          "max_value"
+          "limit_definition_id"
         ],
         "properties": {
           "limit_definition_id": {
@@ -5287,7 +5324,10 @@
             "format": "uuid"
           },
           "max_value": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64"
           }
         }
@@ -6164,7 +6204,7 @@
           },
           "sig": {
             "type": "string",
-            "description": "Base64-encoded Ed25519 signature of the canonical JSON payload."
+            "description": "Base64-encoded Ed25519 signature of the compact serde_json payload."
           },
           "v": {
             "type": "integer",
@@ -6552,6 +6592,83 @@
                 "$ref": "#/components/schemas/DefinitionStatus"
               }
             ]
+          }
+        }
+      },
+      "UpdateLicenseRequest": {
+        "type": "object",
+        "required": [
+          "valid_from",
+          "offline_allowed",
+          "entitlements",
+          "limits"
+        ],
+        "properties": {
+          "edition_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantEntitlementInput"
+            }
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantLimitInput"
+            }
+          },
+          "max_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "min_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "offline_allowed": {
+            "type": "boolean"
+          },
+          "offline_grace_period_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "plan_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "verification_interval_hours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           }
         }
       },

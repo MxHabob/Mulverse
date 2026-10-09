@@ -1,6 +1,6 @@
 use sea_orm::{
-    sea_query::OnConflict, ActiveModelTrait, ActiveValue::Set, DatabaseConnection, EntityTrait,
-    IntoActiveModel, TryInsert,
+    ActiveModelTrait, ActiveValue::Set, DatabaseConnection, EntityTrait, IntoActiveModel,
+    TryInsert, sea_query::OnConflict,
 };
 
 use super::entities;
@@ -508,7 +508,7 @@ async fn seed_orbis_catalog(
                     entities::plan_limits::ActiveModel {
                         plan_id: Set(id.to_owned()),
                         limit_definition_id: Set(definition_id.to_owned()),
-                        max_value: Set(max_value),
+                        max_value: Set(Some(max_value)),
                     },
                     db,
                 )
