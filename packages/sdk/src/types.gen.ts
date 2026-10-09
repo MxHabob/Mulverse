@@ -90,6 +90,10 @@ export type AuditQuery = {
     offset?: number | null;
 };
 
+export type BindTrialOrganizationRequest = {
+    organization_id: string;
+};
+
 export type CatalogItemStatus = 'active' | 'deprecated' | 'disabled';
 
 export type ChannelStatus = 'active' | 'disabled';
@@ -686,6 +690,26 @@ export type PublicUpdateCheckResponse = {
     update_available: boolean;
 };
 
+export type RefreshTrialRequest = {
+    app_version: string;
+    device_public_key: string;
+    device_signature: string;
+    installation_id: string;
+    nonce: string;
+    trial_id: string;
+};
+
+export type RegisterTrialRequest = {
+    app_version: string;
+    device_public_key: string;
+    device_signature: string;
+    installation_id: string;
+    machine_label?: string | null;
+    nonce: string;
+    organization_id?: string | null;
+    platform: string;
+};
+
 /**
  * A release of a product version.
  */
@@ -853,6 +877,30 @@ export type TauriUpdateManifest = {
     version: string;
 };
 
+export type TrialDeviceDto = {
+    app_version: string;
+    device_id: string;
+    id: string;
+    installation_id: string;
+    last_seen_at: string;
+    machine_label?: string | null;
+    organization_id?: string | null;
+    platform: string;
+    revoked_at?: string | null;
+    status: string;
+    trial_expires_at: string;
+    trial_started_at: string;
+};
+
+export type TrialDevicesResponse = {
+    devices: Array<TrialDeviceDto>;
+};
+
+export type TrialRegistrationResponse = {
+    signed_entitlement: SignedEntitlement;
+    trial: TrialDeviceDto;
+};
+
 export type UpdateDepartmentRequest = {
     description?: string | null;
     name?: string | null;
@@ -913,6 +961,10 @@ export type UpdateProductRequest = {
     name?: string | null;
     product_type?: null | ProductType;
     status?: null | ProductStatus;
+};
+
+export type UpdateTrialStatusRequest = {
+    status: string;
 };
 
 export type UpdateUserRequest = {
@@ -2506,6 +2558,85 @@ export type WithdrawReleaseResponses = {
 
 export type WithdrawReleaseResponse = WithdrawReleaseResponses[keyof WithdrawReleaseResponses];
 
+export type ListTrialDevicesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/trials';
+};
+
+export type ListTrialDevicesResponses = {
+    /**
+     * Registered trial devices
+     */
+    200: TrialDevicesResponse;
+};
+
+export type ListTrialDevicesResponse = ListTrialDevicesResponses[keyof ListTrialDevicesResponses];
+
+export type BindTrialDeviceOrganizationData = {
+    body: BindTrialOrganizationRequest;
+    path: {
+        /**
+         * Trial device ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/trials/{id}/organization';
+};
+
+export type BindTrialDeviceOrganizationResponses = {
+    /**
+     * Trial device organization assigned
+     */
+    200: TrialDeviceDto;
+};
+
+export type BindTrialDeviceOrganizationResponse = BindTrialDeviceOrganizationResponses[keyof BindTrialDeviceOrganizationResponses];
+
+export type RevokeTrialDeviceData = {
+    body?: never;
+    path: {
+        /**
+         * Trial device ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/trials/{id}/revoke';
+};
+
+export type RevokeTrialDeviceResponses = {
+    /**
+     * Trial device revoked
+     */
+    200: TrialDeviceDto;
+};
+
+export type RevokeTrialDeviceResponse = RevokeTrialDeviceResponses[keyof RevokeTrialDeviceResponses];
+
+export type UpdateTrialDeviceStatusData = {
+    body: UpdateTrialStatusRequest;
+    path: {
+        /**
+         * Trial device ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/trials/{id}/status';
+};
+
+export type UpdateTrialDeviceStatusResponses = {
+    /**
+     * Trial device status updated
+     */
+    200: TrialDeviceDto;
+};
+
+export type UpdateTrialDeviceStatusResponse = UpdateTrialDeviceStatusResponses[keyof UpdateTrialDeviceStatusResponses];
+
 export type ListUsersData = {
     body?: never;
     path: {
@@ -2693,6 +2824,25 @@ export type PublicActivateData = {
     url: '/api/v1/public/licenses/activate';
 };
 
+export type PublicActivateErrors = {
+    /**
+     * Invalid activation request
+     */
+    400: unknown;
+    /**
+     * Product key or license is not usable
+     */
+    403: unknown;
+    /**
+     * Product key or license was not found
+     */
+    404: unknown;
+    /**
+     * Product key has no explicitly assigned license, assignment is inconsistent, or activation limit is reached
+     */
+    409: unknown;
+};
+
 export type PublicActivateResponses = {
     /**
      * Seat activated successfully
@@ -2733,6 +2883,56 @@ export type PublicRefreshResponses = {
 };
 
 export type PublicRefreshResponse = PublicRefreshResponses[keyof PublicRefreshResponses];
+
+export type RefreshTrialData = {
+    body: RefreshTrialRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/trials/refresh';
+};
+
+export type RefreshTrialErrors = {
+    /**
+     * Trial is revoked or expired
+     */
+    403: unknown;
+};
+
+export type RefreshTrialResponses = {
+    /**
+     * Trial refreshed
+     */
+    200: TrialRegistrationResponse;
+};
+
+export type RefreshTrialResponse = RefreshTrialResponses[keyof RefreshTrialResponses];
+
+export type RegisterTrialData = {
+    body: RegisterTrialRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/trials/register';
+};
+
+export type RegisterTrialErrors = {
+    /**
+     * Device trial is revoked or device proof is invalid
+     */
+    403: unknown;
+    /**
+     * Device already used its trial for another organization
+     */
+    409: unknown;
+};
+
+export type RegisterTrialResponses = {
+    /**
+     * Trial registered
+     */
+    201: TrialRegistrationResponse;
+};
+
+export type RegisterTrialResponse = RegisterTrialResponses[keyof RegisterTrialResponses];
 
 export type PublicDownloadUpdateArtifactData = {
     body?: never;

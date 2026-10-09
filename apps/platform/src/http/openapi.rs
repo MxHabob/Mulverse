@@ -10,6 +10,10 @@ use crate::application::product_keys::*;
 use crate::application::products::*;
 use crate::application::rbac::*;
 use crate::application::releases::*;
+use crate::application::trials::{
+    BindTrialOrganizationRequest, RefreshTrialRequest, RegisterTrialRequest, TrialDeviceDto,
+    TrialRegistrationResponse, UpdateTrialStatusRequest,
+};
 use crate::application::users::*;
 use crate::domain::activations::*;
 use crate::domain::artifacts::*;
@@ -39,6 +43,12 @@ use crate::http::handlers::*;
         public::public_activate,
         public::public_refresh,
         public::public_deactivate,
+        trials::register_trial,
+        trials::refresh_trial,
+        trials::list_trial_devices,
+        trials::revoke_trial_device,
+        trials::update_trial_device_status,
+        trials::bind_trial_device_organization,
         public::public_check_updates,
         public::public_check_tauri_updates,
         public::public_download_update_artifact,
@@ -138,6 +148,9 @@ use crate::http::handlers::*;
             ReleaseChannel, ChannelStatus, Release, ReleaseStatus, ReleaseArtifact, ArtifactStatus,
             CreateChannelRequest, CreateReleaseRequest, CreateArtifactRequest, CheckUpdateRequest,
             PublicUpdateCheckResponse, PublicUpdateArtifact, TauriUpdateManifest,
+            trials::TrialDevicesResponse, TrialRegistrationResponse,
+            TrialDeviceDto, RegisterTrialRequest, RefreshTrialRequest, UpdateTrialStatusRequest,
+            BindTrialOrganizationRequest,
             AuditEvent, audit::AuditQuery
         )
     ),
@@ -154,6 +167,7 @@ use crate::http::handlers::*;
         (name = "keys", description = "Centrally issued product keys"),
         (name = "licenses", description = "Commercial license grants and lifecycle"),
         (name = "activations", description = "Device seat activations and offline policies"),
+        (name = "trials", description = "Centralized Orbis trial device registration and administration"),
         (name = "releases", description = "Release channels, artifacts, and updates"),
         (name = "audit", description = "Immutable audit trails")
     )

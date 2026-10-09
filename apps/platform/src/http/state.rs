@@ -11,6 +11,7 @@ use crate::application::product_keys::ProductKeyService;
 use crate::application::products::ProductService;
 use crate::application::rbac::RbacService;
 use crate::application::releases::ReleaseService;
+use crate::application::trials::TrialService;
 use crate::application::users::UserService;
 use crate::domain::signing::SigningService;
 use crate::infrastructure::storage::StorageService;
@@ -28,6 +29,7 @@ pub struct AppState {
     pub license_service: Arc<LicenseService>,
     pub activation_service: Arc<ActivationService>,
     pub release_service: Arc<ReleaseService>,
+    pub trial_service: Arc<TrialService>,
     pub audit_service: Arc<AuditService>,
     pub signing_service: Arc<dyn SigningService>,
     pub storage_service: Arc<dyn StorageService>,

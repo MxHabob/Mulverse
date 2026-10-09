@@ -9,4 +9,5 @@ pub mod product_keys;
 pub mod products;
 pub mod rbac;
 pub mod releases;
+pub mod trials;
 pub mod users;

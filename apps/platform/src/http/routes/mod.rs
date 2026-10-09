@@ -18,6 +18,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/licenses/activate", post(public::public_activate))
         .route("/licenses/refresh", post(public::public_refresh))
         .route("/licenses/deactivate", post(public::public_deactivate))
+        .route("/trials/register", post(trials::register_trial))
+        .route("/trials/refresh", post(trials::refresh_trial))
         .route("/updates/check", get(public::public_check_updates))
         .route("/updates/tauri", get(public::public_check_tauri_updates))
         .route(
@@ -33,6 +35,16 @@ pub fn build_router(state: AppState) -> Router {
         .route("/users", get(users::list_users).post(users::create_user))
         .route("/users/{id}", get(users::get_user).put(users::update_user))
         .route("/permissions", get(rbac::list_permissions))
+        .route("/trials", get(trials::list_trial_devices))
+        .route("/trials/{id}/revoke", post(trials::revoke_trial_device))
+        .route(
+            "/trials/{id}/status",
+            put(trials::update_trial_device_status),
+        )
+        .route(
+            "/trials/{id}/organization",
+            put(trials::bind_trial_device_organization),
+        )
         // Products
         .route(
             "/products",

@@ -2545,6 +2545,142 @@
         ]
       }
     },
+    "/api/v1/admin/trials": {
+      "get": {
+        "tags": [
+          "trials"
+        ],
+        "operationId": "list_trial_devices",
+        "responses": {
+          "200": {
+            "description": "Registered trial devices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialDevicesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/trials/{id}/organization": {
+      "put": {
+        "tags": [
+          "trials"
+        ],
+        "operationId": "bind_trial_device_organization",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Trial device ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BindTrialOrganizationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Trial device organization assigned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialDeviceDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/trials/{id}/revoke": {
+      "post": {
+        "tags": [
+          "trials"
+        ],
+        "operationId": "revoke_trial_device",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Trial device ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trial device revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialDeviceDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/trials/{id}/status": {
+      "put": {
+        "tags": [
+          "trials"
+        ],
+        "operationId": "update_trial_device_status",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Trial device ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTrialStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Trial device status updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialDeviceDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/users": {
       "get": {
         "tags": [
@@ -2838,6 +2974,18 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid activation request"
+          },
+          "403": {
+            "description": "Product key or license is not usable"
+          },
+          "404": {
+            "description": "Product key or license was not found"
+          },
+          "409": {
+            "description": "Product key has no explicitly assigned license, assignment is inconsistent, or activation limit is reached"
           }
         }
       }
@@ -2898,6 +3046,75 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/public/trials/refresh": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "refresh_trial",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Trial refreshed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialRegistrationResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Trial is revoked or expired"
+          }
+        }
+      }
+    },
+    "/api/v1/public/trials/register": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "register_trial",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Trial registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialRegistrationResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Device trial is revoked or device proof is invalid"
+          },
+          "409": {
+            "description": "Device already used its trial for another organization"
           }
         }
       }
@@ -3355,6 +3572,18 @@
               "null"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "BindTrialOrganizationRequest": {
+        "type": "object",
+        "required": [
+          "organization_id"
+        ],
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -5499,6 +5728,82 @@
           }
         }
       },
+      "RefreshTrialRequest": {
+        "type": "object",
+        "required": [
+          "trial_id",
+          "device_public_key",
+          "device_signature",
+          "nonce",
+          "installation_id",
+          "app_version"
+        ],
+        "properties": {
+          "app_version": {
+            "type": "string"
+          },
+          "device_public_key": {
+            "type": "string"
+          },
+          "device_signature": {
+            "type": "string"
+          },
+          "installation_id": {
+            "type": "string"
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "trial_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "RegisterTrialRequest": {
+        "type": "object",
+        "required": [
+          "device_public_key",
+          "device_signature",
+          "nonce",
+          "installation_id",
+          "platform",
+          "app_version"
+        ],
+        "properties": {
+          "app_version": {
+            "type": "string"
+          },
+          "device_public_key": {
+            "type": "string"
+          },
+          "device_signature": {
+            "type": "string"
+          },
+          "installation_id": {
+            "type": "string"
+          },
+          "machine_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "platform": {
+            "type": "string"
+          }
+        }
+      },
       "Release": {
         "type": "object",
         "description": "A release of a product version.",
@@ -5933,6 +6238,102 @@
           }
         }
       },
+      "TrialDeviceDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "device_id",
+          "installation_id",
+          "platform",
+          "app_version",
+          "status",
+          "trial_started_at",
+          "trial_expires_at",
+          "last_seen_at"
+        ],
+        "properties": {
+          "app_version": {
+            "type": "string"
+          },
+          "device_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "installation_id": {
+            "type": "string"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "machine_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organization_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "trial_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trial_started_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TrialDevicesResponse": {
+        "type": "object",
+        "required": [
+          "devices"
+        ],
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrialDeviceDto"
+            }
+          }
+        }
+      },
+      "TrialRegistrationResponse": {
+        "type": "object",
+        "required": [
+          "trial",
+          "signed_entitlement"
+        ],
+        "properties": {
+          "signed_entitlement": {
+            "$ref": "#/components/schemas/SignedEntitlement"
+          },
+          "trial": {
+            "$ref": "#/components/schemas/TrialDeviceDto"
+          }
+        }
+      },
       "UpdateDepartmentRequest": {
         "type": "object",
         "properties": {
@@ -6253,6 +6654,17 @@
           }
         }
       },
+      "UpdateTrialStatusRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "UpdateUserRequest": {
         "type": "object",
         "properties": {
@@ -6553,6 +6965,10 @@
     {
       "name": "activations",
       "description": "Device seat activations and offline policies"
+    },
+    {
+      "name": "trials",
+      "description": "Centralized Orbis trial device registration and administration"
     },
     {
       "name": "releases",

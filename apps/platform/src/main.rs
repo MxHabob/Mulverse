@@ -171,6 +171,10 @@ async fn main() {
     let audit_service = Arc::new(mulverse_platform::application::audit::AuditService::new(
         audit_repo.clone(),
     ));
+    let trial_service = Arc::new(mulverse_platform::application::trials::TrialService::new(
+        db_pool.clone(),
+        signing_service.clone(),
+    ));
 
     // HTTP
     let app_state = http::state::AppState {
@@ -185,6 +189,7 @@ async fn main() {
         license_service,
         activation_service,
         release_service,
+        trial_service,
         audit_service,
         signing_service,
         storage_service,

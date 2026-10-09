@@ -12,6 +12,7 @@ import { OverviewPage } from './components/pages/overview-page';
 import { ProductsPage } from './components/pages/products-page';
 import { LicensesPage } from './components/pages/licenses-page';
 import { ActivationsPage } from './components/pages/activations-page';
+import { TrialsPage } from './components/pages/trials-page';
 import { KeysPage } from './components/pages/keys-page';
 import { ReleasesPage } from './components/pages/releases-page';
 import { IdentityPage } from './components/pages/identity-page';
@@ -53,6 +54,7 @@ export default function App() {
                 <Route path="/products" element={<ProductsPage />} />
                 <Route path="/licenses" element={<LicensesPage />} />
                 <Route path="/activations" element={<ActivationsPage />} />
+                <Route path="/trials" element={<TrialsPage />} />
                 <Route path="/keys" element={<KeysPage />} />
                 <Route path="/releases" element={<ReleasesPage />} />
                 <Route path="/identity" element={<IdentityPage />} />
