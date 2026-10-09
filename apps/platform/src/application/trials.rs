@@ -101,6 +101,10 @@ impl TrialService {
     }
 
     pub async fn issue_challenge(&self) -> Result<TrialChallengeDto> {
+        trial_challenges::Entity::delete_many()
+            .filter(trial_challenges::Column::ExpiresAt.lt(Utc::now().to_rfc3339()))
+            .exec(&self.db)
+            .await?;
         let mut token = [0_u8; 32];
         rand::rngs::OsRng.fill_bytes(&mut token);
         let challenge = base64::engine::general_purpose::STANDARD.encode(token);
@@ -347,7 +351,7 @@ impl TrialService {
             valid_until: Some(dto.trial_expires_at.to_rfc3339()),
             offline_allowed: true,
             offline_grace_period_days: Some(TRIAL_OFFLINE_GRACE_DAYS),
-            verification_interval_hours: Some(24),
+            verification_interval_hours: Some(1),
         };
         let signed_entitlement = self.signing_service.sign_entitlement(payload).await?;
         Ok(TrialRegistrationResponse {
@@ -523,4 +527,45 @@ fn trial_device_into_dto(row: trial_devices::Model) -> Result<TrialDeviceDto> {
         last_seen_at: parse(&row.last_seen_at)?,
         revoked_at: parse_optional(row.revoked_at)?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ed25519_dalek::{Signer, SigningKey};
+    use rand::rngs::OsRng;
+
+    #[test]
+    fn device_proof_is_bound_to_the_server_challenge() {
+        let key = SigningKey::generate(&mut OsRng);
+        let public_key = key.verifying_key().to_bytes();
+        let fields = vec![
+            "register".to_owned(),
+            Uuid::new_v4().to_string(),
+            Uuid::new_v4().to_string(),
+            "windows".to_owned(),
+            "1.0.0".to_owned(),
+        ];
+        let challenge = base64::engine::general_purpose::STANDARD.encode([7_u8; 32]);
+        let mut message = String::from("mulverse-trial-v1");
+        for field in &fields {
+            message.push('\n');
+            message.push_str(field);
+        }
+        message.push('\n');
+        message.push_str(&challenge);
+        let signature = base64::engine::general_purpose::STANDARD
+            .encode(key.sign(message.as_bytes()).to_bytes());
+
+        assert!(verify_device_proof(&public_key, &signature, &challenge, &fields).is_ok());
+        assert!(
+            verify_device_proof(
+                &public_key,
+                &signature,
+                &base64::engine::general_purpose::STANDARD.encode([8_u8; 32]),
+                &fields,
+            )
+            .is_err()
+        );
+    }
 }

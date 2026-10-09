@@ -3050,6 +3050,26 @@
         }
       }
     },
+    "/api/v1/public/trials/challenge": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "create_trial_challenge",
+        "responses": {
+          "200": {
+            "description": "Short-lived, single-use trial challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialChallengeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/trials/refresh": {
       "post": {
         "tags": [
@@ -5734,13 +5754,21 @@
           "trial_id",
           "device_public_key",
           "device_signature",
-          "nonce",
+          "challenge_id",
+          "challenge",
           "installation_id",
           "app_version"
         ],
         "properties": {
           "app_version": {
             "type": "string"
+          },
+          "challenge": {
+            "type": "string"
+          },
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "device_public_key": {
             "type": "string"
@@ -5749,9 +5777,6 @@
             "type": "string"
           },
           "installation_id": {
-            "type": "string"
-          },
-          "nonce": {
             "type": "string"
           },
           "trial_id": {
@@ -5765,7 +5790,8 @@
         "required": [
           "device_public_key",
           "device_signature",
-          "nonce",
+          "challenge_id",
+          "challenge",
           "installation_id",
           "platform",
           "app_version"
@@ -5773,6 +5799,13 @@
         "properties": {
           "app_version": {
             "type": "string"
+          },
+          "challenge": {
+            "type": "string"
+          },
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "device_public_key": {
             "type": "string"
@@ -5788,16 +5821,6 @@
               "string",
               "null"
             ]
-          },
-          "nonce": {
-            "type": "string"
-          },
-          "organization_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
           },
           "platform": {
             "type": "string"
@@ -6235,6 +6258,27 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "TrialChallengeDto": {
+        "type": "object",
+        "required": [
+          "challenge_id",
+          "challenge",
+          "expires_at"
+        ],
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

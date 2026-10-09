@@ -692,21 +692,22 @@ export type PublicUpdateCheckResponse = {
 
 export type RefreshTrialRequest = {
     app_version: string;
+    challenge: string;
+    challenge_id: string;
     device_public_key: string;
     device_signature: string;
     installation_id: string;
-    nonce: string;
     trial_id: string;
 };
 
 export type RegisterTrialRequest = {
     app_version: string;
+    challenge: string;
+    challenge_id: string;
     device_public_key: string;
     device_signature: string;
     installation_id: string;
     machine_label?: string | null;
-    nonce: string;
-    organization_id?: string | null;
     platform: string;
 };
 
@@ -875,6 +876,12 @@ export type TauriUpdateManifest = {
     signature: string;
     url: string;
     version: string;
+};
+
+export type TrialChallengeDto = {
+    challenge: string;
+    challenge_id: string;
+    expires_at: string;
 };
 
 export type TrialDeviceDto = {
@@ -2883,6 +2890,22 @@ export type PublicRefreshResponses = {
 };
 
 export type PublicRefreshResponse = PublicRefreshResponses[keyof PublicRefreshResponses];
+
+export type CreateTrialChallengeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/trials/challenge';
+};
+
+export type CreateTrialChallengeResponses = {
+    /**
+     * Short-lived, single-use trial challenge
+     */
+    200: TrialChallengeDto;
+};
+
+export type CreateTrialChallengeResponse = CreateTrialChallengeResponses[keyof CreateTrialChallengeResponses];
 
 export type RefreshTrialData = {
     body: RefreshTrialRequest;
