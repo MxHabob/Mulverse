@@ -555,17 +555,11 @@ mod tests {
             Ok(None)
         }
 
-        async fn list_plans_by_edition(
-            &self,
-            _: Uuid,
-        ) -> crate::error::Result<Vec<ProductPlan>> {
+        async fn list_plans_by_edition(&self, _: Uuid) -> crate::error::Result<Vec<ProductPlan>> {
             Ok(vec![])
         }
 
-        async fn list_plans_by_product(
-            &self,
-            _: Uuid,
-        ) -> crate::error::Result<Vec<ProductPlan>> {
+        async fn list_plans_by_product(&self, _: Uuid) -> crate::error::Result<Vec<ProductPlan>> {
             Ok(vec![])
         }
 

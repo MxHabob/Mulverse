@@ -439,7 +439,11 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .await
         .expect("Failed to activate seat 1");
     assert_eq!(
-        activation_1.signed_entitlement.payload.edition_key.as_deref(),
+        activation_1
+            .signed_entitlement
+            .payload
+            .edition_key
+            .as_deref(),
         Some(edition.stable_key.as_str())
     );
     assert_eq!(
