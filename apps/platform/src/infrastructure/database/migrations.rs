@@ -39,6 +39,12 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
             "create_product_keys",
             include_str!("sql/005_product_keys.sql"),
         ),
+        // This creates entitlement_definitions and limit_definitions referenced by migration 6.
+        (
+            18,
+            "entitlements_and_plan_configuration",
+            include_str!("sql/018_entitlements_and_plan_configuration.sql"),
+        ),
         (6, "create_licenses", include_str!("sql/006_licenses.sql")),
         (
             7,
@@ -85,11 +91,6 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
             16,
             "unique_license_product_keys",
             include_str!("sql/016_license_product_key_unique.sql"),
-        ),
-        (
-            18,
-            "entitlements_and_plan_configuration",
-            include_str!("sql/018_entitlements_and_plan_configuration.sql"),
         ),
         (
             19,
