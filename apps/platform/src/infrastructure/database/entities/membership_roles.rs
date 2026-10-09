@@ -10,6 +10,21 @@ pub struct Model {
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
-pub enum Relation {}
+pub enum Relation {
+    #[sea_orm(
+        belongs_to = "super::organization_memberships::Entity",
+        from = "Column::MembershipId",
+        to = "super::organization_memberships::Column::Id",
+        on_delete = "Cascade"
+    )]
+    MembershipId,
+    #[sea_orm(
+        belongs_to = "super::roles::Entity",
+        from = "Column::RoleId",
+        to = "super::roles::Column::Id",
+        on_delete = "Cascade"
+    )]
+    RoleId,
+}
 
 impl ActiveModelBehavior for ActiveModel {}

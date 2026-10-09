@@ -12,6 +12,7 @@ pub mod product_keys_repo;
 pub mod products_repo;
 pub mod rbac_repo;
 pub mod releases_repo;
+pub mod seed;
 pub mod signing_repo;
 pub mod users_repo;
 

@@ -8,13 +8,16 @@ pub struct Model {
     pub event_type: String,
     pub actor_id: Option<String>,
     pub actor_type: Option<String>,
+    #[sea_orm(indexed)]
     pub product_id: Option<String>,
+    #[sea_orm(indexed)]
     pub organization_id: Option<String>,
     pub resource_type: String,
     pub resource_id: String,
     pub action: String,
     pub details: Option<String>,
     pub ip_address: Option<String>,
+    #[sea_orm(indexed)]
     pub timestamp: String,
 }
 

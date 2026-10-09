@@ -5,7 +5,9 @@ use sea_orm::entity::prelude::*;
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: String,
+    #[sea_orm(indexed)]
     pub product_id: String,
+    #[sea_orm(indexed)]
     pub channel_id: String,
     pub version: String,
     pub version_major: i32,
@@ -21,6 +23,19 @@ pub struct Model {
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
-pub enum Relation {}
+pub enum Relation {
+    #[sea_orm(
+        belongs_to = "super::products::Entity",
+        from = "Column::ProductId",
+        to = "super::products::Column::Id"
+    )]
+    ProductId,
+    #[sea_orm(
+        belongs_to = "super::release_channels::Entity",
+        from = "Column::ChannelId",
+        to = "super::release_channels::Column::Id"
+    )]
+    ChannelId,
+}
 
 impl ActiveModelBehavior for ActiveModel {}

@@ -5,6 +5,7 @@ use sea_orm::entity::prelude::*;
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: String,
+    #[sea_orm(unique)]
     pub email: String,
     pub password_hash: Option<String>,
     pub first_name: String,
@@ -12,6 +13,7 @@ pub struct Model {
     pub display_name: Option<String>,
     pub avatar_url: Option<String>,
     pub phone_number: Option<String>,
+    #[sea_orm(indexed)]
     pub status: String,
     pub email_verified: bool,
     pub mfa_enabled: bool,

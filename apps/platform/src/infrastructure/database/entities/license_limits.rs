@@ -13,6 +13,19 @@ pub struct Model {
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
-pub enum Relation {}
+pub enum Relation {
+    #[sea_orm(
+        belongs_to = "super::licenses::Entity",
+        from = "Column::LicenseId",
+        to = "super::licenses::Column::Id"
+    )]
+    LicenseId,
+    #[sea_orm(
+        belongs_to = "super::limit_definitions::Entity",
+        from = "Column::LimitDefinitionId",
+        to = "super::limit_definitions::Column::Id"
+    )]
+    LimitDefinitionId,
+}
 
 impl ActiveModelBehavior for ActiveModel {}

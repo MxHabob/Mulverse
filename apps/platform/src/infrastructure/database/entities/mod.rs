@@ -1,4 +1,3 @@
-pub mod _migrations;
 pub mod activations;
 pub mod audit_events;
 pub mod departments;
