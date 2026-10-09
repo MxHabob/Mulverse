@@ -259,6 +259,7 @@ sequenceDiagram
 ## 7. نموذج كود التحقق في Orbis (Rust / Tauri Backend Example)
 
 ```rust
+use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use serde::{Deserialize, Serialize};
 
@@ -276,8 +277,9 @@ pub struct EntitlementPayload {
     pub license_id: String,
     pub product_id: String,
     pub installation_id: String,
-    pub valid_from: String,
-    pub valid_until: Option<String>,
+    pub issued_at: DateTime<Utc>,
+    pub valid_from: DateTime<Utc>,
+    pub valid_until: Option<DateTime<Utc>>,
     pub offline_allowed: bool,
     pub offline_grace_period_days: u32,
     pub entitlements: Vec<EntitlementItem>,
@@ -334,6 +336,8 @@ pub fn verify_offline_license(
     Ok(true)
 }
 ```
+
+يجب أن تكون أنواع حقول الوقت في `EntitlementPayload` هي `DateTime<Utc>` على الجهة المصدرة والمتحققة. لا تحول هذه القيم إلى نصوص RFC3339 يدويًا قبل التوقيع: اختلاف تمثيل المنطقة الزمنية مثل `+00:00` و`Z` يغيّر بايتات JSON، وبالتالي يبطل التوقيع بعد فك الحمولة وإعادة تسلسلها.
 
 ---
 
