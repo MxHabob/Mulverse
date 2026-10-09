@@ -1,9 +1,9 @@
-use std::sync::Arc;
 use base64::Engine;
 use chrono::Utc;
 use ed25519_dalek::{Signature, Signer, SigningKey as DalekSigningKey, Verifier, VerifyingKey};
 use rand::rngs::OsRng;
 use sqlx::SqlitePool;
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::signing::{
@@ -38,7 +38,8 @@ impl Ed25519SigningService {
             let dalek_key = DalekSigningKey::generate(&mut csprng);
             let verifying_key = dalek_key.verifying_key();
 
-            let pub_b64 = base64::engine::general_purpose::STANDARD.encode(verifying_key.to_bytes());
+            let pub_b64 =
+                base64::engine::general_purpose::STANDARD.encode(verifying_key.to_bytes());
             let priv_b64 = base64::engine::general_purpose::STANDARD.encode(dalek_key.to_bytes());
 
             let signing_key = SigningKey {
@@ -79,8 +80,9 @@ impl SigningService for Ed25519SigningService {
         let dalek_key = DalekSigningKey::from_bytes(&priv_array);
 
         // Serialize payload canonically using serde_json
-        let payload_bytes = serde_json::to_vec(&payload)
-            .map_err(|e| AppError::signing(format!("Failed to serialize entitlement payload: {e}")))?;
+        let payload_bytes = serde_json::to_vec(&payload).map_err(|e| {
+            AppError::signing(format!("Failed to serialize entitlement payload: {e}"))
+        })?;
 
         let signature = dalek_key.sign(&payload_bytes);
         let sig_b64 = base64::engine::general_purpose::STANDARD.encode(signature.to_bytes());
@@ -126,8 +128,9 @@ impl SigningService for Ed25519SigningService {
 
         let signature = Signature::from_bytes(&sig_array);
 
-        let payload_bytes = serde_json::to_vec(&document.payload)
-            .map_err(|e| AppError::signing(format!("Failed to serialize payload for verification: {e}")))?;
+        let payload_bytes = serde_json::to_vec(&document.payload).map_err(|e| {
+            AppError::signing(format!("Failed to serialize payload for verification: {e}"))
+        })?;
 
         Ok(verifying_key.verify(&payload_bytes, &signature).is_ok())
     }

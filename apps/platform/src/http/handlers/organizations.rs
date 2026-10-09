@@ -1,7 +1,7 @@
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::Json;
 use uuid::Uuid;
 
 use crate::application::organizations::{
@@ -120,6 +120,9 @@ pub async fn list_org_products(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
-    let pos = state.org_service.list_product_organizations_for_org(id).await?;
+    let pos = state
+        .org_service
+        .list_product_organizations_for_org(id)
+        .await?;
     Ok(Json(pos))
 }

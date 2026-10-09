@@ -61,7 +61,10 @@ mod tests {
         assert_eq!(parts.len(), 5);
         for part in &parts {
             assert_eq!(part.len(), 5);
-            assert!(part.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()));
+            assert!(
+                part.chars()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+            );
         }
     }
 

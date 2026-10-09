@@ -57,7 +57,11 @@ impl AuditEvent {
         self
     }
 
-    pub fn with_actor(mut self, actor_id: impl Into<String>, actor_type: impl Into<String>) -> Self {
+    pub fn with_actor(
+        mut self,
+        actor_id: impl Into<String>,
+        actor_type: impl Into<String>,
+    ) -> Self {
         self.actor_id = Some(actor_id.into());
         self.actor_type = Some(actor_type.into());
         self
@@ -98,9 +102,5 @@ pub trait AuditRepository: Send + Sync {
         offset: i64,
     ) -> crate::error::Result<Vec<AuditEvent>>;
 
-    async fn list_recent(
-        &self,
-        limit: i64,
-        offset: i64,
-    ) -> crate::error::Result<Vec<AuditEvent>>;
+    async fn list_recent(&self, limit: i64, offset: i64) -> crate::error::Result<Vec<AuditEvent>>;
 }

@@ -3,12 +3,20 @@ import { extractErrorMessage } from './api';
 import {
   listProducts,
   createProduct,
+  updateProduct,
+  deleteProduct,
   listEditions,
   createEdition,
+  updateEdition,
+  deleteEdition,
   listPlans,
   createPlan,
+  updatePlan,
+  deletePlan,
   listEntitlements,
   createEntitlement,
+  updateEntitlement,
+  deleteEntitlement,
   listLimits,
   listOrganizations,
   createOrganization,
@@ -38,9 +46,13 @@ import {
   listRecentAudit,
   getActivePublicKey,
   type CreateProductRequest,
+  type UpdateProductRequest,
   type CreateEditionRequest,
+  type UpdateEditionRequest,
   type CreatePlanRequest,
+  type UpdatePlanRequest,
   type CreateEntitlementRequest,
+  type UpdateEntitlementRequest,
   type CreateOrganizationRequest,
   type CreateLicenseRequest,
   type GenerateKeyRequest,
@@ -117,6 +129,35 @@ export const useCreateProductMutation = () => {
   });
 };
 
+export const useUpdateProductMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: string; body: UpdateProductRequest }) => {
+      const resp = await updateProduct({ path: { id }, body });
+      if (resp.error) throw new Error('Failed to update product');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.products });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useDeleteProductMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const resp = await deleteProduct({ path: { id } });
+      if (resp.error) throw new Error('Failed to delete product');
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.products });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
 export const useEditionsQuery = (productId?: string | null) => {
   return useQuery({
     queryKey: queryKeys.editions(productId ?? ''),
@@ -136,6 +177,33 @@ export const useCreateEditionMutation = (productId: string) => {
       const resp = await createEdition({ path: { product_id: productId }, body });
       if (resp.error) throw new Error('Failed to create edition');
       return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.editions(productId) });
+    },
+  });
+};
+
+export const useUpdateEditionMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: string; body: UpdateEditionRequest }) => {
+      const resp = await updateEdition({ path: { id }, body });
+      if (resp.error) throw new Error('Failed to update edition');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.editions(productId) });
+    },
+  });
+};
+
+export const useDeleteEditionMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const resp = await deleteEdition({ path: { id } });
+      if (resp.error) throw new Error('Failed to delete edition');
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.editions(productId) });
@@ -169,6 +237,33 @@ export const useCreatePlanMutation = (productId: string) => {
   });
 };
 
+export const useUpdatePlanMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: string; body: UpdatePlanRequest }) => {
+      const resp = await updatePlan({ path: { id }, body });
+      if (resp.error) throw new Error('Failed to update plan');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.plans(productId) });
+    },
+  });
+};
+
+export const useDeletePlanMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const resp = await deletePlan({ path: { id } });
+      if (resp.error) throw new Error('Failed to delete plan');
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.plans(productId) });
+    },
+  });
+};
+
 export const useEntitlementsQuery = (productId?: string | null) => {
   return useQuery({
     queryKey: queryKeys.entitlements(productId ?? ''),
@@ -188,6 +283,33 @@ export const useCreateEntitlementMutation = (productId: string) => {
       const resp = await createEntitlement({ path: { product_id: productId }, body });
       if (resp.error) throw new Error('Failed to create entitlement');
       return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.entitlements(productId) });
+    },
+  });
+};
+
+export const useUpdateEntitlementMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: string; body: UpdateEntitlementRequest }) => {
+      const resp = await updateEntitlement({ path: { id }, body });
+      if (resp.error) throw new Error('Failed to update entitlement');
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.entitlements(productId) });
+    },
+  });
+};
+
+export const useDeleteEntitlementMutation = (productId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const resp = await deleteEntitlement({ path: { id } });
+      if (resp.error) throw new Error('Failed to delete entitlement');
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.entitlements(productId) });

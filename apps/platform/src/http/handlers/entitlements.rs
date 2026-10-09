@@ -1,7 +1,7 @@
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::Json;
 use uuid::Uuid;
 
 use crate::application::entitlements::{
@@ -26,7 +26,10 @@ pub async fn list_entitlements(
     State(state): State<AppState>,
     Path(product_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
-    let ents = state.entitlement_service.list_entitlements(product_id).await?;
+    let ents = state
+        .entitlement_service
+        .list_entitlements(product_id)
+        .await?;
     Ok(Json(ents))
 }
 
@@ -47,7 +50,10 @@ pub async fn create_entitlement(
     Path(product_id): Path<Uuid>,
     Json(req): Json<CreateEntitlementRequest>,
 ) -> Result<impl IntoResponse> {
-    let ent = state.entitlement_service.create_entitlement(product_id, req).await?;
+    let ent = state
+        .entitlement_service
+        .create_entitlement(product_id, req)
+        .await?;
     Ok((StatusCode::CREATED, Json(ent)))
 }
 
@@ -88,8 +94,32 @@ pub async fn update_entitlement(
     Path(id): Path<Uuid>,
     Json(req): Json<UpdateEntitlementRequest>,
 ) -> Result<impl IntoResponse> {
-    let ent = state.entitlement_service.update_entitlement(id, req).await?;
+    let ent = state
+        .entitlement_service
+        .update_entitlement(id, req)
+        .await?;
     Ok(Json(ent))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/entitlements/{id}",
+    tag = "entitlements",
+    params(
+        ("id" = Uuid, Path, description = "Entitlement ID")
+    ),
+    responses(
+        (status = 204, description = "Entitlement deleted"),
+        (status = 404, description = "Entitlement not found"),
+        (status = 409, description = "Entitlement is assigned to existing licenses")
+    )
+)]
+pub async fn delete_entitlement(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    state.entitlement_service.delete_entitlement(id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[utoipa::path(
@@ -128,7 +158,10 @@ pub async fn create_limit(
     Path(product_id): Path<Uuid>,
     Json(req): Json<CreateLimitRequest>,
 ) -> Result<impl IntoResponse> {
-    let limit = state.entitlement_service.create_limit(product_id, req).await?;
+    let limit = state
+        .entitlement_service
+        .create_limit(product_id, req)
+        .await?;
     Ok((StatusCode::CREATED, Json(limit)))
 }
 

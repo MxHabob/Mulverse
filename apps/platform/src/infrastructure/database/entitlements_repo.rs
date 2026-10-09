@@ -3,11 +3,19 @@ use crate::error::Result;
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
-pub struct SqliteEntitlementRepository { pool: SqlitePool }
-impl SqliteEntitlementRepository { pub fn new(pool: SqlitePool) -> Self { Self { pool } } }
+pub struct SqliteEntitlementRepository {
+    pool: SqlitePool,
+}
+impl SqliteEntitlementRepository {
+    pub fn new(pool: SqlitePool) -> Self {
+        Self { pool }
+    }
+}
 
 fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
-    chrono::DateTime::parse_from_rfc3339(s).map(|dt| dt.with_timezone(&chrono::Utc)).unwrap_or_else(|_| chrono::Utc::now())
+    chrono::DateTime::parse_from_rfc3339(s)
+        .map(|dt| dt.with_timezone(&chrono::Utc))
+        .unwrap_or_else(|_| chrono::Utc::now())
 }
 
 #[async_trait::async_trait]
@@ -22,19 +30,37 @@ impl EntitlementRepository for SqliteEntitlementRepository {
 
     async fn find_entitlement_by_id(&self, id: Uuid) -> Result<Option<EntitlementDefinition>> {
         let row = sqlx::query_as::<_, EntRow>("SELECT * FROM entitlement_definitions WHERE id = ?")
-            .bind(id.to_string()).fetch_optional(&self.pool).await?;
+            .bind(id.to_string())
+            .fetch_optional(&self.pool)
+            .await?;
         Ok(row.map(|r| r.into_domain()))
     }
 
-    async fn find_entitlement_by_key(&self, product_id: Uuid, stable_key: &str) -> Result<Option<EntitlementDefinition>> {
-        let row = sqlx::query_as::<_, EntRow>("SELECT * FROM entitlement_definitions WHERE product_id = ? AND stable_key = ?")
-            .bind(product_id.to_string()).bind(stable_key).fetch_optional(&self.pool).await?;
+    async fn find_entitlement_by_key(
+        &self,
+        product_id: Uuid,
+        stable_key: &str,
+    ) -> Result<Option<EntitlementDefinition>> {
+        let row = sqlx::query_as::<_, EntRow>(
+            "SELECT * FROM entitlement_definitions WHERE product_id = ? AND stable_key = ?",
+        )
+        .bind(product_id.to_string())
+        .bind(stable_key)
+        .fetch_optional(&self.pool)
+        .await?;
         Ok(row.map(|r| r.into_domain()))
     }
 
-    async fn list_entitlements_by_product(&self, product_id: Uuid) -> Result<Vec<EntitlementDefinition>> {
-        let rows = sqlx::query_as::<_, EntRow>("SELECT * FROM entitlement_definitions WHERE product_id = ? ORDER BY stable_key")
-            .bind(product_id.to_string()).fetch_all(&self.pool).await?;
+    async fn list_entitlements_by_product(
+        &self,
+        product_id: Uuid,
+    ) -> Result<Vec<EntitlementDefinition>> {
+        let rows = sqlx::query_as::<_, EntRow>(
+            "SELECT * FROM entitlement_definitions WHERE product_id = ? ORDER BY stable_key",
+        )
+        .bind(product_id.to_string())
+        .fetch_all(&self.pool)
+        .await?;
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
 
@@ -42,6 +68,20 @@ impl EntitlementRepository for SqliteEntitlementRepository {
         sqlx::query("UPDATE entitlement_definitions SET name=?,description=?,entitlement_type=?,status=?,updated_at=? WHERE id=?")
             .bind(&d.name).bind(&d.description).bind(d.entitlement_type.as_str()).bind(d.status.as_str()).bind(d.updated_at.to_rfc3339()).bind(d.id.to_string())
             .execute(&self.pool).await?;
+        Ok(())
+    }
+
+    async fn delete_entitlement(&self, id: Uuid) -> Result<()> {
+        sqlx::query("DELETE FROM entitlement_definitions WHERE id = ?")
+            .bind(id.to_string())
+            .execute(&self.pool)
+            .await
+            .map_err(|error| {
+                crate::error::AppError::delete_conflict(
+                    error,
+                    "Entitlement cannot be deleted because it is assigned to one or more licenses.",
+                )
+            })?;
         Ok(())
     }
 
@@ -55,19 +95,34 @@ impl EntitlementRepository for SqliteEntitlementRepository {
 
     async fn find_limit_by_id(&self, id: Uuid) -> Result<Option<LimitDefinition>> {
         let row = sqlx::query_as::<_, LimRow>("SELECT * FROM limit_definitions WHERE id = ?")
-            .bind(id.to_string()).fetch_optional(&self.pool).await?;
+            .bind(id.to_string())
+            .fetch_optional(&self.pool)
+            .await?;
         Ok(row.map(|r| r.into_domain()))
     }
 
-    async fn find_limit_by_key(&self, product_id: Uuid, stable_key: &str) -> Result<Option<LimitDefinition>> {
-        let row = sqlx::query_as::<_, LimRow>("SELECT * FROM limit_definitions WHERE product_id = ? AND stable_key = ?")
-            .bind(product_id.to_string()).bind(stable_key).fetch_optional(&self.pool).await?;
+    async fn find_limit_by_key(
+        &self,
+        product_id: Uuid,
+        stable_key: &str,
+    ) -> Result<Option<LimitDefinition>> {
+        let row = sqlx::query_as::<_, LimRow>(
+            "SELECT * FROM limit_definitions WHERE product_id = ? AND stable_key = ?",
+        )
+        .bind(product_id.to_string())
+        .bind(stable_key)
+        .fetch_optional(&self.pool)
+        .await?;
         Ok(row.map(|r| r.into_domain()))
     }
 
     async fn list_limits_by_product(&self, product_id: Uuid) -> Result<Vec<LimitDefinition>> {
-        let rows = sqlx::query_as::<_, LimRow>("SELECT * FROM limit_definitions WHERE product_id = ? ORDER BY stable_key")
-            .bind(product_id.to_string()).fetch_all(&self.pool).await?;
+        let rows = sqlx::query_as::<_, LimRow>(
+            "SELECT * FROM limit_definitions WHERE product_id = ? ORDER BY stable_key",
+        )
+        .bind(product_id.to_string())
+        .fetch_all(&self.pool)
+        .await?;
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
 
@@ -80,28 +135,58 @@ impl EntitlementRepository for SqliteEntitlementRepository {
 }
 
 #[derive(sqlx::FromRow)]
-struct EntRow { id: String, product_id: String, stable_key: String, name: String, description: Option<String>, entitlement_type: String, status: String, created_at: String, updated_at: String }
+struct EntRow {
+    id: String,
+    product_id: String,
+    stable_key: String,
+    name: String,
+    description: Option<String>,
+    entitlement_type: String,
+    status: String,
+    created_at: String,
+    updated_at: String,
+}
 impl EntRow {
     fn into_domain(self) -> EntitlementDefinition {
         EntitlementDefinition {
-            id: Uuid::parse_str(&self.id).unwrap(), product_id: Uuid::parse_str(&self.product_id).unwrap(),
-            stable_key: self.stable_key, name: self.name, description: self.description,
-            entitlement_type: EntitlementType::from_str(&self.entitlement_type).unwrap_or(EntitlementType::Boolean),
+            id: Uuid::parse_str(&self.id).unwrap(),
+            product_id: Uuid::parse_str(&self.product_id).unwrap(),
+            stable_key: self.stable_key,
+            name: self.name,
+            description: self.description,
+            entitlement_type: EntitlementType::from_str(&self.entitlement_type)
+                .unwrap_or(EntitlementType::Boolean),
             status: DefinitionStatus::from_str(&self.status).unwrap_or(DefinitionStatus::Active),
-            created_at: parse_dt(&self.created_at), updated_at: parse_dt(&self.updated_at),
+            created_at: parse_dt(&self.created_at),
+            updated_at: parse_dt(&self.updated_at),
         }
     }
 }
 
 #[derive(sqlx::FromRow)]
-struct LimRow { id: String, product_id: String, stable_key: String, name: String, description: Option<String>, unit: Option<String>, status: String, created_at: String, updated_at: String }
+struct LimRow {
+    id: String,
+    product_id: String,
+    stable_key: String,
+    name: String,
+    description: Option<String>,
+    unit: Option<String>,
+    status: String,
+    created_at: String,
+    updated_at: String,
+}
 impl LimRow {
     fn into_domain(self) -> LimitDefinition {
         LimitDefinition {
-            id: Uuid::parse_str(&self.id).unwrap(), product_id: Uuid::parse_str(&self.product_id).unwrap(),
-            stable_key: self.stable_key, name: self.name, description: self.description, unit: self.unit,
+            id: Uuid::parse_str(&self.id).unwrap(),
+            product_id: Uuid::parse_str(&self.product_id).unwrap(),
+            stable_key: self.stable_key,
+            name: self.name,
+            description: self.description,
+            unit: self.unit,
             status: DefinitionStatus::from_str(&self.status).unwrap_or(DefinitionStatus::Active),
-            created_at: parse_dt(&self.created_at), updated_at: parse_dt(&self.updated_at),
+            created_at: parse_dt(&self.created_at),
+            updated_at: parse_dt(&self.updated_at),
         }
     }
 }

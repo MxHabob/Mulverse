@@ -17,7 +17,11 @@ impl AuditService {
         self.audit_repo.create(event).await
     }
 
-    pub async fn list_recent(&self, limit: Option<i64>, offset: Option<i64>) -> Result<Vec<AuditEvent>> {
+    pub async fn list_recent(
+        &self,
+        limit: Option<i64>,
+        offset: Option<i64>,
+    ) -> Result<Vec<AuditEvent>> {
         let limit = limit.unwrap_or(50).clamp(1, 200);
         let offset = offset.unwrap_or(0).max(0);
         self.audit_repo.list_recent(limit, offset).await
@@ -31,7 +35,9 @@ impl AuditService {
     ) -> Result<Vec<AuditEvent>> {
         let limit = limit.unwrap_or(50).clamp(1, 200);
         let offset = offset.unwrap_or(0).max(0);
-        self.audit_repo.list_by_product(product_id, limit, offset).await
+        self.audit_repo
+            .list_by_product(product_id, limit, offset)
+            .await
     }
 
     pub async fn list_by_organization(
@@ -42,7 +48,9 @@ impl AuditService {
     ) -> Result<Vec<AuditEvent>> {
         let limit = limit.unwrap_or(50).clamp(1, 200);
         let offset = offset.unwrap_or(0).max(0);
-        self.audit_repo.list_by_organization(organization_id, limit, offset).await
+        self.audit_repo
+            .list_by_organization(organization_id, limit, offset)
+            .await
     }
 
     pub async fn list_by_resource(
@@ -54,6 +62,8 @@ impl AuditService {
     ) -> Result<Vec<AuditEvent>> {
         let limit = limit.unwrap_or(50).clamp(1, 200);
         let offset = offset.unwrap_or(0).max(0);
-        self.audit_repo.list_by_resource(resource_type, resource_id, limit, offset).await
+        self.audit_repo
+            .list_by_resource(resource_type, resource_id, limit, offset)
+            .await
     }
 }

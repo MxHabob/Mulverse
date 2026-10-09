@@ -3,10 +3,20 @@ use crate::error::Result;
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
-pub struct SqliteArtifactRepository { pool: SqlitePool }
-impl SqliteArtifactRepository { pub fn new(pool: SqlitePool) -> Self { Self { pool } } }
+pub struct SqliteArtifactRepository {
+    pool: SqlitePool,
+}
+impl SqliteArtifactRepository {
+    pub fn new(pool: SqlitePool) -> Self {
+        Self { pool }
+    }
+}
 
-fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> { chrono::DateTime::parse_from_rfc3339(s).map(|dt| dt.with_timezone(&chrono::Utc)).unwrap_or_else(|_| chrono::Utc::now()) }
+fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
+    chrono::DateTime::parse_from_rfc3339(s)
+        .map(|dt| dt.with_timezone(&chrono::Utc))
+        .unwrap_or_else(|_| chrono::Utc::now())
+}
 
 #[async_trait::async_trait]
 impl ArtifactRepository for SqliteArtifactRepository {
@@ -21,17 +31,28 @@ impl ArtifactRepository for SqliteArtifactRepository {
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<ReleaseArtifact>> {
         let row = sqlx::query_as::<_, ArtRow>("SELECT * FROM release_artifacts WHERE id = ?")
-            .bind(id.to_string()).fetch_optional(&self.pool).await?;
+            .bind(id.to_string())
+            .fetch_optional(&self.pool)
+            .await?;
         Ok(row.map(|r| r.into_domain()))
     }
 
     async fn list_by_release(&self, rid: Uuid) -> Result<Vec<ReleaseArtifact>> {
-        let rows = sqlx::query_as::<_, ArtRow>("SELECT * FROM release_artifacts WHERE release_id = ? ORDER BY platform, architecture")
-            .bind(rid.to_string()).fetch_all(&self.pool).await?;
+        let rows = sqlx::query_as::<_, ArtRow>(
+            "SELECT * FROM release_artifacts WHERE release_id = ? ORDER BY platform, architecture",
+        )
+        .bind(rid.to_string())
+        .fetch_all(&self.pool)
+        .await?;
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
 
-    async fn find_by_platform(&self, rid: Uuid, platform: &str, arch: &str) -> Result<Option<ReleaseArtifact>> {
+    async fn find_by_platform(
+        &self,
+        rid: Uuid,
+        platform: &str,
+        arch: &str,
+    ) -> Result<Option<ReleaseArtifact>> {
         let row = sqlx::query_as::<_, ArtRow>("SELECT * FROM release_artifacts WHERE release_id = ? AND platform = ? AND architecture = ?")
             .bind(rid.to_string()).bind(platform).bind(arch).fetch_optional(&self.pool).await?;
         Ok(row.map(|r| r.into_domain()))
@@ -46,10 +67,34 @@ impl ArtifactRepository for SqliteArtifactRepository {
 }
 
 #[derive(sqlx::FromRow)]
-struct ArtRow { id: String, release_id: String, platform: String, architecture: String, file_name: String, storage_path: String, checksum_sha256: String, signature: Option<String>, file_size_bytes: i64, status: String, created_at: String }
+struct ArtRow {
+    id: String,
+    release_id: String,
+    platform: String,
+    architecture: String,
+    file_name: String,
+    storage_path: String,
+    checksum_sha256: String,
+    signature: Option<String>,
+    file_size_bytes: i64,
+    status: String,
+    created_at: String,
+}
 
 impl ArtRow {
     fn into_domain(self) -> ReleaseArtifact {
-        ReleaseArtifact { id: Uuid::parse_str(&self.id).unwrap(), release_id: Uuid::parse_str(&self.release_id).unwrap(), platform: self.platform, architecture: self.architecture, file_name: self.file_name, storage_path: self.storage_path, checksum_sha256: self.checksum_sha256, signature: self.signature, file_size_bytes: self.file_size_bytes, status: ArtifactStatus::from_str(&self.status).unwrap_or(ArtifactStatus::Pending), created_at: parse_dt(&self.created_at) }
+        ReleaseArtifact {
+            id: Uuid::parse_str(&self.id).unwrap(),
+            release_id: Uuid::parse_str(&self.release_id).unwrap(),
+            platform: self.platform,
+            architecture: self.architecture,
+            file_name: self.file_name,
+            storage_path: self.storage_path,
+            checksum_sha256: self.checksum_sha256,
+            signature: self.signature,
+            file_size_bytes: self.file_size_bytes,
+            status: ArtifactStatus::from_str(&self.status).unwrap_or(ArtifactStatus::Pending),
+            created_at: parse_dt(&self.created_at),
+        }
     }
 }

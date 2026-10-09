@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use chrono::{NaiveDate, Utc};
 use serde::Deserialize;
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
@@ -150,7 +150,12 @@ impl EmployeeService {
             .ok_or_else(|| AppError::not_found("Organization", org_id.to_string()))?;
 
         let emp_num = req.employee_number.trim().to_uppercase();
-        if self.emp_repo.find_by_number(org_id, &emp_num).await?.is_some() {
+        if self
+            .emp_repo
+            .find_by_number(org_id, &emp_num)
+            .await?
+            .is_some()
+        {
             return Err(AppError::conflict(format!(
                 "Employee number '{emp_num}' already exists in organization '{}'",
                 org.name
@@ -158,7 +163,12 @@ impl EmployeeService {
         }
 
         let work_email = req.work_email.trim().to_lowercase();
-        if self.emp_repo.find_by_work_email(org_id, &work_email).await?.is_some() {
+        if self
+            .emp_repo
+            .find_by_work_email(org_id, &work_email)
+            .await?
+            .is_some()
+        {
             return Err(AppError::conflict(format!(
                 "Employee work email '{work_email}' already exists in organization '{}'",
                 org.name
@@ -193,7 +203,10 @@ impl EmployeeService {
 
         let audit = AuditEvent::new("EMPLOYEE_CREATED", "Employee", emp.id.to_string(), "CREATE")
             .with_organization(org_id)
-            .with_details(format!("Created employee record for {} {}", emp.first_name, emp.last_name));
+            .with_details(format!(
+                "Created employee record for {} {}",
+                emp.first_name, emp.last_name
+            ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(emp)

@@ -22,24 +22,28 @@ export const SheetsRenderer: React.FC = () => {
   return (
     <>
       <CreateProductSheet
+        editProduct={sheetData?.edit}
         open={activeSheet === 'create-product'}
         onOpenChange={(open) => !open && closeSheet()}
       />
 
       <CreateEditionSheet
         productId={fallbackProductId}
+        editEdition={sheetData?.edit}
         open={activeSheet === 'create-edition'}
         onOpenChange={(open) => !open && closeSheet()}
       />
 
       <CreatePlanSheet
         productId={fallbackProductId}
+        editPlan={sheetData?.edit}
         open={activeSheet === 'create-plan'}
         onOpenChange={(open) => !open && closeSheet()}
       />
 
       <CreateEntitlementSheet
         productId={fallbackProductId}
+        editEntitlement={sheetData?.edit}
         open={activeSheet === 'create-entitlement'}
         onOpenChange={(open) => !open && closeSheet()}
       />

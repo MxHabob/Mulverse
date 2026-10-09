@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use chrono::{Duration, Utc};
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
@@ -52,10 +52,7 @@ pub struct UserService {
 }
 
 impl UserService {
-    pub fn new(
-        user_repo: Arc<dyn UserRepository>,
-        audit_repo: Arc<dyn AuditRepository>,
-    ) -> Self {
+    pub fn new(user_repo: Arc<dyn UserRepository>, audit_repo: Arc<dyn AuditRepository>) -> Self {
         Self {
             user_repo,
             audit_repo,
@@ -77,7 +74,9 @@ impl UserService {
         }
 
         if self.user_repo.find_by_email(&email).await?.is_some() {
-            return Err(AppError::conflict(format!("User with email '{email}' already exists")));
+            return Err(AppError::conflict(format!(
+                "User with email '{email}' already exists"
+            )));
         }
 
         let password_hash = req.password.as_deref().map(Self::hash_password);
@@ -89,7 +88,11 @@ impl UserService {
             password_hash,
             first_name: req.first_name.trim().to_string(),
             last_name: req.last_name.trim().to_string(),
-            display_name: Some(format!("{} {}", req.first_name.trim(), req.last_name.trim())),
+            display_name: Some(format!(
+                "{} {}",
+                req.first_name.trim(),
+                req.last_name.trim()
+            )),
             avatar_url: None,
             phone_number: req.phone_number,
             status: UserStatus::Active,
@@ -196,7 +199,9 @@ impl UserService {
     }
 
     pub async fn list_users(&self, limit: Option<i64>, offset: Option<i64>) -> Result<Vec<User>> {
-        self.user_repo.list_all(limit.unwrap_or(50), offset.unwrap_or(0)).await
+        self.user_repo
+            .list_all(limit.unwrap_or(50), offset.unwrap_or(0))
+            .await
     }
 
     pub async fn update_user(&self, id: Uuid, req: UpdateUserRequest) -> Result<User> {

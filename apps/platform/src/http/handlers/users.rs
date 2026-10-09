@@ -1,11 +1,13 @@
+use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::Json;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use crate::application::users::{CreateUserRequest, LoginRequest, LoginResponse, UpdateUserRequest};
+use crate::application::users::{
+    CreateUserRequest, LoginRequest, LoginResponse, UpdateUserRequest,
+};
 use crate::domain::users::User;
 use crate::error::Result;
 use crate::http::middleware::auth::AuthUser;
@@ -30,7 +32,10 @@ pub async fn list_users(
     State(state): State<AppState>,
     Query(query): Query<UserQuery>,
 ) -> Result<impl IntoResponse> {
-    let users = state.user_service.list_users(query.limit, query.offset).await?;
+    let users = state
+        .user_service
+        .list_users(query.limit, query.offset)
+        .await?;
     Ok(Json(users))
 }
 

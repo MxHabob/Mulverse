@@ -112,10 +112,7 @@ pub trait SigningService: Send + Sync {
     ) -> crate::error::Result<SignedEntitlement>;
 
     /// Verify a signed entitlement document.
-    async fn verify_entitlement(
-        &self,
-        document: &SignedEntitlement,
-    ) -> crate::error::Result<bool>;
+    async fn verify_entitlement(&self, document: &SignedEntitlement) -> crate::error::Result<bool>;
 
     /// Get the active public key for products to embed.
     async fn get_active_public_key(&self) -> crate::error::Result<(String, String)>;

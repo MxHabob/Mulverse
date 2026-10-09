@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use chrono::{Duration, Utc};
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
@@ -35,21 +35,14 @@ pub struct RbacService {
 }
 
 impl RbacService {
-    pub fn new(
-        rbac_repo: Arc<dyn RbacRepository>,
-        audit_repo: Arc<dyn AuditRepository>,
-    ) -> Self {
+    pub fn new(rbac_repo: Arc<dyn RbacRepository>, audit_repo: Arc<dyn AuditRepository>) -> Self {
         Self {
             rbac_repo,
             audit_repo,
         }
     }
 
-    pub async fn create_role(
-        &self,
-        org_id: Option<Uuid>,
-        req: CreateRoleRequest,
-    ) -> Result<Role> {
+    pub async fn create_role(&self, org_id: Option<Uuid>, req: CreateRoleRequest) -> Result<Role> {
         let now = Utc::now();
         let role = Role {
             id: Uuid::new_v4(),
@@ -67,7 +60,10 @@ impl RbacService {
 
         if let Some(perm_ids) = req.permission_ids {
             for perm_id in perm_ids {
-                let _ = self.rbac_repo.assign_permission_to_role(role.id, perm_id).await;
+                let _ = self
+                    .rbac_repo
+                    .assign_permission_to_role(role.id, perm_id)
+                    .await;
             }
         }
 
@@ -144,7 +140,9 @@ impl RbacService {
             .rbac_repo
             .find_invitation_by_token_hash(&token_hash)
             .await?
-            .ok_or_else(|| AppError::not_found("Invitation", "Invalid or expired invitation token"))?;
+            .ok_or_else(|| {
+                AppError::not_found("Invitation", "Invalid or expired invitation token")
+            })?;
 
         if inv.status != InvitationStatus::Pending {
             return Err(AppError::conflict("Invitation is no longer pending"));
@@ -174,7 +172,10 @@ impl RbacService {
         };
 
         self.rbac_repo.create_membership(&membership).await?;
-        let _ = self.rbac_repo.assign_role_to_membership(membership.id, inv.role_id).await;
+        let _ = self
+            .rbac_repo
+            .assign_role_to_membership(membership.id, inv.role_id)
+            .await;
 
         let audit = AuditEvent::new(
             "ORGANIZATION_MEMBER_JOINED",

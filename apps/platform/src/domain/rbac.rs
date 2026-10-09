@@ -127,18 +127,36 @@ pub trait RbacRepository: Send + Sync {
     // Permissions
     async fn create_permission(&self, perm: &Permission) -> crate::error::Result<()>;
     async fn list_permissions(&self) -> crate::error::Result<Vec<Permission>>;
-    async fn assign_permission_to_role(&self, role_id: Uuid, permission_id: Uuid) -> crate::error::Result<()>;
+    async fn assign_permission_to_role(
+        &self,
+        role_id: Uuid,
+        permission_id: Uuid,
+    ) -> crate::error::Result<()>;
     async fn list_role_permissions(&self, role_id: Uuid) -> crate::error::Result<Vec<Permission>>;
 
     // Memberships
     async fn create_membership(&self, m: &OrganizationMembership) -> crate::error::Result<()>;
-    async fn find_membership(&self, org_id: Uuid, user_id: Uuid) -> crate::error::Result<Option<OrganizationMembership>>;
-    async fn list_members_by_organization(&self, org_id: Uuid) -> crate::error::Result<Vec<OrganizationMembership>>;
-    async fn assign_role_to_membership(&self, membership_id: Uuid, role_id: Uuid) -> crate::error::Result<()>;
+    async fn find_membership(
+        &self,
+        org_id: Uuid,
+        user_id: Uuid,
+    ) -> crate::error::Result<Option<OrganizationMembership>>;
+    async fn list_members_by_organization(
+        &self,
+        org_id: Uuid,
+    ) -> crate::error::Result<Vec<OrganizationMembership>>;
+    async fn assign_role_to_membership(
+        &self,
+        membership_id: Uuid,
+        role_id: Uuid,
+    ) -> crate::error::Result<()>;
     async fn list_membership_roles(&self, membership_id: Uuid) -> crate::error::Result<Vec<Role>>;
 
     // Invitations
     async fn create_invitation(&self, inv: &OrganizationInvitation) -> crate::error::Result<()>;
-    async fn find_invitation_by_token_hash(&self, token_hash: &str) -> crate::error::Result<Option<OrganizationInvitation>>;
+    async fn find_invitation_by_token_hash(
+        &self,
+        token_hash: &str,
+    ) -> crate::error::Result<Option<OrganizationInvitation>>;
     async fn update_invitation(&self, inv: &OrganizationInvitation) -> crate::error::Result<()>;
 }

@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createEntitlementSchema, type CreateEntitlementFormValues } from '@/lib/schemas';
-import { useCreateEntitlementMutation } from '@/lib/queries';
+import { useCreateEntitlementMutation, useUpdateEntitlementMutation } from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -24,15 +24,18 @@ import {
 } from '@mulverse/ui/components/select';
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
+import type { EntitlementDefinition } from '@mulverse/sdk';
 
 interface Props {
   productId: string;
+  editEntitlement?: EntitlementDefinition;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpenChange }) => {
-  const mutation = useCreateEntitlementMutation(productId);
+export const CreateEntitlementSheet: React.FC<Props> = ({ productId, editEntitlement, open, onOpenChange }) => {
+  const createMutation = useCreateEntitlementMutation(productId);
+  const updateMutation = useUpdateEntitlementMutation(productId);
 
   const {
     register,
@@ -51,25 +54,54 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      reset(editEntitlement ? {
+        name: editEntitlement.name,
+        stable_key: editEntitlement.stable_key,
+        entitlement_type: editEntitlement.entitlement_type,
+        description: editEntitlement.description || '',
+      } : {
+        name: '',
+        stable_key: '',
+        entitlement_type: 'boolean',
+        description: '',
+      });
+    }
+  }, [editEntitlement, open, reset]);
+
   const entType = watch('entitlement_type');
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setValue('name', val);
-    setValue('stable_key', val.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+    if (!editEntitlement) {
+      setValue('stable_key', val.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+    }
   };
 
   const onSubmit = async (data: CreateEntitlementFormValues) => {
     try {
-      await mutation.mutateAsync({
-        name: data.name,
-        stable_key: data.stable_key,
-        entitlement_type: data.entitlement_type,
-        description: data.description || undefined,
-      });
-      toast.success('Entitlement added successfully', {
-        description: `Feature capability "${data.name}" (${data.stable_key}) has been registered.`,
-      });
+      if (editEntitlement) {
+        await updateMutation.mutateAsync({
+          id: editEntitlement.id,
+          body: {
+            name: data.name,
+            description: data.description || '',
+          },
+        });
+        toast.success('Entitlement updated successfully');
+      } else {
+        await createMutation.mutateAsync({
+          name: data.name,
+          stable_key: data.stable_key,
+          entitlement_type: data.entitlement_type,
+          description: data.description || undefined,
+        });
+        toast.success('Entitlement added successfully', {
+          description: `Feature capability "${data.name}" (${data.stable_key}) has been registered.`,
+        });
+      }
       reset();
       onOpenChange(false);
     } catch (err: any) {
@@ -83,7 +115,9 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" variant="floating" className="w-full sm:max-w-md md:max-w-lg p-0 flex flex-col justify-between">
         <SheetHeader>
-          <SheetTitle className="text-sm font-semibold text-foreground">Add Entitlement</SheetTitle>
+          <SheetTitle className="text-sm font-semibold text-foreground">
+            {editEntitlement ? 'Edit Entitlement' : 'Add Entitlement'}
+          </SheetTitle>
         </SheetHeader>
 
         <SheetBody>
@@ -103,6 +137,7 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
               <Label className="text-xs font-medium text-foreground">Stable Key *</Label>
               <Input
                 {...register('stable_key')}
+                readOnly={!!editEntitlement}
                 placeholder="offline_vault_sync"
                 className="h-8.5 text-xs font-mono"
               />
@@ -114,6 +149,7 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
               <Select
                 value={entType}
                 onValueChange={(val: any) => setValue('entitlement_type', val)}
+                disabled={!!editEntitlement}
               >
                 <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
                   <SelectValue placeholder="Select type" />
@@ -150,16 +186,16 @@ export const CreateEntitlementSheet: React.FC<Props> = ({ productId, open, onOpe
           <Button
             form="create-ent-form"
             type="submit"
-            disabled={isSubmitting || mutation.isPending}
+            disabled={isSubmitting || createMutation.isPending || updateMutation.isPending}
             className="text-xs h-9 gap-1.5 font-medium"
           >
-            {mutation.isPending ? (
+            {createMutation.isPending || updateMutation.isPending ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span>Saving...</span>
               </>
             ) : (
-              'Add Entitlement'
+              editEntitlement ? 'Save Changes' : 'Add Entitlement'
             )}
           </Button>
         </SheetFooter>

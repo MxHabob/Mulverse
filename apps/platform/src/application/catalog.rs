@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use chrono::Utc;
 use serde::Deserialize;
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
@@ -78,7 +78,10 @@ impl CatalogService {
             return Err(AppError::validation("Edition stable_key cannot be empty"));
         }
 
-        let existing_editions = self.catalog_repo.list_editions_by_product(product_id).await?;
+        let existing_editions = self
+            .catalog_repo
+            .list_editions_by_product(product_id)
+            .await?;
         if existing_editions.iter().any(|e| e.stable_key == stable_key) {
             return Err(AppError::conflict(format!(
                 "Edition with stable_key '{stable_key}' already exists for product '{}'",
@@ -108,7 +111,10 @@ impl CatalogService {
             "CREATE",
         )
         .with_product(product_id)
-        .with_details(format!("Created edition {} for product {}", edition.name, product.name));
+        .with_details(format!(
+            "Created edition {} for product {}",
+            edition.name, product.name
+        ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(edition)
@@ -161,9 +167,30 @@ impl CatalogService {
         Ok(edition)
     }
 
+    pub async fn delete_edition(&self, id: Uuid) -> Result<()> {
+        let edition = self.get_edition(id).await?;
+        self.catalog_repo.delete_edition(id).await?;
+
+        let audit = AuditEvent::new(
+            "EDITION_DELETED",
+            "ProductEdition",
+            id.to_string(),
+            "DELETE",
+        )
+        .with_product(edition.product_id)
+        .with_details(format!("Deleted edition {}", edition.name));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(())
+    }
+
     // ── Plans ────────────────────────────────────────────────────────────────
 
-    pub async fn create_plan(&self, product_id: Uuid, req: CreatePlanRequest) -> Result<ProductPlan> {
+    pub async fn create_plan(
+        &self,
+        product_id: Uuid,
+        req: CreatePlanRequest,
+    ) -> Result<ProductPlan> {
         let _product = self
             .product_repo
             .find_by_id(product_id)
@@ -172,7 +199,9 @@ impl CatalogService {
 
         let edition = self.get_edition(req.edition_id).await?;
         if edition.product_id != product_id {
-            return Err(AppError::validation("Edition does not belong to specified product"));
+            return Err(AppError::validation(
+                "Edition does not belong to specified product",
+            ));
         }
 
         let stable_key = req.stable_key.trim().to_uppercase();
@@ -204,14 +233,12 @@ impl CatalogService {
 
         self.catalog_repo.create_plan(&plan).await?;
 
-        let audit = AuditEvent::new(
-            "PLAN_CREATED",
-            "ProductPlan",
-            plan.id.to_string(),
-            "CREATE",
-        )
-        .with_product(product_id)
-        .with_details(format!("Created plan {} for edition {}", plan.name, edition.name));
+        let audit = AuditEvent::new("PLAN_CREATED", "ProductPlan", plan.id.to_string(), "CREATE")
+            .with_product(product_id)
+            .with_details(format!(
+                "Created plan {} for edition {}",
+                plan.name, edition.name
+            ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(plan)
@@ -251,16 +278,23 @@ impl CatalogService {
 
         self.catalog_repo.update_plan(&plan).await?;
 
-        let audit = AuditEvent::new(
-            "PLAN_UPDATED",
-            "ProductPlan",
-            plan.id.to_string(),
-            "UPDATE",
-        )
-        .with_product(plan.product_id)
-        .with_details(format!("Updated plan {}", plan.name));
+        let audit = AuditEvent::new("PLAN_UPDATED", "ProductPlan", plan.id.to_string(), "UPDATE")
+            .with_product(plan.product_id)
+            .with_details(format!("Updated plan {}", plan.name));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(plan)
+    }
+
+    pub async fn delete_plan(&self, id: Uuid) -> Result<()> {
+        let plan = self.get_plan(id).await?;
+        self.catalog_repo.delete_plan(id).await?;
+
+        let audit = AuditEvent::new("PLAN_DELETED", "ProductPlan", id.to_string(), "DELETE")
+            .with_product(plan.product_id)
+            .with_details(format!("Deleted plan {}", plan.name));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(())
     }
 }

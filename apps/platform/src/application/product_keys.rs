@@ -1,7 +1,7 @@
-use std::sync::Arc;
 use chrono::{Duration, Utc};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
@@ -113,7 +113,11 @@ impl ProductKeyService {
             status,
             issued_to_organization_id: req.issued_to_organization_id,
             generated_at: now,
-            issued_at: if req.issued_to_organization_id.is_some() { Some(now) } else { None },
+            issued_at: if req.issued_to_organization_id.is_some() {
+                Some(now)
+            } else {
+                None
+            },
             activated_at: None,
             revoked_at: None,
             revoked_by: None,
@@ -131,7 +135,10 @@ impl ProductKeyService {
             "GENERATE",
         )
         .with_product(product_id)
-        .with_details(format!("Generated key with prefix {}", product_key.key_prefix));
+        .with_details(format!(
+            "Generated key with prefix {}",
+            product_key.key_prefix
+        ));
 
         if let Some(org_id) = req.issued_to_organization_id {
             audit = audit.with_organization(org_id);
@@ -172,9 +179,17 @@ impl ProductKeyService {
 
         self.product_key_repo.update(&key).await?;
 
-        let audit = AuditEvent::new("PRODUCT_KEY_REVOKED", "ProductKey", key.id.to_string(), "REVOKE")
-            .with_product(key.product_id)
-            .with_details(format!("Revoked key prefix {}: {}", key.key_prefix, req.reason));
+        let audit = AuditEvent::new(
+            "PRODUCT_KEY_REVOKED",
+            "ProductKey",
+            key.id.to_string(),
+            "REVOKE",
+        )
+        .with_product(key.product_id)
+        .with_details(format!(
+            "Revoked key prefix {}: {}",
+            key.key_prefix, req.reason
+        ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(key)

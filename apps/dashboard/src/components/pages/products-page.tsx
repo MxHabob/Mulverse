@@ -6,6 +6,8 @@ import {
   ToggleLeft,
   ChevronRight,
   Copy,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -13,6 +15,10 @@ import {
   useEditionsQuery,
   usePlansQuery,
   useEntitlementsQuery,
+  useDeleteProductMutation,
+  useDeleteEditionMutation,
+  useDeletePlanMutation,
+  useDeleteEntitlementMutation,
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
@@ -22,6 +28,7 @@ import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@mulverse/ui/components/tabs';
 import { Input } from '@mulverse/ui/components/input';
+import { extractErrorMessage } from '@/lib/api';
 
 export const ProductsPage: React.FC = () => {
   const { data: products = [], isLoading: loadingProducts } = useProductsQuery();
@@ -46,10 +53,30 @@ export const ProductsPage: React.FC = () => {
   const { data: editions = [], isLoading: loadingEditions } = useEditionsQuery(currentProductId);
   const { data: plans = [], isLoading: loadingPlans } = usePlansQuery(currentProductId);
   const { data: entitlements = [], isLoading: loadingEntitlements } = useEntitlementsQuery(currentProductId);
+  const deleteProductMutation = useDeleteProductMutation();
+  const deleteEditionMutation = useDeleteEditionMutation(currentProductId || '');
+  const deletePlanMutation = useDeletePlanMutation(currentProductId || '');
+  const deleteEntitlementMutation = useDeleteEntitlementMutation(currentProductId || '');
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
     toast.info(`Copied ${label}`);
+  };
+
+  const confirmDelete = async (
+    resource: string,
+    name: string,
+    remove: () => Promise<unknown>,
+  ) => {
+    if (!window.confirm(`Delete ${resource} "${name}"? This cannot be undone.`)) return;
+    try {
+      await remove();
+      toast.success(`${resource} deleted successfully`);
+    } catch (error: unknown) {
+      toast.error(`Failed to delete ${resource.toLowerCase()}`, {
+        description: extractErrorMessage(error, 'The item could not be deleted.'),
+      });
+    }
   };
 
   return (
@@ -115,7 +142,33 @@ export const ProductsPage: React.FC = () => {
                   </div>
                   <div className="text-[11px] text-muted-foreground font-mono mt-1 flex items-center justify-between">
                     <span>{prod.stable_key}</span>
-                    <ChevronRight className={`h-3.5 w-3.5 ${isSelected ? 'text-foreground' : 'text-muted-foreground'}`} />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={`Edit ${prod.name}`}
+                        title="Edit product"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openSheet('create-product', { edit: prod });
+                        }}
+                        className="text-muted-foreground hover:text-foreground"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${prod.name}`}
+                        title="Delete product"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          void confirmDelete('Product', prod.name, () => deleteProductMutation.mutateAsync(prod.id));
+                        }}
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                      <ChevronRight className={`h-3.5 w-3.5 ${isSelected ? 'text-foreground' : 'text-muted-foreground'}`} />
+                    </div>
                   </div>
                 </div>
               );
@@ -144,6 +197,15 @@ export const ProductsPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
+                    <Button
+                      onClick={() => openSheet('create-product', { edit: activeProduct })}
+                      variant="outline"
+                      size="sm"
+                      className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>Edit Product</span>
+                    </Button>
                     <Button
                       onClick={() => openSheet('create-edition', { productId: activeProduct.id })}
                       variant="outline"
@@ -202,10 +264,34 @@ export const ProductsPage: React.FC = () => {
                         {editions.map((ed) => (
                           <div
                             key={ed.id}
-                            className="p-3 rounded-lg bg-muted/20 border border-border flex items-center justify-between text-xs"
+                            className="p-3 rounded-lg bg-muted/20 border border-border flex items-center justify-between gap-2 text-xs"
                           >
-                            <span className="font-medium text-foreground">{ed.name}</span>
-                            <span className="font-mono text-[11px] text-muted-foreground">{ed.stable_key}</span>
+                            <div className="min-w-0">
+                              <span className="font-medium text-foreground">{ed.name}</span>
+                              <span className="block font-mono text-[11px] text-muted-foreground">{ed.stable_key}</span>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Edit ${ed.name}`}
+                                title="Edit edition"
+                                onClick={() => openSheet('create-edition', { productId: activeProduct.id, edit: ed })}
+                                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Delete ${ed.name}`}
+                                title="Delete edition"
+                                onClick={() => void confirmDelete('Edition', ed.name, () => deleteEditionMutation.mutateAsync(ed.id))}
+                                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -225,10 +311,34 @@ export const ProductsPage: React.FC = () => {
                         {plans.map((pl) => (
                           <div
                             key={pl.id}
-                            className="p-3 rounded-lg bg-muted/20 border border-border flex items-center justify-between text-xs"
+                            className="p-3 rounded-lg bg-muted/20 border border-border flex items-center justify-between gap-2 text-xs"
                           >
-                            <span className="font-medium text-foreground">{pl.name}</span>
-                            <span className="font-mono text-[11px] text-muted-foreground uppercase">{pl.status}</span>
+                            <div className="min-w-0">
+                              <span className="font-medium text-foreground">{pl.name}</span>
+                              <span className="block font-mono text-[11px] text-muted-foreground uppercase">{pl.status}</span>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Edit ${pl.name}`}
+                                title="Edit plan"
+                                onClick={() => openSheet('create-plan', { productId: activeProduct.id, edit: pl })}
+                                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Delete ${pl.name}`}
+                                title="Delete plan"
+                                onClick={() => void confirmDelete('Plan', pl.name, () => deletePlanMutation.mutateAsync(pl.id))}
+                                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -248,10 +358,34 @@ export const ProductsPage: React.FC = () => {
                         {entitlements.map((ent) => (
                           <div
                             key={ent.id}
-                            className="p-3 rounded-lg bg-muted/20 border border-border flex items-center justify-between text-xs"
+                            className="p-3 rounded-lg bg-muted/20 border border-border flex items-center justify-between gap-2 text-xs"
                           >
-                            <span className="font-medium text-foreground">{ent.name}</span>
-                            <span className="font-mono text-[11px] text-muted-foreground">{ent.entitlement_type}</span>
+                            <div className="min-w-0">
+                              <span className="font-medium text-foreground">{ent.name}</span>
+                              <span className="block font-mono text-[11px] text-muted-foreground">{ent.entitlement_type}</span>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Edit ${ent.name}`}
+                                title="Edit entitlement"
+                                onClick={() => openSheet('create-entitlement', { productId: activeProduct.id, edit: ent })}
+                                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Delete ${ent.name}`}
+                                title="Delete entitlement"
+                                onClick={() => void confirmDelete('Entitlement', ent.name, () => deleteEntitlementMutation.mutateAsync(ent.id))}
+                                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
                           </div>
                         ))}
                       </div>

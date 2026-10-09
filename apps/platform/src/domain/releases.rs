@@ -99,10 +99,7 @@ impl ReleaseStatus {
 pub trait ReleaseRepository: Send + Sync {
     // Channels
     async fn create_channel(&self, channel: &ReleaseChannel) -> crate::error::Result<()>;
-    async fn find_channel_by_id(
-        &self,
-        id: Uuid,
-    ) -> crate::error::Result<Option<ReleaseChannel>>;
+    async fn find_channel_by_id(&self, id: Uuid) -> crate::error::Result<Option<ReleaseChannel>>;
     async fn list_channels_by_product(
         &self,
         product_id: Uuid,

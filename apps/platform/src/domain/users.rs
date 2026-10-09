@@ -89,7 +89,10 @@ pub trait UserRepository: Send + Sync {
 
     // Sessions
     async fn create_session(&self, session: &UserSession) -> crate::error::Result<()>;
-    async fn find_session_by_token_hash(&self, token_hash: &str) -> crate::error::Result<Option<UserSession>>;
+    async fn find_session_by_token_hash(
+        &self,
+        token_hash: &str,
+    ) -> crate::error::Result<Option<UserSession>>;
     async fn list_sessions_by_user(&self, user_id: Uuid) -> crate::error::Result<Vec<UserSession>>;
     async fn revoke_session(&self, session_id: Uuid) -> crate::error::Result<()>;
     async fn update_session_activity(&self, session_id: Uuid) -> crate::error::Result<()>;

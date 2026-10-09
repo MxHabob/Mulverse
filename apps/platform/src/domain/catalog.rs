@@ -79,6 +79,7 @@ pub trait CatalogRepository: Send + Sync {
         product_id: Uuid,
     ) -> crate::error::Result<Vec<ProductEdition>>;
     async fn update_edition(&self, edition: &ProductEdition) -> crate::error::Result<()>;
+    async fn delete_edition(&self, id: Uuid) -> crate::error::Result<()>;
 
     // Plans
     async fn create_plan(&self, plan: &ProductPlan) -> crate::error::Result<()>;
@@ -92,4 +93,5 @@ pub trait CatalogRepository: Send + Sync {
         product_id: Uuid,
     ) -> crate::error::Result<Vec<ProductPlan>>;
     async fn update_plan(&self, plan: &ProductPlan) -> crate::error::Result<()>;
+    async fn delete_plan(&self, id: Uuid) -> crate::error::Result<()>;
 }

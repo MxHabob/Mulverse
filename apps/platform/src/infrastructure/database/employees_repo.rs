@@ -64,7 +64,7 @@ impl DepartmentRepository for SqliteDepartmentRepository {
 
     async fn find_by_code(&self, org_id: Uuid, code: &str) -> Result<Option<Department>> {
         let row = sqlx::query_as::<_, DeptRow>(
-            "SELECT * FROM departments WHERE organization_id = ? AND code = ?"
+            "SELECT * FROM departments WHERE organization_id = ? AND code = ?",
         )
         .bind(org_id.to_string())
         .bind(code)
@@ -76,7 +76,7 @@ impl DepartmentRepository for SqliteDepartmentRepository {
 
     async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<Department>> {
         let rows = sqlx::query_as::<_, DeptRow>(
-            "SELECT * FROM departments WHERE organization_id = ? ORDER BY name ASC"
+            "SELECT * FROM departments WHERE organization_id = ? ORDER BY name ASC",
         )
         .bind(org_id.to_string())
         .fetch_all(&self.pool)
@@ -144,7 +144,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
 
     async fn find_by_number(&self, org_id: Uuid, number: &str) -> Result<Option<Employee>> {
         let row = sqlx::query_as::<_, EmpRow>(
-            "SELECT * FROM employees WHERE organization_id = ? AND employee_number = ?"
+            "SELECT * FROM employees WHERE organization_id = ? AND employee_number = ?",
         )
         .bind(org_id.to_string())
         .bind(number)
@@ -156,7 +156,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
 
     async fn find_by_work_email(&self, org_id: Uuid, email: &str) -> Result<Option<Employee>> {
         let row = sqlx::query_as::<_, EmpRow>(
-            "SELECT * FROM employees WHERE organization_id = ? AND work_email = ?"
+            "SELECT * FROM employees WHERE organization_id = ? AND work_email = ?",
         )
         .bind(org_id.to_string())
         .bind(email)
@@ -168,7 +168,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
 
     async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<Employee>> {
         let rows = sqlx::query_as::<_, EmpRow>(
-            "SELECT * FROM employees WHERE organization_id = ? ORDER BY first_name ASC"
+            "SELECT * FROM employees WHERE organization_id = ? ORDER BY first_name ASC",
         )
         .bind(org_id.to_string())
         .fetch_all(&self.pool)
@@ -179,7 +179,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
 
     async fn list_by_department(&self, dept_id: Uuid) -> Result<Vec<Employee>> {
         let rows = sqlx::query_as::<_, EmpRow>(
-            "SELECT * FROM employees WHERE department_id = ? ORDER BY first_name ASC"
+            "SELECT * FROM employees WHERE department_id = ? ORDER BY first_name ASC",
         )
         .bind(dept_id.to_string())
         .fetch_all(&self.pool)
@@ -190,7 +190,7 @@ impl EmployeeRepository for SqliteEmployeeRepository {
 
     async fn list_by_manager(&self, manager_id: Uuid) -> Result<Vec<Employee>> {
         let rows = sqlx::query_as::<_, EmpRow>(
-            "SELECT * FROM employees WHERE manager_id = ? ORDER BY first_name ASC"
+            "SELECT * FROM employees WHERE manager_id = ? ORDER BY first_name ASC",
         )
         .bind(manager_id.to_string())
         .fetch_all(&self.pool)
@@ -242,7 +242,10 @@ impl DeptRow {
         Department {
             id: Uuid::parse_str(&self.id).unwrap(),
             organization_id: Uuid::parse_str(&self.organization_id).unwrap(),
-            parent_department_id: self.parent_department_id.as_deref().and_then(|v| Uuid::parse_str(v).ok()),
+            parent_department_id: self
+                .parent_department_id
+                .as_deref()
+                .and_then(|v| Uuid::parse_str(v).ok()),
             name: self.name,
             code: self.code,
             description: self.description,
@@ -279,19 +282,33 @@ impl EmpRow {
         Employee {
             id: Uuid::parse_str(&self.id).unwrap(),
             organization_id: Uuid::parse_str(&self.organization_id).unwrap(),
-            user_id: self.user_id.as_deref().and_then(|v| Uuid::parse_str(v).ok()),
-            department_id: self.department_id.as_deref().and_then(|v| Uuid::parse_str(v).ok()),
-            manager_id: self.manager_id.as_deref().and_then(|v| Uuid::parse_str(v).ok()),
+            user_id: self
+                .user_id
+                .as_deref()
+                .and_then(|v| Uuid::parse_str(v).ok()),
+            department_id: self
+                .department_id
+                .as_deref()
+                .and_then(|v| Uuid::parse_str(v).ok()),
+            manager_id: self
+                .manager_id
+                .as_deref()
+                .and_then(|v| Uuid::parse_str(v).ok()),
             employee_number: self.employee_number,
             first_name: self.first_name,
             last_name: self.last_name,
             job_title: self.job_title,
             work_email: self.work_email,
             work_phone: self.work_phone,
-            employment_type: EmploymentType::from_str(&self.employment_type).unwrap_or(EmploymentType::FullTime),
-            employment_status: EmploymentStatus::from_str(&self.employment_status).unwrap_or(EmploymentStatus::Active),
+            employment_type: EmploymentType::from_str(&self.employment_type)
+                .unwrap_or(EmploymentType::FullTime),
+            employment_status: EmploymentStatus::from_str(&self.employment_status)
+                .unwrap_or(EmploymentStatus::Active),
             hire_date: NaiveDate::parse_from_str(&self.hire_date, "%Y-%m-%d").unwrap_or_default(),
-            termination_date: self.termination_date.as_deref().and_then(|v| NaiveDate::parse_from_str(v, "%Y-%m-%d").ok()),
+            termination_date: self
+                .termination_date
+                .as_deref()
+                .and_then(|v| NaiveDate::parse_from_str(v, "%Y-%m-%d").ok()),
             created_at: parse_dt(&self.created_at),
             updated_at: parse_dt(&self.updated_at),
         }

@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
@@ -163,7 +163,10 @@ impl LicenseService {
                     .find_entitlement_by_id(item.entitlement_definition_id)
                     .await?
                     .ok_or_else(|| {
-                        AppError::not_found("EntitlementDefinition", item.entitlement_definition_id.to_string())
+                        AppError::not_found(
+                            "EntitlementDefinition",
+                            item.entitlement_definition_id.to_string(),
+                        )
                     })?;
 
                 let grant = LicenseEntitlement {
@@ -204,10 +207,18 @@ impl LicenseService {
             }
         }
 
-        let audit = AuditEvent::new("LICENSE_CREATED", "License", license.id.to_string(), "CREATE")
-            .with_product(product.id)
-            .with_organization(org.id)
-            .with_details(format!("Issued license for product {} to {}", product.name, org.name));
+        let audit = AuditEvent::new(
+            "LICENSE_CREATED",
+            "License",
+            license.id.to_string(),
+            "CREATE",
+        )
+        .with_product(product.id)
+        .with_organization(org.id)
+        .with_details(format!(
+            "Issued license for product {} to {}",
+            product.name, org.name
+        ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(LicenseDetails {
@@ -257,10 +268,15 @@ impl LicenseService {
 
         self.license_repo.update(&license).await?;
 
-        let audit = AuditEvent::new("LICENSE_REVOKED", "License", license.id.to_string(), "REVOKE")
-            .with_product(license.product_id)
-            .with_organization(license.organization_id)
-            .with_details(format!("Revoked license: {}", req.reason));
+        let audit = AuditEvent::new(
+            "LICENSE_REVOKED",
+            "License",
+            license.id.to_string(),
+            "REVOKE",
+        )
+        .with_product(license.product_id)
+        .with_organization(license.organization_id)
+        .with_details(format!("Revoked license: {}", req.reason));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(license)
@@ -280,10 +296,15 @@ impl LicenseService {
 
         self.license_repo.update(&license).await?;
 
-        let audit = AuditEvent::new("LICENSE_SUSPENDED", "License", license.id.to_string(), "SUSPEND")
-            .with_product(license.product_id)
-            .with_organization(license.organization_id)
-            .with_details(reason.unwrap_or_else(|| "License suspended".to_string()));
+        let audit = AuditEvent::new(
+            "LICENSE_SUSPENDED",
+            "License",
+            license.id.to_string(),
+            "SUSPEND",
+        )
+        .with_product(license.product_id)
+        .with_organization(license.organization_id)
+        .with_details(reason.unwrap_or_else(|| "License suspended".to_string()));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(license)
@@ -304,10 +325,15 @@ impl LicenseService {
 
         self.license_repo.update(&license).await?;
 
-        let audit = AuditEvent::new("LICENSE_RENEWED", "License", license.id.to_string(), "RENEW")
-            .with_product(license.product_id)
-            .with_organization(license.organization_id)
-            .with_details(format!("Renewed until {}", req.new_valid_until));
+        let audit = AuditEvent::new(
+            "LICENSE_RENEWED",
+            "License",
+            license.id.to_string(),
+            "RENEW",
+        )
+        .with_product(license.product_id)
+        .with_organization(license.organization_id)
+        .with_details(format!("Renewed until {}", req.new_valid_until));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(license)

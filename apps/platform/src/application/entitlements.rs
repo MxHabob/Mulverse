@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use chrono::Utc;
 use serde::Deserialize;
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
@@ -76,7 +76,9 @@ impl EntitlementService {
 
         let stable_key = req.stable_key.trim().to_lowercase();
         if stable_key.is_empty() {
-            return Err(AppError::validation("Entitlement stable_key cannot be empty"));
+            return Err(AppError::validation(
+                "Entitlement stable_key cannot be empty",
+            ));
         }
 
         if let Some(existing) = self
@@ -112,7 +114,10 @@ impl EntitlementService {
             "CREATE",
         )
         .with_product(product_id)
-        .with_details(format!("Created entitlement definition {} for product {}", def.name, product.name));
+        .with_details(format!(
+            "Created entitlement definition {} for product {}",
+            def.name, product.name
+        ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(def)
@@ -126,7 +131,9 @@ impl EntitlementService {
     }
 
     pub async fn list_entitlements(&self, product_id: Uuid) -> Result<Vec<EntitlementDefinition>> {
-        self.entitlement_repo.list_entitlements_by_product(product_id).await
+        self.entitlement_repo
+            .list_entitlements_by_product(product_id)
+            .await
     }
 
     pub async fn update_entitlement(
@@ -160,6 +167,26 @@ impl EntitlementService {
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(def)
+    }
+
+    pub async fn delete_entitlement(&self, id: Uuid) -> Result<()> {
+        let definition = self.get_entitlement(id).await?;
+        self.entitlement_repo.delete_entitlement(id).await?;
+
+        let audit = AuditEvent::new(
+            "ENTITLEMENT_DEFINITION_DELETED",
+            "EntitlementDefinition",
+            id.to_string(),
+            "DELETE",
+        )
+        .with_product(definition.product_id)
+        .with_details(format!(
+            "Deleted entitlement definition {}",
+            definition.name
+        ));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(())
     }
 
     // ── Limits ───────────────────────────────────────────────────────────────
@@ -213,7 +240,10 @@ impl EntitlementService {
             "CREATE",
         )
         .with_product(product_id)
-        .with_details(format!("Created limit definition {} for product {}", def.name, product.name));
+        .with_details(format!(
+            "Created limit definition {} for product {}",
+            def.name, product.name
+        ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(def)
@@ -227,14 +257,12 @@ impl EntitlementService {
     }
 
     pub async fn list_limits(&self, product_id: Uuid) -> Result<Vec<LimitDefinition>> {
-        self.entitlement_repo.list_limits_by_product(product_id).await
+        self.entitlement_repo
+            .list_limits_by_product(product_id)
+            .await
     }
 
-    pub async fn update_limit(
-        &self,
-        id: Uuid,
-        req: UpdateLimitRequest,
-    ) -> Result<LimitDefinition> {
+    pub async fn update_limit(&self, id: Uuid, req: UpdateLimitRequest) -> Result<LimitDefinition> {
         let mut def = self.get_limit(id).await?;
 
         if let Some(name) = req.name {

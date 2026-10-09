@@ -17,7 +17,10 @@ async fn main() {
 
     let config = AppConfig::from_env();
 
-    tracing::info!("Initializing Mulverse Platform v{}", env!("CARGO_PKG_VERSION"));
+    tracing::info!(
+        "Initializing Mulverse Platform v{}",
+        env!("CARGO_PKG_VERSION")
+    );
 
     // Database
     let db_pool = database::init_pool(&config.database_url)
@@ -47,24 +50,21 @@ async fn main() {
     let product_repo = Arc::new(database::products_repo::SqliteProductRepository::new(
         db_pool.clone(),
     ));
-    let org_repo = Arc::new(
-        database::organizations_repo::SqliteOrganizationRepository::new(db_pool.clone()),
-    );
+    let org_repo =
+        Arc::new(database::organizations_repo::SqliteOrganizationRepository::new(db_pool.clone()));
     let catalog_repo = Arc::new(database::catalog_repo::SqliteCatalogRepository::new(
         db_pool.clone(),
     ));
-    let entitlement_repo = Arc::new(
-        database::entitlements_repo::SqliteEntitlementRepository::new(db_pool.clone()),
-    );
-    let product_key_repo = Arc::new(
-        database::product_keys_repo::SqliteProductKeyRepository::new(db_pool.clone()),
-    );
+    let entitlement_repo =
+        Arc::new(database::entitlements_repo::SqliteEntitlementRepository::new(db_pool.clone()));
+    let product_key_repo =
+        Arc::new(database::product_keys_repo::SqliteProductKeyRepository::new(db_pool.clone()));
     let license_repo = Arc::new(database::licenses_repo::SqliteLicenseRepository::new(
         db_pool.clone(),
     ));
-    let activation_repo = Arc::new(
-        database::activations_repo::SqliteActivationRepository::new(db_pool.clone()),
-    );
+    let activation_repo = Arc::new(database::activations_repo::SqliteActivationRepository::new(
+        db_pool.clone(),
+    ));
     let release_repo = Arc::new(database::releases_repo::SqliteReleaseRepository::new(
         db_pool.clone(),
     ));
@@ -88,69 +88,82 @@ async fn main() {
     ));
 
     // Application services
-    let product_service = Arc::new(mulverse_platform::application::products::ProductService::new(
-        product_repo.clone(),
-        audit_repo.clone(),
-    ));
-    let org_service =
-        Arc::new(mulverse_platform::application::organizations::OrganizationService::new(
+    let product_service = Arc::new(
+        mulverse_platform::application::products::ProductService::new(
+            product_repo.clone(),
+            audit_repo.clone(),
+        ),
+    );
+    let org_service = Arc::new(
+        mulverse_platform::application::organizations::OrganizationService::new(
             org_repo.clone(),
             product_repo.clone(),
             audit_repo.clone(),
-        ));
+        ),
+    );
     let user_service = Arc::new(mulverse_platform::application::users::UserService::new(
         user_repo.clone(),
         audit_repo.clone(),
     ));
-    let employee_service =
-        Arc::new(mulverse_platform::application::employees::EmployeeService::new(
+    let employee_service = Arc::new(
+        mulverse_platform::application::employees::EmployeeService::new(
             dept_repo.clone(),
             employee_repo.clone(),
             org_repo.clone(),
             audit_repo.clone(),
-        ));
+        ),
+    );
     let rbac_service = Arc::new(mulverse_platform::application::rbac::RbacService::new(
         rbac_repo.clone(),
         audit_repo.clone(),
     ));
-    let catalog_service = Arc::new(mulverse_platform::application::catalog::CatalogService::new(
-        catalog_repo.clone(),
-        product_repo.clone(),
-        audit_repo.clone(),
-    ));
-    let entitlement_service =
-        Arc::new(mulverse_platform::application::entitlements::EntitlementService::new(
+    let catalog_service = Arc::new(
+        mulverse_platform::application::catalog::CatalogService::new(
+            catalog_repo.clone(),
+            product_repo.clone(),
+            audit_repo.clone(),
+        ),
+    );
+    let entitlement_service = Arc::new(
+        mulverse_platform::application::entitlements::EntitlementService::new(
             entitlement_repo.clone(),
             product_repo.clone(),
             audit_repo.clone(),
-        ));
-    let product_key_service =
-        Arc::new(mulverse_platform::application::product_keys::ProductKeyService::new(
+        ),
+    );
+    let product_key_service = Arc::new(
+        mulverse_platform::application::product_keys::ProductKeyService::new(
             product_key_repo.clone(),
             product_repo.clone(),
             audit_repo.clone(),
-        ));
-    let license_service = Arc::new(mulverse_platform::application::licenses::LicenseService::new(
-        license_repo.clone(),
-        product_repo.clone(),
-        org_repo.clone(),
-        entitlement_repo.clone(),
-        audit_repo.clone(),
-    ));
-    let activation_service =
-        Arc::new(mulverse_platform::application::activations::ActivationService::new(
+        ),
+    );
+    let license_service = Arc::new(
+        mulverse_platform::application::licenses::LicenseService::new(
+            license_repo.clone(),
+            product_repo.clone(),
+            org_repo.clone(),
+            entitlement_repo.clone(),
+            audit_repo.clone(),
+        ),
+    );
+    let activation_service = Arc::new(
+        mulverse_platform::application::activations::ActivationService::new(
             activation_repo.clone(),
             license_repo.clone(),
             product_key_repo.clone(),
             signing_service.clone(),
             audit_repo.clone(),
-        ));
-    let release_service = Arc::new(mulverse_platform::application::releases::ReleaseService::new(
-        release_repo.clone(),
-        artifact_repo.clone(),
-        product_repo.clone(),
-        audit_repo.clone(),
-    ));
+        ),
+    );
+    let release_service = Arc::new(
+        mulverse_platform::application::releases::ReleaseService::new(
+            release_repo.clone(),
+            artifact_repo.clone(),
+            product_repo.clone(),
+            audit_repo.clone(),
+        ),
+    );
     let audit_service = Arc::new(mulverse_platform::application::audit::AuditService::new(
         audit_repo.clone(),
     ));
@@ -184,7 +197,5 @@ async fn main() {
 
     tracing::info!("Mulverse Platform listening on {}", bind_addr);
 
-    axum::serve(listener, app)
-        .await
-        .expect("Server error");
+    axum::serve(listener, app).await.expect("Server error");
 }

@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createProductSchema, type CreateProductFormValues } from '@/lib/schemas';
-import { useCreateProductMutation } from '@/lib/queries';
+import { useCreateProductMutation, useUpdateProductMutation } from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -24,14 +24,17 @@ import {
 } from '@mulverse/ui/components/select';
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
+import type { Product } from '@mulverse/sdk';
 
 interface Props {
+  editProduct?: Product;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
+export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenChange }) => {
   const createProductMutation = useCreateProductMutation();
+  const updateProductMutation = useUpdateProductMutation();
 
   const {
     register,
@@ -53,26 +56,58 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
 
   const productType = watch('product_type');
 
+  useEffect(() => {
+    if (open) {
+      reset(editProduct ? {
+        name: editProduct.name,
+        slug: editProduct.slug,
+        stable_key: editProduct.stable_key,
+        product_type: editProduct.product_type,
+        description: editProduct.description || '',
+      } : {
+        name: '',
+        slug: '',
+        stable_key: '',
+        product_type: 'desktop_application',
+        description: '',
+      });
+    }
+  }, [editProduct, open, reset]);
+
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setValue('name', val);
-    const slug = val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    setValue('slug', slug);
-    setValue('stable_key', slug.replace(/-/g, '_'));
+    if (!editProduct) {
+      const slug = val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      setValue('slug', slug);
+      setValue('stable_key', slug.replace(/-/g, '_'));
+    }
   };
 
   const onSubmit = async (data: CreateProductFormValues) => {
     try {
-      await createProductMutation.mutateAsync({
-        name: data.name,
-        slug: data.slug,
-        stable_key: data.stable_key,
-        product_type: data.product_type,
-        description: data.description || undefined,
-      });
-      toast.success('Product created successfully', {
-        description: `Product "${data.name}" (${data.slug}) has been registered in the catalog.`,
-      });
+      if (editProduct) {
+        await updateProductMutation.mutateAsync({
+          id: editProduct.id,
+          body: {
+            name: data.name,
+            product_type: data.product_type,
+            description: data.description || null,
+          },
+        });
+        toast.success('Product updated successfully');
+      } else {
+        await createProductMutation.mutateAsync({
+          name: data.name,
+          slug: data.slug,
+          stable_key: data.stable_key,
+          product_type: data.product_type,
+          description: data.description || undefined,
+        });
+        toast.success('Product created successfully', {
+          description: `Product "${data.name}" (${data.slug}) has been registered in the catalog.`,
+        });
+      }
       reset();
       onOpenChange(false);
     } catch (err: any) {
@@ -86,7 +121,9 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" variant="floating" className="w-full sm:max-w-md md:max-w-lg p-0 flex flex-col justify-between">
         <SheetHeader>
-          <SheetTitle className="text-sm font-semibold text-foreground">New Product</SheetTitle>
+          <SheetTitle className="text-sm font-semibold text-foreground">
+            {editProduct ? 'Edit Product' : 'New Product'}
+          </SheetTitle>
         </SheetHeader>
 
         <SheetBody>
@@ -107,6 +144,7 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
                 <Label className="text-xs font-medium text-foreground">Slug *</Label>
                 <Input
                   {...register('slug')}
+                  readOnly={!!editProduct}
                   placeholder="core-suite"
                   className="h-8.5 text-xs font-mono"
                 />
@@ -117,6 +155,7 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
                 <Label className="text-xs font-medium text-foreground">Stable Key *</Label>
                 <Input
                   {...register('stable_key')}
+                  readOnly={!!editProduct}
                   placeholder="core_suite"
                   className="h-8.5 text-xs font-mono"
                 />
@@ -181,16 +220,16 @@ export const CreateProductSheet: React.FC<Props> = ({ open, onOpenChange }) => {
           <Button
             form="create-product-form"
             type="submit"
-            disabled={isSubmitting || createProductMutation.isPending}
+            disabled={isSubmitting || createProductMutation.isPending || updateProductMutation.isPending}
             className="text-xs h-9 gap-1.5 font-medium"
           >
-            {createProductMutation.isPending ? (
+            {createProductMutation.isPending || updateProductMutation.isPending ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span>Creating...</span>
               </>
             ) : (
-              'Create Product'
+              editProduct ? 'Save Changes' : 'Create Product'
             )}
           </Button>
         </SheetFooter>

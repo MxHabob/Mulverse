@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::activations::{Activation, ActivationRepository, ActivationStatus};
@@ -78,7 +78,8 @@ impl ActivationService {
         let license: License;
 
         if let Some(key_str) = &req.product_key {
-            let normalized = crate::application::product_keys::ProductKeyService::normalize_key(key_str);
+            let normalized =
+                crate::application::product_keys::ProductKeyService::normalize_key(key_str);
             let hash = crate::application::product_keys::ProductKeyService::hash_key(&normalized);
 
             let key = self
@@ -90,7 +91,9 @@ impl ActivationService {
             if key.status == ProductKeyStatus::Revoked {
                 return Err(AppError::forbidden(format!(
                     "Product key has been revoked: {}",
-                    key.revocation_reason.as_deref().unwrap_or("No reason provided")
+                    key.revocation_reason
+                        .as_deref()
+                        .unwrap_or("No reason provided")
                 )));
             }
 
@@ -112,8 +115,16 @@ impl ActivationService {
             let licenses = self.license_repo.list_by_organization(org_id).await?;
             let found_lic = licenses
                 .into_iter()
-                .find(|l| l.product_id == key.product_id && (l.product_key_id == Some(key.id) || l.status == LicenseStatus::Active))
-                .ok_or_else(|| AppError::not_found("License", "No active license associated with this key/organization"))?;
+                .find(|l| {
+                    l.product_id == key.product_id
+                        && (l.product_key_id == Some(key.id) || l.status == LicenseStatus::Active)
+                })
+                .ok_or_else(|| {
+                    AppError::not_found(
+                        "License",
+                        "No active license associated with this key/organization",
+                    )
+                })?;
 
             license = found_lic;
             matched_key = Some(key);
@@ -124,7 +135,9 @@ impl ActivationService {
                 .await?
                 .ok_or_else(|| AppError::not_found("License", lic_id.to_string()))?;
         } else {
-            return Err(AppError::validation("Either product_key or license_id must be provided"));
+            return Err(AppError::validation(
+                "Either product_key or license_id must be provided",
+            ));
         }
 
         // Validate license status
@@ -169,7 +182,10 @@ impl ActivationService {
             None => {
                 // Check activation seat limit
                 if let Some(max_acts) = license.max_activations {
-                    let current_acts = self.license_repo.count_active_activations(license.id).await?;
+                    let current_acts = self
+                        .license_repo
+                        .count_active_activations(license.id)
+                        .await?;
                     if current_acts >= max_acts {
                         return Err(AppError::conflict(format!(
                             "License maximum activation limit reached ({}/{})",
@@ -200,7 +216,9 @@ impl ActivationService {
 
                 // If key was in Generated/Issued, mark activated
                 if let Some(mut key) = matched_key.clone() {
-                    if key.status == ProductKeyStatus::Generated || key.status == ProductKeyStatus::Issued {
+                    if key.status == ProductKeyStatus::Generated
+                        || key.status == ProductKeyStatus::Issued
+                    {
                         key.status = ProductKeyStatus::Activated;
                         key.activated_at = Some(now);
                         let _ = self.product_key_repo.update(&key).await;
@@ -233,7 +251,9 @@ impl ActivationService {
 
         let payload = EntitlementPayload {
             license_id: license.id.to_string(),
-            product_key: matched_key.map(|k| k.key_prefix).unwrap_or_else(|| "DIRECT".to_string()),
+            product_key: matched_key
+                .map(|k| k.key_prefix)
+                .unwrap_or_else(|| "DIRECT".to_string()),
             product_id: license.product_id.to_string(),
             organization_id: license.organization_id.to_string(),
             edition_key: None,
@@ -308,7 +328,10 @@ impl ActivationService {
         Ok(activation)
     }
 
-    pub async fn verify_or_refresh(&self, req: VerifyOrRefreshRequest) -> Result<ActivationResponse> {
+    pub async fn verify_or_refresh(
+        &self,
+        req: VerifyOrRefreshRequest,
+    ) -> Result<ActivationResponse> {
         let mut activation = self
             .activation_repo
             .find_by_installation(req.license_id, &req.installation_id)

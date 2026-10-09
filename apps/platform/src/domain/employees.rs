@@ -130,7 +130,11 @@ impl EmploymentStatus {
 pub trait DepartmentRepository: Send + Sync {
     async fn create(&self, dept: &Department) -> crate::error::Result<()>;
     async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<Department>>;
-    async fn find_by_code(&self, org_id: Uuid, code: &str) -> crate::error::Result<Option<Department>>;
+    async fn find_by_code(
+        &self,
+        org_id: Uuid,
+        code: &str,
+    ) -> crate::error::Result<Option<Department>>;
     async fn list_by_organization(&self, org_id: Uuid) -> crate::error::Result<Vec<Department>>;
     async fn update(&self, dept: &Department) -> crate::error::Result<()>;
 }
@@ -139,8 +143,16 @@ pub trait DepartmentRepository: Send + Sync {
 pub trait EmployeeRepository: Send + Sync {
     async fn create(&self, emp: &Employee) -> crate::error::Result<()>;
     async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<Employee>>;
-    async fn find_by_number(&self, org_id: Uuid, number: &str) -> crate::error::Result<Option<Employee>>;
-    async fn find_by_work_email(&self, org_id: Uuid, email: &str) -> crate::error::Result<Option<Employee>>;
+    async fn find_by_number(
+        &self,
+        org_id: Uuid,
+        number: &str,
+    ) -> crate::error::Result<Option<Employee>>;
+    async fn find_by_work_email(
+        &self,
+        org_id: Uuid,
+        email: &str,
+    ) -> crate::error::Result<Option<Employee>>;
     async fn list_by_organization(&self, org_id: Uuid) -> crate::error::Result<Vec<Employee>>;
     async fn list_by_department(&self, dept_id: Uuid) -> crate::error::Result<Vec<Employee>>;
     async fn list_by_manager(&self, manager_id: Uuid) -> crate::error::Result<Vec<Employee>>;

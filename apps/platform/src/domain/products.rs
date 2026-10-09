@@ -96,4 +96,5 @@ pub trait ProductRepository: Send + Sync {
     async fn find_by_slug(&self, slug: &str) -> crate::error::Result<Option<Product>>;
     async fn list_all(&self) -> crate::error::Result<Vec<Product>>;
     async fn update(&self, product: &Product) -> crate::error::Result<()>;
+    async fn delete(&self, id: Uuid) -> crate::error::Result<()>;
 }

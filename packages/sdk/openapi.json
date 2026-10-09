@@ -249,6 +249,35 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "delete_edition",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Edition ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Edition deleted"
+          },
+          "404": {
+            "description": "Edition not found"
+          },
+          "409": {
+            "description": "Edition is referenced by related records"
+          }
+        }
       }
     },
     "/api/v1/admin/entitlements/{id}": {
@@ -322,6 +351,35 @@
                 }
               }
             }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "entitlements"
+        ],
+        "operationId": "delete_entitlement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Entitlement ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Entitlement deleted"
+          },
+          "404": {
+            "description": "Entitlement not found"
+          },
+          "409": {
+            "description": "Entitlement is assigned to existing licenses"
           }
         }
       }
@@ -1414,6 +1472,35 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "delete_plan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Plan ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Plan deleted"
+          },
+          "404": {
+            "description": "Plan not found"
+          },
+          "409": {
+            "description": "Plan is referenced by related records"
+          }
+        }
       }
     },
     "/api/v1/admin/products": {
@@ -1544,6 +1631,35 @@
           },
           "404": {
             "description": "Product not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "products"
+        ],
+        "operationId": "delete_product",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Product ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Product deleted"
+          },
+          "404": {
+            "description": "Product not found"
+          },
+          "409": {
+            "description": "Product is referenced by related records"
           }
         }
       }
@@ -5462,7 +5578,7 @@
               "string",
               "null"
             ],
-            "description": "Ed25519 signature of the artifact for authenticity verification."
+            "description": "Tauri updater signature used to authenticate the artifact."
           },
           "status": {
             "$ref": "#/components/schemas/ArtifactStatus"

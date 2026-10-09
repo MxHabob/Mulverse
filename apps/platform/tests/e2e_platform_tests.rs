@@ -1,7 +1,8 @@
-use std::sync::Arc;
 use mulverse_platform::application::activations::{ActivateRequest, ActivationService};
 use mulverse_platform::application::audit::AuditService;
-use mulverse_platform::application::catalog::{CatalogService, CreateEditionRequest, CreatePlanRequest};
+use mulverse_platform::application::catalog::{
+    CatalogService, CreateEditionRequest, CreatePlanRequest,
+};
 use mulverse_platform::application::entitlements::{
     CreateEntitlementRequest, CreateLimitRequest, EntitlementService,
 };
@@ -23,6 +24,7 @@ use mulverse_platform::domain::signing::SigningService;
 use mulverse_platform::infrastructure::database;
 use mulverse_platform::infrastructure::signing::Ed25519SigningService;
 use sqlx::sqlite::SqlitePoolOptions;
+use std::sync::Arc;
 
 async fn setup_test_context() -> (
     Arc<ProductService>,
@@ -52,22 +54,58 @@ async fn setup_test_context() -> (
             .expect("Failed to init signing service"),
     );
 
-    let product_repo = Arc::new(database::products_repo::SqliteProductRepository::new(pool.clone()));
-    let org_repo = Arc::new(database::organizations_repo::SqliteOrganizationRepository::new(pool.clone()));
-    let catalog_repo = Arc::new(database::catalog_repo::SqliteCatalogRepository::new(pool.clone()));
-    let entitlement_repo = Arc::new(database::entitlements_repo::SqliteEntitlementRepository::new(pool.clone()));
-    let product_key_repo = Arc::new(database::product_keys_repo::SqliteProductKeyRepository::new(pool.clone()));
-    let license_repo = Arc::new(database::licenses_repo::SqliteLicenseRepository::new(pool.clone()));
-    let activation_repo = Arc::new(database::activations_repo::SqliteActivationRepository::new(pool.clone()));
-    let release_repo = Arc::new(database::releases_repo::SqliteReleaseRepository::new(pool.clone()));
-    let artifact_repo = Arc::new(database::artifacts_repo::SqliteArtifactRepository::new(pool.clone()));
-    let audit_repo = Arc::new(database::audit_repo::SqliteAuditRepository::new(pool.clone()));
+    let product_repo = Arc::new(database::products_repo::SqliteProductRepository::new(
+        pool.clone(),
+    ));
+    let org_repo =
+        Arc::new(database::organizations_repo::SqliteOrganizationRepository::new(pool.clone()));
+    let catalog_repo = Arc::new(database::catalog_repo::SqliteCatalogRepository::new(
+        pool.clone(),
+    ));
+    let entitlement_repo =
+        Arc::new(database::entitlements_repo::SqliteEntitlementRepository::new(pool.clone()));
+    let product_key_repo =
+        Arc::new(database::product_keys_repo::SqliteProductKeyRepository::new(pool.clone()));
+    let license_repo = Arc::new(database::licenses_repo::SqliteLicenseRepository::new(
+        pool.clone(),
+    ));
+    let activation_repo = Arc::new(database::activations_repo::SqliteActivationRepository::new(
+        pool.clone(),
+    ));
+    let release_repo = Arc::new(database::releases_repo::SqliteReleaseRepository::new(
+        pool.clone(),
+    ));
+    let artifact_repo = Arc::new(database::artifacts_repo::SqliteArtifactRepository::new(
+        pool.clone(),
+    ));
+    let audit_repo = Arc::new(database::audit_repo::SqliteAuditRepository::new(
+        pool.clone(),
+    ));
 
-    let product_service = Arc::new(ProductService::new(product_repo.clone(), audit_repo.clone()));
-    let org_service = Arc::new(OrganizationService::new(org_repo.clone(), product_repo.clone(), audit_repo.clone()));
-    let catalog_service = Arc::new(CatalogService::new(catalog_repo.clone(), product_repo.clone(), audit_repo.clone()));
-    let entitlement_service = Arc::new(EntitlementService::new(entitlement_repo.clone(), product_repo.clone(), audit_repo.clone()));
-    let product_key_service = Arc::new(ProductKeyService::new(product_key_repo.clone(), product_repo.clone(), audit_repo.clone()));
+    let product_service = Arc::new(ProductService::new(
+        product_repo.clone(),
+        audit_repo.clone(),
+    ));
+    let org_service = Arc::new(OrganizationService::new(
+        org_repo.clone(),
+        product_repo.clone(),
+        audit_repo.clone(),
+    ));
+    let catalog_service = Arc::new(CatalogService::new(
+        catalog_repo.clone(),
+        product_repo.clone(),
+        audit_repo.clone(),
+    ));
+    let entitlement_service = Arc::new(EntitlementService::new(
+        entitlement_repo.clone(),
+        product_repo.clone(),
+        audit_repo.clone(),
+    ));
+    let product_key_service = Arc::new(ProductKeyService::new(
+        product_key_repo.clone(),
+        product_repo.clone(),
+        audit_repo.clone(),
+    ));
     let license_service = Arc::new(LicenseService::new(
         license_repo.clone(),
         product_repo.clone(),
@@ -292,7 +330,10 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .await
         .expect("Failed to activate seat 1");
 
-    assert_eq!(activation_1.activation.installation_id, "inst_app_desktop_001");
+    assert_eq!(
+        activation_1.activation.installation_id,
+        "inst_app_desktop_001"
+    );
 
     // 9. Verify Cryptographic Signature of SignedEntitlement
     let is_valid = signing_service
@@ -301,9 +342,15 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .expect("Failed to verify entitlement document");
 
     assert!(is_valid, "Cryptographic signature must be valid!");
-    assert_eq!(activation_1.signed_entitlement.payload.entitlements.len(), 2);
+    assert_eq!(
+        activation_1.signed_entitlement.payload.entitlements.len(),
+        2
+    );
     assert_eq!(activation_1.signed_entitlement.payload.limits.len(), 1);
-    assert_eq!(activation_1.signed_entitlement.payload.limits[0].max_value, 500);
+    assert_eq!(
+        activation_1.signed_entitlement.payload.limits[0].max_value,
+        500
+    );
 
     // 10. Activate Seat 2
     let activation_2 = activation_service
@@ -318,7 +365,10 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .await
         .expect("Failed to activate seat 2");
 
-    assert_eq!(activation_2.activation.installation_id, "inst_app_desktop_002");
+    assert_eq!(
+        activation_2.activation.installation_id,
+        "inst_app_desktop_002"
+    );
 
     // 11. Activate Seat 3 -> MUST FAIL due to max_activations = 2
     let activation_3_result = activation_service
@@ -332,18 +382,26 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         })
         .await;
 
-    assert!(activation_3_result.is_err(), "Seat limit of 2 must be enforced!");
+    assert!(
+        activation_3_result.is_err(),
+        "Seat limit of 2 must be enforced!"
+    );
 
     // 12. Deactivate Seat 1
     let deact = activation_service
-        .deactivate(mulverse_platform::application::activations::DeactivateRequest {
-            license_id: license_details.license.id,
-            installation_id: "inst_app_desktop_001".to_string(),
-        })
+        .deactivate(
+            mulverse_platform::application::activations::DeactivateRequest {
+                license_id: license_details.license.id,
+                installation_id: "inst_app_desktop_001".to_string(),
+            },
+        )
         .await
         .expect("Failed to deactivate");
 
-    assert_eq!(deact.status, mulverse_platform::domain::activations::ActivationStatus::Deactivated);
+    assert_eq!(
+        deact.status,
+        mulverse_platform::domain::activations::ActivationStatus::Deactivated
+    );
 
     // 13. Now Seat 3 should succeed!
     let activation_3_retry = activation_service
@@ -358,7 +416,10 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .await
         .expect("Seat 3 should now succeed after deactivation of seat 1");
 
-    assert_eq!(activation_3_retry.activation.installation_id, "inst_app_desktop_003");
+    assert_eq!(
+        activation_3_retry.activation.installation_id,
+        "inst_app_desktop_003"
+    );
 
     // 14. Verify Audit Events
     let audit_events = audit_service
@@ -367,7 +428,11 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .expect("Failed to list audit events");
 
     assert!(!audit_events.is_empty(), "Audit events must be recorded");
-    assert!(audit_events.iter().any(|e| e.event_type == "LICENSE_ACTIVATED"));
+    assert!(
+        audit_events
+            .iter()
+            .any(|e| e.event_type == "LICENSE_ACTIVATED")
+    );
 }
 
 #[tokio::test]
@@ -449,7 +514,10 @@ async fn test_release_management_and_update_resolution() {
         .await
         .expect("Failed to publish 1.1.0");
 
-    assert_eq!(published_110.status, mulverse_platform::domain::releases::ReleaseStatus::Published);
+    assert_eq!(
+        published_110.status,
+        mulverse_platform::domain::releases::ReleaseStatus::Published
+    );
 
     let artifact = release_service
         .add_artifact(
@@ -458,8 +526,10 @@ async fn test_release_management_and_update_resolution() {
                 platform: "windows".to_string(),
                 architecture: "x86_64".to_string(),
                 file_name: "Orbis_Setup_1.1.0.exe".to_string(),
-                storage_path: "artifacts/orbis/1.1.0/windows/x86_64/Orbis_Setup_1.1.0.exe".to_string(),
-                checksum_sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855".to_string(),
+                storage_path: "artifacts/orbis/1.1.0/windows/x86_64/Orbis_Setup_1.1.0.exe"
+                    .to_string(),
+                checksum_sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                    .to_string(),
                 signature: None,
                 file_size_bytes: 45_000_000,
             },

@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use chrono::Utc;
 use serde::Deserialize;
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
@@ -48,7 +48,10 @@ impl OrganizationService {
         }
     }
 
-    pub async fn create_organization(&self, req: CreateOrganizationRequest) -> Result<Organization> {
+    pub async fn create_organization(
+        &self,
+        req: CreateOrganizationRequest,
+    ) -> Result<Organization> {
         let name = req.name.trim().to_string();
         if name.is_empty() {
             return Err(AppError::validation("Organization name cannot be empty"));
@@ -77,9 +80,14 @@ impl OrganizationService {
 
         self.org_repo.create(&org).await?;
 
-        let audit = AuditEvent::new("ORGANIZATION_CREATED", "Organization", org.id.to_string(), "CREATE")
-            .with_organization(org.id)
-            .with_details(format!("Created organization {}", org.name));
+        let audit = AuditEvent::new(
+            "ORGANIZATION_CREATED",
+            "Organization",
+            org.id.to_string(),
+            "CREATE",
+        )
+        .with_organization(org.id)
+        .with_details(format!("Created organization {}", org.name));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(org)
@@ -123,9 +131,14 @@ impl OrganizationService {
 
         self.org_repo.update(&org).await?;
 
-        let audit = AuditEvent::new("ORGANIZATION_UPDATED", "Organization", org.id.to_string(), "UPDATE")
-            .with_organization(org.id)
-            .with_details(format!("Updated organization {}", org.name));
+        let audit = AuditEvent::new(
+            "ORGANIZATION_UPDATED",
+            "Organization",
+            org.id.to_string(),
+            "UPDATE",
+        )
+        .with_organization(org.id)
+        .with_details(format!("Updated organization {}", org.name));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(org)
@@ -176,7 +189,10 @@ impl OrganizationService {
         )
         .with_product(product.id)
         .with_organization(org.id)
-        .with_details(format!("Attached product {} to organization {}", product.name, org.name));
+        .with_details(format!(
+            "Attached product {} to organization {}",
+            product.name, org.name
+        ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(po)

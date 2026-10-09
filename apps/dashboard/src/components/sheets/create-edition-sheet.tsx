@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createEditionSchema, type CreateEditionFormValues } from '@/lib/schemas';
-import { useCreateEditionMutation } from '@/lib/queries';
+import { useCreateEditionMutation, useUpdateEditionMutation } from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -17,15 +17,18 @@ import { Input } from '@mulverse/ui/components/input';
 import { Textarea } from '@mulverse/ui/components/textarea';
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
+import type { ProductEdition } from '@mulverse/sdk';
 
 interface Props {
   productId: string;
+  editEdition?: ProductEdition;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const CreateEditionSheet: React.FC<Props> = ({ productId, open, onOpenChange }) => {
-  const mutation = useCreateEditionMutation(productId);
+export const CreateEditionSheet: React.FC<Props> = ({ productId, editEdition, open, onOpenChange }) => {
+  const createMutation = useCreateEditionMutation(productId);
+  const updateMutation = useUpdateEditionMutation(productId);
 
   const {
     register,
@@ -43,23 +46,53 @@ export const CreateEditionSheet: React.FC<Props> = ({ productId, open, onOpenCha
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      reset(editEdition ? {
+        name: editEdition.name,
+        stable_key: editEdition.stable_key,
+        description: editEdition.description || '',
+        display_order: editEdition.display_order,
+      } : {
+        name: '',
+        stable_key: '',
+        description: '',
+        display_order: 0,
+      });
+    }
+  }, [editEdition, open, reset]);
+
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setValue('name', val);
-    setValue('stable_key', val.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+    if (!editEdition) {
+      setValue('stable_key', val.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+    }
   };
 
   const onSubmit = async (data: CreateEditionFormValues) => {
     try {
-      await mutation.mutateAsync({
-        name: data.name,
-        stable_key: data.stable_key,
-        description: data.description || undefined,
-        display_order: data.display_order,
-      });
-      toast.success('Edition added successfully', {
-        description: `Edition "${data.name}" has been created for this product.`,
-      });
+      if (editEdition) {
+        await updateMutation.mutateAsync({
+          id: editEdition.id,
+          body: {
+            name: data.name,
+            description: data.description || '',
+            display_order: data.display_order,
+          },
+        });
+        toast.success('Edition updated successfully');
+      } else {
+        await createMutation.mutateAsync({
+          name: data.name,
+          stable_key: data.stable_key,
+          description: data.description || undefined,
+          display_order: data.display_order,
+        });
+        toast.success('Edition added successfully', {
+          description: `Edition "${data.name}" has been created for this product.`,
+        });
+      }
       reset();
       onOpenChange(false);
     } catch (err: any) {
@@ -73,7 +106,9 @@ export const CreateEditionSheet: React.FC<Props> = ({ productId, open, onOpenCha
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" variant="floating" className="w-full sm:max-w-md md:max-w-lg p-0 flex flex-col justify-between">
         <SheetHeader>
-          <SheetTitle className="text-sm font-semibold text-foreground">Add Edition</SheetTitle>
+          <SheetTitle className="text-sm font-semibold text-foreground">
+            {editEdition ? 'Edit Edition' : 'Add Edition'}
+          </SheetTitle>
         </SheetHeader>
 
         <SheetBody>
@@ -93,6 +128,7 @@ export const CreateEditionSheet: React.FC<Props> = ({ productId, open, onOpenCha
               <Label className="text-xs font-medium text-foreground">Stable Key *</Label>
               <Input
                 {...register('stable_key')}
+                readOnly={!!editEdition}
                 placeholder="enterprise"
                 className="h-8.5 text-xs font-mono"
               />
@@ -133,16 +169,16 @@ export const CreateEditionSheet: React.FC<Props> = ({ productId, open, onOpenCha
           <Button
             form="create-edition-form"
             type="submit"
-            disabled={isSubmitting || mutation.isPending}
+            disabled={isSubmitting || createMutation.isPending || updateMutation.isPending}
             className="text-xs h-9 gap-1.5 font-medium"
           >
-            {mutation.isPending ? (
+            {createMutation.isPending || updateMutation.isPending ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span>Saving...</span>
               </>
             ) : (
-              'Add Edition'
+              editEdition ? 'Save Changes' : 'Add Edition'
             )}
           </Button>
         </SheetFooter>

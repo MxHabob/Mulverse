@@ -63,7 +63,7 @@ impl RbacRepository for SqliteRbacRepository {
 
     async fn list_roles_by_organization(&self, org_id: Uuid) -> Result<Vec<Role>> {
         let rows = sqlx::query_as::<_, RoleRow>(
-            "SELECT * FROM roles WHERE organization_id = ? OR is_system = 1 ORDER BY name ASC"
+            "SELECT * FROM roles WHERE organization_id = ? OR is_system = 1 ORDER BY name ASC",
         )
         .bind(org_id.to_string())
         .fetch_all(&self.pool)
@@ -74,7 +74,7 @@ impl RbacRepository for SqliteRbacRepository {
 
     async fn list_system_roles(&self) -> Result<Vec<Role>> {
         let rows = sqlx::query_as::<_, RoleRow>(
-            "SELECT * FROM roles WHERE is_system = 1 ORDER BY name ASC"
+            "SELECT * FROM roles WHERE is_system = 1 ORDER BY name ASC",
         )
         .fetch_all(&self.pool)
         .await?;
@@ -87,7 +87,7 @@ impl RbacRepository for SqliteRbacRepository {
     async fn create_permission(&self, p: &Permission) -> Result<()> {
         sqlx::query(
             "INSERT INTO permissions (id, resource, action, scope, description, created_at)
-             VALUES (?, ?, ?, ?, ?, ?)"
+             VALUES (?, ?, ?, ?, ?, ?)",
         )
         .bind(p.id.to_string())
         .bind(&p.resource)
@@ -102,18 +102,17 @@ impl RbacRepository for SqliteRbacRepository {
     }
 
     async fn list_permissions(&self) -> Result<Vec<Permission>> {
-        let rows = sqlx::query_as::<_, PermRow>(
-            "SELECT * FROM permissions ORDER BY resource, action ASC"
-        )
-        .fetch_all(&self.pool)
-        .await?;
+        let rows =
+            sqlx::query_as::<_, PermRow>("SELECT * FROM permissions ORDER BY resource, action ASC")
+                .fetch_all(&self.pool)
+                .await?;
 
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
 
     async fn assign_permission_to_role(&self, role_id: Uuid, permission_id: Uuid) -> Result<()> {
         sqlx::query(
-            "INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)"
+            "INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)",
         )
         .bind(role_id.to_string())
         .bind(permission_id.to_string())
@@ -127,7 +126,7 @@ impl RbacRepository for SqliteRbacRepository {
         let rows = sqlx::query_as::<_, PermRow>(
             "SELECT p.* FROM permissions p
              INNER JOIN role_permissions rp ON p.id = rp.permission_id
-             WHERE rp.role_id = ?"
+             WHERE rp.role_id = ?",
         )
         .bind(role_id.to_string())
         .fetch_all(&self.pool)
@@ -158,9 +157,13 @@ impl RbacRepository for SqliteRbacRepository {
         Ok(())
     }
 
-    async fn find_membership(&self, org_id: Uuid, user_id: Uuid) -> Result<Option<OrganizationMembership>> {
+    async fn find_membership(
+        &self,
+        org_id: Uuid,
+        user_id: Uuid,
+    ) -> Result<Option<OrganizationMembership>> {
         let row = sqlx::query_as::<_, MemRow>(
-            "SELECT * FROM organization_memberships WHERE organization_id = ? AND user_id = ?"
+            "SELECT * FROM organization_memberships WHERE organization_id = ? AND user_id = ?",
         )
         .bind(org_id.to_string())
         .bind(user_id.to_string())
@@ -170,7 +173,10 @@ impl RbacRepository for SqliteRbacRepository {
         Ok(row.map(|r| r.into_domain()))
     }
 
-    async fn list_members_by_organization(&self, org_id: Uuid) -> Result<Vec<OrganizationMembership>> {
+    async fn list_members_by_organization(
+        &self,
+        org_id: Uuid,
+    ) -> Result<Vec<OrganizationMembership>> {
         let rows = sqlx::query_as::<_, MemRow>(
             "SELECT * FROM organization_memberships WHERE organization_id = ? ORDER BY joined_at DESC"
         )
@@ -183,7 +189,7 @@ impl RbacRepository for SqliteRbacRepository {
 
     async fn assign_role_to_membership(&self, membership_id: Uuid, role_id: Uuid) -> Result<()> {
         sqlx::query(
-            "INSERT OR IGNORE INTO membership_roles (membership_id, role_id) VALUES (?, ?)"
+            "INSERT OR IGNORE INTO membership_roles (membership_id, role_id) VALUES (?, ?)",
         )
         .bind(membership_id.to_string())
         .bind(role_id.to_string())
@@ -197,7 +203,7 @@ impl RbacRepository for SqliteRbacRepository {
         let rows = sqlx::query_as::<_, RoleRow>(
             "SELECT r.* FROM roles r
              INNER JOIN membership_roles mr ON r.id = mr.role_id
-             WHERE mr.membership_id = ?"
+             WHERE mr.membership_id = ?",
         )
         .bind(membership_id.to_string())
         .fetch_all(&self.pool)
@@ -229,9 +235,12 @@ impl RbacRepository for SqliteRbacRepository {
         Ok(())
     }
 
-    async fn find_invitation_by_token_hash(&self, token_hash: &str) -> Result<Option<OrganizationInvitation>> {
+    async fn find_invitation_by_token_hash(
+        &self,
+        token_hash: &str,
+    ) -> Result<Option<OrganizationInvitation>> {
         let row = sqlx::query_as::<_, InvRow>(
-            "SELECT * FROM organization_invitations WHERE token_hash = ?"
+            "SELECT * FROM organization_invitations WHERE token_hash = ?",
         )
         .bind(token_hash)
         .fetch_optional(&self.pool)
@@ -241,14 +250,12 @@ impl RbacRepository for SqliteRbacRepository {
     }
 
     async fn update_invitation(&self, inv: &OrganizationInvitation) -> Result<()> {
-        sqlx::query(
-            "UPDATE organization_invitations SET status = ?, accepted_at = ? WHERE id = ?"
-        )
-        .bind(inv.status.as_str())
-        .bind(inv.accepted_at.map(|v| v.to_rfc3339()))
-        .bind(inv.id.to_string())
-        .execute(&self.pool)
-        .await?;
+        sqlx::query("UPDATE organization_invitations SET status = ?, accepted_at = ? WHERE id = ?")
+            .bind(inv.status.as_str())
+            .bind(inv.accepted_at.map(|v| v.to_rfc3339()))
+            .bind(inv.id.to_string())
+            .execute(&self.pool)
+            .await?;
 
         Ok(())
     }
@@ -271,8 +278,14 @@ impl RoleRow {
     fn into_domain(self) -> Role {
         Role {
             id: Uuid::parse_str(&self.id).unwrap(),
-            organization_id: self.organization_id.as_deref().and_then(|v| Uuid::parse_str(v).ok()),
-            product_id: self.product_id.as_deref().and_then(|v| Uuid::parse_str(v).ok()),
+            organization_id: self
+                .organization_id
+                .as_deref()
+                .and_then(|v| Uuid::parse_str(v).ok()),
+            product_id: self
+                .product_id
+                .as_deref()
+                .and_then(|v| Uuid::parse_str(v).ok()),
             name: self.name,
             slug: self.slug,
             description: self.description,
@@ -325,10 +338,16 @@ impl MemRow {
             id: Uuid::parse_str(&self.id).unwrap(),
             organization_id: Uuid::parse_str(&self.organization_id).unwrap(),
             user_id: Uuid::parse_str(&self.user_id).unwrap(),
-            employee_id: self.employee_id.as_deref().and_then(|v| Uuid::parse_str(v).ok()),
+            employee_id: self
+                .employee_id
+                .as_deref()
+                .and_then(|v| Uuid::parse_str(v).ok()),
             status: MembershipStatus::from_str(&self.status).unwrap_or(MembershipStatus::Active),
             joined_at: parse_dt(&self.joined_at),
-            invited_by: self.invited_by.as_deref().and_then(|v| Uuid::parse_str(v).ok()),
+            invited_by: self
+                .invited_by
+                .as_deref()
+                .and_then(|v| Uuid::parse_str(v).ok()),
             created_at: parse_dt(&self.created_at),
             updated_at: parse_dt(&self.updated_at),
         }

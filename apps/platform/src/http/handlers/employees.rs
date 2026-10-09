@@ -1,12 +1,10 @@
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::Json;
 use uuid::Uuid;
 
-use crate::application::employees::{
-    CreateDepartmentRequest, CreateEmployeeRequest,
-};
+use crate::application::employees::{CreateDepartmentRequest, CreateEmployeeRequest};
 use crate::domain::employees::{Department, Employee};
 use crate::error::Result;
 use crate::http::state::AppState;
@@ -47,7 +45,10 @@ pub async fn create_department(
     Path(org_id): Path<Uuid>,
     Json(req): Json<CreateDepartmentRequest>,
 ) -> Result<impl IntoResponse> {
-    let dept = state.employee_service.create_department(org_id, req).await?;
+    let dept = state
+        .employee_service
+        .create_department(org_id, req)
+        .await?;
     Ok((StatusCode::CREATED, Json(dept)))
 }
 

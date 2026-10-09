@@ -3,11 +3,27 @@ use crate::error::Result;
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
-pub struct SqliteLicenseRepository { pool: SqlitePool }
-impl SqliteLicenseRepository { pub fn new(pool: SqlitePool) -> Self { Self { pool } } }
+pub struct SqliteLicenseRepository {
+    pool: SqlitePool,
+}
+impl SqliteLicenseRepository {
+    pub fn new(pool: SqlitePool) -> Self {
+        Self { pool }
+    }
+}
 
-fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> { chrono::DateTime::parse_from_rfc3339(s).map(|dt| dt.with_timezone(&chrono::Utc)).unwrap_or_else(|_| chrono::Utc::now()) }
-fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> { s.as_ref().and_then(|v| chrono::DateTime::parse_from_rfc3339(v).ok().map(|dt| dt.with_timezone(&chrono::Utc))) }
+fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
+    chrono::DateTime::parse_from_rfc3339(s)
+        .map(|dt| dt.with_timezone(&chrono::Utc))
+        .unwrap_or_else(|_| chrono::Utc::now())
+}
+fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
+    s.as_ref().and_then(|v| {
+        chrono::DateTime::parse_from_rfc3339(v)
+            .ok()
+            .map(|dt| dt.with_timezone(&chrono::Utc))
+    })
+}
 
 #[async_trait::async_trait]
 impl LicenseRepository for SqliteLicenseRepository {
@@ -31,19 +47,29 @@ impl LicenseRepository for SqliteLicenseRepository {
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<License>> {
         let row = sqlx::query_as::<_, LicRow>("SELECT * FROM licenses WHERE id = ?")
-            .bind(id.to_string()).fetch_optional(&self.pool).await?;
+            .bind(id.to_string())
+            .fetch_optional(&self.pool)
+            .await?;
         Ok(row.map(|r| r.into_domain()))
     }
 
     async fn list_by_product(&self, pid: Uuid) -> Result<Vec<License>> {
-        let rows = sqlx::query_as::<_, LicRow>("SELECT * FROM licenses WHERE product_id = ? ORDER BY created_at DESC")
-            .bind(pid.to_string()).fetch_all(&self.pool).await?;
+        let rows = sqlx::query_as::<_, LicRow>(
+            "SELECT * FROM licenses WHERE product_id = ? ORDER BY created_at DESC",
+        )
+        .bind(pid.to_string())
+        .fetch_all(&self.pool)
+        .await?;
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
 
     async fn list_by_organization(&self, oid: Uuid) -> Result<Vec<License>> {
-        let rows = sqlx::query_as::<_, LicRow>("SELECT * FROM licenses WHERE organization_id = ? ORDER BY created_at DESC")
-            .bind(oid.to_string()).fetch_all(&self.pool).await?;
+        let rows = sqlx::query_as::<_, LicRow>(
+            "SELECT * FROM licenses WHERE organization_id = ? ORDER BY created_at DESC",
+        )
+        .bind(oid.to_string())
+        .fetch_all(&self.pool)
+        .await?;
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
 
@@ -60,8 +86,12 @@ impl LicenseRepository for SqliteLicenseRepository {
     }
 
     async fn count_active_activations(&self, license_id: Uuid) -> Result<i32> {
-        let count: i32 = sqlx::query_scalar("SELECT COUNT(*) FROM activations WHERE license_id = ? AND status = 'active'")
-            .bind(license_id.to_string()).fetch_one(&self.pool).await?;
+        let count: i32 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM activations WHERE license_id = ? AND status = 'active'",
+        )
+        .bind(license_id.to_string())
+        .fetch_one(&self.pool)
+        .await?;
         Ok(count)
     }
 
@@ -74,8 +104,11 @@ impl LicenseRepository for SqliteLicenseRepository {
     }
 
     async fn list_entitlements(&self, license_id: Uuid) -> Result<Vec<LicenseEntitlement>> {
-        let rows = sqlx::query_as::<_, LERow>("SELECT * FROM license_entitlements WHERE license_id = ?")
-            .bind(license_id.to_string()).fetch_all(&self.pool).await?;
+        let rows =
+            sqlx::query_as::<_, LERow>("SELECT * FROM license_entitlements WHERE license_id = ?")
+                .bind(license_id.to_string())
+                .fetch_all(&self.pool)
+                .await?;
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
 
@@ -89,40 +122,119 @@ impl LicenseRepository for SqliteLicenseRepository {
 
     async fn list_limits(&self, license_id: Uuid) -> Result<Vec<LicenseLimit>> {
         let rows = sqlx::query_as::<_, LLRow>("SELECT * FROM license_limits WHERE license_id = ?")
-            .bind(license_id.to_string()).fetch_all(&self.pool).await?;
+            .bind(license_id.to_string())
+            .fetch_all(&self.pool)
+            .await?;
         Ok(rows.into_iter().map(|r| r.into_domain()).collect())
     }
 }
 
 #[derive(sqlx::FromRow)]
-struct LicRow { id: String, product_id: String, organization_id: String, product_organization_id: String, edition_id: Option<String>, plan_id: Option<String>, product_key_id: Option<String>, status: String, issued_at: String, valid_from: String, valid_until: Option<String>, max_version: Option<String>, min_version: Option<String>, offline_allowed: bool, offline_grace_period_days: Option<i32>, verification_interval_hours: Option<i32>, max_activations: Option<i32>, renewal_state: String, suspended_at: Option<String>, revoked_at: Option<String>, revoked_by: Option<String>, revocation_reason: Option<String>, created_at: String, updated_at: String }
+struct LicRow {
+    id: String,
+    product_id: String,
+    organization_id: String,
+    product_organization_id: String,
+    edition_id: Option<String>,
+    plan_id: Option<String>,
+    product_key_id: Option<String>,
+    status: String,
+    issued_at: String,
+    valid_from: String,
+    valid_until: Option<String>,
+    max_version: Option<String>,
+    min_version: Option<String>,
+    offline_allowed: bool,
+    offline_grace_period_days: Option<i32>,
+    verification_interval_hours: Option<i32>,
+    max_activations: Option<i32>,
+    renewal_state: String,
+    suspended_at: Option<String>,
+    revoked_at: Option<String>,
+    revoked_by: Option<String>,
+    revocation_reason: Option<String>,
+    created_at: String,
+    updated_at: String,
+}
 
 impl LicRow {
     fn into_domain(self) -> License {
         License {
-            id: Uuid::parse_str(&self.id).unwrap(), product_id: Uuid::parse_str(&self.product_id).unwrap(),
+            id: Uuid::parse_str(&self.id).unwrap(),
+            product_id: Uuid::parse_str(&self.product_id).unwrap(),
             organization_id: Uuid::parse_str(&self.organization_id).unwrap(),
             product_organization_id: Uuid::parse_str(&self.product_organization_id).unwrap(),
-            edition_id: self.edition_id.as_ref().and_then(|v| Uuid::parse_str(v).ok()),
+            edition_id: self
+                .edition_id
+                .as_ref()
+                .and_then(|v| Uuid::parse_str(v).ok()),
             plan_id: self.plan_id.as_ref().and_then(|v| Uuid::parse_str(v).ok()),
-            product_key_id: self.product_key_id.as_ref().and_then(|v| Uuid::parse_str(v).ok()),
+            product_key_id: self
+                .product_key_id
+                .as_ref()
+                .and_then(|v| Uuid::parse_str(v).ok()),
             status: LicenseStatus::from_str(&self.status).unwrap_or(LicenseStatus::Active),
-            issued_at: parse_dt(&self.issued_at), valid_from: parse_dt(&self.valid_from),
-            valid_until: parse_opt_dt(&self.valid_until), max_version: self.max_version, min_version: self.min_version,
-            offline_allowed: self.offline_allowed, offline_grace_period_days: self.offline_grace_period_days,
-            verification_interval_hours: self.verification_interval_hours, max_activations: self.max_activations,
-            renewal_state: RenewalState::from_str(&self.renewal_state).unwrap_or(RenewalState::None),
-            suspended_at: parse_opt_dt(&self.suspended_at), revoked_at: parse_opt_dt(&self.revoked_at),
-            revoked_by: self.revoked_by, revocation_reason: self.revocation_reason,
-            created_at: parse_dt(&self.created_at), updated_at: parse_dt(&self.updated_at),
+            issued_at: parse_dt(&self.issued_at),
+            valid_from: parse_dt(&self.valid_from),
+            valid_until: parse_opt_dt(&self.valid_until),
+            max_version: self.max_version,
+            min_version: self.min_version,
+            offline_allowed: self.offline_allowed,
+            offline_grace_period_days: self.offline_grace_period_days,
+            verification_interval_hours: self.verification_interval_hours,
+            max_activations: self.max_activations,
+            renewal_state: RenewalState::from_str(&self.renewal_state)
+                .unwrap_or(RenewalState::None),
+            suspended_at: parse_opt_dt(&self.suspended_at),
+            revoked_at: parse_opt_dt(&self.revoked_at),
+            revoked_by: self.revoked_by,
+            revocation_reason: self.revocation_reason,
+            created_at: parse_dt(&self.created_at),
+            updated_at: parse_dt(&self.updated_at),
         }
     }
 }
 
 #[derive(sqlx::FromRow)]
-struct LERow { id: String, license_id: String, entitlement_definition_id: String, entitlement_key: String, granted: bool, created_at: String }
-impl LERow { fn into_domain(self) -> LicenseEntitlement { LicenseEntitlement { id: Uuid::parse_str(&self.id).unwrap(), license_id: Uuid::parse_str(&self.license_id).unwrap(), entitlement_definition_id: Uuid::parse_str(&self.entitlement_definition_id).unwrap(), entitlement_key: self.entitlement_key, granted: self.granted, created_at: parse_dt(&self.created_at) } } }
+struct LERow {
+    id: String,
+    license_id: String,
+    entitlement_definition_id: String,
+    entitlement_key: String,
+    granted: bool,
+    created_at: String,
+}
+impl LERow {
+    fn into_domain(self) -> LicenseEntitlement {
+        LicenseEntitlement {
+            id: Uuid::parse_str(&self.id).unwrap(),
+            license_id: Uuid::parse_str(&self.license_id).unwrap(),
+            entitlement_definition_id: Uuid::parse_str(&self.entitlement_definition_id).unwrap(),
+            entitlement_key: self.entitlement_key,
+            granted: self.granted,
+            created_at: parse_dt(&self.created_at),
+        }
+    }
+}
 
 #[derive(sqlx::FromRow)]
-struct LLRow { id: String, license_id: String, limit_definition_id: String, limit_key: String, max_value: i64, created_at: String }
-impl LLRow { fn into_domain(self) -> LicenseLimit { LicenseLimit { id: Uuid::parse_str(&self.id).unwrap(), license_id: Uuid::parse_str(&self.license_id).unwrap(), limit_definition_id: Uuid::parse_str(&self.limit_definition_id).unwrap(), limit_key: self.limit_key, max_value: self.max_value, created_at: parse_dt(&self.created_at) } } }
+struct LLRow {
+    id: String,
+    license_id: String,
+    limit_definition_id: String,
+    limit_key: String,
+    max_value: i64,
+    created_at: String,
+}
+impl LLRow {
+    fn into_domain(self) -> LicenseLimit {
+        LicenseLimit {
+            id: Uuid::parse_str(&self.id).unwrap(),
+            license_id: Uuid::parse_str(&self.license_id).unwrap(),
+            limit_definition_id: Uuid::parse_str(&self.limit_definition_id).unwrap(),
+            limit_key: self.limit_key,
+            max_value: self.max_value,
+            created_at: parse_dt(&self.created_at),
+        }
+    }
+}

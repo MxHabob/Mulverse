@@ -1,7 +1,7 @@
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::Json;
 use uuid::Uuid;
 
 use crate::application::products::{CreateProductRequest, UpdateProductRequest};
@@ -80,4 +80,25 @@ pub async fn update_product(
 ) -> Result<impl IntoResponse> {
     let product = state.product_service.update_product(id, req).await?;
     Ok(Json(product))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/products/{id}",
+    tag = "products",
+    params(
+        ("id" = Uuid, Path, description = "Product ID")
+    ),
+    responses(
+        (status = 204, description = "Product deleted"),
+        (status = 404, description = "Product not found"),
+        (status = 409, description = "Product is referenced by related records")
+    )
+)]
+pub async fn delete_product(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    state.product_service.delete_product(id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

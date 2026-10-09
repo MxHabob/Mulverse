@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createPlanSchema, type CreatePlanFormValues } from '@/lib/schemas';
-import { useCreatePlanMutation, useEditionsQuery } from '@/lib/queries';
+import { useCreatePlanMutation, useEditionsQuery, useUpdatePlanMutation } from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -24,16 +24,19 @@ import {
 } from '@mulverse/ui/components/select';
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
+import type { ProductPlan } from '@mulverse/sdk';
 
 interface Props {
   productId: string;
+  editPlan?: ProductPlan;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const CreatePlanSheet: React.FC<Props> = ({ productId, open, onOpenChange }) => {
+export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, onOpenChange }) => {
   const { data: editions = [] } = useEditionsQuery(productId);
-  const mutation = useCreatePlanMutation(productId);
+  const createMutation = useCreatePlanMutation(productId);
+  const updateMutation = useUpdatePlanMutation(productId);
 
   const {
     register,
@@ -53,26 +56,58 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, open, onOpenChange
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      reset(editPlan ? {
+        edition_id: editPlan.edition_id,
+        name: editPlan.name,
+        stable_key: editPlan.stable_key,
+        description: editPlan.description || '',
+        display_order: editPlan.display_order,
+      } : {
+        edition_id: editions[0]?.id || '',
+        name: '',
+        stable_key: '',
+        description: '',
+        display_order: 0,
+      });
+    }
+  }, [editPlan, editions, open, reset]);
+
   const editionId = watch('edition_id');
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setValue('name', val);
-    setValue('stable_key', val.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+    if (!editPlan) {
+      setValue('stable_key', val.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+    }
   };
 
   const onSubmit = async (data: CreatePlanFormValues) => {
     try {
-      await mutation.mutateAsync({
-        edition_id: data.edition_id,
-        name: data.name,
-        stable_key: data.stable_key,
-        description: data.description || undefined,
-        display_order: data.display_order,
-      });
-      toast.success('Plan added successfully', {
-        description: `Plan "${data.name}" has been created.`,
-      });
+      if (editPlan) {
+        await updateMutation.mutateAsync({
+          id: editPlan.id,
+          body: {
+            name: data.name,
+            description: data.description || '',
+            display_order: data.display_order,
+          },
+        });
+        toast.success('Plan updated successfully');
+      } else {
+        await createMutation.mutateAsync({
+          edition_id: data.edition_id,
+          name: data.name,
+          stable_key: data.stable_key,
+          description: data.description || undefined,
+          display_order: data.display_order,
+        });
+        toast.success('Plan added successfully', {
+          description: `Plan "${data.name}" has been created.`,
+        });
+      }
       reset();
       onOpenChange(false);
     } catch (err: any) {
@@ -86,7 +121,9 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, open, onOpenChange
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" variant="floating" className="w-full sm:max-w-md md:max-w-lg p-0 flex flex-col justify-between">
         <SheetHeader>
-          <SheetTitle className="text-sm font-semibold text-foreground">Add Plan</SheetTitle>
+          <SheetTitle className="text-sm font-semibold text-foreground">
+            {editPlan ? 'Edit Plan' : 'Add Plan'}
+          </SheetTitle>
         </SheetHeader>
 
         <SheetBody>
@@ -96,6 +133,7 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, open, onOpenChange
               <Select
                 value={editionId}
                 onValueChange={(val) => setValue('edition_id', val)}
+                disabled={!!editPlan}
               >
                 <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
                   <SelectValue placeholder="Select an edition..." />
@@ -126,6 +164,7 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, open, onOpenChange
               <Label className="text-xs font-medium text-foreground">Stable Key *</Label>
               <Input
                 {...register('stable_key')}
+                readOnly={!!editPlan}
                 placeholder="enterprise_annual"
                 className="h-8.5 text-xs font-mono"
               />
@@ -166,16 +205,16 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, open, onOpenChange
           <Button
             form="create-plan-form"
             type="submit"
-            disabled={isSubmitting || mutation.isPending}
+            disabled={isSubmitting || createMutation.isPending || updateMutation.isPending}
             className="text-xs h-9 gap-1.5 font-medium"
           >
-            {mutation.isPending ? (
+            {createMutation.isPending || updateMutation.isPending ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span>Saving...</span>
               </>
             ) : (
-              'Add Plan'
+              editPlan ? 'Save Changes' : 'Add Plan'
             )}
           </Button>
         </SheetFooter>

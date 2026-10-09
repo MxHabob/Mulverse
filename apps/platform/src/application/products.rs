@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use chrono::Utc;
 use serde::Deserialize;
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
@@ -83,9 +83,14 @@ impl ProductService {
 
         self.product_repo.create(&product).await?;
 
-        let audit = AuditEvent::new("PRODUCT_CREATED", "Product", product.id.to_string(), "CREATE")
-            .with_product(product.id)
-            .with_details(format!("Created product {}", product.name));
+        let audit = AuditEvent::new(
+            "PRODUCT_CREATED",
+            "Product",
+            product.id.to_string(),
+            "CREATE",
+        )
+        .with_product(product.id)
+        .with_details(format!("Created product {}", product.name));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(product)
@@ -138,11 +143,27 @@ impl ProductService {
 
         self.product_repo.update(&product).await?;
 
-        let audit = AuditEvent::new("PRODUCT_UPDATED", "Product", product.id.to_string(), "UPDATE")
-            .with_product(product.id)
-            .with_details(format!("Updated product {}", product.name));
+        let audit = AuditEvent::new(
+            "PRODUCT_UPDATED",
+            "Product",
+            product.id.to_string(),
+            "UPDATE",
+        )
+        .with_product(product.id)
+        .with_details(format!("Updated product {}", product.name));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(product)
+    }
+
+    pub async fn delete_product(&self, id: Uuid) -> Result<()> {
+        let product = self.get_product(id).await?;
+        self.product_repo.delete(id).await?;
+
+        let audit = AuditEvent::new("PRODUCT_DELETED", "Product", id.to_string(), "DELETE")
+            .with_details(format!("Deleted product {}", product.name));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(())
     }
 }

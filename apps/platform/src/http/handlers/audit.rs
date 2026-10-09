@@ -1,6 +1,6 @@
+use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::response::IntoResponse;
-use axum::Json;
 use serde::Deserialize;
 use uuid::Uuid;
 
@@ -27,7 +27,10 @@ pub async fn list_recent_audit(
     State(state): State<AppState>,
     Query(query): Query<AuditQuery>,
 ) -> Result<impl IntoResponse> {
-    let events = state.audit_service.list_recent(query.limit, query.offset).await?;
+    let events = state
+        .audit_service
+        .list_recent(query.limit, query.offset)
+        .await?;
     Ok(Json(events))
 }
 

@@ -81,6 +81,18 @@ impl ProductRepository for SqliteProductRepository {
         .await?;
         Ok(())
     }
+
+    async fn delete(&self, id: Uuid) -> Result<()> {
+        sqlx::query("DELETE FROM products WHERE id = ?")
+            .bind(id.to_string())
+            .execute(&self.pool)
+            .await
+            .map_err(|error| crate::error::AppError::delete_conflict(
+                error,
+                "Product cannot be deleted while related catalog, license, organization, key, or release records exist.",
+            ))?;
+        Ok(())
+    }
 }
 
 #[derive(sqlx::FromRow)]

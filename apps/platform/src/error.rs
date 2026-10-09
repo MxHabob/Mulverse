@@ -31,6 +31,18 @@ pub enum AppError {
 }
 
 impl AppError {
+    pub fn delete_conflict(error: sqlx::Error, message: &'static str) -> Self {
+        if matches!(
+            &error,
+            sqlx::Error::Database(database_error)
+                if database_error.code().as_deref() == Some("787")
+        ) {
+            Self::conflict(message)
+        } else {
+            Self::Database(error)
+        }
+    }
+
     pub fn validation(msg: impl Into<String>) -> Self {
         Self::Validation {
             message: msg.into(),

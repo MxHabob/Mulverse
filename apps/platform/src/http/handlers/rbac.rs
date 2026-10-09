@@ -1,7 +1,7 @@
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::Json;
 use serde::Deserialize;
 use uuid::Uuid;
 
@@ -124,6 +124,9 @@ pub async fn accept_invitation(
     State(state): State<AppState>,
     Json(req): Json<AcceptInvitationRequest>,
 ) -> Result<impl IntoResponse> {
-    let member = state.rbac_service.accept_invitation(&req.token, req.user_id).await?;
+    let member = state
+        .rbac_service
+        .accept_invitation(&req.token, req.user_id)
+        .await?;
     Ok(Json(member))
 }

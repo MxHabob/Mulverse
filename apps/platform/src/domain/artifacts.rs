@@ -61,10 +61,8 @@ impl ArtifactStatus {
 pub trait ArtifactRepository: Send + Sync {
     async fn create(&self, artifact: &ReleaseArtifact) -> crate::error::Result<()>;
     async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<ReleaseArtifact>>;
-    async fn list_by_release(
-        &self,
-        release_id: Uuid,
-    ) -> crate::error::Result<Vec<ReleaseArtifact>>;
+    async fn list_by_release(&self, release_id: Uuid)
+    -> crate::error::Result<Vec<ReleaseArtifact>>;
     async fn find_by_platform(
         &self,
         release_id: Uuid,

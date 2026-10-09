@@ -721,7 +721,7 @@ export type ReleaseArtifact = {
     platform: string;
     release_id: string;
     /**
-     * Ed25519 signature of the artifact for authenticity verification.
+     * Tauri updater signature used to authenticate the artifact.
      */
     signature?: string | null;
     status: ArtifactStatus;
@@ -1025,6 +1025,38 @@ export type ListProductAuditResponses = {
 
 export type ListProductAuditResponse = ListProductAuditResponses[keyof ListProductAuditResponses];
 
+export type DeleteEditionData = {
+    body?: never;
+    path: {
+        /**
+         * Edition ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/editions/{id}';
+};
+
+export type DeleteEditionErrors = {
+    /**
+     * Edition not found
+     */
+    404: unknown;
+    /**
+     * Edition is referenced by related records
+     */
+    409: unknown;
+};
+
+export type DeleteEditionResponses = {
+    /**
+     * Edition deleted
+     */
+    204: void;
+};
+
+export type DeleteEditionResponse = DeleteEditionResponses[keyof DeleteEditionResponses];
+
 export type GetEditionData = {
     body?: never;
     path: {
@@ -1073,6 +1105,38 @@ export type UpdateEditionResponses = {
 };
 
 export type UpdateEditionResponse = UpdateEditionResponses[keyof UpdateEditionResponses];
+
+export type DeleteEntitlementData = {
+    body?: never;
+    path: {
+        /**
+         * Entitlement ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/entitlements/{id}';
+};
+
+export type DeleteEntitlementErrors = {
+    /**
+     * Entitlement not found
+     */
+    404: unknown;
+    /**
+     * Entitlement is assigned to existing licenses
+     */
+    409: unknown;
+};
+
+export type DeleteEntitlementResponses = {
+    /**
+     * Entitlement deleted
+     */
+    204: void;
+};
+
+export type DeleteEntitlementResponse = DeleteEntitlementResponses[keyof DeleteEntitlementResponses];
 
 export type GetEntitlementData = {
     body?: never;
@@ -1744,6 +1808,38 @@ export type ListPermissionsResponses = {
 
 export type ListPermissionsResponse = ListPermissionsResponses[keyof ListPermissionsResponses];
 
+export type DeletePlanData = {
+    body?: never;
+    path: {
+        /**
+         * Plan ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/plans/{id}';
+};
+
+export type DeletePlanErrors = {
+    /**
+     * Plan not found
+     */
+    404: unknown;
+    /**
+     * Plan is referenced by related records
+     */
+    409: unknown;
+};
+
+export type DeletePlanResponses = {
+    /**
+     * Plan deleted
+     */
+    204: void;
+};
+
+export type DeletePlanResponse = DeletePlanResponses[keyof DeletePlanResponses];
+
 export type GetPlanData = {
     body?: never;
     path: {
@@ -1831,6 +1927,38 @@ export type CreateProductResponses = {
 };
 
 export type CreateProductResponse = CreateProductResponses[keyof CreateProductResponses];
+
+export type DeleteProductData = {
+    body?: never;
+    path: {
+        /**
+         * Product ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/products/{id}';
+};
+
+export type DeleteProductErrors = {
+    /**
+     * Product not found
+     */
+    404: unknown;
+    /**
+     * Product is referenced by related records
+     */
+    409: unknown;
+};
+
+export type DeleteProductResponses = {
+    /**
+     * Product deleted
+     */
+    204: void;
+};
+
+export type DeleteProductResponse = DeleteProductResponses[keyof DeleteProductResponses];
 
 export type GetProductData = {
     body?: never;

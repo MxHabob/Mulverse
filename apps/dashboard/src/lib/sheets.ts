@@ -1,4 +1,10 @@
 import { create } from 'zustand';
+import type {
+  EntitlementDefinition,
+  Product,
+  ProductEdition,
+  ProductPlan,
+} from '@mulverse/sdk';
 
 export type SheetType =
   | 'create-product'
@@ -12,10 +18,10 @@ export type SheetType =
   | 'create-user';
 
 export interface SheetDataMap {
-  'create-product': Record<string, never>;
-  'create-edition': { productId?: string };
-  'create-plan': { productId?: string };
-  'create-entitlement': { productId?: string };
+  'create-product': { edit?: Product };
+  'create-edition': { productId?: string; edit?: ProductEdition };
+  'create-plan': { productId?: string; edit?: ProductPlan };
+  'create-entitlement': { productId?: string; edit?: EntitlementDefinition };
   'issue-license': { productId?: string; orgId?: string };
   'generate-key': { productId?: string };
   'create-release': { productId?: string };

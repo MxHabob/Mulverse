@@ -14,8 +14,8 @@ pub mod releases_repo;
 pub mod signing_repo;
 pub mod users_repo;
 
-use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
 use sqlx::SqlitePool;
+use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
 use std::str::FromStr;
 
 /// Initialize the SQLite connection pool with WAL mode for concurrent reads.

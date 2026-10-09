@@ -78,7 +78,7 @@ impl UserRepository for SqliteUserRepository {
 
     async fn list_all(&self, limit: i64, offset: i64) -> Result<Vec<User>> {
         let rows = sqlx::query_as::<_, UserRow>(
-            "SELECT * FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?"
+            "SELECT * FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?",
         )
         .bind(limit)
         .bind(offset)
@@ -138,7 +138,7 @@ impl UserRepository for SqliteUserRepository {
 
     async fn find_session_by_token_hash(&self, token_hash: &str) -> Result<Option<UserSession>> {
         let row = sqlx::query_as::<_, SessionRow>(
-            "SELECT * FROM user_sessions WHERE token_hash = ? AND is_revoked = 0"
+            "SELECT * FROM user_sessions WHERE token_hash = ? AND is_revoked = 0",
         )
         .bind(token_hash)
         .fetch_optional(&self.pool)
@@ -149,7 +149,7 @@ impl UserRepository for SqliteUserRepository {
 
     async fn list_sessions_by_user(&self, user_id: Uuid) -> Result<Vec<UserSession>> {
         let rows = sqlx::query_as::<_, SessionRow>(
-            "SELECT * FROM user_sessions WHERE user_id = ? ORDER BY created_at DESC"
+            "SELECT * FROM user_sessions WHERE user_id = ? ORDER BY created_at DESC",
         )
         .bind(user_id.to_string())
         .fetch_all(&self.pool)

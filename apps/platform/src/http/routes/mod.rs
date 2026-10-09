@@ -40,7 +40,9 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(
             "/products/{id}",
-            get(products::get_product).put(products::update_product),
+            get(products::get_product)
+                .put(products::update_product)
+                .delete(products::delete_product),
         )
         .route(
             "/products/{product_id}/editions",
@@ -77,15 +79,21 @@ pub fn build_router(state: AppState) -> Router {
         // Catalog item details
         .route(
             "/editions/{id}",
-            get(catalog::get_edition).put(catalog::update_edition),
+            get(catalog::get_edition)
+                .put(catalog::update_edition)
+                .delete(catalog::delete_edition),
         )
         .route(
             "/plans/{id}",
-            get(catalog::get_plan).put(catalog::update_plan),
+            get(catalog::get_plan)
+                .put(catalog::update_plan)
+                .delete(catalog::delete_plan),
         )
         .route(
             "/entitlements/{id}",
-            get(entitlements::get_entitlement).put(entitlements::update_entitlement),
+            get(entitlements::get_entitlement)
+                .put(entitlements::update_entitlement)
+                .delete(entitlements::delete_entitlement),
         )
         .route(
             "/limits/{id}",

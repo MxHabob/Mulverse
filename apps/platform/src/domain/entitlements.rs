@@ -124,6 +124,7 @@ pub trait EntitlementRepository: Send + Sync {
         product_id: Uuid,
     ) -> crate::error::Result<Vec<EntitlementDefinition>>;
     async fn update_entitlement(&self, def: &EntitlementDefinition) -> crate::error::Result<()>;
+    async fn delete_entitlement(&self, id: Uuid) -> crate::error::Result<()>;
 
     // Limit definitions
     async fn create_limit(&self, def: &LimitDefinition) -> crate::error::Result<()>;
