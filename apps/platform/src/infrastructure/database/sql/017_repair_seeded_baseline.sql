@@ -23,8 +23,8 @@ WHERE id = '80000000-0000-0000-0000-000000000001'
 
 UPDATE users
 SET password_hash = NULL,
-    status = 'deactivated',
-    email_verified = 0,
+    status = 'active',
+    email_verified = 1,
     updated_at = datetime('now')
 WHERE id = '00000000-0000-0000-0000-000000000001'
   AND email = 'admin@mulverse.com';

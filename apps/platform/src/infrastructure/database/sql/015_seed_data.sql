@@ -76,7 +76,7 @@ VALUES
 -- No default administrator credential is seeded. Provision credentials securely per deployment.
 INSERT OR IGNORE INTO users (id, email, password_hash, first_name, last_name, display_name, avatar_url, phone_number, status, email_verified, mfa_enabled, locale, timezone, created_at, updated_at)
 VALUES
-    ('00000000-0000-0000-0000-000000000001', 'admin@mulverse.com', NULL, 'Root', 'Administrator', 'Root Administrator', NULL, '+966500000001', 'deactivated', 0, 0, 'en', 'UTC', datetime('now'), datetime('now'));
+    ('00000000-0000-0000-0000-000000000001', 'admin@mulverse.com', NULL, 'Root', 'Administrator', 'Root Administrator', NULL, '+966500000001', 'active', 1, 0, 'en', 'UTC', datetime('now'), datetime('now'));
 
 INSERT OR IGNORE INTO departments (id, organization_id, parent_department_id, name, code, description, status, created_at, updated_at)
 VALUES
