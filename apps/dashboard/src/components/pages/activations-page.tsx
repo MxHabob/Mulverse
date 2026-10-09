@@ -12,6 +12,7 @@ import {
 import { usePlatformStore } from '@/lib/store';
 import { useSearchFilter, useStatusFilter } from '@/lib/filters';
 import { DataFilterBar } from '@/components/layout/data-filter-bar';
+import { TableSkeleton } from '@/components/loading/data-skeletons';
 import { Card, CardContent } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
@@ -32,27 +33,39 @@ import {
 } from '@mulverse/ui/components/table';
 import { listActivationsByLicense, publicDeactivate, type Activation } from '@mulverse/sdk';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { extractErrorMessage } from '@/lib/api';
 
 export const ActivationsPage: React.FC = () => {
   const { data: organizations = [] } = useOrganizationsQuery();
   const { selectedOrgId } = usePlatformStore();
-  const currentOrgId = selectedOrgId || organizations[0]?.id || null;
+  const currentOrgId = organizations.some((organization) => organization.id === selectedOrgId)
+    ? selectedOrgId
+    : organizations[0]?.id || null;
 
   const [search, setSearch] = useSearchFilter('q', '');
   const [statusFilter, setStatusFilter] = useStatusFilter('status', 'all');
 
-  const { data: licenses = [] } = useLicensesByOrgQuery(currentOrgId);
+  const { data: licenses = [], isError: licensesError } = useLicensesByOrgQuery(currentOrgId);
   const [selectedLicenseId, setSelectedLicenseId] = useState<string>('');
 
-  const activeLicenseId = selectedLicenseId || licenses[0]?.id || '';
+  const activeLicenseId = licenses.some((license) => license.id === selectedLicenseId)
+    ? selectedLicenseId
+    : licenses[0]?.id || '';
 
   const qc = useQueryClient();
 
-  const { data: activations = [], isLoading: loadingActivations, refetch } = useQuery({
+  const {
+    data: activations = [],
+    isLoading: loadingActivations,
+    isError: activationsError,
+    error: activationsErrorDetails,
+    refetch,
+  } = useQuery({
     queryKey: ['activations', activeLicenseId],
     queryFn: async () => {
       if (!activeLicenseId) return [];
       const resp = await listActivationsByLicense({ path: { id: activeLicenseId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load device seats'));
       return resp.data ?? [];
     },
     enabled: !!activeLicenseId,
@@ -60,12 +73,13 @@ export const ActivationsPage: React.FC = () => {
 
   const deactivateMutation = useMutation({
     mutationFn: async (act: Activation) => {
-      await publicDeactivate({
+      const resp = await publicDeactivate({
         body: {
           installation_id: act.installation_id,
           license_id: act.license_id,
         },
       });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to release device seat'));
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['activations', activeLicenseId] });
@@ -123,7 +137,7 @@ export const ActivationsPage: React.FC = () => {
               value={activeLicenseId}
               onValueChange={(val) => setSelectedLicenseId(val)}
             >
-              <SelectTrigger className="h-8.5 text-xs bg-card/80 border-border font-medium text-foreground gap-1.5 rounded-lg max-w-[220px]">
+              <SelectTrigger className="h-8.5 text-xs bg-card/80 border-border font-medium text-foreground gap-1.5 rounded-lg max-w-55">
                 <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <SelectValue placeholder="Select License">
                   {selectedLicense ? `Lic: ${selectedLicense.id.slice(0, 8)}... (${selectedLicense.max_activations || 'Unlimited'})` : 'Select License'}
@@ -157,8 +171,12 @@ export const ActivationsPage: React.FC = () => {
       {/* Activations List Table */}
       <Card className="bg-card border-border overflow-hidden rounded-xl">
         <CardContent className="p-0">
-          {loadingActivations ? (
-            <div className="p-8 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+          {licensesError || activationsError ? (
+            <div className="p-8 text-center text-xs text-destructive">
+              {extractErrorMessage(activationsErrorDetails, 'Failed to load organization licenses or device seats.')}
+            </div>
+          ) : loadingActivations ? (
+            <TableSkeleton columns={5} rows={5} />
           ) : filteredActivations.length === 0 ? (
             <div className="p-8 text-center text-xs text-muted-foreground font-mono">
               No active seats
@@ -179,7 +197,7 @@ export const ActivationsPage: React.FC = () => {
                   <TableRow key={act.id} className="hover:bg-muted/30 border-border">
                     <TableCell className="px-4 py-2.5">
                       <div className="font-semibold text-xs text-foreground font-sans">{act.machine_label || 'Workstation Node'}</div>
-                      <div className="text-[10px] text-muted-foreground font-mono truncate max-w-[180px]">
+                      <div className="text-[10px] text-muted-foreground font-mono truncate max-w-45">
                         {act.installation_id}
                       </div>
                     </TableCell>

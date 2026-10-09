@@ -43,7 +43,10 @@ export const Header: React.FC = () => {
 
   const handleSync = async () => {
     try {
-      await Promise.all([refetchOrgs(), refetchPK()]);
+      await Promise.all([
+        refetchOrgs({ throwOnError: true }),
+        refetchPK({ throwOnError: true }),
+      ]);
       toast.success('Engine state synchronized', {
         description: 'Authority certificates and organization cache refreshed.',
       });
@@ -54,7 +57,10 @@ export const Header: React.FC = () => {
     }
   };
 
-  const currentOrg = organizations.find((o) => o.id === selectedOrgId) || organizations[0];
+  const activeOrgId = organizations.some((organization) => organization.id === selectedOrgId)
+    ? selectedOrgId
+    : organizations[0]?.id || '';
+  const currentOrg = organizations.find((organization) => organization.id === activeOrgId);
 
   return (
     <header className="h-16 border-b border-border bg-card/50 backdrop-blur-xs px-6 flex items-center justify-between gap-4 shrink-0">
@@ -63,7 +69,7 @@ export const Header: React.FC = () => {
         {organizations.length > 0 && (
           <div className="flex items-center gap-2">
             <Select
-              value={selectedOrgId || organizations[0]?.id || ''}
+              value={activeOrgId}
               onValueChange={(val) => {
                 setSelectedOrgId(val || null);
                 toast.info(`Switched active organization`);
@@ -170,7 +176,7 @@ export const Header: React.FC = () => {
               <div className="h-5 w-5 rounded-full bg-primary/10 border border-border flex items-center justify-center text-[10px] font-semibold text-foreground">
                 {user?.first_name ? user.first_name[0]?.toUpperCase() : <UserIcon className="h-3 w-3" />}
               </div>
-              <span className="hidden sm:inline-block max-w-[100px] truncate text-xs font-medium">
+              <span className="hidden sm:inline-block max-w-25 truncate text-xs font-medium">
                 {user ? user.first_name || user.email : 'Account'}
               </span>
             </Button>

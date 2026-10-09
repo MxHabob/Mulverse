@@ -24,6 +24,7 @@ import { usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
 import { useSearchFilter, useTabFilter } from '@/lib/filters';
 import { Card, CardContent, CardHeader } from '@mulverse/ui/components/card';
+import { ListSkeleton } from '@/components/loading/data-skeletons';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@mulverse/ui/components/tabs';
@@ -109,7 +110,7 @@ export const ProductsPage: React.FC = () => {
         {/* Left Column: Product Selector */}
         <div className="lg:col-span-4 space-y-2">
           {loadingProducts ? (
-            <div className="p-6 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+            <ListSkeleton rows={4} />
           ) : filteredProducts.length === 0 ? (
             <Card className="bg-card border-border text-center p-6 space-y-2 rounded-xl">
               <p className="text-xs text-muted-foreground">No products found.</p>
@@ -254,7 +255,7 @@ export const ProductsPage: React.FC = () => {
                   {/* Editions Tab Content */}
                   <TabsContent value="editions" className="space-y-2">
                     {loadingEditions ? (
-                      <div className="py-6 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+                      <ListSkeleton rows={3} compact />
                     ) : editions.length === 0 ? (
                       <div className="py-8 text-center text-muted-foreground text-xs font-mono">
                         No editions configured
@@ -301,7 +302,7 @@ export const ProductsPage: React.FC = () => {
                   {/* Plans Tab Content */}
                   <TabsContent value="plans" className="space-y-2">
                     {loadingPlans ? (
-                      <div className="py-6 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+                      <ListSkeleton rows={3} compact />
                     ) : plans.length === 0 ? (
                       <div className="py-8 text-center text-muted-foreground text-xs font-mono">
                         No plans defined
@@ -348,7 +349,7 @@ export const ProductsPage: React.FC = () => {
                   {/* Entitlements Tab Content */}
                   <TabsContent value="entitlements" className="space-y-2">
                     {loadingEntitlements ? (
-                      <div className="py-6 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+                      <ListSkeleton rows={3} compact />
                     ) : entitlements.length === 0 ? (
                       <div className="py-8 text-center text-muted-foreground text-xs font-mono">
                         No entitlements configured

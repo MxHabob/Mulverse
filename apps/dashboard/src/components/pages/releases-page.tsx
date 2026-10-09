@@ -20,6 +20,7 @@ import { usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
 import { useSearchFilter, useStatusFilter, useProductFilter } from '@/lib/filters';
 import { DataFilterBar } from '@/components/layout/data-filter-bar';
+import { ListSkeleton, TableSkeleton } from '@/components/loading/data-skeletons';
 import { Card, CardContent, CardHeader } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
@@ -232,7 +233,7 @@ export const ReleasesPage: React.FC = () => {
         {/* Left: Releases List */}
         <div className="lg:col-span-5 space-y-2">
           {loadingReleases ? (
-            <div className="p-6 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+            <ListSkeleton rows={4} />
           ) : filteredReleases.length === 0 ? (
             <Card className="bg-card border-border text-center p-6 space-y-2 rounded-xl">
               <p className="text-xs text-muted-foreground">No releases found.</p>
@@ -416,7 +417,7 @@ export const ReleasesPage: React.FC = () => {
                 {/* Attached Artifacts List */}
                 <div className="space-y-1.5">
                   {loadingArtifacts ? (
-                    <div className="py-4 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+                    <TableSkeleton columns={4} rows={3} />
                   ) : artifacts.length === 0 ? (
                     <div className="py-4 text-center text-xs text-muted-foreground font-mono">
                       No binaries attached

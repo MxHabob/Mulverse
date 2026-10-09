@@ -20,6 +20,7 @@ import { usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
 import { useSearchFilter, useStatusFilter, useProductFilter } from '@/lib/filters';
 import { DataFilterBar } from '@/components/layout/data-filter-bar';
+import { ListSkeleton } from '@/components/loading/data-skeletons';
 import { Card, CardContent, CardHeader } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
@@ -37,8 +38,15 @@ export const LicensesPage: React.FC = () => {
   const [productParam, setProductParam] = useProductFilter('productId', '');
 
   const currentProductId = productParam || selectedProductId || products[0]?.id || null;
-  const currentOrgId = selectedOrgId || organizations[0]?.id || null;
-  const { data: licenses = [], isLoading: loadingLicenses } = useLicensesByProductQuery(currentProductId);
+  const currentOrgId = organizations.some((organization) => organization.id === selectedOrgId)
+    ? selectedOrgId
+    : organizations[0]?.id || null;
+  const {
+    data: licenses = [],
+    isLoading: loadingLicenses,
+    isError: licensesError,
+    error: licensesErrorDetails,
+  } = useLicensesByProductQuery(currentProductId, currentOrgId);
   const organizationLicenses = licenses.filter(
     (license) => !currentOrgId || license.organization_id === currentOrgId,
   );
@@ -51,9 +59,9 @@ export const LicensesPage: React.FC = () => {
   const [isRevoking, setIsRevoking] = useState(false);
 
   // Mutations
-  const renewMutation = useRenewLicenseMutation(currentProductId || undefined);
-  const revokeMutation = useRevokeLicenseMutation(currentProductId || undefined);
-  const suspendMutation = useSuspendLicenseMutation(currentProductId || undefined);
+  const renewMutation = useRenewLicenseMutation();
+  const revokeMutation = useRevokeLicenseMutation();
+  const suspendMutation = useSuspendLicenseMutation();
 
   const filteredLicenses = organizationLicenses.filter((lic) => {
     if (statusFilter !== 'all' && lic.status.toLowerCase() !== statusFilter.toLowerCase()) {
@@ -165,7 +173,13 @@ export const LicensesPage: React.FC = () => {
         {/* Left: Licenses List */}
         <div className="lg:col-span-5 space-y-2">
           {loadingLicenses ? (
-            <div className="p-6 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+            <ListSkeleton rows={4} />
+          ) : licensesError ? (
+            <Card className="bg-card border-border text-center p-6">
+              <p className="text-xs text-destructive">
+                {extractErrorMessage(licensesErrorDetails, 'Failed to load licenses.')}
+              </p>
+            </Card>
           ) : filteredLicenses.length === 0 ? (
             <Card className="bg-card border-border text-center p-6 space-y-2 rounded-xl">
               <p className="text-xs text-muted-foreground">No licenses found.</p>

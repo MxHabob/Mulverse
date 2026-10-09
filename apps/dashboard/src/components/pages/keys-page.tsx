@@ -16,9 +16,11 @@ import { usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
 import { useSearchFilter, useStatusFilter, useProductFilter } from '@/lib/filters';
 import { DataFilterBar } from '@/components/layout/data-filter-bar';
+import { TableSkeleton } from '@/components/loading/data-skeletons';
 import { Card, CardContent } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
+import { extractErrorMessage } from '@/lib/api';
 import {
   Table,
   TableHeader,
@@ -38,11 +40,18 @@ export const KeysPage: React.FC = () => {
   const [productParam, setProductParam] = useProductFilter('productId', '');
 
   const currentProductId = productParam || selectedProductId || products[0]?.id || null;
-  const currentOrgId = selectedOrgId || organizations[0]?.id || null;
-  const { data: keys = [], isLoading: loadingKeys } = useKeysByProductQuery(currentProductId);
+  const currentOrgId = organizations.some((organization) => organization.id === selectedOrgId)
+    ? selectedOrgId
+    : organizations[0]?.id || null;
+  const {
+    data: keys = [],
+    isLoading: loadingKeys,
+    isError: keysError,
+    error: keysErrorDetails,
+  } = useKeysByProductQuery(currentProductId, currentOrgId);
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const revokeMutation = useRevokeKeyMutation(currentProductId || undefined);
+  const revokeMutation = useRevokeKeyMutation();
 
   const filteredKeys = keys.filter((k) => {
     if (currentOrgId && k.issued_to_organization_id !== currentOrgId) return false;
@@ -101,7 +110,7 @@ export const KeysPage: React.FC = () => {
           setSelectedProductId(id || null);
         }}
         productOptions={products.map((p) => ({ label: p.name, value: p.id }))}
-        totalCount={keys.filter((key) => !currentOrgId || key.issued_to_organization_id === currentOrgId).length}
+        totalCount={keys.length}
         filteredCount={filteredKeys.length}
         resourceName="keys"
       >
@@ -119,7 +128,11 @@ export const KeysPage: React.FC = () => {
       <Card className="bg-card border-border overflow-hidden rounded-xl">
         <CardContent className="p-0">
           {loadingKeys ? (
-            <div className="p-8 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+            <TableSkeleton columns={6} rows={5} />
+          ) : keysError ? (
+            <div className="p-8 text-center text-xs text-destructive">
+              {extractErrorMessage(keysErrorDetails, 'Failed to load product keys.')}
+            </div>
           ) : filteredKeys.length === 0 ? (
             <div className="p-8 text-center text-xs text-muted-foreground font-mono">
               No keys found

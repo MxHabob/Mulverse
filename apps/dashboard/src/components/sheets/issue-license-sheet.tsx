@@ -83,7 +83,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
 
   const { data: editions = [] } = useEditionsQuery(selectedProdId);
   const { data: plans = [] } = usePlansQuery(selectedProdId);
-  const { data: productKeys = [] } = useKeysByProductQuery(selectedProdId);
+  const { data: productKeys = [] } = useKeysByProductQuery(selectedProdId, selectedOrgId);
   const availableKeys = productKeys.filter(
     (key) =>
       key.issued_to_organization_id === selectedOrgId &&
@@ -91,7 +91,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
       (!key.expires_at || new Date(key.expires_at).getTime() > Date.now()),
   );
 
-  const mutation = useCreateLicenseMutation(selectedProdId);
+  const mutation = useCreateLicenseMutation();
 
   const onSubmit = async (data: CreateLicenseFormValues) => {
     try {

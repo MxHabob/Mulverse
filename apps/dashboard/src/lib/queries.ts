@@ -27,6 +27,7 @@ import {
   renewLicense,
   revokeLicense,
   suspendLicense,
+  listKeysByOrg,
   listKeysByProduct,
   generateKey,
   revokeKey,
@@ -82,9 +83,13 @@ export const queryKeys = {
   channels: (productId: string) => ['products', productId, 'channels'] as const,
   releases: (productId: string) => ['products', productId, 'releases'] as const,
   artifacts: (releaseId: string) => ['releases', releaseId, 'artifacts'] as const,
-  keysByProduct: (productId: string) => ['products', productId, 'keys'] as const,
-  licensesByProduct: (productId: string) => ['products', productId, 'licenses'] as const,
-  licensesByOrg: (orgId: string) => ['organizations', orgId, 'licenses'] as const,
+  productKeys: ['productKeys'] as const,
+  keysByProduct: (productId: string, orgId = 'all') =>
+    ['productKeys', 'product', productId, 'organization', orgId] as const,
+  licenses: ['licenses'] as const,
+  licensesByProduct: (productId: string, orgId = 'all') =>
+    ['licenses', 'product', productId, 'organization', orgId] as const,
+  licensesByOrg: (orgId: string) => ['licenses', 'organization', orgId] as const,
   organizations: ['organizations'] as const,
   employees: (orgId: string) => ['organizations', orgId, 'employees'] as const,
   departments: (orgId: string) => ['organizations', orgId, 'departments'] as const,
@@ -383,12 +388,21 @@ export const useUpdateOrganizationMutation = () => {
 // ==========================================
 // Licenses Queries & Mutations
 // ==========================================
-export const useLicensesByProductQuery = (productId?: string | null) => {
+export const useLicensesByProductQuery = (
+  productId?: string | null,
+  organizationId?: string | null,
+) => {
   return useQuery({
-    queryKey: queryKeys.licensesByProduct(productId ?? ''),
+    queryKey: queryKeys.licensesByProduct(productId ?? '', organizationId ?? 'all'),
     queryFn: async () => {
       if (!productId) return [];
+      if (organizationId) {
+        const resp = await listLicensesByOrg({ path: { id: organizationId } });
+        if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load licenses'));
+        return (resp.data ?? []).filter((license) => license.product_id === productId);
+      }
       const resp = await listLicensesByProduct({ path: { product_id: productId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load licenses'));
       return resp.data ?? [];
     },
     enabled: !!productId,
@@ -401,13 +415,14 @@ export const useLicensesByOrgQuery = (orgId?: string | null) => {
     queryFn: async () => {
       if (!orgId) return [];
       const resp = await listLicensesByOrg({ path: { id: orgId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load licenses'));
       return resp.data ?? [];
     },
     enabled: !!orgId,
   });
 };
 
-export const useCreateLicenseMutation = (productId?: string) => {
+export const useCreateLicenseMutation = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateLicenseRequest) => {
@@ -416,13 +431,13 @@ export const useCreateLicenseMutation = (productId?: string) => {
       return resp.data;
     },
     onSuccess: () => {
-      if (productId) qc.invalidateQueries({ queryKey: queryKeys.licensesByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.licenses });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useRenewLicenseMutation = (productId?: string) => {
+export const useRenewLicenseMutation = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({
@@ -441,13 +456,13 @@ export const useRenewLicenseMutation = (productId?: string) => {
       return resp.data;
     },
     onSuccess: () => {
-      if (productId) qc.invalidateQueries({ queryKey: queryKeys.licensesByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.licenses });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useRevokeLicenseMutation = (productId?: string) => {
+export const useRevokeLicenseMutation = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({
@@ -466,13 +481,13 @@ export const useRevokeLicenseMutation = (productId?: string) => {
       return resp.data;
     },
     onSuccess: () => {
-      if (productId) qc.invalidateQueries({ queryKey: queryKeys.licensesByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.licenses });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useSuspendLicenseMutation = (productId?: string) => {
+export const useSuspendLicenseMutation = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (licenseId: string) => {
@@ -482,7 +497,7 @@ export const useSuspendLicenseMutation = (productId?: string) => {
       return resp.data;
     },
     onSuccess: () => {
-      if (productId) qc.invalidateQueries({ queryKey: queryKeys.licensesByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.licenses });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
@@ -491,12 +506,21 @@ export const useSuspendLicenseMutation = (productId?: string) => {
 // ==========================================
 // Product Keys Queries & Mutations
 // ==========================================
-export const useKeysByProductQuery = (productId?: string | null) => {
+export const useKeysByProductQuery = (
+  productId?: string | null,
+  organizationId?: string | null,
+) => {
   return useQuery({
-    queryKey: queryKeys.keysByProduct(productId ?? ''),
+    queryKey: queryKeys.keysByProduct(productId ?? '', organizationId ?? 'all'),
     queryFn: async () => {
       if (!productId) return [];
+      if (organizationId) {
+        const resp = await listKeysByOrg({ path: { id: organizationId } });
+        if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load product keys'));
+        return (resp.data ?? []).filter((key) => key.product_id === productId);
+      }
       const resp = await listKeysByProduct({ path: { product_id: productId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load product keys'));
       return resp.data ?? [];
     },
     enabled: !!productId,
@@ -512,13 +536,13 @@ export const useGenerateKeyMutation = (productId: string) => {
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.keysByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.productKeys });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useRevokeKeyMutation = (productId?: string) => {
+export const useRevokeKeyMutation = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ keyId, reason }: { keyId: string; reason: string }) => {
@@ -527,7 +551,7 @@ export const useRevokeKeyMutation = (productId?: string) => {
       return resp.data;
     },
     onSuccess: () => {
-      if (productId) qc.invalidateQueries({ queryKey: queryKeys.keysByProduct(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.productKeys });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });

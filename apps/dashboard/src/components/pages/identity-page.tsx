@@ -26,6 +26,7 @@ import { usePlatformStore } from '@/lib/store';
 import { useTabFilter } from '@/lib/filters';
 import { openSheet } from '@/lib/sheets';
 import { Card, CardContent } from '@mulverse/ui/components/card';
+import { TableSkeleton } from '@/components/loading/data-skeletons';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
 import { Input } from '@mulverse/ui/components/input';
@@ -348,7 +349,7 @@ export const IdentityPage: React.FC = () => {
                   value={inviteRoleId}
                   onValueChange={(val) => setInviteRoleId(val)}
                 >
-                  <SelectTrigger className="h-8 text-xs bg-card border-border text-foreground rounded-lg min-w-[140px]">
+                  <SelectTrigger className="h-8 text-xs bg-card border-border text-foreground rounded-lg min-w-35">
                     <SelectValue placeholder="Select Role..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -602,7 +603,7 @@ export const IdentityPage: React.FC = () => {
           <Card className="bg-card border-border overflow-hidden rounded-xl">
             <CardContent className="p-0">
               {loadingEmployees ? (
-                <div className="p-8 text-center text-xs text-muted-foreground font-mono">Loading...</div>
+                <TableSkeleton columns={5} rows={5} />
               ) : employees.length === 0 ? (
                 <div className="p-8 text-center text-xs text-muted-foreground font-mono">
                   No employees in this organization
