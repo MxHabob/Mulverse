@@ -172,7 +172,10 @@ impl OrganizationService {
     fn validate_claimed_profile(profile: &OrganizationProfile) -> Result<()> {
         if profile.institution_type.trim().is_empty()
             || profile.institution_type.chars().count() > 50
-            || profile.name_ar.as_ref().is_some_and(|value| value.chars().count() > 200)
+            || profile
+                .name_ar
+                .as_ref()
+                .is_some_and(|value| value.chars().count() > 200)
             || profile
                 .organization_size
                 .as_ref()

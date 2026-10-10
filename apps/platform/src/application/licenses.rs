@@ -336,10 +336,7 @@ impl LicenseService {
         })
     }
 
-    pub async fn find_by_product_key_id(
-        &self,
-        product_key_id: Uuid,
-    ) -> Result<Option<License>> {
+    pub async fn find_by_product_key_id(&self, product_key_id: Uuid) -> Result<Option<License>> {
         self.license_repo
             .find_by_product_key_id(product_key_id)
             .await

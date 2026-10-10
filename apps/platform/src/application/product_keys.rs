@@ -6,8 +6,8 @@ use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::catalog::CatalogRepository;
-use crate::domain::organizations::{OrganizationRepository, OrganizationStatus};
 use crate::domain::organizations::OrganizationProfile;
+use crate::domain::organizations::{OrganizationRepository, OrganizationStatus};
 use crate::domain::product_keys::{ProductKey, ProductKeyRepository, ProductKeyStatus};
 use crate::domain::products::ProductRepository;
 use crate::error::{AppError, Result};
@@ -178,9 +178,7 @@ impl ProductKeyService {
                 .organization_repo
                 .find_by_id(organization_id)
                 .await?
-                .ok_or_else(|| {
-                    AppError::not_found("Organization", organization_id.to_string())
-                })?;
+                .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))?;
             if organization.status != OrganizationStatus::Active {
                 return Err(AppError::validation("Organization is not active"));
             }
@@ -240,10 +238,7 @@ impl ProductKeyService {
         })
     }
 
-    pub async fn claim_key(
-        &self,
-        req: ClaimProductKeyRequest,
-    ) -> Result<ClaimProductKeyResponse> {
+    pub async fn claim_key(&self, req: ClaimProductKeyRequest) -> Result<ClaimProductKeyResponse> {
         let normalized = Self::normalize_key(&req.product_key);
         if normalized.is_empty() || normalized.len() > 100 {
             return Err(AppError::validation("Product key is invalid"));
@@ -258,8 +253,19 @@ impl ProductKeyService {
         if key.status != ProductKeyStatus::Issued {
             return Err(AppError::conflict("This product key cannot be claimed"));
         }
-        if key.expires_at.is_some_and(|expires_at| expires_at <= Utc::now()) {
+        if key
+            .expires_at
+            .is_some_and(|expires_at| expires_at <= Utc::now())
+        {
             return Err(AppError::forbidden("This product key has expired"));
+        }
+        if key
+            .issued_to_organization_id
+            .is_some_and(|organization_id| organization_id != req.organization_id)
+        {
+            return Err(AppError::conflict(
+                "This product key is assigned to another organization",
+            ));
         }
 
         self.organization_service
@@ -413,11 +419,7 @@ impl ProductKeyService {
         Ok(key)
     }
 
-    pub async fn update_key(
-        &self,
-        id: Uuid,
-        req: UpdateProductKeyRequest,
-    ) -> Result<ProductKey> {
+    pub async fn update_key(&self, id: Uuid, req: UpdateProductKeyRequest) -> Result<ProductKey> {
         let mut key = self.get_key_by_id(id).await?;
         if !matches!(
             key.status,

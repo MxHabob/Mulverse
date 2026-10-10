@@ -13,7 +13,9 @@ use mulverse_platform::application::licenses::{
 use mulverse_platform::application::organizations::{
     AttachProductRequest, CreateOrganizationRequest, OrganizationService,
 };
-use mulverse_platform::application::product_keys::{GenerateKeyRequest, ProductKeyService};
+use mulverse_platform::application::product_keys::{
+    ClaimProductKeyRequest, GenerateKeyRequest, ProductKeyService,
+};
 use mulverse_platform::application::products::{CreateProductRequest, ProductService};
 use mulverse_platform::application::releases::{
     CheckUpdateRequest, CreateArtifactRequest, CreateChannelRequest, CreateReleaseRequest,
@@ -21,6 +23,7 @@ use mulverse_platform::application::releases::{
 };
 use mulverse_platform::domain::catalog::{PlanEntitlement, PlanLimit};
 use mulverse_platform::domain::entitlements::EntitlementType;
+use mulverse_platform::domain::organizations::OrganizationProfile;
 use mulverse_platform::domain::products::ProductType;
 use mulverse_platform::domain::signing::SigningService;
 use mulverse_platform::infrastructure::database;
@@ -378,6 +381,68 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
     assert!(invalid_plan_key.is_err());
 
     assert!(key_gen.raw_key.starts_with("ORBIS_LIFECYCLE_TEST-"));
+
+    let reseller_key = product_key_service
+        .generate_key(
+            product.id,
+            GenerateKeyRequest {
+                edition_id: Some(edition.id),
+                plan_id: Some(plan.id),
+                issued_to_organization_id: None,
+                validity_days: Some(365),
+                license_validity_days: Some(30),
+            },
+        )
+        .await
+        .expect("Failed to generate reseller key");
+    let organization_profile = OrganizationProfile {
+        name_ar: None,
+        institution_type: "school".to_string(),
+        organization_size: Some("medium".to_string()),
+        educational_track: Some("national".to_string()),
+        country_code: Some("SA".to_string()),
+        country_name: Some("Saudi Arabia".to_string()),
+        region_name: Some("Riyadh".to_string()),
+        city: Some("Riyadh".to_string()),
+    };
+    let claim_request = ClaimProductKeyRequest {
+        product_key: reseller_key.raw_key.clone(),
+        organization_id: org.id,
+        organization_name: org.name.clone(),
+        organization_slug: org.slug.clone(),
+        organization_profile: organization_profile.clone(),
+    };
+    let claim = product_key_service
+        .claim_key(claim_request)
+        .await
+        .expect("Failed to claim reseller key");
+    assert_eq!(claim.organization_id, org.id);
+    assert!(
+        claim.valid_until.is_some_and(
+            |valid_until| valid_until > chrono::Utc::now() + chrono::Duration::days(29)
+        )
+    );
+    let replayed_claim = product_key_service
+        .claim_key(ClaimProductKeyRequest {
+            product_key: reseller_key.raw_key.clone(),
+            organization_id: org.id,
+            organization_name: org.name.clone(),
+            organization_slug: org.slug.clone(),
+            organization_profile: organization_profile.clone(),
+        })
+        .await
+        .expect("A repeated claim for the same organization should be idempotent");
+    assert_eq!(replayed_claim.license_id, claim.license_id);
+    let wrong_organization_claim = product_key_service
+        .claim_key(ClaimProductKeyRequest {
+            product_key: reseller_key.raw_key,
+            organization_id: Uuid::new_v4(),
+            organization_name: "Different Academy".to_string(),
+            organization_slug: "different-academy".to_string(),
+            organization_profile,
+        })
+        .await;
+    assert!(wrong_organization_claim.is_err());
 
     // 7. Issue License with Entitlements & Limits
     let license_details = license_service
