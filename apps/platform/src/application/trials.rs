@@ -174,11 +174,18 @@ impl TrialService {
 
         if let Some(existing) = existing {
             let dto = trial_device_into_dto(existing.clone())?;
+            if dto.status == "revoked" {
+                return Err(AppError::forbidden(
+                    "This device trial has been revoked",
+                ));
+            }
             if dto.status != "active" {
                 return Err(AppError::forbidden("This device trial is no longer active"));
             }
             if now >= dto.trial_expires_at {
-                return Err(AppError::forbidden("The 30-day trial period has expired"));
+                return Err(AppError::forbidden(
+                    "The 30-day trial period has expired",
+                ));
             }
             if existing
                 .organization_id
@@ -250,6 +257,11 @@ impl TrialService {
             .await?
             .ok_or_else(|| AppError::internal("Trial registration was not persisted"))?;
         let created_dto = trial_device_into_dto(created.clone())?;
+        if created_dto.status == "revoked" {
+            return Err(AppError::forbidden(
+                "This device trial has been revoked",
+            ));
+        }
         if created_dto.status != "active" || now >= created_dto.trial_expires_at {
             return Err(AppError::forbidden("This device trial is no longer active"));
         }
@@ -291,8 +303,18 @@ impl TrialService {
 
         let dto = trial_device_into_dto(model.clone())?;
         let now = Utc::now();
-        if dto.status != "active" || now >= dto.trial_expires_at {
+        if dto.status == "revoked" {
+            return Err(AppError::forbidden(
+                "This device trial has been revoked",
+            ));
+        }
+        if dto.status != "active" {
             return Err(AppError::forbidden("This device trial is no longer active"));
+        }
+        if now >= dto.trial_expires_at {
+            return Err(AppError::forbidden(
+                "The 30-day trial period has expired",
+            ));
         }
         let model = self
             .bind_device_organization(model, request.organization_id)
