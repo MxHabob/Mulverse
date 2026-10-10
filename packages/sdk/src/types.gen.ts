@@ -13,6 +13,7 @@ export type ActivateRequest = {
     installation_id: string;
     license_id?: string | null;
     machine_label?: string | null;
+    organization_id: string;
     platform: string;
     /**
      * Product key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX") OR direct license ID
@@ -88,10 +89,6 @@ export type AuditEvent = {
 export type AuditQuery = {
     limit?: number | null;
     offset?: number | null;
-};
-
-export type BindTrialOrganizationRequest = {
-    organization_id: string;
 };
 
 export type CatalogItemStatus = 'active' | 'deprecated' | 'disabled';
@@ -184,6 +181,7 @@ export type CreateLimitRequest = {
 
 export type CreateOrganizationRequest = {
     name: string;
+    profile?: null | OrganizationProfile;
     slug: string;
 };
 
@@ -497,6 +495,7 @@ export type Organization = {
     created_at: string;
     id: string;
     name: string;
+    profile?: null | OrganizationProfile;
     slug: string;
     status: OrganizationStatus;
     updated_at: string;
@@ -524,6 +523,17 @@ export type OrganizationMembership = {
     status: MembershipStatus;
     updated_at: string;
     user_id: string;
+};
+
+export type OrganizationProfile = {
+    city?: string | null;
+    country_code?: string | null;
+    country_name?: string | null;
+    educational_track?: string | null;
+    institution_type: string;
+    name_ar?: string | null;
+    organization_size?: string | null;
+    region_name?: string | null;
 };
 
 export type OrganizationStatus = 'active' | 'suspended' | 'terminated';
@@ -696,6 +706,7 @@ export type RefreshTrialRequest = {
     device_public_key: string;
     device_signature: string;
     installation_id: string;
+    organization_id: string;
     trial_id: string;
 };
 
@@ -707,6 +718,10 @@ export type RegisterTrialRequest = {
     device_signature: string;
     installation_id: string;
     machine_label?: string | null;
+    organization_id: string;
+    organization_name: string;
+    organization_profile: OrganizationProfile;
+    organization_slug: string;
     platform: string;
 };
 
@@ -964,6 +979,7 @@ export type UpdateLimitRequest = {
 
 export type UpdateOrganizationRequest = {
     name?: string | null;
+    profile?: null | OrganizationProfile;
     status?: null | OrganizationStatus;
 };
 
@@ -976,11 +992,26 @@ export type UpdatePlanRequest = {
     status?: null | CatalogItemStatus;
 };
 
+export type UpdateProductKeyRequest = {
+    expires_at?: string | null;
+    issued_to_organization_id?: string | null;
+};
+
 export type UpdateProductRequest = {
     description?: string | null;
     name?: string | null;
     product_type?: null | ProductType;
     status?: null | ProductStatus;
+};
+
+export type UpdateRoleRequest = {
+    description?: string | null;
+    name?: string | null;
+    slug?: string | null;
+};
+
+export type UpdateTrialOrganizationRequest = {
+    organization_id?: string | null;
 };
 
 export type UpdateTrialStatusRequest = {
@@ -1050,11 +1081,11 @@ export type VerifyOrRefreshRequest = {
 
 export type ListRecentAuditData = {
     body?: never;
-    path: {
-        limit: number | null;
-        offset: number | null;
+    path?: never;
+    query?: {
+        limit?: number;
+        offset?: number;
     };
-    query?: never;
     url: '/api/v1/admin/audit';
 };
 
@@ -1074,10 +1105,11 @@ export type ListOrgAuditData = {
          * Organization ID
          */
         org_id: string;
-        limit: number | null;
-        offset: number | null;
     };
-    query?: never;
+    query?: {
+        limit?: number;
+        offset?: number;
+    };
     url: '/api/v1/admin/audit/organizations/{org_id}';
 };
 
@@ -1097,10 +1129,11 @@ export type ListProductAuditData = {
          * Product ID
          */
         product_id: string;
-        limit: number | null;
-        offset: number | null;
     };
-    query?: never;
+    query?: {
+        limit?: number;
+        offset?: number;
+    };
     url: '/api/v1/admin/audit/products/{product_id}';
 };
 
@@ -1302,6 +1335,34 @@ export type GetKeyResponses = {
 };
 
 export type GetKeyResponse = GetKeyResponses[keyof GetKeyResponses];
+
+export type UpdateKeyData = {
+    body: UpdateProductKeyRequest;
+    path: {
+        /**
+         * Key ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/keys/{id}';
+};
+
+export type UpdateKeyErrors = {
+    /**
+     * Activated keys cannot be edited
+     */
+    409: unknown;
+};
+
+export type UpdateKeyResponses = {
+    /**
+     * Product key updated
+     */
+    200: ProductKey;
+};
+
+export type UpdateKeyResponse = UpdateKeyResponses[keyof UpdateKeyResponses];
 
 export type RevokeKeyData = {
     body: RevokeKeyRequest;
@@ -1567,6 +1628,34 @@ export type CreateOrganizationResponses = {
 };
 
 export type CreateOrganizationResponse = CreateOrganizationResponses[keyof CreateOrganizationResponses];
+
+export type DeleteOrganizationData = {
+    body?: never;
+    path: {
+        /**
+         * Organization ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/organizations/{id}';
+};
+
+export type DeleteOrganizationErrors = {
+    /**
+     * Organization not found
+     */
+    404: unknown;
+};
+
+export type DeleteOrganizationResponses = {
+    /**
+     * Organization terminated
+     */
+    200: Organization;
+};
+
+export type DeleteOrganizationResponse = DeleteOrganizationResponses[keyof DeleteOrganizationResponses];
 
 export type GetOrganizationData = {
     body?: never;
@@ -1875,6 +1964,63 @@ export type CreateRoleResponses = {
 };
 
 export type CreateRoleResponse = CreateRoleResponses[keyof CreateRoleResponses];
+
+export type DeleteRoleData = {
+    body?: never;
+    path: {
+        /**
+         * Organization ID
+         */
+        id: string;
+        /**
+         * Role ID
+         */
+        role_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/organizations/{id}/roles/{role_id}';
+};
+
+export type DeleteRoleErrors = {
+    /**
+     * System roles cannot be deleted
+     */
+    403: unknown;
+};
+
+export type DeleteRoleResponses = {
+    /**
+     * Organization role deleted
+     */
+    204: void;
+};
+
+export type DeleteRoleResponse = DeleteRoleResponses[keyof DeleteRoleResponses];
+
+export type UpdateRoleData = {
+    body: UpdateRoleRequest;
+    path: {
+        /**
+         * Organization ID
+         */
+        id: string;
+        /**
+         * Role ID
+         */
+        role_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/organizations/{id}/roles/{role_id}';
+};
+
+export type UpdateRoleResponses = {
+    /**
+     * Organization role updated
+     */
+    200: Role;
+};
+
+export type UpdateRoleResponse = UpdateRoleResponses[keyof UpdateRoleResponses];
 
 export type GetEmployeeData = {
     body?: never;
@@ -2622,8 +2768,8 @@ export type ListTrialDevicesResponses = {
 
 export type ListTrialDevicesResponse = ListTrialDevicesResponses[keyof ListTrialDevicesResponses];
 
-export type BindTrialDeviceOrganizationData = {
-    body: BindTrialOrganizationRequest;
+export type UpdateTrialDeviceOrganizationData = {
+    body: UpdateTrialOrganizationRequest;
     path: {
         /**
          * Trial device ID
@@ -2634,14 +2780,14 @@ export type BindTrialDeviceOrganizationData = {
     url: '/api/v1/admin/trials/{id}/organization';
 };
 
-export type BindTrialDeviceOrganizationResponses = {
+export type UpdateTrialDeviceOrganizationResponses = {
     /**
-     * Trial device organization assigned
+     * Trial organization assignment updated
      */
     200: TrialDeviceDto;
 };
 
-export type BindTrialDeviceOrganizationResponse = BindTrialDeviceOrganizationResponses[keyof BindTrialDeviceOrganizationResponses];
+export type UpdateTrialDeviceOrganizationResponse = UpdateTrialDeviceOrganizationResponses[keyof UpdateTrialDeviceOrganizationResponses];
 
 export type RevokeTrialDeviceData = {
     body?: never;
@@ -2687,11 +2833,11 @@ export type UpdateTrialDeviceStatusResponse = UpdateTrialDeviceStatusResponses[k
 
 export type ListUsersData = {
     body?: never;
-    path: {
-        limit: number | null;
-        offset: number | null;
+    path?: never;
+    query?: {
+        limit?: number;
+        offset?: number;
     };
-    query?: never;
     url: '/api/v1/admin/users';
 };
 
@@ -2726,6 +2872,34 @@ export type CreateUserResponses = {
 };
 
 export type CreateUserResponse = CreateUserResponses[keyof CreateUserResponses];
+
+export type DeleteUserData = {
+    body?: never;
+    path: {
+        /**
+         * User ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}';
+};
+
+export type DeleteUserErrors = {
+    /**
+     * User not found
+     */
+    404: unknown;
+};
+
+export type DeleteUserResponses = {
+    /**
+     * User deactivated
+     */
+    200: User;
+};
+
+export type DeleteUserResponse = DeleteUserResponses[keyof DeleteUserResponses];
 
 export type GetUserData = {
     body?: never;

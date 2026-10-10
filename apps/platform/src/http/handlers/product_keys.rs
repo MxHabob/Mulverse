@@ -5,7 +5,7 @@ use axum::response::IntoResponse;
 use uuid::Uuid;
 
 use crate::application::product_keys::{
-    GenerateKeyRequest, GeneratedKeyResponse, RevokeKeyRequest,
+    GenerateKeyRequest, GeneratedKeyResponse, RevokeKeyRequest, UpdateProductKeyRequest,
 };
 use crate::domain::product_keys::ProductKey;
 use crate::error::Result;
@@ -53,6 +53,25 @@ pub async fn get_key(
 ) -> Result<impl IntoResponse> {
     let key = state.product_key_service.get_key_by_id(id).await?;
     Ok(Json(key))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/keys/{id}",
+    tag = "keys",
+    params(("id" = Uuid, Path, description = "Key ID")),
+    request_body = UpdateProductKeyRequest,
+    responses(
+        (status = 200, description = "Product key updated", body = ProductKey),
+        (status = 409, description = "Activated keys cannot be edited")
+    )
+)]
+pub async fn update_key(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<UpdateProductKeyRequest>,
+) -> Result<impl IntoResponse> {
+    Ok(Json(state.product_key_service.update_key(id, req).await?))
 }
 
 #[utoipa::path(

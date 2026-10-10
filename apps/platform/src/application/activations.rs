@@ -18,6 +18,7 @@ pub struct ActivateRequest {
     /// Product key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX") OR direct license ID
     pub product_key: Option<String>,
     pub license_id: Option<Uuid>,
+    pub organization_id: Uuid,
     /// Unique application installation ID generated on the client machine
     pub installation_id: String,
     pub platform: String,
@@ -220,6 +221,12 @@ impl ActivationService {
         } else {
             return Err(AppError::validation(
                 "Either product_key or license_id must be provided",
+            ));
+        }
+
+        if license.organization_id != req.organization_id {
+            return Err(AppError::forbidden(
+                "The license is not assigned to the active organization",
             ));
         }
 
@@ -942,6 +949,7 @@ mod tests {
         let request = ActivateRequest {
             product_key: Some(raw_key.to_string()),
             license_id: None,
+            organization_id,
             installation_id: "install-123".to_string(),
             platform: "windows".to_string(),
             app_version: None,
@@ -962,10 +970,30 @@ mod tests {
         explicitly_linked.product_key_id = Some(key.id);
         repo.update(&explicitly_linked).await.unwrap();
 
+        let mismatched_organization = service
+            .activate(ActivateRequest {
+                product_key: Some(raw_key.to_string()),
+                license_id: None,
+                organization_id: Uuid::new_v4(),
+                installation_id: "wrong-organization-install".to_string(),
+                platform: "windows".to_string(),
+                app_version: None,
+                machine_label: None,
+            })
+            .await;
+        assert!(
+            matches!(
+                mismatched_organization,
+                Err(crate::error::AppError::Forbidden { .. })
+            ),
+            "activation must reject a license for a different active organization"
+        );
+
         let result = service
             .activate(ActivateRequest {
                 product_key: Some(raw_key.to_string()),
                 license_id: None,
+                organization_id,
                 installation_id: "install-123".to_string(),
                 platform: "windows".to_string(),
                 app_version: None,

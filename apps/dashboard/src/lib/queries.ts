@@ -22,6 +22,11 @@ import {
   listOrganizations,
   createOrganization,
   updateOrganization,
+  deleteOrganization,
+  listOrgProducts,
+  attachProductToOrg,
+  listMembers,
+  inviteMember,
   listLicensesByProduct,
   listLicensesByOrg,
   createLicense,
@@ -33,6 +38,7 @@ import {
   listKeysByOrg,
   listKeysByProduct,
   generateKey,
+  updateKey,
   revokeKey,
   listChannels,
   createChannel,
@@ -45,11 +51,14 @@ import {
   listUsers,
   createUser,
   updateUser,
+  deleteUser,
   listEmployees,
   createEmployee,
   listDepartments,
   listRoles,
   createRole,
+  updateRole,
+  deleteRole,
   listPermissions,
   listRecentAudit,
   getActivePublicKey,
@@ -64,6 +73,8 @@ import {
   type UpdateEntitlementRequest,
   type CreateOrganizationRequest,
   type UpdateOrganizationRequest,
+  type UpdateProductKeyRequest,
+  type AttachProductRequest,
   type CreateLicenseRequest,
   type UpdateLicenseRequest,
   type GenerateKeyRequest,
@@ -74,6 +85,7 @@ import {
   type UpdateUserRequest,
   type CreateEmployeeRequest,
   type CreateRoleRequest,
+  type UpdateRoleRequest,
 } from '@mulverse/sdk';
 
 // Query Keys
@@ -97,12 +109,31 @@ export const queryKeys = {
   licensesByOrg: (orgId: string) => ['licenses', 'organization', orgId] as const,
   licenseDetails: (licenseId: string) => ['licenses', licenseId, 'details'] as const,
   organizations: ['organizations'] as const,
+  organizationProducts: (orgId: string) => ['organizations', orgId, 'products'] as const,
+  organizationMembers: (orgId: string) => ['organizations', orgId, 'members'] as const,
   employees: (orgId: string) => ['organizations', orgId, 'employees'] as const,
   departments: (orgId: string) => ['organizations', orgId, 'departments'] as const,
   roles: (orgId: string) => ['organizations', orgId, 'roles'] as const,
   permissions: ['permissions'] as const,
   users: ['users'] as const,
   audit: ['audit'] as const,
+};
+
+export const useDeleteOrganizationMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const resp = await deleteOrganization({ path: { id } });
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to terminate organization'));
+      }
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.organizations });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
 };
 
 // ==========================================
@@ -120,6 +151,23 @@ export const usePublicKeyQuery = () => {
   });
 };
 
+export const useUpdateKeyMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: string; body: UpdateProductKeyRequest }) => {
+      const resp = await updateKey({ path: { id }, body });
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to update product key'));
+      }
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.productKeys });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
 // ==========================================
 // Products & Catalog Queries & Mutations
 // ==========================================
@@ -134,6 +182,23 @@ export const useProductsQuery = () => {
   });
 };
 
+export const useDeleteUserMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const resp = await deleteUser({ path: { id } });
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to deactivate user'));
+      }
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.users });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
 export const useCreateProductMutation = () => {
   const qc = useQueryClient();
   return useMutation({
@@ -144,6 +209,40 @@ export const useCreateProductMutation = () => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.products });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useUpdateRoleMutation = (orgId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ roleId, body }: { roleId: string; body: UpdateRoleRequest }) => {
+      const resp = await updateRole({ path: { id: orgId, role_id: roleId }, body });
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to update role'));
+      }
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.roles(orgId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useDeleteRoleMutation = (orgId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (roleId: string) => {
+      const resp = await deleteRole({ path: { id: orgId, role_id: roleId } });
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to delete role'));
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.roles(orgId) });
+      qc.invalidateQueries({ queryKey: queryKeys.organizationMembers(orgId) });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
@@ -386,7 +485,9 @@ export const useCreateOrganizationMutation = () => {
   return useMutation({
     mutationFn: async (body: CreateOrganizationRequest) => {
       const resp = await createOrganization({ body });
-      if (resp.error) throw new Error('Failed to create organization');
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to create organization'));
+      }
       return resp.data;
     },
     onSuccess: () => {
@@ -401,11 +502,77 @@ export const useUpdateOrganizationMutation = () => {
   return useMutation({
     mutationFn: async ({ id, body }: { id: string; body: UpdateOrganizationRequest }) => {
       const resp = await updateOrganization({ path: { id }, body });
-      if (resp.error) throw new Error('Failed to update organization');
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to update organization'));
+      }
       return resp.data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.organizations });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useOrganizationProductsQuery = (orgId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.organizationProducts(orgId ?? ''),
+    queryFn: async () => {
+      if (!orgId) return [];
+      const resp = await listOrgProducts({ path: { id: orgId } });
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to load organization products'));
+      }
+      return resp.data ?? [];
+    },
+    enabled: !!orgId,
+  });
+};
+
+export const useAttachProductToOrganizationMutation = (orgId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: AttachProductRequest) => {
+      const resp = await attachProductToOrg({ path: { id: orgId }, body });
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to attach product to organization'));
+      }
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.organizationProducts(orgId) });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useOrganizationMembersQuery = (orgId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.organizationMembers(orgId ?? ''),
+    queryFn: async () => {
+      if (!orgId) return [];
+      const resp = await listMembers({ path: { id: orgId } });
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to load organization members'));
+      }
+      return resp.data ?? [];
+    },
+    enabled: !!orgId,
+  });
+};
+
+export const useInviteOrganizationMemberMutation = (orgId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { email: string; role_id: string; invited_by: string }) => {
+      const resp = await inviteMember({ path: { id: orgId }, body });
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to invite organization member'));
+      }
+      return resp.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.organizationMembers(orgId) });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
@@ -731,7 +898,7 @@ export const useUsersQuery = () => {
   return useQuery({
     queryKey: queryKeys.users,
     queryFn: async () => {
-      const resp = await listUsers({ path: { limit: 50, offset: 0 } });
+      const resp = await listUsers({ query: { limit: 50, offset: 0 } });
       return resp.data ?? [];
     },
   });
@@ -850,7 +1017,7 @@ export const useAuditQuery = () => {
   return useQuery({
     queryKey: queryKeys.audit,
     queryFn: async () => {
-      const resp = await listRecentAudit({ path: { limit: 50, offset: 0 } });
+      const resp = await listRecentAudit({ query: { limit: 50, offset: 0 } });
       return resp.data ?? [];
     },
   });

@@ -17,6 +17,13 @@ pub struct CreateRoleRequest {
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct UpdateRoleRequest {
+    pub name: Option<String>,
+    pub slug: Option<String>,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct InviteMemberRequest {
     pub email: String,
     pub role_id: Uuid,
@@ -79,6 +86,69 @@ impl RbacService {
 
     pub async fn list_roles(&self, org_id: Uuid) -> Result<Vec<Role>> {
         self.rbac_repo.list_roles_by_organization(org_id).await
+    }
+
+    pub async fn update_organization_role(
+        &self,
+        org_id: Uuid,
+        role_id: Uuid,
+        req: UpdateRoleRequest,
+    ) -> Result<Role> {
+        let mut role = self
+            .rbac_repo
+            .find_role_by_id(role_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Role", role_id.to_string()))?;
+        if role.is_system || role.organization_id != Some(org_id) {
+            return Err(AppError::forbidden(
+                "Only roles belonging to this organization can be updated",
+            ));
+        }
+        if let Some(name) = req.name {
+            let name = name.trim();
+            if name.is_empty() {
+                return Err(AppError::validation("Role name cannot be empty"));
+            }
+            role.name = name.to_owned();
+        }
+        if let Some(slug) = req.slug {
+            let slug = slug.trim().to_lowercase();
+            if slug.is_empty() {
+                return Err(AppError::validation("Role slug cannot be empty"));
+            }
+            role.slug = slug;
+        }
+        if let Some(description) = req.description {
+            role.description = (!description.trim().is_empty()).then(|| description.trim().to_owned());
+        }
+        role.updated_at = Utc::now();
+        self.rbac_repo.update_role(&role).await?;
+
+        let audit = AuditEvent::new("ROLE_UPDATED", "Role", role.id.to_string(), "UPDATE")
+            .with_organization(org_id)
+            .with_details(format!("Updated role {}", role.name));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(role)
+    }
+
+    pub async fn delete_organization_role(&self, org_id: Uuid, role_id: Uuid) -> Result<()> {
+        let role = self
+            .rbac_repo
+            .find_role_by_id(role_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Role", role_id.to_string()))?;
+        if role.is_system || role.organization_id != Some(org_id) {
+            return Err(AppError::forbidden(
+                "Only roles belonging to this organization can be deleted",
+            ));
+        }
+        self.rbac_repo.delete_role(role_id).await?;
+
+        let audit = AuditEvent::new("ROLE_DELETED", "Role", role.id.to_string(), "DELETE")
+            .with_organization(org_id)
+            .with_details(format!("Deleted role {}", role.name));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(())
     }
 
     pub async fn list_permissions(&self) -> Result<Vec<Permission>> {

@@ -210,6 +210,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .create_organization(CreateOrganizationRequest {
             name: "Acme Academy".to_string(),
             slug: "acme-academy".to_string(),
+            profile: None,
         })
         .await
         .expect("Failed to create organization");
@@ -415,6 +416,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .activate(ActivateRequest {
             product_key: Some(unmatched_key.raw_key),
             license_id: None,
+            organization_id: org.id,
             installation_id: "unmatched-key-installation".to_string(),
             platform: "windows".to_string(),
             app_version: Some("1.0.0".to_string()),
@@ -431,6 +433,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .activate(ActivateRequest {
             product_key: Some(key_gen.raw_key.clone()),
             license_id: None,
+            organization_id: org.id,
             installation_id: "inst_app_desktop_001".to_string(),
             platform: "windows".to_string(),
             app_version: Some("1.0.0".to_string()),
@@ -489,6 +492,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .activate(ActivateRequest {
             product_key: Some(key_gen.raw_key.clone()),
             license_id: None,
+            organization_id: org.id,
             installation_id: "inst_app_desktop_002".to_string(),
             platform: "windows".to_string(),
             app_version: Some("1.0.0".to_string()),
@@ -507,6 +511,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .activate(ActivateRequest {
             product_key: Some(key_gen.raw_key.clone()),
             license_id: None,
+            organization_id: org.id,
             installation_id: "inst_app_desktop_003".to_string(),
             platform: "windows".to_string(),
             app_version: Some("1.0.0".to_string()),
@@ -540,6 +545,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .activate(ActivateRequest {
             product_key: Some(key_gen.raw_key.clone()),
             license_id: None,
+            organization_id: org.id,
             installation_id: "inst_app_desktop_003".to_string(),
             platform: "windows".to_string(),
             app_version: Some("1.0.0".to_string()),
@@ -557,6 +563,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .activate(ActivateRequest {
             product_key: Some(key_gen.raw_key.clone()),
             license_id: None,
+            organization_id: org.id,
             installation_id: "inst_app_desktop_001".to_string(),
             platform: "windows".to_string(),
             app_version: Some("1.0.0".to_string()),
@@ -661,6 +668,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .activate(ActivateRequest {
             product_key: Some(key_gen.raw_key.clone()),
             license_id: None,
+            organization_id: org.id,
             installation_id: "inst_app_desktop_004".to_string(),
             platform: "windows".to_string(),
             app_version: Some("1.0.0".to_string()),
@@ -697,6 +705,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .activate(ActivateRequest {
             product_key: None,
             license_id: Some(expired_license.license.id),
+            organization_id: org.id,
             installation_id: "expired-license-installation".to_string(),
             platform: "windows".to_string(),
             app_version: None,

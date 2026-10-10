@@ -15,6 +15,7 @@ use crate::error::{AppError, Result};
 pub struct CreateOrganizationRequest {
     pub name: String,
     pub slug: String,
+    pub profile: Option<OrganizationProfile>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -74,7 +75,7 @@ impl OrganizationService {
             id: Uuid::new_v4(),
             name,
             slug,
-            profile: None,
+            profile: req.profile,
             status: OrganizationStatus::Active,
             created_at: now,
             updated_at: now,
@@ -129,6 +130,9 @@ impl OrganizationService {
         if let Some(status) = req.status {
             org.status = status;
         }
+        if let Some(profile) = req.profile {
+            org.profile = Some(profile);
+        }
         org.updated_at = Utc::now();
 
         self.org_repo.update(&org).await?;
@@ -141,6 +145,28 @@ impl OrganizationService {
         )
         .with_organization(org.id)
         .with_details(format!("Updated organization {}", org.name));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(org)
+    }
+
+    pub async fn terminate_organization(&self, id: Uuid) -> Result<Organization> {
+        let mut org = self.get_organization(id).await?;
+        if org.status == OrganizationStatus::Terminated {
+            return Ok(org);
+        }
+        org.status = OrganizationStatus::Terminated;
+        org.updated_at = Utc::now();
+        self.org_repo.update(&org).await?;
+
+        let audit = AuditEvent::new(
+            "ORGANIZATION_TERMINATED",
+            "Organization",
+            org.id.to_string(),
+            "TERMINATE",
+        )
+        .with_organization(org.id)
+        .with_details(format!("Terminated organization {}", org.name));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(org)

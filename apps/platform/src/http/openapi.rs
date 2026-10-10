@@ -12,7 +12,7 @@ use crate::application::rbac::*;
 use crate::application::releases::*;
 use crate::application::trials::{
     RefreshTrialRequest, RegisterTrialRequest, TrialChallengeDto, TrialDeviceDto,
-    TrialRegistrationResponse, UpdateTrialStatusRequest,
+    TrialRegistrationResponse, UpdateTrialOrganizationRequest, UpdateTrialStatusRequest,
 };
 use crate::application::users::*;
 use crate::domain::activations::*;
@@ -49,6 +49,7 @@ use crate::http::handlers::*;
         trials::list_trial_devices,
         trials::revoke_trial_device,
         trials::update_trial_device_status,
+        trials::update_trial_device_organization,
         public::public_check_updates,
         public::public_check_tauri_updates,
         public::public_download_update_artifact,
@@ -56,6 +57,7 @@ use crate::http::handlers::*;
         users::get_user,
         users::create_user,
         users::update_user,
+        users::delete_user,
         users::login_user,
         users::get_current_user,
         employees::list_departments,
@@ -65,6 +67,8 @@ use crate::http::handlers::*;
         employees::get_employee,
         rbac::list_roles,
         rbac::create_role,
+        rbac::update_role,
+        rbac::delete_role,
         rbac::list_permissions,
         rbac::list_members,
         rbac::invite_member,
@@ -78,6 +82,7 @@ use crate::http::handlers::*;
         organizations::get_organization,
         organizations::create_organization,
         organizations::update_organization,
+        organizations::delete_organization,
         organizations::attach_product_to_org,
         organizations::list_org_products,
         catalog::list_editions,
@@ -101,6 +106,7 @@ use crate::http::handlers::*;
         entitlements::update_limit,
         product_keys::generate_key,
         product_keys::get_key,
+        product_keys::update_key,
         product_keys::revoke_key,
         product_keys::list_keys_by_product,
         product_keys::list_keys_by_org,
@@ -136,12 +142,13 @@ use crate::http::handlers::*;
             Department, DepartmentStatus, CreateDepartmentRequest, UpdateDepartmentRequest,
             Employee, EmploymentType, EmploymentStatus, CreateEmployeeRequest, UpdateEmployeeRequest,
             Role, Permission, OrganizationMembership, MembershipStatus, OrganizationInvitation, InvitationStatus,
-            CreateRoleRequest, InviteMemberRequest, InviteMemberResponse, rbac::AcceptInvitationRequest,
+            CreateRoleRequest, UpdateRoleRequest, InviteMemberRequest, InviteMemberResponse, rbac::AcceptInvitationRequest,
             ProductEdition, ProductPlan, PlanEntitlement, PlanLimit, CatalogItemStatus,
             CreateEditionRequest, UpdateEditionRequest, CreatePlanRequest, UpdatePlanRequest,
             EntitlementDefinition, LimitDefinition, EntitlementType, DefinitionStatus,
             CreateEntitlementRequest, UpdateEntitlementRequest, CreateLimitRequest, UpdateLimitRequest,
             ProductKey, ProductKeyStatus, GenerateKeyRequest, GeneratedKeyResponse, RevokeKeyRequest,
+            UpdateProductKeyRequest,
             License, LicenseStatus, RenewalState, LicenseEntitlement, LicenseLimit, LicenseDetails,
             CreateLicenseRequest, UpdateLicenseRequest, GrantEntitlementInput, GrantLimitInput, RevokeLicenseRequest, RenewLicenseRequest,
             Activation, ActivationStatus, ActivateRequest, DeactivateRequest, VerifyOrRefreshRequest, ActivationResponse,
@@ -151,6 +158,7 @@ use crate::http::handlers::*;
             PublicUpdateCheckResponse, PublicUpdateArtifact, TauriUpdateManifest,
             trials::TrialDevicesResponse, TrialRegistrationResponse,
             TrialDeviceDto, RegisterTrialRequest, RefreshTrialRequest, UpdateTrialStatusRequest,
+            UpdateTrialOrganizationRequest,
             TrialChallengeDto,
             AuditEvent, audit::AuditQuery
         )

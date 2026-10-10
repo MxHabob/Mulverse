@@ -18,25 +18,19 @@
         "parameters": [
           {
             "name": "limit",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": "integer",
               "format": "int64"
             }
           },
           {
             "name": "offset",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": "integer",
               "format": "int64"
             }
           }
@@ -77,25 +71,19 @@
           },
           {
             "name": "limit",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": "integer",
               "format": "int64"
             }
           },
           {
             "name": "offset",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": "integer",
               "format": "int64"
             }
           }
@@ -136,25 +124,19 @@
           },
           {
             "name": "limit",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": "integer",
               "format": "int64"
             }
           },
           {
             "name": "offset",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": "integer",
               "format": "int64"
             }
           }
@@ -415,6 +397,49 @@
           },
           "404": {
             "description": "Key not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "keys"
+        ],
+        "operationId": "update_key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Key ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Product key updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductKey"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Activated keys cannot be edited"
           }
         }
       }
@@ -925,6 +950,39 @@
             "description": "Organization not found"
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "organizations"
+        ],
+        "operationId": "delete_organization",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Organization ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Organization terminated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Organization"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Organization not found"
+          }
+        }
       }
     },
     "/api/v1/admin/organizations/{id}/departments": {
@@ -1370,6 +1428,94 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/organizations/{id}/roles/{role_id}": {
+      "put": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "update_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Organization ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "description": "Role ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Organization role updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "delete_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Organization ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "description": "Role ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Organization role deleted"
+          },
+          "403": {
+            "description": "System roles cannot be deleted"
           }
         }
       }
@@ -2613,7 +2759,7 @@
         "tags": [
           "trials"
         ],
-        "operationId": "bind_trial_device_organization",
+        "operationId": "update_trial_device_organization",
         "parameters": [
           {
             "name": "id",
@@ -2630,7 +2776,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BindTrialOrganizationRequest"
+                "$ref": "#/components/schemas/UpdateTrialOrganizationRequest"
               }
             }
           },
@@ -2638,7 +2784,7 @@
         },
         "responses": {
           "200": {
-            "description": "Trial device organization assigned",
+            "description": "Trial organization assignment updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -2733,25 +2879,19 @@
         "parameters": [
           {
             "name": "limit",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": "integer",
               "format": "int64"
             }
           },
           {
             "name": "offset",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": "integer",
               "format": "int64"
             }
           }
@@ -2875,6 +3015,39 @@
                 }
               }
             }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "delete_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "User ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User deactivated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found"
           }
         }
       }
@@ -3368,6 +3541,7 @@
       "ActivateRequest": {
         "type": "object",
         "required": [
+          "organization_id",
           "installation_id",
           "platform"
         ],
@@ -3394,6 +3568,10 @@
               "string",
               "null"
             ]
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "platform": {
             "type": "string"
@@ -3635,18 +3813,6 @@
               "null"
             ],
             "format": "int64"
-          }
-        }
-      },
-      "BindTrialOrganizationRequest": {
-        "type": "object",
-        "required": [
-          "organization_id"
-        ],
-        "properties": {
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
           }
         }
       },
@@ -4041,6 +4207,16 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrganizationProfile"
+              }
+            ]
           },
           "slug": {
             "type": "string"
@@ -5141,6 +5317,16 @@
           "name": {
             "type": "string"
           },
+          "profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrganizationProfile"
+              }
+            ]
+          },
           "slug": {
             "type": "string"
           },
@@ -5257,6 +5443,59 @@
           "user_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "OrganizationProfile": {
+        "type": "object",
+        "required": [
+          "institution_type"
+        ],
+        "properties": {
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "educational_track": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "institution_type": {
+            "type": "string"
+          },
+          "name_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organization_size": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "region_name": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -5803,6 +6042,7 @@
           "challenge_id",
           "challenge",
           "installation_id",
+          "organization_id",
           "app_version"
         ],
         "properties": {
@@ -5825,6 +6065,10 @@
           "installation_id": {
             "type": "string"
           },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "trial_id": {
             "type": "string",
             "format": "uuid"
@@ -5839,6 +6083,10 @@
           "challenge_id",
           "challenge",
           "installation_id",
+          "organization_id",
+          "organization_name",
+          "organization_slug",
+          "organization_profile",
           "platform",
           "app_version"
         ],
@@ -5867,6 +6115,19 @@
               "string",
               "null"
             ]
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_name": {
+            "type": "string"
+          },
+          "organization_profile": {
+            "$ref": "#/components/schemas/OrganizationProfile"
+          },
+          "organization_slug": {
+            "type": "string"
           },
           "platform": {
             "type": "string"
@@ -6720,6 +6981,16 @@
               "null"
             ]
           },
+          "profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrganizationProfile"
+              }
+            ]
+          },
           "status": {
             "oneOf": [
               {
@@ -6784,6 +7055,25 @@
           }
         }
       },
+      "UpdateProductKeyRequest": {
+        "type": "object",
+        "properties": {
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "issued_to_organization_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "UpdateProductRequest": {
         "type": "object",
         "properties": {
@@ -6818,6 +7108,41 @@
                 "$ref": "#/components/schemas/ProductStatus"
               }
             ]
+          }
+        }
+      },
+      "UpdateRoleRequest": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "UpdateTrialOrganizationRequest": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         }
       },

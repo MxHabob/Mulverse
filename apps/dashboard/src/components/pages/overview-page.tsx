@@ -16,7 +16,10 @@ import {
   useUsersQuery,
   useAuditQuery,
   usePublicKeyQuery,
+  useOrganizationProductsQuery,
+  useLicensesByOrgQuery,
 } from '@/lib/queries';
+import { usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
 import { Card, CardContent, CardHeader } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
@@ -31,13 +34,24 @@ export const OverviewPage: React.FC = () => {
   const { data: users = [] } = useUsersQuery();
   const { data: auditLogs = [] } = useAuditQuery();
   const { data: publicKeyInfo = null, isSuccess: isBackendConnected } = usePublicKeyQuery();
+  const { selectedOrgId } = usePlatformStore();
+  const currentOrganization = organizations.find((organization) => organization.id === selectedOrgId) ?? null;
+  const currentOrgId = currentOrganization?.id ?? null;
+  const { data: organizationProducts = [] } = useOrganizationProductsQuery(currentOrgId);
+  const { data: organizationLicenses = [] } = useLicensesByOrgQuery(currentOrgId);
+  const organizationAuditLogs = useMemo(
+    () => currentOrgId
+      ? auditLogs.filter((log) => log.organization_id === currentOrgId)
+      : auditLogs,
+    [auditLogs, currentOrgId],
+  );
 
   const [activeMetricTab, setActiveMetricTab] = useState<'audit_events' | 'resource_activity'>('audit_events');
   const [timeRange, setTimeRange] = useState<'24h' | '7d' | '30d' | 'all'>('7d');
 
   // Compute real time-series chart data strictly from real auditLogs
   const chartData: DataPoint[] = useMemo(() => {
-    if (auditLogs.length === 0) return [];
+    if (organizationAuditLogs.length === 0) return [];
 
     const now = new Date();
     const cutoff = new Date();
@@ -46,7 +60,7 @@ export const OverviewPage: React.FC = () => {
     else if (timeRange === '30d') cutoff.setDate(now.getDate() - 30);
     else cutoff.setTime(0);
 
-    const filtered = auditLogs.filter((log) => new Date(log.timestamp) >= cutoff);
+    const filtered = organizationAuditLogs.filter((log) => new Date(log.timestamp) >= cutoff);
 
     // Group logs by time bucket
     const bucketMap: Record<string, number> = {};
@@ -85,7 +99,7 @@ export const OverviewPage: React.FC = () => {
       label: date,
       value: count,
     }));
-  }, [auditLogs, timeRange]);
+  }, [organizationAuditLogs, timeRange]);
 
   // Compute real Product Types distribution segments
   const productTypeSegments: DonutSegment[] = useMemo(() => {
@@ -114,9 +128,9 @@ export const OverviewPage: React.FC = () => {
 
   // Compute real Audit Resource Types distribution segments
   const auditResourceSegments: DonutSegment[] = useMemo(() => {
-    if (auditLogs.length === 0) return [];
+    if (organizationAuditLogs.length === 0) return [];
     const counts: Record<string, number> = {};
-    auditLogs.forEach((log) => {
+    organizationAuditLogs.forEach((log) => {
       const r = log.resource_type || 'other';
       counts[r] = (counts[r] || 0) + 1;
     });
@@ -134,7 +148,7 @@ export const OverviewPage: React.FC = () => {
       value: count,
       colorVar: colors[idx % colors.length],
     }));
-  }, [auditLogs]);
+  }, [organizationAuditLogs]);
 
   return (
     <div className="space-y-4">
@@ -183,7 +197,7 @@ export const OverviewPage: React.FC = () => {
       </div>
 
       {/* Metric Cards (Strictly Real Data, No Fake Values) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
         <MetricCard
           title="Products"
           value={products.length}
@@ -198,21 +212,39 @@ export const OverviewPage: React.FC = () => {
           subtitle={`${organizations.length} registered tenants`}
           colorVar="var(--chart-2)"
           icon={Users}
-          onClick={() => navigate('/identity')}
+          onClick={() => navigate('/organizations')}
+        />
+        <MetricCard
+          title="Product Deployments"
+          value={currentOrganization ? organizationProducts.length : '—'}
+          subtitle={currentOrganization?.name ?? 'Choose an organization to inspect deployments'}
+          colorVar="var(--chart-3)"
+          icon={Box}
+          onClick={() => navigate('/organizations/products')}
+        />
+        <MetricCard
+          title="Active Licenses"
+          value={currentOrganization
+            ? organizationLicenses.filter((license) => license.status === 'active').length
+            : '—'}
+          subtitle={currentOrganization?.name ?? 'Choose an organization to inspect licenses'}
+          colorVar="var(--chart-4)"
+          icon={ShieldCheck}
+          onClick={() => navigate('/licenses')}
         />
         <MetricCard
           title="Identities & Users"
           value={users.length}
           subtitle={`${users.length} user accounts`}
-          colorVar="var(--chart-3)"
+          colorVar="var(--chart-5)"
           icon={Users}
-          onClick={() => navigate('/identity')}
+          onClick={() => navigate('/organizations/users')}
         />
         <MetricCard
           title="Audit Records"
-          value={auditLogs.length}
-          subtitle={`${auditLogs.length} logged events`}
-          colorVar="var(--chart-4)"
+          value={organizationAuditLogs.length}
+          subtitle={currentOrganization ? `${currentOrganization.name} events` : `${auditLogs.length} platform events`}
+          colorVar="var(--chart-1)"
           icon={Activity}
           onClick={() => navigate('/audit')}
         />
@@ -296,7 +328,9 @@ export const OverviewPage: React.FC = () => {
                 <Activity className="h-3.5 w-3.5 text-primary" />
                 <span className="text-xs font-semibold text-foreground">Audit Resource Breakdown</span>
               </div>
-              <span className="text-[10px] font-mono text-muted-foreground">Audit</span>
+              <span className="text-[10px] font-mono text-muted-foreground">
+                {currentOrganization?.name ?? 'Platform'}
+              </span>
             </div>
           </CardHeader>
           <CardContent className="p-4">

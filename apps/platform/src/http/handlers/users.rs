@@ -8,12 +8,13 @@ use uuid::Uuid;
 use crate::application::users::{
     CreateUserRequest, LoginRequest, LoginResponse, UpdateUserRequest,
 };
-use crate::domain::users::User;
+use crate::domain::users::{User, UserStatus};
 use crate::error::Result;
 use crate::http::middleware::auth::AuthUser;
 use crate::http::state::AppState;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct UserQuery {
     pub limit: Option<i64>,
     pub offset: Option<i64>,
@@ -95,6 +96,39 @@ pub async fn update_user(
     Json(req): Json<UpdateUserRequest>,
 ) -> Result<impl IntoResponse> {
     let user = state.user_service.update_user(id, req).await?;
+    Ok(Json(user))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/users/{id}",
+    tag = "users",
+    params(("id" = Uuid, Path, description = "User ID")),
+    responses(
+        (status = 200, description = "User deactivated", body = User),
+        (status = 404, description = "User not found")
+    )
+)]
+pub async fn delete_user(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<User>> {
+    let user = state
+        .user_service
+        .update_user(
+            id,
+            UpdateUserRequest {
+                first_name: None,
+                last_name: None,
+                display_name: None,
+                avatar_url: None,
+                phone_number: None,
+                locale: None,
+                timezone: None,
+                status: Some(UserStatus::Deactivated),
+            },
+        )
+        .await?;
     Ok(Json(user))
 }
 

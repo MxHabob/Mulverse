@@ -12,6 +12,7 @@ import { GenerateKeySheet } from '@/components/sheets/generate-key-sheet';
 import { CreateReleaseSheet } from '@/components/sheets/create-release-sheet';
 import { CreateOrganizationSheet } from '@/components/sheets/create-organization-sheet';
 import { CreateUserSheet } from '@/components/sheets/create-user-sheet';
+import { EditKeySheet } from '@/components/sheets/edit-key-sheet';
 
 export const SheetsRenderer: React.FC = () => {
   const { activeSheet, sheetData, closeSheet } = useSheetStore();
@@ -83,6 +84,13 @@ export const SheetsRenderer: React.FC = () => {
       <CreateUserSheet
         editUser={sheetData?.edit}
         open={activeSheet === 'create-user'}
+        onOpenChange={(open) => !open && closeSheet()}
+      />
+
+      <EditKeySheet
+        key={sheetData?.edit?.id ?? 'no-product-key'}
+        productKey={sheetData?.edit}
+        open={activeSheet === 'edit-key'}
         onOpenChange={(open) => !open && closeSheet()}
       />
     </>

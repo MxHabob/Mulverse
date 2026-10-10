@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Building2,
   Plus,
@@ -7,6 +8,7 @@ import {
   Pencil,
   Ban,
   CheckCircle2,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -14,17 +16,25 @@ import {
   useOrganizationsQuery,
   useEmployeesQuery,
   useRolesQuery,
-  usePermissionsQuery,
+  useProductsQuery,
+  useOrganizationProductsQuery,
+  useOrganizationMembersQuery,
   useCreateOrganizationMutation,
   useCreateUserMutation,
   useCreateEmployeeMutation,
   useCreateRoleMutation,
   useUpdateOrganizationMutation,
+  useDeleteOrganizationMutation,
   useUpdateUserMutation,
+  useDeleteUserMutation,
+  useAttachProductToOrganizationMutation,
+  useInviteOrganizationMemberMutation,
+  useUpdateRoleMutation,
+  useDeleteRoleMutation,
 } from '@/lib/queries';
-import { usePlatformStore } from '@/lib/store';
-import { useTabFilter } from '@/lib/filters';
+import { useAuthStore, usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
+import type { Role } from '@mulverse/sdk';
 import { Card, CardContent } from '@mulverse/ui/components/card';
 import { TableSkeleton } from '@/components/loading/data-skeletons';
 import { Button } from '@mulverse/ui/components/button';
@@ -46,28 +56,91 @@ import {
   TableBody,
   TableCell,
 } from '@mulverse/ui/components/table';
-import { inviteMember } from '@mulverse/sdk';
 import { extractErrorMessage } from '@/lib/api';
 
 export const IdentityPage: React.FC = () => {
   const { data: users = [] } = useUsersQuery();
   const { data: organizations = [] } = useOrganizationsQuery();
+  const { data: products = [] } = useProductsQuery();
+  const { user: currentUser } = useAuthStore();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { selectedOrgId, setSelectedOrgId } = usePlatformStore();
-  const currentOrgId = selectedOrgId || organizations[0]?.id || null;
-
-  const [activeTab, setActiveTab] = useTabFilter('tab', 'organizations');
+  const currentOrgId = organizations.some((organization) => organization.id === selectedOrgId)
+    ? selectedOrgId
+    : null;
+  const sectionToTab: Record<string, string> = {
+    products: 'products',
+    access: 'members',
+    users: 'users',
+    employees: 'employees',
+    roles: 'rbac',
+  };
+  const tabToPath: Record<string, string> = {
+    organizations: '/organizations',
+    products: '/organizations/products',
+    members: '/organizations/access',
+    users: '/organizations/users',
+    employees: '/organizations/employees',
+    rbac: '/organizations/roles',
+  };
+  const section = location.pathname.split('/')[2] || '';
+  const activeTab = sectionToTab[section] || 'organizations';
+  const setActiveTab = (tab: string) => navigate(tabToPath[tab] || '/organizations');
+  const sectionCopy: Record<string, { title: string; description: string }> = {
+    organizations: {
+      title: 'Organizations',
+      description: 'Manage tenant records and organization profiles.',
+    },
+    products: {
+      title: 'Product deployments',
+      description: 'Manage the product-to-organization relationship and deployment environment.',
+    },
+    members: {
+      title: 'Members & invitations',
+      description: 'Control organization access for platform users. Employee records are managed separately.',
+    },
+    users: {
+      title: 'Platform users',
+      description: 'Manage platform accounts independently of organization memberships.',
+    },
+    employees: {
+      title: 'Employees',
+      description: 'Manage workforce records for the selected organization.',
+    },
+    rbac: {
+      title: 'Roles & permissions',
+      description: 'Manage organization roles used for membership access.',
+    },
+  };
 
   const { data: employees = [], isLoading: loadingEmployees } = useEmployeesQuery(currentOrgId);
   const { data: roles = [] } = useRolesQuery(currentOrgId);
-  const { data: permissions = [] } = usePermissionsQuery();
-
+  const {
+    data: organizationProducts = [],
+    isLoading: loadingOrganizationProducts,
+    isError: organizationProductsError,
+    error: organizationProductsErrorDetails,
+  } = useOrganizationProductsQuery(currentOrgId);
+  const {
+    data: organizationMembers = [],
+    isLoading: loadingOrganizationMembers,
+    isError: organizationMembersError,
+    error: organizationMembersErrorDetails,
+  } = useOrganizationMembersQuery(currentOrgId);
   // Mutations
   const createOrgMutation = useCreateOrganizationMutation();
   const createUserMutation = useCreateUserMutation();
   const createEmployeeMutation = useCreateEmployeeMutation(currentOrgId || '');
   const createRoleMutation = useCreateRoleMutation(currentOrgId || '');
   const updateOrgMutation = useUpdateOrganizationMutation();
+  const deleteOrgMutation = useDeleteOrganizationMutation();
   const updateUserMutation = useUpdateUserMutation();
+  const deleteUserMutation = useDeleteUserMutation();
+  const updateRoleMutation = useUpdateRoleMutation(currentOrgId || '');
+  const deleteRoleMutation = useDeleteRoleMutation(currentOrgId || '');
+  const attachProductMutation = useAttachProductToOrganizationMutation(currentOrgId || '');
+  const inviteMemberMutation = useInviteOrganizationMemberMutation(currentOrgId || '');
 
   // Dialog / Form states
   const [isNewOrgOpen, setIsNewOrgOpen] = useState(false);
@@ -90,11 +163,14 @@ export const IdentityPage: React.FC = () => {
   const [roleName, setRoleName] = useState('');
   const [roleSlug, setRoleSlug] = useState('');
   const [roleDescription, setRoleDescription] = useState('');
+  const [editingRole, setEditingRole] = useState<Role | null>(null);
 
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRoleId, setInviteRoleId] = useState('');
   const [inviteResult, setInviteResult] = useState<string | null>(null);
+  const [productIdToAttach, setProductIdToAttach] = useState('');
+  const [productEnvironment, setProductEnvironment] = useState('production');
 
   const handleCreateOrg = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,7 +182,16 @@ export const IdentityPage: React.FC = () => {
       setOrgName('');
       setOrgSlug('');
     } catch (err: any) {
-      toast.error('Failed to create organization', { description: err?.message });
+      toast.error('Failed to save organization', { description: extractErrorMessage(err) });
+    }
+  };
+
+  const reactivateUser = async (id: string) => {
+    try {
+      await updateUserMutation.mutateAsync({ id, body: { status: 'active' } });
+      toast.success('User reactivated');
+    } catch (error: unknown) {
+      toast.error('Failed to reactivate user', { description: extractErrorMessage(error) });
     }
   };
 
@@ -158,13 +243,26 @@ export const IdentityPage: React.FC = () => {
     e.preventDefault();
     if (!currentOrgId || !roleName.trim() || !roleSlug.trim()) return;
     try {
-      await createRoleMutation.mutateAsync({
-        name: roleName.trim(),
-        slug: roleSlug.trim(),
-        description: roleDescription.trim() || undefined,
-      });
-      toast.success('Role created');
+      if (editingRole) {
+        await updateRoleMutation.mutateAsync({
+          roleId: editingRole.id,
+          body: {
+            name: roleName.trim(),
+            slug: roleSlug.trim(),
+            description: roleDescription.trim() || '',
+          },
+        });
+        toast.success('Role updated');
+      } else {
+        await createRoleMutation.mutateAsync({
+          name: roleName.trim(),
+          slug: roleSlug.trim(),
+          description: roleDescription.trim() || undefined,
+        });
+        toast.success('Role created');
+      }
       setIsNewRoleOpen(false);
+      setEditingRole(null);
       setRoleName('');
       setRoleSlug('');
       setRoleDescription('');
@@ -175,22 +273,34 @@ export const IdentityPage: React.FC = () => {
 
   const handleInviteMember = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentOrgId || !inviteEmail || !inviteRoleId) return;
+    if (!currentOrgId || !currentUser || !inviteEmail.trim() || !inviteRoleId) return;
     try {
-      const resp = await inviteMember({
-        path: { id: currentOrgId },
-        body: {
-          email: inviteEmail,
-          role_id: inviteRoleId,
-          invited_by: users[0]?.id || 'root_admin',
-        },
+      const invitation = await inviteMemberMutation.mutateAsync({
+        email: inviteEmail.trim(),
+        role_id: inviteRoleId,
+        invited_by: currentUser.id,
       });
-      if (resp.data) {
-        setInviteResult(resp.data.raw_invite_token);
-        toast.success('Invite token created');
-      }
-    } catch (err: any) {
-      toast.error('Failed to send invite', { description: err?.message });
+      setInviteResult(invitation.raw_invite_token);
+      toast.success('Invitation token created');
+      setInviteEmail('');
+      setInviteRoleId('');
+    } catch (error: unknown) {
+      toast.error('Failed to send invite', { description: extractErrorMessage(error) });
+    }
+  };
+
+  const handleAttachProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentOrgId || !productIdToAttach) return;
+    try {
+      await attachProductMutation.mutateAsync({
+        product_id: productIdToAttach,
+        environment: productEnvironment.trim() || undefined,
+      });
+      setProductIdToAttach('');
+      toast.success('Product attached to organization');
+    } catch (error: unknown) {
+      toast.error('Failed to attach product', { description: extractErrorMessage(error) });
     }
   };
 
@@ -210,6 +320,34 @@ export const IdentityPage: React.FC = () => {
     }
   };
 
+  const deleteOrganization = async (id: string, name: string) => {
+    if (!window.confirm(`Terminate organization "${name}"? Related licenses and trial records will be retained.`)) {
+      return;
+    }
+    try {
+      await deleteOrgMutation.mutateAsync(id);
+      toast.success('Organization terminated');
+    } catch (error: unknown) {
+      toast.error('Failed to terminate organization', {
+        description: extractErrorMessage(error),
+      });
+    }
+  };
+
+  const deleteRole = async (role: Role) => {
+    if (!window.confirm(`Delete role "${role.name}"? Member role assignments and invitations using it will be removed.`)) {
+      return;
+    }
+    try {
+      await deleteRoleMutation.mutateAsync(role.id);
+      toast.success('Role deleted');
+    } catch (error: unknown) {
+      toast.error('Failed to delete role', {
+        description: extractErrorMessage(error),
+      });
+    }
+  };
+
   const setUserStatus = async (id: string, status: 'active' | 'suspended') => {
     try {
       await updateUserMutation.mutateAsync({ id, body: { status } });
@@ -221,14 +359,38 @@ export const IdentityPage: React.FC = () => {
     }
   };
 
+  const deleteUser = async (id: string, email: string) => {
+    if (!window.confirm(`Deactivate user "${email}"? Their account will be retained and can be reactivated.`)) {
+      return;
+    }
+    try {
+      await deleteUserMutation.mutateAsync(id);
+      toast.success('User deactivated');
+    } catch (error: unknown) {
+      toast.error('Failed to deactivate user', {
+        description: extractErrorMessage(error),
+      });
+    }
+  };
+
   return (
     <div className="space-y-4">
+      <div>
+        <h1 className="text-lg font-semibold text-foreground">{sectionCopy[activeTab]?.title}</h1>
+        <p className="text-xs text-muted-foreground">{sectionCopy[activeTab]?.description}</p>
+      </div>
       {/* Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="bg-muted/40 border border-border p-1 rounded-lg">
             <TabsTrigger value="organizations" className="text-xs rounded-md data-[state=active]:bg-card">
               Organizations ({organizations.length})
+            </TabsTrigger>
+            <TabsTrigger value="products" className="text-xs rounded-md data-[state=active]:bg-card">
+              Org Products ({organizationProducts.length})
+            </TabsTrigger>
+            <TabsTrigger value="members" className="text-xs rounded-md data-[state=active]:bg-card">
+              Members ({organizationMembers.length})
             </TabsTrigger>
             <TabsTrigger value="users" className="text-xs rounded-md data-[state=active]:bg-card">
               Users ({users.length})
@@ -243,24 +405,27 @@ export const IdentityPage: React.FC = () => {
         </Tabs>
 
         <div className="flex items-center gap-2">
-          <Button
-            onClick={() => openSheet('create-organization')}
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 border-border bg-card/60 text-xs hover:bg-muted rounded-lg"
-          >
-            <Building2 className="h-3.5 w-3.5" />
-            <span>Organization</span>
-          </Button>
-
-          <Button
-            onClick={() => openSheet('create-user')}
-            size="sm"
-            className="h-8 gap-1.5 text-xs rounded-lg font-medium"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>User</span>
-          </Button>
+          {activeTab === 'organizations' && (
+            <Button
+              onClick={() => openSheet('create-organization')}
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 border-border bg-card/60 text-xs hover:bg-muted rounded-lg"
+            >
+              <Building2 className="h-3.5 w-3.5" />
+              <span>Organization</span>
+            </Button>
+          )}
+          {activeTab === 'users' && (
+            <Button
+              onClick={() => openSheet('create-user')}
+              size="sm"
+              className="h-8 gap-1.5 text-xs rounded-lg font-medium"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>User</span>
+            </Button>
+          )}
           {activeTab === 'employees' && (
             <Button
               onClick={() => setIsNewEmployeeOpen((open) => !open)}
@@ -283,8 +448,27 @@ export const IdentityPage: React.FC = () => {
               <span>Role</span>
             </Button>
           )}
+          {activeTab === 'members' && (
+            <Button
+              onClick={() => setIsInviteOpen((open) => !open)}
+              disabled={!currentOrgId || !currentUser}
+              size="sm"
+              className="h-8 gap-1.5 text-xs rounded-lg font-medium"
+            >
+              <Send className="h-3.5 w-3.5" />
+              <span>Invite Member</span>
+            </Button>
+          )}
         </div>
       </div>
+
+      {activeTab !== 'organizations' && activeTab !== 'users' && !currentOrgId && (
+        <Card className="border-amber-500/30 bg-amber-500/5 rounded-xl">
+          <CardContent className="p-3 text-xs text-muted-foreground">
+            Select an organization from the header to manage its deployments, members, employees, or roles.
+          </CardContent>
+        </Card>
+      )}
 
       {/* Tabs Content */}
       <Tabs value={activeTab} className="space-y-4">
@@ -333,70 +517,6 @@ export const IdentityPage: React.FC = () => {
             </Card>
           )}
 
-          {isInviteOpen && (
-            <Card className="bg-card border-border p-4 space-y-2 rounded-xl">
-              <span className="text-xs font-semibold text-foreground">Invite Member</span>
-              <form onSubmit={handleInviteMember} className="flex flex-col sm:flex-row items-center gap-2">
-                <Input
-                  required
-                  type="email"
-                  placeholder="email@organization.com"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  className="h-8 bg-card border-border text-xs rounded-lg"
-                />
-                <Select
-                  value={inviteRoleId}
-                  onValueChange={(val) => setInviteRoleId(val)}
-                >
-                  <SelectTrigger className="h-8 text-xs bg-card border-border text-foreground rounded-lg min-w-35">
-                    <SelectValue placeholder="Select Role..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {roles.map((r) => (
-                      <SelectItem key={r.id} value={r.id} className="text-xs">
-                        {r.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      setIsInviteOpen(false);
-                      setInviteResult(null);
-                    }}
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 text-xs text-muted-foreground rounded-lg"
-                  >
-                    Close
-                  </Button>
-                  <Button
-                    type="submit"
-                    size="sm"
-                    className="h-8 text-xs rounded-lg font-medium"
-                  >
-                    Send
-                  </Button>
-                </div>
-              </form>
-
-              {inviteResult && (
-                <div className="p-2.5 rounded-lg bg-muted/30 border border-border text-xs font-mono flex items-center justify-between">
-                  <span className="truncate max-w-sm">{inviteResult}</span>
-                  <button
-                    onClick={() => copyToClipboard(inviteResult, 'invite token')}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <Copy className="h-3 w-3" />
-                  </button>
-                </div>
-              )}
-            </Card>
-          )}
-
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {organizations.map((org) => (
               <Card
@@ -412,19 +532,54 @@ export const IdentityPage: React.FC = () => {
                       {org.status}
                     </Badge>
                   </div>
+                  {org.profile && (
+                    <div className="text-[11px] text-muted-foreground">
+                      {org.profile.name_ar && (
+                        <span className="mr-1" dir="rtl">{org.profile.name_ar}</span>
+                      )}
+                      <span className="capitalize">{org.profile.institution_type}</span>
+                      {[
+                        org.profile.city,
+                        org.profile.region_name,
+                        org.profile.country_name,
+                      ].filter(Boolean).length > 0 && (
+                        <span>
+                          {' · '}
+                          {[
+                            org.profile.city,
+                            org.profile.region_name,
+                            org.profile.country_name,
+                          ].filter(Boolean).join(', ')}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <div className="text-[11px] text-muted-foreground font-mono flex items-center justify-between pt-1 border-t border-border">
                     <span>{org.slug}</span>
                     <div className="flex items-center gap-1">
                       <Button
-                        onClick={() => openSheet('create-organization', { edit: org })}
+                        onClick={() => setSelectedOrgId(org.id)}
                         variant="ghost"
                         size="sm"
-                        aria-label={`Edit ${org.name}`}
-                        title="Edit organization"
-                        className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                        disabled={org.id === currentOrgId}
+                        aria-label={`Use ${org.name} as organization context`}
+                        title={org.id === currentOrgId ? 'Current organization context' : 'Use this organization'}
+                        className="h-6 px-1.5 text-[10px] text-muted-foreground hover:text-foreground"
                       >
-                        <Pencil className="h-3 w-3" />
+                        {org.id === currentOrgId ? 'Current' : 'Use'}
                       </Button>
+                      {org.status !== 'terminated' && (
+                        <Button
+                          onClick={() => openSheet('create-organization', { edit: org })}
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Edit ${org.name}`}
+                          title="Edit organization"
+                          className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </Button>
+                      )}
                       {org.status !== 'terminated' && (
                         <Button
                           onClick={() => void setOrganizationStatus(
@@ -440,24 +595,256 @@ export const IdentityPage: React.FC = () => {
                           {org.status === 'active' ? <Ban className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
                         </Button>
                       )}
-                      <Button
-                        onClick={() => {
-                          setSelectedOrgId(org.id);
-                          setIsInviteOpen(true);
-                        }}
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 text-[11px] text-muted-foreground hover:text-foreground p-0 gap-1"
-                      >
-                        <Send className="h-3 w-3" />
-                        <span>Invite</span>
-                      </Button>
+                      {org.status !== 'terminated' && (
+                        <Button
+                          onClick={() => void deleteOrganization(org.id, org.name)}
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Terminate ${org.name}`}
+                          title="Terminate organization"
+                          className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      )}
+                      {org.status === 'active' && (
+                        <>
+                          <Button
+                            onClick={() => {
+                              setSelectedOrgId(org.id);
+                              setIsInviteOpen(true);
+                              setActiveTab('members');
+                            }}
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 text-[11px] text-muted-foreground hover:text-foreground p-0 gap-1"
+                          >
+                            <Send className="h-3 w-3" />
+                            <span>Invite</span>
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </CardContent>
               </Card>
             ))}
           </div>
+        </TabsContent>
+
+        {/* Products attached to the active organization */}
+        <TabsContent value="products" className="space-y-3">
+          <Card className="bg-card border-border p-4 rounded-xl">
+            <div className="mb-3">
+              <h2 className="text-sm font-semibold text-foreground">Organization deployments</h2>
+              <p className="text-xs text-muted-foreground">
+                Each product attachment represents a deployment of that product for the selected organization.
+              </p>
+            </div>
+            {currentOrgId ? (
+              <form onSubmit={handleAttachProduct} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                <Select value={productIdToAttach} onValueChange={setProductIdToAttach}>
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue placeholder="Select a product" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {products
+                      .filter((product) => !organizationProducts.some((attachment) => attachment.product_id === product.id))
+                      .map((product) => (
+                        <SelectItem key={product.id} value={product.id} className="text-xs">
+                          {product.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                <Input
+                  value={productEnvironment}
+                  onChange={(event) => setProductEnvironment(event.target.value)}
+                  placeholder="Deployment environment"
+                  className="h-9 text-xs"
+                />
+                <Button
+                  type="submit"
+                  disabled={!productIdToAttach || attachProductMutation.isPending}
+                  className="h-9 gap-1.5 text-xs"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Attach product
+                </Button>
+              </form>
+            ) : (
+              <p className="text-xs text-muted-foreground">Create or select an organization first.</p>
+            )}
+          </Card>
+
+          <Card className="bg-card border-border overflow-hidden rounded-xl">
+            <CardContent className="p-0">
+              {loadingOrganizationProducts ? (
+                <TableSkeleton columns={4} rows={4} />
+              ) : organizationProductsError ? (
+                <div className="p-8 text-center text-xs text-destructive">
+                  {extractErrorMessage(organizationProductsErrorDetails)}
+                </div>
+              ) : organizationProducts.length === 0 ? (
+                <div className="p-8 text-center text-xs text-muted-foreground">
+                  No products are attached to this organization yet.
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-border hover:bg-transparent">
+                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Product</TableHead>
+                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Environment</TableHead>
+                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Status</TableHead>
+                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Attached</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {organizationProducts.map((attachment) => (
+                      <TableRow key={attachment.id} className="border-border">
+                        <TableCell className="px-4 py-2.5 text-xs font-medium text-foreground">
+                          {products.find((product) => product.id === attachment.product_id)?.name ?? attachment.product_id}
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5 text-xs text-muted-foreground">
+                          {attachment.environment || '—'}
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5">
+                          <Badge variant="outline" className="text-[10px] uppercase">
+                            {attachment.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5 text-xs text-muted-foreground">
+                          {new Date(attachment.created_at).toLocaleDateString()}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Platform-user memberships are distinct from employee records */}
+        <TabsContent value="members" className="space-y-3">
+          {isInviteOpen && (
+            <Card className="bg-card border-border p-4 space-y-3 rounded-xl">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">Create an organization invitation</h2>
+                <p className="text-xs text-muted-foreground">
+                  {organizations.find((organization) => organization.id === currentOrgId)?.name ?? 'Select an organization'}
+                </p>
+              </div>
+              <form onSubmit={handleInviteMember} className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  required
+                  type="email"
+                  placeholder="email@organization.com"
+                  value={inviteEmail}
+                  onChange={(event) => setInviteEmail(event.target.value)}
+                  className="h-9 text-xs"
+                />
+                <Select value={inviteRoleId} onValueChange={setInviteRoleId}>
+                  <SelectTrigger className="h-9 min-w-40 text-xs">
+                    <SelectValue placeholder="Select a role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {roles.map((role) => (
+                      <SelectItem key={role.id} value={role.id} className="text-xs">
+                        {role.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="submit"
+                  disabled={!currentUser || !inviteRoleId || inviteMemberMutation.isPending}
+                  className="h-9 gap-1.5 text-xs"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  {inviteMemberMutation.isPending ? 'Creating...' : 'Create invitation'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setIsInviteOpen(false);
+                    setInviteResult(null);
+                  }}
+                  className="h-9 text-xs"
+                >
+                  Close
+                </Button>
+              </form>
+              {roles.length === 0 && (
+                <p className="text-xs text-muted-foreground">Create an organization role before inviting members.</p>
+              )}
+              {inviteResult && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 p-2.5">
+                  <span className="truncate font-mono text-xs">{inviteResult}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => copyToClipboard(inviteResult, 'invite token')}
+                    aria-label="Copy invitation token"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )}
+            </Card>
+          )}
+
+          <Card className="bg-card border-border overflow-hidden rounded-xl">
+            <CardContent className="p-0">
+              {loadingOrganizationMembers ? (
+                <TableSkeleton columns={4} rows={4} />
+              ) : organizationMembersError ? (
+                <div className="p-8 text-center text-xs text-destructive">
+                  {extractErrorMessage(organizationMembersErrorDetails)}
+                </div>
+              ) : organizationMembers.length === 0 ? (
+                <div className="p-8 text-center text-xs text-muted-foreground">
+                  No platform users are members of this organization yet.
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-border hover:bg-transparent">
+                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Member</TableHead>
+                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Email</TableHead>
+                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Status</TableHead>
+                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Joined</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {organizationMembers.map((member) => {
+                      const user = users.find((item) => item.id === member.user_id);
+                      return (
+                        <TableRow key={member.id} className="border-border">
+                          <TableCell className="px-4 py-2.5 text-xs font-medium text-foreground">
+                            {user ? `${user.first_name} ${user.last_name}`.trim() : member.user_id}
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5 font-mono text-xs text-muted-foreground">
+                            {user?.email ?? '—'}
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5">
+                            <Badge variant="outline" className="text-[10px] uppercase">
+                              {member.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5 text-xs text-muted-foreground">
+                            {new Date(member.joined_at).toLocaleDateString()}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Users Tab */}
@@ -560,9 +947,13 @@ export const IdentityPage: React.FC = () => {
                         >
                           <Pencil className="h-3 w-3" />
                         </Button>
-                        {(u.status === 'active' || u.status === 'suspended') && (
+                        {(u.status === 'active' || u.status === 'suspended' || u.status === 'deactivated') && (
                           <Button
-                            onClick={() => void setUserStatus(u.id, u.status === 'active' ? 'suspended' : 'active')}
+                            onClick={() => void (
+                              u.status === 'deactivated'
+                                ? reactivateUser(u.id)
+                                : setUserStatus(u.id, u.status === 'active' ? 'suspended' : 'active')
+                            )}
                             variant="ghost"
                             size="sm"
                             aria-label={u.status === 'active' ? `Suspend ${u.email}` : `Reactivate ${u.email}`}
@@ -570,6 +961,18 @@ export const IdentityPage: React.FC = () => {
                             className={`h-7 w-7 p-0 ${u.status === 'active' ? 'text-muted-foreground hover:text-destructive' : 'text-emerald-500'}`}
                           >
                             {u.status === 'active' ? <Ban className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
+                          </Button>
+                        )}
+                        {u.status !== 'deactivated' && (
+                          <Button
+                            onClick={() => void deleteUser(u.id, u.email)}
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Deactivate ${u.email}`}
+                            title="Deactivate user"
+                            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 className="h-3 w-3" />
                           </Button>
                         )}
                       </TableCell>
@@ -659,9 +1062,30 @@ export const IdentityPage: React.FC = () => {
                 />
                 <Input required placeholder="Slug" value={roleSlug} onChange={(e) => setRoleSlug(e.target.value)} className="h-8 text-xs font-mono" />
                 <div className="flex items-center justify-end gap-1.5">
-                  <Button type="button" onClick={() => setIsNewRoleOpen(false)} variant="ghost" size="sm" className="h-8 text-xs">Cancel</Button>
-                  <Button type="submit" disabled={createRoleMutation.isPending} size="sm" className="h-8 text-xs">
-                    {createRoleMutation.isPending ? 'Saving...' : 'Create Role'}
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setIsNewRoleOpen(false);
+                      setEditingRole(null);
+                      setRoleName('');
+                      setRoleSlug('');
+                      setRoleDescription('');
+                    }}
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 text-xs"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={createRoleMutation.isPending || updateRoleMutation.isPending}
+                    size="sm"
+                    className="h-8 text-xs"
+                  >
+                    {createRoleMutation.isPending || updateRoleMutation.isPending
+                      ? 'Saving...'
+                      : editingRole ? 'Save Role' : 'Create Role'}
                   </Button>
                 </div>
                 <Input placeholder="Description (optional)" value={roleDescription} onChange={(e) => setRoleDescription(e.target.value)} className="h-8 text-xs sm:col-span-3" />
@@ -675,19 +1099,42 @@ export const IdentityPage: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-xs text-foreground">{role.name}</span>
                     <Badge variant="outline" className="text-[10px] font-mono border-border text-muted-foreground">
-                      {role.slug}
+                      {role.is_system ? 'system' : role.product_id ? 'product' : 'organization'}
                     </Badge>
+                    {!role.is_system && !role.product_id && (
+                      <div className="ml-auto flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0"
+                          aria-label={`Edit ${role.name}`}
+                          title="Edit role"
+                          onClick={() => {
+                            setEditingRole(role);
+                            setRoleName(role.name);
+                            setRoleSlug(role.slug);
+                            setRoleDescription(role.description || '');
+                            setIsNewRoleOpen(true);
+                          }}
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                          aria-label={`Delete ${role.name}`}
+                          title="Delete role"
+                          onClick={() => void deleteRole(role)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex flex-wrap gap-1 pt-1.5 border-t border-border">
-                    {permissions.slice(0, 8).map((perm) => (
-                      <span
-                        key={perm.id}
-                        className="px-1.5 py-0.2 rounded bg-muted/60 text-[10px] text-muted-foreground font-mono"
-                      >
-                        {perm.resource}:{perm.action}
-                      </span>
-                    ))}
-                  </div>
+                  <p className="border-t border-border pt-1.5 text-[11px] text-muted-foreground">
+                    {role.description || role.slug}
+                  </p>
                 </CardContent>
               </Card>
             ))}

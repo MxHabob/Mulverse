@@ -4,6 +4,7 @@ import {
   Ban,
   Copy,
   Check,
+  Pencil,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -42,7 +43,7 @@ export const KeysPage: React.FC = () => {
   const currentProductId = productParam || selectedProductId || products[0]?.id || null;
   const currentOrgId = organizations.some((organization) => organization.id === selectedOrgId)
     ? selectedOrgId
-    : organizations[0]?.id || null;
+    : null;
   const {
     data: keys = [],
     isLoading: loadingKeys,
@@ -192,16 +193,30 @@ export const KeysPage: React.FC = () => {
                     </TableCell>
                     <TableCell className="px-4 py-2.5 text-right font-sans">
                       {k.status !== 'revoked' && (
-                        <Button
-                          onClick={() => handleRevoke(k.id)}
-                          disabled={revokeMutation.isPending}
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-destructive hover:bg-destructive/10 text-xs rounded-lg"
-                        >
-                          <Ban className="h-3 w-3 mr-1" />
-                          <span>Revoke</span>
-                        </Button>
+                        <div className="inline-flex items-center">
+                          {(k.status === 'generated' || k.status === 'issued') && (
+                            <Button
+                              onClick={() => openSheet('edit-key', { edit: k })}
+                              variant="ghost"
+                              size="sm"
+                              aria-label="Edit product key"
+                              title="Edit key"
+                              className="h-7 w-7 p-0 text-muted-foreground"
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </Button>
+                          )}
+                          <Button
+                            onClick={() => handleRevoke(k.id)}
+                            disabled={revokeMutation.isPending}
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2 text-destructive hover:bg-destructive/10 text-xs rounded-lg"
+                          >
+                            <Ban className="h-3 w-3 mr-1" />
+                            <span>Revoke</span>
+                          </Button>
+                        </div>
                       )}
                     </TableCell>
                   </TableRow>

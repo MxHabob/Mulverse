@@ -15,6 +15,7 @@ import { Input } from '@mulverse/ui/components/input';
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
 import type { Organization } from '@mulverse/sdk';
+import { extractErrorMessage } from '@/lib/api';
 
 interface Props {
   editOrganization?: Organization;
@@ -25,6 +26,14 @@ interface Props {
 interface FormValues {
   name: string;
   slug: string;
+  institution_type: string;
+  name_ar: string;
+  organization_size: string;
+  educational_track: string;
+  country_code: string;
+  country_name: string;
+  region_name: string;
+  city: string;
 }
 
 export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, open, onOpenChange }) => {
@@ -39,8 +48,30 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
     formState: { isSubmitting },
   } = useForm<FormValues>({
     values: editOrganization
-      ? { name: editOrganization.name, slug: editOrganization.slug }
-      : { name: '', slug: '' },
+      ? {
+          name: editOrganization.name,
+          slug: editOrganization.slug,
+          institution_type: editOrganization.profile?.institution_type ?? '',
+          name_ar: editOrganization.profile?.name_ar ?? '',
+          organization_size: editOrganization.profile?.organization_size ?? '',
+          educational_track: editOrganization.profile?.educational_track ?? '',
+          country_code: editOrganization.profile?.country_code ?? '',
+          country_name: editOrganization.profile?.country_name ?? '',
+          region_name: editOrganization.profile?.region_name ?? '',
+          city: editOrganization.profile?.city ?? '',
+        }
+      : {
+          name: '',
+          slug: '',
+          institution_type: '',
+          name_ar: '',
+          organization_size: '',
+          educational_track: '',
+          country_code: '',
+          country_name: '',
+          region_name: '',
+          city: '',
+        },
   });
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -57,16 +88,30 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
       return;
     }
     try {
+      const profile = data.institution_type.trim()
+        ? {
+            institution_type: data.institution_type.trim(),
+            name_ar: data.name_ar.trim() || undefined,
+            organization_size: data.organization_size.trim() || undefined,
+            educational_track: data.educational_track.trim() || undefined,
+            country_code: data.country_code.trim() || undefined,
+            country_name: data.country_name.trim() || undefined,
+            region_name: data.region_name.trim() || undefined,
+            city: data.city.trim() || undefined,
+          }
+        : undefined;
+
       if (editOrganization) {
         await updateMutation.mutateAsync({
           id: editOrganization.id,
-          body: { name: data.name.trim() },
+          body: { name: data.name.trim(), profile },
         });
         toast.success('Organization updated successfully');
       } else {
         await createMutation.mutateAsync({
           name: data.name.trim(),
           slug: data.slug.trim(),
+          profile,
         });
         toast.success('Organization created successfully', {
           description: `Organization "${data.name}" has been registered.`,
@@ -74,9 +119,9 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
       }
       reset();
       onOpenChange(false);
-    } catch (err: any) {
-      toast.error('Failed to create organization', {
-        description: err?.message || 'Could not save organization.',
+    } catch (err: unknown) {
+      toast.error('Failed to save organization', {
+        description: extractErrorMessage(err, 'Could not save organization.'),
       });
     }
   };
@@ -113,6 +158,46 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
                 className="h-8.5 text-xs font-mono"
               />
             </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-foreground">Institution Type</Label>
+              <Input
+                {...register('institution_type')}
+                placeholder="e.g. school, university, company"
+                className="h-8.5 text-xs"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">Arabic Name</Label>
+                <Input {...register('name_ar')} className="h-8.5 text-xs" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">Organization Size</Label>
+                <Input {...register('organization_size')} className="h-8.5 text-xs" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">Educational Track</Label>
+                <Input {...register('educational_track')} className="h-8.5 text-xs" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">Country Code</Label>
+                <Input {...register('country_code')} className="h-8.5 text-xs" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">Country</Label>
+                <Input {...register('country_name')} className="h-8.5 text-xs" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">Region</Label>
+                <Input {...register('region_name')} className="h-8.5 text-xs" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">City</Label>
+                <Input {...register('city')} className="h-8.5 text-xs" />
+              </div>
+            </div>
           </form>
         </SheetBody>
 
@@ -134,7 +219,7 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
             {createMutation.isPending || updateMutation.isPending ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Creating...</span>
+                <span>{editOrganization ? 'Saving...' : 'Creating...'}</span>
               </>
             ) : (
               editOrganization ? 'Save Changes' : 'Create Organization'

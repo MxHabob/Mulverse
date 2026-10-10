@@ -48,7 +48,11 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
   const [copied, setCopied] = useState(false);
 
   const activeProductId = defaultProductId || products[0]?.id || '';
-  const activeOrgId = activeOrganizationId || organizations[0]?.id || '';
+  const activeOrgId = organizations.some(
+    (organization) => organization.id === activeOrganizationId && organization.status === 'active',
+  )
+    ? activeOrganizationId!
+    : '';
 
   const {
     register,
@@ -264,7 +268,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                     <SelectValue placeholder="Select customer organization..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {organizations.map((org) => (
+                    {organizations.filter((org) => org.status === 'active').map((org) => (
                       <SelectItem key={org.id} value={org.id} className="text-xs">
                         {org.name}
                       </SelectItem>

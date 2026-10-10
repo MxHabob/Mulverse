@@ -64,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation }) => {
 
   const activeOrgId = organizations.some((organization) => organization.id === selectedOrgId)
     ? selectedOrgId
-    : organizations[0]?.id || '';
+    : null;
   const currentOrg = organizations.find((organization) => organization.id === activeOrgId);
 
   return (
@@ -84,19 +84,20 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation }) => {
         {organizations.length > 0 && (
           <div className="min-w-0 flex-1 sm:flex-initial">
             <Select
-              value={activeOrgId}
+              value={activeOrgId || 'all'}
               onValueChange={(val) => {
-                setSelectedOrgId(val || null);
-                toast.info(`Switched active organization`);
+                setSelectedOrgId(val === 'all' ? null : val);
+                toast.info(val === 'all' ? 'Showing all organizations' : 'Switched organization context');
               }}
             >
               <SelectTrigger className="h-9 w-full min-w-0 gap-2 truncate rounded-lg border-border bg-card/80 text-xs font-medium text-foreground sm:w-auto sm:min-w-40 sm:max-w-64">
                 <Building2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                <SelectValue className="truncate" placeholder="Select Organization">
-                  {currentOrg ? `${currentOrg.name}` : 'Select Organization'}
+                <SelectValue className="truncate" placeholder="Organization scope">
+                  {currentOrg ? currentOrg.name : 'All organizations'}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="all" className="text-xs">All organizations</SelectItem>
                 {organizations.map((org) => (
                   <SelectItem key={org.id} value={org.id} className="text-xs">
                     {org.name}

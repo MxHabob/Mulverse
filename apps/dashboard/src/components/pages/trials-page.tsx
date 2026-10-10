@@ -3,8 +3,8 @@ import { Ban, RefreshCw, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  bindTrialDeviceOrganization,
   listTrialDevices,
+  updateTrialDeviceOrganization,
   updateTrialDeviceStatus,
   type TrialDeviceDto,
 } from '@mulverse/sdk';
@@ -70,18 +70,18 @@ export const TrialsPage: React.FC = () => {
     }),
   });
 
-  const bindMutation = useMutation({
-    mutationFn: async ({ device, organizationId }: { device: TrialDeviceDto; organizationId: string }) => {
-      const response = await bindTrialDeviceOrganization({
+  const organizationMutation = useMutation({
+    mutationFn: async ({ device, organizationId }: { device: TrialDeviceDto; organizationId: string | null }) => {
+      const response = await updateTrialDeviceOrganization({
         path: { id: device.id },
         body: { organization_id: organizationId },
       });
       if (response.error) {
-        throw new Error(extractErrorMessage(response.error, 'Failed to assign organization'));
+        throw new Error(extractErrorMessage(response.error, 'Failed to update trial organization'));
       }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trial-devices'] }),
-    onError: (mutationError) => toast.error('Failed to assign organization', {
+    onError: (mutationError) => toast.error('Failed to update trial organization', {
       description: extractErrorMessage(mutationError),
     }),
   });
@@ -153,7 +153,40 @@ export const TrialsPage: React.FC = () => {
                         </div>
                       </TableCell>
                       <TableCell className="font-mono text-xs">
-                        {device.organization_id || 'Unassigned'}
+                        <div className="flex min-w-40 items-center gap-2">
+                          <span className="min-w-0 flex-1 truncate">
+                            {organizations.find((organization) => organization.id === device.organization_id)?.name
+                              ?? (device.organization_id || 'Unassigned')}
+                          </span>
+                          <Select
+                            value={device.organization_id ?? 'none'}
+                            onValueChange={(value) => organizationMutation.mutate({
+                              device,
+                              organizationId: value === 'none' ? null : value,
+                            })}
+                            disabled={organizationMutation.isPending}
+                          >
+                            <SelectTrigger
+                              className="h-7 w-36 shrink-0 border-transparent px-1 text-xs"
+                              aria-label="Change trial organization"
+                              title="Change trial organization"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">Unassigned</SelectItem>
+                              {organizations
+                                .filter((organization) =>
+                                  organization.status === 'active' || organization.id === device.organization_id,
+                                )
+                                .map((organization) => (
+                                  <SelectItem key={organization.id} value={organization.id}>
+                                    {organization.name}
+                                  </SelectItem>
+                                ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {device.platform} / {device.app_version}
@@ -189,23 +222,6 @@ export const TrialsPage: React.FC = () => {
                             <RotateCcw className="mr-1 h-3 w-3" /> Reactivate
                           </Button>
                         ) : null}
-                        {!device.organization_id && organizations.length > 0 && (
-                          <Select
-                            disabled={bindMutation.isPending}
-                            onValueChange={(organizationId) => bindMutation.mutate({ device, organizationId })}
-                          >
-                            <SelectTrigger className="ml-1 inline-flex h-7 w-36 text-xs">
-                              <SelectValue placeholder="Assign org" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {organizations.map((organization) => (
-                                <SelectItem key={organization.id} value={organization.id}>
-                                  {organization.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        )}
                       </TableCell>
                     </TableRow>
                   );

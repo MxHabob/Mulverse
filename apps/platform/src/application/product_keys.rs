@@ -32,6 +32,12 @@ pub struct RevokeKeyRequest {
     pub revoked_by: Option<String>,
 }
 
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct UpdateProductKeyRequest {
+    pub issued_to_organization_id: Option<Uuid>,
+    pub expires_at: Option<chrono::DateTime<Utc>>,
+}
+
 pub struct ProductKeyService {
     product_key_repo: Arc<dyn ProductKeyRepository>,
     product_repo: Arc<dyn ProductRepository>,
@@ -243,6 +249,56 @@ impl ProductKeyService {
         ));
         let _ = self.audit_repo.create(&audit).await;
 
+        Ok(key)
+    }
+
+    pub async fn update_key(
+        &self,
+        id: Uuid,
+        req: UpdateProductKeyRequest,
+    ) -> Result<ProductKey> {
+        let mut key = self.get_key_by_id(id).await?;
+        if !matches!(
+            key.status,
+            ProductKeyStatus::Generated | ProductKeyStatus::Issued
+        ) {
+            return Err(AppError::conflict(
+                "Only unactivated product keys can be edited",
+            ));
+        }
+        if let Some(organization_id) = req.issued_to_organization_id {
+            let organization = self
+                .organization_repo
+                .find_by_id(organization_id)
+                .await?
+                .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))?;
+            if organization.status != OrganizationStatus::Active {
+                return Err(AppError::validation(
+                    "Product keys can only be assigned to active organizations",
+                ));
+            }
+            key.issued_to_organization_id = Some(organization_id);
+        }
+        if let Some(expires_at) = req.expires_at {
+            if expires_at <= Utc::now() {
+                return Err(AppError::validation("Key expiration must be in the future"));
+            }
+            key.expires_at = Some(expires_at);
+        }
+        self.product_key_repo.update(&key).await?;
+
+        let mut audit = AuditEvent::new(
+            "PRODUCT_KEY_UPDATED",
+            "ProductKey",
+            key.id.to_string(),
+            "UPDATE",
+        )
+        .with_product(key.product_id)
+        .with_details(format!("Updated key prefix {}", key.key_prefix));
+        if let Some(organization_id) = key.issued_to_organization_id {
+            audit = audit.with_organization(organization_id);
+        }
+        let _ = self.audit_repo.create(&audit).await;
         Ok(key)
     }
 

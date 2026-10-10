@@ -119,6 +119,27 @@ impl RbacRepository for PgRbacRepository {
         Ok(())
     }
 
+    async fn update_role(&self, r: &Role) -> Result<()> {
+        roles::ActiveModel {
+            id: Set(r.id.to_string()),
+            name: Set(r.name.clone()),
+            slug: Set(r.slug.clone()),
+            description: Set(r.description.clone()),
+            updated_at: Set(r.updated_at.to_rfc3339()),
+            ..Default::default()
+        }
+        .update(&self.db)
+        .await?;
+        Ok(())
+    }
+
+    async fn delete_role(&self, id: Uuid) -> Result<()> {
+        roles::Entity::delete_by_id(id.to_string())
+            .exec(&self.db)
+            .await?;
+        Ok(())
+    }
+
     async fn find_role_by_id(&self, id: Uuid) -> Result<Option<Role>> {
         Ok(roles::Entity::find_by_id(id.to_string())
             .one(&self.db)

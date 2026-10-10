@@ -5,10 +5,10 @@ import {
   Box,
   KeyRound,
   ShieldCheck,
-  Laptop,
   Clock3,
   GitBranch,
   Users,
+  Building2,
   History,
   Settings,
   Server,
@@ -24,17 +24,47 @@ interface NavItem {
   badgeKey?: 'products' | 'identity';
 }
 
-const navItems: NavItem[] = [
-  { path: '/overview', label: 'Overview', icon: LayoutDashboard },
-  { path: '/products', label: 'Products & Catalog', icon: Box, badgeKey: 'products' },
-  { path: '/licenses', label: 'Commercial Licenses', icon: ShieldCheck },
-  { path: '/activations', label: 'Device Seats', icon: Laptop },
-  { path: '/trials', label: 'Trial Devices', icon: Clock3 },
-  { path: '/keys', label: 'Product Keys', icon: KeyRound },
-  { path: '/releases', label: 'Releases & Binaries', icon: GitBranch },
-  { path: '/identity', label: 'Identity & RBAC', icon: Users, badgeKey: 'identity' },
-  { path: '/audit', label: 'Audit Trail', icon: History },
-  { path: '/settings', label: 'Engine Settings', icon: Settings },
+const navGroups: { label: string; items: NavItem[] }[] = [
+  {
+    label: 'Workspace',
+    items: [{ path: '/overview', label: 'Overview', icon: LayoutDashboard }],
+  },
+  {
+    label: 'Catalog',
+    items: [
+      { path: '/products', label: 'Products & Catalog', icon: Box, badgeKey: 'products' },
+      { path: '/releases', label: 'Releases & Binaries', icon: GitBranch },
+    ],
+  },
+  {
+    label: 'Organization management',
+    items: [
+      { path: '/organizations', label: 'Organizations', icon: Building2, badgeKey: 'identity' },
+      { path: '/organizations/products', label: 'Product deployments', icon: Box },
+      { path: '/organizations/access', label: 'Members & invitations', icon: Users },
+      { path: '/organizations/users', label: 'Platform users', icon: Users },
+      { path: '/organizations/employees', label: 'Employees', icon: Users },
+      { path: '/organizations/roles', label: 'Roles & permissions', icon: ShieldCheck },
+    ],
+  },
+  {
+    label: 'Commercial access',
+    items: [
+      { path: '/licenses', label: 'Commercial Licenses', icon: ShieldCheck },
+      { path: '/keys', label: 'Product Keys', icon: KeyRound },
+    ],
+  },
+  {
+    label: 'Devices',
+    items: [{ path: '/trials', label: 'Trial Devices', icon: Clock3 }],
+  },
+  {
+    label: 'Operations',
+    items: [
+      { path: '/audit', label: 'Audit Trail', icon: History },
+      { path: '/settings', label: 'Engine Settings', icon: Settings },
+    ],
+  },
 ];
 
 interface SidebarProps {
@@ -67,16 +97,19 @@ const NavigationContents: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
         </div>
 
         {/* Navigation items */}
-        <div className="px-3 py-4 space-y-1">
-          <div className="px-3 py-1.5 text-[10px] font-mono text-muted-foreground uppercase tracking-widest">
-            Platform
-          </div>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
+        <div className="px-3 py-4 space-y-3">
+          {navGroups.map((group) => (
+            <div key={group.label} className="space-y-1">
+              <div className="px-3 py-1.5 text-[10px] font-mono text-muted-foreground uppercase tracking-widest">
+                {group.label}
+              </div>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                return (
               <NavLink
                 key={item.path}
                 to={item.path}
+                end
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   `w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 group ${
@@ -107,8 +140,10 @@ const NavigationContents: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
                   </>
                 )}
               </NavLink>
-            );
-          })}
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
 

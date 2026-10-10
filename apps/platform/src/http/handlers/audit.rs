@@ -9,6 +9,7 @@ use crate::error::Result;
 use crate::http::state::AppState;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct AuditQuery {
     pub limit: Option<i64>,
     pub offset: Option<i64>,

@@ -59,6 +59,11 @@ pub struct UpdateTrialStatusRequest {
     pub status: String,
 }
 
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdateTrialOrganizationRequest {
+    pub organization_id: Option<Uuid>,
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub struct TrialChallengeDto {
     pub challenge_id: Uuid,
@@ -175,17 +180,13 @@ impl TrialService {
         if let Some(existing) = existing {
             let dto = trial_device_into_dto(existing.clone())?;
             if dto.status == "revoked" {
-                return Err(AppError::forbidden(
-                    "This device trial has been revoked",
-                ));
+                return Err(AppError::forbidden("This device trial has been revoked"));
             }
             if dto.status != "active" {
                 return Err(AppError::forbidden("This device trial is no longer active"));
             }
             if now >= dto.trial_expires_at {
-                return Err(AppError::forbidden(
-                    "The 30-day trial period has expired",
-                ));
+                return Err(AppError::forbidden("The 30-day trial period has expired"));
             }
             if existing
                 .organization_id
@@ -258,9 +259,7 @@ impl TrialService {
             .ok_or_else(|| AppError::internal("Trial registration was not persisted"))?;
         let created_dto = trial_device_into_dto(created.clone())?;
         if created_dto.status == "revoked" {
-            return Err(AppError::forbidden(
-                "This device trial has been revoked",
-            ));
+            return Err(AppError::forbidden("This device trial has been revoked"));
         }
         if created_dto.status != "active" || now >= created_dto.trial_expires_at {
             return Err(AppError::forbidden("This device trial is no longer active"));
@@ -304,22 +303,14 @@ impl TrialService {
         let dto = trial_device_into_dto(model.clone())?;
         let now = Utc::now();
         if dto.status == "revoked" {
-            return Err(AppError::forbidden(
-                "This device trial has been revoked",
-            ));
+            return Err(AppError::forbidden("This device trial has been revoked"));
         }
         if dto.status != "active" {
             return Err(AppError::forbidden("This device trial is no longer active"));
         }
         if now >= dto.trial_expires_at {
-            return Err(AppError::forbidden(
-                "The 30-day trial period has expired",
-            ));
+            return Err(AppError::forbidden("The 30-day trial period has expired"));
         }
-        let model = self
-            .bind_device_organization(model, request.organization_id)
-            .await?;
-
         let mut active: trial_devices::ActiveModel = model.into();
         active.installation_id = Set(installation_id.to_owned());
         active.app_version = Set(app_version.to_owned());
@@ -360,6 +351,30 @@ impl TrialService {
         active.status = Set(status.to_owned());
         active.revoked_at = Set((status == "revoked").then_some(now.clone()));
         active.updated_at = Set(now);
+        trial_device_into_dto(active.update(&self.db).await?)
+    }
+
+    pub async fn set_organization(
+        &self,
+        id: Uuid,
+        organization_id: Option<Uuid>,
+    ) -> Result<TrialDeviceDto> {
+        if let Some(organization_id) = organization_id {
+            let organization = self.organization(organization_id).await?;
+            if organization.status != "active" {
+                return Err(AppError::validation(
+                    "Trial devices can only be assigned to active organizations",
+                ));
+            }
+        }
+
+        let row = trial_devices::Entity::find_by_id(id.to_string())
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| AppError::not_found("TrialDevice", id.to_string()))?;
+        let mut active: trial_devices::ActiveModel = row.into();
+        active.organization_id = Set(organization_id.map(|value| value.to_string()));
+        active.updated_at = Set(Utc::now().to_rfc3339());
         trial_device_into_dto(active.update(&self.db).await?)
     }
 
@@ -538,29 +553,6 @@ impl TrialService {
         .one(&self.db)
         .await?
         .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))
-    }
-
-    async fn bind_device_organization(
-        &self,
-        row: trial_devices::Model,
-        organization_id: Uuid,
-    ) -> Result<trial_devices::Model> {
-        let organization = self.organization(organization_id).await?;
-        if row.organization_id.is_some()
-            && row.organization_id.as_deref() != Some(organization.id.as_str())
-        {
-            return Err(AppError::conflict(
-                "This trial device is already bound to another organization",
-            ));
-        }
-        if row.organization_id.as_deref() == Some(organization.id.as_str()) {
-            return Ok(row);
-        }
-
-        let mut active: trial_devices::ActiveModel = row.into();
-        active.organization_id = Set(Some(organization_id.to_string()));
-        active.updated_at = Set(Utc::now().to_rfc3339());
-        Ok(active.update(&self.db).await?)
     }
 
     async fn consume_challenge(&self, id: Uuid, challenge: &str) -> Result<()> {

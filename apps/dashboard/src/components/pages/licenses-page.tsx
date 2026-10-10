@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Plus,
   RefreshCw,
   Ban,
   PauseCircle,
   Copy,
+  Laptop,
   Building2,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -32,6 +34,126 @@ import { Badge } from '@mulverse/ui/components/badge';
 import { Input } from '@mulverse/ui/components/input';
 import { extractErrorMessage } from '@/lib/api';
 import type { License, LicenseEntitlement, LicenseLimit } from '@mulverse/sdk';
+import { listActivationsByLicense, publicDeactivate, type Activation } from '@mulverse/sdk';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@mulverse/ui/components/table';
+
+const LicenseActivationsPanel: React.FC<{ licenseId: string }> = ({ licenseId }) => {
+  const queryClient = useQueryClient();
+  const {
+    data: activations = [],
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ['activations', licenseId],
+    queryFn: async () => {
+      const response = await listActivationsByLicense({ path: { id: licenseId } });
+      if (response.error) {
+        throw new Error(extractErrorMessage(response.error, 'Failed to load license activations'));
+      }
+      return response.data ?? [];
+    },
+  });
+  const deactivateMutation = useMutation({
+    mutationFn: async (activation: Activation) => {
+      const response = await publicDeactivate({
+        body: { license_id: activation.license_id, installation_id: activation.installation_id },
+      });
+      if (response.error) {
+        throw new Error(extractErrorMessage(response.error, 'Failed to release device seat'));
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['activations', licenseId] });
+      queryClient.invalidateQueries({ queryKey: ['audit'] });
+      toast.success('Device seat released');
+    },
+    onError: (error: unknown) => toast.error('Failed to release device seat', {
+      description: extractErrorMessage(error),
+    }),
+  });
+
+  return (
+    <Card className="bg-card border-border overflow-hidden rounded-xl">
+      <CardHeader className="border-b border-border p-4">
+        <div className="flex items-center gap-2">
+          <Laptop className="h-4 w-4 text-muted-foreground" />
+          <div>
+            <h2 className="text-sm font-semibold">Device activations</h2>
+            <p className="text-xs text-muted-foreground">
+              Seats consumed by installations on this license.
+            </p>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        {isLoading ? (
+          <div className="p-5 text-xs text-muted-foreground">Loading activations...</div>
+        ) : isError ? (
+          <div role="alert" className="p-5 text-xs text-destructive">
+            {extractErrorMessage(error, 'Failed to load license activations.')}
+          </div>
+        ) : activations.length === 0 ? (
+          <div className="p-5 text-xs text-muted-foreground">No device activations for this license.</div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Installation</TableHead>
+                <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Platform</TableHead>
+                <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Status</TableHead>
+                <TableHead className="px-4 text-right text-[10px] uppercase text-muted-foreground">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {activations.map((activation) => (
+                <TableRow key={activation.id} className="border-border">
+                  <TableCell className="px-4 py-2.5 text-xs">
+                    <div className="font-medium">{activation.machine_label || 'Unnamed device'}</div>
+                    <div className="max-w-64 truncate font-mono text-[10px] text-muted-foreground">
+                      {activation.installation_id}
+                    </div>
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5 text-xs text-muted-foreground">
+                    {activation.platform}
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5">
+                    <Badge variant="outline" className="text-[10px] uppercase">{activation.status}</Badge>
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5 text-right">
+                    {activation.status === 'active' && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={deactivateMutation.isPending}
+                        onClick={() => {
+                          if (window.confirm(`Release seat for "${activation.machine_label || activation.installation_id}"?`)) {
+                            deactivateMutation.mutate(activation);
+                          }
+                        }}
+                        className="h-7 text-xs text-destructive"
+                      >
+                        <Ban className="mr-1 h-3 w-3" />
+                        Release seat
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
 
 const toLocalDateTime = (value: string) => {
   const date = new Date(value);
@@ -51,7 +173,7 @@ export const LicensesPage: React.FC = () => {
   const currentProductId = productParam || selectedProductId || products[0]?.id || null;
   const currentOrgId = organizations.some((organization) => organization.id === selectedOrgId)
     ? selectedOrgId
-    : organizations[0]?.id || null;
+    : null;
   const {
     data: licenses = [],
     isLoading: loadingLicenses,
@@ -350,8 +472,9 @@ export const LicensesPage: React.FC = () => {
         </div>
 
         {/* Right: Selected License Details */}
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-7 space-y-4">
           {activeLicense ? (
+            <>
             <Card className="bg-card border-border rounded-xl">
               <CardHeader className="border-b border-border p-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -623,6 +746,8 @@ export const LicensesPage: React.FC = () => {
                 </div>
               </CardContent>
             </Card>
+            <LicenseActivationsPanel licenseId={activeLicense.id} />
+            </>
           ) : (
             <Card className="bg-card border-border p-8 text-center text-muted-foreground text-xs font-mono rounded-xl">
               Select a license to view details

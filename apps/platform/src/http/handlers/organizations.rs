@@ -85,6 +85,24 @@ pub async fn update_organization(
 }
 
 #[utoipa::path(
+    delete,
+    path = "/api/v1/admin/organizations/{id}",
+    tag = "organizations",
+    params(("id" = Uuid, Path, description = "Organization ID")),
+    responses(
+        (status = 200, description = "Organization terminated", body = Organization),
+        (status = 404, description = "Organization not found")
+    )
+)]
+pub async fn delete_organization(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    let org = state.org_service.terminate_organization(id).await?;
+    Ok(Json(org))
+}
+
+#[utoipa::path(
     post,
     path = "/api/v1/admin/organizations/{id}/products",
     tag = "organizations",

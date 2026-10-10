@@ -5,7 +5,9 @@ use axum::response::IntoResponse;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use crate::application::rbac::{CreateRoleRequest, InviteMemberRequest, InviteMemberResponse};
+use crate::application::rbac::{
+    CreateRoleRequest, InviteMemberRequest, InviteMemberResponse, UpdateRoleRequest,
+};
 use crate::domain::rbac::{OrganizationMembership, Permission, Role};
 use crate::error::Result;
 use crate::http::state::AppState;
@@ -54,6 +56,54 @@ pub async fn create_role(
 ) -> Result<impl IntoResponse> {
     let role = state.rbac_service.create_role(Some(org_id), req).await?;
     Ok((StatusCode::CREATED, Json(role)))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/organizations/{id}/roles/{role_id}",
+    tag = "rbac",
+    params(
+        ("id" = Uuid, Path, description = "Organization ID"),
+        ("role_id" = Uuid, Path, description = "Role ID")
+    ),
+    request_body = UpdateRoleRequest,
+    responses((status = 200, description = "Organization role updated", body = Role))
+)]
+pub async fn update_role(
+    State(state): State<AppState>,
+    Path((org_id, role_id)): Path<(Uuid, Uuid)>,
+    Json(req): Json<UpdateRoleRequest>,
+) -> Result<Json<Role>> {
+    Ok(Json(
+        state
+            .rbac_service
+            .update_organization_role(org_id, role_id, req)
+            .await?,
+    ))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/organizations/{id}/roles/{role_id}",
+    tag = "rbac",
+    params(
+        ("id" = Uuid, Path, description = "Organization ID"),
+        ("role_id" = Uuid, Path, description = "Role ID")
+    ),
+    responses(
+        (status = 204, description = "Organization role deleted"),
+        (status = 403, description = "System roles cannot be deleted")
+    )
+)]
+pub async fn delete_role(
+    State(state): State<AppState>,
+    Path((org_id, role_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode> {
+    state
+        .rbac_service
+        .delete_organization_role(org_id, role_id)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[utoipa::path(

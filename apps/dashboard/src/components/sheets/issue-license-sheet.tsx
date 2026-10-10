@@ -53,7 +53,12 @@ export const IssueLicenseSheet: React.FC<Props> = ({
   const { selectedOrgId: activeOrganizationId } = usePlatformStore();
 
   const activeProdId = defaultProductId || products[0]?.id || '';
-  const activeOrgId = defaultOrgId || activeOrganizationId || organizations[0]?.id || '';
+  const requestedOrgId = defaultOrgId || activeOrganizationId;
+  const activeOrgId = organizations.some(
+    (organization) => organization.id === requestedOrgId && organization.status === 'active',
+  )
+    ? requestedOrgId!
+    : '';
 
   const {
     register,
@@ -214,7 +219,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                     <SelectValue placeholder="Select organization..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {organizations.map((org) => (
+                    {organizations.filter((org) => org.status === 'active').map((org) => (
                       <SelectItem key={org.id} value={org.id} className="text-xs">
                         {org.name}
                       </SelectItem>

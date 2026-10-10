@@ -34,10 +34,19 @@ pub fn build_router(state: AppState) -> Router {
     let admin_routes = Router::new()
         // Users & Identity
         .route("/users", get(users::list_users).post(users::create_user))
-        .route("/users/{id}", get(users::get_user).put(users::update_user))
+        .route(
+            "/users/{id}",
+            get(users::get_user)
+                .put(users::update_user)
+                .delete(users::delete_user),
+        )
         .route("/permissions", get(rbac::list_permissions))
         .route("/trials", get(trials::list_trial_devices))
         .route("/trials/{id}/revoke", post(trials::revoke_trial_device))
+        .route(
+            "/trials/{id}/organization",
+            put(trials::update_trial_device_organization),
+        )
         .route(
             "/trials/{id}/status",
             put(trials::update_trial_device_status),
@@ -109,7 +118,10 @@ pub fn build_router(state: AppState) -> Router {
             get(entitlements::get_limit).put(entitlements::update_limit),
         )
         // Keys
-        .route("/keys/{id}", get(product_keys::get_key))
+        .route(
+            "/keys/{id}",
+            get(product_keys::get_key).put(product_keys::update_key),
+        )
         .route("/keys/{id}/revoke", post(product_keys::revoke_key))
         // Organizations, Employees, Roles, Memberships
         .route(
@@ -118,7 +130,9 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(
             "/organizations/{id}",
-            get(organizations::get_organization).put(organizations::update_organization),
+            get(organizations::get_organization)
+                .put(organizations::update_organization)
+                .delete(organizations::delete_organization),
         )
         .route(
             "/organizations/{id}/products",
@@ -139,6 +153,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             "/organizations/{id}/roles",
             get(rbac::list_roles).post(rbac::create_role),
+        )
+        .route(
+            "/organizations/{id}/roles/{role_id}",
+            put(rbac::update_role).delete(rbac::delete_role),
         )
         .route("/organizations/{id}/members", get(rbac::list_members))
         .route("/organizations/{id}/invitations", post(rbac::invite_member))

@@ -175,12 +175,14 @@ sequenceDiagram
 ```json
 {
   "product_key": "ORBIS-ABCDE-FGHIJ-KLMNO-PQRST",
+  "organization_id": "33333333-3333-4333-8333-333333333333",
   "installation_id": "inst_win_8b9f71c42de34",
   "platform": "windows",
   "app_version": "1.0.0",
   "machine_label": "School Server 01"
 }
 ```
+* `organization_id` هو UUID المؤسسة النشطة في Orbis. يرسله التطبيق مع مفتاح المنتج، ويقارنه Mulverse بمؤسسة الترخيص قبل حجز المقعد. لا ينشئ طلب التفعيل مؤسسة جديدة؛ يجب أن يكون المفتاح والترخيص قد رُبطا بالمؤسسة مسبقاً في المنصة.
 * **Response `201 Created`:** كائن `activation` مع `signed_entitlement`.
 * **الأخطاء الشائعة:**
   * `400`: بيانات ناقصة أو غير صالحة.
