@@ -95,6 +95,17 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
             ))
             .await?
             .is_some();
+        let has_legacy_limit_key = tx
+            .query_one(Statement::from_string(
+                DatabaseBackend::Postgres,
+                "SELECT column_name FROM information_schema.columns
+                 WHERE table_schema = current_schema()
+                   AND table_name = 'license_limits'
+                   AND column_name = 'limit_key'"
+                    .to_owned(),
+            ))
+            .await?
+            .is_some();
 
         if has_legacy_activation_limit {
             tx.execute_unprepared(
@@ -108,19 +119,32 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
              ON CONFLICT (product_id, stable_key) DO NOTHING",
         )
         .await?;
-            tx.execute_unprepared(
-            "INSERT INTO license_limits (id, license_id, limit_definition_id, max_value, created_at)
-             SELECT gen_random_uuid()::text, licenses.id, limit_definitions.id,
-                    licenses.max_activations::BIGINT, NOW()::text
-             FROM licenses
-             JOIN limit_definitions
-               ON limit_definitions.product_id = licenses.product_id
-              AND limit_definitions.stable_key = 'devices.max'
-             WHERE licenses.max_activations IS NOT NULL
-             ON CONFLICT (license_id, limit_definition_id)
-             DO UPDATE SET max_value = EXCLUDED.max_value",
-        )
-        .await?;
+            let insert_license_limits = if has_legacy_limit_key {
+                "INSERT INTO license_limits
+                    (id, license_id, limit_definition_id, limit_key, max_value, created_at)
+                 SELECT gen_random_uuid()::text, licenses.id, limit_definitions.id,
+                        limit_definitions.stable_key, licenses.max_activations::BIGINT, NOW()::text
+                 FROM licenses
+                 JOIN limit_definitions
+                   ON limit_definitions.product_id = licenses.product_id
+                  AND limit_definitions.stable_key = 'devices.max'
+                 WHERE licenses.max_activations IS NOT NULL
+                 ON CONFLICT (license_id, limit_definition_id)
+                 DO UPDATE SET max_value = EXCLUDED.max_value"
+            } else {
+                "INSERT INTO license_limits
+                    (id, license_id, limit_definition_id, max_value, created_at)
+                 SELECT gen_random_uuid()::text, licenses.id, limit_definitions.id,
+                        licenses.max_activations::BIGINT, NOW()::text
+                 FROM licenses
+                 JOIN limit_definitions
+                   ON limit_definitions.product_id = licenses.product_id
+                  AND limit_definitions.stable_key = 'devices.max'
+                 WHERE licenses.max_activations IS NOT NULL
+                 ON CONFLICT (license_id, limit_definition_id)
+                 DO UPDATE SET max_value = EXCLUDED.max_value"
+            };
+            tx.execute_unprepared(insert_license_limits).await?;
         }
 
         tx.execute_unprepared(
