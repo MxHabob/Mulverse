@@ -319,6 +319,7 @@ export type EntitlementPayload = {
     offline_grace_period_days?: number | null;
     organization_id: string;
     plan_key?: string | null;
+    plan_name?: string | null;
     product_id: string;
     product_key: string;
     valid_from: string;

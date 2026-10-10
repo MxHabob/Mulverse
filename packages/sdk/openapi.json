@@ -4558,6 +4558,12 @@
               "null"
             ]
           },
+          "plan_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "product_id": {
             "type": "string"
           },

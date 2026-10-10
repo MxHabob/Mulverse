@@ -82,25 +82,22 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
         ))
         .await?
         .is_some();
-    if migration_applied {
-        return Ok(());
-    }
-
-    let tx = db.begin().await?;
-    let has_legacy_activation_limit = tx
-        .query_one(Statement::from_string(
-            DatabaseBackend::Postgres,
-            "SELECT column_name FROM information_schema.columns
+    if !migration_applied {
+        let tx = db.begin().await?;
+        let has_legacy_activation_limit = tx
+            .query_one(Statement::from_string(
+                DatabaseBackend::Postgres,
+                "SELECT column_name FROM information_schema.columns
              WHERE table_schema = current_schema()
                AND table_name = 'licenses'
                AND column_name = 'max_activations'"
-                .to_owned(),
-        ))
-        .await?
-        .is_some();
+                    .to_owned(),
+            ))
+            .await?
+            .is_some();
 
-    if has_legacy_activation_limit {
-        tx.execute_unprepared(
+        if has_legacy_activation_limit {
+            tx.execute_unprepared(
             "INSERT INTO limit_definitions
                 (id, product_id, stable_key, name, description, unit, status, created_at, updated_at)
              SELECT gen_random_uuid()::text, licenses.product_id, 'devices.max',
@@ -111,7 +108,7 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
              ON CONFLICT (product_id, stable_key) DO NOTHING",
         )
         .await?;
-        tx.execute_unprepared(
+            tx.execute_unprepared(
             "INSERT INTO license_limits (id, license_id, limit_definition_id, max_value, created_at)
              SELECT gen_random_uuid()::text, licenses.id, limit_definitions.id,
                     licenses.max_activations::BIGINT, NOW()::text
@@ -124,10 +121,10 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
              DO UPDATE SET max_value = EXCLUDED.max_value",
         )
         .await?;
-    }
+        }
 
-    tx.execute_unprepared(
-        "ALTER TABLE licenses
+        tx.execute_unprepared(
+            "ALTER TABLE licenses
             ALTER COLUMN issued_at TYPE TIMESTAMPTZ USING issued_at::TIMESTAMPTZ,
             ALTER COLUMN valid_from TYPE TIMESTAMPTZ USING valid_from::TIMESTAMPTZ,
             ALTER COLUMN valid_until TYPE TIMESTAMPTZ USING valid_until::TIMESTAMPTZ,
@@ -135,10 +132,10 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
             ALTER COLUMN revoked_at TYPE TIMESTAMPTZ USING revoked_at::TIMESTAMPTZ,
             ALTER COLUMN created_at TYPE TIMESTAMPTZ USING created_at::TIMESTAMPTZ,
             ALTER COLUMN updated_at TYPE TIMESTAMPTZ USING updated_at::TIMESTAMPTZ",
-    )
-    .await?;
-    tx.execute_unprepared(
-        "ALTER TABLE plan_limits ALTER COLUMN max_value DROP NOT NULL;
+        )
+        .await?;
+        tx.execute_unprepared(
+            "ALTER TABLE plan_limits ALTER COLUMN max_value DROP NOT NULL;
          ALTER TABLE license_limits ALTER COLUMN max_value DROP NOT NULL;
          ALTER TABLE plan_limits DROP CONSTRAINT IF EXISTS ck_plan_limits_nonnegative;
          ALTER TABLE license_limits DROP CONSTRAINT IF EXISTS ck_license_limits_nonnegative;
@@ -146,20 +143,20 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
              CHECK (max_value IS NULL OR max_value >= 0);
          ALTER TABLE license_limits ADD CONSTRAINT ck_license_limits_nonnegative
              CHECK (max_value IS NULL OR max_value >= 0)",
-    )
-    .await?;
-    tx.execute_unprepared(
-        "ALTER TABLE license_entitlements DROP COLUMN IF EXISTS entitlement_key;
+        )
+        .await?;
+        tx.execute_unprepared(
+            "ALTER TABLE license_entitlements DROP COLUMN IF EXISTS entitlement_key;
          ALTER TABLE license_limits DROP COLUMN IF EXISTS limit_key",
-    )
-    .await?;
-    if has_legacy_activation_limit {
-        tx.execute_unprepared("ALTER TABLE licenses DROP COLUMN max_activations")
-            .await?;
-    }
+        )
+        .await?;
+        if has_legacy_activation_limit {
+            tx.execute_unprepared("ALTER TABLE licenses DROP COLUMN max_activations")
+                .await?;
+        }
 
-    tx.execute_unprepared(
-        "CREATE UNIQUE INDEX IF NOT EXISTS uq_product_editions_product_id_id
+        tx.execute_unprepared(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_product_editions_product_id_id
              ON product_editions (product_id, id);
          CREATE UNIQUE INDEX IF NOT EXISTS uq_product_plans_product_id_id
              ON product_plans (product_id, id);
@@ -208,15 +205,39 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
              ADD CONSTRAINT fk_license_limits_definition
              FOREIGN KEY (limit_definition_id)
              REFERENCES limit_definitions (id)",
-    )
-    .await?;
+        )
+        .await?;
 
-    tx.execute(Statement::from_string(
-        DatabaseBackend::Postgres,
-        "INSERT INTO schema_migrations (version) VALUES (1)".to_owned(),
-    ))
-    .await?;
-    tx.commit().await?;
+        tx.execute(Statement::from_string(
+            DatabaseBackend::Postgres,
+            "INSERT INTO schema_migrations (version) VALUES (1)".to_owned(),
+        ))
+        .await?;
+        tx.commit().await?;
+    }
+
+    let denormalized_grants_migration_applied = db
+        .query_one(Statement::from_string(
+            DatabaseBackend::Postgres,
+            "SELECT version FROM schema_migrations WHERE version = 2".to_owned(),
+        ))
+        .await?
+        .is_some();
+    if !denormalized_grants_migration_applied {
+        let tx = db.begin().await?;
+        tx.execute_unprepared(
+            "ALTER TABLE license_entitlements DROP COLUMN IF EXISTS entitlement_key;
+             ALTER TABLE license_limits DROP COLUMN IF EXISTS limit_key",
+        )
+        .await?;
+        tx.execute(Statement::from_string(
+            DatabaseBackend::Postgres,
+            "INSERT INTO schema_migrations (version) VALUES (2)".to_owned(),
+        ))
+        .await?;
+        tx.commit().await?;
+    }
+
     Ok(())
 }
 
