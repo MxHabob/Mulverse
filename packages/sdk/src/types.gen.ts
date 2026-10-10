@@ -329,9 +329,24 @@ export type EntitlementType = 'boolean' | 'tier';
 
 export type GenerateKeyRequest = {
     edition_id?: string | null;
-    issued_to_organization_id: string;
+    issued_to_organization_id?: string | null;
+    license_validity_days?: number | null;
     plan_id?: string | null;
     validity_days?: number | null;
+};
+
+export type ClaimProductKeyRequest = {
+    product_key: string;
+    organization_id: string;
+    organization_name: string;
+    organization_slug: string;
+    organization_profile: OrganizationProfile;
+};
+
+export type ClaimProductKeyResponse = {
+    organization_id: string;
+    license_id: string;
+    valid_until?: string | null;
 };
 
 export type GeneratedKeyResponse = {
@@ -3038,6 +3053,33 @@ export type GetActivePublicKeyResponses = {
 };
 
 export type GetActivePublicKeyResponse = GetActivePublicKeyResponses[keyof GetActivePublicKeyResponses];
+
+export type ClaimKeyData = {
+    body: ClaimProductKeyRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/keys/claim';
+};
+
+export type ClaimKeyErrors = {
+    /**
+     * Product key not found
+     */
+    404: unknown;
+    /**
+     * Product key has already been assigned
+     */
+    409: unknown;
+};
+
+export type ClaimKeyResponses = {
+    /**
+     * Product key claimed for the organization
+     */
+    200: ClaimProductKeyResponse;
+};
+
+export type ClaimKeyResponse = ClaimKeyResponses[keyof ClaimKeyResponses];
 
 export type PublicActivateData = {
     body: ActivateRequest;
