@@ -3577,6 +3577,7 @@
       "ActivateRequest": {
         "type": "object",
         "required": [
+          "product_key",
           "organization_id",
           "installation_id",
           "platform"
@@ -3592,13 +3593,6 @@
             "type": "string",
             "description": "Unique application installation ID generated on the client machine"
           },
-          "license_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
           "machine_label": {
             "type": [
               "string",
@@ -3613,11 +3607,8 @@
             "type": "string"
           },
           "product_key": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Product key string (e.g. \"ORBIS-XXXXX-XXXXX-XXXXX-XXXXX\") OR direct license ID"
+            "type": "string",
+            "description": "Product key string (e.g. \"ORBIS-XXXXX-XXXXX-XXXXX-XXXXX\")"
           }
         }
       },
@@ -3896,6 +3887,58 @@
           }
         }
       },
+      "ClaimProductKeyRequest": {
+        "type": "object",
+        "required": [
+          "product_key",
+          "organization_id",
+          "organization_name",
+          "organization_slug",
+          "organization_profile"
+        ],
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_name": {
+            "type": "string"
+          },
+          "organization_profile": {
+            "$ref": "#/components/schemas/OrganizationProfile"
+          },
+          "organization_slug": {
+            "type": "string"
+          },
+          "product_key": {
+            "type": "string"
+          }
+        }
+      },
+      "ClaimProductKeyResponse": {
+        "type": "object",
+        "required": [
+          "organization_id",
+          "license_id"
+        ],
+        "properties": {
+          "license_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "CreateArtifactRequest": {
         "type": "object",
         "required": [
@@ -4109,7 +4152,8 @@
         "type": "object",
         "required": [
           "product_id",
-          "organization_id"
+          "organization_id",
+          "product_key_id"
         ],
         "properties": {
           "edition_id": {
@@ -4178,10 +4222,7 @@
             "format": "uuid"
           },
           "product_key_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string",
             "format": "uuid"
           },
           "valid_from": {
@@ -4846,58 +4887,6 @@
               "null"
             ],
             "format": "int64"
-          }
-        }
-      },
-      "ClaimProductKeyRequest": {
-        "type": "object",
-        "required": [
-          "product_key",
-          "organization_id",
-          "organization_name",
-          "organization_slug",
-          "organization_profile"
-        ],
-        "properties": {
-          "product_key": {
-            "type": "string"
-          },
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "organization_name": {
-            "type": "string"
-          },
-          "organization_slug": {
-            "type": "string"
-          },
-          "organization_profile": {
-            "$ref": "#/components/schemas/OrganizationProfile"
-          }
-        }
-      },
-      "ClaimProductKeyResponse": {
-        "type": "object",
-        "required": [
-          "organization_id",
-          "license_id"
-        ],
-        "properties": {
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "license_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "valid_until": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
           }
         }
       },
@@ -5780,6 +5769,7 @@
         "required": [
           "id",
           "product_id",
+          "key_type",
           "key_hash",
           "key_prefix",
           "status",
@@ -5842,6 +5832,17 @@
             "type": "string",
             "description": "First 5 characters for identification/lookup without exposing the full key."
           },
+          "key_type": {
+            "$ref": "#/components/schemas/ProductKeyType"
+          },
+          "license_validity_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "License term in days after redemption; None means perpetual."
+          },
           "plan_id": {
             "type": [
               "string",
@@ -5886,6 +5887,13 @@
           "revoked",
           "expired",
           "replaced"
+        ]
+      },
+      "ProductKeyType": {
+        "type": "string",
+        "enum": [
+          "organization_bound",
+          "redeemable"
         ]
       },
       "ProductOrganization": {

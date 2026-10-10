@@ -7,7 +7,7 @@ use crate::domain::activations::{Activation, ActivationRepository, ActivationSta
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::catalog::CatalogRepository;
 use crate::domain::licenses::{License, LicenseRepository, LicenseStatus};
-use crate::domain::product_keys::{ProductKey, ProductKeyRepository, ProductKeyStatus};
+use crate::domain::product_keys::{ProductKeyRepository, ProductKeyStatus};
 use crate::domain::signing::{
     EntitlementGrant, EntitlementPayload, LimitGrant, SignedEntitlement, SigningService,
 };
@@ -15,9 +15,8 @@ use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct ActivateRequest {
-    /// Product key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX") OR direct license ID
-    pub product_key: Option<String>,
-    pub license_id: Option<Uuid>,
+    /// Product key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX")
+    pub product_key: String,
     pub organization_id: Uuid,
     /// Unique application installation ID generated on the client machine
     pub installation_id: String,
@@ -149,78 +148,59 @@ impl ActivationService {
             return Err(AppError::validation("installation_id cannot be empty"));
         }
 
-        let mut matched_key: Option<ProductKey> = None;
-        let license: License;
+        let normalized =
+            crate::application::product_keys::ProductKeyService::normalize_key(&req.product_key);
+        let hash = crate::application::product_keys::ProductKeyService::hash_key(&normalized);
 
-        if let Some(key_str) = &req.product_key {
-            let normalized =
-                crate::application::product_keys::ProductKeyService::normalize_key(key_str);
-            let hash = crate::application::product_keys::ProductKeyService::hash_key(&normalized);
+        let mut matched_key = self
+            .product_key_repo
+            .find_by_hash(&hash)
+            .await?
+            .ok_or_else(|| AppError::not_found("ProductKey", "Key not recognized"))?;
 
-            let key = self
-                .product_key_repo
-                .find_by_hash(&hash)
-                .await?
-                .ok_or_else(|| AppError::not_found("ProductKey", "Key not recognized"))?;
+        if matched_key.status == ProductKeyStatus::Revoked {
+            return Err(AppError::forbidden(format!(
+                "Product key has been revoked: {}",
+                matched_key
+                    .revocation_reason
+                    .as_deref()
+                    .unwrap_or("No reason provided")
+            )));
+        }
+        if matched_key.status == ProductKeyStatus::Expired {
+            return Err(AppError::forbidden("Product key has expired"));
+        }
+        if !matched_key.status.can_activate() {
+            return Err(AppError::forbidden("Product key is no longer usable"));
+        }
+        if matched_key.status != ProductKeyStatus::Activated
+            && matched_key
+                .expires_at
+                .is_some_and(|expires_at| Utc::now() > expires_at)
+        {
+            return Err(AppError::forbidden("Product key has expired"));
+        }
 
-            if key.status == ProductKeyStatus::Revoked {
-                return Err(AppError::forbidden(format!(
-                    "Product key has been revoked: {}",
-                    key.revocation_reason
-                        .as_deref()
-                        .unwrap_or("No reason provided")
-                )));
-            }
-
-            if key.status == ProductKeyStatus::Expired {
-                return Err(AppError::forbidden("Product key has expired"));
-            }
-            if !key.status.can_activate() {
-                return Err(AppError::forbidden("Product key is no longer usable"));
-            }
-
-            if key.status != ProductKeyStatus::Activated
-                && let Some(expires_at) = key.expires_at
-            {
-                if Utc::now() > expires_at {
-                    return Err(AppError::forbidden("Product key has expired"));
-                }
-            }
-
-            let organization_id = key.issued_to_organization_id.ok_or_else(|| {
+        let organization_id = matched_key.issued_to_organization_id.ok_or_else(|| {
+            AppError::conflict(
+                "This product key is not assigned to an organization. Claim it or assign it before activation.",
+            )
+        })?;
+        let license = self
+            .license_repo
+            .find_by_product_key_id(matched_key.id)
+            .await?
+            .ok_or_else(|| {
                 AppError::conflict(
-                    "This product key is not assigned to an organization. Assign it before activation.",
+                    "No license is assigned to this product key. Issue a license before activation.",
                 )
             })?;
-            let assigned_license = self
-                .license_repo
-                .find_by_product_key_id(key.id)
-                .await?
-                .ok_or_else(|| {
-                    AppError::conflict(
-                        "No license is assigned to this product key. Issue a license and explicitly select this key.",
-                    )
-                })?;
 
-            if assigned_license.product_id != key.product_id
-                || assigned_license.organization_id != organization_id
-            {
-                return Err(AppError::conflict(
-                    "The license assigned to this product key does not match its product or organization.",
-                ));
-            }
-
-            license = assigned_license;
-            matched_key = Some(key);
-        } else if let Some(lic_id) = req.license_id {
-            license = self
-                .license_repo
-                .find_by_id(lic_id)
-                .await?
-                .ok_or_else(|| AppError::not_found("License", lic_id.to_string()))?;
-        } else {
-            return Err(AppError::validation(
-                "Either product_key or license_id must be provided",
+        if license.product_id != matched_key.product_id
+            || license.organization_id != organization_id
+        {
+            return Err(AppError::conflict(
+                "The license assigned to this product key does not match its product or organization.",
             ));
         }
 
@@ -311,14 +291,13 @@ impl ActivationService {
                 self.activation_repo.create(&new_act).await?;
 
                 // If key was in Generated/Issued, mark activated
-                if let Some(mut key) = matched_key.clone() {
-                    if key.status == ProductKeyStatus::Generated
-                        || key.status == ProductKeyStatus::Issued
-                    {
-                        key.status = ProductKeyStatus::Activated;
-                        key.activated_at = Some(now);
-                        let _ = self.product_key_repo.update(&key).await;
-                    }
+                if matches!(
+                    matched_key.status,
+                    ProductKeyStatus::Generated | ProductKeyStatus::Issued
+                ) {
+                    matched_key.status = ProductKeyStatus::Activated;
+                    matched_key.activated_at = Some(now);
+                    let _ = self.product_key_repo.update(&matched_key).await;
                 }
 
                 new_act
@@ -345,9 +324,7 @@ impl ActivationService {
 
         let payload = EntitlementPayload {
             license_id: license.id.to_string(),
-            product_key: matched_key
-                .map(|k| k.key_prefix)
-                .unwrap_or_else(|| "DIRECT".to_string()),
+            product_key: matched_key.key_prefix,
             product_id: license.product_id.to_string(),
             organization_id: license.organization_id.to_string(),
             edition_key,
@@ -518,10 +495,23 @@ mod tests {
     use crate::domain::audit::AuditRepository;
     use crate::domain::catalog::{CatalogRepository, ProductEdition, ProductPlan};
     use crate::domain::licenses::{License, LicenseRepository, LicenseStatus, RenewalState};
-    use crate::domain::product_keys::{ProductKey, ProductKeyRepository, ProductKeyStatus};
+    use crate::domain::product_keys::{
+        ProductKey, ProductKeyRepository, ProductKeyStatus, ProductKeyType,
+    };
     use crate::domain::signing::{EntitlementPayload, SignedEntitlement, SigningService};
     use async_trait::async_trait;
     use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn activation_request_requires_a_product_key() {
+        let request = serde_json::from_value::<ActivateRequest>(serde_json::json!({
+            "license_id": Uuid::new_v4(),
+            "organization_id": Uuid::new_v4(),
+            "installation_id": "install-123",
+            "platform": "windows"
+        }));
+        assert!(request.is_err());
+    }
 
     #[derive(Clone, Default)]
     struct StubCatalogRepo;
@@ -903,6 +893,7 @@ mod tests {
         let key = ProductKey {
             id: Uuid::new_v4(),
             product_id,
+            key_type: ProductKeyType::OrganizationBound,
             edition_id: None,
             plan_id: None,
             key_hash: ProductKeyService::hash_key(&ProductKeyService::normalize_key(raw_key)),
@@ -959,8 +950,7 @@ mod tests {
         );
 
         let request = ActivateRequest {
-            product_key: Some(raw_key.to_string()),
-            license_id: None,
+            product_key: raw_key.to_string(),
             organization_id,
             installation_id: "install-123".to_string(),
             platform: "windows".to_string(),
@@ -984,8 +974,7 @@ mod tests {
 
         let mismatched_organization = service
             .activate(ActivateRequest {
-                product_key: Some(raw_key.to_string()),
-                license_id: None,
+                product_key: raw_key.to_string(),
                 organization_id: Uuid::new_v4(),
                 installation_id: "wrong-organization-install".to_string(),
                 platform: "windows".to_string(),
@@ -1003,8 +992,7 @@ mod tests {
 
         let result = service
             .activate(ActivateRequest {
-                product_key: Some(raw_key.to_string()),
-                license_id: None,
+                product_key: raw_key.to_string(),
                 organization_id,
                 installation_id: "install-123".to_string(),
                 platform: "windows".to_string(),

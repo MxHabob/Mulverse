@@ -37,6 +37,7 @@ impl ProductKeyRepository for PgProductKeyRepository {
         KeyActiveModel {
             id: Set(k.id.to_string()),
             product_id: Set(k.product_id.to_string()),
+            key_type: Set(k.key_type.as_str().to_owned()),
             edition_id: Set(k.edition_id.map(|v| v.to_string())),
             plan_id: Set(k.plan_id.map(|v| v.to_string())),
             key_hash: Set(k.key_hash.clone()),
@@ -138,6 +139,8 @@ impl KeyModel {
         ProductKey {
             id: Uuid::parse_str(&self.id).unwrap(),
             product_id: Uuid::parse_str(&self.product_id).unwrap(),
+            key_type: ProductKeyType::from_str(&self.key_type)
+                .unwrap_or(ProductKeyType::OrganizationBound),
             edition_id: self
                 .edition_id
                 .as_ref()

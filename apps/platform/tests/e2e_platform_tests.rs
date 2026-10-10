@@ -412,6 +412,16 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         organization_slug: org.slug.clone(),
         organization_profile: organization_profile.clone(),
     };
+    let direct_key_claim = product_key_service
+        .claim_key(ClaimProductKeyRequest {
+            product_key: key_gen.raw_key.clone(),
+            organization_id: org.id,
+            organization_name: org.name.clone(),
+            organization_slug: org.slug.clone(),
+            organization_profile: organization_profile.clone(),
+        })
+        .await;
+    assert!(direct_key_claim.is_err());
     let claim = product_key_service
         .claim_key(claim_request)
         .await
@@ -451,7 +461,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
             organization_id: org.id,
             edition_id: None,
             plan_id: Some(plan.id),
-            product_key_id: Some(key_gen.product_key.id),
+            product_key_id: key_gen.product_key.id,
             valid_from: None,
             valid_until: Some(chrono::Utc::now() + chrono::Duration::days(365)),
             max_version: Some("2.x".to_string()),
@@ -484,8 +494,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .expect("Failed to generate unmatched key");
     let unmatched_key_result = activation_service
         .activate(ActivateRequest {
-            product_key: Some(unmatched_key.raw_key),
-            license_id: None,
+            product_key: unmatched_key.raw_key,
             organization_id: org.id,
             installation_id: "unmatched-key-installation".to_string(),
             platform: "windows".to_string(),
@@ -501,8 +510,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
     // 8. Activate Seat 1 via Product Key
     let activation_1 = activation_service
         .activate(ActivateRequest {
-            product_key: Some(key_gen.raw_key.clone()),
-            license_id: None,
+            product_key: key_gen.raw_key.clone(),
             organization_id: org.id,
             installation_id: "inst_app_desktop_001".to_string(),
             platform: "windows".to_string(),
@@ -560,8 +568,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
     // 10. Activate Seat 2
     let activation_2 = activation_service
         .activate(ActivateRequest {
-            product_key: Some(key_gen.raw_key.clone()),
-            license_id: None,
+            product_key: key_gen.raw_key.clone(),
             organization_id: org.id,
             installation_id: "inst_app_desktop_002".to_string(),
             platform: "windows".to_string(),
@@ -579,8 +586,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
     // 11. Activate Seat 3 -> MUST FAIL because the plan's device limit is two.
     let activation_3_result = activation_service
         .activate(ActivateRequest {
-            product_key: Some(key_gen.raw_key.clone()),
-            license_id: None,
+            product_key: key_gen.raw_key.clone(),
             organization_id: org.id,
             installation_id: "inst_app_desktop_003".to_string(),
             platform: "windows".to_string(),
@@ -613,8 +619,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
     // 13. Now Seat 3 should succeed!
     let activation_3_retry = activation_service
         .activate(ActivateRequest {
-            product_key: Some(key_gen.raw_key.clone()),
-            license_id: None,
+            product_key: key_gen.raw_key.clone(),
             organization_id: org.id,
             installation_id: "inst_app_desktop_003".to_string(),
             platform: "windows".to_string(),
@@ -631,8 +636,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
 
     let full_seat_reactivation = activation_service
         .activate(ActivateRequest {
-            product_key: Some(key_gen.raw_key.clone()),
-            license_id: None,
+            product_key: key_gen.raw_key.clone(),
             organization_id: org.id,
             installation_id: "inst_app_desktop_001".to_string(),
             platform: "windows".to_string(),
@@ -736,8 +740,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
 
     let activation_4 = activation_service
         .activate(ActivateRequest {
-            product_key: Some(key_gen.raw_key.clone()),
-            license_id: None,
+            product_key: key_gen.raw_key.clone(),
             organization_id: org.id,
             installation_id: "inst_app_desktop_004".to_string(),
             platform: "windows".to_string(),
@@ -752,13 +755,26 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
     );
 
     let now = chrono::Utc::now();
+    let expired_key = product_key_service
+        .generate_key(
+            product.id,
+            GenerateKeyRequest {
+                edition_id: None,
+                plan_id: None,
+                issued_to_organization_id: Some(org.id),
+                validity_days: Some(365),
+                license_validity_days: None,
+            },
+        )
+        .await
+        .expect("An active product key is required for the expired-license test");
     let expired_license = license_service
         .create_license(CreateLicenseRequest {
             product_id: product.id,
             organization_id: org.id,
             edition_id: None,
             plan_id: None,
-            product_key_id: None,
+            product_key_id: expired_key.product_key.id,
             valid_from: Some(now - chrono::Duration::days(2)),
             valid_until: Some(now - chrono::Duration::days(1)),
             max_version: None,
@@ -771,10 +787,13 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         })
         .await
         .expect("A historically valid expired license can be recorded");
+    assert_eq!(
+        expired_license.license.valid_until,
+        Some(now - chrono::Duration::days(1))
+    );
     let expired_activation = activation_service
         .activate(ActivateRequest {
-            product_key: None,
-            license_id: Some(expired_license.license.id),
+            product_key: expired_key.raw_key,
             organization_id: org.id,
             installation_id: "expired-license-installation".to_string(),
             platform: "windows".to_string(),

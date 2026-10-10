@@ -11,14 +11,13 @@ export type ActivateRequest = {
      * Unique application installation ID generated on the client machine
      */
     installation_id: string;
-    license_id?: string | null;
     machine_label?: string | null;
     organization_id: string;
     platform: string;
     /**
-     * Product key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX") OR direct license ID
+     * Product key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX")
      */
-    product_key?: string | null;
+    product_key: string;
 };
 
 /**
@@ -103,6 +102,20 @@ export type CheckUpdateRequest = {
     product_key: string;
 };
 
+export type ClaimProductKeyRequest = {
+    organization_id: string;
+    organization_name: string;
+    organization_profile: OrganizationProfile;
+    organization_slug: string;
+    product_key: string;
+};
+
+export type ClaimProductKeyResponse = {
+    license_id: string;
+    organization_id: string;
+    valid_until?: string | null;
+};
+
 export type CreateArtifactRequest = {
     architecture: string;
     checksum_sha256: string;
@@ -166,7 +179,7 @@ export type CreateLicenseRequest = {
     organization_id: string;
     plan_id?: string | null;
     product_id: string;
-    product_key_id?: string | null;
+    product_key_id: string;
     valid_from?: string | null;
     valid_until?: string | null;
     verification_interval_hours?: number | null;
@@ -333,20 +346,6 @@ export type GenerateKeyRequest = {
     license_validity_days?: number | null;
     plan_id?: string | null;
     validity_days?: number | null;
-};
-
-export type ClaimProductKeyRequest = {
-    product_key: string;
-    organization_id: string;
-    organization_name: string;
-    organization_slug: string;
-    organization_profile: OrganizationProfile;
-};
-
-export type ClaimProductKeyResponse = {
-    organization_id: string;
-    license_id: string;
-    valid_until?: string | null;
 };
 
 export type GeneratedKeyResponse = {
@@ -634,6 +633,11 @@ export type ProductKey = {
      * First 5 characters for identification/lookup without exposing the full key.
      */
     key_prefix: string;
+    key_type: ProductKeyType;
+    /**
+     * License term in days after redemption; None means perpetual.
+     */
+    license_validity_days?: number | null;
     plan_id?: string | null;
     product_id: string;
     revocation_reason?: string | null;
@@ -643,6 +647,8 @@ export type ProductKey = {
 };
 
 export type ProductKeyStatus = 'generated' | 'issued' | 'activated' | 'revoked' | 'expired' | 'replaced';
+
+export type ProductKeyType = 'organization_bound' | 'redeemable';
 
 /**
  * The explicit relationship between a product and an organization.

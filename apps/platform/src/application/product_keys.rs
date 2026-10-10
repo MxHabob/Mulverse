@@ -8,7 +8,9 @@ use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::catalog::CatalogRepository;
 use crate::domain::organizations::OrganizationProfile;
 use crate::domain::organizations::{OrganizationRepository, OrganizationStatus};
-use crate::domain::product_keys::{ProductKey, ProductKeyRepository, ProductKeyStatus};
+use crate::domain::product_keys::{
+    ProductKey, ProductKeyRepository, ProductKeyStatus, ProductKeyType,
+};
 use crate::domain::products::ProductRepository;
 use crate::error::{AppError, Result};
 
@@ -196,6 +198,11 @@ impl ProductKeyService {
         let product_key = ProductKey {
             id: Uuid::new_v4(),
             product_id,
+            key_type: if req.issued_to_organization_id.is_some() {
+                ProductKeyType::OrganizationBound
+            } else {
+                ProductKeyType::Redeemable
+            },
             edition_id,
             plan_id: req.plan_id,
             key_hash,
@@ -252,6 +259,11 @@ impl ProductKeyService {
 
         if key.status != ProductKeyStatus::Issued {
             return Err(AppError::conflict("This product key cannot be claimed"));
+        }
+        if key.key_type != ProductKeyType::Redeemable {
+            return Err(AppError::validation(
+                "Organization-bound product keys must be activated directly, not claimed",
+            ));
         }
         if key
             .expires_at
@@ -324,7 +336,7 @@ impl ProductKeyService {
                         organization_id: req.organization_id,
                         edition_id: key.edition_id,
                         plan_id: key.plan_id,
-                        product_key_id: Some(key.id),
+                        product_key_id: key.id,
                         valid_from: Some(now),
                         valid_until: key
                             .license_validity_days

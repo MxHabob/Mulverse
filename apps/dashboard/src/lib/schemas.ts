@@ -58,7 +58,7 @@ export type CreateLimitFormValues = z.infer<typeof createLimitSchema>;
 export const createLicenseSchema = z.object({
   product_id: z.string().min(1, 'Product is required'),
   organization_id: z.string().min(1, 'Organization is required'),
-  product_key_id: z.string().optional(),
+  product_key_id: z.string().min(1, 'Product key is required'),
   edition_id: z.string().optional(),
   plan_id: z.string().optional(),
   limits: z.array(z.object({
@@ -66,9 +66,37 @@ export const createLicenseSchema = z.object({
     max_value: z.number().int().nonnegative().nullable(),
   })).default([]),
   offline_allowed: z.boolean().default(true),
-  offline_grace_period_days: z.number().int().min(0).default(30),
+  offline_grace_period_days: z.number().int().min(0).max(3650).default(14),
   valid_from: z.string().optional(),
   valid_until: z.string().optional(),
+}).superRefine((values, context) => {
+  const validFrom = values.valid_from?.trim()
+    ? new Date(values.valid_from).getTime()
+    : Date.now();
+  const validUntil = values.valid_until?.trim()
+    ? new Date(values.valid_until).getTime()
+    : null;
+
+  if (!Number.isFinite(validFrom)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['valid_from'],
+      message: 'Enter a valid license start date',
+    });
+  }
+  if (validUntil !== null && !Number.isFinite(validUntil)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['valid_until'],
+      message: 'Enter a valid license expiration date',
+    });
+  } else if (validUntil !== null && Number.isFinite(validFrom) && validUntil <= validFrom) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['valid_until'],
+      message: 'Expiration must be after the start date',
+    });
+  }
 });
 
 export type CreateLicenseFormValues = z.infer<typeof createLicenseSchema>;
@@ -78,8 +106,8 @@ export const generateKeySchema = z.object({
   edition_id: z.string().optional(),
   plan_id: z.string().optional(),
   issued_to_organization_id: z.string().optional(),
-  validity_days: z.number().int().min(1).default(365),
-  license_validity_days: z.number().int().min(1).optional(),
+  validity_days: z.number().int().min(1).max(3650).default(365),
+  license_validity_days: z.number().int().min(1).max(36500).optional(),
 });
 
 export type GenerateKeyFormValues = z.infer<typeof generateKeySchema>;

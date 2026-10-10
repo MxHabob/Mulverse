@@ -7,6 +7,7 @@ pub struct Model {
     pub id: String,
     #[sea_orm(indexed)]
     pub product_id: String,
+    pub key_type: String,
     pub edition_id: Option<String>,
     pub plan_id: Option<String>,
     #[sea_orm(unique)]

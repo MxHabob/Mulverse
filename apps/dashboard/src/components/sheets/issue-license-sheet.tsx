@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -11,6 +11,7 @@ import {
   useEditionsQuery,
   usePlansQuery,
   useKeysByProductQuery,
+  useLicensesByProductQuery,
   useLimitsQuery,
 } from '@/lib/queries';
 import {
@@ -48,8 +49,18 @@ export const IssueLicenseSheet: React.FC<Props> = ({
   open,
   onOpenChange,
 }) => {
-  const { data: products = [] } = useProductsQuery();
-  const { data: organizations = [] } = useOrganizationsQuery();
+  const {
+    data: products = [],
+    isLoading: productsLoading,
+    isError: productsError,
+    error: productsErrorDetails,
+  } = useProductsQuery();
+  const {
+    data: organizations = [],
+    isLoading: organizationsLoading,
+    isError: organizationsError,
+    error: organizationsErrorDetails,
+  } = useOrganizationsQuery();
   const { selectedOrgId: activeOrganizationId } = usePlatformStore();
 
   const activeProdId = defaultProductId || products[0]?.id || '';
@@ -69,15 +80,12 @@ export const IssueLicenseSheet: React.FC<Props> = ({
     formState: { errors, isSubmitting },
   } = useForm<CreateLicenseFormValues>({
     resolver: zodResolver(createLicenseSchema),
-    values: {
+    defaultValues: {
       product_id: activeProdId,
       organization_id: activeOrgId,
       limits: [],
       offline_allowed: true,
-      offline_grace_period_days: 30,
-    },
-    resetOptions: {
-      keepDirtyValues: true,
+      offline_grace_period_days: 14,
     },
   });
 
@@ -90,37 +98,73 @@ export const IssueLicenseSheet: React.FC<Props> = ({
 
   const {
     data: editions = [],
+    isLoading: editionsLoading,
     isError: editionsError,
     error: editionsErrorDetails,
   } = useEditionsQuery(selectedProdId);
   const {
     data: plans = [],
+    isLoading: plansLoading,
     isError: plansError,
     error: plansErrorDetails,
   } = usePlansQuery(selectedProdId);
-  const { data: productKeys = [] } = useKeysByProductQuery(selectedProdId, selectedOrgId);
+  const {
+    data: productKeys = [],
+    isLoading: productKeysLoading,
+    isError: productKeysError,
+    error: productKeysErrorDetails,
+  } = useKeysByProductQuery(selectedProdId, selectedOrgId);
+  const {
+    data: existingLicenses = [],
+    isLoading: licensesLoading,
+    isError: licensesError,
+    error: licensesErrorDetails,
+  } = useLicensesByProductQuery(selectedProdId, selectedOrgId);
   const {
     data: limitDefinitions = [],
+    isLoading: limitsLoading,
     isError: limitsError,
     error: limitsErrorDetails,
   } = useLimitsQuery(selectedProdId);
   const selectedKey = productKeys.find((key) => key.id === selectedKeyId);
+  const licensedKeyIds = new Set(
+    existingLicenses.flatMap((license) => license.product_key_id ? [license.product_key_id] : []),
+  );
   const availableKeys = productKeys.filter(
     (key) =>
       key.issued_to_organization_id === selectedOrgId &&
+      key.key_type === 'organization_bound' &&
       key.status === 'issued' &&
+      !licensedKeyIds.has(key.id) &&
       (!key.expires_at || new Date(key.expires_at).getTime() > Date.now()),
   );
 
   const mutation = useCreateLicenseMutation();
 
+  useEffect(() => {
+    if (!open) return;
+    reset({
+      product_id: activeProdId,
+      organization_id: activeOrgId,
+      product_key_id: '',
+      edition_id: '',
+      plan_id: '',
+      limits: [],
+      offline_allowed: true,
+      offline_grace_period_days: 14,
+      valid_from: '',
+      valid_until: '',
+    });
+  }, [open, activeProdId, activeOrgId, reset]);
+
+  const toDateTimeLocal = (date: Date) => {
+    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+    return localDate.toISOString().slice(0, 16);
+  };
+  const validFromField = register('valid_from');
+
   const onSubmit = async (data: CreateLicenseFormValues) => {
     try {
-      const parseOptionalDate = (value?: string) => {
-        if (!value?.trim()) return undefined;
-        const parsed = new Date(value);
-        return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
-      };
       const limits = data.limits.map(({ limit_definition_id, max_value }) => {
         if (!limit_definition_id?.trim()) {
           throw new Error('Each license limit must have a valid definition.');
@@ -134,14 +178,18 @@ export const IssueLicenseSheet: React.FC<Props> = ({
       await mutation.mutateAsync({
         product_id: data.product_id,
         organization_id: data.organization_id,
-        product_key_id: data.product_key_id || undefined,
+        product_key_id: data.product_key_id,
         edition_id: data.edition_id && data.edition_id.trim() !== '' ? data.edition_id : undefined,
         plan_id: data.plan_id && data.plan_id.trim() !== '' ? data.plan_id : undefined,
         limits,
         offline_allowed: data.offline_allowed ?? true,
-        offline_grace_period_days: Number(data.offline_grace_period_days) || 30,
-        valid_from: parseOptionalDate(data.valid_from),
-        valid_until: parseOptionalDate(data.valid_until),
+        offline_grace_period_days: data.offline_grace_period_days,
+        valid_from: data.valid_from?.trim()
+          ? new Date(data.valid_from).toISOString()
+          : undefined,
+        valid_until: data.valid_until?.trim()
+          ? new Date(data.valid_until).toISOString()
+          : undefined,
       });
       toast.success('Commercial license issued', {
         description: 'The cryptographic license certificate has been minted and signed.',
@@ -156,13 +204,29 @@ export const IssueLicenseSheet: React.FC<Props> = ({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && (mutation.isPending || isSubmitting)) return;
+        onOpenChange(nextOpen);
+      }}
+    >
       <SheetContent side="right" variant="floating" className="w-full sm:max-w-lg md:max-w-xl p-0 flex flex-col justify-between">
         <SheetHeader>
           <SheetTitle className="text-sm font-semibold text-foreground">Issue License</SheetTitle>
         </SheetHeader>
 
         <SheetBody>
+          {productsError && (
+            <p role="alert" className="mb-3 text-xs text-destructive">
+              {extractErrorMessage(productsErrorDetails, 'Failed to load products.')}
+            </p>
+          )}
+          {organizationsError && (
+            <p role="alert" className="mb-3 text-xs text-destructive">
+              {extractErrorMessage(organizationsErrorDetails, 'Failed to load organizations.')}
+            </p>
+          )}
           {editionsError && (
             <p role="alert" className="mb-3 text-xs text-destructive">
               {extractErrorMessage(editionsErrorDetails, 'Failed to load editions.')}
@@ -178,6 +242,26 @@ export const IssueLicenseSheet: React.FC<Props> = ({
               {extractErrorMessage(limitsErrorDetails, 'Failed to load plan limits.')}
             </p>
           )}
+          {productKeysError && (
+            <p role="alert" className="mb-3 text-xs text-destructive">
+              {extractErrorMessage(productKeysErrorDetails, 'Failed to load product keys.')}
+            </p>
+          )}
+          {licensesError && (
+            <p role="alert" className="mb-3 text-xs text-destructive">
+              {extractErrorMessage(licensesErrorDetails, 'Failed to check existing license assignments.')}
+            </p>
+          )}
+          {!organizationsLoading && organizations.length === 0 && !organizationsError && (
+            <p role="status" className="mb-3 text-xs text-amber-600 dark:text-amber-400">
+              Create an active organization before issuing a license.
+            </p>
+          )}
+          {!selectedOrgId && organizations.length > 0 && (
+            <p role="status" className="mb-3 text-xs text-muted-foreground">
+              Select an active organization to load its direct product keys.
+            </p>
+          )}
           <form id="issue-license-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -190,6 +274,8 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                     setValue('plan_id', '');
                     setValue('product_key_id', '');
                     setValue('limits', []);
+                    setValue('valid_from', '');
+                    setValue('valid_until', '');
                   }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
@@ -213,6 +299,11 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                   onValueChange={(val) => {
                     setValue('organization_id', val);
                     setValue('product_key_id', '');
+                    setValue('plan_id', '');
+                    setValue('edition_id', '');
+                    setValue('limits', []);
+                    setValue('valid_from', '');
+                    setValue('valid_until', '');
                   }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
@@ -231,16 +322,27 @@ export const IssueLicenseSheet: React.FC<Props> = ({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">Product Key (Optional)</Label>
+              <Label className="text-xs font-medium text-foreground">Product Key</Label>
               <Select
-                value={selectedKeyId || 'none'}
+                value={selectedKeyId}
+                disabled={!selectedOrgId || productKeysLoading || productKeysError}
                 onValueChange={(val) => {
-                  const keyId = val === 'none' ? '' : val;
+                  const keyId = val;
                   const key = productKeys.find((item) => item.id === keyId);
                   setValue('product_key_id', keyId);
                   setValue('plan_id', '');
                   setValue('edition_id', '');
                   setValue('limits', []);
+                  const validFrom = new Date();
+                  setValue('valid_from', toDateTimeLocal(validFrom));
+                  setValue(
+                    'valid_until',
+                    key?.license_validity_days
+                      ? toDateTimeLocal(new Date(
+                          validFrom.getTime() + key.license_validity_days * 86_400_000,
+                        ))
+                      : '',
+                  );
                   if (key?.plan_id) {
                     setValue('plan_id', key.plan_id);
                     setValue('edition_id', key.edition_id || '');
@@ -255,10 +357,9 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                 }}
               >
                 <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
-                  <SelectValue placeholder="No product key" />
+                  <SelectValue placeholder={productKeysLoading || licensesLoading ? 'Loading keys...' : 'Select a direct key...'} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none" className="text-xs">No product key (activate by license ID)</SelectItem>
                   {availableKeys.map((key) => (
                     <SelectItem key={key.id} value={key.id} className="text-xs">
                       {key.key_prefix} ({key.status})
@@ -266,9 +367,18 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                   ))}
                 </SelectContent>
               </Select>
-              {!selectedKeyId && (
-                <p role="status" className="text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">
-                  No product key will be linked. Orbis activation requires a product key; use this option only for clients that activate by license ID.
+              {errors.product_key_id && <p className="text-[11px] text-destructive">{errors.product_key_id.message}</p>}
+              {selectedKey && (
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  This key is linked to this organization. Its license term
+                  {selectedKey.license_validity_days
+                    ? ` is set to ${selectedKey.license_validity_days} days from issuance.`
+                    : ' is perpetual.'}
+                </p>
+              )}
+              {selectedOrgId && !productKeysLoading && !licensesLoading && availableKeys.length === 0 && !productKeysError && !licensesError && (
+                <p role="status" className="text-[11px] leading-relaxed text-muted-foreground">
+                  No unassigned, unexpired direct keys are available for this organization. Reseller keys are claimed by the customer and create their own license.
                 </p>
               )}
             </div>
@@ -342,15 +452,26 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                 <Input
                   type="number"
                   {...register('offline_grace_period_days', { valueAsNumber: true })}
-                  placeholder="30"
+                  min={0}
+                  max={3650}
+                  placeholder="14"
                   className="h-8.5 text-xs"
                 />
+                {errors.offline_grace_period_days && (
+                  <p className="text-[11px] text-destructive">{errors.offline_grace_period_days.message}</p>
+                )}
               </div>
+              <label className="flex items-center gap-2 self-end pb-2 text-xs text-foreground">
+                <input type="checkbox" {...register('offline_allowed')} className="accent-primary" />
+                Allow offline operation
+              </label>
             </div>
 
             <div className="space-y-2">
               <Label className="text-xs font-medium text-foreground">Plan Limits and Manual Overrides</Label>
-              {limitDefinitions.map((definition) => {
+              {limitDefinitions.length === 0 && !limitsLoading && !limitsError ? (
+                <p className="text-[11px] text-muted-foreground">No limit definitions configured for this product.</p>
+              ) : limitDefinitions.map((definition) => {
                 const configuredLimit = selectedLimits.find(
                   (limit) => limit.limit_definition_id === definition.id,
                 );
@@ -377,7 +498,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                           limit_definition_id: definition.id,
                           max_value: maxValue,
                         });
-                        setValue('limits', nextLimits, { shouldValidate: true });
+                        setValue('limits', nextLimits, { shouldValidate: true, shouldDirty: true });
                       }}
                     />
                   </div>
@@ -389,9 +510,23 @@ export const IssueLicenseSheet: React.FC<Props> = ({
               <Label className="text-xs font-medium text-foreground">License Valid From (Optional)</Label>
               <Input
                 type="datetime-local"
-                {...register('valid_from')}
+                {...validFromField}
+                onChange={(event) => {
+                  void validFromField.onChange(event);
+                  if (!selectedKey?.license_validity_days || !event.target.value) return;
+                  const start = new Date(event.target.value);
+                  if (Number.isNaN(start.getTime())) return;
+                  setValue(
+                    'valid_until',
+                    toDateTimeLocal(new Date(
+                      start.getTime() + selectedKey.license_validity_days * 86_400_000,
+                    )),
+                    { shouldValidate: true, shouldDirty: true },
+                  );
+                }}
                 className="h-8.5 text-xs font-mono"
               />
+              {errors.valid_from && <p className="text-[11px] text-destructive">{errors.valid_from.message}</p>}
             </div>
 
             <div className="space-y-1.5">
@@ -401,6 +536,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                 {...register('valid_until')}
                 className="h-8.5 text-xs font-mono"
               />
+              {errors.valid_until && <p className="text-[11px] text-destructive">{errors.valid_until.message}</p>}
             </div>
           </form>
         </SheetBody>
@@ -409,7 +545,10 @@ export const IssueLicenseSheet: React.FC<Props> = ({
           <Button
             type="button"
             variant="ghost"
-            onClick={() => onOpenChange(false)}
+            onClick={() => {
+              if (!mutation.isPending && !isSubmitting) onOpenChange(false);
+            }}
+            disabled={mutation.isPending || isSubmitting}
             className="text-xs text-muted-foreground hover:text-foreground h-9"
           >
             Cancel
@@ -417,7 +556,26 @@ export const IssueLicenseSheet: React.FC<Props> = ({
           <Button
             form="issue-license-form"
             type="submit"
-            disabled={isSubmitting || mutation.isPending}
+            disabled={
+              isSubmitting ||
+              mutation.isPending ||
+              productsLoading ||
+              organizationsLoading ||
+              !selectedProdId ||
+              !selectedOrgId ||
+              editionsLoading ||
+              plansLoading ||
+              limitsLoading ||
+              productKeysLoading ||
+              licensesLoading ||
+              productsError ||
+              organizationsError ||
+              editionsError ||
+              plansError ||
+              limitsError ||
+              productKeysError ||
+              licensesError
+            }
             className="text-xs h-9 gap-1.5 font-medium"
           >
             {mutation.isPending ? (

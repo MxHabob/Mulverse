@@ -23,7 +23,7 @@ pub struct CreateLicenseRequest {
     pub organization_id: Uuid,
     pub edition_id: Option<Uuid>,
     pub plan_id: Option<Uuid>,
-    pub product_key_id: Option<Uuid>,
+    pub product_key_id: Uuid,
     pub valid_from: Option<DateTime<Utc>>,
     pub valid_until: Option<DateTime<Utc>>,
     pub max_version: Option<String>,
@@ -119,31 +119,23 @@ impl LicenseService {
             .await?
             .ok_or_else(|| AppError::not_found("Product", req.product_id.to_string()))?;
 
-        let key = match req.product_key_id {
-            Some(key_id) => Some(
-                self.product_key_repo
-                    .find_by_id(key_id)
-                    .await?
-                    .ok_or_else(|| AppError::not_found("ProductKey", key_id.to_string()))?,
-            ),
-            None => None,
-        };
-        if key.as_ref().is_some_and(|key| {
-            key.product_id != req.product_id
-                || key.issued_to_organization_id != Some(req.organization_id)
-        }) {
+        let key = self
+            .product_key_repo
+            .find_by_id(req.product_key_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("ProductKey", req.product_key_id.to_string()))?;
+        if key.product_id != req.product_id
+            || key.issued_to_organization_id != Some(req.organization_id)
+        {
             return Err(AppError::validation(
                 "Product key must belong to the selected product and organization",
             ));
         }
 
-        let selected_plan_id = req
-            .plan_id
-            .or_else(|| key.as_ref().and_then(|key| key.plan_id));
+        let selected_plan_id = req.plan_id.or(key.plan_id);
         if req.plan_id.is_some()
             && key
-                .as_ref()
-                .and_then(|key| key.plan_id)
+                .plan_id
                 .is_some_and(|key_plan_id| Some(key_plan_id) != req.plan_id)
         {
             return Err(AppError::validation(
@@ -174,7 +166,7 @@ impl LicenseService {
         let edition_id = req
             .edition_id
             .or_else(|| plan.as_ref().map(|plan| plan.edition_id))
-            .or_else(|| key.as_ref().and_then(|key| key.edition_id));
+            .or(key.edition_id);
 
         let org = self
             .org_repo
@@ -234,43 +226,34 @@ impl LicenseService {
             ));
         }
 
-        if let Some(key) = key.as_ref() {
-            if key.product_id != req.product_id
-                || key.issued_to_organization_id != Some(req.organization_id)
-            {
-                return Err(AppError::validation(
-                    "Product key must belong to the selected product and organization",
-                ));
-            }
-            if key.status != ProductKeyStatus::Issued
-                || key.expires_at.is_some_and(|expires_at| expires_at <= now)
-            {
-                return Err(AppError::validation(
-                    "Product key is not available for a license",
-                ));
-            }
-            if key
-                .edition_id
-                .is_some_and(|key_edition_id| Some(key_edition_id) != edition_id)
-                || key
-                    .plan_id
-                    .is_some_and(|plan_id| Some(plan_id) != selected_plan_id)
-            {
-                return Err(AppError::validation(
-                    "License edition and plan must match the product key",
-                ));
-            }
-            if self
-                .license_repo
-                .list_by_product(req.product_id)
-                .await?
-                .iter()
-                .any(|license| license.product_key_id == Some(key.id))
-            {
-                return Err(AppError::conflict(
-                    "Product key is already assigned to a license",
-                ));
-            }
+        if key.status != ProductKeyStatus::Issued
+            || key.expires_at.is_some_and(|expires_at| expires_at <= now)
+        {
+            return Err(AppError::validation(
+                "Product key is not available for a license",
+            ));
+        }
+        if key
+            .edition_id
+            .is_some_and(|key_edition_id| Some(key_edition_id) != edition_id)
+            || key
+                .plan_id
+                .is_some_and(|plan_id| Some(plan_id) != selected_plan_id)
+        {
+            return Err(AppError::validation(
+                "License edition and plan must match the product key",
+            ));
+        }
+        if self
+            .license_repo
+            .list_by_product(req.product_id)
+            .await?
+            .iter()
+            .any(|license| license.product_key_id == Some(key.id))
+        {
+            return Err(AppError::conflict(
+                "Product key is already assigned to a license",
+            ));
         }
 
         let license = License {
@@ -280,7 +263,7 @@ impl LicenseService {
             product_organization_id: po.id,
             edition_id,
             plan_id: selected_plan_id,
-            product_key_id: req.product_key_id,
+            product_key_id: Some(req.product_key_id),
             status: LicenseStatus::Active,
             issued_at: now,
             valid_from,

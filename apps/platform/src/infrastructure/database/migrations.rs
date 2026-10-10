@@ -305,6 +305,33 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
         tx.commit().await?;
     }
 
+    let key_type_migration_applied = db
+        .query_one(Statement::from_string(
+            DatabaseBackend::Postgres,
+            "SELECT version FROM schema_migrations WHERE version = 5".to_owned(),
+        ))
+        .await?
+        .is_some();
+    if !key_type_migration_applied {
+        let tx = db.begin().await?;
+        tx.execute_unprepared(
+            "ALTER TABLE product_keys
+             ADD COLUMN IF NOT EXISTS key_type TEXT NOT NULL DEFAULT 'organization_bound';
+             UPDATE product_keys
+             SET key_type = CASE
+                 WHEN issued_to_organization_id IS NULL THEN 'redeemable'
+                 ELSE 'organization_bound'
+             END",
+        )
+        .await?;
+        tx.execute(Statement::from_string(
+            DatabaseBackend::Postgres,
+            "INSERT INTO schema_migrations (version) VALUES (5)".to_owned(),
+        ))
+        .await?;
+        tx.commit().await?;
+    }
+
     Ok(())
 }
 

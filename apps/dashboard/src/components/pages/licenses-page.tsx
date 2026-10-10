@@ -22,6 +22,7 @@ import {
   usePlansQuery,
   useLimitsQuery,
   useEntitlementsQuery,
+  useKeysByProductQuery,
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
@@ -180,6 +181,7 @@ export const LicensesPage: React.FC = () => {
     isError: licensesError,
     error: licensesErrorDetails,
   } = useLicensesByProductQuery(currentProductId, currentOrgId);
+  const { data: productKeys = [] } = useKeysByProductQuery(currentProductId);
   const { data: plans = [], isError: plansError } = usePlansQuery(currentProductId);
   const {
     data: limitDefinitions = [],
@@ -231,11 +233,10 @@ export const LicensesPage: React.FC = () => {
   });
 
   const activeLicense =
-    (selectedLicense && organizationLicenses.some((license) => license.id === selectedLicense.id)
-      ? organizationLicenses.find((license) => license.id === selectedLicense.id)
+    (selectedLicense
+      ? filteredLicenses.find((license) => license.id === selectedLicense.id)
       : null)
     || filteredLicenses[0]
-    || organizationLicenses[0]
     || null;
   const {
     data: licenseDetails,
@@ -246,6 +247,9 @@ export const LicensesPage: React.FC = () => {
   const activeLicenseDetails = licenseDetails?.license.id === activeLicense?.id
     ? licenseDetails
     : null;
+  const activeDeviceLimit = activeLicenseDetails?.limits.find(
+    (limit) => limit.limit_key === 'devices.max',
+  )?.max_value ?? null;
 
   const handleRenew = async () => {
     if (!activeLicense?.id) return;
@@ -266,11 +270,12 @@ export const LicensesPage: React.FC = () => {
   };
 
   const handleRevoke = async () => {
-    if (!activeLicense?.id || !revokeReason) return;
+    const reason = revokeReason.trim();
+    if (!activeLicense?.id || !reason) return;
     try {
       await revokeMutation.mutateAsync({
         licenseId: activeLicense.id,
-        reason: revokeReason,
+        reason,
       });
       toast.success('License revoked');
       setIsRevoking(false);
@@ -320,7 +325,13 @@ export const LicensesPage: React.FC = () => {
     if (!activeLicense || !editValidFrom) return;
     const validFrom = new Date(editValidFrom);
     const validUntil = editValidUntil ? new Date(editValidUntil) : null;
-    if (Number.isNaN(validFrom.getTime()) || (validUntil && Number.isNaN(validUntil.getTime()))) {
+    if (
+      Number.isNaN(validFrom.getTime()) ||
+      (validUntil && (
+        Number.isNaN(validUntil.getTime()) ||
+        validUntil.getTime() <= validFrom.getTime()
+      ))
+    ) {
       toast.error('Enter valid license dates');
       return;
     }
@@ -356,9 +367,15 @@ export const LicensesPage: React.FC = () => {
     }
   };
 
-  const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    toast.info(`Copied ${label}`);
+  const copyToClipboard = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.info(`Copied ${label}`);
+    } catch (error: unknown) {
+      toast.error(`Failed to copy ${label}`, {
+        description: extractErrorMessage(error, 'Clipboard access is unavailable.'),
+      });
+    }
   };
 
   return (
@@ -388,7 +405,10 @@ export const LicensesPage: React.FC = () => {
         resourceName="licenses"
       >
         <Button
-          onClick={() => openSheet('issue-license', { productId: currentProductId || undefined })}
+          onClick={() => openSheet('issue-license', {
+            productId: currentProductId || undefined,
+            orgId: currentOrgId || undefined,
+          })}
           size="sm"
           className="h-8.5 gap-1.5 text-xs rounded-lg font-medium shrink-0"
         >
@@ -414,7 +434,10 @@ export const LicensesPage: React.FC = () => {
             <Card className="bg-card border-border text-center p-6 space-y-2 rounded-xl">
               <p className="text-xs text-muted-foreground">No licenses found.</p>
               <Button
-                onClick={() => openSheet('issue-license', { productId: currentProductId || undefined })}
+                onClick={() => openSheet('issue-license', {
+                  productId: currentProductId || undefined,
+                  orgId: currentOrgId || undefined,
+                })}
                 size="sm"
                 className="text-xs h-7 rounded-lg"
               >
@@ -426,17 +449,19 @@ export const LicensesPage: React.FC = () => {
               const isSelected = activeLicense?.id === lic.id;
               const org = organizations.find((o) => o.id === lic.organization_id);
               return (
-                <div
+                <button
+                  type="button"
                   key={lic.id}
                   onClick={() => {
                     setSelectedLicense(lic);
                     setIsEditing(false);
                   }}
-                  className={`p-3 rounded-xl border cursor-pointer ${
+                  className={`block w-full p-3 text-start rounded-xl border ${
                     isSelected
                       ? 'bg-card border-primary/50 text-foreground font-medium'
                       : 'bg-card/60 border-border hover:border-muted-foreground/30 text-muted-foreground hover:text-foreground'
                   }`}
+                  aria-pressed={isSelected}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
@@ -465,7 +490,15 @@ export const LicensesPage: React.FC = () => {
                     </span>
                     <span>{lic.id.slice(0, 10)}...</span>
                   </div>
-                </div>
+                  <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
+                    <span>From {new Date(lic.valid_from).toLocaleDateString()}</span>
+                    <span>
+                      {lic.valid_until
+                        ? `Until ${new Date(lic.valid_until).toLocaleDateString()}`
+                        : 'No expiry'}
+                    </span>
+                  </div>
+                </button>
               );
             })
           )}
@@ -485,6 +518,8 @@ export const LicensesPage: React.FC = () => {
                     <button
                       onClick={() => copyToClipboard(activeLicense.id, 'license ID')}
                       className="text-muted-foreground hover:text-foreground"
+                      aria-label="Copy license ID"
+                      title="Copy license ID"
                     >
                       <Copy className="h-3 w-3" />
                     </button>
@@ -541,6 +576,7 @@ export const LicensesPage: React.FC = () => {
                     </Button>
                     <Button
                       onClick={() => setIsRevoking(true)}
+                      disabled={activeLicense.status === 'revoked' || revokeMutation.isPending}
                       variant="ghost"
                       size="sm"
                       className="h-7.5 gap-1 text-xs text-destructive hover:bg-destructive/10 rounded-lg"
@@ -583,7 +619,7 @@ export const LicensesPage: React.FC = () => {
                       </Button>
                       <Button
                         onClick={handleRevoke}
-                        disabled={!revokeReason || revokeMutation.isPending}
+                        disabled={!revokeReason.trim() || revokeMutation.isPending}
                         variant="destructive"
                         size="sm"
                         className="text-xs rounded-lg h-7"
@@ -708,6 +744,15 @@ export const LicensesPage: React.FC = () => {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-xs">
                   <div className="p-3 rounded-lg bg-muted/20 border border-border">
+                    <span className="text-muted-foreground text-[11px] block">Product key</span>
+                    <span className="font-bold text-foreground" title={activeLicense.product_key_id ?? 'No product key linked'}>
+                      {activeLicense.product_key_id
+                        ? productKeys.find((key) => key.id === activeLicense.product_key_id)?.key_prefix
+                          ?? activeLicense.product_key_id.slice(0, 12)
+                        : 'Unlinked'}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/20 border border-border">
                     <span className="text-muted-foreground text-[11px] block">Plan</span>
                     <span className="font-bold text-foreground">
                       {plans.find((plan) => plan.id === activeLicense.plan_id)?.name || 'Custom'}
@@ -722,6 +767,13 @@ export const LicensesPage: React.FC = () => {
                   <div className="p-3 rounded-lg bg-muted/20 border border-border">
                     <span className="text-muted-foreground text-[11px] block">Offline</span>
                     <span className="font-bold text-foreground">{activeLicense.offline_allowed ? 'YES' : 'NO'}</span>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/20 border border-border">
+                    <span className="text-muted-foreground text-[11px] block">Active devices</span>
+                    <span className="font-bold text-foreground">
+                      {activeLicenseDetails?.active_activations_count ?? '—'}
+                      {activeDeviceLimit !== null ? ` / ${activeDeviceLimit}` : ''}
+                    </span>
                   </div>
                   <div className="p-3 rounded-lg bg-muted/20 border border-border">
                     <span className="text-muted-foreground text-[11px] block">Grace</span>

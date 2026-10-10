@@ -754,7 +754,9 @@ export const useGenerateKeyMutation = (productId: string) => {
   return useMutation({
     mutationFn: async (body: GenerateKeyRequest) => {
       const resp = await generateKey({ path: { product_id: productId }, body });
-      if (resp.error) throw new Error('Failed to generate product key');
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to generate product key'));
+      }
       return resp.data;
     },
     onSuccess: () => {
@@ -769,7 +771,9 @@ export const useRevokeKeyMutation = () => {
   return useMutation({
     mutationFn: async ({ keyId, reason }: { keyId: string; reason: string }) => {
       const resp = await revokeKey({ path: { id: keyId }, body: { reason } });
-      if (resp.error) throw new Error('Failed to revoke key');
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to revoke key'));
+      }
       return resp.data;
     },
     onSuccess: () => {
