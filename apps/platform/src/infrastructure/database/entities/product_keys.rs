@@ -19,6 +19,7 @@ pub struct Model {
     pub generated_at: String,
     pub issued_at: Option<String>,
     pub activated_at: Option<String>,
+    pub license_validity_days: Option<i64>,
     pub revoked_at: Option<String>,
     pub revoked_by: Option<String>,
     pub revocation_reason: Option<String>,

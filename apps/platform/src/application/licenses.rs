@@ -136,6 +136,7 @@ impl LicenseService {
                 "Product key must belong to the selected product and organization",
             ));
         }
+
         let selected_plan_id = req
             .plan_id
             .or_else(|| key.as_ref().and_then(|key| key.plan_id));
@@ -333,6 +334,15 @@ impl LicenseService {
             limits: granted_limits,
             active_activations_count: 0,
         })
+    }
+
+    pub async fn find_by_product_key_id(
+        &self,
+        product_key_id: Uuid,
+    ) -> Result<Option<License>> {
+        self.license_repo
+            .find_by_product_key_id(product_key_id)
+            .await
     }
 
     async fn resolve_license_grants(

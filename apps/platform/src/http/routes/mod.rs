@@ -15,6 +15,7 @@ pub fn build_router(state: AppState) -> Router {
 
     let public_routes = Router::new()
         .route("/keys/active", get(public::get_active_public_key))
+        .route("/keys/claim", post(product_keys::claim_key))
         .route("/licenses/activate", post(public::public_activate))
         .route("/licenses/refresh", post(public::public_refresh))
         .route("/licenses/deactivate", post(public::public_deactivate))

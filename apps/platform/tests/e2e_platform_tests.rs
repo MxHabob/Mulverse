@@ -130,13 +130,6 @@ async fn setup_test_context() -> (
         product_repo.clone(),
         audit_repo.clone(),
     ));
-    let product_key_service = Arc::new(ProductKeyService::new(
-        product_key_repo.clone(),
-        product_repo.clone(),
-        org_repo.clone(),
-        catalog_repo.clone(),
-        audit_repo.clone(),
-    ));
     let license_service = Arc::new(LicenseService::new(
         license_repo.clone(),
         catalog_repo.clone(),
@@ -145,6 +138,15 @@ async fn setup_test_context() -> (
         product_key_repo.clone(),
         entitlement_repo.clone(),
         audit_repo.clone(),
+    ));
+    let product_key_service = Arc::new(ProductKeyService::new(
+        product_key_repo.clone(),
+        product_repo.clone(),
+        org_repo.clone(),
+        org_service.clone(),
+        catalog_repo.clone(),
+        audit_repo.clone(),
+        license_service.clone(),
     ));
     let activation_service = Arc::new(ActivationService::new(
         activation_repo.clone(),

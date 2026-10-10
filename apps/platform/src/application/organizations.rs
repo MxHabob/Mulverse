@@ -96,11 +96,113 @@ impl OrganizationService {
         Ok(org)
     }
 
+    pub async fn ensure_claimed_organization(
+        &self,
+        id: Uuid,
+        name: &str,
+        slug: &str,
+        profile: OrganizationProfile,
+    ) -> Result<Organization> {
+        let name = name.trim();
+        let slug = slug.trim().to_lowercase();
+        if name.is_empty() || name.chars().count() > 200 {
+            return Err(AppError::validation(
+                "Organization name must contain 1 to 200 characters",
+            ));
+        }
+        if slug.is_empty()
+            || slug.chars().count() > 100
+            || !slug
+                .chars()
+                .all(|character| character.is_ascii_alphanumeric() || character == '-')
+        {
+            return Err(AppError::validation(
+                "Organization slug must contain up to 100 letters, numbers, or hyphens",
+            ));
+        }
+        Self::validate_claimed_profile(&profile)?;
+
+        if let Some(mut organization) = self.org_repo.find_by_id(id).await? {
+            if organization.status != OrganizationStatus::Active {
+                return Err(AppError::forbidden(
+                    "The claimed organization is not active",
+                ));
+            }
+            if organization.name != name || organization.slug != slug {
+                return Err(AppError::conflict(
+                    "The organization identity does not match the existing organization",
+                ));
+            }
+            if organization.profile.as_ref() != Some(&profile) {
+                organization.profile = Some(profile);
+                organization.updated_at = Utc::now();
+                self.org_repo.update(&organization).await?;
+            }
+            return Ok(organization);
+        }
+
+        if let Some(existing) = self.org_repo.find_by_slug(&slug).await? {
+            return Err(AppError::conflict(format!(
+                "Organization slug '{slug}' is already assigned to {}",
+                existing.id
+            )));
+        }
+
+        let now = Utc::now();
+        let organization = Organization {
+            id,
+            name: name.to_owned(),
+            slug,
+            profile: Some(profile),
+            status: OrganizationStatus::Active,
+            created_at: now,
+            updated_at: now,
+        };
+        self.org_repo.create(&organization).await?;
+        Ok(organization)
+    }
+
     pub async fn get_organization(&self, id: Uuid) -> Result<Organization> {
         self.org_repo
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Organization", id.to_string()))
+    }
+
+    fn validate_claimed_profile(profile: &OrganizationProfile) -> Result<()> {
+        if profile.institution_type.trim().is_empty()
+            || profile.institution_type.chars().count() > 50
+            || profile.name_ar.as_ref().is_some_and(|value| value.chars().count() > 200)
+            || profile
+                .organization_size
+                .as_ref()
+                .is_some_and(|value| value.chars().count() > 50)
+            || profile
+                .educational_track
+                .as_ref()
+                .is_some_and(|value| value.chars().count() > 100)
+            || profile
+                .country_code
+                .as_ref()
+                .is_some_and(|value| value.chars().count() > 10)
+            || profile
+                .country_name
+                .as_ref()
+                .is_some_and(|value| value.chars().count() > 100)
+            || profile
+                .region_name
+                .as_ref()
+                .is_some_and(|value| value.chars().count() > 100)
+            || profile
+                .city
+                .as_ref()
+                .is_some_and(|value| value.chars().count() > 100)
+        {
+            return Err(AppError::validation(
+                "Organization profile contains missing or oversized fields",
+            ));
+        }
+        Ok(())
     }
 
     pub async fn get_organization_by_slug(&self, slug: &str) -> Result<Organization> {

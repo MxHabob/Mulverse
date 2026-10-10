@@ -5,11 +5,30 @@ use axum::response::IntoResponse;
 use uuid::Uuid;
 
 use crate::application::product_keys::{
-    GenerateKeyRequest, GeneratedKeyResponse, RevokeKeyRequest, UpdateProductKeyRequest,
+    ClaimProductKeyRequest, ClaimProductKeyResponse, GenerateKeyRequest, GeneratedKeyResponse,
+    RevokeKeyRequest, UpdateProductKeyRequest,
 };
 use crate::domain::product_keys::ProductKey;
 use crate::error::Result;
 use crate::http::state::AppState;
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/public/keys/claim",
+    tag = "public",
+    request_body = ClaimProductKeyRequest,
+    responses(
+        (status = 200, description = "Product key claimed for the organization", body = ClaimProductKeyResponse),
+        (status = 404, description = "Product key not found"),
+        (status = 409, description = "Product key has already been assigned")
+    )
+)]
+pub async fn claim_key(
+    State(state): State<AppState>,
+    Json(req): Json<ClaimProductKeyRequest>,
+) -> Result<impl IntoResponse> {
+    Ok(Json(state.product_key_service.claim_key(req).await?))
+}
 
 #[utoipa::path(
     post,

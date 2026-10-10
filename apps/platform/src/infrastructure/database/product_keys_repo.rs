@@ -5,6 +5,7 @@ use crate::infrastructure::database::entities::product_keys::{
 };
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    sea_query::Expr,
 };
 use uuid::Uuid;
 
@@ -45,6 +46,7 @@ impl ProductKeyRepository for PgProductKeyRepository {
             generated_at: Set(k.generated_at.to_rfc3339()),
             issued_at: Set(k.issued_at.map(|v| v.to_rfc3339())),
             activated_at: Set(k.activated_at.map(|v| v.to_rfc3339())),
+            license_validity_days: Set(k.license_validity_days),
             revoked_at: Set(k.revoked_at.map(|v| v.to_rfc3339())),
             revoked_by: Set(k.revoked_by.clone()),
             revocation_reason: Set(k.revocation_reason.clone()),
@@ -111,6 +113,24 @@ impl ProductKeyRepository for PgProductKeyRepository {
         .await?;
         Ok(())
     }
+
+    async fn bind_unassigned_to_organization(
+        &self,
+        key_id: Uuid,
+        organization_id: Uuid,
+    ) -> Result<bool> {
+        let result = KeyEntity::update_many()
+            .col_expr(
+                KeyColumn::IssuedToOrganizationId,
+                Expr::value(organization_id.to_string()),
+            )
+            .filter(KeyColumn::Id.eq(key_id.to_string()))
+            .filter(KeyColumn::Status.eq(ProductKeyStatus::Issued.as_str()))
+            .filter(KeyColumn::IssuedToOrganizationId.is_null())
+            .exec(&self.db)
+            .await?;
+        Ok(result.rows_affected == 1)
+    }
 }
 
 impl KeyModel {
@@ -133,6 +153,7 @@ impl KeyModel {
             generated_at: parse_dt(&self.generated_at),
             issued_at: parse_opt_dt(&self.issued_at),
             activated_at: parse_opt_dt(&self.activated_at),
+            license_validity_days: self.license_validity_days,
             revoked_at: parse_opt_dt(&self.revoked_at),
             revoked_by: self.revoked_by,
             revocation_reason: self.revocation_reason,

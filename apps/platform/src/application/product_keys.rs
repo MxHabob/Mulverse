@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::catalog::CatalogRepository;
 use crate::domain::organizations::{OrganizationRepository, OrganizationStatus};
+use crate::domain::organizations::OrganizationProfile;
 use crate::domain::product_keys::{ProductKey, ProductKeyRepository, ProductKeyStatus};
 use crate::domain::products::ProductRepository;
 use crate::error::{AppError, Result};
@@ -15,8 +16,9 @@ use crate::error::{AppError, Result};
 pub struct GenerateKeyRequest {
     pub edition_id: Option<Uuid>,
     pub plan_id: Option<Uuid>,
-    pub issued_to_organization_id: Uuid,
+    pub issued_to_organization_id: Option<Uuid>,
     pub validity_days: Option<i64>,
+    pub license_validity_days: Option<i64>,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -38,12 +40,30 @@ pub struct UpdateProductKeyRequest {
     pub expires_at: Option<chrono::DateTime<Utc>>,
 }
 
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct ClaimProductKeyRequest {
+    pub product_key: String,
+    pub organization_id: Uuid,
+    pub organization_name: String,
+    pub organization_slug: String,
+    pub organization_profile: OrganizationProfile,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct ClaimProductKeyResponse {
+    pub organization_id: Uuid,
+    pub license_id: Uuid,
+    pub valid_until: Option<chrono::DateTime<Utc>>,
+}
+
 pub struct ProductKeyService {
     product_key_repo: Arc<dyn ProductKeyRepository>,
     product_repo: Arc<dyn ProductRepository>,
     organization_repo: Arc<dyn OrganizationRepository>,
+    organization_service: Arc<crate::application::organizations::OrganizationService>,
     catalog_repo: Arc<dyn CatalogRepository>,
     audit_repo: Arc<dyn AuditRepository>,
+    license_service: Arc<crate::application::licenses::LicenseService>,
 }
 
 impl ProductKeyService {
@@ -51,15 +71,19 @@ impl ProductKeyService {
         product_key_repo: Arc<dyn ProductKeyRepository>,
         product_repo: Arc<dyn ProductRepository>,
         organization_repo: Arc<dyn OrganizationRepository>,
+        organization_service: Arc<crate::application::organizations::OrganizationService>,
         catalog_repo: Arc<dyn CatalogRepository>,
         audit_repo: Arc<dyn AuditRepository>,
+        license_service: Arc<crate::application::licenses::LicenseService>,
     ) -> Self {
         Self {
             product_key_repo,
             product_repo,
             organization_repo,
+            organization_service,
             catalog_repo,
             audit_repo,
+            license_service,
         }
     }
 
@@ -142,19 +166,24 @@ impl ProductKeyService {
             },
         };
 
-        let organization_id = req.issued_to_organization_id;
-        let organization = self
-            .organization_repo
-            .find_by_id(organization_id)
-            .await?
-            .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))?;
-        if organization.status != OrganizationStatus::Active {
-            return Err(AppError::validation("Organization is not active"));
-        }
-        if req.validity_days.is_some_and(|days| days <= 0) {
+        if req.validity_days.is_some_and(|days| days <= 0)
+            || req.license_validity_days.is_some_and(|days| days <= 0)
+        {
             return Err(AppError::validation(
-                "Key validity must be greater than zero days",
+                "Key and license validity must be greater than zero days",
             ));
+        }
+        if let Some(organization_id) = req.issued_to_organization_id {
+            let organization = self
+                .organization_repo
+                .find_by_id(organization_id)
+                .await?
+                .ok_or_else(|| {
+                    AppError::not_found("Organization", organization_id.to_string())
+                })?;
+            if organization.status != OrganizationStatus::Active {
+                return Err(AppError::validation("Organization is not active"));
+            }
         }
 
         let raw_key = Self::generate_raw_key(&product.stable_key);
@@ -174,10 +203,11 @@ impl ProductKeyService {
             key_hash,
             key_prefix,
             status,
-            issued_to_organization_id: Some(organization_id),
+            issued_to_organization_id: req.issued_to_organization_id,
             generated_at: now,
             issued_at: Some(now),
             activated_at: None,
+            license_validity_days: req.license_validity_days,
             revoked_at: None,
             revoked_by: None,
             revocation_reason: None,
@@ -199,12 +229,143 @@ impl ProductKeyService {
             product_key.key_prefix
         ));
 
-        audit = audit.with_organization(organization_id);
+        if let Some(organization_id) = req.issued_to_organization_id {
+            audit = audit.with_organization(organization_id);
+        }
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(GeneratedKeyResponse {
             product_key,
             raw_key,
+        })
+    }
+
+    pub async fn claim_key(
+        &self,
+        req: ClaimProductKeyRequest,
+    ) -> Result<ClaimProductKeyResponse> {
+        let normalized = Self::normalize_key(&req.product_key);
+        if normalized.is_empty() || normalized.len() > 100 {
+            return Err(AppError::validation("Product key is invalid"));
+        }
+        let key_hash = Self::hash_key(&normalized);
+        let mut key = self
+            .product_key_repo
+            .find_by_hash(&key_hash)
+            .await?
+            .ok_or_else(|| AppError::not_found("ProductKey", "Key not recognized"))?;
+
+        if key.status != ProductKeyStatus::Issued {
+            return Err(AppError::conflict("This product key cannot be claimed"));
+        }
+        if key.expires_at.is_some_and(|expires_at| expires_at <= Utc::now()) {
+            return Err(AppError::forbidden("This product key has expired"));
+        }
+
+        self.organization_service
+            .ensure_claimed_organization(
+                req.organization_id,
+                &req.organization_name,
+                &req.organization_slug,
+                req.organization_profile,
+            )
+            .await?;
+
+        match key.issued_to_organization_id {
+            Some(organization_id) if organization_id != req.organization_id => {
+                return Err(AppError::conflict(
+                    "This product key is assigned to another organization",
+                ));
+            }
+            Some(_) => {}
+            None => {
+                let bound = self
+                    .product_key_repo
+                    .bind_unassigned_to_organization(key.id, req.organization_id)
+                    .await?;
+                if !bound {
+                    key = self
+                        .product_key_repo
+                        .find_by_id(key.id)
+                        .await?
+                        .ok_or_else(|| AppError::not_found("ProductKey", key.id.to_string()))?;
+                    if key.issued_to_organization_id != Some(req.organization_id) {
+                        return Err(AppError::conflict(
+                            "This product key has already been claimed",
+                        ));
+                    }
+                } else {
+                    key.issued_to_organization_id = Some(req.organization_id);
+                }
+            }
+        }
+
+        let license = match self.license_service.find_by_product_key_id(key.id).await? {
+            Some(license) => {
+                if license.organization_id != req.organization_id {
+                    return Err(AppError::conflict(
+                        "This product key is already linked to another organization license",
+                    ));
+                }
+                license
+            }
+            None => {
+                let now = Utc::now();
+                match self
+                    .license_service
+                    .create_license(crate::application::licenses::CreateLicenseRequest {
+                        product_id: key.product_id,
+                        organization_id: req.organization_id,
+                        edition_id: key.edition_id,
+                        plan_id: key.plan_id,
+                        product_key_id: Some(key.id),
+                        valid_from: Some(now),
+                        valid_until: key
+                            .license_validity_days
+                            .map(|days| now + Duration::days(days)),
+                        max_version: None,
+                        min_version: None,
+                        offline_allowed: Some(true),
+                        offline_grace_period_days: Some(14),
+                        verification_interval_hours: Some(24),
+                        entitlements: None,
+                        limits: None,
+                    })
+                    .await
+                {
+                    Ok(details) => details.license,
+                    Err(error) => {
+                        if let Some(license) =
+                            self.license_service.find_by_product_key_id(key.id).await?
+                        {
+                            if license.organization_id == req.organization_id {
+                                license
+                            } else {
+                                return Err(error);
+                            }
+                        } else {
+                            return Err(error);
+                        }
+                    }
+                }
+            }
+        };
+
+        let audit = AuditEvent::new(
+            "PRODUCT_KEY_CLAIMED",
+            "ProductKey",
+            key.id.to_string(),
+            "CLAIM",
+        )
+        .with_product(key.product_id)
+        .with_organization(req.organization_id)
+        .with_details(format!("Claimed product key {}", key.key_prefix));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(ClaimProductKeyResponse {
+            organization_id: req.organization_id,
+            license_id: license.id,
+            valid_until: license.valid_until,
         })
     }
 

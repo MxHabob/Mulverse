@@ -22,6 +22,8 @@ pub struct ProductKey {
     pub generated_at: DateTime<Utc>,
     pub issued_at: Option<DateTime<Utc>>,
     pub activated_at: Option<DateTime<Utc>>,
+    /// License term in days after redemption; None means perpetual.
+    pub license_validity_days: Option<i64>,
     pub revoked_at: Option<DateTime<Utc>>,
     pub revoked_by: Option<String>,
     pub revocation_reason: Option<String>,
@@ -85,4 +87,9 @@ pub trait ProductKeyRepository: Send + Sync {
         organization_id: Uuid,
     ) -> crate::error::Result<Vec<ProductKey>>;
     async fn update(&self, key: &ProductKey) -> crate::error::Result<()>;
+    async fn bind_unassigned_to_organization(
+        &self,
+        key_id: Uuid,
+        organization_id: Uuid,
+    ) -> crate::error::Result<bool>;
 }

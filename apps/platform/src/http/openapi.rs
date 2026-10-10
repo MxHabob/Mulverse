@@ -40,6 +40,7 @@ use crate::http::handlers::*;
     ),
     paths(
         public::get_active_public_key,
+        product_keys::claim_key,
         public::public_activate,
         public::public_refresh,
         public::public_deactivate,
@@ -148,7 +149,7 @@ use crate::http::handlers::*;
             EntitlementDefinition, LimitDefinition, EntitlementType, DefinitionStatus,
             CreateEntitlementRequest, UpdateEntitlementRequest, CreateLimitRequest, UpdateLimitRequest,
             ProductKey, ProductKeyStatus, GenerateKeyRequest, GeneratedKeyResponse, RevokeKeyRequest,
-            UpdateProductKeyRequest,
+            UpdateProductKeyRequest, ClaimProductKeyRequest, ClaimProductKeyResponse,
             License, LicenseStatus, RenewalState, LicenseEntitlement, LicenseLimit, LicenseDetails,
             CreateLicenseRequest, UpdateLicenseRequest, GrantEntitlementInput, GrantLimitInput, RevokeLicenseRequest, RenewLicenseRequest,
             Activation, ActivationStatus, ActivateRequest, DeactivateRequest, VerifyOrRefreshRequest, ActivationResponse,

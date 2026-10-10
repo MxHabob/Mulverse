@@ -131,15 +131,6 @@ async fn main() {
             audit_repo.clone(),
         ),
     );
-    let product_key_service = Arc::new(
-        mulverse_platform::application::product_keys::ProductKeyService::new(
-            product_key_repo.clone(),
-            product_repo.clone(),
-            org_repo.clone(),
-            catalog_repo.clone(),
-            audit_repo.clone(),
-        ),
-    );
     let license_service = Arc::new(
         mulverse_platform::application::licenses::LicenseService::new(
             license_repo.clone(),
@@ -149,6 +140,17 @@ async fn main() {
             product_key_repo.clone(),
             entitlement_repo.clone(),
             audit_repo.clone(),
+        ),
+    );
+    let product_key_service = Arc::new(
+        mulverse_platform::application::product_keys::ProductKeyService::new(
+            product_key_repo.clone(),
+            product_repo.clone(),
+            org_repo.clone(),
+            org_service.clone(),
+            catalog_repo.clone(),
+            audit_repo.clone(),
+            license_service.clone(),
         ),
     );
     let activation_service = Arc::new(
