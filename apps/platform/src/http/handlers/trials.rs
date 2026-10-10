@@ -4,8 +4,8 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use crate::application::trials::{
-    BindTrialOrganizationRequest, RefreshTrialRequest, RegisterTrialRequest, TrialChallengeDto,
-    TrialDeviceDto, TrialRegistrationResponse, UpdateTrialStatusRequest,
+    RefreshTrialRequest, RegisterTrialRequest, TrialChallengeDto, TrialDeviceDto,
+    TrialRegistrationResponse, UpdateTrialStatusRequest,
 };
 use crate::error::{AppError, Result};
 use crate::http::middleware::auth::AuthUser;
@@ -113,29 +113,6 @@ pub async fn update_trial_device_status(
     require_trial_admin(&state, &auth).await?;
     Ok(Json(
         state.trial_service.set_status(id, &request.status).await?,
-    ))
-}
-
-#[utoipa::path(
-    put,
-    path = "/api/v1/admin/trials/{id}/organization",
-    tag = "trials",
-    params(("id" = Uuid, Path, description = "Trial device ID")),
-    request_body = BindTrialOrganizationRequest,
-    responses((status = 200, description = "Trial device organization assigned", body = TrialDeviceDto))
-)]
-pub async fn bind_trial_device_organization(
-    auth: AuthUser,
-    State(state): State<AppState>,
-    Path(id): Path<Uuid>,
-    Json(request): Json<BindTrialOrganizationRequest>,
-) -> Result<Json<TrialDeviceDto>> {
-    require_trial_admin(&state, &auth).await?;
-    Ok(Json(
-        state
-            .trial_service
-            .bind_organization(id, request.organization_id)
-            .await?,
     ))
 }
 

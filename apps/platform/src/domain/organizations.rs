@@ -10,9 +10,22 @@ pub struct Organization {
     pub id: Uuid,
     pub name: String,
     pub slug: String,
+    pub profile: Option<OrganizationProfile>,
     pub status: OrganizationStatus,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct OrganizationProfile {
+    pub name_ar: Option<String>,
+    pub institution_type: String,
+    pub organization_size: Option<String>,
+    pub educational_track: Option<String>,
+    pub country_code: Option<String>,
+    pub country_name: Option<String>,
+    pub region_name: Option<String>,
+    pub city: Option<String>,
 }
 
 /// The explicit relationship between a product and an organization.

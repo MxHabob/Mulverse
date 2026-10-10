@@ -12,13 +12,14 @@ use std::sync::Arc;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::domain::organizations::OrganizationProfile;
 use crate::domain::signing::{
     EntitlementGrant, EntitlementPayload, LimitGrant, SignedEntitlement, SigningService,
 };
 use crate::error::{AppError, Result};
 use crate::infrastructure::database::entities::{
-    entitlement_definitions, limit_definitions, plan_entitlements, plan_limits, product_plans,
-    trial_challenges, trial_devices,
+    entitlement_definitions, limit_definitions, organizations, plan_entitlements, plan_limits,
+    product_plans, trial_challenges, trial_devices,
 };
 
 const ORBIS_PRODUCT_ID: &str = "11111111-1111-4111-8111-111111111111";
@@ -32,6 +33,10 @@ pub struct RegisterTrialRequest {
     pub challenge_id: Uuid,
     pub challenge: String,
     pub installation_id: String,
+    pub organization_id: Uuid,
+    pub organization_name: String,
+    pub organization_slug: String,
+    pub organization_profile: OrganizationProfile,
     pub platform: String,
     pub app_version: String,
     pub machine_label: Option<String>,
@@ -45,6 +50,7 @@ pub struct RefreshTrialRequest {
     pub challenge_id: Uuid,
     pub challenge: String,
     pub installation_id: String,
+    pub organization_id: Uuid,
     pub app_version: String,
 }
 
@@ -58,11 +64,6 @@ pub struct TrialChallengeDto {
     pub challenge_id: Uuid,
     pub challenge: String,
     pub expires_at: DateTime<Utc>,
-}
-
-#[derive(Debug, Deserialize, ToSchema)]
-pub struct BindTrialOrganizationRequest {
-    pub organization_id: Uuid,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -134,18 +135,36 @@ impl TrialService {
         let platform = validate_required(&request.platform, "platform")?;
         let app_version = validate_required(&request.app_version, "app_version")?;
         let public_key = decode_device_key(&request.device_public_key)?;
+        let mut signed_fields = vec![
+            "register".to_owned(),
+            request.challenge_id.to_string(),
+            installation_id.to_owned(),
+            request.organization_id.to_string(),
+            request.organization_name.clone(),
+            request.organization_slug.clone(),
+        ];
+        signed_fields.extend(profile_signature_fields(&request.organization_profile));
+        signed_fields.extend([platform.to_owned(), app_version.to_owned()]);
         verify_device_proof(
             &public_key,
             &request.device_signature,
             &request.challenge,
-            &[
-                "register".to_owned(),
-                request.challenge_id.to_string(),
-                installation_id.to_owned(),
-                platform.to_owned(),
-                app_version.to_owned(),
-            ],
+            &signed_fields,
         )?;
+        let organization_name =
+            validate_bounded_required(&request.organization_name, "organization_name", 200)?;
+        let organization_slug =
+            validate_bounded_required(&request.organization_slug, "organization_slug", 100)?
+                .to_lowercase();
+        if !organization_slug
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || character == '-')
+        {
+            return Err(AppError::validation(
+                "organization_slug may contain only letters, numbers, and hyphens",
+            ));
+        }
+        let organization_profile = validate_organization_profile(request.organization_profile)?;
         self.consume_challenge(request.challenge_id, &request.challenge)
             .await?;
 
@@ -161,8 +180,25 @@ impl TrialService {
             if now >= dto.trial_expires_at {
                 return Err(AppError::forbidden("The 30-day trial period has expired"));
             }
+            if existing
+                .organization_id
+                .as_deref()
+                .is_some_and(|id| id != request.organization_id.to_string())
+            {
+                return Err(AppError::conflict(
+                    "This trial device is already bound to another organization",
+                ));
+            }
+            self.upsert_trial_organization(
+                request.organization_id,
+                &organization_name,
+                &organization_slug,
+                organization_profile,
+            )
+            .await?;
 
             let mut active: trial_devices::ActiveModel = existing.into();
+            active.organization_id = Set(Some(request.organization_id.to_string()));
             active.installation_id = Set(installation_id.to_owned());
             active.app_version = Set(app_version.to_owned());
             active.platform = Set(platform.to_owned());
@@ -174,13 +210,20 @@ impl TrialService {
         }
 
         let trial_id = Uuid::new_v4();
+        self.upsert_trial_organization(
+            request.organization_id,
+            &organization_name,
+            &organization_slug,
+            organization_profile,
+        )
+        .await?;
         let started_at = now;
         let expires_at = started_at + Duration::days(TRIAL_DURATION_DAYS);
         let model = trial_devices::ActiveModel {
             id: Set(trial_id.to_string()),
             device_id: Set(device_id.clone()),
             device_public_key: Set(request.device_public_key),
-            organization_id: Set(None),
+            organization_id: Set(Some(request.organization_id.to_string())),
             installation_id: Set(installation_id.to_owned()),
             platform: Set(platform.to_owned()),
             app_version: Set(app_version.to_owned()),
@@ -239,6 +282,7 @@ impl TrialService {
                 request.challenge_id.to_string(),
                 request.trial_id.to_string(),
                 installation_id.to_owned(),
+                request.organization_id.to_string(),
                 app_version.to_owned(),
             ],
         )?;
@@ -250,6 +294,9 @@ impl TrialService {
         if dto.status != "active" || now >= dto.trial_expires_at {
             return Err(AppError::forbidden("This device trial is no longer active"));
         }
+        let model = self
+            .bind_device_organization(model, request.organization_id)
+            .await?;
 
         let mut active: trial_devices::ActiveModel = model.into();
         active.installation_id = Set(installation_id.to_owned());
@@ -266,37 +313,6 @@ impl TrialService {
             .all(&self.db)
             .await?;
         rows.into_iter().map(trial_device_into_dto).collect()
-    }
-
-    pub async fn bind_organization(
-        &self,
-        id: Uuid,
-        organization_id: Uuid,
-    ) -> Result<TrialDeviceDto> {
-        let organization =
-            crate::infrastructure::database::entities::organizations::Entity::find_by_id(
-                organization_id.to_string(),
-            )
-            .one(&self.db)
-            .await?
-            .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))?;
-
-        let row = trial_devices::Entity::find_by_id(id.to_string())
-            .one(&self.db)
-            .await?
-            .ok_or_else(|| AppError::not_found("TrialDevice", id.to_string()))?;
-        if row.organization_id.is_some()
-            && row.organization_id.as_deref() != Some(organization.id.as_str())
-        {
-            return Err(AppError::conflict(
-                "This trial device is already bound to another organization",
-            ));
-        }
-
-        let mut active: trial_devices::ActiveModel = row.into();
-        active.organization_id = Set(Some(organization_id.to_string()));
-        active.updated_at = Set(Utc::now().to_rfc3339());
-        trial_device_into_dto(active.update(&self.db).await?)
     }
 
     pub async fn revoke(&self, id: Uuid) -> Result<TrialDeviceDto> {
@@ -417,6 +433,114 @@ impl TrialService {
             .await?)
     }
 
+    async fn upsert_trial_organization(
+        &self,
+        id: Uuid,
+        name: &str,
+        slug: &str,
+        profile: OrganizationProfile,
+    ) -> Result<organizations::Model> {
+        let profile_json = serde_json::to_string(&profile).map_err(|error| {
+            AppError::internal(format!("Could not serialize organization profile: {error}"))
+        })?;
+        let existing = organizations::Entity::find_by_id(id.to_string())
+            .one(&self.db)
+            .await?;
+
+        if let Some(existing) = existing {
+            if existing.name == name
+                && existing.slug == slug
+                && existing.profile_json.as_deref() == Some(profile_json.as_str())
+            {
+                return Ok(existing);
+            }
+            return Err(AppError::conflict(
+                "An organization with this ID is already registered with a different profile",
+            ));
+        }
+
+        self.ensure_slug_available(slug, id).await?;
+        let now = Utc::now().to_rfc3339();
+        organizations::Entity::insert(organizations::ActiveModel {
+            id: Set(id.to_string()),
+            name: Set(name.to_owned()),
+            slug: Set(slug.to_owned()),
+            profile_json: Set(Some(profile_json.clone())),
+            status: Set("active".to_owned()),
+            created_at: Set(now.clone()),
+            updated_at: Set(now),
+        })
+        .on_conflict(
+            OnConflict::column(organizations::Column::Id)
+                .do_nothing()
+                .to_owned(),
+        )
+        .exec(&self.db)
+        .await?;
+
+        let created = organizations::Entity::find_by_id(id.to_string())
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| AppError::internal("Organization registration was not persisted"))?;
+        if created.name != name
+            || created.slug != slug
+            || created.profile_json.as_deref() != Some(profile_json.as_str())
+        {
+            return Err(AppError::conflict(
+                "An organization with this ID is already registered",
+            ));
+        }
+        Ok(created)
+    }
+
+    async fn ensure_slug_available(&self, slug: &str, id: Uuid) -> Result<()> {
+        let existing = organizations::Entity::find()
+            .filter(organizations::Column::Slug.eq(slug))
+            .one(&self.db)
+            .await?;
+        if existing.is_some_and(|organization| organization.id != id.to_string()) {
+            return Err(AppError::conflict(
+                "An organization with this slug is already registered",
+            ));
+        }
+        Ok(())
+    }
+
+    async fn organization(
+        &self,
+        organization_id: Uuid,
+    ) -> Result<crate::infrastructure::database::entities::organizations::Model> {
+        crate::infrastructure::database::entities::organizations::Entity::find_by_id(
+            organization_id.to_string(),
+        )
+        .one(&self.db)
+        .await?
+        .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))
+    }
+
+    async fn bind_device_organization(
+        &self,
+        row: trial_devices::Model,
+        organization_id: Uuid,
+    ) -> Result<trial_devices::Model> {
+        let organization = self.organization(organization_id).await?;
+        if row.organization_id.is_some()
+            && row.organization_id.as_deref() != Some(organization.id.as_str())
+        {
+            return Err(AppError::conflict(
+                "This trial device is already bound to another organization",
+            ));
+        }
+        if row.organization_id.as_deref() == Some(organization.id.as_str()) {
+            return Ok(row);
+        }
+
+        let mut active: trial_devices::ActiveModel = row.into();
+        active.organization_id = Set(Some(organization_id.to_string()));
+        active.updated_at = Set(Utc::now().to_rfc3339());
+        Ok(active.update(&self.db).await?)
+    }
+
     async fn consume_challenge(&self, id: Uuid, challenge: &str) -> Result<()> {
         let token = base64::engine::general_purpose::STANDARD
             .decode(challenge)
@@ -438,6 +562,63 @@ impl TrialService {
         }
         Ok(())
     }
+}
+
+fn profile_signature_fields(profile: &OrganizationProfile) -> Vec<String> {
+    vec![
+        profile.name_ar.clone().unwrap_or_default(),
+        profile.institution_type.clone(),
+        profile.organization_size.clone().unwrap_or_default(),
+        profile.educational_track.clone().unwrap_or_default(),
+        profile.country_code.clone().unwrap_or_default(),
+        profile.country_name.clone().unwrap_or_default(),
+        profile.region_name.clone().unwrap_or_default(),
+        profile.city.clone().unwrap_or_default(),
+    ]
+}
+
+fn validate_organization_profile(mut profile: OrganizationProfile) -> Result<OrganizationProfile> {
+    profile.institution_type =
+        validate_bounded_required(&profile.institution_type, "institution_type", 50)?;
+    profile.name_ar = validate_bounded_optional(profile.name_ar, "name_ar", 200)?;
+    profile.organization_size =
+        validate_bounded_optional(profile.organization_size, "organization_size", 50)?;
+    profile.educational_track =
+        validate_bounded_optional(profile.educational_track, "educational_track", 100)?;
+    profile.country_code = validate_bounded_optional(profile.country_code, "country_code", 10)?;
+    profile.country_name = validate_bounded_optional(profile.country_name, "country_name", 100)?;
+    profile.region_name = validate_bounded_optional(profile.region_name, "region_name", 100)?;
+    profile.city = validate_bounded_optional(profile.city, "city", 100)?;
+    Ok(profile)
+}
+
+fn validate_bounded_required(value: &str, field: &str, max_chars: usize) -> Result<String> {
+    let value = validate_required(value, field)?;
+    if value.chars().count() > max_chars {
+        return Err(AppError::validation(format!(
+            "{field} cannot exceed {max_chars} characters"
+        )));
+    }
+    Ok(value.to_owned())
+}
+
+fn validate_bounded_optional(
+    value: Option<String>,
+    field: &str,
+    max_chars: usize,
+) -> Result<Option<String>> {
+    value
+        .map(|value| {
+            let value = value.trim();
+            if value.chars().count() > max_chars {
+                return Err(AppError::validation(format!(
+                    "{field} cannot exceed {max_chars} characters"
+                )));
+            }
+            Ok((!value.is_empty()).then(|| value.to_owned()))
+        })
+        .transpose()
+        .map(Option::flatten)
 }
 
 fn validate_required<'a>(value: &'a str, field: &str) -> Result<&'a str> {
@@ -544,6 +725,7 @@ mod tests {
             "register".to_owned(),
             Uuid::new_v4().to_string(),
             Uuid::new_v4().to_string(),
+            Uuid::new_v4().to_string(),
             "windows".to_owned(),
             "1.0.0".to_owned(),
         ];
@@ -559,6 +741,12 @@ mod tests {
             .encode(key.sign(message.as_bytes()).to_bytes());
 
         assert!(verify_device_proof(&public_key, &signature, &challenge, &fields).is_ok());
+        let mut altered_organization = fields.clone();
+        altered_organization[3] = Uuid::new_v4().to_string();
+        assert!(
+            verify_device_proof(&public_key, &signature, &challenge, &altered_organization,)
+                .is_err()
+        );
         assert!(
             verify_device_proof(
                 &public_key,
@@ -568,5 +756,60 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn device_proof_is_bound_to_the_organization_profile() {
+        let key = SigningKey::generate(&mut OsRng);
+        let public_key = key.verifying_key().to_bytes();
+        let challenge_id = Uuid::new_v4();
+        let organization_id = Uuid::new_v4();
+        let profile = OrganizationProfile {
+            name_ar: Some("مدرسة".to_owned()),
+            institution_type: "school".to_owned(),
+            organization_size: Some("medium".to_owned()),
+            educational_track: Some("national".to_owned()),
+            country_code: Some("SA".to_owned()),
+            country_name: Some("Saudi Arabia".to_owned()),
+            region_name: Some("Riyadh".to_owned()),
+            city: Some("Riyadh".to_owned()),
+        };
+        let mut fields = vec![
+            "register".to_owned(),
+            challenge_id.to_string(),
+            "installation".to_owned(),
+            organization_id.to_string(),
+            "School".to_owned(),
+            "school".to_owned(),
+        ];
+        fields.extend(profile_signature_fields(&profile));
+        fields.extend(["windows".to_owned(), "1.0.0".to_owned()]);
+
+        let challenge = base64::engine::general_purpose::STANDARD.encode([9_u8; 32]);
+        let mut message = String::from("mulverse-trial-v1");
+        for field in &fields {
+            message.push('\n');
+            message.push_str(field);
+        }
+        message.push('\n');
+        message.push_str(&challenge);
+        let signature = base64::engine::general_purpose::STANDARD
+            .encode(key.sign(message.as_bytes()).to_bytes());
+
+        assert!(verify_device_proof(&public_key, &signature, &challenge, &fields).is_ok());
+
+        let mut changed_profile = profile;
+        changed_profile.educational_track = Some("cambridge".to_owned());
+        let mut changed_fields = vec![
+            "register".to_owned(),
+            challenge_id.to_string(),
+            "installation".to_owned(),
+            organization_id.to_string(),
+            "School".to_owned(),
+            "school".to_owned(),
+        ];
+        changed_fields.extend(profile_signature_fields(&changed_profile));
+        changed_fields.extend(["windows".to_owned(), "1.0.0".to_owned()]);
+        assert!(verify_device_proof(&public_key, &signature, &challenge, &changed_fields).is_err());
     }
 }

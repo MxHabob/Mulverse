@@ -5,8 +5,8 @@ use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::organizations::{
-    Organization, OrganizationRepository, OrganizationStatus, ProductOrganization,
-    ProductOrganizationStatus,
+    Organization, OrganizationProfile, OrganizationRepository, OrganizationStatus,
+    ProductOrganization, ProductOrganizationStatus,
 };
 use crate::domain::products::ProductRepository;
 use crate::error::{AppError, Result};
@@ -21,6 +21,7 @@ pub struct CreateOrganizationRequest {
 pub struct UpdateOrganizationRequest {
     pub name: Option<String>,
     pub status: Option<OrganizationStatus>,
+    pub profile: Option<OrganizationProfile>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -73,6 +74,7 @@ impl OrganizationService {
             id: Uuid::new_v4(),
             name,
             slug,
+            profile: None,
             status: OrganizationStatus::Active,
             created_at: now,
             updated_at: now,

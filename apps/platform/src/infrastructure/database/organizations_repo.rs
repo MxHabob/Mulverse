@@ -1,5 +1,5 @@
 use crate::domain::organizations::*;
-use crate::error::Result;
+use crate::error::{AppError, Result};
 use crate::infrastructure::database::entities::{
     organizations::{
         self, Column as OrganizationColumn, Entity as OrganizationEntity,
@@ -38,6 +38,14 @@ impl OrganizationRepository for PgOrganizationRepository {
             id: Set(org.id.to_string()),
             name: Set(org.name.clone()),
             slug: Set(org.slug.clone()),
+            profile_json: Set(org
+                .profile
+                .as_ref()
+                .map(serde_json::to_string)
+                .transpose()
+                .map_err(|error| {
+                    AppError::internal(format!("Could not serialize organization profile: {error}"))
+                })?),
             status: Set(org.status.as_str().to_string()),
             created_at: Set(org.created_at.to_rfc3339()),
             updated_at: Set(org.updated_at.to_rfc3339()),
@@ -52,7 +60,7 @@ impl OrganizationRepository for PgOrganizationRepository {
             .filter(OrganizationColumn::Id.eq(id.to_string()))
             .one(&self.pool)
             .await?;
-        Ok(model.map(OrganizationModel::into_domain))
+        model.map(OrganizationModel::into_domain).transpose()
     }
 
     async fn find_by_slug(&self, slug: &str) -> Result<Option<Organization>> {
@@ -60,7 +68,7 @@ impl OrganizationRepository for PgOrganizationRepository {
             .filter(OrganizationColumn::Slug.eq(slug))
             .one(&self.pool)
             .await?;
-        Ok(model.map(OrganizationModel::into_domain))
+        model.map(OrganizationModel::into_domain).transpose()
     }
 
     async fn list_all(&self) -> Result<Vec<Organization>> {
@@ -68,10 +76,10 @@ impl OrganizationRepository for PgOrganizationRepository {
             .order_by_asc(OrganizationColumn::CreatedAt)
             .all(&self.pool)
             .await?;
-        Ok(models
+        models
             .into_iter()
             .map(OrganizationModel::into_domain)
-            .collect())
+            .collect()
     }
 
     async fn update(&self, org: &Organization) -> Result<()> {
@@ -79,6 +87,14 @@ impl OrganizationRepository for PgOrganizationRepository {
             id: Set(org.id.to_string()),
             name: Set(org.name.clone()),
             slug: Set(org.slug.clone()),
+            profile_json: Set(org
+                .profile
+                .as_ref()
+                .map(serde_json::to_string)
+                .transpose()
+                .map_err(|error| {
+                    AppError::internal(format!("Could not serialize organization profile: {error}"))
+                })?),
             status: Set(org.status.as_str().to_string()),
             updated_at: Set(org.updated_at.to_rfc3339()),
             ..Default::default()
@@ -156,16 +172,25 @@ impl OrganizationRepository for PgOrganizationRepository {
 }
 
 impl OrganizationModel {
-    fn into_domain(self) -> Organization {
-        Organization {
+    fn into_domain(self) -> Result<Organization> {
+        let profile = self
+            .profile_json
+            .map(|json| {
+                serde_json::from_str(&json).map_err(|error| {
+                    AppError::internal(format!("Stored organization profile is invalid: {error}"))
+                })
+            })
+            .transpose()?;
+        Ok(Organization {
             id: Uuid::parse_str(&self.id).expect("invalid org id"),
             name: self.name,
             slug: self.slug,
+            profile,
             status: OrganizationStatus::from_str(&self.status)
                 .unwrap_or(OrganizationStatus::Active),
             created_at: parse_dt(&self.created_at),
             updated_at: parse_dt(&self.updated_at),
-        }
+        })
     }
 }
 

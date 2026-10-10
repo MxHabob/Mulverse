@@ -42,10 +42,6 @@ pub fn build_router(state: AppState) -> Router {
             "/trials/{id}/status",
             put(trials::update_trial_device_status),
         )
-        .route(
-            "/trials/{id}/organization",
-            put(trials::bind_trial_device_organization),
-        )
         // Products
         .route(
             "/products",

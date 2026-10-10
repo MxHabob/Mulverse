@@ -8,6 +8,7 @@ pub struct Model {
     pub name: String,
     #[sea_orm(unique)]
     pub slug: String,
+    pub profile_json: Option<String>,
     pub status: String,
     pub created_at: String,
     pub updated_at: String,

@@ -37,6 +37,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
             id: Set(organization_id.clone()),
             name: Set("Mulverse Technologies Inc.".to_owned()),
             slug: Set("mulverse-technologies".to_owned()),
+            profile_json: Set(None),
             status: Set("active".to_owned()),
             created_at: Set(now.clone()),
             updated_at: Set(now.clone()),
