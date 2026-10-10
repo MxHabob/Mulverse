@@ -355,8 +355,9 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
             GenerateKeyRequest {
                 edition_id: Some(edition.id),
                 plan_id: Some(plan.id),
-                issued_to_organization_id: org.id,
+                issued_to_organization_id: Some(org.id),
                 validity_days: Some(365),
+                license_validity_days: None,
             },
         )
         .await
@@ -368,8 +369,9 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
             GenerateKeyRequest {
                 edition_id: Some(Uuid::new_v4()),
                 plan_id: Some(plan.id),
-                issued_to_organization_id: org.id,
+                issued_to_organization_id: Some(org.id),
                 validity_days: Some(365),
+                license_validity_days: None,
             },
         )
         .await;
@@ -408,8 +410,9 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
             GenerateKeyRequest {
                 edition_id: Some(edition.id),
                 plan_id: Some(plan.id),
-                issued_to_organization_id: org.id,
+                issued_to_organization_id: Some(org.id),
                 validity_days: Some(365),
+                license_validity_days: None,
             },
         )
         .await

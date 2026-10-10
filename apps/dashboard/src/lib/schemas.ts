@@ -77,8 +77,9 @@ export const generateKeySchema = z.object({
   product_id: z.string().min(1, 'Product is required'),
   edition_id: z.string().optional(),
   plan_id: z.string().optional(),
-  issued_to_organization_id: z.string().min(1, 'Organization is required'),
+  issued_to_organization_id: z.string().optional(),
   validity_days: z.number().int().min(1).default(365),
+  license_validity_days: z.number().int().min(1).optional(),
 });
 
 export type GenerateKeyFormValues = z.infer<typeof generateKeySchema>;

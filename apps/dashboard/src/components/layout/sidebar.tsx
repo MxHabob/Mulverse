@@ -7,7 +7,6 @@ import {
   ShieldCheck,
   Clock3,
   GitBranch,
-  Users,
   Building2,
   History,
   Settings,
@@ -38,14 +37,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   },
   {
     label: 'Organization management',
-    items: [
-      { path: '/organizations', label: 'Organizations', icon: Building2, badgeKey: 'identity' },
-      { path: '/organizations/products', label: 'Product deployments', icon: Box },
-      { path: '/organizations/access', label: 'Members & invitations', icon: Users },
-      { path: '/organizations/users', label: 'Platform users', icon: Users },
-      { path: '/organizations/employees', label: 'Employees', icon: Users },
-      { path: '/organizations/roles', label: 'Roles & permissions', icon: ShieldCheck },
-    ],
+    items: [{ path: '/organizations', label: 'Organizations & Identity', icon: Building2, badgeKey: 'identity' }],
   },
   {
     label: 'Commercial access',
@@ -94,7 +86,7 @@ const NavigationContents: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
         </div>
       </div>
 
-      <nav aria-label="Main navigation" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+      <nav aria-label="Main navigation" className="sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
         <div className="space-y-3">
           {navGroups.map((group) => (
             <div key={group.label} className="space-y-1">
@@ -107,7 +99,7 @@ const NavigationContents: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
                   <NavLink
                     key={item.path}
                     to={item.path}
-                    end
+                    end={item.path !== '/organizations'}
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       `group flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-xs font-medium transition-all duration-150 ${
@@ -146,7 +138,7 @@ const NavigationContents: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
       </nav>
 
       {/* Footer System Node Status */}
-      <div className="m-3 shrink-0 space-y-2 rounded-xl border border-border bg-card p-3 shadow-2xs">
+      <div className="mx-4 shrink-0 space-y-2 border-t border-border px-1 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Server className="h-3.5 w-3.5 text-muted-foreground" />

@@ -797,6 +797,17 @@ mod tests {
             repo.key = key.clone();
             Ok(())
         }
+
+        async fn bind_unassigned_to_organization(
+            &self,
+            key_id: Uuid,
+            organization_id: Uuid,
+        ) -> crate::error::Result<bool> {
+            Ok(self.key.id == key_id
+                && self.key.status == ProductKeyStatus::Issued
+                && self.key.issued_to_organization_id.is_none()
+                && organization_id != Uuid::nil())
+        }
     }
 
     #[derive(Clone, Default)]
@@ -901,6 +912,7 @@ mod tests {
             generated_at: now,
             issued_at: Some(now),
             activated_at: None,
+            license_validity_days: None,
             revoked_at: None,
             revoked_by: None,
             revocation_reason: None,

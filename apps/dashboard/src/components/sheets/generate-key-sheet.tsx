@@ -46,6 +46,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
 
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [keyType, setKeyType] = useState<'direct' | 'reseller'>('direct');
 
   const activeProductId = defaultProductId || products[0]?.id || '';
   const activeOrgId = organizations.some(
@@ -67,6 +68,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
       product_id: activeProductId,
       issued_to_organization_id: activeOrgId,
       validity_days: 365,
+      license_validity_days: 365,
     },
     resetOptions: {
       keepDirtyValues: true,
@@ -92,12 +94,19 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
   const mutation = useGenerateKeyMutation(selectedProdId);
 
   const onSubmit = async (data: GenerateKeyFormValues) => {
+    if (keyType === 'direct' && !data.issued_to_organization_id) {
+      toast.error('Choose a customer organization for an organization-bound key.');
+      return;
+    }
     try {
       const resp = await mutation.mutateAsync({
         edition_id: data.edition_id || undefined,
         plan_id: data.plan_id || undefined,
-        issued_to_organization_id: data.issued_to_organization_id,
+        issued_to_organization_id: keyType === 'direct'
+          ? data.issued_to_organization_id
+          : undefined,
         validity_days: data.validity_days,
+        license_validity_days: data.license_validity_days,
       });
 
       if (resp && 'raw_key' in resp) {
@@ -124,6 +133,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
 
   const handleClose = () => {
     setGeneratedKey(null);
+    setKeyType('direct');
     reset();
     onOpenChange(false);
   };
@@ -172,7 +182,9 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                   </Button>
                 </div>
                 <p role="status" className="text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">
-                  Generating a key does not issue a license. To activate it, issue a license and select this key under Product Key.
+                  {keyType === 'reseller'
+                    ? 'This key can be claimed once by an organization. Its license term starts when it is claimed.'
+                    : 'Generating a key does not issue a license. To activate it, issue a license and select this key under Product Key.'}
                 </p>
               </div>
             </div>
@@ -258,34 +270,69 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">Customer Organization *</Label>
-                <Select
-                  value={selectedOrgId}
-                  onValueChange={(val) => setValue('issued_to_organization_id', val)}
-                >
-                  <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
-                    <SelectValue placeholder="Select customer organization..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {organizations.filter((org) => org.status === 'active').map((org) => (
-                      <SelectItem key={org.id} value={org.id} className="text-xs">
-                        {org.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {errors.issued_to_organization_id && <p className="text-[11px] text-destructive">{errors.issued_to_organization_id.message}</p>}
+              <div className="space-y-2">
+                <Label className="text-xs font-medium text-foreground">Key type</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant={keyType === 'direct' ? 'default' : 'outline'}
+                    className="h-8.5 text-xs"
+                    onClick={() => setKeyType('direct')}
+                  >
+                    Organization-bound
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={keyType === 'reseller' ? 'default' : 'outline'}
+                    className="h-8.5 text-xs"
+                    onClick={() => setKeyType('reseller')}
+                  >
+                    Reseller / retail
+                  </Button>
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">Activation Window (Days)</Label>
-                <Input
-                  type="number"
-                  {...register('validity_days', { valueAsNumber: true })}
-                  placeholder="365"
-                  className="h-8.5 text-xs"
-                />
+              {keyType === 'direct' && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-foreground">Customer Organization *</Label>
+                  <Select
+                    value={selectedOrgId}
+                    onValueChange={(val) => setValue('issued_to_organization_id', val)}
+                  >
+                    <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
+                      <SelectValue placeholder="Select customer organization..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {organizations.filter((org) => org.status === 'active').map((org) => (
+                        <SelectItem key={org.id} value={org.id} className="text-xs">
+                          {org.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {errors.issued_to_organization_id && <p className="text-[11px] text-destructive">{errors.issued_to_organization_id.message}</p>}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-foreground">Claim window (days)</Label>
+                  <Input
+                    type="number"
+                    {...register('validity_days', { valueAsNumber: true })}
+                    placeholder="365"
+                    className="h-8.5 text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-foreground">License term after claim (days)</Label>
+                  <Input
+                    type="number"
+                    {...register('license_validity_days', { valueAsNumber: true })}
+                    placeholder="365"
+                    className="h-8.5 text-xs"
+                  />
+                </div>
               </div>
             </form>
           )}
