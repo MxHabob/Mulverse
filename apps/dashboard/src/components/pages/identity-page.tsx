@@ -580,21 +580,19 @@ export const IdentityPage: React.FC = () => {
                           <Pencil className="h-3 w-3" />
                         </Button>
                       )}
-                      {org.status !== 'terminated' && (
-                        <Button
-                          onClick={() => void setOrganizationStatus(
-                            org.id,
-                            org.status === 'active' ? 'suspended' : 'active',
-                          )}
-                          variant="ghost"
-                          size="sm"
-                          aria-label={org.status === 'active' ? `Suspend ${org.name}` : `Reactivate ${org.name}`}
-                          title={org.status === 'active' ? 'Suspend organization' : 'Reactivate organization'}
-                          className={`h-6 w-6 p-0 ${org.status === 'active' ? 'text-muted-foreground hover:text-destructive' : 'text-emerald-500'}`}
-                        >
-                          {org.status === 'active' ? <Ban className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
-                        </Button>
-                      )}
+                      <Button
+                        onClick={() => void setOrganizationStatus(
+                          org.id,
+                          org.status === 'active' ? 'suspended' : 'active',
+                        )}
+                        variant="ghost"
+                        size="sm"
+                        aria-label={org.status === 'active' ? `Suspend ${org.name}` : `Reactivate ${org.name}`}
+                        title={org.status === 'active' ? 'Suspend organization' : 'Reactivate organization'}
+                        className={`h-6 w-6 p-0 ${org.status === 'active' ? 'text-muted-foreground hover:text-destructive' : 'text-emerald-500'}`}
+                      >
+                        {org.status === 'active' ? <Ban className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
+                      </Button>
                       {org.status !== 'terminated' && (
                         <Button
                           onClick={() => void deleteOrganization(org.id, org.name)}
