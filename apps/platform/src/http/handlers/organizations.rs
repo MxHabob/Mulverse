@@ -72,7 +72,8 @@ pub async fn create_organization(
     request_body = UpdateOrganizationRequest,
     responses(
         (status = 200, description = "Organization updated", body = Organization),
-        (status = 404, description = "Organization not found")
+        (status = 404, description = "Organization not found"),
+        (status = 409, description = "Organization slug already exists")
     )
 )]
 pub async fn update_organization(

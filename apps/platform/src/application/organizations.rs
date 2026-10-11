@@ -21,6 +21,7 @@ pub struct CreateOrganizationRequest {
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct UpdateOrganizationRequest {
     pub name: Option<String>,
+    pub slug: Option<String>,
     pub status: Option<OrganizationStatus>,
     pub profile: Option<OrganizationProfile>,
 }
@@ -230,6 +231,28 @@ impl OrganizationService {
             let name = name.trim().to_string();
             if !name.is_empty() {
                 org.name = name;
+            }
+        }
+        if let Some(slug) = req.slug {
+            let slug = slug.trim().to_lowercase();
+            if slug.is_empty()
+                || slug.chars().count() > 100
+                || !slug
+                    .chars()
+                    .all(|character| character.is_ascii_alphanumeric() || character == '-')
+            {
+                return Err(AppError::validation(
+                    "Organization slug must contain up to 100 letters, numbers, or hyphens",
+                ));
+            }
+            if slug != org.slug {
+                if let Some(existing) = self.org_repo.find_by_slug(&slug).await? {
+                    return Err(AppError::conflict(format!(
+                        "Organization with slug '{slug}' already exists (ID: {})",
+                        existing.id
+                    )));
+                }
+                org.slug = slug;
             }
         }
         if let Some(status) = req.status {

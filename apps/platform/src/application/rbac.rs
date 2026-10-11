@@ -119,7 +119,8 @@ impl RbacService {
             role.slug = slug;
         }
         if let Some(description) = req.description {
-            role.description = (!description.trim().is_empty()).then(|| description.trim().to_owned());
+            role.description =
+                (!description.trim().is_empty()).then(|| description.trim().to_owned());
         }
         role.updated_at = Utc::now();
         self.rbac_repo.update_role(&role).await?;

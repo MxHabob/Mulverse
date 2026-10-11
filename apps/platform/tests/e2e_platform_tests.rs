@@ -11,7 +11,7 @@ use mulverse_platform::application::licenses::{
     UpdateLicenseRequest,
 };
 use mulverse_platform::application::organizations::{
-    AttachProductRequest, CreateOrganizationRequest, OrganizationService,
+    AttachProductRequest, CreateOrganizationRequest, OrganizationService, UpdateOrganizationRequest,
 };
 use mulverse_platform::application::product_keys::{
     ClaimProductKeyRequest, GenerateKeyRequest, ProductKeyService,
@@ -221,6 +221,20 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         .expect("Failed to create organization");
 
     assert_eq!(org.slug, "acme-academy");
+
+    let updated_org = org_service
+        .update_organization(
+            org.id,
+            UpdateOrganizationRequest {
+                name: None,
+                slug: Some("acme-academy-updated".to_string()),
+                status: None,
+                profile: None,
+            },
+        )
+        .await
+        .expect("Failed to update organization slug");
+    assert_eq!(updated_org.slug, "acme-academy-updated");
 
     // 3. Attach Product to Organization
     let po = org_service

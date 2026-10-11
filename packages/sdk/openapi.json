@@ -948,6 +948,9 @@
           },
           "404": {
             "description": "Organization not found"
+          },
+          "409": {
+            "description": "Organization slug already exists"
           }
         }
       },
@@ -7092,6 +7095,12 @@
               {
                 "$ref": "#/components/schemas/OrganizationProfile"
               }
+            ]
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
             ]
           },
           "status": {

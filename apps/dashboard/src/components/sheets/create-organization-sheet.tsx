@@ -104,7 +104,7 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
       if (editOrganization) {
         await updateMutation.mutateAsync({
           id: editOrganization.id,
-          body: { name: data.name.trim(), profile },
+          body: { name: data.name.trim(), slug: data.slug.trim(), profile },
         });
         toast.success('Organization updated successfully');
       } else {
@@ -152,8 +152,9 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
               <Label className="text-xs font-medium text-foreground">Slug *</Label>
               <Input
                 {...register('slug')}
-                readOnly={!!editOrganization}
                 required
+                pattern="[a-zA-Z0-9-]+"
+                maxLength={100}
                 placeholder="acme-corp"
                 className="h-8.5 text-xs font-mono"
               />

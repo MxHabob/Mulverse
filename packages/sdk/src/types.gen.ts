@@ -1001,6 +1001,7 @@ export type UpdateLimitRequest = {
 export type UpdateOrganizationRequest = {
     name?: string | null;
     profile?: null | OrganizationProfile;
+    slug?: string | null;
     status?: null | OrganizationStatus;
 };
 
@@ -1723,6 +1724,10 @@ export type UpdateOrganizationErrors = {
      * Organization not found
      */
     404: unknown;
+    /**
+     * Organization slug already exists
+     */
+    409: unknown;
 };
 
 export type UpdateOrganizationResponses = {
