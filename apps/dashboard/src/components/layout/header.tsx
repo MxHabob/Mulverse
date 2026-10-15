@@ -12,6 +12,7 @@ import {
   KeyRound,
   GitBranch,
   Menu,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOrganizationsQuery, usePublicKeyQuery } from '@/lib/queries';
@@ -37,9 +38,15 @@ import {
 
 interface HeaderProps {
   onOpenNavigation: () => void;
+  onShowSidebar: () => void;
+  sidebarCollapsed: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onOpenNavigation }) => {
+export const Header: React.FC<HeaderProps> = ({
+  onOpenNavigation,
+  onShowSidebar,
+  sidebarCollapsed,
+}) => {
   const { data: organizations = [], refetch: refetchOrgs } = useOrganizationsQuery();
   const { data: publicKeyInfo = null, isSuccess: isBackendConnected, isFetching, refetch: refetchPK } = usePublicKeyQuery();
   
@@ -71,6 +78,19 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation }) => {
     <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-card/50 px-3 py-2 backdrop-blur-xs sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-0">
       {/* Left: Organization Switcher */}
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:gap-3">
+        {sidebarCollapsed && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Open sidebar"
+            title="Open sidebar"
+            onClick={onShowSidebar}
+            className="hidden h-9 w-9 shrink-0 md:inline-flex"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </Button>
+        )}
         <Button
           type="button"
           variant="ghost"

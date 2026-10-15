@@ -12,6 +12,7 @@ import {
   Settings,
   Server,
   Terminal,
+  PanelLeftClose,
 } from 'lucide-react';
 import { Sheet, SheetBody, SheetContent } from '@mulverse/ui/components/sheet';
 import { useProductsQuery, useOrganizationsQuery } from '@/lib/queries';
@@ -62,9 +63,14 @@ const navGroups: { label: string; items: NavItem[] }[] = [
 interface SidebarProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  collapsed: boolean;
+  onClose: () => void;
 }
 
-const NavigationContents: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) => {
+const NavigationContents: React.FC<{ onNavigate?: () => void; onClose?: () => void }> = ({
+  onNavigate,
+  onClose,
+}) => {
   const { data: products = [] } = useProductsQuery();
   const { data: organizations = [] } = useOrganizationsQuery();
 
@@ -84,6 +90,17 @@ const NavigationContents: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
             </span>
           </div>
         </div>
+        {onClose && (
+          <button
+            type="button"
+            aria-label="Close sidebar"
+            title="Close sidebar"
+            onClick={onClose}
+            className="hidden h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground md:flex"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       <nav aria-label="Main navigation" className="sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
@@ -158,11 +175,18 @@ const NavigationContents: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
   );
 };
 
-export const Sidebar: React.FC<SidebarProps> = ({ open, onOpenChange }) => (
+export const Sidebar: React.FC<SidebarProps> = ({
+  open,
+  onOpenChange,
+  collapsed,
+  onClose,
+}) => (
   <>
-    <aside className="hidden h-full min-h-0 w-64 shrink-0 overflow-hidden border-r border-border bg-card/30 backdrop-blur-xs md:flex">
-      <NavigationContents />
-    </aside>
+    {!collapsed && (
+      <aside className="hidden h-full min-h-0 w-64 shrink-0 overflow-hidden border-r border-border bg-card/30 backdrop-blur-xs md:flex">
+        <NavigationContents onClose={onClose} />
+      </aside>
+    )}
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="left" variant="edge" className="w-[min(82vw,20rem)] overflow-hidden p-0 md:hidden">
         <SheetBody className="min-h-0 flex-1 overflow-hidden p-0">

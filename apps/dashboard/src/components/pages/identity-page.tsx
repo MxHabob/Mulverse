@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -9,6 +9,8 @@ import {
   Ban,
   CheckCircle2,
   Trash2,
+  Box,
+  Server,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -64,6 +66,10 @@ export const IdentityPage: React.FC = () => {
   const { data: users = [] } = useUsersQuery();
   const { data: organizations = [] } = useOrganizationsQuery();
   const { data: products = [] } = useProductsQuery();
+  const productsById = useMemo(
+    () => new Map(products.map((product) => [product.id, product])),
+    [products],
+  );
   const { user: currentUser } = useAuthStore();
   const location = useLocation();
   const navigate = useNavigate();
@@ -124,6 +130,12 @@ export const IdentityPage: React.FC = () => {
     isError: organizationProductsError,
     error: organizationProductsErrorDetails,
   } = useOrganizationProductsQuery(currentOrgId);
+  const availableProducts = useMemo(() => {
+    const attachedProductIds = new Set(
+      organizationProducts.map((attachment) => attachment.product_id),
+    );
+    return products.filter((product) => !attachedProductIds.has(product.id));
+  }, [organizationProducts, products]);
   const {
     data: organizationMembers = [],
     isLoading: loadingOrganizationMembers,
@@ -634,113 +646,136 @@ export const IdentityPage: React.FC = () => {
 
         {/* Products attached to the active organization */}
         <TabsContent value="products" className="space-y-3">
-          <Card className="bg-card border-border p-4 rounded-xl">
-            <div className="mb-3">
-              <h2 className="text-sm font-semibold text-foreground">Organization deployments</h2>
-              <p className="text-xs text-muted-foreground">
-                Each product association can contain multiple server instances and endpoint configurations.
-              </p>
-            </div>
-            {currentOrgId ? (
-              <form onSubmit={handleAttachProduct} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                <Select value={productIdToAttach} onValueChange={setProductIdToAttach}>
-                  <SelectTrigger className="h-9 text-xs">
-                    <SelectValue placeholder="Select a product" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {products
-                      .filter((product) => !organizationProducts.some((attachment) => attachment.product_id === product.id))
-                      .map((product) => (
+          <Card className="bg-card border-border rounded-xl">
+            <CardContent className="space-y-4 p-4">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">Connect a product</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Attach a catalog product to the current organization, then configure its server instances and endpoints.
+                </p>
+              </div>
+              {currentOrgId ? (
+                <form
+                  onSubmit={handleAttachProduct}
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]"
+                >
+                  <Select value={productIdToAttach} onValueChange={setProductIdToAttach}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue placeholder="Select a product" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableProducts.map((product) => (
                         <SelectItem key={product.id} value={product.id} className="text-xs">
                           {product.name}
                         </SelectItem>
                       ))}
-                  </SelectContent>
-                </Select>
-                <Input
-                  value={productEnvironment}
-                  onChange={(event) => setProductEnvironment(event.target.value)}
-                  placeholder="Deployment environment"
-                  className="h-9 text-xs"
-                />
-                <Button
-                  type="submit"
-                  disabled={!productIdToAttach || attachProductMutation.isPending}
-                  className="h-9 gap-1.5 text-xs"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Attach product
-                </Button>
-              </form>
-            ) : (
-              <p className="text-xs text-muted-foreground">Create or select an organization first.</p>
-            )}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    value={productEnvironment}
+                    onChange={(event) => setProductEnvironment(event.target.value)}
+                    placeholder="Deployment environment"
+                    className="h-9 text-xs"
+                  />
+                  <Button
+                    type="submit"
+                    disabled={!productIdToAttach || attachProductMutation.isPending}
+                    className="h-9 gap-1.5 text-xs"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Attach product
+                  </Button>
+                </form>
+              ) : (
+                <p className="text-xs text-muted-foreground">Create or select an organization first.</p>
+              )}
+            </CardContent>
           </Card>
 
-          <Card className="bg-card border-border overflow-hidden rounded-xl">
-            <CardContent className="p-0">
-              {loadingOrganizationProducts ? (
-                <TableSkeleton columns={5} rows={4} />
-              ) : organizationProductsError ? (
-                <div className="p-8 text-center text-xs text-destructive">
+          <section className="space-y-3" aria-label="Organization product deployments">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">Connected products</h2>
+                <p className="text-xs text-muted-foreground">
+                  {organizationProducts.length} {organizationProducts.length === 1 ? 'product' : 'products'} connected
+                </p>
+              </div>
+            </div>
+            {loadingOrganizationProducts ? (
+              <TableSkeleton columns={5} rows={4} />
+            ) : organizationProductsError ? (
+              <Card className="border-destructive/30">
+                <CardContent className="p-6 text-center text-xs text-destructive">
                   {extractErrorMessage(organizationProductsErrorDetails)}
-                </div>
-              ) : organizationProducts.length === 0 ? (
-                <div className="p-8 text-center text-xs text-muted-foreground">
-                  No products are attached to this organization yet.
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow className="border-border hover:bg-transparent">
-                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Product</TableHead>
-                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Environment</TableHead>
-                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Status</TableHead>
-                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Attached</TableHead>
-                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Server instances</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {organizationProducts.map((attachment) => (
-                      <TableRow key={attachment.id} className="border-border">
-                        <TableCell className="px-4 py-2.5 text-xs font-medium text-foreground">
-                          {products.find((product) => product.id === attachment.product_id)?.name ?? attachment.product_id}
-                        </TableCell>
-                        <TableCell className="px-4 py-2.5 text-xs text-muted-foreground">
-                          {attachment.environment || '—'}
-                        </TableCell>
-                        <TableCell className="px-4 py-2.5">
+                </CardContent>
+              </Card>
+            ) : organizationProducts.length === 0 ? (
+              <Card className="border-dashed">
+                <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
+                  <Box className="h-5 w-5 text-muted-foreground" />
+                  <p className="text-sm font-medium text-foreground">No products connected</p>
+                  <p className="max-w-md text-xs text-muted-foreground">
+                    Choose a product above to start configuring deployments and connection endpoints for this organization.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-3">
+                {organizationProducts.map((attachment) => {
+                  const product = productsById.get(attachment.product_id);
+                  return (
+                    <Card key={attachment.id} className="overflow-hidden border-border bg-card">
+                      <CardContent className="space-y-4 p-4 sm:p-5">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="flex min-w-0 items-start gap-3">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+                              <Box className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <h3 className="truncate text-sm font-semibold text-foreground">
+                                {product?.name ?? attachment.product_id}
+                              </h3>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {attachment.environment || 'No environment'} · Connected{' '}
+                                {new Date(attachment.created_at).toLocaleDateString()}
+                              </p>
+                            </div>
+                          </div>
                           <Badge variant="outline" className="text-[10px] uppercase">
                             {attachment.status}
                           </Badge>
-                        </TableCell>
-                        <TableCell className="px-4 py-2.5 text-xs text-muted-foreground">
-                          {new Date(attachment.created_at).toLocaleDateString()}
-                        </TableCell>
-                        <TableCell className="px-4 py-2.5 align-top">
-                        <div className="space-y-2">
+                        </div>
+
+                        <div className="space-y-3 border-t border-border pt-4">
+                          <div className="flex items-center gap-2">
+                            <Server className="h-3.5 w-3.5 text-muted-foreground" />
+                            <h4 className="text-xs font-semibold text-foreground">
+                              Server instances and endpoints
+                            </h4>
+                          </div>
                           {currentOrgId && (
                             <ProductDeploymentsManager
                               organizationId={currentOrgId}
                               productOrganizationId={attachment.id}
                             />
                           )}
-                          {currentOrgId &&
-                            products.find((product) => product.id === attachment.product_id)?.stable_key === 'ORBIS' && (
-                              <OrbisApiKeyManager
-                                organizationId={currentOrgId}
-                                productOrganizationId={attachment.id}
-                              />
-                            )}
                         </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+
+                        {currentOrgId && product?.stable_key === 'ORBIS' && (
+                          <div className="border-t border-border pt-4">
+                            <OrbisApiKeyManager
+                              organizationId={currentOrgId}
+                              productOrganizationId={attachment.id}
+                            />
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </TabsContent>
 
         {/* Platform-user memberships are distinct from employee records */}
