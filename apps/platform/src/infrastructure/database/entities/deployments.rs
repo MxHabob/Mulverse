@@ -11,8 +11,6 @@ pub struct Model {
     pub environment: String,
     pub status: String,
     pub verification_status: String,
-    pub identity_fingerprint: Option<String>,
-    pub verified_at: Option<DateTimeWithTimeZone>,
     pub created_at: DateTimeWithTimeZone,
     pub updated_at: DateTimeWithTimeZone,
 }

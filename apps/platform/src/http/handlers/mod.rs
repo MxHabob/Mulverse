@@ -5,6 +5,7 @@ pub mod deployments;
 pub mod employees;
 pub mod entitlements;
 pub mod health;
+pub mod institution_directory;
 pub mod licenses;
 pub mod organizations;
 pub mod product_keys;

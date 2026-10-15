@@ -72,7 +72,7 @@ export const ProductDeploymentsManager: React.FC<ProductDeploymentsManagerProps>
       void queryClient.invalidateQueries({
         queryKey: deploymentsKey(organizationId, productOrganizationId),
       });
-      toast.success('Deployment created as pending verification');
+      toast.success('Deployment created');
     },
     onError: (error: unknown) =>
       toast.error('Failed to create deployment', { description: extractErrorMessage(error) }),
@@ -181,7 +181,7 @@ const DeploymentCard: React.FC<{ deployment: ProductDeployment }> = ({ deploymen
     onSuccess: () => {
       setEndpointUrl('');
       refreshQueries();
-      toast.success('Endpoint added as pending verification');
+      toast.success('Endpoint added; activate it to publish the address');
     },
     onError: (error: unknown) =>
       toast.error('Failed to add endpoint', { description: extractErrorMessage(error) }),
@@ -217,13 +217,6 @@ const DeploymentCard: React.FC<{ deployment: ProductDeployment }> = ({ deploymen
           <Badge variant="outline" className="text-[10px]">
             {deployment.status}
           </Badge>
-          <Badge variant="outline" className="text-[10px]">
-            {deployment.verification_status === 'verified'
-              ? 'Verified'
-              : deployment.verification_status === 'failed'
-                ? 'Verification failed'
-                : 'Pending verification'}
-          </Badge>
           {deployment.status !== 'revoked' && (
             <Button
               type="button"
@@ -233,7 +226,7 @@ const DeploymentCard: React.FC<{ deployment: ProductDeployment }> = ({ deploymen
               onClick={() => {
                 const nextStatus = deployment.status === 'active' ? 'suspended' : 'active';
                 if (deployment.status === 'suspended' &&
-                  !window.confirm('Reactivate this deployment? Its endpoint still requires verification.')) {
+                  !window.confirm('Reactivate this deployment? Only active public production endpoints appear in mobile search.')) {
                   return;
                 }
                 deploymentMutation.mutate(nextStatus);
@@ -262,11 +255,6 @@ const DeploymentCard: React.FC<{ deployment: ProductDeployment }> = ({ deploymen
         </div>
       </div>
 
-      {deployment.identity_fingerprint && (
-        <p className="break-all font-mono text-[10px] text-muted-foreground">
-          Identity fingerprint: {deployment.identity_fingerprint}
-        </p>
-      )}
       {endpointQuery.isLoading ? (
         <p className="text-[11px] text-muted-foreground">Loading endpoints…</p>
       ) : endpointQuery.isError ? (
@@ -331,7 +319,7 @@ const DeploymentCard: React.FC<{ deployment: ProductDeployment }> = ({ deploymen
         </form>
       )}
       <p className="text-[10px] text-amber-600 dark:text-amber-400">
-        Endpoints are unverified connection details, not trusted mobile targets.
+        Active public endpoints on production deployments appear in Orbis Mobile institution search.
       </p>
     </section>
   );
@@ -357,13 +345,13 @@ const EndpointRow: React.FC<{ endpoint: DeploymentEndpoint }> = ({ endpoint }) =
       void queryClient.invalidateQueries({ queryKey: ['product-deployments'] });
       if (body.url) {
         setIsEditing(false);
-        toast.success('Endpoint URL updated; verification is pending');
+        toast.success('Endpoint URL updated; activate it to publish the address');
       } else if (body.status === 'revoked') {
         toast.success('Endpoint revoked');
       } else if (body.status === 'disabled') {
         toast.success('Endpoint disabled');
       } else {
-        toast.success('Endpoint enabled; verification is pending');
+        toast.success('Endpoint published');
       }
     },
     onError: (error: unknown) =>
@@ -424,16 +412,16 @@ const EndpointRow: React.FC<{ endpoint: DeploymentEndpoint }> = ({ endpoint }) =
           >
             Edit
           </Button>
-          {endpoint.status === 'disabled' ? (
+          {endpoint.status !== 'active' ? (
             <Button
               type="button"
               size="sm"
               variant="ghost"
               disabled={mutation.isPending}
-              onClick={() => mutation.mutate({ status: 'pending' })}
+              onClick={() => mutation.mutate({ status: 'active' })}
               className="h-6 px-2 text-[10px]"
             >
-              Enable
+              Activate
             </Button>
           ) : (
           <Button

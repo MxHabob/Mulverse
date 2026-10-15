@@ -10,8 +10,6 @@ pub struct ProductDeployment {
     pub environment: String,
     pub status: DeploymentStatus,
     pub verification_status: DeploymentVerificationStatus,
-    pub identity_fingerprint: Option<String>,
-    pub verified_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -108,6 +106,7 @@ impl EndpointNetworkScope {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum EndpointStatus {
+    Active,
     Pending,
     Disabled,
     Revoked,
@@ -116,6 +115,7 @@ pub enum EndpointStatus {
 impl EndpointStatus {
     pub fn as_str(&self) -> &'static str {
         match self {
+            Self::Active => "active",
             Self::Pending => "pending",
             Self::Disabled => "disabled",
             Self::Revoked => "revoked",
@@ -124,6 +124,7 @@ impl EndpointStatus {
 
     pub fn from_str(value: &str) -> Option<Self> {
         match value {
+            "active" => Some(Self::Active),
             "pending" => Some(Self::Pending),
             "disabled" => Some(Self::Disabled),
             "revoked" => Some(Self::Revoked),

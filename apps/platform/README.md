@@ -12,3 +12,14 @@ to the repository.
 
 The Rust tests that exercise database access use `MULVERSE_TEST_DATABASE_URL`.
 Set it to a dedicated test database; tests create isolated schemas in it.
+
+## Orbis Mobile institution directory
+
+Mulverse provides the institution-to-endpoint directory used by Orbis Mobile.
+Platform administrators manage Orbis production deployments and their public
+HTTPS endpoints in the existing deployment dashboard. Active production
+deployments with an active public endpoint are searchable at
+`GET /api/v1/public/orbis-institutions?search=<name-or-slug>`.
+
+The directory returns connection addresses only. Account registration and
+authorization remain on the selected institution's Orbis server.

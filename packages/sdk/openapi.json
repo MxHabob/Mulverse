@@ -3624,6 +3624,40 @@
         }
       }
     },
+    "/api/v1/public/orbis-institutions": {
+      "get": {
+        "tags": [
+          "Orbis Mobile"
+        ],
+        "operationId": "search_orbis_institutions",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Institution name or slug, at least 2 characters",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active Orbis production endpoints matching the institution search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrbisInstitution"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/trials/challenge": {
       "post": {
         "tags": [
@@ -5095,6 +5129,7 @@
       "EndpointStatus": {
         "type": "string",
         "enum": [
+          "active",
           "pending",
           "disabled",
           "revoked"
@@ -5360,6 +5395,17 @@
               "null"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "InstitutionDirectoryQuery": {
+        "type": "object",
+        "required": [
+          "search"
+        ],
+        "properties": {
+          "search": {
+            "type": "string"
           }
         }
       },
@@ -5800,6 +5846,45 @@
           "invited"
         ]
       },
+      "OrbisInstitution": {
+        "type": "object",
+        "required": [
+          "organization_id",
+          "name",
+          "slug",
+          "deployment_id",
+          "deployment_name",
+          "endpoint_url"
+        ],
+        "properties": {
+          "deployment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_name": {
+            "type": "string"
+          },
+          "endpoint_url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
       "Organization": {
         "type": "object",
         "description": "An organization that may own licenses for one or more products.",
@@ -6157,12 +6242,6 @@
             "type": "string",
             "format": "uuid"
           },
-          "identity_fingerprint": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "name": {
             "type": "string"
           },
@@ -6179,13 +6258,6 @@
           },
           "verification_status": {
             "$ref": "#/components/schemas/DeploymentVerificationStatus"
-          },
-          "verified_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
           }
         }
       },
@@ -8079,7 +8151,7 @@
     },
     {
       "name": "deployments",
-      "description": "Organization product deployments and pending connection endpoints"
+      "description": "Organization deployments and their institution endpoint directory entries"
     },
     {
       "name": "catalog",

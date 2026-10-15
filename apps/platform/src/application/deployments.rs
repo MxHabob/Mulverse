@@ -80,8 +80,6 @@ impl DeploymentService {
             environment: validate_label(&request.environment, "Deployment environment")?,
             status: DeploymentStatus::Active,
             verification_status: DeploymentVerificationStatus::Pending,
-            identity_fingerprint: None,
-            verified_at: None,
             created_at: now,
             updated_at: now,
         };
@@ -314,8 +312,6 @@ impl DeploymentService {
 
 fn reset_verification(deployment: &mut ProductDeployment) {
     deployment.verification_status = DeploymentVerificationStatus::Pending;
-    deployment.identity_fingerprint = None;
-    deployment.verified_at = None;
 }
 
 fn validate_label(value: &str, label: &str) -> Result<String> {

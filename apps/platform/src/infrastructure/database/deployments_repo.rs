@@ -39,8 +39,6 @@ impl DeploymentRepository for PgDeploymentRepository {
             environment: Set(deployment.environment.clone()),
             status: Set(deployment.status.as_str().to_owned()),
             verification_status: Set(deployment.verification_status.as_str().to_owned()),
-            identity_fingerprint: Set(deployment.identity_fingerprint.clone()),
-            verified_at: Set(deployment.verified_at.map(Into::into)),
             created_at: Set(deployment.created_at.into()),
             updated_at: Set(deployment.updated_at.into()),
         }
@@ -78,8 +76,6 @@ impl DeploymentRepository for PgDeploymentRepository {
             environment: Set(deployment.environment.clone()),
             status: Set(deployment.status.as_str().to_owned()),
             verification_status: Set(deployment.verification_status.as_str().to_owned()),
-            identity_fingerprint: Set(deployment.identity_fingerprint.clone()),
-            verified_at: Set(deployment.verified_at.map(Into::into)),
             updated_at: Set(deployment.updated_at.into()),
             ..Default::default()
         }
@@ -157,8 +153,6 @@ fn deployment_active_model(deployment: &ProductDeployment) -> DeploymentActiveMo
         environment: Set(deployment.environment.clone()),
         status: Set(deployment.status.as_str().to_owned()),
         verification_status: Set(deployment.verification_status.as_str().to_owned()),
-        identity_fingerprint: Set(deployment.identity_fingerprint.clone()),
-        verified_at: Set(deployment.verified_at.map(Into::into)),
         updated_at: Set(deployment.updated_at.into()),
         ..Default::default()
     }
@@ -180,10 +174,6 @@ impl DeploymentModel {
                 .ok_or_else(|| {
                     AppError::internal("Stored deployment verification status is invalid")
                 })?,
-            identity_fingerprint: self.identity_fingerprint,
-            verified_at: self
-                .verified_at
-                .map(|value| value.with_timezone(&chrono::Utc)),
             created_at: self.created_at.with_timezone(&chrono::Utc),
             updated_at: self.updated_at.with_timezone(&chrono::Utc),
         })

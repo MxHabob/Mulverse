@@ -312,7 +312,7 @@ export type EmploymentType = 'full_time' | 'part_time' | 'contractor' | 'intern'
 
 export type EndpointNetworkScope = 'public' | 'local_network';
 
-export type EndpointStatus = 'pending' | 'disabled' | 'revoked';
+export type EndpointStatus = 'active' | 'pending' | 'disabled' | 'revoked';
 
 /**
  * A product-specific entitlement definition.
@@ -392,6 +392,10 @@ export type GrantEntitlementInput = {
 export type GrantLimitInput = {
     limit_definition_id: string;
     max_value?: number | null;
+};
+
+export type InstitutionDirectoryQuery = {
+    search: string;
 };
 
 export type InvitationStatus = 'pending' | 'accepted' | 'expired' | 'revoked';
@@ -530,6 +534,16 @@ export type LoginResponse = {
 
 export type MembershipStatus = 'active' | 'suspended' | 'invited';
 
+export type OrbisInstitution = {
+    deployment_id: string;
+    deployment_name: string;
+    endpoint_url: string;
+    name: string;
+    name_ar?: string | null;
+    organization_id: string;
+    slug: string;
+};
+
 /**
  * An organization that may own licenses for one or more products.
  */
@@ -623,13 +637,11 @@ export type ProductDeployment = {
     created_at: string;
     environment: string;
     id: string;
-    identity_fingerprint?: string | null;
     name: string;
     product_organization_id: string;
     status: DeploymentStatus;
     updated_at: string;
     verification_status: DeploymentVerificationStatus;
-    verified_at?: string | null;
 };
 
 /**
@@ -3365,6 +3377,27 @@ export type PublicRefreshResponses = {
 };
 
 export type PublicRefreshResponse = PublicRefreshResponses[keyof PublicRefreshResponses];
+
+export type SearchOrbisInstitutionsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Institution name or slug, at least 2 characters
+         */
+        search: string;
+    };
+    url: '/api/v1/public/orbis-institutions';
+};
+
+export type SearchOrbisInstitutionsResponses = {
+    /**
+     * Active Orbis production endpoints matching the institution search
+     */
+    200: Array<OrbisInstitution>;
+};
+
+export type SearchOrbisInstitutionsResponse = SearchOrbisInstitutionsResponses[keyof SearchOrbisInstitutionsResponses];
 
 export type CreateTrialChallengeData = {
     body?: never;
