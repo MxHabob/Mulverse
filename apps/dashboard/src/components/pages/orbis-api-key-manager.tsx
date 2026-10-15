@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, KeyRound, RotateCcw, ShieldOff } from 'lucide-react';
+import { Copy, KeyRound, ShieldOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@mulverse/ui/components/button';
 import { extractErrorMessage } from '@/lib/api';

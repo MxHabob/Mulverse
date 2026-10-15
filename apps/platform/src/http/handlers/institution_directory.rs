@@ -14,7 +14,7 @@ use crate::http::state::AppState;
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct InstitutionDirectoryQuery {
-    pub search: String,
+    pub search: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -31,16 +31,24 @@ pub struct OrbisInstitution {
 #[utoipa::path(
     get,
     path = "/api/v1/public/orbis-institutions",
-    params(("search" = String, Query, description = "Institution name or slug, at least 2 characters")),
-    responses((status = 200, description = "Active Orbis production endpoints matching the institution search", body = Vec<OrbisInstitution>)),
+    params(("search" = Option<String>, Query, description = "Optional institution name or slug filter")),
+    responses((status = 200, description = "All active Orbis production endpoints, optionally filtered by institution name or slug", body = Vec<OrbisInstitution>)),
     tag = "Orbis Mobile"
 )]
 pub async fn search_orbis_institutions(
     State(state): State<AppState>,
     Query(query): Query<InstitutionDirectoryQuery>,
 ) -> Result<Json<Vec<OrbisInstitution>>> {
-    let search = query.search.trim().to_lowercase();
-    if !(2..=100).contains(&search.chars().count()) {
+    let search = query
+        .search
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_lowercase);
+    if search
+        .as_ref()
+        .is_some_and(|value| !(2..=100).contains(&value.chars().count()))
+    {
         return Err(AppError::validation(
             "Institution search must contain 2 to 100 characters",
         ));
@@ -65,15 +73,16 @@ pub async fn search_orbis_institutions(
             .org_service
             .get_organization(relationship.organization_id)
             .await?;
-        if organization.status != OrganizationStatus::Active
-            || !(organization.name.to_lowercase().contains(&search)
-                || organization.slug.to_lowercase().contains(&search)
+        let matches_search = search.as_ref().is_none_or(|search| {
+            organization.name.to_lowercase().contains(search)
+                || organization.slug.to_lowercase().contains(search)
                 || organization
                     .profile
                     .as_ref()
                     .and_then(|profile| profile.name_ar.as_ref())
-                    .is_some_and(|name| name.to_lowercase().contains(&search)))
-        {
+                    .is_some_and(|name| name.to_lowercase().contains(search))
+        });
+        if organization.status != OrganizationStatus::Active || !matches_search {
             continue;
         }
 
@@ -119,6 +128,5 @@ pub async fn search_orbis_institutions(
             .cmp(&right.name.to_lowercase())
             .then_with(|| left.deployment_name.cmp(&right.deployment_name))
     });
-    institutions.truncate(50);
     Ok(Json(institutions))
 }
