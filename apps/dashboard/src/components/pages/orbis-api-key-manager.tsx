@@ -33,7 +33,10 @@ export const OrbisApiKeyManager: React.FC<OrbisApiKeyManagerProps> = ({
   const token = useAuthStore((state) => state.token);
   const queryClient = useQueryClient();
   const [revealedKey, setRevealedKey] = useState<GeneratedOrbisApiKey | null>(null);
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://api.mulverse.com';
+  const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'https://api.mulverse.com').replace(
+    /\/+$/,
+    '',
+  );
   const endpoint =
     `${apiBaseUrl}/api/v1/admin/organizations/${encodeURIComponent(organizationId)}` +
     `/products/${encodeURIComponent(productOrganizationId)}/orbis-api-keys`;
