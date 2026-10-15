@@ -13,6 +13,7 @@ pub mod membership_roles;
 pub mod organization_invitations;
 pub mod organization_memberships;
 pub mod organizations;
+pub mod orbis_api_keys;
 pub mod permissions;
 pub mod plan_entitlements;
 pub mod plan_limits;

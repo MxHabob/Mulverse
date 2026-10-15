@@ -148,6 +148,11 @@ pub fn build_router(state: AppState) -> Router {
             get(deployments::list_for_organization).post(deployments::create),
         )
         .route(
+            "/organizations/{org_id}/products/{product_organization_id}/orbis-api-keys",
+            get(orbis::list_api_keys).post(orbis::issue_api_key),
+        )
+        .route("/orbis-api-keys/{id}/revoke", post(orbis::revoke_api_key))
+        .route(
             "/deployments/{id}",
             get(deployments::get).put(deployments::update),
         )
@@ -222,6 +227,19 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/audit/organizations/{org_id}", get(audit::list_org_audit));
 
+    let orbis_routes = Router::new()
+        .route("/connection", get(orbis::connection))
+        .route(
+            "/deployments",
+            get(orbis::list_deployments).post(orbis::create_deployment),
+        )
+        .route("/deployments/{id}", put(orbis::update_deployment))
+        .route(
+            "/deployments/{id}/endpoints",
+            get(orbis::list_endpoints).post(orbis::create_endpoint),
+        )
+        .route("/deployment-endpoints/{id}", put(orbis::update_endpoint));
+
     Router::new()
         .merge(utoipa_swagger_ui::SwaggerUi::new("/swagger-ui").url(
             "/api-docs/openapi.json",
@@ -231,6 +249,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/ready", get(health::readiness_check))
         .nest("/api/v1/public", public_routes)
         .nest("/api/v1/admin", admin_routes)
+        .nest("/api/v1/orbis", orbis_routes)
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)

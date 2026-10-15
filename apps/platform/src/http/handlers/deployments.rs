@@ -5,8 +5,8 @@ use axum::response::IntoResponse;
 use uuid::Uuid;
 
 use crate::application::deployments::{
-    CreateDeploymentEndpointRequest, CreateDeploymentRequest, UpdateDeploymentEndpointRequest,
-    UpdateDeploymentRequest,
+    CreateDeploymentEndpointRequest, CreateDeploymentRequest, DeploymentActor,
+    UpdateDeploymentEndpointRequest, UpdateDeploymentRequest,
 };
 use crate::domain::deployments::{DeploymentEndpoint, ProductDeployment};
 use crate::error::{AppError, Result};
@@ -59,7 +59,15 @@ pub async fn create(
     require_deployment_admin(&state, &auth).await?;
     let deployment = state
         .deployment_service
-        .create(org_id, product_organization_id, auth.user.id, request)
+        .create(
+            org_id,
+            product_organization_id,
+            DeploymentActor {
+                id: auth.user.id,
+                actor_type: "user",
+            },
+            request,
+        )
         .await?;
     Ok((StatusCode::CREATED, Json(deployment)))
 }
@@ -100,7 +108,14 @@ pub async fn update(
     Ok(Json(
         state
             .deployment_service
-            .update(id, auth.user.id, request)
+            .update(
+                id,
+                DeploymentActor {
+                    id: auth.user.id,
+                    actor_type: "user",
+                },
+                request,
+            )
             .await?,
     ))
 }
@@ -140,7 +155,14 @@ pub async fn create_endpoint(
     require_deployment_admin(&state, &auth).await?;
     let endpoint = state
         .deployment_service
-        .create_endpoint(id, auth.user.id, request)
+        .create_endpoint(
+            id,
+            DeploymentActor {
+                id: auth.user.id,
+                actor_type: "user",
+            },
+            request,
+        )
         .await?;
     Ok((StatusCode::CREATED, Json(endpoint)))
 }
@@ -164,7 +186,14 @@ pub async fn update_endpoint(
     Ok(Json(
         state
             .deployment_service
-            .update_endpoint(id, auth.user.id, request)
+            .update_endpoint(
+                id,
+                DeploymentActor {
+                    id: auth.user.id,
+                    actor_type: "user",
+                },
+                request,
+            )
             .await?,
     ))
 }

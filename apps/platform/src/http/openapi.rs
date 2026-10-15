@@ -96,6 +96,16 @@ use crate::http::handlers::*;
         deployments::list_endpoints,
         deployments::create_endpoint,
         deployments::update_endpoint,
+        orbis::issue_api_key,
+        orbis::list_api_keys,
+        orbis::revoke_api_key,
+        orbis::connection,
+        orbis::list_deployments,
+        orbis::create_deployment,
+        orbis::update_deployment,
+        orbis::list_endpoints,
+        orbis::create_endpoint,
+        orbis::update_endpoint,
         catalog::list_editions,
         catalog::create_edition,
         catalog::get_edition,
@@ -155,6 +165,7 @@ use crate::http::handlers::*;
             UpdateDeploymentEndpointRequest,
             institution_directory::InstitutionDirectoryQuery,
             institution_directory::OrbisInstitution,
+            orbis::GeneratedOrbisApiKey, orbis::OrbisApiKeyInfo, orbis::OrbisConnection,
             User, UserStatus, UserSession, CreateUserRequest, UpdateUserRequest, LoginRequest, LoginResponse, users::UserQuery,
             Department, DepartmentStatus, CreateDepartmentRequest, UpdateDepartmentRequest,
             Employee, EmploymentType, EmploymentStatus, CreateEmployeeRequest, UpdateEmployeeRequest,
@@ -189,6 +200,7 @@ use crate::http::handlers::*;
         (name = "products", description = "Product lifecycle management"),
         (name = "organizations", description = "Organization multi-tenancy and assignments"),
         (name = "deployments", description = "Organization deployments and their institution endpoint directory entries"),
+        (name = "Orbis organization management", description = "Organization-scoped Orbis deployment endpoint management"),
         (name = "catalog", description = "Product editions and commercial tiers/plans"),
         (name = "entitlements", description = "Capability and limit definitions"),
         (name = "keys", description = "Centrally issued product keys"),
@@ -219,6 +231,13 @@ impl utoipa::Modify for ReleaseSecurityAddon {
             .get_or_insert_with(Default::default)
             .add_security_scheme(
                 "releaseBearer",
+                SecurityScheme::Http(Http::new(HttpAuthScheme::Bearer)),
+            );
+        openapi
+            .components
+            .get_or_insert_with(Default::default)
+            .add_security_scheme(
+                "orbisBearer",
                 SecurityScheme::Http(Http::new(HttpAuthScheme::Bearer)),
             );
     }

@@ -9,6 +9,7 @@ pub mod entitlements_repo;
 pub mod licenses_repo;
 pub mod migrations;
 pub mod organizations_repo;
+pub mod orbis_api_keys_repo;
 pub mod product_keys_repo;
 pub mod products_repo;
 pub mod rbac_repo;

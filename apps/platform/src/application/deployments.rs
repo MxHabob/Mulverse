@@ -38,6 +38,12 @@ pub struct UpdateDeploymentEndpointRequest {
     pub status: Option<EndpointStatus>,
 }
 
+#[derive(Clone, Copy)]
+pub struct DeploymentActor {
+    pub id: Uuid,
+    pub actor_type: &'static str,
+}
+
 pub struct DeploymentService {
     deployment_repo: Arc<dyn DeploymentRepository>,
     organization_repo: Arc<dyn OrganizationRepository>,
@@ -61,7 +67,7 @@ impl DeploymentService {
         &self,
         organization_id: Uuid,
         product_organization_id: Uuid,
-        actor_id: Uuid,
+        actor: DeploymentActor,
         request: CreateDeploymentRequest,
     ) -> Result<ProductDeployment> {
         let relationship = self
@@ -89,7 +95,8 @@ impl DeploymentService {
             &deployment,
             "CREATE",
             format!("Created deployment {}", deployment.id),
-            actor_id,
+            actor.id,
+            actor.actor_type,
         )
         .await?;
         Ok(deployment)
@@ -119,10 +126,17 @@ impl DeploymentService {
         self.deployment_repo.list_endpoints(id).await
     }
 
+    pub async fn get_endpoint(&self, id: Uuid) -> Result<DeploymentEndpoint> {
+        self.deployment_repo
+            .find_endpoint_by_id(id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Deployment endpoint", id.to_string()))
+    }
+
     pub async fn update(
         &self,
         id: Uuid,
-        actor_id: Uuid,
+        actor: DeploymentActor,
         request: UpdateDeploymentRequest,
     ) -> Result<ProductDeployment> {
         if request.name.is_none() && request.environment.is_none() && request.status.is_none() {
@@ -162,7 +176,8 @@ impl DeploymentService {
             &deployment,
             "UPDATE",
             format!("Updated deployment {}", deployment.id),
-            actor_id,
+            actor.id,
+            actor.actor_type,
         )
         .await?;
         Ok(deployment)
@@ -171,7 +186,7 @@ impl DeploymentService {
     pub async fn create_endpoint(
         &self,
         deployment_id: Uuid,
-        actor_id: Uuid,
+        actor: DeploymentActor,
         request: CreateDeploymentEndpointRequest,
     ) -> Result<DeploymentEndpoint> {
         let mut deployment = self.get(deployment_id).await?;
@@ -195,7 +210,8 @@ impl DeploymentService {
             &deployment,
             "CREATE_ENDPOINT",
             format!("Created pending endpoint {}", endpoint.id),
-            actor_id,
+            actor.id,
+            actor.actor_type,
         )
         .await?;
         Ok(endpoint)
@@ -204,7 +220,7 @@ impl DeploymentService {
     pub async fn update_endpoint(
         &self,
         id: Uuid,
-        actor_id: Uuid,
+        actor: DeploymentActor,
         request: UpdateDeploymentEndpointRequest,
     ) -> Result<DeploymentEndpoint> {
         if request.url.is_none() && request.status.is_none() {
@@ -249,7 +265,8 @@ impl DeploymentService {
             &deployment,
             "UPDATE_ENDPOINT",
             format!("Updated endpoint {}", endpoint.id),
-            actor_id,
+            actor.id,
+            actor.actor_type,
         )
         .await?;
         Ok(endpoint)
@@ -285,6 +302,7 @@ impl DeploymentService {
         action: &str,
         details: String,
         actor_id: Uuid,
+        actor_type: &str,
     ) -> Result<()> {
         let relationship = self
             .organization_repo
@@ -302,7 +320,7 @@ impl DeploymentService {
             deployment.id.to_string(),
             action,
         )
-        .with_actor(actor_id.to_string(), "user")
+        .with_actor(actor_id.to_string(), actor_type)
         .with_organization(relationship.organization_id)
         .with_product(relationship.product_id)
         .with_details(details);

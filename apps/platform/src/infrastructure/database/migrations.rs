@@ -40,6 +40,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::departments::Entity);
     ensure_entity!(db, schema, entities::deployments::Entity);
     ensure_entity!(db, schema, entities::deployment_endpoints::Entity);
+    ensure_entity!(db, schema, entities::orbis_api_keys::Entity);
     ensure_entity!(db, schema, entities::employees::Entity);
     ensure_entity!(db, schema, entities::permissions::Entity);
     ensure_entity!(db, schema, entities::release_channels::Entity);

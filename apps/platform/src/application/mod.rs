@@ -6,6 +6,7 @@ pub mod employees;
 pub mod entitlements;
 pub mod licenses;
 pub mod organizations;
+pub mod orbis_api_keys;
 pub mod product_keys;
 pub mod products;
 pub mod rbac;

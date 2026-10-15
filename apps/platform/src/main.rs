@@ -110,6 +110,17 @@ async fn main() {
             audit_repo.clone(),
         ),
     );
+    let orbis_api_key_repo = Arc::new(database::orbis_api_keys_repo::PgOrbisApiKeyRepository::new(
+        db_pool.clone(),
+    ));
+    let orbis_api_key_service = Arc::new(
+        mulverse_platform::application::orbis_api_keys::OrbisApiKeyService::new(
+            orbis_api_key_repo,
+            org_repo.clone(),
+            product_repo.clone(),
+            audit_repo.clone(),
+        ),
+    );
     let user_service = Arc::new(mulverse_platform::application::users::UserService::new(
         user_repo.clone(),
         audit_repo.clone(),
@@ -198,6 +209,7 @@ async fn main() {
         rbac_service,
         catalog_service,
         deployment_service,
+        orbis_api_key_service,
         entitlement_service,
         product_key_service,
         license_service,

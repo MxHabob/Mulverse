@@ -58,6 +58,7 @@ import {
 } from '@mulverse/ui/components/table';
 import { extractErrorMessage } from '@/lib/api';
 import { ProductDeploymentsManager } from './product-deployments-manager';
+import { OrbisApiKeyManager } from './orbis-api-key-manager';
 
 export const IdentityPage: React.FC = () => {
   const { data: users = [] } = useUsersQuery();
@@ -717,12 +718,21 @@ export const IdentityPage: React.FC = () => {
                           {new Date(attachment.created_at).toLocaleDateString()}
                         </TableCell>
                         <TableCell className="px-4 py-2.5 align-top">
+                        <div className="space-y-2">
                           {currentOrgId && (
                             <ProductDeploymentsManager
                               organizationId={currentOrgId}
                               productOrganizationId={attachment.id}
                             />
                           )}
+                          {currentOrgId &&
+                            products.find((product) => product.id === attachment.product_id)?.stable_key === 'ORBIS' && (
+                              <OrbisApiKeyManager
+                                organizationId={currentOrgId}
+                                productOrganizationId={attachment.id}
+                              />
+                            )}
+                        </div>
                         </TableCell>
                       </TableRow>
                     ))}

@@ -7,6 +7,7 @@ pub mod entitlements;
 pub mod health;
 pub mod institution_directory;
 pub mod licenses;
+pub mod orbis;
 pub mod organizations;
 pub mod product_keys;
 pub mod products;
