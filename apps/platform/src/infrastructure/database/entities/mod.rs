@@ -1,6 +1,8 @@
 pub mod activations;
 pub mod audit_events;
 pub mod departments;
+pub mod deployment_endpoints;
+pub mod deployments;
 pub mod employees;
 pub mod entitlement_definitions;
 pub mod license_entitlements;

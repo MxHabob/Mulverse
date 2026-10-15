@@ -77,6 +77,9 @@ async fn main() {
     let audit_repo = Arc::new(database::audit_repo::PgAuditRepository::new(
         db_pool.clone(),
     ));
+    let deployment_repo = Arc::new(database::deployments_repo::PgDeploymentRepository::new(
+        db_pool.clone(),
+    ));
     let user_repo = Arc::new(database::users_repo::PgUserRepository::new(db_pool.clone()));
     let dept_repo = Arc::new(database::employees_repo::PgDepartmentRepository::new(
         db_pool.clone(),
@@ -97,6 +100,13 @@ async fn main() {
         mulverse_platform::application::organizations::OrganizationService::new(
             org_repo.clone(),
             product_repo.clone(),
+            audit_repo.clone(),
+        ),
+    );
+    let deployment_service = Arc::new(
+        mulverse_platform::application::deployments::DeploymentService::new(
+            deployment_repo,
+            org_repo.clone(),
             audit_repo.clone(),
         ),
     );
@@ -187,6 +197,7 @@ async fn main() {
         employee_service,
         rbac_service,
         catalog_service,
+        deployment_service,
         entitlement_service,
         product_key_service,
         license_service,

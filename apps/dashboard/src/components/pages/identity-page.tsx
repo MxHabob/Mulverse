@@ -57,6 +57,7 @@ import {
   TableCell,
 } from '@mulverse/ui/components/table';
 import { extractErrorMessage } from '@/lib/api';
+import { ProductDeploymentsManager } from './product-deployments-manager';
 
 export const IdentityPage: React.FC = () => {
   const { data: users = [] } = useUsersQuery();
@@ -94,7 +95,7 @@ export const IdentityPage: React.FC = () => {
     },
     products: {
       title: 'Product deployments',
-      description: 'Manage the product-to-organization relationship and deployment environment.',
+      description: 'Manage server instances and connection endpoints for each organization product.',
     },
     members: {
       title: 'Members & invitations',
@@ -636,7 +637,7 @@ export const IdentityPage: React.FC = () => {
             <div className="mb-3">
               <h2 className="text-sm font-semibold text-foreground">Organization deployments</h2>
               <p className="text-xs text-muted-foreground">
-                Each product attachment represents a deployment of that product for the selected organization.
+                Each product association can contain multiple server instances and endpoint configurations.
               </p>
             </div>
             {currentOrgId ? (
@@ -678,7 +679,7 @@ export const IdentityPage: React.FC = () => {
           <Card className="bg-card border-border overflow-hidden rounded-xl">
             <CardContent className="p-0">
               {loadingOrganizationProducts ? (
-                <TableSkeleton columns={4} rows={4} />
+                <TableSkeleton columns={5} rows={4} />
               ) : organizationProductsError ? (
                 <div className="p-8 text-center text-xs text-destructive">
                   {extractErrorMessage(organizationProductsErrorDetails)}
@@ -695,6 +696,7 @@ export const IdentityPage: React.FC = () => {
                       <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Environment</TableHead>
                       <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Status</TableHead>
                       <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Attached</TableHead>
+                      <TableHead className="px-4 text-[10px] uppercase text-muted-foreground">Server instances</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -713,6 +715,14 @@ export const IdentityPage: React.FC = () => {
                         </TableCell>
                         <TableCell className="px-4 py-2.5 text-xs text-muted-foreground">
                           {new Date(attachment.created_at).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5 align-top">
+                          {currentOrgId && (
+                            <ProductDeploymentsManager
+                              organizationId={currentOrgId}
+                              productOrganizationId={attachment.id}
+                            />
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}

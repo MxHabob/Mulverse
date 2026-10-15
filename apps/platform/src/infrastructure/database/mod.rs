@@ -2,6 +2,7 @@ pub mod activations_repo;
 pub mod artifacts_repo;
 pub mod audit_repo;
 pub mod catalog_repo;
+pub mod deployments_repo;
 pub mod employees_repo;
 pub mod entities;
 pub mod entitlements_repo;

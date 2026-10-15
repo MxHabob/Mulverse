@@ -132,6 +132,16 @@ impl OrganizationRepository for PgOrganizationRepository {
         Ok(model.map(ProductOrganizationModel::into_domain))
     }
 
+    async fn find_product_organization_by_id(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ProductOrganization>> {
+        let model = ProductOrganizationEntity::find_by_id(id.to_string())
+            .one(&self.pool)
+            .await?;
+        Ok(model.map(ProductOrganizationModel::into_domain))
+    }
+
     async fn list_by_organization(
         &self,
         organization_id: Uuid,

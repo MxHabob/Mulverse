@@ -2,6 +2,7 @@ use utoipa::OpenApi;
 
 use crate::application::activations::*;
 use crate::application::catalog::*;
+use crate::application::deployments::*;
 use crate::application::employees::*;
 use crate::application::entitlements::*;
 use crate::application::licenses::*;
@@ -19,6 +20,7 @@ use crate::domain::activations::*;
 use crate::domain::artifacts::*;
 use crate::domain::audit::*;
 use crate::domain::catalog::*;
+use crate::domain::deployments::*;
 use crate::domain::employees::*;
 use crate::domain::entitlements::*;
 use crate::domain::licenses::*;
@@ -86,6 +88,13 @@ use crate::http::handlers::*;
         organizations::delete_organization,
         organizations::attach_product_to_org,
         organizations::list_org_products,
+        deployments::list_for_organization,
+        deployments::create,
+        deployments::get,
+        deployments::update,
+        deployments::list_endpoints,
+        deployments::create_endpoint,
+        deployments::update_endpoint,
         catalog::list_editions,
         catalog::create_edition,
         catalog::get_edition,
@@ -139,6 +148,10 @@ use crate::http::handlers::*;
             Product, ProductStatus, ProductType, CreateProductRequest, UpdateProductRequest,
             Organization, OrganizationStatus, ProductOrganization, ProductOrganizationStatus,
             CreateOrganizationRequest, UpdateOrganizationRequest, AttachProductRequest,
+            ProductDeployment, DeploymentStatus, DeploymentVerificationStatus,
+            DeploymentEndpoint, EndpointNetworkScope, EndpointStatus, CreateDeploymentRequest,
+            UpdateDeploymentRequest, CreateDeploymentEndpointRequest,
+            UpdateDeploymentEndpointRequest,
             User, UserStatus, UserSession, CreateUserRequest, UpdateUserRequest, LoginRequest, LoginResponse, users::UserQuery,
             Department, DepartmentStatus, CreateDepartmentRequest, UpdateDepartmentRequest,
             Employee, EmploymentType, EmploymentStatus, CreateEmployeeRequest, UpdateEmployeeRequest,
@@ -172,6 +185,7 @@ use crate::http::handlers::*;
         (name = "rbac", description = "Roles, permissions, memberships, and invitations"),
         (name = "products", description = "Product lifecycle management"),
         (name = "organizations", description = "Organization multi-tenancy and assignments"),
+        (name = "deployments", description = "Organization product deployments and pending connection endpoints"),
         (name = "catalog", description = "Product editions and commercial tiers/plans"),
         (name = "entitlements", description = "Capability and limit definitions"),
         (name = "keys", description = "Centrally issued product keys"),
@@ -190,6 +204,13 @@ impl utoipa::Modify for ReleaseSecurityAddon {
     fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
         use utoipa::openapi::security::{Http, HttpAuthScheme, SecurityScheme};
 
+        openapi
+            .components
+            .get_or_insert_with(Default::default)
+            .add_security_scheme(
+                "sessionBearer",
+                SecurityScheme::Http(Http::new(HttpAuthScheme::Bearer)),
+            );
         openapi
             .components
             .get_or_insert_with(Default::default)

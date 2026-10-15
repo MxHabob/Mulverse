@@ -140,6 +140,16 @@ export type CreateDepartmentRequest = {
     parent_department_id?: string | null;
 };
 
+export type CreateDeploymentEndpointRequest = {
+    network_scope: EndpointNetworkScope;
+    url: string;
+};
+
+export type CreateDeploymentRequest = {
+    environment: string;
+    name: string;
+};
+
 export type CreateEditionRequest = {
     description?: string | null;
     display_order?: number | null;
@@ -262,6 +272,20 @@ export type Department = {
 
 export type DepartmentStatus = 'active' | 'disabled';
 
+export type DeploymentEndpoint = {
+    created_at: string;
+    deployment_id: string;
+    id: string;
+    network_scope: EndpointNetworkScope;
+    status: EndpointStatus;
+    updated_at: string;
+    url: string;
+};
+
+export type DeploymentStatus = 'active' | 'suspended' | 'revoked';
+
+export type DeploymentVerificationStatus = 'pending' | 'verified' | 'failed';
+
 export type Employee = {
     created_at: string;
     department_id?: string | null;
@@ -285,6 +309,10 @@ export type Employee = {
 export type EmploymentStatus = 'active' | 'on_leave' | 'probation' | 'terminated';
 
 export type EmploymentType = 'full_time' | 'part_time' | 'contractor' | 'intern';
+
+export type EndpointNetworkScope = 'public' | 'local_network';
+
+export type EndpointStatus = 'pending' | 'disabled' | 'revoked';
 
 /**
  * A product-specific entitlement definition.
@@ -589,6 +617,19 @@ export type Product = {
     stable_key: string;
     status: ProductStatus;
     updated_at: string;
+};
+
+export type ProductDeployment = {
+    created_at: string;
+    environment: string;
+    id: string;
+    identity_fingerprint?: string | null;
+    name: string;
+    product_organization_id: string;
+    status: DeploymentStatus;
+    updated_at: string;
+    verification_status: DeploymentVerificationStatus;
+    verified_at?: string | null;
 };
 
 /**
@@ -950,6 +991,17 @@ export type UpdateDepartmentRequest = {
     status?: null | DepartmentStatus;
 };
 
+export type UpdateDeploymentEndpointRequest = {
+    status?: null | EndpointStatus;
+    url?: string | null;
+};
+
+export type UpdateDeploymentRequest = {
+    environment?: string | null;
+    name?: string | null;
+    status?: null | DeploymentStatus;
+};
+
 export type UpdateEditionRequest = {
     description?: string | null;
     display_order?: number | null;
@@ -1167,6 +1219,111 @@ export type ListProductAuditResponses = {
 };
 
 export type ListProductAuditResponse = ListProductAuditResponses[keyof ListProductAuditResponses];
+
+export type UpdateEndpointData = {
+    body: UpdateDeploymentEndpointRequest;
+    path: {
+        /**
+         * Deployment endpoint ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/deployment-endpoints/{id}';
+};
+
+export type UpdateEndpointResponses = {
+    /**
+     * Updated endpoint
+     */
+    200: DeploymentEndpoint;
+};
+
+export type UpdateEndpointResponse = UpdateEndpointResponses[keyof UpdateEndpointResponses];
+
+export type GetData = {
+    body?: never;
+    path: {
+        /**
+         * Deployment ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/deployments/{id}';
+};
+
+export type GetResponses = {
+    /**
+     * Deployment details
+     */
+    200: ProductDeployment;
+};
+
+export type GetResponse = GetResponses[keyof GetResponses];
+
+export type UpdateData = {
+    body: UpdateDeploymentRequest;
+    path: {
+        /**
+         * Deployment ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/deployments/{id}';
+};
+
+export type UpdateResponses = {
+    /**
+     * Updated deployment
+     */
+    200: ProductDeployment;
+};
+
+export type UpdateResponse = UpdateResponses[keyof UpdateResponses];
+
+export type ListEndpointsData = {
+    body?: never;
+    path: {
+        /**
+         * Deployment ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/deployments/{id}/endpoints';
+};
+
+export type ListEndpointsResponses = {
+    /**
+     * Deployment endpoints
+     */
+    200: Array<DeploymentEndpoint>;
+};
+
+export type ListEndpointsResponse = ListEndpointsResponses[keyof ListEndpointsResponses];
+
+export type CreateEndpointData = {
+    body: CreateDeploymentEndpointRequest;
+    path: {
+        /**
+         * Deployment ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/deployments/{id}/endpoints';
+};
+
+export type CreateEndpointResponses = {
+    /**
+     * Pending endpoint created
+     */
+    201: DeploymentEndpoint;
+};
+
+export type CreateEndpointResponse = CreateEndpointResponses[keyof CreateEndpointResponses];
 
 export type DeleteEditionData = {
     body?: never;
@@ -2079,6 +2236,56 @@ export type GetEmployeeResponses = {
 };
 
 export type GetEmployeeResponse = GetEmployeeResponses[keyof GetEmployeeResponses];
+
+export type ListForOrganizationData = {
+    body?: never;
+    path: {
+        /**
+         * Organization ID
+         */
+        org_id: string;
+        /**
+         * Organization/product relationship ID
+         */
+        product_organization_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/organizations/{org_id}/products/{product_organization_id}/deployments';
+};
+
+export type ListForOrganizationResponses = {
+    /**
+     * Organization product deployments
+     */
+    200: Array<ProductDeployment>;
+};
+
+export type ListForOrganizationResponse = ListForOrganizationResponses[keyof ListForOrganizationResponses];
+
+export type CreateData = {
+    body: CreateDeploymentRequest;
+    path: {
+        /**
+         * Organization ID
+         */
+        org_id: string;
+        /**
+         * Organization/product relationship ID
+         */
+        product_organization_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/organizations/{org_id}/products/{product_organization_id}/deployments';
+};
+
+export type CreateResponses = {
+    /**
+     * Pending deployment created
+     */
+    201: ProductDeployment;
+};
+
+export type CreateResponse = CreateResponses[keyof CreateResponses];
 
 export type ListPermissionsData = {
     body?: never;

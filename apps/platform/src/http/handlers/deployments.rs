@@ -1,0 +1,184 @@
+use axum::Json;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::response::IntoResponse;
+use uuid::Uuid;
+
+use crate::application::deployments::{
+    CreateDeploymentEndpointRequest, CreateDeploymentRequest, UpdateDeploymentEndpointRequest,
+    UpdateDeploymentRequest,
+};
+use crate::domain::deployments::{DeploymentEndpoint, ProductDeployment};
+use crate::error::{AppError, Result};
+use crate::http::middleware::auth::AuthUser;
+use crate::http::state::AppState;
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/organizations/{org_id}/products/{product_organization_id}/deployments",
+    tag = "deployments",
+    params(
+        ("org_id" = Uuid, Path, description = "Organization ID"),
+        ("product_organization_id" = Uuid, Path, description = "Organization/product relationship ID")
+    ),
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Organization product deployments", body = Vec<ProductDeployment>))
+)]
+pub async fn list_for_organization(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path((org_id, product_organization_id)): Path<(Uuid, Uuid)>,
+) -> Result<impl IntoResponse> {
+    require_deployment_admin(&state, &auth).await?;
+    Ok(Json(
+        state
+            .deployment_service
+            .list_for_organization(org_id, product_organization_id)
+            .await?,
+    ))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/organizations/{org_id}/products/{product_organization_id}/deployments",
+    tag = "deployments",
+    params(
+        ("org_id" = Uuid, Path, description = "Organization ID"),
+        ("product_organization_id" = Uuid, Path, description = "Organization/product relationship ID")
+    ),
+    request_body = CreateDeploymentRequest,
+    security(("sessionBearer" = [])),
+    responses((status = 201, description = "Pending deployment created", body = ProductDeployment))
+)]
+pub async fn create(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path((org_id, product_organization_id)): Path<(Uuid, Uuid)>,
+    Json(request): Json<CreateDeploymentRequest>,
+) -> Result<impl IntoResponse> {
+    require_deployment_admin(&state, &auth).await?;
+    let deployment = state
+        .deployment_service
+        .create(org_id, product_organization_id, auth.user.id, request)
+        .await?;
+    Ok((StatusCode::CREATED, Json(deployment)))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/deployments/{id}",
+    tag = "deployments",
+    params(("id" = Uuid, Path, description = "Deployment ID")),
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Deployment details", body = ProductDeployment))
+)]
+pub async fn get(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    require_deployment_admin(&state, &auth).await?;
+    Ok(Json(state.deployment_service.get(id).await?))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/deployments/{id}",
+    tag = "deployments",
+    params(("id" = Uuid, Path, description = "Deployment ID")),
+    request_body = UpdateDeploymentRequest,
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Updated deployment", body = ProductDeployment))
+)]
+pub async fn update(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(request): Json<UpdateDeploymentRequest>,
+) -> Result<impl IntoResponse> {
+    require_deployment_admin(&state, &auth).await?;
+    Ok(Json(
+        state
+            .deployment_service
+            .update(id, auth.user.id, request)
+            .await?,
+    ))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/deployments/{id}/endpoints",
+    tag = "deployments",
+    params(("id" = Uuid, Path, description = "Deployment ID")),
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Deployment endpoints", body = Vec<DeploymentEndpoint>))
+)]
+pub async fn list_endpoints(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    require_deployment_admin(&state, &auth).await?;
+    Ok(Json(state.deployment_service.list_endpoints(id).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/deployments/{id}/endpoints",
+    tag = "deployments",
+    params(("id" = Uuid, Path, description = "Deployment ID")),
+    request_body = CreateDeploymentEndpointRequest,
+    security(("sessionBearer" = [])),
+    responses((status = 201, description = "Pending endpoint created", body = DeploymentEndpoint))
+)]
+pub async fn create_endpoint(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(request): Json<CreateDeploymentEndpointRequest>,
+) -> Result<impl IntoResponse> {
+    require_deployment_admin(&state, &auth).await?;
+    let endpoint = state
+        .deployment_service
+        .create_endpoint(id, auth.user.id, request)
+        .await?;
+    Ok((StatusCode::CREATED, Json(endpoint)))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/deployment-endpoints/{id}",
+    tag = "deployments",
+    params(("id" = Uuid, Path, description = "Deployment endpoint ID")),
+    request_body = UpdateDeploymentEndpointRequest,
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Updated endpoint", body = DeploymentEndpoint))
+)]
+pub async fn update_endpoint(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(request): Json<UpdateDeploymentEndpointRequest>,
+) -> Result<impl IntoResponse> {
+    require_deployment_admin(&state, &auth).await?;
+    Ok(Json(
+        state
+            .deployment_service
+            .update_endpoint(id, auth.user.id, request)
+            .await?,
+    ))
+}
+
+async fn require_deployment_admin(state: &AppState, auth: &AuthUser) -> Result<()> {
+    if state
+        .rbac_service
+        .user_can_manage_platform_resource(auth.user.id, "rbac", "manage")
+        .await?
+    {
+        Ok(())
+    } else {
+        Err(AppError::forbidden(
+            "The rbac:manage permission is required to administer deployments",
+        ))
+    }
+}

@@ -118,6 +118,10 @@ pub trait OrganizationRepository: Send + Sync {
         product_id: Uuid,
         organization_id: Uuid,
     ) -> crate::error::Result<Option<ProductOrganization>>;
+    async fn find_product_organization_by_id(
+        &self,
+        id: Uuid,
+    ) -> crate::error::Result<Option<ProductOrganization>>;
     async fn list_by_organization(
         &self,
         organization_id: Uuid,

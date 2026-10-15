@@ -3,6 +3,7 @@ use std::sync::Arc;
 use crate::application::activations::ActivationService;
 use crate::application::audit::AuditService;
 use crate::application::catalog::CatalogService;
+use crate::application::deployments::DeploymentService;
 use crate::application::employees::EmployeeService;
 use crate::application::entitlements::EntitlementService;
 use crate::application::licenses::LicenseService;
@@ -24,6 +25,7 @@ pub struct AppState {
     pub employee_service: Arc<EmployeeService>,
     pub rbac_service: Arc<RbacService>,
     pub catalog_service: Arc<CatalogService>,
+    pub deployment_service: Arc<DeploymentService>,
     pub entitlement_service: Arc<EntitlementService>,
     pub product_key_service: Arc<ProductKeyService>,
     pub license_service: Arc<LicenseService>,

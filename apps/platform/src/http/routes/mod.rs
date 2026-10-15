@@ -140,6 +140,22 @@ pub fn build_router(state: AppState) -> Router {
             get(organizations::list_org_products).post(organizations::attach_product_to_org),
         )
         .route(
+            "/organizations/{org_id}/products/{product_organization_id}/deployments",
+            get(deployments::list_for_organization).post(deployments::create),
+        )
+        .route(
+            "/deployments/{id}",
+            get(deployments::get).put(deployments::update),
+        )
+        .route(
+            "/deployments/{id}/endpoints",
+            get(deployments::list_endpoints).post(deployments::create_endpoint),
+        )
+        .route(
+            "/deployment-endpoints/{id}",
+            put(deployments::update_endpoint),
+        )
+        .route(
             "/organizations/{id}/departments",
             get(employees::list_departments).post(employees::create_department),
         )
