@@ -201,6 +201,13 @@ impl OrganizationService {
                 .city
                 .as_ref()
                 .is_some_and(|value| value.chars().count() > 100)
+            || profile
+                .latitude
+                .is_some_and(|value| !value.is_finite() || !(-90.0..=90.0).contains(&value))
+            || profile.longitude.is_some_and(|value| {
+                !value.is_finite() || !(-180.0..=180.0).contains(&value)
+            })
+            || profile.latitude.is_some() != profile.longitude.is_some()
         {
             return Err(AppError::validation(
                 "Organization profile contains missing or oversized fields",
@@ -259,6 +266,7 @@ impl OrganizationService {
             org.status = status;
         }
         if let Some(profile) = req.profile {
+            Self::validate_claimed_profile(&profile)?;
             org.profile = Some(profile);
         }
         org.updated_at = Utc::now();

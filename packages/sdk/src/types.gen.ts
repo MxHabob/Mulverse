@@ -587,6 +587,8 @@ export type OrganizationProfile = {
     country_name?: string | null;
     educational_track?: string | null;
     institution_type: string;
+    latitude?: number | null;
+    longitude?: number | null;
     name_ar?: string | null;
     organization_size?: string | null;
     region_name?: string | null;

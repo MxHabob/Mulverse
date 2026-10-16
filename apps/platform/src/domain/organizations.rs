@@ -16,7 +16,7 @@ pub struct Organization {
     pub updated_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct OrganizationProfile {
     pub name_ar: Option<String>,
     pub institution_type: String,
@@ -26,6 +26,8 @@ pub struct OrganizationProfile {
     pub country_name: Option<String>,
     pub region_name: Option<String>,
     pub city: Option<String>,
+    pub latitude: Option<f64>,
+    pub longitude: Option<f64>,
 }
 
 /// The explicit relationship between a product and an organization.

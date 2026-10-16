@@ -34,6 +34,8 @@ interface FormValues {
   country_name: string;
   region_name: string;
   city: string;
+  latitude: string;
+  longitude: string;
 }
 
 export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, open, onOpenChange }) => {
@@ -59,6 +61,8 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
           country_name: editOrganization.profile?.country_name ?? '',
           region_name: editOrganization.profile?.region_name ?? '',
           city: editOrganization.profile?.city ?? '',
+          latitude: editOrganization.profile?.latitude?.toString() ?? '',
+          longitude: editOrganization.profile?.longitude?.toString() ?? '',
         }
       : {
           name: '',
@@ -71,6 +75,8 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
           country_name: '',
           region_name: '',
           city: '',
+          latitude: '',
+          longitude: '',
         },
   });
 
@@ -88,6 +94,21 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
       return;
     }
     try {
+      const hasLatitude = data.latitude.trim() !== '';
+      const hasLongitude = data.longitude.trim() !== '';
+      if (hasLatitude !== hasLongitude) {
+        toast.error('Enter both latitude and longitude, or leave both blank');
+        return;
+      }
+      const latitude = hasLatitude ? Number(data.latitude) : undefined;
+      const longitude = hasLongitude ? Number(data.longitude) : undefined;
+      if (
+        (latitude !== undefined && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) ||
+        (longitude !== undefined && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180))
+      ) {
+        toast.error('Enter valid coordinates (latitude -90 to 90, longitude -180 to 180)');
+        return;
+      }
       const profile = data.institution_type.trim()
         ? {
             institution_type: data.institution_type.trim(),
@@ -98,6 +119,8 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
             country_name: data.country_name.trim() || undefined,
             region_name: data.region_name.trim() || undefined,
             city: data.city.trim() || undefined,
+            latitude,
+            longitude,
           }
         : undefined;
 
@@ -197,6 +220,28 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-foreground">City</Label>
                 <Input {...register('city')} className="h-8.5 text-xs" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">Latitude (optional)</Label>
+                <Input
+                  {...register('latitude')}
+                  type="number"
+                  min="-90"
+                  max="90"
+                  step="any"
+                  className="h-8.5 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">Longitude (optional)</Label>
+                <Input
+                  {...register('longitude')}
+                  type="number"
+                  min="-180"
+                  max="180"
+                  step="any"
+                  className="h-8.5 text-xs"
+                />
               </div>
             </div>
           </form>

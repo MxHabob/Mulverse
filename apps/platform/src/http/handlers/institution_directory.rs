@@ -22,6 +22,8 @@ pub struct OrbisInstitution {
     pub organization_id: Uuid,
     pub name: String,
     pub name_ar: Option<String>,
+    pub latitude: Option<f64>,
+    pub longitude: Option<f64>,
     pub slug: String,
     pub deployment_id: Uuid,
     pub deployment_name: String,
@@ -113,6 +115,14 @@ pub async fn search_orbis_institutions(
                         .profile
                         .as_ref()
                         .and_then(|profile| profile.name_ar.clone()),
+                    latitude: organization
+                        .profile
+                        .as_ref()
+                        .and_then(|profile| profile.latitude),
+                    longitude: organization
+                        .profile
+                        .as_ref()
+                        .and_then(|profile| profile.longitude),
                     slug: organization.slug.clone(),
                     deployment_id: deployment.id,
                     deployment_name: deployment.name,

@@ -418,6 +418,8 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
         country_name: Some("Saudi Arabia".to_string()),
         region_name: Some("Riyadh".to_string()),
         city: Some("Riyadh".to_string()),
+        latitude: None,
+        longitude: None,
     };
     let claim_request = ClaimProductKeyRequest {
         product_key: reseller_key.raw_key.clone(),

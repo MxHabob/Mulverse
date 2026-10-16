@@ -787,6 +787,8 @@ mod tests {
             country_name: Some("Saudi Arabia".to_owned()),
             region_name: Some("Riyadh".to_owned()),
             city: Some("Riyadh".to_owned()),
+            latitude: None,
+            longitude: None,
         };
         let mut fields = vec![
             "register".to_owned(),
