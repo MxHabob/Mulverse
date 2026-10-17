@@ -1,5 +1,6 @@
 pub mod activations;
 pub mod audit_events;
+pub mod department_resources;
 pub mod departments;
 pub mod deployment_endpoints;
 pub mod deployments;
@@ -10,10 +11,10 @@ pub mod license_limits;
 pub mod licenses;
 pub mod limit_definitions;
 pub mod membership_roles;
+pub mod orbis_api_keys;
 pub mod organization_invitations;
 pub mod organization_memberships;
 pub mod organizations;
-pub mod orbis_api_keys;
 pub mod permissions;
 pub mod plan_entitlements;
 pub mod plan_limits;

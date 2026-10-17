@@ -45,6 +45,10 @@ fn role_into_domain(row: roles::Model) -> Role {
             .product_id
             .as_deref()
             .and_then(|v| Uuid::parse_str(v).ok()),
+        department_id: row
+            .department_id
+            .as_deref()
+            .and_then(|v| Uuid::parse_str(v).ok()),
         name: row.name,
         slug: row.slug,
         description: row.description,
@@ -107,6 +111,7 @@ impl RbacRepository for PgRbacRepository {
             id: Set(r.id.to_string()),
             organization_id: Set(r.organization_id.map(|v| v.to_string())),
             product_id: Set(r.product_id.map(|v| v.to_string())),
+            department_id: Set(r.department_id.map(|v| v.to_string())),
             name: Set(r.name.clone()),
             slug: Set(r.slug.clone()),
             description: Set(r.description.clone()),
@@ -154,6 +159,15 @@ impl RbacRepository for PgRbacRepository {
                     .eq(org_id.to_string())
                     .or(roles::Column::IsSystem.eq(true)),
             )
+            .order_by_asc(roles::Column::Name)
+            .all(&self.db)
+            .await?;
+        Ok(rows.into_iter().map(role_into_domain).collect())
+    }
+
+    async fn list_company_roles(&self) -> Result<Vec<Role>> {
+        let rows = roles::Entity::find()
+            .filter(roles::Column::DepartmentId.is_not_null())
             .order_by_asc(roles::Column::Name)
             .all(&self.db)
             .await?;
@@ -351,6 +365,47 @@ impl RbacRepository for PgRbacRepository {
                     .is_some()
                 {
                     return Ok(true);
+                }
+            }
+        }
+        let employee = crate::infrastructure::database::entities::employees::Entity::find()
+            .filter(
+                crate::infrastructure::database::entities::employees::Column::UserId
+                    .eq(user_id.to_string()),
+            )
+            .filter(
+                crate::infrastructure::database::entities::employees::Column::OrganizationId
+                    .is_null(),
+            )
+            .filter(
+                crate::infrastructure::database::entities::employees::Column::EmploymentStatus
+                    .eq("active"),
+            )
+            .one(&self.db)
+            .await?;
+        if let Some(employee) = employee
+            && let Some(department_id) = employee.department_id
+        {
+            let company_roles = roles::Entity::find()
+                .filter(roles::Column::DepartmentId.eq(department_id))
+                .all(&self.db)
+                .await?;
+            let permission = permissions::Entity::find()
+                .filter(permissions::Column::Resource.eq(resource))
+                .filter(permissions::Column::Action.eq(action))
+                .one(&self.db)
+                .await?;
+            if let Some(permission) = permission {
+                for role in company_roles {
+                    if role_permissions::Entity::find()
+                        .filter(role_permissions::Column::RoleId.eq(role.id))
+                        .filter(role_permissions::Column::PermissionId.eq(&permission.id))
+                        .one(&self.db)
+                        .await?
+                        .is_some()
+                    {
+                        return Ok(true);
+                    }
                 }
             }
         }

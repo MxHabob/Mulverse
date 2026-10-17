@@ -51,4 +51,41 @@ export function extractErrorMessage(
   return fallback;
 }
 
+export async function platformAdminRequest<T>(
+  path: string,
+  token: string | null,
+  init: RequestInit = {},
+): Promise<T> {
+  if (!token) {
+    throw new Error('Sign in to manage company teams.');
+  }
+
+  const headers = new Headers(init.headers);
+  headers.set('Authorization', `Bearer ${token}`);
+  if (init.body !== undefined) headers.set('Content-Type', 'application/json');
+
+  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://api.mulverse.com';
+  const response = await fetch(`${baseUrl}/api/v1/admin${path}`, {
+    ...init,
+    headers,
+  });
+  const body = await response.text();
+  let payload: unknown;
+  if (body) {
+    try {
+      payload = JSON.parse(body);
+    } catch {
+      throw new Error(`Platform API returned an invalid response (${response.status}).`);
+    }
+  }
+
+  if (!response.ok) {
+    throw new Error(extractErrorMessage(payload, `Request failed (${response.status}).`));
+  }
+  if (payload === undefined) {
+    throw new Error('Platform API returned an empty response.');
+  }
+  return payload as T;
+}
+
 export { client };

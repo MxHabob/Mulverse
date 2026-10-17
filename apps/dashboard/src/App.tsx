@@ -17,6 +17,7 @@ import { ReleasesPage } from './components/pages/releases-page';
 import { IdentityPage } from './components/pages/identity-page';
 import { AuditPage } from './components/pages/audit-page';
 import { SettingsPage } from './components/pages/settings-page';
+import { CompanyManagementPage } from './components/pages/company-management-page';
 import { NotFoundPage } from './components/pages/not-found-page';
 
 const LegacyIdentityRedirect: React.FC = () => {
@@ -77,6 +78,7 @@ export default function App() {
                 <Route path="/organizations/users" element={<IdentityPage />} />
                 <Route path="/organizations/employees" element={<IdentityPage />} />
                 <Route path="/organizations/roles" element={<IdentityPage />} />
+                <Route path="/company" element={<CompanyManagementPage />} />
                 <Route path="/audit" element={<AuditPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/account" element={<Navigate to="/settings" replace />} />

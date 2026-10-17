@@ -158,6 +158,271 @@
         }
       }
     },
+    "/api/v1/admin/company/departments": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "list_company_departments",
+        "responses": {
+          "200": {
+            "description": "Company departments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Department"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "create_company_department",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDepartmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Company department created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Department"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/company/departments/{id}/resources": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "get_company_department_resources",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company department ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Department resource assignments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentResources"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "update_company_department_resources",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company department ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDepartmentResourcesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated department resource assignments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentResources"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/company/employees": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "list_company_employees",
+        "responses": {
+          "200": {
+            "description": "Company employees",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Employee"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "create_company_employee",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmployeeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Company employee created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Employee"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/company/roles": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "list_company_roles",
+        "responses": {
+          "200": {
+            "description": "Company department roles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Role"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "create_company_role",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCompanyRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Company department role created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/deployment-endpoints/{id}": {
       "put": {
         "tags": [
@@ -1034,6 +1299,36 @@
         }
       }
     },
+    "/api/v1/admin/orbis-api-keys/{id}/revoke": {
+      "post": {
+        "tags": [
+          "deployments"
+        ],
+        "operationId": "revoke_api_key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Orbis API key ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Orbis API key revoked"
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/organizations": {
       "get": {
         "tags": [
@@ -1187,7 +1482,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Organization terminated",
+            "description": "Organization and its organization-scoped data permanently deleted; audit history retained",
             "content": {
               "application/json": {
                 "schema": {
@@ -1207,7 +1502,7 @@
         "tags": [
           "employees"
         ],
-        "operationId": "list_departments",
+        "operationId": "list_organization_departments",
         "parameters": [
           {
             "name": "id",
@@ -1240,7 +1535,7 @@
         "tags": [
           "employees"
         ],
-        "operationId": "create_department",
+        "operationId": "create_organization_department",
         "parameters": [
           {
             "name": "id",
@@ -1282,7 +1577,7 @@
         "tags": [
           "employees"
         ],
-        "operationId": "list_employees",
+        "operationId": "list_organization_employees",
         "parameters": [
           {
             "name": "id",
@@ -1315,7 +1610,7 @@
         "tags": [
           "employees"
         ],
-        "operationId": "create_employee",
+        "operationId": "create_organization_employee",
         "parameters": [
           {
             "name": "id",
@@ -1579,7 +1874,7 @@
         "tags": [
           "rbac"
         ],
-        "operationId": "list_roles",
+        "operationId": "list_organization_roles",
         "parameters": [
           {
             "name": "id",
@@ -1612,7 +1907,7 @@
         "tags": [
           "rbac"
         ],
-        "operationId": "create_role",
+        "operationId": "create_organization_role",
         "parameters": [
           {
             "name": "id",
@@ -1875,6 +2170,101 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductDeployment"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{org_id}/products/{product_organization_id}/orbis-api-keys": {
+      "get": {
+        "tags": [
+          "deployments"
+        ],
+        "operationId": "list_api_keys",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "description": "Organization ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "product_organization_id",
+            "in": "path",
+            "description": "Organization/product relationship ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orbis API key metadata; secret values are never returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrbisApiKeyInfo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "deployments"
+        ],
+        "operationId": "issue_api_key",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "description": "Organization ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "product_organization_id",
+            "in": "path",
+            "description": "Organization/product relationship ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "One-time Orbis management key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratedOrbisApiKey"
                 }
               }
             }
@@ -3374,6 +3764,271 @@
         }
       }
     },
+    "/api/v1/orbis/connection": {
+      "get": {
+        "tags": [
+          "Orbis organization management"
+        ],
+        "operationId": "connection",
+        "responses": {
+          "200": {
+            "description": "The organization key is valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrbisConnection"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orbisBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/orbis/deployment-endpoints/{id}": {
+      "put": {
+        "tags": [
+          "Orbis organization management"
+        ],
+        "operationId": "orbis_update_deployment_endpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Deployment endpoint ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeploymentEndpointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Organization endpoint updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentEndpoint"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orbisBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/orbis/deployments": {
+      "get": {
+        "tags": [
+          "Orbis organization management"
+        ],
+        "operationId": "list_deployments",
+        "responses": {
+          "200": {
+            "description": "Deployments belonging to the linked organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductDeployment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orbisBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Orbis organization management"
+        ],
+        "operationId": "create_deployment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeploymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Organization deployment created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDeployment"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orbisBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/orbis/deployments/{id}": {
+      "put": {
+        "tags": [
+          "Orbis organization management"
+        ],
+        "operationId": "update_deployment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Deployment ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeploymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Organization deployment updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDeployment"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orbisBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/orbis/deployments/{id}/endpoints": {
+      "get": {
+        "tags": [
+          "Orbis organization management"
+        ],
+        "operationId": "orbis_list_deployment_endpoints",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Deployment ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Endpoints belonging to the linked deployment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeploymentEndpoint"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orbisBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Orbis organization management"
+        ],
+        "operationId": "orbis_create_deployment_endpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Deployment ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeploymentEndpointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Pending organization endpoint created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentEndpoint"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orbisBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/public/auth/invitations/accept": {
       "post": {
         "tags": [
@@ -3634,8 +4289,8 @@
           {
             "name": "search",
             "in": "query",
-            "description": "Institution name or slug, at least 2 characters",
-            "required": true,
+            "description": "Optional institution name or slug filter",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3643,7 +4298,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Active Orbis production endpoints matching the institution search",
+            "description": "All active Orbis production endpoints, optionally filtered by institution name or slug",
             "content": {
               "application/json": {
                 "schema": {
@@ -4361,6 +5016,42 @@
           }
         }
       },
+      "CreateCompanyRoleRequest": {
+        "type": "object",
+        "required": [
+          "department_id",
+          "name",
+          "slug"
+        ],
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "permission_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
       "CreateDepartmentRequest": {
         "type": "object",
         "required": [
@@ -4795,6 +5486,13 @@
           "slug"
         ],
         "properties": {
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "description": {
             "type": [
               "string",
@@ -4897,7 +5595,6 @@
         "type": "object",
         "required": [
           "id",
-          "organization_id",
           "name",
           "code",
           "status",
@@ -4926,7 +5623,10 @@
             "type": "string"
           },
           "organization_id": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "parent_department_id": {
@@ -4942,6 +5642,34 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "DepartmentResources": {
+        "type": "object",
+        "required": [
+          "department_id",
+          "product_ids",
+          "organization_ids"
+        ],
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "product_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -5011,7 +5739,6 @@
         "type": "object",
         "required": [
           "id",
-          "organization_id",
           "employee_number",
           "first_name",
           "last_name",
@@ -5069,7 +5796,10 @@
             "format": "uuid"
           },
           "organization_id": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "termination_date": {
@@ -5363,6 +6093,37 @@
           }
         }
       },
+      "GeneratedOrbisApiKey": {
+        "type": "object",
+        "required": [
+          "id",
+          "organization_id",
+          "product_organization_id",
+          "created_at",
+          "raw_key"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "raw_key": {
+            "type": "string"
+          }
+        }
+      },
       "GrantEntitlementInput": {
         "type": "object",
         "required": [
@@ -5400,12 +6161,12 @@
       },
       "InstitutionDirectoryQuery": {
         "type": "object",
-        "required": [
-          "search"
-        ],
         "properties": {
           "search": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -5846,6 +6607,61 @@
           "invited"
         ]
       },
+      "OrbisApiKeyInfo": {
+        "type": "object",
+        "required": [
+          "id",
+          "organization_id",
+          "product_organization_id",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "OrbisConnection": {
+        "type": "object",
+        "required": [
+          "connected",
+          "organization_id",
+          "product_organization_id"
+        ],
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_organization_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "OrbisInstitution": {
         "type": "object",
         "required": [
@@ -5866,6 +6682,20 @@
           },
           "endpoint_url": {
             "type": "string"
+          },
+          "latitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           },
           "name": {
             "type": "string"
@@ -6069,6 +6899,20 @@
           },
           "institution_type": {
             "type": "string"
+          },
+          "latitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           },
           "name_ar": {
             "type": [
@@ -7060,6 +7904,13 @@
             "type": "string",
             "format": "date-time"
           },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "description": {
             "type": [
               "string",
@@ -7369,6 +8220,29 @@
                 "$ref": "#/components/schemas/DepartmentStatus"
               }
             ]
+          }
+        }
+      },
+      "UpdateDepartmentResourcesRequest": {
+        "type": "object",
+        "required": [
+          "product_ids",
+          "organization_ids"
+        ],
+        "properties": {
+          "organization_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "product_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -8114,6 +8988,10 @@
       }
     },
     "securitySchemes": {
+      "orbisBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
       "releaseBearer": {
         "type": "http",
         "scheme": "bearer"
@@ -8152,6 +9030,10 @@
     {
       "name": "deployments",
       "description": "Organization deployments and their institution endpoint directory entries"
+    },
+    {
+      "name": "Orbis organization management",
+      "description": "Organization-scoped Orbis deployment endpoint management"
     },
     {
       "name": "catalog",

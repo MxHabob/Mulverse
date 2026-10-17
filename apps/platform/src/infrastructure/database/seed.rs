@@ -1,6 +1,6 @@
 use sea_orm::{
-    ActiveModelTrait, ActiveValue::Set, DatabaseConnection, EntityTrait, IntoActiveModel,
-    TryInsert, sea_query::OnConflict,
+    ActiveModelTrait, ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait,
+    IntoActiveModel, QueryFilter, TryInsert, sea_query::OnConflict,
 };
 
 use super::entities;
@@ -30,6 +30,9 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     let role_id = "00000000-0000-0000-0000-000000000006".to_owned();
     let department_id = "70000000-0000-0000-0000-000000000001".to_owned();
     let employee_id = "80000000-0000-0000-0000-000000000001".to_owned();
+    let company_department_id = "70000000-0000-0000-0000-000000000002".to_owned();
+    let company_employee_id = "80000000-0000-0000-0000-000000000002".to_owned();
+    let company_role_id = "00000000-0000-0000-0000-000000000009".to_owned();
     let membership_id = "00000000-0000-0000-0000-000000000008".to_owned();
 
     insert_if_missing::<entities::organizations::Entity>(
@@ -106,7 +109,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     insert_if_missing::<entities::departments::Entity>(
         entities::departments::ActiveModel {
             id: Set(department_id.clone()),
-            organization_id: Set(organization_id.clone()),
+            organization_id: Set(Some(organization_id.clone())),
             parent_department_id: Set(None),
             name: Set("Platform Administration".to_owned()),
             code: Set("ADMIN".to_owned()),
@@ -124,7 +127,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     insert_if_missing::<entities::employees::Entity>(
         entities::employees::ActiveModel {
             id: Set(employee_id.clone()),
-            organization_id: Set(organization_id.clone()),
+            organization_id: Set(Some(organization_id.clone())),
             user_id: Set(Some(user_id.clone())),
             department_id: Set(Some(department_id)),
             manager_id: Set(None),
@@ -145,17 +148,80 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     )
     .await?;
 
+    insert_if_missing::<entities::departments::Entity>(
+        entities::departments::ActiveModel {
+            id: Set(company_department_id.clone()),
+            organization_id: Set(None),
+            parent_department_id: Set(None),
+            name: Set("Platform Administration".to_owned()),
+            code: Set("PLATFORM-ADMIN".to_owned()),
+            description: Set(Some(
+                "Internal company team responsible for managing the Mulverse platform.".to_owned(),
+            )),
+            status: Set("active".to_owned()),
+            created_at: Set(now.clone()),
+            updated_at: Set(now.clone()),
+        },
+        db,
+    )
+    .await?;
+
+    insert_if_missing::<entities::employees::Entity>(
+        entities::employees::ActiveModel {
+            id: Set(company_employee_id),
+            organization_id: Set(None),
+            user_id: Set(Some(user_id.clone())),
+            department_id: Set(Some(company_department_id.clone())),
+            manager_id: Set(None),
+            employee_number: Set("MUL-ADM-001".to_owned()),
+            first_name: Set("Root".to_owned()),
+            last_name: Set("Administrator".to_owned()),
+            job_title: Set("Platform Administrator".to_owned()),
+            work_email: Set("admin@mulverse.com".to_owned()),
+            work_phone: Set(Some("+966500000001".to_owned())),
+            employment_type: Set("full_time".to_owned()),
+            employment_status: Set("active".to_owned()),
+            hire_date: Set(now.clone()),
+            termination_date: Set(None),
+            created_at: Set(now.clone()),
+            updated_at: Set(now.clone()),
+        },
+        db,
+    )
+    .await?;
+
     insert_if_missing::<entities::roles::Entity>(
         entities::roles::ActiveModel {
             id: Set(role_id.clone()),
             organization_id: Set(Some(organization_id.clone())),
-            product_id: Set(Some(product_id)),
+            product_id: Set(Some(product_id.clone())),
+            department_id: Set(None),
             name: Set("Super Administrator".to_owned()),
             slug: Set("super_admin".to_owned()),
             description: Set(Some(
                 "Full access to the organization and product resources.".to_owned(),
             )),
             is_system: Set(true),
+            created_at: Set(now.clone()),
+            updated_at: Set(now.clone()),
+        },
+        db,
+    )
+    .await?;
+
+    insert_if_missing::<entities::roles::Entity>(
+        entities::roles::ActiveModel {
+            id: Set(company_role_id.clone()),
+            organization_id: Set(None),
+            product_id: Set(None),
+            department_id: Set(Some(company_department_id.clone())),
+            name: Set("Company Administrator".to_owned()),
+            slug: Set("company_admin".to_owned()),
+            description: Set(Some(
+                "Internal platform administrator assigned through the company department."
+                    .to_owned(),
+            )),
+            is_system: Set(false),
             created_at: Set(now.clone()),
             updated_at: Set(now.clone()),
         },
@@ -224,20 +290,46 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
             "read",
             "Read analytics",
         ),
+        (
+            "10000000-0000-0000-0000-000000000011",
+            "company",
+            "manage",
+            "Manage company departments, employees, and role assignments",
+        ),
     ];
 
-    for (id, resource, action, description) in permissions {
-        insert_if_missing::<entities::permissions::Entity>(
-            entities::permissions::ActiveModel {
-                id: Set(id.to_owned()),
-                resource: Set(resource.to_owned()),
-                action: Set(action.to_owned()),
-                scope: Set("organization".to_owned()),
-                description: Set(Some(description.to_owned())),
-                created_at: Set(now.clone()),
-            },
-            db,
+    entities::role_permissions::Entity::delete_many()
+        .filter(
+            entities::role_permissions::Column::RoleId
+                .is_in([role_id.clone(), company_role_id.clone()]),
         )
+        .exec(db)
+        .await?;
+
+    for (id, resource, action, description) in permissions {
+        entities::permissions::Entity::insert(entities::permissions::ActiveModel {
+            id: Set(id.to_owned()),
+            resource: Set(resource.to_owned()),
+            action: Set(action.to_owned()),
+            scope: Set(if resource == "company" {
+                "platform".to_owned()
+            } else {
+                "organization".to_owned()
+            }),
+            description: Set(Some(description.to_owned())),
+            created_at: Set(now.clone()),
+        })
+        .on_conflict(
+            OnConflict::column(entities::permissions::Column::Id)
+                .update_columns([
+                    entities::permissions::Column::Resource,
+                    entities::permissions::Column::Action,
+                    entities::permissions::Column::Scope,
+                    entities::permissions::Column::Description,
+                ])
+                .to_owned(),
+        )
+        .exec(db)
         .await?;
 
         insert_if_missing::<entities::role_permissions::Entity>(
@@ -248,12 +340,20 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
             db,
         )
         .await?;
+        insert_if_missing::<entities::role_permissions::Entity>(
+            entities::role_permissions::ActiveModel {
+                role_id: Set(company_role_id.clone()),
+                permission_id: Set(id.to_owned()),
+            },
+            db,
+        )
+        .await?;
     }
 
     insert_if_missing::<entities::organization_memberships::Entity>(
         entities::organization_memberships::ActiveModel {
             id: Set(membership_id.clone()),
-            organization_id: Set(organization_id),
+            organization_id: Set(organization_id.clone()),
             user_id: Set(user_id),
             employee_id: Set(Some(employee_id)),
             status: Set("active".to_owned()),
@@ -261,6 +361,26 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
             invited_by: Set(None),
             created_at: Set(now.clone()),
             updated_at: Set(now.clone()),
+        },
+        db,
+    )
+    .await?;
+
+    insert_if_missing::<entities::department_resources::Entity>(
+        entities::department_resources::ActiveModel {
+            department_id: Set(company_department_id.clone()),
+            resource_type: Set("product".to_owned()),
+            resource_id: Set(product_id),
+        },
+        db,
+    )
+    .await?;
+
+    insert_if_missing::<entities::department_resources::Entity>(
+        entities::department_resources::ActiveModel {
+            department_id: Set(company_department_id),
+            resource_type: Set("organization".to_owned()),
+            resource_id: Set(organization_id),
         },
         db,
     )

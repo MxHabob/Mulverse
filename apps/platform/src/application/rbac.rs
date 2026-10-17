@@ -13,6 +13,7 @@ pub struct CreateRoleRequest {
     pub slug: String,
     pub description: Option<String>,
     pub product_id: Option<Uuid>,
+    pub department_id: Option<Uuid>,
     pub permission_ids: Option<Vec<Uuid>>,
 }
 
@@ -50,15 +51,24 @@ impl RbacService {
     }
 
     pub async fn create_role(&self, org_id: Option<Uuid>, req: CreateRoleRequest) -> Result<Role> {
+        if org_id.is_some() && req.department_id.is_some() {
+            return Err(AppError::validation(
+                "A role cannot be scoped to both a customer and a company department",
+            ));
+        }
+        if req.name.trim().is_empty() || req.slug.trim().is_empty() {
+            return Err(AppError::validation("Role name and slug cannot be empty"));
+        }
         let now = Utc::now();
         let role = Role {
             id: Uuid::new_v4(),
             organization_id: org_id,
             product_id: req.product_id,
+            department_id: req.department_id,
             name: req.name.trim().to_string(),
             slug: req.slug.trim().to_lowercase(),
             description: req.description,
-            is_system: org_id.is_none(),
+            is_system: org_id.is_none() && req.department_id.is_none(),
             created_at: now,
             updated_at: now,
         };
@@ -67,10 +77,9 @@ impl RbacService {
 
         if let Some(perm_ids) = req.permission_ids {
             for perm_id in perm_ids {
-                let _ = self
-                    .rbac_repo
+                self.rbac_repo
                     .assign_permission_to_role(role.id, perm_id)
-                    .await;
+                    .await?;
             }
         }
 
@@ -86,6 +95,10 @@ impl RbacService {
 
     pub async fn list_roles(&self, org_id: Uuid) -> Result<Vec<Role>> {
         self.rbac_repo.list_roles_by_organization(org_id).await
+    }
+
+    pub async fn list_company_roles(&self) -> Result<Vec<Role>> {
+        self.rbac_repo.list_company_roles().await
     }
 
     pub async fn update_organization_role(

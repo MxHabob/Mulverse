@@ -9,6 +9,7 @@ pub struct Model {
     pub organization_id: Option<String>,
     #[sea_orm(indexed)]
     pub product_id: Option<String>,
+    pub department_id: Option<String>,
     pub name: String,
     pub slug: String,
     pub description: Option<String>,
@@ -33,6 +34,13 @@ pub enum Relation {
         on_delete = "Cascade"
     )]
     ProductId,
+    #[sea_orm(
+        belongs_to = "super::departments::Entity",
+        from = "Column::DepartmentId",
+        to = "super::departments::Column::Id",
+        on_delete = "Cascade"
+    )]
+    DepartmentId,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

@@ -6,8 +6,7 @@ pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: String,
     #[sea_orm(indexed)]
-    #[sea_orm(indexed)]
-    pub organization_id: String,
+    pub organization_id: Option<String>,
     pub parent_department_id: Option<String>,
     pub name: String,
     pub code: String,

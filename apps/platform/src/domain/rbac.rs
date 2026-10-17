@@ -9,6 +9,7 @@ pub struct Role {
     pub id: Uuid,
     pub organization_id: Option<Uuid>,
     pub product_id: Option<Uuid>,
+    pub department_id: Option<Uuid>,
     pub name: String,
     pub slug: String,
     pub description: Option<String>,
@@ -124,6 +125,7 @@ pub trait RbacRepository: Send + Sync {
     async fn delete_role(&self, id: Uuid) -> crate::error::Result<()>;
     async fn find_role_by_id(&self, id: Uuid) -> crate::error::Result<Option<Role>>;
     async fn list_roles_by_organization(&self, org_id: Uuid) -> crate::error::Result<Vec<Role>>;
+    async fn list_company_roles(&self) -> crate::error::Result<Vec<Role>>;
     async fn list_system_roles(&self) -> crate::error::Result<Vec<Role>>;
 
     // Permissions

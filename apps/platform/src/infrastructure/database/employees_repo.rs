@@ -1,9 +1,12 @@
 use crate::domain::employees::*;
 use crate::error::Result;
-use crate::infrastructure::database::entities::{departments, employees};
+use crate::infrastructure::database::entities::{
+    department_resources, departments, employees, organizations, products,
+};
 use chrono::NaiveDate;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    TransactionTrait,
 };
 use uuid::Uuid;
 
@@ -36,7 +39,10 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 fn department_into_domain(row: departments::Model) -> Department {
     Department {
         id: Uuid::parse_str(&row.id).unwrap(),
-        organization_id: Uuid::parse_str(&row.organization_id).unwrap(),
+        organization_id: row
+            .organization_id
+            .as_deref()
+            .and_then(|v| Uuid::parse_str(v).ok()),
         parent_department_id: row
             .parent_department_id
             .as_deref()
@@ -53,7 +59,10 @@ fn department_into_domain(row: departments::Model) -> Department {
 fn employee_into_domain(row: employees::Model) -> Employee {
     Employee {
         id: Uuid::parse_str(&row.id).unwrap(),
-        organization_id: Uuid::parse_str(&row.organization_id).unwrap(),
+        organization_id: row
+            .organization_id
+            .as_deref()
+            .and_then(|v| Uuid::parse_str(v).ok()),
         user_id: row.user_id.as_deref().and_then(|v| Uuid::parse_str(v).ok()),
         department_id: row
             .department_id
@@ -88,7 +97,7 @@ impl DepartmentRepository for PgDepartmentRepository {
     async fn create(&self, d: &Department) -> Result<()> {
         departments::ActiveModel {
             id: Set(d.id.to_string()),
-            organization_id: Set(d.organization_id.to_string()),
+            organization_id: Set(d.organization_id.map(|id| id.to_string())),
             parent_department_id: Set(d.parent_department_id.map(|v| v.to_string())),
             name: Set(d.name.clone()),
             code: Set(d.code.clone()),
@@ -109,18 +118,18 @@ impl DepartmentRepository for PgDepartmentRepository {
             .map(department_into_domain))
     }
 
-    async fn find_by_code(&self, org_id: Uuid, code: &str) -> Result<Option<Department>> {
+    async fn find_by_code(&self, org_id: Option<Uuid>, code: &str) -> Result<Option<Department>> {
         Ok(departments::Entity::find()
-            .filter(departments::Column::OrganizationId.eq(org_id.to_string()))
+            .filter(departments::Column::OrganizationId.eq(org_id.map(|id| id.to_string())))
             .filter(departments::Column::Code.eq(code))
             .one(&self.db)
             .await?
             .map(department_into_domain))
     }
 
-    async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<Department>> {
+    async fn list_by_organization(&self, org_id: Option<Uuid>) -> Result<Vec<Department>> {
         let rows = departments::Entity::find()
-            .filter(departments::Column::OrganizationId.eq(org_id.to_string()))
+            .filter(departments::Column::OrganizationId.eq(org_id.map(|id| id.to_string())))
             .order_by_asc(departments::Column::Name)
             .all(&self.db)
             .await?;
@@ -142,6 +151,112 @@ impl DepartmentRepository for PgDepartmentRepository {
         .await?;
         Ok(())
     }
+
+    async fn set_resources(
+        &self,
+        department_id: Uuid,
+        product_ids: &[Uuid],
+        organization_ids: &[Uuid],
+    ) -> Result<()> {
+        let department = departments::Entity::find_by_id(department_id.to_string())
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| {
+                crate::error::AppError::not_found("Department", department_id.to_string())
+            })?;
+        if department.organization_id.is_some() {
+            return Err(crate::error::AppError::validation(
+                "Only company departments can be assigned platform resources",
+            ));
+        }
+
+        let product_ids = product_ids
+            .iter()
+            .map(Uuid::to_string)
+            .collect::<std::collections::HashSet<_>>();
+        let organization_ids = organization_ids
+            .iter()
+            .map(Uuid::to_string)
+            .collect::<std::collections::HashSet<_>>();
+
+        let existing_products = if product_ids.is_empty() {
+            Vec::new()
+        } else {
+            products::Entity::find()
+                .filter(products::Column::Id.is_in(product_ids.iter().cloned().collect::<Vec<_>>()))
+                .all(&self.db)
+                .await?
+        };
+        let existing_organizations = if organization_ids.is_empty() {
+            Vec::new()
+        } else {
+            organizations::Entity::find()
+                .filter(
+                    organizations::Column::Id
+                        .is_in(organization_ids.iter().cloned().collect::<Vec<_>>()),
+                )
+                .all(&self.db)
+                .await?
+        };
+        if existing_products.len() != product_ids.len()
+            || existing_organizations.len() != organization_ids.len()
+        {
+            return Err(crate::error::AppError::validation(
+                "One or more assigned products or customer organizations do not exist",
+            ));
+        }
+
+        let tx = self.db.begin().await?;
+        department_resources::Entity::delete_many()
+            .filter(department_resources::Column::DepartmentId.eq(department_id.to_string()))
+            .exec(&tx)
+            .await?;
+
+        for (resource_type, ids) in [("product", product_ids), ("organization", organization_ids)] {
+            for resource_id in ids {
+                department_resources::ActiveModel {
+                    department_id: Set(department_id.to_string()),
+                    resource_type: Set(resource_type.to_owned()),
+                    resource_id: Set(resource_id),
+                }
+                .insert(&tx)
+                .await?;
+            }
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
+    async fn get_resources(&self, department_id: Uuid) -> Result<DepartmentResources> {
+        let rows = department_resources::Entity::find()
+            .filter(department_resources::Column::DepartmentId.eq(department_id.to_string()))
+            .all(&self.db)
+            .await?;
+        let mut resources = DepartmentResources {
+            department_id,
+            product_ids: Vec::new(),
+            organization_ids: Vec::new(),
+        };
+        for row in rows {
+            let id = Uuid::parse_str(&row.resource_id).map_err(|error| {
+                crate::error::AppError::internal(format!(
+                    "Invalid department resource ID '{}': {error}",
+                    row.resource_id
+                ))
+            })?;
+            match row.resource_type.as_str() {
+                "product" => resources.product_ids.push(id),
+                "organization" => resources.organization_ids.push(id),
+                _ => {
+                    return Err(crate::error::AppError::internal(format!(
+                        "Unknown department resource type '{}'",
+                        row.resource_type
+                    )));
+                }
+            }
+        }
+        Ok(resources)
+    }
 }
 
 #[async_trait::async_trait]
@@ -149,7 +264,7 @@ impl EmployeeRepository for PgEmployeeRepository {
     async fn create(&self, e: &Employee) -> Result<()> {
         employees::ActiveModel {
             id: Set(e.id.to_string()),
-            organization_id: Set(e.organization_id.to_string()),
+            organization_id: Set(e.organization_id.map(|id| id.to_string())),
             user_id: Set(e.user_id.map(|v| v.to_string())),
             department_id: Set(e.department_id.map(|v| v.to_string())),
             manager_id: Set(e.manager_id.map(|v| v.to_string())),
@@ -178,27 +293,31 @@ impl EmployeeRepository for PgEmployeeRepository {
             .map(employee_into_domain))
     }
 
-    async fn find_by_number(&self, org_id: Uuid, number: &str) -> Result<Option<Employee>> {
+    async fn find_by_number(&self, org_id: Option<Uuid>, number: &str) -> Result<Option<Employee>> {
         Ok(employees::Entity::find()
-            .filter(employees::Column::OrganizationId.eq(org_id.to_string()))
+            .filter(employees::Column::OrganizationId.eq(org_id.map(|id| id.to_string())))
             .filter(employees::Column::EmployeeNumber.eq(number))
             .one(&self.db)
             .await?
             .map(employee_into_domain))
     }
 
-    async fn find_by_work_email(&self, org_id: Uuid, email: &str) -> Result<Option<Employee>> {
+    async fn find_by_work_email(
+        &self,
+        org_id: Option<Uuid>,
+        email: &str,
+    ) -> Result<Option<Employee>> {
         Ok(employees::Entity::find()
-            .filter(employees::Column::OrganizationId.eq(org_id.to_string()))
+            .filter(employees::Column::OrganizationId.eq(org_id.map(|id| id.to_string())))
             .filter(employees::Column::WorkEmail.eq(email))
             .one(&self.db)
             .await?
             .map(employee_into_domain))
     }
 
-    async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<Employee>> {
+    async fn list_by_organization(&self, org_id: Option<Uuid>) -> Result<Vec<Employee>> {
         let rows = employees::Entity::find()
-            .filter(employees::Column::OrganizationId.eq(org_id.to_string()))
+            .filter(employees::Column::OrganizationId.eq(org_id.map(|id| id.to_string())))
             .order_by_asc(employees::Column::FirstName)
             .all(&self.db)
             .await?;

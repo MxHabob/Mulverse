@@ -54,6 +54,12 @@ pub struct UpdateEmployeeRequest {
     pub termination_date: Option<String>,
 }
 
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct UpdateDepartmentResourcesRequest {
+    pub product_ids: Vec<Uuid>,
+    pub organization_ids: Vec<Uuid>,
+}
+
 pub struct EmployeeService {
     dept_repo: Arc<dyn DepartmentRepository>,
     emp_repo: Arc<dyn EmployeeRepository>,
@@ -83,17 +89,55 @@ impl EmployeeService {
         org_id: Uuid,
         req: CreateDepartmentRequest,
     ) -> Result<Department> {
-        let org = self
-            .org_repo
-            .find_by_id(org_id)
-            .await?
-            .ok_or_else(|| AppError::not_found("Organization", org_id.to_string()))?;
+        self.create_department_for_scope(Some(org_id), req).await
+    }
 
+    pub async fn create_company_department(
+        &self,
+        req: CreateDepartmentRequest,
+    ) -> Result<Department> {
+        self.create_department_for_scope(None, req).await
+    }
+
+    async fn create_department_for_scope(
+        &self,
+        org_id: Option<Uuid>,
+        req: CreateDepartmentRequest,
+    ) -> Result<Department> {
+        if req.name.trim().is_empty() || req.code.trim().is_empty() {
+            return Err(AppError::validation(
+                "Department name and code cannot be empty",
+            ));
+        }
+        if let Some(parent_id) = req.parent_department_id {
+            let parent = self
+                .dept_repo
+                .find_by_id(parent_id)
+                .await?
+                .ok_or_else(|| AppError::not_found("Department", parent_id.to_string()))?;
+            if parent.organization_id != org_id {
+                return Err(AppError::validation(
+                    "Parent department must be in the same company or customer scope",
+                ));
+            }
+        }
+        let org_name = match org_id {
+            Some(id) => Some(
+                self.org_repo
+                    .find_by_id(id)
+                    .await?
+                    .ok_or_else(|| AppError::not_found("Organization", id.to_string()))?
+                    .name,
+            ),
+            None => None,
+        };
         let code = req.code.trim().to_uppercase();
         if self.dept_repo.find_by_code(org_id, &code).await?.is_some() {
             return Err(AppError::conflict(format!(
-                "Department code '{code}' already exists in organization '{}'",
-                org.name
+                "Department code '{code}' already exists{}",
+                org_name
+                    .map(|name| format!(" in organization '{name}'"))
+                    .unwrap_or_default()
             )));
         }
 
@@ -118,15 +162,53 @@ impl EmployeeService {
             dept.id.to_string(),
             "CREATE",
         )
-        .with_organization(org_id)
         .with_details(format!("Created department {}", dept.name));
+        let audit = match org_id {
+            Some(id) => audit.with_organization(id),
+            None => audit,
+        };
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(dept)
     }
 
     pub async fn list_departments(&self, org_id: Uuid) -> Result<Vec<Department>> {
-        self.dept_repo.list_by_organization(org_id).await
+        self.dept_repo.list_by_organization(Some(org_id)).await
+    }
+
+    pub async fn list_company_departments(&self) -> Result<Vec<Department>> {
+        self.dept_repo.list_by_organization(None).await
+    }
+
+    pub async fn update_company_department_resources(
+        &self,
+        department_id: Uuid,
+        req: UpdateDepartmentResourcesRequest,
+    ) -> Result<DepartmentResources> {
+        let department = self.get_department(department_id).await?;
+        if department.organization_id.is_some() {
+            return Err(AppError::validation(
+                "Only company departments can be assigned products and customers",
+            ));
+        }
+        self.dept_repo
+            .set_resources(department_id, &req.product_ids, &req.organization_ids)
+            .await?;
+        self.dept_repo.get_resources(department_id).await
+    }
+
+    pub async fn get_company_department_resources(
+        &self,
+        department_id: Uuid,
+    ) -> Result<DepartmentResources> {
+        let department = self.get_department(department_id).await?;
+        if department.organization_id.is_some() {
+            return Err(AppError::not_found(
+                "Company department",
+                department_id.to_string(),
+            ));
+        }
+        self.dept_repo.get_resources(department_id).await
     }
 
     pub async fn get_department(&self, id: Uuid) -> Result<Department> {
@@ -143,11 +225,35 @@ impl EmployeeService {
         org_id: Uuid,
         req: CreateEmployeeRequest,
     ) -> Result<Employee> {
-        let org = self
-            .org_repo
-            .find_by_id(org_id)
-            .await?
-            .ok_or_else(|| AppError::not_found("Organization", org_id.to_string()))?;
+        self.create_employee_for_scope(Some(org_id), req, false)
+            .await
+    }
+
+    pub async fn create_company_employee(&self, req: CreateEmployeeRequest) -> Result<Employee> {
+        if req.user_id.is_none() {
+            return Err(AppError::validation(
+                "A platform user account is required for a company employee",
+            ));
+        }
+        self.create_employee_for_scope(None, req, true).await
+    }
+
+    async fn create_employee_for_scope(
+        &self,
+        org_id: Option<Uuid>,
+        req: CreateEmployeeRequest,
+        require_company_department: bool,
+    ) -> Result<Employee> {
+        let org_name = match org_id {
+            Some(id) => Some(
+                self.org_repo
+                    .find_by_id(id)
+                    .await?
+                    .ok_or_else(|| AppError::not_found("Organization", id.to_string()))?
+                    .name,
+            ),
+            None => None,
+        };
 
         let emp_num = req.employee_number.trim().to_uppercase();
         if self
@@ -157,8 +263,10 @@ impl EmployeeService {
             .is_some()
         {
             return Err(AppError::conflict(format!(
-                "Employee number '{emp_num}' already exists in organization '{}'",
-                org.name
+                "Employee number '{emp_num}' already exists{}",
+                org_name
+                    .map(|name| format!(" in organization '{name}'"))
+                    .unwrap_or_default()
             )));
         }
 
@@ -170,9 +278,26 @@ impl EmployeeService {
             .is_some()
         {
             return Err(AppError::conflict(format!(
-                "Employee work email '{work_email}' already exists in organization '{}'",
-                org.name
+                "Employee work email '{work_email}' already exists{}",
+                org_name
+                    .map(|name| format!(" in organization '{name}'"))
+                    .unwrap_or_default()
             )));
+        }
+
+        if let Some(department_id) = req.department_id {
+            let department = self
+                .dept_repo
+                .find_by_id(department_id)
+                .await?
+                .ok_or_else(|| AppError::not_found("Department", department_id.to_string()))?;
+            if department.organization_id != org_id
+                || (require_company_department && department.organization_id.is_some())
+            {
+                return Err(AppError::validation(
+                    "Employee department must belong to the same company or customer scope",
+                ));
+            }
         }
 
         let hire_date = NaiveDate::parse_from_str(&req.hire_date, "%Y-%m-%d")
@@ -202,18 +327,25 @@ impl EmployeeService {
         self.emp_repo.create(&emp).await?;
 
         let audit = AuditEvent::new("EMPLOYEE_CREATED", "Employee", emp.id.to_string(), "CREATE")
-            .with_organization(org_id)
             .with_details(format!(
                 "Created employee record for {} {}",
                 emp.first_name, emp.last_name
             ));
+        let audit = match org_id {
+            Some(id) => audit.with_organization(id),
+            None => audit,
+        };
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(emp)
     }
 
     pub async fn list_employees(&self, org_id: Uuid) -> Result<Vec<Employee>> {
-        self.emp_repo.list_by_organization(org_id).await
+        self.emp_repo.list_by_organization(Some(org_id)).await
+    }
+
+    pub async fn list_company_employees(&self) -> Result<Vec<Employee>> {
+        self.emp_repo.list_by_organization(None).await
     }
 
     pub async fn get_employee(&self, id: Uuid) -> Result<Employee> {

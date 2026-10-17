@@ -21,6 +21,7 @@ pub struct AcceptInvitationRequest {
 #[utoipa::path(
     get,
     path = "/api/v1/admin/organizations/{id}/roles",
+    operation_id = "list_organization_roles",
     tag = "rbac",
     params(
         ("id" = Uuid, Path, description = "Organization ID")
@@ -40,6 +41,7 @@ pub async fn list_roles(
 #[utoipa::path(
     post,
     path = "/api/v1/admin/organizations/{id}/roles",
+    operation_id = "create_organization_role",
     tag = "rbac",
     params(
         ("id" = Uuid, Path, description = "Organization ID")

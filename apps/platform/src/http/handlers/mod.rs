@@ -1,6 +1,7 @@
 pub mod activations;
 pub mod audit;
 pub mod catalog;
+pub mod company;
 pub mod deployments;
 pub mod employees;
 pub mod entitlements;

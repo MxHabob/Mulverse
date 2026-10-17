@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { extractErrorMessage } from './api';
+import { extractErrorMessage, platformAdminRequest } from './api';
+import { useAuthStore } from './store';
 import {
   listProducts,
   createProduct,
@@ -52,11 +53,11 @@ import {
   createUser,
   updateUser,
   deleteUser,
-  listEmployees,
-  createEmployee,
-  listDepartments,
-  listRoles,
-  createRole,
+  listOrganizationEmployees as listEmployees,
+  createOrganizationEmployee as createEmployee,
+  listOrganizationDepartments as listDepartments,
+  listOrganizationRoles as listRoles,
+  createOrganizationRole as createRole,
   updateRole,
   deleteRole,
   listPermissions,
@@ -117,6 +118,170 @@ export const queryKeys = {
   permissions: ['permissions'] as const,
   users: ['users'] as const,
   audit: ['audit'] as const,
+  companyDepartments: ['company', 'departments'] as const,
+  companyDepartmentResources: (departmentId: string) =>
+    ['company', 'departments', departmentId, 'resources'] as const,
+  companyEmployees: ['company', 'employees'] as const,
+  companyRoles: ['company', 'roles'] as const,
+};
+
+export interface CompanyDepartment {
+  id: string;
+  organization_id: null;
+  parent_department_id: string | null;
+  name: string;
+  code: string;
+  description: string | null;
+  status: 'active' | 'disabled';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CompanyEmployee {
+  id: string;
+  organization_id: null;
+  user_id: string | null;
+  department_id: string | null;
+  manager_id: string | null;
+  employee_number: string;
+  first_name: string;
+  last_name: string;
+  job_title: string;
+  work_email: string;
+  work_phone: string | null;
+  employment_type: string;
+  employment_status: string;
+  hire_date: string;
+  termination_date: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CompanyRole {
+  id: string;
+  organization_id: null;
+  product_id: null;
+  department_id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  is_system: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DepartmentResources {
+  department_id: string;
+  product_ids: string[];
+  organization_ids: string[];
+}
+
+const companyRequest = <T,>(path: string, init?: RequestInit) =>
+  platformAdminRequest<T>(path, useAuthStore.getState().token, init);
+
+export const useCompanyDepartmentsQuery = () =>
+  useQuery({
+    queryKey: queryKeys.companyDepartments,
+    queryFn: () => companyRequest<CompanyDepartment[]>('/company/departments'),
+  });
+
+export const useCompanyEmployeesQuery = () =>
+  useQuery({
+    queryKey: queryKeys.companyEmployees,
+    queryFn: () => companyRequest<CompanyEmployee[]>('/company/employees'),
+  });
+
+export const useCompanyRolesQuery = () =>
+  useQuery({
+    queryKey: queryKeys.companyRoles,
+    queryFn: () => companyRequest<CompanyRole[]>('/company/roles'),
+  });
+
+export const useCompanyDepartmentResourcesQuery = (departmentId?: string | null) =>
+  useQuery({
+    queryKey: queryKeys.companyDepartmentResources(departmentId ?? ''),
+    queryFn: () =>
+      companyRequest<DepartmentResources>(`/company/departments/${departmentId}/resources`),
+    enabled: !!departmentId,
+  });
+
+export const useCreateCompanyDepartmentMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; code: string; description?: string }) =>
+      companyRequest<CompanyDepartment>('/company/departments', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.companyDepartments });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useUpdateCompanyDepartmentResourcesMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      departmentId,
+      product_ids,
+      organization_ids,
+    }: {
+      departmentId: string;
+      product_ids: string[];
+      organization_ids: string[];
+    }) =>
+      companyRequest<DepartmentResources>(
+        `/company/departments/${departmentId}/resources`,
+        {
+          method: 'PUT',
+          body: JSON.stringify({ product_ids, organization_ids }),
+        },
+      ),
+    onSuccess: (resources) => {
+      qc.setQueryData(
+        queryKeys.companyDepartmentResources(resources.department_id),
+        resources,
+      );
+    },
+  });
+};
+
+export const useCreateCompanyEmployeeMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateEmployeeRequest) =>
+      companyRequest<CompanyEmployee>('/company/employees', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.companyEmployees });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
+};
+
+export const useCreateCompanyRoleMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      department_id: string;
+      name: string;
+      slug: string;
+      description?: string;
+      permission_ids: string[];
+    }) =>
+      companyRequest<CompanyRole>('/company/roles', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.companyRoles });
+      qc.invalidateQueries({ queryKey: queryKeys.audit });
+    },
+  });
 };
 
 export const useDeleteOrganizationMutation = () => {

@@ -254,6 +254,7 @@ pub async fn list_deployments(
 #[utoipa::path(
     get,
     path = "/api/v1/orbis/deployments/{id}/endpoints",
+    operation_id = "orbis_list_deployment_endpoints",
     tag = "Orbis organization management",
     params(("id" = Uuid, Path, description = "Deployment ID")),
     security(("orbisBearer" = [])),
@@ -276,6 +277,7 @@ pub async fn list_endpoints(
 #[utoipa::path(
     post,
     path = "/api/v1/orbis/deployments/{id}/endpoints",
+    operation_id = "orbis_create_deployment_endpoint",
     tag = "Orbis organization management",
     params(("id" = Uuid, Path, description = "Deployment ID")),
     security(("orbisBearer" = [])),
@@ -307,6 +309,7 @@ pub async fn create_endpoint(
 #[utoipa::path(
     put,
     path = "/api/v1/orbis/deployment-endpoints/{id}",
+    operation_id = "orbis_update_deployment_endpoint",
     tag = "Orbis organization management",
     params(("id" = Uuid, Path, description = "Deployment endpoint ID")),
     security(("orbisBearer" = [])),

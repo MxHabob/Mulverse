@@ -12,6 +12,7 @@ use crate::http::state::AppState;
 #[utoipa::path(
     get,
     path = "/api/v1/admin/organizations/{id}/departments",
+    operation_id = "list_organization_departments",
     tag = "employees",
     params(
         ("id" = Uuid, Path, description = "Organization ID")
@@ -31,6 +32,7 @@ pub async fn list_departments(
 #[utoipa::path(
     post,
     path = "/api/v1/admin/organizations/{id}/departments",
+    operation_id = "create_organization_department",
     tag = "employees",
     params(
         ("id" = Uuid, Path, description = "Organization ID")
@@ -55,6 +57,7 @@ pub async fn create_department(
 #[utoipa::path(
     get,
     path = "/api/v1/admin/organizations/{id}/employees",
+    operation_id = "list_organization_employees",
     tag = "employees",
     params(
         ("id" = Uuid, Path, description = "Organization ID")
@@ -74,6 +77,7 @@ pub async fn list_employees(
 #[utoipa::path(
     post,
     path = "/api/v1/admin/organizations/{id}/employees",
+    operation_id = "create_organization_employee",
     tag = "employees",
     params(
         ("id" = Uuid, Path, description = "Organization ID")

@@ -133,6 +133,14 @@ export type CreateChannelRequest = {
     stable_key: string;
 };
 
+export type CreateCompanyRoleRequest = {
+    department_id: string;
+    description?: string | null;
+    name: string;
+    permission_ids?: Array<string> | null;
+    slug: string;
+};
+
 export type CreateDepartmentRequest = {
     code: string;
     description?: string | null;
@@ -234,6 +242,7 @@ export type CreateReleaseRequest = {
 };
 
 export type CreateRoleRequest = {
+    department_id?: string | null;
     description?: string | null;
     name: string;
     permission_ids?: Array<string> | null;
@@ -264,10 +273,16 @@ export type Department = {
     description?: string | null;
     id: string;
     name: string;
-    organization_id: string;
+    organization_id?: string | null;
     parent_department_id?: string | null;
     status: DepartmentStatus;
     updated_at: string;
+};
+
+export type DepartmentResources = {
+    department_id: string;
+    organization_ids: Array<string>;
+    product_ids: Array<string>;
 };
 
 export type DepartmentStatus = 'active' | 'disabled';
@@ -298,7 +313,7 @@ export type Employee = {
     job_title: string;
     last_name: string;
     manager_id?: string | null;
-    organization_id: string;
+    organization_id?: string | null;
     termination_date?: string | null;
     updated_at: string;
     user_id?: string | null;
@@ -384,6 +399,14 @@ export type GeneratedKeyResponse = {
     raw_key: string;
 };
 
+export type GeneratedOrbisApiKey = {
+    created_at: string;
+    id: string;
+    organization_id: string;
+    product_organization_id: string;
+    raw_key: string;
+};
+
 export type GrantEntitlementInput = {
     entitlement_definition_id: string;
     granted: boolean;
@@ -395,7 +418,7 @@ export type GrantLimitInput = {
 };
 
 export type InstitutionDirectoryQuery = {
-    search: string;
+    search?: string | null;
 };
 
 export type InvitationStatus = 'pending' | 'accepted' | 'expired' | 'revoked';
@@ -534,10 +557,26 @@ export type LoginResponse = {
 
 export type MembershipStatus = 'active' | 'suspended' | 'invited';
 
+export type OrbisApiKeyInfo = {
+    created_at: string;
+    id: string;
+    organization_id: string;
+    product_organization_id: string;
+    revoked_at?: string | null;
+};
+
+export type OrbisConnection = {
+    connected: boolean;
+    organization_id: string;
+    product_organization_id: string;
+};
+
 export type OrbisInstitution = {
     deployment_id: string;
     deployment_name: string;
     endpoint_url: string;
+    latitude?: number | null;
+    longitude?: number | null;
     name: string;
     name_ar?: string | null;
     organization_id: string;
@@ -898,6 +937,7 @@ export type RevokeLicenseRequest = {
 
 export type Role = {
     created_at: string;
+    department_id?: string | null;
     description?: string | null;
     id: string;
     is_system: boolean;
@@ -1003,6 +1043,11 @@ export type UpdateDepartmentRequest = {
     name?: string | null;
     parent_department_id?: string | null;
     status?: null | DepartmentStatus;
+};
+
+export type UpdateDepartmentResourcesRequest = {
+    organization_ids: Array<string>;
+    product_ids: Array<string>;
 };
 
 export type UpdateDeploymentEndpointRequest = {
@@ -1233,6 +1278,144 @@ export type ListProductAuditResponses = {
 };
 
 export type ListProductAuditResponse = ListProductAuditResponses[keyof ListProductAuditResponses];
+
+export type ListCompanyDepartmentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/company/departments';
+};
+
+export type ListCompanyDepartmentsResponses = {
+    /**
+     * Company departments
+     */
+    200: Array<Department>;
+};
+
+export type ListCompanyDepartmentsResponse = ListCompanyDepartmentsResponses[keyof ListCompanyDepartmentsResponses];
+
+export type CreateCompanyDepartmentData = {
+    body: CreateDepartmentRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/company/departments';
+};
+
+export type CreateCompanyDepartmentResponses = {
+    /**
+     * Company department created
+     */
+    201: Department;
+};
+
+export type CreateCompanyDepartmentResponse = CreateCompanyDepartmentResponses[keyof CreateCompanyDepartmentResponses];
+
+export type GetCompanyDepartmentResourcesData = {
+    body?: never;
+    path: {
+        /**
+         * Company department ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/company/departments/{id}/resources';
+};
+
+export type GetCompanyDepartmentResourcesResponses = {
+    /**
+     * Department resource assignments
+     */
+    200: DepartmentResources;
+};
+
+export type GetCompanyDepartmentResourcesResponse = GetCompanyDepartmentResourcesResponses[keyof GetCompanyDepartmentResourcesResponses];
+
+export type UpdateCompanyDepartmentResourcesData = {
+    body: UpdateDepartmentResourcesRequest;
+    path: {
+        /**
+         * Company department ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/company/departments/{id}/resources';
+};
+
+export type UpdateCompanyDepartmentResourcesResponses = {
+    /**
+     * Updated department resource assignments
+     */
+    200: DepartmentResources;
+};
+
+export type UpdateCompanyDepartmentResourcesResponse = UpdateCompanyDepartmentResourcesResponses[keyof UpdateCompanyDepartmentResourcesResponses];
+
+export type ListCompanyEmployeesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/company/employees';
+};
+
+export type ListCompanyEmployeesResponses = {
+    /**
+     * Company employees
+     */
+    200: Array<Employee>;
+};
+
+export type ListCompanyEmployeesResponse = ListCompanyEmployeesResponses[keyof ListCompanyEmployeesResponses];
+
+export type CreateCompanyEmployeeData = {
+    body: CreateEmployeeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/company/employees';
+};
+
+export type CreateCompanyEmployeeResponses = {
+    /**
+     * Company employee created
+     */
+    201: Employee;
+};
+
+export type CreateCompanyEmployeeResponse = CreateCompanyEmployeeResponses[keyof CreateCompanyEmployeeResponses];
+
+export type ListCompanyRolesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/company/roles';
+};
+
+export type ListCompanyRolesResponses = {
+    /**
+     * Company department roles
+     */
+    200: Array<Role>;
+};
+
+export type ListCompanyRolesResponse = ListCompanyRolesResponses[keyof ListCompanyRolesResponses];
+
+export type CreateCompanyRoleData = {
+    body: CreateCompanyRoleRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/company/roles';
+};
+
+export type CreateCompanyRoleResponses = {
+    /**
+     * Company department role created
+     */
+    201: Role;
+};
+
+export type CreateCompanyRoleResponse = CreateCompanyRoleResponses[keyof CreateCompanyRoleResponses];
 
 export type UpdateEndpointData = {
     body: UpdateDeploymentEndpointRequest;
@@ -1783,6 +1966,27 @@ export type UpdateLimitResponses = {
 
 export type UpdateLimitResponse = UpdateLimitResponses[keyof UpdateLimitResponses];
 
+export type RevokeApiKeyData = {
+    body?: never;
+    path: {
+        /**
+         * Orbis API key ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/orbis-api-keys/{id}/revoke';
+};
+
+export type RevokeApiKeyResponses = {
+    /**
+     * Orbis API key revoked
+     */
+    204: void;
+};
+
+export type RevokeApiKeyResponse = RevokeApiKeyResponses[keyof RevokeApiKeyResponses];
+
 export type ListOrganizationsData = {
     body?: never;
     path?: never;
@@ -1843,7 +2047,7 @@ export type DeleteOrganizationErrors = {
 
 export type DeleteOrganizationResponses = {
     /**
-     * Organization terminated
+     * Organization and its organization-scoped data permanently deleted; audit history retained
      */
     200: Organization;
 };
@@ -1910,7 +2114,7 @@ export type UpdateOrganizationResponses = {
 
 export type UpdateOrganizationResponse = UpdateOrganizationResponses[keyof UpdateOrganizationResponses];
 
-export type ListDepartmentsData = {
+export type ListOrganizationDepartmentsData = {
     body?: never;
     path: {
         /**
@@ -1922,16 +2126,16 @@ export type ListDepartmentsData = {
     url: '/api/v1/admin/organizations/{id}/departments';
 };
 
-export type ListDepartmentsResponses = {
+export type ListOrganizationDepartmentsResponses = {
     /**
      * List departments
      */
     200: Array<Department>;
 };
 
-export type ListDepartmentsResponse = ListDepartmentsResponses[keyof ListDepartmentsResponses];
+export type ListOrganizationDepartmentsResponse = ListOrganizationDepartmentsResponses[keyof ListOrganizationDepartmentsResponses];
 
-export type CreateDepartmentData = {
+export type CreateOrganizationDepartmentData = {
     body: CreateDepartmentRequest;
     path: {
         /**
@@ -1943,16 +2147,16 @@ export type CreateDepartmentData = {
     url: '/api/v1/admin/organizations/{id}/departments';
 };
 
-export type CreateDepartmentResponses = {
+export type CreateOrganizationDepartmentResponses = {
     /**
      * Department created
      */
     201: Department;
 };
 
-export type CreateDepartmentResponse = CreateDepartmentResponses[keyof CreateDepartmentResponses];
+export type CreateOrganizationDepartmentResponse = CreateOrganizationDepartmentResponses[keyof CreateOrganizationDepartmentResponses];
 
-export type ListEmployeesData = {
+export type ListOrganizationEmployeesData = {
     body?: never;
     path: {
         /**
@@ -1964,16 +2168,16 @@ export type ListEmployeesData = {
     url: '/api/v1/admin/organizations/{id}/employees';
 };
 
-export type ListEmployeesResponses = {
+export type ListOrganizationEmployeesResponses = {
     /**
      * List organization employees
      */
     200: Array<Employee>;
 };
 
-export type ListEmployeesResponse = ListEmployeesResponses[keyof ListEmployeesResponses];
+export type ListOrganizationEmployeesResponse = ListOrganizationEmployeesResponses[keyof ListOrganizationEmployeesResponses];
 
-export type CreateEmployeeData = {
+export type CreateOrganizationEmployeeData = {
     body: CreateEmployeeRequest;
     path: {
         /**
@@ -1985,14 +2189,14 @@ export type CreateEmployeeData = {
     url: '/api/v1/admin/organizations/{id}/employees';
 };
 
-export type CreateEmployeeResponses = {
+export type CreateOrganizationEmployeeResponses = {
     /**
      * Employee record created
      */
     201: Employee;
 };
 
-export type CreateEmployeeResponse = CreateEmployeeResponses[keyof CreateEmployeeResponses];
+export type CreateOrganizationEmployeeResponse = CreateOrganizationEmployeeResponses[keyof CreateOrganizationEmployeeResponses];
 
 export type InviteMemberData = {
     body: InviteMemberRequest;
@@ -2120,7 +2324,7 @@ export type AttachProductToOrgResponses = {
 
 export type AttachProductToOrgResponse = AttachProductToOrgResponses[keyof AttachProductToOrgResponses];
 
-export type ListRolesData = {
+export type ListOrganizationRolesData = {
     body?: never;
     path: {
         /**
@@ -2132,16 +2336,16 @@ export type ListRolesData = {
     url: '/api/v1/admin/organizations/{id}/roles';
 };
 
-export type ListRolesResponses = {
+export type ListOrganizationRolesResponses = {
     /**
      * List roles in organization
      */
     200: Array<Role>;
 };
 
-export type ListRolesResponse = ListRolesResponses[keyof ListRolesResponses];
+export type ListOrganizationRolesResponse = ListOrganizationRolesResponses[keyof ListOrganizationRolesResponses];
 
-export type CreateRoleData = {
+export type CreateOrganizationRoleData = {
     body: CreateRoleRequest;
     path: {
         /**
@@ -2153,14 +2357,14 @@ export type CreateRoleData = {
     url: '/api/v1/admin/organizations/{id}/roles';
 };
 
-export type CreateRoleResponses = {
+export type CreateOrganizationRoleResponses = {
     /**
      * Role created
      */
     201: Role;
 };
 
-export type CreateRoleResponse = CreateRoleResponses[keyof CreateRoleResponses];
+export type CreateOrganizationRoleResponse = CreateOrganizationRoleResponses[keyof CreateOrganizationRoleResponses];
 
 export type DeleteRoleData = {
     body?: never;
@@ -2300,6 +2504,56 @@ export type CreateResponses = {
 };
 
 export type CreateResponse = CreateResponses[keyof CreateResponses];
+
+export type ListApiKeysData = {
+    body?: never;
+    path: {
+        /**
+         * Organization ID
+         */
+        org_id: string;
+        /**
+         * Organization/product relationship ID
+         */
+        product_organization_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/organizations/{org_id}/products/{product_organization_id}/orbis-api-keys';
+};
+
+export type ListApiKeysResponses = {
+    /**
+     * Orbis API key metadata; secret values are never returned
+     */
+    200: Array<OrbisApiKeyInfo>;
+};
+
+export type ListApiKeysResponse = ListApiKeysResponses[keyof ListApiKeysResponses];
+
+export type IssueApiKeyData = {
+    body?: never;
+    path: {
+        /**
+         * Organization ID
+         */
+        org_id: string;
+        /**
+         * Organization/product relationship ID
+         */
+        product_organization_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/organizations/{org_id}/products/{product_organization_id}/orbis-api-keys';
+};
+
+export type IssueApiKeyResponses = {
+    /**
+     * One-time Orbis management key
+     */
+    201: GeneratedOrbisApiKey;
+};
+
+export type IssueApiKeyResponse = IssueApiKeyResponses[keyof IssueApiKeyResponses];
 
 export type ListPermissionsData = {
     body?: never;
@@ -3197,6 +3451,138 @@ export type UpdateUserResponses = {
 
 export type UpdateUserResponse = UpdateUserResponses[keyof UpdateUserResponses];
 
+export type ConnectionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/orbis/connection';
+};
+
+export type ConnectionResponses = {
+    /**
+     * The organization key is valid
+     */
+    200: OrbisConnection;
+};
+
+export type ConnectionResponse = ConnectionResponses[keyof ConnectionResponses];
+
+export type OrbisUpdateDeploymentEndpointData = {
+    body: UpdateDeploymentEndpointRequest;
+    path: {
+        /**
+         * Deployment endpoint ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/orbis/deployment-endpoints/{id}';
+};
+
+export type OrbisUpdateDeploymentEndpointResponses = {
+    /**
+     * Organization endpoint updated
+     */
+    200: DeploymentEndpoint;
+};
+
+export type OrbisUpdateDeploymentEndpointResponse = OrbisUpdateDeploymentEndpointResponses[keyof OrbisUpdateDeploymentEndpointResponses];
+
+export type ListDeploymentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/orbis/deployments';
+};
+
+export type ListDeploymentsResponses = {
+    /**
+     * Deployments belonging to the linked organization
+     */
+    200: Array<ProductDeployment>;
+};
+
+export type ListDeploymentsResponse = ListDeploymentsResponses[keyof ListDeploymentsResponses];
+
+export type CreateDeploymentData = {
+    body: CreateDeploymentRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/orbis/deployments';
+};
+
+export type CreateDeploymentResponses = {
+    /**
+     * Organization deployment created
+     */
+    201: ProductDeployment;
+};
+
+export type CreateDeploymentResponse = CreateDeploymentResponses[keyof CreateDeploymentResponses];
+
+export type UpdateDeploymentData = {
+    body: UpdateDeploymentRequest;
+    path: {
+        /**
+         * Deployment ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/orbis/deployments/{id}';
+};
+
+export type UpdateDeploymentResponses = {
+    /**
+     * Organization deployment updated
+     */
+    200: ProductDeployment;
+};
+
+export type UpdateDeploymentResponse = UpdateDeploymentResponses[keyof UpdateDeploymentResponses];
+
+export type OrbisListDeploymentEndpointsData = {
+    body?: never;
+    path: {
+        /**
+         * Deployment ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/orbis/deployments/{id}/endpoints';
+};
+
+export type OrbisListDeploymentEndpointsResponses = {
+    /**
+     * Endpoints belonging to the linked deployment
+     */
+    200: Array<DeploymentEndpoint>;
+};
+
+export type OrbisListDeploymentEndpointsResponse = OrbisListDeploymentEndpointsResponses[keyof OrbisListDeploymentEndpointsResponses];
+
+export type OrbisCreateDeploymentEndpointData = {
+    body: CreateDeploymentEndpointRequest;
+    path: {
+        /**
+         * Deployment ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/orbis/deployments/{id}/endpoints';
+};
+
+export type OrbisCreateDeploymentEndpointResponses = {
+    /**
+     * Pending organization endpoint created
+     */
+    201: DeploymentEndpoint;
+};
+
+export type OrbisCreateDeploymentEndpointResponse = OrbisCreateDeploymentEndpointResponses[keyof OrbisCreateDeploymentEndpointResponses];
+
 export type AcceptInvitationData = {
     body: AcceptInvitationRequest;
     path?: never;
@@ -3383,18 +3769,18 @@ export type PublicRefreshResponse = PublicRefreshResponses[keyof PublicRefreshRe
 export type SearchOrbisInstitutionsData = {
     body?: never;
     path?: never;
-    query: {
+    query?: {
         /**
-         * Institution name or slug, at least 2 characters
+         * Optional institution name or slug filter
          */
-        search: string;
+        search?: string;
     };
     url: '/api/v1/public/orbis-institutions';
 };
 
 export type SearchOrbisInstitutionsResponses = {
     /**
-     * Active Orbis production endpoints matching the institution search
+     * All active Orbis production endpoints, optionally filtered by institution name or slug
      */
     200: Array<OrbisInstitution>;
 };

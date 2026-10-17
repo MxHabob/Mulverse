@@ -8,6 +8,7 @@ import {
   Clock3,
   GitBranch,
   Building2,
+  Users,
   History,
   Settings,
   Server,
@@ -38,7 +39,10 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   },
   {
     label: 'Organization management',
-    items: [{ path: '/organizations', label: 'Organizations & Identity', icon: Building2, badgeKey: 'identity' }],
+    items: [
+      { path: '/organizations', label: 'Customer organizations', icon: Building2, badgeKey: 'identity' },
+      { path: '/company', label: 'Company teams & access', icon: Users },
+    ],
   },
   {
     label: 'Commercial access',

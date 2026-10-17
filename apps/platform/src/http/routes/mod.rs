@@ -46,6 +46,22 @@ pub fn build_router(state: AppState) -> Router {
                 .delete(users::delete_user),
         )
         .route("/permissions", get(rbac::list_permissions))
+        .route(
+            "/company/departments",
+            get(company::list_departments).post(company::create_department),
+        )
+        .route(
+            "/company/departments/{id}/resources",
+            get(company::get_department_resources).put(company::update_department_resources),
+        )
+        .route(
+            "/company/employees",
+            get(company::list_employees).post(company::create_employee),
+        )
+        .route(
+            "/company/roles",
+            get(company::list_roles).post(company::create_role),
+        )
         .route("/trials", get(trials::list_trial_devices))
         .route("/trials/{id}/revoke", post(trials::revoke_trial_device))
         .route(

@@ -36,8 +36,8 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::product_editions::Entity);
     ensure_entity!(db, schema, entities::product_plans::Entity);
     ensure_entity!(db, schema, entities::product_keys::Entity);
-    ensure_entity!(db, schema, entities::roles::Entity);
     ensure_entity!(db, schema, entities::departments::Entity);
+    ensure_entity!(db, schema, entities::roles::Entity);
     ensure_entity!(db, schema, entities::deployments::Entity);
     ensure_entity!(db, schema, entities::deployment_endpoints::Entity);
     ensure_entity!(db, schema, entities::orbis_api_keys::Entity);
@@ -58,6 +58,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::user_sessions::Entity);
     ensure_entity!(db, schema, entities::role_permissions::Entity);
     ensure_entity!(db, schema, entities::membership_roles::Entity);
+    ensure_entity!(db, schema, entities::department_resources::Entity);
     ensure_entity!(db, schema, entities::plan_entitlements::Entity);
     ensure_entity!(db, schema, entities::plan_limits::Entity);
 
@@ -335,6 +336,49 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
         tx.commit().await?;
     }
 
+    let company_scope_migration_applied = db
+        .query_one(Statement::from_string(
+            DatabaseBackend::Postgres,
+            "SELECT version FROM schema_migrations WHERE version = 6".to_owned(),
+        ))
+        .await?
+        .is_some();
+    if !company_scope_migration_applied {
+        let tx = db.begin().await?;
+        tx.execute_unprepared(
+            "ALTER TABLE departments ALTER COLUMN organization_id DROP NOT NULL;
+             ALTER TABLE employees ALTER COLUMN organization_id DROP NOT NULL;
+             ALTER TABLE roles ADD COLUMN IF NOT EXISTS department_id TEXT;
+             CREATE INDEX IF NOT EXISTS idx_roles_department_id ON roles (department_id);
+             CREATE UNIQUE INDEX IF NOT EXISTS idx_departments_company_code
+                 ON departments (code) WHERE organization_id IS NULL;
+             CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_company_number
+                 ON employees (employee_number) WHERE organization_id IS NULL;
+             CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_company_email
+                 ON employees (work_email) WHERE organization_id IS NULL;
+             CREATE INDEX IF NOT EXISTS idx_department_resources_resource
+                 ON department_resources (resource_type, resource_id);
+             DO $$ BEGIN
+                 IF NOT EXISTS (
+                     SELECT 1 FROM pg_constraint
+                     WHERE conrelid = 'roles'::regclass
+                       AND contype = 'f'
+                       AND pg_get_constraintdef(oid) LIKE 'FOREIGN KEY (department_id)%'
+                 ) THEN
+                     ALTER TABLE roles ADD CONSTRAINT fk_roles_department_id
+                         FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE;
+                 END IF;
+             END $$;",
+        )
+        .await?;
+        tx.execute(Statement::from_string(
+            DatabaseBackend::Postgres,
+            "INSERT INTO schema_migrations (version) VALUES (6)".to_owned(),
+        ))
+        .await?;
+        tx.commit().await?;
+    }
+
     Ok(())
 }
 
@@ -588,6 +632,53 @@ mod tests {
         );
         assert_eq!(user.status, "suspended");
         assert!(!user.email_verified);
+
+        let company_department =
+            entities::departments::Entity::find_by_id("70000000-0000-0000-0000-000000000002")
+                .one(&db)
+                .await
+                .expect("Failed to query company administration department")
+                .expect("Company administration department should be seeded");
+        assert!(company_department.organization_id.is_none());
+
+        let company_employee = entities::employees::Entity::find()
+            .filter(entities::employees::Column::UserId.eq(user.id))
+            .filter(entities::employees::Column::OrganizationId.is_null())
+            .one(&db)
+            .await
+            .expect("Failed to query internal company employee")
+            .expect("Seeded administrator should belong to an internal department");
+        assert_eq!(
+            company_employee.department_id.as_deref(),
+            Some("70000000-0000-0000-0000-000000000002")
+        );
+
+        let company_role =
+            entities::roles::Entity::find_by_id("00000000-0000-0000-0000-000000000009")
+                .one(&db)
+                .await
+                .expect("Failed to query company administrator role")
+                .expect("Company administrator role should be seeded");
+        assert_eq!(
+            company_role.department_id.as_deref(),
+            Some("70000000-0000-0000-0000-000000000002")
+        );
+        let role_permissions = entities::role_permissions::Entity::find()
+            .filter(entities::role_permissions::Column::RoleId.eq(&company_role.id))
+            .all(&db)
+            .await
+            .expect("Failed to query seeded company role permissions");
+        assert_eq!(role_permissions.len(), 11);
+
+        let department_resources = entities::department_resources::Entity::find()
+            .filter(
+                entities::department_resources::Column::DepartmentId
+                    .eq("70000000-0000-0000-0000-000000000002"),
+            )
+            .all(&db)
+            .await
+            .expect("Failed to query seeded company department resources");
+        assert_eq!(department_resources.len(), 2);
 
         drop(db);
         admin_db
