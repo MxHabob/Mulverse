@@ -13,6 +13,14 @@ to the repository.
 The Rust tests that exercise database access use `MULVERSE_TEST_DATABASE_URL`.
 Set it to a dedicated test database; tests create isolated schemas in it.
 
+To apply pending schema migrations and rerun the idempotent seed data without
+starting the HTTP server, set `MULVERSE_DATABASE_URL` to the intended
+development database and run:
+
+```powershell
+cargo run --manifest-path apps\platform\Cargo.toml --bin seed
+```
+
 ## Orbis Mobile institution directory
 
 Mulverse provides the institution-to-endpoint directory used by Orbis Mobile.

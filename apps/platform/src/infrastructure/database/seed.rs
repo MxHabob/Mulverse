@@ -24,9 +24,9 @@ where
 
 pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     let now = chrono::Utc::now().to_rfc3339();
-    let organization_id = "00000000-0000-0000-0000-000000000002".to_owned();
-    let product_id = "11111111-1111-4111-8111-111111111111".to_owned();
-    let user_id = "00000000-0000-0000-0000-000000000001".to_owned();
+    let organization_seed_id = "00000000-0000-0000-0000-000000000002".to_owned();
+    let product_seed_id = "11111111-1111-4111-8111-111111111111".to_owned();
+    let user_seed_id = "00000000-0000-0000-0000-000000000001".to_owned();
     let role_id = "00000000-0000-0000-0000-000000000006".to_owned();
     let department_id = "70000000-0000-0000-0000-000000000001".to_owned();
     let employee_id = "80000000-0000-0000-0000-000000000001".to_owned();
@@ -37,7 +37,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
 
     insert_if_missing::<entities::organizations::Entity>(
         entities::organizations::ActiveModel {
-            id: Set(organization_id.clone()),
+            id: Set(organization_seed_id),
             name: Set("Mulverse Technologies Inc.".to_owned()),
             slug: Set("mulverse-technologies".to_owned()),
             profile_json: Set(None),
@@ -49,9 +49,20 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     )
     .await?;
 
+    let organization_id = entities::organizations::Entity::find()
+        .filter(entities::organizations::Column::Slug.eq("mulverse-technologies"))
+        .one(db)
+        .await?
+        .ok_or_else(|| {
+            sea_orm::DbErr::RecordNotFound(
+                "Seeded organization mulverse-technologies was not found".to_owned(),
+            )
+        })?
+        .id;
+
     insert_if_missing::<entities::products::Entity>(
         entities::products::ActiveModel {
-            id: Set(product_id.clone()),
+            id: Set(product_seed_id),
             stable_key: Set("ORBIS".to_owned()),
             name: Set("Orbis".to_owned()),
             slug: Set("orbis".to_owned()),
@@ -64,6 +75,15 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
         db,
     )
     .await?;
+
+    let product_id = entities::products::Entity::find()
+        .filter(entities::products::Column::StableKey.eq("ORBIS"))
+        .one(db)
+        .await?
+        .ok_or_else(|| {
+            sea_orm::DbErr::RecordNotFound("Seeded product ORBIS was not found".to_owned())
+        })?
+        .id;
 
     seed_orbis_catalog(db, &product_id, &now).await?;
 
@@ -83,7 +103,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
 
     insert_if_missing::<entities::users::Entity>(
         entities::users::ActiveModel {
-            id: Set(user_id.clone()),
+            id: Set(user_seed_id),
             email: Set("admin@mulverse.com".to_owned()),
             password_hash: Set(None),
             first_name: Set("Root".to_owned()),
@@ -105,6 +125,17 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
         db,
     )
     .await?;
+
+    let user_id = entities::users::Entity::find()
+        .filter(entities::users::Column::Email.eq("admin@mulverse.com"))
+        .one(db)
+        .await?
+        .ok_or_else(|| {
+            sea_orm::DbErr::RecordNotFound(
+                "Seeded administrator admin@mulverse.com was not found".to_owned(),
+            )
+        })?
+        .id;
 
     insert_if_missing::<entities::departments::Entity>(
         entities::departments::ActiveModel {
