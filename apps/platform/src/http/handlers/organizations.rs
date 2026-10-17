@@ -91,7 +91,7 @@ pub async fn update_organization(
     tag = "organizations",
     params(("id" = Uuid, Path, description = "Organization ID")),
     responses(
-        (status = 200, description = "Organization terminated", body = Organization),
+        (status = 200, description = "Organization and its organization-scoped data permanently deleted; audit history retained", body = Organization),
         (status = 404, description = "Organization not found")
     )
 )]
@@ -99,7 +99,7 @@ pub async fn delete_organization(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
-    let org = state.org_service.terminate_organization(id).await?;
+    let org = state.org_service.delete_organization(id).await?;
     Ok(Json(org))
 }
 

@@ -11,7 +11,8 @@ use crate::infrastructure::database::entities::{
     },
 };
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseBackend, DatabaseConnection,
+    EntityTrait, QueryFilter, QueryOrder, Set, Statement, TransactionTrait,
 };
 use uuid::Uuid;
 
@@ -101,6 +102,82 @@ impl OrganizationRepository for PgOrganizationRepository {
         }
         .update(&self.pool)
         .await?;
+        Ok(())
+    }
+
+    async fn delete(&self, id: Uuid) -> Result<()> {
+        let organization_id = id.to_string();
+        let transaction = self.pool.begin().await?;
+        let organization = OrganizationEntity::find_by_id(organization_id.clone())
+            .one(&transaction)
+            .await?;
+        if organization.is_none() {
+            transaction.rollback().await?;
+            return Err(AppError::not_found("Organization", organization_id));
+        }
+
+        let deletions = [
+            "DELETE FROM membership_roles
+             WHERE membership_id IN (
+                 SELECT id FROM organization_memberships WHERE organization_id = $1
+             ) OR role_id IN (
+                 SELECT id FROM roles WHERE organization_id = $1
+             )",
+            "DELETE FROM role_permissions
+             WHERE role_id IN (SELECT id FROM roles WHERE organization_id = $1)",
+            "DELETE FROM organization_invitations WHERE organization_id = $1",
+            "DELETE FROM activations WHERE organization_id = $1",
+            "DELETE FROM license_entitlements
+             WHERE license_id IN (SELECT id FROM licenses WHERE organization_id = $1)",
+            "DELETE FROM license_limits
+             WHERE license_id IN (SELECT id FROM licenses WHERE organization_id = $1)",
+            "DELETE FROM licenses WHERE organization_id = $1",
+            "DELETE FROM product_keys WHERE issued_to_organization_id = $1",
+            "DELETE FROM deployment_endpoints
+             WHERE deployment_id IN (
+                 SELECT id FROM product_deployments
+                 WHERE product_organization_id IN (
+                     SELECT id FROM product_organizations WHERE organization_id = $1
+                 )
+             )",
+            "DELETE FROM product_deployments
+             WHERE product_organization_id IN (
+                 SELECT id FROM product_organizations WHERE organization_id = $1
+             )",
+            "DELETE FROM orbis_api_keys
+             WHERE organization_id = $1 OR product_organization_id IN (
+                 SELECT id FROM product_organizations WHERE organization_id = $1
+             )",
+            "DELETE FROM product_organizations WHERE organization_id = $1",
+            "DELETE FROM organization_memberships WHERE organization_id = $1",
+            "DELETE FROM employees WHERE organization_id = $1",
+            "DELETE FROM departments WHERE organization_id = $1",
+            "DELETE FROM roles WHERE organization_id = $1",
+            "DELETE FROM trial_devices WHERE organization_id = $1",
+        ];
+        for deletion in deletions {
+            transaction
+                .execute(Statement::from_sql_and_values(
+                    DatabaseBackend::Postgres,
+                    deletion,
+                    [organization_id.clone().into()],
+                ))
+                .await?;
+        }
+
+        let deleted = transaction
+            .execute(Statement::from_sql_and_values(
+                DatabaseBackend::Postgres,
+                "DELETE FROM organizations WHERE id = $1",
+                [organization_id.clone().into()],
+            ))
+            .await?;
+        if deleted.rows_affected() == 0 {
+            transaction.rollback().await?;
+            return Err(AppError::not_found("Organization", organization_id));
+        }
+
+        transaction.commit().await?;
         Ok(())
     }
 

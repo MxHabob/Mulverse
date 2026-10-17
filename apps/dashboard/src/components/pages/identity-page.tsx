@@ -335,14 +335,17 @@ export const IdentityPage: React.FC = () => {
   };
 
   const deleteOrganization = async (id: string, name: string) => {
-    if (!window.confirm(`Terminate organization "${name}"? Related licenses and trial records will be retained.`)) {
+    if (!window.confirm(
+      `Permanently delete organization "${name}"? This cannot be undone. All organization data, including product connections, deployments, licenses, keys, memberships, employees, and trial records, will be deleted. Audit history will be retained.`,
+    )) {
       return;
     }
     try {
       await deleteOrgMutation.mutateAsync(id);
-      toast.success('Organization terminated');
+      if (selectedOrgId === id) setSelectedOrgId(null);
+      toast.success('Organization permanently deleted');
     } catch (error: unknown) {
-      toast.error('Failed to terminate organization', {
+      toast.error('Failed to delete organization', {
         description: extractErrorMessage(error),
       });
     }
@@ -607,18 +610,17 @@ export const IdentityPage: React.FC = () => {
                       >
                         {org.status === 'active' ? <Ban className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
                       </Button>
-                      {org.status !== 'terminated' && (
-                        <Button
-                          onClick={() => void deleteOrganization(org.id, org.name)}
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Terminate ${org.name}`}
-                          title="Terminate organization"
-                          className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      )}
+                      <Button
+                        onClick={() => void deleteOrganization(org.id, org.name)}
+                        variant="ghost"
+                        size="sm"
+                        disabled={deleteOrgMutation.isPending}
+                        aria-label={`Permanently delete ${org.name}`}
+                        title="Permanently delete organization"
+                        className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
                       {org.status === 'active' && (
                         <>
                           <Button

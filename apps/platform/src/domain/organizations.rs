@@ -110,6 +110,7 @@ pub trait OrganizationRepository: Send + Sync {
     async fn find_by_slug(&self, slug: &str) -> crate::error::Result<Option<Organization>>;
     async fn list_all(&self) -> crate::error::Result<Vec<Organization>>;
     async fn update(&self, org: &Organization) -> crate::error::Result<()>;
+    async fn delete(&self, id: Uuid) -> crate::error::Result<()>;
 
     async fn create_product_organization(
         &self,

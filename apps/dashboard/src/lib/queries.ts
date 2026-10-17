@@ -125,12 +125,14 @@ export const useDeleteOrganizationMutation = () => {
     mutationFn: async (id: string) => {
       const resp = await deleteOrganization({ path: { id } });
       if (resp.error) {
-        throw new Error(extractErrorMessage(resp.error, 'Failed to terminate organization'));
+        throw new Error(extractErrorMessage(resp.error, 'Failed to delete organization'));
       }
       return resp.data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.organizations });
+      qc.invalidateQueries({ queryKey: queryKeys.licenses });
+      qc.invalidateQueries({ queryKey: queryKeys.productKeys });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
