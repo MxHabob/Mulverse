@@ -541,7 +541,7 @@ async fn ensure_composite_indexes(db: &DatabaseConnection) -> Result<(), sea_orm
 mod tests {
     use sea_orm::{
         ActiveModelTrait, ActiveValue::Set, ColumnTrait, ConnectOptions, ConnectionTrait, Database,
-        DatabaseBackend, EntityTrait, QueryFilter, Statement,
+        DatabaseBackend, EntityTrait, QueryFilter, Schema, Statement,
     };
 
     use super::{entities, run};
@@ -571,6 +571,27 @@ mod tests {
             .await
             .expect("Failed to connect to the isolated PostgreSQL test schema");
 
+        let schema_builder = Schema::new(DatabaseBackend::Postgres);
+        let organizations_table = schema_builder
+            .create_table_from_entity(entities::organizations::Entity)
+            .if_not_exists()
+            .to_owned();
+        db.execute(db.get_database_backend().build(&organizations_table))
+            .await
+            .expect("Failed to create organizations table for seed conflict test");
+        entities::organizations::ActiveModel {
+            id: Set("99999999-9999-4999-8999-999999999999".to_owned()),
+            name: Set("Existing Mulverse tenant".to_owned()),
+            slug: Set("mulverse-technologies".to_owned()),
+            profile_json: Set(None),
+            status: Set("active".to_owned()),
+            created_at: Set(chrono::Utc::now().to_rfc3339()),
+            updated_at: Set(chrono::Utc::now().to_rfc3339()),
+        }
+        .insert(&db)
+        .await
+        .expect("Failed to create existing canonical organization");
+
         run(&db)
             .await
             .expect("Failed to initialize schema and seeds");
@@ -584,6 +605,20 @@ mod tests {
             .await
             .expect("Failed to query seeded Orbis plans");
         assert_eq!(plans.len(), 5);
+
+        let seeded_product_organization = entities::product_organizations::Entity::find()
+            .filter(
+                entities::product_organizations::Column::Id
+                    .eq("12121212-1212-4212-8212-121212121212"),
+            )
+            .one(&db)
+            .await
+            .expect("Failed to query seeded product organization")
+            .expect("Seeded product organization should exist");
+        assert_eq!(
+            seeded_product_organization.organization_id,
+            "99999999-9999-4999-8999-999999999999"
+        );
 
         let trial_limits = entities::plan_limits::Entity::find()
             .filter(
