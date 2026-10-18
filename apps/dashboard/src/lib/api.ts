@@ -1,8 +1,13 @@
 import { client } from '@mulverse/sdk';
 
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'https://api.mulverse.com').replace(
+  /\/+$/,
+  '',
+);
+
 // Configure the SDK base URL and default options
 client.setConfig({
-  baseUrl: import.meta.env.VITE_API_BASE_URL || 'https://api.mulverse.com',
+  baseUrl: apiBaseUrl,
 });
 
 /**
@@ -64,8 +69,7 @@ export async function platformAdminRequest<T>(
   headers.set('Authorization', `Bearer ${token}`);
   if (init.body !== undefined) headers.set('Content-Type', 'application/json');
 
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://api.mulverse.com';
-  const response = await fetch(`${baseUrl}/api/v1/admin${path}`, {
+  const response = await fetch(`${apiBaseUrl}/api/v1/admin${path}`, {
     ...init,
     headers,
   });
