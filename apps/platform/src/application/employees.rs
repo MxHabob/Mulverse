@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::employees::*;
-use crate::domain::organizations::OrganizationRepository;
+use crate::domain::customers::CustomerRepository;
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -56,14 +56,14 @@ pub struct UpdateEmployeeRequest {
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct UpdateDepartmentResourcesRequest {
-    pub product_ids: Vec<Uuid>,
-    pub organization_ids: Vec<Uuid>,
+    pub application_ids: Vec<Uuid>,
+    pub customer_ids: Vec<Uuid>,
 }
 
 pub struct EmployeeService {
     dept_repo: Arc<dyn DepartmentRepository>,
     emp_repo: Arc<dyn EmployeeRepository>,
-    org_repo: Arc<dyn OrganizationRepository>,
+    org_repo: Arc<dyn CustomerRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
 
@@ -71,7 +71,7 @@ impl EmployeeService {
     pub fn new(
         dept_repo: Arc<dyn DepartmentRepository>,
         emp_repo: Arc<dyn EmployeeRepository>,
-        org_repo: Arc<dyn OrganizationRepository>,
+        org_repo: Arc<dyn CustomerRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
@@ -86,10 +86,10 @@ impl EmployeeService {
 
     pub async fn create_department(
         &self,
-        org_id: Uuid,
+        customer_id: Uuid,
         req: CreateDepartmentRequest,
     ) -> Result<Department> {
-        self.create_department_for_scope(Some(org_id), req).await
+        self.create_department_for_scope(Some(customer_id), req).await
     }
 
     pub async fn create_company_department(
@@ -101,7 +101,7 @@ impl EmployeeService {
 
     async fn create_department_for_scope(
         &self,
-        org_id: Option<Uuid>,
+        customer_id: Option<Uuid>,
         req: CreateDepartmentRequest,
     ) -> Result<Department> {
         if req.name.trim().is_empty() || req.code.trim().is_empty() {
@@ -115,28 +115,28 @@ impl EmployeeService {
                 .find_by_id(parent_id)
                 .await?
                 .ok_or_else(|| AppError::not_found("Department", parent_id.to_string()))?;
-            if parent.organization_id != org_id {
+            if parent.customer_id != customer_id {
                 return Err(AppError::validation(
                     "Parent department must be in the same company or customer scope",
                 ));
             }
         }
-        let org_name = match org_id {
+        let org_name = match customer_id {
             Some(id) => Some(
                 self.org_repo
                     .find_by_id(id)
                     .await?
-                    .ok_or_else(|| AppError::not_found("Organization", id.to_string()))?
+                    .ok_or_else(|| AppError::not_found("Customer", id.to_string()))?
                     .name,
             ),
             None => None,
         };
         let code = req.code.trim().to_uppercase();
-        if self.dept_repo.find_by_code(org_id, &code).await?.is_some() {
+        if self.dept_repo.find_by_code(customer_id, &code).await?.is_some() {
             return Err(AppError::conflict(format!(
                 "Department code '{code}' already exists{}",
                 org_name
-                    .map(|name| format!(" in organization '{name}'"))
+                    .map(|name| format!(" in customer '{name}'"))
                     .unwrap_or_default()
             )));
         }
@@ -144,7 +144,7 @@ impl EmployeeService {
         let now = Utc::now();
         let dept = Department {
             id: Uuid::new_v4(),
-            organization_id: org_id,
+            customer_id: customer_id,
             parent_department_id: req.parent_department_id,
             name: req.name.trim().to_string(),
             code,
@@ -163,8 +163,8 @@ impl EmployeeService {
             "CREATE",
         )
         .with_details(format!("Created department {}", dept.name));
-        let audit = match org_id {
-            Some(id) => audit.with_organization(id),
+        let audit = match customer_id {
+            Some(id) => audit.with_customer(id),
             None => audit,
         };
         let _ = self.audit_repo.create(&audit).await;
@@ -172,12 +172,12 @@ impl EmployeeService {
         Ok(dept)
     }
 
-    pub async fn list_departments(&self, org_id: Uuid) -> Result<Vec<Department>> {
-        self.dept_repo.list_by_organization(Some(org_id)).await
+    pub async fn list_departments(&self, customer_id: Uuid) -> Result<Vec<Department>> {
+        self.dept_repo.list_by_customer(Some(customer_id)).await
     }
 
     pub async fn list_company_departments(&self) -> Result<Vec<Department>> {
-        self.dept_repo.list_by_organization(None).await
+        self.dept_repo.list_by_customer(None).await
     }
 
     pub async fn update_company_department_resources(
@@ -186,13 +186,13 @@ impl EmployeeService {
         req: UpdateDepartmentResourcesRequest,
     ) -> Result<DepartmentResources> {
         let department = self.get_department(department_id).await?;
-        if department.organization_id.is_some() {
+        if department.customer_id.is_some() {
             return Err(AppError::validation(
-                "Only company departments can be assigned products and customers",
+                "Only company departments can be assigned applications and customers",
             ));
         }
         self.dept_repo
-            .set_resources(department_id, &req.product_ids, &req.organization_ids)
+            .set_resources(department_id, &req.application_ids, &req.customer_ids)
             .await?;
         self.dept_repo.get_resources(department_id).await
     }
@@ -202,7 +202,7 @@ impl EmployeeService {
         department_id: Uuid,
     ) -> Result<DepartmentResources> {
         let department = self.get_department(department_id).await?;
-        if department.organization_id.is_some() {
+        if department.customer_id.is_some() {
             return Err(AppError::not_found(
                 "Company department",
                 department_id.to_string(),
@@ -222,10 +222,10 @@ impl EmployeeService {
 
     pub async fn create_employee(
         &self,
-        org_id: Uuid,
+        customer_id: Uuid,
         req: CreateEmployeeRequest,
     ) -> Result<Employee> {
-        self.create_employee_for_scope(Some(org_id), req, false)
+        self.create_employee_for_scope(Some(customer_id), req, false)
             .await
     }
 
@@ -240,16 +240,16 @@ impl EmployeeService {
 
     async fn create_employee_for_scope(
         &self,
-        org_id: Option<Uuid>,
+        customer_id: Option<Uuid>,
         req: CreateEmployeeRequest,
         require_company_department: bool,
     ) -> Result<Employee> {
-        let org_name = match org_id {
+        let org_name = match customer_id {
             Some(id) => Some(
                 self.org_repo
                     .find_by_id(id)
                     .await?
-                    .ok_or_else(|| AppError::not_found("Organization", id.to_string()))?
+                    .ok_or_else(|| AppError::not_found("Customer", id.to_string()))?
                     .name,
             ),
             None => None,
@@ -258,14 +258,14 @@ impl EmployeeService {
         let emp_num = req.employee_number.trim().to_uppercase();
         if self
             .emp_repo
-            .find_by_number(org_id, &emp_num)
+            .find_by_number(customer_id, &emp_num)
             .await?
             .is_some()
         {
             return Err(AppError::conflict(format!(
                 "Employee number '{emp_num}' already exists{}",
                 org_name
-                    .map(|name| format!(" in organization '{name}'"))
+                    .map(|name| format!(" in customer '{name}'"))
                     .unwrap_or_default()
             )));
         }
@@ -273,14 +273,14 @@ impl EmployeeService {
         let work_email = req.work_email.trim().to_lowercase();
         if self
             .emp_repo
-            .find_by_work_email(org_id, &work_email)
+            .find_by_work_email(customer_id, &work_email)
             .await?
             .is_some()
         {
             return Err(AppError::conflict(format!(
                 "Employee work email '{work_email}' already exists{}",
                 org_name
-                    .map(|name| format!(" in organization '{name}'"))
+                    .map(|name| format!(" in customer '{name}'"))
                     .unwrap_or_default()
             )));
         }
@@ -291,8 +291,8 @@ impl EmployeeService {
                 .find_by_id(department_id)
                 .await?
                 .ok_or_else(|| AppError::not_found("Department", department_id.to_string()))?;
-            if department.organization_id != org_id
-                || (require_company_department && department.organization_id.is_some())
+            if department.customer_id != customer_id
+                || (require_company_department && department.customer_id.is_some())
             {
                 return Err(AppError::validation(
                     "Employee department must belong to the same company or customer scope",
@@ -306,7 +306,7 @@ impl EmployeeService {
         let now = Utc::now();
         let emp = Employee {
             id: Uuid::new_v4(),
-            organization_id: org_id,
+            customer_id: customer_id,
             user_id: req.user_id,
             department_id: req.department_id,
             manager_id: req.manager_id,
@@ -331,8 +331,8 @@ impl EmployeeService {
                 "Created employee record for {} {}",
                 emp.first_name, emp.last_name
             ));
-        let audit = match org_id {
-            Some(id) => audit.with_organization(id),
+        let audit = match customer_id {
+            Some(id) => audit.with_customer(id),
             None => audit,
         };
         let _ = self.audit_repo.create(&audit).await;
@@ -340,12 +340,12 @@ impl EmployeeService {
         Ok(emp)
     }
 
-    pub async fn list_employees(&self, org_id: Uuid) -> Result<Vec<Employee>> {
-        self.emp_repo.list_by_organization(Some(org_id)).await
+    pub async fn list_employees(&self, customer_id: Uuid) -> Result<Vec<Employee>> {
+        self.emp_repo.list_by_customer(Some(customer_id)).await
     }
 
     pub async fn list_company_employees(&self) -> Result<Vec<Employee>> {
-        self.emp_repo.list_by_organization(None).await
+        self.emp_repo.list_by_customer(None).await
     }
 
     pub async fn get_employee(&self, id: Uuid) -> Result<Employee> {

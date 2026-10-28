@@ -6,26 +6,26 @@ use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::catalog::CatalogRepository;
-use crate::domain::organizations::OrganizationProfile;
-use crate::domain::organizations::{OrganizationRepository, OrganizationStatus};
-use crate::domain::product_keys::{
-    ProductKey, ProductKeyRepository, ProductKeyStatus, ProductKeyType,
+use crate::domain::customers::CustomerProfile;
+use crate::domain::customers::{CustomerRepository, CustomerStatus};
+use crate::domain::application_keys::{
+    ApplicationKey, ApplicationKeyRepository, ApplicationKeyStatus, ApplicationKeyType,
 };
-use crate::domain::products::ProductRepository;
+use crate::domain::applications::ApplicationRepository;
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct GenerateKeyRequest {
     pub edition_id: Option<Uuid>,
     pub plan_id: Option<Uuid>,
-    pub issued_to_organization_id: Option<Uuid>,
+    pub issued_to_customer_id: Option<Uuid>,
     pub validity_days: Option<i64>,
     pub license_validity_days: Option<i64>,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct GeneratedKeyResponse {
-    pub product_key: ProductKey,
+    pub application_key: ApplicationKey,
     /// The raw key string is returned ONLY ONCE upon creation and never stored.
     pub raw_key: String,
 }
@@ -37,61 +37,61 @@ pub struct RevokeKeyRequest {
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
-pub struct UpdateProductKeyRequest {
-    pub issued_to_organization_id: Option<Uuid>,
+pub struct UpdateApplicationKeyRequest {
+    pub issued_to_customer_id: Option<Uuid>,
     pub expires_at: Option<chrono::DateTime<Utc>>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
-pub struct ClaimProductKeyRequest {
-    pub product_key: String,
-    pub organization_id: Uuid,
-    pub organization_name: String,
-    pub organization_slug: String,
-    pub organization_profile: OrganizationProfile,
+pub struct ClaimApplicationKeyRequest {
+    pub application_key: String,
+    pub customer_id: Uuid,
+    pub customer_name: String,
+    pub customer_slug: String,
+    pub customer_profile: CustomerProfile,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
-pub struct ClaimProductKeyResponse {
-    pub organization_id: Uuid,
+pub struct ClaimApplicationKeyResponse {
+    pub customer_id: Uuid,
     pub license_id: Uuid,
     pub valid_until: Option<chrono::DateTime<Utc>>,
 }
 
-pub struct ProductKeyService {
-    product_key_repo: Arc<dyn ProductKeyRepository>,
-    product_repo: Arc<dyn ProductRepository>,
-    organization_repo: Arc<dyn OrganizationRepository>,
-    organization_service: Arc<crate::application::organizations::OrganizationService>,
+pub struct ApplicationKeyService {
+    application_key_repo: Arc<dyn ApplicationKeyRepository>,
+    application_repo: Arc<dyn ApplicationRepository>,
+    customer_repo: Arc<dyn CustomerRepository>,
+    customer_service: Arc<crate::application::customers::CustomerService>,
     catalog_repo: Arc<dyn CatalogRepository>,
     audit_repo: Arc<dyn AuditRepository>,
     license_service: Arc<crate::application::licenses::LicenseService>,
 }
 
-impl ProductKeyService {
+impl ApplicationKeyService {
     pub fn new(
-        product_key_repo: Arc<dyn ProductKeyRepository>,
-        product_repo: Arc<dyn ProductRepository>,
-        organization_repo: Arc<dyn OrganizationRepository>,
-        organization_service: Arc<crate::application::organizations::OrganizationService>,
+        application_key_repo: Arc<dyn ApplicationKeyRepository>,
+        application_repo: Arc<dyn ApplicationRepository>,
+        customer_repo: Arc<dyn CustomerRepository>,
+        customer_service: Arc<crate::application::customers::CustomerService>,
         catalog_repo: Arc<dyn CatalogRepository>,
         audit_repo: Arc<dyn AuditRepository>,
         license_service: Arc<crate::application::licenses::LicenseService>,
     ) -> Self {
         Self {
-            product_key_repo,
-            product_repo,
-            organization_repo,
-            organization_service,
+            application_key_repo,
+            application_repo,
+            customer_repo,
+            customer_service,
             catalog_repo,
             audit_repo,
             license_service,
         }
     }
 
-    /// Generate a cryptographically secure random product key string.
+    /// Generate a cryptographically secure random application key string.
     /// Format: `<PRODUCT_KEY>-XXXXX-XXXXX-XXXXX-XXXXX`
-    fn generate_raw_key(product_prefix: &str) -> String {
+    fn generate_raw_key(application_prefix: &str) -> String {
         const CHARSET: &[u8] = b"23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // Crockford Base32-like (no 0, 1, I, O)
         let mut rng = rand::thread_rng();
 
@@ -106,7 +106,7 @@ impl ProductKeyService {
             groups.push(chunk);
         }
 
-        format!("{}-{}", product_prefix.to_uppercase(), groups.join("-"))
+        format!("{}-{}", application_prefix.to_uppercase(), groups.join("-"))
     }
 
     /// Normalize a raw key string for hashing/lookup (strip whitespace and uppercase).
@@ -121,14 +121,14 @@ impl ProductKeyService {
 
     pub async fn generate_key(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         req: GenerateKeyRequest,
     ) -> Result<GeneratedKeyResponse> {
-        let product = self
-            .product_repo
-            .find_by_id(product_id)
+        let application = self
+            .application_repo
+            .find_by_id(application_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
+            .ok_or_else(|| AppError::not_found("Application", application_id.to_string()))?;
 
         let edition_id = match req.plan_id {
             Some(plan_id) => {
@@ -136,14 +136,14 @@ impl ProductKeyService {
                     .catalog_repo
                     .find_plan_by_id(plan_id)
                     .await?
-                    .ok_or_else(|| AppError::not_found("ProductPlan", plan_id.to_string()))?;
-                if plan.product_id != product_id
+                    .ok_or_else(|| AppError::not_found("ApplicationPlan", plan_id.to_string()))?;
+                if plan.application_id != application_id
                     || req
                         .edition_id
                         .is_some_and(|edition_id| edition_id != plan.edition_id)
                 {
                     return Err(AppError::validation(
-                        "Plan must belong to the selected product and edition",
+                        "Plan must belong to the selected application and edition",
                     ));
                 }
                 Some(plan.edition_id)
@@ -155,11 +155,11 @@ impl ProductKeyService {
                         .find_edition_by_id(edition_id)
                         .await?
                         .ok_or_else(|| {
-                            AppError::not_found("ProductEdition", edition_id.to_string())
+                            AppError::not_found("ApplicationEdition", edition_id.to_string())
                         })?;
-                    if edition.product_id != product_id {
+                    if edition.application_id != application_id {
                         return Err(AppError::validation(
-                            "Edition does not belong to the selected product",
+                            "Edition does not belong to the selected application",
                         ));
                     }
                     Some(edition_id)
@@ -175,40 +175,40 @@ impl ProductKeyService {
                 "Key and license validity must be greater than zero days",
             ));
         }
-        if let Some(organization_id) = req.issued_to_organization_id {
-            let organization = self
-                .organization_repo
-                .find_by_id(organization_id)
+        if let Some(customer_id) = req.issued_to_customer_id {
+            let customer = self
+                .customer_repo
+                .find_by_id(customer_id)
                 .await?
-                .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))?;
-            if organization.status != OrganizationStatus::Active {
-                return Err(AppError::validation("Organization is not active"));
+                .ok_or_else(|| AppError::not_found("Customer", customer_id.to_string()))?;
+            if customer.status != CustomerStatus::Active {
+                return Err(AppError::validation("Customer is not active"));
             }
         }
 
-        let raw_key = Self::generate_raw_key(&product.stable_key);
+        let raw_key = Self::generate_raw_key(&application.stable_key);
         let normalized = Self::normalize_key(&raw_key);
         let key_hash = Self::hash_key(&normalized);
         let key_prefix = raw_key.chars().take(8).collect::<String>();
 
         let now = Utc::now();
         let expires_at = req.validity_days.map(|days| now + Duration::days(days));
-        let status = ProductKeyStatus::Issued;
+        let status = ApplicationKeyStatus::Issued;
 
-        let product_key = ProductKey {
+        let application_key = ApplicationKey {
             id: Uuid::new_v4(),
-            product_id,
-            key_type: if req.issued_to_organization_id.is_some() {
-                ProductKeyType::OrganizationBound
+            application_id,
+            key_type: if req.issued_to_customer_id.is_some() {
+                ApplicationKeyType::CustomerBound
             } else {
-                ProductKeyType::Redeemable
+                ApplicationKeyType::Redeemable
             },
             edition_id,
             plan_id: req.plan_id,
             key_hash,
             key_prefix,
             status,
-            issued_to_organization_id: req.issued_to_organization_id,
+            issued_to_customer_id: req.issued_to_customer_id,
             generated_at: now,
             issued_at: Some(now),
             activated_at: None,
@@ -220,109 +220,109 @@ impl ProductKeyService {
             created_at: now,
         };
 
-        self.product_key_repo.create(&product_key).await?;
+        self.application_key_repo.create(&application_key).await?;
 
         let mut audit = AuditEvent::new(
             "PRODUCT_KEY_GENERATED",
-            "ProductKey",
-            product_key.id.to_string(),
+            "ApplicationKey",
+            application_key.id.to_string(),
             "GENERATE",
         )
-        .with_product(product_id)
+        .with_application(application_id)
         .with_details(format!(
             "Generated key with prefix {}",
-            product_key.key_prefix
+            application_key.key_prefix
         ));
 
-        if let Some(organization_id) = req.issued_to_organization_id {
-            audit = audit.with_organization(organization_id);
+        if let Some(customer_id) = req.issued_to_customer_id {
+            audit = audit.with_customer(customer_id);
         }
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(GeneratedKeyResponse {
-            product_key,
+            application_key,
             raw_key,
         })
     }
 
-    pub async fn claim_key(&self, req: ClaimProductKeyRequest) -> Result<ClaimProductKeyResponse> {
-        let normalized = Self::normalize_key(&req.product_key);
+    pub async fn claim_key(&self, req: ClaimApplicationKeyRequest) -> Result<ClaimApplicationKeyResponse> {
+        let normalized = Self::normalize_key(&req.application_key);
         if normalized.is_empty() || normalized.len() > 100 {
-            return Err(AppError::validation("Product key is invalid"));
+            return Err(AppError::validation("Application key is invalid"));
         }
         let key_hash = Self::hash_key(&normalized);
         let mut key = self
-            .product_key_repo
+            .application_key_repo
             .find_by_hash(&key_hash)
             .await?
-            .ok_or_else(|| AppError::not_found("ProductKey", "Key not recognized"))?;
+            .ok_or_else(|| AppError::not_found("ApplicationKey", "Key not recognized"))?;
 
-        if key.status != ProductKeyStatus::Issued {
-            return Err(AppError::conflict("This product key cannot be claimed"));
+        if key.status != ApplicationKeyStatus::Issued {
+            return Err(AppError::conflict("This application key cannot be claimed"));
         }
-        if key.key_type != ProductKeyType::Redeemable {
+        if key.key_type != ApplicationKeyType::Redeemable {
             return Err(AppError::validation(
-                "Organization-bound product keys must be activated directly, not claimed",
+                "Customer-bound application keys must be activated directly, not claimed",
             ));
         }
         if key
             .expires_at
             .is_some_and(|expires_at| expires_at <= Utc::now())
         {
-            return Err(AppError::forbidden("This product key has expired"));
+            return Err(AppError::forbidden("This application key has expired"));
         }
         if key
-            .issued_to_organization_id
-            .is_some_and(|organization_id| organization_id != req.organization_id)
+            .issued_to_customer_id
+            .is_some_and(|customer_id| customer_id != req.customer_id)
         {
             return Err(AppError::conflict(
-                "This product key is assigned to another organization",
+                "This application key is assigned to another customer",
             ));
         }
 
-        self.organization_service
-            .ensure_claimed_organization(
-                req.organization_id,
-                &req.organization_name,
-                &req.organization_slug,
-                req.organization_profile,
+        self.customer_service
+            .ensure_claimed_customer(
+                req.customer_id,
+                &req.customer_name,
+                &req.customer_slug,
+                req.customer_profile,
             )
             .await?;
 
-        match key.issued_to_organization_id {
-            Some(organization_id) if organization_id != req.organization_id => {
+        match key.issued_to_customer_id {
+            Some(customer_id) if customer_id != req.customer_id => {
                 return Err(AppError::conflict(
-                    "This product key is assigned to another organization",
+                    "This application key is assigned to another customer",
                 ));
             }
             Some(_) => {}
             None => {
                 let bound = self
-                    .product_key_repo
-                    .bind_unassigned_to_organization(key.id, req.organization_id)
+                    .application_key_repo
+                    .bind_unassigned_to_customer(key.id, req.customer_id)
                     .await?;
                 if !bound {
                     key = self
-                        .product_key_repo
+                        .application_key_repo
                         .find_by_id(key.id)
                         .await?
-                        .ok_or_else(|| AppError::not_found("ProductKey", key.id.to_string()))?;
-                    if key.issued_to_organization_id != Some(req.organization_id) {
+                        .ok_or_else(|| AppError::not_found("ApplicationKey", key.id.to_string()))?;
+                    if key.issued_to_customer_id != Some(req.customer_id) {
                         return Err(AppError::conflict(
-                            "This product key has already been claimed",
+                            "This application key has already been claimed",
                         ));
                     }
                 } else {
-                    key.issued_to_organization_id = Some(req.organization_id);
+                    key.issued_to_customer_id = Some(req.customer_id);
                 }
             }
         }
 
-        let license = match self.license_service.find_by_product_key_id(key.id).await? {
+        let license = match self.license_service.find_by_application_key_id(key.id).await? {
             Some(license) => {
-                if license.organization_id != req.organization_id {
+                if license.customer_id != req.customer_id {
                     return Err(AppError::conflict(
-                        "This product key is already linked to another organization license",
+                        "This application key is already linked to another customer license",
                     ));
                 }
                 license
@@ -332,11 +332,11 @@ impl ProductKeyService {
                 match self
                     .license_service
                     .create_license(crate::application::licenses::CreateLicenseRequest {
-                        product_id: key.product_id,
-                        organization_id: req.organization_id,
+                        application_id: key.application_id,
+                        customer_id: req.customer_id,
                         edition_id: key.edition_id,
                         plan_id: key.plan_id,
-                        product_key_id: key.id,
+                        application_key_id: key.id,
                         valid_from: Some(now),
                         valid_until: key
                             .license_validity_days
@@ -354,9 +354,9 @@ impl ProductKeyService {
                     Ok(details) => details.license,
                     Err(error) => {
                         if let Some(license) =
-                            self.license_service.find_by_product_key_id(key.id).await?
+                            self.license_service.find_by_application_key_id(key.id).await?
                         {
-                            if license.organization_id == req.organization_id {
+                            if license.customer_id == req.customer_id {
                                 license
                             } else {
                                 return Err(error);
@@ -371,57 +371,57 @@ impl ProductKeyService {
 
         let audit = AuditEvent::new(
             "PRODUCT_KEY_CLAIMED",
-            "ProductKey",
+            "ApplicationKey",
             key.id.to_string(),
             "CLAIM",
         )
-        .with_product(key.product_id)
-        .with_organization(req.organization_id)
-        .with_details(format!("Claimed product key {}", key.key_prefix));
+        .with_application(key.application_id)
+        .with_customer(req.customer_id)
+        .with_details(format!("Claimed application key {}", key.key_prefix));
         let _ = self.audit_repo.create(&audit).await;
 
-        Ok(ClaimProductKeyResponse {
-            organization_id: req.organization_id,
+        Ok(ClaimApplicationKeyResponse {
+            customer_id: req.customer_id,
             license_id: license.id,
             valid_until: license.valid_until,
         })
     }
 
-    pub async fn get_key_by_id(&self, id: Uuid) -> Result<ProductKey> {
-        self.product_key_repo
+    pub async fn get_key_by_id(&self, id: Uuid) -> Result<ApplicationKey> {
+        self.application_key_repo
             .find_by_id(id)
             .await?
-            .ok_or_else(|| AppError::not_found("ProductKey", id.to_string()))
+            .ok_or_else(|| AppError::not_found("ApplicationKey", id.to_string()))
     }
 
-    pub async fn find_by_raw_key(&self, raw_key: &str) -> Result<Option<ProductKey>> {
+    pub async fn find_by_raw_key(&self, raw_key: &str) -> Result<Option<ApplicationKey>> {
         let normalized = Self::normalize_key(raw_key);
         let hash = Self::hash_key(&normalized);
-        self.product_key_repo.find_by_hash(&hash).await
+        self.application_key_repo.find_by_hash(&hash).await
     }
 
-    pub async fn revoke_key(&self, id: Uuid, req: RevokeKeyRequest) -> Result<ProductKey> {
+    pub async fn revoke_key(&self, id: Uuid, req: RevokeKeyRequest) -> Result<ApplicationKey> {
         let mut key = self.get_key_by_id(id).await?;
 
-        if key.status == ProductKeyStatus::Revoked {
+        if key.status == ApplicationKeyStatus::Revoked {
             return Ok(key);
         }
 
         let now = Utc::now();
-        key.status = ProductKeyStatus::Revoked;
+        key.status = ApplicationKeyStatus::Revoked;
         key.revoked_at = Some(now);
         key.revoked_by = req.revoked_by;
         key.revocation_reason = Some(req.reason.clone());
 
-        self.product_key_repo.update(&key).await?;
+        self.application_key_repo.update(&key).await?;
 
         let audit = AuditEvent::new(
             "PRODUCT_KEY_REVOKED",
-            "ProductKey",
+            "ApplicationKey",
             key.id.to_string(),
             "REVOKE",
         )
-        .with_product(key.product_id)
+        .with_application(key.application_id)
         .with_details(format!(
             "Revoked key prefix {}: {}",
             key.key_prefix, req.reason
@@ -431,28 +431,28 @@ impl ProductKeyService {
         Ok(key)
     }
 
-    pub async fn update_key(&self, id: Uuid, req: UpdateProductKeyRequest) -> Result<ProductKey> {
+    pub async fn update_key(&self, id: Uuid, req: UpdateApplicationKeyRequest) -> Result<ApplicationKey> {
         let mut key = self.get_key_by_id(id).await?;
         if !matches!(
             key.status,
-            ProductKeyStatus::Generated | ProductKeyStatus::Issued
+            ApplicationKeyStatus::Generated | ApplicationKeyStatus::Issued
         ) {
             return Err(AppError::conflict(
-                "Only unactivated product keys can be edited",
+                "Only unactivated application keys can be edited",
             ));
         }
-        if let Some(organization_id) = req.issued_to_organization_id {
-            let organization = self
-                .organization_repo
-                .find_by_id(organization_id)
+        if let Some(customer_id) = req.issued_to_customer_id {
+            let customer = self
+                .customer_repo
+                .find_by_id(customer_id)
                 .await?
-                .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))?;
-            if organization.status != OrganizationStatus::Active {
+                .ok_or_else(|| AppError::not_found("Customer", customer_id.to_string()))?;
+            if customer.status != CustomerStatus::Active {
                 return Err(AppError::validation(
-                    "Product keys can only be assigned to active organizations",
+                    "Application keys can only be assigned to active customers",
                 ));
             }
-            key.issued_to_organization_id = Some(organization_id);
+            key.issued_to_customer_id = Some(customer_id);
         }
         if let Some(expires_at) = req.expires_at {
             if expires_at <= Utc::now() {
@@ -460,39 +460,39 @@ impl ProductKeyService {
             }
             key.expires_at = Some(expires_at);
         }
-        self.product_key_repo.update(&key).await?;
+        self.application_key_repo.update(&key).await?;
 
         let mut audit = AuditEvent::new(
             "PRODUCT_KEY_UPDATED",
-            "ProductKey",
+            "ApplicationKey",
             key.id.to_string(),
             "UPDATE",
         )
-        .with_product(key.product_id)
+        .with_application(key.application_id)
         .with_details(format!("Updated key prefix {}", key.key_prefix));
-        if let Some(organization_id) = key.issued_to_organization_id {
-            audit = audit.with_organization(organization_id);
+        if let Some(customer_id) = key.issued_to_customer_id {
+            audit = audit.with_customer(customer_id);
         }
         let _ = self.audit_repo.create(&audit).await;
         Ok(key)
     }
 
-    pub async fn list_by_product(&self, product_id: Uuid) -> Result<Vec<ProductKey>> {
-        self.product_key_repo.list_by_product(product_id).await
+    pub async fn list_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationKey>> {
+        self.application_key_repo.list_by_application(application_id).await
     }
 
-    pub async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<ProductKey>> {
-        self.product_key_repo.list_by_organization(org_id).await
+    pub async fn list_by_customer(&self, customer_id: Uuid) -> Result<Vec<ApplicationKey>> {
+        self.application_key_repo.list_by_customer(customer_id).await
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ProductKeyService;
+    use super::ApplicationKeyService;
 
     #[test]
     fn generated_key_matches_orbis_format() {
-        let key = ProductKeyService::generate_raw_key("ORBIS");
+        let key = ApplicationKeyService::generate_raw_key("ORBIS");
         let groups: Vec<_> = key.split('-').collect();
 
         assert_eq!(groups.len(), 5);

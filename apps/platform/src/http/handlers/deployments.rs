@@ -8,60 +8,60 @@ use crate::application::deployments::{
     CreateDeploymentEndpointRequest, CreateDeploymentRequest, DeploymentActor,
     UpdateDeploymentEndpointRequest, UpdateDeploymentRequest,
 };
-use crate::domain::deployments::{DeploymentEndpoint, ProductDeployment};
+use crate::domain::deployments::{DeploymentEndpoint, ApplicationDeployment};
 use crate::error::{AppError, Result};
 use crate::http::middleware::auth::AuthUser;
 use crate::http::state::AppState;
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/organizations/{org_id}/products/{product_organization_id}/deployments",
+    path = "/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/deployments",
     tag = "deployments",
     params(
-        ("org_id" = Uuid, Path, description = "Organization ID"),
-        ("product_organization_id" = Uuid, Path, description = "Organization/product relationship ID")
+        ("customer_id" = Uuid, Path, description = "Customer ID"),
+        ("application_customer_id" = Uuid, Path, description = "Customer/application relationship ID")
     ),
     security(("sessionBearer" = [])),
-    responses((status = 200, description = "Organization product deployments", body = Vec<ProductDeployment>))
+    responses((status = 200, description = "Customer application deployments", body = Vec<ApplicationDeployment>))
 )]
-pub async fn list_for_organization(
+pub async fn list_for_customer(
     auth: AuthUser,
     State(state): State<AppState>,
-    Path((org_id, product_organization_id)): Path<(Uuid, Uuid)>,
+    Path((customer_id, application_customer_id)): Path<(Uuid, Uuid)>,
 ) -> Result<impl IntoResponse> {
     require_deployment_admin(&state, &auth).await?;
     Ok(Json(
         state
             .deployment_service
-            .list_for_organization(org_id, product_organization_id)
+            .list_for_customer(customer_id, application_customer_id)
             .await?,
     ))
 }
 
 #[utoipa::path(
     post,
-    path = "/api/v1/admin/organizations/{org_id}/products/{product_organization_id}/deployments",
+    path = "/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/deployments",
     tag = "deployments",
     params(
-        ("org_id" = Uuid, Path, description = "Organization ID"),
-        ("product_organization_id" = Uuid, Path, description = "Organization/product relationship ID")
+        ("customer_id" = Uuid, Path, description = "Customer ID"),
+        ("application_customer_id" = Uuid, Path, description = "Customer/application relationship ID")
     ),
     request_body = CreateDeploymentRequest,
     security(("sessionBearer" = [])),
-    responses((status = 201, description = "Pending deployment created", body = ProductDeployment))
+    responses((status = 201, description = "Pending deployment created", body = ApplicationDeployment))
 )]
 pub async fn create(
     auth: AuthUser,
     State(state): State<AppState>,
-    Path((org_id, product_organization_id)): Path<(Uuid, Uuid)>,
+    Path((customer_id, application_customer_id)): Path<(Uuid, Uuid)>,
     Json(request): Json<CreateDeploymentRequest>,
 ) -> Result<impl IntoResponse> {
     require_deployment_admin(&state, &auth).await?;
     let deployment = state
         .deployment_service
         .create(
-            org_id,
-            product_organization_id,
+            customer_id,
+            application_customer_id,
             DeploymentActor {
                 id: auth.user.id,
                 actor_type: "user",
@@ -78,7 +78,7 @@ pub async fn create(
     tag = "deployments",
     params(("id" = Uuid, Path, description = "Deployment ID")),
     security(("sessionBearer" = [])),
-    responses((status = 200, description = "Deployment details", body = ProductDeployment))
+    responses((status = 200, description = "Deployment details", body = ApplicationDeployment))
 )]
 pub async fn get(
     auth: AuthUser,
@@ -96,7 +96,7 @@ pub async fn get(
     params(("id" = Uuid, Path, description = "Deployment ID")),
     request_body = UpdateDeploymentRequest,
     security(("sessionBearer" = [])),
-    responses((status = 200, description = "Updated deployment", body = ProductDeployment))
+    responses((status = 200, description = "Updated deployment", body = ApplicationDeployment))
 )]
 pub async fn update(
     auth: AuthUser,

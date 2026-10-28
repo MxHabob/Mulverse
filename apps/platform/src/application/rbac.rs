@@ -12,7 +12,7 @@ pub struct CreateRoleRequest {
     pub name: String,
     pub slug: String,
     pub description: Option<String>,
-    pub product_id: Option<Uuid>,
+    pub application_id: Option<Uuid>,
     pub department_id: Option<Uuid>,
     pub permission_ids: Option<Vec<Uuid>>,
 }
@@ -33,7 +33,7 @@ pub struct InviteMemberRequest {
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct InviteMemberResponse {
-    pub invitation: OrganizationInvitation,
+    pub invitation: CustomerInvitation,
     pub raw_invite_token: String,
 }
 
@@ -50,8 +50,8 @@ impl RbacService {
         }
     }
 
-    pub async fn create_role(&self, org_id: Option<Uuid>, req: CreateRoleRequest) -> Result<Role> {
-        if org_id.is_some() && req.department_id.is_some() {
+    pub async fn create_role(&self, customer_id: Option<Uuid>, req: CreateRoleRequest) -> Result<Role> {
+        if customer_id.is_some() && req.department_id.is_some() {
             return Err(AppError::validation(
                 "A role cannot be scoped to both a customer and a company department",
             ));
@@ -62,13 +62,13 @@ impl RbacService {
         let now = Utc::now();
         let role = Role {
             id: Uuid::new_v4(),
-            organization_id: org_id,
-            product_id: req.product_id,
+            customer_id: customer_id,
+            application_id: req.application_id,
             department_id: req.department_id,
             name: req.name.trim().to_string(),
             slug: req.slug.trim().to_lowercase(),
             description: req.description,
-            is_system: org_id.is_none() && req.department_id.is_none(),
+            is_system: customer_id.is_none() && req.department_id.is_none(),
             created_at: now,
             updated_at: now,
         };
@@ -85,25 +85,25 @@ impl RbacService {
 
         let mut audit = AuditEvent::new("ROLE_CREATED", "Role", role.id.to_string(), "CREATE")
             .with_details(format!("Created role {}", role.name));
-        if let Some(oid) = org_id {
-            audit = audit.with_organization(oid);
+        if let Some(oid) = customer_id {
+            audit = audit.with_customer(oid);
         }
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(role)
     }
 
-    pub async fn list_roles(&self, org_id: Uuid) -> Result<Vec<Role>> {
-        self.rbac_repo.list_roles_by_organization(org_id).await
+    pub async fn list_roles(&self, customer_id: Uuid) -> Result<Vec<Role>> {
+        self.rbac_repo.list_roles_by_customer(customer_id).await
     }
 
     pub async fn list_company_roles(&self) -> Result<Vec<Role>> {
         self.rbac_repo.list_company_roles().await
     }
 
-    pub async fn update_organization_role(
+    pub async fn update_customer_role(
         &self,
-        org_id: Uuid,
+        customer_id: Uuid,
         role_id: Uuid,
         req: UpdateRoleRequest,
     ) -> Result<Role> {
@@ -112,9 +112,9 @@ impl RbacService {
             .find_role_by_id(role_id)
             .await?
             .ok_or_else(|| AppError::not_found("Role", role_id.to_string()))?;
-        if role.is_system || role.organization_id != Some(org_id) {
+        if role.is_system || role.customer_id != Some(customer_id) {
             return Err(AppError::forbidden(
-                "Only roles belonging to this organization can be updated",
+                "Only roles belonging to this customer can be updated",
             ));
         }
         if let Some(name) = req.name {
@@ -139,27 +139,27 @@ impl RbacService {
         self.rbac_repo.update_role(&role).await?;
 
         let audit = AuditEvent::new("ROLE_UPDATED", "Role", role.id.to_string(), "UPDATE")
-            .with_organization(org_id)
+            .with_customer(customer_id)
             .with_details(format!("Updated role {}", role.name));
         let _ = self.audit_repo.create(&audit).await;
         Ok(role)
     }
 
-    pub async fn delete_organization_role(&self, org_id: Uuid, role_id: Uuid) -> Result<()> {
+    pub async fn delete_customer_role(&self, customer_id: Uuid, role_id: Uuid) -> Result<()> {
         let role = self
             .rbac_repo
             .find_role_by_id(role_id)
             .await?
             .ok_or_else(|| AppError::not_found("Role", role_id.to_string()))?;
-        if role.is_system || role.organization_id != Some(org_id) {
+        if role.is_system || role.customer_id != Some(customer_id) {
             return Err(AppError::forbidden(
-                "Only roles belonging to this organization can be deleted",
+                "Only roles belonging to this customer can be deleted",
             ));
         }
         self.rbac_repo.delete_role(role_id).await?;
 
         let audit = AuditEvent::new("ROLE_DELETED", "Role", role.id.to_string(), "DELETE")
-            .with_organization(org_id)
+            .with_customer(customer_id)
             .with_details(format!("Deleted role {}", role.name));
         let _ = self.audit_repo.create(&audit).await;
         Ok(())
@@ -186,13 +186,13 @@ impl RbacService {
             .await
     }
 
-    pub async fn list_members(&self, org_id: Uuid) -> Result<Vec<OrganizationMembership>> {
-        self.rbac_repo.list_members_by_organization(org_id).await
+    pub async fn list_members(&self, customer_id: Uuid) -> Result<Vec<CustomerMembership>> {
+        self.rbac_repo.list_members_by_customer(customer_id).await
     }
 
     pub async fn invite_member(
         &self,
-        org_id: Uuid,
+        customer_id: Uuid,
         req: InviteMemberRequest,
     ) -> Result<InviteMemberResponse> {
         let raw_token = format!("inv_{}_{}", Uuid::new_v4(), Uuid::new_v4());
@@ -200,9 +200,9 @@ impl RbacService {
         let now = Utc::now();
         let expires_at = now + Duration::days(7);
 
-        let inv = OrganizationInvitation {
+        let inv = CustomerInvitation {
             id: Uuid::new_v4(),
-            organization_id: org_id,
+            customer_id: customer_id,
             email: req.email.trim().to_lowercase(),
             role_id: req.role_id,
             token_hash,
@@ -217,11 +217,11 @@ impl RbacService {
 
         let audit = AuditEvent::new(
             "ORGANIZATION_INVITATION_SENT",
-            "OrganizationInvitation",
+            "CustomerInvitation",
             inv.id.to_string(),
             "INVITE",
         )
-        .with_organization(org_id)
+        .with_customer(customer_id)
         .with_details(format!("Sent invitation to {}", inv.email));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -235,7 +235,7 @@ impl RbacService {
         &self,
         raw_token: &str,
         user_id: Uuid,
-    ) -> Result<OrganizationMembership> {
+    ) -> Result<CustomerMembership> {
         let token_hash = blake3::hash(raw_token.as_bytes()).to_hex().to_string();
         let mut inv = self
             .rbac_repo
@@ -260,9 +260,9 @@ impl RbacService {
         inv.accepted_at = Some(now);
         self.rbac_repo.update_invitation(&inv).await?;
 
-        let membership = OrganizationMembership {
+        let membership = CustomerMembership {
             id: Uuid::new_v4(),
-            organization_id: inv.organization_id,
+            customer_id: inv.customer_id,
             user_id,
             employee_id: None,
             status: MembershipStatus::Active,
@@ -280,12 +280,12 @@ impl RbacService {
 
         let audit = AuditEvent::new(
             "ORGANIZATION_MEMBER_JOINED",
-            "OrganizationMembership",
+            "CustomerMembership",
             membership.id.to_string(),
             "JOIN",
         )
-        .with_organization(inv.organization_id)
-        .with_details(format!("User {} joined organization", user_id));
+        .with_customer(inv.customer_id)
+        .with_details(format!("User {} joined customer", user_id));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(membership)

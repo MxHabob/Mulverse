@@ -26,16 +26,16 @@ macro_rules! ensure_entity {
 pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     let schema = Schema::new(DatabaseBackend::Postgres);
 
-    ensure_entity!(db, schema, entities::products::Entity);
-    ensure_entity!(db, schema, entities::organizations::Entity);
+    ensure_entity!(db, schema, entities::applications::Entity);
+    ensure_entity!(db, schema, entities::customers::Entity);
     ensure_entity!(db, schema, entities::users::Entity);
     ensure_entity!(db, schema, entities::signing_keys::Entity);
     ensure_entity!(db, schema, entities::entitlement_definitions::Entity);
     ensure_entity!(db, schema, entities::limit_definitions::Entity);
-    ensure_entity!(db, schema, entities::product_organizations::Entity);
-    ensure_entity!(db, schema, entities::product_editions::Entity);
-    ensure_entity!(db, schema, entities::product_plans::Entity);
-    ensure_entity!(db, schema, entities::product_keys::Entity);
+    ensure_entity!(db, schema, entities::application_customers::Entity);
+    ensure_entity!(db, schema, entities::application_editions::Entity);
+    ensure_entity!(db, schema, entities::application_plans::Entity);
+    ensure_entity!(db, schema, entities::application_keys::Entity);
     ensure_entity!(db, schema, entities::departments::Entity);
     ensure_entity!(db, schema, entities::roles::Entity);
     ensure_entity!(db, schema, entities::deployments::Entity);
@@ -44,8 +44,8 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::employees::Entity);
     ensure_entity!(db, schema, entities::permissions::Entity);
     ensure_entity!(db, schema, entities::release_channels::Entity);
-    ensure_entity!(db, schema, entities::organization_memberships::Entity);
-    ensure_entity!(db, schema, entities::organization_invitations::Entity);
+    ensure_entity!(db, schema, entities::customer_memberships::Entity);
+    ensure_entity!(db, schema, entities::customer_invitations::Entity);
     ensure_entity!(db, schema, entities::licenses::Entity);
     ensure_entity!(db, schema, entities::license_entitlements::Entity);
     ensure_entity!(db, schema, entities::license_limits::Entity);
@@ -114,13 +114,13 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
         if has_legacy_activation_limit {
             tx.execute_unprepared(
             "INSERT INTO limit_definitions
-                (id, product_id, stable_key, name, description, unit, status, created_at, updated_at)
-             SELECT gen_random_uuid()::text, licenses.product_id, 'devices.max',
+                (id, application_id, stable_key, name, description, unit, status, created_at, updated_at)
+             SELECT gen_random_uuid()::text, licenses.application_id, 'devices.max',
                     'Maximum Devices', 'Maximum concurrently activated devices.',
                     'devices', 'active', NOW()::text, NOW()::text
              FROM licenses
              WHERE licenses.max_activations IS NOT NULL
-             ON CONFLICT (product_id, stable_key) DO NOTHING",
+             ON CONFLICT (application_id, stable_key) DO NOTHING",
         )
         .await?;
             let insert_license_limits = if has_legacy_limit_key {
@@ -130,7 +130,7 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
                         limit_definitions.stable_key, licenses.max_activations::BIGINT, NOW()::text
                  FROM licenses
                  JOIN limit_definitions
-                   ON limit_definitions.product_id = licenses.product_id
+                   ON limit_definitions.application_id = licenses.application_id
                   AND limit_definitions.stable_key = 'devices.max'
                  WHERE licenses.max_activations IS NOT NULL
                  ON CONFLICT (license_id, limit_definition_id)
@@ -142,7 +142,7 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
                         licenses.max_activations::BIGINT, NOW()::text
                  FROM licenses
                  JOIN limit_definitions
-                   ON limit_definitions.product_id = licenses.product_id
+                   ON limit_definitions.application_id = licenses.application_id
                   AND limit_definitions.stable_key = 'devices.max'
                  WHERE licenses.max_activations IS NOT NULL
                  ON CONFLICT (license_id, limit_definition_id)
@@ -184,47 +184,47 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
         }
 
         tx.execute_unprepared(
-            "CREATE UNIQUE INDEX IF NOT EXISTS uq_product_editions_product_id_id
-             ON product_editions (product_id, id);
-         CREATE UNIQUE INDEX IF NOT EXISTS uq_product_plans_product_id_id
-             ON product_plans (product_id, id);
-         CREATE UNIQUE INDEX IF NOT EXISTS uq_product_plans_id_edition_id
-             ON product_plans (id, edition_id);
-         CREATE UNIQUE INDEX IF NOT EXISTS uq_product_organizations_product_org_id
-             ON product_organizations (product_id, organization_id, id);
-         CREATE UNIQUE INDEX IF NOT EXISTS uq_licenses_id_product_org
-             ON licenses (id, product_id, organization_id);
-         ALTER TABLE product_plans
-             ADD CONSTRAINT fk_plans_edition_product
-             FOREIGN KEY (product_id, edition_id)
-             REFERENCES product_editions (product_id, id);
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_application_editions_application_id_id
+             ON application_editions (application_id, id);
+         CREATE UNIQUE INDEX IF NOT EXISTS uq_application_plans_application_id_id
+             ON application_plans (application_id, id);
+         CREATE UNIQUE INDEX IF NOT EXISTS uq_application_plans_id_edition_id
+             ON application_plans (id, edition_id);
+         CREATE UNIQUE INDEX IF NOT EXISTS uq_application_customers_application_customer_id
+             ON application_customers (application_id, customer_id, id);
+         CREATE UNIQUE INDEX IF NOT EXISTS uq_licenses_id_application_org
+             ON licenses (id, application_id, customer_id);
+         ALTER TABLE application_plans
+             ADD CONSTRAINT fk_plans_edition_application
+             FOREIGN KEY (application_id, edition_id)
+             REFERENCES application_editions (application_id, id);
          ALTER TABLE licenses
-             ADD CONSTRAINT fk_licenses_edition_product
-             FOREIGN KEY (product_id, edition_id)
-             REFERENCES product_editions (product_id, id),
-             ADD CONSTRAINT fk_licenses_plan_product
-             FOREIGN KEY (product_id, plan_id)
-             REFERENCES product_plans (product_id, id),
+             ADD CONSTRAINT fk_licenses_edition_application
+             FOREIGN KEY (application_id, edition_id)
+             REFERENCES application_editions (application_id, id),
+             ADD CONSTRAINT fk_licenses_plan_application
+             FOREIGN KEY (application_id, plan_id)
+             REFERENCES application_plans (application_id, id),
              ADD CONSTRAINT fk_licenses_plan_edition
              FOREIGN KEY (plan_id, edition_id)
-             REFERENCES product_plans (id, edition_id),
-             ADD CONSTRAINT fk_licenses_product_organization
-             FOREIGN KEY (product_id, organization_id, product_organization_id)
-             REFERENCES product_organizations (product_id, organization_id, id);
-         ALTER TABLE product_keys
-             ADD CONSTRAINT fk_product_keys_edition_product
-             FOREIGN KEY (product_id, edition_id)
-             REFERENCES product_editions (product_id, id),
-             ADD CONSTRAINT fk_product_keys_plan_product
-             FOREIGN KEY (product_id, plan_id)
-             REFERENCES product_plans (product_id, id),
-             ADD CONSTRAINT fk_product_keys_plan_edition
+             REFERENCES application_plans (id, edition_id),
+             ADD CONSTRAINT fk_licenses_application_customer
+             FOREIGN KEY (application_id, customer_id, application_customer_id)
+             REFERENCES application_customers (application_id, customer_id, id);
+         ALTER TABLE application_keys
+             ADD CONSTRAINT fk_application_keys_edition_application
+             FOREIGN KEY (application_id, edition_id)
+             REFERENCES application_editions (application_id, id),
+             ADD CONSTRAINT fk_application_keys_plan_application
+             FOREIGN KEY (application_id, plan_id)
+             REFERENCES application_plans (application_id, id),
+             ADD CONSTRAINT fk_application_keys_plan_edition
              FOREIGN KEY (plan_id, edition_id)
-             REFERENCES product_plans (id, edition_id);
+             REFERENCES application_plans (id, edition_id);
          ALTER TABLE activations
              ADD CONSTRAINT fk_activations_license_context
-             FOREIGN KEY (license_id, product_id, organization_id)
-             REFERENCES licenses (id, product_id, organization_id);
+             FOREIGN KEY (license_id, application_id, customer_id)
+             REFERENCES licenses (id, application_id, customer_id);
          ALTER TABLE license_entitlements
              ADD CONSTRAINT fk_license_entitlements_definition
              FOREIGN KEY (entitlement_definition_id)
@@ -266,17 +266,17 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
         tx.commit().await?;
     }
 
-    let organization_profile_migration_applied = db
+    let customer_profile_migration_applied = db
         .query_one(Statement::from_string(
             DatabaseBackend::Postgres,
             "SELECT version FROM schema_migrations WHERE version = 3".to_owned(),
         ))
         .await?
         .is_some();
-    if !organization_profile_migration_applied {
+    if !customer_profile_migration_applied {
         let tx = db.begin().await?;
         tx.execute_unprepared(
-            "ALTER TABLE organizations ADD COLUMN IF NOT EXISTS profile_json TEXT",
+            "ALTER TABLE customers ADD COLUMN IF NOT EXISTS profile_json TEXT",
         )
         .await?;
         tx.execute(Statement::from_string(
@@ -297,7 +297,7 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
     if !key_license_term_migration_applied {
         let tx = db.begin().await?;
         tx.execute_unprepared(
-            "ALTER TABLE product_keys
+            "ALTER TABLE application_keys
              ADD COLUMN IF NOT EXISTS license_validity_days BIGINT",
         )
         .await?;
@@ -319,12 +319,12 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
     if !key_type_migration_applied {
         let tx = db.begin().await?;
         tx.execute_unprepared(
-            "ALTER TABLE product_keys
-             ADD COLUMN IF NOT EXISTS key_type TEXT NOT NULL DEFAULT 'organization_bound';
-             UPDATE product_keys
+            "ALTER TABLE application_keys
+             ADD COLUMN IF NOT EXISTS key_type TEXT NOT NULL DEFAULT 'customer_bound';
+             UPDATE application_keys
              SET key_type = CASE
-                 WHEN issued_to_organization_id IS NULL THEN 'redeemable'
-                 ELSE 'organization_bound'
+                 WHEN issued_to_customer_id IS NULL THEN 'redeemable'
+                 ELSE 'customer_bound'
              END",
         )
         .await?;
@@ -346,16 +346,16 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
     if !company_scope_migration_applied {
         let tx = db.begin().await?;
         tx.execute_unprepared(
-            "ALTER TABLE departments ALTER COLUMN organization_id DROP NOT NULL;
-             ALTER TABLE employees ALTER COLUMN organization_id DROP NOT NULL;
+            "ALTER TABLE departments ALTER COLUMN customer_id DROP NOT NULL;
+             ALTER TABLE employees ALTER COLUMN customer_id DROP NOT NULL;
              ALTER TABLE roles ADD COLUMN IF NOT EXISTS department_id TEXT;
              CREATE INDEX IF NOT EXISTS idx_roles_department_id ON roles (department_id);
              CREATE UNIQUE INDEX IF NOT EXISTS idx_departments_company_code
-                 ON departments (code) WHERE organization_id IS NULL;
+                 ON departments (code) WHERE customer_id IS NULL;
              CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_company_number
-                 ON employees (employee_number) WHERE organization_id IS NULL;
+                 ON employees (employee_number) WHERE customer_id IS NULL;
              CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_company_email
-                 ON employees (work_email) WHERE organization_id IS NULL;
+                 ON employees (work_email) WHERE customer_id IS NULL;
              CREATE INDEX IF NOT EXISTS idx_department_resources_resource
                  ON department_resources (resource_type, resource_id);
              DO $$ BEGIN
@@ -385,26 +385,26 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
 async fn ensure_composite_indexes(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     let indexes = [
         Index::create()
-            .name("idx_product_organizations_product_org")
-            .table(entities::product_organizations::Entity)
-            .col(entities::product_organizations::Column::ProductId)
-            .col(entities::product_organizations::Column::OrganizationId)
+            .name("idx_application_customers_application_org")
+            .table(entities::application_customers::Entity)
+            .col(entities::application_customers::Column::ApplicationId)
+            .col(entities::application_customers::Column::CustomerId)
             .unique()
             .if_not_exists()
             .to_owned(),
         Index::create()
-            .name("idx_product_editions_product_stable_key")
-            .table(entities::product_editions::Entity)
-            .col(entities::product_editions::Column::ProductId)
-            .col(entities::product_editions::Column::StableKey)
+            .name("idx_application_editions_application_stable_key")
+            .table(entities::application_editions::Entity)
+            .col(entities::application_editions::Column::ApplicationId)
+            .col(entities::application_editions::Column::StableKey)
             .unique()
             .if_not_exists()
             .to_owned(),
         Index::create()
-            .name("idx_product_plans_edition_stable_key")
-            .table(entities::product_plans::Entity)
-            .col(entities::product_plans::Column::EditionId)
-            .col(entities::product_plans::Column::StableKey)
+            .name("idx_application_plans_edition_stable_key")
+            .table(entities::application_plans::Entity)
+            .col(entities::application_plans::Column::EditionId)
+            .col(entities::application_plans::Column::StableKey)
             .unique()
             .if_not_exists()
             .to_owned(),
@@ -433,17 +433,17 @@ async fn ensure_composite_indexes(db: &DatabaseConnection) -> Result<(), sea_orm
             .if_not_exists()
             .to_owned(),
         Index::create()
-            .name("idx_release_channels_product_stable_key")
+            .name("idx_release_channels_application_stable_key")
             .table(entities::release_channels::Entity)
-            .col(entities::release_channels::Column::ProductId)
+            .col(entities::release_channels::Column::ApplicationId)
             .col(entities::release_channels::Column::StableKey)
             .unique()
             .if_not_exists()
             .to_owned(),
         Index::create()
-            .name("idx_releases_product_version")
+            .name("idx_releases_application_version")
             .table(entities::releases::Entity)
-            .col(entities::releases::Column::ProductId)
+            .col(entities::releases::Column::ApplicationId)
             .col(entities::releases::Column::Version)
             .unique()
             .if_not_exists()
@@ -473,34 +473,34 @@ async fn ensure_composite_indexes(db: &DatabaseConnection) -> Result<(), sea_orm
             .if_not_exists()
             .to_owned(),
         Index::create()
-            .name("idx_departments_organization_code")
+            .name("idx_departments_customer_code")
             .table(entities::departments::Entity)
-            .col(entities::departments::Column::OrganizationId)
+            .col(entities::departments::Column::CustomerId)
             .col(entities::departments::Column::Code)
             .unique()
             .if_not_exists()
             .to_owned(),
         Index::create()
-            .name("idx_employees_organization_number")
+            .name("idx_employees_customer_number")
             .table(entities::employees::Entity)
-            .col(entities::employees::Column::OrganizationId)
+            .col(entities::employees::Column::CustomerId)
             .col(entities::employees::Column::EmployeeNumber)
             .unique()
             .if_not_exists()
             .to_owned(),
         Index::create()
-            .name("idx_employees_organization_email")
+            .name("idx_employees_customer_email")
             .table(entities::employees::Entity)
-            .col(entities::employees::Column::OrganizationId)
+            .col(entities::employees::Column::CustomerId)
             .col(entities::employees::Column::WorkEmail)
             .unique()
             .if_not_exists()
             .to_owned(),
         Index::create()
-            .name("idx_organization_memberships_organization_user")
-            .table(entities::organization_memberships::Entity)
-            .col(entities::organization_memberships::Column::OrganizationId)
-            .col(entities::organization_memberships::Column::UserId)
+            .name("idx_customer_memberships_customer_user")
+            .table(entities::customer_memberships::Entity)
+            .col(entities::customer_memberships::Column::CustomerId)
+            .col(entities::customer_memberships::Column::UserId)
             .unique()
             .if_not_exists()
             .to_owned(),
@@ -514,17 +514,17 @@ async fn ensure_composite_indexes(db: &DatabaseConnection) -> Result<(), sea_orm
             .if_not_exists()
             .to_owned(),
         Index::create()
-            .name("idx_entitlement_definitions_product_stable_key")
+            .name("idx_entitlement_definitions_application_stable_key")
             .table(entities::entitlement_definitions::Entity)
-            .col(entities::entitlement_definitions::Column::ProductId)
+            .col(entities::entitlement_definitions::Column::ApplicationId)
             .col(entities::entitlement_definitions::Column::StableKey)
             .unique()
             .if_not_exists()
             .to_owned(),
         Index::create()
-            .name("idx_limit_definitions_product_stable_key")
+            .name("idx_limit_definitions_application_stable_key")
             .table(entities::limit_definitions::Entity)
-            .col(entities::limit_definitions::Column::ProductId)
+            .col(entities::limit_definitions::Column::ApplicationId)
             .col(entities::limit_definitions::Column::StableKey)
             .unique()
             .if_not_exists()
@@ -572,14 +572,14 @@ mod tests {
             .expect("Failed to connect to the isolated PostgreSQL test schema");
 
         let schema_builder = Schema::new(DatabaseBackend::Postgres);
-        let organizations_table = schema_builder
-            .create_table_from_entity(entities::organizations::Entity)
+        let customers_table = schema_builder
+            .create_table_from_entity(entities::customers::Entity)
             .if_not_exists()
             .to_owned();
-        db.execute(db.get_database_backend().build(&organizations_table))
+        db.execute(db.get_database_backend().build(&customers_table))
             .await
-            .expect("Failed to create organizations table for seed conflict test");
-        entities::organizations::ActiveModel {
+            .expect("Failed to create customers table for seed conflict test");
+        entities::customers::ActiveModel {
             id: Set("99999999-9999-4999-8999-999999999999".to_owned()),
             name: Set("Existing Mulverse tenant".to_owned()),
             slug: Set("mulverse-technologies".to_owned()),
@@ -590,15 +590,15 @@ mod tests {
         }
         .insert(&db)
         .await
-        .expect("Failed to create existing canonical organization");
+        .expect("Failed to create existing canonical customer");
 
         run(&db)
             .await
             .expect("Failed to initialize schema and seeds");
 
-        let plans = entities::product_plans::Entity::find()
+        let plans = entities::application_plans::Entity::find()
             .filter(
-                entities::product_plans::Column::ProductId
+                entities::application_plans::Column::ApplicationId
                     .eq("11111111-1111-4111-8111-111111111111"),
             )
             .all(&db)
@@ -606,17 +606,17 @@ mod tests {
             .expect("Failed to query seeded Orbis plans");
         assert_eq!(plans.len(), 5);
 
-        let seeded_product_organization = entities::product_organizations::Entity::find()
+        let seeded_application_customer = entities::application_customers::Entity::find()
             .filter(
-                entities::product_organizations::Column::Id
+                entities::application_customers::Column::Id
                     .eq("12121212-1212-4212-8212-121212121212"),
             )
             .one(&db)
             .await
-            .expect("Failed to query seeded product organization")
-            .expect("Seeded product organization should exist");
+            .expect("Failed to query seeded application customer")
+            .expect("Seeded application customer should exist");
         assert_eq!(
-            seeded_product_organization.organization_id,
+            seeded_application_customer.customer_id,
             "99999999-9999-4999-8999-999999999999"
         );
 
@@ -674,11 +674,11 @@ mod tests {
                 .await
                 .expect("Failed to query company administration department")
                 .expect("Company administration department should be seeded");
-        assert!(company_department.organization_id.is_none());
+        assert!(company_department.customer_id.is_none());
 
         let company_employee = entities::employees::Entity::find()
             .filter(entities::employees::Column::UserId.eq(user.id))
-            .filter(entities::employees::Column::OrganizationId.is_null())
+            .filter(entities::employees::Column::CustomerId.is_null())
             .one(&db)
             .await
             .expect("Failed to query internal company employee")

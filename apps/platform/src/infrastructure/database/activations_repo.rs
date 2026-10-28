@@ -35,8 +35,8 @@ impl ActivationRepository for PgActivationRepository {
         ActiveModel {
             id: Set(a.id.to_string()),
             license_id: Set(a.license_id.to_string()),
-            product_id: Set(a.product_id.to_string()),
-            organization_id: Set(a.organization_id.to_string()),
+            application_id: Set(a.application_id.to_string()),
+            customer_id: Set(a.customer_id.to_string()),
             installation_id: Set(a.installation_id.clone()),
             platform: Set(a.platform.clone()),
             app_version: Set(a.app_version.clone()),
@@ -84,9 +84,9 @@ impl ActivationRepository for PgActivationRepository {
         Ok(models.into_iter().map(Model::into_domain).collect())
     }
 
-    async fn list_by_product(&self, product_id: Uuid) -> Result<Vec<Activation>> {
+    async fn list_by_application(&self, application_id: Uuid) -> Result<Vec<Activation>> {
         let models = Entity::find()
-            .filter(Column::ProductId.eq(product_id.to_string()))
+            .filter(Column::ApplicationId.eq(application_id.to_string()))
             .order_by_desc(Column::ActivatedAt)
             .all(&self.pool)
             .await?;
@@ -126,8 +126,8 @@ impl Model {
         Activation {
             id: Uuid::parse_str(&self.id).unwrap(),
             license_id: Uuid::parse_str(&self.license_id).unwrap(),
-            product_id: Uuid::parse_str(&self.product_id).unwrap(),
-            organization_id: Uuid::parse_str(&self.organization_id).unwrap(),
+            application_id: Uuid::parse_str(&self.application_id).unwrap(),
+            customer_id: Uuid::parse_str(&self.customer_id).unwrap(),
             installation_id: self.installation_id,
             platform: self.platform,
             app_version: self.app_version,

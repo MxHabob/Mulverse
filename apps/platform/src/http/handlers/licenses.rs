@@ -134,38 +134,38 @@ pub async fn renew_license(
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/products/{product_id}/licenses",
+    path = "/api/v1/admin/applications/{application_id}/licenses",
     tag = "licenses",
     params(
-        ("product_id" = Uuid, Path, description = "Product ID")
+        ("application_id" = Uuid, Path, description = "Application ID")
     ),
     responses(
-        (status = 200, description = "List licenses for product", body = Vec<License>)
+        (status = 200, description = "List licenses for application", body = Vec<License>)
     )
 )]
-pub async fn list_licenses_by_product(
+pub async fn list_licenses_by_application(
     State(state): State<AppState>,
-    Path(product_id): Path<Uuid>,
+    Path(application_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
-    let licenses = state.license_service.list_by_product(product_id).await?;
+    let licenses = state.license_service.list_by_application(application_id).await?;
     Ok(Json(licenses))
 }
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/organizations/{id}/licenses",
+    path = "/api/v1/admin/customers/{id}/licenses",
     tag = "licenses",
     params(
-        ("id" = Uuid, Path, description = "Organization ID")
+        ("id" = Uuid, Path, description = "Customer ID")
     ),
     responses(
-        (status = 200, description = "List licenses for organization", body = Vec<License>)
+        (status = 200, description = "List licenses for customer", body = Vec<License>)
     )
 )]
-pub async fn list_licenses_by_org(
+pub async fn list_licenses_by_customer(
     State(state): State<AppState>,
-    Path(org_id): Path<Uuid>,
+    Path(customer_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
-    let licenses = state.license_service.list_by_organization(org_id).await?;
+    let licenses = state.license_service.list_by_customer(customer_id).await?;
     Ok(Json(licenses))
 }

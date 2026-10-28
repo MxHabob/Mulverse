@@ -4,80 +4,80 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
-use crate::domain::organizations::{
-    Organization, OrganizationProfile, OrganizationRepository, OrganizationStatus,
-    ProductOrganization, ProductOrganizationStatus,
+use crate::domain::customers::{
+    Customer, CustomerProfile, CustomerRepository, CustomerStatus,
+    ApplicationCustomer, ApplicationCustomerStatus,
 };
-use crate::domain::products::ProductRepository;
+use crate::domain::applications::ApplicationRepository;
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
-pub struct CreateOrganizationRequest {
+pub struct CreateCustomerRequest {
     pub name: String,
     pub slug: String,
-    pub profile: Option<OrganizationProfile>,
+    pub profile: Option<CustomerProfile>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
-pub struct UpdateOrganizationRequest {
+pub struct UpdateCustomerRequest {
     pub name: Option<String>,
     pub slug: Option<String>,
-    pub status: Option<OrganizationStatus>,
-    pub profile: Option<OrganizationProfile>,
+    pub status: Option<CustomerStatus>,
+    pub profile: Option<CustomerProfile>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
-pub struct AttachProductRequest {
-    pub product_id: Uuid,
+pub struct AttachApplicationRequest {
+    pub application_id: Uuid,
     pub environment: Option<String>,
 }
 
-pub struct OrganizationService {
-    org_repo: Arc<dyn OrganizationRepository>,
-    product_repo: Arc<dyn ProductRepository>,
+pub struct CustomerService {
+    org_repo: Arc<dyn CustomerRepository>,
+    application_repo: Arc<dyn ApplicationRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
 
-impl OrganizationService {
+impl CustomerService {
     pub fn new(
-        org_repo: Arc<dyn OrganizationRepository>,
-        product_repo: Arc<dyn ProductRepository>,
+        org_repo: Arc<dyn CustomerRepository>,
+        application_repo: Arc<dyn ApplicationRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
             org_repo,
-            product_repo,
+            application_repo,
             audit_repo,
         }
     }
 
-    pub async fn create_organization(
+    pub async fn create_customer(
         &self,
-        req: CreateOrganizationRequest,
-    ) -> Result<Organization> {
+        req: CreateCustomerRequest,
+    ) -> Result<Customer> {
         let name = req.name.trim().to_string();
         if name.is_empty() {
-            return Err(AppError::validation("Organization name cannot be empty"));
+            return Err(AppError::validation("Customer name cannot be empty"));
         }
         let slug = req.slug.trim().to_lowercase();
         if slug.is_empty() {
-            return Err(AppError::validation("Organization slug cannot be empty"));
+            return Err(AppError::validation("Customer slug cannot be empty"));
         }
 
         if let Some(existing) = self.org_repo.find_by_slug(&slug).await? {
             return Err(AppError::conflict(format!(
-                "Organization with slug '{slug}' already exists (ID: {})",
+                "Customer with slug '{slug}' already exists (ID: {})",
                 existing.id
             )));
         }
 
         let now = Utc::now();
-        let org = Organization {
+        let org = Customer {
             id: Uuid::new_v4(),
             name,
             slug,
             profile: req.profile,
-            status: OrganizationStatus::Active,
+            status: CustomerStatus::Active,
             created_at: now,
             updated_at: now,
         };
@@ -86,29 +86,29 @@ impl OrganizationService {
 
         let audit = AuditEvent::new(
             "ORGANIZATION_CREATED",
-            "Organization",
+            "Customer",
             org.id.to_string(),
             "CREATE",
         )
-        .with_organization(org.id)
-        .with_details(format!("Created organization {}", org.name));
+        .with_customer(org.id)
+        .with_details(format!("Created customer {}", org.name));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(org)
     }
 
-    pub async fn ensure_claimed_organization(
+    pub async fn ensure_claimed_customer(
         &self,
         id: Uuid,
         name: &str,
         slug: &str,
-        profile: OrganizationProfile,
-    ) -> Result<Organization> {
+        profile: CustomerProfile,
+    ) -> Result<Customer> {
         let name = name.trim();
         let slug = slug.trim().to_lowercase();
         if name.is_empty() || name.chars().count() > 200 {
             return Err(AppError::validation(
-                "Organization name must contain 1 to 200 characters",
+                "Customer name must contain 1 to 200 characters",
             ));
         }
         if slug.is_empty()
@@ -118,59 +118,59 @@ impl OrganizationService {
                 .all(|character| character.is_ascii_alphanumeric() || character == '-')
         {
             return Err(AppError::validation(
-                "Organization slug must contain up to 100 letters, numbers, or hyphens",
+                "Customer slug must contain up to 100 letters, numbers, or hyphens",
             ));
         }
         Self::validate_claimed_profile(&profile)?;
 
-        if let Some(mut organization) = self.org_repo.find_by_id(id).await? {
-            if organization.status != OrganizationStatus::Active {
+        if let Some(mut customer) = self.org_repo.find_by_id(id).await? {
+            if customer.status != CustomerStatus::Active {
                 return Err(AppError::forbidden(
-                    "The claimed organization is not active",
+                    "The claimed customer is not active",
                 ));
             }
-            if organization.name != name || organization.slug != slug {
+            if customer.name != name || customer.slug != slug {
                 return Err(AppError::conflict(
-                    "The organization identity does not match the existing organization",
+                    "The customer identity does not match the existing customer",
                 ));
             }
-            if organization.profile.as_ref() != Some(&profile) {
-                organization.profile = Some(profile);
-                organization.updated_at = Utc::now();
-                self.org_repo.update(&organization).await?;
+            if customer.profile.as_ref() != Some(&profile) {
+                customer.profile = Some(profile);
+                customer.updated_at = Utc::now();
+                self.org_repo.update(&customer).await?;
             }
-            return Ok(organization);
+            return Ok(customer);
         }
 
         if let Some(existing) = self.org_repo.find_by_slug(&slug).await? {
             return Err(AppError::conflict(format!(
-                "Organization slug '{slug}' is already assigned to {}",
+                "Customer slug '{slug}' is already assigned to {}",
                 existing.id
             )));
         }
 
         let now = Utc::now();
-        let organization = Organization {
+        let customer = Customer {
             id,
             name: name.to_owned(),
             slug,
             profile: Some(profile),
-            status: OrganizationStatus::Active,
+            status: CustomerStatus::Active,
             created_at: now,
             updated_at: now,
         };
-        self.org_repo.create(&organization).await?;
-        Ok(organization)
+        self.org_repo.create(&customer).await?;
+        Ok(customer)
     }
 
-    pub async fn get_organization(&self, id: Uuid) -> Result<Organization> {
+    pub async fn get_customer(&self, id: Uuid) -> Result<Customer> {
         self.org_repo
             .find_by_id(id)
             .await?
-            .ok_or_else(|| AppError::not_found("Organization", id.to_string()))
+            .ok_or_else(|| AppError::not_found("Customer", id.to_string()))
     }
 
-    fn validate_claimed_profile(profile: &OrganizationProfile) -> Result<()> {
+    fn validate_claimed_profile(profile: &CustomerProfile) -> Result<()> {
         if profile.institution_type.trim().is_empty()
             || profile.institution_type.chars().count() > 50
             || profile
@@ -178,7 +178,7 @@ impl OrganizationService {
                 .as_ref()
                 .is_some_and(|value| value.chars().count() > 200)
             || profile
-                .organization_size
+                .customer_size
                 .as_ref()
                 .is_some_and(|value| value.chars().count() > 50)
             || profile
@@ -210,29 +210,29 @@ impl OrganizationService {
             || profile.latitude.is_some() != profile.longitude.is_some()
         {
             return Err(AppError::validation(
-                "Organization profile contains missing or oversized fields",
+                "Customer profile contains missing or oversized fields",
             ));
         }
         Ok(())
     }
 
-    pub async fn get_organization_by_slug(&self, slug: &str) -> Result<Organization> {
+    pub async fn get_customer_by_slug(&self, slug: &str) -> Result<Customer> {
         self.org_repo
             .find_by_slug(slug)
             .await?
-            .ok_or_else(|| AppError::not_found("Organization", slug))
+            .ok_or_else(|| AppError::not_found("Customer", slug))
     }
 
-    pub async fn list_organizations(&self) -> Result<Vec<Organization>> {
+    pub async fn list_customers(&self) -> Result<Vec<Customer>> {
         self.org_repo.list_all().await
     }
 
-    pub async fn update_organization(
+    pub async fn update_customer(
         &self,
         id: Uuid,
-        req: UpdateOrganizationRequest,
-    ) -> Result<Organization> {
-        let mut org = self.get_organization(id).await?;
+        req: UpdateCustomerRequest,
+    ) -> Result<Customer> {
+        let mut org = self.get_customer(id).await?;
 
         if let Some(name) = req.name {
             let name = name.trim().to_string();
@@ -249,13 +249,13 @@ impl OrganizationService {
                     .all(|character| character.is_ascii_alphanumeric() || character == '-')
             {
                 return Err(AppError::validation(
-                    "Organization slug must contain up to 100 letters, numbers, or hyphens",
+                    "Customer slug must contain up to 100 letters, numbers, or hyphens",
                 ));
             }
             if slug != org.slug {
                 if let Some(existing) = self.org_repo.find_by_slug(&slug).await? {
                     return Err(AppError::conflict(format!(
-                        "Organization with slug '{slug}' already exists (ID: {})",
+                        "Customer with slug '{slug}' already exists (ID: {})",
                         existing.id
                     )));
                 }
@@ -275,99 +275,99 @@ impl OrganizationService {
 
         let audit = AuditEvent::new(
             "ORGANIZATION_UPDATED",
-            "Organization",
+            "Customer",
             org.id.to_string(),
             "UPDATE",
         )
-        .with_organization(org.id)
-        .with_details(format!("Updated organization {}", org.name));
+        .with_customer(org.id)
+        .with_details(format!("Updated customer {}", org.name));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(org)
     }
 
-    pub async fn delete_organization(&self, id: Uuid) -> Result<Organization> {
-        let org = self.get_organization(id).await?;
+    pub async fn delete_customer(&self, id: Uuid) -> Result<Customer> {
+        let org = self.get_customer(id).await?;
         self.org_repo.delete(id).await?;
 
         let audit = AuditEvent::new(
             "ORGANIZATION_DELETED",
-            "Organization",
+            "Customer",
             org.id.to_string(),
             "DELETE",
         )
-        .with_organization(org.id)
-        .with_details(format!("Permanently deleted organization {}", org.name));
+        .with_customer(org.id)
+        .with_details(format!("Permanently deleted customer {}", org.name));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(org)
     }
 
-    pub async fn attach_product(
+    pub async fn attach_application(
         &self,
-        org_id: Uuid,
-        req: AttachProductRequest,
-    ) -> Result<ProductOrganization> {
+        customer_id: Uuid,
+        req: AttachApplicationRequest,
+    ) -> Result<ApplicationCustomer> {
         // Validate org exists
-        let org = self.get_organization(org_id).await?;
+        let org = self.get_customer(customer_id).await?;
 
-        // Validate product exists
-        let product = self
-            .product_repo
-            .find_by_id(req.product_id)
+        // Validate application exists
+        let application = self
+            .application_repo
+            .find_by_id(req.application_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Product", req.product_id.to_string()))?;
+            .ok_or_else(|| AppError::not_found("Application", req.application_id.to_string()))?;
 
         // Check if already attached
         if let Some(existing) = self
             .org_repo
-            .find_product_organization(req.product_id, org_id)
+            .find_application_customer(req.application_id, customer_id)
             .await?
         {
             return Ok(existing);
         }
 
         let now = Utc::now();
-        let po = ProductOrganization {
+        let po = ApplicationCustomer {
             id: Uuid::new_v4(),
-            product_id: product.id,
-            organization_id: org.id,
-            status: ProductOrganizationStatus::Active,
+            application_id: application.id,
+            customer_id: org.id,
+            status: ApplicationCustomerStatus::Active,
             environment: req.environment,
             created_at: now,
             updated_at: now,
         };
 
-        self.org_repo.create_product_organization(&po).await?;
+        self.org_repo.create_application_customer(&po).await?;
 
         let audit = AuditEvent::new(
             "PRODUCT_ORGANIZATION_ATTACHED",
-            "ProductOrganization",
+            "ApplicationCustomer",
             po.id.to_string(),
             "ATTACH",
         )
-        .with_product(product.id)
-        .with_organization(org.id)
+        .with_application(application.id)
+        .with_customer(org.id)
         .with_details(format!(
-            "Attached product {} to organization {}",
-            product.name, org.name
+            "Attached application {} to customer {}",
+            application.name, org.name
         ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(po)
     }
 
-    pub async fn list_product_organizations_for_org(
+    pub async fn list_application_customers_for_customer(
         &self,
-        org_id: Uuid,
-    ) -> Result<Vec<ProductOrganization>> {
-        self.org_repo.list_by_organization(org_id).await
+        customer_id: Uuid,
+    ) -> Result<Vec<ApplicationCustomer>> {
+        self.org_repo.list_by_customer(customer_id).await
     }
 
-    pub async fn list_product_organizations_for_product(
+    pub async fn list_application_customers_for_application(
         &self,
-        product_id: Uuid,
-    ) -> Result<Vec<ProductOrganization>> {
-        self.org_repo.list_by_product(product_id).await
+        application_id: Uuid,
+    ) -> Result<Vec<ApplicationCustomer>> {
+        self.org_repo.list_by_application(application_id).await
     }
 }

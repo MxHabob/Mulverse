@@ -27,29 +27,29 @@ impl AuditService {
         self.audit_repo.list_recent(limit, offset).await
     }
 
-    pub async fn list_by_product(
+    pub async fn list_by_application(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         limit: Option<i64>,
         offset: Option<i64>,
     ) -> Result<Vec<AuditEvent>> {
         let limit = limit.unwrap_or(50).clamp(1, 200);
         let offset = offset.unwrap_or(0).max(0);
         self.audit_repo
-            .list_by_product(product_id, limit, offset)
+            .list_by_application(application_id, limit, offset)
             .await
     }
 
-    pub async fn list_by_organization(
+    pub async fn list_by_customer(
         &self,
-        organization_id: Uuid,
+        customer_id: Uuid,
         limit: Option<i64>,
         offset: Option<i64>,
     ) -> Result<Vec<AuditEvent>> {
         let limit = limit.unwrap_or(50).clamp(1, 200);
         let offset = offset.unwrap_or(0).max(0);
         self.audit_repo
-            .list_by_organization(organization_id, limit, offset)
+            .list_by_customer(customer_id, limit, offset)
             .await
     }
 

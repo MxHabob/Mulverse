@@ -196,7 +196,7 @@ pub async fn create_role(
         .employee_service
         .get_department(request.department_id)
         .await?;
-    if department.organization_id.is_some() {
+    if department.customer_id.is_some() {
         return Err(AppError::validation(
             "Company roles can only be assigned to company departments",
         ));
@@ -209,7 +209,7 @@ pub async fn create_role(
                 name: request.name,
                 slug: request.slug,
                 description: request.description,
-                product_id: None,
+                application_id: None,
                 department_id: Some(request.department_id),
                 permission_ids: request.permission_ids,
             },

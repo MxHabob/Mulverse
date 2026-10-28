@@ -7,8 +7,8 @@ use uuid::Uuid;
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Role {
     pub id: Uuid,
-    pub organization_id: Option<Uuid>,
-    pub product_id: Option<Uuid>,
+    pub customer_id: Option<Uuid>,
+    pub application_id: Option<Uuid>,
     pub department_id: Option<Uuid>,
     pub name: String,
     pub slug: String,
@@ -29,9 +29,9 @@ pub struct Permission {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct OrganizationMembership {
+pub struct CustomerMembership {
     pub id: Uuid,
-    pub organization_id: Uuid,
+    pub customer_id: Uuid,
     pub user_id: Uuid,
     pub employee_id: Option<Uuid>,
     pub status: MembershipStatus,
@@ -42,9 +42,9 @@ pub struct OrganizationMembership {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct OrganizationInvitation {
+pub struct CustomerInvitation {
     pub id: Uuid,
-    pub organization_id: Uuid,
+    pub customer_id: Uuid,
     pub email: String,
     pub role_id: Uuid,
     #[serde(skip_serializing)]
@@ -124,7 +124,7 @@ pub trait RbacRepository: Send + Sync {
     async fn update_role(&self, role: &Role) -> crate::error::Result<()>;
     async fn delete_role(&self, id: Uuid) -> crate::error::Result<()>;
     async fn find_role_by_id(&self, id: Uuid) -> crate::error::Result<Option<Role>>;
-    async fn list_roles_by_organization(&self, org_id: Uuid) -> crate::error::Result<Vec<Role>>;
+    async fn list_roles_by_customer(&self, customer_id: Uuid) -> crate::error::Result<Vec<Role>>;
     async fn list_company_roles(&self) -> crate::error::Result<Vec<Role>>;
     async fn list_system_roles(&self) -> crate::error::Result<Vec<Role>>;
 
@@ -139,16 +139,16 @@ pub trait RbacRepository: Send + Sync {
     async fn list_role_permissions(&self, role_id: Uuid) -> crate::error::Result<Vec<Permission>>;
 
     // Memberships
-    async fn create_membership(&self, m: &OrganizationMembership) -> crate::error::Result<()>;
+    async fn create_membership(&self, m: &CustomerMembership) -> crate::error::Result<()>;
     async fn find_membership(
         &self,
-        org_id: Uuid,
+        customer_id: Uuid,
         user_id: Uuid,
-    ) -> crate::error::Result<Option<OrganizationMembership>>;
-    async fn list_members_by_organization(
+    ) -> crate::error::Result<Option<CustomerMembership>>;
+    async fn list_members_by_customer(
         &self,
-        org_id: Uuid,
-    ) -> crate::error::Result<Vec<OrganizationMembership>>;
+        customer_id: Uuid,
+    ) -> crate::error::Result<Vec<CustomerMembership>>;
     async fn assign_role_to_membership(
         &self,
         membership_id: Uuid,
@@ -163,10 +163,10 @@ pub trait RbacRepository: Send + Sync {
     ) -> crate::error::Result<bool>;
 
     // Invitations
-    async fn create_invitation(&self, inv: &OrganizationInvitation) -> crate::error::Result<()>;
+    async fn create_invitation(&self, inv: &CustomerInvitation) -> crate::error::Result<()>;
     async fn find_invitation_by_token_hash(
         &self,
         token_hash: &str,
-    ) -> crate::error::Result<Option<OrganizationInvitation>>;
-    async fn update_invitation(&self, inv: &OrganizationInvitation) -> crate::error::Result<()>;
+    ) -> crate::error::Result<Option<CustomerInvitation>>;
+    async fn update_invitation(&self, inv: &CustomerInvitation) -> crate::error::Result<()>;
 }

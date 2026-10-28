@@ -1,12 +1,12 @@
 use sea_orm::entity::prelude::*;
 
 #[derive(Clone, Debug, PartialEq, DeriveEntityModel)]
-#[sea_orm(table_name = "product_keys")]
+#[sea_orm(table_name = "application_keys")]
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: String,
     #[sea_orm(indexed)]
-    pub product_id: String,
+    pub application_id: String,
     pub key_type: String,
     pub edition_id: Option<String>,
     pub plan_id: Option<String>,
@@ -16,7 +16,7 @@ pub struct Model {
     #[sea_orm(indexed)]
     pub status: String,
     #[sea_orm(indexed)]
-    pub issued_to_organization_id: Option<String>,
+    pub issued_to_customer_id: Option<String>,
     pub generated_at: String,
     pub issued_at: Option<String>,
     pub activated_at: Option<String>,
@@ -31,29 +31,29 @@ pub struct Model {
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {
     #[sea_orm(
-        belongs_to = "super::products::Entity",
-        from = "Column::ProductId",
-        to = "super::products::Column::Id"
+        belongs_to = "super::applications::Entity",
+        from = "Column::ApplicationId",
+        to = "super::applications::Column::Id"
     )]
-    ProductId,
+    ApplicationId,
     #[sea_orm(
-        belongs_to = "super::product_editions::Entity",
+        belongs_to = "super::application_editions::Entity",
         from = "Column::EditionId",
-        to = "super::product_editions::Column::Id"
+        to = "super::application_editions::Column::Id"
     )]
     EditionId,
     #[sea_orm(
-        belongs_to = "super::product_plans::Entity",
+        belongs_to = "super::application_plans::Entity",
         from = "Column::PlanId",
-        to = "super::product_plans::Column::Id"
+        to = "super::application_plans::Column::Id"
     )]
     PlanId,
     #[sea_orm(
-        belongs_to = "super::organizations::Entity",
-        from = "Column::IssuedToOrganizationId",
-        to = "super::organizations::Column::Id"
+        belongs_to = "super::customers::Entity",
+        from = "Column::IssuedToCustomerId",
+        to = "super::customers::Column::Id"
     )]
-    IssuedToOrganizationId,
+    IssuedToCustomerId,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

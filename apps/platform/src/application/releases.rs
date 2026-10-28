@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::domain::artifacts::{ArtifactRepository, ArtifactStatus, ReleaseArtifact};
 use crate::domain::audit::{AuditEvent, AuditRepository};
-use crate::domain::products::ProductRepository;
+use crate::domain::applications::ApplicationRepository;
 use crate::domain::releases::{
     ChannelStatus, Release, ReleaseChannel, ReleaseRepository, ReleaseStatus,
 };
@@ -40,7 +40,7 @@ pub struct CreateArtifactRequest {
 
 #[derive(Debug, Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
 pub struct CheckUpdateRequest {
-    pub product_key: String,
+    pub application_key: String,
     pub channel: Option<String>,
     pub current_version: String,
     pub platform: String,
@@ -80,7 +80,7 @@ pub struct PublicUpdateArtifact {
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct TauriUpdateRequest {
-    pub product_key: String,
+    pub application_key: String,
     pub channel: Option<String>,
     pub current_version: String,
     pub target: String,
@@ -99,7 +99,7 @@ pub struct TauriUpdateManifest {
 pub struct ReleaseService {
     release_repo: Arc<dyn ReleaseRepository>,
     artifact_repo: Arc<dyn ArtifactRepository>,
-    product_repo: Arc<dyn ProductRepository>,
+    application_repo: Arc<dyn ApplicationRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
 
@@ -107,13 +107,13 @@ impl ReleaseService {
     pub fn new(
         release_repo: Arc<dyn ReleaseRepository>,
         artifact_repo: Arc<dyn ArtifactRepository>,
-        product_repo: Arc<dyn ProductRepository>,
+        application_repo: Arc<dyn ApplicationRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
             release_repo,
             artifact_repo,
-            product_repo,
+            application_repo,
             audit_repo,
         }
     }
@@ -168,14 +168,14 @@ impl ReleaseService {
 
     pub async fn create_channel(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         req: CreateChannelRequest,
     ) -> Result<ReleaseChannel> {
-        let product = self
-            .product_repo
-            .find_by_id(product_id)
+        let application = self
+            .application_repo
+            .find_by_id(application_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
+            .ok_or_else(|| AppError::not_found("Application", application_id.to_string()))?;
 
         let stable_key = req.stable_key.trim().to_lowercase();
         if stable_key.is_empty() {
@@ -184,18 +184,18 @@ impl ReleaseService {
 
         let existing = self
             .release_repo
-            .list_channels_by_product(product_id)
+            .list_channels_by_application(application_id)
             .await?;
         if existing.iter().any(|c| c.stable_key == stable_key) {
             return Err(AppError::conflict(format!(
-                "Channel '{stable_key}' already exists for product '{}'",
-                product.name
+                "Channel '{stable_key}' already exists for application '{}'",
+                application.name
             )));
         }
 
         let channel = ReleaseChannel {
             id: Uuid::new_v4(),
-            product_id,
+            application_id,
             stable_key,
             name: req.name.trim().to_string(),
             description: req.description,
@@ -212,29 +212,29 @@ impl ReleaseService {
             channel.id.to_string(),
             "CREATE",
         )
-        .with_product(product_id)
+        .with_application(application_id)
         .with_details(format!("Created release channel {}", channel.name));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(channel)
     }
 
-    pub async fn list_channels(&self, product_id: Uuid) -> Result<Vec<ReleaseChannel>> {
-        self.release_repo.list_channels_by_product(product_id).await
+    pub async fn list_channels(&self, application_id: Uuid) -> Result<Vec<ReleaseChannel>> {
+        self.release_repo.list_channels_by_application(application_id).await
     }
 
     // ── Releases ─────────────────────────────────────────────────────────────
 
     pub async fn create_release(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         req: CreateReleaseRequest,
     ) -> Result<Release> {
-        let _product = self
-            .product_repo
-            .find_by_id(product_id)
+        let _application = self
+            .application_repo
+            .find_by_id(application_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
+            .ok_or_else(|| AppError::not_found("Application", application_id.to_string()))?;
 
         let channel = self
             .release_repo
@@ -242,9 +242,9 @@ impl ReleaseService {
             .await?
             .ok_or_else(|| AppError::not_found("ReleaseChannel", req.channel_id.to_string()))?;
 
-        if channel.product_id != product_id {
+        if channel.application_id != application_id {
             return Err(AppError::validation(
-                "Channel does not belong to specified product",
+                "Channel does not belong to specified application",
             ));
         }
 
@@ -253,7 +253,7 @@ impl ReleaseService {
         let now = Utc::now();
         let release = Release {
             id: Uuid::new_v4(),
-            product_id,
+            application_id,
             channel_id: channel.id,
             version: req.version.trim().to_string(),
             version_major: major,
@@ -277,7 +277,7 @@ impl ReleaseService {
                     .is_some_and(|error| error.is_unique_violation()) =>
                 {
                     Err(AppError::conflict(format!(
-                        "Release version '{}' already exists for this product",
+                        "Release version '{}' already exists for this application",
                         release.version
                     )))
                 }
@@ -291,7 +291,7 @@ impl ReleaseService {
             release.id.to_string(),
             "CREATE",
         )
-        .with_product(product_id)
+        .with_application(application_id)
         .with_details(format!(
             "Created release {} for channel {}",
             release.version, channel.name
@@ -328,7 +328,7 @@ impl ReleaseService {
             release.id.to_string(),
             "PUBLISH",
         )
-        .with_product(release.product_id)
+        .with_application(release.application_id)
         .with_details(format!("Published release {}", release.version));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -354,7 +354,7 @@ impl ReleaseService {
             release.id.to_string(),
             "WITHDRAW",
         )
-        .with_product(release.product_id)
+        .with_application(release.application_id)
         .with_details(format!("Withdrew release {}", release.version));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -368,8 +368,8 @@ impl ReleaseService {
             .ok_or_else(|| AppError::not_found("Release", id.to_string()))
     }
 
-    pub async fn list_releases_by_product(&self, product_id: Uuid) -> Result<Vec<Release>> {
-        self.release_repo.list_releases_by_product(product_id).await
+    pub async fn list_releases_by_application(&self, application_id: Uuid) -> Result<Vec<Release>> {
+        self.release_repo.list_releases_by_application(application_id).await
     }
 
     // ── Artifacts ────────────────────────────────────────────────────────────
@@ -422,7 +422,7 @@ impl ReleaseService {
             artifact.id.to_string(),
             "ATTACH",
         )
-        .with_product(release.product_id)
+        .with_application(release.application_id)
         .with_details(format!(
             "Attached artifact {} ({}-{}) to release {}",
             artifact.file_name, artifact.platform, artifact.architecture, release.version
@@ -467,16 +467,16 @@ impl ReleaseService {
     // ── Update Check ─────────────────────────────────────────────────────────
 
     pub async fn check_for_updates(&self, req: CheckUpdateRequest) -> Result<CheckUpdateResponse> {
-        let product = self
-            .product_repo
-            .find_by_stable_key(&req.product_key.to_uppercase())
+        let application = self
+            .application_repo
+            .find_by_stable_key(&req.application_key.to_uppercase())
             .await?
-            .ok_or_else(|| AppError::not_found("Product", &req.product_key))?;
+            .ok_or_else(|| AppError::not_found("Application", &req.application_key))?;
 
         let channel_key = req.channel.as_deref().unwrap_or("stable");
         let latest = self
             .release_repo
-            .find_latest_release(product.id, channel_key)
+            .find_latest_release(application.id, channel_key)
             .await?;
 
         let current_parsed = Self::parse_semver(&req.current_version).ok();

@@ -6,15 +6,15 @@ pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: String,
     #[sea_orm(indexed)]
-    pub product_id: String,
+    pub application_id: String,
     #[sea_orm(indexed)]
-    pub organization_id: String,
+    pub customer_id: String,
     #[sea_orm(indexed)]
-    pub product_organization_id: String,
+    pub application_customer_id: String,
     pub edition_id: Option<String>,
     pub plan_id: Option<String>,
     #[sea_orm(unique)]
-    pub product_key_id: Option<String>,
+    pub application_key_id: Option<String>,
     #[sea_orm(indexed)]
     pub status: String,
     pub issued_at: DateTimeWithTimeZone,
@@ -37,41 +37,41 @@ pub struct Model {
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {
     #[sea_orm(
-        belongs_to = "super::products::Entity",
-        from = "Column::ProductId",
-        to = "super::products::Column::Id"
+        belongs_to = "super::applications::Entity",
+        from = "Column::ApplicationId",
+        to = "super::applications::Column::Id"
     )]
-    ProductId,
+    ApplicationId,
     #[sea_orm(
-        belongs_to = "super::organizations::Entity",
-        from = "Column::OrganizationId",
-        to = "super::organizations::Column::Id"
+        belongs_to = "super::customers::Entity",
+        from = "Column::CustomerId",
+        to = "super::customers::Column::Id"
     )]
-    OrganizationId,
+    CustomerId,
     #[sea_orm(
-        belongs_to = "super::product_organizations::Entity",
-        from = "Column::ProductOrganizationId",
-        to = "super::product_organizations::Column::Id"
+        belongs_to = "super::application_customers::Entity",
+        from = "Column::ApplicationCustomerId",
+        to = "super::application_customers::Column::Id"
     )]
-    ProductOrganizationId,
+    ApplicationCustomerId,
     #[sea_orm(
-        belongs_to = "super::product_editions::Entity",
+        belongs_to = "super::application_editions::Entity",
         from = "Column::EditionId",
-        to = "super::product_editions::Column::Id"
+        to = "super::application_editions::Column::Id"
     )]
     EditionId,
     #[sea_orm(
-        belongs_to = "super::product_plans::Entity",
+        belongs_to = "super::application_plans::Entity",
         from = "Column::PlanId",
-        to = "super::product_plans::Column::Id"
+        to = "super::application_plans::Column::Id"
     )]
     PlanId,
     #[sea_orm(
-        belongs_to = "super::product_keys::Entity",
-        from = "Column::ProductKeyId",
-        to = "super::product_keys::Column::Id"
+        belongs_to = "super::application_keys::Entity",
+        from = "Column::ApplicationKeyId",
+        to = "super::application_keys::Column::Id"
     )]
-    ProductKeyId,
+    ApplicationKeyId,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

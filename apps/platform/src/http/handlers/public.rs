@@ -52,9 +52,9 @@ pub async fn get_active_public_key(State(state): State<AppState>) -> Result<impl
     responses(
         (status = 201, description = "Seat activated successfully", body = ActivationResponse),
         (status = 400, description = "Invalid activation request"),
-        (status = 403, description = "Product key or license is not usable"),
-        (status = 404, description = "Product key or license was not found"),
-        (status = 409, description = "Product key has no explicitly assigned license, assignment is inconsistent, or activation limit is reached")
+        (status = 403, description = "Application key or license is not usable"),
+        (status = 404, description = "Application key or license was not found"),
+        (status = 409, description = "Application key has no explicitly assigned license, assignment is inconsistent, or activation limit is reached")
     )
 )]
 pub async fn public_activate(
@@ -157,7 +157,7 @@ pub async fn public_check_tauri_updates(
     let update = state
         .release_service
         .check_for_updates(CheckUpdateRequest {
-            product_key: req.product_key,
+            application_key: req.application_key,
             channel: req.channel,
             current_version: req.current_version,
             platform: platform.to_string(),

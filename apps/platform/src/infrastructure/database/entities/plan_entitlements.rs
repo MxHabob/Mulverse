@@ -13,9 +13,9 @@ pub struct Model {
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {
     #[sea_orm(
-        belongs_to = "super::product_plans::Entity",
+        belongs_to = "super::application_plans::Entity",
         from = "Column::PlanId",
-        to = "super::product_plans::Column::Id",
+        to = "super::application_plans::Column::Id",
         on_delete = "Cascade"
     )]
     PlanId,

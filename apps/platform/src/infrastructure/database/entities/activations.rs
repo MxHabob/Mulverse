@@ -8,9 +8,9 @@ pub struct Model {
     #[sea_orm(indexed)]
     pub license_id: String,
     #[sea_orm(indexed)]
-    pub product_id: String,
+    pub application_id: String,
     #[sea_orm(indexed)]
-    pub organization_id: String,
+    pub customer_id: String,
     pub installation_id: String,
     pub platform: String,
     pub app_version: Option<String>,
@@ -34,17 +34,17 @@ pub enum Relation {
     )]
     LicenseId,
     #[sea_orm(
-        belongs_to = "super::products::Entity",
-        from = "Column::ProductId",
-        to = "super::products::Column::Id"
+        belongs_to = "super::applications::Entity",
+        from = "Column::ApplicationId",
+        to = "super::applications::Column::Id"
     )]
-    ProductId,
+    ApplicationId,
     #[sea_orm(
-        belongs_to = "super::organizations::Entity",
-        from = "Column::OrganizationId",
-        to = "super::organizations::Column::Id"
+        belongs_to = "super::customers::Entity",
+        from = "Column::CustomerId",
+        to = "super::customers::Column::Id"
     )]
-    OrganizationId,
+    CustomerId,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

@@ -37,48 +37,48 @@ pub async fn list_recent_audit(
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/audit/products/{product_id}",
+    path = "/api/v1/admin/audit/applications/{application_id}",
     tag = "audit",
     params(
-        ("product_id" = Uuid, Path, description = "Product ID"),
+        ("application_id" = Uuid, Path, description = "Application ID"),
         AuditQuery
     ),
     responses(
-        (status = 200, description = "Audit trail for product", body = Vec<AuditEvent>)
+        (status = 200, description = "Audit trail for application", body = Vec<AuditEvent>)
     )
 )]
-pub async fn list_product_audit(
+pub async fn list_application_audit(
     State(state): State<AppState>,
-    Path(product_id): Path<Uuid>,
+    Path(application_id): Path<Uuid>,
     Query(query): Query<AuditQuery>,
 ) -> Result<impl IntoResponse> {
     let events = state
         .audit_service
-        .list_by_product(product_id, query.limit, query.offset)
+        .list_by_application(application_id, query.limit, query.offset)
         .await?;
     Ok(Json(events))
 }
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/audit/organizations/{org_id}",
+    path = "/api/v1/admin/audit/customers/{customer_id}",
     tag = "audit",
     params(
-        ("org_id" = Uuid, Path, description = "Organization ID"),
+        ("customer_id" = Uuid, Path, description = "Customer ID"),
         AuditQuery
     ),
     responses(
-        (status = 200, description = "Audit trail for organization", body = Vec<AuditEvent>)
+        (status = 200, description = "Audit trail for customer", body = Vec<AuditEvent>)
     )
 )]
 pub async fn list_org_audit(
     State(state): State<AppState>,
-    Path(org_id): Path<Uuid>,
+    Path(customer_id): Path<Uuid>,
     Query(query): Query<AuditQuery>,
 ) -> Result<impl IntoResponse> {
     let events = state
         .audit_service
-        .list_by_organization(org_id, query.limit, query.offset)
+        .list_by_customer(customer_id, query.limit, query.offset)
         .await?;
     Ok(Json(events))
 }

@@ -4,26 +4,26 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
-use crate::domain::catalog::{CatalogRepository, ProductPlan};
+use crate::domain::catalog::{CatalogRepository, ApplicationPlan};
 use crate::domain::entitlements::EntitlementRepository;
 use crate::domain::licenses::{
     License, LicenseEntitlement, LicenseLimit, LicenseRepository, LicenseStatus, RenewalState,
 };
-use crate::domain::organizations::{
-    OrganizationRepository, OrganizationStatus, ProductOrganizationStatus,
+use crate::domain::customers::{
+    CustomerRepository, CustomerStatus, ApplicationCustomerStatus,
 };
-use crate::domain::product_keys::{ProductKeyRepository, ProductKeyStatus};
-use crate::domain::products::ProductRepository;
+use crate::domain::application_keys::{ApplicationKeyRepository, ApplicationKeyStatus};
+use crate::domain::applications::ApplicationRepository;
 use crate::error::{AppError, Result};
 use std::collections::HashSet;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct CreateLicenseRequest {
-    pub product_id: Uuid,
-    pub organization_id: Uuid,
+    pub application_id: Uuid,
+    pub customer_id: Uuid,
     pub edition_id: Option<Uuid>,
     pub plan_id: Option<Uuid>,
-    pub product_key_id: Uuid,
+    pub application_key_id: Uuid,
     pub valid_from: Option<DateTime<Utc>>,
     pub valid_until: Option<DateTime<Utc>>,
     pub max_version: Option<String>,
@@ -84,9 +84,9 @@ pub struct LicenseDetails {
 pub struct LicenseService {
     license_repo: Arc<dyn LicenseRepository>,
     catalog_repo: Arc<dyn CatalogRepository>,
-    product_repo: Arc<dyn ProductRepository>,
-    org_repo: Arc<dyn OrganizationRepository>,
-    product_key_repo: Arc<dyn ProductKeyRepository>,
+    application_repo: Arc<dyn ApplicationRepository>,
+    org_repo: Arc<dyn CustomerRepository>,
+    application_key_repo: Arc<dyn ApplicationKeyRepository>,
     entitlement_repo: Arc<dyn EntitlementRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
@@ -95,40 +95,40 @@ impl LicenseService {
     pub fn new(
         license_repo: Arc<dyn LicenseRepository>,
         catalog_repo: Arc<dyn CatalogRepository>,
-        product_repo: Arc<dyn ProductRepository>,
-        org_repo: Arc<dyn OrganizationRepository>,
-        product_key_repo: Arc<dyn ProductKeyRepository>,
+        application_repo: Arc<dyn ApplicationRepository>,
+        org_repo: Arc<dyn CustomerRepository>,
+        application_key_repo: Arc<dyn ApplicationKeyRepository>,
         entitlement_repo: Arc<dyn EntitlementRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
             license_repo,
             catalog_repo,
-            product_repo,
+            application_repo,
             org_repo,
-            product_key_repo,
+            application_key_repo,
             entitlement_repo,
             audit_repo,
         }
     }
 
     pub async fn create_license(&self, req: CreateLicenseRequest) -> Result<LicenseDetails> {
-        let product = self
-            .product_repo
-            .find_by_id(req.product_id)
+        let application = self
+            .application_repo
+            .find_by_id(req.application_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Product", req.product_id.to_string()))?;
+            .ok_or_else(|| AppError::not_found("Application", req.application_id.to_string()))?;
 
         let key = self
-            .product_key_repo
-            .find_by_id(req.product_key_id)
+            .application_key_repo
+            .find_by_id(req.application_key_id)
             .await?
-            .ok_or_else(|| AppError::not_found("ProductKey", req.product_key_id.to_string()))?;
-        if key.product_id != req.product_id
-            || key.issued_to_organization_id != Some(req.organization_id)
+            .ok_or_else(|| AppError::not_found("ApplicationKey", req.application_key_id.to_string()))?;
+        if key.application_id != req.application_id
+            || key.issued_to_customer_id != Some(req.customer_id)
         {
             return Err(AppError::validation(
-                "Product key must belong to the selected product and organization",
+                "Application key must belong to the selected application and customer",
             ));
         }
 
@@ -139,7 +139,7 @@ impl LicenseService {
                 .is_some_and(|key_plan_id| Some(key_plan_id) != req.plan_id)
         {
             return Err(AppError::validation(
-                "Selected plan does not match the product key",
+                "Selected plan does not match the application key",
             ));
         }
         let plan = match selected_plan_id {
@@ -148,15 +148,15 @@ impl LicenseService {
                     .catalog_repo
                     .find_plan_by_id(plan_id)
                     .await?
-                    .ok_or_else(|| AppError::not_found("ProductPlan", plan_id.to_string()))?;
-                if plan.product_id != req.product_id
+                    .ok_or_else(|| AppError::not_found("ApplicationPlan", plan_id.to_string()))?;
+                if plan.application_id != req.application_id
                     || req
                         .edition_id
                         .is_some_and(|edition_id| edition_id != plan.edition_id)
                     || plan.status != crate::domain::catalog::CatalogItemStatus::Active
                 {
                     return Err(AppError::validation(
-                        "Plan must belong to the selected product and edition",
+                        "Plan must belong to the selected application and edition",
                     ));
                 }
                 Some(plan)
@@ -170,11 +170,11 @@ impl LicenseService {
 
         let org = self
             .org_repo
-            .find_by_id(req.organization_id)
+            .find_by_id(req.customer_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Organization", req.organization_id.to_string()))?;
-        if org.status != OrganizationStatus::Active {
-            return Err(AppError::validation("Organization is not active"));
+            .ok_or_else(|| AppError::not_found("Customer", req.customer_id.to_string()))?;
+        if org.status != CustomerStatus::Active {
+            return Err(AppError::validation("Customer is not active"));
         }
 
         if req.offline_grace_period_days.is_some_and(|value| value < 0)
@@ -185,31 +185,31 @@ impl LicenseService {
             return Err(AppError::validation("License limits must be positive"));
         }
 
-        // Ensure product organization mapping exists or create one
+        // Ensure application customer mapping exists or create one
         let po = match self
             .org_repo
-            .find_product_organization(req.product_id, req.organization_id)
+            .find_application_customer(req.application_id, req.customer_id)
             .await?
         {
             Some(po) => po,
             None => {
-                let po = crate::domain::organizations::ProductOrganization {
+                let po = crate::domain::customers::ApplicationCustomer {
                     id: Uuid::new_v4(),
-                    product_id: req.product_id,
-                    organization_id: req.organization_id,
-                    status: crate::domain::organizations::ProductOrganizationStatus::Active,
-                    environment: Some("production".to_string()),
+                    application_id: req.application_id,
+                    customer_id: req.customer_id,
+                    status: crate::domain::customers::ApplicationCustomerStatus::Active,
+                    environment: Some("applicationion".to_string()),
                     created_at: Utc::now(),
                     updated_at: Utc::now(),
                 };
-                self.org_repo.create_product_organization(&po).await?;
+                self.org_repo.create_application_customer(&po).await?;
                 po
             }
         };
 
-        if po.status != ProductOrganizationStatus::Active {
+        if po.status != ApplicationCustomerStatus::Active {
             return Err(AppError::validation(
-                "Product is not active for this organization",
+                "Application is not active for this customer",
             ));
         }
 
@@ -226,11 +226,11 @@ impl LicenseService {
             ));
         }
 
-        if key.status != ProductKeyStatus::Issued
+        if key.status != ApplicationKeyStatus::Issued
             || key.expires_at.is_some_and(|expires_at| expires_at <= now)
         {
             return Err(AppError::validation(
-                "Product key is not available for a license",
+                "Application key is not available for a license",
             ));
         }
         if key
@@ -241,29 +241,29 @@ impl LicenseService {
                 .is_some_and(|plan_id| Some(plan_id) != selected_plan_id)
         {
             return Err(AppError::validation(
-                "License edition and plan must match the product key",
+                "License edition and plan must match the application key",
             ));
         }
         if self
             .license_repo
-            .list_by_product(req.product_id)
+            .list_by_application(req.application_id)
             .await?
             .iter()
-            .any(|license| license.product_key_id == Some(key.id))
+            .any(|license| license.application_key_id == Some(key.id))
         {
             return Err(AppError::conflict(
-                "Product key is already assigned to a license",
+                "Application key is already assigned to a license",
             ));
         }
 
         let license = License {
             id: Uuid::new_v4(),
-            product_id: req.product_id,
-            organization_id: req.organization_id,
-            product_organization_id: po.id,
+            application_id: req.application_id,
+            customer_id: req.customer_id,
+            application_customer_id: po.id,
             edition_id,
             plan_id: selected_plan_id,
-            product_key_id: Some(req.product_key_id),
+            application_key_id: Some(req.application_key_id),
             status: LicenseStatus::Active,
             issued_at: now,
             valid_from,
@@ -284,7 +284,7 @@ impl LicenseService {
 
         let (granted_entitlements, granted_limits) = self
             .resolve_license_grants(
-                product.id,
+                application.id,
                 plan.as_ref(),
                 req.entitlements.unwrap_or_default(),
                 req.limits.unwrap_or_default(),
@@ -303,11 +303,11 @@ impl LicenseService {
             license.id.to_string(),
             "CREATE",
         )
-        .with_product(product.id)
-        .with_organization(org.id)
+        .with_application(application.id)
+        .with_customer(org.id)
         .with_details(format!(
-            "Issued license for product {} to {}",
-            product.name, org.name
+            "Issued license for application {} to {}",
+            application.name, org.name
         ));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -319,16 +319,16 @@ impl LicenseService {
         })
     }
 
-    pub async fn find_by_product_key_id(&self, product_key_id: Uuid) -> Result<Option<License>> {
+    pub async fn find_by_application_key_id(&self, application_key_id: Uuid) -> Result<Option<License>> {
         self.license_repo
-            .find_by_product_key_id(product_key_id)
+            .find_by_application_key_id(application_key_id)
             .await
     }
 
     async fn resolve_license_grants(
         &self,
-        product_id: Uuid,
-        plan: Option<&ProductPlan>,
+        application_id: Uuid,
+        plan: Option<&ApplicationPlan>,
         entitlement_overrides: Vec<GrantEntitlementInput>,
         limit_overrides: Vec<GrantLimitInput>,
         license_id: Uuid,
@@ -347,9 +347,9 @@ impl LicenseService {
                             item.entitlement_definition_id.to_string(),
                         )
                     })?;
-                if definition.product_id != product_id {
+                if definition.application_id != application_id {
                     return Err(AppError::validation(
-                        "Plan entitlement must belong to the selected product",
+                        "Plan entitlement must belong to the selected application",
                     ));
                 }
                 entitlements.push(LicenseEntitlement {
@@ -380,9 +380,9 @@ impl LicenseService {
                         item.entitlement_definition_id.to_string(),
                     )
                 })?;
-            if definition.product_id != product_id {
+            if definition.application_id != application_id {
                 return Err(AppError::validation(
-                    "Entitlement must belong to the selected product",
+                    "Entitlement must belong to the selected application",
                 ));
             }
             if let Some(existing) = entitlements
@@ -412,9 +412,9 @@ impl LicenseService {
                     .ok_or_else(|| {
                         AppError::not_found("LimitDefinition", item.limit_definition_id.to_string())
                     })?;
-                if definition.product_id != product_id {
+                if definition.application_id != application_id {
                     return Err(AppError::validation(
-                        "Plan limit must belong to the selected product",
+                        "Plan limit must belong to the selected application",
                     ));
                 }
                 limits.push(LicenseLimit {
@@ -445,9 +445,9 @@ impl LicenseService {
                 .ok_or_else(|| {
                     AppError::not_found("LimitDefinition", item.limit_definition_id.to_string())
                 })?;
-            if definition.product_id != product_id {
+            if definition.application_id != application_id {
                 return Err(AppError::validation(
-                    "Limit must belong to the selected product",
+                    "Limit must belong to the selected application",
                 ));
             }
             if let Some(existing) = limits
@@ -500,15 +500,15 @@ impl LicenseService {
                     .catalog_repo
                     .find_plan_by_id(plan_id)
                     .await?
-                    .ok_or_else(|| AppError::not_found("ProductPlan", plan_id.to_string()))?;
-                if plan.product_id != license.product_id
+                    .ok_or_else(|| AppError::not_found("ApplicationPlan", plan_id.to_string()))?;
+                if plan.application_id != license.application_id
                     || req
                         .edition_id
                         .is_some_and(|edition| edition != plan.edition_id)
                     || plan.status != crate::domain::catalog::CatalogItemStatus::Active
                 {
                     return Err(AppError::validation(
-                        "Plan must belong to the license product and selected edition",
+                        "Plan must belong to the license application and selected edition",
                     ));
                 }
                 Some(plan)
@@ -531,10 +531,10 @@ impl LicenseService {
                 .catalog_repo
                 .find_edition_by_id(edition_id)
                 .await?
-                .ok_or_else(|| AppError::not_found("ProductEdition", edition_id.to_string()))?;
-            if edition.product_id != license.product_id {
+                .ok_or_else(|| AppError::not_found("ApplicationEdition", edition_id.to_string()))?;
+            if edition.application_id != license.application_id {
                 return Err(AppError::validation(
-                    "Edition must belong to the license product",
+                    "Edition must belong to the license application",
                 ));
             }
         }
@@ -551,7 +551,7 @@ impl LicenseService {
 
         let (entitlements, limits) = self
             .resolve_license_grants(
-                license.product_id,
+                license.application_id,
                 plan.as_ref(),
                 req.entitlements,
                 req.limits,
@@ -582,8 +582,8 @@ impl LicenseService {
             license.id.to_string(),
             "UPDATE",
         )
-        .with_product(license.product_id)
-        .with_organization(license.organization_id)
+        .with_application(license.application_id)
+        .with_customer(license.customer_id)
         .with_details(format!(
             "Updated license terms; plan: {:?}",
             license.plan_id
@@ -643,8 +643,8 @@ impl LicenseService {
             license.id.to_string(),
             "REVOKE",
         )
-        .with_product(license.product_id)
-        .with_organization(license.organization_id)
+        .with_application(license.application_id)
+        .with_customer(license.customer_id)
         .with_details(format!("Revoked license: {}", req.reason));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -671,8 +671,8 @@ impl LicenseService {
             license.id.to_string(),
             "SUSPEND",
         )
-        .with_product(license.product_id)
-        .with_organization(license.organization_id)
+        .with_application(license.application_id)
+        .with_customer(license.customer_id)
         .with_details(reason.unwrap_or_else(|| "License suspended".to_string()));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -708,20 +708,20 @@ impl LicenseService {
             license.id.to_string(),
             "RENEW",
         )
-        .with_product(license.product_id)
-        .with_organization(license.organization_id)
+        .with_application(license.application_id)
+        .with_customer(license.customer_id)
         .with_details(format!("Renewed until {}", req.new_valid_until));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(license)
     }
 
-    pub async fn list_by_product(&self, product_id: Uuid) -> Result<Vec<License>> {
-        self.license_repo.list_by_product(product_id).await
+    pub async fn list_by_application(&self, application_id: Uuid) -> Result<Vec<License>> {
+        self.license_repo.list_by_application(application_id).await
     }
 
-    pub async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<License>> {
-        self.license_repo.list_by_organization(org_id).await
+    pub async fn list_by_customer(&self, customer_id: Uuid) -> Result<Vec<License>> {
+        self.license_repo.list_by_customer(customer_id).await
     }
 }
 

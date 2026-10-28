@@ -5,79 +5,79 @@ use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::orbis_api_keys::{OrbisApiKey, OrbisApiKeyRepository};
-use crate::domain::organizations::{
-    OrganizationRepository, OrganizationStatus, ProductOrganizationStatus,
+use crate::domain::customers::{
+    CustomerRepository, CustomerStatus, ApplicationCustomerStatus,
 };
-use crate::domain::products::{ProductRepository, ProductStatus};
+use crate::domain::applications::{ApplicationRepository, ApplicationStatus};
 use crate::error::{AppError, Result};
 
 pub struct GeneratedOrbisApiKey {
     pub id: Uuid,
-    pub organization_id: Uuid,
-    pub product_organization_id: Uuid,
+    pub customer_id: Uuid,
+    pub application_customer_id: Uuid,
     pub created_at: chrono::DateTime<Utc>,
     pub raw_key: String,
 }
 
 pub struct OrbisApiKeyService {
     key_repo: Arc<dyn OrbisApiKeyRepository>,
-    organization_repo: Arc<dyn OrganizationRepository>,
-    product_repo: Arc<dyn ProductRepository>,
+    customer_repo: Arc<dyn CustomerRepository>,
+    application_repo: Arc<dyn ApplicationRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
 
 impl OrbisApiKeyService {
     pub fn new(
         key_repo: Arc<dyn OrbisApiKeyRepository>,
-        organization_repo: Arc<dyn OrganizationRepository>,
-        product_repo: Arc<dyn ProductRepository>,
+        customer_repo: Arc<dyn CustomerRepository>,
+        application_repo: Arc<dyn ApplicationRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
             key_repo,
-            organization_repo,
-            product_repo,
+            customer_repo,
+            application_repo,
             audit_repo,
         }
     }
 
     pub async fn issue(
         &self,
-        organization_id: Uuid,
-        product_organization_id: Uuid,
+        customer_id: Uuid,
+        application_customer_id: Uuid,
         actor_id: Uuid,
     ) -> Result<GeneratedOrbisApiKey> {
-        let organization = self
-            .organization_repo
-            .find_by_id(organization_id)
+        let customer = self
+            .customer_repo
+            .find_by_id(customer_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))?;
+            .ok_or_else(|| AppError::not_found("Customer", customer_id.to_string()))?;
         let relationship = self
-            .organization_repo
-            .find_product_organization_by_id(product_organization_id)
+            .customer_repo
+            .find_application_customer_by_id(application_customer_id)
             .await?
-            .filter(|item| item.organization_id == organization_id)
+            .filter(|item| item.customer_id == customer_id)
             .ok_or_else(|| {
-                AppError::not_found("Organization product", product_organization_id.to_string())
+                AppError::not_found("Customer application", application_customer_id.to_string())
             })?;
 
-        if organization.status != OrganizationStatus::Active
-            || relationship.status != ProductOrganizationStatus::Active
+        if customer.status != CustomerStatus::Active
+            || relationship.status != ApplicationCustomerStatus::Active
         {
             return Err(AppError::conflict(
-                "An active organization-product relationship is required",
+                "An active customer-application relationship is required",
             ));
         }
-        let product = self
-            .product_repo
-            .find_by_id(relationship.product_id)
+        let application = self
+            .application_repo
+            .find_by_id(relationship.application_id)
             .await?
-            .filter(|product| {
-                product.stable_key == "ORBIS" && product.status == ProductStatus::Active
+            .filter(|application| {
+                application.stable_key == "ORBIS" && application.status == ApplicationStatus::Active
             })
             .ok_or_else(|| {
                 AppError::validation(
-                    "Orbis API keys can only be issued for the active ORBIS product",
+                    "Orbis API keys can only be issued for the active ORBIS application",
                 )
             })?;
 
@@ -94,8 +94,8 @@ impl OrbisApiKeyService {
         let now = Utc::now();
         let key = OrbisApiKey {
             id,
-            organization_id,
-            product_organization_id,
+            customer_id,
+            application_customer_id,
             key_hash: blake3::hash(raw_key.as_bytes()).to_hex().to_string(),
             created_by: actor_id,
             created_at: now,
@@ -112,15 +112,15 @@ impl OrbisApiKeyService {
                     "CREATE",
                 )
                 .with_actor(actor_id.to_string(), "user")
-                .with_organization(organization_id)
-                .with_product(product.id),
+                .with_customer(customer_id)
+                .with_application(application.id),
             )
             .await?;
 
         Ok(GeneratedOrbisApiKey {
             id,
-            organization_id,
-            product_organization_id,
+            customer_id,
+            application_customer_id,
             created_at: now,
             raw_key,
         })
@@ -133,60 +133,60 @@ impl OrbisApiKeyService {
             .find_active_by_hash(&key_hash)
             .await?
             .ok_or_else(|| AppError::unauthorized("Invalid or revoked Orbis API key"))?;
-        let organization = self
-            .organization_repo
-            .find_by_id(key.organization_id)
+        let customer = self
+            .customer_repo
+            .find_by_id(key.customer_id)
             .await?
-            .ok_or_else(|| AppError::forbidden("The linked organization is unavailable"))?;
+            .ok_or_else(|| AppError::forbidden("The linked customer is unavailable"))?;
         let relationship = self
-            .organization_repo
-            .find_product_organization_by_id(key.product_organization_id)
+            .customer_repo
+            .find_application_customer_by_id(key.application_customer_id)
             .await?
-            .filter(|item| item.organization_id == key.organization_id)
-            .ok_or_else(|| AppError::forbidden("The linked product is unavailable"))?;
-        if organization.status != OrganizationStatus::Active
-            || relationship.status != ProductOrganizationStatus::Active
+            .filter(|item| item.customer_id == key.customer_id)
+            .ok_or_else(|| AppError::forbidden("The linked application is unavailable"))?;
+        if customer.status != CustomerStatus::Active
+            || relationship.status != ApplicationCustomerStatus::Active
         {
             return Err(AppError::forbidden(
-                "The linked organization-product relationship is inactive",
+                "The linked customer-application relationship is inactive",
             ));
         }
-        let product = self
-            .product_repo
-            .find_by_id(relationship.product_id)
+        let application = self
+            .application_repo
+            .find_by_id(relationship.application_id)
             .await?
-            .filter(|product| {
-                product.stable_key == "ORBIS" && product.status == ProductStatus::Active
+            .filter(|application| {
+                application.stable_key == "ORBIS" && application.status == ApplicationStatus::Active
             })
-            .ok_or_else(|| AppError::forbidden("The linked product is not active Orbis"))?;
-        let _ = product;
+            .ok_or_else(|| AppError::forbidden("The linked application is not active Orbis"))?;
+        let _ = application;
         Ok(key)
     }
 
-    pub async fn list_for_product_organization(
+    pub async fn list_for_application_customer(
         &self,
-        organization_id: Uuid,
-        product_organization_id: Uuid,
+        customer_id: Uuid,
+        application_customer_id: Uuid,
     ) -> Result<Vec<OrbisApiKey>> {
         let relationship = self
-            .organization_repo
-            .find_product_organization_by_id(product_organization_id)
+            .customer_repo
+            .find_application_customer_by_id(application_customer_id)
             .await?
-            .filter(|item| item.organization_id == organization_id)
+            .filter(|item| item.customer_id == customer_id)
             .ok_or_else(|| {
-                AppError::not_found("Organization product", product_organization_id.to_string())
+                AppError::not_found("Customer application", application_customer_id.to_string())
             })?;
-        let product = self
-            .product_repo
-            .find_by_id(relationship.product_id)
+        let application = self
+            .application_repo
+            .find_by_id(relationship.application_id)
             .await?
-            .filter(|product| {
-                product.stable_key == "ORBIS" && product.status == ProductStatus::Active
+            .filter(|application| {
+                application.stable_key == "ORBIS" && application.status == ApplicationStatus::Active
             })
             .ok_or_else(|| AppError::validation("API keys are only available for Orbis"))?;
-        let _ = product;
+        let _ = application;
         self.key_repo
-            .list_by_product_organization(product_organization_id)
+            .list_by_application_customer(application_customer_id)
             .await
     }
 
@@ -201,13 +201,13 @@ impl OrbisApiKeyService {
         }
         self.key_repo.revoke(id, Utc::now()).await?;
         let relationship = self
-            .organization_repo
-            .find_product_organization_by_id(key.product_organization_id)
+            .customer_repo
+            .find_application_customer_by_id(key.application_customer_id)
             .await?
             .ok_or_else(|| {
                 AppError::not_found(
-                    "Organization product",
-                    key.product_organization_id.to_string(),
+                    "Customer application",
+                    key.application_customer_id.to_string(),
                 )
             })?;
         self.audit_repo
@@ -219,8 +219,8 @@ impl OrbisApiKeyService {
                     "REVOKE",
                 )
                 .with_actor(actor_id.to_string(), "user")
-                .with_organization(key.organization_id)
-                .with_product(relationship.product_id),
+                .with_customer(key.customer_id)
+                .with_application(relationship.application_id),
             )
             .await?;
         Ok(())

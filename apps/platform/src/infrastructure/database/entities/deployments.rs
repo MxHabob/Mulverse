@@ -1,12 +1,12 @@
 use sea_orm::entity::prelude::*;
 
 #[derive(Clone, Debug, PartialEq, DeriveEntityModel)]
-#[sea_orm(table_name = "product_deployments")]
+#[sea_orm(table_name = "application_deployments")]
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: String,
     #[sea_orm(indexed)]
-    pub product_organization_id: String,
+    pub application_customer_id: String,
     pub name: String,
     pub environment: String,
     pub status: String,
@@ -18,11 +18,11 @@ pub struct Model {
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {
     #[sea_orm(
-        belongs_to = "super::product_organizations::Entity",
-        from = "Column::ProductOrganizationId",
-        to = "super::product_organizations::Column::Id"
+        belongs_to = "super::application_customers::Entity",
+        from = "Column::ApplicationCustomerId",
+        to = "super::application_customers::Column::Id"
     )]
-    ProductOrganizationId,
+    ApplicationCustomerId,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

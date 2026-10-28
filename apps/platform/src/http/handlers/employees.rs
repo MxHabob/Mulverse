@@ -11,11 +11,11 @@ use crate::http::state::AppState;
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/organizations/{id}/departments",
-    operation_id = "list_organization_departments",
+    path = "/api/v1/admin/customers/{id}/departments",
+    operation_id = "list_customer_departments",
     tag = "employees",
     params(
-        ("id" = Uuid, Path, description = "Organization ID")
+        ("id" = Uuid, Path, description = "Customer ID")
     ),
     responses(
         (status = 200, description = "List departments", body = Vec<Department>)
@@ -23,19 +23,19 @@ use crate::http::state::AppState;
 )]
 pub async fn list_departments(
     State(state): State<AppState>,
-    Path(org_id): Path<Uuid>,
+    Path(customer_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
-    let depts = state.employee_service.list_departments(org_id).await?;
+    let depts = state.employee_service.list_departments(customer_id).await?;
     Ok(Json(depts))
 }
 
 #[utoipa::path(
     post,
-    path = "/api/v1/admin/organizations/{id}/departments",
-    operation_id = "create_organization_department",
+    path = "/api/v1/admin/customers/{id}/departments",
+    operation_id = "create_customer_department",
     tag = "employees",
     params(
-        ("id" = Uuid, Path, description = "Organization ID")
+        ("id" = Uuid, Path, description = "Customer ID")
     ),
     request_body = CreateDepartmentRequest,
     responses(
@@ -44,43 +44,43 @@ pub async fn list_departments(
 )]
 pub async fn create_department(
     State(state): State<AppState>,
-    Path(org_id): Path<Uuid>,
+    Path(customer_id): Path<Uuid>,
     Json(req): Json<CreateDepartmentRequest>,
 ) -> Result<impl IntoResponse> {
     let dept = state
         .employee_service
-        .create_department(org_id, req)
+        .create_department(customer_id, req)
         .await?;
     Ok((StatusCode::CREATED, Json(dept)))
 }
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/organizations/{id}/employees",
-    operation_id = "list_organization_employees",
+    path = "/api/v1/admin/customers/{id}/employees",
+    operation_id = "list_customer_employees",
     tag = "employees",
     params(
-        ("id" = Uuid, Path, description = "Organization ID")
+        ("id" = Uuid, Path, description = "Customer ID")
     ),
     responses(
-        (status = 200, description = "List organization employees", body = Vec<Employee>)
+        (status = 200, description = "List customer employees", body = Vec<Employee>)
     )
 )]
 pub async fn list_employees(
     State(state): State<AppState>,
-    Path(org_id): Path<Uuid>,
+    Path(customer_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
-    let emps = state.employee_service.list_employees(org_id).await?;
+    let emps = state.employee_service.list_employees(customer_id).await?;
     Ok(Json(emps))
 }
 
 #[utoipa::path(
     post,
-    path = "/api/v1/admin/organizations/{id}/employees",
-    operation_id = "create_organization_employee",
+    path = "/api/v1/admin/customers/{id}/employees",
+    operation_id = "create_customer_employee",
     tag = "employees",
     params(
-        ("id" = Uuid, Path, description = "Organization ID")
+        ("id" = Uuid, Path, description = "Customer ID")
     ),
     request_body = CreateEmployeeRequest,
     responses(
@@ -89,19 +89,19 @@ pub async fn list_employees(
 )]
 pub async fn create_employee(
     State(state): State<AppState>,
-    Path(org_id): Path<Uuid>,
+    Path(customer_id): Path<Uuid>,
     Json(req): Json<CreateEmployeeRequest>,
 ) -> Result<impl IntoResponse> {
-    let emp = state.employee_service.create_employee(org_id, req).await?;
+    let emp = state.employee_service.create_employee(customer_id, req).await?;
     Ok((StatusCode::CREATED, Json(emp)))
 }
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/organizations/{org_id}/employees/{emp_id}",
+    path = "/api/v1/admin/customers/{customer_id}/employees/{emp_id}",
     tag = "employees",
     params(
-        ("org_id" = Uuid, Path, description = "Organization ID"),
+        ("customer_id" = Uuid, Path, description = "Customer ID"),
         ("emp_id" = Uuid, Path, description = "Employee ID")
     ),
     responses(
@@ -111,7 +111,7 @@ pub async fn create_employee(
 )]
 pub async fn get_employee(
     State(state): State<AppState>,
-    Path((_org_id, emp_id)): Path<(Uuid, Uuid)>,
+    Path((_customer_id, emp_id)): Path<(Uuid, Uuid)>,
 ) -> Result<impl IntoResponse> {
     let emp = state.employee_service.get_employee(emp_id).await?;
     Ok(Json(emp))

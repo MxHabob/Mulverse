@@ -25,8 +25,8 @@ impl OrbisApiKeyRepository for PgOrbisApiKeyRepository {
     async fn create(&self, key: &OrbisApiKey) -> Result<()> {
         ActiveModel {
             id: Set(key.id.to_string()),
-            organization_id: Set(key.organization_id.to_string()),
-            product_organization_id: Set(key.product_organization_id.to_string()),
+            customer_id: Set(key.customer_id.to_string()),
+            application_customer_id: Set(key.application_customer_id.to_string()),
             key_hash: Set(key.key_hash.clone()),
             created_by: Set(key.created_by.to_string()),
             created_at: Set(key.created_at.into()),
@@ -55,12 +55,12 @@ impl OrbisApiKeyRepository for PgOrbisApiKeyRepository {
             .transpose()
     }
 
-    async fn list_by_product_organization(
+    async fn list_by_application_customer(
         &self,
-        product_organization_id: Uuid,
+        application_customer_id: Uuid,
     ) -> Result<Vec<OrbisApiKey>> {
         Entity::find()
-            .filter(Column::ProductOrganizationId.eq(product_organization_id.to_string()))
+            .filter(Column::ApplicationCustomerId.eq(application_customer_id.to_string()))
             .order_by_desc(Column::CreatedAt)
             .all(&self.db)
             .await?
@@ -84,9 +84,9 @@ impl Model {
         Ok(OrbisApiKey {
             id: Uuid::parse_str(&self.id)
                 .map_err(|error| crate::error::AppError::internal(error.to_string()))?,
-            organization_id: Uuid::parse_str(&self.organization_id)
+            customer_id: Uuid::parse_str(&self.customer_id)
                 .map_err(|error| crate::error::AppError::internal(error.to_string()))?,
-            product_organization_id: Uuid::parse_str(&self.product_organization_id)
+            application_customer_id: Uuid::parse_str(&self.application_customer_id)
                 .map_err(|error| crate::error::AppError::internal(error.to_string()))?,
             key_hash: self.key_hash,
             created_by: Uuid::parse_str(&self.created_by)

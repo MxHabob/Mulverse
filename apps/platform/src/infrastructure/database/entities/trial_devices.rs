@@ -9,7 +9,7 @@ pub struct Model {
     pub device_id: String,
     pub device_public_key: String,
     #[sea_orm(indexed)]
-    pub organization_id: Option<String>,
+    pub customer_id: Option<String>,
     pub installation_id: String,
     pub platform: String,
     pub app_version: String,

@@ -47,10 +47,10 @@ async fn main() {
     );
 
     // Repositories
-    let product_repo = Arc::new(database::products_repo::PgProductRepository::new(
+    let application_repo = Arc::new(database::applications_repo::PgApplicationRepository::new(
         db_pool.clone(),
     ));
-    let org_repo = Arc::new(database::organizations_repo::PgOrganizationRepository::new(
+    let org_repo = Arc::new(database::customers_repo::PgCustomerRepository::new(
         db_pool.clone(),
     ));
     let catalog_repo = Arc::new(database::catalog_repo::PgCatalogRepository::new(
@@ -59,7 +59,7 @@ async fn main() {
     let entitlement_repo = Arc::new(database::entitlements_repo::PgEntitlementRepository::new(
         db_pool.clone(),
     ));
-    let product_key_repo = Arc::new(database::product_keys_repo::PgProductKeyRepository::new(
+    let application_key_repo = Arc::new(database::application_keys_repo::PgApplicationKeyRepository::new(
         db_pool.clone(),
     ));
     let license_repo = Arc::new(database::licenses_repo::PgLicenseRepository::new(
@@ -90,16 +90,16 @@ async fn main() {
     let rbac_repo = Arc::new(database::rbac_repo::PgRbacRepository::new(db_pool.clone()));
 
     // Application services
-    let product_service = Arc::new(
-        mulverse_platform::application::products::ProductService::new(
-            product_repo.clone(),
+    let application_service = Arc::new(
+        mulverse_platform::application::applications::ApplicationService::new(
+            application_repo.clone(),
             audit_repo.clone(),
         ),
     );
     let org_service = Arc::new(
-        mulverse_platform::application::organizations::OrganizationService::new(
+        mulverse_platform::application::customers::CustomerService::new(
             org_repo.clone(),
-            product_repo.clone(),
+            application_repo.clone(),
             audit_repo.clone(),
         ),
     );
@@ -117,7 +117,7 @@ async fn main() {
         mulverse_platform::application::orbis_api_keys::OrbisApiKeyService::new(
             orbis_api_key_repo,
             org_repo.clone(),
-            product_repo.clone(),
+            application_repo.clone(),
             audit_repo.clone(),
         ),
     );
@@ -141,14 +141,14 @@ async fn main() {
         mulverse_platform::application::catalog::CatalogService::new(
             catalog_repo.clone(),
             entitlement_repo.clone(),
-            product_repo.clone(),
+            application_repo.clone(),
             audit_repo.clone(),
         ),
     );
     let entitlement_service = Arc::new(
         mulverse_platform::application::entitlements::EntitlementService::new(
             entitlement_repo.clone(),
-            product_repo.clone(),
+            application_repo.clone(),
             audit_repo.clone(),
         ),
     );
@@ -156,17 +156,17 @@ async fn main() {
         mulverse_platform::application::licenses::LicenseService::new(
             license_repo.clone(),
             catalog_repo.clone(),
-            product_repo.clone(),
+            application_repo.clone(),
             org_repo.clone(),
-            product_key_repo.clone(),
+            application_key_repo.clone(),
             entitlement_repo.clone(),
             audit_repo.clone(),
         ),
     );
-    let product_key_service = Arc::new(
-        mulverse_platform::application::product_keys::ProductKeyService::new(
-            product_key_repo.clone(),
-            product_repo.clone(),
+    let application_key_service = Arc::new(
+        mulverse_platform::application::application_keys::ApplicationKeyService::new(
+            application_key_repo.clone(),
+            application_repo.clone(),
             org_repo.clone(),
             org_service.clone(),
             catalog_repo.clone(),
@@ -178,7 +178,7 @@ async fn main() {
         mulverse_platform::application::activations::ActivationService::new(
             activation_repo.clone(),
             license_repo.clone(),
-            product_key_repo.clone(),
+            application_key_repo.clone(),
             catalog_repo.clone(),
             signing_service.clone(),
             audit_repo.clone(),
@@ -188,7 +188,7 @@ async fn main() {
         mulverse_platform::application::releases::ReleaseService::new(
             release_repo.clone(),
             artifact_repo.clone(),
-            product_repo.clone(),
+            application_repo.clone(),
             audit_repo.clone(),
         ),
     );
@@ -202,7 +202,7 @@ async fn main() {
 
     // HTTP
     let app_state = http::state::AppState {
-        product_service,
+        application_service,
         org_service,
         user_service,
         employee_service,
@@ -211,7 +211,7 @@ async fn main() {
         deployment_service,
         orbis_api_key_service,
         entitlement_service,
-        product_key_service,
+        application_key_service,
         license_service,
         activation_service,
         release_service,

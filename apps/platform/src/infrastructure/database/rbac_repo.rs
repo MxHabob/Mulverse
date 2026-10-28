@@ -1,7 +1,7 @@
 use crate::domain::rbac::*;
 use crate::error::Result;
 use crate::infrastructure::database::entities::{
-    membership_roles, organization_invitations, organization_memberships, permissions,
+    membership_roles, customer_invitations, customer_memberships, permissions,
     role_permissions, roles,
 };
 use sea_orm::sea_query::OnConflict;
@@ -37,12 +37,12 @@ fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
 fn role_into_domain(row: roles::Model) -> Role {
     Role {
         id: Uuid::parse_str(&row.id).unwrap(),
-        organization_id: row
-            .organization_id
+        customer_id: row
+            .customer_id
             .as_deref()
             .and_then(|v| Uuid::parse_str(v).ok()),
-        product_id: row
-            .product_id
+        application_id: row
+            .application_id
             .as_deref()
             .and_then(|v| Uuid::parse_str(v).ok()),
         department_id: row
@@ -69,10 +69,10 @@ fn permission_into_domain(row: permissions::Model) -> Permission {
     }
 }
 
-fn membership_into_domain(row: organization_memberships::Model) -> OrganizationMembership {
-    OrganizationMembership {
+fn membership_into_domain(row: customer_memberships::Model) -> CustomerMembership {
+    CustomerMembership {
         id: Uuid::parse_str(&row.id).unwrap(),
-        organization_id: Uuid::parse_str(&row.organization_id).unwrap(),
+        customer_id: Uuid::parse_str(&row.customer_id).unwrap(),
         user_id: Uuid::parse_str(&row.user_id).unwrap(),
         employee_id: row
             .employee_id
@@ -89,10 +89,10 @@ fn membership_into_domain(row: organization_memberships::Model) -> OrganizationM
     }
 }
 
-fn invitation_into_domain(row: organization_invitations::Model) -> OrganizationInvitation {
-    OrganizationInvitation {
+fn invitation_into_domain(row: customer_invitations::Model) -> CustomerInvitation {
+    CustomerInvitation {
         id: Uuid::parse_str(&row.id).unwrap(),
-        organization_id: Uuid::parse_str(&row.organization_id).unwrap(),
+        customer_id: Uuid::parse_str(&row.customer_id).unwrap(),
         email: row.email,
         role_id: Uuid::parse_str(&row.role_id).unwrap(),
         token_hash: row.token_hash,
@@ -109,8 +109,8 @@ impl RbacRepository for PgRbacRepository {
     async fn create_role(&self, r: &Role) -> Result<()> {
         roles::ActiveModel {
             id: Set(r.id.to_string()),
-            organization_id: Set(r.organization_id.map(|v| v.to_string())),
-            product_id: Set(r.product_id.map(|v| v.to_string())),
+            customer_id: Set(r.customer_id.map(|v| v.to_string())),
+            application_id: Set(r.application_id.map(|v| v.to_string())),
             department_id: Set(r.department_id.map(|v| v.to_string())),
             name: Set(r.name.clone()),
             slug: Set(r.slug.clone()),
@@ -152,11 +152,11 @@ impl RbacRepository for PgRbacRepository {
             .map(role_into_domain))
     }
 
-    async fn list_roles_by_organization(&self, org_id: Uuid) -> Result<Vec<Role>> {
+    async fn list_roles_by_customer(&self, customer_id: Uuid) -> Result<Vec<Role>> {
         let rows = roles::Entity::find()
             .filter(
-                roles::Column::OrganizationId
-                    .eq(org_id.to_string())
+                roles::Column::CustomerId
+                    .eq(customer_id.to_string())
                     .or(roles::Column::IsSystem.eq(true)),
             )
             .order_by_asc(roles::Column::Name)
@@ -243,10 +243,10 @@ impl RbacRepository for PgRbacRepository {
         Ok(rows.into_iter().map(permission_into_domain).collect())
     }
 
-    async fn create_membership(&self, m: &OrganizationMembership) -> Result<()> {
-        organization_memberships::ActiveModel {
+    async fn create_membership(&self, m: &CustomerMembership) -> Result<()> {
+        customer_memberships::ActiveModel {
             id: Set(m.id.to_string()),
-            organization_id: Set(m.organization_id.to_string()),
+            customer_id: Set(m.customer_id.to_string()),
             user_id: Set(m.user_id.to_string()),
             employee_id: Set(m.employee_id.map(|v| v.to_string())),
             status: Set(m.status.as_str().to_owned()),
@@ -262,24 +262,24 @@ impl RbacRepository for PgRbacRepository {
 
     async fn find_membership(
         &self,
-        org_id: Uuid,
+        customer_id: Uuid,
         user_id: Uuid,
-    ) -> Result<Option<OrganizationMembership>> {
-        Ok(organization_memberships::Entity::find()
-            .filter(organization_memberships::Column::OrganizationId.eq(org_id.to_string()))
-            .filter(organization_memberships::Column::UserId.eq(user_id.to_string()))
+    ) -> Result<Option<CustomerMembership>> {
+        Ok(customer_memberships::Entity::find()
+            .filter(customer_memberships::Column::CustomerId.eq(customer_id.to_string()))
+            .filter(customer_memberships::Column::UserId.eq(user_id.to_string()))
             .one(&self.db)
             .await?
             .map(membership_into_domain))
     }
 
-    async fn list_members_by_organization(
+    async fn list_members_by_customer(
         &self,
-        org_id: Uuid,
-    ) -> Result<Vec<OrganizationMembership>> {
-        let rows = organization_memberships::Entity::find()
-            .filter(organization_memberships::Column::OrganizationId.eq(org_id.to_string()))
-            .order_by_desc(organization_memberships::Column::JoinedAt)
+        customer_id: Uuid,
+    ) -> Result<Vec<CustomerMembership>> {
+        let rows = customer_memberships::Entity::find()
+            .filter(customer_memberships::Column::CustomerId.eq(customer_id.to_string()))
+            .order_by_desc(customer_memberships::Column::JoinedAt)
             .all(&self.db)
             .await?;
         Ok(rows.into_iter().map(membership_into_domain).collect())
@@ -328,9 +328,9 @@ impl RbacRepository for PgRbacRepository {
         resource: &str,
         action: &str,
     ) -> Result<bool> {
-        let memberships = organization_memberships::Entity::find()
-            .filter(organization_memberships::Column::UserId.eq(user_id.to_string()))
-            .filter(organization_memberships::Column::Status.eq("active"))
+        let memberships = customer_memberships::Entity::find()
+            .filter(customer_memberships::Column::UserId.eq(user_id.to_string()))
+            .filter(customer_memberships::Column::Status.eq("active"))
             .all(&self.db)
             .await?;
         for membership in memberships {
@@ -374,7 +374,7 @@ impl RbacRepository for PgRbacRepository {
                     .eq(user_id.to_string()),
             )
             .filter(
-                crate::infrastructure::database::entities::employees::Column::OrganizationId
+                crate::infrastructure::database::entities::employees::Column::CustomerId
                     .is_null(),
             )
             .filter(
@@ -412,10 +412,10 @@ impl RbacRepository for PgRbacRepository {
         Ok(false)
     }
 
-    async fn create_invitation(&self, inv: &OrganizationInvitation) -> Result<()> {
-        organization_invitations::ActiveModel {
+    async fn create_invitation(&self, inv: &CustomerInvitation) -> Result<()> {
+        customer_invitations::ActiveModel {
             id: Set(inv.id.to_string()),
-            organization_id: Set(inv.organization_id.to_string()),
+            customer_id: Set(inv.customer_id.to_string()),
             email: Set(inv.email.clone()),
             role_id: Set(inv.role_id.to_string()),
             token_hash: Set(inv.token_hash.clone()),
@@ -433,16 +433,16 @@ impl RbacRepository for PgRbacRepository {
     async fn find_invitation_by_token_hash(
         &self,
         token_hash: &str,
-    ) -> Result<Option<OrganizationInvitation>> {
-        Ok(organization_invitations::Entity::find()
-            .filter(organization_invitations::Column::TokenHash.eq(token_hash))
+    ) -> Result<Option<CustomerInvitation>> {
+        Ok(customer_invitations::Entity::find()
+            .filter(customer_invitations::Column::TokenHash.eq(token_hash))
             .one(&self.db)
             .await?
             .map(invitation_into_domain))
     }
 
-    async fn update_invitation(&self, inv: &OrganizationInvitation) -> Result<()> {
-        organization_invitations::ActiveModel {
+    async fn update_invitation(&self, inv: &CustomerInvitation) -> Result<()> {
+        customer_invitations::ActiveModel {
             id: Set(inv.id.to_string()),
             status: Set(inv.status.as_str().to_owned()),
             accepted_at: Set(inv.accepted_at.map(|v| v.to_rfc3339())),

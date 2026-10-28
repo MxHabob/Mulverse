@@ -4,18 +4,18 @@ use uuid::Uuid;
 
 // ─── Entities ────────────────────────────────────────────────────────────────
 
-/// A License grants an organization rights to use a product under specific terms.
-/// Licenses are separate from Product Keys (a key activates a license).
+/// A License grants an customer rights to use a application under specific terms.
+/// Licenses are separate from Application Keys (a key activates a license).
 /// Licenses are separate from Activations (an activation consumes a license seat).
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct License {
     pub id: Uuid,
-    pub product_id: Uuid,
-    pub organization_id: Uuid,
-    pub product_organization_id: Uuid,
+    pub application_id: Uuid,
+    pub customer_id: Uuid,
+    pub application_customer_id: Uuid,
     pub edition_id: Option<Uuid>,
     pub plan_id: Option<Uuid>,
-    pub product_key_id: Option<Uuid>,
+    pub application_key_id: Option<Uuid>,
     pub status: LicenseStatus,
     pub issued_at: DateTime<Utc>,
     pub valid_from: DateTime<Utc>,
@@ -140,14 +140,14 @@ pub trait LicenseRepository: Send + Sync {
         limits: &[LicenseLimit],
     ) -> crate::error::Result<()>;
     async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<License>>;
-    async fn find_by_product_key_id(
+    async fn find_by_application_key_id(
         &self,
-        product_key_id: Uuid,
+        application_key_id: Uuid,
     ) -> crate::error::Result<Option<License>>;
-    async fn list_by_product(&self, product_id: Uuid) -> crate::error::Result<Vec<License>>;
-    async fn list_by_organization(
+    async fn list_by_application(&self, application_id: Uuid) -> crate::error::Result<Vec<License>>;
+    async fn list_by_customer(
         &self,
-        organization_id: Uuid,
+        customer_id: Uuid,
     ) -> crate::error::Result<Vec<License>>;
     async fn update(&self, license: &License) -> crate::error::Result<()>;
     async fn update_with_grants(

@@ -7,10 +7,10 @@ use crate::application::deployments::DeploymentService;
 use crate::application::employees::EmployeeService;
 use crate::application::entitlements::EntitlementService;
 use crate::application::licenses::LicenseService;
-use crate::application::organizations::OrganizationService;
+use crate::application::customers::CustomerService;
 use crate::application::orbis_api_keys::OrbisApiKeyService;
-use crate::application::product_keys::ProductKeyService;
-use crate::application::products::ProductService;
+use crate::application::application_keys::ApplicationKeyService;
+use crate::application::applications::ApplicationService;
 use crate::application::rbac::RbacService;
 use crate::application::releases::ReleaseService;
 use crate::application::trials::TrialService;
@@ -20,8 +20,8 @@ use crate::infrastructure::storage::StorageService;
 
 #[derive(Clone)]
 pub struct AppState {
-    pub product_service: Arc<ProductService>,
-    pub org_service: Arc<OrganizationService>,
+    pub application_service: Arc<ApplicationService>,
+    pub org_service: Arc<CustomerService>,
     pub user_service: Arc<UserService>,
     pub employee_service: Arc<EmployeeService>,
     pub rbac_service: Arc<RbacService>,
@@ -29,7 +29,7 @@ pub struct AppState {
     pub deployment_service: Arc<DeploymentService>,
     pub orbis_api_key_service: Arc<OrbisApiKeyService>,
     pub entitlement_service: Arc<EntitlementService>,
-    pub product_key_service: Arc<ProductKeyService>,
+    pub application_key_service: Arc<ApplicationKeyService>,
     pub license_service: Arc<LicenseService>,
     pub activation_service: Arc<ActivationService>,
     pub release_service: Arc<ReleaseService>,

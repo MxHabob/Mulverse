@@ -8,9 +8,9 @@ use uuid::Uuid;
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::deployments::{
     DeploymentEndpoint, DeploymentRepository, DeploymentStatus, DeploymentVerificationStatus,
-    EndpointNetworkScope, EndpointStatus, ProductDeployment,
+    EndpointNetworkScope, EndpointStatus, ApplicationDeployment,
 };
-use crate::domain::organizations::{OrganizationRepository, OrganizationStatus};
+use crate::domain::customers::{CustomerRepository, CustomerStatus};
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -46,42 +46,42 @@ pub struct DeploymentActor {
 
 pub struct DeploymentService {
     deployment_repo: Arc<dyn DeploymentRepository>,
-    organization_repo: Arc<dyn OrganizationRepository>,
+    customer_repo: Arc<dyn CustomerRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
 
 impl DeploymentService {
     pub fn new(
         deployment_repo: Arc<dyn DeploymentRepository>,
-        organization_repo: Arc<dyn OrganizationRepository>,
+        customer_repo: Arc<dyn CustomerRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
             deployment_repo,
-            organization_repo,
+            customer_repo,
             audit_repo,
         }
     }
 
     pub async fn create(
         &self,
-        organization_id: Uuid,
-        product_organization_id: Uuid,
+        customer_id: Uuid,
+        application_customer_id: Uuid,
         actor: DeploymentActor,
         request: CreateDeploymentRequest,
-    ) -> Result<ProductDeployment> {
+    ) -> Result<ApplicationDeployment> {
         let relationship = self
-            .find_relationship(organization_id, product_organization_id)
+            .find_relationship(customer_id, application_customer_id)
             .await?;
-        if relationship.status != crate::domain::organizations::ProductOrganizationStatus::Active {
+        if relationship.status != crate::domain::customers::ApplicationCustomerStatus::Active {
             return Err(AppError::validation(
-                "Product is not active for this organization",
+                "Application is not active for this customer",
             ));
         }
         let now = Utc::now();
-        let deployment = ProductDeployment {
+        let deployment = ApplicationDeployment {
             id: Uuid::new_v4(),
-            product_organization_id: relationship.id,
+            application_customer_id: relationship.id,
             name: validate_label(&request.name, "Deployment name")?,
             environment: validate_label(&request.environment, "Deployment environment")?,
             status: DeploymentStatus::Active,
@@ -102,19 +102,19 @@ impl DeploymentService {
         Ok(deployment)
     }
 
-    pub async fn list_for_organization(
+    pub async fn list_for_customer(
         &self,
-        organization_id: Uuid,
-        product_organization_id: Uuid,
-    ) -> Result<Vec<ProductDeployment>> {
-        self.find_relationship(organization_id, product_organization_id)
+        customer_id: Uuid,
+        application_customer_id: Uuid,
+    ) -> Result<Vec<ApplicationDeployment>> {
+        self.find_relationship(customer_id, application_customer_id)
             .await?;
         self.deployment_repo
-            .list_by_product_organization(product_organization_id)
+            .list_by_application_customer(application_customer_id)
             .await
     }
 
-    pub async fn get(&self, id: Uuid) -> Result<ProductDeployment> {
+    pub async fn get(&self, id: Uuid) -> Result<ApplicationDeployment> {
         self.deployment_repo
             .find_by_id(id)
             .await?
@@ -138,7 +138,7 @@ impl DeploymentService {
         id: Uuid,
         actor: DeploymentActor,
         request: UpdateDeploymentRequest,
-    ) -> Result<ProductDeployment> {
+    ) -> Result<ApplicationDeployment> {
         if request.name.is_none() && request.environment.is_none() && request.status.is_none() {
             return Err(AppError::validation(
                 "At least one deployment field must be provided",
@@ -274,61 +274,61 @@ impl DeploymentService {
 
     async fn find_relationship(
         &self,
-        organization_id: Uuid,
-        product_organization_id: Uuid,
-    ) -> Result<crate::domain::organizations::ProductOrganization> {
-        let organization = self
-            .organization_repo
-            .find_by_id(organization_id)
+        customer_id: Uuid,
+        application_customer_id: Uuid,
+    ) -> Result<crate::domain::customers::ApplicationCustomer> {
+        let customer = self
+            .customer_repo
+            .find_by_id(customer_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))?;
-        if organization.status != OrganizationStatus::Active {
-            return Err(AppError::validation("Organization is not active"));
+            .ok_or_else(|| AppError::not_found("Customer", customer_id.to_string()))?;
+        if customer.status != CustomerStatus::Active {
+            return Err(AppError::validation("Customer is not active"));
         }
-        self.organization_repo
-            .list_by_organization(organization_id)
+        self.customer_repo
+            .list_by_customer(customer_id)
             .await?
             .into_iter()
-            .find(|relationship| relationship.id == product_organization_id)
+            .find(|relationship| relationship.id == application_customer_id)
             .ok_or_else(|| {
-                AppError::not_found("Organization product", product_organization_id.to_string())
+                AppError::not_found("Customer application", application_customer_id.to_string())
             })
     }
 
     async fn audit(
         &self,
         event_type: &str,
-        deployment: &ProductDeployment,
+        deployment: &ApplicationDeployment,
         action: &str,
         details: String,
         actor_id: Uuid,
         actor_type: &str,
     ) -> Result<()> {
         let relationship = self
-            .organization_repo
-            .find_product_organization_by_id(deployment.product_organization_id)
+            .customer_repo
+            .find_application_customer_by_id(deployment.application_customer_id)
             .await?
             .ok_or_else(|| {
                 AppError::not_found(
-                    "Organization product",
-                    deployment.product_organization_id.to_string(),
+                    "Customer application",
+                    deployment.application_customer_id.to_string(),
                 )
             })?;
         let event = AuditEvent::new(
             event_type,
-            "ProductDeployment",
+            "ApplicationDeployment",
             deployment.id.to_string(),
             action,
         )
         .with_actor(actor_id.to_string(), actor_type)
-        .with_organization(relationship.organization_id)
-        .with_product(relationship.product_id)
+        .with_customer(relationship.customer_id)
+        .with_application(relationship.application_id)
         .with_details(details);
         self.audit_repo.create(&event).await
     }
 }
 
-fn reset_verification(deployment: &mut ProductDeployment) {
+fn reset_verification(deployment: &mut ApplicationDeployment) {
     deployment.verification_status = DeploymentVerificationStatus::Pending;
 }
 

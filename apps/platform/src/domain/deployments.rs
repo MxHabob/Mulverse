@@ -3,9 +3,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct ProductDeployment {
+pub struct ApplicationDeployment {
     pub id: Uuid,
-    pub product_organization_id: Uuid,
+    pub application_customer_id: Uuid,
     pub name: String,
     pub environment: String,
     pub status: DeploymentStatus,
@@ -135,17 +135,17 @@ impl EndpointStatus {
 
 #[async_trait::async_trait]
 pub trait DeploymentRepository: Send + Sync {
-    async fn create(&self, deployment: &ProductDeployment) -> crate::error::Result<()>;
-    async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<ProductDeployment>>;
-    async fn list_by_product_organization(
+    async fn create(&self, deployment: &ApplicationDeployment) -> crate::error::Result<()>;
+    async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<ApplicationDeployment>>;
+    async fn list_by_application_customer(
         &self,
-        product_organization_id: Uuid,
-    ) -> crate::error::Result<Vec<ProductDeployment>>;
-    async fn update(&self, deployment: &ProductDeployment) -> crate::error::Result<()>;
+        application_customer_id: Uuid,
+    ) -> crate::error::Result<Vec<ApplicationDeployment>>;
+    async fn update(&self, deployment: &ApplicationDeployment) -> crate::error::Result<()>;
     async fn create_endpoint_and_reset_verification(
         &self,
         endpoint: &DeploymentEndpoint,
-        deployment: &ProductDeployment,
+        deployment: &ApplicationDeployment,
     ) -> crate::error::Result<()>;
     async fn find_endpoint_by_id(
         &self,
@@ -158,6 +158,6 @@ pub trait DeploymentRepository: Send + Sync {
     async fn update_endpoint_and_reset_verification(
         &self,
         endpoint: &DeploymentEndpoint,
-        deployment: Option<&ProductDeployment>,
+        deployment: Option<&ApplicationDeployment>,
     ) -> crate::error::Result<()>;
 }

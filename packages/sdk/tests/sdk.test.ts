@@ -15,8 +15,8 @@ describe("MulverseClient SDK (Enterprise Edition)", () => {
 
     expect(client).toBeDefined();
     expect(client.public).toBeDefined();
-    expect(client.products).toBeDefined();
-    expect(client.organizations).toBeDefined();
+    expect(client.applications).toBeDefined();
+    expect(client.customers).toBeDefined();
     expect(client.users).toBeDefined();
     expect(client.employees).toBeDefined();
     expect(client.rbac).toBeDefined();
@@ -49,9 +49,9 @@ describe("MulverseClient SDK (Enterprise Edition)", () => {
       fetch: mockFetch,
     });
 
-    const products = await client.products.list();
+    const applications = await client.applications.list();
 
-    expect(products.length).toBe(1);
+    expect(applications.length).toBe(1);
     expect(capturedHeaders["authorization"]).toBe("Bearer jwt_token_12345");
     expect(capturedHeaders["x-api-key"]).toBe("mv_live_secret_key");
     expect(capturedHeaders["x-request-id"]).toBeDefined();
@@ -77,10 +77,10 @@ describe("MulverseClient SDK (Enterprise Edition)", () => {
       fetch: mockFetch,
     });
 
-    await client.products.list();
+    await client.applications.list();
     expect(capturedAuth).toBe("Bearer dynamic_token_1");
 
-    await client.products.list();
+    await client.applications.list();
     expect(capturedAuth).toBe("Bearer dynamic_token_2");
   });
 
@@ -102,23 +102,23 @@ describe("MulverseClient SDK (Enterprise Edition)", () => {
 
     // 400
     const valClient = createErrorClient(400, "Invalid input", "VALIDATION_ERROR");
-    expect(valClient.products.list()).rejects.toBeInstanceOf(ValidationError);
+    expect(valClient.applications.list()).rejects.toBeInstanceOf(ValidationError);
 
     // 401
     const authClient = createErrorClient(401, "Token expired", "UNAUTHORIZED");
-    expect(authClient.products.list()).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(authClient.applications.list()).rejects.toBeInstanceOf(UnauthorizedError);
 
     // 403
     const forbClient = createErrorClient(403, "Forbidden resource", "FORBIDDEN");
-    expect(forbClient.products.list()).rejects.toBeInstanceOf(ForbiddenError);
+    expect(forbClient.applications.list()).rejects.toBeInstanceOf(ForbiddenError);
 
     // 404
-    const notFoundClient = createErrorClient(404, "Product not found", "NOT_FOUND");
-    expect(notFoundClient.products.list()).rejects.toBeInstanceOf(NotFoundError);
+    const notFoundClient = createErrorClient(404, "Application not found", "NOT_FOUND");
+    expect(notFoundClient.applications.list()).rejects.toBeInstanceOf(NotFoundError);
 
     // 409
     const conflictClient = createErrorClient(409, "Key already exists", "CONFLICT");
-    expect(conflictClient.products.list()).rejects.toBeInstanceOf(ConflictError);
+    expect(conflictClient.applications.list()).rejects.toBeInstanceOf(ConflictError);
   });
 
   it("should execute request and response interceptors", async () => {
@@ -142,7 +142,7 @@ describe("MulverseClient SDK (Enterprise Edition)", () => {
       },
     });
 
-    await client.products.list();
+    await client.applications.list();
 
     expect(interceptedReq).toBe(true);
     expect(interceptedRes).toBe(true);
@@ -155,9 +155,9 @@ describe("MulverseClient SDK (Enterprise Edition)", () => {
       alg: "Ed25519",
       payload: {
         license_id: "lic_1",
-        product_key: "ORBIS-1234",
-        product_id: "prod_1",
-        organization_id: "org_1",
+        application_key: "ORBIS-1234",
+        application_id: "prod_1",
+        customer_id: "org_1",
         entitlements: [{ key: "students", granted: true }],
         limits: [{ key: "students.max", max_value: 500 }],
         activation_id: "act_1",

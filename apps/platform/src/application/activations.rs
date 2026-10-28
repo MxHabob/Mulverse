@@ -7,7 +7,7 @@ use crate::domain::activations::{Activation, ActivationRepository, ActivationSta
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::catalog::CatalogRepository;
 use crate::domain::licenses::{License, LicenseRepository, LicenseStatus};
-use crate::domain::product_keys::{ProductKeyRepository, ProductKeyStatus};
+use crate::domain::application_keys::{ApplicationKeyRepository, ApplicationKeyStatus};
 use crate::domain::signing::{
     EntitlementGrant, EntitlementPayload, LimitGrant, SignedEntitlement, SigningService,
 };
@@ -15,9 +15,9 @@ use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct ActivateRequest {
-    /// Product key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX")
-    pub product_key: String,
-    pub organization_id: Uuid,
+    /// Application key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX")
+    pub application_key: String,
+    pub customer_id: Uuid,
     /// Unique application installation ID generated on the client machine
     pub installation_id: String,
     pub platform: String,
@@ -66,7 +66,7 @@ fn validate_license_window(license: &License, now: chrono::DateTime<Utc>) -> Res
 pub struct ActivationService {
     activation_repo: Arc<dyn ActivationRepository>,
     license_repo: Arc<dyn LicenseRepository>,
-    product_key_repo: Arc<dyn ProductKeyRepository>,
+    application_key_repo: Arc<dyn ApplicationKeyRepository>,
     catalog_repo: Arc<dyn CatalogRepository>,
     signing_service: Arc<dyn SigningService>,
     audit_repo: Arc<dyn AuditRepository>,
@@ -76,7 +76,7 @@ impl ActivationService {
     pub fn new(
         activation_repo: Arc<dyn ActivationRepository>,
         license_repo: Arc<dyn LicenseRepository>,
-        product_key_repo: Arc<dyn ProductKeyRepository>,
+        application_key_repo: Arc<dyn ApplicationKeyRepository>,
         catalog_repo: Arc<dyn CatalogRepository>,
         signing_service: Arc<dyn SigningService>,
         audit_repo: Arc<dyn AuditRepository>,
@@ -84,7 +84,7 @@ impl ActivationService {
         Self {
             activation_repo,
             license_repo,
-            product_key_repo,
+            application_key_repo,
             catalog_repo,
             signing_service,
             audit_repo,
@@ -101,14 +101,14 @@ impl ActivationService {
                     .catalog_repo
                     .find_plan_by_id(plan_id)
                     .await?
-                    .ok_or_else(|| AppError::not_found("ProductPlan", plan_id.to_string()))?;
-                if plan.product_id != license.product_id
+                    .ok_or_else(|| AppError::not_found("ApplicationPlan", plan_id.to_string()))?;
+                if plan.application_id != license.application_id
                     || license
                         .edition_id
                         .is_some_and(|edition_id| edition_id != plan.edition_id)
                 {
                     return Err(AppError::validation(
-                        "License plan and edition do not belong to the license product",
+                        "License plan and edition do not belong to the license application",
                     ));
                 }
                 Some(plan)
@@ -125,10 +125,10 @@ impl ActivationService {
                     .catalog_repo
                     .find_edition_by_id(edition_id)
                     .await?
-                    .ok_or_else(|| AppError::not_found("ProductEdition", edition_id.to_string()))?;
-                if edition.product_id != license.product_id {
+                    .ok_or_else(|| AppError::not_found("ApplicationEdition", edition_id.to_string()))?;
+                if edition.application_id != license.application_id {
                     return Err(AppError::validation(
-                        "License edition does not belong to the license product",
+                        "License edition does not belong to the license application",
                     ));
                 }
                 Some(edition.stable_key)
@@ -149,64 +149,64 @@ impl ActivationService {
         }
 
         let normalized =
-            crate::application::product_keys::ProductKeyService::normalize_key(&req.product_key);
-        let hash = crate::application::product_keys::ProductKeyService::hash_key(&normalized);
+            crate::application::application_keys::ApplicationKeyService::normalize_key(&req.application_key);
+        let hash = crate::application::application_keys::ApplicationKeyService::hash_key(&normalized);
 
         let mut matched_key = self
-            .product_key_repo
+            .application_key_repo
             .find_by_hash(&hash)
             .await?
-            .ok_or_else(|| AppError::not_found("ProductKey", "Key not recognized"))?;
+            .ok_or_else(|| AppError::not_found("ApplicationKey", "Key not recognized"))?;
 
-        if matched_key.status == ProductKeyStatus::Revoked {
+        if matched_key.status == ApplicationKeyStatus::Revoked {
             return Err(AppError::forbidden(format!(
-                "Product key has been revoked: {}",
+                "Application key has been revoked: {}",
                 matched_key
                     .revocation_reason
                     .as_deref()
                     .unwrap_or("No reason provided")
             )));
         }
-        if matched_key.status == ProductKeyStatus::Expired {
-            return Err(AppError::forbidden("Product key has expired"));
+        if matched_key.status == ApplicationKeyStatus::Expired {
+            return Err(AppError::forbidden("Application key has expired"));
         }
         if !matched_key.status.can_activate() {
-            return Err(AppError::forbidden("Product key is no longer usable"));
+            return Err(AppError::forbidden("Application key is no longer usable"));
         }
-        if matched_key.status != ProductKeyStatus::Activated
+        if matched_key.status != ApplicationKeyStatus::Activated
             && matched_key
                 .expires_at
                 .is_some_and(|expires_at| Utc::now() > expires_at)
         {
-            return Err(AppError::forbidden("Product key has expired"));
+            return Err(AppError::forbidden("Application key has expired"));
         }
 
-        let organization_id = matched_key.issued_to_organization_id.ok_or_else(|| {
+        let customer_id = matched_key.issued_to_customer_id.ok_or_else(|| {
             AppError::conflict(
-                "This product key is not assigned to an organization. Claim it or assign it before activation.",
+                "This application key is not assigned to an customer. Claim it or assign it before activation.",
             )
         })?;
         let license = self
             .license_repo
-            .find_by_product_key_id(matched_key.id)
+            .find_by_application_key_id(matched_key.id)
             .await?
             .ok_or_else(|| {
                 AppError::conflict(
-                    "No license is assigned to this product key. Issue a license before activation.",
+                    "No license is assigned to this application key. Issue a license before activation.",
                 )
             })?;
 
-        if license.product_id != matched_key.product_id
-            || license.organization_id != organization_id
+        if license.application_id != matched_key.application_id
+            || license.customer_id != customer_id
         {
             return Err(AppError::conflict(
-                "The license assigned to this product key does not match its product or organization.",
+                "The license assigned to this application key does not match its application or customer.",
             ));
         }
 
-        if license.organization_id != req.organization_id {
+        if license.customer_id != req.customer_id {
             return Err(AppError::forbidden(
-                "The license is not assigned to the active organization",
+                "The license is not assigned to the active customer",
             ));
         }
 
@@ -273,8 +273,8 @@ impl ActivationService {
                 let new_act = Activation {
                     id: Uuid::new_v4(),
                     license_id: license.id,
-                    product_id: license.product_id,
-                    organization_id: license.organization_id,
+                    application_id: license.application_id,
+                    customer_id: license.customer_id,
                     installation_id: installation_id.clone(),
                     platform: req.platform,
                     app_version: req.app_version,
@@ -293,11 +293,11 @@ impl ActivationService {
                 // If key was in Generated/Issued, mark activated
                 if matches!(
                     matched_key.status,
-                    ProductKeyStatus::Generated | ProductKeyStatus::Issued
+                    ApplicationKeyStatus::Generated | ApplicationKeyStatus::Issued
                 ) {
-                    matched_key.status = ProductKeyStatus::Activated;
+                    matched_key.status = ApplicationKeyStatus::Activated;
                     matched_key.activated_at = Some(now);
-                    let _ = self.product_key_repo.update(&matched_key).await;
+                    let _ = self.application_key_repo.update(&matched_key).await;
                 }
 
                 new_act
@@ -324,9 +324,9 @@ impl ActivationService {
 
         let payload = EntitlementPayload {
             license_id: license.id.to_string(),
-            product_key: matched_key.key_prefix,
-            product_id: license.product_id.to_string(),
-            organization_id: license.organization_id.to_string(),
+            application_key: matched_key.key_prefix,
+            application_id: license.application_id.to_string(),
+            customer_id: license.customer_id.to_string(),
             edition_key,
             plan_key,
             plan_name,
@@ -350,8 +350,8 @@ impl ActivationService {
             activation.id.to_string(),
             "ACTIVATE",
         )
-        .with_product(license.product_id)
-        .with_organization(license.organization_id)
+        .with_application(license.application_id)
+        .with_customer(license.customer_id)
         .with_details(format!(
             "Activated installation {} for license {}",
             activation.installation_id, license.id
@@ -389,8 +389,8 @@ impl ActivationService {
             activation.id.to_string(),
             "DEACTIVATE",
         )
-        .with_product(activation.product_id)
-        .with_organization(activation.organization_id)
+        .with_application(activation.application_id)
+        .with_customer(activation.customer_id)
         .with_details(format!(
             "Deactivated installation {} for license {}",
             activation.installation_id, req.license_id
@@ -456,9 +456,9 @@ impl ActivationService {
 
         let payload = EntitlementPayload {
             license_id: license.id.to_string(),
-            product_key: "REFRESH".to_string(),
-            product_id: license.product_id.to_string(),
-            organization_id: license.organization_id.to_string(),
+            application_key: "REFRESH".to_string(),
+            application_id: license.application_id.to_string(),
+            customer_id: license.customer_id.to_string(),
             edition_key,
             plan_key,
             plan_name,
@@ -490,23 +490,23 @@ impl ActivationService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::application::product_keys::ProductKeyService;
+    use crate::application::application_keys::ApplicationKeyService;
     use crate::domain::activations::{Activation, ActivationRepository};
     use crate::domain::audit::AuditRepository;
-    use crate::domain::catalog::{CatalogRepository, ProductEdition, ProductPlan};
+    use crate::domain::catalog::{CatalogRepository, ApplicationEdition, ApplicationPlan};
     use crate::domain::licenses::{License, LicenseRepository, LicenseStatus, RenewalState};
-    use crate::domain::product_keys::{
-        ProductKey, ProductKeyRepository, ProductKeyStatus, ProductKeyType,
+    use crate::domain::application_keys::{
+        ApplicationKey, ApplicationKeyRepository, ApplicationKeyStatus, ApplicationKeyType,
     };
     use crate::domain::signing::{EntitlementPayload, SignedEntitlement, SigningService};
     use async_trait::async_trait;
     use std::sync::{Arc, Mutex};
 
     #[test]
-    fn activation_request_requires_a_product_key() {
+    fn activation_request_requires_a_application_key() {
         let request = serde_json::from_value::<ActivateRequest>(serde_json::json!({
             "license_id": Uuid::new_v4(),
-            "organization_id": Uuid::new_v4(),
+            "customer_id": Uuid::new_v4(),
             "installation_id": "install-123",
             "platform": "windows"
         }));
@@ -518,25 +518,25 @@ mod tests {
 
     #[async_trait]
     impl CatalogRepository for StubCatalogRepo {
-        async fn create_edition(&self, _: &ProductEdition) -> crate::error::Result<()> {
+        async fn create_edition(&self, _: &ApplicationEdition) -> crate::error::Result<()> {
             Ok(())
         }
 
         async fn find_edition_by_id(
             &self,
             _: Uuid,
-        ) -> crate::error::Result<Option<ProductEdition>> {
+        ) -> crate::error::Result<Option<ApplicationEdition>> {
             Ok(None)
         }
 
-        async fn list_editions_by_product(
+        async fn list_editions_by_application(
             &self,
             _: Uuid,
-        ) -> crate::error::Result<Vec<ProductEdition>> {
+        ) -> crate::error::Result<Vec<ApplicationEdition>> {
             Ok(vec![])
         }
 
-        async fn update_edition(&self, _: &ProductEdition) -> crate::error::Result<()> {
+        async fn update_edition(&self, _: &ApplicationEdition) -> crate::error::Result<()> {
             Ok(())
         }
 
@@ -544,23 +544,23 @@ mod tests {
             Ok(())
         }
 
-        async fn create_plan(&self, _: &ProductPlan) -> crate::error::Result<()> {
+        async fn create_plan(&self, _: &ApplicationPlan) -> crate::error::Result<()> {
             Ok(())
         }
 
-        async fn find_plan_by_id(&self, _: Uuid) -> crate::error::Result<Option<ProductPlan>> {
+        async fn find_plan_by_id(&self, _: Uuid) -> crate::error::Result<Option<ApplicationPlan>> {
             Ok(None)
         }
 
-        async fn list_plans_by_edition(&self, _: Uuid) -> crate::error::Result<Vec<ProductPlan>> {
+        async fn list_plans_by_edition(&self, _: Uuid) -> crate::error::Result<Vec<ApplicationPlan>> {
             Ok(vec![])
         }
 
-        async fn list_plans_by_product(&self, _: Uuid) -> crate::error::Result<Vec<ProductPlan>> {
+        async fn list_plans_by_application(&self, _: Uuid) -> crate::error::Result<Vec<ApplicationPlan>> {
             Ok(vec![])
         }
 
-        async fn update_plan(&self, _: &ProductPlan) -> crate::error::Result<()> {
+        async fn update_plan(&self, _: &ApplicationPlan) -> crate::error::Result<()> {
             Ok(())
         }
 
@@ -606,9 +606,9 @@ mod tests {
             Ok(self.activations.lock().unwrap().clone())
         }
 
-        async fn list_by_product(
+        async fn list_by_application(
             &self,
-            _product_id: Uuid,
+            _application_id: Uuid,
         ) -> crate::error::Result<Vec<Activation>> {
             Ok(vec![])
         }
@@ -658,33 +658,33 @@ mod tests {
                 .find(|license| license.id == id))
         }
 
-        async fn find_by_product_key_id(
+        async fn find_by_application_key_id(
             &self,
-            product_key_id: Uuid,
+            application_key_id: Uuid,
         ) -> crate::error::Result<Option<License>> {
             Ok(self
                 .licenses
                 .lock()
                 .unwrap()
                 .iter()
-                .find(|license| license.product_key_id == Some(product_key_id))
+                .find(|license| license.application_key_id == Some(application_key_id))
                 .cloned())
         }
 
-        async fn list_by_product(&self, product_id: Uuid) -> crate::error::Result<Vec<License>> {
+        async fn list_by_application(&self, application_id: Uuid) -> crate::error::Result<Vec<License>> {
             Ok(self
                 .licenses
                 .lock()
                 .unwrap()
                 .iter()
                 .cloned()
-                .filter(|license| license.product_id == product_id)
+                .filter(|license| license.application_id == application_id)
                 .collect())
         }
 
-        async fn list_by_organization(
+        async fn list_by_customer(
             &self,
-            organization_id: Uuid,
+            customer_id: Uuid,
         ) -> crate::error::Result<Vec<License>> {
             Ok(self
                 .licenses
@@ -692,7 +692,7 @@ mod tests {
                 .unwrap()
                 .iter()
                 .cloned()
-                .filter(|license| license.organization_id == organization_id)
+                .filter(|license| license.customer_id == customer_id)
                 .collect())
         }
 
@@ -747,56 +747,56 @@ mod tests {
     }
 
     #[derive(Clone)]
-    struct StubProductKeyRepo {
-        key: ProductKey,
+    struct StubApplicationKeyRepo {
+        key: ApplicationKey,
     }
 
     #[async_trait]
-    impl ProductKeyRepository for StubProductKeyRepo {
-        async fn create(&self, _key: &ProductKey) -> crate::error::Result<()> {
+    impl ApplicationKeyRepository for StubApplicationKeyRepo {
+        async fn create(&self, _key: &ApplicationKey) -> crate::error::Result<()> {
             Ok(())
         }
 
-        async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<ProductKey>> {
+        async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<ApplicationKey>> {
             Ok((self.key.id == id).then_some(self.key.clone()))
         }
 
-        async fn find_by_hash(&self, key_hash: &str) -> crate::error::Result<Option<ProductKey>> {
+        async fn find_by_hash(&self, key_hash: &str) -> crate::error::Result<Option<ApplicationKey>> {
             Ok((self.key.key_hash == key_hash).then_some(self.key.clone()))
         }
 
-        async fn list_by_product(&self, product_id: Uuid) -> crate::error::Result<Vec<ProductKey>> {
-            Ok((self.key.product_id == product_id)
+        async fn list_by_application(&self, application_id: Uuid) -> crate::error::Result<Vec<ApplicationKey>> {
+            Ok((self.key.application_id == application_id)
                 .then_some(vec![self.key.clone()])
                 .unwrap_or_default())
         }
 
-        async fn list_by_organization(
+        async fn list_by_customer(
             &self,
-            organization_id: Uuid,
-        ) -> crate::error::Result<Vec<ProductKey>> {
+            customer_id: Uuid,
+        ) -> crate::error::Result<Vec<ApplicationKey>> {
             Ok(
-                (self.key.issued_to_organization_id == Some(organization_id))
+                (self.key.issued_to_customer_id == Some(customer_id))
                     .then_some(vec![self.key.clone()])
                     .unwrap_or_default(),
             )
         }
 
-        async fn update(&self, key: &ProductKey) -> crate::error::Result<()> {
+        async fn update(&self, key: &ApplicationKey) -> crate::error::Result<()> {
             let mut repo = self.clone();
             repo.key = key.clone();
             Ok(())
         }
 
-        async fn bind_unassigned_to_organization(
+        async fn bind_unassigned_to_customer(
             &self,
             key_id: Uuid,
-            organization_id: Uuid,
+            customer_id: Uuid,
         ) -> crate::error::Result<bool> {
             Ok(self.key.id == key_id
-                && self.key.status == ProductKeyStatus::Issued
-                && self.key.issued_to_organization_id.is_none()
-                && organization_id != Uuid::nil())
+                && self.key.status == ApplicationKeyStatus::Issued
+                && self.key.issued_to_customer_id.is_none()
+                && customer_id != Uuid::nil())
         }
     }
 
@@ -812,18 +812,18 @@ mod tests {
             Ok(())
         }
 
-        async fn list_by_product(
+        async fn list_by_application(
             &self,
-            _product_id: Uuid,
+            _application_id: Uuid,
             _limit: i64,
             _offset: i64,
         ) -> crate::error::Result<Vec<crate::domain::audit::AuditEvent>> {
             Ok(vec![])
         }
 
-        async fn list_by_organization(
+        async fn list_by_customer(
             &self,
-            _organization_id: Uuid,
+            _customer_id: Uuid,
             _limit: i64,
             _offset: i64,
         ) -> crate::error::Result<Vec<crate::domain::audit::AuditEvent>> {
@@ -884,22 +884,22 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn activate_requires_license_to_be_explicitly_linked_to_product_key() {
-        let product_id = Uuid::new_v4();
-        let organization_id = Uuid::new_v4();
+    async fn activate_requires_license_to_be_explicitly_linked_to_application_key() {
+        let application_id = Uuid::new_v4();
+        let customer_id = Uuid::new_v4();
         let license_id = Uuid::new_v4();
         let now = Utc::now();
         let raw_key = "ORBIS-ABCD-EFGH-IJKL-MNOP";
-        let key = ProductKey {
+        let key = ApplicationKey {
             id: Uuid::new_v4(),
-            product_id,
-            key_type: ProductKeyType::OrganizationBound,
+            application_id,
+            key_type: ApplicationKeyType::CustomerBound,
             edition_id: None,
             plan_id: None,
-            key_hash: ProductKeyService::hash_key(&ProductKeyService::normalize_key(raw_key)),
+            key_hash: ApplicationKeyService::hash_key(&ApplicationKeyService::normalize_key(raw_key)),
             key_prefix: "ORBIS-ABCD".to_string(),
-            status: ProductKeyStatus::Issued,
-            issued_to_organization_id: Some(organization_id),
+            status: ApplicationKeyStatus::Issued,
+            issued_to_customer_id: Some(customer_id),
             generated_at: now,
             issued_at: Some(now),
             activated_at: None,
@@ -913,12 +913,12 @@ mod tests {
 
         let license = License {
             id: license_id,
-            product_id,
-            organization_id,
-            product_organization_id: Uuid::new_v4(),
+            application_id,
+            customer_id,
+            application_customer_id: Uuid::new_v4(),
             edition_id: None,
             plan_id: None,
-            product_key_id: None,
+            application_key_id: None,
             status: LicenseStatus::Active,
             issued_at: now,
             valid_from: now - chrono::Duration::days(1),
@@ -943,15 +943,15 @@ mod tests {
         let service = ActivationService::new(
             Arc::new(StubActivationRepo::default()),
             Arc::new(repo.clone()),
-            Arc::new(StubProductKeyRepo { key: key.clone() }),
+            Arc::new(StubApplicationKeyRepo { key: key.clone() }),
             Arc::new(StubCatalogRepo),
             Arc::new(StubSigningService),
             Arc::new(StubAuditRepo),
         );
 
         let request = ActivateRequest {
-            product_key: raw_key.to_string(),
-            organization_id,
+            application_key: raw_key.to_string(),
+            customer_id,
             installation_id: "install-123".to_string(),
             platform: "windows".to_string(),
             app_version: None,
@@ -961,22 +961,22 @@ mod tests {
         let result = service.activate(request).await;
         assert!(
             matches!(result, Err(crate::error::AppError::Conflict { .. })),
-            "an unlinked license must not be selected by matching its organization/product: {:?}",
+            "an unlinked license must not be selected by matching its customer/application: {:?}",
             result
         );
 
         let unchanged = repo.find_by_id(license_id).await.unwrap().unwrap();
-        assert_eq!(unchanged.product_key_id, None);
+        assert_eq!(unchanged.application_key_id, None);
 
         let mut explicitly_linked = unchanged;
-        explicitly_linked.product_key_id = Some(key.id);
+        explicitly_linked.application_key_id = Some(key.id);
         repo.update(&explicitly_linked).await.unwrap();
 
-        let mismatched_organization = service
+        let mismatched_customer = service
             .activate(ActivateRequest {
-                product_key: raw_key.to_string(),
-                organization_id: Uuid::new_v4(),
-                installation_id: "wrong-organization-install".to_string(),
+                application_key: raw_key.to_string(),
+                customer_id: Uuid::new_v4(),
+                installation_id: "wrong-customer-install".to_string(),
                 platform: "windows".to_string(),
                 app_version: None,
                 machine_label: None,
@@ -984,16 +984,16 @@ mod tests {
             .await;
         assert!(
             matches!(
-                mismatched_organization,
+                mismatched_customer,
                 Err(crate::error::AppError::Forbidden { .. })
             ),
-            "activation must reject a license for a different active organization"
+            "activation must reject a license for a different active customer"
         );
 
         let result = service
             .activate(ActivateRequest {
-                product_key: raw_key.to_string(),
-                organization_id,
+                application_key: raw_key.to_string(),
+                customer_id,
                 installation_id: "install-123".to_string(),
                 platform: "windows".to_string(),
                 app_version: None,
@@ -1007,6 +1007,6 @@ mod tests {
         );
 
         let updated = repo.find_by_id(license_id).await.unwrap().unwrap();
-        assert_eq!(updated.product_key_id, Some(key.id));
+        assert_eq!(updated.application_key_id, Some(key.id));
     }
 }

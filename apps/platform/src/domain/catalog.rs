@@ -4,14 +4,14 @@ use uuid::Uuid;
 
 // ─── Entities ────────────────────────────────────────────────────────────────
 
-/// A product edition groups plans under a commercial category.
+/// A application edition groups plans under a commercial category.
 /// Example: Orbis "School" edition, Orbis "University" edition.
-/// Each product defines its own editions — they are product-specific.
+/// Each application defines its own editions — they are application-specific.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct ProductEdition {
+pub struct ApplicationEdition {
     pub id: Uuid,
-    pub product_id: Uuid,
-    /// Stable identifier within the product. Example: "SCHOOL", "UNIVERSITY".
+    pub application_id: Uuid,
+    /// Stable identifier within the application. Example: "SCHOOL", "UNIVERSITY".
     pub stable_key: String,
     pub name: String,
     pub description: Option<String>,
@@ -24,9 +24,9 @@ pub struct ProductEdition {
 /// A plan within an edition defines a specific commercial tier.
 /// Example: "Basic", "Professional", "Enterprise" under "School" edition.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct ProductPlan {
+pub struct ApplicationPlan {
     pub id: Uuid,
-    pub product_id: Uuid,
+    pub application_id: Uuid,
     pub edition_id: Uuid,
     /// Stable identifier within the edition. Example: "BASIC", "PROFESSIONAL".
     pub stable_key: String,
@@ -86,26 +86,26 @@ impl CatalogItemStatus {
 #[async_trait::async_trait]
 pub trait CatalogRepository: Send + Sync {
     // Editions
-    async fn create_edition(&self, edition: &ProductEdition) -> crate::error::Result<()>;
-    async fn find_edition_by_id(&self, id: Uuid) -> crate::error::Result<Option<ProductEdition>>;
-    async fn list_editions_by_product(
+    async fn create_edition(&self, edition: &ApplicationEdition) -> crate::error::Result<()>;
+    async fn find_edition_by_id(&self, id: Uuid) -> crate::error::Result<Option<ApplicationEdition>>;
+    async fn list_editions_by_application(
         &self,
-        product_id: Uuid,
-    ) -> crate::error::Result<Vec<ProductEdition>>;
-    async fn update_edition(&self, edition: &ProductEdition) -> crate::error::Result<()>;
+        application_id: Uuid,
+    ) -> crate::error::Result<Vec<ApplicationEdition>>;
+    async fn update_edition(&self, edition: &ApplicationEdition) -> crate::error::Result<()>;
     async fn delete_edition(&self, id: Uuid) -> crate::error::Result<()>;
 
     // Plans
-    async fn create_plan(&self, plan: &ProductPlan) -> crate::error::Result<()>;
-    async fn find_plan_by_id(&self, id: Uuid) -> crate::error::Result<Option<ProductPlan>>;
+    async fn create_plan(&self, plan: &ApplicationPlan) -> crate::error::Result<()>;
+    async fn find_plan_by_id(&self, id: Uuid) -> crate::error::Result<Option<ApplicationPlan>>;
     async fn list_plans_by_edition(
         &self,
         edition_id: Uuid,
-    ) -> crate::error::Result<Vec<ProductPlan>>;
-    async fn list_plans_by_product(
+    ) -> crate::error::Result<Vec<ApplicationPlan>>;
+    async fn list_plans_by_application(
         &self,
-        product_id: Uuid,
-    ) -> crate::error::Result<Vec<ProductPlan>>;
-    async fn update_plan(&self, plan: &ProductPlan) -> crate::error::Result<()>;
+        application_id: Uuid,
+    ) -> crate::error::Result<Vec<ApplicationPlan>>;
+    async fn update_plan(&self, plan: &ApplicationPlan) -> crate::error::Result<()>;
     async fn delete_plan(&self, id: Uuid) -> crate::error::Result<()>;
 }

@@ -5,10 +5,10 @@ use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::catalog::{
-    CatalogItemStatus, CatalogRepository, PlanEntitlement, PlanLimit, ProductEdition, ProductPlan,
+    CatalogItemStatus, CatalogRepository, PlanEntitlement, PlanLimit, ApplicationEdition, ApplicationPlan,
 };
 use crate::domain::entitlements::EntitlementRepository;
-use crate::domain::products::ProductRepository;
+use crate::domain::applications::ApplicationRepository;
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -53,7 +53,7 @@ pub struct UpdatePlanRequest {
 pub struct CatalogService {
     catalog_repo: Arc<dyn CatalogRepository>,
     entitlement_repo: Arc<dyn EntitlementRepository>,
-    product_repo: Arc<dyn ProductRepository>,
+    application_repo: Arc<dyn ApplicationRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
 
@@ -61,13 +61,13 @@ impl CatalogService {
     pub fn new(
         catalog_repo: Arc<dyn CatalogRepository>,
         entitlement_repo: Arc<dyn EntitlementRepository>,
-        product_repo: Arc<dyn ProductRepository>,
+        application_repo: Arc<dyn ApplicationRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
             catalog_repo,
             entitlement_repo,
-            product_repo,
+            application_repo,
             audit_repo,
         }
     }
@@ -76,14 +76,14 @@ impl CatalogService {
 
     pub async fn create_edition(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         req: CreateEditionRequest,
-    ) -> Result<ProductEdition> {
-        let product = self
-            .product_repo
-            .find_by_id(product_id)
+    ) -> Result<ApplicationEdition> {
+        let application = self
+            .application_repo
+            .find_by_id(application_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
+            .ok_or_else(|| AppError::not_found("Application", application_id.to_string()))?;
 
         let stable_key = req.stable_key.trim().to_uppercase();
         if stable_key.is_empty() {
@@ -92,19 +92,19 @@ impl CatalogService {
 
         let existing_editions = self
             .catalog_repo
-            .list_editions_by_product(product_id)
+            .list_editions_by_application(application_id)
             .await?;
         if existing_editions.iter().any(|e| e.stable_key == stable_key) {
             return Err(AppError::conflict(format!(
-                "Edition with stable_key '{stable_key}' already exists for product '{}'",
-                product.name
+                "Edition with stable_key '{stable_key}' already exists for application '{}'",
+                application.name
             )));
         }
 
         let now = Utc::now();
-        let edition = ProductEdition {
+        let edition = ApplicationEdition {
             id: Uuid::new_v4(),
-            product_id,
+            application_id,
             stable_key,
             name: req.name.trim().to_string(),
             description: req.description,
@@ -118,36 +118,36 @@ impl CatalogService {
 
         let audit = AuditEvent::new(
             "EDITION_CREATED",
-            "ProductEdition",
+            "ApplicationEdition",
             edition.id.to_string(),
             "CREATE",
         )
-        .with_product(product_id)
+        .with_application(application_id)
         .with_details(format!(
-            "Created edition {} for product {}",
-            edition.name, product.name
+            "Created edition {} for application {}",
+            edition.name, application.name
         ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(edition)
     }
 
-    pub async fn get_edition(&self, id: Uuid) -> Result<ProductEdition> {
+    pub async fn get_edition(&self, id: Uuid) -> Result<ApplicationEdition> {
         self.catalog_repo
             .find_edition_by_id(id)
             .await?
-            .ok_or_else(|| AppError::not_found("ProductEdition", id.to_string()))
+            .ok_or_else(|| AppError::not_found("ApplicationEdition", id.to_string()))
     }
 
-    pub async fn list_editions(&self, product_id: Uuid) -> Result<Vec<ProductEdition>> {
-        self.catalog_repo.list_editions_by_product(product_id).await
+    pub async fn list_editions(&self, application_id: Uuid) -> Result<Vec<ApplicationEdition>> {
+        self.catalog_repo.list_editions_by_application(application_id).await
     }
 
     pub async fn update_edition(
         &self,
         id: Uuid,
         req: UpdateEditionRequest,
-    ) -> Result<ProductEdition> {
+    ) -> Result<ApplicationEdition> {
         let mut edition = self.get_edition(id).await?;
 
         if let Some(name) = req.name {
@@ -168,11 +168,11 @@ impl CatalogService {
 
         let audit = AuditEvent::new(
             "EDITION_UPDATED",
-            "ProductEdition",
+            "ApplicationEdition",
             edition.id.to_string(),
             "UPDATE",
         )
-        .with_product(edition.product_id)
+        .with_application(edition.application_id)
         .with_details(format!("Updated edition {}", edition.name));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -185,11 +185,11 @@ impl CatalogService {
 
         let audit = AuditEvent::new(
             "EDITION_DELETED",
-            "ProductEdition",
+            "ApplicationEdition",
             id.to_string(),
             "DELETE",
         )
-        .with_product(edition.product_id)
+        .with_application(edition.application_id)
         .with_details(format!("Deleted edition {}", edition.name));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -200,19 +200,19 @@ impl CatalogService {
 
     pub async fn create_plan(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         req: CreatePlanRequest,
-    ) -> Result<ProductPlan> {
-        let _product = self
-            .product_repo
-            .find_by_id(product_id)
+    ) -> Result<ApplicationPlan> {
+        let _application = self
+            .application_repo
+            .find_by_id(application_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
+            .ok_or_else(|| AppError::not_found("Application", application_id.to_string()))?;
 
         let edition = self.get_edition(req.edition_id).await?;
-        if edition.product_id != product_id {
+        if edition.application_id != application_id {
             return Err(AppError::validation(
-                "Edition does not belong to specified product",
+                "Edition does not belong to specified application",
             ));
         }
 
@@ -240,9 +240,9 @@ impl CatalogService {
                         item.entitlement_definition_id.to_string(),
                     )
                 })?;
-            if definition.product_id != product_id {
+            if definition.application_id != application_id {
                 return Err(AppError::validation(
-                    "Entitlement does not belong to specified product",
+                    "Entitlement does not belong to specified application",
                 ));
             }
         }
@@ -257,17 +257,17 @@ impl CatalogService {
                 .ok_or_else(|| {
                     AppError::not_found("LimitDefinition", item.limit_definition_id.to_string())
                 })?;
-            if definition.product_id != product_id {
+            if definition.application_id != application_id {
                 return Err(AppError::validation(
-                    "Limit does not belong to specified product",
+                    "Limit does not belong to specified application",
                 ));
             }
         }
 
         let now = Utc::now();
-        let plan = ProductPlan {
+        let plan = ApplicationPlan {
             id: Uuid::new_v4(),
-            product_id,
+            application_id,
             edition_id: edition.id,
             stable_key,
             name: req.name.trim().to_string(),
@@ -282,8 +282,8 @@ impl CatalogService {
 
         self.catalog_repo.create_plan(&plan).await?;
 
-        let audit = AuditEvent::new("PLAN_CREATED", "ProductPlan", plan.id.to_string(), "CREATE")
-            .with_product(product_id)
+        let audit = AuditEvent::new("PLAN_CREATED", "ApplicationPlan", plan.id.to_string(), "CREATE")
+            .with_application(application_id)
             .with_details(format!(
                 "Created plan {} for edition {}",
                 plan.name, edition.name
@@ -293,22 +293,22 @@ impl CatalogService {
         Ok(plan)
     }
 
-    pub async fn get_plan(&self, id: Uuid) -> Result<ProductPlan> {
+    pub async fn get_plan(&self, id: Uuid) -> Result<ApplicationPlan> {
         self.catalog_repo
             .find_plan_by_id(id)
             .await?
-            .ok_or_else(|| AppError::not_found("ProductPlan", id.to_string()))
+            .ok_or_else(|| AppError::not_found("ApplicationPlan", id.to_string()))
     }
 
-    pub async fn list_plans_by_edition(&self, edition_id: Uuid) -> Result<Vec<ProductPlan>> {
+    pub async fn list_plans_by_edition(&self, edition_id: Uuid) -> Result<Vec<ApplicationPlan>> {
         self.catalog_repo.list_plans_by_edition(edition_id).await
     }
 
-    pub async fn list_plans_by_product(&self, product_id: Uuid) -> Result<Vec<ProductPlan>> {
-        self.catalog_repo.list_plans_by_product(product_id).await
+    pub async fn list_plans_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationPlan>> {
+        self.catalog_repo.list_plans_by_application(application_id).await
     }
 
-    pub async fn update_plan(&self, id: Uuid, req: UpdatePlanRequest) -> Result<ProductPlan> {
+    pub async fn update_plan(&self, id: Uuid, req: UpdatePlanRequest) -> Result<ApplicationPlan> {
         let mut plan = self.get_plan(id).await?;
 
         if let Some(name) = req.name {
@@ -335,9 +335,9 @@ impl CatalogService {
                             item.entitlement_definition_id.to_string(),
                         )
                     })?;
-                if definition.product_id != plan.product_id {
+                if definition.application_id != plan.application_id {
                     return Err(AppError::validation(
-                        "Entitlement does not belong to specified product",
+                        "Entitlement does not belong to specified application",
                     ));
                 }
             }
@@ -355,9 +355,9 @@ impl CatalogService {
                     .ok_or_else(|| {
                         AppError::not_found("LimitDefinition", item.limit_definition_id.to_string())
                     })?;
-                if definition.product_id != plan.product_id {
+                if definition.application_id != plan.application_id {
                     return Err(AppError::validation(
-                        "Limit does not belong to specified product",
+                        "Limit does not belong to specified application",
                     ));
                 }
             }
@@ -367,8 +367,8 @@ impl CatalogService {
 
         self.catalog_repo.update_plan(&plan).await?;
 
-        let audit = AuditEvent::new("PLAN_UPDATED", "ProductPlan", plan.id.to_string(), "UPDATE")
-            .with_product(plan.product_id)
+        let audit = AuditEvent::new("PLAN_UPDATED", "ApplicationPlan", plan.id.to_string(), "UPDATE")
+            .with_application(plan.application_id)
             .with_details(format!("Updated plan {}", plan.name));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -379,8 +379,8 @@ impl CatalogService {
         let plan = self.get_plan(id).await?;
         self.catalog_repo.delete_plan(id).await?;
 
-        let audit = AuditEvent::new("PLAN_DELETED", "ProductPlan", id.to_string(), "DELETE")
-            .with_product(plan.product_id)
+        let audit = AuditEvent::new("PLAN_DELETED", "ApplicationPlan", id.to_string(), "DELETE")
+            .with_application(plan.application_id)
             .with_details(format!("Deleted plan {}", plan.name));
         let _ = self.audit_repo.create(&audit).await;
 

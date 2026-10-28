@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::application::trials::{
     RefreshTrialRequest, RegisterTrialRequest, TrialChallengeDto, TrialDeviceDto,
-    TrialRegistrationResponse, UpdateTrialOrganizationRequest, UpdateTrialStatusRequest,
+    TrialRegistrationResponse, UpdateTrialCustomerRequest, UpdateTrialStatusRequest,
 };
 use crate::error::{AppError, Result};
 use crate::http::middleware::auth::AuthUser;
@@ -36,7 +36,7 @@ pub async fn create_trial_challenge(
     responses(
         (status = 201, description = "Trial registered", body = TrialRegistrationResponse),
         (status = 403, description = "Device trial is revoked or device proof is invalid"),
-        (status = 409, description = "Device already used its trial for another organization")
+        (status = 409, description = "Device already used its trial for another customer")
     )
 )]
 pub async fn register_trial(
@@ -118,23 +118,23 @@ pub async fn update_trial_device_status(
 
 #[utoipa::path(
     put,
-    path = "/api/v1/admin/trials/{id}/organization",
+    path = "/api/v1/admin/trials/{id}/customer",
     tag = "trials",
     params(("id" = Uuid, Path, description = "Trial device ID")),
-    request_body = UpdateTrialOrganizationRequest,
-    responses((status = 200, description = "Trial organization assignment updated", body = TrialDeviceDto))
+    request_body = UpdateTrialCustomerRequest,
+    responses((status = 200, description = "Trial customer assignment updated", body = TrialDeviceDto))
 )]
-pub async fn update_trial_device_organization(
+pub async fn update_trial_device_customer(
     auth: AuthUser,
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-    Json(request): Json<UpdateTrialOrganizationRequest>,
+    Json(request): Json<UpdateTrialCustomerRequest>,
 ) -> Result<Json<TrialDeviceDto>> {
     require_trial_admin(&state, &auth).await?;
     Ok(Json(
         state
             .trial_service
-            .set_organization(id, request.organization_id)
+            .set_customer(id, request.customer_id)
             .await?,
     ))
 }

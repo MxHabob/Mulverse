@@ -21,15 +21,12 @@ export const ApplicationsPage: React.FC = () => {
   } = useProductsQuery();
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Applications</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Choose an application to manage its customers, plans, licenses, keys, and releases.
-          </p>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">Applications</h1>
         </div>
-        <Button onClick={() => openSheet('create-product')} className="gap-2">
+        <Button onClick={() => openSheet('create-product')} size="sm" className="gap-2">
           <Plus className="h-4 w-4" />
           New application
         </Button>
@@ -62,7 +59,7 @@ export const ApplicationsPage: React.FC = () => {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {products.map((product) => (
             <Link
               key={product.id}
@@ -70,10 +67,10 @@ export const ApplicationsPage: React.FC = () => {
               className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Card className="h-full transition-colors group-hover:border-primary/40">
-                <CardContent className="flex h-full flex-col gap-5 p-5">
+                <CardContent className="flex h-full flex-col gap-4 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
                         <Box className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">

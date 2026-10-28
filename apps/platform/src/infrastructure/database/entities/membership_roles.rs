@@ -12,9 +12,9 @@ pub struct Model {
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {
     #[sea_orm(
-        belongs_to = "super::organization_memberships::Entity",
+        belongs_to = "super::customer_memberships::Entity",
         from = "Column::MembershipId",
-        to = "super::organization_memberships::Column::Id",
+        to = "super::customer_memberships::Column::Id",
         on_delete = "Cascade"
     )]
     MembershipId,

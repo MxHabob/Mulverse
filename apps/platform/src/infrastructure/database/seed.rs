@@ -24,8 +24,8 @@ where
 
 pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     let now = chrono::Utc::now().to_rfc3339();
-    let organization_seed_id = "00000000-0000-0000-0000-000000000002".to_owned();
-    let product_seed_id = "11111111-1111-4111-8111-111111111111".to_owned();
+    let customer_seed_id = "00000000-0000-0000-0000-000000000002".to_owned();
+    let application_seed_id = "11111111-1111-4111-8111-111111111111".to_owned();
     let user_seed_id = "00000000-0000-0000-0000-000000000001".to_owned();
     let role_id = "00000000-0000-0000-0000-000000000006".to_owned();
     let department_id = "70000000-0000-0000-0000-000000000001".to_owned();
@@ -35,9 +35,9 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     let company_role_id = "00000000-0000-0000-0000-000000000009".to_owned();
     let membership_id = "00000000-0000-0000-0000-000000000008".to_owned();
 
-    insert_if_missing::<entities::organizations::Entity>(
-        entities::organizations::ActiveModel {
-            id: Set(organization_seed_id),
+    insert_if_missing::<entities::customers::Entity>(
+        entities::customers::ActiveModel {
+            id: Set(customer_seed_id),
             name: Set("Mulverse Technologies Inc.".to_owned()),
             slug: Set("mulverse-technologies".to_owned()),
             profile_json: Set(None),
@@ -49,26 +49,26 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     )
     .await?;
 
-    let organization_id = entities::organizations::Entity::find()
-        .filter(entities::organizations::Column::Slug.eq("mulverse-technologies"))
+    let customer_id = entities::customers::Entity::find()
+        .filter(entities::customers::Column::Slug.eq("mulverse-technologies"))
         .one(db)
         .await?
         .ok_or_else(|| {
             sea_orm::DbErr::RecordNotFound(
-                "Seeded organization mulverse-technologies was not found".to_owned(),
+                "Seeded customer mulverse-technologies was not found".to_owned(),
             )
         })?
         .id;
 
-    insert_if_missing::<entities::products::Entity>(
-        entities::products::ActiveModel {
-            id: Set(product_seed_id),
+    insert_if_missing::<entities::applications::Entity>(
+        entities::applications::ActiveModel {
+            id: Set(application_seed_id),
             stable_key: Set("ORBIS".to_owned()),
             name: Set("Orbis".to_owned()),
             slug: Set("orbis".to_owned()),
-            description: Set(Some("Core product used by the organization.".to_owned())),
+            description: Set(Some("Core application used by the customer.".to_owned())),
             status: Set("active".to_owned()),
-            product_type: Set("desktop_application".to_owned()),
+            application_type: Set("desktop_application".to_owned()),
             created_at: Set(now.clone()),
             updated_at: Set(now.clone()),
         },
@@ -76,24 +76,24 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     )
     .await?;
 
-    let product_id = entities::products::Entity::find()
-        .filter(entities::products::Column::StableKey.eq("ORBIS"))
+    let application_id = entities::applications::Entity::find()
+        .filter(entities::applications::Column::StableKey.eq("ORBIS"))
         .one(db)
         .await?
         .ok_or_else(|| {
-            sea_orm::DbErr::RecordNotFound("Seeded product ORBIS was not found".to_owned())
+            sea_orm::DbErr::RecordNotFound("Seeded application ORBIS was not found".to_owned())
         })?
         .id;
 
-    seed_orbis_catalog(db, &product_id, &now).await?;
+    seed_orbis_catalog(db, &application_id, &now).await?;
 
-    insert_if_missing::<entities::product_organizations::Entity>(
-        entities::product_organizations::ActiveModel {
+    insert_if_missing::<entities::application_customers::Entity>(
+        entities::application_customers::ActiveModel {
             id: Set("12121212-1212-4212-8212-121212121212".to_owned()),
-            product_id: Set(product_id.clone()),
-            organization_id: Set(organization_id.clone()),
+            application_id: Set(application_id.clone()),
+            customer_id: Set(customer_id.clone()),
             status: Set("active".to_owned()),
-            environment: Set(Some("production".to_owned())),
+            environment: Set(Some("applicationion".to_owned())),
             created_at: Set(now.clone()),
             updated_at: Set(now.clone()),
         },
@@ -140,12 +140,12 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     insert_if_missing::<entities::departments::Entity>(
         entities::departments::ActiveModel {
             id: Set(department_id.clone()),
-            organization_id: Set(Some(organization_id.clone())),
+            customer_id: Set(Some(customer_id.clone())),
             parent_department_id: Set(None),
             name: Set("Platform Administration".to_owned()),
             code: Set("ADMIN".to_owned()),
             description: Set(Some(
-                "Primary administrative unit for the organization.".to_owned(),
+                "Primary administrative unit for the customer.".to_owned(),
             )),
             status: Set("active".to_owned()),
             created_at: Set(now.clone()),
@@ -158,7 +158,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     insert_if_missing::<entities::employees::Entity>(
         entities::employees::ActiveModel {
             id: Set(employee_id.clone()),
-            organization_id: Set(Some(organization_id.clone())),
+            customer_id: Set(Some(customer_id.clone())),
             user_id: Set(Some(user_id.clone())),
             department_id: Set(Some(department_id)),
             manager_id: Set(None),
@@ -182,7 +182,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     insert_if_missing::<entities::departments::Entity>(
         entities::departments::ActiveModel {
             id: Set(company_department_id.clone()),
-            organization_id: Set(None),
+            customer_id: Set(None),
             parent_department_id: Set(None),
             name: Set("Platform Administration".to_owned()),
             code: Set("PLATFORM-ADMIN".to_owned()),
@@ -200,7 +200,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     insert_if_missing::<entities::employees::Entity>(
         entities::employees::ActiveModel {
             id: Set(company_employee_id),
-            organization_id: Set(None),
+            customer_id: Set(None),
             user_id: Set(Some(user_id.clone())),
             department_id: Set(Some(company_department_id.clone())),
             manager_id: Set(None),
@@ -224,13 +224,13 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     insert_if_missing::<entities::roles::Entity>(
         entities::roles::ActiveModel {
             id: Set(role_id.clone()),
-            organization_id: Set(Some(organization_id.clone())),
-            product_id: Set(Some(product_id.clone())),
+            customer_id: Set(Some(customer_id.clone())),
+            application_id: Set(Some(application_id.clone())),
             department_id: Set(None),
             name: Set("Super Administrator".to_owned()),
             slug: Set("super_admin".to_owned()),
             description: Set(Some(
-                "Full access to the organization and product resources.".to_owned(),
+                "Full access to the customer and application resources.".to_owned(),
             )),
             is_system: Set(true),
             created_at: Set(now.clone()),
@@ -243,8 +243,8 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     insert_if_missing::<entities::roles::Entity>(
         entities::roles::ActiveModel {
             id: Set(company_role_id.clone()),
-            organization_id: Set(None),
-            product_id: Set(None),
+            customer_id: Set(None),
+            application_id: Set(None),
             department_id: Set(Some(company_department_id.clone())),
             name: Set("Company Administrator".to_owned()),
             slug: Set("company_admin".to_owned()),
@@ -263,15 +263,15 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     let permissions = [
         (
             "10000000-0000-0000-0000-000000000001",
-            "products",
+            "applications",
             "read",
-            "View products",
+            "View applications",
         ),
         (
             "10000000-0000-0000-0000-000000000002",
-            "products",
+            "applications",
             "write",
-            "Manage products",
+            "Manage applications",
         ),
         (
             "10000000-0000-0000-0000-000000000003",
@@ -289,7 +289,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
             "10000000-0000-0000-0000-000000000005",
             "keys",
             "generate",
-            "Generate product keys",
+            "Generate application keys",
         ),
         (
             "10000000-0000-0000-0000-000000000006",
@@ -299,9 +299,9 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
         ),
         (
             "10000000-0000-0000-0000-000000000007",
-            "organization",
+            "customer",
             "manage",
-            "Manage organization settings",
+            "Manage customer settings",
         ),
         (
             "10000000-0000-0000-0000-000000000008",
@@ -345,7 +345,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
             scope: Set(if resource == "company" {
                 "platform".to_owned()
             } else {
-                "organization".to_owned()
+                "customer".to_owned()
             }),
             description: Set(Some(description.to_owned())),
             created_at: Set(now.clone()),
@@ -381,10 +381,10 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
         .await?;
     }
 
-    insert_if_missing::<entities::organization_memberships::Entity>(
-        entities::organization_memberships::ActiveModel {
+    insert_if_missing::<entities::customer_memberships::Entity>(
+        entities::customer_memberships::ActiveModel {
             id: Set(membership_id.clone()),
-            organization_id: Set(organization_id.clone()),
+            customer_id: Set(customer_id.clone()),
             user_id: Set(user_id),
             employee_id: Set(Some(employee_id)),
             status: Set("active".to_owned()),
@@ -400,8 +400,8 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     insert_if_missing::<entities::department_resources::Entity>(
         entities::department_resources::ActiveModel {
             department_id: Set(company_department_id.clone()),
-            resource_type: Set("product".to_owned()),
-            resource_id: Set(product_id),
+            resource_type: Set("application".to_owned()),
+            resource_id: Set(application_id),
         },
         db,
     )
@@ -410,8 +410,8 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     insert_if_missing::<entities::department_resources::Entity>(
         entities::department_resources::ActiveModel {
             department_id: Set(company_department_id),
-            resource_type: Set("organization".to_owned()),
-            resource_id: Set(organization_id),
+            resource_type: Set("customer".to_owned()),
+            resource_id: Set(customer_id),
         },
         db,
     )
@@ -431,7 +431,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
 
 async fn seed_orbis_catalog(
     db: &DatabaseConnection,
-    product_id: &str,
+    application_id: &str,
     now: &str,
 ) -> Result<(), sea_orm::DbErr> {
     const EDITION_ID: &str = "40000000-0000-4000-8000-000000000001";
@@ -567,10 +567,10 @@ async fn seed_orbis_catalog(
         ),
     ];
 
-    insert_if_missing::<entities::product_editions::Entity>(
-        entities::product_editions::ActiveModel {
+    insert_if_missing::<entities::application_editions::Entity>(
+        entities::application_editions::ActiveModel {
             id: Set(EDITION_ID.to_owned()),
-            product_id: Set(product_id.to_owned()),
+            application_id: Set(application_id.to_owned()),
             stable_key: Set("SCHOOL".to_owned()),
             name: Set("School".to_owned()),
             description: Set(Some("Orbis plans for schools and campuses.".to_owned())),
@@ -587,7 +587,7 @@ async fn seed_orbis_catalog(
         insert_if_missing::<entities::entitlement_definitions::Entity>(
             entities::entitlement_definitions::ActiveModel {
                 id: Set(id.to_owned()),
-                product_id: Set(product_id.to_owned()),
+                application_id: Set(application_id.to_owned()),
                 stable_key: Set(stable_key.to_owned()),
                 name: Set(stable_key.to_owned()),
                 description: Set(Some(description.to_owned())),
@@ -605,7 +605,7 @@ async fn seed_orbis_catalog(
         insert_if_missing::<entities::limit_definitions::Entity>(
             entities::limit_definitions::ActiveModel {
                 id: Set(id.to_owned()),
-                product_id: Set(product_id.to_owned()),
+                application_id: Set(application_id.to_owned()),
                 stable_key: Set(stable_key.to_owned()),
                 name: Set(stable_key.to_owned()),
                 description: Set(Some(description.to_owned())),
@@ -625,10 +625,10 @@ async fn seed_orbis_catalog(
             "ENTERPRISE" => "All Orbis features; quotas are agreed per customer.",
             _ => "Orbis school subscription tier.",
         };
-        insert_if_missing::<entities::product_plans::Entity>(
-            entities::product_plans::ActiveModel {
+        insert_if_missing::<entities::application_plans::Entity>(
+            entities::application_plans::ActiveModel {
                 id: Set(id.to_owned()),
-                product_id: Set(product_id.to_owned()),
+                application_id: Set(application_id.to_owned()),
                 edition_id: Set(EDITION_ID.to_owned()),
                 stable_key: Set(stable_key.to_owned()),
                 name: Set(name.to_owned()),

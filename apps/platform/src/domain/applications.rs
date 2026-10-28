@@ -4,19 +4,19 @@ use uuid::Uuid;
 
 // ─── Entities ────────────────────────────────────────────────────────────────
 
-/// A Product is a first-class entity representing any software offering managed
-/// by the Mulverse Platform. It is product-agnostic: Orbis, future desktop apps,
-/// SaaS, APIs, and services are all products.
+/// A Application is a first-class entity representing any software offering managed
+/// by the Mulverse Platform. It is application-agnostic: Orbis, future desktop apps,
+/// SaaS, APIs, and services are all applications.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct Product {
+pub struct Application {
     pub id: Uuid,
     /// Stable identifier that never changes. Example: "ORBIS", "MULVERSE_CRM".
     pub stable_key: String,
     pub name: String,
     pub slug: String,
     pub description: Option<String>,
-    pub status: ProductStatus,
-    pub product_type: ProductType,
+    pub status: ApplicationStatus,
+    pub application_type: ApplicationType,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -25,13 +25,13 @@ pub struct Product {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
-pub enum ProductStatus {
+pub enum ApplicationStatus {
     Active,
     Disabled,
     Archived,
 }
 
-impl ProductStatus {
+impl ApplicationStatus {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Active => "active",
@@ -52,7 +52,7 @@ impl ProductStatus {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
-pub enum ProductType {
+pub enum ApplicationType {
     DesktopApplication,
     WebApplication,
     SaaS,
@@ -61,7 +61,7 @@ pub enum ProductType {
     Library,
 }
 
-impl ProductType {
+impl ApplicationType {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::DesktopApplication => "desktop_application",
@@ -89,12 +89,12 @@ impl ProductType {
 // ─── Repository Trait ────────────────────────────────────────────────────────
 
 #[async_trait::async_trait]
-pub trait ProductRepository: Send + Sync {
-    async fn create(&self, product: &Product) -> crate::error::Result<()>;
-    async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<Product>>;
-    async fn find_by_stable_key(&self, key: &str) -> crate::error::Result<Option<Product>>;
-    async fn find_by_slug(&self, slug: &str) -> crate::error::Result<Option<Product>>;
-    async fn list_all(&self) -> crate::error::Result<Vec<Product>>;
-    async fn update(&self, product: &Product) -> crate::error::Result<()>;
+pub trait ApplicationRepository: Send + Sync {
+    async fn create(&self, application: &Application) -> crate::error::Result<()>;
+    async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<Application>>;
+    async fn find_by_stable_key(&self, key: &str) -> crate::error::Result<Option<Application>>;
+    async fn find_by_slug(&self, slug: &str) -> crate::error::Result<Option<Application>>;
+    async fn list_all(&self) -> crate::error::Result<Vec<Application>>;
+    async fn update(&self, application: &Application) -> crate::error::Result<()>;
     async fn delete(&self, id: Uuid) -> crate::error::Result<()>;
 }

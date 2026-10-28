@@ -33,7 +33,7 @@ fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
 fn channel_into_domain(row: release_channels::Model) -> ReleaseChannel {
     ReleaseChannel {
         id: Uuid::parse_str(&row.id).unwrap(),
-        product_id: Uuid::parse_str(&row.product_id).unwrap(),
+        application_id: Uuid::parse_str(&row.application_id).unwrap(),
         stable_key: row.stable_key,
         name: row.name,
         description: row.description,
@@ -46,7 +46,7 @@ fn channel_into_domain(row: release_channels::Model) -> ReleaseChannel {
 fn release_into_domain(row: releases::Model) -> Release {
     Release {
         id: Uuid::parse_str(&row.id).unwrap(),
-        product_id: Uuid::parse_str(&row.product_id).unwrap(),
+        application_id: Uuid::parse_str(&row.application_id).unwrap(),
         channel_id: Uuid::parse_str(&row.channel_id).unwrap(),
         version: row.version,
         version_major: row.version_major,
@@ -67,7 +67,7 @@ impl ReleaseRepository for PgReleaseRepository {
     async fn create_channel(&self, c: &ReleaseChannel) -> Result<()> {
         release_channels::ActiveModel {
             id: Set(c.id.to_string()),
-            product_id: Set(c.product_id.to_string()),
+            application_id: Set(c.application_id.to_string()),
             stable_key: Set(c.stable_key.clone()),
             name: Set(c.name.clone()),
             description: Set(c.description.clone()),
@@ -87,9 +87,9 @@ impl ReleaseRepository for PgReleaseRepository {
             .map(channel_into_domain))
     }
 
-    async fn list_channels_by_product(&self, pid: Uuid) -> Result<Vec<ReleaseChannel>> {
+    async fn list_channels_by_application(&self, pid: Uuid) -> Result<Vec<ReleaseChannel>> {
         let rows = release_channels::Entity::find()
-            .filter(release_channels::Column::ProductId.eq(pid.to_string()))
+            .filter(release_channels::Column::ApplicationId.eq(pid.to_string()))
             .order_by_asc(release_channels::Column::DisplayOrder)
             .all(&self.db)
             .await?;
@@ -113,7 +113,7 @@ impl ReleaseRepository for PgReleaseRepository {
     async fn create_release(&self, r: &Release) -> Result<()> {
         releases::ActiveModel {
             id: Set(r.id.to_string()),
-            product_id: Set(r.product_id.to_string()),
+            application_id: Set(r.application_id.to_string()),
             channel_id: Set(r.channel_id.to_string()),
             version: Set(r.version.clone()),
             version_major: Set(r.version_major),
@@ -139,9 +139,9 @@ impl ReleaseRepository for PgReleaseRepository {
             .map(release_into_domain))
     }
 
-    async fn list_releases_by_product(&self, pid: Uuid) -> Result<Vec<Release>> {
+    async fn list_releases_by_application(&self, pid: Uuid) -> Result<Vec<Release>> {
         let rows = releases::Entity::find()
-            .filter(releases::Column::ProductId.eq(pid.to_string()))
+            .filter(releases::Column::ApplicationId.eq(pid.to_string()))
             .order_by_desc(releases::Column::VersionMajor)
             .order_by_desc(releases::Column::VersionMinor)
             .order_by_desc(releases::Column::VersionPatch)
@@ -163,7 +163,7 @@ impl ReleaseRepository for PgReleaseRepository {
 
     async fn find_latest_release(&self, pid: Uuid, channel_key: &str) -> Result<Option<Release>> {
         let channel = release_channels::Entity::find()
-            .filter(release_channels::Column::ProductId.eq(pid.to_string()))
+            .filter(release_channels::Column::ApplicationId.eq(pid.to_string()))
             .filter(release_channels::Column::StableKey.eq(channel_key))
             .one(&self.db)
             .await?;
@@ -171,7 +171,7 @@ impl ReleaseRepository for PgReleaseRepository {
             return Ok(None);
         };
         let row = releases::Entity::find()
-            .filter(releases::Column::ProductId.eq(pid.to_string()))
+            .filter(releases::Column::ApplicationId.eq(pid.to_string()))
             .filter(releases::Column::ChannelId.eq(channel.id))
             .filter(releases::Column::Status.eq("published"))
             .order_by_desc(releases::Column::VersionMajor)

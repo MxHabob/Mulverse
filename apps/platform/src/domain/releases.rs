@@ -4,13 +4,13 @@ use uuid::Uuid;
 
 // ─── Entities ────────────────────────────────────────────────────────────────
 
-/// A release channel for a product. Each product defines its own channels.
+/// A release channel for a application. Each application defines its own channels.
 /// Examples: "stable", "beta", "alpha", "nightly", "preview".
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ReleaseChannel {
     pub id: Uuid,
-    pub product_id: Uuid,
-    /// Stable identifier within the product. Example: "stable", "beta".
+    pub application_id: Uuid,
+    /// Stable identifier within the application. Example: "stable", "beta".
     pub stable_key: String,
     pub name: String,
     pub description: Option<String>,
@@ -19,11 +19,11 @@ pub struct ReleaseChannel {
     pub created_at: DateTime<Utc>,
 }
 
-/// A release of a product version.
+/// A release of a application version.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Release {
     pub id: Uuid,
-    pub product_id: Uuid,
+    pub application_id: Uuid,
     pub channel_id: Uuid,
     /// Full semantic version string.
     pub version: String,
@@ -100,18 +100,18 @@ pub trait ReleaseRepository: Send + Sync {
     // Channels
     async fn create_channel(&self, channel: &ReleaseChannel) -> crate::error::Result<()>;
     async fn find_channel_by_id(&self, id: Uuid) -> crate::error::Result<Option<ReleaseChannel>>;
-    async fn list_channels_by_product(
+    async fn list_channels_by_application(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
     ) -> crate::error::Result<Vec<ReleaseChannel>>;
     async fn update_channel(&self, channel: &ReleaseChannel) -> crate::error::Result<()>;
 
     // Releases
     async fn create_release(&self, release: &Release) -> crate::error::Result<()>;
     async fn find_release_by_id(&self, id: Uuid) -> crate::error::Result<Option<Release>>;
-    async fn list_releases_by_product(
+    async fn list_releases_by_application(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
     ) -> crate::error::Result<Vec<Release>>;
     async fn list_releases_by_channel(
         &self,
@@ -119,7 +119,7 @@ pub trait ReleaseRepository: Send + Sync {
     ) -> crate::error::Result<Vec<Release>>;
     async fn find_latest_release(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         channel_key: &str,
     ) -> crate::error::Result<Option<Release>>;
     async fn update_release(&self, release: &Release) -> crate::error::Result<()>;

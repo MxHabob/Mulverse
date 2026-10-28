@@ -18,11 +18,11 @@ use crate::http::state::AppState;
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/products/{product_id}/channels",
+    path = "/api/v1/admin/applications/{application_id}/channels",
     tag = "releases",
     security(("releaseBearer" = [])),
     params(
-        ("product_id" = Uuid, Path, description = "Product ID")
+        ("application_id" = Uuid, Path, description = "Application ID")
     ),
     responses(
         (status = 200, description = "List release channels", body = Vec<ReleaseChannel>)
@@ -31,19 +31,19 @@ use crate::http::state::AppState;
 pub async fn list_channels(
     _auth: ReleaseAutomationAuth,
     State(state): State<AppState>,
-    Path(product_id): Path<Uuid>,
+    Path(application_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
-    let channels = state.release_service.list_channels(product_id).await?;
+    let channels = state.release_service.list_channels(application_id).await?;
     Ok(Json(channels))
 }
 
 #[utoipa::path(
     post,
-    path = "/api/v1/admin/products/{product_id}/channels",
+    path = "/api/v1/admin/applications/{application_id}/channels",
     tag = "releases",
     security(("releaseBearer" = [])),
     params(
-        ("product_id" = Uuid, Path, description = "Product ID")
+        ("application_id" = Uuid, Path, description = "Application ID")
     ),
     request_body = CreateChannelRequest,
     responses(
@@ -53,47 +53,47 @@ pub async fn list_channels(
 pub async fn create_channel(
     _auth: ReleaseAutomationAuth,
     State(state): State<AppState>,
-    Path(product_id): Path<Uuid>,
+    Path(application_id): Path<Uuid>,
     Json(req): Json<CreateChannelRequest>,
 ) -> Result<impl IntoResponse> {
     let channel = state
         .release_service
-        .create_channel(product_id, req)
+        .create_channel(application_id, req)
         .await?;
     Ok((StatusCode::CREATED, Json(channel)))
 }
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/products/{product_id}/releases",
+    path = "/api/v1/admin/applications/{application_id}/releases",
     tag = "releases",
     security(("releaseBearer" = [])),
     params(
-        ("product_id" = Uuid, Path, description = "Product ID")
+        ("application_id" = Uuid, Path, description = "Application ID")
     ),
     responses(
-        (status = 200, description = "List releases for product", body = Vec<Release>)
+        (status = 200, description = "List releases for application", body = Vec<Release>)
     )
 )]
 pub async fn list_releases(
     _auth: ReleaseAutomationAuth,
     State(state): State<AppState>,
-    Path(product_id): Path<Uuid>,
+    Path(application_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
     let releases = state
         .release_service
-        .list_releases_by_product(product_id)
+        .list_releases_by_application(application_id)
         .await?;
     Ok(Json(releases))
 }
 
 #[utoipa::path(
     post,
-    path = "/api/v1/admin/products/{product_id}/releases",
+    path = "/api/v1/admin/applications/{application_id}/releases",
     tag = "releases",
     security(("releaseBearer" = [])),
     params(
-        ("product_id" = Uuid, Path, description = "Product ID")
+        ("application_id" = Uuid, Path, description = "Application ID")
     ),
     request_body = CreateReleaseRequest,
     responses(
@@ -103,12 +103,12 @@ pub async fn list_releases(
 pub async fn create_release(
     _auth: ReleaseAutomationAuth,
     State(state): State<AppState>,
-    Path(product_id): Path<Uuid>,
+    Path(application_id): Path<Uuid>,
     Json(req): Json<CreateReleaseRequest>,
 ) -> Result<impl IntoResponse> {
     let release = state
         .release_service
-        .create_release(product_id, req)
+        .create_release(application_id, req)
         .await?;
     Ok((StatusCode::CREATED, Json(release)))
 }

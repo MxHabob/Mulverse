@@ -1,15 +1,6 @@
 @import "tailwindcss";
 @import "@mulverse/ui/globals.css";
 
-.sidebar-nav-scroll {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.sidebar-nav-scroll::-webkit-scrollbar {
-  display: none;
-}
-
 /* Scrollbars using muted design tokens */
 ::-webkit-scrollbar {
   width: 6px;

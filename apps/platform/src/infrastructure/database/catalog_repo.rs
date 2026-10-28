@@ -8,11 +8,11 @@ use crate::infrastructure::database::entities::{
     plan_limits::{
         ActiveModel as PlanLimitActiveModel, Column as PlanLimitColumn, Entity as PlanLimitEntity,
     },
-    product_editions::{
+    application_editions::{
         ActiveModel as EditionActiveModel, Column as EditionColumn, Entity as EditionEntity,
         Model as EditionModel,
     },
-    product_plans::{
+    application_plans::{
         ActiveModel as PlanActiveModel, Column as PlanColumn, Entity as PlanEntity,
         Model as PlanModel,
     },
@@ -72,10 +72,10 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 
 #[async_trait::async_trait]
 impl CatalogRepository for PgCatalogRepository {
-    async fn create_edition(&self, e: &ProductEdition) -> Result<()> {
+    async fn create_edition(&self, e: &ApplicationEdition) -> Result<()> {
         EditionActiveModel {
             id: Set(e.id.to_string()),
-            product_id: Set(e.product_id.to_string()),
+            application_id: Set(e.application_id.to_string()),
             stable_key: Set(e.stable_key.clone()),
             name: Set(e.name.clone()),
             description: Set(e.description.clone()),
@@ -89,7 +89,7 @@ impl CatalogRepository for PgCatalogRepository {
         Ok(())
     }
 
-    async fn find_edition_by_id(&self, id: Uuid) -> Result<Option<ProductEdition>> {
+    async fn find_edition_by_id(&self, id: Uuid) -> Result<Option<ApplicationEdition>> {
         Ok(EditionEntity::find()
             .filter(EditionColumn::Id.eq(id.to_string()))
             .one(&self.db)
@@ -97,9 +97,9 @@ impl CatalogRepository for PgCatalogRepository {
             .map(EditionModel::into_domain))
     }
 
-    async fn list_editions_by_product(&self, product_id: Uuid) -> Result<Vec<ProductEdition>> {
+    async fn list_editions_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationEdition>> {
         Ok(EditionEntity::find()
-            .filter(EditionColumn::ProductId.eq(product_id.to_string()))
+            .filter(EditionColumn::ApplicationId.eq(application_id.to_string()))
             .order_by_asc(EditionColumn::DisplayOrder)
             .all(&self.db)
             .await?
@@ -108,7 +108,7 @@ impl CatalogRepository for PgCatalogRepository {
             .collect())
     }
 
-    async fn update_edition(&self, e: &ProductEdition) -> Result<()> {
+    async fn update_edition(&self, e: &ApplicationEdition) -> Result<()> {
         EditionActiveModel {
             id: Set(e.id.to_string()),
             name: Set(e.name.clone()),
@@ -133,17 +133,17 @@ impl CatalogRepository for PgCatalogRepository {
         .map_err(|error| {
             crate::error::AppError::delete_conflict(
                 error,
-                "Edition cannot be deleted while plans, licenses, or product keys reference it.",
+                "Edition cannot be deleted while plans, licenses, or application keys reference it.",
             )
         })?;
         Ok(())
     }
 
-    async fn create_plan(&self, p: &ProductPlan) -> Result<()> {
+    async fn create_plan(&self, p: &ApplicationPlan) -> Result<()> {
         let tx = self.db.begin().await?;
         PlanActiveModel {
             id: Set(p.id.to_string()),
-            product_id: Set(p.product_id.to_string()),
+            application_id: Set(p.application_id.to_string()),
             edition_id: Set(p.edition_id.to_string()),
             stable_key: Set(p.stable_key.clone()),
             name: Set(p.name.clone()),
@@ -177,7 +177,7 @@ impl CatalogRepository for PgCatalogRepository {
         Ok(())
     }
 
-    async fn find_plan_by_id(&self, id: Uuid) -> Result<Option<ProductPlan>> {
+    async fn find_plan_by_id(&self, id: Uuid) -> Result<Option<ApplicationPlan>> {
         let row = PlanEntity::find()
             .filter(PlanColumn::Id.eq(id.to_string()))
             .one(&self.db)
@@ -191,7 +191,7 @@ impl CatalogRepository for PgCatalogRepository {
         }
     }
 
-    async fn list_plans_by_edition(&self, edition_id: Uuid) -> Result<Vec<ProductPlan>> {
+    async fn list_plans_by_edition(&self, edition_id: Uuid) -> Result<Vec<ApplicationPlan>> {
         let rows = PlanEntity::find()
             .filter(PlanColumn::EditionId.eq(edition_id.to_string()))
             .order_by_asc(PlanColumn::DisplayOrder)
@@ -205,9 +205,9 @@ impl CatalogRepository for PgCatalogRepository {
         Ok(plans)
     }
 
-    async fn list_plans_by_product(&self, product_id: Uuid) -> Result<Vec<ProductPlan>> {
+    async fn list_plans_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationPlan>> {
         let rows = PlanEntity::find()
-            .filter(PlanColumn::ProductId.eq(product_id.to_string()))
+            .filter(PlanColumn::ApplicationId.eq(application_id.to_string()))
             .order_by_asc(PlanColumn::DisplayOrder)
             .all(&self.db)
             .await?;
@@ -219,7 +219,7 @@ impl CatalogRepository for PgCatalogRepository {
         Ok(plans)
     }
 
-    async fn update_plan(&self, p: &ProductPlan) -> Result<()> {
+    async fn update_plan(&self, p: &ApplicationPlan) -> Result<()> {
         let tx = self.db.begin().await?;
         PlanActiveModel {
             id: Set(p.id.to_string()),
@@ -274,10 +274,10 @@ impl CatalogRepository for PgCatalogRepository {
 }
 
 impl EditionModel {
-    fn into_domain(self) -> ProductEdition {
-        ProductEdition {
+    fn into_domain(self) -> ApplicationEdition {
+        ApplicationEdition {
             id: Uuid::parse_str(&self.id).unwrap(),
-            product_id: Uuid::parse_str(&self.product_id).unwrap(),
+            application_id: Uuid::parse_str(&self.application_id).unwrap(),
             stable_key: self.stable_key,
             name: self.name,
             description: self.description,
@@ -294,10 +294,10 @@ impl PlanModel {
         self,
         entitlements: Vec<PlanEntitlement>,
         limits: Vec<PlanLimit>,
-    ) -> ProductPlan {
-        ProductPlan {
+    ) -> ApplicationPlan {
+        ApplicationPlan {
             id: Uuid::parse_str(&self.id).unwrap(),
-            product_id: Uuid::parse_str(&self.product_id).unwrap(),
+            application_id: Uuid::parse_str(&self.application_id).unwrap(),
             edition_id: Uuid::parse_str(&self.edition_id).unwrap(),
             stable_key: self.stable_key,
             name: self.name,

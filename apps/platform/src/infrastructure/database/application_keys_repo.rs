@@ -1,6 +1,6 @@
-use crate::domain::product_keys::*;
+use crate::domain::application_keys::*;
 use crate::error::Result;
-use crate::infrastructure::database::entities::product_keys::{
+use crate::infrastructure::database::entities::application_keys::{
     ActiveModel as KeyActiveModel, Column as KeyColumn, Entity as KeyEntity, Model as KeyModel,
 };
 use sea_orm::{
@@ -9,10 +9,10 @@ use sea_orm::{
 };
 use uuid::Uuid;
 
-pub struct PgProductKeyRepository {
+pub struct PgApplicationKeyRepository {
     db: DatabaseConnection,
 }
-impl PgProductKeyRepository {
+impl PgApplicationKeyRepository {
     pub fn new(db: DatabaseConnection) -> Self {
         Self { db }
     }
@@ -32,18 +32,18 @@ fn parse_opt_dt(s: &Option<String>) -> Option<chrono::DateTime<chrono::Utc>> {
 }
 
 #[async_trait::async_trait]
-impl ProductKeyRepository for PgProductKeyRepository {
-    async fn create(&self, k: &ProductKey) -> Result<()> {
+impl ApplicationKeyRepository for PgApplicationKeyRepository {
+    async fn create(&self, k: &ApplicationKey) -> Result<()> {
         KeyActiveModel {
             id: Set(k.id.to_string()),
-            product_id: Set(k.product_id.to_string()),
+            application_id: Set(k.application_id.to_string()),
             key_type: Set(k.key_type.as_str().to_owned()),
             edition_id: Set(k.edition_id.map(|v| v.to_string())),
             plan_id: Set(k.plan_id.map(|v| v.to_string())),
             key_hash: Set(k.key_hash.clone()),
             key_prefix: Set(k.key_prefix.clone()),
             status: Set(k.status.as_str().to_owned()),
-            issued_to_organization_id: Set(k.issued_to_organization_id.map(|v| v.to_string())),
+            issued_to_customer_id: Set(k.issued_to_customer_id.map(|v| v.to_string())),
             generated_at: Set(k.generated_at.to_rfc3339()),
             issued_at: Set(k.issued_at.map(|v| v.to_rfc3339())),
             activated_at: Set(k.activated_at.map(|v| v.to_rfc3339())),
@@ -59,7 +59,7 @@ impl ProductKeyRepository for PgProductKeyRepository {
         Ok(())
     }
 
-    async fn find_by_id(&self, id: Uuid) -> Result<Option<ProductKey>> {
+    async fn find_by_id(&self, id: Uuid) -> Result<Option<ApplicationKey>> {
         Ok(KeyEntity::find()
             .filter(KeyColumn::Id.eq(id.to_string()))
             .one(&self.db)
@@ -67,7 +67,7 @@ impl ProductKeyRepository for PgProductKeyRepository {
             .map(KeyModel::into_domain))
     }
 
-    async fn find_by_hash(&self, key_hash: &str) -> Result<Option<ProductKey>> {
+    async fn find_by_hash(&self, key_hash: &str) -> Result<Option<ApplicationKey>> {
         Ok(KeyEntity::find()
             .filter(KeyColumn::KeyHash.eq(key_hash))
             .one(&self.db)
@@ -75,9 +75,9 @@ impl ProductKeyRepository for PgProductKeyRepository {
             .map(KeyModel::into_domain))
     }
 
-    async fn list_by_product(&self, product_id: Uuid) -> Result<Vec<ProductKey>> {
+    async fn list_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationKey>> {
         Ok(KeyEntity::find()
-            .filter(KeyColumn::ProductId.eq(product_id.to_string()))
+            .filter(KeyColumn::ApplicationId.eq(application_id.to_string()))
             .order_by_desc(KeyColumn::CreatedAt)
             .all(&self.db)
             .await?
@@ -86,9 +86,9 @@ impl ProductKeyRepository for PgProductKeyRepository {
             .collect())
     }
 
-    async fn list_by_organization(&self, org_id: Uuid) -> Result<Vec<ProductKey>> {
+    async fn list_by_customer(&self, customer_id: Uuid) -> Result<Vec<ApplicationKey>> {
         Ok(KeyEntity::find()
-            .filter(KeyColumn::IssuedToOrganizationId.eq(org_id.to_string()))
+            .filter(KeyColumn::IssuedToCustomerId.eq(customer_id.to_string()))
             .order_by_desc(KeyColumn::CreatedAt)
             .all(&self.db)
             .await?
@@ -97,11 +97,11 @@ impl ProductKeyRepository for PgProductKeyRepository {
             .collect())
     }
 
-    async fn update(&self, k: &ProductKey) -> Result<()> {
+    async fn update(&self, k: &ApplicationKey) -> Result<()> {
         KeyActiveModel {
             id: Set(k.id.to_string()),
             status: Set(k.status.as_str().to_owned()),
-            issued_to_organization_id: Set(k.issued_to_organization_id.map(|v| v.to_string())),
+            issued_to_customer_id: Set(k.issued_to_customer_id.map(|v| v.to_string())),
             issued_at: Set(k.issued_at.map(|v| v.to_rfc3339())),
             activated_at: Set(k.activated_at.map(|v| v.to_rfc3339())),
             revoked_at: Set(k.revoked_at.map(|v| v.to_rfc3339())),
@@ -115,19 +115,19 @@ impl ProductKeyRepository for PgProductKeyRepository {
         Ok(())
     }
 
-    async fn bind_unassigned_to_organization(
+    async fn bind_unassigned_to_customer(
         &self,
         key_id: Uuid,
-        organization_id: Uuid,
+        customer_id: Uuid,
     ) -> Result<bool> {
         let result = KeyEntity::update_many()
             .col_expr(
-                KeyColumn::IssuedToOrganizationId,
-                Expr::value(organization_id.to_string()),
+                KeyColumn::IssuedToCustomerId,
+                Expr::value(customer_id.to_string()),
             )
             .filter(KeyColumn::Id.eq(key_id.to_string()))
-            .filter(KeyColumn::Status.eq(ProductKeyStatus::Issued.as_str()))
-            .filter(KeyColumn::IssuedToOrganizationId.is_null())
+            .filter(KeyColumn::Status.eq(ApplicationKeyStatus::Issued.as_str()))
+            .filter(KeyColumn::IssuedToCustomerId.is_null())
             .exec(&self.db)
             .await?;
         Ok(result.rows_affected == 1)
@@ -135,12 +135,12 @@ impl ProductKeyRepository for PgProductKeyRepository {
 }
 
 impl KeyModel {
-    fn into_domain(self) -> ProductKey {
-        ProductKey {
+    fn into_domain(self) -> ApplicationKey {
+        ApplicationKey {
             id: Uuid::parse_str(&self.id).unwrap(),
-            product_id: Uuid::parse_str(&self.product_id).unwrap(),
-            key_type: ProductKeyType::from_str(&self.key_type)
-                .unwrap_or(ProductKeyType::OrganizationBound),
+            application_id: Uuid::parse_str(&self.application_id).unwrap(),
+            key_type: ApplicationKeyType::from_str(&self.key_type)
+                .unwrap_or(ApplicationKeyType::CustomerBound),
             edition_id: self
                 .edition_id
                 .as_ref()
@@ -148,9 +148,9 @@ impl KeyModel {
             plan_id: self.plan_id.as_ref().and_then(|v| Uuid::parse_str(v).ok()),
             key_hash: self.key_hash,
             key_prefix: self.key_prefix,
-            status: ProductKeyStatus::from_str(&self.status).unwrap_or(ProductKeyStatus::Generated),
-            issued_to_organization_id: self
-                .issued_to_organization_id
+            status: ApplicationKeyStatus::from_str(&self.status).unwrap_or(ApplicationKeyStatus::Generated),
+            issued_to_customer_id: self
+                .issued_to_customer_id
                 .as_ref()
                 .and_then(|v| Uuid::parse_str(v).ok()),
             generated_at: parse_dt(&self.generated_at),

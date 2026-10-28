@@ -4,8 +4,8 @@ use uuid::Uuid;
 #[derive(Debug, Clone)]
 pub struct OrbisApiKey {
     pub id: Uuid,
-    pub organization_id: Uuid,
-    pub product_organization_id: Uuid,
+    pub customer_id: Uuid,
+    pub application_customer_id: Uuid,
     pub key_hash: String,
     pub created_by: Uuid,
     pub created_at: DateTime<Utc>,
@@ -20,9 +20,9 @@ pub trait OrbisApiKeyRepository: Send + Sync {
         key_hash: &str,
     ) -> crate::error::Result<Option<OrbisApiKey>>;
     async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<OrbisApiKey>>;
-    async fn list_by_product_organization(
+    async fn list_by_application_customer(
         &self,
-        product_organization_id: Uuid,
+        application_customer_id: Uuid,
     ) -> crate::error::Result<Vec<OrbisApiKey>>;
     async fn revoke(&self, id: Uuid, revoked_at: DateTime<Utc>) -> crate::error::Result<()>;
 }

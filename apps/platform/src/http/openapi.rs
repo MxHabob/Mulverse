@@ -6,14 +6,14 @@ use crate::application::deployments::*;
 use crate::application::employees::*;
 use crate::application::entitlements::*;
 use crate::application::licenses::*;
-use crate::application::organizations::*;
-use crate::application::product_keys::*;
-use crate::application::products::*;
+use crate::application::customers::*;
+use crate::application::application_keys::*;
+use crate::application::applications::*;
 use crate::application::rbac::*;
 use crate::application::releases::*;
 use crate::application::trials::{
     RefreshTrialRequest, RegisterTrialRequest, TrialChallengeDto, TrialDeviceDto,
-    TrialRegistrationResponse, UpdateTrialOrganizationRequest, UpdateTrialStatusRequest,
+    TrialRegistrationResponse, UpdateTrialCustomerRequest, UpdateTrialStatusRequest,
 };
 use crate::application::users::*;
 use crate::domain::activations::*;
@@ -24,9 +24,9 @@ use crate::domain::deployments::*;
 use crate::domain::employees::*;
 use crate::domain::entitlements::*;
 use crate::domain::licenses::*;
-use crate::domain::organizations::*;
-use crate::domain::product_keys::*;
-use crate::domain::products::*;
+use crate::domain::customers::*;
+use crate::domain::application_keys::*;
+use crate::domain::applications::*;
 use crate::domain::rbac::*;
 use crate::domain::releases::*;
 use crate::domain::signing::*;
@@ -38,7 +38,7 @@ use crate::http::handlers::*;
     info(
         title = "Mulverse Platform API",
         version = "1.0.0",
-        description = "Enterprise Centralized Product, Organization, Identity, Employee, License, Entitlement, Activation, and Release Management Platform."
+        description = "Enterprise Centralized Application, Customer, Identity, Employee, License, Entitlement, Activation, and Release Management Platform."
     ),
     paths(
         public::get_active_public_key,
@@ -51,7 +51,7 @@ use crate::http::handlers::*;
         company::list_roles,
         company::create_role,
         institution_directory::search_orbis_institutions,
-        product_keys::claim_key,
+        application_keys::claim_key,
         public::public_activate,
         public::public_refresh,
         public::public_deactivate,
@@ -61,7 +61,7 @@ use crate::http::handlers::*;
         trials::list_trial_devices,
         trials::revoke_trial_device,
         trials::update_trial_device_status,
-        trials::update_trial_device_organization,
+        trials::update_trial_device_customer,
         public::public_check_updates,
         public::public_check_tauri_updates,
         public::public_download_update_artifact,
@@ -85,19 +85,19 @@ use crate::http::handlers::*;
         rbac::list_members,
         rbac::invite_member,
         rbac::accept_invitation,
-        products::list_products,
-        products::get_product,
-        products::create_product,
-        products::update_product,
-        products::delete_product,
-        organizations::list_organizations,
-        organizations::get_organization,
-        organizations::create_organization,
-        organizations::update_organization,
-        organizations::delete_organization,
-        organizations::attach_product_to_org,
-        organizations::list_org_products,
-        deployments::list_for_organization,
+        applications::list_applications,
+        applications::get_application,
+        applications::create_application,
+        applications::update_application,
+        applications::delete_application,
+        customers::list_customers,
+        customers::get_customer,
+        customers::create_customer,
+        customers::update_customer,
+        customers::delete_customer,
+        customers::attach_application_to_org,
+        customers::list_org_applications,
+        deployments::list_for_customer,
         deployments::create,
         deployments::get,
         deployments::update,
@@ -133,20 +133,20 @@ use crate::http::handlers::*;
         entitlements::create_limit,
         entitlements::get_limit,
         entitlements::update_limit,
-        product_keys::generate_key,
-        product_keys::get_key,
-        product_keys::update_key,
-        product_keys::revoke_key,
-        product_keys::list_keys_by_product,
-        product_keys::list_keys_by_org,
+        application_keys::generate_key,
+        application_keys::get_key,
+        application_keys::update_key,
+        application_keys::revoke_key,
+        application_keys::list_keys_by_application,
+        application_keys::list_keys_by_customer,
         licenses::create_license,
         licenses::get_license_details,
         licenses::update_license,
         licenses::revoke_license,
         licenses::suspend_license,
         licenses::renew_license,
-        licenses::list_licenses_by_product,
-        licenses::list_licenses_by_org,
+        licenses::list_licenses_by_application,
+        licenses::list_licenses_by_customer,
         activations::list_activations_by_license,
         releases::list_channels,
         releases::create_channel,
@@ -159,15 +159,15 @@ use crate::http::handlers::*;
         releases::list_artifacts,
         releases::upload_artifact,
         audit::list_recent_audit,
-        audit::list_product_audit,
+        audit::list_application_audit,
         audit::list_org_audit
     ),
     components(
         schemas(
-            Product, ProductStatus, ProductType, CreateProductRequest, UpdateProductRequest,
-            Organization, OrganizationStatus, ProductOrganization, ProductOrganizationStatus,
-            CreateOrganizationRequest, UpdateOrganizationRequest, AttachProductRequest,
-            ProductDeployment, DeploymentStatus, DeploymentVerificationStatus,
+            Application, ApplicationStatus, ApplicationType, CreateApplicationRequest, UpdateApplicationRequest,
+            Customer, CustomerStatus, ApplicationCustomer, ApplicationCustomerStatus,
+            CreateCustomerRequest, UpdateCustomerRequest, AttachApplicationRequest,
+            ApplicationDeployment, DeploymentStatus, DeploymentVerificationStatus,
             DeploymentEndpoint, EndpointNetworkScope, EndpointStatus, CreateDeploymentRequest,
             UpdateDeploymentRequest, CreateDeploymentEndpointRequest,
             UpdateDeploymentEndpointRequest,
@@ -177,15 +177,15 @@ use crate::http::handlers::*;
             User, UserStatus, UserSession, CreateUserRequest, UpdateUserRequest, LoginRequest, LoginResponse, users::UserQuery,
             Department, DepartmentStatus, DepartmentResources, CreateDepartmentRequest, UpdateDepartmentRequest,
             UpdateDepartmentResourcesRequest, Employee, EmploymentType, EmploymentStatus, CreateEmployeeRequest, UpdateEmployeeRequest,
-            Role, Permission, OrganizationMembership, MembershipStatus, OrganizationInvitation, InvitationStatus,
+            Role, Permission, CustomerMembership, MembershipStatus, CustomerInvitation, InvitationStatus,
             CreateRoleRequest, UpdateRoleRequest, InviteMemberRequest, InviteMemberResponse, rbac::AcceptInvitationRequest,
             company::CreateCompanyRoleRequest,
-            ProductEdition, ProductPlan, PlanEntitlement, PlanLimit, CatalogItemStatus,
+            ApplicationEdition, ApplicationPlan, PlanEntitlement, PlanLimit, CatalogItemStatus,
             CreateEditionRequest, UpdateEditionRequest, CreatePlanRequest, UpdatePlanRequest,
             EntitlementDefinition, LimitDefinition, EntitlementType, DefinitionStatus,
             CreateEntitlementRequest, UpdateEntitlementRequest, CreateLimitRequest, UpdateLimitRequest,
-            ProductKey, ProductKeyStatus, GenerateKeyRequest, GeneratedKeyResponse, RevokeKeyRequest,
-            UpdateProductKeyRequest, ClaimProductKeyRequest, ClaimProductKeyResponse,
+            ApplicationKey, ApplicationKeyStatus, GenerateKeyRequest, GeneratedKeyResponse, RevokeKeyRequest,
+            UpdateApplicationKeyRequest, ClaimApplicationKeyRequest, ClaimApplicationKeyResponse,
             License, LicenseStatus, RenewalState, LicenseEntitlement, LicenseLimit, LicenseDetails,
             CreateLicenseRequest, UpdateLicenseRequest, GrantEntitlementInput, GrantLimitInput, RevokeLicenseRequest, RenewLicenseRequest,
             Activation, ActivationStatus, ActivateRequest, DeactivateRequest, VerifyOrRefreshRequest, ActivationResponse,
@@ -195,7 +195,7 @@ use crate::http::handlers::*;
             PublicUpdateCheckResponse, PublicUpdateArtifact, TauriUpdateManifest,
             trials::TrialDevicesResponse, TrialRegistrationResponse,
             TrialDeviceDto, RegisterTrialRequest, RefreshTrialRequest, UpdateTrialStatusRequest,
-            UpdateTrialOrganizationRequest,
+            UpdateTrialCustomerRequest,
             TrialChallengeDto,
             AuditEvent, audit::AuditQuery
         )
@@ -206,13 +206,13 @@ use crate::http::handlers::*;
         (name = "users", description = "User identity and authentication"),
         (name = "employees", description = "Personnel and department hierarchy"),
         (name = "rbac", description = "Roles, permissions, memberships, and invitations"),
-        (name = "products", description = "Product lifecycle management"),
-        (name = "organizations", description = "Organization multi-tenancy and assignments"),
-        (name = "deployments", description = "Organization deployments and their institution endpoint directory entries"),
-        (name = "Orbis organization management", description = "Organization-scoped Orbis deployment endpoint management"),
-        (name = "catalog", description = "Product editions and commercial tiers/plans"),
+        (name = "applications", description = "Application lifecycle management"),
+        (name = "customers", description = "Customer multi-tenancy and assignments"),
+        (name = "deployments", description = "Customer deployments and their institution endpoint directory entries"),
+        (name = "Orbis customer management", description = "Customer-scoped Orbis deployment endpoint management"),
+        (name = "catalog", description = "Application editions and commercial tiers/plans"),
         (name = "entitlements", description = "Capability and limit definitions"),
-        (name = "keys", description = "Centrally issued product keys"),
+        (name = "keys", description = "Centrally issued application keys"),
         (name = "licenses", description = "Commercial license grants and lifecycle"),
         (name = "activations", description = "Device seat activations and offline policies"),
         (name = "trials", description = "Centralized Orbis trial device registration and administration"),

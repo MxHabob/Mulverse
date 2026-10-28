@@ -12,8 +12,8 @@ pub struct AuditEvent {
     pub event_type: String,
     pub actor_id: Option<String>,
     pub actor_type: Option<String>,
-    pub product_id: Option<Uuid>,
-    pub organization_id: Option<Uuid>,
+    pub application_id: Option<Uuid>,
+    pub customer_id: Option<Uuid>,
     pub resource_type: String,
     pub resource_id: String,
     pub action: String,
@@ -36,8 +36,8 @@ impl AuditEvent {
             event_type: event_type.into(),
             actor_id: None,
             actor_type: None,
-            product_id: None,
-            organization_id: None,
+            application_id: None,
+            customer_id: None,
             resource_type: resource_type.into(),
             resource_id: resource_id.into(),
             action: action.into(),
@@ -47,13 +47,13 @@ impl AuditEvent {
         }
     }
 
-    pub fn with_product(mut self, product_id: Uuid) -> Self {
-        self.product_id = Some(product_id);
+    pub fn with_application(mut self, application_id: Uuid) -> Self {
+        self.application_id = Some(application_id);
         self
     }
 
-    pub fn with_organization(mut self, org_id: Uuid) -> Self {
-        self.organization_id = Some(org_id);
+    pub fn with_customer(mut self, customer_id: Uuid) -> Self {
+        self.customer_id = Some(customer_id);
         self
     }
 
@@ -80,16 +80,16 @@ pub trait AuditRepository: Send + Sync {
     /// Append an audit event. Audit records are immutable — no update or delete.
     async fn create(&self, event: &AuditEvent) -> crate::error::Result<()>;
 
-    async fn list_by_product(
+    async fn list_by_application(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         limit: i64,
         offset: i64,
     ) -> crate::error::Result<Vec<AuditEvent>>;
 
-    async fn list_by_organization(
+    async fn list_by_customer(
         &self,
-        organization_id: Uuid,
+        customer_id: Uuid,
         limit: i64,
         offset: i64,
     ) -> crate::error::Result<Vec<AuditEvent>>;

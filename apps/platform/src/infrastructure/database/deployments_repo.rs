@@ -1,6 +1,6 @@
 use crate::domain::deployments::{
     DeploymentEndpoint, DeploymentRepository, DeploymentStatus, DeploymentVerificationStatus,
-    EndpointNetworkScope, EndpointStatus, ProductDeployment,
+    EndpointNetworkScope, EndpointStatus, ApplicationDeployment,
 };
 use crate::error::{AppError, Result};
 use crate::infrastructure::database::entities::{
@@ -31,10 +31,10 @@ impl PgDeploymentRepository {
 
 #[async_trait::async_trait]
 impl DeploymentRepository for PgDeploymentRepository {
-    async fn create(&self, deployment: &ProductDeployment) -> Result<()> {
+    async fn create(&self, deployment: &ApplicationDeployment) -> Result<()> {
         DeploymentActiveModel {
             id: Set(deployment.id.to_string()),
-            product_organization_id: Set(deployment.product_organization_id.to_string()),
+            application_customer_id: Set(deployment.application_customer_id.to_string()),
             name: Set(deployment.name.clone()),
             environment: Set(deployment.environment.clone()),
             status: Set(deployment.status.as_str().to_owned()),
@@ -47,7 +47,7 @@ impl DeploymentRepository for PgDeploymentRepository {
         Ok(())
     }
 
-    async fn find_by_id(&self, id: Uuid) -> Result<Option<ProductDeployment>> {
+    async fn find_by_id(&self, id: Uuid) -> Result<Option<ApplicationDeployment>> {
         DeploymentEntity::find_by_id(id.to_string())
             .one(&self.db)
             .await?
@@ -55,12 +55,12 @@ impl DeploymentRepository for PgDeploymentRepository {
             .transpose()
     }
 
-    async fn list_by_product_organization(
+    async fn list_by_application_customer(
         &self,
-        product_organization_id: Uuid,
-    ) -> Result<Vec<ProductDeployment>> {
+        application_customer_id: Uuid,
+    ) -> Result<Vec<ApplicationDeployment>> {
         DeploymentEntity::find()
-            .filter(DeploymentColumn::ProductOrganizationId.eq(product_organization_id.to_string()))
+            .filter(DeploymentColumn::ApplicationCustomerId.eq(application_customer_id.to_string()))
             .order_by_asc(DeploymentColumn::CreatedAt)
             .all(&self.db)
             .await?
@@ -69,7 +69,7 @@ impl DeploymentRepository for PgDeploymentRepository {
             .collect()
     }
 
-    async fn update(&self, deployment: &ProductDeployment) -> Result<()> {
+    async fn update(&self, deployment: &ApplicationDeployment) -> Result<()> {
         DeploymentActiveModel {
             id: Set(deployment.id.to_string()),
             name: Set(deployment.name.clone()),
@@ -87,7 +87,7 @@ impl DeploymentRepository for PgDeploymentRepository {
     async fn create_endpoint_and_reset_verification(
         &self,
         endpoint: &DeploymentEndpoint,
-        deployment: &ProductDeployment,
+        deployment: &ApplicationDeployment,
     ) -> Result<()> {
         let transaction = self.db.begin().await?;
         endpoint_active_model(endpoint).insert(&transaction).await?;
@@ -101,7 +101,7 @@ impl DeploymentRepository for PgDeploymentRepository {
     async fn update_endpoint_and_reset_verification(
         &self,
         endpoint: &DeploymentEndpoint,
-        deployment: Option<&ProductDeployment>,
+        deployment: Option<&ApplicationDeployment>,
     ) -> Result<()> {
         let transaction = self.db.begin().await?;
         endpoint_active_model(endpoint).update(&transaction).await?;
@@ -146,7 +146,7 @@ fn endpoint_active_model(endpoint: &DeploymentEndpoint) -> EndpointActiveModel {
     }
 }
 
-fn deployment_active_model(deployment: &ProductDeployment) -> DeploymentActiveModel {
+fn deployment_active_model(deployment: &ApplicationDeployment) -> DeploymentActiveModel {
     DeploymentActiveModel {
         id: Set(deployment.id.to_string()),
         name: Set(deployment.name.clone()),
@@ -159,12 +159,12 @@ fn deployment_active_model(deployment: &ProductDeployment) -> DeploymentActiveMo
 }
 
 impl DeploymentModel {
-    fn into_domain(self) -> Result<ProductDeployment> {
-        Ok(ProductDeployment {
+    fn into_domain(self) -> Result<ApplicationDeployment> {
+        Ok(ApplicationDeployment {
             id: parse_uuid(&self.id, "deployment")?,
-            product_organization_id: parse_uuid(
-                &self.product_organization_id,
-                "product organization",
+            application_customer_id: parse_uuid(
+                &self.application_customer_id,
+                "application customer",
             )?,
             name: self.name,
             environment: self.environment,

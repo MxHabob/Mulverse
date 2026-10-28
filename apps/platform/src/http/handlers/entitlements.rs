@@ -13,32 +13,32 @@ use crate::http::state::AppState;
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/products/{product_id}/entitlements",
+    path = "/api/v1/admin/applications/{application_id}/entitlements",
     tag = "entitlements",
     params(
-        ("product_id" = Uuid, Path, description = "Product ID")
+        ("application_id" = Uuid, Path, description = "Application ID")
     ),
     responses(
-        (status = 200, description = "List entitlement definitions for product", body = Vec<EntitlementDefinition>)
+        (status = 200, description = "List entitlement definitions for application", body = Vec<EntitlementDefinition>)
     )
 )]
 pub async fn list_entitlements(
     State(state): State<AppState>,
-    Path(product_id): Path<Uuid>,
+    Path(application_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
     let ents = state
         .entitlement_service
-        .list_entitlements(product_id)
+        .list_entitlements(application_id)
         .await?;
     Ok(Json(ents))
 }
 
 #[utoipa::path(
     post,
-    path = "/api/v1/admin/products/{product_id}/entitlements",
+    path = "/api/v1/admin/applications/{application_id}/entitlements",
     tag = "entitlements",
     params(
-        ("product_id" = Uuid, Path, description = "Product ID")
+        ("application_id" = Uuid, Path, description = "Application ID")
     ),
     request_body = CreateEntitlementRequest,
     responses(
@@ -47,12 +47,12 @@ pub async fn list_entitlements(
 )]
 pub async fn create_entitlement(
     State(state): State<AppState>,
-    Path(product_id): Path<Uuid>,
+    Path(application_id): Path<Uuid>,
     Json(req): Json<CreateEntitlementRequest>,
 ) -> Result<impl IntoResponse> {
     let ent = state
         .entitlement_service
-        .create_entitlement(product_id, req)
+        .create_entitlement(application_id, req)
         .await?;
     Ok((StatusCode::CREATED, Json(ent)))
 }
@@ -124,29 +124,29 @@ pub async fn delete_entitlement(
 
 #[utoipa::path(
     get,
-    path = "/api/v1/admin/products/{product_id}/limits",
+    path = "/api/v1/admin/applications/{application_id}/limits",
     tag = "entitlements",
     params(
-        ("product_id" = Uuid, Path, description = "Product ID")
+        ("application_id" = Uuid, Path, description = "Application ID")
     ),
     responses(
-        (status = 200, description = "List limit definitions for product", body = Vec<LimitDefinition>)
+        (status = 200, description = "List limit definitions for application", body = Vec<LimitDefinition>)
     )
 )]
 pub async fn list_limits(
     State(state): State<AppState>,
-    Path(product_id): Path<Uuid>,
+    Path(application_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
-    let limits = state.entitlement_service.list_limits(product_id).await?;
+    let limits = state.entitlement_service.list_limits(application_id).await?;
     Ok(Json(limits))
 }
 
 #[utoipa::path(
     post,
-    path = "/api/v1/admin/products/{product_id}/limits",
+    path = "/api/v1/admin/applications/{application_id}/limits",
     tag = "entitlements",
     params(
-        ("product_id" = Uuid, Path, description = "Product ID")
+        ("application_id" = Uuid, Path, description = "Application ID")
     ),
     request_body = CreateLimitRequest,
     responses(
@@ -155,12 +155,12 @@ pub async fn list_limits(
 )]
 pub async fn create_limit(
     State(state): State<AppState>,
-    Path(product_id): Path<Uuid>,
+    Path(application_id): Path<Uuid>,
     Json(req): Json<CreateLimitRequest>,
 ) -> Result<impl IntoResponse> {
     let limit = state
         .entitlement_service
-        .create_limit(product_id, req)
+        .create_limit(application_id, req)
         .await?;
     Ok((StatusCode::CREATED, Json(limit)))
 }

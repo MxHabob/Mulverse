@@ -34,7 +34,7 @@ impl EntitlementRepository for PgEntitlementRepository {
     async fn create_entitlement(&self, d: &EntitlementDefinition) -> Result<()> {
         EntActiveModel {
             id: Set(d.id.to_string()),
-            product_id: Set(d.product_id.to_string()),
+            application_id: Set(d.application_id.to_string()),
             stable_key: Set(d.stable_key.clone()),
             name: Set(d.name.clone()),
             description: Set(d.description.clone()),
@@ -58,23 +58,23 @@ impl EntitlementRepository for PgEntitlementRepository {
 
     async fn find_entitlement_by_key(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         stable_key: &str,
     ) -> Result<Option<EntitlementDefinition>> {
         Ok(EntEntity::find()
-            .filter(EntColumn::ProductId.eq(product_id.to_string()))
+            .filter(EntColumn::ApplicationId.eq(application_id.to_string()))
             .filter(EntColumn::StableKey.eq(stable_key))
             .one(&self.db)
             .await?
             .map(EntModel::into_domain))
     }
 
-    async fn list_entitlements_by_product(
+    async fn list_entitlements_by_application(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
     ) -> Result<Vec<EntitlementDefinition>> {
         Ok(EntEntity::find()
-            .filter(EntColumn::ProductId.eq(product_id.to_string()))
+            .filter(EntColumn::ApplicationId.eq(application_id.to_string()))
             .order_by_asc(EntColumn::StableKey)
             .all(&self.db)
             .await?
@@ -117,7 +117,7 @@ impl EntitlementRepository for PgEntitlementRepository {
     async fn create_limit(&self, d: &LimitDefinition) -> Result<()> {
         LimitActiveModel {
             id: Set(d.id.to_string()),
-            product_id: Set(d.product_id.to_string()),
+            application_id: Set(d.application_id.to_string()),
             stable_key: Set(d.stable_key.clone()),
             name: Set(d.name.clone()),
             description: Set(d.description.clone()),
@@ -141,20 +141,20 @@ impl EntitlementRepository for PgEntitlementRepository {
 
     async fn find_limit_by_key(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         stable_key: &str,
     ) -> Result<Option<LimitDefinition>> {
         Ok(LimitEntity::find()
-            .filter(LimitColumn::ProductId.eq(product_id.to_string()))
+            .filter(LimitColumn::ApplicationId.eq(application_id.to_string()))
             .filter(LimitColumn::StableKey.eq(stable_key))
             .one(&self.db)
             .await?
             .map(LimitModel::into_domain))
     }
 
-    async fn list_limits_by_product(&self, product_id: Uuid) -> Result<Vec<LimitDefinition>> {
+    async fn list_limits_by_application(&self, application_id: Uuid) -> Result<Vec<LimitDefinition>> {
         Ok(LimitEntity::find()
-            .filter(LimitColumn::ProductId.eq(product_id.to_string()))
+            .filter(LimitColumn::ApplicationId.eq(application_id.to_string()))
             .order_by_asc(LimitColumn::StableKey)
             .all(&self.db)
             .await?
@@ -183,7 +183,7 @@ impl EntModel {
     fn into_domain(self) -> EntitlementDefinition {
         EntitlementDefinition {
             id: Uuid::parse_str(&self.id).unwrap(),
-            product_id: Uuid::parse_str(&self.product_id).unwrap(),
+            application_id: Uuid::parse_str(&self.application_id).unwrap(),
             stable_key: self.stable_key,
             name: self.name,
             description: self.description,
@@ -200,7 +200,7 @@ impl LimitModel {
     fn into_domain(self) -> LimitDefinition {
         LimitDefinition {
             id: Uuid::parse_str(&self.id).unwrap(),
-            product_id: Uuid::parse_str(&self.product_id).unwrap(),
+            application_id: Uuid::parse_str(&self.application_id).unwrap(),
             stable_key: self.stable_key,
             name: self.name,
             description: self.description,

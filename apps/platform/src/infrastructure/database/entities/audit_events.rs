@@ -9,9 +9,9 @@ pub struct Model {
     pub actor_id: Option<String>,
     pub actor_type: Option<String>,
     #[sea_orm(indexed)]
-    pub product_id: Option<String>,
+    pub application_id: Option<String>,
     #[sea_orm(indexed)]
-    pub organization_id: Option<String>,
+    pub customer_id: Option<String>,
     pub resource_type: String,
     pub resource_id: String,
     pub action: String,

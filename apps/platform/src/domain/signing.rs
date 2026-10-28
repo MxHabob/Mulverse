@@ -5,7 +5,7 @@ use uuid::Uuid;
 // ─── Entities ────────────────────────────────────────────────────────────────
 
 /// Cryptographic signing key used to sign license/entitlement documents.
-/// Private keys are stored encrypted. Products only receive the public key.
+/// Private keys are stored encrypted. Applications only receive the public key.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct SigningKey {
     pub id: Uuid,
@@ -14,7 +14,7 @@ pub struct SigningKey {
     /// Base64-encoded public key bytes.
     pub public_key_b64: String,
     /// Base64-encoded encrypted private key bytes.
-    /// In production, this should be encrypted with a master key from a KMS.
+    /// In applicationion, this should be encrypted with a master key from a KMS.
     /// For the initial implementation, the raw private key is base64-encoded.
     pub private_key_encrypted_b64: String,
     pub status: SigningKeyStatus,
@@ -22,8 +22,8 @@ pub struct SigningKey {
     pub rotated_at: Option<DateTime<Utc>>,
 }
 
-/// A signed entitlement document that can be verified offline by a product.
-/// This is the artifact delivered to the product runtime.
+/// A signed entitlement document that can be verified offline by a application.
+/// This is the artifact delivered to the application runtime.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct SignedEntitlement {
     /// Document format version.
@@ -39,13 +39,13 @@ pub struct SignedEntitlement {
 }
 
 /// The entitlement payload included in the signed document.
-/// Contains only information needed by the product runtime.
+/// Contains only information needed by the application runtime.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct EntitlementPayload {
     pub license_id: String,
-    pub product_key: String,
-    pub product_id: String,
-    pub organization_id: String,
+    pub application_key: String,
+    pub application_id: String,
+    pub customer_id: String,
     pub edition_key: Option<String>,
     pub plan_key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -85,9 +85,9 @@ mod tests {
             .with_timezone(&Utc);
         let payload = EntitlementPayload {
             license_id: "license".to_owned(),
-            product_key: "ORBIS-TEST".to_owned(),
-            product_id: "product".to_owned(),
-            organization_id: "organization".to_owned(),
+            application_key: "ORBIS-TEST".to_owned(),
+            application_id: "application".to_owned(),
+            customer_id: "customer".to_owned(),
             edition_key: None,
             plan_key: None,
             plan_name: None,
@@ -152,7 +152,7 @@ pub trait SigningService: Send + Sync {
     /// Verify a signed entitlement document.
     async fn verify_entitlement(&self, document: &SignedEntitlement) -> crate::error::Result<bool>;
 
-    /// Get the active public key for products to embed.
+    /// Get the active public key for applications to embed.
     async fn get_active_public_key(&self) -> crate::error::Result<(String, String)>;
 
     /// Rotate the signing key. The old key is marked as Rotated but kept for verification.

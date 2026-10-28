@@ -30,8 +30,8 @@ impl AuditRepository for PgAuditRepository {
             event_type: Set(e.event_type.clone()),
             actor_id: Set(e.actor_id.clone()),
             actor_type: Set(e.actor_type.clone()),
-            product_id: Set(e.product_id.map(|v| v.to_string())),
-            organization_id: Set(e.organization_id.map(|v| v.to_string())),
+            application_id: Set(e.application_id.map(|v| v.to_string())),
+            customer_id: Set(e.customer_id.map(|v| v.to_string())),
             resource_type: Set(e.resource_type.clone()),
             resource_id: Set(e.resource_id.clone()),
             action: Set(e.action.clone()),
@@ -44,9 +44,9 @@ impl AuditRepository for PgAuditRepository {
         Ok(())
     }
 
-    async fn list_by_product(&self, pid: Uuid, limit: i64, offset: i64) -> Result<Vec<AuditEvent>> {
+    async fn list_by_application(&self, pid: Uuid, limit: i64, offset: i64) -> Result<Vec<AuditEvent>> {
         let models = Entity::find()
-            .filter(Column::ProductId.eq(pid.to_string()))
+            .filter(Column::ApplicationId.eq(pid.to_string()))
             .order_by_desc(Column::Timestamp)
             .limit(limit.max(0) as u64)
             .offset(offset.max(0) as u64)
@@ -55,14 +55,14 @@ impl AuditRepository for PgAuditRepository {
         Ok(models.into_iter().map(Model::into_domain).collect())
     }
 
-    async fn list_by_organization(
+    async fn list_by_customer(
         &self,
         oid: Uuid,
         limit: i64,
         offset: i64,
     ) -> Result<Vec<AuditEvent>> {
         let models = Entity::find()
-            .filter(Column::OrganizationId.eq(oid.to_string()))
+            .filter(Column::CustomerId.eq(oid.to_string()))
             .order_by_desc(Column::Timestamp)
             .limit(limit.max(0) as u64)
             .offset(offset.max(0) as u64)
@@ -107,12 +107,12 @@ impl Model {
             event_type: self.event_type,
             actor_id: self.actor_id,
             actor_type: self.actor_type,
-            product_id: self
-                .product_id
+            application_id: self
+                .application_id
                 .as_ref()
                 .and_then(|v| Uuid::parse_str(v).ok()),
-            organization_id: self
-                .organization_id
+            customer_id: self
+                .customer_id
                 .as_ref()
                 .and_then(|v| Uuid::parse_str(v).ok()),
             resource_type: self.resource_type,

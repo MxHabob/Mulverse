@@ -4,17 +4,17 @@ use uuid::Uuid;
 
 // ─── Entities ────────────────────────────────────────────────────────────────
 
-/// A product-specific entitlement definition.
-/// Each product defines its own entitlements. Example:
+/// A application-specific entitlement definition.
+/// Each application defines its own entitlements. Example:
 ///   Orbis: "students", "enrollment", "ai", "multi_branch"
-///   FutureProduct: "projects", "integrations", "analytics"
+///   FutureApplication: "projects", "integrations", "analytics"
 ///
 /// The platform does NOT hardcode entitlement names into the global schema.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct EntitlementDefinition {
     pub id: Uuid,
-    pub product_id: Uuid,
-    /// Stable identifier within the product. Example: "students", "ai".
+    pub application_id: Uuid,
+    /// Stable identifier within the application. Example: "students", "ai".
     pub stable_key: String,
     pub name: String,
     pub description: Option<String>,
@@ -24,17 +24,17 @@ pub struct EntitlementDefinition {
     pub updated_at: DateTime<Utc>,
 }
 
-/// A product-specific limit definition.
-/// Each product defines its own limits. Example:
+/// A application-specific limit definition.
+/// Each application defines its own limits. Example:
 ///   Orbis: "students.max", "users.max", "devices.max"
-///   FutureProduct: "projects.max", "storage_gb.max"
+///   FutureApplication: "projects.max", "storage_gb.max"
 ///
 /// The platform does NOT assume resource names.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct LimitDefinition {
     pub id: Uuid,
-    pub product_id: Uuid,
-    /// Stable identifier within the product. Example: "students.max".
+    pub application_id: Uuid,
+    /// Stable identifier within the application. Example: "students.max".
     pub stable_key: String,
     pub name: String,
     pub description: Option<String>,
@@ -112,12 +112,12 @@ pub trait EntitlementRepository: Send + Sync {
     ) -> crate::error::Result<Option<EntitlementDefinition>>;
     async fn find_entitlement_by_key(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         stable_key: &str,
     ) -> crate::error::Result<Option<EntitlementDefinition>>;
-    async fn list_entitlements_by_product(
+    async fn list_entitlements_by_application(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
     ) -> crate::error::Result<Vec<EntitlementDefinition>>;
     async fn update_entitlement(&self, def: &EntitlementDefinition) -> crate::error::Result<()>;
     async fn delete_entitlement(&self, id: Uuid) -> crate::error::Result<()>;
@@ -127,12 +127,12 @@ pub trait EntitlementRepository: Send + Sync {
     async fn find_limit_by_id(&self, id: Uuid) -> crate::error::Result<Option<LimitDefinition>>;
     async fn find_limit_by_key(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         stable_key: &str,
     ) -> crate::error::Result<Option<LimitDefinition>>;
-    async fn list_limits_by_product(
+    async fn list_limits_by_application(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
     ) -> crate::error::Result<Vec<LimitDefinition>>;
     async fn update_limit(&self, def: &LimitDefinition) -> crate::error::Result<()>;
 }

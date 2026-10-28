@@ -6,9 +6,9 @@ pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: String,
     #[sea_orm(indexed)]
-    pub organization_id: String,
+    pub customer_id: String,
     #[sea_orm(indexed)]
-    pub product_organization_id: String,
+    pub application_customer_id: String,
     #[sea_orm(unique)]
     pub key_hash: String,
     pub created_by: String,

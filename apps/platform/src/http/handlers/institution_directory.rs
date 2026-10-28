@@ -7,8 +7,8 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::domain::deployments::{DeploymentStatus, EndpointNetworkScope, EndpointStatus};
-use crate::domain::organizations::{OrganizationStatus, ProductOrganizationStatus};
-use crate::domain::products::ProductStatus;
+use crate::domain::customers::{CustomerStatus, ApplicationCustomerStatus};
+use crate::domain::applications::ApplicationStatus;
 use crate::error::{AppError, Result};
 use crate::http::state::AppState;
 
@@ -19,7 +19,7 @@ pub struct InstitutionDirectoryQuery {
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct OrbisInstitution {
-    pub organization_id: Uuid,
+    pub customer_id: Uuid,
     pub name: String,
     pub name_ar: Option<String>,
     pub latitude: Option<f64>,
@@ -34,7 +34,7 @@ pub struct OrbisInstitution {
     get,
     path = "/api/v1/public/orbis-institutions",
     params(("search" = Option<String>, Query, description = "Optional institution name or slug filter")),
-    responses((status = 200, description = "All active Orbis production endpoints, optionally filtered by institution name or slug", body = Vec<OrbisInstitution>)),
+    responses((status = 200, description = "All active Orbis applicationion endpoints, optionally filtered by institution name or slug", body = Vec<OrbisInstitution>)),
     tag = "Orbis Mobile"
 )]
 pub async fn search_orbis_institutions(
@@ -56,45 +56,45 @@ pub async fn search_orbis_institutions(
         ));
     }
 
-    let product = state.product_service.get_product_by_key("ORBIS").await?;
-    if product.status != ProductStatus::Active {
+    let application = state.application_service.get_application_by_key("ORBIS").await?;
+    if application.status != ApplicationStatus::Active {
         return Ok(Json(Vec::new()));
     }
 
     let relationships = state
         .org_service
-        .list_product_organizations_for_product(product.id)
+        .list_application_customers_for_application(application.id)
         .await?;
     let mut institutions = Vec::new();
 
     for relationship in relationships
         .into_iter()
-        .filter(|item| item.status == ProductOrganizationStatus::Active)
+        .filter(|item| item.status == ApplicationCustomerStatus::Active)
     {
-        let organization = state
+        let customer = state
             .org_service
-            .get_organization(relationship.organization_id)
+            .get_customer(relationship.customer_id)
             .await?;
         let matches_search = search.as_ref().is_none_or(|search| {
-            organization.name.to_lowercase().contains(search)
-                || organization.slug.to_lowercase().contains(search)
-                || organization
+            customer.name.to_lowercase().contains(search)
+                || customer.slug.to_lowercase().contains(search)
+                || customer
                     .profile
                     .as_ref()
                     .and_then(|profile| profile.name_ar.as_ref())
                     .is_some_and(|name| name.to_lowercase().contains(search))
         });
-        if organization.status != OrganizationStatus::Active || !matches_search {
+        if customer.status != CustomerStatus::Active || !matches_search {
             continue;
         }
 
         let deployments = state
             .deployment_service
-            .list_for_organization(organization.id, relationship.id)
+            .list_for_customer(customer.id, relationship.id)
             .await?;
         for deployment in deployments.into_iter().filter(|deployment| {
             deployment.status == DeploymentStatus::Active
-                && deployment.environment.eq_ignore_ascii_case("production")
+                && deployment.environment.eq_ignore_ascii_case("applicationion")
         }) {
             let endpoint_url = state
                 .deployment_service
@@ -109,21 +109,21 @@ pub async fn search_orbis_institutions(
 
             if let Some(endpoint_url) = endpoint_url {
                 institutions.push(OrbisInstitution {
-                    organization_id: organization.id,
-                    name: organization.name.clone(),
-                    name_ar: organization
+                    customer_id: customer.id,
+                    name: customer.name.clone(),
+                    name_ar: customer
                         .profile
                         .as_ref()
                         .and_then(|profile| profile.name_ar.clone()),
-                    latitude: organization
+                    latitude: customer
                         .profile
                         .as_ref()
                         .and_then(|profile| profile.latitude),
-                    longitude: organization
+                    longitude: customer
                         .profile
                         .as_ref()
                         .and_then(|profile| profile.longitude),
-                    slug: organization.slug.clone(),
+                    slug: customer.slug.clone(),
                     deployment_id: deployment.id,
                     deployment_name: deployment.name,
                     endpoint_url,

@@ -12,14 +12,14 @@ use std::sync::Arc;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::domain::organizations::OrganizationProfile;
+use crate::domain::customers::CustomerProfile;
 use crate::domain::signing::{
     EntitlementGrant, EntitlementPayload, LimitGrant, SignedEntitlement, SigningService,
 };
 use crate::error::{AppError, Result};
 use crate::infrastructure::database::entities::{
-    entitlement_definitions, limit_definitions, organizations, plan_entitlements, plan_limits,
-    product_plans, trial_challenges, trial_devices,
+    entitlement_definitions, limit_definitions, customers, plan_entitlements, plan_limits,
+    application_plans, trial_challenges, trial_devices,
 };
 
 const ORBIS_PRODUCT_ID: &str = "11111111-1111-4111-8111-111111111111";
@@ -33,10 +33,10 @@ pub struct RegisterTrialRequest {
     pub challenge_id: Uuid,
     pub challenge: String,
     pub installation_id: String,
-    pub organization_id: Uuid,
-    pub organization_name: String,
-    pub organization_slug: String,
-    pub organization_profile: OrganizationProfile,
+    pub customer_id: Uuid,
+    pub customer_name: String,
+    pub customer_slug: String,
+    pub customer_profile: CustomerProfile,
     pub platform: String,
     pub app_version: String,
     pub machine_label: Option<String>,
@@ -50,7 +50,7 @@ pub struct RefreshTrialRequest {
     pub challenge_id: Uuid,
     pub challenge: String,
     pub installation_id: String,
-    pub organization_id: Uuid,
+    pub customer_id: Uuid,
     pub app_version: String,
 }
 
@@ -60,8 +60,8 @@ pub struct UpdateTrialStatusRequest {
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
-pub struct UpdateTrialOrganizationRequest {
-    pub organization_id: Option<Uuid>,
+pub struct UpdateTrialCustomerRequest {
+    pub customer_id: Option<Uuid>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -75,7 +75,7 @@ pub struct TrialChallengeDto {
 pub struct TrialDeviceDto {
     pub id: Uuid,
     pub device_id: String,
-    pub organization_id: Option<Uuid>,
+    pub customer_id: Option<Uuid>,
     pub installation_id: String,
     pub platform: String,
     pub app_version: String,
@@ -144,11 +144,11 @@ impl TrialService {
             "register".to_owned(),
             request.challenge_id.to_string(),
             installation_id.to_owned(),
-            request.organization_id.to_string(),
-            request.organization_name.clone(),
-            request.organization_slug.clone(),
+            request.customer_id.to_string(),
+            request.customer_name.clone(),
+            request.customer_slug.clone(),
         ];
-        signed_fields.extend(profile_signature_fields(&request.organization_profile));
+        signed_fields.extend(profile_signature_fields(&request.customer_profile));
         signed_fields.extend([platform.to_owned(), app_version.to_owned()]);
         verify_device_proof(
             &public_key,
@@ -156,20 +156,20 @@ impl TrialService {
             &request.challenge,
             &signed_fields,
         )?;
-        let organization_name =
-            validate_bounded_required(&request.organization_name, "organization_name", 200)?;
-        let organization_slug =
-            validate_bounded_required(&request.organization_slug, "organization_slug", 100)?
+        let customer_name =
+            validate_bounded_required(&request.customer_name, "customer_name", 200)?;
+        let customer_slug =
+            validate_bounded_required(&request.customer_slug, "customer_slug", 100)?
                 .to_lowercase();
-        if !organization_slug
+        if !customer_slug
             .chars()
             .all(|character| character.is_ascii_alphanumeric() || character == '-')
         {
             return Err(AppError::validation(
-                "organization_slug may contain only letters, numbers, and hyphens",
+                "customer_slug may contain only letters, numbers, and hyphens",
             ));
         }
-        let organization_profile = validate_organization_profile(request.organization_profile)?;
+        let customer_profile = validate_customer_profile(request.customer_profile)?;
         self.consume_challenge(request.challenge_id, &request.challenge)
             .await?;
 
@@ -189,24 +189,24 @@ impl TrialService {
                 return Err(AppError::forbidden("The 30-day trial period has expired"));
             }
             if existing
-                .organization_id
+                .customer_id
                 .as_deref()
-                .is_some_and(|id| id != request.organization_id.to_string())
+                .is_some_and(|id| id != request.customer_id.to_string())
             {
                 return Err(AppError::conflict(
-                    "This trial device is already bound to another organization",
+                    "This trial device is already bound to another customer",
                 ));
             }
-            self.upsert_trial_organization(
-                request.organization_id,
-                &organization_name,
-                &organization_slug,
-                organization_profile,
+            self.upsert_trial_customer(
+                request.customer_id,
+                &customer_name,
+                &customer_slug,
+                customer_profile,
             )
             .await?;
 
             let mut active: trial_devices::ActiveModel = existing.into();
-            active.organization_id = Set(Some(request.organization_id.to_string()));
+            active.customer_id = Set(Some(request.customer_id.to_string()));
             active.installation_id = Set(installation_id.to_owned());
             active.app_version = Set(app_version.to_owned());
             active.platform = Set(platform.to_owned());
@@ -218,11 +218,11 @@ impl TrialService {
         }
 
         let trial_id = Uuid::new_v4();
-        self.upsert_trial_organization(
-            request.organization_id,
-            &organization_name,
-            &organization_slug,
-            organization_profile,
+        self.upsert_trial_customer(
+            request.customer_id,
+            &customer_name,
+            &customer_slug,
+            customer_profile,
         )
         .await?;
         let started_at = now;
@@ -231,7 +231,7 @@ impl TrialService {
             id: Set(trial_id.to_string()),
             device_id: Set(device_id.clone()),
             device_public_key: Set(request.device_public_key),
-            organization_id: Set(Some(request.organization_id.to_string())),
+            customer_id: Set(Some(request.customer_id.to_string())),
             installation_id: Set(installation_id.to_owned()),
             platform: Set(platform.to_owned()),
             app_version: Set(app_version.to_owned()),
@@ -293,7 +293,7 @@ impl TrialService {
                 request.challenge_id.to_string(),
                 request.trial_id.to_string(),
                 installation_id.to_owned(),
-                request.organization_id.to_string(),
+                request.customer_id.to_string(),
                 app_version.to_owned(),
             ],
         )?;
@@ -354,16 +354,16 @@ impl TrialService {
         trial_device_into_dto(active.update(&self.db).await?)
     }
 
-    pub async fn set_organization(
+    pub async fn set_customer(
         &self,
         id: Uuid,
-        organization_id: Option<Uuid>,
+        customer_id: Option<Uuid>,
     ) -> Result<TrialDeviceDto> {
-        if let Some(organization_id) = organization_id {
-            let organization = self.organization(organization_id).await?;
-            if organization.status != "active" {
+        if let Some(customer_id) = customer_id {
+            let customer = self.customer(customer_id).await?;
+            if customer.status != "active" {
                 return Err(AppError::validation(
-                    "Trial devices can only be assigned to active organizations",
+                    "Trial devices can only be assigned to active customers",
                 ));
             }
         }
@@ -373,7 +373,7 @@ impl TrialService {
             .await?
             .ok_or_else(|| AppError::not_found("TrialDevice", id.to_string()))?;
         let mut active: trial_devices::ActiveModel = row.into();
-        active.organization_id = Set(organization_id.map(|value| value.to_string()));
+        active.customer_id = Set(customer_id.map(|value| value.to_string()));
         active.updated_at = Set(Utc::now().to_rfc3339());
         trial_device_into_dto(active.update(&self.db).await?)
     }
@@ -387,10 +387,10 @@ impl TrialService {
         let issued_at = Utc::now();
         let payload = EntitlementPayload {
             license_id: dto.id.to_string(),
-            product_key: "FREE_TRIAL".to_owned(),
-            product_id: ORBIS_PRODUCT_ID.to_owned(),
-            organization_id: dto
-                .organization_id
+            application_key: "FREE_TRIAL".to_owned(),
+            application_id: ORBIS_PRODUCT_ID.to_owned(),
+            customer_id: dto
+                .customer_id
                 .map(|id| id.to_string())
                 .unwrap_or_default(),
             edition_key: Some("SCHOOL".to_owned()),
@@ -415,10 +415,10 @@ impl TrialService {
     }
 
     async fn load_trial_grants(&self) -> Result<(Vec<EntitlementGrant>, Vec<LimitGrant>)> {
-        let plan = product_plans::Entity::find()
-            .filter(product_plans::Column::ProductId.eq(ORBIS_PRODUCT_ID))
-            .filter(product_plans::Column::StableKey.eq("TRIAL"))
-            .filter(product_plans::Column::Status.eq("active"))
+        let plan = application_plans::Entity::find()
+            .filter(application_plans::Column::ApplicationId.eq(ORBIS_PRODUCT_ID))
+            .filter(application_plans::Column::StableKey.eq("TRIAL"))
+            .filter(application_plans::Column::Status.eq("active"))
             .one(&self.db)
             .await?
             .ok_or_else(|| AppError::internal("The active Orbis TRIAL plan is not configured"))?;
@@ -470,17 +470,17 @@ impl TrialService {
             .await?)
     }
 
-    async fn upsert_trial_organization(
+    async fn upsert_trial_customer(
         &self,
         id: Uuid,
         name: &str,
         slug: &str,
-        profile: OrganizationProfile,
-    ) -> Result<organizations::Model> {
+        profile: CustomerProfile,
+    ) -> Result<customers::Model> {
         let profile_json = serde_json::to_string(&profile).map_err(|error| {
-            AppError::internal(format!("Could not serialize organization profile: {error}"))
+            AppError::internal(format!("Could not serialize customer profile: {error}"))
         })?;
-        let existing = organizations::Entity::find_by_id(id.to_string())
+        let existing = customers::Entity::find_by_id(id.to_string())
             .one(&self.db)
             .await?;
 
@@ -492,13 +492,13 @@ impl TrialService {
                 return Ok(existing);
             }
             return Err(AppError::conflict(
-                "An organization with this ID is already registered with a different profile",
+                "An customer with this ID is already registered with a different profile",
             ));
         }
 
         self.ensure_slug_available(slug, id).await?;
         let now = Utc::now().to_rfc3339();
-        organizations::Entity::insert(organizations::ActiveModel {
+        customers::Entity::insert(customers::ActiveModel {
             id: Set(id.to_string()),
             name: Set(name.to_owned()),
             slug: Set(slug.to_owned()),
@@ -508,51 +508,51 @@ impl TrialService {
             updated_at: Set(now),
         })
         .on_conflict(
-            OnConflict::column(organizations::Column::Id)
+            OnConflict::column(customers::Column::Id)
                 .do_nothing()
                 .to_owned(),
         )
         .exec(&self.db)
         .await?;
 
-        let created = organizations::Entity::find_by_id(id.to_string())
+        let created = customers::Entity::find_by_id(id.to_string())
             .one(&self.db)
             .await?
-            .ok_or_else(|| AppError::internal("Organization registration was not persisted"))?;
+            .ok_or_else(|| AppError::internal("Customer registration was not persisted"))?;
         if created.name != name
             || created.slug != slug
             || created.profile_json.as_deref() != Some(profile_json.as_str())
         {
             return Err(AppError::conflict(
-                "An organization with this ID is already registered",
+                "An customer with this ID is already registered",
             ));
         }
         Ok(created)
     }
 
     async fn ensure_slug_available(&self, slug: &str, id: Uuid) -> Result<()> {
-        let existing = organizations::Entity::find()
-            .filter(organizations::Column::Slug.eq(slug))
+        let existing = customers::Entity::find()
+            .filter(customers::Column::Slug.eq(slug))
             .one(&self.db)
             .await?;
-        if existing.is_some_and(|organization| organization.id != id.to_string()) {
+        if existing.is_some_and(|customer| customer.id != id.to_string()) {
             return Err(AppError::conflict(
-                "An organization with this slug is already registered",
+                "An customer with this slug is already registered",
             ));
         }
         Ok(())
     }
 
-    async fn organization(
+    async fn customer(
         &self,
-        organization_id: Uuid,
-    ) -> Result<crate::infrastructure::database::entities::organizations::Model> {
-        crate::infrastructure::database::entities::organizations::Entity::find_by_id(
-            organization_id.to_string(),
+        customer_id: Uuid,
+    ) -> Result<crate::infrastructure::database::entities::customers::Model> {
+        crate::infrastructure::database::entities::customers::Entity::find_by_id(
+            customer_id.to_string(),
         )
         .one(&self.db)
         .await?
-        .ok_or_else(|| AppError::not_found("Organization", organization_id.to_string()))
+        .ok_or_else(|| AppError::not_found("Customer", customer_id.to_string()))
     }
 
     async fn consume_challenge(&self, id: Uuid, challenge: &str) -> Result<()> {
@@ -578,11 +578,11 @@ impl TrialService {
     }
 }
 
-fn profile_signature_fields(profile: &OrganizationProfile) -> Vec<String> {
+fn profile_signature_fields(profile: &CustomerProfile) -> Vec<String> {
     vec![
         profile.name_ar.clone().unwrap_or_default(),
         profile.institution_type.clone(),
-        profile.organization_size.clone().unwrap_or_default(),
+        profile.customer_size.clone().unwrap_or_default(),
         profile.educational_track.clone().unwrap_or_default(),
         profile.country_code.clone().unwrap_or_default(),
         profile.country_name.clone().unwrap_or_default(),
@@ -591,12 +591,12 @@ fn profile_signature_fields(profile: &OrganizationProfile) -> Vec<String> {
     ]
 }
 
-fn validate_organization_profile(mut profile: OrganizationProfile) -> Result<OrganizationProfile> {
+fn validate_customer_profile(mut profile: CustomerProfile) -> Result<CustomerProfile> {
     profile.institution_type =
         validate_bounded_required(&profile.institution_type, "institution_type", 50)?;
     profile.name_ar = validate_bounded_optional(profile.name_ar, "name_ar", 200)?;
-    profile.organization_size =
-        validate_bounded_optional(profile.organization_size, "organization_size", 50)?;
+    profile.customer_size =
+        validate_bounded_optional(profile.customer_size, "customer_size", 50)?;
     profile.educational_track =
         validate_bounded_optional(profile.educational_track, "educational_track", 100)?;
     profile.country_code = validate_bounded_optional(profile.country_code, "country_code", 10)?;
@@ -708,11 +708,11 @@ fn trial_device_into_dto(row: trial_devices::Model) -> Result<TrialDeviceDto> {
         id: Uuid::parse_str(&row.id)
             .map_err(|_| AppError::internal("Trial device contains an invalid ID"))?,
         device_id: row.device_id,
-        organization_id: row
-            .organization_id
+        customer_id: row
+            .customer_id
             .map(|id| Uuid::parse_str(&id))
             .transpose()
-            .map_err(|_| AppError::internal("Trial device contains an invalid organization ID"))?,
+            .map_err(|_| AppError::internal("Trial device contains an invalid customer ID"))?,
         installation_id: row.installation_id,
         platform: row.platform,
         app_version: row.app_version,
@@ -755,10 +755,10 @@ mod tests {
             .encode(key.sign(message.as_bytes()).to_bytes());
 
         assert!(verify_device_proof(&public_key, &signature, &challenge, &fields).is_ok());
-        let mut altered_organization = fields.clone();
-        altered_organization[3] = Uuid::new_v4().to_string();
+        let mut altered_customer = fields.clone();
+        altered_customer[3] = Uuid::new_v4().to_string();
         assert!(
-            verify_device_proof(&public_key, &signature, &challenge, &altered_organization,)
+            verify_device_proof(&public_key, &signature, &challenge, &altered_customer,)
                 .is_err()
         );
         assert!(
@@ -773,15 +773,15 @@ mod tests {
     }
 
     #[test]
-    fn device_proof_is_bound_to_the_organization_profile() {
+    fn device_proof_is_bound_to_the_customer_profile() {
         let key = SigningKey::generate(&mut OsRng);
         let public_key = key.verifying_key().to_bytes();
         let challenge_id = Uuid::new_v4();
-        let organization_id = Uuid::new_v4();
-        let profile = OrganizationProfile {
+        let customer_id = Uuid::new_v4();
+        let profile = CustomerProfile {
             name_ar: Some("مدرسة".to_owned()),
             institution_type: "school".to_owned(),
-            organization_size: Some("medium".to_owned()),
+            customer_size: Some("medium".to_owned()),
             educational_track: Some("national".to_owned()),
             country_code: Some("SA".to_owned()),
             country_name: Some("Saudi Arabia".to_owned()),
@@ -794,7 +794,7 @@ mod tests {
             "register".to_owned(),
             challenge_id.to_string(),
             "installation".to_owned(),
-            organization_id.to_string(),
+            customer_id.to_string(),
             "School".to_owned(),
             "school".to_owned(),
         ];
@@ -820,7 +820,7 @@ mod tests {
             "register".to_owned(),
             challenge_id.to_string(),
             "installation".to_owned(),
-            organization_id.to_string(),
+            customer_id.to_string(),
             "School".to_owned(),
             "school".to_owned(),
         ];

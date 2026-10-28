@@ -8,7 +8,7 @@ use crate::domain::entitlements::{
     DefinitionStatus, EntitlementDefinition, EntitlementRepository, EntitlementType,
     LimitDefinition,
 };
-use crate::domain::products::ProductRepository;
+use crate::domain::applications::ApplicationRepository;
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -44,19 +44,19 @@ pub struct UpdateLimitRequest {
 
 pub struct EntitlementService {
     entitlement_repo: Arc<dyn EntitlementRepository>,
-    product_repo: Arc<dyn ProductRepository>,
+    application_repo: Arc<dyn ApplicationRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
 
 impl EntitlementService {
     pub fn new(
         entitlement_repo: Arc<dyn EntitlementRepository>,
-        product_repo: Arc<dyn ProductRepository>,
+        application_repo: Arc<dyn ApplicationRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
             entitlement_repo,
-            product_repo,
+            application_repo,
             audit_repo,
         }
     }
@@ -65,14 +65,14 @@ impl EntitlementService {
 
     pub async fn create_entitlement(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         req: CreateEntitlementRequest,
     ) -> Result<EntitlementDefinition> {
-        let product = self
-            .product_repo
-            .find_by_id(product_id)
+        let application = self
+            .application_repo
+            .find_by_id(application_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
+            .ok_or_else(|| AppError::not_found("Application", application_id.to_string()))?;
 
         let stable_key = req.stable_key.trim().to_lowercase();
         if stable_key.is_empty() {
@@ -83,19 +83,19 @@ impl EntitlementService {
 
         if let Some(existing) = self
             .entitlement_repo
-            .find_entitlement_by_key(product_id, &stable_key)
+            .find_entitlement_by_key(application_id, &stable_key)
             .await?
         {
             return Err(AppError::conflict(format!(
-                "Entitlement '{stable_key}' already defined for product '{}' (ID: {})",
-                product.name, existing.id
+                "Entitlement '{stable_key}' already defined for application '{}' (ID: {})",
+                application.name, existing.id
             )));
         }
 
         let now = Utc::now();
         let def = EntitlementDefinition {
             id: Uuid::new_v4(),
-            product_id,
+            application_id,
             stable_key,
             name: req.name.trim().to_string(),
             description: req.description,
@@ -113,10 +113,10 @@ impl EntitlementService {
             def.id.to_string(),
             "CREATE",
         )
-        .with_product(product_id)
+        .with_application(application_id)
         .with_details(format!(
-            "Created entitlement definition {} for product {}",
-            def.name, product.name
+            "Created entitlement definition {} for application {}",
+            def.name, application.name
         ));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -130,9 +130,9 @@ impl EntitlementService {
             .ok_or_else(|| AppError::not_found("EntitlementDefinition", id.to_string()))
     }
 
-    pub async fn list_entitlements(&self, product_id: Uuid) -> Result<Vec<EntitlementDefinition>> {
+    pub async fn list_entitlements(&self, application_id: Uuid) -> Result<Vec<EntitlementDefinition>> {
         self.entitlement_repo
-            .list_entitlements_by_product(product_id)
+            .list_entitlements_by_application(application_id)
             .await
     }
 
@@ -162,7 +162,7 @@ impl EntitlementService {
             def.id.to_string(),
             "UPDATE",
         )
-        .with_product(def.product_id)
+        .with_application(def.application_id)
         .with_details(format!("Updated entitlement definition {}", def.name));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -179,7 +179,7 @@ impl EntitlementService {
             id.to_string(),
             "DELETE",
         )
-        .with_product(definition.product_id)
+        .with_application(definition.application_id)
         .with_details(format!(
             "Deleted entitlement definition {}",
             definition.name
@@ -193,14 +193,14 @@ impl EntitlementService {
 
     pub async fn create_limit(
         &self,
-        product_id: Uuid,
+        application_id: Uuid,
         req: CreateLimitRequest,
     ) -> Result<LimitDefinition> {
-        let product = self
-            .product_repo
-            .find_by_id(product_id)
+        let application = self
+            .application_repo
+            .find_by_id(application_id)
             .await?
-            .ok_or_else(|| AppError::not_found("Product", product_id.to_string()))?;
+            .ok_or_else(|| AppError::not_found("Application", application_id.to_string()))?;
 
         let stable_key = req.stable_key.trim().to_lowercase();
         if stable_key.is_empty() {
@@ -209,19 +209,19 @@ impl EntitlementService {
 
         if let Some(existing) = self
             .entitlement_repo
-            .find_limit_by_key(product_id, &stable_key)
+            .find_limit_by_key(application_id, &stable_key)
             .await?
         {
             return Err(AppError::conflict(format!(
-                "Limit '{stable_key}' already defined for product '{}' (ID: {})",
-                product.name, existing.id
+                "Limit '{stable_key}' already defined for application '{}' (ID: {})",
+                application.name, existing.id
             )));
         }
 
         let now = Utc::now();
         let def = LimitDefinition {
             id: Uuid::new_v4(),
-            product_id,
+            application_id,
             stable_key,
             name: req.name.trim().to_string(),
             description: req.description,
@@ -239,10 +239,10 @@ impl EntitlementService {
             def.id.to_string(),
             "CREATE",
         )
-        .with_product(product_id)
+        .with_application(application_id)
         .with_details(format!(
-            "Created limit definition {} for product {}",
-            def.name, product.name
+            "Created limit definition {} for application {}",
+            def.name, application.name
         ));
         let _ = self.audit_repo.create(&audit).await;
 
@@ -256,9 +256,9 @@ impl EntitlementService {
             .ok_or_else(|| AppError::not_found("LimitDefinition", id.to_string()))
     }
 
-    pub async fn list_limits(&self, product_id: Uuid) -> Result<Vec<LimitDefinition>> {
+    pub async fn list_limits(&self, application_id: Uuid) -> Result<Vec<LimitDefinition>> {
         self.entitlement_repo
-            .list_limits_by_product(product_id)
+            .list_limits_by_application(application_id)
             .await
     }
 
@@ -287,7 +287,7 @@ impl EntitlementService {
             def.id.to_string(),
             "UPDATE",
         )
-        .with_product(def.product_id)
+        .with_application(def.application_id)
         .with_details(format!("Updated limit definition {}", def.name));
         let _ = self.audit_repo.create(&audit).await;
 

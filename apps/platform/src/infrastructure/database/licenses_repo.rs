@@ -29,16 +29,16 @@ fn parse_dt(s: &str) -> chrono::DateTime<chrono::Utc> {
 fn license_into_domain(row: licenses::Model) -> License {
     License {
         id: Uuid::parse_str(&row.id).unwrap(),
-        product_id: Uuid::parse_str(&row.product_id).unwrap(),
-        organization_id: Uuid::parse_str(&row.organization_id).unwrap(),
-        product_organization_id: Uuid::parse_str(&row.product_organization_id).unwrap(),
+        application_id: Uuid::parse_str(&row.application_id).unwrap(),
+        customer_id: Uuid::parse_str(&row.customer_id).unwrap(),
+        application_customer_id: Uuid::parse_str(&row.application_customer_id).unwrap(),
         edition_id: row
             .edition_id
             .as_deref()
             .and_then(|v| Uuid::parse_str(v).ok()),
         plan_id: row.plan_id.as_deref().and_then(|v| Uuid::parse_str(v).ok()),
-        product_key_id: row
-            .product_key_id
+        application_key_id: row
+            .application_key_id
             .as_deref()
             .and_then(|v| Uuid::parse_str(v).ok()),
         status: LicenseStatus::from_str(&row.status).unwrap_or(LicenseStatus::Active),
@@ -94,26 +94,26 @@ impl LicenseRepository for PgLicenseRepository {
             .map(license_into_domain))
     }
 
-    async fn find_by_product_key_id(&self, product_key_id: Uuid) -> Result<Option<License>> {
+    async fn find_by_application_key_id(&self, application_key_id: Uuid) -> Result<Option<License>> {
         Ok(licenses::Entity::find()
-            .filter(licenses::Column::ProductKeyId.eq(product_key_id.to_string()))
+            .filter(licenses::Column::ApplicationKeyId.eq(application_key_id.to_string()))
             .one(&self.db)
             .await?
             .map(license_into_domain))
     }
 
-    async fn list_by_product(&self, pid: Uuid) -> Result<Vec<License>> {
+    async fn list_by_application(&self, pid: Uuid) -> Result<Vec<License>> {
         let rows = licenses::Entity::find()
-            .filter(licenses::Column::ProductId.eq(pid.to_string()))
+            .filter(licenses::Column::ApplicationId.eq(pid.to_string()))
             .order_by_desc(licenses::Column::CreatedAt)
             .all(&self.db)
             .await?;
         Ok(rows.into_iter().map(license_into_domain).collect())
     }
 
-    async fn list_by_organization(&self, oid: Uuid) -> Result<Vec<License>> {
+    async fn list_by_customer(&self, oid: Uuid) -> Result<Vec<License>> {
         let rows = licenses::Entity::find()
-            .filter(licenses::Column::OrganizationId.eq(oid.to_string()))
+            .filter(licenses::Column::CustomerId.eq(oid.to_string()))
             .order_by_desc(licenses::Column::CreatedAt)
             .all(&self.db)
             .await?;
@@ -123,7 +123,7 @@ impl LicenseRepository for PgLicenseRepository {
     async fn update(&self, l: &License) -> Result<()> {
         licenses::ActiveModel {
             id: Set(l.id.to_string()),
-            product_key_id: Set(l.product_key_id.map(|v| v.to_string())),
+            application_key_id: Set(l.application_key_id.map(|v| v.to_string())),
             status: Set(l.status.as_str().to_owned()),
             valid_until: Set(l.valid_until.map(|v| v.fixed_offset())),
             max_version: Set(l.max_version.clone()),
@@ -254,12 +254,12 @@ impl LicenseRepository for PgLicenseRepository {
 fn license_active_model(l: &License) -> licenses::ActiveModel {
     licenses::ActiveModel {
         id: Set(l.id.to_string()),
-        product_id: Set(l.product_id.to_string()),
-        organization_id: Set(l.organization_id.to_string()),
-        product_organization_id: Set(l.product_organization_id.to_string()),
+        application_id: Set(l.application_id.to_string()),
+        customer_id: Set(l.customer_id.to_string()),
+        application_customer_id: Set(l.application_customer_id.to_string()),
         edition_id: Set(l.edition_id.map(|v| v.to_string())),
         plan_id: Set(l.plan_id.map(|v| v.to_string())),
-        product_key_id: Set(l.product_key_id.map(|v| v.to_string())),
+        application_key_id: Set(l.application_key_id.map(|v| v.to_string())),
         status: Set(l.status.as_str().to_owned()),
         issued_at: Set(l.issued_at.fixed_offset()),
         valid_from: Set(l.valid_from.fixed_offset()),

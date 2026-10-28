@@ -7,7 +7,7 @@ use uuid::Uuid;
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Department {
     pub id: Uuid,
-    pub organization_id: Option<Uuid>,
+    pub customer_id: Option<Uuid>,
     pub parent_department_id: Option<Uuid>,
     pub name: String,
     pub code: String,
@@ -20,7 +20,7 @@ pub struct Department {
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Employee {
     pub id: Uuid,
-    pub organization_id: Option<Uuid>,
+    pub customer_id: Option<Uuid>,
     pub user_id: Option<Uuid>,
     pub department_id: Option<Uuid>,
     pub manager_id: Option<Uuid>,
@@ -41,8 +41,8 @@ pub struct Employee {
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct DepartmentResources {
     pub department_id: Uuid,
-    pub product_ids: Vec<Uuid>,
-    pub organization_ids: Vec<Uuid>,
+    pub application_ids: Vec<Uuid>,
+    pub customer_ids: Vec<Uuid>,
 }
 
 // ─── Value Objects ───────────────────────────────────────────────────────────
@@ -139,19 +139,19 @@ pub trait DepartmentRepository: Send + Sync {
     async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<Department>>;
     async fn find_by_code(
         &self,
-        org_id: Option<Uuid>,
+        customer_id: Option<Uuid>,
         code: &str,
     ) -> crate::error::Result<Option<Department>>;
-    async fn list_by_organization(
+    async fn list_by_customer(
         &self,
-        org_id: Option<Uuid>,
+        customer_id: Option<Uuid>,
     ) -> crate::error::Result<Vec<Department>>;
     async fn update(&self, dept: &Department) -> crate::error::Result<()>;
     async fn set_resources(
         &self,
         department_id: Uuid,
-        product_ids: &[Uuid],
-        organization_ids: &[Uuid],
+        application_ids: &[Uuid],
+        customer_ids: &[Uuid],
     ) -> crate::error::Result<()>;
     async fn get_resources(&self, department_id: Uuid)
     -> crate::error::Result<DepartmentResources>;
@@ -163,17 +163,17 @@ pub trait EmployeeRepository: Send + Sync {
     async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<Employee>>;
     async fn find_by_number(
         &self,
-        org_id: Option<Uuid>,
+        customer_id: Option<Uuid>,
         number: &str,
     ) -> crate::error::Result<Option<Employee>>;
     async fn find_by_work_email(
         &self,
-        org_id: Option<Uuid>,
+        customer_id: Option<Uuid>,
         email: &str,
     ) -> crate::error::Result<Option<Employee>>;
-    async fn list_by_organization(
+    async fn list_by_customer(
         &self,
-        org_id: Option<Uuid>,
+        customer_id: Option<Uuid>,
     ) -> crate::error::Result<Vec<Employee>>;
     async fn list_by_department(&self, dept_id: Uuid) -> crate::error::Result<Vec<Employee>>;
     async fn list_by_manager(&self, manager_id: Uuid) -> crate::error::Result<Vec<Employee>>;

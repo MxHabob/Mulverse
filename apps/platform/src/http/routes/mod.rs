@@ -15,7 +15,7 @@ pub fn build_router(state: AppState) -> Router {
 
     let public_routes = Router::new()
         .route("/keys/active", get(public::get_active_public_key))
-        .route("/keys/claim", post(product_keys::claim_key))
+        .route("/keys/claim", post(application_keys::claim_key))
         .route(
             "/orbis-institutions",
             get(institution_directory::search_orbis_institutions),
@@ -65,55 +65,55 @@ pub fn build_router(state: AppState) -> Router {
         .route("/trials", get(trials::list_trial_devices))
         .route("/trials/{id}/revoke", post(trials::revoke_trial_device))
         .route(
-            "/trials/{id}/organization",
-            put(trials::update_trial_device_organization),
+            "/trials/{id}/customer",
+            put(trials::update_trial_device_customer),
         )
         .route(
             "/trials/{id}/status",
             put(trials::update_trial_device_status),
         )
-        // Products
+        // Applications
         .route(
-            "/products",
-            get(products::list_products).post(products::create_product),
+            "/applications",
+            get(applications::list_applications).post(applications::create_application),
         )
         .route(
-            "/products/{id}",
-            get(products::get_product)
-                .put(products::update_product)
-                .delete(products::delete_product),
+            "/applications/{id}",
+            get(applications::get_application)
+                .put(applications::update_application)
+                .delete(applications::delete_application),
         )
         .route(
-            "/products/{product_id}/editions",
+            "/applications/{application_id}/editions",
             get(catalog::list_editions).post(catalog::create_edition),
         )
         .route(
-            "/products/{product_id}/plans",
+            "/applications/{application_id}/plans",
             get(catalog::list_plans).post(catalog::create_plan),
         )
         .route(
-            "/products/{product_id}/entitlements",
+            "/applications/{application_id}/entitlements",
             get(entitlements::list_entitlements).post(entitlements::create_entitlement),
         )
         .route(
-            "/products/{product_id}/limits",
+            "/applications/{application_id}/limits",
             get(entitlements::list_limits).post(entitlements::create_limit),
         )
         .route(
-            "/products/{product_id}/keys",
-            get(product_keys::list_keys_by_product).post(product_keys::generate_key),
+            "/applications/{application_id}/keys",
+            get(application_keys::list_keys_by_application).post(application_keys::generate_key),
         )
         .route(
-            "/products/{product_id}/channels",
+            "/applications/{application_id}/channels",
             get(releases::list_channels).post(releases::create_channel),
         )
         .route(
-            "/products/{product_id}/releases",
+            "/applications/{application_id}/releases",
             get(releases::list_releases).post(releases::create_release),
         )
         .route(
-            "/products/{product_id}/licenses",
-            get(licenses::list_licenses_by_product),
+            "/applications/{application_id}/licenses",
+            get(licenses::list_licenses_by_application),
         )
         // Catalog item details
         .route(
@@ -141,30 +141,30 @@ pub fn build_router(state: AppState) -> Router {
         // Keys
         .route(
             "/keys/{id}",
-            get(product_keys::get_key).put(product_keys::update_key),
+            get(application_keys::get_key).put(application_keys::update_key),
         )
-        .route("/keys/{id}/revoke", post(product_keys::revoke_key))
-        // Organizations, Employees, Roles, Memberships
+        .route("/keys/{id}/revoke", post(application_keys::revoke_key))
+        // Customers, Employees, Roles, Memberships
         .route(
-            "/organizations",
-            get(organizations::list_organizations).post(organizations::create_organization),
-        )
-        .route(
-            "/organizations/{id}",
-            get(organizations::get_organization)
-                .put(organizations::update_organization)
-                .delete(organizations::delete_organization),
+            "/customers",
+            get(customers::list_customers).post(customers::create_customer),
         )
         .route(
-            "/organizations/{id}/products",
-            get(organizations::list_org_products).post(organizations::attach_product_to_org),
+            "/customers/{id}",
+            get(customers::get_customer)
+                .put(customers::update_customer)
+                .delete(customers::delete_customer),
         )
         .route(
-            "/organizations/{org_id}/products/{product_organization_id}/deployments",
-            get(deployments::list_for_organization).post(deployments::create),
+            "/customers/{id}/applications",
+            get(customers::list_org_applications).post(customers::attach_application_to_org),
         )
         .route(
-            "/organizations/{org_id}/products/{product_organization_id}/orbis-api-keys",
+            "/customers/{customer_id}/applications/{application_customer_id}/deployments",
+            get(deployments::list_for_customer).post(deployments::create),
+        )
+        .route(
+            "/customers/{customer_id}/applications/{application_customer_id}/orbis-api-keys",
             get(orbis::list_api_keys).post(orbis::issue_api_key),
         )
         .route("/orbis-api-keys/{id}/revoke", post(orbis::revoke_api_key))
@@ -181,34 +181,34 @@ pub fn build_router(state: AppState) -> Router {
             put(deployments::update_endpoint),
         )
         .route(
-            "/organizations/{id}/departments",
+            "/customers/{id}/departments",
             get(employees::list_departments).post(employees::create_department),
         )
         .route(
-            "/organizations/{id}/employees",
+            "/customers/{id}/employees",
             get(employees::list_employees).post(employees::create_employee),
         )
         .route(
-            "/organizations/{org_id}/employees/{emp_id}",
+            "/customers/{customer_id}/employees/{emp_id}",
             get(employees::get_employee),
         )
         .route(
-            "/organizations/{id}/roles",
+            "/customers/{id}/roles",
             get(rbac::list_roles).post(rbac::create_role),
         )
         .route(
-            "/organizations/{id}/roles/{role_id}",
+            "/customers/{id}/roles/{role_id}",
             put(rbac::update_role).delete(rbac::delete_role),
         )
-        .route("/organizations/{id}/members", get(rbac::list_members))
-        .route("/organizations/{id}/invitations", post(rbac::invite_member))
+        .route("/customers/{id}/members", get(rbac::list_members))
+        .route("/customers/{id}/invitations", post(rbac::invite_member))
         .route(
-            "/organizations/{id}/licenses",
-            get(licenses::list_licenses_by_org),
+            "/customers/{id}/licenses",
+            get(licenses::list_licenses_by_customer),
         )
         .route(
-            "/organizations/{id}/keys",
-            get(product_keys::list_keys_by_org),
+            "/customers/{id}/keys",
+            get(application_keys::list_keys_by_customer),
         )
         // Licenses
         .route("/licenses", post(licenses::create_license))
@@ -238,10 +238,10 @@ pub fn build_router(state: AppState) -> Router {
         // Audit
         .route("/audit", get(audit::list_recent_audit))
         .route(
-            "/audit/products/{product_id}",
-            get(audit::list_product_audit),
+            "/audit/applications/{application_id}",
+            get(audit::list_application_audit),
         )
-        .route("/audit/organizations/{org_id}", get(audit::list_org_audit));
+        .route("/audit/customers/{customer_id}", get(audit::list_org_audit));
 
     let orbis_routes = Router::new()
         .route("/connection", get(orbis::connection))
