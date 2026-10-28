@@ -214,7 +214,11 @@ export const useCreateCompanyDepartmentMutation = () => {
         method: 'POST',
         body: JSON.stringify(body),
       }),
-    onSuccess: () => {
+    onSuccess: (department) => {
+      qc.setQueryData<CompanyDepartment[]>(queryKeys.companyDepartments, (departments = []) => {
+        if (departments.some((item) => item.id === department.id)) return departments;
+        return [...departments, department].sort((left, right) => left.name.localeCompare(right.name));
+      });
       qc.invalidateQueries({ queryKey: queryKeys.companyDepartments });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },

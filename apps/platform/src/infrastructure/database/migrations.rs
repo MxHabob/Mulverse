@@ -24,6 +24,8 @@ macro_rules! ensure_entity {
 
 /// Create missing tables and indexes, apply versioned schema migrations, then seed data.
 pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
+    run_legacy_domain_renames(db).await?;
+
     let schema = Schema::new(DatabaseBackend::Postgres);
 
     ensure_entity!(db, schema, entities::applications::Entity);
@@ -67,6 +69,120 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     seed::run(db).await?;
 
     tracing::info!("Database schema is up to date and seed data is present");
+    Ok(())
+}
+
+async fn run_legacy_domain_renames(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
+    let tx = db.begin().await?;
+    for (legacy, current) in [
+        ("products", "applications"),
+        ("organizations", "customers"),
+        ("product_editions", "application_editions"),
+        ("product_plans", "application_plans"),
+        ("product_organizations", "application_customers"),
+        ("product_keys", "application_keys"),
+        ("organization_memberships", "customer_memberships"),
+        ("organization_invitations", "customer_invitations"),
+    ] {
+        tx.execute_unprepared(&format!(
+            "DO $$
+             DECLARE target_has_rows BOOLEAN;
+             BEGIN
+                 IF to_regclass(format('%I.%I', current_schema(), '{legacy}')) IS NOT NULL THEN
+                     IF to_regclass(format('%I.%I', current_schema(), '{current}')) IS NOT NULL THEN
+                         EXECUTE format(
+                             'SELECT EXISTS (SELECT 1 FROM %I.%I LIMIT 1)',
+                             current_schema(),
+                             '{current}'
+                         ) INTO target_has_rows;
+                         IF target_has_rows THEN
+                             RAISE EXCEPTION
+                                 'Cannot migrate legacy table {legacy}: {current} already contains data';
+                         END IF;
+                         EXECUTE format(
+                             'DROP TABLE %I.%I',
+                             current_schema(),
+                             '{current}'
+                         );
+                     END IF;
+                     EXECUTE format(
+                         'ALTER TABLE %I.%I RENAME TO %I',
+                         current_schema(),
+                         '{legacy}',
+                         '{current}'
+                     );
+                 END IF;
+             END $$;"
+        ))
+        .await?;
+    }
+
+    for (table, legacy, current) in [
+        ("applications", "product_type", "application_type"),
+        ("application_editions", "product_id", "application_id"),
+        ("application_plans", "product_id", "application_id"),
+        ("application_customers", "product_id", "application_id"),
+        ("application_customers", "organization_id", "customer_id"),
+        ("application_keys", "product_id", "application_id"),
+        (
+            "application_keys",
+            "issued_to_organization_id",
+            "issued_to_customer_id",
+        ),
+        ("entitlement_definitions", "product_id", "application_id"),
+        ("limit_definitions", "product_id", "application_id"),
+        ("licenses", "product_id", "application_id"),
+        ("licenses", "organization_id", "customer_id"),
+        (
+            "licenses",
+            "product_organization_id",
+            "application_customer_id",
+        ),
+        ("licenses", "product_key_id", "application_key_id"),
+        ("activations", "product_id", "application_id"),
+        ("activations", "organization_id", "customer_id"),
+        ("release_channels", "product_id", "application_id"),
+        ("releases", "product_id", "application_id"),
+        ("audit_events", "product_id", "application_id"),
+        ("audit_events", "organization_id", "customer_id"),
+        ("departments", "organization_id", "customer_id"),
+        ("employees", "organization_id", "customer_id"),
+        ("roles", "organization_id", "customer_id"),
+        ("roles", "product_id", "application_id"),
+        ("customer_memberships", "organization_id", "customer_id"),
+        ("customer_invitations", "organization_id", "customer_id"),
+    ] {
+        tx.execute_unprepared(&format!(
+            "DO $$
+             BEGIN
+                 IF EXISTS (
+                     SELECT 1 FROM information_schema.columns
+                     WHERE table_schema = current_schema()
+                       AND table_name = '{table}'
+                       AND column_name = '{legacy}'
+                 ) THEN
+                     IF EXISTS (
+                         SELECT 1 FROM information_schema.columns
+                         WHERE table_schema = current_schema()
+                           AND table_name = '{table}'
+                           AND column_name = '{current}'
+                     ) THEN
+                         RAISE EXCEPTION
+                             'Cannot migrate {table}.{legacy}: {table}.{current} already exists';
+                     END IF;
+                     EXECUTE format(
+                         'ALTER TABLE %I.%I RENAME COLUMN %I TO %I',
+                         current_schema(),
+                         '{table}',
+                         '{legacy}',
+                         '{current}'
+                     );
+                 END IF;
+             END $$;"
+        ))
+        .await?;
+    }
+    tx.commit().await?;
     Ok(())
 }
 

@@ -24,8 +24,8 @@
     "test": "turbo test"
   },
   "devDependencies": {
-    "turbo": "^2.10.12",
     "@mulverse/tsconfig": "workspace:*",
+    "turbo": "^2.11.10",
     "typescript": "6",
     "vite": "^8.2.2"
   }
