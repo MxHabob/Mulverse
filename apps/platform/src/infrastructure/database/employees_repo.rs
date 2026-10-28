@@ -123,8 +123,12 @@ impl DepartmentRepository for PgDepartmentRepository {
         customer_id: Option<Uuid>,
         code: &str,
     ) -> Result<Option<Department>> {
-        Ok(departments::Entity::find()
-            .filter(departments::Column::CustomerId.eq(customer_id.map(|id| id.to_string())))
+        let query = departments::Entity::find();
+        let query = match customer_id {
+            Some(id) => query.filter(departments::Column::CustomerId.eq(id.to_string())),
+            None => query.filter(departments::Column::CustomerId.is_null()),
+        };
+        Ok(query
             .filter(departments::Column::Code.eq(code))
             .one(&self.db)
             .await?
@@ -132,8 +136,12 @@ impl DepartmentRepository for PgDepartmentRepository {
     }
 
     async fn list_by_customer(&self, customer_id: Option<Uuid>) -> Result<Vec<Department>> {
-        let rows = departments::Entity::find()
-            .filter(departments::Column::CustomerId.eq(customer_id.map(|id| id.to_string())))
+        let query = departments::Entity::find();
+        let query = match customer_id {
+            Some(id) => query.filter(departments::Column::CustomerId.eq(id.to_string())),
+            None => query.filter(departments::Column::CustomerId.is_null()),
+        };
+        let rows = query
             .order_by_asc(departments::Column::Name)
             .all(&self.db)
             .await?;
@@ -304,8 +312,12 @@ impl EmployeeRepository for PgEmployeeRepository {
         customer_id: Option<Uuid>,
         number: &str,
     ) -> Result<Option<Employee>> {
-        Ok(employees::Entity::find()
-            .filter(employees::Column::CustomerId.eq(customer_id.map(|id| id.to_string())))
+        let query = employees::Entity::find();
+        let query = match customer_id {
+            Some(id) => query.filter(employees::Column::CustomerId.eq(id.to_string())),
+            None => query.filter(employees::Column::CustomerId.is_null()),
+        };
+        Ok(query
             .filter(employees::Column::EmployeeNumber.eq(number))
             .one(&self.db)
             .await?
@@ -317,8 +329,12 @@ impl EmployeeRepository for PgEmployeeRepository {
         customer_id: Option<Uuid>,
         email: &str,
     ) -> Result<Option<Employee>> {
-        Ok(employees::Entity::find()
-            .filter(employees::Column::CustomerId.eq(customer_id.map(|id| id.to_string())))
+        let query = employees::Entity::find();
+        let query = match customer_id {
+            Some(id) => query.filter(employees::Column::CustomerId.eq(id.to_string())),
+            None => query.filter(employees::Column::CustomerId.is_null()),
+        };
+        Ok(query
             .filter(employees::Column::WorkEmail.eq(email))
             .one(&self.db)
             .await?
@@ -326,8 +342,12 @@ impl EmployeeRepository for PgEmployeeRepository {
     }
 
     async fn list_by_customer(&self, customer_id: Option<Uuid>) -> Result<Vec<Employee>> {
-        let rows = employees::Entity::find()
-            .filter(employees::Column::CustomerId.eq(customer_id.map(|id| id.to_string())))
+        let query = employees::Entity::find();
+        let query = match customer_id {
+            Some(id) => query.filter(employees::Column::CustomerId.eq(id.to_string())),
+            None => query.filter(employees::Column::CustomerId.is_null()),
+        };
+        let rows = query
             .order_by_asc(employees::Column::FirstName)
             .all(&self.db)
             .await?;
