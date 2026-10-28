@@ -99,6 +99,7 @@ export default function App() {
                   <Route path="activations" element={<Navigate to="../licenses" replace />} />
                   <Route path="keys" element={<KeysPage />} />
                   <Route path="releases" element={<ReleasesPage />} />
+                  <Route path="trials" element={<TrialsPage />} />
                 </Route>
                 <Route path="/overview" element={<Navigate to="/applications" replace />} />
                 <Route path="/products" element={<Navigate to="/applications" replace />} />

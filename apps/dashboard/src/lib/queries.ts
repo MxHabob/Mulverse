@@ -87,8 +87,6 @@ import {
   type CreateEmployeeRequest,
   type CreateRoleRequest,
   type UpdateRoleRequest,
-  type Organization,
-  type ProductOrganization,
 } from '@mulverse/sdk';
 
 // Query Keys

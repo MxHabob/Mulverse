@@ -11,8 +11,6 @@ import {
   ShieldCheck,
   KeyRound,
   GitBranch,
-  Menu,
-  PanelLeftOpen,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOrganizationsQuery, useProductsQuery, usePublicKeyQuery } from '@/lib/queries';
@@ -36,17 +34,7 @@ import {
   DropdownMenuSeparator,
 } from '@mulverse/ui/components/dropdown-menu';
 
-interface HeaderProps {
-  onOpenNavigation: () => void;
-  onShowSidebar: () => void;
-  sidebarCollapsed: boolean;
-}
-
-export const Header: React.FC<HeaderProps> = ({
-  onOpenNavigation,
-  onShowSidebar,
-  sidebarCollapsed,
-}) => {
+export const Header: React.FC = () => {
   const {
     data: organizations = [],
     refetch: refetchOrgs,
@@ -144,33 +132,18 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="relative z-10 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-background/90 px-3 py-2 backdrop-blur-xl sm:flex-nowrap sm:gap-4 sm:px-5 sm:py-0 lg:px-7">
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-        {sidebarCollapsed && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Open sidebar"
-            title="Open sidebar"
-            onClick={onShowSidebar}
-            className="hidden h-9 w-9 shrink-0 md:inline-flex"
-          >
-            <PanelLeftOpen className="h-4 w-4" />
-          </Button>
-        )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Open navigation"
-          onClick={onOpenNavigation}
-          className="h-9 w-9 shrink-0 md:hidden"
+        <Link
+          to="/applications"
+          aria-label="Mulverse applications"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-black text-primary-foreground"
         >
-          <Menu className="h-4 w-4" />
-        </Button>
-        <div className="hidden min-w-0 flex-1 sm:block sm:flex-initial">
+          M
+        </Link>
+        <div className="min-w-0 flex-1 sm:flex-initial">
           <div className="truncate text-sm font-semibold text-foreground">{pageTitle}</div>
           <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
-            Mulverse <span className="px-1 text-border">/</span>{' '}
+            <Link to="/applications" className="hover:text-foreground">Mulverse</Link>
+            <span className="px-1 text-border">/</span>{' '}
             {isApplicationContext ? application?.name || 'Application' : 'Applications'}
           </div>
         </div>

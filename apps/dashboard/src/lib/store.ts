@@ -24,25 +24,6 @@ export const usePlatformStore = create<PlatformState>((set) => ({
   setSearchQuery: (query) => set({ searchQuery: query }),
 }));
 
-interface UiState {
-  sidebarCollapsed: boolean;
-  setSidebarCollapsed: (collapsed: boolean) => void;
-}
-
-export const useUiStore = create<UiState>()(
-  persist(
-    (set) => ({
-      sidebarCollapsed: false,
-      setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
-    }),
-    {
-      name: 'mulverse_ui_store',
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ sidebarCollapsed: state.sidebarCollapsed }),
-    },
-  ),
-);
-
 // ==========================================
 // 2. Authentication Store (Zustand + Persist)
 // ==========================================
