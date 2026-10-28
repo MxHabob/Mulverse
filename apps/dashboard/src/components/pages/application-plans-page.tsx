@@ -33,7 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@mulverse/ui/component
 import { Input } from '@mulverse/ui/components/input';
 import { extractErrorMessage } from '@/lib/api';
 
-export const ApplicationsPage: React.FC = () => {
+export const ApplicationPlansPage: React.FC = () => {
   const { applicationId: scopedApplicationId } = useParams<{ applicationId: string }>();
   const {
     data: applications = [],

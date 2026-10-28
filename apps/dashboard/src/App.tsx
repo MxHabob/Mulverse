@@ -14,6 +14,7 @@ import { ApplicationRouteBoundary } from './components/pages/application-route-b
 import { ApplicationOverviewPage } from './components/pages/application-overview-page';
 import { ApplicationCustomersPage } from './components/pages/application-customers-page';
 import { ApplicationsPage } from './components/pages/applications-page';
+import { ApplicationPlansPage } from './components/pages/application-plans-page';
 import { LicensesPage } from './components/pages/licenses-page';
 import { TrialsPage } from './components/pages/trials-page';
 import { KeysPage } from './components/pages/keys-page';
@@ -93,7 +94,7 @@ export default function App() {
                 <Route path="/applications/:applicationId" element={<ApplicationRouteBoundary />}>
                   <Route index element={<ApplicationOverviewPage />} />
                   <Route path="customers" element={<ApplicationCustomersPage />} />
-                  <Route path="plans" element={<ApplicationsPage />} />
+                  <Route path="plans" element={<ApplicationPlansPage />} />
                   <Route path="licenses" element={<LicensesPage />} />
                   <Route path="activations" element={<Navigate to="../licenses" replace />} />
                   <Route path="keys" element={<KeysPage />} />
