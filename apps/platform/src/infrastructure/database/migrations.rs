@@ -145,12 +145,19 @@ async fn run_legacy_domain_renames(db: &DatabaseConnection) -> Result<(), sea_or
         ("releases", "product_id", "application_id"),
         ("audit_events", "product_id", "application_id"),
         ("audit_events", "organization_id", "customer_id"),
+        ("orbis_api_keys", "organization_id", "customer_id"),
+        (
+            "orbis_api_keys",
+            "product_organization_id",
+            "application_customer_id",
+        ),
         ("departments", "organization_id", "customer_id"),
         ("employees", "organization_id", "customer_id"),
         ("roles", "organization_id", "customer_id"),
         ("roles", "product_id", "application_id"),
         ("customer_memberships", "organization_id", "customer_id"),
         ("customer_invitations", "organization_id", "customer_id"),
+        ("trial_devices", "organization_id", "customer_id"),
     ] {
         tx.execute_unprepared(&format!(
             "DO $$
