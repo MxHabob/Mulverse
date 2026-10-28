@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useParams } from 'react-router-dom';
 import {
   Plus,
   Radio,
@@ -36,6 +37,7 @@ import {
 import type { Release } from '@mulverse/sdk';
 
 export const ReleasesPage: React.FC = () => {
+  const { productId: scopedProductId } = useParams<{ productId: string }>();
   const { data: products = [] } = useProductsQuery();
   const { selectedProductId, setSelectedProductId } = usePlatformStore();
 
@@ -43,7 +45,7 @@ export const ReleasesPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useStatusFilter('status', 'all');
   const [productParam, setProductParam] = useProductFilter('productId', '');
 
-  const currentProductId = productParam || selectedProductId || products[0]?.id || null;
+  const currentProductId = scopedProductId || productParam || selectedProductId || products[0]?.id || null;
   const { data: channels = [] } = useChannelsQuery(currentProductId);
   const { data: releases = [], isLoading: loadingReleases } = useReleasesQuery(currentProductId);
 
@@ -159,12 +161,12 @@ export const ReleasesPage: React.FC = () => {
           { label: 'Draft', value: 'draft' },
           { label: 'Withdrawn', value: 'withdrawn' },
         ]}
-        productFilter={currentProductId || ''}
-        onProductChange={(id) => {
+        productFilter={scopedProductId ? undefined : currentProductId || ''}
+        onProductChange={scopedProductId ? undefined : (id) => {
           setProductParam(id);
           setSelectedProductId(id || null);
         }}
-        productOptions={products.map((p) => ({ label: p.name, value: p.id }))}
+        productOptions={scopedProductId ? [] : products.map((p) => ({ label: p.name, value: p.id }))}
         totalCount={releases.length}
         filteredCount={filteredReleases.length}
         resourceName="releases"

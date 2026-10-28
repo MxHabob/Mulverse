@@ -19,7 +19,6 @@ useCreateCompanyEmployeeMutation, useCreateCompanyRoleMutation,
   useUpdateCompanyDepartmentResourcesMutation, useUsersQuery,
 } from '@/lib/queries';
 import { extractErrorMessage } from '@/lib/api';
-import { canAccess, useAccessContextQuery } from '@/lib/access';
 
 const today = new Date().toISOString().slice(0, 10);
 
@@ -73,20 +72,16 @@ const permissionActionLabel = (action: string) => {
 };
 
 export const CompanyManagementPage: React.FC = () => {
-  const { data: access } = useAccessContextQuery();
-  const can = (permission: Parameters<typeof canAccess>[1]) => canAccess(access, permission);
-  const canManageCompany = can('company:manage');
-  const canManageCompanyRoles = can('company_roles:manage');
   const departmentsQuery = useCompanyDepartmentsQuery();
   const employeesQuery = useCompanyEmployeesQuery();
   const rolesQuery = useCompanyRolesQuery();
   const { data: departments = [] } = departmentsQuery;
   const { data: employees = [] } = employeesQuery;
   const { data: roles = [] } = rolesQuery;
-  const { data: products = [] } = useProductsQuery(can('products:read'));
-  const { data: organizations = [] } = useOrganizationsQuery(can('organizations:read'));
-  const { data: users = [] } = useUsersQuery(can('users:read'));
-  const { data: permissions = [] } = usePermissionsQuery(canManageCompanyRoles);
+  const { data: products = [] } = useProductsQuery();
+  const { data: organizations = [] } = useOrganizationsQuery();
+  const { data: users = [] } = useUsersQuery();
+  const { data: permissions = [] } = usePermissionsQuery();
   const [departmentId, setDepartmentId] = useState('');
   const selectedDepartmentId = departments.some((item) => item.id === departmentId)
     ? departmentId
@@ -242,16 +237,14 @@ export const CompanyManagementPage: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {canManageCompany && (
-              <form onSubmit={handleCreateDepartment} className="grid gap-2 sm:grid-cols-2">
+            <form onSubmit={handleCreateDepartment} className="grid gap-2 sm:grid-cols-2">
                 <Input required value={departmentName} onChange={(event) => setDepartmentName(event.target.value)} placeholder="Department name" />
                 <Input required value={departmentCode} onChange={(event) => setDepartmentCode(event.target.value)} placeholder="Code (e.g. SALES)" />
                 <Input value={departmentDescription} onChange={(event) => setDepartmentDescription(event.target.value)} placeholder="Description" className="sm:col-span-2" />
                 <Button type="submit" disabled={createDepartment.isPending} className="gap-1.5 sm:col-span-2">
                   <Plus className="h-4 w-4" /> Add department
                 </Button>
-              </form>
-            )}
+            </form>
             <div className="space-y-2">
               {departments.map((department) => (
                 <button
@@ -292,7 +285,6 @@ export const CompanyManagementPage: React.FC = () => {
                     <label key={product.id} className="flex items-center gap-2 text-sm">
                       <Checkbox
                         checked={productIds.includes(product.id)}
-                        disabled={!canManageCompany}
                         onCheckedChange={(checked) => toggleSelection(productIds, setProductIds, product.id, checked)}
                       />
                       {product.name}
@@ -305,22 +297,19 @@ export const CompanyManagementPage: React.FC = () => {
                     <label key={organization.id} className="flex items-center gap-2 text-sm">
                       <Checkbox
                         checked={organizationIds.includes(organization.id)}
-                        disabled={!canManageCompany}
                         onCheckedChange={(checked) => toggleSelection(organizationIds, setOrganizationIds, organization.id, checked)}
                       />
                       {organization.name}
                     </label>
                   ))}
                 </div>
-                {canManageCompany && (
-                  <Button
-                    type="button"
-                    disabled={updateResources.isPending || resourcesQuery.isError}
-                    onClick={() => void handleSaveResources()}
-                  >
-                    Save department access
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  disabled={updateResources.isPending || resourcesQuery.isError}
+                  onClick={() => void handleSaveResources()}
+                >
+                  Save department access
+                </Button>
               </>
             )}
           </CardContent>
@@ -333,7 +322,7 @@ export const CompanyManagementPage: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {canManageCompany && <form onSubmit={handleCreateEmployee} className="grid gap-2 sm:grid-cols-2">
+            <form onSubmit={handleCreateEmployee} className="grid gap-2 sm:grid-cols-2">
               <Select value={employeeUserId} onValueChange={setEmployeeUserId}>
                 <SelectTrigger><SelectValue placeholder="Select a platform user" /></SelectTrigger>
                 <SelectContent>
@@ -356,7 +345,7 @@ export const CompanyManagementPage: React.FC = () => {
               <Button type="submit" disabled={createEmployee.isPending || !employeeUserId || !employeeDepartmentId}>
                 Assign employee
               </Button>
-            </form>}
+            </form>
             <div className="divide-y divide-border">
               {employees.map((employee) => (
                 <div key={employee.id} className="flex justify-between gap-3 py-2 text-sm">
@@ -375,7 +364,7 @@ export const CompanyManagementPage: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {canManageCompanyRoles && <form onSubmit={handleCreateRole} className="space-y-3">
+            <form onSubmit={handleCreateRole} className="space-y-3">
               <div className="grid gap-2 sm:grid-cols-2">
                 <Input required value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder="Role name" />
                 <Input required value={roleSlug} onChange={(event) => setRoleSlug(event.target.value)} placeholder="Role key" />
@@ -416,7 +405,7 @@ export const CompanyManagementPage: React.FC = () => {
               <Button type="submit" disabled={createRole.isPending || !roleDepartmentId}>
                 Create department role
               </Button>
-            </form>}
+            </form>
             <div className="divide-y divide-border">
               {roles.map((role) => (
                 <div key={role.id} className="flex justify-between gap-3 py-2 text-sm">

@@ -87,6 +87,8 @@ import {
   type CreateEmployeeRequest,
   type CreateRoleRequest,
   type UpdateRoleRequest,
+  type Organization,
+  type ProductOrganization,
 } from '@mulverse/sdk';
 
 // Query Keys
@@ -111,6 +113,7 @@ export const queryKeys = {
   licenseDetails: (licenseId: string) => ['licenses', licenseId, 'details'] as const,
   organizations: ['organizations'] as const,
   organizationProducts: (orgId: string) => ['organizations', orgId, 'products'] as const,
+  productOrganizations: (productId: string) => ['products', productId, 'organizations'] as const,
   organizationMembers: (orgId: string) => ['organizations', orgId, 'members'] as const,
   employees: (orgId: string) => ['organizations', orgId, 'employees'] as const,
   departments: (orgId: string) => ['organizations', orgId, 'departments'] as const,
@@ -702,6 +705,34 @@ export const useOrganizationProductsQuery = (orgId?: string | null, enabled = tr
   });
 };
 
+export const useProductOrganizationsQuery = (productId?: string | null) => {
+  return useQuery({
+    queryKey: queryKeys.productOrganizations(productId ?? ''),
+    queryFn: async () => {
+      if (!productId) return [];
+      const organizationsResponse = await listOrganizations({});
+      if (organizationsResponse.error) {
+        throw new Error(extractErrorMessage(organizationsResponse.error, 'Failed to load customers'));
+      }
+
+      const organizations = organizationsResponse.data ?? [];
+      const relationships = await Promise.all(
+        organizations.map(async (organization) => {
+          const response = await listOrgProducts({ path: { id: organization.id } });
+          if (response.error) {
+            throw new Error(extractErrorMessage(response.error, `Failed to load application deployments for ${organization.name}`));
+          }
+          return (response.data ?? [])
+            .filter((relationship) => relationship.product_id === productId)
+            .map((relationship) => ({ organization, relationship }));
+        }),
+      );
+      return relationships.flat();
+    },
+    enabled: !!productId,
+  });
+};
+
 export const useAttachProductToOrganizationMutation = (orgId: string) => {
   const qc = useQueryClient();
   return useMutation({
@@ -714,6 +745,7 @@ export const useAttachProductToOrganizationMutation = (orgId: string) => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.organizationProducts(orgId) });
+      qc.invalidateQueries({ queryKey: ['products'] });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });

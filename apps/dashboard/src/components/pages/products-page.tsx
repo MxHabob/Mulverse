@@ -1,4 +1,5 @@
 import React from 'react';
+import { useParams } from 'react-router-dom';
 import {
   Plus,
   Layers,
@@ -33,6 +34,7 @@ import { Input } from '@mulverse/ui/components/input';
 import { extractErrorMessage } from '@/lib/api';
 
 export const ProductsPage: React.FC = () => {
+  const { productId: scopedProductId } = useParams<{ productId: string }>();
   const {
     data: products = [],
     isLoading: loadingProducts,
@@ -53,8 +55,9 @@ export const ProductsPage: React.FC = () => {
     );
   });
 
-  const activeProduct =
-    products.find((p) => p.id === selectedProductId) || filteredProducts[0] || products[0] || null;
+  const activeProduct = scopedProductId
+    ? products.find((product) => product.id === scopedProductId) || null
+    : products.find((p) => p.id === selectedProductId) || filteredProducts[0] || products[0] || null;
   const currentProductId = activeProduct?.id || null;
 
   const {
@@ -109,8 +112,16 @@ export const ProductsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
+      {scopedProductId && (
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Plans & catalog</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage editions, plans, entitlements, and limits for this application.
+          </p>
+        </div>
+      )}
       {/* Top Action Bar (No large title/subtitle) */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      {!scopedProductId && <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="relative w-full min-w-0 sm:w-64 sm:max-w-sm">
           <Input
             type="text"
@@ -127,15 +138,15 @@ export const ProductsPage: React.FC = () => {
           className="h-8 gap-1.5 text-xs rounded-lg font-medium shrink-0"
         >
           <Plus className="h-3.5 w-3.5" />
-          <span>New Product</span>
+          <span>New application</span>
         </Button>
-      </div>
+      </div>}
 
       {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className={`grid grid-cols-1 gap-4 ${scopedProductId ? '' : 'lg:grid-cols-12'}`}>
         
         {/* Left Column: Product Selector */}
-        <div className="lg:col-span-4 space-y-2">
+        {!scopedProductId && <div className="lg:col-span-4 space-y-2">
           {loadingProducts ? (
             <ListSkeleton rows={4} />
           ) : productsError ? (
@@ -208,10 +219,10 @@ export const ProductsPage: React.FC = () => {
               );
             })
           )}
-        </div>
+        </div>}
 
         {/* Right Column: Catalog Detail (Editions, Plans, Entitlements) */}
-        <div className="lg:col-span-8">
+        <div className={scopedProductId ? '' : 'lg:col-span-8'}>
           {activeProduct ? (
             <Card className="bg-card border-border rounded-xl">
               <CardHeader className="border-b border-border p-4">

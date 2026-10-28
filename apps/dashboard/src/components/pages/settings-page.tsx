@@ -13,7 +13,6 @@ import {
 import { toast } from 'sonner';
 import { useAuthStore } from '@/lib/store';
 import { usePublicKeyQuery, useOrganizationsQuery } from '@/lib/queries';
-import { canAccess, useAccessContextQuery } from '@/lib/access';
 import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
@@ -21,20 +20,17 @@ import { Input } from '@mulverse/ui/components/input';
 
 export const SettingsPage: React.FC = () => {
   const { user, logout } = useAuthStore();
-  const { data: access } = useAccessContextQuery();
-  const canReadSigning = canAccess(access, 'signing:read');
-  const canReadOrganizations = canAccess(access, 'organizations:read');
   const {
     data: publicKeyInfo = null,
     isSuccess: isBackendConnected,
     isFetching: isFetchingPublicKey,
     refetch: refetchPublicKey,
-  } = usePublicKeyQuery(canReadSigning);
+  } = usePublicKeyQuery();
   const {
     data: organizations = [],
     isFetching: isFetchingOrganizations,
     refetch: refetchOrganizations,
-  } = useOrganizationsQuery(canReadOrganizations);
+  } = useOrganizationsQuery();
   const [copiedKey, setCopiedKey] = useState(false);
   const isFetching = isFetchingPublicKey || isFetchingOrganizations;
 
@@ -56,8 +52,8 @@ export const SettingsPage: React.FC = () => {
   const handleSync = async () => {
     try {
       await Promise.all([
-        ...(canReadSigning ? [refetchPublicKey({ throwOnError: true })] : []),
-        ...(canReadOrganizations ? [refetchOrganizations({ throwOnError: true })] : []),
+        refetchPublicKey({ throwOnError: true }),
+        refetchOrganizations({ throwOnError: true }),
       ]);
       toast.success('Settings refreshed');
     } catch (error: unknown) {
@@ -138,15 +134,14 @@ export const SettingsPage: React.FC = () => {
                   <Building2 className="h-3 w-3" /> Customers
                 </span>
                 <span className="font-mono text-foreground">
-                  {canReadOrganizations ? organizations.length : 'Restricted'}
+                  {organizations.length}
                 </span>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {canReadSigning && (
-          <Card className="rounded-xl border-border bg-card lg:col-span-2">
+        <Card className="rounded-xl border-border bg-card lg:col-span-2">
             <CardHeader className="border-b border-border p-4">
               <div className="flex items-center gap-2">
                 <Lock className="h-3.5 w-3.5 text-primary" />
@@ -200,8 +195,7 @@ export const SettingsPage: React.FC = () => {
                 </div>
               </div>
             </CardContent>
-          </Card>
-        )}
+        </Card>
       </div>
     </div>
   );

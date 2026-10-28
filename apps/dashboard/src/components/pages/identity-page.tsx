@@ -35,7 +35,6 @@ import {
   useDeleteRoleMutation,
 } from '@/lib/queries';
 import { useAuthStore, usePlatformStore } from '@/lib/store';
-import { canAccess, useAccessContextQuery, type AccessPermission } from '@/lib/access';
 import { openSheet } from '@/lib/sheets';
 import type { Role } from '@mulverse/sdk';
 import { Card, CardContent } from '@mulverse/ui/components/card';
@@ -64,11 +63,9 @@ import { ProductDeploymentsManager } from './product-deployments-manager';
 import { OrbisApiKeyManager } from './orbis-api-key-manager';
 
 export const IdentityPage: React.FC = () => {
-  const { data: access } = useAccessContextQuery();
-  const can = (permission: AccessPermission) => canAccess(access, permission);
-  const { data: users = [] } = useUsersQuery(can('users:read'));
-  const { data: organizations = [] } = useOrganizationsQuery(can('organizations:read'));
-  const { data: products = [] } = useProductsQuery(can('products:read'));
+  const { data: users = [] } = useUsersQuery();
+  const { data: organizations = [] } = useOrganizationsQuery();
+  const { data: products = [] } = useProductsQuery();
   const productsById = useMemo(
     () => new Map(products.map((product) => [product.id, product])),
     [products],
@@ -94,14 +91,6 @@ export const IdentityPage: React.FC = () => {
     users: '/access/users',
     employees: '/customers/employees',
     rbac: '/customers/roles',
-  };
-  const tabPermissions: Record<string, AccessPermission> = {
-    organizations: 'organizations:read',
-    products: 'organizations:read',
-    members: 'members:read',
-    users: 'users:read',
-    employees: 'employees:read',
-    rbac: 'organization_roles:read',
   };
   const section = location.pathname.startsWith('/customers')
     ? location.pathname.split('/')[2] || ''
@@ -135,17 +124,14 @@ export const IdentityPage: React.FC = () => {
     },
   };
 
-  const { data: employees = [], isLoading: loadingEmployees } = useEmployeesQuery(
-    currentOrgId,
-    can('employees:read'),
-  );
-  const { data: roles = [] } = useRolesQuery(currentOrgId, can('organization_roles:read'));
+  const { data: employees = [], isLoading: loadingEmployees } = useEmployeesQuery(currentOrgId);
+  const { data: roles = [] } = useRolesQuery(currentOrgId);
   const {
     data: organizationProducts = [],
     isLoading: loadingOrganizationProducts,
     isError: organizationProductsError,
     error: organizationProductsErrorDetails,
-  } = useOrganizationProductsQuery(currentOrgId, can('organizations:read'));
+  } = useOrganizationProductsQuery(currentOrgId);
   const availableProducts = useMemo(() => {
     const attachedProductIds = new Set(
       organizationProducts.map((attachment) => attachment.product_id),
@@ -157,7 +143,7 @@ export const IdentityPage: React.FC = () => {
     isLoading: loadingOrganizationMembers,
     isError: organizationMembersError,
     error: organizationMembersErrorDetails,
-  } = useOrganizationMembersQuery(currentOrgId, can('members:read'));
+  } = useOrganizationMembersQuery(currentOrgId);
   // Mutations
   const createOrgMutation = useCreateOrganizationMutation();
   const createUserMutation = useCreateUserMutation();
@@ -416,41 +402,29 @@ export const IdentityPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="bg-muted/40 border border-border p-1 rounded-lg">
-            {can(tabPermissions.organizations) && (
-              <TabsTrigger value="organizations" className="text-xs rounded-md data-[state=active]:bg-card">
-                Organizations ({organizations.length})
-              </TabsTrigger>
-            )}
-            {can(tabPermissions.products) && (
-              <TabsTrigger value="products" className="text-xs rounded-md data-[state=active]:bg-card">
-                Products ({organizationProducts.length})
-              </TabsTrigger>
-            )}
-            {can(tabPermissions.members) && (
-              <TabsTrigger value="members" className="text-xs rounded-md data-[state=active]:bg-card">
-                Members ({organizationMembers.length})
-              </TabsTrigger>
-            )}
-            {can(tabPermissions.users) && (
-              <TabsTrigger value="users" className="text-xs rounded-md data-[state=active]:bg-card">
-                Platform users ({users.length})
-              </TabsTrigger>
-            )}
-            {can(tabPermissions.employees) && (
-              <TabsTrigger value="employees" className="text-xs rounded-md data-[state=active]:bg-card">
-                Employees ({employees.length})
-              </TabsTrigger>
-            )}
-            {can(tabPermissions.rbac) && (
-              <TabsTrigger value="rbac" className="text-xs rounded-md data-[state=active]:bg-card">
-                Roles & permissions ({roles.length})
-              </TabsTrigger>
-            )}
+            <TabsTrigger value="organizations" className="text-xs rounded-md data-[state=active]:bg-card">
+              Customers ({organizations.length})
+            </TabsTrigger>
+            <TabsTrigger value="products" className="text-xs rounded-md data-[state=active]:bg-card">
+              Products ({organizationProducts.length})
+            </TabsTrigger>
+            <TabsTrigger value="members" className="text-xs rounded-md data-[state=active]:bg-card">
+              Members ({organizationMembers.length})
+            </TabsTrigger>
+            <TabsTrigger value="users" className="text-xs rounded-md data-[state=active]:bg-card">
+              Platform users ({users.length})
+            </TabsTrigger>
+            <TabsTrigger value="employees" className="text-xs rounded-md data-[state=active]:bg-card">
+              Employees ({employees.length})
+            </TabsTrigger>
+            <TabsTrigger value="rbac" className="text-xs rounded-md data-[state=active]:bg-card">
+              Roles & permissions ({roles.length})
+            </TabsTrigger>
           </TabsList>
         </Tabs>
 
         <div className="flex items-center gap-2">
-          {activeTab === 'organizations' && can('organizations:manage') && (
+          {activeTab === 'organizations' && (
             <Button
               onClick={() => openSheet('create-organization')}
               variant="outline"
@@ -461,7 +435,7 @@ export const IdentityPage: React.FC = () => {
               <span>Organization</span>
             </Button>
           )}
-          {activeTab === 'users' && can('users:manage') && (
+          {activeTab === 'users' && (
             <Button
               onClick={() => openSheet('create-user')}
               size="sm"
@@ -471,7 +445,7 @@ export const IdentityPage: React.FC = () => {
               <span>User</span>
             </Button>
           )}
-          {activeTab === 'employees' && can('employees:manage') && (
+          {activeTab === 'employees' && (
             <Button
               onClick={() => setIsNewEmployeeOpen((open) => !open)}
               disabled={!currentOrgId}
@@ -482,7 +456,7 @@ export const IdentityPage: React.FC = () => {
               <span>Employee</span>
             </Button>
           )}
-          {activeTab === 'rbac' && can('organization_roles:manage') && (
+          {activeTab === 'rbac' && (
             <Button
               onClick={() => setIsNewRoleOpen((open) => !open)}
               disabled={!currentOrgId}

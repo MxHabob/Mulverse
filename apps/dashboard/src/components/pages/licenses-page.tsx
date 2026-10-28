@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Plus,
@@ -163,6 +164,7 @@ const toLocalDateTime = (value: string) => {
 };
 
 export const LicensesPage: React.FC = () => {
+  const { productId: scopedProductId } = useParams<{ productId: string }>();
   const { data: products = [] } = useProductsQuery();
   const { data: organizations = [] } = useOrganizationsQuery();
   const { selectedProductId, selectedOrgId, setSelectedProductId } = usePlatformStore();
@@ -171,7 +173,7 @@ export const LicensesPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useStatusFilter('status', 'all');
   const [productParam, setProductParam] = useProductFilter('productId', '');
 
-  const currentProductId = productParam || selectedProductId || products[0]?.id || null;
+  const currentProductId = scopedProductId || productParam || selectedProductId || products[0]?.id || null;
   const currentOrgId = organizations.some((organization) => organization.id === selectedOrgId)
     ? selectedOrgId
     : null;
@@ -394,12 +396,12 @@ export const LicensesPage: React.FC = () => {
           { label: 'Revoked', value: 'revoked' },
           { label: 'Expired', value: 'expired' },
         ]}
-        productFilter={currentProductId || ''}
-        onProductChange={(id) => {
+        productFilter={scopedProductId ? undefined : currentProductId || ''}
+        onProductChange={scopedProductId ? undefined : (id) => {
           setProductParam(id);
           setSelectedProductId(id || null);
         }}
-        productOptions={products.map((p) => ({ label: p.name, value: p.id }))}
+        productOptions={scopedProductId ? [] : products.map((p) => ({ label: p.name, value: p.id }))}
         totalCount={organizationLicenses.length}
         filteredCount={filteredLicenses.length}
         resourceName="licenses"

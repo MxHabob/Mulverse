@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useParams } from 'react-router-dom';
 import {
   Plus,
   Ban,
@@ -33,6 +34,7 @@ import {
 } from '@mulverse/ui/components/table';
 
 export const KeysPage: React.FC = () => {
+  const { productId: scopedProductId } = useParams<{ productId: string }>();
   const { data: products = [] } = useProductsQuery();
   const { data: organizations = [] } = useOrganizationsQuery();
   const { selectedProductId, selectedOrgId, setSelectedProductId } = usePlatformStore();
@@ -42,7 +44,7 @@ export const KeysPage: React.FC = () => {
   const [productParam, setProductParam] = useProductFilter('productId', '');
   const [issuanceFilter, setIssuanceFilter] = useState<'all' | 'direct' | 'reseller'>('all');
 
-  const currentProductId = productParam || selectedProductId || products[0]?.id || null;
+  const currentProductId = scopedProductId || productParam || selectedProductId || products[0]?.id || null;
   const currentOrgId = organizations.some((organization) => organization.id === selectedOrgId)
     ? selectedOrgId
     : null;
@@ -123,12 +125,12 @@ export const KeysPage: React.FC = () => {
           { label: 'Revoked', value: 'revoked' },
           { label: 'Expired', value: 'expired' },
         ]}
-        productFilter={currentProductId || ''}
-        onProductChange={(id) => {
+        productFilter={scopedProductId ? undefined : currentProductId || ''}
+        onProductChange={scopedProductId ? undefined : (id) => {
           setProductParam(id);
           setSelectedProductId(id || null);
         }}
-        productOptions={products.map((p) => ({ label: p.name, value: p.id }))}
+        productOptions={scopedProductId ? [] : products.map((p) => ({ label: p.name, value: p.id }))}
         totalCount={keys.length}
         filteredCount={filteredKeys.length}
         resourceName="keys"

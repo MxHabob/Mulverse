@@ -15,9 +15,8 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useOrganizationsQuery, usePublicKeyQuery } from '@/lib/queries';
+import { useOrganizationsQuery, useProductsQuery, usePublicKeyQuery } from '@/lib/queries';
 import { usePlatformStore, useAuthStore } from '@/lib/store';
-import { canAccess, useAccessContextQuery, type AccessPermission } from '@/lib/access';
 import { openSheet } from '@/lib/sheets';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
@@ -48,14 +47,13 @@ export const Header: React.FC<HeaderProps> = ({
   onShowSidebar,
   sidebarCollapsed,
 }) => {
-  const accessQuery = useAccessContextQuery();
-  const can = (permission: AccessPermission) => canAccess(accessQuery.data, permission);
   const {
     data: organizations = [],
     refetch: refetchOrgs,
     isFetching: isFetchingOrganizations,
     isError: organizationsError,
-  } = useOrganizationsQuery(can('organizations:read'));
+  } = useOrganizationsQuery();
+  const { data: products = [] } = useProductsQuery();
   const {
     data: publicKeyInfo = null,
     isSuccess: isBackendConnected,
@@ -67,10 +65,26 @@ export const Header: React.FC<HeaderProps> = ({
   const { selectedOrgId, setSelectedOrgId } = usePlatformStore();
   const { user, logout } = useAuthStore();
   const location = useLocation();
+  const applicationMatch = location.pathname.match(/^\/applications\/([^/]+)/);
+  const applicationId = applicationMatch?.[1];
+  const application = products.find((product) => product.id === applicationId);
+  const isApplicationContext = Boolean(applicationMatch);
+  const applicationSection = applicationMatch
+    ? location.pathname.slice(applicationMatch[0].length).split('/').filter(Boolean)[0]
+    : undefined;
+  const applicationTitles: Record<string, string> = {
+    customers: 'Customers',
+    plans: 'Plans & catalog',
+    licenses: 'Licenses',
+    keys: 'Product keys',
+    trials: 'Trial devices',
+    releases: 'Releases',
+  };
   const isFetching = isFetchingAuthority || isFetchingOrganizations;
   const authorityIsOnline = isBackendConnected && !authorityError;
-  const pageTitle =
-    location.pathname.startsWith('/customers')
+  const pageTitle = isApplicationContext
+    ? applicationTitles[applicationSection ?? ''] || 'Overview'
+    : location.pathname.startsWith('/customers')
       ? 'Customers'
       : location.pathname === '/access/users'
         ? 'Platform users'
@@ -95,7 +109,7 @@ export const Header: React.FC<HeaderProps> = ({
   const handleSync = async () => {
     try {
       await Promise.all([
-        ...(can('organizations:read') ? [refetchOrgs({ throwOnError: true })] : []),
+        refetchOrgs({ throwOnError: true }),
         refetchPK({ throwOnError: true }),
       ]);
       toast.success('Engine state synchronized', {
@@ -113,13 +127,13 @@ export const Header: React.FC<HeaderProps> = ({
     : null;
   const currentOrg = organizations.find((organization) => organization.id === activeOrgId);
   const quickActions = [
-    { permission: 'products:write' as const, label: 'New Product', icon: <Box className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-product' as const },
-    { permission: 'licenses:write' as const, label: 'Issue License', icon: <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'issue-license' as const },
-    { permission: 'keys:generate' as const, label: 'Generate Product Key', icon: <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'generate-key' as const },
-    { permission: 'releases:write' as const, label: 'Draft Release', icon: <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-release' as const },
-    { permission: 'organizations:manage' as const, label: 'New Organization', icon: <Building2 className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-organization' as const },
-    { permission: 'users:manage' as const, label: 'New User', icon: <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-user' as const },
-  ].filter((action) => can(action.permission));
+    { label: 'New application', icon: <Box className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-product' as const },
+    { label: 'Issue License', icon: <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'issue-license' as const },
+    { label: 'Generate Product Key', icon: <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'generate-key' as const },
+    { label: 'Draft Release', icon: <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-release' as const },
+    { label: 'New Customer', icon: <Building2 className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-organization' as const },
+    { label: 'New User', icon: <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-user' as const },
+  ];
 
   useEffect(() => {
     if (!isFetchingOrganizations && selectedOrgId && !currentOrg) {
@@ -156,10 +170,11 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="hidden min-w-0 flex-1 sm:block sm:flex-initial">
           <div className="truncate text-sm font-semibold text-foreground">{pageTitle}</div>
           <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
-            Mulverse <span className="px-1 text-border">/</span> License operations
+            Mulverse <span className="px-1 text-border">/</span>{' '}
+            {isApplicationContext ? application?.name || 'Application' : 'Applications'}
           </div>
         </div>
-        {can('organizations:read') && <div className="min-w-0 flex-1 sm:flex-initial">
+        {!isApplicationContext && <div className="min-w-0 flex-1 sm:flex-initial">
           {organizations.length > 0 ? (
             <Select
               value={activeOrgId || 'all'}

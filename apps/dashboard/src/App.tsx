@@ -10,7 +10,10 @@ import { ProtectedRoute } from './components/auth/protected-route';
 import { DashboardLayout } from './components/layout/dashboard-layout';
 import { LoginPage } from './components/pages/login-page';
 import { AcceptInvitationPage } from './components/pages/accept-invitation-page';
-import { OverviewPage } from './components/pages/overview-page';
+import { ApplicationsPage } from './components/pages/applications-page';
+import { ApplicationRouteBoundary } from './components/pages/application-route-boundary';
+import { ApplicationOverviewPage } from './components/pages/application-overview-page';
+import { ApplicationCustomersPage } from './components/pages/application-customers-page';
 import { ProductsPage } from './components/pages/products-page';
 import { LicensesPage } from './components/pages/licenses-page';
 import { TrialsPage } from './components/pages/trials-page';
@@ -21,8 +24,7 @@ import { AuditPage } from './components/pages/audit-page';
 import { SettingsPage } from './components/pages/settings-page';
 import { CompanyManagementPage } from './components/pages/company-management-page';
 import { NotFoundPage } from './components/pages/not-found-page';
-import { useAuthStore } from './lib/store';
-import { PermissionGate } from './components/auth/permission-gate';
+import { useAuthStore, usePlatformStore } from './lib/store';
 
 const LegacyIdentityRedirect: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -36,6 +38,14 @@ const LegacyIdentityRedirect: React.FC = () => {
   };
   const tab = searchParams.get('tab') || 'organizations';
   return <Navigate to={legacyTabs[tab] || '/customers'} replace />;
+};
+
+const LegacyApplicationRedirect: React.FC<{ section?: string }> = ({ section }) => {
+  const selectedProductId = usePlatformStore((state) => state.selectedProductId);
+  const target = selectedProductId
+    ? `/applications/${encodeURIComponent(selectedProductId)}${section ? `/${section}` : ''}`
+    : '/applications';
+  return <Navigate to={target} replace />;
 };
 
 const queryClient = new QueryClient({
@@ -79,30 +89,40 @@ export default function App() {
                   </ProtectedRoute>
                 }
               >
-                <Route path="/" element={<Navigate to="/overview" replace />} />
-                <Route path="/overview" element={<PermissionGate permission="analytics:read"><OverviewPage /></PermissionGate>} />
-                <Route path="/products" element={<PermissionGate permission="products:read"><ProductsPage /></PermissionGate>} />
-                <Route path="/licenses" element={<PermissionGate permission="licenses:read"><LicensesPage /></PermissionGate>} />
-                <Route path="/activations" element={<Navigate to="/licenses" replace />} />
-                <Route path="/trials" element={<PermissionGate permission="trials:read"><TrialsPage /></PermissionGate>} />
-                <Route path="/keys" element={<PermissionGate permission="keys:read"><KeysPage /></PermissionGate>} />
-                <Route path="/releases" element={<PermissionGate permission="releases:read"><ReleasesPage /></PermissionGate>} />
+                <Route path="/" element={<Navigate to="/applications" replace />} />
+                <Route path="/applications" element={<ApplicationsPage />} />
+                <Route path="/applications/:productId" element={<ApplicationRouteBoundary />}>
+                  <Route index element={<ApplicationOverviewPage />} />
+                  <Route path="customers" element={<ApplicationCustomersPage />} />
+                  <Route path="plans" element={<ProductsPage />} />
+                  <Route path="licenses" element={<LicensesPage />} />
+                  <Route path="activations" element={<Navigate to="../licenses" replace />} />
+                  <Route path="keys" element={<KeysPage />} />
+                  <Route path="releases" element={<ReleasesPage />} />
+                </Route>
+                <Route path="/overview" element={<Navigate to="/applications" replace />} />
+                <Route path="/products" element={<Navigate to="/applications" replace />} />
+                <Route path="/licenses" element={<LegacyApplicationRedirect section="licenses" />} />
+                <Route path="/activations" element={<LegacyApplicationRedirect section="licenses" />} />
+                <Route path="/trials" element={<TrialsPage />} />
+                <Route path="/keys" element={<LegacyApplicationRedirect section="keys" />} />
+                <Route path="/releases" element={<LegacyApplicationRedirect section="releases" />} />
                 <Route path="/identity" element={<LegacyIdentityRedirect />} />
-                <Route path="/customers" element={<PermissionGate permission="organizations:read"><IdentityPage /></PermissionGate>} />
-                <Route path="/customers/products" element={<PermissionGate permission="organizations:read"><IdentityPage /></PermissionGate>} />
-                <Route path="/customers/access" element={<PermissionGate permission="members:read"><IdentityPage /></PermissionGate>} />
-                <Route path="/customers/employees" element={<PermissionGate permission="employees:read"><IdentityPage /></PermissionGate>} />
-                <Route path="/customers/roles" element={<PermissionGate permission="organization_roles:read"><IdentityPage /></PermissionGate>} />
+                <Route path="/customers" element={<IdentityPage />} />
+                <Route path="/customers/products" element={<IdentityPage />} />
+                <Route path="/customers/access" element={<IdentityPage />} />
+                <Route path="/customers/employees" element={<IdentityPage />} />
+                <Route path="/customers/roles" element={<IdentityPage />} />
                 <Route path="/organizations" element={<Navigate to="/customers" replace />} />
                 <Route path="/organizations/products" element={<Navigate to="/customers/products" replace />} />
                 <Route path="/organizations/access" element={<Navigate to="/customers/access" replace />} />
                 <Route path="/organizations/users" element={<Navigate to="/access/users" replace />} />
-                <Route path="/access/users" element={<PermissionGate permission="users:read"><IdentityPage /></PermissionGate>} />
+                <Route path="/access/users" element={<IdentityPage />} />
                 <Route path="/organizations/employees" element={<Navigate to="/customers/employees" replace />} />
                 <Route path="/organizations/roles" element={<Navigate to="/customers/roles" replace />} />
-                <Route path="/company" element={<PermissionGate permission="company:read"><CompanyManagementPage /></PermissionGate>} />
-                <Route path="/audit" element={<PermissionGate permission="audit:read"><AuditPage /></PermissionGate>} />
-                <Route path="/settings" element={<PermissionGate permission="settings:read"><SettingsPage /></PermissionGate>} />
+                <Route path="/company" element={<CompanyManagementPage />} />
+                <Route path="/audit" element={<AuditPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/account" element={<Navigate to="/settings" replace />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
