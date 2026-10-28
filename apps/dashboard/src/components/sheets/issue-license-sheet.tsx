@@ -6,12 +6,12 @@ import { usePlatformStore } from '@/lib/store';
 import { createLicenseSchema, type CreateLicenseFormValues } from '@/lib/schemas';
 import {
   useCreateLicenseMutation,
-  useProductsQuery,
-  useOrganizationsQuery,
+  useApplicationsQuery,
+  useCustomersQuery,
   useEditionsQuery,
   usePlansQuery,
-  useKeysByProductQuery,
-  useLicensesByProductQuery,
+  useKeysByApplicationQuery,
+  useLicensesByApplicationQuery,
   useLimitsQuery,
 } from '@/lib/queries';
 import {
@@ -37,38 +37,38 @@ import { Loader2 } from 'lucide-react';
 import { extractErrorMessage } from '@/lib/api';
 
 interface Props {
-  defaultProductId?: string | null;
-  defaultOrgId?: string | null;
+  defaultApplicationId?: string | null;
+  defaultCustomerId?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export const IssueLicenseSheet: React.FC<Props> = ({
-  defaultProductId,
-  defaultOrgId,
+  defaultApplicationId,
+  defaultCustomerId,
   open,
   onOpenChange,
 }) => {
   const {
-    data: products = [],
-    isLoading: productsLoading,
-    isError: productsError,
-    error: productsErrorDetails,
-  } = useProductsQuery();
+    data: applications = [],
+    isLoading: applicationsLoading,
+    isError: applicationsError,
+    error: applicationsErrorDetails,
+  } = useApplicationsQuery();
   const {
-    data: organizations = [],
-    isLoading: organizationsLoading,
-    isError: organizationsError,
-    error: organizationsErrorDetails,
-  } = useOrganizationsQuery();
-  const { selectedOrgId: activeOrganizationId } = usePlatformStore();
+    data: customers = [],
+    isLoading: customersLoading,
+    isError: customersError,
+    error: customersErrorDetails,
+  } = useCustomersQuery();
+  const { selectedCustomerId } = usePlatformStore();
 
-  const activeProdId = defaultProductId || products[0]?.id || '';
-  const requestedOrgId = defaultOrgId || activeOrganizationId;
-  const activeOrgId = organizations.some(
-    (organization) => organization.id === requestedOrgId && organization.status === 'active',
+  const activeProdId = defaultApplicationId || applications[0]?.id || '';
+  const requestedCustomerId = defaultCustomerId || selectedCustomerId;
+  const validCustomerId = customers.some(
+    (customer) => customer.id === requestedCustomerId && customer.status === 'active',
   )
-    ? requestedOrgId!
+    ? requestedCustomerId!
     : '';
 
   const {
@@ -81,19 +81,19 @@ export const IssueLicenseSheet: React.FC<Props> = ({
   } = useForm<CreateLicenseFormValues>({
     resolver: zodResolver(createLicenseSchema),
     defaultValues: {
-      product_id: activeProdId,
-      organization_id: activeOrgId,
+      application_id: activeProdId,
+      customer_id: validCustomerId,
       limits: [],
       offline_allowed: true,
       offline_grace_period_days: 14,
     },
   });
 
-  const selectedProdId = watch('product_id') || activeProdId;
-  const selectedOrgId = watch('organization_id') || activeOrgId;
+  const selectedProdId = watch('application_id') || activeProdId;
+  const selectedCustomerIdValue = watch('customer_id') || validCustomerId;
   const selectedEditionId = watch('edition_id') || '';
   const selectedPlanId = watch('plan_id') || '';
-  const selectedKeyId = watch('product_key_id') || '';
+  const selectedKeyId = watch('application_key_id') || '';
   const selectedLimits = watch('limits') || [];
 
   const {
@@ -109,31 +109,31 @@ export const IssueLicenseSheet: React.FC<Props> = ({
     error: plansErrorDetails,
   } = usePlansQuery(selectedProdId);
   const {
-    data: productKeys = [],
-    isLoading: productKeysLoading,
-    isError: productKeysError,
-    error: productKeysErrorDetails,
-  } = useKeysByProductQuery(selectedProdId, selectedOrgId);
+    data: applicationKeys = [],
+    isLoading: applicationKeysLoading,
+    isError: applicationKeysError,
+    error: applicationKeysErrorDetails,
+  } = useKeysByApplicationQuery(selectedProdId, selectedCustomerIdValue);
   const {
     data: existingLicenses = [],
     isLoading: licensesLoading,
     isError: licensesError,
     error: licensesErrorDetails,
-  } = useLicensesByProductQuery(selectedProdId, selectedOrgId);
+  } = useLicensesByApplicationQuery(selectedProdId, selectedCustomerIdValue);
   const {
     data: limitDefinitions = [],
     isLoading: limitsLoading,
     isError: limitsError,
     error: limitsErrorDetails,
   } = useLimitsQuery(selectedProdId);
-  const selectedKey = productKeys.find((key) => key.id === selectedKeyId);
+  const selectedKey = applicationKeys.find((key) => key.id === selectedKeyId);
   const licensedKeyIds = new Set(
-    existingLicenses.flatMap((license) => license.product_key_id ? [license.product_key_id] : []),
+    existingLicenses.flatMap((license) => license.application_key_id ? [license.application_key_id] : []),
   );
-  const availableKeys = productKeys.filter(
+  const availableKeys = applicationKeys.filter(
     (key) =>
-      key.issued_to_organization_id === selectedOrgId &&
-      key.key_type === 'organization_bound' &&
+      key.issued_to_customer_id === selectedCustomerIdValue &&
+      key.key_type === 'customer_bound' &&
       key.status === 'issued' &&
       !licensedKeyIds.has(key.id) &&
       (!key.expires_at || new Date(key.expires_at).getTime() > Date.now()),
@@ -144,9 +144,9 @@ export const IssueLicenseSheet: React.FC<Props> = ({
   useEffect(() => {
     if (!open) return;
     reset({
-      product_id: activeProdId,
-      organization_id: activeOrgId,
-      product_key_id: '',
+      application_id: activeProdId,
+      customer_id: validCustomerId,
+      application_key_id: '',
       edition_id: '',
       plan_id: '',
       limits: [],
@@ -155,7 +155,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
       valid_from: '',
       valid_until: '',
     });
-  }, [open, activeProdId, activeOrgId, reset]);
+  }, [open, activeProdId, validCustomerId, reset]);
 
   const toDateTimeLocal = (date: Date) => {
     const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
@@ -176,9 +176,9 @@ export const IssueLicenseSheet: React.FC<Props> = ({
       });
 
       await mutation.mutateAsync({
-        product_id: data.product_id,
-        organization_id: data.organization_id,
-        product_key_id: data.product_key_id,
+        application_id: data.application_id,
+        customer_id: data.customer_id,
+        application_key_id: data.application_key_id,
         edition_id: data.edition_id && data.edition_id.trim() !== '' ? data.edition_id : undefined,
         plan_id: data.plan_id && data.plan_id.trim() !== '' ? data.plan_id : undefined,
         limits,
@@ -217,14 +217,14 @@ export const IssueLicenseSheet: React.FC<Props> = ({
         </SheetHeader>
 
         <SheetBody>
-          {productsError && (
+          {applicationsError && (
             <p role="alert" className="mb-3 text-xs text-destructive">
-              {extractErrorMessage(productsErrorDetails, 'Failed to load products.')}
+              {extractErrorMessage(applicationsErrorDetails, 'Failed to load applications.')}
             </p>
           )}
-          {organizationsError && (
+          {customersError && (
             <p role="alert" className="mb-3 text-xs text-destructive">
-              {extractErrorMessage(organizationsErrorDetails, 'Failed to load organizations.')}
+              {extractErrorMessage(customersErrorDetails, 'Failed to load customers.')}
             </p>
           )}
           {editionsError && (
@@ -242,9 +242,9 @@ export const IssueLicenseSheet: React.FC<Props> = ({
               {extractErrorMessage(limitsErrorDetails, 'Failed to load plan limits.')}
             </p>
           )}
-          {productKeysError && (
+          {applicationKeysError && (
             <p role="alert" className="mb-3 text-xs text-destructive">
-              {extractErrorMessage(productKeysErrorDetails, 'Failed to load product keys.')}
+              {extractErrorMessage(applicationKeysErrorDetails, 'Failed to load application keys.')}
             </p>
           )}
           {licensesError && (
@@ -252,53 +252,53 @@ export const IssueLicenseSheet: React.FC<Props> = ({
               {extractErrorMessage(licensesErrorDetails, 'Failed to check existing license assignments.')}
             </p>
           )}
-          {!organizationsLoading && organizations.length === 0 && !organizationsError && (
+          {!customersLoading && customers.length === 0 && !customersError && (
             <p role="status" className="mb-3 text-xs text-amber-600 dark:text-amber-400">
-              Create an active organization before issuing a license.
+              Create an active customer before issuing a license.
             </p>
           )}
-          {!selectedOrgId && organizations.length > 0 && (
+          {!selectedCustomerId && customers.length > 0 && (
             <p role="status" className="mb-3 text-xs text-muted-foreground">
-              Select an active organization to load its direct product keys.
+              Select an active customer to load its direct application keys.
             </p>
           )}
           <form id="issue-license-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">Product *</Label>
+                <Label className="text-xs font-medium text-foreground">Application *</Label>
                 <Select
                   value={selectedProdId}
                   onValueChange={(val) => {
-                    setValue('product_id', val);
+                    setValue('application_id', val);
                     setValue('edition_id', '');
                     setValue('plan_id', '');
-                    setValue('product_key_id', '');
+                    setValue('application_key_id', '');
                     setValue('limits', []);
                     setValue('valid_from', '');
                     setValue('valid_until', '');
                   }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
-                    <SelectValue placeholder="Select product..." />
+                    <SelectValue placeholder="Select application..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {products.map((p) => (
+                    {applications.map((p) => (
                       <SelectItem key={p.id} value={p.id} className="text-xs">
                         {p.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {errors.product_id && <p className="text-[11px] text-destructive">{errors.product_id.message}</p>}
+                {errors.application_id && <p className="text-[11px] text-destructive">{errors.application_id.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">Customer Organization *</Label>
+                <Label className="text-xs font-medium text-foreground">Customer Customer *</Label>
                 <Select
-                  value={selectedOrgId}
+                  value={selectedCustomerId}
                   onValueChange={(val) => {
-                    setValue('organization_id', val);
-                    setValue('product_key_id', '');
+                    setValue('customer_id', val);
+                    setValue('application_key_id', '');
                     setValue('plan_id', '');
                     setValue('edition_id', '');
                     setValue('limits', []);
@@ -307,29 +307,29 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                   }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
-                    <SelectValue placeholder="Select organization..." />
+                    <SelectValue placeholder="Select customer..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {organizations.filter((org) => org.status === 'active').map((org) => (
+                    {customers.filter((org) => org.status === 'active').map((org) => (
                       <SelectItem key={org.id} value={org.id} className="text-xs">
                         {org.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {errors.organization_id && <p className="text-[11px] text-destructive">{errors.organization_id.message}</p>}
+                {errors.customer_id && <p className="text-[11px] text-destructive">{errors.customer_id.message}</p>}
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">Product Key</Label>
+              <Label className="text-xs font-medium text-foreground">Application Key</Label>
               <Select
                 value={selectedKeyId}
-                disabled={!selectedOrgId || productKeysLoading || productKeysError}
+                disabled={!selectedCustomerId || applicationKeysLoading || applicationKeysError}
                 onValueChange={(val) => {
                   const keyId = val;
-                  const key = productKeys.find((item) => item.id === keyId);
-                  setValue('product_key_id', keyId);
+                  const key = applicationKeys.find((item) => item.id === keyId);
+                  setValue('application_key_id', keyId);
                   setValue('plan_id', '');
                   setValue('edition_id', '');
                   setValue('limits', []);
@@ -357,7 +357,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                 }}
               >
                 <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
-                  <SelectValue placeholder={productKeysLoading || licensesLoading ? 'Loading keys...' : 'Select a direct key...'} />
+                  <SelectValue placeholder={applicationKeysLoading || licensesLoading ? 'Loading keys...' : 'Select a direct key...'} />
                 </SelectTrigger>
                 <SelectContent>
                   {availableKeys.map((key) => (
@@ -367,18 +367,18 @@ export const IssueLicenseSheet: React.FC<Props> = ({
                   ))}
                 </SelectContent>
               </Select>
-              {errors.product_key_id && <p className="text-[11px] text-destructive">{errors.product_key_id.message}</p>}
+              {errors.application_key_id && <p className="text-[11px] text-destructive">{errors.application_key_id.message}</p>}
               {selectedKey && (
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  This key is linked to this organization. Its license term
+                  This key is linked to this customer. Its license term
                   {selectedKey.license_validity_days
                     ? ` is set to ${selectedKey.license_validity_days} days from issuance.`
                     : ' is perpetual.'}
                 </p>
               )}
-              {selectedOrgId && !productKeysLoading && !licensesLoading && availableKeys.length === 0 && !productKeysError && !licensesError && (
+              {selectedCustomerId && !applicationKeysLoading && !licensesLoading && availableKeys.length === 0 && !applicationKeysError && !licensesError && (
                 <p role="status" className="text-[11px] leading-relaxed text-muted-foreground">
-                  No unassigned, unexpired direct keys are available for this organization. Reseller keys are claimed by the customer and create their own license.
+                  No unassigned, unexpired direct keys are available for this customer. Reseller keys are claimed by the customer and create their own license.
                 </p>
               )}
             </div>
@@ -470,7 +470,7 @@ export const IssueLicenseSheet: React.FC<Props> = ({
             <div className="space-y-2">
               <Label className="text-xs font-medium text-foreground">Plan Limits and Manual Overrides</Label>
               {limitDefinitions.length === 0 && !limitsLoading && !limitsError ? (
-                <p className="text-[11px] text-muted-foreground">No limit definitions configured for this product.</p>
+                <p className="text-[11px] text-muted-foreground">No limit definitions configured for this application.</p>
               ) : limitDefinitions.map((definition) => {
                 const configuredLimit = selectedLimits.find(
                   (limit) => limit.limit_definition_id === definition.id,
@@ -559,21 +559,21 @@ export const IssueLicenseSheet: React.FC<Props> = ({
             disabled={
               isSubmitting ||
               mutation.isPending ||
-              productsLoading ||
-              organizationsLoading ||
+              applicationsLoading ||
+              customersLoading ||
               !selectedProdId ||
-              !selectedOrgId ||
+              !selectedCustomerId ||
               editionsLoading ||
               plansLoading ||
               limitsLoading ||
-              productKeysLoading ||
+              applicationKeysLoading ||
               licensesLoading ||
-              productsError ||
-              organizationsError ||
+              applicationsError ||
+              customersError ||
               editionsError ||
               plansError ||
               limitsError ||
-              productKeysError ||
+              applicationKeysError ||
               licensesError
             }
             className="text-xs h-9 gap-1.5 font-medium"

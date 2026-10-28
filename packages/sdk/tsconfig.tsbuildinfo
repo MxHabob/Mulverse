@@ -1,1 +1,1 @@
-{"root":["./src/client.gen.ts","./src/index.ts","./src/sdk.gen.ts","./src/types.gen.ts"],"version":"5.9.3"}
+{"root":["./src/index.ts","./src/gen/client.gen.ts","./src/gen/index.ts","./src/gen/sdk.gen.ts","./src/gen/types.gen.ts"],"version":"5.9.3"}

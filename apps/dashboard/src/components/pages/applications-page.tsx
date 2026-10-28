@@ -5,20 +5,20 @@ import { Badge } from '@mulverse/ui/components/badge';
 import { Button } from '@mulverse/ui/components/button';
 import { Card, CardContent } from '@mulverse/ui/components/card';
 import { ListSkeleton } from '@/components/loading/data-skeletons';
-import { useProductsQuery } from '@/lib/queries';
+import { useApplicationsQuery } from '@/lib/queries';
 import { openSheet } from '@/lib/sheets';
 import { extractErrorMessage } from '@/lib/api';
 
-const formatProductType = (type: string) =>
+const formatApplicationType = (type: string) =>
   type.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 export const ApplicationsPage: React.FC = () => {
   const {
-    data: products = [],
+    data: applications = [],
     isLoading,
     isError,
     error,
-  } = useProductsQuery();
+  } = useApplicationsQuery();
 
   return (
     <div className="space-y-5">
@@ -26,7 +26,7 @@ export const ApplicationsPage: React.FC = () => {
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">Applications</h1>
         </div>
-        <Button onClick={() => openSheet('create-product')} size="sm" className="gap-2">
+        <Button onClick={() => openSheet('create-application')} size="sm" className="gap-2">
           <Plus className="h-4 w-4" />
           New application
         </Button>
@@ -40,7 +40,7 @@ export const ApplicationsPage: React.FC = () => {
             {extractErrorMessage(error, 'Failed to load applications.')}
           </CardContent>
         </Card>
-      ) : products.length === 0 ? (
+      ) : applications.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
@@ -52,7 +52,7 @@ export const ApplicationsPage: React.FC = () => {
                 Create an application to start managing its commercial and operational data.
               </p>
             </div>
-            <Button onClick={() => openSheet('create-product')} variant="outline" className="gap-2">
+            <Button onClick={() => openSheet('create-application')} variant="outline" className="gap-2">
               <Plus className="h-4 w-4" />
               Create application
             </Button>
@@ -60,10 +60,10 @@ export const ApplicationsPage: React.FC = () => {
         </Card>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {products.map((product) => (
+          {applications.map((application) => (
             <Link
-              key={product.id}
-              to={`/applications/${encodeURIComponent(product.id)}`}
+              key={application.id}
+              to={`/applications/${encodeURIComponent(application.id)}`}
               className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Card className="h-full transition-colors group-hover:border-primary/40">
@@ -74,9 +74,9 @@ export const ApplicationsPage: React.FC = () => {
                         <Box className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
-                        <h2 className="truncate font-semibold text-foreground">{product.name}</h2>
+                        <h2 className="truncate font-semibold text-foreground">{application.name}</h2>
                         <p className="truncate font-mono text-xs text-muted-foreground">
-                          {product.stable_key}
+                          {application.stable_key}
                         </p>
                       </div>
                     </div>
@@ -84,13 +84,13 @@ export const ApplicationsPage: React.FC = () => {
                   </div>
 
                   <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">
-                    {product.description || 'Manage customers, plans, licensing, and releases for this application.'}
+                    {application.description || 'Manage customers, plans, licensing, and releases for this application.'}
                   </p>
 
                   <div className="mt-auto flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{formatProductType(product.product_type)}</Badge>
-                    <Badge variant={product.status === 'active' ? 'default' : 'secondary'}>
-                      {product.status}
+                    <Badge variant="outline">{formatApplicationType(application.application_type)}</Badge>
+                    <Badge variant={application.status === 'active' ? 'default' : 'secondary'}>
+                      {application.status}
                     </Badge>
                   </div>
                 </CardContent>

@@ -4,11 +4,11 @@ import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   listTrialDevices,
-  updateTrialDeviceOrganization,
+  updateTrialDeviceCustomer,
   updateTrialDeviceStatus,
   type TrialDeviceDto,
 } from '@mulverse/sdk';
-import { useOrganizationsQuery } from '@/lib/queries';
+import { useCustomersQuery } from '@/lib/queries';
 import { Badge } from '@mulverse/ui/components/badge';
 import { Button } from '@mulverse/ui/components/button';
 import { Card, CardContent } from '@mulverse/ui/components/card';
@@ -36,7 +36,7 @@ export const TrialsPage: React.FC = () => {
   const [search, setSearch] = useSearchFilter('q', '');
   const [statusFilter, setStatusFilter] = useStatusFilter('status', 'all');
   const queryClient = useQueryClient();
-  const { data: organizations = [] } = useOrganizationsQuery();
+  const { data: customers = [] } = useCustomersQuery();
   const {
     data: devices = [],
     isLoading,
@@ -70,18 +70,18 @@ export const TrialsPage: React.FC = () => {
     }),
   });
 
-  const organizationMutation = useMutation({
-    mutationFn: async ({ device, organizationId }: { device: TrialDeviceDto; organizationId: string | null }) => {
-      const response = await updateTrialDeviceOrganization({
+  const customerMutation = useMutation({
+    mutationFn: async ({ device, customerId }: { device: TrialDeviceDto; customerId: string | null }) => {
+      const response = await updateTrialDeviceCustomer({
         path: { id: device.id },
-        body: { organization_id: organizationId },
+        body: { customer_id: customerId },
       });
       if (response.error) {
-        throw new Error(extractErrorMessage(response.error, 'Failed to update trial organization'));
+        throw new Error(extractErrorMessage(response.error, 'Failed to update trial customer'));
       }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trial-devices'] }),
-    onError: (mutationError) => toast.error('Failed to update trial organization', {
+    onError: (mutationError) => toast.error('Failed to update trial customer', {
       description: extractErrorMessage(mutationError),
     }),
   });
@@ -90,7 +90,7 @@ export const TrialsPage: React.FC = () => {
     if (statusFilter !== 'all' && device.status.toLowerCase() !== statusFilter) return false;
     if (!search) return true;
     const query = search.toLowerCase();
-    return [device.machine_label, device.installation_id, device.organization_id, device.platform]
+    return [device.machine_label, device.installation_id, device.customer_id, device.platform]
       .some((value) => value?.toLowerCase().includes(query));
   }), [devices, search, statusFilter]);
 
@@ -134,7 +134,7 @@ export const TrialsPage: React.FC = () => {
               <TableHeader>
                 <TableRow className="border-border hover:bg-transparent">
                   <TableHead>Device</TableHead>
-                  <TableHead>Organization</TableHead>
+                  <TableHead>Customer</TableHead>
                   <TableHead>Platform / Version</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Trial ends</TableHead>
@@ -155,33 +155,33 @@ export const TrialsPage: React.FC = () => {
                       <TableCell className="font-mono text-xs">
                         <div className="flex min-w-40 items-center gap-2">
                           <span className="min-w-0 flex-1 truncate">
-                            {organizations.find((organization) => organization.id === device.organization_id)?.name
-                              ?? (device.organization_id || 'Unassigned')}
+                            {customers.find((customer) => customer.id === device.customer_id)?.name
+                              ?? (device.customer_id || 'Unassigned')}
                           </span>
                           <Select
-                            value={device.organization_id ?? 'none'}
-                            onValueChange={(value) => organizationMutation.mutate({
+                            value={device.customer_id ?? 'none'}
+                            onValueChange={(value) => customerMutation.mutate({
                               device,
-                              organizationId: value === 'none' ? null : value,
+                              customerId: value === 'none' ? null : value,
                             })}
-                            disabled={organizationMutation.isPending}
+                            disabled={customerMutation.isPending}
                           >
                             <SelectTrigger
                               className="h-7 w-36 shrink-0 border-transparent px-1 text-xs"
-                              aria-label="Change trial organization"
-                              title="Change trial organization"
+                              aria-label="Change trial customer"
+                              title="Change trial customer"
                             >
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="none">Unassigned</SelectItem>
-                              {organizations
-                                .filter((organization) =>
-                                  organization.status === 'active' || organization.id === device.organization_id,
+                              {customers
+                                .filter((customer) =>
+                                  customer.status === 'active' || customer.id === device.customer_id,
                                 )
-                                .map((organization) => (
-                                  <SelectItem key={organization.id} value={organization.id}>
-                                    {organization.name}
+                                .map((customer) => (
+                                  <SelectItem key={customer.id} value={customer.id}>
+                                    {customer.name}
                                   </SelectItem>
                                 ))}
                             </SelectContent>

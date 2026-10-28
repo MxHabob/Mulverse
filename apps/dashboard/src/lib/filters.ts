@@ -21,7 +21,7 @@ export const useTabFilter = (key = 'tab', defaultValue = 'overview') => {
   );
 };
 
-export const useProductFilter = (key = 'productId', defaultValue = '') => {
+export const useApplicationFilter = (key = 'applicationId', defaultValue = '') => {
   return useQueryState(
     key,
     parseAsString.withDefault(defaultValue).withOptions({ shallow: true, history: 'replace' })

@@ -15,7 +15,7 @@ import {
 import { useCompanyDepartmentResourcesQuery, useCompanyDepartmentsQuery,
 useCompanyEmployeesQuery, useCompanyRolesQuery, useCreateCompanyDepartmentMutation,
 useCreateCompanyEmployeeMutation, useCreateCompanyRoleMutation,
-  useOrganizationsQuery, usePermissionsQuery, useProductsQuery,
+  useCustomersQuery, usePermissionsQuery, useApplicationsQuery,
   useUpdateCompanyDepartmentResourcesMutation, useUsersQuery,
 } from '@/lib/queries';
 import { extractErrorMessage } from '@/lib/api';
@@ -26,10 +26,10 @@ const permissionScopeLabel = (scope: string) => {
   switch (scope) {
     case 'platform':
       return 'Mulverse platform';
-    case 'organization':
-      return 'Assigned customer organizations';
-    case 'product':
-      return 'Assigned products';
+    case 'customer':
+      return 'Assigned customers';
+    case 'application':
+      return 'Assigned applications';
     default:
       return `Scope: ${scope}`;
   }
@@ -41,16 +41,16 @@ const permissionResourceLabel = (resource: string) => {
     audit: 'Audit trail',
     company: 'Company teams',
     company_roles: 'Company roles',
-    deployments: 'Product deployments',
+    deployments: 'Application deployments',
     employees: 'Employees',
-    keys: 'Product keys',
+    keys: 'Application keys',
     licenses: 'Licenses',
-    members: 'Organization members',
-    organization_roles: 'Customer roles',
-    organizations: 'Customers',
-    products: 'Product catalog',
+    members: 'Customer members',
+    customer_roles: 'Customer roles',
+    customers: 'Customers',
+    applications: 'Applications',
     rbac: 'Platform access control',
-    releases: 'Product releases',
+    releases: 'Application releases',
     settings: 'Engine settings',
     signing: 'Signing authority',
     trials: 'Trial devices',
@@ -78,8 +78,8 @@ export const CompanyManagementPage: React.FC = () => {
   const { data: departments = [] } = departmentsQuery;
   const { data: employees = [] } = employeesQuery;
   const { data: roles = [] } = rolesQuery;
-  const { data: products = [] } = useProductsQuery();
-  const { data: organizations = [] } = useOrganizationsQuery();
+  const { data: applications = [] } = useApplicationsQuery();
+  const { data: customers = [] } = useCustomersQuery();
   const { data: users = [] } = useUsersQuery();
   const { data: permissions = [] } = usePermissionsQuery();
   const [departmentId, setDepartmentId] = useState('');
@@ -95,8 +95,8 @@ export const CompanyManagementPage: React.FC = () => {
   const [departmentName, setDepartmentName] = useState('');
   const [departmentCode, setDepartmentCode] = useState('');
   const [departmentDescription, setDepartmentDescription] = useState('');
-  const [productIds, setProductIds] = useState<string[]>([]);
-  const [organizationIds, setOrganizationIds] = useState<string[]>([]);
+  const [applicationIds, setApplicationIds] = useState<string[]>([]);
+  const [customerIds, setCustomerIds] = useState<string[]>([]);
   const [employeeUserId, setEmployeeUserId] = useState('');
   const [employeeDepartmentId, setEmployeeDepartmentId] = useState('');
   const [employeeNumber, setEmployeeNumber] = useState('');
@@ -109,8 +109,8 @@ export const CompanyManagementPage: React.FC = () => {
 
   useEffect(() => {
     if (resourcesQuery.data) {
-      setProductIds(resourcesQuery.data.product_ids);
-      setOrganizationIds(resourcesQuery.data.organization_ids);
+      setApplicationIds(resourcesQuery.data.application_ids);
+      setCustomerIds(resourcesQuery.data.customer_ids);
     }
   }, [resourcesQuery.data]);
 
@@ -151,8 +151,8 @@ export const CompanyManagementPage: React.FC = () => {
     try {
       await updateResources.mutateAsync({
         departmentId: selectedDepartmentId,
-        product_ids: productIds,
-        organization_ids: organizationIds,
+        application_ids: applicationIds,
+        customer_ids: customerIds,
       });
       toast.success('Department access updated');
     } catch (error: unknown) {
@@ -216,7 +216,7 @@ export const CompanyManagementPage: React.FC = () => {
           <h1 className="text-lg font-semibold">Company teams</h1>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Organize your workforce by department and assign each team the products and customers it manages.
+          Organize your workforce by department and assign each team the applications and customers it manages.
           Customer memberships and customer roles remain separate.
         </p>
       </header>
@@ -280,26 +280,26 @@ export const CompanyManagementPage: React.FC = () => {
             ) : (
               <>
                 <div className="space-y-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Products</h3>
-                  {products.map((product) => (
-                    <label key={product.id} className="flex items-center gap-2 text-sm">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Applications</h3>
+                  {applications.map((application) => (
+                    <label key={application.id} className="flex items-center gap-2 text-sm">
                       <Checkbox
-                        checked={productIds.includes(product.id)}
-                        onCheckedChange={(checked) => toggleSelection(productIds, setProductIds, product.id, checked)}
+                        checked={applicationIds.includes(application.id)}
+                        onCheckedChange={(checked) => toggleSelection(applicationIds, setApplicationIds, application.id, checked)}
                       />
-                      {product.name}
+                      {application.name}
                     </label>
                   ))}
                 </div>
                 <div className="space-y-2">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Customers</h3>
-                  {organizations.map((organization) => (
-                    <label key={organization.id} className="flex items-center gap-2 text-sm">
+                  {customers.map((customer) => (
+                    <label key={customer.id} className="flex items-center gap-2 text-sm">
                       <Checkbox
-                        checked={organizationIds.includes(organization.id)}
-                        onCheckedChange={(checked) => toggleSelection(organizationIds, setOrganizationIds, organization.id, checked)}
+                        checked={customerIds.includes(customer.id)}
+                        onCheckedChange={(checked) => toggleSelection(customerIds, setCustomerIds, customer.id, checked)}
                       />
-                      {organization.name}
+                      {customer.name}
                     </label>
                   ))}
                 </div>
@@ -379,7 +379,7 @@ export const CompanyManagementPage: React.FC = () => {
               </Select>
               <div className="max-h-72 space-y-2 overflow-y-auto rounded-lg border border-border p-3">
                 <p className="mb-3 text-xs leading-5 text-muted-foreground">
-                  These rights apply to employees assigned this department role. Resource access is limited to products and customer organizations granted to the department.
+                  These rights apply to employees assigned this department role. Resource access is limited to applications and customers granted to the department.
                 </p>
                 {permissions.map((permission) => (
                   <label key={permission.id} className="flex cursor-pointer items-start gap-2.5 rounded-md p-2 hover:bg-muted/40">

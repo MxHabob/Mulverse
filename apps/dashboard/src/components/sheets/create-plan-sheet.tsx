@@ -30,22 +30,22 @@ import {
 } from '@mulverse/ui/components/select';
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
-import type { ProductPlan } from '@mulverse/sdk';
+import type { ApplicationPlan } from '@mulverse/sdk';
 
 interface Props {
-  productId: string;
-  editPlan?: ProductPlan;
+  applicationId: string;
+  editPlan?: ApplicationPlan;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, onOpenChange }) => {
-  const { data: editions = [] } = useEditionsQuery(productId);
-  const { data: entitlements = [] } = useEntitlementsQuery(productId);
-  const { data: limits = [] } = useLimitsQuery(productId);
+export const CreatePlanSheet: React.FC<Props> = ({ applicationId, editPlan, open, onOpenChange }) => {
+  const { data: editions = [] } = useEditionsQuery(applicationId);
+  const { data: entitlements = [] } = useEntitlementsQuery(applicationId);
+  const { data: limits = [] } = useLimitsQuery(applicationId);
   const featureEntitlements = entitlements;
-  const createMutation = useCreatePlanMutation(productId);
-  const updateMutation = useUpdatePlanMutation(productId);
+  const createMutation = useCreatePlanMutation(applicationId);
+  const updateMutation = useUpdatePlanMutation(applicationId);
 
   const {
     register,
@@ -140,7 +140,7 @@ export const CreatePlanSheet: React.FC<Props> = ({ productId, editPlan, open, on
       onOpenChange(false);
     } catch (err: any) {
       toast.error('Failed to create plan', {
-        description: err?.message || 'Could not save product plan.',
+        description: err?.message || 'Could not save application plan.',
       });
     }
   };

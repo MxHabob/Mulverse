@@ -7,8 +7,8 @@ import { generateKeySchema, type GenerateKeyFormValues } from '@/lib/schemas';
 import { extractErrorMessage } from '@/lib/api';
 import {
   useGenerateKeyMutation,
-  useProductsQuery,
-  useOrganizationsQuery,
+  useApplicationsQuery,
+  useCustomersQuery,
   useEditionsQuery,
   usePlansQuery,
 } from '@/lib/queries';
@@ -34,15 +34,15 @@ import {
 import { Label } from '@mulverse/ui/components/label';
 
 interface Props {
-  defaultProductId?: string | null;
+  defaultApplicationId?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOpenChange }) => {
-  const { data: products = [] } = useProductsQuery();
-  const { data: organizations = [] } = useOrganizationsQuery();
-  const { selectedOrgId: activeOrganizationId } = usePlatformStore();
+export const GenerateKeySheet: React.FC<Props> = ({ defaultApplicationId, open, onOpenChange }) => {
+  const { data: applications = [] } = useApplicationsQuery();
+  const { data: customers = [] } = useCustomersQuery();
+  const { selectedCustomerId } = usePlatformStore();
 
   const [generatedKeys, setGeneratedKeys] = useState<string[]>([]);
   const [generationError, setGenerationError] = useState<string | null>(null);
@@ -53,11 +53,11 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [keyType, setKeyType] = useState<'direct' | 'reseller'>('direct');
 
-  const activeProductId = defaultProductId || products[0]?.id || '';
-  const activeOrgId = organizations.some(
-    (organization) => organization.id === activeOrganizationId && organization.status === 'active',
+  const activeApplicationId = defaultApplicationId || applications[0]?.id || '';
+  const currentCustomerId = customers.some(
+    (customer) => customer.id === selectedCustomerId && customer.status === 'active',
   )
-    ? activeOrganizationId!
+    ? selectedCustomerId!
     : '';
 
   const {
@@ -70,8 +70,8 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
   } = useForm<GenerateKeyFormValues>({
     resolver: zodResolver(generateKeySchema),
     values: {
-      product_id: activeProductId,
-      issued_to_organization_id: activeOrgId,
+      application_id: activeApplicationId,
+      issued_to_customer_id: currentCustomerId,
       validity_days: 365,
       license_validity_days: 365,
     },
@@ -80,10 +80,10 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
     },
   });
 
-  const selectedProdId = watch('product_id') || activeProductId;
+  const selectedProdId = watch('application_id') || activeApplicationId;
   const selectedEditionId = watch('edition_id') || '';
   const selectedPlanId = watch('plan_id') || '';
-  const selectedOrgId = watch('issued_to_organization_id') || '';
+  const selectedCustomerIdValue = watch('issued_to_customer_id') || '';
 
   const {
     data: editions = [],
@@ -99,8 +99,8 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
   const mutation = useGenerateKeyMutation(selectedProdId);
 
   const onSubmit = async (data: GenerateKeyFormValues) => {
-    if (keyType === 'direct' && !data.issued_to_organization_id) {
-      toast.error('Choose a customer organization for an organization-bound key.');
+    if (keyType === 'direct' && !data.issued_to_customer_id) {
+      toast.error('Choose a customer for an customer-bound key.');
       return;
     }
     const quantity = keyType === 'reseller' ? Number(batchSize) : 1;
@@ -120,8 +120,8 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
         const resp = await mutation.mutateAsync({
           edition_id: data.edition_id || undefined,
           plan_id: data.plan_id || undefined,
-          issued_to_organization_id: keyType === 'direct'
-            ? data.issued_to_organization_id
+          issued_to_customer_id: keyType === 'direct'
+            ? data.issued_to_customer_id
             : undefined,
           validity_days: data.validity_days,
           license_validity_days: data.license_validity_days,
@@ -132,7 +132,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
         createdKeys.push(resp.raw_key);
         setGeneratedKeys([...createdKeys]);
       } catch (err: unknown) {
-        const error = extractErrorMessage(err, 'Could not generate product key.');
+        const error = extractErrorMessage(err, 'Could not generate application key.');
         setGenerationError(error);
         setIsGenerating(false);
         toast.error('Key batch stopped', {
@@ -144,7 +144,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
 
     setIsGenerating(false);
     setGenerationComplete(true);
-    toast.success(quantity === 1 ? 'Product key generated' : `${quantity} product keys generated`, {
+    toast.success(quantity === 1 ? 'Application key generated' : `${quantity} application keys generated`, {
       description: 'Save or export the keys now. Plaintext keys cannot be retrieved after closing.',
     });
   };
@@ -156,17 +156,17 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
       if (!isGenerating && (copyId === 'all' || generatedKeys.length === 1)) {
         setHasSavedKeys(true);
       }
-      toast.info(copyId === 'all' ? 'Copied all product keys' : 'Copied product key');
+      toast.info(copyId === 'all' ? 'Copied all application keys' : 'Copied application key');
       setTimeout(() => setCopiedKey(null), 2000);
     } catch {
-      toast.error('Failed to copy product key');
+      toast.error('Failed to copy application key');
     }
   };
 
   const handleDownload = () => {
     if (generatedKeys.length === 0 || isGenerating) return;
     const csv = [
-      'product_key',
+      'application_key',
       ...generatedKeys.map((key) => `"${key.replaceAll('"', '""')}"`),
     ].join('\r\n');
     const url = URL.createObjectURL(
@@ -174,7 +174,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
     );
     const link = document.createElement('a');
     link.href = url;
-    link.download = `product-keys-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `application-keys-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setHasSavedKeys(true);
@@ -243,7 +243,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                       <Input
                         readOnly
                         value={key}
-                        aria-label={`Product key ${index + 1}`}
+                        aria-label={`Application key ${index + 1}`}
                         className="bg-card border-border text-xs font-mono text-foreground font-semibold tracking-wider h-9"
                       />
                       <Button
@@ -251,7 +251,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                         onClick={() => handleCopy(key, key)}
                         disabled={isGenerating}
                         variant="outline"
-                        aria-label={`Copy product key ${index + 1}`}
+                        aria-label={`Copy application key ${index + 1}`}
                         className="text-xs gap-1.5 shrink-0 border-border bg-card hover:bg-muted h-9 px-3"
                       >
                         {copiedKey === key ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
@@ -288,8 +288,8 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                 </div>
                 <p role="status" className="text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">
                   {keyType === 'reseller'
-                    ? 'This key can be claimed once by an organization. Its license term starts when it is claimed.'
-                    : 'Generating a key does not issue a license. To activate it, issue a license and select this key under Product Key.'}
+                    ? 'This key can be claimed once by an customer. Its license term starts when it is claimed.'
+                    : 'Generating a key does not issue a license. To activate it, issue a license and select this key under Application Key.'}
                 </p>
               </div>
             </div>
@@ -301,27 +301,27 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                 </p>
               )}
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">Product *</Label>
+                <Label className="text-xs font-medium text-foreground">Application *</Label>
                 <Select
                   value={selectedProdId}
                   onValueChange={(val) => {
-                    setValue('product_id', val);
+                    setValue('application_id', val);
                     setValue('edition_id', '');
                     setValue('plan_id', '');
                   }}
                 >
                   <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
-                    <SelectValue placeholder="Select product..." />
+                    <SelectValue placeholder="Select application..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {products.map((p) => (
+                    {applications.map((p) => (
                       <SelectItem key={p.id} value={p.id} className="text-xs">
                         {p.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {errors.product_id && <p className="text-[11px] text-destructive">{errors.product_id.message}</p>}
+                {errors.application_id && <p className="text-[11px] text-destructive">{errors.application_id.message}</p>}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -389,7 +389,7 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
                     className="h-8.5 text-xs"
                     onClick={() => setKeyType('direct')}
                   >
-                    Organization-bound
+                    Customer-bound
                   </Button>
                   <Button
                     type="button"
@@ -404,23 +404,23 @@ export const GenerateKeySheet: React.FC<Props> = ({ defaultProductId, open, onOp
 
               {keyType === 'direct' && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-foreground">Customer Organization *</Label>
+                  <Label className="text-xs font-medium text-foreground">Customer *</Label>
                   <Select
-                    value={selectedOrgId}
-                    onValueChange={(val) => setValue('issued_to_organization_id', val)}
+                    value={selectedCustomerIdValue}
+                    onValueChange={(val) => setValue('issued_to_customer_id', val)}
                   >
                     <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
-                      <SelectValue placeholder="Select customer organization..." />
+                      <SelectValue placeholder="Select customer..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {organizations.filter((org) => org.status === 'active').map((org) => (
+                      {customers.filter((org) => org.status === 'active').map((org) => (
                         <SelectItem key={org.id} value={org.id} className="text-xs">
                           {org.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  {errors.issued_to_organization_id && <p className="text-[11px] text-destructive">{errors.issued_to_organization_id.message}</p>}
+                  {errors.issued_to_customer_id && <p className="text-[11px] text-destructive">{errors.issued_to_customer_id.message}</p>}
                 </div>
               )}
 

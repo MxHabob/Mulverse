@@ -2,10 +2,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { extractErrorMessage, platformAdminRequest } from './api';
 import { useAuthStore } from './store';
 import {
-  listProducts,
-  createProduct,
-  updateProduct,
-  deleteProduct,
+  listApplications,
+  createApplication,
+  updateApplication,
+  deleteApplication,
   listEditions,
   createEdition,
   updateEdition,
@@ -20,24 +20,24 @@ import {
   deleteEntitlement,
   listLimits,
   createLimit,
-  listOrganizations,
-  createOrganization,
-  updateOrganization,
-  deleteOrganization,
-  listOrgProducts,
-  attachProductToOrg,
+  listCustomers,
+  createCustomer,
+  updateCustomer,
+  deleteCustomer,
+  listOrgApplications,
+  attachApplicationToOrg,
   listMembers,
   inviteMember,
-  listLicensesByProduct,
-  listLicensesByOrg,
+  listLicensesByApplication,
+  listLicensesByCustomer,
   createLicense,
   getLicenseDetails,
   updateLicense,
   renewLicense,
   revokeLicense,
   suspendLicense,
-  listKeysByOrg,
-  listKeysByProduct,
+  listKeysByCustomer,
+  listKeysByApplication,
   generateKey,
   updateKey,
   revokeKey,
@@ -53,18 +53,18 @@ import {
   createUser,
   updateUser,
   deleteUser,
-  listOrganizationEmployees as listEmployees,
-  createOrganizationEmployee as createEmployee,
-  listOrganizationDepartments as listDepartments,
-  listOrganizationRoles as listRoles,
-  createOrganizationRole as createRole,
+  listCustomerEmployees,
+  createCustomerEmployee,
+  listCustomerDepartments,
+  listCustomerRoles,
+  createCustomerRole,
   updateRole,
   deleteRole,
   listPermissions,
   listRecentAudit,
   getActivePublicKey,
-  type CreateProductRequest,
-  type UpdateProductRequest,
+  type CreateApplicationRequest,
+  type UpdateApplicationRequest,
   type CreateEditionRequest,
   type UpdateEditionRequest,
   type CreatePlanRequest,
@@ -72,10 +72,10 @@ import {
   type CreateEntitlementRequest,
   type CreateLimitRequest,
   type UpdateEntitlementRequest,
-  type CreateOrganizationRequest,
-  type UpdateOrganizationRequest,
-  type UpdateProductKeyRequest,
-  type AttachProductRequest,
+  type CreateCustomerRequest,
+  type UpdateCustomerRequest,
+  type UpdateApplicationKeyRequest,
+  type AttachApplicationRequest,
   type CreateLicenseRequest,
   type UpdateLicenseRequest,
   type GenerateKeyRequest,
@@ -92,30 +92,30 @@ import {
 // Query Keys
 export const queryKeys = {
   publicKey: ['publicKey'] as const,
-  products: ['products'] as const,
-  product: (id: string) => ['products', id] as const,
-  editions: (productId: string) => ['products', productId, 'editions'] as const,
-  plans: (productId: string) => ['products', productId, 'plans'] as const,
-  entitlements: (productId: string) => ['products', productId, 'entitlements'] as const,
-  limits: (productId: string) => ['products', productId, 'limits'] as const,
-  channels: (productId: string) => ['products', productId, 'channels'] as const,
-  releases: (productId: string) => ['products', productId, 'releases'] as const,
+  applications: ['applications'] as const,
+  application: (id: string) => ['applications', id] as const,
+  editions: (applicationId: string) => ['applications', applicationId, 'editions'] as const,
+  plans: (applicationId: string) => ['applications', applicationId, 'plans'] as const,
+  entitlements: (applicationId: string) => ['applications', applicationId, 'entitlements'] as const,
+  limits: (applicationId: string) => ['applications', applicationId, 'limits'] as const,
+  channels: (applicationId: string) => ['applications', applicationId, 'channels'] as const,
+  releases: (applicationId: string) => ['applications', applicationId, 'releases'] as const,
   artifacts: (releaseId: string) => ['releases', releaseId, 'artifacts'] as const,
-  productKeys: ['productKeys'] as const,
-  keysByProduct: (productId: string, orgId = 'all') =>
-    ['productKeys', 'product', productId, 'organization', orgId] as const,
+  applicationKeys: ['applicationKeys'] as const,
+  keysByApplication: (applicationId: string, customerId = 'all') =>
+    ['applicationKeys', 'application', applicationId, 'customer', customerId] as const,
   licenses: ['licenses'] as const,
-  licensesByProduct: (productId: string, orgId = 'all') =>
-    ['licenses', 'product', productId, 'organization', orgId] as const,
-  licensesByOrg: (orgId: string) => ['licenses', 'organization', orgId] as const,
+  licensesByApplication: (applicationId: string, customerId = 'all') =>
+    ['licenses', 'application', applicationId, 'customer', customerId] as const,
+  licensesByCustomer: (customerId: string) => ['licenses', 'customer', customerId] as const,
   licenseDetails: (licenseId: string) => ['licenses', licenseId, 'details'] as const,
-  organizations: ['organizations'] as const,
-  organizationProducts: (orgId: string) => ['organizations', orgId, 'products'] as const,
-  productOrganizations: (productId: string) => ['products', productId, 'organizations'] as const,
-  organizationMembers: (orgId: string) => ['organizations', orgId, 'members'] as const,
-  employees: (orgId: string) => ['organizations', orgId, 'employees'] as const,
-  departments: (orgId: string) => ['organizations', orgId, 'departments'] as const,
-  roles: (orgId: string) => ['organizations', orgId, 'roles'] as const,
+  customers: ['customers'] as const,
+  customerApplications: (customerId: string) => ['customers', customerId, 'applications'] as const,
+  applicationCustomers: (applicationId: string) => ['applications', applicationId, 'customers'] as const,
+  customerMembers: (customerId: string) => ['customers', customerId, 'members'] as const,
+  employees: (customerId: string) => ['customers', customerId, 'employees'] as const,
+  departments: (customerId: string) => ['customers', customerId, 'departments'] as const,
+  roles: (customerId: string) => ['customers', customerId, 'roles'] as const,
   permissions: ['permissions'] as const,
   users: ['users'] as const,
   audit: ['audit'] as const,
@@ -128,7 +128,7 @@ export const queryKeys = {
 
 export interface CompanyDepartment {
   id: string;
-  organization_id: null;
+  customer_id: null;
   parent_department_id: string | null;
   name: string;
   code: string;
@@ -140,7 +140,7 @@ export interface CompanyDepartment {
 
 export interface CompanyEmployee {
   id: string;
-  organization_id: null;
+  customer_id: null;
   user_id: string | null;
   department_id: string | null;
   manager_id: string | null;
@@ -160,8 +160,8 @@ export interface CompanyEmployee {
 
 export interface CompanyRole {
   id: string;
-  organization_id: null;
-  product_id: null;
+  customer_id: null;
+  application_id: null;
   department_id: string;
   name: string;
   slug: string;
@@ -173,8 +173,8 @@ export interface CompanyRole {
 
 export interface DepartmentResources {
   department_id: string;
-  product_ids: string[];
-  organization_ids: string[];
+  application_ids: string[];
+  customer_ids: string[];
 }
 
 const companyRequest = <T,>(path: string, init?: RequestInit) =>
@@ -226,18 +226,18 @@ export const useUpdateCompanyDepartmentResourcesMutation = () => {
   return useMutation({
     mutationFn: ({
       departmentId,
-      product_ids,
-      organization_ids,
+      application_ids,
+      customer_ids,
     }: {
       departmentId: string;
-      product_ids: string[];
-      organization_ids: string[];
+      application_ids: string[];
+      customer_ids: string[];
     }) =>
       companyRequest<DepartmentResources>(
         `/company/departments/${departmentId}/resources`,
         {
           method: 'PUT',
-          body: JSON.stringify({ product_ids, organization_ids }),
+          body: JSON.stringify({ application_ids, customer_ids }),
         },
       ),
     onSuccess: (resources) => {
@@ -285,20 +285,20 @@ export const useCreateCompanyRoleMutation = () => {
   });
 };
 
-export const useDeleteOrganizationMutation = () => {
+export const useDeleteCustomerMutation = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const resp = await deleteOrganization({ path: { id } });
+      const resp = await deleteCustomer({ path: { id } });
       if (resp.error) {
-        throw new Error(extractErrorMessage(resp.error, 'Failed to delete organization'));
+        throw new Error(extractErrorMessage(resp.error, 'Failed to delete customer'));
       }
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.organizations });
+      qc.invalidateQueries({ queryKey: queryKeys.customers });
       qc.invalidateQueries({ queryKey: queryKeys.licenses });
-      qc.invalidateQueries({ queryKey: queryKeys.productKeys });
+      qc.invalidateQueries({ queryKey: queryKeys.applicationKeys });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
@@ -323,32 +323,32 @@ export const usePublicKeyQuery = (enabled = true) => {
   });
 };
 
-export const useUpdateKeyMutation = () => {
+export const useUpdateApplicationKeyMutation = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, body }: { id: string; body: UpdateProductKeyRequest }) => {
+    mutationFn: async ({ id, body }: { id: string; body: UpdateApplicationKeyRequest }) => {
       const resp = await updateKey({ path: { id }, body });
       if (resp.error) {
-        throw new Error(extractErrorMessage(resp.error, 'Failed to update product key'));
+        throw new Error(extractErrorMessage(resp.error, 'Failed to update application key'));
       }
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.productKeys });
+      qc.invalidateQueries({ queryKey: queryKeys.applicationKeys });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
 // ==========================================
-// Products & Catalog Queries & Mutations
+// Applications & Catalog Queries & Mutations
 // ==========================================
-export const useProductsQuery = (enabled = true) => {
+export const useApplicationsQuery = (enabled = true) => {
   return useQuery({
-    queryKey: queryKeys.products,
+    queryKey: queryKeys.applications,
     queryFn: async () => {
-      const resp = await listProducts({});
-      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load products'));
+      const resp = await listApplications({});
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load applications'));
       return resp.data ?? [];
     },
     enabled,
@@ -372,112 +372,112 @@ export const useDeleteUserMutation = () => {
   });
 };
 
-export const useCreateProductMutation = () => {
+export const useCreateApplicationMutation = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: CreateProductRequest) => {
-      const resp = await createProduct({ body });
-      if (resp.error) throw new Error('Failed to create product');
+    mutationFn: async (body: CreateApplicationRequest) => {
+      const resp = await createApplication({ body });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to create application'));
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.products });
+      qc.invalidateQueries({ queryKey: queryKeys.applications });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useUpdateRoleMutation = (orgId: string) => {
+export const useUpdateRoleMutation = (customerId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ roleId, body }: { roleId: string; body: UpdateRoleRequest }) => {
-      const resp = await updateRole({ path: { id: orgId, role_id: roleId }, body });
+      const resp = await updateRole({ path: { id: customerId, role_id: roleId }, body });
       if (resp.error) {
         throw new Error(extractErrorMessage(resp.error, 'Failed to update role'));
       }
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.roles(orgId) });
+      qc.invalidateQueries({ queryKey: queryKeys.roles(customerId) });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useDeleteRoleMutation = (orgId: string) => {
+export const useDeleteRoleMutation = (customerId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (roleId: string) => {
-      const resp = await deleteRole({ path: { id: orgId, role_id: roleId } });
+      const resp = await deleteRole({ path: { id: customerId, role_id: roleId } });
       if (resp.error) {
         throw new Error(extractErrorMessage(resp.error, 'Failed to delete role'));
       }
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.roles(orgId) });
-      qc.invalidateQueries({ queryKey: queryKeys.organizationMembers(orgId) });
+      qc.invalidateQueries({ queryKey: queryKeys.roles(customerId) });
+      qc.invalidateQueries({ queryKey: queryKeys.customerMembers(customerId) });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useUpdateProductMutation = () => {
+export const useUpdateApplicationMutation = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, body }: { id: string; body: UpdateProductRequest }) => {
-      const resp = await updateProduct({ path: { id }, body });
-      if (resp.error) throw new Error('Failed to update product');
+    mutationFn: async ({ id, body }: { id: string; body: UpdateApplicationRequest }) => {
+      const resp = await updateApplication({ path: { id }, body });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to update application'));
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.products });
+      qc.invalidateQueries({ queryKey: queryKeys.applications });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useDeleteProductMutation = () => {
+export const useDeleteApplicationMutation = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const resp = await deleteProduct({ path: { id } });
-      if (resp.error) throw new Error('Failed to delete product');
+      const resp = await deleteApplication({ path: { id } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to delete application'));
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.products });
+      qc.invalidateQueries({ queryKey: queryKeys.applications });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useEditionsQuery = (productId?: string | null) => {
+export const useEditionsQuery = (applicationId?: string | null) => {
   return useQuery({
-    queryKey: queryKeys.editions(productId ?? ''),
+    queryKey: queryKeys.editions(applicationId ?? ''),
     queryFn: async () => {
-      if (!productId) return [];
-      const resp = await listEditions({ path: { product_id: productId } });
+      if (!applicationId) return [];
+      const resp = await listEditions({ path: { application_id: applicationId } });
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load editions'));
       return resp.data ?? [];
     },
-    enabled: !!productId,
+    enabled: !!applicationId,
   });
 };
 
-export const useCreateEditionMutation = (productId: string) => {
+export const useCreateEditionMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateEditionRequest) => {
-      const resp = await createEdition({ path: { product_id: productId }, body });
+      const resp = await createEdition({ path: { application_id: applicationId }, body });
       if (resp.error) throw new Error('Failed to create edition');
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.editions(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.editions(applicationId) });
     },
   });
 };
 
-export const useUpdateEditionMutation = (productId: string) => {
+export const useUpdateEditionMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, body }: { id: string; body: UpdateEditionRequest }) => {
@@ -486,12 +486,12 @@ export const useUpdateEditionMutation = (productId: string) => {
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.editions(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.editions(applicationId) });
     },
   });
 };
 
-export const useDeleteEditionMutation = (productId: string) => {
+export const useDeleteEditionMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
@@ -499,39 +499,39 @@ export const useDeleteEditionMutation = (productId: string) => {
       if (resp.error) throw new Error('Failed to delete edition');
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.editions(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.editions(applicationId) });
     },
   });
 };
 
-export const usePlansQuery = (productId?: string | null) => {
+export const usePlansQuery = (applicationId?: string | null) => {
   return useQuery({
-    queryKey: queryKeys.plans(productId ?? ''),
+    queryKey: queryKeys.plans(applicationId ?? ''),
     queryFn: async () => {
-      if (!productId) return [];
-      const resp = await listPlans({ path: { product_id: productId } });
+      if (!applicationId) return [];
+      const resp = await listPlans({ path: { application_id: applicationId } });
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load plans'));
       return resp.data ?? [];
     },
-    enabled: !!productId,
+    enabled: !!applicationId,
   });
 };
 
-export const useCreatePlanMutation = (productId: string) => {
+export const useCreatePlanMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreatePlanRequest) => {
-      const resp = await createPlan({ path: { product_id: productId }, body });
+      const resp = await createPlan({ path: { application_id: applicationId }, body });
       if (resp.error) throw new Error('Failed to create plan');
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.plans(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.plans(applicationId) });
     },
   });
 };
 
-export const useUpdatePlanMutation = (productId: string) => {
+export const useUpdatePlanMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, body }: { id: string; body: UpdatePlanRequest }) => {
@@ -540,12 +540,12 @@ export const useUpdatePlanMutation = (productId: string) => {
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.plans(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.plans(applicationId) });
     },
   });
 };
 
-export const useDeletePlanMutation = (productId: string) => {
+export const useDeletePlanMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
@@ -553,39 +553,39 @@ export const useDeletePlanMutation = (productId: string) => {
       if (resp.error) throw new Error('Failed to delete plan');
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.plans(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.plans(applicationId) });
     },
   });
 };
 
-export const useEntitlementsQuery = (productId?: string | null) => {
+export const useEntitlementsQuery = (applicationId?: string | null) => {
   return useQuery({
-    queryKey: queryKeys.entitlements(productId ?? ''),
+    queryKey: queryKeys.entitlements(applicationId ?? ''),
     queryFn: async () => {
-      if (!productId) return [];
-      const resp = await listEntitlements({ path: { product_id: productId } });
+      if (!applicationId) return [];
+      const resp = await listEntitlements({ path: { application_id: applicationId } });
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load entitlements'));
       return resp.data ?? [];
     },
-    enabled: !!productId,
+    enabled: !!applicationId,
   });
 };
 
-export const useCreateEntitlementMutation = (productId: string) => {
+export const useCreateEntitlementMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateEntitlementRequest) => {
-      const resp = await createEntitlement({ path: { product_id: productId }, body });
+      const resp = await createEntitlement({ path: { application_id: applicationId }, body });
       if (resp.error) throw new Error('Failed to create entitlement');
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.entitlements(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.entitlements(applicationId) });
     },
   });
 };
 
-export const useUpdateEntitlementMutation = (productId: string) => {
+export const useUpdateEntitlementMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, body }: { id: string; body: UpdateEntitlementRequest }) => {
@@ -594,12 +594,12 @@ export const useUpdateEntitlementMutation = (productId: string) => {
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.entitlements(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.entitlements(applicationId) });
     },
   });
 };
 
-export const useDeleteEntitlementMutation = (productId: string) => {
+export const useDeleteEntitlementMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
@@ -607,175 +607,175 @@ export const useDeleteEntitlementMutation = (productId: string) => {
       if (resp.error) throw new Error('Failed to delete entitlement');
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.entitlements(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.entitlements(applicationId) });
     },
   });
 };
 
-export const useLimitsQuery = (productId?: string | null) => {
+export const useLimitsQuery = (applicationId?: string | null) => {
   return useQuery({
-    queryKey: queryKeys.limits(productId ?? ''),
+    queryKey: queryKeys.limits(applicationId ?? ''),
     queryFn: async () => {
-      if (!productId) return [];
-      const resp = await listLimits({ path: { product_id: productId } });
+      if (!applicationId) return [];
+      const resp = await listLimits({ path: { application_id: applicationId } });
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load limits'));
       return resp.data ?? [];
     },
-    enabled: !!productId,
+    enabled: !!applicationId,
   });
 };
 
-export const useCreateLimitMutation = (productId: string) => {
+export const useCreateLimitMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateLimitRequest) => {
-      const resp = await createLimit({ path: { product_id: productId }, body });
+      const resp = await createLimit({ path: { application_id: applicationId }, body });
       if (resp.error) throw new Error('Failed to create limit');
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.limits(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.limits(applicationId) });
     },
   });
 };
 
 // ==========================================
-// Organizations Queries & Mutations
+// Customers Queries & Mutations
 // ==========================================
-export const useOrganizationsQuery = (enabled = true) => {
+export const useCustomersQuery = (enabled = true) => {
   return useQuery({
-    queryKey: queryKeys.organizations,
+    queryKey: queryKeys.customers,
     queryFn: async () => {
-      const resp = await listOrganizations({});
-      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load organizations'));
+      const resp = await listCustomers({});
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load customers'));
       return resp.data ?? [];
     },
     enabled,
   });
 };
 
-export const useCreateOrganizationMutation = () => {
+export const useCreateCustomerMutation = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: CreateOrganizationRequest) => {
-      const resp = await createOrganization({ body });
+    mutationFn: async (body: CreateCustomerRequest) => {
+      const resp = await createCustomer({ body });
       if (resp.error) {
-        throw new Error(extractErrorMessage(resp.error, 'Failed to create organization'));
+        throw new Error(extractErrorMessage(resp.error, 'Failed to create customer'));
       }
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.organizations });
+      qc.invalidateQueries({ queryKey: queryKeys.customers });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useUpdateOrganizationMutation = () => {
+export const useUpdateCustomerMutation = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, body }: { id: string; body: UpdateOrganizationRequest }) => {
-      const resp = await updateOrganization({ path: { id }, body });
+    mutationFn: async ({ id, body }: { id: string; body: UpdateCustomerRequest }) => {
+      const resp = await updateCustomer({ path: { id }, body });
       if (resp.error) {
-        throw new Error(extractErrorMessage(resp.error, 'Failed to update organization'));
+        throw new Error(extractErrorMessage(resp.error, 'Failed to update customer'));
       }
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.organizations });
+      qc.invalidateQueries({ queryKey: queryKeys.customers });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useOrganizationProductsQuery = (orgId?: string | null, enabled = true) => {
+export const useCustomerApplicationsQuery = (customerId?: string | null, enabled = true) => {
   return useQuery({
-    queryKey: queryKeys.organizationProducts(orgId ?? ''),
+    queryKey: queryKeys.customerApplications(customerId ?? ''),
     queryFn: async () => {
-      if (!orgId) return [];
-      const resp = await listOrgProducts({ path: { id: orgId } });
+      if (!customerId) return [];
+      const resp = await listOrgApplications({ path: { id: customerId } });
       if (resp.error) {
-        throw new Error(extractErrorMessage(resp.error, 'Failed to load organization products'));
+        throw new Error(extractErrorMessage(resp.error, 'Failed to load customer applications'));
       }
       return resp.data ?? [];
     },
-    enabled: !!orgId && enabled,
+    enabled: !!customerId && enabled,
   });
 };
 
-export const useProductOrganizationsQuery = (productId?: string | null) => {
+export const useApplicationCustomersQuery = (applicationId?: string | null) => {
   return useQuery({
-    queryKey: queryKeys.productOrganizations(productId ?? ''),
+    queryKey: queryKeys.applicationCustomers(applicationId ?? ''),
     queryFn: async () => {
-      if (!productId) return [];
-      const organizationsResponse = await listOrganizations({});
-      if (organizationsResponse.error) {
-        throw new Error(extractErrorMessage(organizationsResponse.error, 'Failed to load customers'));
+      if (!applicationId) return [];
+      const customersResponse = await listCustomers({});
+      if (customersResponse.error) {
+        throw new Error(extractErrorMessage(customersResponse.error, 'Failed to load customers'));
       }
 
-      const organizations = organizationsResponse.data ?? [];
+      const customers = customersResponse.data ?? [];
       const relationships = await Promise.all(
-        organizations.map(async (organization) => {
-          const response = await listOrgProducts({ path: { id: organization.id } });
+        customers.map(async (customer) => {
+          const response = await listOrgApplications({ path: { id: customer.id } });
           if (response.error) {
-            throw new Error(extractErrorMessage(response.error, `Failed to load application deployments for ${organization.name}`));
+            throw new Error(extractErrorMessage(response.error, `Failed to load applications for ${customer.name}`));
           }
           return (response.data ?? [])
-            .filter((relationship) => relationship.product_id === productId)
-            .map((relationship) => ({ organization, relationship }));
+            .filter((relationship) => relationship.application_id === applicationId)
+            .map((relationship) => ({ customer, relationship }));
         }),
       );
       return relationships.flat();
     },
-    enabled: !!productId,
+    enabled: !!applicationId,
   });
 };
 
-export const useAttachProductToOrganizationMutation = (orgId: string) => {
+export const useAttachApplicationToCustomerMutation = (customerId: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: AttachProductRequest) => {
-      const resp = await attachProductToOrg({ path: { id: orgId }, body });
+    mutationFn: async (body: AttachApplicationRequest) => {
+      const resp = await attachApplicationToOrg({ path: { id: customerId }, body });
       if (resp.error) {
-        throw new Error(extractErrorMessage(resp.error, 'Failed to attach product to organization'));
+        throw new Error(extractErrorMessage(resp.error, 'Failed to attach application to customer'));
       }
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.organizationProducts(orgId) });
-      qc.invalidateQueries({ queryKey: ['products'] });
+      qc.invalidateQueries({ queryKey: queryKeys.customerApplications(customerId) });
+      qc.invalidateQueries({ queryKey: ['applications'] });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useOrganizationMembersQuery = (orgId?: string | null, enabled = true) => {
+export const useCustomerMembersQuery = (customerId?: string | null, enabled = true) => {
   return useQuery({
-    queryKey: queryKeys.organizationMembers(orgId ?? ''),
+    queryKey: queryKeys.customerMembers(customerId ?? ''),
     queryFn: async () => {
-      if (!orgId) return [];
-      const resp = await listMembers({ path: { id: orgId } });
+      if (!customerId) return [];
+      const resp = await listMembers({ path: { id: customerId } });
       if (resp.error) {
-        throw new Error(extractErrorMessage(resp.error, 'Failed to load organization members'));
+        throw new Error(extractErrorMessage(resp.error, 'Failed to load customer members'));
       }
       return resp.data ?? [];
     },
-    enabled: !!orgId && enabled,
+    enabled: !!customerId && enabled,
   });
 };
 
-export const useInviteOrganizationMemberMutation = (orgId: string) => {
+export const useInviteCustomerMemberMutation = (customerId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: { email: string; role_id: string; invited_by: string }) => {
-      const resp = await inviteMember({ path: { id: orgId }, body });
+      const resp = await inviteMember({ path: { id: customerId }, body });
       if (resp.error) {
-        throw new Error(extractErrorMessage(resp.error, 'Failed to invite organization member'));
+        throw new Error(extractErrorMessage(resp.error, 'Failed to invite customer member'));
       }
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.organizationMembers(orgId) });
+      qc.invalidateQueries({ queryKey: queryKeys.customerMembers(customerId) });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
@@ -784,37 +784,37 @@ export const useInviteOrganizationMemberMutation = (orgId: string) => {
 // ==========================================
 // Licenses Queries & Mutations
 // ==========================================
-export const useLicensesByProductQuery = (
-  productId?: string | null,
-  organizationId?: string | null,
+export const useLicensesByApplicationQuery = (
+  applicationId?: string | null,
+  customerId?: string | null,
 ) => {
   return useQuery({
-    queryKey: queryKeys.licensesByProduct(productId ?? '', organizationId ?? 'all'),
+    queryKey: queryKeys.licensesByApplication(applicationId ?? '', customerId ?? 'all'),
     queryFn: async () => {
-      if (!productId) return [];
-      if (organizationId) {
-        const resp = await listLicensesByOrg({ path: { id: organizationId } });
+      if (!applicationId) return [];
+      if (customerId) {
+        const resp = await listLicensesByCustomer({ path: { id: customerId } });
         if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load licenses'));
-        return (resp.data ?? []).filter((license) => license.product_id === productId);
+        return (resp.data ?? []).filter((license) => license.application_id === applicationId);
       }
-      const resp = await listLicensesByProduct({ path: { product_id: productId } });
+      const resp = await listLicensesByApplication({ path: { application_id: applicationId } });
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load licenses'));
       return resp.data ?? [];
     },
-    enabled: !!productId,
+    enabled: !!applicationId,
   });
 };
 
-export const useLicensesByOrgQuery = (orgId?: string | null, enabled = true) => {
+export const useLicensesByCustomerQuery = (customerId?: string | null, enabled = true) => {
   return useQuery({
-    queryKey: queryKeys.licensesByOrg(orgId ?? ''),
+    queryKey: queryKeys.licensesByCustomer(customerId ?? ''),
     queryFn: async () => {
-      if (!orgId) return [];
-      const resp = await listLicensesByOrg({ path: { id: orgId } });
+      if (!customerId) return [];
+      const resp = await listLicensesByCustomer({ path: { id: customerId } });
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load licenses'));
       return resp.data ?? [];
     },
-    enabled: !!orgId && enabled,
+    enabled: !!customerId && enabled,
   });
 };
 
@@ -929,41 +929,41 @@ export const useSuspendLicenseMutation = () => {
 };
 
 // ==========================================
-// Product Keys Queries & Mutations
+// Application Keys Queries & Mutations
 // ==========================================
-export const useKeysByProductQuery = (
-  productId?: string | null,
-  organizationId?: string | null,
+export const useKeysByApplicationQuery = (
+  applicationId?: string | null,
+  customerId?: string | null,
 ) => {
   return useQuery({
-    queryKey: queryKeys.keysByProduct(productId ?? '', organizationId ?? 'all'),
+    queryKey: queryKeys.keysByApplication(applicationId ?? '', customerId ?? 'all'),
     queryFn: async () => {
-      if (!productId) return [];
-      if (organizationId) {
-        const resp = await listKeysByOrg({ path: { id: organizationId } });
-        if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load product keys'));
-        return (resp.data ?? []).filter((key) => key.product_id === productId);
+      if (!applicationId) return [];
+      if (customerId) {
+        const resp = await listKeysByCustomer({ path: { id: customerId } });
+        if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load application keys'));
+        return (resp.data ?? []).filter((key) => key.application_id === applicationId);
       }
-      const resp = await listKeysByProduct({ path: { product_id: productId } });
-      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load product keys'));
+      const resp = await listKeysByApplication({ path: { application_id: applicationId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load application keys'));
       return resp.data ?? [];
     },
-    enabled: !!productId,
+    enabled: !!applicationId,
   });
 };
 
-export const useGenerateKeyMutation = (productId: string) => {
+export const useGenerateKeyMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: GenerateKeyRequest) => {
-      const resp = await generateKey({ path: { product_id: productId }, body });
+      const resp = await generateKey({ path: { application_id: applicationId }, body });
       if (resp.error) {
-        throw new Error(extractErrorMessage(resp.error, 'Failed to generate product key'));
+        throw new Error(extractErrorMessage(resp.error, 'Failed to generate application key'));
       }
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.productKeys });
+      qc.invalidateQueries({ queryKey: queryKeys.applicationKeys });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
@@ -980,7 +980,7 @@ export const useRevokeKeyMutation = () => {
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.productKeys });
+      qc.invalidateQueries({ queryKey: queryKeys.applicationKeys });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
@@ -989,62 +989,62 @@ export const useRevokeKeyMutation = () => {
 // ==========================================
 // Releases & Channels Queries & Mutations
 // ==========================================
-export const useChannelsQuery = (productId?: string | null) => {
+export const useChannelsQuery = (applicationId?: string | null) => {
   return useQuery({
-    queryKey: queryKeys.channels(productId ?? ''),
+    queryKey: queryKeys.channels(applicationId ?? ''),
     queryFn: async () => {
-      if (!productId) return [];
-      const resp = await listChannels({ path: { product_id: productId } });
+      if (!applicationId) return [];
+      const resp = await listChannels({ path: { application_id: applicationId } });
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load release channels'));
       return resp.data ?? [];
     },
-    enabled: !!productId,
+    enabled: !!applicationId,
   });
 };
 
-export const useCreateChannelMutation = (productId: string) => {
+export const useCreateChannelMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateChannelRequest) => {
-      const resp = await createChannel({ path: { product_id: productId }, body });
+      const resp = await createChannel({ path: { application_id: applicationId }, body });
       if (resp.error) throw new Error('Failed to create channel');
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.channels(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.channels(applicationId) });
     },
   });
 };
 
-export const useReleasesQuery = (productId?: string | null) => {
+export const useReleasesQuery = (applicationId?: string | null) => {
   return useQuery({
-    queryKey: queryKeys.releases(productId ?? ''),
+    queryKey: queryKeys.releases(applicationId ?? ''),
     queryFn: async () => {
-      if (!productId) return [];
-      const resp = await listReleases({ path: { product_id: productId } });
+      if (!applicationId) return [];
+      const resp = await listReleases({ path: { application_id: applicationId } });
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load releases'));
       return resp.data ?? [];
     },
-    enabled: !!productId,
+    enabled: !!applicationId,
   });
 };
 
-export const useCreateReleaseMutation = (productId: string) => {
+export const useCreateReleaseMutation = (applicationId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateReleaseRequest) => {
-      const resp = await createRelease({ path: { product_id: productId }, body });
+      const resp = await createRelease({ path: { application_id: applicationId }, body });
       if (resp.error) throw new Error('Failed to create release');
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.releases(productId) });
+      qc.invalidateQueries({ queryKey: queryKeys.releases(applicationId) });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const usePublishReleaseMutation = (productId?: string) => {
+export const usePublishReleaseMutation = (applicationId?: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (releaseId: string) => {
@@ -1053,13 +1053,13 @@ export const usePublishReleaseMutation = (productId?: string) => {
       return resp.data;
     },
     onSuccess: () => {
-      if (productId) qc.invalidateQueries({ queryKey: queryKeys.releases(productId) });
+      if (applicationId) qc.invalidateQueries({ queryKey: queryKeys.releases(applicationId) });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useWithdrawReleaseMutation = (productId?: string) => {
+export const useWithdrawReleaseMutation = (applicationId?: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (releaseId: string) => {
@@ -1068,7 +1068,7 @@ export const useWithdrawReleaseMutation = (productId?: string) => {
       return resp.data;
     },
     onSuccess: () => {
-      if (productId) qc.invalidateQueries({ queryKey: queryKeys.releases(productId) });
+      if (applicationId) qc.invalidateQueries({ queryKey: queryKeys.releases(applicationId) });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
@@ -1146,70 +1146,70 @@ export const useUpdateUserMutation = () => {
   });
 };
 
-export const useEmployeesQuery = (orgId?: string | null, enabled = true) => {
+export const useEmployeesQuery = (customerId?: string | null, enabled = true) => {
   return useQuery({
-    queryKey: queryKeys.employees(orgId ?? ''),
+    queryKey: queryKeys.employees(customerId ?? ''),
     queryFn: async () => {
-      if (!orgId) return [];
-      const resp = await listEmployees({ path: { id: orgId } });
-      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load organization employees'));
+      if (!customerId) return [];
+      const resp = await listCustomerEmployees({ path: { id: customerId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load customer employees'));
       return resp.data ?? [];
     },
-    enabled: !!orgId && enabled,
+    enabled: !!customerId && enabled,
   });
 };
 
-export const useCreateEmployeeMutation = (orgId: string) => {
+export const useCreateEmployeeMutation = (customerId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateEmployeeRequest) => {
-      const resp = await createEmployee({ path: { id: orgId }, body });
+      const resp = await createCustomerEmployee({ path: { id: customerId }, body });
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to create employee'));
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.employees(orgId) });
+      qc.invalidateQueries({ queryKey: queryKeys.employees(customerId) });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });
 };
 
-export const useDepartmentsQuery = (orgId?: string | null) => {
+export const useDepartmentsQuery = (customerId?: string | null) => {
   return useQuery({
-    queryKey: queryKeys.departments(orgId ?? ''),
+    queryKey: queryKeys.departments(customerId ?? ''),
     queryFn: async () => {
-      if (!orgId) return [];
-      const resp = await listDepartments({ path: { id: orgId } });
-      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load organization departments'));
+      if (!customerId) return [];
+      const resp = await listCustomerDepartments({ path: { id: customerId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load customer departments'));
       return resp.data ?? [];
     },
-    enabled: !!orgId,
+    enabled: !!customerId,
   });
 };
 
-export const useRolesQuery = (orgId?: string | null, enabled = true) => {
+export const useRolesQuery = (customerId?: string | null, enabled = true) => {
   return useQuery({
-    queryKey: queryKeys.roles(orgId ?? ''),
+    queryKey: queryKeys.roles(customerId ?? ''),
     queryFn: async () => {
-      if (!orgId) return [];
-      const resp = await listRoles({ path: { id: orgId } });
-      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load organization roles'));
+      if (!customerId) return [];
+      const resp = await listCustomerRoles({ path: { id: customerId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load customer roles'));
       return resp.data ?? [];
     },
-    enabled: !!orgId && enabled,
+    enabled: !!customerId && enabled,
   });
 };
 
-export const useCreateRoleMutation = (orgId: string) => {
+export const useCreateRoleMutation = (customerId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateRoleRequest) => {
-      const resp = await createRole({ path: { id: orgId }, body });
+      const resp = await createCustomerRole({ path: { id: customerId }, body });
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to create role'));
       return resp.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.roles(orgId) });
+      qc.invalidateQueries({ queryKey: queryKeys.roles(customerId) });
       qc.invalidateQueries({ queryKey: queryKeys.audit });
     },
   });

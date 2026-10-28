@@ -12,22 +12,22 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  useProductsQuery,
-  useLicensesByProductQuery,
+  useApplicationsQuery,
+  useLicensesByApplicationQuery,
   useRenewLicenseMutation,
   useRevokeLicenseMutation,
   useSuspendLicenseMutation,
-  useOrganizationsQuery,
+  useCustomersQuery,
   useLicenseDetailsQuery,
   useUpdateLicenseMutation,
   usePlansQuery,
   useLimitsQuery,
   useEntitlementsQuery,
-  useKeysByProductQuery,
+  useKeysByApplicationQuery,
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
-import { useSearchFilter, useStatusFilter, useProductFilter } from '@/lib/filters';
+import { useSearchFilter, useStatusFilter, useApplicationFilter } from '@/lib/filters';
 import { DataFilterBar } from '@/components/layout/data-filter-bar';
 import { ListSkeleton } from '@/components/loading/data-skeletons';
 import { Card, CardContent, CardHeader } from '@mulverse/ui/components/card';
@@ -164,37 +164,37 @@ const toLocalDateTime = (value: string) => {
 };
 
 export const LicensesPage: React.FC = () => {
-  const { productId: scopedProductId } = useParams<{ productId: string }>();
-  const { data: products = [] } = useProductsQuery();
-  const { data: organizations = [] } = useOrganizationsQuery();
-  const { selectedProductId, selectedOrgId, setSelectedProductId } = usePlatformStore();
+  const { applicationId: scopedApplicationId } = useParams<{ applicationId: string }>();
+  const { data: applications = [] } = useApplicationsQuery();
+  const { data: customers = [] } = useCustomersQuery();
+  const { selectedApplicationId, selectedCustomerId, setSelectedApplicationId } = usePlatformStore();
 
   const [search, setSearch] = useSearchFilter('q', '');
   const [statusFilter, setStatusFilter] = useStatusFilter('status', 'all');
-  const [productParam, setProductParam] = useProductFilter('productId', '');
+  const [applicationParam, setApplicationParam] = useApplicationFilter('applicationId', '');
 
-  const currentProductId = scopedProductId || productParam || selectedProductId || products[0]?.id || null;
-  const currentOrgId = organizations.some((organization) => organization.id === selectedOrgId)
-    ? selectedOrgId
+  const currentApplicationId = scopedApplicationId || applicationParam || selectedApplicationId || applications[0]?.id || null;
+  const currentCustomerId = customers.some((customer) => customer.id === selectedCustomerId)
+    ? selectedCustomerId
     : null;
   const {
     data: licenses = [],
     isLoading: loadingLicenses,
     isError: licensesError,
     error: licensesErrorDetails,
-  } = useLicensesByProductQuery(currentProductId, currentOrgId);
-  const { data: productKeys = [] } = useKeysByProductQuery(currentProductId);
-  const { data: plans = [], isError: plansError } = usePlansQuery(currentProductId);
+  } = useLicensesByApplicationQuery(currentApplicationId, currentCustomerId);
+  const { data: applicationKeys = [] } = useKeysByApplicationQuery(currentApplicationId);
+  const { data: plans = [], isError: plansError } = usePlansQuery(currentApplicationId);
   const {
     data: limitDefinitions = [],
     isError: limitDefinitionsError,
-  } = useLimitsQuery(currentProductId);
+  } = useLimitsQuery(currentApplicationId);
   const {
     data: entitlementDefinitions = [],
     isError: entitlementDefinitionsError,
-  } = useEntitlementsQuery(currentProductId);
-  const organizationLicenses = licenses.filter(
-    (license) => !currentOrgId || license.organization_id === currentOrgId,
+  } = useEntitlementsQuery(currentApplicationId);
+  const customerLicenses = licenses.filter(
+    (license) => !currentCustomerId || license.customer_id === currentCustomerId,
   );
 
   // Selected License for details
@@ -220,13 +220,13 @@ export const LicensesPage: React.FC = () => {
   const revokeMutation = useRevokeLicenseMutation();
   const suspendMutation = useSuspendLicenseMutation();
 
-  const filteredLicenses = organizationLicenses.filter((lic) => {
+  const filteredLicenses = customerLicenses.filter((lic) => {
     if (statusFilter !== 'all' && lic.status.toLowerCase() !== statusFilter.toLowerCase()) {
       return false;
     }
     if (!search) return true;
     const q = search.toLowerCase();
-    const org = organizations.find((o) => o.id === lic.organization_id);
+    const org = customers.find((o) => o.id === lic.customer_id);
     return (
       lic.id.toLowerCase().includes(q) ||
       (org && org.name.toLowerCase().includes(q)) ||
@@ -396,20 +396,20 @@ export const LicensesPage: React.FC = () => {
           { label: 'Revoked', value: 'revoked' },
           { label: 'Expired', value: 'expired' },
         ]}
-        productFilter={scopedProductId ? undefined : currentProductId || ''}
-        onProductChange={scopedProductId ? undefined : (id) => {
-          setProductParam(id);
-          setSelectedProductId(id || null);
+        applicationFilter={scopedApplicationId ? undefined : currentApplicationId || ''}
+        onApplicationChange={scopedApplicationId ? undefined : (id) => {
+          setApplicationParam(id);
+          setSelectedApplicationId(id || null);
         }}
-        productOptions={scopedProductId ? [] : products.map((p) => ({ label: p.name, value: p.id }))}
-        totalCount={organizationLicenses.length}
+        applicationOptions={scopedApplicationId ? [] : applications.map((p) => ({ label: p.name, value: p.id }))}
+        totalCount={customerLicenses.length}
         filteredCount={filteredLicenses.length}
         resourceName="licenses"
       >
         <Button
           onClick={() => openSheet('issue-license', {
-            productId: currentProductId || undefined,
-            orgId: currentOrgId || undefined,
+            applicationId: currentApplicationId || undefined,
+            customerId: currentCustomerId || undefined,
           })}
           size="sm"
           className="h-8.5 gap-1.5 text-xs rounded-lg font-medium shrink-0"
@@ -437,8 +437,8 @@ export const LicensesPage: React.FC = () => {
               <p className="text-xs text-muted-foreground">No licenses found.</p>
               <Button
                 onClick={() => openSheet('issue-license', {
-                  productId: currentProductId || undefined,
-                  orgId: currentOrgId || undefined,
+                  applicationId: currentApplicationId || undefined,
+                  customerId: currentCustomerId || undefined,
                 })}
                 size="sm"
                 className="text-xs h-7 rounded-lg"
@@ -449,7 +449,7 @@ export const LicensesPage: React.FC = () => {
           ) : (
             filteredLicenses.map((lic) => {
               const isSelected = activeLicense?.id === lic.id;
-              const org = organizations.find((o) => o.id === lic.organization_id);
+              const org = customers.find((o) => o.id === lic.customer_id);
               return (
                 <button
                   type="button"
@@ -469,7 +469,7 @@ export const LicensesPage: React.FC = () => {
                     <div className="flex items-center gap-1.5">
                       <Building2 className="h-3 w-3 text-muted-foreground" />
                       <span className="font-semibold text-xs text-foreground truncate">
-                        {org ? org.name : `Org ${lic.organization_id.slice(0, 8)}`}
+                        {org ? org.name : `Org ${lic.customer_id.slice(0, 8)}`}
                       </span>
                     </div>
                     <Badge
@@ -746,11 +746,11 @@ export const LicensesPage: React.FC = () => {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-xs">
                   <div className="p-3 rounded-lg bg-muted/20 border border-border">
-                    <span className="text-muted-foreground text-[11px] block">Product key</span>
-                    <span className="font-bold text-foreground" title={activeLicense.product_key_id ?? 'No product key linked'}>
-                      {activeLicense.product_key_id
-                        ? productKeys.find((key) => key.id === activeLicense.product_key_id)?.key_prefix
-                          ?? activeLicense.product_key_id.slice(0, 12)
+                    <span className="text-muted-foreground text-[11px] block">Application key</span>
+                    <span className="font-bold text-foreground" title={activeLicense.application_key_id ?? 'No application key linked'}>
+                      {activeLicense.application_key_id
+                        ? applicationKeys.find((key) => key.id === activeLicense.application_key_id)?.key_prefix
+                          ?? activeLicense.application_key_id.slice(0, 12)
                         : 'Unlinked'}
                     </span>
                   </div>

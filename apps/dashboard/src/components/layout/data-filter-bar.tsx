@@ -23,9 +23,9 @@ interface DataFilterBarProps {
   statusFilter?: string;
   onStatusChange?: (value: string) => void;
   statusOptions?: FilterOption[];
-  productFilter?: string;
-  onProductChange?: (value: string) => void;
-  productOptions?: FilterOption[];
+  applicationFilter?: string;
+  onApplicationChange?: (value: string) => void;
+  applicationOptions?: FilterOption[];
   totalCount?: number;
   filteredCount?: number;
   resourceName?: string;
@@ -40,9 +40,9 @@ export const DataFilterBar: React.FC<DataFilterBarProps> = ({
   statusFilter,
   onStatusChange,
   statusOptions = [],
-  productFilter,
-  onProductChange,
-  productOptions = [],
+  applicationFilter,
+  onApplicationChange,
+  applicationOptions = [],
   totalCount,
   filteredCount,
   resourceName = 'items',
@@ -52,17 +52,17 @@ export const DataFilterBar: React.FC<DataFilterBarProps> = ({
   const hasActiveFilters =
     Boolean(searchQuery) ||
     (statusFilter && statusFilter !== 'all') ||
-    (productFilter && productFilter !== 'all' && productFilter !== '');
+    (applicationFilter && applicationFilter !== 'all' && applicationFilter !== '');
 
   const handleReset = () => {
     onSearchChange('');
     if (onStatusChange) onStatusChange('all');
-    if (onProductChange) onProductChange('');
+    if (onApplicationChange) onApplicationChange('');
     if (onReset) onReset();
   };
 
-  const selectedProductLabel =
-    productOptions.find((p) => p.value === productFilter)?.label || 'All Products';
+  const selectedApplicationLabel =
+    applicationOptions.find((p) => p.value === applicationFilter)?.label || 'All Applications';
   const selectedStatusLabel =
     statusOptions.find((s) => s.value === statusFilter)?.label || 'All Statuses';
 
@@ -90,21 +90,21 @@ export const DataFilterBar: React.FC<DataFilterBarProps> = ({
           )}
         </div>
 
-        {/* Product Filter Dropdown */}
-        {productOptions.length > 0 && onProductChange && (
+        {/* Application Filter Dropdown */}
+        {applicationOptions.length > 0 && onApplicationChange && (
           <Select
-            value={productFilter || 'all'}
-            onValueChange={(val) => onProductChange(val === 'all' ? '' : val)}
+            value={applicationFilter || 'all'}
+            onValueChange={(val) => onApplicationChange(val === 'all' ? '' : val)}
           >
             <SelectTrigger className="h-8.5 text-xs bg-card/60 border-border text-foreground gap-1.5 rounded-lg max-w-[170px]">
               <Filter className="h-3 w-3 text-muted-foreground shrink-0" />
-              <SelectValue placeholder="All Products">{selectedProductLabel}</SelectValue>
+              <SelectValue placeholder="All Applications">{selectedApplicationLabel}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all" className="text-xs">
-                All Products
+                All Applications
               </SelectItem>
-              {productOptions.map((opt) => (
+              {applicationOptions.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value} className="text-xs">
                   {opt.label}
                 </SelectItem>
@@ -156,7 +156,7 @@ export const DataFilterBar: React.FC<DataFilterBarProps> = ({
         )}
       </div>
 
-      {/* Action Button Slot (e.g. "+ New Product") */}
+      {/* Action Button Slot (e.g. "+ New Application") */}
       {children && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">{children}</div>}
     </div>
   );

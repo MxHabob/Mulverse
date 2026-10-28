@@ -3,24 +3,24 @@ import { Link, useParams } from 'react-router-dom';
 import { Building2, GitBranch, KeyRound, Layers3, ShieldCheck } from 'lucide-react';
 import { Badge } from '@mulverse/ui/components/badge';
 import { Card, CardContent } from '@mulverse/ui/components/card';
-import { useKeysByProductQuery, useLicensesByProductQuery, usePlansQuery, useProductOrganizationsQuery, useProductsQuery, useReleasesQuery } from '@/lib/queries';
+import { useApplicationsQuery, useApplicationCustomersQuery, useKeysByApplicationQuery, useLicensesByApplicationQuery, usePlansQuery, useReleasesQuery } from '@/lib/queries';
 import { extractErrorMessage } from '@/lib/api';
 
 export const ApplicationOverviewPage: React.FC = () => {
-  const { productId = '' } = useParams<{ productId: string }>();
-  const { data: products = [] } = useProductsQuery();
-  const product = products.find((candidate) => candidate.id === productId);
-  const customers = useProductOrganizationsQuery(productId);
-  const plans = usePlansQuery(productId);
-  const licenses = useLicensesByProductQuery(productId);
-  const keys = useKeysByProductQuery(productId);
-  const releases = useReleasesQuery(productId);
+  const { applicationId = '' } = useParams<{ applicationId: string }>();
+  const { data: applications = [] } = useApplicationsQuery();
+  const application = applications.find((candidate) => candidate.id === applicationId);
+  const customers = useApplicationCustomersQuery(applicationId);
+  const plans = usePlansQuery(applicationId);
+  const licenses = useLicensesByApplicationQuery(applicationId);
+  const keys = useKeysByApplicationQuery(applicationId);
+  const releases = useReleasesQuery(applicationId);
 
   const metrics = [
     { label: 'Customers', value: customers.data?.length, icon: Building2, href: 'customers' },
     { label: 'Plans', value: plans.data?.length, icon: Layers3, href: 'plans' },
     { label: 'Licenses', value: licenses.data?.length, icon: ShieldCheck, href: 'licenses' },
-    { label: 'Product keys', value: keys.data?.length, icon: KeyRound, href: 'keys' },
+    { label: 'Application keys', value: keys.data?.length, icon: KeyRound, href: 'keys' },
     { label: 'Releases', value: releases.data?.length, icon: GitBranch, href: 'releases' },
   ];
 
@@ -30,11 +30,11 @@ export const ApplicationOverviewPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">{product?.name}</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{application?.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Badge variant="outline">{product?.product_type.replace(/_/g, ' ')}</Badge>
-            <Badge variant={product?.status === 'active' ? 'default' : 'secondary'}>
-              {product?.status}
+            <Badge variant="outline">{application?.application_type.replace(/_/g, ' ')}</Badge>
+            <Badge variant={application?.status === 'active' ? 'default' : 'secondary'}>
+              {application?.status}
             </Badge>
           </div>
         </div>
@@ -50,7 +50,7 @@ export const ApplicationOverviewPage: React.FC = () => {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {metrics.map(({ label, value, icon: Icon, href }) => (
-          <Link key={label} to={`/applications/${encodeURIComponent(productId)}/${href}`}>
+          <Link key={label} to={`/applications/${encodeURIComponent(applicationId)}/${href}`}>
             <Card className="transition-colors hover:border-primary/40">
               <CardContent className="flex items-center justify-between gap-3 p-4">
                 <div>

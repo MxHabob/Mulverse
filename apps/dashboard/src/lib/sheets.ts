@@ -1,16 +1,16 @@
 import { create } from 'zustand';
 import type {
   EntitlementDefinition,
-  Product,
-  ProductEdition,
-  ProductPlan,
-  Organization,
+  Application,
+  ApplicationEdition,
+  ApplicationPlan,
+  Customer,
   User,
-  ProductKey,
+  ApplicationKey,
 } from '@mulverse/sdk';
 
 export type SheetType =
-  | 'create-product'
+  | 'create-application'
   | 'create-edition'
   | 'create-plan'
   | 'create-entitlement'
@@ -18,22 +18,22 @@ export type SheetType =
   | 'issue-license'
   | 'generate-key'
   | 'create-release'
-  | 'create-organization'
+  | 'create-customer'
   | 'create-user'
   | 'edit-key';
 
 export interface SheetDataMap {
-  'create-product': { edit?: Product };
-  'create-edition': { productId?: string; edit?: ProductEdition };
-  'create-plan': { productId?: string; edit?: ProductPlan };
-  'create-entitlement': { productId?: string; edit?: EntitlementDefinition };
-  'create-limit': { productId?: string };
-  'issue-license': { productId?: string; orgId?: string };
-  'generate-key': { productId?: string };
-  'create-release': { productId?: string };
-  'create-organization': { edit?: Organization };
-  'create-user': { orgId?: string; edit?: User };
-  'edit-key': { edit?: ProductKey };
+  'create-application': { edit?: Application };
+  'create-edition': { applicationId?: string; edit?: ApplicationEdition };
+  'create-plan': { applicationId?: string; edit?: ApplicationPlan };
+  'create-entitlement': { applicationId?: string; edit?: EntitlementDefinition };
+  'create-limit': { applicationId?: string };
+  'issue-license': { applicationId?: string; customerId?: string };
+  'generate-key': { applicationId?: string };
+  'create-release': { applicationId?: string };
+  'create-customer': { edit?: Customer };
+  'create-user': { customerId?: string; edit?: User };
+  'edit-key': { edit?: ApplicationKey };
 }
 
 interface SheetState {

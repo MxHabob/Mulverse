@@ -1,7 +1,7 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { useCreateOrganizationMutation, useUpdateOrganizationMutation } from '@/lib/queries';
+import { useCreateCustomerMutation, useUpdateCustomerMutation } from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -14,11 +14,11 @@ import { Button } from '@mulverse/ui/components/button';
 import { Input } from '@mulverse/ui/components/input';
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
-import type { Organization } from '@mulverse/sdk';
+import type { Customer } from '@mulverse/sdk';
 import { extractErrorMessage } from '@/lib/api';
 
 interface Props {
-  editOrganization?: Organization;
+  editCustomer?: Customer;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -28,7 +28,7 @@ interface FormValues {
   slug: string;
   institution_type: string;
   name_ar: string;
-  organization_size: string;
+  customer_size: string;
   educational_track: string;
   country_code: string;
   country_name: string;
@@ -38,9 +38,9 @@ interface FormValues {
   longitude: string;
 }
 
-export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, open, onOpenChange }) => {
-  const createMutation = useCreateOrganizationMutation();
-  const updateMutation = useUpdateOrganizationMutation();
+export const CreateCustomerSheet: React.FC<Props> = ({ editCustomer, open, onOpenChange }) => {
+  const createMutation = useCreateCustomerMutation();
+  const updateMutation = useUpdateCustomerMutation();
 
   const {
     register,
@@ -49,27 +49,27 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
     reset,
     formState: { isSubmitting },
   } = useForm<FormValues>({
-    values: editOrganization
+    values: editCustomer
       ? {
-          name: editOrganization.name,
-          slug: editOrganization.slug,
-          institution_type: editOrganization.profile?.institution_type ?? '',
-          name_ar: editOrganization.profile?.name_ar ?? '',
-          organization_size: editOrganization.profile?.organization_size ?? '',
-          educational_track: editOrganization.profile?.educational_track ?? '',
-          country_code: editOrganization.profile?.country_code ?? '',
-          country_name: editOrganization.profile?.country_name ?? '',
-          region_name: editOrganization.profile?.region_name ?? '',
-          city: editOrganization.profile?.city ?? '',
-          latitude: editOrganization.profile?.latitude?.toString() ?? '',
-          longitude: editOrganization.profile?.longitude?.toString() ?? '',
+          name: editCustomer.name,
+          slug: editCustomer.slug,
+          institution_type: editCustomer.profile?.institution_type ?? '',
+          name_ar: editCustomer.profile?.name_ar ?? '',
+          customer_size: editCustomer.profile?.customer_size ?? '',
+          educational_track: editCustomer.profile?.educational_track ?? '',
+          country_code: editCustomer.profile?.country_code ?? '',
+          country_name: editCustomer.profile?.country_name ?? '',
+          region_name: editCustomer.profile?.region_name ?? '',
+          city: editCustomer.profile?.city ?? '',
+          latitude: editCustomer.profile?.latitude?.toString() ?? '',
+          longitude: editCustomer.profile?.longitude?.toString() ?? '',
         }
       : {
           name: '',
           slug: '',
           institution_type: '',
           name_ar: '',
-          organization_size: '',
+          customer_size: '',
           educational_track: '',
           country_code: '',
           country_name: '',
@@ -83,14 +83,14 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setValue('name', val);
-    if (!editOrganization) {
+    if (!editCustomer) {
       setValue('slug', val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
     }
   };
 
   const onSubmit = async (data: FormValues) => {
     if (!data.name.trim() || !data.slug.trim()) {
-      toast.error('Organization name and slug are required');
+      toast.error('Customer name and slug are required');
       return;
     }
     try {
@@ -113,7 +113,7 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
         ? {
             institution_type: data.institution_type.trim(),
             name_ar: data.name_ar.trim() || undefined,
-            organization_size: data.organization_size.trim() || undefined,
+            customer_size: data.customer_size.trim() || undefined,
             educational_track: data.educational_track.trim() || undefined,
             country_code: data.country_code.trim() || undefined,
             country_name: data.country_name.trim() || undefined,
@@ -124,27 +124,27 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
           }
         : undefined;
 
-      if (editOrganization) {
+      if (editCustomer) {
         await updateMutation.mutateAsync({
-          id: editOrganization.id,
+          id: editCustomer.id,
           body: { name: data.name.trim(), slug: data.slug.trim(), profile },
         });
-        toast.success('Organization updated successfully');
+        toast.success('Customer updated successfully');
       } else {
         await createMutation.mutateAsync({
           name: data.name.trim(),
           slug: data.slug.trim(),
           profile,
         });
-        toast.success('Organization created successfully', {
-          description: `Organization "${data.name}" has been registered.`,
+        toast.success('Customer created successfully', {
+          description: `Customer "${data.name}" has been registered.`,
         });
       }
       reset();
       onOpenChange(false);
     } catch (err: unknown) {
-      toast.error('Failed to save organization', {
-        description: extractErrorMessage(err, 'Could not save organization.'),
+      toast.error('Failed to save customer', {
+        description: extractErrorMessage(err, 'Could not save customer.'),
       });
     }
   };
@@ -154,14 +154,14 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
       <SheetContent side="right" variant="floating" className="w-full sm:max-w-md p-0 flex flex-col justify-between">
         <SheetHeader>
           <SheetTitle className="text-sm font-semibold text-foreground">
-            {editOrganization ? 'Edit Organization' : 'New Organization'}
+            {editCustomer ? 'Edit Customer' : 'New Customer'}
           </SheetTitle>
         </SheetHeader>
 
         <SheetBody>
           <form id="create-org-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">Organization Name *</Label>
+              <Label className="text-xs font-medium text-foreground">Customer Name *</Label>
               <Input
                 {...register('name')}
                 onChange={handleNameChange}
@@ -198,8 +198,8 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
                 <Input {...register('name_ar')} className="h-8.5 text-xs" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">Organization Size</Label>
-                <Input {...register('organization_size')} className="h-8.5 text-xs" />
+                <Label className="text-xs font-medium text-foreground">Customer Size</Label>
+                <Input {...register('customer_size')} className="h-8.5 text-xs" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-foreground">Educational Track</Label>
@@ -265,10 +265,10 @@ export const CreateOrganizationSheet: React.FC<Props> = ({ editOrganization, ope
             {createMutation.isPending || updateMutation.isPending ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>{editOrganization ? 'Saving...' : 'Creating...'}</span>
+                <span>{editCustomer ? 'Saving...' : 'Creating...'}</span>
               </>
             ) : (
-              editOrganization ? 'Save Changes' : 'Create Organization'
+              editCustomer ? 'Save Changes' : 'Create Customer'
             )}
           </Button>
         </SheetFooter>

@@ -15,7 +15,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "generate": "openapi-ts -i ./openapi.json -o ./src -c @hey-api/client-fetch",
+    "generate": "openapi-ts -i ./openapi.json -o ./src/gen -c @hey-api/client-fetch",
     "clean": "rm -rf .turbo node_modules dist",
     "build": "tsc -b",
     "prepublishOnly": "tsc -b",

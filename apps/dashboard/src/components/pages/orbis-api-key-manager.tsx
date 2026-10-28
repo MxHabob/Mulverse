@@ -8,8 +8,8 @@ import { useAuthStore } from '@/lib/store';
 
 interface OrbisApiKeyInfo {
   id: string;
-  organization_id: string;
-  product_organization_id: string;
+  customer_id: string;
+  application_customer_id: string;
   created_at: string;
   revoked_at: string | null;
 }
@@ -19,16 +19,16 @@ interface GeneratedOrbisApiKey extends OrbisApiKeyInfo {
 }
 
 interface OrbisApiKeyManagerProps {
-  organizationId: string;
-  productOrganizationId: string;
+  customerId: string;
+  applicationCustomerId: string;
 }
 
-const keysQueryKey = (organizationId: string, productOrganizationId: string) =>
-  ['orbis-api-keys', organizationId, productOrganizationId] as const;
+const keysQueryKey = (customerId: string, applicationCustomerId: string) =>
+  ['orbis-api-keys', customerId, applicationCustomerId] as const;
 
 export const OrbisApiKeyManager: React.FC<OrbisApiKeyManagerProps> = ({
-  organizationId,
-  productOrganizationId,
+  customerId,
+  applicationCustomerId,
 }) => {
   const token = useAuthStore((state) => state.token);
   const queryClient = useQueryClient();
@@ -38,8 +38,8 @@ export const OrbisApiKeyManager: React.FC<OrbisApiKeyManagerProps> = ({
     '',
   );
   const endpoint =
-    `${apiBaseUrl}/api/v1/admin/organizations/${encodeURIComponent(organizationId)}` +
-    `/products/${encodeURIComponent(productOrganizationId)}/orbis-api-keys`;
+    `${apiBaseUrl}/api/v1/admin/customers/${encodeURIComponent(customerId)}` +
+    `/applications/${encodeURIComponent(applicationCustomerId)}/orbis-api-keys`;
 
   const request = async <T,>(url: string, init?: RequestInit): Promise<T> => {
     const response = await fetch(url, {
@@ -64,7 +64,7 @@ export const OrbisApiKeyManager: React.FC<OrbisApiKeyManagerProps> = ({
   };
 
   const keysQuery = useQuery({
-    queryKey: keysQueryKey(organizationId, productOrganizationId),
+    queryKey: keysQueryKey(customerId, applicationCustomerId),
     queryFn: () => request<OrbisApiKeyInfo[]>(endpoint),
   });
 
@@ -77,7 +77,7 @@ export const OrbisApiKeyManager: React.FC<OrbisApiKeyManagerProps> = ({
     onSuccess: async (key) => {
       setRevealedKey(key);
       await queryClient.invalidateQueries({
-        queryKey: keysQueryKey(organizationId, productOrganizationId),
+        queryKey: keysQueryKey(customerId, applicationCustomerId),
       });
       toast.success('Orbis API key issued', {
         description: 'Copy it now. The full key will not be shown again.',
@@ -95,7 +95,7 @@ export const OrbisApiKeyManager: React.FC<OrbisApiKeyManagerProps> = ({
       ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: keysQueryKey(organizationId, productOrganizationId),
+        queryKey: keysQueryKey(customerId, applicationCustomerId),
       });
       toast.success('Orbis API key revoked');
     },
@@ -131,7 +131,7 @@ export const OrbisApiKeyManager: React.FC<OrbisApiKeyManagerProps> = ({
         </Button>
       </div>
       <p className="text-[11px] leading-5 text-muted-foreground">
-        The key is scoped to this organization and its Orbis product. It is displayed only once;
+        The key is scoped to this customer and its Orbis application. It is displayed only once;
         paste it into this institution’s Orbis Desktop settings.
       </p>
 

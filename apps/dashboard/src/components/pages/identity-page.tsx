@@ -15,22 +15,22 @@ import {
 import { toast } from 'sonner';
 import {
   useUsersQuery,
-  useOrganizationsQuery,
+  useCustomersQuery,
   useEmployeesQuery,
   useRolesQuery,
-  useProductsQuery,
-  useOrganizationProductsQuery,
-  useOrganizationMembersQuery,
-  useCreateOrganizationMutation,
+  useApplicationsQuery,
+  useCustomerApplicationsQuery,
+  useCustomerMembersQuery,
+  useCreateCustomerMutation,
   useCreateUserMutation,
   useCreateEmployeeMutation,
   useCreateRoleMutation,
-  useUpdateOrganizationMutation,
-  useDeleteOrganizationMutation,
+  useUpdateCustomerMutation,
+  useDeleteCustomerMutation,
   useUpdateUserMutation,
   useDeleteUserMutation,
-  useAttachProductToOrganizationMutation,
-  useInviteOrganizationMemberMutation,
+  useAttachApplicationToCustomerMutation,
+  useInviteCustomerMemberMutation,
   useUpdateRoleMutation,
   useDeleteRoleMutation,
 } from '@/lib/queries';
@@ -59,34 +59,34 @@ import {
   TableCell,
 } from '@mulverse/ui/components/table';
 import { extractErrorMessage } from '@/lib/api';
-import { ProductDeploymentsManager } from './product-deployments-manager';
+import { ApplicationDeploymentsManager } from './application-deployments-manager';
 import { OrbisApiKeyManager } from './orbis-api-key-manager';
 
 export const IdentityPage: React.FC = () => {
   const { data: users = [] } = useUsersQuery();
-  const { data: organizations = [] } = useOrganizationsQuery();
-  const { data: products = [] } = useProductsQuery();
-  const productsById = useMemo(
-    () => new Map(products.map((product) => [product.id, product])),
-    [products],
+  const { data: customers = [] } = useCustomersQuery();
+  const { data: applications = [] } = useApplicationsQuery();
+  const applicationsById = useMemo(
+    () => new Map(applications.map((application) => [application.id, application])),
+    [applications],
   );
   const { user: currentUser } = useAuthStore();
   const location = useLocation();
   const navigate = useNavigate();
-  const { selectedOrgId, setSelectedOrgId } = usePlatformStore();
-  const currentOrgId = organizations.some((organization) => organization.id === selectedOrgId)
-    ? selectedOrgId
+  const { selectedCustomerId, setSelectedCustomerId } = usePlatformStore();
+  const currentCustomerId = customers.some((customer) => customer.id === selectedCustomerId)
+    ? selectedCustomerId
     : null;
   const sectionToTab: Record<string, string> = {
-    products: 'products',
+    applications: 'applications',
     access: 'members',
     users: 'users',
     employees: 'employees',
     roles: 'rbac',
   };
   const tabToPath: Record<string, string> = {
-    organizations: '/customers',
-    products: '/customers/products',
+    customers: '/customers',
+    applications: '/customers/applications',
     members: '/customers/access',
     users: '/access/users',
     employees: '/customers/employees',
@@ -95,16 +95,16 @@ export const IdentityPage: React.FC = () => {
   const section = location.pathname.startsWith('/customers')
     ? location.pathname.split('/')[2] || ''
     : location.pathname === '/access/users' ? 'users' : '';
-  const activeTab = sectionToTab[section] || 'organizations';
+  const activeTab = sectionToTab[section] || 'customers';
   const setActiveTab = (tab: string) => navigate(tabToPath[tab] || '/customers');
   const sectionCopy: Record<string, { title: string; description: string }> = {
-    organizations: {
+    customers: {
       title: 'Customer directory',
-      description: 'Manage customer organizations that own Mulverse product subscriptions.',
+      description: 'Manage customers that own Mulverse application subscriptions.',
     },
-    products: {
-      title: 'Product deployments',
-      description: 'Manage products attached to a customer and the deployments serving them.',
+    applications: {
+      title: 'Application deployments',
+      description: 'Manage applications attached to a customer and the deployments serving them.',
     },
     members: {
       title: 'Customer access',
@@ -116,47 +116,47 @@ export const IdentityPage: React.FC = () => {
     },
     employees: {
       title: 'Employees',
-      description: 'Manage workforce records for the selected customer organization.',
+      description: 'Manage workforce records for the selected customer.',
     },
     rbac: {
       title: 'Roles & permissions',
-      description: 'Manage organization roles used for membership access.',
+      description: 'Manage customer roles used for membership access.',
     },
   };
 
-  const { data: employees = [], isLoading: loadingEmployees } = useEmployeesQuery(currentOrgId);
-  const { data: roles = [] } = useRolesQuery(currentOrgId);
+  const { data: employees = [], isLoading: loadingEmployees } = useEmployeesQuery(currentCustomerId);
+  const { data: roles = [] } = useRolesQuery(currentCustomerId);
   const {
-    data: organizationProducts = [],
-    isLoading: loadingOrganizationProducts,
-    isError: organizationProductsError,
-    error: organizationProductsErrorDetails,
-  } = useOrganizationProductsQuery(currentOrgId);
-  const availableProducts = useMemo(() => {
-    const attachedProductIds = new Set(
-      organizationProducts.map((attachment) => attachment.product_id),
+    data: customerApplications = [],
+    isLoading: loadingCustomerApplications,
+    isError: customerApplicationsError,
+    error: customerApplicationsErrorDetails,
+  } = useCustomerApplicationsQuery(currentCustomerId);
+  const availableApplications = useMemo(() => {
+    const attachedApplicationIds = new Set(
+      customerApplications.map((attachment) => attachment.application_id),
     );
-    return products.filter((product) => !attachedProductIds.has(product.id));
-  }, [organizationProducts, products]);
+    return applications.filter((application) => !attachedApplicationIds.has(application.id));
+  }, [customerApplications, applications]);
   const {
-    data: organizationMembers = [],
-    isLoading: loadingOrganizationMembers,
-    isError: organizationMembersError,
-    error: organizationMembersErrorDetails,
-  } = useOrganizationMembersQuery(currentOrgId);
+    data: customerMembers = [],
+    isLoading: loadingCustomerMembers,
+    isError: customerMembersError,
+    error: customerMembersErrorDetails,
+  } = useCustomerMembersQuery(currentCustomerId);
   // Mutations
-  const createOrgMutation = useCreateOrganizationMutation();
+  const createOrgMutation = useCreateCustomerMutation();
   const createUserMutation = useCreateUserMutation();
-  const createEmployeeMutation = useCreateEmployeeMutation(currentOrgId || '');
-  const createRoleMutation = useCreateRoleMutation(currentOrgId || '');
-  const updateOrgMutation = useUpdateOrganizationMutation();
-  const deleteOrgMutation = useDeleteOrganizationMutation();
+  const createEmployeeMutation = useCreateEmployeeMutation(currentCustomerId || '');
+  const createRoleMutation = useCreateRoleMutation(currentCustomerId || '');
+  const updateOrgMutation = useUpdateCustomerMutation();
+  const deleteOrgMutation = useDeleteCustomerMutation();
   const updateUserMutation = useUpdateUserMutation();
   const deleteUserMutation = useDeleteUserMutation();
-  const updateRoleMutation = useUpdateRoleMutation(currentOrgId || '');
-  const deleteRoleMutation = useDeleteRoleMutation(currentOrgId || '');
-  const attachProductMutation = useAttachProductToOrganizationMutation(currentOrgId || '');
-  const inviteMemberMutation = useInviteOrganizationMemberMutation(currentOrgId || '');
+  const updateRoleMutation = useUpdateRoleMutation(currentCustomerId || '');
+  const deleteRoleMutation = useDeleteRoleMutation(currentCustomerId || '');
+  const attachApplicationMutation = useAttachApplicationToCustomerMutation(currentCustomerId || '');
+  const inviteMemberMutation = useInviteCustomerMemberMutation(currentCustomerId || '');
 
   // Dialog / Form states
   const [isNewOrgOpen, setIsNewOrgOpen] = useState(false);
@@ -185,20 +185,20 @@ export const IdentityPage: React.FC = () => {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRoleId, setInviteRoleId] = useState('');
   const [inviteResult, setInviteResult] = useState<string | null>(null);
-  const [productIdToAttach, setProductIdToAttach] = useState('');
-  const [productEnvironment, setProductEnvironment] = useState('production');
+  const [applicationIdToAttach, setApplicationIdToAttach] = useState('');
+  const [applicationEnvironment, setApplicationEnvironment] = useState('applicationion');
 
   const handleCreateOrg = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!orgName || !orgSlug) return;
     try {
       await createOrgMutation.mutateAsync({ name: orgName, slug: orgSlug });
-      toast.success('Organization created');
+      toast.success('Customer created');
       setIsNewOrgOpen(false);
       setOrgName('');
       setOrgSlug('');
     } catch (err: any) {
-      toast.error('Failed to save organization', { description: extractErrorMessage(err) });
+      toast.error('Failed to save customer', { description: extractErrorMessage(err) });
     }
   };
 
@@ -232,7 +232,7 @@ export const IdentityPage: React.FC = () => {
 
   const handleCreateEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentOrgId || !employeeNumber || !employeeFirstName || !employeeLastName || !employeeJobTitle || !employeeEmail) return;
+    if (!currentCustomerId || !employeeNumber || !employeeFirstName || !employeeLastName || !employeeJobTitle || !employeeEmail) return;
     try {
       await createEmployeeMutation.mutateAsync({
         employee_number: employeeNumber.trim(),
@@ -257,7 +257,7 @@ export const IdentityPage: React.FC = () => {
 
   const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentOrgId || !roleName.trim() || !roleSlug.trim()) return;
+    if (!currentCustomerId || !roleName.trim() || !roleSlug.trim()) return;
     try {
       if (editingRole) {
         await updateRoleMutation.mutateAsync({
@@ -289,7 +289,7 @@ export const IdentityPage: React.FC = () => {
 
   const handleInviteMember = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentOrgId || !currentUser || !inviteEmail.trim() || !inviteRoleId) return;
+    if (!currentCustomerId || !currentUser || !inviteEmail.trim() || !inviteRoleId) return;
     try {
       const invitation = await inviteMemberMutation.mutateAsync({
         email: inviteEmail.trim(),
@@ -305,18 +305,18 @@ export const IdentityPage: React.FC = () => {
     }
   };
 
-  const handleAttachProduct = async (e: React.FormEvent) => {
+  const handleAttachApplication = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentOrgId || !productIdToAttach) return;
+    if (!currentCustomerId || !applicationIdToAttach) return;
     try {
-      await attachProductMutation.mutateAsync({
-        product_id: productIdToAttach,
-        environment: productEnvironment.trim() || undefined,
+      await attachApplicationMutation.mutateAsync({
+        application_id: applicationIdToAttach,
+        environment: applicationEnvironment.trim() || undefined,
       });
-      setProductIdToAttach('');
-      toast.success('Product attached to organization');
+      setApplicationIdToAttach('');
+      toast.success('Application attached to customer');
     } catch (error: unknown) {
-      toast.error('Failed to attach product', { description: extractErrorMessage(error) });
+      toast.error('Failed to attach application', { description: extractErrorMessage(error) });
     }
   };
 
@@ -325,29 +325,29 @@ export const IdentityPage: React.FC = () => {
     toast.info(`Copied ${label}`);
   };
 
-  const setOrganizationStatus = async (id: string, status: 'active' | 'suspended') => {
+  const setCustomerStatus = async (id: string, status: 'active' | 'suspended') => {
     try {
       await updateOrgMutation.mutateAsync({ id, body: { status } });
-      toast.success(status === 'active' ? 'Organization reactivated' : 'Organization suspended');
+      toast.success(status === 'active' ? 'Customer reactivated' : 'Customer suspended');
     } catch (error: unknown) {
-      toast.error('Failed to update organization', {
+      toast.error('Failed to update customer', {
         description: extractErrorMessage(error),
       });
     }
   };
 
-  const deleteOrganization = async (id: string, name: string) => {
+  const deleteCustomer = async (id: string, name: string) => {
     if (!window.confirm(
-      `Permanently delete organization "${name}"? This cannot be undone. All organization data, including product connections, deployments, licenses, keys, memberships, employees, and trial records, will be deleted. Audit history will be retained.`,
+      `Permanently delete customer "${name}"? This cannot be undone. All customer data, including application connections, deployments, licenses, keys, memberships, employees, and trial records, will be deleted. Audit history will be retained.`,
     )) {
       return;
     }
     try {
       await deleteOrgMutation.mutateAsync(id);
-      if (selectedOrgId === id) setSelectedOrgId(null);
-      toast.success('Organization permanently deleted');
+      if (selectedCustomerId === id) setSelectedCustomerId(null);
+      toast.success('Customer permanently deleted');
     } catch (error: unknown) {
-      toast.error('Failed to delete organization', {
+      toast.error('Failed to delete customer', {
         description: extractErrorMessage(error),
       });
     }
@@ -402,14 +402,14 @@ export const IdentityPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="bg-muted/40 border border-border p-1 rounded-lg">
-            <TabsTrigger value="organizations" className="text-xs rounded-md data-[state=active]:bg-card">
-              Customers ({organizations.length})
+            <TabsTrigger value="customers" className="text-xs rounded-md data-[state=active]:bg-card">
+              Customers ({customers.length})
             </TabsTrigger>
-            <TabsTrigger value="products" className="text-xs rounded-md data-[state=active]:bg-card">
-              Products ({organizationProducts.length})
+            <TabsTrigger value="applications" className="text-xs rounded-md data-[state=active]:bg-card">
+              Applications ({customerApplications.length})
             </TabsTrigger>
             <TabsTrigger value="members" className="text-xs rounded-md data-[state=active]:bg-card">
-              Members ({organizationMembers.length})
+              Members ({customerMembers.length})
             </TabsTrigger>
             <TabsTrigger value="users" className="text-xs rounded-md data-[state=active]:bg-card">
               Platform users ({users.length})
@@ -424,15 +424,15 @@ export const IdentityPage: React.FC = () => {
         </Tabs>
 
         <div className="flex items-center gap-2">
-          {activeTab === 'organizations' && (
+          {activeTab === 'customers' && (
             <Button
-              onClick={() => openSheet('create-organization')}
+              onClick={() => openSheet('create-customer')}
               variant="outline"
               size="sm"
               className="h-8 gap-1.5 border-border bg-card/60 text-xs hover:bg-muted rounded-lg"
             >
               <Building2 className="h-3.5 w-3.5" />
-              <span>Organization</span>
+              <span>Customer</span>
             </Button>
           )}
           {activeTab === 'users' && (
@@ -448,7 +448,7 @@ export const IdentityPage: React.FC = () => {
           {activeTab === 'employees' && (
             <Button
               onClick={() => setIsNewEmployeeOpen((open) => !open)}
-              disabled={!currentOrgId}
+              disabled={!currentCustomerId}
               size="sm"
               className="h-8 gap-1.5 text-xs rounded-lg font-medium"
             >
@@ -459,7 +459,7 @@ export const IdentityPage: React.FC = () => {
           {activeTab === 'rbac' && (
             <Button
               onClick={() => setIsNewRoleOpen((open) => !open)}
-              disabled={!currentOrgId}
+              disabled={!currentCustomerId}
               size="sm"
               className="h-8 gap-1.5 text-xs rounded-lg font-medium"
             >
@@ -470,7 +470,7 @@ export const IdentityPage: React.FC = () => {
           {activeTab === 'members' && (
             <Button
               onClick={() => setIsInviteOpen((open) => !open)}
-              disabled={!currentOrgId || !currentUser}
+              disabled={!currentCustomerId || !currentUser}
               size="sm"
               className="h-8 gap-1.5 text-xs rounded-lg font-medium"
             >
@@ -481,24 +481,24 @@ export const IdentityPage: React.FC = () => {
         </div>
       </div>
 
-      {activeTab !== 'organizations' && activeTab !== 'users' && !currentOrgId && (
+      {activeTab !== 'customers' && activeTab !== 'users' && !currentCustomerId && (
         <Card className="border-amber-500/30 bg-amber-500/5 rounded-xl">
           <CardContent className="p-3 text-xs text-muted-foreground">
-            Select an organization from the header to manage its deployments, members, employees, or roles.
+            Select an customer from the header to manage its deployments, members, employees, or roles.
           </CardContent>
         </Card>
       )}
 
       {/* Tabs Content */}
       <Tabs value={activeTab} className="space-y-4">
-        {/* Organizations Tab */}
-        <TabsContent value="organizations" className="space-y-3">
+        {/* Customers Tab */}
+        <TabsContent value="customers" className="space-y-3">
           {isNewOrgOpen && (
             <Card className="bg-card border-border p-4 rounded-xl">
               <form onSubmit={handleCreateOrg} className="flex flex-col sm:flex-row items-center gap-2">
                 <Input
                   required
-                  placeholder="Organization Name"
+                  placeholder="Customer Name"
                   value={orgName}
                   onChange={(e) => {
                     setOrgName(e.target.value);
@@ -537,11 +537,11 @@ export const IdentityPage: React.FC = () => {
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {organizations.map((org) => (
+            {customers.map((org) => (
               <Card
                 key={org.id}
                 className={`bg-card border-border hover:border-primary/40 rounded-xl ${
-                  org.id === currentOrgId ? 'border-primary/50' : ''
+                  org.id === currentCustomerId ? 'border-primary/50' : ''
                 }`}
               >
                 <CardContent className="p-3.5 space-y-2">
@@ -577,48 +577,48 @@ export const IdentityPage: React.FC = () => {
                     <span>{org.slug}</span>
                     <div className="flex items-center gap-1">
                       <Button
-                        onClick={() => setSelectedOrgId(org.id)}
+                        onClick={() => setSelectedCustomerId(org.id)}
                         variant="ghost"
                         size="sm"
-                        disabled={org.id === currentOrgId}
-                        aria-label={`Use ${org.name} as organization context`}
-                        title={org.id === currentOrgId ? 'Current organization context' : 'Use this organization'}
+                        disabled={org.id === currentCustomerId}
+                        aria-label={`Use ${org.name} as customer context`}
+                        title={org.id === currentCustomerId ? 'Current customer context' : 'Use this customer'}
                         className="h-6 px-1.5 text-[10px] text-muted-foreground hover:text-foreground"
                       >
-                        {org.id === currentOrgId ? 'Current' : 'Use'}
+                        {org.id === currentCustomerId ? 'Current' : 'Use'}
                       </Button>
                       {org.status !== 'terminated' && (
                         <Button
-                          onClick={() => openSheet('create-organization', { edit: org })}
+                          onClick={() => openSheet('create-customer', { edit: org })}
                           variant="ghost"
                           size="sm"
                           aria-label={`Edit ${org.name}`}
-                          title="Edit organization"
+                          title="Edit customer"
                           className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
                         >
                           <Pencil className="h-3 w-3" />
                         </Button>
                       )}
                       <Button
-                        onClick={() => void setOrganizationStatus(
+                        onClick={() => void setCustomerStatus(
                           org.id,
                           org.status === 'active' ? 'suspended' : 'active',
                         )}
                         variant="ghost"
                         size="sm"
                         aria-label={org.status === 'active' ? `Suspend ${org.name}` : `Reactivate ${org.name}`}
-                        title={org.status === 'active' ? 'Suspend organization' : 'Reactivate organization'}
+                        title={org.status === 'active' ? 'Suspend customer' : 'Reactivate customer'}
                         className={`h-6 w-6 p-0 ${org.status === 'active' ? 'text-muted-foreground hover:text-destructive' : 'text-emerald-500'}`}
                       >
                         {org.status === 'active' ? <Ban className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
                       </Button>
                       <Button
-                        onClick={() => void deleteOrganization(org.id, org.name)}
+                        onClick={() => void deleteCustomer(org.id, org.name)}
                         variant="ghost"
                         size="sm"
                         disabled={deleteOrgMutation.isPending}
                         aria-label={`Permanently delete ${org.name}`}
-                        title="Permanently delete organization"
+                        title="Permanently delete customer"
                         className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="h-3 w-3" />
@@ -627,7 +627,7 @@ export const IdentityPage: React.FC = () => {
                         <>
                           <Button
                             onClick={() => {
-                              setSelectedOrgId(org.id);
+                              setSelectedCustomerId(org.id);
                               setIsInviteOpen(true);
                               setActiveTab('members');
                             }}
@@ -648,85 +648,85 @@ export const IdentityPage: React.FC = () => {
           </div>
         </TabsContent>
 
-        {/* Products attached to the active organization */}
-        <TabsContent value="products" className="space-y-3">
+        {/* Applications attached to the active customer */}
+        <TabsContent value="applications" className="space-y-3">
           <Card className="bg-card border-border rounded-xl">
             <CardContent className="space-y-4 p-4">
               <div>
-                <h2 className="text-sm font-semibold text-foreground">Connect a product</h2>
+                <h2 className="text-sm font-semibold text-foreground">Connect a application</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Attach a catalog product to the current organization, then configure its server instances and endpoints.
+                  Attach a catalog application to the current customer, then configure its server instances and endpoints.
                 </p>
               </div>
-              {currentOrgId ? (
+              {currentCustomerId ? (
                 <form
-                  onSubmit={handleAttachProduct}
+                  onSubmit={handleAttachApplication}
                   className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]"
                 >
-                  <Select value={productIdToAttach} onValueChange={setProductIdToAttach}>
+                  <Select value={applicationIdToAttach} onValueChange={setApplicationIdToAttach}>
                     <SelectTrigger className="h-9 text-xs">
-                      <SelectValue placeholder="Select a product" />
+                      <SelectValue placeholder="Select a application" />
                     </SelectTrigger>
                     <SelectContent>
-                      {availableProducts.map((product) => (
-                        <SelectItem key={product.id} value={product.id} className="text-xs">
-                          {product.name}
+                      {availableApplications.map((application) => (
+                        <SelectItem key={application.id} value={application.id} className="text-xs">
+                          {application.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   <Input
-                    value={productEnvironment}
-                    onChange={(event) => setProductEnvironment(event.target.value)}
+                    value={applicationEnvironment}
+                    onChange={(event) => setApplicationEnvironment(event.target.value)}
                     placeholder="Deployment environment"
                     className="h-9 text-xs"
                   />
                   <Button
                     type="submit"
-                    disabled={!productIdToAttach || attachProductMutation.isPending}
+                    disabled={!applicationIdToAttach || attachApplicationMutation.isPending}
                     className="h-9 gap-1.5 text-xs"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Attach product
+                    Attach application
                   </Button>
                 </form>
               ) : (
-                <p className="text-xs text-muted-foreground">Create or select an organization first.</p>
+                <p className="text-xs text-muted-foreground">Create or select an customer first.</p>
               )}
             </CardContent>
           </Card>
 
-          <section className="space-y-3" aria-label="Organization product deployments">
+          <section className="space-y-3" aria-label="Customer application deployments">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-foreground">Connected products</h2>
+                <h2 className="text-sm font-semibold text-foreground">Connected applications</h2>
                 <p className="text-xs text-muted-foreground">
-                  {organizationProducts.length} {organizationProducts.length === 1 ? 'product' : 'products'} connected
+                  {customerApplications.length} {customerApplications.length === 1 ? 'application' : 'applications'} connected
                 </p>
               </div>
             </div>
-            {loadingOrganizationProducts ? (
+            {loadingCustomerApplications ? (
               <TableSkeleton columns={5} rows={4} />
-            ) : organizationProductsError ? (
+            ) : customerApplicationsError ? (
               <Card className="border-destructive/30">
                 <CardContent className="p-6 text-center text-xs text-destructive">
-                  {extractErrorMessage(organizationProductsErrorDetails)}
+                  {extractErrorMessage(customerApplicationsErrorDetails)}
                 </CardContent>
               </Card>
-            ) : organizationProducts.length === 0 ? (
+            ) : customerApplications.length === 0 ? (
               <Card className="border-dashed">
                 <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
                   <Box className="h-5 w-5 text-muted-foreground" />
-                  <p className="text-sm font-medium text-foreground">No products connected</p>
+                  <p className="text-sm font-medium text-foreground">No applications connected</p>
                   <p className="max-w-md text-xs text-muted-foreground">
-                    Choose a product above to start configuring deployments and connection endpoints for this organization.
+                    Choose a application above to start configuring deployments and connection endpoints for this customer.
                   </p>
                 </CardContent>
               </Card>
             ) : (
               <div className="grid gap-3">
-                {organizationProducts.map((attachment) => {
-                  const product = productsById.get(attachment.product_id);
+                {customerApplications.map((attachment) => {
+                  const application = applicationsById.get(attachment.application_id);
                   return (
                     <Card key={attachment.id} className="overflow-hidden border-border bg-card">
                       <CardContent className="space-y-4 p-4 sm:p-5">
@@ -737,7 +737,7 @@ export const IdentityPage: React.FC = () => {
                             </div>
                             <div className="min-w-0">
                               <h3 className="truncate text-sm font-semibold text-foreground">
-                                {product?.name ?? attachment.product_id}
+                                {application?.name ?? attachment.application_id}
                               </h3>
                               <p className="mt-1 text-xs text-muted-foreground">
                                 {attachment.environment || 'No environment'} · Connected{' '}
@@ -757,19 +757,19 @@ export const IdentityPage: React.FC = () => {
                               Server instances and endpoints
                             </h4>
                           </div>
-                          {currentOrgId && (
-                            <ProductDeploymentsManager
-                              organizationId={currentOrgId}
-                              productOrganizationId={attachment.id}
+                          {currentCustomerId && (
+                            <ApplicationDeploymentsManager
+                              customerId={currentCustomerId}
+                              applicationCustomerId={attachment.id}
                             />
                           )}
                         </div>
 
-                        {currentOrgId && product?.stable_key === 'ORBIS' && (
+                        {currentCustomerId && application?.stable_key === 'ORBIS' && (
                           <div className="border-t border-border pt-4">
                             <OrbisApiKeyManager
-                              organizationId={currentOrgId}
-                              productOrganizationId={attachment.id}
+                              customerId={currentCustomerId}
+                              applicationCustomerId={attachment.id}
                             />
                           </div>
                         )}
@@ -787,16 +787,16 @@ export const IdentityPage: React.FC = () => {
           {isInviteOpen && (
             <Card className="bg-card border-border p-4 space-y-3 rounded-xl">
               <div>
-                <h2 className="text-sm font-semibold text-foreground">Create an organization invitation</h2>
+                <h2 className="text-sm font-semibold text-foreground">Create an customer invitation</h2>
                 <p className="text-xs text-muted-foreground">
-                  {organizations.find((organization) => organization.id === currentOrgId)?.name ?? 'Select an organization'}
+                  {customers.find((customer) => customer.id === currentCustomerId)?.name ?? 'Select an customer'}
                 </p>
               </div>
               <form onSubmit={handleInviteMember} className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   required
                   type="email"
-                  placeholder="email@organization.com"
+                  placeholder="email@customer.com"
                   value={inviteEmail}
                   onChange={(event) => setInviteEmail(event.target.value)}
                   className="h-9 text-xs"
@@ -834,7 +834,7 @@ export const IdentityPage: React.FC = () => {
                 </Button>
               </form>
               {roles.length === 0 && (
-                <p className="text-xs text-muted-foreground">Create an organization role before inviting members.</p>
+                <p className="text-xs text-muted-foreground">Create an customer role before inviting members.</p>
               )}
               {inviteResult && (
                 <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 p-2.5">
@@ -855,15 +855,15 @@ export const IdentityPage: React.FC = () => {
 
           <Card className="bg-card border-border overflow-hidden rounded-xl">
             <CardContent className="p-0">
-              {loadingOrganizationMembers ? (
+              {loadingCustomerMembers ? (
                 <TableSkeleton columns={4} rows={4} />
-              ) : organizationMembersError ? (
+              ) : customerMembersError ? (
                 <div className="p-8 text-center text-xs text-destructive">
-                  {extractErrorMessage(organizationMembersErrorDetails)}
+                  {extractErrorMessage(customerMembersErrorDetails)}
                 </div>
-              ) : organizationMembers.length === 0 ? (
+              ) : customerMembers.length === 0 ? (
                 <div className="p-8 text-center text-xs text-muted-foreground">
-                  No platform users are members of this organization yet.
+                  No platform users are members of this customer yet.
                 </div>
               ) : (
                 <Table>
@@ -876,7 +876,7 @@ export const IdentityPage: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {organizationMembers.map((member) => {
+                    {customerMembers.map((member) => {
                       const user = users.find((item) => item.id === member.user_id);
                       return (
                         <TableRow key={member.id} className="border-border">
@@ -1066,7 +1066,7 @@ export const IdentityPage: React.FC = () => {
                 <TableSkeleton columns={5} rows={5} />
               ) : employees.length === 0 ? (
                 <div className="p-8 text-center text-xs text-muted-foreground font-mono">
-                  No employees in this organization
+                  No employees in this customer
                 </div>
               ) : (
                 <Table>
@@ -1156,9 +1156,9 @@ export const IdentityPage: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-xs text-foreground">{role.name}</span>
                     <Badge variant="outline" className="text-[10px] font-mono border-border text-muted-foreground">
-                      {role.is_system ? 'system' : role.product_id ? 'product' : 'organization'}
+                      {role.is_system ? 'system' : role.application_id ? 'application' : 'customer'}
                     </Badge>
-                    {!role.is_system && !role.product_id && (
+                    {!role.is_system && !role.application_id && (
                       <div className="ml-auto flex items-center gap-1">
                         <Button
                           variant="ghost"

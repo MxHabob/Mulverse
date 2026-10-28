@@ -9,15 +9,15 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  useProductsQuery,
-  useOrganizationsQuery,
-  useKeysByProductQuery,
-  useLicensesByProductQuery,
+  useApplicationsQuery,
+  useCustomersQuery,
+  useKeysByApplicationQuery,
+  useLicensesByApplicationQuery,
   useRevokeKeyMutation,
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
-import { useSearchFilter, useStatusFilter, useProductFilter } from '@/lib/filters';
+import { useSearchFilter, useStatusFilter, useApplicationFilter } from '@/lib/filters';
 import { DataFilterBar } from '@/components/layout/data-filter-bar';
 import { TableSkeleton } from '@/components/loading/data-skeletons';
 import { Card, CardContent } from '@mulverse/ui/components/card';
@@ -34,33 +34,33 @@ import {
 } from '@mulverse/ui/components/table';
 
 export const KeysPage: React.FC = () => {
-  const { productId: scopedProductId } = useParams<{ productId: string }>();
-  const { data: products = [] } = useProductsQuery();
-  const { data: organizations = [] } = useOrganizationsQuery();
-  const { selectedProductId, selectedOrgId, setSelectedProductId } = usePlatformStore();
+  const { applicationId: scopedApplicationId } = useParams<{ applicationId: string }>();
+  const { data: applications = [] } = useApplicationsQuery();
+  const { data: customers = [] } = useCustomersQuery();
+  const { selectedApplicationId, selectedCustomerId, setSelectedApplicationId } = usePlatformStore();
 
   const [search, setSearch] = useSearchFilter('q', '');
   const [statusFilter, setStatusFilter] = useStatusFilter('status', 'all');
-  const [productParam, setProductParam] = useProductFilter('productId', '');
+  const [applicationParam, setApplicationParam] = useApplicationFilter('applicationId', '');
   const [issuanceFilter, setIssuanceFilter] = useState<'all' | 'direct' | 'reseller'>('all');
 
-  const currentProductId = scopedProductId || productParam || selectedProductId || products[0]?.id || null;
-  const currentOrgId = organizations.some((organization) => organization.id === selectedOrgId)
-    ? selectedOrgId
+  const currentApplicationId = scopedApplicationId || applicationParam || selectedApplicationId || applications[0]?.id || null;
+  const currentCustomerId = customers.some((customer) => customer.id === selectedCustomerId)
+    ? selectedCustomerId
     : null;
   const {
     data: keys = [],
     isLoading: loadingKeys,
     isError: keysError,
     error: keysErrorDetails,
-  } = useKeysByProductQuery(currentProductId, currentOrgId);
-  const { data: licenses = [] } = useLicensesByProductQuery(currentProductId, currentOrgId);
+  } = useKeysByApplicationQuery(currentApplicationId, currentCustomerId);
+  const { data: licenses = [] } = useLicensesByApplicationQuery(currentApplicationId, currentCustomerId);
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const revokeMutation = useRevokeKeyMutation();
 
   const filteredKeys = keys.filter((k) => {
-    if (currentOrgId && k.issued_to_organization_id !== currentOrgId) return false;
+    if (currentCustomerId && k.issued_to_customer_id !== currentCustomerId) return false;
     const isExpired =
       k.status !== 'activated' && k.expires_at && new Date(k.expires_at).getTime() <= Date.now();
     const displayStatus = isExpired ? 'expired' : k.status;
@@ -71,19 +71,19 @@ export const KeysPage: React.FC = () => {
     if (issuanceFilter !== 'all' && issuanceFilter !== keyType) return false;
     if (!search) return true;
     const q = search.toLowerCase();
-    const organizationName = organizations.find(
-      (organization) => organization.id === k.issued_to_organization_id,
+    const customerName = customers.find(
+      (customer) => customer.id === k.issued_to_customer_id,
     )?.name.toLowerCase() ?? '';
     return (
       k.id.toLowerCase().includes(q) ||
       (k.key_prefix && k.key_prefix.toLowerCase().includes(q)) ||
-      organizationName.includes(q) ||
+      customerName.includes(q) ||
       keyType.includes(q)
     );
   });
 
   const handleRevoke = async (id: string) => {
-    const reason = prompt('Enter a reason for revoking this product key:')?.trim();
+    const reason = prompt('Enter a reason for revoking this application key:')?.trim();
     if (!reason) return;
     try {
       await revokeMutation.mutateAsync({ keyId: id, reason });
@@ -114,7 +114,7 @@ export const KeysPage: React.FC = () => {
       <DataFilterBar
         searchQuery={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Filter product keys..."
+        searchPlaceholder="Filter application keys..."
         statusFilter={statusFilter}
         onStatusChange={setStatusFilter}
         statusOptions={[
@@ -125,19 +125,19 @@ export const KeysPage: React.FC = () => {
           { label: 'Revoked', value: 'revoked' },
           { label: 'Expired', value: 'expired' },
         ]}
-        productFilter={scopedProductId ? undefined : currentProductId || ''}
-        onProductChange={scopedProductId ? undefined : (id) => {
-          setProductParam(id);
-          setSelectedProductId(id || null);
+        applicationFilter={scopedApplicationId ? undefined : currentApplicationId || ''}
+        onApplicationChange={scopedApplicationId ? undefined : (id) => {
+          setApplicationParam(id);
+          setSelectedApplicationId(id || null);
         }}
-        productOptions={scopedProductId ? [] : products.map((p) => ({ label: p.name, value: p.id }))}
+        applicationOptions={scopedApplicationId ? [] : applications.map((p) => ({ label: p.name, value: p.id }))}
         totalCount={keys.length}
         filteredCount={filteredKeys.length}
         resourceName="keys"
         onReset={() => setIssuanceFilter('all')}
       >
         <Button
-          onClick={() => openSheet('generate-key', { productId: currentProductId || undefined })}
+          onClick={() => openSheet('generate-key', { applicationId: currentApplicationId || undefined })}
           size="sm"
           className="h-8.5 gap-1.5 text-xs rounded-lg font-medium shrink-0"
         >
@@ -149,7 +149,7 @@ export const KeysPage: React.FC = () => {
       <div className="flex flex-wrap items-center gap-2 px-1" role="group" aria-label="Filter keys by issuance type">
         {([
           ['all', 'All key types'],
-          ['direct', 'Organization-bound'],
+          ['direct', 'Customer-bound'],
           ['reseller', 'Reseller / retail'],
         ] as const).map(([value, label]) => (
           <Button
@@ -173,7 +173,7 @@ export const KeysPage: React.FC = () => {
             <TableSkeleton columns={8} rows={5} />
           ) : keysError ? (
             <div className="p-8 text-center text-xs text-destructive">
-              {extractErrorMessage(keysErrorDetails, 'Failed to load product keys.')}
+              {extractErrorMessage(keysErrorDetails, 'Failed to load application keys.')}
             </div>
           ) : filteredKeys.length === 0 ? (
             <div className="p-8 text-center text-xs text-muted-foreground font-mono">
@@ -186,7 +186,7 @@ export const KeysPage: React.FC = () => {
                 <TableRow className="border-border hover:bg-transparent">
                   <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Key / ID</TableHead>
                   <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Type</TableHead>
-                  <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Organization</TableHead>
+                  <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Customer</TableHead>
                   <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Status</TableHead>
                   <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">License term</TableHead>
                   <TableHead className="font-mono uppercase text-[10px] text-muted-foreground h-9 px-4">Created</TableHead>
@@ -200,7 +200,7 @@ export const KeysPage: React.FC = () => {
                     k.status !== 'activated' && k.expires_at && new Date(k.expires_at).getTime() <= Date.now();
                   const displayStatus = isExpired ? 'expired' : k.status;
                   const isKeyValid = ['generated', 'issued', 'activated'].includes(displayStatus);
-                  const linkedLicense = licenses.find((license) => license.product_key_id === k.id);
+                  const linkedLicense = licenses.find((license) => license.application_key_id === k.id);
                   return (
                     <TableRow key={k.id} className="hover:bg-muted/30 border-border">
                       <TableCell className="px-4 py-2.5 font-mono text-xs">
@@ -219,18 +219,18 @@ export const KeysPage: React.FC = () => {
                         <Badge
                           variant="outline"
                           className={`text-[10px] border ${
-                            k.issued_to_organization_id
+                            k.issued_to_customer_id
                               ? 'border-sky-500/30 text-sky-600 dark:text-sky-400'
                               : 'border-violet-500/30 text-violet-600 dark:text-violet-400'
                           }`}
                         >
-                          {k.key_type === 'redeemable' ? 'Reseller / retail' : 'Organization-bound'}
+                          {k.key_type === 'redeemable' ? 'Reseller / retail' : 'Customer-bound'}
                         </Badge>
                       </TableCell>
                       <TableCell className="px-4 py-2.5 text-muted-foreground text-xs">
-                        {k.issued_to_organization_id
-                          ? organizations.find((organization) => organization.id === k.issued_to_organization_id)?.name
-                            ?? `Organization ${k.issued_to_organization_id.slice(0, 8)}`
+                        {k.issued_to_customer_id
+                          ? customers.find((customer) => customer.id === k.issued_to_customer_id)?.name
+                            ?? `Customer ${k.issued_to_customer_id.slice(0, 8)}`
                           : k.key_type === 'redeemable' ? 'Unclaimed' : '—'}
                       </TableCell>
                       <TableCell className="px-4 py-2.5">
@@ -262,7 +262,7 @@ export const KeysPage: React.FC = () => {
                               onClick={() => openSheet('edit-key', { edit: k })}
                               variant="ghost"
                               size="sm"
-                              aria-label="Edit product key"
+                              aria-label="Edit application key"
                               title="Edit key"
                               className="h-7 w-7 p-0 text-muted-foreground"
                             >

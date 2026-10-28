@@ -13,13 +13,13 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  useOrganizationsQuery,
-  useProductOrganizationsQuery,
-  useProductsQuery,
+  useApplicationCustomersQuery,
+  useApplicationsQuery,
+  useCustomersQuery,
   usePublicKeyQuery,
 } from '@/lib/queries';
 import { usePlatformStore, useAuthStore } from '@/lib/store';
-import { openSheet } from '@/lib/sheets';
+import { openSheet, type SheetType } from '@/lib/sheets';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
 import {
@@ -40,12 +40,12 @@ import {
 
 export const Header: React.FC = () => {
   const {
-    data: organizations = [],
-    refetch: refetchOrgs,
-    isFetching: isFetchingOrganizations,
-    isError: organizationsError,
-  } = useOrganizationsQuery();
-  const { data: products = [] } = useProductsQuery();
+    data: customers = [],
+    refetch: refetchCustomers,
+    isFetching: isFetchingCustomers,
+    isError: customersError,
+  } = useCustomersQuery();
+  const { data: applications = [] } = useApplicationsQuery();
   const location = useLocation();
   const applicationId = location.pathname.match(/^\/applications\/([^/]+)/)?.[1];
   const isApplicationContext = Boolean(applicationId);
@@ -54,7 +54,7 @@ export const Header: React.FC = () => {
     data: applicationCustomerRelations = [],
     isLoading: isLoadingApplicationCustomers,
     isError: isApplicationCustomersError,
-  } = useProductOrganizationsQuery(applicationId);
+  } = useApplicationCustomersQuery(applicationId);
   const {
     isSuccess: isBackendConnected,
     isError: authorityError,
@@ -62,25 +62,25 @@ export const Header: React.FC = () => {
     refetch: refetchPK,
   } = usePublicKeyQuery();
   
-  const { selectedOrgId, setSelectedOrgId } = usePlatformStore();
+  const { selectedCustomerId, setSelectedCustomerId } = usePlatformStore();
   const { user, logout } = useAuthStore();
-  const application = products.find((product) => product.id === applicationId);
-  const contextOrganizations = isApplicationContext
-    ? applicationCustomerRelations.map(({ organization }) => organization)
+  const application = applications.find((candidate) => candidate.id === applicationId);
+  const contextCustomers = isApplicationContext
+    ? applicationCustomerRelations.map(({ customer }) => customer)
     : isCustomerPage
-      ? organizations
+      ? customers
       : [];
-  const isFetching = isFetchingAuthority || isFetchingOrganizations;
+  const isFetching = isFetchingAuthority || isFetchingCustomers;
   const authorityIsOnline = isBackendConnected && !authorityError;
 
   const handleSync = async () => {
     try {
       await Promise.all([
-        refetchOrgs({ throwOnError: true }),
+        refetchCustomers({ throwOnError: true }),
         refetchPK({ throwOnError: true }),
       ]);
       toast.success('Engine state synchronized', {
-        description: 'Authority status and organization data are up to date.',
+        description: 'Authority status and customer data are up to date.',
       });
     } catch (error: unknown) {
       toast.error('Sync failed', {
@@ -89,34 +89,34 @@ export const Header: React.FC = () => {
     }
   };
 
-  const activeOrgId = organizations.some((organization) => organization.id === selectedOrgId)
-    ? selectedOrgId
+  const activeCustomerId = customers.some((customer) => customer.id === selectedCustomerId)
+    ? selectedCustomerId
     : null;
-  const currentWorkspaceOrg = organizations.find((organization) => organization.id === activeOrgId);
-  const currentContextOrgId = contextOrganizations.some((organization) => organization.id === selectedOrgId)
-    ? selectedOrgId
+  const currentWorkspaceCustomer = customers.find((customer) => customer.id === activeCustomerId);
+  const currentContextCustomerId = contextCustomers.some((customer) => customer.id === selectedCustomerId)
+    ? selectedCustomerId
     : null;
-  const currentOrg = contextOrganizations.find((organization) => organization.id === currentContextOrgId);
-  const quickActions = [
-    { label: 'New application', icon: <Box className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-product' as const },
-    { label: 'Issue License', icon: <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'issue-license' as const },
-    { label: 'Generate Product Key', icon: <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'generate-key' as const },
-    { label: 'Draft Release', icon: <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-release' as const },
-    { label: 'New Customer', icon: <Building2 className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-organization' as const },
-    { label: 'New User', icon: <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-user' as const },
+  const currentContextCustomer = contextCustomers.find((customer) => customer.id === currentContextCustomerId);
+  const quickActions: { label: string; icon: React.ReactNode; sheet: SheetType }[] = [
+    { label: 'New application', icon: <Box className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-application' },
+    { label: 'Issue license', icon: <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'issue-license' },
+    { label: 'Generate application key', icon: <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'generate-key' },
+    { label: 'Draft release', icon: <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-release' },
+    { label: 'New customer', icon: <Building2 className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-customer' },
+    { label: 'New user', icon: <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />, sheet: 'create-user' },
   ];
 
   useEffect(() => {
-    if (!isApplicationContext && isCustomerPage && !isFetchingOrganizations && selectedOrgId && !currentWorkspaceOrg) {
-      setSelectedOrgId(null);
+    if (!isApplicationContext && isCustomerPage && !isFetchingCustomers && selectedCustomerId && !currentWorkspaceCustomer) {
+      setSelectedCustomerId(null);
     }
-  }, [currentWorkspaceOrg, isApplicationContext, isCustomerPage, isFetchingOrganizations, selectedOrgId, setSelectedOrgId]);
+  }, [currentWorkspaceCustomer, isApplicationContext, isCustomerPage, isFetchingCustomers, selectedCustomerId, setSelectedCustomerId]);
 
   useEffect(() => {
-    if (isApplicationContext && !isLoadingApplicationCustomers && !isApplicationCustomersError && selectedOrgId && !currentOrg) {
-      setSelectedOrgId(null);
+    if (isApplicationContext && !isLoadingApplicationCustomers && !isApplicationCustomersError && selectedCustomerId && !currentContextCustomer) {
+      setSelectedCustomerId(null);
     }
-  }, [currentOrg, isApplicationContext, isApplicationCustomersError, isLoadingApplicationCustomers, selectedOrgId, setSelectedOrgId]);
+  }, [currentContextCustomer, isApplicationContext, isApplicationCustomersError, isLoadingApplicationCustomers, selectedCustomerId, setSelectedCustomerId]);
 
   return (
     <header className="relative z-10 flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 sm:px-6">
@@ -137,12 +137,12 @@ export const Header: React.FC = () => {
             <span className="truncate text-sm font-medium text-foreground">{application.name}</span>
           </>
         )}
-        {contextOrganizations.length > 0 && (
+        {contextCustomers.length > 0 && (
           <div className="ml-auto min-w-0 max-w-52">
             <Select
-              value={currentContextOrgId || 'all'}
+              value={currentContextCustomerId || 'all'}
               onValueChange={(val) => {
-                setSelectedOrgId(val === 'all' ? null : val);
+                setSelectedCustomerId(val === 'all' ? null : val);
                 toast.info(val === 'all' ? 'Showing all customers' : 'Customer context updated');
               }}
             >
@@ -152,14 +152,14 @@ export const Header: React.FC = () => {
               >
                 <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <SelectValue className="truncate">
-                  {currentOrg?.name || 'All customers'}
+                  {currentContextCustomer?.name || 'All customers'}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All customers</SelectItem>
-                {contextOrganizations.map((organization) => (
-                  <SelectItem key={organization.id} value={organization.id}>
-                    {organization.name}
+                {contextCustomers.map((customer) => (
+                  <SelectItem key={customer.id} value={customer.id}>
+                    {customer.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -169,9 +169,9 @@ export const Header: React.FC = () => {
         {isApplicationContext && isApplicationCustomersError && (
           <span role="status" className="text-xs text-destructive">Customers unavailable</span>
         )}
-        {!isApplicationContext && isCustomerPage && !contextOrganizations.length && (
+        {!isApplicationContext && isCustomerPage && !contextCustomers.length && (
           <span className="text-xs text-muted-foreground">
-            {isFetchingOrganizations ? 'Loading customers' : organizationsError ? 'Customers unavailable' : ''}
+            {isFetchingCustomers ? 'Loading customers' : customersError ? 'Customers unavailable' : ''}
           </span>
         )}
       </div>
@@ -193,7 +193,12 @@ export const Header: React.FC = () => {
               <React.Fragment key={action.sheet}>
                 {index === 4 && <DropdownMenuSeparator />}
                 <DropdownMenuItem
-                  onClick={() => openSheet(action.sheet, action.sheet === 'issue-license' && activeOrgId ? { orgId: activeOrgId } : undefined)}
+                  onClick={() => openSheet(
+                    action.sheet,
+                    action.sheet === 'issue-license' && activeCustomerId
+                      ? { customerId: activeCustomerId }
+                      : undefined,
+                  )}
                   className="gap-2 text-xs cursor-pointer"
                 >
                   {action.icon}

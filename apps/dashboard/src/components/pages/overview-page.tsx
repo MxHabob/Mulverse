@@ -12,13 +12,13 @@ import {
   Building2,
 } from 'lucide-react';
 import {
-  useProductsQuery,
-  useOrganizationsQuery,
+  useApplicationsQuery,
+  useCustomersQuery,
   useUsersQuery,
   useAuditQuery,
   usePublicKeyQuery,
-  useOrganizationProductsQuery,
-  useLicensesByOrgQuery,
+  useCustomerApplicationsQuery,
+  useLicensesByCustomerQuery,
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
 import { canAccess, useAccessContextQuery } from '@/lib/access';
@@ -31,41 +31,41 @@ import { MetricCard, ModernAreaChart, DonutChart, type DataPoint, type DonutSegm
 export const OverviewPage: React.FC = () => {
   const navigate = useNavigate();
   const { data: access } = useAccessContextQuery();
-  const canReadProducts = canAccess(access, 'products:read');
-  const canReadOrganizations = canAccess(access, 'organizations:read');
+  const canReadApplications = canAccess(access, 'applications:read');
+  const canReadCustomers = canAccess(access, 'customers:read');
   const canReadUsers = canAccess(access, 'users:read');
   const canReadAudit = canAccess(access, 'audit:read');
   const canReadLicenses = canAccess(access, 'licenses:read');
   const canReadDeployments = canAccess(access, 'deployments:read');
-  const productsQuery = useProductsQuery(canReadProducts);
-  const organizationsQuery = useOrganizationsQuery(canReadOrganizations);
+  const applicationsQuery = useApplicationsQuery(canReadApplications);
+  const customersQuery = useCustomersQuery(canReadCustomers);
   const usersQuery = useUsersQuery(canReadUsers);
   const auditQuery = useAuditQuery(canReadAudit);
   const publicKeyQuery = usePublicKeyQuery();
-  const { data: products = [] } = productsQuery;
-  const { data: organizations = [] } = organizationsQuery;
+  const { data: applications = [] } = applicationsQuery;
+  const { data: customers = [] } = customersQuery;
   const { data: users = [] } = usersQuery;
   const { data: auditLogs = [] } = auditQuery;
   const { data: publicKeyInfo = null } = publicKeyQuery;
   const isBackendConnected = publicKeyQuery.isSuccess && !publicKeyQuery.isError;
-  const { selectedOrgId } = usePlatformStore();
-  const currentOrganization = organizations.find((organization) => organization.id === selectedOrgId) ?? null;
-  const currentOrgId = currentOrganization?.id ?? null;
-  const organizationProductsQuery = useOrganizationProductsQuery(currentOrgId, canReadDeployments);
-  const organizationLicensesQuery = useLicensesByOrgQuery(currentOrgId, canReadLicenses);
-  const { data: organizationProducts = [] } = organizationProductsQuery;
-  const { data: organizationLicenses = [] } = organizationLicensesQuery;
-  const organizationAuditLogs = useMemo(
-    () => currentOrgId
-      ? auditLogs.filter((log) => log.organization_id === currentOrgId)
+  const { selectedCustomerId } = usePlatformStore();
+  const currentCustomer = customers.find((customer) => customer.id === selectedCustomerId) ?? null;
+  const currentCustomerId = currentCustomer?.id ?? null;
+  const customerApplicationsQuery = useCustomerApplicationsQuery(currentCustomerId, canReadDeployments);
+  const customerLicensesQuery = useLicensesByCustomerQuery(currentCustomerId, canReadLicenses);
+  const { data: customerApplications = [] } = customerApplicationsQuery;
+  const { data: customerLicenses = [] } = customerLicensesQuery;
+  const customerAuditLogs = useMemo(
+    () => currentCustomerId
+      ? auditLogs.filter((log) => log.customer_id === currentCustomerId)
       : auditLogs,
-    [auditLogs, currentOrgId],
+    [auditLogs, currentCustomerId],
   );
 
   const [timeRange, setTimeRange] = useState<'24h' | '7d' | '30d'>('7d');
 
   const chartData: DataPoint[] = useMemo(() => {
-    if (organizationAuditLogs.length === 0) return [];
+    if (customerAuditLogs.length === 0) return [];
 
     const now = new Date();
     const cutoff = new Date();
@@ -99,7 +99,7 @@ export const OverviewPage: React.FC = () => {
       }
     }
 
-    organizationAuditLogs.forEach((log) => {
+    customerAuditLogs.forEach((log) => {
       const timestamp = new Date(log.timestamp);
       if (!Number.isFinite(timestamp.getTime()) || timestamp < cutoff || timestamp > now) return;
       const key = timeRange === '24h'
@@ -113,13 +113,13 @@ export const OverviewPage: React.FC = () => {
       label: bucket.label,
       value: bucket.count,
     }));
-  }, [organizationAuditLogs, timeRange]);
+  }, [customerAuditLogs, timeRange]);
 
-  const productTypeSegments: DonutSegment[] = useMemo(() => {
-    if (products.length === 0) return [];
+  const applicationTypeSegments: DonutSegment[] = useMemo(() => {
+    if (applications.length === 0) return [];
     const counts: Record<string, number> = {};
-    products.forEach((p) => {
-      const type = p.product_type || 'unspecified';
+    applications.forEach((application) => {
+      const type = application.application_type || 'unspecified';
       counts[type] = (counts[type] || 0) + 1;
     });
 
@@ -137,12 +137,12 @@ export const OverviewPage: React.FC = () => {
       value: count,
       colorVar: colors[idx % colors.length],
     }));
-  }, [products]);
+  }, [applications]);
 
   const auditResourceSegments: DonutSegment[] = useMemo(() => {
-    if (organizationAuditLogs.length === 0) return [];
+    if (customerAuditLogs.length === 0) return [];
     const counts: Record<string, number> = {};
-    organizationAuditLogs.forEach((log) => {
+    customerAuditLogs.forEach((log) => {
       const r = log.resource_type || 'other';
       counts[r] = (counts[r] || 0) + 1;
     });
@@ -160,19 +160,19 @@ export const OverviewPage: React.FC = () => {
       value: count,
       colorVar: colors[idx % colors.length],
     }));
-  }, [organizationAuditLogs]);
+  }, [customerAuditLogs]);
 
   const dashboardQueries = [
-    productsQuery,
-    organizationsQuery,
+    applicationsQuery,
+    customersQuery,
     usersQuery,
     auditQuery,
     publicKeyQuery,
-    organizationProductsQuery,
-    organizationLicensesQuery,
+    customerApplicationsQuery,
+    customerLicensesQuery,
   ];
   const failedQueries = dashboardQueries.filter((query) => query.isError);
-  const recentEvents = [...organizationAuditLogs]
+  const recentEvents = [...customerAuditLogs]
     .sort((left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime())
     .slice(0, 5);
 
@@ -188,24 +188,27 @@ export const OverviewPage: React.FC = () => {
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Manage product licensing, customer access, and signing operations from one place.
+            Manage application licensing, customer access, and signing operations from one place.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {canAccess(access, 'products:write') && (
+          {canAccess(access, 'applications:write') && (
             <Button
-              onClick={() => openSheet('create-product')}
+              onClick={() => openSheet('create-application')}
               size="sm"
               className="h-9 gap-1.5 rounded-lg text-xs font-medium"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>New product</span>
+              <span>New application</span>
             </Button>
           )}
           {canAccess(access, 'licenses:write') && (
             <Button
-              onClick={() => openSheet('issue-license', { orgId: currentOrgId ?? undefined })}
+              onClick={() => openSheet('issue-license', {
+                applicationId: usePlatformStore.getState().selectedApplicationId ?? undefined,
+                customerId: currentCustomerId ?? undefined,
+              })}
               variant="outline"
               size="sm"
               className="h-9 gap-1.5 rounded-lg border-border bg-card/60 text-xs hover:bg-muted"
@@ -244,44 +247,44 @@ export const OverviewPage: React.FC = () => {
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {canReadProducts && <MetricCard
-          title="Products"
-          value={productsQuery.isLoading ? '…' : productsQuery.isError ? '—' : products.length}
-          subtitle="Products in catalog"
+        {canReadApplications && <MetricCard
+          title="Applications"
+          value={applicationsQuery.isLoading ? '…' : applicationsQuery.isError ? '—' : applications.length}
+          subtitle="Applications in catalog"
           colorVar="var(--chart-1)"
           icon={Box}
-          onClick={() => navigate('/products')}
+          onClick={() => navigate('/applications')}
         />}
-        {canReadOrganizations && <MetricCard
+        {canReadCustomers && <MetricCard
           title="Customers"
-          value={organizationsQuery.isLoading ? '…' : organizationsQuery.isError ? '—' : organizations.length}
-          subtitle="Organizations using Mulverse products"
+          value={customersQuery.isLoading ? '…' : customersQuery.isError ? '—' : customers.length}
+          subtitle="Customers using Mulverse applications"
           colorVar="var(--chart-2)"
           icon={Building2}
           onClick={() => navigate('/customers')}
         />}
         {canReadDeployments && <MetricCard
-          title="Products enabled for customer"
-          value={!currentOrganization || organizationProductsQuery.isError
+          title="Applications enabled for customer"
+          value={!currentCustomer || customerApplicationsQuery.isError
             ? '—'
-            : organizationProductsQuery.isLoading
+            : customerApplicationsQuery.isLoading
               ? '…'
-              : organizationProducts.length}
-          subtitle={currentOrganization?.name ?? 'Select a customer to inspect attached products'}
+              : customerApplications.length}
+          subtitle={currentCustomer?.name ?? 'Select a customer to inspect attached applications'}
           colorVar="var(--chart-3)"
           icon={Box}
-          onClick={() => navigate('/customers/products')}
+          onClick={() => navigate('/customers/applications')}
         />}
         {canReadLicenses && <MetricCard
           title="Active Licenses"
-          value={!currentOrganization
+          value={!currentCustomer
             ? '—'
-            : organizationLicensesQuery.isError
+            : customerLicensesQuery.isError
               ? '—'
-            : organizationLicensesQuery.isLoading
+            : customerLicensesQuery.isLoading
               ? '…'
-              : organizationLicenses.filter((license) => license.status === 'active').length}
-          subtitle={currentOrganization?.name ?? 'Select a customer to inspect licenses'}
+              : customerLicenses.filter((license) => license.status === 'active').length}
+          subtitle={currentCustomer?.name ?? 'Select a customer to inspect licenses'}
           colorVar="var(--chart-4)"
           icon={ShieldCheck}
           onClick={() => navigate('/licenses')}
@@ -296,8 +299,8 @@ export const OverviewPage: React.FC = () => {
         />}
         {canReadAudit && <MetricCard
           title="Recent audit events"
-          value={auditQuery.isLoading ? '…' : auditQuery.isError ? '—' : organizationAuditLogs.length}
-          subtitle={currentOrganization ? `${currentOrganization.name} · latest 50 events` : 'Latest 50 platform events'}
+          value={auditQuery.isLoading ? '…' : auditQuery.isError ? '—' : customerAuditLogs.length}
+          subtitle={currentCustomer ? `${currentCustomer.name} · latest 50 events` : 'Latest 50 platform events'}
           colorVar="var(--chart-1)"
           icon={Activity}
           onClick={() => navigate('/audit')}
@@ -309,7 +312,7 @@ export const OverviewPage: React.FC = () => {
           <div>
             <h2 className="text-sm font-semibold text-foreground">Audit activity</h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              {currentOrganization ? `Events for ${currentOrganization.name}` : 'Platform-wide events'} · based on the latest 50 records
+              {currentCustomer ? `Events for ${currentCustomer.name}` : 'Platform-wide events'} · based on the latest 50 records
             </p>
           </div>
 
@@ -379,21 +382,21 @@ export const OverviewPage: React.FC = () => {
       </Card>}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {/* Product Type Breakdown Donut */}
-        {canReadProducts && <Card className="bg-card border-border rounded-xl">
+        {/* Application Type Breakdown Donut */}
+        {canReadApplications && <Card className="bg-card border-border rounded-xl">
           <CardHeader className="p-4 border-b border-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Layers className="h-3.5 w-3.5 text-primary" />
-                <span className="text-xs font-semibold text-foreground">Product Types</span>
+                <span className="text-xs font-semibold text-foreground">Application Types</span>
               </div>
               <span className="text-[10px] font-mono text-muted-foreground">Catalog</span>
             </div>
           </CardHeader>
           <CardContent className="p-4">
             <DonutChart
-              segments={productTypeSegments}
-              centerLabel="Products"
+              segments={applicationTypeSegments}
+              centerLabel="Applications"
               size={120}
               thickness={12}
             />
@@ -409,7 +412,7 @@ export const OverviewPage: React.FC = () => {
                 <span className="text-xs font-semibold text-foreground">Audit Resource Breakdown</span>
               </div>
               <span className="text-[10px] font-mono text-muted-foreground">
-                {currentOrganization?.name ?? 'Platform'}
+                {currentCustomer?.name ?? 'Platform'}
               </span>
             </div>
           </CardHeader>

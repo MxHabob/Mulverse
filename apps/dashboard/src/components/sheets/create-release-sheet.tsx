@@ -26,14 +26,14 @@ import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
 
 interface Props {
-  productId: string;
+  applicationId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const CreateReleaseSheet: React.FC<Props> = ({ productId, open, onOpenChange }) => {
-  const { data: channels = [] } = useChannelsQuery(productId);
-  const mutation = useCreateReleaseMutation(productId);
+export const CreateReleaseSheet: React.FC<Props> = ({ applicationId, open, onOpenChange }) => {
+  const { data: channels = [] } = useChannelsQuery(applicationId);
+  const mutation = useCreateReleaseMutation(applicationId);
 
   const {
     register,

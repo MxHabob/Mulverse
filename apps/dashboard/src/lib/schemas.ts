@@ -1,14 +1,14 @@
 import { z } from 'zod';
 
-export const createProductSchema = z.object({
-  name: z.string().min(2, 'Product name must be at least 2 characters'),
+export const createApplicationSchema = z.object({
+  name: z.string().min(2, 'Application name must be at least 2 characters'),
   slug: z.string().min(2, 'Slug must be at least 2 characters').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
   stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be lowercase alphanumeric, underscores or dots'),
-  product_type: z.enum(['desktop_application', 'web_application', 'saa_s', 'api', 'service', 'library'] as const),
+  application_type: z.enum(['desktop_application', 'web_application', 'saa_s', 'api', 'service', 'library'] as const),
   description: z.string().optional(),
 });
 
-export type CreateProductFormValues = z.infer<typeof createProductSchema>;
+export type CreateApplicationFormValues = z.infer<typeof createApplicationSchema>;
 
 export const createEditionSchema = z.object({
   name: z.string().min(2, 'Edition name must be at least 2 characters'),
@@ -56,9 +56,9 @@ export const createLimitSchema = z.object({
 export type CreateLimitFormValues = z.infer<typeof createLimitSchema>;
 
 export const createLicenseSchema = z.object({
-  product_id: z.string().min(1, 'Product is required'),
-  organization_id: z.string().min(1, 'Organization is required'),
-  product_key_id: z.string().min(1, 'Product key is required'),
+  application_id: z.string().min(1, 'Application is required'),
+  customer_id: z.string().min(1, 'Customer is required'),
+  application_key_id: z.string().min(1, 'Application key is required'),
   edition_id: z.string().optional(),
   plan_id: z.string().optional(),
   limits: z.array(z.object({
@@ -102,10 +102,10 @@ export const createLicenseSchema = z.object({
 export type CreateLicenseFormValues = z.infer<typeof createLicenseSchema>;
 
 export const generateKeySchema = z.object({
-  product_id: z.string().min(1, 'Product is required'),
+  application_id: z.string().min(1, 'Application is required'),
   edition_id: z.string().optional(),
   plan_id: z.string().optional(),
-  issued_to_organization_id: z.string().optional(),
+  issued_to_customer_id: z.string().optional(),
   validity_days: z.number().int().min(1).max(3650).default(365),
   license_validity_days: z.number().int().min(1).max(36500).optional(),
 });
@@ -130,12 +130,12 @@ export const createReleaseSchema = z.object({
 
 export type CreateReleaseFormValues = z.infer<typeof createReleaseSchema>;
 
-export const createOrganizationSchema = z.object({
-  name: z.string().min(2, 'Organization name is required'),
+export const createCustomerSchema = z.object({
+  name: z.string().min(2, 'Customer name is required'),
   slug: z.string().min(2, 'Slug is required').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
 });
 
-export type CreateOrganizationFormValues = z.infer<typeof createOrganizationSchema>;
+export type CreateCustomerFormValues = z.infer<typeof createCustomerSchema>;
 
 export const inviteMemberSchema = z.object({
   email: z.string().email('Valid email address is required'),

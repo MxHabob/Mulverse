@@ -2,18 +2,18 @@ import { matchPath, NavLink, useLocation } from 'react-router-dom';
 
 export const ApplicationNavigation = () => {
   const { pathname } = useLocation();
-  const productId =
-    matchPath('/applications/:productId/*', pathname)?.params.productId ??
-    matchPath('/applications/:productId', pathname)?.params.productId;
-  const items = productId
+  const applicationId =
+    matchPath('/applications/:applicationId/*', pathname)?.params.applicationId ??
+    matchPath('/applications/:applicationId', pathname)?.params.applicationId;
+  const items = applicationId
     ? [
-        { path: `/applications/${encodeURIComponent(productId)}`, label: 'Overview', exact: true },
-        { path: `/applications/${encodeURIComponent(productId)}/customers`, label: 'Customers' },
-        { path: `/applications/${encodeURIComponent(productId)}/plans`, label: 'Plans' },
-        { path: `/applications/${encodeURIComponent(productId)}/licenses`, label: 'Licenses' },
-        { path: `/applications/${encodeURIComponent(productId)}/keys`, label: 'Keys' },
-        { path: `/applications/${encodeURIComponent(productId)}/releases`, label: 'Releases' },
-        { path: `/applications/${encodeURIComponent(productId)}/trials`, label: 'Trials' },
+        { path: `/applications/${encodeURIComponent(applicationId)}`, label: 'Overview', exact: true },
+        { path: `/applications/${encodeURIComponent(applicationId)}/customers`, label: 'Customers' },
+        { path: `/applications/${encodeURIComponent(applicationId)}/plans`, label: 'Plans' },
+        { path: `/applications/${encodeURIComponent(applicationId)}/licenses`, label: 'Licenses' },
+        { path: `/applications/${encodeURIComponent(applicationId)}/keys`, label: 'Keys' },
+        { path: `/applications/${encodeURIComponent(applicationId)}/releases`, label: 'Releases' },
+        { path: `/applications/${encodeURIComponent(applicationId)}/trials`, label: 'Trials' },
       ]
     : [
         { path: '/applications', label: 'Applications', exact: true },

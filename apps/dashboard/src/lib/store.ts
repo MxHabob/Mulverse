@@ -7,20 +7,20 @@ import { client } from './api';
 // 1. UI & Platform Tenant Store (Zustand)
 // ==========================================
 interface PlatformState {
-  selectedProductId: string | null;
-  selectedOrgId: string | null;
+  selectedApplicationId: string | null;
+  selectedCustomerId: string | null;
   searchQuery: string;
-  setSelectedProductId: (id: string | null) => void;
-  setSelectedOrgId: (id: string | null) => void;
+  setSelectedApplicationId: (id: string | null) => void;
+  setSelectedCustomerId: (id: string | null) => void;
   setSearchQuery: (query: string) => void;
 }
 
 export const usePlatformStore = create<PlatformState>((set) => ({
-  selectedProductId: null,
-  selectedOrgId: null,
+  selectedApplicationId: null,
+  selectedCustomerId: null,
   searchQuery: '',
-  setSelectedProductId: (id) => set({ selectedProductId: id }),
-  setSelectedOrgId: (id) => set({ selectedOrgId: id }),
+  setSelectedApplicationId: (id) => set({ selectedApplicationId: id }),
+  setSelectedCustomerId: (id) => set({ selectedCustomerId: id }),
   setSearchQuery: (query) => set({ searchQuery: query }),
 }));
 

@@ -19,13 +19,13 @@ import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
 
 interface Props {
-  productId: string;
+  applicationId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const CreateLimitSheet: React.FC<Props> = ({ productId, open, onOpenChange }) => {
-  const mutation = useCreateLimitMutation(productId);
+export const CreateLimitSheet: React.FC<Props> = ({ applicationId, open, onOpenChange }) => {
+  const mutation = useCreateLimitMutation(applicationId);
   const {
     register,
     handleSubmit,

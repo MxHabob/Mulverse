@@ -9,26 +9,26 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@mulverse/ui/components/table';
 import { TableSkeleton } from '@/components/loading/data-skeletons';
 import { extractErrorMessage } from '@/lib/api';
-import { useAttachProductToOrganizationMutation, useOrganizationsQuery, useProductOrganizationsQuery } from '@/lib/queries';
+import { useApplicationCustomersQuery, useAttachApplicationToCustomerMutation, useCustomersQuery } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
 
 export const ApplicationCustomersPage: React.FC = () => {
-  const { productId = '' } = useParams<{ productId: string }>();
-  const { data: customers = [], isLoading, isError, error } = useProductOrganizationsQuery(productId);
-  const { data: organizations = [] } = useOrganizationsQuery();
-  const setSelectedOrgId = usePlatformStore((state) => state.setSelectedOrgId);
-  const [organizationId, setOrganizationId] = useState('');
-  const attachMutation = useAttachProductToOrganizationMutation(organizationId);
+  const { applicationId = '' } = useParams<{ applicationId: string }>();
+  const { data: customers = [], isLoading, isError, error } = useApplicationCustomersQuery(applicationId);
+  const { data: allCustomers = [] } = useCustomersQuery();
+  const setSelectedCustomerId = usePlatformStore((state) => state.setSelectedCustomerId);
+  const [customerId, setCustomerId] = useState('');
+  const attachMutation = useAttachApplicationToCustomerMutation(customerId);
 
-  const attachedIds = useMemo(() => new Set(customers.map(({ organization }) => organization.id)), [customers]);
-  const availableOrganizations = organizations.filter((organization) => !attachedIds.has(organization.id));
+  const attachedIds = useMemo(() => new Set(customers.map(({ customer }) => customer.id)), [customers]);
+  const availableCustomers = allCustomers.filter((customer) => !attachedIds.has(customer.id));
 
   const attachCustomer = async () => {
-    if (!organizationId) return;
+    if (!customerId) return;
     try {
-      await attachMutation.mutateAsync({ product_id: productId });
+      await attachMutation.mutateAsync({ application_id: applicationId });
       toast.success('Customer linked to application');
-      setOrganizationId('');
+      setCustomerId('');
     } catch (attachError: unknown) {
       toast.error('Failed to link customer', {
         description: extractErrorMessage(attachError, 'The customer could not be linked to this application.'),
@@ -42,22 +42,22 @@ export const ApplicationCustomersPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Customers</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Customer organizations connected to this application and their deployment status.
+            Customers connected to this application and their deployment status.
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Select value={organizationId || 'none'} onValueChange={(value) => setOrganizationId(value === 'none' ? '' : value)}>
+          <Select value={customerId || 'none'} onValueChange={(value) => setCustomerId(value === 'none' ? '' : value)}>
             <SelectTrigger aria-label="Select customer to link" className="w-full sm:w-64">
               <SelectValue placeholder="Choose a customer" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="none">Choose a customer</SelectItem>
-              {availableOrganizations.map((organization) => (
-                <SelectItem key={organization.id} value={organization.id}>{organization.name}</SelectItem>
+              {availableCustomers.map((customer) => (
+                <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <Button onClick={() => void attachCustomer()} disabled={!organizationId || attachMutation.isPending} className="gap-2">
+          <Button onClick={() => void attachCustomer()} disabled={!customerId || attachMutation.isPending} className="gap-2">
             <Plus className="h-4 w-4" />
             Link customer
           </Button>
@@ -95,11 +95,11 @@ export const ApplicationCustomersPage: React.FC = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {customers.map(({ organization, relationship }) => (
+              {customers.map(({ customer, relationship }) => (
                 <TableRow key={relationship.id}>
                   <TableCell>
-                    <div className="font-medium text-foreground">{organization.name}</div>
-                    <div className="font-mono text-xs text-muted-foreground">{organization.slug}</div>
+                    <div className="font-medium text-foreground">{customer.name}</div>
+                    <div className="font-mono text-xs text-muted-foreground">{customer.slug}</div>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {relationship.environment || 'Default'}
@@ -115,8 +115,8 @@ export const ApplicationCustomersPage: React.FC = () => {
                   <TableCell className="text-right">
                     <Button asChild variant="ghost" size="sm" className="gap-1">
                       <Link
-                        to="/customers/products"
-                        onClick={() => setSelectedOrgId(organization.id)}
+                        to="/customers/applications"
+                        onClick={() => setSelectedCustomerId(customer.id)}
                       >
                         Manage
                         <ArrowUpRight className="h-3.5 w-3.5" />

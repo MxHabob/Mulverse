@@ -12,12 +12,12 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  useProductsQuery,
+  useApplicationsQuery,
   useEditionsQuery,
   usePlansQuery,
   useEntitlementsQuery,
   useLimitsQuery,
-  useDeleteProductMutation,
+  useDeleteApplicationMutation,
   useDeleteEditionMutation,
   useDeletePlanMutation,
   useDeleteEntitlementMutation,
@@ -33,19 +33,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@mulverse/ui/component
 import { Input } from '@mulverse/ui/components/input';
 import { extractErrorMessage } from '@/lib/api';
 
-export const ProductsPage: React.FC = () => {
-  const { productId: scopedProductId } = useParams<{ productId: string }>();
+export const ApplicationsPage: React.FC = () => {
+  const { applicationId: scopedApplicationId } = useParams<{ applicationId: string }>();
   const {
-    data: products = [],
-    isLoading: loadingProducts,
-    isError: productsError,
-    error: productsErrorDetails,
-  } = useProductsQuery();
-  const { selectedProductId, setSelectedProductId } = usePlatformStore();
+    data: applications = [],
+    isLoading: loadingApplications,
+    isError: applicationsError,
+    error: applicationsErrorDetails,
+  } = useApplicationsQuery();
+  const { selectedApplicationId, setSelectedApplicationId } = usePlatformStore();
   const [search, setSearch] = useSearchFilter('q', '');
   const [activeTab, setActiveTab] = useTabFilter('tab', 'editions');
 
-  const filteredProducts = products.filter((p) => {
+  const filteredApplications = applications.filter((p) => {
     if (!search) return true;
     const q = search.toLowerCase();
     return (
@@ -55,39 +55,39 @@ export const ProductsPage: React.FC = () => {
     );
   });
 
-  const activeProduct = scopedProductId
-    ? products.find((product) => product.id === scopedProductId) || null
-    : products.find((p) => p.id === selectedProductId) || filteredProducts[0] || products[0] || null;
-  const currentProductId = activeProduct?.id || null;
+  const activeApplication = scopedApplicationId
+    ? applications.find((application) => application.id === scopedApplicationId) || null
+    : applications.find((p) => p.id === selectedApplicationId) || filteredApplications[0] || applications[0] || null;
+  const currentApplicationId = activeApplication?.id || null;
 
   const {
     data: editions = [],
     isLoading: loadingEditions,
     isError: editionsError,
     error: editionsErrorDetails,
-  } = useEditionsQuery(currentProductId);
+  } = useEditionsQuery(currentApplicationId);
   const {
     data: plans = [],
     isLoading: loadingPlans,
     isError: plansError,
     error: plansErrorDetails,
-  } = usePlansQuery(currentProductId);
+  } = usePlansQuery(currentApplicationId);
   const {
     data: entitlements = [],
     isLoading: loadingEntitlements,
     isError: entitlementsError,
     error: entitlementsErrorDetails,
-  } = useEntitlementsQuery(currentProductId);
+  } = useEntitlementsQuery(currentApplicationId);
   const {
     data: limits = [],
     isLoading: loadingLimits,
     isError: limitsError,
     error: limitsErrorDetails,
-  } = useLimitsQuery(currentProductId);
-  const deleteProductMutation = useDeleteProductMutation();
-  const deleteEditionMutation = useDeleteEditionMutation(currentProductId || '');
-  const deletePlanMutation = useDeletePlanMutation(currentProductId || '');
-  const deleteEntitlementMutation = useDeleteEntitlementMutation(currentProductId || '');
+  } = useLimitsQuery(currentApplicationId);
+  const deleteApplicationMutation = useDeleteApplicationMutation();
+  const deleteEditionMutation = useDeleteEditionMutation(currentApplicationId || '');
+  const deletePlanMutation = useDeletePlanMutation(currentApplicationId || '');
+  const deleteEntitlementMutation = useDeleteEntitlementMutation(currentApplicationId || '');
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
@@ -112,7 +112,7 @@ export const ProductsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {scopedProductId && (
+      {scopedApplicationId && (
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Plans & catalog</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -121,11 +121,11 @@ export const ProductsPage: React.FC = () => {
         </div>
       )}
       {/* Top Action Bar (No large title/subtitle) */}
-      {!scopedProductId && <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      {!scopedApplicationId && <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="relative w-full min-w-0 sm:w-64 sm:max-w-sm">
           <Input
             type="text"
-            placeholder="Search products..."
+            placeholder="Search applications..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-8 text-xs bg-card/60 border-border rounded-lg"
@@ -133,7 +133,7 @@ export const ProductsPage: React.FC = () => {
         </div>
 
         <Button
-          onClick={() => openSheet('create-product')}
+          onClick={() => openSheet('create-application')}
           size="sm"
           className="h-8 gap-1.5 text-xs rounded-lg font-medium shrink-0"
         >
@@ -143,36 +143,36 @@ export const ProductsPage: React.FC = () => {
       </div>}
 
       {/* Main Grid */}
-      <div className={`grid grid-cols-1 gap-4 ${scopedProductId ? '' : 'lg:grid-cols-12'}`}>
+      <div className={`grid grid-cols-1 gap-4 ${scopedApplicationId ? '' : 'lg:grid-cols-12'}`}>
         
-        {/* Left Column: Product Selector */}
-        {!scopedProductId && <div className="lg:col-span-4 space-y-2">
-          {loadingProducts ? (
+        {/* Left Column: Application Selector */}
+        {!scopedApplicationId && <div className="lg:col-span-4 space-y-2">
+          {loadingApplications ? (
             <ListSkeleton rows={4} />
-          ) : productsError ? (
+          ) : applicationsError ? (
             <Card role="alert" className="bg-card border-border text-center p-6 rounded-xl">
               <p className="text-xs text-destructive">
-                {extractErrorMessage(productsErrorDetails, 'Failed to load products.')}
+                {extractErrorMessage(applicationsErrorDetails, 'Failed to load applications.')}
               </p>
             </Card>
-          ) : filteredProducts.length === 0 ? (
+          ) : filteredApplications.length === 0 ? (
             <Card className="bg-card border-border text-center p-6 space-y-2 rounded-xl">
-              <p className="text-xs text-muted-foreground">No products found.</p>
+              <p className="text-xs text-muted-foreground">No applications found.</p>
               <Button
-                onClick={() => openSheet('create-product')}
+                onClick={() => openSheet('create-application')}
                 size="sm"
                 className="text-xs h-7 rounded-lg"
               >
-                Create Product
+                Create Application
               </Button>
             </Card>
           ) : (
-            filteredProducts.map((prod) => {
-              const isSelected = activeProduct?.id === prod.id;
+            filteredApplications.map((prod) => {
+              const isSelected = activeApplication?.id === prod.id;
               return (
                 <div
                   key={prod.id}
-                  onClick={() => setSelectedProductId(prod.id)}
+                  onClick={() => setSelectedApplicationId(prod.id)}
                   className={`p-3 rounded-xl border cursor-pointer ${
                     isSelected
                       ? 'bg-card border-primary/50 text-foreground font-medium'
@@ -182,7 +182,7 @@ export const ProductsPage: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-xs text-foreground truncate">{prod.name}</span>
                     <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-border font-mono text-muted-foreground">
-                      {prod.product_type}
+                      {prod.application_type}
                     </Badge>
                   </div>
                   <div className="text-[11px] text-muted-foreground font-mono mt-1 flex items-center justify-between">
@@ -191,10 +191,10 @@ export const ProductsPage: React.FC = () => {
                       <button
                         type="button"
                         aria-label={`Edit ${prod.name}`}
-                        title="Edit product"
+                        title="Edit application"
                         onClick={(event) => {
                           event.stopPropagation();
-                          openSheet('create-product', { edit: prod });
+                          openSheet('create-application', { edit: prod });
                         }}
                         className="text-muted-foreground hover:text-foreground"
                       >
@@ -203,10 +203,10 @@ export const ProductsPage: React.FC = () => {
                       <button
                         type="button"
                         aria-label={`Delete ${prod.name}`}
-                        title="Delete product"
+                        title="Delete application"
                         onClick={(event) => {
                           event.stopPropagation();
-                          void confirmDelete('Product', prod.name, () => deleteProductMutation.mutateAsync(prod.id));
+                          void confirmDelete('Application', prod.name, () => deleteApplicationMutation.mutateAsync(prod.id));
                         }}
                         className="text-muted-foreground hover:text-destructive"
                       >
@@ -222,18 +222,18 @@ export const ProductsPage: React.FC = () => {
         </div>}
 
         {/* Right Column: Catalog Detail (Editions, Plans, Entitlements) */}
-        <div className={scopedProductId ? '' : 'lg:col-span-8'}>
-          {activeProduct ? (
+        <div className={scopedApplicationId ? '' : 'lg:col-span-8'}>
+          {activeApplication ? (
             <Card className="bg-card border-border rounded-xl">
               <CardHeader className="border-b border-border p-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-foreground">{activeProduct.name}</span>
+                    <span className="text-sm font-semibold text-foreground">{activeApplication.name}</span>
                     <Badge variant="outline" className="border-border text-foreground text-[10px] font-mono">
-                      {activeProduct.product_type}
+                      {activeApplication.application_type}
                     </Badge>
                     <button
-                      onClick={() => copyToClipboard(activeProduct.stable_key, 'product key')}
+                      onClick={() => copyToClipboard(activeApplication.stable_key, 'application key')}
                       className="text-muted-foreground hover:text-foreground"
                       title="Copy key"
                     >
@@ -243,16 +243,16 @@ export const ProductsPage: React.FC = () => {
 
                   <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
                     <Button
-                      onClick={() => openSheet('create-product', { edit: activeProduct })}
+                      onClick={() => openSheet('create-application', { edit: activeApplication })}
                       variant="outline"
                       size="sm"
                       className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
                     >
                       <Pencil className="h-3 w-3" />
-                      <span>Edit Product</span>
+                      <span>Edit Application</span>
                     </Button>
                     <Button
-                      onClick={() => openSheet('create-edition', { productId: activeProduct.id })}
+                      onClick={() => openSheet('create-edition', { applicationId: activeApplication.id })}
                       variant="outline"
                       size="sm"
                       className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
@@ -261,7 +261,7 @@ export const ProductsPage: React.FC = () => {
                       <span>Edition</span>
                     </Button>
                     <Button
-                      onClick={() => openSheet('create-plan', { productId: activeProduct.id })}
+                      onClick={() => openSheet('create-plan', { applicationId: activeApplication.id })}
                       variant="outline"
                       size="sm"
                       className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
@@ -270,7 +270,7 @@ export const ProductsPage: React.FC = () => {
                       <span>Plan</span>
                     </Button>
                     <Button
-                      onClick={() => openSheet('create-entitlement', { productId: activeProduct.id })}
+                      onClick={() => openSheet('create-entitlement', { applicationId: activeApplication.id })}
                       variant="outline"
                       size="sm"
                       className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
@@ -279,7 +279,7 @@ export const ProductsPage: React.FC = () => {
                       <span>Entitlement</span>
                     </Button>
                     <Button
-                      onClick={() => openSheet('create-limit', { productId: activeProduct.id })}
+                      onClick={() => openSheet('create-limit', { applicationId: activeApplication.id })}
                       variant="outline"
                       size="sm"
                       className="h-7.5 gap-1 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
@@ -337,7 +337,7 @@ export const ProductsPage: React.FC = () => {
                                 size="icon"
                                 aria-label={`Edit ${ed.name}`}
                                 title="Edit edition"
-                                onClick={() => openSheet('create-edition', { productId: activeProduct.id, edit: ed })}
+                                onClick={() => openSheet('create-edition', { applicationId: activeApplication.id, edit: ed })}
                                 className="h-7 w-7 text-muted-foreground hover:text-foreground"
                               >
                                 <Pencil className="h-3 w-3" />
@@ -430,7 +430,7 @@ export const ProductsPage: React.FC = () => {
                                 size="icon"
                                 aria-label={`Edit ${pl.name}`}
                                 title="Edit plan"
-                                onClick={() => openSheet('create-plan', { productId: activeProduct.id, edit: pl })}
+                                onClick={() => openSheet('create-plan', { applicationId: activeApplication.id, edit: pl })}
                                 className="h-7 w-7 text-muted-foreground hover:text-foreground"
                               >
                                 <Pencil className="h-3 w-3" />
@@ -481,7 +481,7 @@ export const ProductsPage: React.FC = () => {
                                 size="icon"
                                 aria-label={`Edit ${ent.name}`}
                                 title="Edit entitlement"
-                                onClick={() => openSheet('create-entitlement', { productId: activeProduct.id, edit: ent })}
+                                onClick={() => openSheet('create-entitlement', { applicationId: activeApplication.id, edit: ent })}
                                 className="h-7 w-7 text-muted-foreground hover:text-foreground"
                               >
                                 <Pencil className="h-3 w-3" />
@@ -507,7 +507,7 @@ export const ProductsPage: React.FC = () => {
             </Card>
           ) : (
             <Card className="bg-card border-border p-8 text-center text-muted-foreground text-xs font-mono rounded-xl">
-              Select or create a product to view catalog definitions
+              Select or create a application to view catalog definitions
             </Card>
           )}
         </div>

@@ -3,19 +3,19 @@ import { Link, Outlet, useParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { Button } from '@mulverse/ui/components/button';
 import { Card, CardContent } from '@mulverse/ui/components/card';
-import { useProductsQuery } from '@/lib/queries';
+import { useApplicationsQuery } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
 import { extractErrorMessage } from '@/lib/api';
 
 export const ApplicationRouteBoundary: React.FC = () => {
-  const { productId } = useParams<{ productId: string }>();
-  const { data: products = [], isLoading, isError, error } = useProductsQuery();
-  const setSelectedProductId = usePlatformStore((state) => state.setSelectedProductId);
-  const product = products.find((candidate) => candidate.id === productId);
+  const { applicationId } = useParams<{ applicationId: string }>();
+  const { data: applications = [], isLoading, isError, error } = useApplicationsQuery();
+  const setSelectedApplicationId = usePlatformStore((state) => state.setSelectedApplicationId);
+  const application = applications.find((candidate) => candidate.id === applicationId);
 
   useEffect(() => {
-    if (productId && product) setSelectedProductId(product.id);
-  }, [product, productId, setSelectedProductId]);
+    if (applicationId && application) setSelectedApplicationId(application.id);
+  }, [application, applicationId, setSelectedApplicationId]);
 
   if (isLoading) {
     return <div role="status" className="py-16 text-center text-sm text-muted-foreground">Loading application…</div>;
@@ -31,7 +31,7 @@ export const ApplicationRouteBoundary: React.FC = () => {
     );
   }
 
-  if (!product) {
+  if (!application) {
     return (
       <Card role="alert" className="mx-auto max-w-xl">
         <CardContent className="space-y-3 p-6 text-center">

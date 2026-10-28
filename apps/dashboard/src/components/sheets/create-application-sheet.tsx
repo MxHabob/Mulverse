@@ -2,8 +2,8 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { createProductSchema, type CreateProductFormValues } from '@/lib/schemas';
-import { useCreateProductMutation, useUpdateProductMutation } from '@/lib/queries';
+import { createApplicationSchema, type CreateApplicationFormValues } from '@/lib/schemas';
+import { useCreateApplicationMutation, useUpdateApplicationMutation } from '@/lib/queries';
 import {
   Sheet,
   SheetContent,
@@ -24,17 +24,17 @@ import {
 } from '@mulverse/ui/components/select';
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
-import type { Product } from '@mulverse/sdk';
+import type { Application } from '@mulverse/sdk';
 
 interface Props {
-  editProduct?: Product;
+  editApplication?: Application;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenChange }) => {
-  const createProductMutation = useCreateProductMutation();
-  const updateProductMutation = useUpdateProductMutation();
+export const CreateApplicationSheet: React.FC<Props> = ({ editApplication, open, onOpenChange }) => {
+  const createApplicationMutation = useCreateApplicationMutation();
+  const updateApplicationMutation = useUpdateApplicationMutation();
 
   const {
     register,
@@ -43,64 +43,64 @@ export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenC
     watch,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<CreateProductFormValues>({
-    resolver: zodResolver(createProductSchema),
-    values: editProduct ? {
-      name: editProduct.name,
-      slug: editProduct.slug,
-      stable_key: editProduct.stable_key,
-      product_type: editProduct.product_type,
-      description: editProduct.description || '',
+  } = useForm<CreateApplicationFormValues>({
+    resolver: zodResolver(createApplicationSchema),
+    values: editApplication ? {
+      name: editApplication.name,
+      slug: editApplication.slug,
+      stable_key: editApplication.stable_key,
+      application_type: editApplication.application_type,
+      description: editApplication.description || '',
     } : {
       name: '',
       slug: '',
       stable_key: '',
-      product_type: 'desktop_application',
+      application_type: 'desktop_application',
       description: '',
     },
   });
 
-  const productType = watch('product_type');
+  const applicationType = watch('application_type');
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setValue('name', val);
-    if (!editProduct) {
+    if (!editApplication) {
       const slug = val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       setValue('slug', slug);
       setValue('stable_key', slug.replace(/-/g, '_'));
     }
   };
 
-  const onSubmit = async (data: CreateProductFormValues) => {
+  const onSubmit = async (data: CreateApplicationFormValues) => {
     try {
-      if (editProduct) {
-        await updateProductMutation.mutateAsync({
-          id: editProduct.id,
+      if (editApplication) {
+        await updateApplicationMutation.mutateAsync({
+          id: editApplication.id,
           body: {
             name: data.name,
-            product_type: data.product_type,
+            application_type: data.application_type,
             description: data.description || null,
           },
         });
-        toast.success('Product updated successfully');
+        toast.success('Application updated successfully');
       } else {
-        await createProductMutation.mutateAsync({
+        await createApplicationMutation.mutateAsync({
           name: data.name,
           slug: data.slug,
           stable_key: data.stable_key,
-          product_type: data.product_type,
+          application_type: data.application_type,
           description: data.description || undefined,
         });
-        toast.success('Product created successfully', {
-          description: `Product "${data.name}" (${data.slug}) has been registered in the catalog.`,
+        toast.success('Application created successfully', {
+          description: `Application "${data.name}" (${data.slug}) has been registered in the catalog.`,
         });
       }
       reset();
       onOpenChange(false);
     } catch (err: any) {
-      toast.error('Failed to create product', {
-        description: err?.message || 'An unexpected error occurred while creating the product.',
+      toast.error('Failed to create application', {
+        description: err?.message || 'An unexpected error occurred while creating the application.',
       });
     }
   };
@@ -110,14 +110,14 @@ export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenC
       <SheetContent side="right" variant="floating" className="w-full sm:max-w-md md:max-w-lg p-0 flex flex-col justify-between">
         <SheetHeader>
           <SheetTitle className="text-sm font-semibold text-foreground">
-            {editProduct ? 'Edit Product' : 'New Product'}
+            {editApplication ? 'Edit Application' : 'New Application'}
           </SheetTitle>
         </SheetHeader>
 
         <SheetBody>
-          <form id="create-product-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form id="create-application-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">Product Name *</Label>
+              <Label className="text-xs font-medium text-foreground">Application Name *</Label>
               <Input
                 {...register('name')}
                 onChange={handleNameChange}
@@ -132,7 +132,7 @@ export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenC
                 <Label className="text-xs font-medium text-foreground">Slug *</Label>
                 <Input
                   {...register('slug')}
-                  readOnly={!!editProduct}
+                  readOnly={!!editApplication}
                   placeholder="core-suite"
                   className="h-8.5 text-xs font-mono"
                 />
@@ -143,7 +143,7 @@ export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenC
                 <Label className="text-xs font-medium text-foreground">Stable Key *</Label>
                 <Input
                   {...register('stable_key')}
-                  readOnly={!!editProduct}
+                  readOnly={!!editApplication}
                   placeholder="core_suite"
                   className="h-8.5 text-xs font-mono"
                 />
@@ -152,10 +152,10 @@ export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenC
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">Runtime / Product Type *</Label>
+              <Label className="text-xs font-medium text-foreground">Runtime / Application Type *</Label>
               <Select
-                value={productType}
-                onValueChange={(val: any) => setValue('product_type', val)}
+                value={applicationType}
+                onValueChange={(val: any) => setValue('application_type', val)}
               >
                 <SelectTrigger className="w-full h-8.5 text-xs bg-card/60 border-border text-foreground rounded-lg">
                   <SelectValue placeholder="Select type" />
@@ -181,7 +181,7 @@ export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenC
                   </SelectItem>
                 </SelectContent>
               </Select>
-              {errors.product_type && <p className="text-[11px] text-destructive">{errors.product_type.message}</p>}
+              {errors.application_type && <p className="text-[11px] text-destructive">{errors.application_type.message}</p>}
             </div>
 
             <div className="space-y-1.5">
@@ -189,7 +189,7 @@ export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenC
               <Textarea
                 {...register('description')}
                 rows={3}
-                placeholder="Product description and purpose..."
+                placeholder="Application description and purpose..."
                 className="text-xs"
               />
             </div>
@@ -206,18 +206,18 @@ export const CreateProductSheet: React.FC<Props> = ({ editProduct, open, onOpenC
             Cancel
           </Button>
           <Button
-            form="create-product-form"
+            form="create-application-form"
             type="submit"
-            disabled={isSubmitting || createProductMutation.isPending || updateProductMutation.isPending}
+            disabled={isSubmitting || createApplicationMutation.isPending || updateApplicationMutation.isPending}
             className="text-xs h-9 gap-1.5 font-medium"
           >
-            {createProductMutation.isPending || updateProductMutation.isPending ? (
+            {createApplicationMutation.isPending || updateApplicationMutation.isPending ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span>Creating...</span>
               </>
             ) : (
-              editProduct ? 'Save Changes' : 'Create Product'
+              editApplication ? 'Save Changes' : 'Create Application'
             )}
           </Button>
         </SheetFooter>

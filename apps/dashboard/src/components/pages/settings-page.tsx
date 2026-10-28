@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/lib/store';
-import { usePublicKeyQuery, useOrganizationsQuery } from '@/lib/queries';
+import { usePublicKeyQuery, useCustomersQuery } from '@/lib/queries';
 import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
@@ -27,12 +27,12 @@ export const SettingsPage: React.FC = () => {
     refetch: refetchPublicKey,
   } = usePublicKeyQuery();
   const {
-    data: organizations = [],
-    isFetching: isFetchingOrganizations,
-    refetch: refetchOrganizations,
-  } = useOrganizationsQuery();
+    data: customers = [],
+    isFetching: isFetchingCustomers,
+    refetch: refetchCustomers,
+  } = useCustomersQuery();
   const [copiedKey, setCopiedKey] = useState(false);
-  const isFetching = isFetchingPublicKey || isFetchingOrganizations;
+  const isFetching = isFetchingPublicKey || isFetchingCustomers;
 
   const handleCopyKey = async () => {
     if (!publicKeyInfo?.public_key_b64) return;
@@ -53,7 +53,7 @@ export const SettingsPage: React.FC = () => {
     try {
       await Promise.all([
         refetchPublicKey({ throwOnError: true }),
-        refetchOrganizations({ throwOnError: true }),
+        refetchCustomers({ throwOnError: true }),
       ]);
       toast.success('Settings refreshed');
     } catch (error: unknown) {
@@ -134,7 +134,7 @@ export const SettingsPage: React.FC = () => {
                   <Building2 className="h-3 w-3" /> Customers
                 </span>
                 <span className="font-mono text-foreground">
-                  {organizations.length}
+                  {customers.length}
                 </span>
               </div>
             </div>

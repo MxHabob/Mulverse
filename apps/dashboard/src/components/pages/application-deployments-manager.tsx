@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  create as createDeployment,
+  create,
   createEndpoint,
   listEndpoints,
-  listForOrganization,
-  update as updateDeployment,
+  listForCustomer,
+  update,
   updateEndpoint,
   type DeploymentEndpoint,
   type EndpointStatus,
-  type ProductDeployment,
+  type ApplicationDeployment,
 } from '@mulverse/sdk';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/lib/api';
@@ -24,29 +24,29 @@ import {
   SelectValue,
 } from '@mulverse/ui/components/select';
 
-interface ProductDeploymentsManagerProps {
-  organizationId: string;
-  productOrganizationId: string;
+interface ApplicationDeploymentsManagerProps {
+  customerId: string;
+  applicationCustomerId: string;
 }
 
-const deploymentsKey = (organizationId: string, productOrganizationId: string) =>
-  ['product-deployments', organizationId, productOrganizationId] as const;
+const deploymentsKey = (customerId: string, applicationCustomerId: string) =>
+  ['application-deployments', customerId, applicationCustomerId] as const;
 
 const endpointKey = (deploymentId: string) => ['deployment-endpoints', deploymentId] as const;
 
-export const ProductDeploymentsManager: React.FC<ProductDeploymentsManagerProps> = ({
-  organizationId,
-  productOrganizationId,
+export const ApplicationDeploymentsManager: React.FC<ApplicationDeploymentsManagerProps> = ({
+  customerId,
+  applicationCustomerId,
 }) => {
   const [name, setName] = useState('');
-  const [environment, setEnvironment] = useState('production');
+  const [environment, setEnvironment] = useState('applicationion');
   const [isOpen, setIsOpen] = useState(false);
   const queryClient = useQueryClient();
   const query = useQuery({
-    queryKey: deploymentsKey(organizationId, productOrganizationId),
+    queryKey: deploymentsKey(customerId, applicationCustomerId),
     queryFn: async () => {
-      const response = await listForOrganization({
-        path: { org_id: organizationId, product_organization_id: productOrganizationId },
+      const response = await listForCustomer({
+        path: { customer_id: customerId, application_customer_id: applicationCustomerId },
       });
       if (response.error) {
         throw new Error(extractErrorMessage(response.error, 'Failed to load deployments'));
@@ -58,8 +58,8 @@ export const ProductDeploymentsManager: React.FC<ProductDeploymentsManagerProps>
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      const response = await createDeployment({
-        path: { org_id: organizationId, product_organization_id: productOrganizationId },
+      const response = await create({
+        path: { customer_id: customerId, application_customer_id: applicationCustomerId },
         body: { name, environment },
       });
       if (response.error) {
@@ -70,7 +70,7 @@ export const ProductDeploymentsManager: React.FC<ProductDeploymentsManagerProps>
     onSuccess: () => {
       setName('');
       void queryClient.invalidateQueries({
-        queryKey: deploymentsKey(organizationId, productOrganizationId),
+        queryKey: deploymentsKey(customerId, applicationCustomerId),
       });
       toast.success('Deployment created');
     },
@@ -147,7 +147,7 @@ export const ProductDeploymentsManager: React.FC<ProductDeploymentsManagerProps>
   );
 };
 
-const DeploymentCard: React.FC<{ deployment: ProductDeployment }> = ({ deployment }) => {
+const DeploymentCard: React.FC<{ deployment: ApplicationDeployment }> = ({ deployment }) => {
   const [endpointUrl, setEndpointUrl] = useState('');
   const [networkScope, setNetworkScope] = useState<'public' | 'local_network'>('public');
   const queryClient = useQueryClient();
@@ -164,7 +164,7 @@ const DeploymentCard: React.FC<{ deployment: ProductDeployment }> = ({ deploymen
 
   const refreshQueries = () => {
     void queryClient.invalidateQueries({ queryKey: endpointKey(deployment.id) });
-    void queryClient.invalidateQueries({ queryKey: ['product-deployments'] });
+    void queryClient.invalidateQueries({ queryKey: ['application-deployments'] });
   };
 
   const endpointMutation = useMutation({
@@ -189,7 +189,7 @@ const DeploymentCard: React.FC<{ deployment: ProductDeployment }> = ({ deploymen
 
   const deploymentMutation = useMutation({
     mutationFn: async (status: 'active' | 'suspended' | 'revoked') => {
-      const response = await updateDeployment({
+      const response = await update({
         path: { id: deployment.id },
         body: { status },
       });
@@ -226,7 +226,7 @@ const DeploymentCard: React.FC<{ deployment: ProductDeployment }> = ({ deploymen
               onClick={() => {
                 const nextStatus = deployment.status === 'active' ? 'suspended' : 'active';
                 if (deployment.status === 'suspended' &&
-                  !window.confirm('Reactivate this deployment? Only active public production endpoints appear in mobile search.')) {
+                  !window.confirm('Reactivate this deployment? Only active public applicationion endpoints appear in mobile search.')) {
                   return;
                 }
                 deploymentMutation.mutate(nextStatus);
@@ -319,7 +319,7 @@ const DeploymentCard: React.FC<{ deployment: ProductDeployment }> = ({ deploymen
         </form>
       )}
       <p className="text-[10px] text-amber-600 dark:text-amber-400">
-        Active public endpoints on production deployments appear in Orbis Mobile institution search.
+        Active public endpoints on applicationion deployments appear in Orbis Mobile institution search.
       </p>
     </section>
   );
@@ -342,7 +342,7 @@ const EndpointRow: React.FC<{ endpoint: DeploymentEndpoint }> = ({ endpoint }) =
     },
     onSuccess: (_data, body) => {
       void queryClient.invalidateQueries({ queryKey: endpointKey(endpoint.deployment_id) });
-      void queryClient.invalidateQueries({ queryKey: ['product-deployments'] });
+      void queryClient.invalidateQueries({ queryKey: ['application-deployments'] });
       if (body.url) {
         setIsEditing(false);
         toast.success('Endpoint URL updated; activate it to publish the address');

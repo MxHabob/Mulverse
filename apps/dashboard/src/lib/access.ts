@@ -4,21 +4,21 @@ import { useAuthStore } from './store';
 
 export const accessPermissions = {
   analyticsRead: 'analytics:read',
-  productsRead: 'products:read',
-  productsWrite: 'products:write',
+  applicationsRead: 'applications:read',
+  applicationsWrite: 'applications:write',
   releasesRead: 'releases:read',
   releasesWrite: 'releases:write',
   releasesPublish: 'releases:publish',
-  organizationsRead: 'organizations:read',
-  organizationsManage: 'organizations:manage',
+  customersRead: 'customers:read',
+  customersManage: 'customers:manage',
   membersRead: 'members:read',
   membersManage: 'members:manage',
   usersRead: 'users:read',
   usersManage: 'users:manage',
   employeesRead: 'employees:read',
   employeesManage: 'employees:manage',
-  organizationRolesRead: 'organization_roles:read',
-  organizationRolesManage: 'organization_roles:manage',
+  customerRolesRead: 'customer_roles:read',
+  customerRolesManage: 'customer_roles:manage',
   companyRead: 'company:read',
   companyManage: 'company:manage',
   companyRolesManage: 'company_roles:manage',
@@ -42,8 +42,8 @@ export type AccessPermission = (typeof accessPermissions)[keyof typeof accessPer
 export interface AccessContext {
   is_platform_owner: boolean;
   permissions: AccessPermission[];
-  organization_ids: string[];
-  product_ids: string[];
+  customer_ids: string[];
+  application_ids: string[];
 }
 
 export const accessQueryKey = ['access', 'me'] as const;

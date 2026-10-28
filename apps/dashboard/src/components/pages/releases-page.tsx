@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  useProductsQuery,
+  useApplicationsQuery,
   useChannelsQuery,
   useReleasesQuery,
   useArtifactsQuery,
@@ -19,7 +19,7 @@ import {
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
 import { openSheet } from '@/lib/sheets';
-import { useSearchFilter, useStatusFilter, useProductFilter } from '@/lib/filters';
+import { useSearchFilter, useStatusFilter, useApplicationFilter } from '@/lib/filters';
 import { DataFilterBar } from '@/components/layout/data-filter-bar';
 import { ListSkeleton, TableSkeleton } from '@/components/loading/data-skeletons';
 import { Card, CardContent, CardHeader } from '@mulverse/ui/components/card';
@@ -37,17 +37,17 @@ import {
 import type { Release } from '@mulverse/sdk';
 
 export const ReleasesPage: React.FC = () => {
-  const { productId: scopedProductId } = useParams<{ productId: string }>();
-  const { data: products = [] } = useProductsQuery();
-  const { selectedProductId, setSelectedProductId } = usePlatformStore();
+  const { applicationId: scopedApplicationId } = useParams<{ applicationId: string }>();
+  const { data: applications = [] } = useApplicationsQuery();
+  const { selectedApplicationId, setSelectedApplicationId } = usePlatformStore();
 
   const [search, setSearch] = useSearchFilter('q', '');
   const [statusFilter, setStatusFilter] = useStatusFilter('status', 'all');
-  const [productParam, setProductParam] = useProductFilter('productId', '');
+  const [applicationParam, setApplicationParam] = useApplicationFilter('applicationId', '');
 
-  const currentProductId = scopedProductId || productParam || selectedProductId || products[0]?.id || null;
-  const { data: channels = [] } = useChannelsQuery(currentProductId);
-  const { data: releases = [], isLoading: loadingReleases } = useReleasesQuery(currentProductId);
+  const currentApplicationId = scopedApplicationId || applicationParam || selectedApplicationId || applications[0]?.id || null;
+  const { data: channels = [] } = useChannelsQuery(currentApplicationId);
+  const { data: releases = [], isLoading: loadingReleases } = useReleasesQuery(currentApplicationId);
 
   const [selectedRelease, setSelectedRelease] = useState<Release | null>(null);
   const [isArtifactFormOpen, setIsArtifactFormOpen] = useState(false);
@@ -82,10 +82,10 @@ export const ReleasesPage: React.FC = () => {
   const { data: artifacts = [], isLoading: loadingArtifacts } = useArtifactsQuery(activeRelease?.id);
 
   // Mutations
-  const publishMutation = usePublishReleaseMutation(currentProductId || undefined);
-  const withdrawMutation = useWithdrawReleaseMutation(currentProductId || undefined);
+  const publishMutation = usePublishReleaseMutation(currentApplicationId || undefined);
+  const withdrawMutation = useWithdrawReleaseMutation(currentApplicationId || undefined);
   const addArtifactMutation = useAddArtifactMutation(activeRelease?.id || '');
-  const createChannelMutation = useCreateChannelMutation(currentProductId || '');
+  const createChannelMutation = useCreateChannelMutation(currentApplicationId || '');
 
   const handlePublish = async (releaseId: string) => {
     toast.promise(publishMutation.mutateAsync(releaseId), {
@@ -127,7 +127,7 @@ export const ReleasesPage: React.FC = () => {
 
   const handleCreateChannel = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentProductId || !channelName.trim() || !channelKey.trim()) return;
+    if (!currentApplicationId || !channelName.trim() || !channelKey.trim()) return;
     try {
       await createChannelMutation.mutateAsync({
         name: channelName.trim(),
@@ -161,18 +161,18 @@ export const ReleasesPage: React.FC = () => {
           { label: 'Draft', value: 'draft' },
           { label: 'Withdrawn', value: 'withdrawn' },
         ]}
-        productFilter={scopedProductId ? undefined : currentProductId || ''}
-        onProductChange={scopedProductId ? undefined : (id) => {
-          setProductParam(id);
-          setSelectedProductId(id || null);
+        applicationFilter={scopedApplicationId ? undefined : currentApplicationId || ''}
+        onApplicationChange={scopedApplicationId ? undefined : (id) => {
+          setApplicationParam(id);
+          setSelectedApplicationId(id || null);
         }}
-        productOptions={scopedProductId ? [] : products.map((p) => ({ label: p.name, value: p.id }))}
+        applicationOptions={scopedApplicationId ? [] : applications.map((p) => ({ label: p.name, value: p.id }))}
         totalCount={releases.length}
         filteredCount={filteredReleases.length}
         resourceName="releases"
       >
         <Button
-          onClick={() => openSheet('create-release', { productId: currentProductId || undefined })}
+          onClick={() => openSheet('create-release', { applicationId: currentApplicationId || undefined })}
           size="sm"
           className="h-8.5 gap-1.5 text-xs rounded-lg font-medium shrink-0"
         >
@@ -181,7 +181,7 @@ export const ReleasesPage: React.FC = () => {
         </Button>
         <Button
           onClick={() => setIsChannelFormOpen((open) => !open)}
-          disabled={!currentProductId}
+          disabled={!currentApplicationId}
           variant="outline"
           size="sm"
           className="h-8.5 gap-1.5 text-xs rounded-lg shrink-0"
@@ -240,7 +240,7 @@ export const ReleasesPage: React.FC = () => {
             <Card className="bg-card border-border text-center p-6 space-y-2 rounded-xl">
               <p className="text-xs text-muted-foreground">No releases found.</p>
               <Button
-                onClick={() => openSheet('create-release', { productId: currentProductId || undefined })}
+                onClick={() => openSheet('create-release', { applicationId: currentApplicationId || undefined })}
                 size="sm"
                 className="text-xs h-7 rounded-lg"
               >

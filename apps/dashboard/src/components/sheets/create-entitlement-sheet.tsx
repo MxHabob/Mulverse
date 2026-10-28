@@ -27,15 +27,15 @@ import { Loader2 } from 'lucide-react';
 import type { EntitlementDefinition } from '@mulverse/sdk';
 
 interface Props {
-  productId: string;
+  applicationId: string;
   editEntitlement?: EntitlementDefinition;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const CreateEntitlementSheet: React.FC<Props> = ({ productId, editEntitlement, open, onOpenChange }) => {
-  const createMutation = useCreateEntitlementMutation(productId);
-  const updateMutation = useUpdateEntitlementMutation(productId);
+export const CreateEntitlementSheet: React.FC<Props> = ({ applicationId, editEntitlement, open, onOpenChange }) => {
+  const createMutation = useCreateEntitlementMutation(applicationId);
+  const updateMutation = useUpdateEntitlementMutation(applicationId);
 
   const {
     register,

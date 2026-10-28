@@ -17,18 +17,18 @@ import { Input } from '@mulverse/ui/components/input';
 import { Textarea } from '@mulverse/ui/components/textarea';
 import { Label } from '@mulverse/ui/components/label';
 import { Loader2 } from 'lucide-react';
-import type { ProductEdition } from '@mulverse/sdk';
+import type { ApplicationEdition } from '@mulverse/sdk';
 
 interface Props {
-  productId: string;
-  editEdition?: ProductEdition;
+  applicationId: string;
+  editEdition?: ApplicationEdition;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const CreateEditionSheet: React.FC<Props> = ({ productId, editEdition, open, onOpenChange }) => {
-  const createMutation = useCreateEditionMutation(productId);
-  const updateMutation = useUpdateEditionMutation(productId);
+export const CreateEditionSheet: React.FC<Props> = ({ applicationId, editEdition, open, onOpenChange }) => {
+  const createMutation = useCreateEditionMutation(applicationId);
+  const updateMutation = useUpdateEditionMutation(applicationId);
 
   const {
     register,
@@ -79,14 +79,14 @@ export const CreateEditionSheet: React.FC<Props> = ({ productId, editEdition, op
           display_order: data.display_order,
         });
         toast.success('Edition added successfully', {
-          description: `Edition "${data.name}" has been created for this product.`,
+          description: `Edition "${data.name}" has been created for this application.`,
         });
       }
       reset();
       onOpenChange(false);
     } catch (err: any) {
       toast.error('Failed to create edition', {
-        description: err?.message || 'Could not save product edition.',
+        description: err?.message || 'Could not save application edition.',
       });
     }
   };

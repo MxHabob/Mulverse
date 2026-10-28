@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import type { ProductKey } from '@mulverse/sdk';
-import { useOrganizationsQuery, useUpdateKeyMutation } from '@/lib/queries';
+import type { ApplicationKey } from '@mulverse/sdk';
+import { useCustomersQuery, useUpdateApplicationKeyMutation } from '@/lib/queries';
 import { extractErrorMessage } from '@/lib/api';
 import {
   Sheet,
@@ -16,7 +16,7 @@ import { Input } from '@mulverse/ui/components/input';
 import { Label } from '@mulverse/ui/components/label';
 
 interface Props {
-  productKey?: ProductKey;
+  applicationKey?: ApplicationKey;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -28,19 +28,19 @@ const toDateTimeLocal = (date?: string | null) => {
   return new Date(value.getTime() - offset * 60_000).toISOString().slice(0, 16);
 };
 
-export const EditKeySheet: React.FC<Props> = ({ productKey, open, onOpenChange }) => {
-  const { data: organizations = [] } = useOrganizationsQuery();
-  const updateMutation = useUpdateKeyMutation();
-  const [expiresAt, setExpiresAt] = useState(toDateTimeLocal(productKey?.expires_at));
+export const EditKeySheet: React.FC<Props> = ({ applicationKey, open, onOpenChange }) => {
+  const { data: customers = [] } = useCustomersQuery();
+  const updateMutation = useUpdateApplicationKeyMutation();
+  const [expiresAt, setExpiresAt] = useState(toDateTimeLocal(applicationKey?.expires_at));
 
   useEffect(() => {
-    if (open) setExpiresAt(toDateTimeLocal(productKey?.expires_at));
-  }, [open, productKey?.id, productKey?.expires_at]);
+    if (open) setExpiresAt(toDateTimeLocal(applicationKey?.expires_at));
+  }, [open, applicationKey?.id, applicationKey?.expires_at]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!productKey) return;
-    if (productKey.expires_at && !expiresAt) {
+    if (!applicationKey) return;
+    if (applicationKey.expires_at && !expiresAt) {
       toast.error('An existing claim-window expiration cannot be removed after issuance.');
       return;
     }
@@ -55,7 +55,7 @@ export const EditKeySheet: React.FC<Props> = ({ productKey, open, onOpenChange }
 
     try {
       await updateMutation.mutateAsync({
-        id: productKey.id,
+        id: applicationKey.id,
         body: {
           expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
         },
@@ -77,27 +77,27 @@ export const EditKeySheet: React.FC<Props> = ({ productKey, open, onOpenChange }
     >
       <SheetContent side="right" variant="floating" className="w-full sm:max-w-md p-0 flex flex-col justify-between">
         <SheetHeader>
-          <SheetTitle className="text-sm font-semibold">Edit Product Key</SheetTitle>
+          <SheetTitle className="text-sm font-semibold">Edit Application Key</SheetTitle>
         </SheetHeader>
         <SheetBody>
           <form id="edit-key-form" onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label>Key type and organization</Label>
+              <Label>Key type and customer</Label>
               <div className="rounded-lg border border-border bg-muted/20 p-3 text-sm">
                 <div className="font-medium">
-                  {productKey?.key_type === 'redeemable'
+                  {applicationKey?.key_type === 'redeemable'
                     ? 'Reseller / retail redemption key'
-                    : 'Organization-bound key'}
+                    : 'Customer-bound key'}
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
-                  {productKey?.issued_to_organization_id
-                    ? organizations.find((organization) => organization.id === productKey.issued_to_organization_id)?.name
-                      ?? `Organization ${productKey.issued_to_organization_id.slice(0, 8)}`
+                  {applicationKey?.issued_to_customer_id
+                    ? customers.find((customer) => customer.id === applicationKey.issued_to_customer_id)?.name
+                      ?? `Customer ${applicationKey.issued_to_customer_id.slice(0, 8)}`
                     : 'Unclaimed'}
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
-                The key type and organization binding are fixed once issued; use a new key if the assignment is wrong.
+                The key type and customer binding are fixed once issued; use a new key if the assignment is wrong.
               </p>
             </div>
             <div className="space-y-2">
@@ -126,7 +126,7 @@ export const EditKeySheet: React.FC<Props> = ({ productKey, open, onOpenChange }
           <Button
             type="submit"
             form="edit-key-form"
-            disabled={updateMutation.isPending || !productKey || Boolean(productKey.expires_at && !expiresAt)}
+            disabled={updateMutation.isPending || !applicationKey || Boolean(applicationKey.expires_at && !expiresAt)}
           >
             {updateMutation.isPending ? 'Saving...' : 'Save changes'}
           </Button>
