@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { matchPath, NavLink, useLocation } from 'react-router-dom';
 import {
   Building2,
   Clock3,
@@ -12,11 +12,11 @@ import {
   Users,
 } from 'lucide-react';
 
-interface ApplicationNavigationProps {
-  productId?: string;
-}
-
-export const ApplicationNavigation: React.FC<ApplicationNavigationProps> = ({ productId }) => {
+export const ApplicationNavigation: React.FC = () => {
+  const { pathname } = useLocation();
+  const productId =
+    matchPath('/applications/:productId/*', pathname)?.params.productId ??
+    matchPath('/applications/:productId', pathname)?.params.productId;
   const items = productId
     ? [
         { path: `/applications/${productId}`, label: 'Overview', icon: LayoutDashboard, exact: true },
