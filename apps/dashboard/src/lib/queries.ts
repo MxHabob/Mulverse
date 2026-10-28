@@ -306,13 +306,17 @@ export const useDeleteOrganizationMutation = () => {
 // ==========================================
 // Cryptographic Authority Queries
 // ==========================================
-export const usePublicKeyQuery = () => {
+export const usePublicKeyQuery = (enabled = true) => {
   return useQuery({
     queryKey: queryKeys.publicKey,
     queryFn: async () => {
       const resp = await getActivePublicKey({});
+      if (resp.error) {
+        throw new Error(extractErrorMessage(resp.error, 'Failed to load the authority public key'));
+      }
       return resp.data ?? null;
     },
+    enabled,
     staleTime: 60 * 1000,
     retry: 1,
   });
@@ -338,7 +342,7 @@ export const useUpdateKeyMutation = () => {
 // ==========================================
 // Products & Catalog Queries & Mutations
 // ==========================================
-export const useProductsQuery = () => {
+export const useProductsQuery = (enabled = true) => {
   return useQuery({
     queryKey: queryKeys.products,
     queryFn: async () => {
@@ -346,6 +350,7 @@ export const useProductsQuery = () => {
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load products'));
       return resp.data ?? [];
     },
+    enabled,
   });
 };
 
@@ -636,7 +641,7 @@ export const useCreateLimitMutation = (productId: string) => {
 // ==========================================
 // Organizations Queries & Mutations
 // ==========================================
-export const useOrganizationsQuery = () => {
+export const useOrganizationsQuery = (enabled = true) => {
   return useQuery({
     queryKey: queryKeys.organizations,
     queryFn: async () => {
@@ -644,6 +649,7 @@ export const useOrganizationsQuery = () => {
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load organizations'));
       return resp.data ?? [];
     },
+    enabled,
   });
 };
 
@@ -681,7 +687,7 @@ export const useUpdateOrganizationMutation = () => {
   });
 };
 
-export const useOrganizationProductsQuery = (orgId?: string | null) => {
+export const useOrganizationProductsQuery = (orgId?: string | null, enabled = true) => {
   return useQuery({
     queryKey: queryKeys.organizationProducts(orgId ?? ''),
     queryFn: async () => {
@@ -692,7 +698,7 @@ export const useOrganizationProductsQuery = (orgId?: string | null) => {
       }
       return resp.data ?? [];
     },
-    enabled: !!orgId,
+    enabled: !!orgId && enabled,
   });
 };
 
@@ -713,7 +719,7 @@ export const useAttachProductToOrganizationMutation = (orgId: string) => {
   });
 };
 
-export const useOrganizationMembersQuery = (orgId?: string | null) => {
+export const useOrganizationMembersQuery = (orgId?: string | null, enabled = true) => {
   return useQuery({
     queryKey: queryKeys.organizationMembers(orgId ?? ''),
     queryFn: async () => {
@@ -724,7 +730,7 @@ export const useOrganizationMembersQuery = (orgId?: string | null) => {
       }
       return resp.data ?? [];
     },
-    enabled: !!orgId,
+    enabled: !!orgId && enabled,
   });
 };
 
@@ -769,7 +775,7 @@ export const useLicensesByProductQuery = (
   });
 };
 
-export const useLicensesByOrgQuery = (orgId?: string | null) => {
+export const useLicensesByOrgQuery = (orgId?: string | null, enabled = true) => {
   return useQuery({
     queryKey: queryKeys.licensesByOrg(orgId ?? ''),
     queryFn: async () => {
@@ -778,7 +784,7 @@ export const useLicensesByOrgQuery = (orgId?: string | null) => {
       if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load licenses'));
       return resp.data ?? [];
     },
-    enabled: !!orgId,
+    enabled: !!orgId && enabled,
   });
 };
 
@@ -959,6 +965,7 @@ export const useChannelsQuery = (productId?: string | null) => {
     queryFn: async () => {
       if (!productId) return [];
       const resp = await listChannels({ path: { product_id: productId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load release channels'));
       return resp.data ?? [];
     },
     enabled: !!productId,
@@ -985,6 +992,7 @@ export const useReleasesQuery = (productId?: string | null) => {
     queryFn: async () => {
       if (!productId) return [];
       const resp = await listReleases({ path: { product_id: productId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load releases'));
       return resp.data ?? [];
     },
     enabled: !!productId,
@@ -1042,6 +1050,7 @@ export const useArtifactsQuery = (releaseId?: string | null) => {
     queryFn: async () => {
       if (!releaseId) return [];
       const resp = await listArtifacts({ path: { id: releaseId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load release artifacts'));
       return resp.data ?? [];
     },
     enabled: !!releaseId,
@@ -1065,13 +1074,15 @@ export const useAddArtifactMutation = (releaseId: string) => {
 // ==========================================
 // Identity, Users, RBAC Queries & Mutations
 // ==========================================
-export const useUsersQuery = () => {
+export const useUsersQuery = (enabled = true) => {
   return useQuery({
     queryKey: queryKeys.users,
     queryFn: async () => {
       const resp = await listUsers({ query: { limit: 50, offset: 0 } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load users'));
       return resp.data ?? [];
     },
+    enabled,
   });
 };
 
@@ -1105,15 +1116,16 @@ export const useUpdateUserMutation = () => {
   });
 };
 
-export const useEmployeesQuery = (orgId?: string | null) => {
+export const useEmployeesQuery = (orgId?: string | null, enabled = true) => {
   return useQuery({
     queryKey: queryKeys.employees(orgId ?? ''),
     queryFn: async () => {
       if (!orgId) return [];
       const resp = await listEmployees({ path: { id: orgId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load organization employees'));
       return resp.data ?? [];
     },
-    enabled: !!orgId,
+    enabled: !!orgId && enabled,
   });
 };
 
@@ -1138,21 +1150,23 @@ export const useDepartmentsQuery = (orgId?: string | null) => {
     queryFn: async () => {
       if (!orgId) return [];
       const resp = await listDepartments({ path: { id: orgId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load organization departments'));
       return resp.data ?? [];
     },
     enabled: !!orgId,
   });
 };
 
-export const useRolesQuery = (orgId?: string | null) => {
+export const useRolesQuery = (orgId?: string | null, enabled = true) => {
   return useQuery({
     queryKey: queryKeys.roles(orgId ?? ''),
     queryFn: async () => {
       if (!orgId) return [];
       const resp = await listRoles({ path: { id: orgId } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load organization roles'));
       return resp.data ?? [];
     },
-    enabled: !!orgId,
+    enabled: !!orgId && enabled,
   });
 };
 
@@ -1171,25 +1185,29 @@ export const useCreateRoleMutation = (orgId: string) => {
   });
 };
 
-export const usePermissionsQuery = () => {
+export const usePermissionsQuery = (enabled = true) => {
   return useQuery({
     queryKey: queryKeys.permissions,
     queryFn: async () => {
       const resp = await listPermissions({});
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load permissions'));
       return resp.data ?? [];
     },
+    enabled,
   });
 };
 
 // ==========================================
 // Audit Trail Queries
 // ==========================================
-export const useAuditQuery = () => {
+export const useAuditQuery = (enabled = true) => {
   return useQuery({
     queryKey: queryKeys.audit,
     queryFn: async () => {
       const resp = await listRecentAudit({ query: { limit: 50, offset: 0 } });
+      if (resp.error) throw new Error(extractErrorMessage(resp.error, 'Failed to load recent audit events'));
       return resp.data ?? [];
     },
+    enabled,
   });
 };

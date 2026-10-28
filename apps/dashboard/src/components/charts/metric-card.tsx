@@ -26,7 +26,16 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   return (
     <Card
       onClick={onClick}
-      className={`bg-card border-border hover:border-primary/40 rounded-xl transition-colors ${
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={onClick ? `${title}: ${value}${subtitle ? `. ${subtitle}` : ''}` : undefined}
+      onKeyDown={onClick ? (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClick();
+        }
+      } : undefined}
+      className={`bg-card border-border hover:border-primary/40 rounded-xl transition-all ${
         onClick ? 'cursor-pointer' : ''
       } ${className}`}
     >

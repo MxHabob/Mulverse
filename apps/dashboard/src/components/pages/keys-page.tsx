@@ -51,18 +51,14 @@ export const KeysPage: React.FC = () => {
     isLoading: loadingKeys,
     isError: keysError,
     error: keysErrorDetails,
-  } = useKeysByProductQuery(currentProductId);
-  const { data: licenses = [] } = useLicensesByProductQuery(currentProductId);
+  } = useKeysByProductQuery(currentProductId, currentOrgId);
+  const { data: licenses = [] } = useLicensesByProductQuery(currentProductId, currentOrgId);
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const revokeMutation = useRevokeKeyMutation();
 
   const filteredKeys = keys.filter((k) => {
-    if (
-      currentOrgId &&
-      k.issued_to_organization_id &&
-      k.issued_to_organization_id !== currentOrgId
-    ) return false;
+    if (currentOrgId && k.issued_to_organization_id !== currentOrgId) return false;
     const isExpired =
       k.status !== 'activated' && k.expires_at && new Date(k.expires_at).getTime() <= Date.now();
     const displayStatus = isExpired ? 'expired' : k.status;

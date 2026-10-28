@@ -6,9 +6,10 @@ import {
   Users,
   Lock,
   Plus,
-  KeyRound,
   Activity,
   Layers,
+  ArrowUpRight,
+  Building2,
 } from 'lucide-react';
 import {
   useProductsQuery,
@@ -20,25 +21,40 @@ import {
   useLicensesByOrgQuery,
 } from '@/lib/queries';
 import { usePlatformStore } from '@/lib/store';
+import { canAccess, useAccessContextQuery } from '@/lib/access';
 import { openSheet } from '@/lib/sheets';
 import { Card, CardContent, CardHeader } from '@mulverse/ui/components/card';
 import { Button } from '@mulverse/ui/components/button';
 import { Badge } from '@mulverse/ui/components/badge';
-import { Tabs, TabsList, TabsTrigger } from '@mulverse/ui/components/tabs';
 import { MetricCard, ModernAreaChart, DonutChart, type DataPoint, type DonutSegment } from '@/components/charts';
 
 export const OverviewPage: React.FC = () => {
   const navigate = useNavigate();
-  const { data: products = [] } = useProductsQuery();
-  const { data: organizations = [] } = useOrganizationsQuery();
-  const { data: users = [] } = useUsersQuery();
-  const { data: auditLogs = [] } = useAuditQuery();
-  const { data: publicKeyInfo = null, isSuccess: isBackendConnected } = usePublicKeyQuery();
+  const { data: access } = useAccessContextQuery();
+  const canReadProducts = canAccess(access, 'products:read');
+  const canReadOrganizations = canAccess(access, 'organizations:read');
+  const canReadUsers = canAccess(access, 'users:read');
+  const canReadAudit = canAccess(access, 'audit:read');
+  const canReadLicenses = canAccess(access, 'licenses:read');
+  const canReadDeployments = canAccess(access, 'deployments:read');
+  const productsQuery = useProductsQuery(canReadProducts);
+  const organizationsQuery = useOrganizationsQuery(canReadOrganizations);
+  const usersQuery = useUsersQuery(canReadUsers);
+  const auditQuery = useAuditQuery(canReadAudit);
+  const publicKeyQuery = usePublicKeyQuery();
+  const { data: products = [] } = productsQuery;
+  const { data: organizations = [] } = organizationsQuery;
+  const { data: users = [] } = usersQuery;
+  const { data: auditLogs = [] } = auditQuery;
+  const { data: publicKeyInfo = null } = publicKeyQuery;
+  const isBackendConnected = publicKeyQuery.isSuccess && !publicKeyQuery.isError;
   const { selectedOrgId } = usePlatformStore();
   const currentOrganization = organizations.find((organization) => organization.id === selectedOrgId) ?? null;
   const currentOrgId = currentOrganization?.id ?? null;
-  const { data: organizationProducts = [] } = useOrganizationProductsQuery(currentOrgId);
-  const { data: organizationLicenses = [] } = useLicensesByOrgQuery(currentOrgId);
+  const organizationProductsQuery = useOrganizationProductsQuery(currentOrgId, canReadDeployments);
+  const organizationLicensesQuery = useLicensesByOrgQuery(currentOrgId, canReadLicenses);
+  const { data: organizationProducts = [] } = organizationProductsQuery;
+  const { data: organizationLicenses = [] } = organizationLicensesQuery;
   const organizationAuditLogs = useMemo(
     () => currentOrgId
       ? auditLogs.filter((log) => log.organization_id === currentOrgId)
@@ -46,62 +62,59 @@ export const OverviewPage: React.FC = () => {
     [auditLogs, currentOrgId],
   );
 
-  const [activeMetricTab, setActiveMetricTab] = useState<'audit_events' | 'resource_activity'>('audit_events');
-  const [timeRange, setTimeRange] = useState<'24h' | '7d' | '30d' | 'all'>('7d');
+  const [timeRange, setTimeRange] = useState<'24h' | '7d' | '30d'>('7d');
 
-  // Compute real time-series chart data strictly from real auditLogs
   const chartData: DataPoint[] = useMemo(() => {
     if (organizationAuditLogs.length === 0) return [];
 
     const now = new Date();
     const cutoff = new Date();
     if (timeRange === '24h') cutoff.setHours(now.getHours() - 24);
-    else if (timeRange === '7d') cutoff.setDate(now.getDate() - 7);
-    else if (timeRange === '30d') cutoff.setDate(now.getDate() - 30);
-    else cutoff.setTime(0);
+    else cutoff.setDate(now.getDate() - (timeRange === '7d' ? 6 : 29));
+    if (timeRange !== '24h') cutoff.setHours(0, 0, 0, 0);
 
-    const filtered = organizationAuditLogs.filter((log) => new Date(log.timestamp) >= cutoff);
-
-    // Group logs by time bucket
-    const bucketMap: Record<string, number> = {};
-
+    const bucketMap: Record<string, { label: string; count: number }> = {};
     if (timeRange === '24h') {
-      // 24 one-hour buckets
       for (let i = 23; i >= 0; i--) {
         const d = new Date(now);
-        d.setHours(now.getHours() - i);
-        const key = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        bucketMap[key] = 0;
+        d.setMinutes(0, 0, 0);
+        d.setHours(d.getHours() - i);
+        const key = d.toISOString();
+        bucketMap[key] = {
+          label: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          count: 0,
+        };
       }
-      filtered.forEach((log) => {
-        const d = new Date(log.timestamp);
-        const key = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        if (bucketMap[key] !== undefined) bucketMap[key]++;
-      });
     } else {
-      // Daily buckets
-      const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : Math.min(60, Math.max(7, Math.ceil((now.getTime() - cutoff.getTime()) / (1000 * 3600 * 24))));
+      const days = timeRange === '7d' ? 7 : 30;
       for (let i = days - 1; i >= 0; i--) {
         const d = new Date(now);
+        d.setHours(0, 0, 0, 0);
         d.setDate(now.getDate() - i);
-        const key = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
-        bucketMap[key] = 0;
+        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+        bucketMap[key] = {
+          label: d.toLocaleDateString([], { month: 'short', day: 'numeric' }),
+          count: 0,
+        };
       }
-      filtered.forEach((log) => {
-        const d = new Date(log.timestamp);
-        const key = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
-        if (bucketMap[key] !== undefined) bucketMap[key]++;
-      });
     }
 
-    return Object.entries(bucketMap).map(([date, count]) => ({
+    organizationAuditLogs.forEach((log) => {
+      const timestamp = new Date(log.timestamp);
+      if (!Number.isFinite(timestamp.getTime()) || timestamp < cutoff || timestamp > now) return;
+      const key = timeRange === '24h'
+        ? new Date(timestamp.setMinutes(0, 0, 0)).toISOString()
+        : `${timestamp.getFullYear()}-${timestamp.getMonth()}-${timestamp.getDate()}`;
+      if (bucketMap[key]) bucketMap[key].count++;
+    });
+
+    return Object.entries(bucketMap).map(([date, bucket]) => ({
       date,
-      label: date,
-      value: count,
+      label: bucket.label,
+      value: bucket.count,
     }));
   }, [organizationAuditLogs, timeRange]);
 
-  // Compute real Product Types distribution segments
   const productTypeSegments: DonutSegment[] = useMemo(() => {
     if (products.length === 0) return [];
     const counts: Record<string, number> = {};
@@ -126,7 +139,6 @@ export const OverviewPage: React.FC = () => {
     }));
   }, [products]);
 
-  // Compute real Audit Resource Types distribution segments
   const auditResourceSegments: DonutSegment[] = useMemo(() => {
     if (organizationAuditLogs.length === 0) return [];
     const counts: Record<string, number> = {};
@@ -150,132 +162,164 @@ export const OverviewPage: React.FC = () => {
     }));
   }, [organizationAuditLogs]);
 
+  const dashboardQueries = [
+    productsQuery,
+    organizationsQuery,
+    usersQuery,
+    auditQuery,
+    publicKeyQuery,
+    organizationProductsQuery,
+    organizationLicensesQuery,
+  ];
+  const failedQueries = dashboardQueries.filter((query) => query.isError);
+  const recentEvents = [...organizationAuditLogs]
+    .sort((left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime())
+    .slice(0, 5);
+
   return (
-    <div className="space-y-4">
-      {/* Top Action Bar */}
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <Badge variant="outline" className="text-[10px] font-mono border-border gap-1.5 px-2 py-0.5">
-            <span className={`h-1.5 w-1.5 rounded-full ${isBackendConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-            {isBackendConnected ? 'LIVE' : 'STANDBY'}
-          </Badge>
-          {publicKeyInfo && (
-            <span className="text-[11px] font-mono text-muted-foreground hidden sm:inline">
-              KID: {publicKeyInfo.kid.slice(0, 10)}
-            </span>
+    <div className="space-y-6">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Overview</h1>
+            <Badge variant="outline" className="gap-1.5 rounded-full border-border bg-card/60 px-2.5 py-1 text-[10px] font-medium">
+              <span className={`h-1.5 w-1.5 rounded-full ${isBackendConnected ? 'bg-emerald-500' : publicKeyQuery.isError ? 'bg-destructive' : 'bg-amber-500'}`} />
+              {isBackendConnected ? 'Authority online' : publicKeyQuery.isError ? 'Authority offline' : 'Connecting'}
+            </Badge>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Manage product licensing, customer access, and signing operations from one place.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {canAccess(access, 'products:write') && (
+            <Button
+              onClick={() => openSheet('create-product')}
+              size="sm"
+              className="h-9 gap-1.5 rounded-lg text-xs font-medium"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New product</span>
+            </Button>
+          )}
+          {canAccess(access, 'licenses:write') && (
+            <Button
+              onClick={() => openSheet('issue-license', { orgId: currentOrgId ?? undefined })}
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5 rounded-lg border-border bg-card/60 text-xs hover:bg-muted"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Issue license</span>
+            </Button>
           )}
         </div>
+      </header>
 
-        <div className="flex items-center gap-2">
-          <Button
-            onClick={() => openSheet('create-product')}
-            size="sm"
-            className="h-8 gap-1.5 text-xs rounded-lg font-medium"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Product</span>
-          </Button>
-          <Button
-            onClick={() => openSheet('issue-license')}
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
-            <span>License</span>
-          </Button>
-          <Button
-            onClick={() => openSheet('generate-key')}
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 text-xs border-border bg-card/60 hover:bg-muted rounded-lg"
-          >
-            <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />
-            <span>Key</span>
-          </Button>
-        </div>
-      </div>
+      {failedQueries.length > 0 && (
+        <Card role="alert" className="border-destructive/30 bg-destructive/[0.04]">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">Some dashboard data could not be loaded.</p>
+              <p className="mt-1 truncate text-xs text-muted-foreground">
+                {failedQueries[0].error instanceof Error
+                  ? failedQueries[0].error.message
+                  : 'Check your connection and try again.'}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={() => {
+                void Promise.all(failedQueries.map((query) => query.refetch()));
+              }}
+            >
+              Retry failed requests
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
-      {/* Metric Cards (Strictly Real Data, No Fake Values) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
-        <MetricCard
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {canReadProducts && <MetricCard
           title="Products"
-          value={products.length}
-          subtitle={`${products.length} active in catalog`}
+          value={productsQuery.isLoading ? '…' : productsQuery.isError ? '—' : products.length}
+          subtitle="Products in catalog"
           colorVar="var(--chart-1)"
           icon={Box}
           onClick={() => navigate('/products')}
-        />
-        <MetricCard
-          title="Organizations"
-          value={organizations.length}
-          subtitle={`${organizations.length} registered tenants`}
+        />}
+        {canReadOrganizations && <MetricCard
+          title="Customers"
+          value={organizationsQuery.isLoading ? '…' : organizationsQuery.isError ? '—' : organizations.length}
+          subtitle="Organizations using Mulverse products"
           colorVar="var(--chart-2)"
-          icon={Users}
-          onClick={() => navigate('/organizations')}
-        />
-        <MetricCard
-          title="Product Deployments"
-          value={currentOrganization ? organizationProducts.length : '—'}
-          subtitle={currentOrganization?.name ?? 'Choose an organization to inspect deployments'}
+          icon={Building2}
+          onClick={() => navigate('/customers')}
+        />}
+        {canReadDeployments && <MetricCard
+          title="Products enabled for customer"
+          value={!currentOrganization || organizationProductsQuery.isError
+            ? '—'
+            : organizationProductsQuery.isLoading
+              ? '…'
+              : organizationProducts.length}
+          subtitle={currentOrganization?.name ?? 'Select a customer to inspect attached products'}
           colorVar="var(--chart-3)"
           icon={Box}
-          onClick={() => navigate('/organizations/products')}
-        />
-        <MetricCard
+          onClick={() => navigate('/customers/products')}
+        />}
+        {canReadLicenses && <MetricCard
           title="Active Licenses"
-          value={currentOrganization
-            ? organizationLicenses.filter((license) => license.status === 'active').length
-            : '—'}
-          subtitle={currentOrganization?.name ?? 'Choose an organization to inspect licenses'}
+          value={!currentOrganization
+            ? '—'
+            : organizationLicensesQuery.isError
+              ? '—'
+            : organizationLicensesQuery.isLoading
+              ? '…'
+              : organizationLicenses.filter((license) => license.status === 'active').length}
+          subtitle={currentOrganization?.name ?? 'Select a customer to inspect licenses'}
           colorVar="var(--chart-4)"
           icon={ShieldCheck}
           onClick={() => navigate('/licenses')}
-        />
-        <MetricCard
-          title="Identities & Users"
-          value={users.length}
-          subtitle={`${users.length} user accounts`}
+        />}
+        {canReadUsers && <MetricCard
+          title="Platform users"
+          value={usersQuery.isLoading ? '…' : usersQuery.isError ? '—' : users.length}
+          subtitle="Most recent 50 accounts"
           colorVar="var(--chart-5)"
           icon={Users}
-          onClick={() => navigate('/organizations/users')}
-        />
-        <MetricCard
-          title="Audit Records"
-          value={organizationAuditLogs.length}
-          subtitle={currentOrganization ? `${currentOrganization.name} events` : `${auditLogs.length} platform events`}
+          onClick={() => navigate('/access/users')}
+        />}
+        {canReadAudit && <MetricCard
+          title="Recent audit events"
+          value={auditQuery.isLoading ? '…' : auditQuery.isError ? '—' : organizationAuditLogs.length}
+          subtitle={currentOrganization ? `${currentOrganization.name} · latest 50 events` : 'Latest 50 platform events'}
           colorVar="var(--chart-1)"
           icon={Activity}
           onClick={() => navigate('/audit')}
-        />
+        />}
       </div>
 
-      {/* Main Interactive Time-Series Analytics Hub */}
-      <Card className="bg-card border-border rounded-xl">
+      {canReadAudit && <Card className="bg-card border-border rounded-xl">
         <CardHeader className="p-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Tabs
-              value={activeMetricTab}
-              onValueChange={(val) => setActiveMetricTab(val as any)}
-              className="w-auto"
-            >
-              <TabsList className="bg-muted/40 border border-border p-0.5 rounded-lg h-8">
-                <TabsTrigger value="audit_events" className="text-xs rounded-md px-3 h-7 data-[state=active]:bg-card">
-                  Audit Telemetry
-                </TabsTrigger>
-                <TabsTrigger value="resource_activity" className="text-xs rounded-md px-3 h-7 data-[state=active]:bg-card">
-                  Event Volume
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Audit activity</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {currentOrganization ? `Events for ${currentOrganization.name}` : 'Platform-wide events'} · based on the latest 50 records
+            </p>
           </div>
 
           <div className="flex items-center gap-1.5 self-end sm:self-auto">
-            {(['24h', '7d', '30d', 'all'] as const).map((r) => (
+            {(['24h', '7d', '30d'] as const).map((r) => (
               <button
                 key={r}
                 onClick={() => setTimeRange(r)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition-colors ${
+                aria-pressed={timeRange === r}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-mono transition-colors ${
                   timeRange === r
                     ? 'bg-primary/10 text-primary font-semibold border border-primary/20'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/30'
@@ -288,19 +332,55 @@ export const OverviewPage: React.FC = () => {
         </CardHeader>
 
         <CardContent className="p-4 pt-6">
-          <ModernAreaChart
-            data={chartData}
-            metricLabel="Audit Events"
-            colorVar="var(--chart-1)"
-            height={220}
-          />
+          {auditQuery.isLoading ? (
+            <div role="status" className="flex h-48 items-center justify-center text-xs text-muted-foreground">
+              Loading recent audit events…
+            </div>
+          ) : (
+            <ModernAreaChart data={chartData} metricLabel="Audit events" colorVar="var(--chart-1)" height={220} />
+          )}
         </CardContent>
-      </Card>
+      </Card>}
 
-      {/* Distribution & Breakdown Row */}
+      {canReadAudit && <Card className="overflow-hidden rounded-xl border-border bg-card">
+        <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border p-4">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Recent activity</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Latest changes recorded by the platform</p>
+          </div>
+          <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/audit')} className="gap-1.5 text-xs">
+            View audit trail <ArrowUpRight className="h-3.5 w-3.5" />
+          </Button>
+        </CardHeader>
+        <CardContent className="divide-y divide-border p-0">
+          {auditQuery.isLoading ? (
+            <p role="status" className="p-5 text-xs text-muted-foreground">Loading recent activity…</p>
+          ) : recentEvents.length === 0 ? (
+            <p className="p-5 text-xs text-muted-foreground">
+              {auditQuery.isError ? 'Recent activity is unavailable until the audit service reconnects.' : 'No activity has been recorded yet.'}
+            </p>
+          ) : recentEvents.map((event) => (
+            <div key={event.id} className="flex min-w-0 items-center gap-3 px-4 py-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/30 text-muted-foreground">
+                <Activity className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium text-foreground">{event.action}</p>
+                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                  {event.resource_type} · {event.actor_type || 'system'}
+                </p>
+              </div>
+              <time className="shrink-0 text-[10px] text-muted-foreground">
+                {new Date(event.timestamp).toLocaleString()}
+              </time>
+            </div>
+          ))}
+        </CardContent>
+      </Card>}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Product Type Breakdown Donut */}
-        <Card className="bg-card border-border rounded-xl">
+        {canReadProducts && <Card className="bg-card border-border rounded-xl">
           <CardHeader className="p-4 border-b border-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -318,10 +398,10 @@ export const OverviewPage: React.FC = () => {
               thickness={12}
             />
           </CardContent>
-        </Card>
+        </Card>}
 
         {/* Audit Resource Types Breakdown Donut */}
-        <Card className="bg-card border-border rounded-xl">
+        {canReadAudit && <Card className="bg-card border-border rounded-xl">
           <CardHeader className="p-4 border-b border-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -341,10 +421,10 @@ export const OverviewPage: React.FC = () => {
               thickness={12}
             />
           </CardContent>
-        </Card>
+        </Card>}
 
         {/* Authority Node Cryptographic Status & Telemetry */}
-        <Card className="bg-card border-border rounded-xl md:col-span-2 lg:col-span-1">
+        {canAccess(access, 'signing:read') && <Card className="bg-card border-border rounded-xl md:col-span-2 lg:col-span-1">
           <CardHeader className="p-4 border-b border-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -377,7 +457,7 @@ export const OverviewPage: React.FC = () => {
               </button>
             </div>
           </CardContent>
-        </Card>
+        </Card>}
       </div>
     </div>
   );

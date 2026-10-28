@@ -10,7 +10,7 @@ export const DashboardLayout: React.FC = () => {
   const setSidebarCollapsed = useUiStore((state) => state.setSidebarCollapsed);
 
   return (
-    <div className="flex h-dvh w-full bg-background text-foreground overflow-hidden font-sans antialiased">
+    <div className="flex h-dvh w-full overflow-hidden bg-background font-sans antialiased text-foreground">
       <Sidebar
         open={mobileNavigationOpen}
         onOpenChange={setMobileNavigationOpen}
@@ -18,16 +18,15 @@ export const DashboardLayout: React.FC = () => {
         onClose={() => setSidebarCollapsed(true)}
       />
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-background">
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background">
         <Header
           onOpenNavigation={() => setMobileNavigationOpen(true)}
           onShowSidebar={() => setSidebarCollapsed(false)}
           sidebarCollapsed={sidebarCollapsed}
         />
 
-        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6 xl:p-8">
-          <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
+        <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-7 lg:py-8">
+          <div className="mx-auto w-full max-w-screen-2xl space-y-5 sm:space-y-6">
             <Outlet />
           </div>
         </main>

@@ -16,7 +16,7 @@ import { EditKeySheet } from '@/components/sheets/edit-key-sheet';
 
 export const SheetsRenderer: React.FC = () => {
   const { activeSheet, sheetData, closeSheet } = useSheetStore();
-  const { selectedProductId } = usePlatformStore();
+  const { selectedProductId, selectedOrgId } = usePlatformStore();
   const { data: products = [] } = useProductsQuery();
 
   const fallbackProductId = sheetData?.productId || selectedProductId || products[0]?.id || '';
@@ -58,7 +58,7 @@ export const SheetsRenderer: React.FC = () => {
 
       <IssueLicenseSheet
         defaultProductId={fallbackProductId}
-        defaultOrgId={sheetData?.orgId}
+        defaultOrgId={sheetData?.orgId ?? selectedOrgId ?? undefined}
         open={activeSheet === 'issue-license'}
         onOpenChange={(open) => !open && closeSheet()}
       />
