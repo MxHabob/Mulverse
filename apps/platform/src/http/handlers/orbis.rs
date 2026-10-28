@@ -13,7 +13,7 @@ use crate::application::deployments::{
     CreateDeploymentEndpointRequest, CreateDeploymentRequest, DeploymentActor,
     UpdateDeploymentEndpointRequest, UpdateDeploymentRequest,
 };
-use crate::domain::deployments::{DeploymentStatus, ApplicationDeployment};
+use crate::domain::deployments::{ApplicationDeployment, DeploymentStatus};
 use crate::domain::orbis_api_keys::OrbisApiKey;
 use crate::error::{AppError, Result};
 use crate::http::middleware::auth::AuthUser;

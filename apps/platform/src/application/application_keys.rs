@@ -4,14 +4,14 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use uuid::Uuid;
 
-use crate::domain::audit::{AuditEvent, AuditRepository};
-use crate::domain::catalog::CatalogRepository;
-use crate::domain::customers::CustomerProfile;
-use crate::domain::customers::{CustomerRepository, CustomerStatus};
 use crate::domain::application_keys::{
     ApplicationKey, ApplicationKeyRepository, ApplicationKeyStatus, ApplicationKeyType,
 };
 use crate::domain::applications::ApplicationRepository;
+use crate::domain::audit::{AuditEvent, AuditRepository};
+use crate::domain::catalog::CatalogRepository;
+use crate::domain::customers::CustomerProfile;
+use crate::domain::customers::{CustomerRepository, CustomerStatus};
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -245,7 +245,10 @@ impl ApplicationKeyService {
         })
     }
 
-    pub async fn claim_key(&self, req: ClaimApplicationKeyRequest) -> Result<ClaimApplicationKeyResponse> {
+    pub async fn claim_key(
+        &self,
+        req: ClaimApplicationKeyRequest,
+    ) -> Result<ClaimApplicationKeyResponse> {
         let normalized = Self::normalize_key(&req.application_key);
         if normalized.is_empty() || normalized.len() > 100 {
             return Err(AppError::validation("Application key is invalid"));
@@ -318,7 +321,11 @@ impl ApplicationKeyService {
             }
         }
 
-        let license = match self.license_service.find_by_application_key_id(key.id).await? {
+        let license = match self
+            .license_service
+            .find_by_application_key_id(key.id)
+            .await?
+        {
             Some(license) => {
                 if license.customer_id != req.customer_id {
                     return Err(AppError::conflict(
@@ -353,8 +360,10 @@ impl ApplicationKeyService {
                 {
                     Ok(details) => details.license,
                     Err(error) => {
-                        if let Some(license) =
-                            self.license_service.find_by_application_key_id(key.id).await?
+                        if let Some(license) = self
+                            .license_service
+                            .find_by_application_key_id(key.id)
+                            .await?
                         {
                             if license.customer_id == req.customer_id {
                                 license
@@ -431,7 +440,11 @@ impl ApplicationKeyService {
         Ok(key)
     }
 
-    pub async fn update_key(&self, id: Uuid, req: UpdateApplicationKeyRequest) -> Result<ApplicationKey> {
+    pub async fn update_key(
+        &self,
+        id: Uuid,
+        req: UpdateApplicationKeyRequest,
+    ) -> Result<ApplicationKey> {
         let mut key = self.get_key_by_id(id).await?;
         if !matches!(
             key.status,
@@ -478,11 +491,15 @@ impl ApplicationKeyService {
     }
 
     pub async fn list_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationKey>> {
-        self.application_key_repo.list_by_application(application_id).await
+        self.application_key_repo
+            .list_by_application(application_id)
+            .await
     }
 
     pub async fn list_by_customer(&self, customer_id: Uuid) -> Result<Vec<ApplicationKey>> {
-        self.application_key_repo.list_by_customer(customer_id).await
+        self.application_key_repo
+            .list_by_customer(customer_id)
+            .await
     }
 }
 

@@ -3,12 +3,12 @@ use serde::Deserialize;
 use std::sync::Arc;
 use uuid::Uuid;
 
+use crate::domain::applications::ApplicationRepository;
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::customers::{
-    Customer, CustomerProfile, CustomerRepository, CustomerStatus,
-    ApplicationCustomer, ApplicationCustomerStatus,
+    ApplicationCustomer, ApplicationCustomerStatus, Customer, CustomerProfile, CustomerRepository,
+    CustomerStatus,
 };
-use crate::domain::applications::ApplicationRepository;
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -51,10 +51,7 @@ impl CustomerService {
         }
     }
 
-    pub async fn create_customer(
-        &self,
-        req: CreateCustomerRequest,
-    ) -> Result<Customer> {
+    pub async fn create_customer(&self, req: CreateCustomerRequest) -> Result<Customer> {
         let name = req.name.trim().to_string();
         if name.is_empty() {
             return Err(AppError::validation("Customer name cannot be empty"));
@@ -125,9 +122,7 @@ impl CustomerService {
 
         if let Some(mut customer) = self.org_repo.find_by_id(id).await? {
             if customer.status != CustomerStatus::Active {
-                return Err(AppError::forbidden(
-                    "The claimed customer is not active",
-                ));
+                return Err(AppError::forbidden("The claimed customer is not active"));
             }
             if customer.name != name || customer.slug != slug {
                 return Err(AppError::conflict(
@@ -227,11 +222,7 @@ impl CustomerService {
         self.org_repo.list_all().await
     }
 
-    pub async fn update_customer(
-        &self,
-        id: Uuid,
-        req: UpdateCustomerRequest,
-    ) -> Result<Customer> {
+    pub async fn update_customer(&self, id: Uuid, req: UpdateCustomerRequest) -> Result<Customer> {
         let mut org = self.get_customer(id).await?;
 
         if let Some(name) = req.name {

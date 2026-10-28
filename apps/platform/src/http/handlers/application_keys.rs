@@ -5,8 +5,8 @@ use axum::response::IntoResponse;
 use uuid::Uuid;
 
 use crate::application::application_keys::{
-    ClaimApplicationKeyRequest, ClaimApplicationKeyResponse, GenerateKeyRequest, GeneratedKeyResponse,
-    RevokeKeyRequest, UpdateApplicationKeyRequest,
+    ClaimApplicationKeyRequest, ClaimApplicationKeyResponse, GenerateKeyRequest,
+    GeneratedKeyResponse, RevokeKeyRequest, UpdateApplicationKeyRequest,
 };
 use crate::domain::application_keys::ApplicationKey;
 use crate::error::Result;
@@ -90,7 +90,9 @@ pub async fn update_key(
     Path(id): Path<Uuid>,
     Json(req): Json<UpdateApplicationKeyRequest>,
 ) -> Result<impl IntoResponse> {
-    Ok(Json(state.application_key_service.update_key(id, req).await?))
+    Ok(Json(
+        state.application_key_service.update_key(id, req).await?,
+    ))
 }
 
 #[utoipa::path(

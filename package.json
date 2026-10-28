@@ -8,7 +8,7 @@
     "packages/*"
   ],
   "scripts": {
-    "generate:api": "cargo run --manifest-path apps/platform/Cargo.toml -p http --bin export_openapi",
+    "generate:api": "cargo run --manifest-path apps/platform/Cargo.toml -p mulverse-platform --bin export_openapi",
     "generate:sdk": "bun run --cwd packages/sdk generate",
     "generate": "bun run generate:api && bun run generate:sdk",
     "dev": "turbo dev",

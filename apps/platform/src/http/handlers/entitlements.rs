@@ -137,7 +137,10 @@ pub async fn list_limits(
     State(state): State<AppState>,
     Path(application_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
-    let limits = state.entitlement_service.list_limits(application_id).await?;
+    let limits = state
+        .entitlement_service
+        .list_limits(application_id)
+        .await?;
     Ok(Json(limits))
 }
 

@@ -3,17 +3,15 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use uuid::Uuid;
 
+use crate::domain::application_keys::{ApplicationKeyRepository, ApplicationKeyStatus};
+use crate::domain::applications::ApplicationRepository;
 use crate::domain::audit::{AuditEvent, AuditRepository};
-use crate::domain::catalog::{CatalogRepository, ApplicationPlan};
+use crate::domain::catalog::{ApplicationPlan, CatalogRepository};
+use crate::domain::customers::{ApplicationCustomerStatus, CustomerRepository, CustomerStatus};
 use crate::domain::entitlements::EntitlementRepository;
 use crate::domain::licenses::{
     License, LicenseEntitlement, LicenseLimit, LicenseRepository, LicenseStatus, RenewalState,
 };
-use crate::domain::customers::{
-    CustomerRepository, CustomerStatus, ApplicationCustomerStatus,
-};
-use crate::domain::application_keys::{ApplicationKeyRepository, ApplicationKeyStatus};
-use crate::domain::applications::ApplicationRepository;
 use crate::error::{AppError, Result};
 use std::collections::HashSet;
 
@@ -123,7 +121,9 @@ impl LicenseService {
             .application_key_repo
             .find_by_id(req.application_key_id)
             .await?
-            .ok_or_else(|| AppError::not_found("ApplicationKey", req.application_key_id.to_string()))?;
+            .ok_or_else(|| {
+                AppError::not_found("ApplicationKey", req.application_key_id.to_string())
+            })?;
         if key.application_id != req.application_id
             || key.issued_to_customer_id != Some(req.customer_id)
         {
@@ -319,7 +319,10 @@ impl LicenseService {
         })
     }
 
-    pub async fn find_by_application_key_id(&self, application_key_id: Uuid) -> Result<Option<License>> {
+    pub async fn find_by_application_key_id(
+        &self,
+        application_key_id: Uuid,
+    ) -> Result<Option<License>> {
         self.license_repo
             .find_by_application_key_id(application_key_id)
             .await

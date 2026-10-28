@@ -152,7 +152,10 @@ impl EntitlementRepository for PgEntitlementRepository {
             .map(LimitModel::into_domain))
     }
 
-    async fn list_limits_by_application(&self, application_id: Uuid) -> Result<Vec<LimitDefinition>> {
+    async fn list_limits_by_application(
+        &self,
+        application_id: Uuid,
+    ) -> Result<Vec<LimitDefinition>> {
         Ok(LimitEntity::find()
             .filter(LimitColumn::ApplicationId.eq(application_id.to_string()))
             .order_by_asc(LimitColumn::StableKey)

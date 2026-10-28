@@ -94,7 +94,10 @@ impl LicenseRepository for PgLicenseRepository {
             .map(license_into_domain))
     }
 
-    async fn find_by_application_key_id(&self, application_key_id: Uuid) -> Result<Option<License>> {
+    async fn find_by_application_key_id(
+        &self,
+        application_key_id: Uuid,
+    ) -> Result<Option<License>> {
         Ok(licenses::Entity::find()
             .filter(licenses::Column::ApplicationKeyId.eq(application_key_id.to_string()))
             .one(&self.db)

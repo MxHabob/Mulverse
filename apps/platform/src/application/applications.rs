@@ -3,8 +3,10 @@ use serde::Deserialize;
 use std::sync::Arc;
 use uuid::Uuid;
 
+use crate::domain::applications::{
+    Application, ApplicationRepository, ApplicationStatus, ApplicationType,
+};
 use crate::domain::audit::{AuditEvent, AuditRepository};
-use crate::domain::applications::{Application, ApplicationRepository, ApplicationStatus, ApplicationType};
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -43,7 +45,9 @@ impl ApplicationService {
     pub async fn create_application(&self, req: CreateApplicationRequest) -> Result<Application> {
         let stable_key = req.stable_key.trim().to_uppercase();
         if stable_key.is_empty() {
-            return Err(AppError::validation("Application stable_key cannot be empty"));
+            return Err(AppError::validation(
+                "Application stable_key cannot be empty",
+            ));
         }
         let slug = req.slug.trim().to_lowercase();
         if slug.is_empty() {
@@ -54,7 +58,11 @@ impl ApplicationService {
             return Err(AppError::validation("Application name cannot be empty"));
         }
 
-        if let Some(existing) = self.application_repo.find_by_stable_key(&stable_key).await? {
+        if let Some(existing) = self
+            .application_repo
+            .find_by_stable_key(&stable_key)
+            .await?
+        {
             return Err(AppError::conflict(format!(
                 "Application with stable_key '{stable_key}' already exists (ID: {})",
                 existing.id
@@ -121,7 +129,11 @@ impl ApplicationService {
         self.application_repo.list_all().await
     }
 
-    pub async fn update_application(&self, id: Uuid, req: UpdateApplicationRequest) -> Result<Application> {
+    pub async fn update_application(
+        &self,
+        id: Uuid,
+        req: UpdateApplicationRequest,
+    ) -> Result<Application> {
         let mut application = self.get_application(id).await?;
 
         if let Some(name) = req.name {

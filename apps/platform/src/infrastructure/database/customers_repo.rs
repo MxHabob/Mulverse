@@ -1,14 +1,11 @@
 use crate::domain::customers::*;
 use crate::error::{AppError, Result};
 use crate::infrastructure::database::entities::{
-    customers::{
-        self, Column as CustomerColumn, Entity as CustomerEntity,
-        Model as CustomerModel,
-    },
     application_customers::{
         ActiveModel as ApplicationCustomerActiveModel, Column as ApplicationCustomerColumn,
         Entity as ApplicationCustomerEntity, Model as ApplicationCustomerModel,
     },
+    customers::{self, Column as CustomerColumn, Entity as CustomerEntity, Model as CustomerModel},
 };
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseBackend, DatabaseConnection,
@@ -77,10 +74,7 @@ impl CustomerRepository for PgCustomerRepository {
             .order_by_asc(CustomerColumn::CreatedAt)
             .all(&self.pool)
             .await?;
-        models
-            .into_iter()
-            .map(CustomerModel::into_domain)
-            .collect()
+        models.into_iter().map(CustomerModel::into_domain).collect()
     }
 
     async fn update(&self, org: &Customer) -> Result<()> {
@@ -219,10 +213,7 @@ impl CustomerRepository for PgCustomerRepository {
         Ok(model.map(ApplicationCustomerModel::into_domain))
     }
 
-    async fn list_by_customer(
-        &self,
-        customer_id: Uuid,
-    ) -> Result<Vec<ApplicationCustomer>> {
+    async fn list_by_customer(&self, customer_id: Uuid) -> Result<Vec<ApplicationCustomer>> {
         let models = ApplicationCustomerEntity::find()
             .filter(ApplicationCustomerColumn::CustomerId.eq(customer_id.to_string()))
             .all(&self.pool)
@@ -273,8 +264,7 @@ impl CustomerModel {
             name: self.name,
             slug: self.slug,
             profile,
-            status: CustomerStatus::from_str(&self.status)
-                .unwrap_or(CustomerStatus::Active),
+            status: CustomerStatus::from_str(&self.status).unwrap_or(CustomerStatus::Active),
             created_at: parse_dt(&self.created_at),
             updated_at: parse_dt(&self.updated_at),
         })

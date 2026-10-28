@@ -1,14 +1,14 @@
 use utoipa::OpenApi;
 
 use crate::application::activations::*;
+use crate::application::application_keys::*;
+use crate::application::applications::*;
 use crate::application::catalog::*;
+use crate::application::customers::*;
 use crate::application::deployments::*;
 use crate::application::employees::*;
 use crate::application::entitlements::*;
 use crate::application::licenses::*;
-use crate::application::customers::*;
-use crate::application::application_keys::*;
-use crate::application::applications::*;
 use crate::application::rbac::*;
 use crate::application::releases::*;
 use crate::application::trials::{
@@ -17,16 +17,16 @@ use crate::application::trials::{
 };
 use crate::application::users::*;
 use crate::domain::activations::*;
+use crate::domain::application_keys::*;
+use crate::domain::applications::*;
 use crate::domain::artifacts::*;
 use crate::domain::audit::*;
 use crate::domain::catalog::*;
+use crate::domain::customers::*;
 use crate::domain::deployments::*;
 use crate::domain::employees::*;
 use crate::domain::entitlements::*;
 use crate::domain::licenses::*;
-use crate::domain::customers::*;
-use crate::domain::application_keys::*;
-use crate::domain::applications::*;
 use crate::domain::rbac::*;
 use crate::domain::releases::*;
 use crate::domain::signing::*;

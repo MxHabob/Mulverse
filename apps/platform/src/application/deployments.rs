@@ -6,11 +6,11 @@ use url::Url;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
-use crate::domain::deployments::{
-    DeploymentEndpoint, DeploymentRepository, DeploymentStatus, DeploymentVerificationStatus,
-    EndpointNetworkScope, EndpointStatus, ApplicationDeployment,
-};
 use crate::domain::customers::{CustomerRepository, CustomerStatus};
+use crate::domain::deployments::{
+    ApplicationDeployment, DeploymentEndpoint, DeploymentRepository, DeploymentStatus,
+    DeploymentVerificationStatus, EndpointNetworkScope, EndpointStatus,
+};
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]

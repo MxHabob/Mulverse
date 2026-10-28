@@ -3,12 +3,10 @@ use rand::RngCore;
 use std::sync::Arc;
 use uuid::Uuid;
 
-use crate::domain::audit::{AuditEvent, AuditRepository};
-use crate::domain::orbis_api_keys::{OrbisApiKey, OrbisApiKeyRepository};
-use crate::domain::customers::{
-    CustomerRepository, CustomerStatus, ApplicationCustomerStatus,
-};
 use crate::domain::applications::{ApplicationRepository, ApplicationStatus};
+use crate::domain::audit::{AuditEvent, AuditRepository};
+use crate::domain::customers::{ApplicationCustomerStatus, CustomerRepository, CustomerStatus};
+use crate::domain::orbis_api_keys::{OrbisApiKey, OrbisApiKeyRepository};
 use crate::error::{AppError, Result};
 
 pub struct GeneratedOrbisApiKey {

@@ -4,8 +4,8 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::audit::{AuditEvent, AuditRepository};
-use crate::domain::employees::*;
 use crate::domain::customers::CustomerRepository;
+use crate::domain::employees::*;
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -89,7 +89,8 @@ impl EmployeeService {
         customer_id: Uuid,
         req: CreateDepartmentRequest,
     ) -> Result<Department> {
-        self.create_department_for_scope(Some(customer_id), req).await
+        self.create_department_for_scope(Some(customer_id), req)
+            .await
     }
 
     pub async fn create_company_department(
@@ -132,7 +133,12 @@ impl EmployeeService {
             None => None,
         };
         let code = req.code.trim().to_uppercase();
-        if self.dept_repo.find_by_code(customer_id, &code).await?.is_some() {
+        if self
+            .dept_repo
+            .find_by_code(customer_id, &code)
+            .await?
+            .is_some()
+        {
             return Err(AppError::conflict(format!(
                 "Department code '{code}' already exists{}",
                 org_name

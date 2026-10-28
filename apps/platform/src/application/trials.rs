@@ -18,8 +18,8 @@ use crate::domain::signing::{
 };
 use crate::error::{AppError, Result};
 use crate::infrastructure::database::entities::{
-    entitlement_definitions, limit_definitions, customers, plan_entitlements, plan_limits,
-    application_plans, trial_challenges, trial_devices,
+    application_plans, customers, entitlement_definitions, limit_definitions, plan_entitlements,
+    plan_limits, trial_challenges, trial_devices,
 };
 
 const ORBIS_PRODUCT_ID: &str = "11111111-1111-4111-8111-111111111111";
@@ -159,8 +159,7 @@ impl TrialService {
         let customer_name =
             validate_bounded_required(&request.customer_name, "customer_name", 200)?;
         let customer_slug =
-            validate_bounded_required(&request.customer_slug, "customer_slug", 100)?
-                .to_lowercase();
+            validate_bounded_required(&request.customer_slug, "customer_slug", 100)?.to_lowercase();
         if !customer_slug
             .chars()
             .all(|character| character.is_ascii_alphanumeric() || character == '-')
@@ -389,10 +388,7 @@ impl TrialService {
             license_id: dto.id.to_string(),
             application_key: "FREE_TRIAL".to_owned(),
             application_id: ORBIS_PRODUCT_ID.to_owned(),
-            customer_id: dto
-                .customer_id
-                .map(|id| id.to_string())
-                .unwrap_or_default(),
+            customer_id: dto.customer_id.map(|id| id.to_string()).unwrap_or_default(),
             edition_key: Some("SCHOOL".to_owned()),
             plan_key: Some("TRIAL".to_owned()),
             plan_name: None,
@@ -595,8 +591,7 @@ fn validate_customer_profile(mut profile: CustomerProfile) -> Result<CustomerPro
     profile.institution_type =
         validate_bounded_required(&profile.institution_type, "institution_type", 50)?;
     profile.name_ar = validate_bounded_optional(profile.name_ar, "name_ar", 200)?;
-    profile.customer_size =
-        validate_bounded_optional(profile.customer_size, "customer_size", 50)?;
+    profile.customer_size = validate_bounded_optional(profile.customer_size, "customer_size", 50)?;
     profile.educational_track =
         validate_bounded_optional(profile.educational_track, "educational_track", 100)?;
     profile.country_code = validate_bounded_optional(profile.country_code, "country_code", 10)?;
@@ -758,8 +753,7 @@ mod tests {
         let mut altered_customer = fields.clone();
         altered_customer[3] = Uuid::new_v4().to_string();
         assert!(
-            verify_device_proof(&public_key, &signature, &challenge, &altered_customer,)
-                .is_err()
+            verify_device_proof(&public_key, &signature, &challenge, &altered_customer,).is_err()
         );
         assert!(
             verify_device_proof(

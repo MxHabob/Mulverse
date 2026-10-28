@@ -6,9 +6,9 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::domain::deployments::{DeploymentStatus, EndpointNetworkScope, EndpointStatus};
-use crate::domain::customers::{CustomerStatus, ApplicationCustomerStatus};
 use crate::domain::applications::ApplicationStatus;
+use crate::domain::customers::{ApplicationCustomerStatus, CustomerStatus};
+use crate::domain::deployments::{DeploymentStatus, EndpointNetworkScope, EndpointStatus};
 use crate::error::{AppError, Result};
 use crate::http::state::AppState;
 
@@ -56,7 +56,10 @@ pub async fn search_orbis_institutions(
         ));
     }
 
-    let application = state.application_service.get_application_by_key("ORBIS").await?;
+    let application = state
+        .application_service
+        .get_application_by_key("ORBIS")
+        .await?;
     if application.status != ApplicationStatus::Active {
         return Ok(Json(Vec::new()));
     }
@@ -94,7 +97,9 @@ pub async fn search_orbis_institutions(
             .await?;
         for deployment in deployments.into_iter().filter(|deployment| {
             deployment.status == DeploymentStatus::Active
-                && deployment.environment.eq_ignore_ascii_case("applicationion")
+                && deployment
+                    .environment
+                    .eq_ignore_ascii_case("applicationion")
         }) {
             let endpoint_url = state
                 .deployment_service

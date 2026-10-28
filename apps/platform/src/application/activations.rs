@@ -4,10 +4,10 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::activations::{Activation, ActivationRepository, ActivationStatus};
+use crate::domain::application_keys::{ApplicationKeyRepository, ApplicationKeyStatus};
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::catalog::CatalogRepository;
 use crate::domain::licenses::{License, LicenseRepository, LicenseStatus};
-use crate::domain::application_keys::{ApplicationKeyRepository, ApplicationKeyStatus};
 use crate::domain::signing::{
     EntitlementGrant, EntitlementPayload, LimitGrant, SignedEntitlement, SigningService,
 };
@@ -125,7 +125,9 @@ impl ActivationService {
                     .catalog_repo
                     .find_edition_by_id(edition_id)
                     .await?
-                    .ok_or_else(|| AppError::not_found("ApplicationEdition", edition_id.to_string()))?;
+                    .ok_or_else(|| {
+                        AppError::not_found("ApplicationEdition", edition_id.to_string())
+                    })?;
                 if edition.application_id != license.application_id {
                     return Err(AppError::validation(
                         "License edition does not belong to the license application",
@@ -148,9 +150,11 @@ impl ActivationService {
             return Err(AppError::validation("installation_id cannot be empty"));
         }
 
-        let normalized =
-            crate::application::application_keys::ApplicationKeyService::normalize_key(&req.application_key);
-        let hash = crate::application::application_keys::ApplicationKeyService::hash_key(&normalized);
+        let normalized = crate::application::application_keys::ApplicationKeyService::normalize_key(
+            &req.application_key,
+        );
+        let hash =
+            crate::application::application_keys::ApplicationKeyService::hash_key(&normalized);
 
         let mut matched_key = self
             .application_key_repo
@@ -492,12 +496,12 @@ mod tests {
     use super::*;
     use crate::application::application_keys::ApplicationKeyService;
     use crate::domain::activations::{Activation, ActivationRepository};
-    use crate::domain::audit::AuditRepository;
-    use crate::domain::catalog::{CatalogRepository, ApplicationEdition, ApplicationPlan};
-    use crate::domain::licenses::{License, LicenseRepository, LicenseStatus, RenewalState};
     use crate::domain::application_keys::{
         ApplicationKey, ApplicationKeyRepository, ApplicationKeyStatus, ApplicationKeyType,
     };
+    use crate::domain::audit::AuditRepository;
+    use crate::domain::catalog::{ApplicationEdition, ApplicationPlan, CatalogRepository};
+    use crate::domain::licenses::{License, LicenseRepository, LicenseStatus, RenewalState};
     use crate::domain::signing::{EntitlementPayload, SignedEntitlement, SigningService};
     use async_trait::async_trait;
     use std::sync::{Arc, Mutex};
@@ -552,11 +556,17 @@ mod tests {
             Ok(None)
         }
 
-        async fn list_plans_by_edition(&self, _: Uuid) -> crate::error::Result<Vec<ApplicationPlan>> {
+        async fn list_plans_by_edition(
+            &self,
+            _: Uuid,
+        ) -> crate::error::Result<Vec<ApplicationPlan>> {
             Ok(vec![])
         }
 
-        async fn list_plans_by_application(&self, _: Uuid) -> crate::error::Result<Vec<ApplicationPlan>> {
+        async fn list_plans_by_application(
+            &self,
+            _: Uuid,
+        ) -> crate::error::Result<Vec<ApplicationPlan>> {
             Ok(vec![])
         }
 
@@ -671,7 +681,10 @@ mod tests {
                 .cloned())
         }
 
-        async fn list_by_application(&self, application_id: Uuid) -> crate::error::Result<Vec<License>> {
+        async fn list_by_application(
+            &self,
+            application_id: Uuid,
+        ) -> crate::error::Result<Vec<License>> {
             Ok(self
                 .licenses
                 .lock()
@@ -682,10 +695,7 @@ mod tests {
                 .collect())
         }
 
-        async fn list_by_customer(
-            &self,
-            customer_id: Uuid,
-        ) -> crate::error::Result<Vec<License>> {
+        async fn list_by_customer(&self, customer_id: Uuid) -> crate::error::Result<Vec<License>> {
             Ok(self
                 .licenses
                 .lock()
@@ -761,11 +771,17 @@ mod tests {
             Ok((self.key.id == id).then_some(self.key.clone()))
         }
 
-        async fn find_by_hash(&self, key_hash: &str) -> crate::error::Result<Option<ApplicationKey>> {
+        async fn find_by_hash(
+            &self,
+            key_hash: &str,
+        ) -> crate::error::Result<Option<ApplicationKey>> {
             Ok((self.key.key_hash == key_hash).then_some(self.key.clone()))
         }
 
-        async fn list_by_application(&self, application_id: Uuid) -> crate::error::Result<Vec<ApplicationKey>> {
+        async fn list_by_application(
+            &self,
+            application_id: Uuid,
+        ) -> crate::error::Result<Vec<ApplicationKey>> {
             Ok((self.key.application_id == application_id)
                 .then_some(vec![self.key.clone()])
                 .unwrap_or_default())
@@ -775,11 +791,9 @@ mod tests {
             &self,
             customer_id: Uuid,
         ) -> crate::error::Result<Vec<ApplicationKey>> {
-            Ok(
-                (self.key.issued_to_customer_id == Some(customer_id))
-                    .then_some(vec![self.key.clone()])
-                    .unwrap_or_default(),
-            )
+            Ok((self.key.issued_to_customer_id == Some(customer_id))
+                .then_some(vec![self.key.clone()])
+                .unwrap_or_default())
         }
 
         async fn update(&self, key: &ApplicationKey) -> crate::error::Result<()> {
@@ -896,7 +910,9 @@ mod tests {
             key_type: ApplicationKeyType::CustomerBound,
             edition_id: None,
             plan_id: None,
-            key_hash: ApplicationKeyService::hash_key(&ApplicationKeyService::normalize_key(raw_key)),
+            key_hash: ApplicationKeyService::hash_key(&ApplicationKeyService::normalize_key(
+                raw_key,
+            )),
             key_prefix: "ORBIS-ABCD".to_string(),
             status: ApplicationKeyStatus::Issued,
             issued_to_customer_id: Some(customer_id),

@@ -92,6 +92,9 @@ mod tests {
 
     #[test]
     fn test_application_key_prefix() {
-        assert_eq!(application_key_prefix("ABCDE-FGHIJ-KLMNO-PQRST-UVWXY"), "ABCDE");
+        assert_eq!(
+            application_key_prefix("ABCDE-FGHIJ-KLMNO-PQRST-UVWXY"),
+            "ABCDE"
+        );
     }
 }

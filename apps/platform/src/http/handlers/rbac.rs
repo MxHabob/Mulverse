@@ -56,7 +56,10 @@ pub async fn create_role(
     Path(customer_id): Path<Uuid>,
     Json(req): Json<CreateRoleRequest>,
 ) -> Result<impl IntoResponse> {
-    let role = state.rbac_service.create_role(Some(customer_id), req).await?;
+    let role = state
+        .rbac_service
+        .create_role(Some(customer_id), req)
+        .await?;
     Ok((StatusCode::CREATED, Json(role)))
 }
 

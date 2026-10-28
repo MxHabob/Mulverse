@@ -3,9 +3,9 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use uuid::Uuid;
 
+use crate::domain::applications::ApplicationRepository;
 use crate::domain::artifacts::{ArtifactRepository, ArtifactStatus, ReleaseArtifact};
 use crate::domain::audit::{AuditEvent, AuditRepository};
-use crate::domain::applications::ApplicationRepository;
 use crate::domain::releases::{
     ChannelStatus, Release, ReleaseChannel, ReleaseRepository, ReleaseStatus,
 };
@@ -220,7 +220,9 @@ impl ReleaseService {
     }
 
     pub async fn list_channels(&self, application_id: Uuid) -> Result<Vec<ReleaseChannel>> {
-        self.release_repo.list_channels_by_application(application_id).await
+        self.release_repo
+            .list_channels_by_application(application_id)
+            .await
     }
 
     // ── Releases ─────────────────────────────────────────────────────────────
@@ -369,7 +371,9 @@ impl ReleaseService {
     }
 
     pub async fn list_releases_by_application(&self, application_id: Uuid) -> Result<Vec<Release>> {
-        self.release_repo.list_releases_by_application(application_id).await
+        self.release_repo
+            .list_releases_by_application(application_id)
+            .await
     }
 
     // ── Artifacts ────────────────────────────────────────────────────────────

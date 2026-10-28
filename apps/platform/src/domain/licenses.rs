@@ -144,11 +144,9 @@ pub trait LicenseRepository: Send + Sync {
         &self,
         application_key_id: Uuid,
     ) -> crate::error::Result<Option<License>>;
-    async fn list_by_application(&self, application_id: Uuid) -> crate::error::Result<Vec<License>>;
-    async fn list_by_customer(
-        &self,
-        customer_id: Uuid,
-    ) -> crate::error::Result<Vec<License>>;
+    async fn list_by_application(&self, application_id: Uuid)
+    -> crate::error::Result<Vec<License>>;
+    async fn list_by_customer(&self, customer_id: Uuid) -> crate::error::Result<Vec<License>>;
     async fn update(&self, license: &License) -> crate::error::Result<()>;
     async fn update_with_grants(
         &self,

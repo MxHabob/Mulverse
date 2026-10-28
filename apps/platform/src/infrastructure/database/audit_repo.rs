@@ -44,7 +44,12 @@ impl AuditRepository for PgAuditRepository {
         Ok(())
     }
 
-    async fn list_by_application(&self, pid: Uuid, limit: i64, offset: i64) -> Result<Vec<AuditEvent>> {
+    async fn list_by_application(
+        &self,
+        pid: Uuid,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<AuditEvent>> {
         let models = Entity::find()
             .filter(Column::ApplicationId.eq(pid.to_string()))
             .order_by_desc(Column::Timestamp)

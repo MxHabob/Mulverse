@@ -3,12 +3,12 @@ use serde::Deserialize;
 use std::sync::Arc;
 use uuid::Uuid;
 
+use crate::domain::applications::ApplicationRepository;
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::entitlements::{
     DefinitionStatus, EntitlementDefinition, EntitlementRepository, EntitlementType,
     LimitDefinition,
 };
-use crate::domain::applications::ApplicationRepository;
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -130,7 +130,10 @@ impl EntitlementService {
             .ok_or_else(|| AppError::not_found("EntitlementDefinition", id.to_string()))
     }
 
-    pub async fn list_entitlements(&self, application_id: Uuid) -> Result<Vec<EntitlementDefinition>> {
+    pub async fn list_entitlements(
+        &self,
+        application_id: Uuid,
+    ) -> Result<Vec<EntitlementDefinition>> {
         self.entitlement_repo
             .list_entitlements_by_application(application_id)
             .await

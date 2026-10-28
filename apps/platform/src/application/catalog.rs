@@ -3,12 +3,13 @@ use serde::Deserialize;
 use std::sync::Arc;
 use uuid::Uuid;
 
+use crate::domain::applications::ApplicationRepository;
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::catalog::{
-    CatalogItemStatus, CatalogRepository, PlanEntitlement, PlanLimit, ApplicationEdition, ApplicationPlan,
+    ApplicationEdition, ApplicationPlan, CatalogItemStatus, CatalogRepository, PlanEntitlement,
+    PlanLimit,
 };
 use crate::domain::entitlements::EntitlementRepository;
-use crate::domain::applications::ApplicationRepository;
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -140,7 +141,9 @@ impl CatalogService {
     }
 
     pub async fn list_editions(&self, application_id: Uuid) -> Result<Vec<ApplicationEdition>> {
-        self.catalog_repo.list_editions_by_application(application_id).await
+        self.catalog_repo
+            .list_editions_by_application(application_id)
+            .await
     }
 
     pub async fn update_edition(
@@ -282,12 +285,17 @@ impl CatalogService {
 
         self.catalog_repo.create_plan(&plan).await?;
 
-        let audit = AuditEvent::new("PLAN_CREATED", "ApplicationPlan", plan.id.to_string(), "CREATE")
-            .with_application(application_id)
-            .with_details(format!(
-                "Created plan {} for edition {}",
-                plan.name, edition.name
-            ));
+        let audit = AuditEvent::new(
+            "PLAN_CREATED",
+            "ApplicationPlan",
+            plan.id.to_string(),
+            "CREATE",
+        )
+        .with_application(application_id)
+        .with_details(format!(
+            "Created plan {} for edition {}",
+            plan.name, edition.name
+        ));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(plan)
@@ -304,8 +312,13 @@ impl CatalogService {
         self.catalog_repo.list_plans_by_edition(edition_id).await
     }
 
-    pub async fn list_plans_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationPlan>> {
-        self.catalog_repo.list_plans_by_application(application_id).await
+    pub async fn list_plans_by_application(
+        &self,
+        application_id: Uuid,
+    ) -> Result<Vec<ApplicationPlan>> {
+        self.catalog_repo
+            .list_plans_by_application(application_id)
+            .await
     }
 
     pub async fn update_plan(&self, id: Uuid, req: UpdatePlanRequest) -> Result<ApplicationPlan> {
@@ -367,9 +380,14 @@ impl CatalogService {
 
         self.catalog_repo.update_plan(&plan).await?;
 
-        let audit = AuditEvent::new("PLAN_UPDATED", "ApplicationPlan", plan.id.to_string(), "UPDATE")
-            .with_application(plan.application_id)
-            .with_details(format!("Updated plan {}", plan.name));
+        let audit = AuditEvent::new(
+            "PLAN_UPDATED",
+            "ApplicationPlan",
+            plan.id.to_string(),
+            "UPDATE",
+        )
+        .with_application(plan.application_id)
+        .with_details(format!("Updated plan {}", plan.name));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(plan)

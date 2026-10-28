@@ -78,7 +78,10 @@ pub async fn update_application(
     Path(id): Path<Uuid>,
     Json(req): Json<UpdateApplicationRequest>,
 ) -> Result<impl IntoResponse> {
-    let application = state.application_service.update_application(id, req).await?;
+    let application = state
+        .application_service
+        .update_application(id, req)
+        .await?;
     Ok(Json(application))
 }
 

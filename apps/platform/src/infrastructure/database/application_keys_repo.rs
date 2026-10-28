@@ -115,11 +115,7 @@ impl ApplicationKeyRepository for PgApplicationKeyRepository {
         Ok(())
     }
 
-    async fn bind_unassigned_to_customer(
-        &self,
-        key_id: Uuid,
-        customer_id: Uuid,
-    ) -> Result<bool> {
+    async fn bind_unassigned_to_customer(&self, key_id: Uuid, customer_id: Uuid) -> Result<bool> {
         let result = KeyEntity::update_many()
             .col_expr(
                 KeyColumn::IssuedToCustomerId,
@@ -148,7 +144,8 @@ impl KeyModel {
             plan_id: self.plan_id.as_ref().and_then(|v| Uuid::parse_str(v).ok()),
             key_hash: self.key_hash,
             key_prefix: self.key_prefix,
-            status: ApplicationKeyStatus::from_str(&self.status).unwrap_or(ApplicationKeyStatus::Generated),
+            status: ApplicationKeyStatus::from_str(&self.status)
+                .unwrap_or(ApplicationKeyStatus::Generated),
             issued_to_customer_id: self
                 .issued_to_customer_id
                 .as_ref()

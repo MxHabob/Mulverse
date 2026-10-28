@@ -1,7 +1,7 @@
 use crate::domain::employees::*;
 use crate::error::Result;
 use crate::infrastructure::database::entities::{
-    department_resources, departments, employees, customers, applications,
+    applications, customers, department_resources, departments, employees,
 };
 use chrono::NaiveDate;
 use sea_orm::{
@@ -118,7 +118,11 @@ impl DepartmentRepository for PgDepartmentRepository {
             .map(department_into_domain))
     }
 
-    async fn find_by_code(&self, customer_id: Option<Uuid>, code: &str) -> Result<Option<Department>> {
+    async fn find_by_code(
+        &self,
+        customer_id: Option<Uuid>,
+        code: &str,
+    ) -> Result<Option<Department>> {
         Ok(departments::Entity::find()
             .filter(departments::Column::CustomerId.eq(customer_id.map(|id| id.to_string())))
             .filter(departments::Column::Code.eq(code))
@@ -183,7 +187,10 @@ impl DepartmentRepository for PgDepartmentRepository {
             Vec::new()
         } else {
             applications::Entity::find()
-                .filter(applications::Column::Id.is_in(application_ids.iter().cloned().collect::<Vec<_>>()))
+                .filter(
+                    applications::Column::Id
+                        .is_in(application_ids.iter().cloned().collect::<Vec<_>>()),
+                )
                 .all(&self.db)
                 .await?
         };
@@ -192,8 +199,7 @@ impl DepartmentRepository for PgDepartmentRepository {
         } else {
             customers::Entity::find()
                 .filter(
-                    customers::Column::Id
-                        .is_in(customer_ids.iter().cloned().collect::<Vec<_>>()),
+                    customers::Column::Id.is_in(customer_ids.iter().cloned().collect::<Vec<_>>()),
                 )
                 .all(&self.db)
                 .await?
@@ -293,7 +299,11 @@ impl EmployeeRepository for PgEmployeeRepository {
             .map(employee_into_domain))
     }
 
-    async fn find_by_number(&self, customer_id: Option<Uuid>, number: &str) -> Result<Option<Employee>> {
+    async fn find_by_number(
+        &self,
+        customer_id: Option<Uuid>,
+        number: &str,
+    ) -> Result<Option<Employee>> {
         Ok(employees::Entity::find()
             .filter(employees::Column::CustomerId.eq(customer_id.map(|id| id.to_string())))
             .filter(employees::Column::EmployeeNumber.eq(number))

@@ -147,7 +147,10 @@ pub async fn list_licenses_by_application(
     State(state): State<AppState>,
     Path(application_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
-    let licenses = state.license_service.list_by_application(application_id).await?;
+    let licenses = state
+        .license_service
+        .list_by_application(application_id)
+        .await?;
     Ok(Json(licenses))
 }
 

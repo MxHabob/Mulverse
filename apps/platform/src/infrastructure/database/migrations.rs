@@ -275,10 +275,8 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
         .is_some();
     if !customer_profile_migration_applied {
         let tx = db.begin().await?;
-        tx.execute_unprepared(
-            "ALTER TABLE customers ADD COLUMN IF NOT EXISTS profile_json TEXT",
-        )
-        .await?;
+        tx.execute_unprepared("ALTER TABLE customers ADD COLUMN IF NOT EXISTS profile_json TEXT")
+            .await?;
         tx.execute(Statement::from_string(
             DatabaseBackend::Postgres,
             "INSERT INTO schema_migrations (version) VALUES (3)".to_owned(),

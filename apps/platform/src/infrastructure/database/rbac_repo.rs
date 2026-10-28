@@ -1,8 +1,8 @@
 use crate::domain::rbac::*;
 use crate::error::Result;
 use crate::infrastructure::database::entities::{
-    membership_roles, customer_invitations, customer_memberships, permissions,
-    role_permissions, roles,
+    customer_invitations, customer_memberships, membership_roles, permissions, role_permissions,
+    roles,
 };
 use sea_orm::sea_query::OnConflict;
 use sea_orm::{
@@ -273,10 +273,7 @@ impl RbacRepository for PgRbacRepository {
             .map(membership_into_domain))
     }
 
-    async fn list_members_by_customer(
-        &self,
-        customer_id: Uuid,
-    ) -> Result<Vec<CustomerMembership>> {
+    async fn list_members_by_customer(&self, customer_id: Uuid) -> Result<Vec<CustomerMembership>> {
         let rows = customer_memberships::Entity::find()
             .filter(customer_memberships::Column::CustomerId.eq(customer_id.to_string()))
             .order_by_desc(customer_memberships::Column::JoinedAt)
@@ -374,8 +371,7 @@ impl RbacRepository for PgRbacRepository {
                     .eq(user_id.to_string()),
             )
             .filter(
-                crate::infrastructure::database::entities::employees::Column::CustomerId
-                    .is_null(),
+                crate::infrastructure::database::entities::employees::Column::CustomerId.is_null(),
             )
             .filter(
                 crate::infrastructure::database::entities::employees::Column::EmploymentStatus

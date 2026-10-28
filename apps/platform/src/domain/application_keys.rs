@@ -106,7 +106,10 @@ pub trait ApplicationKeyRepository: Send + Sync {
     async fn create(&self, key: &ApplicationKey) -> crate::error::Result<()>;
     async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<ApplicationKey>>;
     async fn find_by_hash(&self, key_hash: &str) -> crate::error::Result<Option<ApplicationKey>>;
-    async fn list_by_application(&self, application_id: Uuid) -> crate::error::Result<Vec<ApplicationKey>>;
+    async fn list_by_application(
+        &self,
+        application_id: Uuid,
+    ) -> crate::error::Result<Vec<ApplicationKey>>;
     async fn list_by_customer(
         &self,
         customer_id: Uuid,

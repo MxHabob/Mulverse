@@ -1,6 +1,6 @@
 use crate::domain::deployments::{
-    DeploymentEndpoint, DeploymentRepository, DeploymentStatus, DeploymentVerificationStatus,
-    EndpointNetworkScope, EndpointStatus, ApplicationDeployment,
+    ApplicationDeployment, DeploymentEndpoint, DeploymentRepository, DeploymentStatus,
+    DeploymentVerificationStatus, EndpointNetworkScope, EndpointStatus,
 };
 use crate::error::{AppError, Result};
 use crate::infrastructure::database::entities::{

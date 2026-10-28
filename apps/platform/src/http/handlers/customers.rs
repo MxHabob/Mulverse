@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::application::customers::{
     AttachApplicationRequest, CreateCustomerRequest, UpdateCustomerRequest,
 };
-use crate::domain::customers::{Customer, ApplicationCustomer};
+use crate::domain::customers::{ApplicationCustomer, Customer};
 use crate::error::Result;
 use crate::http::state::AppState;
 

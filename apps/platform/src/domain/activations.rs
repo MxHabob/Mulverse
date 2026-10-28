@@ -69,7 +69,10 @@ pub trait ActivationRepository: Send + Sync {
         installation_id: &str,
     ) -> crate::error::Result<Option<Activation>>;
     async fn list_by_license(&self, license_id: Uuid) -> crate::error::Result<Vec<Activation>>;
-    async fn list_by_application(&self, application_id: Uuid) -> crate::error::Result<Vec<Activation>>;
+    async fn list_by_application(
+        &self,
+        application_id: Uuid,
+    ) -> crate::error::Result<Vec<Activation>>;
     async fn update(&self, activation: &Activation) -> crate::error::Result<()>;
     async fn count_active_by_license(&self, license_id: Uuid) -> crate::error::Result<i32>;
 }

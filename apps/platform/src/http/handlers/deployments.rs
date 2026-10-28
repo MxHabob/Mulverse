@@ -8,7 +8,7 @@ use crate::application::deployments::{
     CreateDeploymentEndpointRequest, CreateDeploymentRequest, DeploymentActor,
     UpdateDeploymentEndpointRequest, UpdateDeploymentRequest,
 };
-use crate::domain::deployments::{DeploymentEndpoint, ApplicationDeployment};
+use crate::domain::deployments::{ApplicationDeployment, DeploymentEndpoint};
 use crate::error::{AppError, Result};
 use crate::http::middleware::auth::AuthUser;
 use crate::http::state::AppState;

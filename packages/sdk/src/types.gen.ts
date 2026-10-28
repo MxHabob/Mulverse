@@ -8,16 +8,16 @@ export type AcceptInvitationRequest = {
 export type ActivateRequest = {
     app_version?: string | null;
     /**
+     * Application key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX")
+     */
+    application_key: string;
+    customer_id: string;
+    /**
      * Unique application installation ID generated on the client machine
      */
     installation_id: string;
     machine_label?: string | null;
-    customer_id: string;
     platform: string;
-    /**
-     * Application key string (e.g. "ORBIS-XXXXX-XXXXX-XXXXX-XXXXX")
-     */
-    application_key: string;
 };
 
 /**
@@ -27,7 +27,9 @@ export type ActivateRequest = {
 export type Activation = {
     activated_at: string;
     app_version?: string | null;
+    application_id: string;
     created_at: string;
+    customer_id: string;
     deactivated_at?: string | null;
     id: string;
     /**
@@ -41,9 +43,7 @@ export type Activation = {
      * Human-readable label for the machine/installation.
      */
     machine_label?: string | null;
-    customer_id: string;
     platform: string;
-    application_id: string;
     revoked_at?: string | null;
     status: ActivationStatus;
     updated_at: string;
@@ -56,11 +56,147 @@ export type ActivationResponse = {
 
 export type ActivationStatus = 'active' | 'deactivated' | 'revoked';
 
+/**
+ * A Application is a first-class entity representing any software offering managed
+ * by the Mulverse Platform. It is application-agnostic: Orbis, future desktop apps,
+ * SaaS, APIs, and services are all applications.
+ */
+export type Application = {
+    application_type: ApplicationType;
+    created_at: string;
+    description?: string | null;
+    id: string;
+    name: string;
+    slug: string;
+    /**
+     * Stable identifier that never changes. Example: "ORBIS", "MULVERSE_CRM".
+     */
+    stable_key: string;
+    status: ApplicationStatus;
+    updated_at: string;
+};
+
+/**
+ * The explicit relationship between a application and an customer.
+ * An customer may have zero, one, or many applications.
+ * Each application-customer pair represents a distinct deployment/instance.
+ */
+export type ApplicationCustomer = {
+    application_id: string;
+    created_at: string;
+    customer_id: string;
+    /**
+     * Deployment context: applicationion, staging, development, etc.
+     */
+    environment?: string | null;
+    id: string;
+    status: ApplicationCustomerStatus;
+    updated_at: string;
+};
+
+export type ApplicationCustomerStatus = 'active' | 'suspended' | 'terminated';
+
+export type ApplicationDeployment = {
+    application_customer_id: string;
+    created_at: string;
+    environment: string;
+    id: string;
+    name: string;
+    status: DeploymentStatus;
+    updated_at: string;
+    verification_status: DeploymentVerificationStatus;
+};
+
+/**
+ * A application edition groups plans under a commercial category.
+ * Example: Orbis "School" edition, Orbis "University" edition.
+ * Each application defines its own editions — they are application-specific.
+ */
+export type ApplicationEdition = {
+    application_id: string;
+    created_at: string;
+    description?: string | null;
+    display_order: number;
+    id: string;
+    name: string;
+    /**
+     * Stable identifier within the application. Example: "SCHOOL", "UNIVERSITY".
+     */
+    stable_key: string;
+    status: CatalogItemStatus;
+    updated_at: string;
+};
+
+/**
+ * A centrally issued application key.
+ * Application keys are NOT the license identity — they are activation tokens
+ * that may be associated with a license upon activation.
+ */
+export type ApplicationKey = {
+    activated_at?: string | null;
+    application_id: string;
+    created_at: string;
+    edition_id?: string | null;
+    expires_at?: string | null;
+    generated_at: string;
+    id: string;
+    issued_at?: string | null;
+    issued_to_customer_id?: string | null;
+    /**
+     * BLAKE3 hash of the normalized key. The raw key is never stored.
+     */
+    key_hash: string;
+    /**
+     * First 5 characters for identification/lookup without exposing the full key.
+     */
+    key_prefix: string;
+    key_type: ApplicationKeyType;
+    /**
+     * License term in days after redemption; None means perpetual.
+     */
+    license_validity_days?: number | null;
+    plan_id?: string | null;
+    revocation_reason?: string | null;
+    revoked_at?: string | null;
+    revoked_by?: string | null;
+    status: ApplicationKeyStatus;
+};
+
+export type ApplicationKeyStatus = 'generated' | 'issued' | 'activated' | 'revoked' | 'expired' | 'replaced';
+
+export type ApplicationKeyType = 'customer_bound' | 'redeemable';
+
+/**
+ * A plan within an edition defines a specific commercial tier.
+ * Example: "Basic", "Professional", "Enterprise" under "School" edition.
+ */
+export type ApplicationPlan = {
+    application_id: string;
+    created_at: string;
+    description?: string | null;
+    display_order: number;
+    edition_id: string;
+    entitlements: Array<PlanEntitlement>;
+    id: string;
+    limits: Array<PlanLimit>;
+    name: string;
+    /**
+     * Stable identifier within the edition. Example: "BASIC", "PROFESSIONAL".
+     */
+    stable_key: string;
+    status: CatalogItemStatus;
+    updated_at: string;
+};
+
+export type ApplicationStatus = 'active' | 'disabled' | 'archived';
+
+export type ApplicationType = 'desktop_application' | 'web_application' | 'saa_s' | 'api' | 'service' | 'library';
+
 export type ArtifactStatus = 'pending' | 'available' | 'withdrawn';
 
 export type AttachApplicationRequest = {
-    environment?: string | null;
     application_id: string;
+    environment?: string | null;
 };
 
 /**
@@ -71,6 +207,8 @@ export type AuditEvent = {
     action: string;
     actor_id?: string | null;
     actor_type?: string | null;
+    application_id?: string | null;
+    customer_id?: string | null;
     /**
      * Structured details as JSON. Used sparingly for event-specific context.
      */
@@ -78,8 +216,6 @@ export type AuditEvent = {
     event_type: string;
     id: string;
     ip_address?: string | null;
-    customer_id?: string | null;
-    application_id?: string | null;
     resource_id: string;
     resource_type: string;
     timestamp: string;
@@ -95,25 +231,33 @@ export type CatalogItemStatus = 'active' | 'deprecated' | 'disabled';
 export type ChannelStatus = 'active' | 'disabled';
 
 export type CheckUpdateRequest = {
+    application_key: string;
     architecture: string;
     channel?: string | null;
     current_version: string;
     platform: string;
-    application_key: string;
 };
 
 export type ClaimApplicationKeyRequest = {
+    application_key: string;
     customer_id: string;
     customer_name: string;
     customer_profile: CustomerProfile;
     customer_slug: string;
-    application_key: string;
 };
 
 export type ClaimApplicationKeyResponse = {
-    license_id: string;
     customer_id: string;
+    license_id: string;
     valid_until?: string | null;
+};
+
+export type CreateApplicationRequest = {
+    application_type: ApplicationType;
+    description?: string | null;
+    name: string;
+    slug: string;
+    stable_key: string;
 };
 
 export type CreateArtifactRequest = {
@@ -138,6 +282,12 @@ export type CreateCompanyRoleRequest = {
     description?: string | null;
     name: string;
     permission_ids?: Array<string> | null;
+    slug: string;
+};
+
+export type CreateCustomerRequest = {
+    name: string;
+    profile?: null | CustomerProfile;
     slug: string;
 };
 
@@ -187,6 +337,9 @@ export type CreateEntitlementRequest = {
 };
 
 export type CreateLicenseRequest = {
+    application_id: string;
+    application_key_id: string;
+    customer_id: string;
     edition_id?: string | null;
     entitlements?: Array<GrantEntitlementInput> | null;
     limits?: Array<GrantLimitInput> | null;
@@ -194,10 +347,7 @@ export type CreateLicenseRequest = {
     min_version?: string | null;
     offline_allowed?: boolean | null;
     offline_grace_period_days?: number | null;
-    customer_id: string;
     plan_id?: string | null;
-    application_id: string;
-    application_key_id: string;
     valid_from?: string | null;
     valid_until?: string | null;
     verification_interval_hours?: number | null;
@@ -210,12 +360,6 @@ export type CreateLimitRequest = {
     unit?: string | null;
 };
 
-export type CreateCustomerRequest = {
-    name: string;
-    profile?: null | CustomerProfile;
-    slug: string;
-};
-
 export type CreatePlanRequest = {
     description?: string | null;
     display_order?: number | null;
@@ -223,14 +367,6 @@ export type CreatePlanRequest = {
     entitlements?: Array<PlanEntitlement>;
     limits?: Array<PlanLimit>;
     name: string;
-    stable_key: string;
-};
-
-export type CreateApplicationRequest = {
-    description?: string | null;
-    name: string;
-    application_type: ApplicationType;
-    slug: string;
     stable_key: string;
 };
 
@@ -242,11 +378,11 @@ export type CreateReleaseRequest = {
 };
 
 export type CreateRoleRequest = {
+    application_id?: string | null;
     department_id?: string | null;
     description?: string | null;
     name: string;
     permission_ids?: Array<string> | null;
-    application_id?: string | null;
     slug: string;
 };
 
@@ -260,6 +396,58 @@ export type CreateUserRequest = {
     timezone?: string | null;
 };
 
+/**
+ * An customer that may own licenses for one or more applications.
+ */
+export type Customer = {
+    created_at: string;
+    id: string;
+    name: string;
+    profile?: null | CustomerProfile;
+    slug: string;
+    status: CustomerStatus;
+    updated_at: string;
+};
+
+export type CustomerInvitation = {
+    accepted_at?: string | null;
+    created_at: string;
+    customer_id: string;
+    email: string;
+    expires_at: string;
+    id: string;
+    invited_by: string;
+    role_id: string;
+    status: InvitationStatus;
+};
+
+export type CustomerMembership = {
+    created_at: string;
+    customer_id: string;
+    employee_id?: string | null;
+    id: string;
+    invited_by?: string | null;
+    joined_at: string;
+    status: MembershipStatus;
+    updated_at: string;
+    user_id: string;
+};
+
+export type CustomerProfile = {
+    city?: string | null;
+    country_code?: string | null;
+    country_name?: string | null;
+    customer_size?: string | null;
+    educational_track?: string | null;
+    institution_type: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    name_ar?: string | null;
+    region_name?: string | null;
+};
+
+export type CustomerStatus = 'active' | 'suspended' | 'terminated';
+
 export type DeactivateRequest = {
     installation_id: string;
     license_id: string;
@@ -270,19 +458,19 @@ export type DefinitionStatus = 'active' | 'deprecated' | 'disabled';
 export type Department = {
     code: string;
     created_at: string;
+    customer_id?: string | null;
     description?: string | null;
     id: string;
     name: string;
-    customer_id?: string | null;
     parent_department_id?: string | null;
     status: DepartmentStatus;
     updated_at: string;
 };
 
 export type DepartmentResources = {
-    department_id: string;
-    customer_ids: Array<string>;
     application_ids: Array<string>;
+    customer_ids: Array<string>;
+    department_id: string;
 };
 
 export type DepartmentStatus = 'active' | 'disabled';
@@ -303,6 +491,7 @@ export type DeploymentVerificationStatus = 'pending' | 'verified' | 'failed';
 
 export type Employee = {
     created_at: string;
+    customer_id?: string | null;
     department_id?: string | null;
     employee_number: string;
     employment_status: EmploymentStatus;
@@ -313,7 +502,6 @@ export type Employee = {
     job_title: string;
     last_name: string;
     manager_id?: string | null;
-    customer_id?: string | null;
     termination_date?: string | null;
     updated_at: string;
     user_id?: string | null;
@@ -338,12 +526,12 @@ export type EndpointStatus = 'active' | 'pending' | 'disabled' | 'revoked';
  * The platform does NOT hardcode entitlement names into the global schema.
  */
 export type EntitlementDefinition = {
+    application_id: string;
     created_at: string;
     description?: string | null;
     entitlement_type: EntitlementType;
     id: string;
     name: string;
-    application_id: string;
     /**
      * Stable identifier within the application. Example: "students", "ai".
      */
@@ -363,6 +551,9 @@ export type EntitlementGrant = {
  */
 export type EntitlementPayload = {
     activation_id: string;
+    application_id: string;
+    application_key: string;
+    customer_id: string;
     edition_key?: string | null;
     entitlements: Array<EntitlementGrant>;
     installation_id: string;
@@ -371,11 +562,8 @@ export type EntitlementPayload = {
     limits: Array<LimitGrant>;
     offline_allowed: boolean;
     offline_grace_period_days?: number | null;
-    customer_id: string;
     plan_key?: string | null;
     plan_name?: string | null;
-    application_id: string;
-    application_key: string;
     valid_from: string;
     valid_until?: string | null;
     verification_interval_hours?: number | null;
@@ -400,10 +588,10 @@ export type GeneratedKeyResponse = {
 };
 
 export type GeneratedOrbisApiKey = {
-    created_at: string;
-    id: string;
-    customer_id: string;
     application_customer_id: string;
+    created_at: string;
+    customer_id: string;
+    id: string;
     raw_key: string;
 };
 
@@ -440,7 +628,11 @@ export type InviteMemberResponse = {
  * Licenses are separate from Activations (an activation consumes a license seat).
  */
 export type License = {
+    application_customer_id: string;
+    application_id: string;
+    application_key_id?: string | null;
     created_at: string;
+    customer_id: string;
     edition_id?: string | null;
     id: string;
     issued_at: string;
@@ -454,11 +646,7 @@ export type License = {
     min_version?: string | null;
     offline_allowed: boolean;
     offline_grace_period_days?: number | null;
-    customer_id: string;
     plan_id?: string | null;
-    application_id: string;
-    application_key_id?: string | null;
-    application_customer_id: string;
     renewal_state: RenewalState;
     revocation_reason?: string | null;
     revoked_at?: string | null;
@@ -519,11 +707,11 @@ export type LicenseStatus = 'active' | 'suspended' | 'revoked' | 'expired';
  * The platform does NOT assume resource names.
  */
 export type LimitDefinition = {
+    application_id: string;
     created_at: string;
     description?: string | null;
     id: string;
     name: string;
-    application_id: string;
     /**
      * Stable identifier within the application. Example: "students.max".
      */
@@ -558,20 +746,21 @@ export type LoginResponse = {
 export type MembershipStatus = 'active' | 'suspended' | 'invited';
 
 export type OrbisApiKeyInfo = {
-    created_at: string;
-    id: string;
-    customer_id: string;
     application_customer_id: string;
+    created_at: string;
+    customer_id: string;
+    id: string;
     revoked_at?: string | null;
 };
 
 export type OrbisConnection = {
+    application_customer_id: string;
     connected: boolean;
     customer_id: string;
-    application_customer_id: string;
 };
 
 export type OrbisInstitution = {
+    customer_id: string;
     deployment_id: string;
     deployment_name: string;
     endpoint_url: string;
@@ -579,61 +768,8 @@ export type OrbisInstitution = {
     longitude?: number | null;
     name: string;
     name_ar?: string | null;
-    customer_id: string;
     slug: string;
 };
-
-/**
- * An customer that may own licenses for one or more applications.
- */
-export type Customer = {
-    created_at: string;
-    id: string;
-    name: string;
-    profile?: null | CustomerProfile;
-    slug: string;
-    status: CustomerStatus;
-    updated_at: string;
-};
-
-export type CustomerInvitation = {
-    accepted_at?: string | null;
-    created_at: string;
-    email: string;
-    expires_at: string;
-    id: string;
-    invited_by: string;
-    customer_id: string;
-    role_id: string;
-    status: InvitationStatus;
-};
-
-export type CustomerMembership = {
-    created_at: string;
-    employee_id?: string | null;
-    id: string;
-    invited_by?: string | null;
-    joined_at: string;
-    customer_id: string;
-    status: MembershipStatus;
-    updated_at: string;
-    user_id: string;
-};
-
-export type CustomerProfile = {
-    city?: string | null;
-    country_code?: string | null;
-    country_name?: string | null;
-    educational_track?: string | null;
-    institution_type: string;
-    latitude?: number | null;
-    longitude?: number | null;
-    name_ar?: string | null;
-    customer_size?: string | null;
-    region_name?: string | null;
-};
-
-export type CustomerStatus = 'active' | 'suspended' | 'terminated';
 
 export type Permission = {
     action: string;
@@ -653,142 +789,6 @@ export type PlanLimit = {
     limit_definition_id: string;
     max_value?: number | null;
 };
-
-/**
- * A Application is a first-class entity representing any software offering managed
- * by the Mulverse Platform. It is application-agnostic: Orbis, future desktop apps,
- * SaaS, APIs, and services are all applications.
- */
-export type Application = {
-    created_at: string;
-    description?: string | null;
-    id: string;
-    name: string;
-    application_type: ApplicationType;
-    slug: string;
-    /**
-     * Stable identifier that never changes. Example: "ORBIS", "MULVERSE_CRM".
-     */
-    stable_key: string;
-    status: ApplicationStatus;
-    updated_at: string;
-};
-
-export type ApplicationDeployment = {
-    created_at: string;
-    environment: string;
-    id: string;
-    name: string;
-    application_customer_id: string;
-    status: DeploymentStatus;
-    updated_at: string;
-    verification_status: DeploymentVerificationStatus;
-};
-
-/**
- * A application edition groups plans under a commercial category.
- * Example: Orbis "School" edition, Orbis "University" edition.
- * Each application defines its own editions — they are application-specific.
- */
-export type ApplicationEdition = {
-    created_at: string;
-    description?: string | null;
-    display_order: number;
-    id: string;
-    name: string;
-    application_id: string;
-    /**
-     * Stable identifier within the application. Example: "SCHOOL", "UNIVERSITY".
-     */
-    stable_key: string;
-    status: CatalogItemStatus;
-    updated_at: string;
-};
-
-/**
- * A centrally issued application key.
- * Application keys are NOT the license identity — they are activation tokens
- * that may be associated with a license upon activation.
- */
-export type ApplicationKey = {
-    activated_at?: string | null;
-    created_at: string;
-    edition_id?: string | null;
-    expires_at?: string | null;
-    generated_at: string;
-    id: string;
-    issued_at?: string | null;
-    issued_to_customer_id?: string | null;
-    /**
-     * BLAKE3 hash of the normalized key. The raw key is never stored.
-     */
-    key_hash: string;
-    /**
-     * First 5 characters for identification/lookup without exposing the full key.
-     */
-    key_prefix: string;
-    key_type: ApplicationKeyType;
-    /**
-     * License term in days after redemption; None means perpetual.
-     */
-    license_validity_days?: number | null;
-    plan_id?: string | null;
-    application_id: string;
-    revocation_reason?: string | null;
-    revoked_at?: string | null;
-    revoked_by?: string | null;
-    status: ApplicationKeyStatus;
-};
-
-export type ApplicationKeyStatus = 'generated' | 'issued' | 'activated' | 'revoked' | 'expired' | 'replaced';
-
-export type ApplicationKeyType = 'customer_bound' | 'redeemable';
-
-/**
- * The explicit relationship between a application and an customer.
- * An customer may have zero, one, or many applications.
- * Each application-customer pair represents a distinct deployment/instance.
- */
-export type ApplicationCustomer = {
-    created_at: string;
-    /**
-     * Deployment context: applicationion, staging, development, etc.
-     */
-    environment?: string | null;
-    id: string;
-    customer_id: string;
-    application_id: string;
-    status: ApplicationCustomerStatus;
-    updated_at: string;
-};
-
-export type ApplicationCustomerStatus = 'active' | 'suspended' | 'terminated';
-
-/**
- * A plan within an edition defines a specific commercial tier.
- * Example: "Basic", "Professional", "Enterprise" under "School" edition.
- */
-export type ApplicationPlan = {
-    created_at: string;
-    description?: string | null;
-    display_order: number;
-    edition_id: string;
-    entitlements: Array<PlanEntitlement>;
-    id: string;
-    limits: Array<PlanLimit>;
-    name: string;
-    application_id: string;
-    /**
-     * Stable identifier within the edition. Example: "BASIC", "PROFESSIONAL".
-     */
-    stable_key: string;
-    status: CatalogItemStatus;
-    updated_at: string;
-};
-
-export type ApplicationStatus = 'active' | 'disabled' | 'archived';
-
-export type ApplicationType = 'desktop_application' | 'web_application' | 'saa_s' | 'api' | 'service' | 'library';
 
 export type PublicKeyResponse = {
     algorithm: string;
@@ -818,10 +818,10 @@ export type RefreshTrialRequest = {
     app_version: string;
     challenge: string;
     challenge_id: string;
+    customer_id: string;
     device_public_key: string;
     device_signature: string;
     installation_id: string;
-    customer_id: string;
     trial_id: string;
 };
 
@@ -829,14 +829,14 @@ export type RegisterTrialRequest = {
     app_version: string;
     challenge: string;
     challenge_id: string;
-    device_public_key: string;
-    device_signature: string;
-    installation_id: string;
-    machine_label?: string | null;
     customer_id: string;
     customer_name: string;
     customer_profile: CustomerProfile;
     customer_slug: string;
+    device_public_key: string;
+    device_signature: string;
+    installation_id: string;
+    machine_label?: string | null;
     platform: string;
 };
 
@@ -844,6 +844,7 @@ export type RegisterTrialRequest = {
  * A release of a application version.
  */
 export type Release = {
+    application_id: string;
     channel_id: string;
     created_at: string;
     id: string;
@@ -851,7 +852,6 @@ export type Release = {
      * Minimum version required to upgrade from.
      */
     min_upgrade_version?: string | null;
-    application_id: string;
     published_at?: string | null;
     release_notes?: string | null;
     status: ReleaseStatus;
@@ -904,12 +904,12 @@ export type ReleaseArtifact = {
  * Examples: "stable", "beta", "alpha", "nightly", "preview".
  */
 export type ReleaseChannel = {
+    application_id: string;
     created_at: string;
     description?: string | null;
     display_order: number;
     id: string;
     name: string;
-    application_id: string;
     /**
      * Stable identifier within the application. Example: "stable", "beta".
      */
@@ -936,14 +936,14 @@ export type RevokeLicenseRequest = {
 };
 
 export type Role = {
+    application_id?: string | null;
     created_at: string;
+    customer_id?: string | null;
     department_id?: string | null;
     description?: string | null;
     id: string;
     is_system: boolean;
     name: string;
-    customer_id?: string | null;
-    application_id?: string | null;
     slug: string;
     updated_at: string;
 };
@@ -1016,12 +1016,12 @@ export type TrialChallengeDto = {
 
 export type TrialDeviceDto = {
     app_version: string;
+    customer_id?: string | null;
     device_id: string;
     id: string;
     installation_id: string;
     last_seen_at: string;
     machine_label?: string | null;
-    customer_id?: string | null;
     platform: string;
     revoked_at?: string | null;
     status: string;
@@ -1038,6 +1038,25 @@ export type TrialRegistrationResponse = {
     trial: TrialDeviceDto;
 };
 
+export type UpdateApplicationKeyRequest = {
+    expires_at?: string | null;
+    issued_to_customer_id?: string | null;
+};
+
+export type UpdateApplicationRequest = {
+    application_type?: null | ApplicationType;
+    description?: string | null;
+    name?: string | null;
+    status?: null | ApplicationStatus;
+};
+
+export type UpdateCustomerRequest = {
+    name?: string | null;
+    profile?: null | CustomerProfile;
+    slug?: string | null;
+    status?: null | CustomerStatus;
+};
+
 export type UpdateDepartmentRequest = {
     description?: string | null;
     name?: string | null;
@@ -1046,8 +1065,8 @@ export type UpdateDepartmentRequest = {
 };
 
 export type UpdateDepartmentResourcesRequest = {
-    customer_ids: Array<string>;
     application_ids: Array<string>;
+    customer_ids: Array<string>;
 };
 
 export type UpdateDeploymentEndpointRequest = {
@@ -1109,13 +1128,6 @@ export type UpdateLimitRequest = {
     unit?: string | null;
 };
 
-export type UpdateCustomerRequest = {
-    name?: string | null;
-    profile?: null | CustomerProfile;
-    slug?: string | null;
-    status?: null | CustomerStatus;
-};
-
 export type UpdatePlanRequest = {
     description?: string | null;
     display_order?: number | null;
@@ -1123,18 +1135,6 @@ export type UpdatePlanRequest = {
     limits?: Array<PlanLimit> | null;
     name?: string | null;
     status?: null | CatalogItemStatus;
-};
-
-export type UpdateApplicationKeyRequest = {
-    expires_at?: string | null;
-    issued_to_customer_id?: string | null;
-};
-
-export type UpdateApplicationRequest = {
-    description?: string | null;
-    name?: string | null;
-    application_type?: null | ApplicationType;
-    status?: null | ApplicationStatus;
 };
 
 export type UpdateRoleRequest = {
@@ -1212,6 +1212,448 @@ export type VerifyOrRefreshRequest = {
     license_id: string;
 };
 
+export type ListApplicationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/applications';
+};
+
+export type ListApplicationsResponses = {
+    /**
+     * List registered applications
+     */
+    200: Array<Application>;
+};
+
+export type ListApplicationsResponse = ListApplicationsResponses[keyof ListApplicationsResponses];
+
+export type CreateApplicationData = {
+    body: CreateApplicationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/applications';
+};
+
+export type CreateApplicationErrors = {
+    /**
+     * Application slug already exists
+     */
+    409: unknown;
+};
+
+export type CreateApplicationResponses = {
+    /**
+     * Application created
+     */
+    201: Application;
+};
+
+export type CreateApplicationResponse = CreateApplicationResponses[keyof CreateApplicationResponses];
+
+export type ListChannelsData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/channels';
+};
+
+export type ListChannelsResponses = {
+    /**
+     * List release channels
+     */
+    200: Array<ReleaseChannel>;
+};
+
+export type ListChannelsResponse = ListChannelsResponses[keyof ListChannelsResponses];
+
+export type CreateChannelData = {
+    body: CreateChannelRequest;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/channels';
+};
+
+export type CreateChannelResponses = {
+    /**
+     * Release channel created
+     */
+    201: ReleaseChannel;
+};
+
+export type CreateChannelResponse = CreateChannelResponses[keyof CreateChannelResponses];
+
+export type ListEditionsData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/editions';
+};
+
+export type ListEditionsResponses = {
+    /**
+     * List editions for application
+     */
+    200: Array<ApplicationEdition>;
+};
+
+export type ListEditionsResponse = ListEditionsResponses[keyof ListEditionsResponses];
+
+export type CreateEditionData = {
+    body: CreateEditionRequest;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/editions';
+};
+
+export type CreateEditionResponses = {
+    /**
+     * Edition created
+     */
+    201: ApplicationEdition;
+};
+
+export type CreateEditionResponse = CreateEditionResponses[keyof CreateEditionResponses];
+
+export type ListEntitlementsData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/entitlements';
+};
+
+export type ListEntitlementsResponses = {
+    /**
+     * List entitlement definitions for application
+     */
+    200: Array<EntitlementDefinition>;
+};
+
+export type ListEntitlementsResponse = ListEntitlementsResponses[keyof ListEntitlementsResponses];
+
+export type CreateEntitlementData = {
+    body: CreateEntitlementRequest;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/entitlements';
+};
+
+export type CreateEntitlementResponses = {
+    /**
+     * Entitlement definition created
+     */
+    201: EntitlementDefinition;
+};
+
+export type CreateEntitlementResponse = CreateEntitlementResponses[keyof CreateEntitlementResponses];
+
+export type ListKeysByApplicationData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/keys';
+};
+
+export type ListKeysByApplicationResponses = {
+    /**
+     * List application keys for application
+     */
+    200: Array<ApplicationKey>;
+};
+
+export type ListKeysByApplicationResponse = ListKeysByApplicationResponses[keyof ListKeysByApplicationResponses];
+
+export type GenerateKeyData = {
+    body: GenerateKeyRequest;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/keys';
+};
+
+export type GenerateKeyResponses = {
+    /**
+     * Generated application key and secret
+     */
+    201: GeneratedKeyResponse;
+};
+
+export type GenerateKeyResponse = GenerateKeyResponses[keyof GenerateKeyResponses];
+
+export type ListLicensesByApplicationData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/licenses';
+};
+
+export type ListLicensesByApplicationResponses = {
+    /**
+     * List licenses for application
+     */
+    200: Array<License>;
+};
+
+export type ListLicensesByApplicationResponse = ListLicensesByApplicationResponses[keyof ListLicensesByApplicationResponses];
+
+export type ListLimitsData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/limits';
+};
+
+export type ListLimitsResponses = {
+    /**
+     * List limit definitions for application
+     */
+    200: Array<LimitDefinition>;
+};
+
+export type ListLimitsResponse = ListLimitsResponses[keyof ListLimitsResponses];
+
+export type CreateLimitData = {
+    body: CreateLimitRequest;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/limits';
+};
+
+export type CreateLimitResponses = {
+    /**
+     * Limit definition created
+     */
+    201: LimitDefinition;
+};
+
+export type CreateLimitResponse = CreateLimitResponses[keyof CreateLimitResponses];
+
+export type ListPlansData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/plans';
+};
+
+export type ListPlansResponses = {
+    /**
+     * List plans for application
+     */
+    200: Array<ApplicationPlan>;
+};
+
+export type ListPlansResponse = ListPlansResponses[keyof ListPlansResponses];
+
+export type CreatePlanData = {
+    body: CreatePlanRequest;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/plans';
+};
+
+export type CreatePlanResponses = {
+    /**
+     * Plan created
+     */
+    201: ApplicationPlan;
+};
+
+export type CreatePlanResponse = CreatePlanResponses[keyof CreatePlanResponses];
+
+export type ListReleasesData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/releases';
+};
+
+export type ListReleasesResponses = {
+    /**
+     * List releases for application
+     */
+    200: Array<Release>;
+};
+
+export type ListReleasesResponse = ListReleasesResponses[keyof ListReleasesResponses];
+
+export type CreateReleaseData = {
+    body: CreateReleaseRequest;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/releases';
+};
+
+export type CreateReleaseResponses = {
+    /**
+     * Draft release created
+     */
+    201: Release;
+};
+
+export type CreateReleaseResponse = CreateReleaseResponses[keyof CreateReleaseResponses];
+
+export type DeleteApplicationData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{id}';
+};
+
+export type DeleteApplicationErrors = {
+    /**
+     * Application not found
+     */
+    404: unknown;
+    /**
+     * Application is referenced by related records
+     */
+    409: unknown;
+};
+
+export type DeleteApplicationResponses = {
+    /**
+     * Application deleted
+     */
+    204: void;
+};
+
+export type DeleteApplicationResponse = DeleteApplicationResponses[keyof DeleteApplicationResponses];
+
+export type GetApplicationData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{id}';
+};
+
+export type GetApplicationErrors = {
+    /**
+     * Application not found
+     */
+    404: unknown;
+};
+
+export type GetApplicationResponses = {
+    /**
+     * Application details
+     */
+    200: Application;
+};
+
+export type GetApplicationResponse = GetApplicationResponses[keyof GetApplicationResponses];
+
+export type UpdateApplicationData = {
+    body: UpdateApplicationRequest;
+    path: {
+        /**
+         * Application ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{id}';
+};
+
+export type UpdateApplicationErrors = {
+    /**
+     * Application not found
+     */
+    404: unknown;
+};
+
+export type UpdateApplicationResponses = {
+    /**
+     * Application updated
+     */
+    200: Application;
+};
+
+export type UpdateApplicationResponse = UpdateApplicationResponses[keyof UpdateApplicationResponses];
+
 export type ListRecentAuditData = {
     body?: never;
     path?: never;
@@ -1230,30 +1672,6 @@ export type ListRecentAuditResponses = {
 };
 
 export type ListRecentAuditResponse = ListRecentAuditResponses[keyof ListRecentAuditResponses];
-
-export type ListOrgAuditData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        customer_id: string;
-    };
-    query?: {
-        limit?: number;
-        offset?: number;
-    };
-    url: '/api/v1/admin/audit/customers/{customer_id}';
-};
-
-export type ListOrgAuditResponses = {
-    /**
-     * Audit trail for customer
-     */
-    200: Array<AuditEvent>;
-};
-
-export type ListOrgAuditResponse = ListOrgAuditResponses[keyof ListOrgAuditResponses];
 
 export type ListApplicationAuditData = {
     body?: never;
@@ -1278,6 +1696,30 @@ export type ListApplicationAuditResponses = {
 };
 
 export type ListApplicationAuditResponse = ListApplicationAuditResponses[keyof ListApplicationAuditResponses];
+
+export type ListOrgAuditData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        customer_id: string;
+    };
+    query?: {
+        limit?: number;
+        offset?: number;
+    };
+    url: '/api/v1/admin/audit/customers/{customer_id}';
+};
+
+export type ListOrgAuditResponses = {
+    /**
+     * Audit trail for customer
+     */
+    200: Array<AuditEvent>;
+};
+
+export type ListOrgAuditResponse = ListOrgAuditResponses[keyof ListOrgAuditResponses];
 
 export type ListCompanyDepartmentsData = {
     body?: never;
@@ -1416,6 +1858,574 @@ export type CreateCompanyRoleResponses = {
 };
 
 export type CreateCompanyRoleResponse = CreateCompanyRoleResponses[keyof CreateCompanyRoleResponses];
+
+export type ListCustomersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/customers';
+};
+
+export type ListCustomersResponses = {
+    /**
+     * List registered customers
+     */
+    200: Array<Customer>;
+};
+
+export type ListCustomersResponse = ListCustomersResponses[keyof ListCustomersResponses];
+
+export type CreateCustomerData = {
+    body: CreateCustomerRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/customers';
+};
+
+export type CreateCustomerErrors = {
+    /**
+     * Customer slug already exists
+     */
+    409: unknown;
+};
+
+export type CreateCustomerResponses = {
+    /**
+     * Customer created
+     */
+    201: Customer;
+};
+
+export type CreateCustomerResponse = CreateCustomerResponses[keyof CreateCustomerResponses];
+
+export type ListForCustomerData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        customer_id: string;
+        /**
+         * Customer/application relationship ID
+         */
+        application_customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/deployments';
+};
+
+export type ListForCustomerResponses = {
+    /**
+     * Customer application deployments
+     */
+    200: Array<ApplicationDeployment>;
+};
+
+export type ListForCustomerResponse = ListForCustomerResponses[keyof ListForCustomerResponses];
+
+export type CreateData = {
+    body: CreateDeploymentRequest;
+    path: {
+        /**
+         * Customer ID
+         */
+        customer_id: string;
+        /**
+         * Customer/application relationship ID
+         */
+        application_customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/deployments';
+};
+
+export type CreateResponses = {
+    /**
+     * Pending deployment created
+     */
+    201: ApplicationDeployment;
+};
+
+export type CreateResponse = CreateResponses[keyof CreateResponses];
+
+export type ListApiKeysData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        customer_id: string;
+        /**
+         * Customer/application relationship ID
+         */
+        application_customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/orbis-api-keys';
+};
+
+export type ListApiKeysResponses = {
+    /**
+     * Orbis API key metadata; secret values are never returned
+     */
+    200: Array<OrbisApiKeyInfo>;
+};
+
+export type ListApiKeysResponse = ListApiKeysResponses[keyof ListApiKeysResponses];
+
+export type IssueApiKeyData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        customer_id: string;
+        /**
+         * Customer/application relationship ID
+         */
+        application_customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/orbis-api-keys';
+};
+
+export type IssueApiKeyResponses = {
+    /**
+     * One-time Orbis management key
+     */
+    201: GeneratedOrbisApiKey;
+};
+
+export type IssueApiKeyResponse = IssueApiKeyResponses[keyof IssueApiKeyResponses];
+
+export type GetEmployeeData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        customer_id: string;
+        /**
+         * Employee ID
+         */
+        emp_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{customer_id}/employees/{emp_id}';
+};
+
+export type GetEmployeeErrors = {
+    /**
+     * Employee not found
+     */
+    404: unknown;
+};
+
+export type GetEmployeeResponses = {
+    /**
+     * Employee details
+     */
+    200: Employee;
+};
+
+export type GetEmployeeResponse = GetEmployeeResponses[keyof GetEmployeeResponses];
+
+export type DeleteCustomerData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}';
+};
+
+export type DeleteCustomerErrors = {
+    /**
+     * Customer not found
+     */
+    404: unknown;
+};
+
+export type DeleteCustomerResponses = {
+    /**
+     * Customer and its customer-scoped data permanently deleted; audit history retained
+     */
+    200: Customer;
+};
+
+export type DeleteCustomerResponse = DeleteCustomerResponses[keyof DeleteCustomerResponses];
+
+export type GetCustomerData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}';
+};
+
+export type GetCustomerErrors = {
+    /**
+     * Customer not found
+     */
+    404: unknown;
+};
+
+export type GetCustomerResponses = {
+    /**
+     * Customer details
+     */
+    200: Customer;
+};
+
+export type GetCustomerResponse = GetCustomerResponses[keyof GetCustomerResponses];
+
+export type UpdateCustomerData = {
+    body: UpdateCustomerRequest;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}';
+};
+
+export type UpdateCustomerErrors = {
+    /**
+     * Customer not found
+     */
+    404: unknown;
+    /**
+     * Customer slug already exists
+     */
+    409: unknown;
+};
+
+export type UpdateCustomerResponses = {
+    /**
+     * Customer updated
+     */
+    200: Customer;
+};
+
+export type UpdateCustomerResponse = UpdateCustomerResponses[keyof UpdateCustomerResponses];
+
+export type ListOrgApplicationsData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/applications';
+};
+
+export type ListOrgApplicationsResponses = {
+    /**
+     * List customer application attachments
+     */
+    200: Array<ApplicationCustomer>;
+};
+
+export type ListOrgApplicationsResponse = ListOrgApplicationsResponses[keyof ListOrgApplicationsResponses];
+
+export type AttachApplicationToOrgData = {
+    body: AttachApplicationRequest;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/applications';
+};
+
+export type AttachApplicationToOrgResponses = {
+    /**
+     * Application attached to customer
+     */
+    201: ApplicationCustomer;
+};
+
+export type AttachApplicationToOrgResponse = AttachApplicationToOrgResponses[keyof AttachApplicationToOrgResponses];
+
+export type ListCustomerDepartmentsData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/departments';
+};
+
+export type ListCustomerDepartmentsResponses = {
+    /**
+     * List departments
+     */
+    200: Array<Department>;
+};
+
+export type ListCustomerDepartmentsResponse = ListCustomerDepartmentsResponses[keyof ListCustomerDepartmentsResponses];
+
+export type CreateCustomerDepartmentData = {
+    body: CreateDepartmentRequest;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/departments';
+};
+
+export type CreateCustomerDepartmentResponses = {
+    /**
+     * Department created
+     */
+    201: Department;
+};
+
+export type CreateCustomerDepartmentResponse = CreateCustomerDepartmentResponses[keyof CreateCustomerDepartmentResponses];
+
+export type ListCustomerEmployeesData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/employees';
+};
+
+export type ListCustomerEmployeesResponses = {
+    /**
+     * List customer employees
+     */
+    200: Array<Employee>;
+};
+
+export type ListCustomerEmployeesResponse = ListCustomerEmployeesResponses[keyof ListCustomerEmployeesResponses];
+
+export type CreateCustomerEmployeeData = {
+    body: CreateEmployeeRequest;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/employees';
+};
+
+export type CreateCustomerEmployeeResponses = {
+    /**
+     * Employee record created
+     */
+    201: Employee;
+};
+
+export type CreateCustomerEmployeeResponse = CreateCustomerEmployeeResponses[keyof CreateCustomerEmployeeResponses];
+
+export type InviteMemberData = {
+    body: InviteMemberRequest;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/invitations';
+};
+
+export type InviteMemberResponses = {
+    /**
+     * Invitation sent
+     */
+    201: InviteMemberResponse;
+};
+
+export type InviteMemberResponse2 = InviteMemberResponses[keyof InviteMemberResponses];
+
+export type ListKeysByCustomerData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/keys';
+};
+
+export type ListKeysByCustomerResponses = {
+    /**
+     * List application keys for customer
+     */
+    200: Array<ApplicationKey>;
+};
+
+export type ListKeysByCustomerResponse = ListKeysByCustomerResponses[keyof ListKeysByCustomerResponses];
+
+export type ListLicensesByCustomerData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/licenses';
+};
+
+export type ListLicensesByCustomerResponses = {
+    /**
+     * List licenses for customer
+     */
+    200: Array<License>;
+};
+
+export type ListLicensesByCustomerResponse = ListLicensesByCustomerResponses[keyof ListLicensesByCustomerResponses];
+
+export type ListMembersData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/members';
+};
+
+export type ListMembersResponses = {
+    /**
+     * List customer members
+     */
+    200: Array<CustomerMembership>;
+};
+
+export type ListMembersResponse = ListMembersResponses[keyof ListMembersResponses];
+
+export type ListCustomerRolesData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/roles';
+};
+
+export type ListCustomerRolesResponses = {
+    /**
+     * List roles in customer
+     */
+    200: Array<Role>;
+};
+
+export type ListCustomerRolesResponse = ListCustomerRolesResponses[keyof ListCustomerRolesResponses];
+
+export type CreateCustomerRoleData = {
+    body: CreateRoleRequest;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/roles';
+};
+
+export type CreateCustomerRoleResponses = {
+    /**
+     * Role created
+     */
+    201: Role;
+};
+
+export type CreateCustomerRoleResponse = CreateCustomerRoleResponses[keyof CreateCustomerRoleResponses];
+
+export type DeleteRoleData = {
+    body?: never;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+        /**
+         * Role ID
+         */
+        role_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/roles/{role_id}';
+};
+
+export type DeleteRoleErrors = {
+    /**
+     * System roles cannot be deleted
+     */
+    403: unknown;
+};
+
+export type DeleteRoleResponses = {
+    /**
+     * Customer role deleted
+     */
+    204: void;
+};
+
+export type DeleteRoleResponse = DeleteRoleResponses[keyof DeleteRoleResponses];
+
+export type UpdateRoleData = {
+    body: UpdateRoleRequest;
+    path: {
+        /**
+         * Customer ID
+         */
+        id: string;
+        /**
+         * Role ID
+         */
+        role_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{id}/roles/{role_id}';
+};
+
+export type UpdateRoleResponses = {
+    /**
+     * Customer role updated
+     */
+    200: Role;
+};
+
+export type UpdateRoleResponse = UpdateRoleResponses[keyof UpdateRoleResponses];
 
 export type UpdateEndpointData = {
     body: UpdateDeploymentEndpointRequest;
@@ -1987,574 +2997,6 @@ export type RevokeApiKeyResponses = {
 
 export type RevokeApiKeyResponse = RevokeApiKeyResponses[keyof RevokeApiKeyResponses];
 
-export type ListCustomersData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/admin/customers';
-};
-
-export type ListCustomersResponses = {
-    /**
-     * List registered customers
-     */
-    200: Array<Customer>;
-};
-
-export type ListCustomersResponse = ListCustomersResponses[keyof ListCustomersResponses];
-
-export type CreateCustomerData = {
-    body: CreateCustomerRequest;
-    path?: never;
-    query?: never;
-    url: '/api/v1/admin/customers';
-};
-
-export type CreateCustomerErrors = {
-    /**
-     * Customer slug already exists
-     */
-    409: unknown;
-};
-
-export type CreateCustomerResponses = {
-    /**
-     * Customer created
-     */
-    201: Customer;
-};
-
-export type CreateCustomerResponse = CreateCustomerResponses[keyof CreateCustomerResponses];
-
-export type DeleteCustomerData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}';
-};
-
-export type DeleteCustomerErrors = {
-    /**
-     * Customer not found
-     */
-    404: unknown;
-};
-
-export type DeleteCustomerResponses = {
-    /**
-     * Customer and its customer-scoped data permanently deleted; audit history retained
-     */
-    200: Customer;
-};
-
-export type DeleteCustomerResponse = DeleteCustomerResponses[keyof DeleteCustomerResponses];
-
-export type GetCustomerData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}';
-};
-
-export type GetCustomerErrors = {
-    /**
-     * Customer not found
-     */
-    404: unknown;
-};
-
-export type GetCustomerResponses = {
-    /**
-     * Customer details
-     */
-    200: Customer;
-};
-
-export type GetCustomerResponse = GetCustomerResponses[keyof GetCustomerResponses];
-
-export type UpdateCustomerData = {
-    body: UpdateCustomerRequest;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}';
-};
-
-export type UpdateCustomerErrors = {
-    /**
-     * Customer not found
-     */
-    404: unknown;
-    /**
-     * Customer slug already exists
-     */
-    409: unknown;
-};
-
-export type UpdateCustomerResponses = {
-    /**
-     * Customer updated
-     */
-    200: Customer;
-};
-
-export type UpdateCustomerResponse = UpdateCustomerResponses[keyof UpdateCustomerResponses];
-
-export type ListCustomerDepartmentsData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/departments';
-};
-
-export type ListCustomerDepartmentsResponses = {
-    /**
-     * List departments
-     */
-    200: Array<Department>;
-};
-
-export type ListCustomerDepartmentsResponse = ListCustomerDepartmentsResponses[keyof ListCustomerDepartmentsResponses];
-
-export type CreateCustomerDepartmentData = {
-    body: CreateDepartmentRequest;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/departments';
-};
-
-export type CreateCustomerDepartmentResponses = {
-    /**
-     * Department created
-     */
-    201: Department;
-};
-
-export type CreateCustomerDepartmentResponse = CreateCustomerDepartmentResponses[keyof CreateCustomerDepartmentResponses];
-
-export type ListCustomerEmployeesData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/employees';
-};
-
-export type ListCustomerEmployeesResponses = {
-    /**
-     * List customer employees
-     */
-    200: Array<Employee>;
-};
-
-export type ListCustomerEmployeesResponse = ListCustomerEmployeesResponses[keyof ListCustomerEmployeesResponses];
-
-export type CreateCustomerEmployeeData = {
-    body: CreateEmployeeRequest;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/employees';
-};
-
-export type CreateCustomerEmployeeResponses = {
-    /**
-     * Employee record created
-     */
-    201: Employee;
-};
-
-export type CreateCustomerEmployeeResponse = CreateCustomerEmployeeResponses[keyof CreateCustomerEmployeeResponses];
-
-export type InviteMemberData = {
-    body: InviteMemberRequest;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/invitations';
-};
-
-export type InviteMemberResponses = {
-    /**
-     * Invitation sent
-     */
-    201: InviteMemberResponse;
-};
-
-export type InviteMemberResponse2 = InviteMemberResponses[keyof InviteMemberResponses];
-
-export type ListKeysByOrgData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/keys';
-};
-
-export type ListKeysByOrgResponses = {
-    /**
-     * List application keys for customer
-     */
-    200: Array<ApplicationKey>;
-};
-
-export type ListKeysByOrgResponse = ListKeysByOrgResponses[keyof ListKeysByOrgResponses];
-
-export type ListLicensesByOrgData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/licenses';
-};
-
-export type ListLicensesByOrgResponses = {
-    /**
-     * List licenses for customer
-     */
-    200: Array<License>;
-};
-
-export type ListLicensesByOrgResponse = ListLicensesByOrgResponses[keyof ListLicensesByOrgResponses];
-
-export type ListMembersData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/members';
-};
-
-export type ListMembersResponses = {
-    /**
-     * List customer members
-     */
-    200: Array<CustomerMembership>;
-};
-
-export type ListMembersResponse = ListMembersResponses[keyof ListMembersResponses];
-
-export type ListOrgApplicationsData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/applications';
-};
-
-export type ListOrgApplicationsResponses = {
-    /**
-     * List customer application attachments
-     */
-    200: Array<ApplicationCustomer>;
-};
-
-export type ListOrgApplicationsResponse = ListOrgApplicationsResponses[keyof ListOrgApplicationsResponses];
-
-export type AttachApplicationToOrgData = {
-    body: AttachApplicationRequest;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/applications';
-};
-
-export type AttachApplicationToOrgResponses = {
-    /**
-     * Application attached to customer
-     */
-    201: ApplicationCustomer;
-};
-
-export type AttachApplicationToOrgResponse = AttachApplicationToOrgResponses[keyof AttachApplicationToOrgResponses];
-
-export type ListCustomerRolesData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/roles';
-};
-
-export type ListCustomerRolesResponses = {
-    /**
-     * List roles in customer
-     */
-    200: Array<Role>;
-};
-
-export type ListCustomerRolesResponse = ListCustomerRolesResponses[keyof ListCustomerRolesResponses];
-
-export type CreateCustomerRoleData = {
-    body: CreateRoleRequest;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/roles';
-};
-
-export type CreateCustomerRoleResponses = {
-    /**
-     * Role created
-     */
-    201: Role;
-};
-
-export type CreateCustomerRoleResponse = CreateCustomerRoleResponses[keyof CreateCustomerRoleResponses];
-
-export type DeleteRoleData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-        /**
-         * Role ID
-         */
-        role_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/roles/{role_id}';
-};
-
-export type DeleteRoleErrors = {
-    /**
-     * System roles cannot be deleted
-     */
-    403: unknown;
-};
-
-export type DeleteRoleResponses = {
-    /**
-     * Customer role deleted
-     */
-    204: void;
-};
-
-export type DeleteRoleResponse = DeleteRoleResponses[keyof DeleteRoleResponses];
-
-export type UpdateRoleData = {
-    body: UpdateRoleRequest;
-    path: {
-        /**
-         * Customer ID
-         */
-        id: string;
-        /**
-         * Role ID
-         */
-        role_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{id}/roles/{role_id}';
-};
-
-export type UpdateRoleResponses = {
-    /**
-     * Customer role updated
-     */
-    200: Role;
-};
-
-export type UpdateRoleResponse = UpdateRoleResponses[keyof UpdateRoleResponses];
-
-export type GetEmployeeData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        customer_id: string;
-        /**
-         * Employee ID
-         */
-        emp_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{customer_id}/employees/{emp_id}';
-};
-
-export type GetEmployeeErrors = {
-    /**
-     * Employee not found
-     */
-    404: unknown;
-};
-
-export type GetEmployeeResponses = {
-    /**
-     * Employee details
-     */
-    200: Employee;
-};
-
-export type GetEmployeeResponse = GetEmployeeResponses[keyof GetEmployeeResponses];
-
-export type ListForCustomerData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        customer_id: string;
-        /**
-         * Customer/application relationship ID
-         */
-        application_customer_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/deployments';
-};
-
-export type ListForCustomerResponses = {
-    /**
-     * Customer application deployments
-     */
-    200: Array<ApplicationDeployment>;
-};
-
-export type ListForCustomerResponse = ListForCustomerResponses[keyof ListForCustomerResponses];
-
-export type CreateData = {
-    body: CreateDeploymentRequest;
-    path: {
-        /**
-         * Customer ID
-         */
-        customer_id: string;
-        /**
-         * Customer/application relationship ID
-         */
-        application_customer_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/deployments';
-};
-
-export type CreateResponses = {
-    /**
-     * Pending deployment created
-     */
-    201: ApplicationDeployment;
-};
-
-export type CreateResponse = CreateResponses[keyof CreateResponses];
-
-export type ListApiKeysData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        customer_id: string;
-        /**
-         * Customer/application relationship ID
-         */
-        application_customer_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/orbis-api-keys';
-};
-
-export type ListApiKeysResponses = {
-    /**
-     * Orbis API key metadata; secret values are never returned
-     */
-    200: Array<OrbisApiKeyInfo>;
-};
-
-export type ListApiKeysResponse = ListApiKeysResponses[keyof ListApiKeysResponses];
-
-export type IssueApiKeyData = {
-    body?: never;
-    path: {
-        /**
-         * Customer ID
-         */
-        customer_id: string;
-        /**
-         * Customer/application relationship ID
-         */
-        application_customer_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/orbis-api-keys';
-};
-
-export type IssueApiKeyResponses = {
-    /**
-     * One-time Orbis management key
-     */
-    201: GeneratedOrbisApiKey;
-};
-
-export type IssueApiKeyResponse = IssueApiKeyResponses[keyof IssueApiKeyResponses];
-
 export type ListPermissionsData = {
     body?: never;
     path?: never;
@@ -2651,448 +3093,6 @@ export type UpdatePlanResponses = {
 };
 
 export type UpdatePlanResponse = UpdatePlanResponses[keyof UpdatePlanResponses];
-
-export type ListApplicationsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/admin/applications';
-};
-
-export type ListApplicationsResponses = {
-    /**
-     * List registered applications
-     */
-    200: Array<Application>;
-};
-
-export type ListApplicationsResponse = ListApplicationsResponses[keyof ListApplicationsResponses];
-
-export type CreateApplicationData = {
-    body: CreateApplicationRequest;
-    path?: never;
-    query?: never;
-    url: '/api/v1/admin/applications';
-};
-
-export type CreateApplicationErrors = {
-    /**
-     * Application slug already exists
-     */
-    409: unknown;
-};
-
-export type CreateApplicationResponses = {
-    /**
-     * Application created
-     */
-    201: Application;
-};
-
-export type CreateApplicationResponse = CreateApplicationResponses[keyof CreateApplicationResponses];
-
-export type DeleteApplicationData = {
-    body?: never;
-    path: {
-        /**
-         * Application ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{id}';
-};
-
-export type DeleteApplicationErrors = {
-    /**
-     * Application not found
-     */
-    404: unknown;
-    /**
-     * Application is referenced by related records
-     */
-    409: unknown;
-};
-
-export type DeleteApplicationResponses = {
-    /**
-     * Application deleted
-     */
-    204: void;
-};
-
-export type DeleteApplicationResponse = DeleteApplicationResponses[keyof DeleteApplicationResponses];
-
-export type GetApplicationData = {
-    body?: never;
-    path: {
-        /**
-         * Application ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{id}';
-};
-
-export type GetApplicationErrors = {
-    /**
-     * Application not found
-     */
-    404: unknown;
-};
-
-export type GetApplicationResponses = {
-    /**
-     * Application details
-     */
-    200: Application;
-};
-
-export type GetApplicationResponse = GetApplicationResponses[keyof GetApplicationResponses];
-
-export type UpdateApplicationData = {
-    body: UpdateApplicationRequest;
-    path: {
-        /**
-         * Application ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{id}';
-};
-
-export type UpdateApplicationErrors = {
-    /**
-     * Application not found
-     */
-    404: unknown;
-};
-
-export type UpdateApplicationResponses = {
-    /**
-     * Application updated
-     */
-    200: Application;
-};
-
-export type UpdateApplicationResponse = UpdateApplicationResponses[keyof UpdateApplicationResponses];
-
-export type ListChannelsData = {
-    body?: never;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/channels';
-};
-
-export type ListChannelsResponses = {
-    /**
-     * List release channels
-     */
-    200: Array<ReleaseChannel>;
-};
-
-export type ListChannelsResponse = ListChannelsResponses[keyof ListChannelsResponses];
-
-export type CreateChannelData = {
-    body: CreateChannelRequest;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/channels';
-};
-
-export type CreateChannelResponses = {
-    /**
-     * Release channel created
-     */
-    201: ReleaseChannel;
-};
-
-export type CreateChannelResponse = CreateChannelResponses[keyof CreateChannelResponses];
-
-export type ListEditionsData = {
-    body?: never;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/editions';
-};
-
-export type ListEditionsResponses = {
-    /**
-     * List editions for application
-     */
-    200: Array<ApplicationEdition>;
-};
-
-export type ListEditionsResponse = ListEditionsResponses[keyof ListEditionsResponses];
-
-export type CreateEditionData = {
-    body: CreateEditionRequest;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/editions';
-};
-
-export type CreateEditionResponses = {
-    /**
-     * Edition created
-     */
-    201: ApplicationEdition;
-};
-
-export type CreateEditionResponse = CreateEditionResponses[keyof CreateEditionResponses];
-
-export type ListEntitlementsData = {
-    body?: never;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/entitlements';
-};
-
-export type ListEntitlementsResponses = {
-    /**
-     * List entitlement definitions for application
-     */
-    200: Array<EntitlementDefinition>;
-};
-
-export type ListEntitlementsResponse = ListEntitlementsResponses[keyof ListEntitlementsResponses];
-
-export type CreateEntitlementData = {
-    body: CreateEntitlementRequest;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/entitlements';
-};
-
-export type CreateEntitlementResponses = {
-    /**
-     * Entitlement definition created
-     */
-    201: EntitlementDefinition;
-};
-
-export type CreateEntitlementResponse = CreateEntitlementResponses[keyof CreateEntitlementResponses];
-
-export type ListKeysByApplicationData = {
-    body?: never;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/keys';
-};
-
-export type ListKeysByApplicationResponses = {
-    /**
-     * List application keys for application
-     */
-    200: Array<ApplicationKey>;
-};
-
-export type ListKeysByApplicationResponse = ListKeysByApplicationResponses[keyof ListKeysByApplicationResponses];
-
-export type GenerateKeyData = {
-    body: GenerateKeyRequest;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/keys';
-};
-
-export type GenerateKeyResponses = {
-    /**
-     * Generated application key and secret
-     */
-    201: GeneratedKeyResponse;
-};
-
-export type GenerateKeyResponse = GenerateKeyResponses[keyof GenerateKeyResponses];
-
-export type ListLicensesByApplicationData = {
-    body?: never;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/licenses';
-};
-
-export type ListLicensesByApplicationResponses = {
-    /**
-     * List licenses for application
-     */
-    200: Array<License>;
-};
-
-export type ListLicensesByApplicationResponse = ListLicensesByApplicationResponses[keyof ListLicensesByApplicationResponses];
-
-export type ListLimitsData = {
-    body?: never;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/limits';
-};
-
-export type ListLimitsResponses = {
-    /**
-     * List limit definitions for application
-     */
-    200: Array<LimitDefinition>;
-};
-
-export type ListLimitsResponse = ListLimitsResponses[keyof ListLimitsResponses];
-
-export type CreateLimitData = {
-    body: CreateLimitRequest;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/limits';
-};
-
-export type CreateLimitResponses = {
-    /**
-     * Limit definition created
-     */
-    201: LimitDefinition;
-};
-
-export type CreateLimitResponse = CreateLimitResponses[keyof CreateLimitResponses];
-
-export type ListPlansData = {
-    body?: never;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/plans';
-};
-
-export type ListPlansResponses = {
-    /**
-     * List plans for application
-     */
-    200: Array<ApplicationPlan>;
-};
-
-export type ListPlansResponse = ListPlansResponses[keyof ListPlansResponses];
-
-export type CreatePlanData = {
-    body: CreatePlanRequest;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/plans';
-};
-
-export type CreatePlanResponses = {
-    /**
-     * Plan created
-     */
-    201: ApplicationPlan;
-};
-
-export type CreatePlanResponse = CreatePlanResponses[keyof CreatePlanResponses];
-
-export type ListReleasesData = {
-    body?: never;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/releases';
-};
-
-export type ListReleasesResponses = {
-    /**
-     * List releases for application
-     */
-    200: Array<Release>;
-};
-
-export type ListReleasesResponse = ListReleasesResponses[keyof ListReleasesResponses];
-
-export type CreateReleaseData = {
-    body: CreateReleaseRequest;
-    path: {
-        /**
-         * Application ID
-         */
-        application_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/applications/{application_id}/releases';
-};
-
-export type CreateReleaseResponses = {
-    /**
-     * Draft release created
-     */
-    201: Release;
-};
-
-export type CreateReleaseResponse = CreateReleaseResponses[keyof CreateReleaseResponses];
 
 export type GetReleaseData = {
     body?: never;

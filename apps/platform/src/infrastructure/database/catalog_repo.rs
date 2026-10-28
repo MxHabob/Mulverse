@@ -1,13 +1,6 @@
 use crate::domain::catalog::*;
 use crate::error::Result;
 use crate::infrastructure::database::entities::{
-    plan_entitlements::{
-        ActiveModel as PlanEntitlementActiveModel, Column as PlanEntitlementColumn,
-        Entity as PlanEntitlementEntity,
-    },
-    plan_limits::{
-        ActiveModel as PlanLimitActiveModel, Column as PlanLimitColumn, Entity as PlanLimitEntity,
-    },
     application_editions::{
         ActiveModel as EditionActiveModel, Column as EditionColumn, Entity as EditionEntity,
         Model as EditionModel,
@@ -15,6 +8,13 @@ use crate::infrastructure::database::entities::{
     application_plans::{
         ActiveModel as PlanActiveModel, Column as PlanColumn, Entity as PlanEntity,
         Model as PlanModel,
+    },
+    plan_entitlements::{
+        ActiveModel as PlanEntitlementActiveModel, Column as PlanEntitlementColumn,
+        Entity as PlanEntitlementEntity,
+    },
+    plan_limits::{
+        ActiveModel as PlanLimitActiveModel, Column as PlanLimitColumn, Entity as PlanLimitEntity,
     },
 };
 use sea_orm::{
@@ -97,7 +97,10 @@ impl CatalogRepository for PgCatalogRepository {
             .map(EditionModel::into_domain))
     }
 
-    async fn list_editions_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationEdition>> {
+    async fn list_editions_by_application(
+        &self,
+        application_id: Uuid,
+    ) -> Result<Vec<ApplicationEdition>> {
         Ok(EditionEntity::find()
             .filter(EditionColumn::ApplicationId.eq(application_id.to_string()))
             .order_by_asc(EditionColumn::DisplayOrder)
@@ -205,7 +208,10 @@ impl CatalogRepository for PgCatalogRepository {
         Ok(plans)
     }
 
-    async fn list_plans_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationPlan>> {
+    async fn list_plans_by_application(
+        &self,
+        application_id: Uuid,
+    ) -> Result<Vec<ApplicationPlan>> {
         let rows = PlanEntity::find()
             .filter(PlanColumn::ApplicationId.eq(application_id.to_string()))
             .order_by_asc(PlanColumn::DisplayOrder)

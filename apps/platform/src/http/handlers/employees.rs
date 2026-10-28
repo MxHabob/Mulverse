@@ -92,7 +92,10 @@ pub async fn create_employee(
     Path(customer_id): Path<Uuid>,
     Json(req): Json<CreateEmployeeRequest>,
 ) -> Result<impl IntoResponse> {
-    let emp = state.employee_service.create_employee(customer_id, req).await?;
+    let emp = state
+        .employee_service
+        .create_employee(customer_id, req)
+        .await?;
     Ok((StatusCode::CREATED, Json(emp)))
 }
 

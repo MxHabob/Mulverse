@@ -87,7 +87,10 @@ impl CatalogItemStatus {
 pub trait CatalogRepository: Send + Sync {
     // Editions
     async fn create_edition(&self, edition: &ApplicationEdition) -> crate::error::Result<()>;
-    async fn find_edition_by_id(&self, id: Uuid) -> crate::error::Result<Option<ApplicationEdition>>;
+    async fn find_edition_by_id(
+        &self,
+        id: Uuid,
+    ) -> crate::error::Result<Option<ApplicationEdition>>;
     async fn list_editions_by_application(
         &self,
         application_id: Uuid,

@@ -9,6 +9,747 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/admin/applications": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "operationId": "list_applications",
+        "responses": {
+          "200": {
+            "description": "List registered applications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Application"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "operationId": "create_application",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Application created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Application slug already exists"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/applications/{application_id}/channels": {
+      "get": {
+        "tags": [
+          "releases"
+        ],
+        "operationId": "list_channels",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List release channels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReleaseChannel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "releases"
+        ],
+        "operationId": "create_channel",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChannelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Release channel created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseChannel"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/applications/{application_id}/editions": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "list_editions",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List editions for application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationEdition"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "create_edition",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEditionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Edition created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationEdition"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/applications/{application_id}/entitlements": {
+      "get": {
+        "tags": [
+          "entitlements"
+        ],
+        "operationId": "list_entitlements",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List entitlement definitions for application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EntitlementDefinition"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "entitlements"
+        ],
+        "operationId": "create_entitlement",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEntitlementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Entitlement definition created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntitlementDefinition"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/applications/{application_id}/keys": {
+      "get": {
+        "tags": [
+          "keys"
+        ],
+        "operationId": "list_keys_by_application",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List application keys for application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationKey"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "keys"
+        ],
+        "operationId": "generate_key",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Generated application key and secret",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratedKeyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/applications/{application_id}/licenses": {
+      "get": {
+        "tags": [
+          "licenses"
+        ],
+        "operationId": "list_licenses_by_application",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List licenses for application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/License"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/applications/{application_id}/limits": {
+      "get": {
+        "tags": [
+          "entitlements"
+        ],
+        "operationId": "list_limits",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List limit definitions for application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LimitDefinition"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "entitlements"
+        ],
+        "operationId": "create_limit",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLimitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Limit definition created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitDefinition"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/applications/{application_id}/plans": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "list_plans",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List plans for application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationPlan"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "create_plan",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Plan created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationPlan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/applications/{application_id}/releases": {
+      "get": {
+        "tags": [
+          "releases"
+        ],
+        "operationId": "list_releases",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List releases for application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Release"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "releases"
+        ],
+        "operationId": "create_release",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReleaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Draft release created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/applications/{id}": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "operationId": "get_application",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Application not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "applications"
+        ],
+        "operationId": "update_application",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Application updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Application not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "applications"
+        ],
+        "operationId": "delete_application",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Application deleted"
+          },
+          "404": {
+            "description": "Application not found"
+          },
+          "409": {
+            "description": "Application is referenced by related records"
+          }
+        }
+      }
+    },
     "/api/v1/admin/audit": {
       "get": {
         "tags": [
@@ -38,59 +779,6 @@
         "responses": {
           "200": {
             "description": "Recent platform audit events",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AuditEvent"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/audit/customers/{customer_id}": {
-      "get": {
-        "tags": [
-          "audit"
-        ],
-        "operationId": "list_org_audit",
-        "parameters": [
-          {
-            "name": "customer_id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Audit trail for customer",
             "content": {
               "application/json": {
                 "schema": {
@@ -144,6 +832,59 @@
         "responses": {
           "200": {
             "description": "Audit trail for application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEvent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit/customers/{customer_id}": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "operationId": "list_org_audit",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit trail for customer",
             "content": {
               "application/json": {
                 "schema": {
@@ -421,6 +1162,954 @@
             "sessionBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/admin/customers": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "operationId": "list_customers",
+        "responses": {
+          "200": {
+            "description": "List registered customers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Customer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "operationId": "create_customer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Customer created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Customer slug already exists"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/deployments": {
+      "get": {
+        "tags": [
+          "deployments"
+        ],
+        "operationId": "list_for_customer",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "application_customer_id",
+            "in": "path",
+            "description": "Customer/application relationship ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Customer application deployments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationDeployment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "deployments"
+        ],
+        "operationId": "create",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "application_customer_id",
+            "in": "path",
+            "description": "Customer/application relationship ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeploymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Pending deployment created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDeployment"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/orbis-api-keys": {
+      "get": {
+        "tags": [
+          "deployments"
+        ],
+        "operationId": "list_api_keys",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "application_customer_id",
+            "in": "path",
+            "description": "Customer/application relationship ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orbis API key metadata; secret values are never returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrbisApiKeyInfo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "deployments"
+        ],
+        "operationId": "issue_api_key",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "application_customer_id",
+            "in": "path",
+            "description": "Customer/application relationship ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "One-time Orbis management key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratedOrbisApiKey"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/customers/{customer_id}/employees/{emp_id}": {
+      "get": {
+        "tags": [
+          "employees"
+        ],
+        "operationId": "get_employee",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "emp_id",
+            "in": "path",
+            "description": "Employee ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Employee details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Employee"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Employee not found"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "operationId": "get_customer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Customer details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Customer not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "customers"
+        ],
+        "operationId": "update_customer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Customer updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Customer not found"
+          },
+          "409": {
+            "description": "Customer slug already exists"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "customers"
+        ],
+        "operationId": "delete_customer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Customer and its customer-scoped data permanently deleted; audit history retained",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Customer not found"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/applications": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "operationId": "list_org_applications",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List customer application attachments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationCustomer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "operationId": "attach_application_to_org",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Application attached to customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationCustomer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/departments": {
+      "get": {
+        "tags": [
+          "employees"
+        ],
+        "operationId": "list_customer_departments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List departments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Department"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "employees"
+        ],
+        "operationId": "create_customer_department",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDepartmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Department created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Department"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/employees": {
+      "get": {
+        "tags": [
+          "employees"
+        ],
+        "operationId": "list_customer_employees",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List customer employees",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Employee"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "employees"
+        ],
+        "operationId": "create_customer_employee",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmployeeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Employee record created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Employee"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/invitations": {
+      "post": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "invite_member",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteMemberRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Invitation sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteMemberResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/keys": {
+      "get": {
+        "tags": [
+          "keys"
+        ],
+        "operationId": "list_keys_by_customer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List application keys for customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationKey"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/licenses": {
+      "get": {
+        "tags": [
+          "licenses"
+        ],
+        "operationId": "list_licenses_by_customer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List licenses for customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/License"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/members": {
+      "get": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "list_members",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List customer members",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerMembership"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/roles": {
+      "get": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "list_customer_roles",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List roles in customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Role"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "create_customer_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Role created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/roles/{role_id}": {
+      "put": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "update_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "description": "Role ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Customer role updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "delete_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "description": "Role ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Customer role deleted"
+          },
+          "403": {
+            "description": "System roles cannot be deleted"
+          }
+        }
       }
     },
     "/api/v1/admin/deployment-endpoints/{id}": {
@@ -1329,954 +3018,6 @@
         ]
       }
     },
-    "/api/v1/admin/customers": {
-      "get": {
-        "tags": [
-          "customers"
-        ],
-        "operationId": "list_customers",
-        "responses": {
-          "200": {
-            "description": "List registered customers",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Customer"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "customers"
-        ],
-        "operationId": "create_customer",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCustomerRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Customer created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Customer"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Customer slug already exists"
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{id}": {
-      "get": {
-        "tags": [
-          "customers"
-        ],
-        "operationId": "get_customer",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Customer details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Customer"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Customer not found"
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "customers"
-        ],
-        "operationId": "update_customer",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateCustomerRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Customer updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Customer"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Customer not found"
-          },
-          "409": {
-            "description": "Customer slug already exists"
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "customers"
-        ],
-        "operationId": "delete_customer",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Customer and its customer-scoped data permanently deleted; audit history retained",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Customer"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Customer not found"
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{id}/departments": {
-      "get": {
-        "tags": [
-          "employees"
-        ],
-        "operationId": "list_customer_departments",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List departments",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Department"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "employees"
-        ],
-        "operationId": "create_customer_department",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateDepartmentRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Department created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Department"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{id}/employees": {
-      "get": {
-        "tags": [
-          "employees"
-        ],
-        "operationId": "list_customer_employees",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List customer employees",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Employee"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "employees"
-        ],
-        "operationId": "create_customer_employee",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateEmployeeRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Employee record created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Employee"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{id}/invitations": {
-      "post": {
-        "tags": [
-          "rbac"
-        ],
-        "operationId": "invite_member",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InviteMemberRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Invitation sent",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InviteMemberResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{id}/keys": {
-      "get": {
-        "tags": [
-          "keys"
-        ],
-        "operationId": "list_keys_by_customer",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List application keys for customer",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ApplicationKey"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{id}/licenses": {
-      "get": {
-        "tags": [
-          "licenses"
-        ],
-        "operationId": "list_licenses_by_customer",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List licenses for customer",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/License"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{id}/members": {
-      "get": {
-        "tags": [
-          "rbac"
-        ],
-        "operationId": "list_members",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List customer members",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CustomerMembership"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{id}/applications": {
-      "get": {
-        "tags": [
-          "customers"
-        ],
-        "operationId": "list_org_applications",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List customer application attachments",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ApplicationCustomer"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "customers"
-        ],
-        "operationId": "attach_application_to_org",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AttachApplicationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Application attached to customer",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationCustomer"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{id}/roles": {
-      "get": {
-        "tags": [
-          "rbac"
-        ],
-        "operationId": "list_customer_roles",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List roles in customer",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Role"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "rbac"
-        ],
-        "operationId": "create_customer_role",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateRoleRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Role created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Role"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{id}/roles/{role_id}": {
-      "put": {
-        "tags": [
-          "rbac"
-        ],
-        "operationId": "update_role",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "role_id",
-            "in": "path",
-            "description": "Role ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateRoleRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Customer role updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Role"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "rbac"
-        ],
-        "operationId": "delete_role",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "role_id",
-            "in": "path",
-            "description": "Role ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Customer role deleted"
-          },
-          "403": {
-            "description": "System roles cannot be deleted"
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{customer_id}/employees/{emp_id}": {
-      "get": {
-        "tags": [
-          "employees"
-        ],
-        "operationId": "get_employee",
-        "parameters": [
-          {
-            "name": "customer_id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "emp_id",
-            "in": "path",
-            "description": "Employee ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Employee details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Employee"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Employee not found"
-          }
-        }
-      }
-    },
-    "/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/deployments": {
-      "get": {
-        "tags": [
-          "deployments"
-        ],
-        "operationId": "list_for_customer",
-        "parameters": [
-          {
-            "name": "customer_id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "application_customer_id",
-            "in": "path",
-            "description": "Customer/application relationship ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Customer application deployments",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ApplicationDeployment"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "sessionBearer": []
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "deployments"
-        ],
-        "operationId": "create",
-        "parameters": [
-          {
-            "name": "customer_id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "application_customer_id",
-            "in": "path",
-            "description": "Customer/application relationship ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateDeploymentRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Pending deployment created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationDeployment"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "sessionBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/orbis-api-keys": {
-      "get": {
-        "tags": [
-          "deployments"
-        ],
-        "operationId": "list_api_keys",
-        "parameters": [
-          {
-            "name": "customer_id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "application_customer_id",
-            "in": "path",
-            "description": "Customer/application relationship ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Orbis API key metadata; secret values are never returned",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/OrbisApiKeyInfo"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "sessionBearer": []
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "deployments"
-        ],
-        "operationId": "issue_api_key",
-        "parameters": [
-          {
-            "name": "customer_id",
-            "in": "path",
-            "description": "Customer ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "application_customer_id",
-            "in": "path",
-            "description": "Customer/application relationship ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "One-time Orbis management key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GeneratedOrbisApiKey"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "sessionBearer": []
-          }
-        ]
-      }
-    },
     "/api/v1/admin/permissions": {
       "get": {
         "tags": [
@@ -2402,747 +3143,6 @@
             "description": "Plan is referenced by related records"
           }
         }
-      }
-    },
-    "/api/v1/admin/applications": {
-      "get": {
-        "tags": [
-          "applications"
-        ],
-        "operationId": "list_applications",
-        "responses": {
-          "200": {
-            "description": "List registered applications",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Application"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "applications"
-        ],
-        "operationId": "create_application",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateApplicationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Application created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Application"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Application slug already exists"
-          }
-        }
-      }
-    },
-    "/api/v1/admin/applications/{id}": {
-      "get": {
-        "tags": [
-          "applications"
-        ],
-        "operationId": "get_application",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Application details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Application"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Application not found"
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "applications"
-        ],
-        "operationId": "update_application",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateApplicationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Application updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Application"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Application not found"
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "applications"
-        ],
-        "operationId": "delete_application",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Application deleted"
-          },
-          "404": {
-            "description": "Application not found"
-          },
-          "409": {
-            "description": "Application is referenced by related records"
-          }
-        }
-      }
-    },
-    "/api/v1/admin/applications/{application_id}/channels": {
-      "get": {
-        "tags": [
-          "releases"
-        ],
-        "operationId": "list_channels",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List release channels",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ReleaseChannel"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "releaseBearer": []
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "releases"
-        ],
-        "operationId": "create_channel",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateChannelRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Release channel created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReleaseChannel"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "releaseBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/admin/applications/{application_id}/editions": {
-      "get": {
-        "tags": [
-          "catalog"
-        ],
-        "operationId": "list_editions",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List editions for application",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ApplicationEdition"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "catalog"
-        ],
-        "operationId": "create_edition",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateEditionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Edition created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationEdition"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/applications/{application_id}/entitlements": {
-      "get": {
-        "tags": [
-          "entitlements"
-        ],
-        "operationId": "list_entitlements",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List entitlement definitions for application",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/EntitlementDefinition"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "entitlements"
-        ],
-        "operationId": "create_entitlement",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateEntitlementRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Entitlement definition created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntitlementDefinition"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/applications/{application_id}/keys": {
-      "get": {
-        "tags": [
-          "keys"
-        ],
-        "operationId": "list_keys_by_application",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List application keys for application",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ApplicationKey"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "keys"
-        ],
-        "operationId": "generate_key",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenerateKeyRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Generated application key and secret",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GeneratedKeyResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/applications/{application_id}/licenses": {
-      "get": {
-        "tags": [
-          "licenses"
-        ],
-        "operationId": "list_licenses_by_application",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List licenses for application",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/License"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/applications/{application_id}/limits": {
-      "get": {
-        "tags": [
-          "entitlements"
-        ],
-        "operationId": "list_limits",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List limit definitions for application",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/LimitDefinition"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "entitlements"
-        ],
-        "operationId": "create_limit",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateLimitRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Limit definition created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LimitDefinition"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/applications/{application_id}/plans": {
-      "get": {
-        "tags": [
-          "catalog"
-        ],
-        "operationId": "list_plans",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List plans for application",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ApplicationPlan"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "catalog"
-        ],
-        "operationId": "create_plan",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreatePlanRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Plan created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationPlan"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/applications/{application_id}/releases": {
-      "get": {
-        "tags": [
-          "releases"
-        ],
-        "operationId": "list_releases",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List releases for application",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Release"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "releaseBearer": []
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "releases"
-        ],
-        "operationId": "create_release",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "description": "Application ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateReleaseRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Draft release created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Release"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "releaseBearer": []
-          }
-        ]
       }
     },
     "/api/v1/admin/releases/{id}": {
@@ -4600,6 +4600,14 @@
               "null"
             ]
           },
+          "application_key": {
+            "type": "string",
+            "description": "Application key string (e.g. \"ORBIS-XXXXX-XXXXX-XXXXX-XXXXX\")"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "installation_id": {
             "type": "string",
             "description": "Unique application installation ID generated on the client machine"
@@ -4610,16 +4618,8 @@
               "null"
             ]
           },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "platform": {
             "type": "string"
-          },
-          "application_key": {
-            "type": "string",
-            "description": "Application key string (e.g. \"ORBIS-XXXXX-XXXXX-XXXXX-XXXXX\")"
           }
         }
       },
@@ -4649,9 +4649,17 @@
               "null"
             ]
           },
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "deactivated_at": {
             "type": [
@@ -4686,16 +4694,8 @@
             ],
             "description": "Human-readable label for the machine/installation."
           },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "platform": {
             "type": "string"
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
           },
           "revoked_at": {
             "type": [
@@ -4736,6 +4736,426 @@
           "revoked"
         ]
       },
+      "Application": {
+        "type": "object",
+        "description": "A Application is a first-class entity representing any software offering managed\nby the Mulverse Platform. It is application-agnostic: Orbis, future desktop apps,\nSaaS, APIs, and services are all applications.",
+        "required": [
+          "id",
+          "stable_key",
+          "name",
+          "slug",
+          "status",
+          "application_type",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "application_type": {
+            "$ref": "#/components/schemas/ApplicationType"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "stable_key": {
+            "type": "string",
+            "description": "Stable identifier that never changes. Example: \"ORBIS\", \"MULVERSE_CRM\"."
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApplicationCustomer": {
+        "type": "object",
+        "description": "The explicit relationship between a application and an customer.\nAn customer may have zero, one, or many applications.\nEach application-customer pair represents a distinct deployment/instance.",
+        "required": [
+          "id",
+          "application_id",
+          "customer_id",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Deployment context: applicationion, staging, development, etc."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationCustomerStatus"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApplicationCustomerStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "suspended",
+          "terminated"
+        ]
+      },
+      "ApplicationDeployment": {
+        "type": "object",
+        "required": [
+          "id",
+          "application_customer_id",
+          "name",
+          "environment",
+          "status",
+          "verification_status",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "application_customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeploymentStatus"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verification_status": {
+            "$ref": "#/components/schemas/DeploymentVerificationStatus"
+          }
+        }
+      },
+      "ApplicationEdition": {
+        "type": "object",
+        "description": "A application edition groups plans under a commercial category.\nExample: Orbis \"School\" edition, Orbis \"University\" edition.\nEach application defines its own editions — they are application-specific.",
+        "required": [
+          "id",
+          "application_id",
+          "stable_key",
+          "name",
+          "status",
+          "display_order",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "display_order": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stable_key": {
+            "type": "string",
+            "description": "Stable identifier within the application. Example: \"SCHOOL\", \"UNIVERSITY\"."
+          },
+          "status": {
+            "$ref": "#/components/schemas/CatalogItemStatus"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApplicationKey": {
+        "type": "object",
+        "description": "A centrally issued application key.\nApplication keys are NOT the license identity — they are activation tokens\nthat may be associated with a license upon activation.",
+        "required": [
+          "id",
+          "application_id",
+          "key_type",
+          "key_hash",
+          "key_prefix",
+          "status",
+          "generated_at",
+          "created_at"
+        ],
+        "properties": {
+          "activated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "edition_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issued_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "issued_to_customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "key_hash": {
+            "type": "string",
+            "description": "BLAKE3 hash of the normalized key. The raw key is never stored."
+          },
+          "key_prefix": {
+            "type": "string",
+            "description": "First 5 characters for identification/lookup without exposing the full key."
+          },
+          "key_type": {
+            "$ref": "#/components/schemas/ApplicationKeyType"
+          },
+          "license_validity_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "License term in days after redemption; None means perpetual."
+          },
+          "plan_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "revocation_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revoked_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationKeyStatus"
+          }
+        }
+      },
+      "ApplicationKeyStatus": {
+        "type": "string",
+        "enum": [
+          "generated",
+          "issued",
+          "activated",
+          "revoked",
+          "expired",
+          "replaced"
+        ]
+      },
+      "ApplicationKeyType": {
+        "type": "string",
+        "enum": [
+          "customer_bound",
+          "redeemable"
+        ]
+      },
+      "ApplicationPlan": {
+        "type": "object",
+        "description": "A plan within an edition defines a specific commercial tier.\nExample: \"Basic\", \"Professional\", \"Enterprise\" under \"School\" edition.",
+        "required": [
+          "id",
+          "application_id",
+          "edition_id",
+          "stable_key",
+          "name",
+          "status",
+          "display_order",
+          "entitlements",
+          "limits",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "display_order": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "edition_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanEntitlement"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanLimit"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "stable_key": {
+            "type": "string",
+            "description": "Stable identifier within the edition. Example: \"BASIC\", \"PROFESSIONAL\"."
+          },
+          "status": {
+            "$ref": "#/components/schemas/CatalogItemStatus"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApplicationStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "disabled",
+          "archived"
+        ]
+      },
+      "ApplicationType": {
+        "type": "string",
+        "enum": [
+          "desktop_application",
+          "web_application",
+          "saa_s",
+          "api",
+          "service",
+          "library"
+        ]
+      },
       "ArtifactStatus": {
         "type": "string",
         "enum": [
@@ -4750,15 +5170,15 @@
           "application_id"
         ],
         "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "environment": {
             "type": [
               "string",
               "null"
             ]
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
           }
         }
       },
@@ -4789,6 +5209,20 @@
               "null"
             ]
           },
+          "application_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "details": {
             "type": [
               "string",
@@ -4808,20 +5242,6 @@
               "string",
               "null"
             ]
-          },
-          "customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "application_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
           },
           "resource_id": {
             "type": "string"
@@ -4878,6 +5298,9 @@
           "architecture"
         ],
         "properties": {
+          "application_key": {
+            "type": "string"
+          },
           "architecture": {
             "type": "string"
           },
@@ -4892,9 +5315,6 @@
           },
           "platform": {
             "type": "string"
-          },
-          "application_key": {
-            "type": "string"
           }
         }
       },
@@ -4908,6 +5328,9 @@
           "customer_profile"
         ],
         "properties": {
+          "application_key": {
+            "type": "string"
+          },
           "customer_id": {
             "type": "string",
             "format": "uuid"
@@ -4920,9 +5343,6 @@
           },
           "customer_slug": {
             "type": "string"
-          },
-          "application_key": {
-            "type": "string"
           }
         }
       },
@@ -4933,11 +5353,11 @@
           "license_id"
         ],
         "properties": {
-          "license_id": {
+          "customer_id": {
             "type": "string",
             "format": "uuid"
           },
-          "customer_id": {
+          "license_id": {
             "type": "string",
             "format": "uuid"
           },
@@ -4947,6 +5367,35 @@
               "null"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "CreateApplicationRequest": {
+        "type": "object",
+        "required": [
+          "stable_key",
+          "name",
+          "slug",
+          "application_type"
+        ],
+        "properties": {
+          "application_type": {
+            "$ref": "#/components/schemas/ApplicationType"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "stable_key": {
+            "type": "string"
           }
         }
       },
@@ -5046,6 +5495,31 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateCustomerRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "slug"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CustomerProfile"
+              }
+            ]
           },
           "slug": {
             "type": "string"
@@ -5233,6 +5707,18 @@
           "application_key_id"
         ],
         "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "application_key_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "edition_id": {
             "type": [
               "string",
@@ -5283,23 +5769,11 @@
             ],
             "format": "int32"
           },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "plan_id": {
             "type": [
               "string",
               "null"
             ],
-            "format": "uuid"
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "application_key_id": {
-            "type": "string",
             "format": "uuid"
           },
           "valid_from": {
@@ -5352,31 +5826,6 @@
           }
         }
       },
-      "CreateCustomerRequest": {
-        "type": "object",
-        "required": [
-          "name",
-          "slug"
-        ],
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "profile": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CustomerProfile"
-              }
-            ]
-          },
-          "slug": {
-            "type": "string"
-          }
-        }
-      },
       "CreatePlanRequest": {
         "type": "object",
         "required": [
@@ -5422,35 +5871,6 @@
           }
         }
       },
-      "CreateApplicationRequest": {
-        "type": "object",
-        "required": [
-          "stable_key",
-          "name",
-          "slug",
-          "application_type"
-        ],
-        "properties": {
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "name": {
-            "type": "string"
-          },
-          "application_type": {
-            "$ref": "#/components/schemas/ApplicationType"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "stable_key": {
-            "type": "string"
-          }
-        }
-      },
       "CreateReleaseRequest": {
         "type": "object",
         "required": [
@@ -5486,6 +5906,13 @@
           "slug"
         ],
         "properties": {
+          "application_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "department_id": {
             "type": [
               "string",
@@ -5511,13 +5938,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          "application_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
           },
           "slug": {
             "type": "string"
@@ -5567,6 +5987,233 @@
           }
         }
       },
+      "Customer": {
+        "type": "object",
+        "description": "An customer that may own licenses for one or more applications.",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CustomerProfile"
+              }
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CustomerStatus"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CustomerInvitation": {
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "email",
+          "role_id",
+          "invited_by",
+          "status",
+          "expires_at",
+          "created_at"
+        ],
+        "properties": {
+          "accepted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invited_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InvitationStatus"
+          }
+        }
+      },
+      "CustomerMembership": {
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "user_id",
+          "status",
+          "joined_at",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invited_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MembershipStatus"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CustomerProfile": {
+        "type": "object",
+        "required": [
+          "institution_type"
+        ],
+        "properties": {
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_size": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "educational_track": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "institution_type": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "name_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "region_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CustomerStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "suspended",
+          "terminated"
+        ]
+      },
       "DeactivateRequest": {
         "type": "object",
         "required": [
@@ -5609,6 +6256,13 @@
             "type": "string",
             "format": "date-time"
           },
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "description": {
             "type": [
               "string",
@@ -5621,13 +6275,6 @@
           },
           "name": {
             "type": "string"
-          },
-          "customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
           },
           "parent_department_id": {
             "type": [
@@ -5653,9 +6300,12 @@
           "customer_ids"
         ],
         "properties": {
-          "department_id": {
-            "type": "string",
-            "format": "uuid"
+          "application_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           "customer_ids": {
             "type": "array",
@@ -5664,12 +6314,9 @@
               "format": "uuid"
             }
           },
-          "application_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
+          "department_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -5755,6 +6402,13 @@
             "type": "string",
             "format": "date-time"
           },
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "department_id": {
             "type": [
               "string",
@@ -5789,13 +6443,6 @@
             "type": "string"
           },
           "manager_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "customer_id": {
             "type": [
               "string",
               "null"
@@ -5879,6 +6526,10 @@
           "updated_at"
         ],
         "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
@@ -5898,10 +6549,6 @@
           },
           "name": {
             "type": "string"
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
           },
           "stable_key": {
             "type": "string",
@@ -5951,6 +6598,15 @@
           "activation_id": {
             "type": "string"
           },
+          "application_id": {
+            "type": "string"
+          },
+          "application_key": {
+            "type": "string"
+          },
+          "customer_id": {
+            "type": "string"
+          },
           "edition_key": {
             "type": [
               "string",
@@ -5989,9 +6645,6 @@
             ],
             "format": "int32"
           },
-          "customer_id": {
-            "type": "string"
-          },
           "plan_key": {
             "type": [
               "string",
@@ -6003,12 +6656,6 @@
               "string",
               "null"
             ]
-          },
-          "application_id": {
-            "type": "string"
-          },
-          "application_key": {
-            "type": "string"
           },
           "valid_from": {
             "type": "string",
@@ -6103,19 +6750,19 @@
           "raw_key"
         ],
         "properties": {
+          "application_customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
           },
           "customer_id": {
             "type": "string",
             "format": "uuid"
           },
-          "application_customer_id": {
+          "id": {
             "type": "string",
             "format": "uuid"
           },
@@ -6232,9 +6879,28 @@
           "updated_at"
         ],
         "properties": {
+          "application_customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "application_key_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "edition_id": {
             "type": [
@@ -6275,30 +6941,11 @@
             ],
             "format": "int32"
           },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "plan_id": {
             "type": [
               "string",
               "null"
             ],
-            "format": "uuid"
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "application_key_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "application_customer_id": {
-            "type": "string",
             "format": "uuid"
           },
           "renewal_state": {
@@ -6486,6 +7133,10 @@
           "updated_at"
         ],
         "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
@@ -6502,10 +7153,6 @@
           },
           "name": {
             "type": "string"
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
           },
           "stable_key": {
             "type": "string",
@@ -6616,19 +7263,19 @@
           "created_at"
         ],
         "properties": {
+          "application_customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
           },
           "customer_id": {
             "type": "string",
             "format": "uuid"
           },
-          "application_customer_id": {
+          "id": {
             "type": "string",
             "format": "uuid"
           },
@@ -6649,14 +7296,14 @@
           "application_customer_id"
         ],
         "properties": {
+          "application_customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "connected": {
             "type": "boolean"
           },
           "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "application_customer_id": {
             "type": "string",
             "format": "uuid"
           }
@@ -6673,6 +7320,10 @@
           "endpoint_url"
         ],
         "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "deployment_id": {
             "type": "string",
             "format": "uuid"
@@ -6706,241 +7357,10 @@
               "null"
             ]
           },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "slug": {
             "type": "string"
           }
         }
-      },
-      "Customer": {
-        "type": "object",
-        "description": "An customer that may own licenses for one or more applications.",
-        "required": [
-          "id",
-          "name",
-          "slug",
-          "status",
-          "created_at",
-          "updated_at"
-        ],
-        "properties": {
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "profile": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CustomerProfile"
-              }
-            ]
-          },
-          "slug": {
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/CustomerStatus"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "CustomerInvitation": {
-        "type": "object",
-        "required": [
-          "id",
-          "customer_id",
-          "email",
-          "role_id",
-          "invited_by",
-          "status",
-          "expires_at",
-          "created_at"
-        ],
-        "properties": {
-          "accepted_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "email": {
-            "type": "string"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "invited_by": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "role_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "$ref": "#/components/schemas/InvitationStatus"
-          }
-        }
-      },
-      "CustomerMembership": {
-        "type": "object",
-        "required": [
-          "id",
-          "customer_id",
-          "user_id",
-          "status",
-          "joined_at",
-          "created_at",
-          "updated_at"
-        ],
-        "properties": {
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "employee_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "invited_by": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "joined_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "$ref": "#/components/schemas/MembershipStatus"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "user_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        }
-      },
-      "CustomerProfile": {
-        "type": "object",
-        "required": [
-          "institution_type"
-        ],
-        "properties": {
-          "city": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "country_code": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "country_name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "educational_track": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "institution_type": {
-            "type": "string"
-          },
-          "latitude": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
-          },
-          "longitude": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
-          },
-          "name_ar": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "customer_size": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "region_name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "CustomerStatus": {
-        "type": "string",
-        "enum": [
-          "active",
-          "suspended",
-          "terminated"
-        ]
       },
       "Permission": {
         "type": "object",
@@ -7011,426 +7431,6 @@
             "format": "int64"
           }
         }
-      },
-      "Application": {
-        "type": "object",
-        "description": "A Application is a first-class entity representing any software offering managed\nby the Mulverse Platform. It is application-agnostic: Orbis, future desktop apps,\nSaaS, APIs, and services are all applications.",
-        "required": [
-          "id",
-          "stable_key",
-          "name",
-          "slug",
-          "status",
-          "application_type",
-          "created_at",
-          "updated_at"
-        ],
-        "properties": {
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "application_type": {
-            "$ref": "#/components/schemas/ApplicationType"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "stable_key": {
-            "type": "string",
-            "description": "Stable identifier that never changes. Example: \"ORBIS\", \"MULVERSE_CRM\"."
-          },
-          "status": {
-            "$ref": "#/components/schemas/ApplicationStatus"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "ApplicationDeployment": {
-        "type": "object",
-        "required": [
-          "id",
-          "application_customer_id",
-          "name",
-          "environment",
-          "status",
-          "verification_status",
-          "created_at",
-          "updated_at"
-        ],
-        "properties": {
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "environment": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "application_customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "$ref": "#/components/schemas/DeploymentStatus"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "verification_status": {
-            "$ref": "#/components/schemas/DeploymentVerificationStatus"
-          }
-        }
-      },
-      "ApplicationEdition": {
-        "type": "object",
-        "description": "A application edition groups plans under a commercial category.\nExample: Orbis \"School\" edition, Orbis \"University\" edition.\nEach application defines its own editions — they are application-specific.",
-        "required": [
-          "id",
-          "application_id",
-          "stable_key",
-          "name",
-          "status",
-          "display_order",
-          "created_at",
-          "updated_at"
-        ],
-        "properties": {
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "display_order": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "stable_key": {
-            "type": "string",
-            "description": "Stable identifier within the application. Example: \"SCHOOL\", \"UNIVERSITY\"."
-          },
-          "status": {
-            "$ref": "#/components/schemas/CatalogItemStatus"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "ApplicationKey": {
-        "type": "object",
-        "description": "A centrally issued application key.\nApplication keys are NOT the license identity — they are activation tokens\nthat may be associated with a license upon activation.",
-        "required": [
-          "id",
-          "application_id",
-          "key_type",
-          "key_hash",
-          "key_prefix",
-          "status",
-          "generated_at",
-          "created_at"
-        ],
-        "properties": {
-          "activated_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "edition_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "expires_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "generated_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "issued_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "issued_to_customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "key_hash": {
-            "type": "string",
-            "description": "BLAKE3 hash of the normalized key. The raw key is never stored."
-          },
-          "key_prefix": {
-            "type": "string",
-            "description": "First 5 characters for identification/lookup without exposing the full key."
-          },
-          "key_type": {
-            "$ref": "#/components/schemas/ApplicationKeyType"
-          },
-          "license_validity_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "License term in days after redemption; None means perpetual."
-          },
-          "plan_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "revocation_reason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "revoked_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "revoked_by": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "status": {
-            "$ref": "#/components/schemas/ApplicationKeyStatus"
-          }
-        }
-      },
-      "ApplicationKeyStatus": {
-        "type": "string",
-        "enum": [
-          "generated",
-          "issued",
-          "activated",
-          "revoked",
-          "expired",
-          "replaced"
-        ]
-      },
-      "ApplicationKeyType": {
-        "type": "string",
-        "enum": [
-          "customer_bound",
-          "redeemable"
-        ]
-      },
-      "ApplicationCustomer": {
-        "type": "object",
-        "description": "The explicit relationship between a application and an customer.\nAn customer may have zero, one, or many applications.\nEach application-customer pair represents a distinct deployment/instance.",
-        "required": [
-          "id",
-          "application_id",
-          "customer_id",
-          "status",
-          "created_at",
-          "updated_at"
-        ],
-        "properties": {
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "environment": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Deployment context: applicationion, staging, development, etc."
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ApplicationCustomerStatus"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "ApplicationCustomerStatus": {
-        "type": "string",
-        "enum": [
-          "active",
-          "suspended",
-          "terminated"
-        ]
-      },
-      "ApplicationPlan": {
-        "type": "object",
-        "description": "A plan within an edition defines a specific commercial tier.\nExample: \"Basic\", \"Professional\", \"Enterprise\" under \"School\" edition.",
-        "required": [
-          "id",
-          "application_id",
-          "edition_id",
-          "stable_key",
-          "name",
-          "status",
-          "display_order",
-          "entitlements",
-          "limits",
-          "created_at",
-          "updated_at"
-        ],
-        "properties": {
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "display_order": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "edition_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "entitlements": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PlanEntitlement"
-            }
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "limits": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PlanLimit"
-            }
-          },
-          "name": {
-            "type": "string"
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "stable_key": {
-            "type": "string",
-            "description": "Stable identifier within the edition. Example: \"BASIC\", \"PROFESSIONAL\"."
-          },
-          "status": {
-            "$ref": "#/components/schemas/CatalogItemStatus"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "ApplicationStatus": {
-        "type": "string",
-        "enum": [
-          "active",
-          "disabled",
-          "archived"
-        ]
-      },
-      "ApplicationType": {
-        "type": "string",
-        "enum": [
-          "desktop_application",
-          "web_application",
-          "saa_s",
-          "api",
-          "service",
-          "library"
-        ]
       },
       "PublicKeyResponse": {
         "type": "object",
@@ -7553,6 +7553,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "device_public_key": {
             "type": "string"
           },
@@ -7561,10 +7565,6 @@
           },
           "installation_id": {
             "type": "string"
-          },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
           },
           "trial_id": {
             "type": "string",
@@ -7598,6 +7598,19 @@
             "type": "string",
             "format": "uuid"
           },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "customer_profile": {
+            "$ref": "#/components/schemas/CustomerProfile"
+          },
+          "customer_slug": {
+            "type": "string"
+          },
           "device_public_key": {
             "type": "string"
           },
@@ -7612,19 +7625,6 @@
               "string",
               "null"
             ]
-          },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "customer_name": {
-            "type": "string"
-          },
-          "customer_profile": {
-            "$ref": "#/components/schemas/CustomerProfile"
-          },
-          "customer_slug": {
-            "type": "string"
           },
           "platform": {
             "type": "string"
@@ -7646,6 +7646,10 @@
           "created_at"
         ],
         "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "channel_id": {
             "type": "string",
             "format": "uuid"
@@ -7664,10 +7668,6 @@
               "null"
             ],
             "description": "Minimum version required to upgrade from."
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
           },
           "published_at": {
             "type": [
@@ -7792,6 +7792,10 @@
           "created_at"
         ],
         "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
@@ -7812,10 +7816,6 @@
           },
           "name": {
             "type": "string"
-          },
-          "application_id": {
-            "type": "string",
-            "format": "uuid"
           },
           "stable_key": {
             "type": "string",
@@ -7900,9 +7900,23 @@
           "updated_at"
         ],
         "properties": {
+          "application_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           },
           "department_id": {
             "type": [
@@ -7926,20 +7940,6 @@
           },
           "name": {
             "type": "string"
-          },
-          "customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "application_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
           },
           "slug": {
             "type": "string"
@@ -8110,6 +8110,13 @@
           "app_version": {
             "type": "string"
           },
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "device_id": {
             "type": "string"
           },
@@ -8129,13 +8136,6 @@
               "string",
               "null"
             ]
-          },
-          "customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
           },
           "platform": {
             "type": "string"
@@ -8189,6 +8189,99 @@
           }
         }
       },
+      "UpdateApplicationKeyRequest": {
+        "type": "object",
+        "properties": {
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "issued_to_customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "UpdateApplicationRequest": {
+        "type": "object",
+        "properties": {
+          "application_type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApplicationType"
+              }
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApplicationStatus"
+              }
+            ]
+          }
+        }
+      },
+      "UpdateCustomerRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CustomerProfile"
+              }
+            ]
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CustomerStatus"
+              }
+            ]
+          }
+        }
+      },
       "UpdateDepartmentRequest": {
         "type": "object",
         "properties": {
@@ -8230,14 +8323,14 @@
           "customer_ids"
         ],
         "properties": {
-          "customer_ids": {
+          "application_ids": {
             "type": "array",
             "items": {
               "type": "string",
               "format": "uuid"
             }
           },
-          "application_ids": {
+          "customer_ids": {
             "type": "array",
             "items": {
               "type": "string",
@@ -8547,43 +8640,6 @@
           }
         }
       },
-      "UpdateCustomerRequest": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "profile": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CustomerProfile"
-              }
-            ]
-          },
-          "slug": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "status": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CustomerStatus"
-              }
-            ]
-          }
-        }
-      },
       "UpdatePlanRequest": {
         "type": "object",
         "properties": {
@@ -8631,62 +8687,6 @@
               },
               {
                 "$ref": "#/components/schemas/CatalogItemStatus"
-              }
-            ]
-          }
-        }
-      },
-      "UpdateApplicationKeyRequest": {
-        "type": "object",
-        "properties": {
-          "expires_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "issued_to_customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          }
-        }
-      },
-      "UpdateApplicationRequest": {
-        "type": "object",
-        "properties": {
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "application_type": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ApplicationType"
-              }
-            ]
-          },
-          "status": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ApplicationStatus"
               }
             ]
           }

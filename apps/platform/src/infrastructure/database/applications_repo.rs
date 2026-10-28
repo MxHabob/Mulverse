@@ -1,4 +1,6 @@
-use crate::domain::applications::{Application, ApplicationRepository, ApplicationStatus, ApplicationType};
+use crate::domain::applications::{
+    Application, ApplicationRepository, ApplicationStatus, ApplicationType,
+};
 use crate::error::Result;
 use crate::infrastructure::database::entities::applications::{ActiveModel, Column, Entity, Model};
 use sea_orm::{

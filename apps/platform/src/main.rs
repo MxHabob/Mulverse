@@ -59,9 +59,8 @@ async fn main() {
     let entitlement_repo = Arc::new(database::entitlements_repo::PgEntitlementRepository::new(
         db_pool.clone(),
     ));
-    let application_key_repo = Arc::new(database::application_keys_repo::PgApplicationKeyRepository::new(
-        db_pool.clone(),
-    ));
+    let application_key_repo =
+        Arc::new(database::application_keys_repo::PgApplicationKeyRepository::new(db_pool.clone()));
     let license_repo = Arc::new(database::licenses_repo::PgLicenseRepository::new(
         db_pool.clone(),
     ));

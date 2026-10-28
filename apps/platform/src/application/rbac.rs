@@ -50,7 +50,11 @@ impl RbacService {
         }
     }
 
-    pub async fn create_role(&self, customer_id: Option<Uuid>, req: CreateRoleRequest) -> Result<Role> {
+    pub async fn create_role(
+        &self,
+        customer_id: Option<Uuid>,
+        req: CreateRoleRequest,
+    ) -> Result<Role> {
         if customer_id.is_some() && req.department_id.is_some() {
             return Err(AppError::validation(
                 "A role cannot be scoped to both a customer and a company department",

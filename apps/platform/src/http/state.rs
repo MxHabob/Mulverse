@@ -1,16 +1,16 @@
 use std::sync::Arc;
 
 use crate::application::activations::ActivationService;
+use crate::application::application_keys::ApplicationKeyService;
+use crate::application::applications::ApplicationService;
 use crate::application::audit::AuditService;
 use crate::application::catalog::CatalogService;
+use crate::application::customers::CustomerService;
 use crate::application::deployments::DeploymentService;
 use crate::application::employees::EmployeeService;
 use crate::application::entitlements::EntitlementService;
 use crate::application::licenses::LicenseService;
-use crate::application::customers::CustomerService;
 use crate::application::orbis_api_keys::OrbisApiKeyService;
-use crate::application::application_keys::ApplicationKeyService;
-use crate::application::applications::ApplicationService;
 use crate::application::rbac::RbacService;
 use crate::application::releases::ReleaseService;
 use crate::application::trials::TrialService;

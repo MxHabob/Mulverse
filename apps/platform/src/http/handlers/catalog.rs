@@ -155,7 +155,10 @@ pub async fn create_plan(
     Path(application_id): Path<Uuid>,
     Json(req): Json<CreatePlanRequest>,
 ) -> Result<impl IntoResponse> {
-    let plan = state.catalog_service.create_plan(application_id, req).await?;
+    let plan = state
+        .catalog_service
+        .create_plan(application_id, req)
+        .await?;
     Ok((StatusCode::CREATED, Json(plan)))
 }
 
