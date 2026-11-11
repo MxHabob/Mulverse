@@ -53,6 +53,8 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::license_limits::Entity);
     ensure_entity!(db, schema, entities::activations::Entity);
     ensure_entity!(db, schema, entities::trial_devices::Entity);
+    db.execute_unprepared("ALTER TABLE trial_devices ADD COLUMN IF NOT EXISTS application_id TEXT")
+        .await?;
     ensure_entity!(db, schema, entities::trial_challenges::Entity);
     ensure_entity!(db, schema, entities::releases::Entity);
     ensure_entity!(db, schema, entities::release_artifacts::Entity);

@@ -18,11 +18,10 @@ use crate::domain::signing::{
 };
 use crate::error::{AppError, Result};
 use crate::infrastructure::database::entities::{
-    application_plans, customers, entitlement_definitions, limit_definitions, plan_entitlements,
-    plan_limits, trial_challenges, trial_devices,
+    application_editions, application_plans, applications, customers, entitlement_definitions,
+    limit_definitions, plan_entitlements, plan_limits, trial_challenges, trial_devices,
 };
 
-const ORBIS_PRODUCT_ID: &str = "11111111-1111-4111-8111-111111111111";
 const TRIAL_DURATION_DAYS: i64 = 30;
 const TRIAL_OFFLINE_GRACE_DAYS: i32 = 7;
 
@@ -40,6 +39,7 @@ pub struct RegisterTrialRequest {
     pub platform: String,
     pub app_version: String,
     pub machine_label: Option<String>,
+    pub application_id: Uuid,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -52,6 +52,7 @@ pub struct RefreshTrialRequest {
     pub installation_id: String,
     pub customer_id: Uuid,
     pub app_version: String,
+    pub application_id: Uuid,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -136,6 +137,8 @@ impl TrialService {
         &self,
         request: RegisterTrialRequest,
     ) -> Result<TrialRegistrationResponse> {
+        let application_id = request.application_id;
+        self.active_application(application_id).await?;
         let installation_id = validate_required(&request.installation_id, "installation_id")?;
         let platform = validate_required(&request.platform, "platform")?;
         let app_version = validate_required(&request.app_version, "app_version")?;
@@ -150,6 +153,7 @@ impl TrialService {
         ];
         signed_fields.extend(profile_signature_fields(&request.customer_profile));
         signed_fields.extend([platform.to_owned(), app_version.to_owned()]);
+        signed_fields.push(application_id.to_string());
         verify_device_proof(
             &public_key,
             &request.device_signature,
@@ -177,6 +181,15 @@ impl TrialService {
         let now = Utc::now();
 
         if let Some(existing) = existing {
+            if existing
+                .application_id
+                .as_deref()
+                .is_some_and(|id| id != application_id.to_string())
+            {
+                return Err(AppError::conflict(
+                    "This trial device is already bound to another application",
+                ));
+            }
             let dto = trial_device_into_dto(existing.clone())?;
             if dto.status == "revoked" {
                 return Err(AppError::forbidden("This device trial has been revoked"));
@@ -206,6 +219,7 @@ impl TrialService {
 
             let mut active: trial_devices::ActiveModel = existing.into();
             active.customer_id = Set(Some(request.customer_id.to_string()));
+            active.application_id = Set(Some(application_id.to_string()));
             active.installation_id = Set(installation_id.to_owned());
             active.app_version = Set(app_version.to_owned());
             active.platform = Set(platform.to_owned());
@@ -213,7 +227,7 @@ impl TrialService {
             active.last_seen_at = Set(now.to_rfc3339());
             active.updated_at = Set(now.to_rfc3339());
             let updated = active.update(&self.db).await?;
-            return self.registration_response(updated).await;
+            return self.registration_response(updated, application_id).await;
         }
 
         let trial_id = Uuid::new_v4();
@@ -231,6 +245,7 @@ impl TrialService {
             device_id: Set(device_id.clone()),
             device_public_key: Set(request.device_public_key),
             customer_id: Set(Some(request.customer_id.to_string())),
+            application_id: Set(Some(application_id.to_string())),
             installation_id: Set(installation_id.to_owned()),
             platform: Set(platform.to_owned()),
             app_version: Set(app_version.to_owned()),
@@ -256,6 +271,15 @@ impl TrialService {
             .find_device(&device_id)
             .await?
             .ok_or_else(|| AppError::internal("Trial registration was not persisted"))?;
+        if created
+            .application_id
+            .as_deref()
+            .is_some_and(|id| id != application_id.to_string())
+        {
+            return Err(AppError::conflict(
+                "This trial device is already bound to another application",
+            ));
+        }
         let created_dto = trial_device_into_dto(created.clone())?;
         if created_dto.status == "revoked" {
             return Err(AppError::forbidden("This device trial has been revoked"));
@@ -263,10 +287,12 @@ impl TrialService {
         if created_dto.status != "active" || now >= created_dto.trial_expires_at {
             return Err(AppError::forbidden("This device trial is no longer active"));
         }
-        self.registration_response(created).await
+        self.registration_response(created, application_id).await
     }
 
     pub async fn refresh(&self, request: RefreshTrialRequest) -> Result<TrialRegistrationResponse> {
+        let application_id = request.application_id;
+        self.active_application(application_id).await?;
         let installation_id = validate_required(&request.installation_id, "installation_id")?;
         let app_version = validate_required(&request.app_version, "app_version")?;
         let public_key = decode_device_key(&request.device_public_key)?;
@@ -282,19 +308,30 @@ impl TrialService {
                 request.trial_id.to_string(),
             ));
         }
+        if model
+            .application_id
+            .as_deref()
+            .is_some_and(|id| id != application_id.to_string())
+        {
+            return Err(AppError::conflict(
+                "This trial device is already bound to another application",
+            ));
+        }
 
+        let mut signed_fields = vec![
+            "refresh".to_owned(),
+            request.challenge_id.to_string(),
+            request.trial_id.to_string(),
+            installation_id.to_owned(),
+            request.customer_id.to_string(),
+            app_version.to_owned(),
+        ];
+        signed_fields.push(application_id.to_string());
         verify_device_proof(
             &public_key,
             &request.device_signature,
             &request.challenge,
-            &[
-                "refresh".to_owned(),
-                request.challenge_id.to_string(),
-                request.trial_id.to_string(),
-                installation_id.to_owned(),
-                request.customer_id.to_string(),
-                app_version.to_owned(),
-            ],
+            &signed_fields,
         )?;
         self.consume_challenge(request.challenge_id, &request.challenge)
             .await?;
@@ -311,12 +348,13 @@ impl TrialService {
             return Err(AppError::forbidden("The 30-day trial period has expired"));
         }
         let mut active: trial_devices::ActiveModel = model.into();
+        active.application_id = Set(Some(application_id.to_string()));
         active.installation_id = Set(installation_id.to_owned());
         active.app_version = Set(app_version.to_owned());
         active.last_seen_at = Set(now.to_rfc3339());
         active.updated_at = Set(now.to_rfc3339());
         let updated = active.update(&self.db).await?;
-        self.registration_response(updated).await
+        self.registration_response(updated, application_id).await
     }
 
     pub async fn list(&self) -> Result<Vec<TrialDeviceDto>> {
@@ -380,18 +418,21 @@ impl TrialService {
     async fn registration_response(
         &self,
         device: trial_devices::Model,
+        application_id: Uuid,
     ) -> Result<TrialRegistrationResponse> {
         let dto = trial_device_into_dto(device.clone())?;
-        let (entitlements, limits) = self.load_trial_grants().await?;
+        let application = self.active_application(application_id).await?;
+        let (edition_key, plan_key, plan_name, entitlements, limits) =
+            self.load_trial_grants(application_id).await?;
         let issued_at = Utc::now();
         let payload = EntitlementPayload {
             license_id: dto.id.to_string(),
-            application_key: "FREE_TRIAL".to_owned(),
-            application_id: ORBIS_PRODUCT_ID.to_owned(),
+            application_key: application.stable_key,
+            application_id: application.id,
             customer_id: dto.customer_id.map(|id| id.to_string()).unwrap_or_default(),
-            edition_key: Some("SCHOOL".to_owned()),
-            plan_key: Some("TRIAL".to_owned()),
-            plan_name: None,
+            edition_key: Some(edition_key),
+            plan_key: Some(plan_key),
+            plan_name: Some(plan_name),
             entitlements,
             limits,
             activation_id: dto.id.to_string(),
@@ -410,14 +451,51 @@ impl TrialService {
         })
     }
 
-    async fn load_trial_grants(&self) -> Result<(Vec<EntitlementGrant>, Vec<LimitGrant>)> {
+    async fn active_application(&self, application_id: Uuid) -> Result<applications::Model> {
+        let application = applications::Entity::find_by_id(application_id.to_string())
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| AppError::not_found("Application", application_id.to_string()))?;
+        if application.status != "active" {
+            return Err(AppError::not_found(
+                "Application",
+                application_id.to_string(),
+            ));
+        }
+        Ok(application)
+    }
+
+    async fn load_trial_grants(
+        &self,
+        application_id: Uuid,
+    ) -> Result<(
+        String,
+        String,
+        String,
+        Vec<EntitlementGrant>,
+        Vec<LimitGrant>,
+    )> {
         let plan = application_plans::Entity::find()
-            .filter(application_plans::Column::ApplicationId.eq(ORBIS_PRODUCT_ID))
+            .filter(application_plans::Column::ApplicationId.eq(application_id.to_string()))
             .filter(application_plans::Column::StableKey.eq("TRIAL"))
             .filter(application_plans::Column::Status.eq("active"))
             .one(&self.db)
             .await?
-            .ok_or_else(|| AppError::internal("The active Orbis TRIAL plan is not configured"))?;
+            .ok_or_else(|| {
+                AppError::internal(format!(
+                    "The active TRIAL plan is not configured for application {application_id}"
+                ))
+            })?;
+        let edition = application_editions::Entity::find_by_id(plan.edition_id.clone())
+            .one(&self.db)
+            .await?
+            .filter(|edition| edition.application_id == application_id.to_string())
+            .ok_or_else(|| AppError::internal("The TRIAL plan edition is not configured"))?;
+        if edition.status != "active" {
+            return Err(AppError::internal(
+                "The TRIAL plan edition is not active".to_owned(),
+            ));
+        }
 
         let plan_id = plan.id;
         let entitlement_rows = plan_entitlements::Entity::find()
@@ -456,7 +534,13 @@ impl TrialService {
             }
         }
 
-        Ok((entitlements, limits))
+        Ok((
+            edition.stable_key,
+            plan.stable_key,
+            plan.name,
+            entitlements,
+            limits,
+        ))
     }
 
     async fn find_device(&self, device_id: &str) -> Result<Option<trial_devices::Model>> {
@@ -821,5 +905,41 @@ mod tests {
         changed_fields.extend(profile_signature_fields(&changed_profile));
         changed_fields.extend(["windows".to_owned(), "1.0.0".to_owned()]);
         assert!(verify_device_proof(&public_key, &signature, &challenge, &changed_fields).is_err());
+    }
+
+    #[test]
+    fn device_proof_is_bound_to_the_application() {
+        let key = SigningKey::generate(&mut OsRng);
+        let public_key = key.verifying_key().to_bytes();
+        let challenge_id = Uuid::new_v4();
+        let application_id = Uuid::new_v4();
+        let challenge = base64::engine::general_purpose::STANDARD.encode([10_u8; 32]);
+        let fields = vec![
+            "refresh".to_owned(),
+            challenge_id.to_string(),
+            Uuid::new_v4().to_string(),
+            "installation".to_owned(),
+            Uuid::new_v4().to_string(),
+            "1.0.0".to_owned(),
+            application_id.to_string(),
+        ];
+        let mut message = String::from("mulverse-trial-v1");
+        for field in &fields {
+            message.push('\n');
+            message.push_str(field);
+        }
+        message.push('\n');
+        message.push_str(&challenge);
+        let signature = base64::engine::general_purpose::STANDARD
+            .encode(key.sign(message.as_bytes()).to_bytes());
+
+        assert!(verify_device_proof(&public_key, &signature, &challenge, &fields).is_ok());
+
+        let mut different_application = fields;
+        different_application[6] = Uuid::new_v4().to_string();
+        assert!(
+            verify_device_proof(&public_key, &signature, &challenge, &different_application,)
+                .is_err()
+        );
     }
 }
