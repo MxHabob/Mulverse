@@ -81,7 +81,9 @@
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
 		const media = window.matchMedia('(max-width: 811px)');
+		const main = document.querySelector<HTMLElement>('#main-content');
 		let context: gsap.Context | undefined;
+		let readyObserver: MutationObserver | undefined;
 		let disposed = false;
 
 		const setupProjectAnimations = (): void => {
@@ -96,7 +98,8 @@
 								id: `projectRef-${index}`,
 								trigger: root,
 								start: `top+=${window.innerHeight * index}`,
-								end: () => `+=${(canvasRefs.length - 1) * window.innerHeight}`,
+								end: () =>
+									`+=${(canvasRefs.length - (allProjects ? 2 : 1)) * window.innerHeight}`,
 								scrub: true,
 								scroller: document.querySelector('main') ?? undefined,
 								invalidateOnRefresh: true
@@ -105,40 +108,59 @@
 						.to(canvas, { yPercent: 100, stagger: 1 });
 				});
 			}, root);
+			ScrollTrigger.refresh();
 		};
 
 		const onResize = (): void => {
 			isMobile = media.matches;
+			void tick().then(() => {
+				if (!disposed && main?.dataset.projectsReady === 'true') setupProjectAnimations();
+			});
+		};
+
+		const setupWhenReady = (): void => {
+			if (disposed || main?.dataset.projectsReady !== 'true') return;
+			readyObserver?.disconnect();
 			void tick().then(() => {
 				if (!disposed) setupProjectAnimations();
 			});
 		};
 
 		isMobile = media.matches;
-		void tick().then(() => {
-			if (!disposed) setupProjectAnimations();
-		});
+		if (main?.dataset.projectsReady === 'true') {
+			setupWhenReady();
+		} else if (main) {
+			readyObserver = new MutationObserver(setupWhenReady);
+			readyObserver.observe(main, {
+				attributes: true,
+				attributeFilter: ['data-projects-ready']
+			});
+		}
 		window.addEventListener('resize', onResize, { passive: true });
 
 		return () => {
 			disposed = true;
 			window.removeEventListener('resize', onResize);
+			readyObserver?.disconnect();
 			context?.revert();
 		};
 	});
 </script>
 
-<section class="titleContainer layout-grid-inner">
-	<h1 class="title" aria-label={titleText}>
-		<span class="titleReveal" use:revealTitle aria-hidden="true">
-			{#each titleCharacters as character, index}
-				<span class="char" style={`--i: ${index}`}>{character}</span>
-			{/each}
-		</span>
+<section
+	class={`titleContainer ${allProjects ? 'allProjectsTitleContainer layout-block-inner' : 'layout-grid-inner'}`}
+>
+	<h1 class={`title ${allProjects ? 'allProjectsTitle' : ''}`} aria-label={titleText}>
+		{#if allProjects}
+			{titleText}
+		{:else}
+			<span class="titleReveal" use:revealTitle aria-hidden="true">
+				{#each titleCharacters as character, index}
+					<span class="char" style={`--i: ${index}`}>{character}</span>
+				{/each}
+			</span>
+		{/if}
 	</h1>
-	{#if allProjects}
-		<p class="allProjectsEyebrow">THE WORK / 01—05</p>
-	{/if}
 </section>
 
 <section class="root layout-block-inner" bind:this={root}>
@@ -160,7 +182,10 @@
 				aria-label={`Go ${project.title}`}
 				data-sveltekit-noscroll
 			>
-				<div class="projectsWrap" style={`height: ${wrapHeight}svh; top: ${wrapTop}svh`}>
+				<div
+					class={`projectsWrap ${allProjects ? 'allProjectsWrap' : ''}`}
+					style={`height: ${wrapHeight}svh; top: ${wrapTop}svh`}
+				>
 					<div class="container layout-grid-inner">
 						<div class="projectsDetails">
 							<h6 class="h6">{project.date}</h6>
@@ -214,6 +239,14 @@
 		padding-bottom: 0;
 	}
 
+	.titleContainer.allProjectsTitleContainer {
+		position: relative;
+		display: block;
+		width: 100%;
+		padding-top: calc(var(--portfolio-layout-columns-gap) * 4);
+		padding-bottom: var(--portfolio-layout-columns-gap);
+	}
+
 	.title {
 		grid-column: 1 / 10;
 		margin: 0;
@@ -221,6 +254,13 @@
 		font-size: 6.7vw;
 		font-weight: 550;
 		line-height: 120%;
+	}
+
+	.title.allProjectsTitle {
+		position: relative;
+		grid-column: auto;
+		width: max-content;
+		padding-bottom: 0;
 	}
 
 	.titleReveal {
@@ -241,22 +281,12 @@
 		transform: translateY(0);
 	}
 
-	.allProjectsEyebrow {
-		grid-column: 12 / 17;
-		margin: 0;
-		padding-bottom: var(--portfolio-layout-columns-gap);
-		font-size: 0.68rem;
-		letter-spacing: 0.12em;
-		text-align: right;
-	}
-
 	.root {
 		position: relative;
 		display: block;
 		width: 100%;
 		padding-top: 0;
 		padding-bottom: 0;
-		background-color: var(--portfolio-white);
 		contain: paint;
 		box-shadow:
 			inset 0 0 0 0 var(--portfolio-white),
@@ -293,6 +323,10 @@
 		opacity: 0.85;
 	}
 
+	.card:hover .imageContainer > img {
+		opacity: 1;
+	}
+
 	.projectsWrap {
 		position: absolute;
 		z-index: 1;
@@ -301,6 +335,10 @@
 		width: 100%;
 		will-change: transform;
 		pointer-events: none;
+	}
+
+	.projectsWrap.allProjectsWrap {
+		z-index: 2;
 	}
 
 	.container {
@@ -354,6 +392,8 @@
 		height: 100%;
 		border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
 		box-shadow: 0 0 0 0.01vw rgb(40 40 43 / 30%);
+		opacity: 0.65;
+		transition: opacity 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 		object-fit: fill;
 	}
 
@@ -464,12 +504,6 @@
 			grid-column: 1 / 7;
 			font-size: 9.4vw;
 			line-height: 130%;
-		}
-
-		.allProjectsEyebrow {
-			grid-column: 1 / 7;
-			padding-bottom: var(--portfolio-layout-columns-gap);
-			text-align: left;
 		}
 
 		.root {

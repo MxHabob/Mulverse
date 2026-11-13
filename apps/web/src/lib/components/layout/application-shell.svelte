@@ -244,7 +244,12 @@
 	/>
 	<div id="layout" class="page-stage" bind:this={pageStage}>
 		<FluidField />
-		<main id="main-content" class="main-content" bind:this={mainScroller}>
+		<main
+			id="main-content"
+			class="main-content"
+			data-projects-ready={introComplete && !routeLoading ? 'true' : 'false'}
+			bind:this={mainScroller}
+		>
 			<div id="mainContainer" class="main-container" bind:this={mainContainer}>
 				{@render children?.()}
 				<PortfolioFooter />
