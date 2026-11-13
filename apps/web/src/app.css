@@ -107,7 +107,7 @@ img {
 }
 
 .layout-block {
-	width: var(--portfolio-layout-width);
+	max-width: var(--portfolio-layout-width);
 	margin-inline: auto;
 }
 
@@ -133,12 +133,18 @@ img {
 section {
 	padding-top: calc(var(--portfolio-layout-columns-gap) * 2);
 	padding-bottom: calc(var(--portfolio-layout-columns-gap) * 2);
+	background-color: transparent;
 	box-shadow:
 		inset 0 calc(var(--portfolio-layout-columns-gap) * 2.1) 0 0 var(--portfolio-white),
 		inset calc(var(--portfolio-layout-margin) * -1.05) 0 0 0 var(--portfolio-white),
 		inset 0 calc(var(--portfolio-layout-columns-gap) * -2.1) 0 0 var(--portfolio-white),
 		inset calc(var(--portfolio-layout-margin) * 1.05) 0 0 0 var(--portfolio-white),
 		0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.045) var(--portfolio-white);
+}
+
+#mainContainer > .portfolio-home > section:last-child {
+	border-bottom-left-radius: var(--portfolio-layout-columns-gap);
+	border-bottom-right-radius: var(--portfolio-layout-columns-gap);
 }
 
 ::selection {
@@ -154,5 +160,10 @@ section {
 			inset 0 calc(var(--portfolio-layout-columns-gap) * -2.1) 0 0 var(--portfolio-white),
 			inset calc(var(--portfolio-layout-margin) * 1.0265) 0 0 0 var(--portfolio-white),
 			0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-white);
+	}
+
+	#mainContainer > .portfolio-home > section:last-child {
+		border-bottom-left-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
+		border-bottom-right-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
 	}
 }

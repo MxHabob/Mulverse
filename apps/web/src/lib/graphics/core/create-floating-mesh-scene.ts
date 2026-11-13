@@ -207,9 +207,7 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 		glassMesh.instanceMatrix.needsUpdate = true;
 		if (normalMesh.instanceColor) normalMesh.instanceColor.needsUpdate = true;
 		renderer.render(scene, camera);
-		if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			frame = requestAnimationFrame(render);
-		}
+		frame = requestAnimationFrame(render);
 	};
 
 	const start = (): void => {

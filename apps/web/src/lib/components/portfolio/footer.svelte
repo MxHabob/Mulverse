@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { gsap } from 'gsap';
+	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { reveal } from './motion.js';
 	import FruitNinja from './fruit-ninja.svelte';
 
 	let athensTime = $state('');
+	let preFooter: HTMLElement;
+	let siteFooter: HTMLElement;
 
 	onMount(() => {
 		const updateTime = (): void => {
@@ -18,11 +22,49 @@
 
 		updateTime();
 		const interval = window.setInterval(updateTime, 1000);
-		return () => window.clearInterval(interval);
+		gsap.registerPlugin(ScrollTrigger);
+
+		const setupFooterReveal = (): void => {
+			ScrollTrigger.getById('portfolio-footer-reveal')?.kill();
+			gsap.set(siteFooter, { clearProps: 'height,transform' });
+
+			if (siteFooter.offsetHeight > window.innerHeight) return;
+
+			gsap.set(siteFooter, { yPercent: -50, height: '100.5svh' });
+			const uncover = gsap.timeline({ paused: true }).to(siteFooter, {
+				yPercent: 0,
+				ease: 'none'
+			});
+
+			ScrollTrigger.create({
+				id: 'portfolio-footer-reveal',
+				trigger: preFooter,
+				start: 'bottom bottom',
+				end: '+=100%',
+				animation: uncover,
+				scrub: true,
+				scroller: document.getElementById('main-content') ?? undefined
+			});
+			ScrollTrigger.refresh();
+		};
+
+		setupFooterReveal();
+		window.addEventListener('resize', setupFooterReveal);
+
+		return () => {
+			window.clearInterval(interval);
+			window.removeEventListener('resize', setupFooterReveal);
+			ScrollTrigger.getById('portfolio-footer-reveal')?.kill();
+			gsap.set(siteFooter, { clearProps: 'height,transform' });
+		};
 	});
 </script>
 
-<section class="pre-footer" aria-labelledby="pre-footer-title">
+<section
+	class="pre-footer layout-block-inner"
+	bind:this={preFooter}
+	aria-labelledby="pre-footer-title"
+>
 	<div class="pre-footer-copy">
 		<div id="pre-footer-title">
 			<h2>Let's slice through</h2>
@@ -34,7 +76,8 @@
 	<FruitNinja />
 </section>
 
-<footer class="site-footer page-grid">
+<footer class="footer-reveal">
+	<section class="site-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
 	<div class="footer-column" use:reveal={{ footer: true }}>
 		<h2 class="footer-title">Sitemap</h2>
 		<a href="/">Home</a>
@@ -76,6 +119,7 @@
 	<a class="back-to-top" href="#top" aria-label="Back to top">
 		<span aria-hidden="true">↑</span>
 	</a>
+	</section>
 </footer>
 
 <style>
@@ -117,15 +161,19 @@
 		z-index: 1;
 	}
 
+	.footer-reveal {
+		width: 100%;
+		overflow: hidden;
+	}
+
 	.site-footer {
 		position: relative;
 		z-index: 1;
 		display: grid;
 		grid-template-columns: repeat(16, minmax(0, 1fr));
 		column-gap: var(--portfolio-gutter);
-		overflow: hidden;
-		background: var(--portfolio-ink);
-		padding-top: clamp(3rem, 6vw, 6rem);
+		box-shadow: none;
+		background: transparent;
 		color: var(--portfolio-white);
 	}
 
@@ -145,7 +193,7 @@
 
 	.footer-column {
 		gap: 0.65rem;
-		padding-top: clamp(1.5rem, 3vw, 3rem);
+		padding-top: calc(var(--portfolio-layout-columns-gap) * 4);
 		font-size: clamp(0.85rem, 1.15vw, 1.15rem);
 	}
 
@@ -169,7 +217,7 @@
 
 	.footer-email {
 		grid-column: 9 / 17;
-		padding-top: clamp(1.5rem, 3vw, 3rem);
+		padding-top: calc(var(--portfolio-layout-columns-gap) * 4);
 	}
 
 	.footer-email > a {
@@ -203,7 +251,6 @@
 
 	.footer-meta {
 		grid-column: span 4;
-		padding-top: clamp(2.5rem, 5vw, 5rem);
 		font-size: clamp(0.7rem, 0.85vw, 0.85rem);
 	}
 
@@ -265,7 +312,10 @@
 		.site-footer {
 			grid-template-columns: repeat(6, minmax(0, 1fr));
 			column-gap: 0.75rem;
-			padding-top: 1.5rem;
+		}
+
+		.footer-column {
+			padding-top: calc(var(--portfolio-layout-columns-gap) * 1.5);
 		}
 
 		.footer-column:first-child {
@@ -278,6 +328,7 @@
 
 		.footer-email {
 			grid-column: 1 / 7;
+			padding-top: var(--portfolio-layout-columns-gap);
 		}
 
 		.footer-email > a {
@@ -286,7 +337,7 @@
 
 		.footer-meta {
 			grid-column: 1 / 7;
-			padding-top: 1.5rem;
+			padding-top: var(--portfolio-layout-columns-gap);
 		}
 
 		.copyright {
