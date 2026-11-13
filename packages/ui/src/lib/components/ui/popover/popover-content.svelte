@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Popover as PopoverPrimitive } from "bits-ui";
+import { Popover as PopoverPrimitive } from "../../../primitives/index.js";
 import PopoverPortal from "./popover-portal.svelte";
 import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 import {

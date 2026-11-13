@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "bits-ui";
+	import { Select as SelectPrimitive } from "../../../primitives/index.js";
 
 	let {
 		open = $bindable(false),

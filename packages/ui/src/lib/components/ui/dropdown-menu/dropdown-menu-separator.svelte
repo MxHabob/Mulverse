@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
-	import { cn } from "@aqardesk/ui/utils.js";
+	import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
+	import { cn } from "../../../utils.js";
 
 	let {
 		ref = $bindable(null),

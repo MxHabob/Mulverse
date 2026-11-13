@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
-	import MinusIcon from '@lucide/svelte/icons/minus';
-	import CheckIcon from '@lucide/svelte/icons/check';
-	import { cn, type WithoutChildrenOrChild } from "@aqardesk/ui/utils.js";
+	import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
+	import { Minus as MinusIcon } from '../../../icons/index.js';
+	import { Check as CheckIcon } from '../../../icons/index.js';
+	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 	import type { Snippet } from "svelte";
 
 	let {

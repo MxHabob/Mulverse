@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "bits-ui";
-	import { cn } from "@aqardesk/ui/utils.js";
+	import { Select as SelectPrimitive } from "../../../primitives/index.js";
+	import { cn } from "../../../utils.js";
 
 	let {
 		ref = $bindable(null),

@@ -1,0 +1,14 @@
+<script lang="ts">
+	import { NavigationMenu as NavigationMenuPrimitive } from '../../../primitives/index.js';
+	import { cn } from '../../../utils.js';
+
+	let { ref = $bindable(null), class: className, ...restProps }: NavigationMenuPrimitive.ItemProps =
+		$props();
+</script>
+
+<NavigationMenuPrimitive.Item
+	bind:ref
+	data-slot="navigation-menu-item"
+	class={cn('relative', className)}
+	{...restProps}
+/>

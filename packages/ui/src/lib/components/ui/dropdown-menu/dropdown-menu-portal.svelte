@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
+	import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
 
 	let { ...restProps }: DropdownMenuPrimitive.PortalProps = $props();
 </script>

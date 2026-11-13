@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Popover as PopoverPrimitive } from "bits-ui";
+import { Popover as PopoverPrimitive } from "../../../primitives/index.js";
 
 let { open = $bindable(false), ...restProps }: PopoverPrimitive.RootProps =
   $props();

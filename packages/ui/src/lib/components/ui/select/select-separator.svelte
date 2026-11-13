@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { Separator } from "@aqardesk/ui/components/ui/separator/index.js";
-	import { cn } from "@aqardesk/ui/utils.js";
-	import type { Separator as SeparatorPrimitive } from "bits-ui";
+	import { Separator } from "../separator/index.js";
+	import { cn } from "../../../utils.js";
+	import type { Separator as SeparatorPrimitive } from "../../../primitives/index.js";
 
 	let {
 		ref = $bindable(null),

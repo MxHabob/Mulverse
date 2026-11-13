@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { Dialog as DialogPrimitive } from "bits-ui";
-	import XIcon from '@lucide/svelte/icons/x';
-	import { Button } from "@aqardesk/ui/components/ui/button/index.js";
-	import { cn, type WithoutChildrenOrChild } from "@aqardesk/ui/utils.js";
+	import { Dialog as DialogPrimitive } from "../../../primitives/index.js";
+	import { X as XIcon } from '../../../icons/index.js';
+	import { Button } from "../button/index.js";
+	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 	import DialogOverlay from "./dialog-overlay.svelte";
 	import DialogPortal from "./dialog-portal.svelte";
 	import type { Snippet } from "svelte";

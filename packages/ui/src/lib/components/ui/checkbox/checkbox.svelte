@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Checkbox as CheckboxPrimitive } from "bits-ui";
+import { Checkbox as CheckboxPrimitive } from "../../../primitives/index.js";
 import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 
 let {

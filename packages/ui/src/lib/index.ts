@@ -1,5 +1,13 @@
+export { Badge, badgeVariants, type BadgeVariant } from './components/ui/badge';
 export { Button, buttonVariants } from './components/ui/button';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './components/ui/button';
+export {
+	Accordion,
+	AccordionContent,
+	AccordionHeader,
+	AccordionItem,
+	AccordionTrigger
+} from './components/ui/accordion';
 export {
 	Card,
 	CardAction,
@@ -9,12 +17,65 @@ export {
 	CardHeader,
 	CardTitle
 } from './components/ui/card';
+export { Checkbox } from './components/ui/checkbox';
+export {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogOverlay,
+	DialogPortal,
+	DialogTitle,
+	DialogTrigger
+} from './components/ui/dialog';
+export {
+	DropdownMenu,
+	DropdownMenuCheckboxGroup,
+	DropdownMenuCheckboxItem,
+	DropdownMenuContent,
+	DropdownMenuGroup,
+	DropdownMenuGroupHeading,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuPortal,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuShortcut,
+	DropdownMenuSub,
+	DropdownMenuSubContent,
+	DropdownMenuSubTrigger,
+	DropdownMenuTrigger
+} from './components/ui/dropdown-menu';
 export { Input } from './components/ui/input';
-export { Textarea } from './components/ui/textarea';
 export { Label } from './components/ui/label';
-export { default as Toaster } from './components/ui/toast/toaster.svelte';
-export { toast } from './components/ui/toast/toast.svelte.js';
-export type { ToastOptions, ToastPosition, ToastVariant } from './components/ui/toast/toast.svelte.js';
+export { Link, linkVariants, type LinkVariant } from './components/ui/link';
+export {
+	NavigationMenu,
+	NavigationMenuContent,
+	NavigationMenuIndicator,
+	NavigationMenuItem,
+	NavigationMenuLink,
+	NavigationMenuList,
+	NavigationMenuTrigger,
+	NavigationMenuViewport
+} from './components/ui/navigation-menu';
+export {
+	Popover,
+	PopoverClose,
+	PopoverContent,
+	PopoverDescription,
+	PopoverHeader,
+	PopoverPortal,
+	PopoverTitle,
+	PopoverTrigger
+} from './components/ui/popover';
+export {
+	ScrollArea,
+	ScrollAreaScrollbar
+} from './components/ui/scroll-area';
 export {
 	Select,
 	SelectContent,
@@ -31,25 +92,6 @@ export {
 } from './components/ui/select';
 export { Separator } from './components/ui/separator';
 export {
-	Tooltip,
-	TooltipContent,
-	TooltipPortal,
-	TooltipProvider,
-	TooltipTrigger
-} from './components/ui/tooltip';
-export {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogOverlay,
-	DialogPortal,
-	DialogTitle,
-	DialogTrigger
-} from './components/ui/dialog';
-export {
 	Sheet,
 	SheetClose,
 	SheetContent,
@@ -61,5 +103,58 @@ export {
 	SheetTitle,
 	SheetTrigger
 } from './components/ui/sheet';
-export type { SheetSide } from './components/ui/sheet/sheet-content.svelte';
-export { cn } from './utils';
+export { Switch } from './components/ui/switch';
+export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants } from './components/ui/tabs';
+export type { TabsListVariant } from './components/ui/tabs';
+export { Textarea } from './components/ui/textarea';
+export { Toaster } from './components/ui/toast';
+export { toast } from './components/ui/toast/toast.svelte.js';
+export type {
+	ToastId,
+	ToastOptions,
+	ToastPosition,
+	ToastVariant
+} from './components/ui/toast/toast.svelte.js';
+export {
+	Tooltip,
+	TooltipContent,
+	TooltipPortal,
+	TooltipProvider,
+	TooltipTrigger
+} from './components/ui/tooltip';
+export { default as InteractionProvider } from './interactions/interaction-provider.svelte';
+export {
+	createInteractionSystem,
+	getInteractionContext,
+	interactionFeedback,
+	setInteractionContext
+} from './interactions';
+export type {
+	InteractionChannel,
+	InteractionDetail,
+	InteractionEvent,
+	InteractionListener,
+	InteractionOptions,
+	InteractionSystem
+} from './interactions';
+export { observeReducedMotion, prefersReducedMotion } from './effects';
+export { createSoundSystem } from './sounds';
+export type { SoundEvent, SoundOptions } from './sounds';
+export {
+	ArrowDown,
+	ArrowRight,
+	ArrowUpRight,
+	Check,
+	ChevronDown,
+	ChevronLeft,
+	ChevronRight,
+	ChevronsUpDown,
+	ChevronUp,
+	CircleAlert,
+	Info,
+	Minus,
+	Menu,
+	Search,
+	X
+} from './icons';
+export { cn } from './utils.js';

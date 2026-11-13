@@ -1,24 +1,21 @@
 import { type VariantProps, tv } from "tailwind-variants";
 
 export const badgeVariants = tv({
-  base: "gap-1 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden whitespace-nowrap focus-visible:ring-[3px] [&>svg]:pointer-events-none",
+  base: "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-md border border-transparent px-2 py-0.5 text-[10px] font-semibold [&>svg]:pointer-events-none [&>svg]:size-3 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20",
   variants: {
     variant: {
-      default: "badge-brand-primary",
-      secondary: "badge-brand-default",
-      destructive:
-        "badge-brand-destructive focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
-      outline:
-        "border-border text-foreground bg-background rounded-md px-2 py-0.5 text-[10px] font-semibold border",
-      ghost:
-        "bg-transparent text-muted-foreground border-transparent rounded-md px-2 py-0.5 text-[10px] font-semibold",
-      lime: "badge-brand-lime",
-      brand: "badge-brand-brand",
-      link: "text-primary underline underline-offset-4 text-[10px] font-semibold",
-      success: "badge-brand-success",
-      failure: "badge-brand-failure",
-      warning: "badge-brand-warning",
-      info: "badge-brand-info",
+      default: "bg-primary text-primary-foreground",
+      secondary: "bg-secondary text-secondary-foreground",
+      destructive: "bg-destructive/10 text-destructive",
+      outline: "border-border bg-background text-foreground",
+      ghost: "border-transparent bg-transparent text-muted-foreground",
+      lime: "bg-accent text-accent-foreground",
+      brand: "bg-foreground text-background",
+      link: "border-transparent bg-transparent text-primary underline underline-offset-4",
+      success: "border-primary/20 bg-primary/15 text-foreground",
+      failure: "bg-destructive/10 text-destructive",
+      warning: "bg-secondary text-secondary-foreground",
+      info: "bg-accent text-accent-foreground",
     },
   },
   defaultVariants: {

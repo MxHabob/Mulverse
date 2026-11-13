@@ -1,0 +1,2 @@
+@import '@mulverse/ui/styles/app.css';
+@source './**/*.{svelte,ts,js}';

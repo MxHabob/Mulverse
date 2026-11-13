@@ -1,6 +1,7 @@
 <script lang="ts" module>
+	import type { Snippet } from 'svelte';
 	import { type VariantProps, tv } from "tailwind-variants";
-	import { cn, type WithElementRef } from "@aqardesk/ui/utils.js";
+	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
 	export const buttonVariants = tv({
@@ -38,10 +39,16 @@
 		WithElementRef<HTMLAnchorAttributes> & {
 			variant?: ButtonVariant;
 			size?: ButtonSize;
+			loading?: boolean;
+			loadingLabel?: string;
+			children?: Snippet;
 		};
 </script>
 
 <script lang="ts">
+		import { getInteractionContext } from '../../../interactions/context.js';
+		import { interactionFeedback } from '../../../interactions/feedback.js';
+
 	let {
 		class: className,
 		variant = "default",
@@ -50,33 +57,64 @@
 		href = undefined,
 		type = "button",
 		disabled,
+		loading = false,
+		loadingLabel = 'Loading',
 		children,
 		...restProps
 	}: ButtonProps = $props();
+
+	const interactions = getInteractionContext();
+	const isDisabled = $derived(Boolean(disabled || loading));
 </script>
 
 {#if href}
 	<a
+		{...restProps}
 		bind:this={ref}
 		data-slot="button"
 		class={cn(buttonVariants({ variant, size }), className)}
-		href={disabled ? undefined : href}
-		aria-disabled={disabled}
-		role={disabled ? "link" : undefined}
-		tabindex={disabled ? -1 : undefined}
-		{...restProps}
+		href={isDisabled ? undefined : href}
+		aria-disabled={isDisabled}
+		aria-busy={loading}
+		aria-label={loading ? loadingLabel : restProps['aria-label']}
+		role={isDisabled ? "link" : undefined}
+		tabindex={isDisabled ? -1 : restProps.tabindex}
+		use:interactionFeedback={{
+			system: interactions,
+			source: 'button',
+			destination: 'navigation'
+		}}
 	>
+		{#if loading}
+			<span
+				class="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
+				aria-hidden="true"
+			></span>
+		{/if}
 		{@render children?.()}
 	</a>
 {:else}
 	<button
+		{...restProps}
 		bind:this={ref}
 		data-slot="button"
 		class={cn(buttonVariants({ variant, size }), className)}
 		{type}
-		{disabled}
-		{...restProps}
+		disabled={isDisabled}
+		aria-busy={loading}
+		aria-label={loading ? loadingLabel : restProps['aria-label']}
+		use:interactionFeedback={{
+			system: interactions,
+			source: 'button',
+			destination: 'click'
+		}}
 	>
+		{#if loading}
+			<span
+				class="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
+				aria-hidden="true"
+			></span>
+		{/if}
 		{@render children?.()}
 	</button>
 {/if}

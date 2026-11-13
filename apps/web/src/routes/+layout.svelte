@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { InteractionProvider, Toaster } from '@mulverse/ui';
+	import '../app.css';
 	import type { Path } from '$app/types';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -13,7 +15,10 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-{@render children()}
+<InteractionProvider>
+	{@render children()}
+	<Toaster />
+</InteractionProvider>
 
 <div style="display:none">
 	{#each locales as locale (locale)}

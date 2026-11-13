@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
-	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
-	import { cn } from "@aqardesk/ui/utils.js";
+	import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
+	import { ChevronRight as ChevronRightIcon } from '../../../icons/index.js';
+	import { cn } from "../../../utils.js";
 
 	let {
 		ref = $bindable(null),

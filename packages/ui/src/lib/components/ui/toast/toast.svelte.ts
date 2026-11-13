@@ -6,6 +6,7 @@ export type ToastPosition =
 	| 'bottom-left'
 	| 'bottom-center'
 	| 'bottom-right';
+export type ToastId = string;
 
 export type ToastOptions = {
 	description?: string;
@@ -13,90 +14,65 @@ export type ToastOptions = {
 	variant?: ToastVariant;
 };
 
-type ToastItem = {
-	id: number;
+export type ToastNotice = {
+	id: ToastId;
 	title: string;
 	description?: string;
 	variant: ToastVariant;
 	open: boolean;
+	duration?: number;
 };
 
-class ToastManager {
-	items = $state<ToastItem[]>([]);
-	private nextId = 0;
-	private timers = new Map<number, ReturnType<typeof setTimeout>>();
+export type ToastCommand =
+	| { type: 'show'; toast: ToastNotice }
+	| { type: 'dismiss'; id: ToastId };
 
-	show(title: string, options: ToastOptions = {}) {
-		const item: ToastItem = {
-			id: ++this.nextId,
+export const toastEventName = 'mulverse:toast';
+
+function dispatch(command: ToastCommand): void {
+	if (typeof window === 'undefined') {
+		throw new Error('Toast notifications can only be created in the browser.');
+	}
+
+	window.dispatchEvent(new CustomEvent<ToastCommand>(toastEventName, { detail: command }));
+}
+
+function createToastId(): ToastId {
+	if (typeof window === 'undefined') {
+		throw new Error('Toast notifications can only be created in the browser.');
+	}
+
+	return window.crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function show(title: string, options: ToastOptions = {}): ToastId {
+	const id = createToastId();
+	dispatch({
+		type: 'show',
+		toast: {
+			id,
 			title,
 			description: options.description,
 			variant: options.variant ?? 'default',
-			open: true
-		};
-
-		this.items = [item, ...this.items].slice(0, 5);
-		const duration = options.duration ?? 4000;
-		if (Number.isFinite(duration) && duration > 0) {
-			this.scheduleDismiss(item.id, duration);
+			open: true,
+			duration: options.duration
 		}
-		return item.id;
-	}
-
-	dismiss(id: number) {
-		const item = this.items.find((entry) => entry.id === id);
-		if (!item || !item.open) return;
-		item.open = false;
-		this.scheduleRemoval(id, 180);
-	}
-
-	private scheduleDismiss(id: number, duration: number) {
-		this.clearTimer(id);
-		this.timers.set(
-			id,
-			setTimeout(() => {
-				this.timers.delete(id);
-				const item = this.items.find((entry) => entry.id === id);
-				if (!item) return;
-				item.open = false;
-				this.scheduleRemoval(id, 180);
-			}, duration)
-		);
-	}
-
-	private scheduleRemoval(id: number, duration: number) {
-		this.clearTimer(id);
-		this.timers.set(
-			id,
-			setTimeout(() => {
-				this.timers.delete(id);
-				this.items = this.items.filter((item) => item.id !== id);
-			}, duration)
-		);
-	}
-
-	private clearTimer(id: number) {
-		const existingTimer = this.timers.get(id);
-		if (!existingTimer) return;
-		clearTimeout(existingTimer);
-		this.timers.delete(id);
-	}
+	});
+	return id;
 }
-
-export const toastManager = new ToastManager();
 
 function showWithVariant(variant: ToastVariant) {
 	return (title: string, options: Omit<ToastOptions, 'variant'> = {}) =>
-		toastManager.show(title, { ...options, variant });
+		show(title, { ...options, variant });
 }
 
 export const toast = Object.assign(
-	(title: string, options?: ToastOptions) => toastManager.show(title, options),
+	(title: string, options?: ToastOptions) => show(title, options),
 	{
 		success: showWithVariant('success'),
 		error: showWithVariant('error'),
 		info: showWithVariant('info'),
 		warning: showWithVariant('warning'),
-		dismiss: (id: number) => toastManager.dismiss(id)
+		dismiss: (id: ToastId) => dispatch({ type: 'dismiss', id })
 	}
 );

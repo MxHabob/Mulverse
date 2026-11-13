@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Label as LabelPrimitive } from "bits-ui";
-	import { cn } from "@aqardesk/ui/utils.js";
+	import { Label as LabelPrimitive } from "../../../primitives/index.js";
+	import { cn } from "../../../utils.js";
 
 	let {
 		ref = $bindable(null),

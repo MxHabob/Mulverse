@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { Dialog as DialogPrimitive } from "bits-ui";
-	import { Button } from "@aqardesk/ui/components/ui/button/index.js";
-	import { cn, type WithElementRef } from "@aqardesk/ui/utils.js";
+	import { Dialog as DialogPrimitive } from "../../../primitives/index.js";
+	import { Button } from "../button/index.js";
+	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
 	let {

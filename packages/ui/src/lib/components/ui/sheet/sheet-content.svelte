@@ -3,10 +3,10 @@
 </script>
 
 <script lang="ts">
-	import { Dialog as SheetPrimitive } from 'bits-ui';
-	import { X } from '@lucide/svelte';
+	import { Dialog as SheetPrimitive } from '../../../primitives/index.js';
+	import { X } from '../../../icons/index.js';
 	import { Button } from '../button/index.js';
-	import { cn, type WithoutChildrenOrChild } from '@aqardesk/ui/utils.js';
+	import { cn, type WithoutChildrenOrChild } from '../../../utils.js';
 	import SheetOverlay from './sheet-overlay.svelte';
 	import type { ComponentProps, Snippet } from 'svelte';
 

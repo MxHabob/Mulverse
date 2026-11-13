@@ -1,5 +1,5 @@
 <script lang="ts">
-import { ScrollArea as ScrollAreaPrimitive } from "bits-ui";
+import { ScrollArea as ScrollAreaPrimitive } from "../../../primitives/index.js";
 import { cn, type WithoutChild } from "../../../utils.js";
 
 let {

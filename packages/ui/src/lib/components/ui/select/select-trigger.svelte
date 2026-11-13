@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "bits-ui";
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import { cn, type WithoutChild } from "@aqardesk/ui/utils.js";
+	import { Select as SelectPrimitive } from "../../../primitives/index.js";
+	import { ChevronDown as ChevronDownIcon } from '../../../icons/index.js';
+	import { cn, type WithoutChild } from "../../../utils.js";
 
 	let {
 		ref = $bindable(null),
