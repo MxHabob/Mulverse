@@ -6,7 +6,8 @@
       "dependsOn": ["^build"],
       "env": ["VITE_API_BASE_URL", "NODE_ENV"],
       "outputs": [
-        ".next/**",
+        ".svelte-kit/**",
+        "build/**",
         "dist/**"
       ]
     },
