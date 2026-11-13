@@ -247,6 +247,7 @@
 		renderer.setPixelRatio(0.5);
 		renderer.setSize(window.innerWidth, window.innerHeight, false);
 		renderer.setClearColor(0x000000, 0);
+		renderer.domElement.id = 'fluidCanvas';
 		renderer.domElement.setAttribute('aria-hidden', 'true');
 		host.append(renderer.domElement);
 

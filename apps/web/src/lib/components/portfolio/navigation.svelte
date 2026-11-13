@@ -1,485 +1,552 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { onDestroy } from 'svelte';
 	import { gsap } from 'gsap';
-	import { portfolioProjects } from './portfolio-data.js';
 	import type Lenis from 'lenis';
+	import CtaButton from './cta-button.svelte';
+
+	type MenuLink = {
+		title: string;
+		href?: string;
+	};
 
 	type Props = {
 		open: boolean;
-		stage: HTMLElement | undefined;
+		ready: boolean;
+		stage: HTMLElement | null;
 		lenis: Lenis | null;
 		onToggle: (open: boolean) => void;
 		onContact: () => void;
 	};
 
-	let { open, stage, lenis, onToggle, onContact }: Props = $props();
-	let menu: HTMLElement;
-	let timeline = $state.raw<gsap.core.Timeline | undefined>(undefined);
+	let { open, ready, stage, lenis, onToggle, onContact }: Props = $props();
 
-	const primaryLinks = [
-		{ label: 'Home', href: '/' },
-		{ label: 'About me', href: '/about' },
-		{ label: 'Projects', href: '/projects' }
+	const sitemapLinks: MenuLink[] = [
+		{ title: 'Home', href: '/' },
+		{ title: 'About me', href: '/about' },
+		{ title: 'Projects', href: '/projects' },
+		{ title: 'Contact' }
 	];
-	const socialLinks = [
-		{ label: 'Github', href: 'https://github.com/Giats2498' },
-		{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/giats' },
-		{ label: 'Instagram', href: 'https://www.instagram.com/giats_/' },
-		{ label: 'Twitter', href: 'https://twitter.com/Giats_' }
+
+	const projectLinks: MenuLink[] = [
+		{ title: 'Project 3', href: '/projects/project3' },
+		{ title: 'Project 4', href: '/projects/project4' },
+		{ title: 'Project 2', href: '/projects/project2' }
 	];
+
+	const socialLinks: MenuLink[] = [
+		{ title: 'Github', href: 'https://github.com/Giats2498' },
+		{ title: 'LinkedIn', href: 'https://www.linkedin.com/in/giats' },
+		{ title: 'Instagram', href: 'https://www.instagram.com/giats_/' },
+		{ title: 'Twitter', href: 'https://twitter.com/Giats_' }
+	];
+
+	let menu = $state<HTMLElement | null>(null);
+	let header = $state<HTMLElement | null>(null);
+	let timeline: gsap.core.Timeline | undefined;
+
+	function openMenu(): void {
+		if (!ready) return;
+		onToggle(true);
+		lenis?.stop();
+	}
 
 	function closeMenu(): void {
 		onToggle(false);
+		lenis?.start();
 	}
 
-	onMount(() => {
-		const onKeyDown = (event: KeyboardEvent): void => {
-			if (event.key === 'Escape') closeMenu();
-		};
-		window.addEventListener('keydown', onKeyDown);
+	function goToBottom(): void {
+		onToggle(false);
+		onContact();
+	}
 
-		return () => {
-			window.removeEventListener('keydown', onKeyDown);
-			timeline?.kill();
-			timeline = undefined;
-		};
-	});
+	function goToTop(): void {
+		if (page.url.pathname !== '/') return;
+		lenis?.scrollTo(0, {
+			duration: 1.5,
+			force: true,
+			easing: (value: number) => Math.min(1, 1.001 - Math.pow(2, -10 * value)),
+			onComplete: () => lenis?.start()
+		});
+	}
+
+	function handleContactKeydown(event: KeyboardEvent): void {
+		if (event.key === 'Enter' || event.key === ' ') {
+			event.preventDefault();
+			goToBottom();
+		}
+	}
 
 	$effect(() => {
-		let activeTimeline = timeline;
-		if (!activeTimeline && stage) {
-			const header = document.querySelector<HTMLElement>('.site-header');
-			const items = menu.querySelectorAll<HTMLElement>('.menu-list-item');
-			gsap.set(menu, { autoAlpha: 0, pointerEvents: 'none' });
-			gsap.set(items, { x: '-100%' });
-			activeTimeline = gsap
+		if (!menu || !header || !stage || (!open && !timeline)) return;
+
+		if (!timeline) {
+			const menuItems = menu.querySelectorAll<HTMLElement>('.menu-list:first-child, .menu-list-item');
+			const fluidCanvas = document.getElementById('fluidCanvas');
+			const scrollbar = document.getElementById('scrollbar');
+			const isMobile = window.matchMedia('(max-width: 811px)').matches;
+
+			gsap.set(menu, { pointerEvents: 'none', autoAlpha: 0 });
+			gsap.set(menuItems, { x: '-100%' });
+			timeline = gsap
 				.timeline({ paused: true, defaults: { duration: 0.92, ease: 'expo.inOut' } })
-				.to(menu, { autoAlpha: 1, pointerEvents: 'auto' }, 0)
-				.to(items, { x: 0, stagger: 0.016, pointerEvents: 'auto' }, 0)
+				.to(menu, { autoAlpha: 1, stagger: 0.01, pointerEvents: 'auto' }, 0)
+				.to(fluidCanvas, { duration: 0, opacity: 0 }, 0)
+				.to(menuItems, { x: 0, stagger: 0.016, pointerEvents: 'auto' }, 0)
 				.to(
-					stage,
+					'main',
 					{
-						x: '-40vw',
-						scale: 0.9,
-						border: '2px solid var(--portfolio-white)',
 						borderRadius: '1.3888888889vw',
-						pointerEvents: 'none'
+						border: '2px solid #f0f4f1',
+						scale: 0.9,
+						pointerEvents: 'none',
+						left: '-40vw'
 					},
 					0
 				)
-				.to(stage, { height: '90svh', opacity: 0.3 }, 0)
-				.to('#scrollbar', { opacity: 0, right: '46vw', scale: 0.9 }, 0)
+				.to(stage, { opacity: isMobile ? 0.05 : 0.3, height: '90svh' }, 0)
+				.to(scrollbar, { opacity: 0, right: '46vw', scale: 0.9 }, 0)
 				.to(
 					header,
 					{
 						autoAlpha: 0,
-						x: '-40vw',
+						left: '-40vw',
+						top: isMobile ? '6vw' : '3vw',
 						scale: 0.9,
 						overwrite: true
 					},
 					0
 				);
-			timeline = activeTimeline;
 		}
-		if (!activeTimeline) return;
-		if (open) {
-			lenis?.stop();
-			activeTimeline.play();
-		} else {
-			activeTimeline.reverse();
-			activeTimeline.eventCallback('onReverseComplete', () => lenis?.start());
-		}
+
+		if (open) timeline.play();
+		else if (timeline.isActive() || timeline.progress() > 0) timeline.reverse();
 	});
+
+	onDestroy(() => timeline?.kill());
 </script>
 
-<header class="site-header" class:menu-open={open}>
-	<a class="wordmark" href="/" aria-label="GIATS — Home">GIATS</a>
-	<div class="header-actions">
-		<a class="contact-link" href="mailto:vaggelisgiats@gmail.com">Get in touch <span>↗</span></a>
-		<button
-			class="menu-toggle"
-			type="button"
-			aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
-			aria-expanded={open}
-			aria-controls="menu"
-			onclick={() => onToggle(!open)}
-		>
-			<span class="menu-face"><span>Menu</span><span>Close</span></span>
-		</button>
-	</div>
-</header>
+<nav bind:this={menu} class="menu" id="menu">
+	<div class="menu-wrapper layout-block-inner">
+		<div class="menu-list">
+			{#each sitemapLinks as link (link.title)}
+				<div class="menu-list-item" class:menu-list-item-active={page.url.pathname === link.href}>
+					{#if link.href !== undefined}
+						<a href={link.href} aria-label={`Go ${link.title}`} data-sveltekit-reset="false">
+							<span>{link.title}</span>
+						</a>
+					{:else}
+						<span
+							role="button"
+							tabindex="0"
+							onclick={goToBottom}
+							onkeydown={handleContactKeydown}>Contact</span
+						>
+					{/if}
+				</div>
+			{/each}
+		</div>
 
-<nav bind:this={menu} class="sidebar" id="menu" aria-label="Main navigation" aria-hidden={!open}>
-	<div class="sidebar-inner">
-		<div class="sidebar-column">
-			<p class="sidebar-heading">Sitemap</p>
-			{#each primaryLinks as link, index (link.href)}
+		<div class="menu-list">
+			{#each projectLinks as link (link.title)}
 				<div class="menu-list-item">
-					<a class="sidebar-link" href={link.href} aria-label={`Go ${link.label}`} onclick={closeMenu}>
-						<span>{link.label}</span>
-						<span class="link-index">0{index + 1}</span>
+					<a href={link.href} aria-label={`Go ${link.title}`} data-sveltekit-reset="false">
+						<span>{link.title}</span>
 					</a>
 				</div>
 			{/each}
 		</div>
 
-		<div class="sidebar-column selected-projects">
-			<p class="sidebar-heading">Selected Projects</p>
-			{#each portfolioProjects.filter((project) => ['project3', 'project4', 'project2'].includes(project.id)) as project, index (project.id)}
-				<div class="menu-list-item">
-					<a class="sidebar-link" href={`/projects/${project.id}`} onclick={closeMenu}>
-						<span>{project.title.replace('Project', 'Project ')}</span>
-						<span class="link-index">0{index + 4}</span>
-					</a>
-				</div>
-			{/each}
-		</div>
-
-		<div class="sidebar-column mobile-contact">
-			<p class="sidebar-heading">Say hello</p>
-			<div class="menu-list-item">
-				<a class="sidebar-link" href="mailto:vaggelisgiats@gmail.com" onclick={closeMenu}>
-					<span>Get in touch</span>
-					<span class="link-index">↗</span>
+		<div class="menu-list">
+			<div class="menu-list-item" role="presentation">
+				<a href="mailto:vaggelisgiats@gmail.com" aria-label="Send email" data-sveltekit-reset="false">
+					<span>GET IN TOUCH</span>
 				</a>
 			</div>
 		</div>
 
-		<div class="sidebar-bottom">
-			<div class="sidebar-column">
-				<p class="sidebar-heading">Follow Us</p>
-				{#each socialLinks as link (link.label)}
-					<div class="menu-list-item">
-						<a class="sidebar-link" href={link.href} target="_blank" rel="noopener noreferrer" onclick={closeMenu}>
-							<span>{link.label}</span>
-							<span class="link-index">↗</span>
-						</a>
-					</div>
-				{/each}
-			</div>
-			<div class="sidebar-column sidebar-contact">
-				<p class="sidebar-heading">Have a project in mind?</p>
+		<div class="menu-list">
+			{#each socialLinks as link (link.title)}
 				<div class="menu-list-item">
-					<button class="sidebar-link" type="button" onclick={onContact}>
-						<span>Get in touch</span><span class="link-index">↗</span>
-					</button>
+					<a
+						href={link.href}
+						aria-label={`Find me on ${link.title}`}
+						target="_blank"
+						rel="noopener noreferrer"
+						data-sveltekit-reset="false"
+					>
+						<span>{link.title}</span>
+					</a>
 				</div>
-				<a class="sidebar-email" href="mailto:vaggelisgiats@gmail.com">vaggelisgiats@gmail.com</a>
-			</div>
+			{/each}
 		</div>
 
-		<button class="menu-close" type="button" aria-label="Close menu" onclick={closeMenu}>
-			<span></span><span></span>
+		<button class="menu-close" type="button" onclick={closeMenu}>
+			<p>&#10005;</p>
 		</button>
 	</div>
 </nav>
 
+<header bind:this={header} class="site-header">
+	<div class="inner-header">
+		<a href="/" aria-label="Go home" data-sveltekit-reset="false" onclick={goToTop}>
+			<h4 class="wordmark-title">GIATS</h4>
+		</a>
+
+		<div class="right-container">
+			<div class="contact-cta">
+				<CtaButton href="mailto:vaggelisgiats@gmail.com" label="GET IN TOUCH" />
+			</div>
+
+			<button
+				class="menu-button p-xs"
+				type="button"
+				aria-label="Open Menu"
+				aria-expanded={false}
+				aria-controls="menu"
+				onclick={openMenu}
+			>
+				<span class="perspective-root">
+					<span class="perspective-text p-x">
+						<p>Menu</p>
+						<p>Menu</p>
+					</span>
+				</span>
+			</button>
+		</div>
+	</div>
+</header>
+
 <style>
+	.menu,
 	.site-header {
+		--layout-columns-gap: var(--portfolio-layout-columns-gap);
+		--layout-margin: var(--portfolio-layout-margin);
+		--white: #f0f4f1;
+		--black: #28282b;
+		--menuColor: #28282b;
+		--accentColor: #f9f9f9;
+		--fillColor: #f2ffbd;
+		--menuFontColor: #f0f4f1;
+	}
+
+	.menu {
 		position: fixed;
-		z-index: var(--portfolio-layer-navigation);
 		top: 0;
-		left: 0;
-		display: flex;
-		width: 100%;
-		align-items: center;
-		justify-content: space-between;
-		padding: clamp(1.25rem, 3vw, 2.8rem) var(--portfolio-gutter);
-		opacity: 0;
-		pointer-events: none;
-		transition: color 200ms ease;
-	}
-
-	.site-header.menu-open {
-		color: var(--portfolio-white);
-	}
-
-	.wordmark {
-		pointer-events: auto;
-		font-size: clamp(1.35rem, 2.1vw, 2rem);
-		font-weight: 750;
-		letter-spacing: -0.07em;
-	}
-
-	.header-actions {
-		display: flex;
-		align-items: center;
-		gap: clamp(1.5rem, 3vw, 3.5rem);
-		pointer-events: auto;
-	}
-
-	.contact-link {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-		font-size: 0.85rem;
-		font-weight: 600;
-		text-transform: uppercase;
-	}
-
-	.contact-link span {
-		font-size: 1.15rem;
-		transition: transform 200ms ease;
-	}
-
-	.contact-link:hover span {
-		transform: translate(3px, -3px);
-	}
-
-	.menu-toggle {
-		display: grid;
-		height: 2.5vw;
-		min-height: 2rem;
-		overflow: hidden;
-		align-items: center;
-		border: 0;
-		border-radius: 9vw;
-		background: var(--portfolio-ink);
-		padding: 0 1.25vw;
-		color: var(--portfolio-white);
-		font-size: clamp(0.65rem, 0.85vw, 0.9rem);
-		text-transform: uppercase;
-		perspective: 500px;
-	}
-
-	.menu-face {
-		position: relative;
-		display: grid;
-		transform-style: preserve-3d;
-		transition: transform 450ms cubic-bezier(0.4, 0, 0.1, 1);
-	}
-
-	.menu-face > span:last-child {
-		position: absolute;
-		inset: 0;
-		transform: rotateX(-90deg) translateY(50%);
-		transform-origin: bottom center;
-		opacity: 0;
-		transition: all 450ms cubic-bezier(0.4, 0, 0.1, 1);
-	}
-
-	.menu-toggle:hover .menu-face {
-		transform: rotateX(90deg);
-	}
-
-	.menu-toggle:hover .menu-face > span:first-child {
-		transform: translateY(-100%);
-		opacity: 0;
-	}
-
-	.menu-toggle:hover .menu-face > span:last-child {
-		opacity: 1;
-	}
-
-	.sidebar {
-		position: fixed;
-		z-index: 3;
-		inset: 0 0 0 auto;
+		right: 0;
+		z-index: calc(var(--portfolio-layer-navigation) - 1);
 		width: 40vw;
+		height: 100%;
 		overflow: hidden;
-		background: var(--portfolio-ink);
-		color: var(--portfolio-white);
+		opacity: 0;
 		visibility: hidden;
+		pointer-events: none;
 	}
 
-	.sidebar-inner {
-		position: relative;
+	.menu-wrapper {
 		display: flex;
-		height: 100%;
 		flex-direction: column;
 		justify-content: space-between;
-		overflow-y: auto;
-		padding: clamp(5rem, 7vw, 7rem) clamp(2rem, 4vw, 4.5rem) 2rem;
+		width: 100%;
+		height: inherit;
+		overflow-y: scroll;
+		padding-top: calc(var(--layout-columns-gap) * 2);
+		padding-bottom: calc(var(--layout-columns-gap) * 2);
+		color: var(--white);
 		scrollbar-width: none;
 	}
 
-	.sidebar-inner::-webkit-scrollbar {
+	.menu-wrapper::-webkit-scrollbar {
 		display: none;
 	}
 
-	.sidebar-column {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: clamp(0.65rem, 1.15vw, 1.25rem);
-		margin-bottom: clamp(2rem, 4vw, 4rem);
+	.menu-list {
+		position: relative;
+		margin-bottom: calc(var(--layout-columns-gap) * 2);
+		counter-reset: menu-list;
 	}
 
-	.sidebar > .sidebar-inner > .sidebar-column:first-child,
-	.sidebar > .sidebar-inner > .selected-projects {
-		margin-bottom: 1rem;
+	.menu-list:nth-child(2) {
+		counter-reset: menu-list-2 4;
 	}
 
-	.sidebar-heading {
-		margin-bottom: 0.45rem;
-		color: #bdc2bd;
-		font-size: clamp(0.85rem, 1.3vw, 1.35rem);
+	.menu-list::before {
+		position: relative;
+		display: inline-block;
+		margin-bottom: var(--layout-columns-gap);
+		color: var(--accentColor);
+		font-size: 2.3vw;
+		font-weight: 550;
+		line-height: 130%;
+	}
+
+	.menu-list:nth-child(1)::before {
+		content: 'Sitemap';
+		font-weight: 700;
+	}
+
+	.menu-list:nth-child(2)::before {
+		content: 'Selected Projects';
+		font-weight: 700;
+	}
+
+	.menu-list:nth-child(4)::before {
+		content: 'Follow Us';
 		font-weight: 700;
 	}
 
 	.menu-list-item {
 		position: relative;
 		width: fit-content;
-		max-width: 100%;
-		overflow: hidden;
-		transform: translateX(-100%);
-	}
-
-	.sidebar-link {
-		position: relative;
-		display: inline-flex;
-		align-items: flex-start;
-		gap: 0.5rem;
-		border: 0;
-		background: transparent;
-		padding: 0;
-		color: inherit;
-		font-size: clamp(1.05rem, 1.9vw, 2rem);
+		margin-bottom: var(--layout-columns-gap);
 		font-weight: 450;
-		text-align: left;
+		text-indent: 0;
 		cursor: pointer;
+		pointer-events: auto;
 	}
 
-	.sidebar-link::after {
+	.menu-list-item::after {
 		position: absolute;
-		right: 0;
-		bottom: 0.02em;
+		top: 89%;
 		left: 0;
-		height: 0.11em;
-		background: currentColor;
+		z-index: -1;
+		width: 100%;
+		height: 0.375vw;
+		background: var(--white);
 		content: '';
-		transform: scaleX(0);
-		transform-origin: left center;
-		transition: transform 650ms cubic-bezier(0.2, 1, 0.3, 1);
+		transform: scale3d(0.001, 1, 1);
+		transform-origin: 0% 50%;
+		opacity: 0;
+		transition:
+			transform 0.3s cubic-bezier(0.2, 1, 0.3, 1),
+			opacity 0.1s 0.2s linear;
 	}
 
-	.sidebar-link:hover::after,
-	.sidebar-link:focus-visible::after {
-		transform: scaleX(1);
+	.menu-list-item:hover::after {
+		transform: scale3d(0.15, 1, 1);
+		transform-origin: 0% 50%;
+		opacity: 1;
+		transition:
+			transform 0.7s cubic-bezier(0.2, 1, 0.3, 1),
+			opacity 0.1s linear;
 	}
 
-	.link-index {
-		margin-top: 0.3em;
-		font-size: 0.58em;
+	.menu-list-item.menu-list-item-active::after {
+		transform: scale3d(1, 1, 1);
+		transform-origin: 0% 50%;
+		opacity: 1;
+		transition:
+			transform 0.7s cubic-bezier(0.2, 1, 0.3, 1),
+			opacity 0.1s linear;
 	}
 
-	.sidebar-bottom {
-		display: grid;
-		grid-template-columns: 1fr 1.35fr;
-		gap: 1rem;
+	.menu-list-item.menu-list-item-active:hover::after {
+		transform: scale3d(1, 1, 1);
+		transform-origin: 0% 50%;
+		opacity: 1;
+		transition:
+			transform 0.7s cubic-bezier(0.2, 1, 0.3, 1),
+			opacity 0.1s linear;
 	}
 
-	.sidebar-bottom .sidebar-column {
-		margin-bottom: 0;
+	.menu-list-item a,
+	.menu-list-item > span {
+		color: var(--white);
+		text-decoration: none;
 	}
 
-	.sidebar-bottom .sidebar-link {
-		font-size: clamp(0.85rem, 1.25vw, 1.3rem);
+	.menu-list-item span {
+		display: block;
+		font-size: 1.9vw;
+		line-height: 1.15;
 	}
 
-	.sidebar-email {
-		margin-top: 0.6rem;
-		font-size: clamp(0.7rem, 0.9vw, 0.95rem);
-		overflow-wrap: anywhere;
-	}
-
-	.mobile-contact {
+	.menu-list:nth-child(3) {
 		display: none;
 	}
 
 	.menu-close {
-		position: fixed;
-		top: clamp(1.5rem, 3vw, 3rem);
-		right: clamp(1.5rem, 3vw, 3rem);
-		z-index: 1;
-		display: grid;
-		width: clamp(2.5rem, 3vw, 3rem);
-		aspect-ratio: 1;
-		place-content: center;
-		gap: 0.28rem;
-		border: 1px solid currentColor;
+		position: absolute;
+		top: var(--layout-columns-gap);
+		right: var(--layout-margin);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.5vw;
+		height: 2.5vw;
+		padding: 0;
+		border: 1px solid var(--white);
 		border-radius: 50%;
 		background: transparent;
-		color: inherit;
+		color: var(--white);
 		cursor: pointer;
 	}
 
-	.menu-close span {
-		width: 0.85rem;
-		height: 1px;
-		background: currentColor;
+	.menu-close p {
+		margin: 0;
+		font-size: 1.2vw;
+		line-height: 0.4;
 	}
 
-	.menu-close span:first-child {
-		transform: translateY(1px) rotate(45deg);
+	.site-header {
+		position: fixed;
+		top: 0;
+		left: 0;
+		z-index: var(--portfolio-layer-navigation);
+		width: 100%;
+		padding: var(--layout-columns-gap) var(--layout-margin) 0;
+		opacity: 0;
+		pointer-events: none;
+		scale: 1;
 	}
 
-	.menu-close span:last-child {
-		transform: translateY(-1px) rotate(-45deg);
+	.inner-header {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		height: 3.1vw;
+	}
+
+	.inner-header > a,
+	.right-container {
+		pointer-events: auto;
+	}
+
+	.wordmark-title {
+		margin: 0;
+		color: var(--black);
+		font-size: 2.3vw;
+		font-weight: 750;
+		line-height: 130%;
+	}
+
+	.right-container {
+		display: flex;
+		align-items: center;
+		gap: var(--layout-columns-gap);
+	}
+
+	.menu-button {
+		height: 2.5vw;
+		border: 0;
+		border-radius: 9vw;
+		background-color: var(--menuColor);
+		box-shadow:
+			0 0.32vw 0.52vw #0000000a,
+			0 0.12vw 0.22vw #0000000a;
+	}
+
+	.perspective-root {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.perspective-text {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+		padding: 0 1.25vw;
+		transform-style: preserve-3d;
+		transition: transform 0.45s cubic-bezier(0.4, 0, 0.1, 1);
+	}
+
+	.perspective-root:hover .perspective-text {
+		transform: rotateX(90deg);
+	}
+
+	.perspective-text p {
+		margin: 0;
+		color: var(--menuFontColor);
+		font-size: 0.85vw;
+		font-weight: 550;
+		line-height: 140%;
+		text-transform: uppercase;
+		transition: all 0.45s cubic-bezier(0.4, 0, 0.1, 1);
+	}
+
+	.perspective-text p:nth-of-type(2) {
+		position: absolute;
+		transform: rotateX(-90deg) translateY(50%);
+		transform-origin: bottom center;
+		opacity: 0;
+	}
+
+	.perspective-root:hover .perspective-text p:nth-of-type(1) {
+		transform: translateY(-100%);
+		opacity: 0;
+	}
+
+	.perspective-root:hover .perspective-text p:nth-of-type(2) {
+		opacity: 1;
 	}
 
 	@media (max-width: 811px) {
-		.sidebar {
+		.menu {
 			width: 100vw;
 		}
 
-		.contact-link {
+		.menu-wrapper {
+			padding-top: calc(var(--layout-columns-gap) * 2);
+			padding-bottom: calc(var(--layout-columns-gap) * 2);
+		}
+
+		.menu-list::before {
+			font-size: 5.9vw;
+			line-height: 140%;
+		}
+
+		.menu-list:nth-child(3) {
+			display: block;
+		}
+
+		.menu-list:nth-child(4) {
 			display: none;
 		}
 
-		.menu-toggle {
-			height: 6vw;
-			padding: 0 3vw;
-		}
-
-		.sidebar-inner {
-			padding: 5.5rem var(--portfolio-gutter) 2rem;
-		}
-
-		.sidebar-column {
-			gap: 0.55rem;
-			margin-bottom: 1.5rem;
-		}
-
-		.sidebar-heading {
-			font-size: 1.15rem;
-		}
-
-		.sidebar-link {
-			font-size: clamp(1.2rem, 5vw, 1.8rem);
-		}
-
-		.sidebar-bottom {
-			grid-template-columns: 1fr 1.5fr;
-			margin-top: 1rem;
-		}
-
-		.sidebar-bottom .sidebar-link {
-			font-size: 1rem;
-		}
-
-		.selected-projects,
-		.sidebar-contact {
-			display: none;
-		}
-
-		.mobile-contact {
-			display: flex;
+		.menu-list-item span {
+			font-size: 3.7vw;
+			line-height: 140%;
 		}
 
 		.menu-close {
-			top: 1.5rem;
-			right: var(--portfolio-gutter);
-			width: 2.25rem;
+			width: 6vw;
+			height: 6vw;
 		}
-	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.sidebar-link::after,
-		.menu-face,
-		.menu-face > span:last-child,
-		.contact-link span {
-			transition: none;
+		.menu-close p {
+			font-size: 3.8vw;
+		}
+
+		.inner-header {
+			height: 6.5vw;
+		}
+
+		.wordmark-title {
+			font-size: 5.9vw;
+			line-height: 140%;
+		}
+
+		.contact-cta {
+			display: none;
+		}
+
+		.menu-button {
+			height: 6vw;
+		}
+
+		.perspective-text {
+			padding: 0 3vw;
+		}
+
+		.perspective-text p {
+			font-size: 2.8vw;
 		}
 	}
 </style>

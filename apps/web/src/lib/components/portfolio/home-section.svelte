@@ -20,7 +20,7 @@
 	let marquee: HTMLDivElement;
 	let marqueeTrack: HTMLDivElement;
 	let mask: SVGSVGElement;
-	let rectangleRefs = $state<SVGRectElement[]>([]);
+	let rectangleRefs = $state<(SVGRectElement | undefined)[]>([]);
 	let maskTimeline: gsap.core.Timeline | undefined;
 	let maskDelay: gsap.core.Tween | undefined;
 	let isMobile = $state(false);
@@ -122,8 +122,12 @@
 		groups.forEach((group, groupIndex) => {
 			group.forEach((move, moveIndex) => {
 				const position = groupIndex === 0 && moveIndex === 0 ? 2 : moveIndex === 0 ? '>' : '<';
+				const rectangle = rectangleRefs[move.index];
+				if (!rectangle) {
+					throw new Error(`Missing hero mask rectangle for cell ${move.index}.`);
+				}
 				maskTimeline?.to(
-					rectangleRefs[move.index],
+					rectangle,
 					{
 						attr: { x: move.x, y: move.y },
 						duration: 1,
@@ -148,8 +152,12 @@
 			currentPositions = (isMobile ? mobilePositions() : desktopPositions()).map((position) => ({ ...position }));
 			cells = currentPositions.map((position) => ({ ...position }));
 			await tick();
-			rectangleRefs.forEach((rectangle, index) => {
-				gsap.set(rectangle, { attr: { x: cells[index].x, y: cells[index].y } });
+			cells.forEach((cell) => {
+				const rectangle = rectangleRefs[cell.index];
+				if (!rectangle) {
+					throw new Error(`Missing hero mask rectangle for cell ${cell.index}.`);
+				}
+				gsap.set(rectangle, { attr: { x: cell.x, y: cell.y } });
 			});
 
 			const activeContext = gsap.context(() => {}, hero);

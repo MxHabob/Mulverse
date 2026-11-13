@@ -4,83 +4,129 @@
 	type Props = {
 		href: string;
 		label: string;
+		target?: boolean;
 	};
 
-	let { href, label }: Props = $props();
+	let { href, label, target = false }: Props = $props();
 </script>
 
-<a class="cta-button" {href} aria-label={label} use:fluidButton>
-	<span class="button-label">{label}</span>
-	<span class="button-arrow" aria-hidden="true">↗</span>
-	<span class="button-fill" aria-hidden="true"></span>
+<a
+	class="btn-posnawr"
+	{href}
+	target={target ? '_blank' : undefined}
+	rel={target ? 'noopener noreferrer' : undefined}
+	aria-label={label}
+	data-sveltekit-reset="false"
+	use:fluidButton
+>
+	<span class="label-classic">{label}</span>
+	<svg class="arrow-classic" viewBox="0 0 26 27" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+		<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />
+	</svg>
+	<span class="ball" aria-hidden="true"></span>
 </a>
 
 <style>
-	.cta-button {
+	.btn-posnawr {
+		--accentColor: #f9f9f9;
+		--black: #28282b;
+		--fillColor: #f2ffbd;
+		--layout-columns-gap: var(--portfolio-layout-columns-gap);
 		position: relative;
-		display: inline-flex;
+		display: flex;
 		height: 2.5vw;
-		min-height: 2.25rem;
 		align-items: center;
 		justify-content: center;
 		overflow: hidden;
-		gap: 1.5rem;
-		border-radius: 9vw;
-		background: #f9f9f9;
+		gap: calc(var(--layout-columns-gap) / 2);
 		padding: 0 1.25vw;
+		border-radius: 9vw;
+		background-color: var(--accentColor);
 		box-shadow:
-			0 0.32vw 0.52vw rgb(0 0 0 / 4%),
-			0 0.12vw 0.22vw rgb(0 0 0 / 4%);
-		font-size: clamp(0.65rem, 0.85vw, 0.9rem);
-		font-weight: 600;
-		text-transform: uppercase;
+			0 0.32vw 0.52vw #0000000a,
+			0 0.12vw 0.22vw #0000000a;
+		text-decoration: none;
 	}
 
-	.button-label,
-	.button-arrow {
+	.btn-posnawr:hover .ball {
+		z-index: 1;
+		width: 25vw;
+		height: 25vw;
+	}
+
+	.btn-posnawr:hover .label-classic {
+		transform: translate3d(calc(var(--layout-columns-gap) * -0.4), 0, 0);
+	}
+
+	.btn-posnawr:hover .arrow-classic {
+		transform: translate3d(calc(var(--layout-columns-gap) * -1.3), 0, 0) rotate(-90deg);
+		fill: var(--black);
+		stroke: var(--black);
+	}
+
+	.label-classic {
 		position: relative;
 		z-index: 2;
-		transition:
-			transform 600ms cubic-bezier(0.4, 0, 0.1, 1),
-			color 600ms cubic-bezier(0.4, 0, 0.1, 1);
+		font-size: 0.85vw;
+		font-weight: 550;
+		line-height: 46%;
+		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
-	.button-arrow {
+	.arrow-classic {
 		position: absolute;
-		right: -1rem;
-		transform: rotate(45deg);
+		right: calc(var(--layout-columns-gap) * -0.8);
+		z-index: 2;
+		width: 0.6vw;
+		height: 0.6vw;
+		fill: var(--black);
+		stroke: var(--black);
+		transform: rotate(-90deg);
+		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
-	.button-fill {
+	.ball {
 		position: absolute;
 		z-index: 1;
-		left: 50%;
-		top: 50%;
+		display: block;
 		width: 0;
 		height: 0;
-		border-radius: 50%;
-		background: #f2ffbd;
+		border-radius: 40vw;
+		background-color: var(--fillColor);
 		transform: translate(-50%, -50%);
-		pointer-events: none;
-	}
-
-	.cta-button:hover .button-label {
-		transform: translateX(-0.4rem);
-	}
-
-	.cta-button:hover .button-arrow {
-		transform: translateX(-1.1rem) rotate(0);
+		transition:
+			width 0.6s cubic-bezier(0.4, 0, 0.1, 1),
+			height 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
 	@media (max-width: 811px) {
-		.cta-button {
+		.btn-posnawr {
 			height: 9vw;
 			padding: 0 4vw;
 		}
 
-		.cta-button:hover .button-fill {
+		.btn-posnawr:hover .ball {
 			width: 80vw;
 			height: 80vw;
+		}
+
+		.btn-posnawr:hover .label-classic {
+			transform: translate3d(calc(var(--layout-columns-gap) * -0.3), 0, 0);
+		}
+
+		.btn-posnawr:hover .arrow-classic {
+			transform: translate3d(calc(var(--layout-columns-gap) * -1.2), 0, 0) rotate(-90deg);
+		}
+
+		.label-classic {
+			font-size: 2.8vw;
+			font-weight: 550;
+			line-height: 100%;
+		}
+
+		.arrow-classic {
+			width: 2vw;
+			height: 2vw;
 		}
 	}
 </style>

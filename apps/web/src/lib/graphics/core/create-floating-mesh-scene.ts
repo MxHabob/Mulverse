@@ -174,8 +174,12 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 		if (disposed || document.hidden || !visible) return;
 		const delta = Math.min((now - lastTime) / 1000, 0.04);
 		lastTime = now;
-		const elapsed = (now - startTime) * 0.001;
-		const targetAccent = accents[Math.floor(elapsed / 5) % accents.length];
+		const elapsed = Math.max(0, (now - startTime) * 0.001);
+		const accentIndex = Math.floor(elapsed / 5) % accents.length;
+		const targetAccent = accents[accentIndex];
+		if (!targetAccent) {
+			throw new Error(`Missing mesh accent at index ${accentIndex}.`);
+		}
 
 		for (let index = 0; index < balls.length; index += 1) {
 			const ball = balls[index];

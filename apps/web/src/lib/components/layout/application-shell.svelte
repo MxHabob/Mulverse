@@ -23,20 +23,20 @@
 	let mainContainer: HTMLDivElement;
 	let loaderOverlay = $state<HTMLDivElement | null>(null);
 	let scrollbarThumb: HTMLSpanElement;
-	let transitionPending = false;
+	let transitionPending = $state(false);
 	let fadeTimer = 0;
 
 	onNavigate(async ({ from, to }) => {
 		const stage = pageStage;
 		if (!from || !to || from.url.pathname === to.url.pathname || !introComplete || !stage) return;
 
+		transitionPending = true;
 		if (menuOpen) {
 			menuOpen = false;
-			await new Promise<void>((resolve) => window.setTimeout(resolve, 920));
+			await new Promise<void>((resolve) => window.setTimeout(resolve, 800));
 		}
 
 		lenis?.stop();
-		transitionPending = true;
 
 		await new Promise<void>((resolve) => {
 			gsap
@@ -56,14 +56,15 @@
 						autoAlpha: 0,
 						duration: 0.5,
 						onComplete: () => {
-							gsap.set('.site-header', { left: 0, top: 0, x: 0, scale: 1 });
+							gsap.set('.site-header', { left: 0, top: 0, scale: 1 });
 							gsap.set(loaderOverlay, {
 								xPercent: 100,
 								scale: 0.9,
 								borderRadius: '1.3888888889vw',
 								autoAlpha: 1
 							});
-						}
+						},
+						overwrite: true
 					},
 					0
 				)
@@ -218,12 +219,16 @@
 	}
 
 	function scrollToContact(): void {
-		menuOpen = false;
 		window.setTimeout(() => {
-			const contact = document.getElementById('contact');
-			if (contact) lenis?.scrollTo(contact, { duration: 1.5, force: true });
-		}, 950);
+			lenis?.scrollTo(mainScroller.scrollHeight, {
+				duration: 1.5,
+				force: true,
+				easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
+				onComplete: () => lenis?.start()
+			});
+		}, 850);
 	}
+
 </script>
 
 <InteractionProvider>
@@ -231,7 +236,8 @@
 	<a class="skip-link" href="#main-content">{m.skip_to_content()}</a>
 	<Navigation
 		open={menuOpen}
-		stage={pageStage ?? undefined}
+		ready={introComplete}
+		stage={pageStage}
 		{lenis}
 		onToggle={(open) => (menuOpen = open)}
 		onContact={scrollToContact}

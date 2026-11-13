@@ -95,6 +95,13 @@ button {
 	cursor: pointer;
 }
 
+#menu,
+main,
+#scrollbar,
+header {
+	will-change: transform, opacity;
+}
+
 img {
 	display: block;
 	max-width: 100%;

@@ -71,32 +71,37 @@ export function revealWords(node: HTMLElement) {
 }
 
 export function fluidButton(node: HTMLElement) {
-	const circle = node.querySelector<HTMLElement>('.button-fill');
+	const circle = node.querySelector<HTMLElement>('.ball');
 	if (!circle) return;
 
-	const moveCircle = (event: PointerEvent): void => {
+	let relX = 0;
+	let relY = 0;
+	const ease = 'cubic-bezier(.4,0,.1,1)';
+	const onEnter = (event: MouseEvent): void => {
 		const bounds = node.getBoundingClientRect();
-		gsap.set(circle, {
-			left: `${event.clientX - bounds.left}px`,
-			top: `${event.clientY - bounds.top}px`
+		const isTop = event.clientY < bounds.top + bounds.height / 2;
+		relX = ((event.pageX - bounds.left) / bounds.width) * 100;
+		relY = isTop ? 0 : 100;
+
+		gsap.set(circle, { top: `${relY}%`, left: `${relX}%` });
+		gsap.to(circle, { duration: 0.6, ease });
+	};
+	const onLeave = (): void => {
+		gsap.to(circle, {
+			duration: 0.6,
+			top: `${relY}%`,
+			left: `${relX}%`,
+			ease
 		});
 	};
-	const onEnter = (event: PointerEvent): void => {
-		moveCircle(event);
-		gsap.to(circle, { width: '25vw', height: '25vw', duration: 0.6, ease: 'power2.out' });
-	};
-	const onLeave = (event: PointerEvent): void => {
-		moveCircle(event);
-		gsap.to(circle, { width: 0, height: 0, duration: 0.6, ease: 'power2.out' });
-	};
 
-	node.addEventListener('pointerenter', onEnter);
-	node.addEventListener('pointerleave', onLeave);
+	node.addEventListener('mouseenter', onEnter);
+	node.addEventListener('mouseleave', onLeave);
 
 	return {
 		destroy() {
-			node.removeEventListener('pointerenter', onEnter);
-			node.removeEventListener('pointerleave', onLeave);
+			node.removeEventListener('mouseenter', onEnter);
+			node.removeEventListener('mouseleave', onLeave);
 			gsap.killTweensOf(circle);
 		}
 	};
