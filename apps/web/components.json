@@ -1,0 +1,20 @@
+{
+	"$schema": "https://shadcn-svelte.com/schema.json",
+	"tailwind": {
+		"css": "../../packages/ui/src/styles/app.css",
+		"baseColor": "neutral"
+	},
+	"aliases": {
+		"components": "@mulverse/ui/components",
+		"utils": "@mulverse/ui/utils",
+		"ui": "@mulverse/ui/components/ui",
+		"hooks": "@mulverse/ui/hooks",
+		"lib": "@mulverse/ui"
+	},
+	"typescript": true,
+	"registry": "https://shadcn-svelte.com/registry",
+	"style": "lyra",
+	"iconLibrary": "lucide",
+	"menuColor": "default-translucent",
+	"menuAccent": "subtle"
+}
