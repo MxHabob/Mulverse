@@ -42,3 +42,4 @@ coverage/
 keys/
 
 giats-portfolio-awwwards/*
+/.svelte-kit
