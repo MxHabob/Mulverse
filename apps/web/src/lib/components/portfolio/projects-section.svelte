@@ -256,6 +256,7 @@
 		width: 100%;
 		padding-top: 0;
 		padding-bottom: 0;
+		background-color: var(--portfolio-white);
 		contain: paint;
 		box-shadow:
 			inset 0 0 0 0 var(--portfolio-white),

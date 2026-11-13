@@ -48,11 +48,13 @@
 	});
 </script>
 
-<section class="quote-section" bind:this={section} aria-label="My approach">
+<section class="quote-section layout-block-inner" bind:this={section} aria-label="My approach">
 	<h3 bind:this={quote} class="quote-text">
-		{#each words as word, index (`${index}-${word}`)}
-			<span class="quote-word">{word}{index < words.length - 1 ? '\u00a0' : ''}</span>
-		{/each}
+		<span class="quote-title">
+			{#each words as word, index (`${index}-${word}`)}
+				<span class="quote-word">{word}{index < words.length - 1 ? '\u00a0' : ''}</span>
+			{/each}
+		</span>
 	</h3>
 </section>
 
@@ -68,17 +70,21 @@
 		position: sticky;
 		top: 0;
 		display: flex;
-		flex-wrap: wrap;
+		flex-direction: column;
+		width: 100%;
 		min-height: 100svh;
-		align-items: center;
 		justify-content: center;
+		align-items: center;
 		margin: 0;
-		padding: 0 var(--portfolio-gutter);
-		font-size: clamp(2.4rem, 3.8vw, 4rem);
+		font-size: 3.8vw;
 		font-weight: 550;
-		letter-spacing: -0.06em;
-		line-height: 1.2;
+		line-height: 1.3;
 		text-align: center;
+	}
+
+	.quote-title {
+		display: block;
+		width: 63%;
 		perspective: 1000px;
 	}
 
@@ -88,16 +94,13 @@
 	}
 
 	@media (max-width: 811px) {
-		.quote-section {
-			height: 200svh;
+		.quote-title {
+			width: 100%;
 		}
 
 		.quote-text {
-			display: block;
-			padding: 0 var(--portfolio-gutter);
-			font-size: clamp(2.2rem, 7vw, 3.2rem);
-			text-align: left;
-			line-height: 1.15;
+			font-size: 7vw;
+			line-height: 1.3;
 		}
 	}
 </style>

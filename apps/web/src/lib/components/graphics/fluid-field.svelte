@@ -223,6 +223,11 @@
 		const swirl = 3;
 		const pressure = 0;
 		const radius = isMobile ? 0.11 : 0.14;
+		const edgeMarginY = Math.min(0.45, Math.sqrt((radius / 100) * 5));
+		const edgeMarginX = Math.min(
+			0.45,
+			edgeMarginY / (window.innerWidth / window.innerHeight)
+		);
 		const pointerEvents: Splat[] = [];
 		const previousPointer = new Vector2();
 		const geometry = new PlaneGeometry(2, 2);
@@ -304,7 +309,7 @@
 			uCurlValue: new Uniform(1),
 			dt: new Uniform(0.016),
 			uDissipation: new Uniform(1),
-			uIntensity: new Uniform(5 * 0.0001),
+			uIntensity: new Uniform(0.02),
 			uBackgroundColor: new Uniform(portfolioFluidBackground)
 		};
 
@@ -345,7 +350,6 @@
 			setTarget(renderTarget.write);
 			renderTarget.swap();
 		};
-		const mainScroller = document.getElementById('main-content');
 		const onPointerMove = (event: PointerEvent): void => {
 			if (!event.isPrimary) return;
 			const clientX = event.clientX || 0;
@@ -360,8 +364,11 @@
 
 			previousPointer.set(clientX, clientY);
 			pointerEvents.push({
-				mouseX: clientX / window.innerWidth,
-				mouseY: 1 - clientY / window.innerHeight,
+				mouseX: Math.min(1 - edgeMarginX, Math.max(edgeMarginX, clientX / window.innerWidth)),
+				mouseY: Math.min(
+					1 - edgeMarginY,
+					Math.max(edgeMarginY, 1 - clientY / window.innerHeight)
+				),
 				velocityX: deltaX * force,
 				velocityY: -deltaY * force
 			});
@@ -457,7 +464,7 @@
 		};
 
 		window.addEventListener('resize', resize, { passive: true });
-		mainScroller?.addEventListener('pointermove', onPointerMove, { passive: true });
+		window.addEventListener('pointermove', onPointerMove, { passive: true });
 		document.addEventListener('visibilitychange', onVisibilityChange);
 		resize();
 
@@ -465,7 +472,7 @@
 			disposed = true;
 			if (frame) cancelAnimationFrame(frame);
 			window.removeEventListener('resize', resize);
-			mainScroller?.removeEventListener('pointermove', onPointerMove);
+			window.removeEventListener('pointermove', onPointerMove);
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 			geometry.dispose();
 			for (const material of Object.values(materials)) material.dispose();
