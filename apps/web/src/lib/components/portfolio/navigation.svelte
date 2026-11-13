@@ -79,7 +79,7 @@
 	}
 
 	$effect(() => {
-		if (!menu || !header || !stage || (!open && !timeline)) return;
+		if (!menu || !header || !stage || !ready) return;
 
 		if (!timeline) {
 			const menuItems = menu.querySelectorAll<HTMLElement>('.menu-list:first-child, .menu-list-item');
