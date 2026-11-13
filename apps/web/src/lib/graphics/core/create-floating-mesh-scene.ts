@@ -13,14 +13,16 @@ import {
 	Quaternion,
 	Scene,
 	SphereGeometry,
-	Vector2,
 	Vector3,
 	WebGLRenderer
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const accents = ['#8a2be2', '#ff1493', '#ffff00', '#dc143c'];
-const dark = new Color('#1a1a1a');
+function readColorToken(name: string): Color {
+	const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+	if (!value) throw new Error(`Missing color token: ${name}`);
+	return new Color(value);
+}
 
 type FloatingBall = {
 	position: Vector3;
@@ -31,29 +33,31 @@ type FloatingBall = {
 	color: Color;
 };
 
-function createBalls(count: number, transparentCount: number): FloatingBall[] {
+function createBalls(
+	count: number,
+	transparentCount: number,
+	dark: Color,
+	firstAccent: Color
+): FloatingBall[] {
 	const mobile = window.matchMedia('(max-width: 811px)').matches;
 	const fixedDarkCount = mobile ? 4 : 7;
+	const spread = (range: number): number => (Math.random() - 0.5) * range;
 	return Array.from({ length: count }, (_, index) => ({
-		position: new Vector3(
-			(Math.random() - 0.5) * 5,
-			(Math.random() - 0.5) * 4,
-			(Math.random() - 0.5) * 3
-		),
+		position: new Vector3(spread(mobile ? 10 : 20), spread(10), spread(20)),
 		velocity: new Vector3(),
 		offset: new Vector3(
-			(Math.random() - 0.5) * (mobile ? 7 : 9),
-			(Math.random() - 0.5) * 8,
-			(Math.random() - 0.5) * 8
+			spread(mobile ? 14 : 40),
+			spread(10),
+			spread(10)
 		),
-		factor: 20 + Math.random() * 80,
-		radius: 0.34 + Math.random() * 0.65,
+		factor: 20 + Math.floor(Math.random() * 81),
+		radius: mobile ? 0.8 : 1,
 		color:
 			index < fixedDarkCount
 				? dark.clone()
 				: index < count - transparentCount
-					? new Color(accents[0])
-					: new Color('#c7d4ca')
+					? firstAccent.clone()
+					: dark.clone()
 	}));
 }
 
@@ -83,7 +87,7 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 
 	const scene = new Scene();
 	const camera = new PerspectiveCamera(20, 1, 0.1, 100);
-	camera.position.set(0, 0, 22);
+	camera.position.set(0, 0, 20);
 	scene.add(new AmbientLight(0xffffff, Math.PI));
 
 	const keyLight = new DirectionalLight(0xffffff, 3.2);
@@ -104,9 +108,16 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 	const count = window.matchMedia('(max-width: 811px)').matches ? 12 : 18;
 	const transparentCount = window.matchMedia('(max-width: 811px)').matches ? 3 : 5;
 	const fixedDarkCount = window.matchMedia('(max-width: 811px)').matches ? 4 : 7;
-	const balls = createBalls(count, transparentCount);
+	const accents: [Color, Color, Color, Color] = [
+		readColorToken('--portfolio-mesh-accent-1'),
+		readColorToken('--portfolio-mesh-accent-2'),
+		readColorToken('--portfolio-mesh-accent-3'),
+		readColorToken('--portfolio-mesh-accent-4')
+	];
+	const dark = readColorToken('--portfolio-mesh-dark');
+	const balls = createBalls(count, transparentCount, dark, accents[0]);
 	const normalCount = count - transparentCount;
-	const geometry = new SphereGeometry(1, 28, 22);
+	const geometry = new SphereGeometry(1, 32, 16);
 	const normalMesh = new InstancedMesh(
 		geometry,
 		new MeshStandardMaterial({ roughness: 0.5, metalness: 0.2, vertexColors: true }),
@@ -115,14 +126,15 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 	const glassMesh = new InstancedMesh(
 		geometry,
 		new MeshPhysicalMaterial({
-			color: '#d9e8e4',
+			color: readColorToken('--portfolio-mesh-glass'),
 			metalness: 0.08,
-			roughness: 0.06,
+			roughness: 0,
 			transmission: 1,
-			thickness: 1.6,
+			thickness: 4,
 			ior: 1.5,
 			clearcoat: 1,
-			clearcoatRoughness: 0.08,
+			clearcoatRoughness: 0,
+			attenuationDistance: 0.5,
 			envMapIntensity: 1.3
 		}),
 		transparentCount
@@ -139,10 +151,6 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 	normalMesh.instanceColor?.setUsage(DynamicDrawUsage);
 	scene.add(normalMesh, glassMesh);
 
-	const pointer = new Vector2(10, 10);
-	const pointerWorld = new Vector3();
-	const rayPlane = new Vector3();
-	const hitPlane = new Vector3(0, 0, 0);
 	const matrix = new Matrix4();
 	const rotation = new Quaternion();
 	const scale = new Vector3();
@@ -161,25 +169,13 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 		renderer.setSize(width, height, false);
 	};
 
-	const movePointer = (event: PointerEvent): void => {
-		const bounds = host.getBoundingClientRect();
-		if (!bounds.width || !bounds.height) return;
-		pointer.set(
-			((event.clientX - bounds.left) / bounds.width) * 2 - 1,
-			-((event.clientY - bounds.top) / bounds.height) * 2 + 1
-		);
-	};
-
 	const render = (now: number): void => {
 		frame = 0;
 		if (disposed || document.hidden || !visible) return;
 		const delta = Math.min((now - lastTime) / 1000, 0.04);
 		lastTime = now;
 		const elapsed = (now - startTime) * 0.001;
-		const targetAccent = new Color(accents[Math.floor(elapsed / 5) % accents.length]);
-		const bounds = host.getBoundingClientRect();
-		rayPlane.set(pointer.x * camera.aspect, pointer.y, 0.5).unproject(camera);
-		pointerWorld.copy(rayPlane).sub(camera.position).multiplyScalar(-camera.position.z / rayPlane.z).add(camera.position);
+		const targetAccent = accents[Math.floor(elapsed / 5) % accents.length];
 
 		for (let index = 0; index < balls.length; index += 1) {
 			const ball = balls[index];
@@ -190,18 +186,9 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 				Math.sin(t) + Math.cos(t * 2) / 10 + ball.offset.z + Math.cos((t / 10) * ball.factor) + (Math.sin(t * 3) * ball.factor) / 4
 			);
 			const direction = target.sub(ball.position);
-			ball.velocity.addScaledVector(direction, delta * 0.55);
-			ball.velocity.multiplyScalar(Math.max(0, 1 - delta * 0.42));
-
-			if (pointer.x < 9 && bounds.width && bounds.height) {
-				const away = ball.position.clone().sub(pointerWorld);
-				const distance = away.length();
-				if (distance < 3.2 && distance > 0) {
-					ball.velocity.addScaledVector(away.normalize(), (3.2 - distance) * delta * 7);
-				}
-			}
-
-			ball.position.addScaledVector(ball.velocity, delta * 2.4);
+			ball.velocity.addScaledVector(direction.normalize(), 0.5);
+			ball.velocity.multiplyScalar(1 / (1 + 50 * delta));
+			ball.position.addScaledVector(ball.velocity, delta);
 			if (index < normalCount) {
 				if (index >= fixedDarkCount) {
 					ball.color.lerp(targetAccent, Math.min(1, delta * 1.6));
@@ -251,7 +238,6 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 		}
 	});
 	intersection.observe(host);
-	host.addEventListener('pointermove', movePointer, { passive: true });
 	document.addEventListener('visibilitychange', onVisibility);
 	resize();
 	render(startTime);
@@ -262,7 +248,6 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 		if (frame) cancelAnimationFrame(frame);
 		resizeObserver.disconnect();
 		intersection?.disconnect();
-		host.removeEventListener('pointermove', movePointer);
 		document.removeEventListener('visibilitychange', onVisibility);
 		geometry.dispose();
 		normalMesh.material.dispose();

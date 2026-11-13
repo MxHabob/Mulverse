@@ -15,6 +15,17 @@
 
 	let host: HTMLDivElement;
 
+	function readRgbToken(name: string): Vector3 {
+		const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+		const match = /^#([0-9a-f]{6})$/i.exec(value);
+		if (!match) throw new Error(`Invalid color token: ${name}`);
+		return new Vector3(
+			Number.parseInt(match[1].slice(0, 2), 16) / 255,
+			Number.parseInt(match[1].slice(2, 4), 16) / 255,
+			Number.parseInt(match[1].slice(4, 6), 16) / 255
+		);
+	}
+
 	const vertexShader = `
 		varying vec2 vUv;
 
@@ -134,10 +145,16 @@
 		const geometry = new PlaneGeometry(2, 2);
 		const uniforms = {
 			uTime: new Uniform(0),
-			uColor1: new Uniform(new Vector3(63 / 255, 63 / 255, 63 / 255)),
-			uColor2: new Uniform(new Vector3(38 / 255, 38 / 255, 38 / 255)),
-			uColor3: new Uniform(new Vector3(9 / 255, 5 / 255, 12 / 255)),
-			uColorAccent: new Uniform(new Color(20, 20, 20)),
+			uColor1: new Uniform(readRgbToken('--portfolio-wave-color-1')),
+			uColor2: new Uniform(readRgbToken('--portfolio-wave-color-2')),
+			uColor3: new Uniform(readRgbToken('--portfolio-wave-color-3')),
+			uColorAccent: new Uniform(
+				new Color(
+					getComputedStyle(document.documentElement)
+						.getPropertyValue('--portfolio-wave-color-accent')
+						.trim()
+				)
+			),
 			uPlaneRes: new Uniform(new Vector2(window.innerWidth, window.innerHeight)),
 			uMouse2D: new Uniform(new Vector2(1, 1)),
 			uLinesBlur: new Uniform(0.49),
@@ -218,7 +235,7 @@
 <style>
 	.background-field {
 		position: fixed;
-		z-index: 0;
+		z-index: var(--portfolio-layer-background);
 		inset: 0;
 		overflow: hidden;
 		pointer-events: none;

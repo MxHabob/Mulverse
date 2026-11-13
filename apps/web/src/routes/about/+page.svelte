@@ -45,8 +45,8 @@
 
 <style>
 	.about-page {
-		background: #f0f4f1;
-		color: #28282b;
+		background: var(--portfolio-white);
+		color: var(--portfolio-ink);
 	}
 
 	.eyebrow {
@@ -55,7 +55,7 @@
 	}
 
 	.about-hero {
-		padding: clamp(9rem, 18vh, 15rem) var(--page-gutter) 0;
+		padding: clamp(9rem, 18vh, 15rem) var(--portfolio-gutter) 0;
 	}
 
 	.about-hero h1 {
@@ -76,7 +76,7 @@
 		min-height: 26rem;
 		overflow: hidden;
 		border-radius: clamp(0.7rem, 1.5vw, 1.5rem);
-		background: #d7d9d4;
+		background: var(--portfolio-gray);
 	}
 
 	.about-portrait img {
@@ -98,7 +98,7 @@
 	}
 
 	.story-section {
-		padding: clamp(6rem, 13vw, 13rem) var(--page-gutter);
+		padding: clamp(6rem, 13vw, 13rem) var(--portfolio-gutter);
 	}
 
 	.story-section > .eyebrow {
@@ -131,7 +131,7 @@
 
 	.services-section {
 		background: #e4e9e4;
-		padding: clamp(5rem, 10vw, 10rem) var(--page-gutter);
+		padding: clamp(5rem, 10vw, 10rem) var(--portfolio-gutter);
 	}
 
 	.services-section h2 {

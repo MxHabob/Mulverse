@@ -49,14 +49,14 @@
 
 <style>
 	.project-page {
-		--project-color: #28282b;
-		--project-accent: #f0f4f1;
-		background: #f0f4f1;
-		color: #28282b;
+		--project-color: var(--portfolio-ink);
+		--project-accent: var(--portfolio-white);
+		background: var(--portfolio-white);
+		color: var(--portfolio-ink);
 	}
 
 	.project-hero {
-		padding: clamp(7rem, 13vh, 11rem) var(--page-gutter) 0;
+		padding: clamp(7rem, 13vh, 11rem) var(--portfolio-gutter) 0;
 	}
 
 	.back-link,
@@ -108,7 +108,7 @@
 	}
 
 	.project-intro {
-		padding: clamp(6rem, 11vw, 11rem) var(--page-gutter);
+		padding: clamp(6rem, 11vw, 11rem) var(--portfolio-gutter);
 	}
 
 	.project-intro > .eyebrow {
@@ -141,7 +141,7 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: clamp(0.6rem, 1.5vw, 1.5rem);
-		padding: 0 var(--page-gutter);
+		padding: 0 var(--portfolio-gutter);
 	}
 
 	.project-gallery figure {
@@ -175,7 +175,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 1.5rem;
-		margin: clamp(5rem, 10vw, 10rem) var(--page-gutter);
+		margin: clamp(5rem, 10vw, 10rem) var(--portfolio-gutter);
 		border-top: 1px solid rgb(40 40 43 / 25%);
 		padding-top: 1rem;
 	}

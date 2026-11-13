@@ -72,7 +72,7 @@
 					mainScroller,
 					{
 						scale: 0.9,
-						border: '2px solid #f0f4f1',
+						border: '2px solid var(--portfolio-white)',
 						borderRadius: '1.3888888889vw',
 						duration: 0.5
 					},
@@ -92,7 +92,7 @@
 			scale: 0.9,
 			opacity: 1,
 			height: '100%',
-			border: '2px solid #f0f4f1',
+			border: '2px solid var(--portfolio-white)',
 			borderRadius: '1.3888888889vw',
 			pointerEvents: 'none'
 		});
@@ -187,7 +187,7 @@
 			scale: 0.9,
 			opacity: 1,
 			height: '100%',
-			border: '2px solid #f0f4f1',
+			border: '2px solid var(--portfolio-white)',
 			borderRadius: '1.3888888889vw',
 			pointerEvents: 'none'
 		});
@@ -259,7 +259,7 @@
 <style>
 	.page-stage {
 		position: relative;
-		z-index: 2;
+		z-index: var(--portfolio-layer-page);
 		width: 100%;
 		height: 100svh;
 		overflow: hidden;
@@ -268,7 +268,7 @@
 
 	.page-stage::before {
 		position: fixed;
-		z-index: 9999;
+		z-index: var(--portfolio-layer-noise);
 		top: 0;
 		left: 0;
 		width: calc(100% + 20rem);
@@ -282,7 +282,7 @@
 
 	.main-content {
 		position: absolute;
-		z-index: 1;
+		z-index: var(--portfolio-layer-content);
 		inset: 0;
 		width: 100%;
 		height: 100svh !important;
@@ -299,7 +299,7 @@
 
 	.scrollbar {
 		position: fixed;
-		z-index: 10;
+		z-index: var(--portfolio-layer-scrollbar);
 		top: 10svh;
 		right: 1vw;
 		width: 0.25vw;
@@ -318,12 +318,12 @@
 		width: 100%;
 		height: 6svh;
 		border-radius: 0.15vw;
-		background: #f0f4f1;
+		background: var(--portfolio-white);
 	}
 
 	.skip-link {
 		position: fixed;
-		z-index: 110;
+		z-index: var(--portfolio-layer-accessibility);
 		inset-block-start: 1rem;
 		inset-inline-start: 1rem;
 		transform: translateY(-160%);

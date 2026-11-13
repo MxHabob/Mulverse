@@ -80,10 +80,10 @@
 <style>
 	.about-section {
 		position: relative;
-		padding: calc(var(--layout-columns-gap) * 6) var(--layout-margin)
-			calc(var(--layout-columns-gap) * 2);
-		background: #f0f4f1;
-		box-shadow: 0 0 0 calc(var(--layout-columns-gap) * 0.5) #f0f4f1;
+		padding: calc(var(--portfolio-layout-columns-gap) * 6) var(--portfolio-layout-margin)
+			calc(var(--portfolio-layout-columns-gap) * 2);
+		background: var(--portfolio-white);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-white);
 	}
 
 	.about-heading {
@@ -134,7 +134,7 @@
 		overflow: hidden;
 		aspect-ratio: 0.82;
 		border-radius: clamp(0.75rem, 1.5vw, 1.5rem);
-		background: #d7d9d4;
+		background: var(--portfolio-gray);
 	}
 
 	.portrait img {

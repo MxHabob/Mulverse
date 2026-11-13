@@ -23,8 +23,7 @@
 		inset: 0;
 		overflow: hidden;
 		border-radius: inherit;
-		background:
-			radial-gradient(ellipse at 42% 42%, rgb(91 108 100 / 24%), transparent 42%),
-			linear-gradient(145deg, #1d2020, #090b0b 70%);
+		background: transparent;
+		pointer-events: none;
 	}
 </style>

@@ -61,7 +61,7 @@
 		position: relative;
 		width: 100%;
 		height: 300svh;
-		background: #f0f4f1;
+		background: var(--portfolio-white);
 	}
 
 	.quote-text {
@@ -73,7 +73,7 @@
 		align-items: center;
 		justify-content: center;
 		margin: 0;
-		padding: 0 var(--page-gutter);
+		padding: 0 var(--portfolio-gutter);
 		font-size: clamp(2.4rem, 3.8vw, 4rem);
 		font-weight: 550;
 		letter-spacing: -0.06em;
@@ -94,7 +94,7 @@
 
 		.quote-text {
 			display: block;
-			padding: 0 var(--page-gutter);
+			padding: 0 var(--portfolio-gutter);
 			font-size: clamp(2.2rem, 7vw, 3.2rem);
 			text-align: left;
 			line-height: 1.15;

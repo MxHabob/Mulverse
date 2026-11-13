@@ -85,8 +85,8 @@
 		height: 100svh;
 		min-height: 38rem;
 		overflow: hidden;
-		background: #f0f4f1;
-		color: #28282b;
+		background: var(--portfolio-white);
+		color: var(--portfolio-ink);
 	}
 
 	.pre-footer-copy {
@@ -122,11 +122,11 @@
 		z-index: 1;
 		display: grid;
 		grid-template-columns: repeat(16, minmax(0, 1fr));
-		column-gap: var(--page-gutter);
+		column-gap: var(--portfolio-gutter);
 		overflow: hidden;
-		background: #28282b;
+		background: var(--portfolio-ink);
 		padding-top: clamp(3rem, 6vw, 6rem);
-		color: #f0f4f1;
+		color: var(--portfolio-white);
 	}
 
 	.footer-column,
@@ -233,8 +233,8 @@
 		margin-bottom: 0.4rem;
 		overflow: hidden;
 		border-radius: 50%;
-		background: #f0f4f1;
-		color: #28282b;
+		background: var(--portfolio-white);
+		color: var(--portfolio-ink);
 		font-size: 1.5rem;
 		transition: background-color 300ms ease;
 	}

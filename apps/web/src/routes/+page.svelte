@@ -24,7 +24,7 @@
 
 <style>
 	.portfolio-home {
-		background: #f0f4f1;
-		color: #28282b;
+		background: var(--portfolio-white);
+		color: var(--portfolio-ink);
 	}
 </style>

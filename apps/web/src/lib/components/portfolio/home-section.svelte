@@ -3,7 +3,6 @@
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import FloatingMeshes from './floating-meshes.svelte';
-	import { reveal, revealWords } from './motion.js';
 
 	type GridPosition = {
 		index: number;
@@ -18,11 +17,12 @@
 	};
 
 	let hero: HTMLElement;
-	let art: HTMLDivElement;
 	let marquee: HTMLDivElement;
 	let marqueeTrack: HTMLDivElement;
 	let mask: SVGSVGElement;
 	let rectangleRefs = $state<SVGRectElement[]>([]);
+	let maskTimeline: gsap.core.Timeline | undefined;
+	let maskDelay: gsap.core.Tween | undefined;
 	let isMobile = $state(false);
 	let cells = $state<GridPosition[]>(desktopPositions());
 	let currentPositions = desktopPositions();
@@ -108,33 +108,30 @@
 		return groups;
 	}
 
-	function runMaskAnimation(context: gsap.Context): void {
+	function runMaskAnimation(): void {
 		const groups = performMoves();
 		if (!groups.length) {
-			context.add(() => gsap.delayedCall(2, () => runMaskAnimation(context)));
+			maskDelay = gsap.delayedCall(2, runMaskAnimation);
 			return;
 		}
 
-		context.add(() => {
-			const timeline = gsap.timeline({
-				id: 'hero-mask-movement',
-				onComplete: () => runMaskAnimation(context)
+		maskTimeline = gsap.timeline({
+			id: 'hero-mask-movement',
+			onComplete: runMaskAnimation
+		});
+		groups.forEach((group, groupIndex) => {
+			group.forEach((move, moveIndex) => {
+				const position = groupIndex === 0 && moveIndex === 0 ? 2 : moveIndex === 0 ? '>' : '<';
+				maskTimeline?.to(
+					rectangleRefs[move.index],
+					{
+						attr: { x: move.x, y: move.y },
+						duration: 1,
+						ease: 'power2.inOut'
+					},
+					position
+				);
 			});
-			groups.forEach((group, groupIndex) => {
-				group.forEach((move, moveIndex) => {
-					const position = groupIndex === 0 && moveIndex === 0 ? 2 : moveIndex === 0 ? '>' : '<';
-					timeline.to(
-						rectangleRefs[move.index],
-						{
-							attr: { x: move.x, y: move.y },
-							duration: 1,
-							ease: 'power2.inOut'
-						},
-						position
-					);
-				});
-			});
-			return timeline;
 		});
 	}
 
@@ -143,6 +140,8 @@
 		let context: gsap.Context | undefined;
 		const setup = async (): Promise<void> => {
 			context?.revert();
+			maskTimeline?.kill();
+			maskDelay?.kill();
 			isMobile = window.matchMedia('(max-width: 811px)').matches;
 			gridWidth = isMobile ? 20 : 16.67;
 			gridHeight = isMobile ? 20 : 50;
@@ -156,7 +155,7 @@
 			const activeContext = gsap.context(() => {}, hero);
 			context = activeContext;
 			activeContext.add(() => {
-				runMaskAnimation(activeContext);
+				runMaskAnimation();
 				const containerWidth = marquee.getBoundingClientRect().width;
 				const itemWidth = marqueeTrack.children[0]?.getBoundingClientRect().width ?? 0;
 				const initialOffset = containerWidth ? ((2 * itemWidth) / containerWidth) * -100 : -40;
@@ -182,37 +181,34 @@
 		return () => {
 			media.removeEventListener('change', setup);
 			context?.revert();
+			maskTimeline?.kill();
+			maskDelay?.kill();
 		};
 	});
 
 	function handlePointerEnter(): void {
 		gsap.to(mask, { autoAlpha: 0, duration: 0.5, overwrite: 'auto' });
-		gsap.to(marquee, { autoAlpha: 0, duration: 0.5, overwrite: 'auto' });
 	}
 
 	function handlePointerLeave(): void {
 		gsap.to(mask, { autoAlpha: 1, duration: 0.5, overwrite: 'auto' });
-		gsap.to(marquee, { autoAlpha: 1, duration: 0.5, overwrite: 'auto' });
 	}
 </script>
 
 <section class="hero" id="home" bind:this={hero}>
-	<div class="hero-heading page-grid">
-		<div class="hero-title" use:revealWords>
-			<h1>
-				<span class="title-line"><span data-word>Remarkable</span></span>
-				<span class="title-line title-bold"><span data-word>Virtual Experiences</span></span>
-			</h1>
+	<div class="hero-heading layout-grid-inner">
+		<div class="hero-title">
+			<h2>Remarkable</h2>
+			<h2 class="title-bold">Virtual Experiences</h2>
 		</div>
-		<p class="hero-intro" use:reveal>
+		<h6 class="hero-intro">
 			With years of experience, I create immersive digital environments that elevate your virtual
 			presence. Join me in redefining digital interaction.
-		</p>
+		</h6>
 	</div>
 
 	<div
 		class="hero-art"
-		bind:this={art}
 		role="presentation"
 		onmouseenter={handlePointerEnter}
 		onmouseleave={handlePointerLeave}
@@ -246,20 +242,21 @@
 				<rect x="0" y="0" width="100%" height="100.3%" class="mask-cover" mask="url(#hero-mask)" />
 			</svg>
 		</div>
-		<div class="hero-art-label"><span>INTERACTIVE WORLDS</span><span>SCROLL TO EXPLORE ↓</span></div>
 	</div>
 
 	{#if isMobile}
-		<p class="hero-intro-mobile" use:reveal>
+		<h6 class="hero-intro-mobile">
 			With years of experience, I create immersive digital environments that elevate your virtual
 			presence. Join me in redefining digital interaction.
-		</p>
+		</h6>
 	{/if}
 
 	<div class="infinite-container" bind:this={marquee} aria-hidden="true">
 		<div class="infinite-track" bind:this={marqueeTrack}>
 			{#each Array.from({ length: 5 }) as _, index (index)}
-				<span class:stroke={index % 2 === 0}>Scroll Down</span>
+				<div class:stroke={index % 2 === 0} class="infinite-item">
+					<span>Scroll Down</span>
+				</div>
 			{/each}
 		</div>
 	</div>
@@ -272,47 +269,37 @@
 		display: flex;
 		height: 100svh;
 		flex-direction: column;
-		overflow: hidden;
-		padding: calc(var(--page-gutter) + 3.1vw) var(--page-gutter) calc(var(--page-gutter) * 2);
+		padding: calc(var(--portfolio-layout-columns-gap) + 3.1vw) var(--portfolio-layout-margin)
+			calc(var(--portfolio-layout-columns-gap) * 2);
 		background: transparent;
 		box-shadow:
-			inset 0 calc(var(--layout-columns-gap) + 3.2vw) 0 0 #f0f4f1,
-			inset calc(var(--layout-margin) * -1.05) 0 0 0 #f0f4f1,
-			inset 0 calc(var(--layout-columns-gap) * -1.0065 * 2) 0 0 #f0f4f1,
-			inset calc(var(--layout-margin) * 1.05) 0 0 0 #f0f4f1;
+			inset 0 calc(var(--portfolio-layout-columns-gap) + 3.2vw) 0 0 var(--portfolio-white),
+			inset calc(var(--portfolio-layout-margin) * -1.05) 0 0 0 var(--portfolio-white),
+			inset 0 calc(var(--portfolio-layout-columns-gap) * -1.0065 * 2) 0 0 var(--portfolio-white),
+			inset calc(var(--portfolio-layout-margin) * 1.05) 0 0 0 var(--portfolio-white);
 	}
 
 	.hero-heading {
 		position: relative;
 		z-index: 1;
 		align-items: center;
-		flex: 0 0 auto;
-		padding: var(--layout-columns-gap) 0;
-		background: #f0f4f1;
+		flex: 0 1 auto;
+		padding: var(--portfolio-layout-columns-gap) 0;
+		background: var(--portfolio-white);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-white);
 	}
 
 	.hero-title {
+		display: flex;
+		flex-direction: column;
 		grid-column: 1 / 9;
-		overflow: hidden;
 	}
 
-	.hero-title h1 {
+	.hero-title h2 {
 		margin: 0;
-		font-size: clamp(2.8rem, 4.7vw, 5rem);
-		font-weight: 500;
-		letter-spacing: -0.065em;
-		line-height: 1.05;
-	}
-
-	.title-line {
-		display: block;
-		overflow: hidden;
-		perspective: 1000px;
-	}
-
-	.title-line [data-word] {
-		display: block;
-		transform-origin: left center;
+		font-size: 4.7vw;
+		font-weight: 550;
+		line-height: 1.2;
 	}
 
 	.title-bold {
@@ -321,21 +308,20 @@
 
 	.hero-intro {
 		grid-column: 11 / 17;
-		max-width: 27rem;
 		margin: 0;
-		font-size: clamp(0.85rem, 1.15vw, 1.1rem);
-		line-height: 1.45;
+		font-size: 1.5vw;
+		font-weight: 550;
+		line-height: 1.4;
 	}
 
 	.hero-art {
 		position: relative;
 		flex: 1 1 auto;
 		width: 100%;
-		min-height: 0;
-		border-radius: var(--layout-columns-gap, 1.3888888889vw);
-		background: #111;
-		box-shadow: 0 0 0 1vw #f0f4f1;
-		isolation: isolate;
+		height: 1px;
+		border-radius: var(--portfolio-layout-columns-gap, 1.3888888889vw);
+		background: transparent;
+		box-shadow: 0 0 0 1vw var(--portfolio-white);
 	}
 
 	.mask-wrapper {
@@ -359,54 +345,48 @@
 	}
 
 	.mask-cover {
-		fill: #f0f4f1;
+		fill: var(--portfolio-white);
 		-webkit-mask: url(#hero-mask);
 		mask: url(#hero-mask);
 	}
 
-	.hero-art-label {
-		position: absolute;
-		z-index: 5;
-		right: clamp(1rem, 2.5vw, 2.5rem);
-		bottom: clamp(1rem, 2.5vw, 2.5rem);
-		left: clamp(1rem, 2.5vw, 2.5rem);
-		display: flex;
-		justify-content: space-between;
-		color: rgb(240 244 241 / 75%);
-		font-size: 0.67rem;
-		letter-spacing: 0.12em;
-		pointer-events: none;
-	}
-
 	.infinite-container {
 		position: absolute;
-		z-index: 6;
-		right: var(--page-gutter);
+		right: var(--portfolio-layout-margin);
 		bottom: 0;
-		left: var(--page-gutter);
-		height: calc(var(--layout-columns-gap, 20px) * 2);
+		left: var(--portfolio-layout-margin);
+		height: calc(var(--portfolio-layout-columns-gap, 20px) * 2);
 		overflow: hidden;
-		background: #f0f4f1;
+		background: var(--portfolio-white);
 	}
 
 	.infinite-track {
 		display: flex;
-		width: max-content;
+		width: 100%;
 		height: 100%;
 		align-items: center;
-		gap: clamp(2rem, 5vw, 5rem);
 		white-space: nowrap;
 	}
 
-	.infinite-track span {
-		font-size: clamp(1rem, 1.4vw, 1.5rem);
-		font-weight: 650;
-		letter-spacing: 0.02em;
+	.infinite-item {
+		position: relative;
+		flex: 0 0 33%;
+		padding: 0;
+		line-height: 1;
+		text-align: center;
 	}
 
-	.infinite-track .stroke {
+	.infinite-item span {
+		position: relative;
+		z-index: 1;
+		display: inline-block;
+		font-size: 1vw;
+	}
+
+	.infinite-item.stroke {
 		color: transparent;
-		-webkit-text-stroke: 1px #28282b;
+		text-shadow: none;
+		-webkit-text-stroke: 0.12vw rgb(0 0 0 / 20%);
 	}
 
 	.hero-intro-mobile {
@@ -416,26 +396,26 @@
 	@media (max-width: 811px) {
 		.hero {
 			height: 100svh;
-			padding-top: calc(var(--page-gutter) + 6.5vw);
-			padding-bottom: calc(var(--page-gutter) * 2);
+			padding-top: calc(var(--portfolio-layout-columns-gap) + 6.5vw);
+			padding-bottom: calc(var(--portfolio-layout-columns-gap) * 2);
 			box-shadow:
-				inset 0 calc(var(--layout-columns-gap) + 6.6vw) 0 0 #f0f4f1,
-				inset calc(var(--layout-margin) * -1.1001) 0 0 0 #f0f4f1,
-				inset 0 calc(var(--layout-columns-gap) * -1.04 * 2) 0 0 #f0f4f1,
-				inset calc(var(--layout-margin) * 1.1001) 0 0 0 #f0f4f1;
+				inset 0 calc(var(--portfolio-layout-columns-gap) + 6.6vw) 0 0 var(--portfolio-white),
+				inset calc(var(--portfolio-layout-margin) * -1.1001) 0 0 0 var(--portfolio-white),
+				inset 0 calc(var(--portfolio-layout-columns-gap) * -1.04 * 2) 0 0 var(--portfolio-white),
+				inset calc(var(--portfolio-layout-margin) * 1.1001) 0 0 0 var(--portfolio-white);
 		}
 
 		.hero-heading {
-			padding: var(--layout-columns-gap) 0;
+			padding: var(--portfolio-layout-columns-gap) 0;
 		}
 
 		.hero-title {
 			grid-column: 1 / -1;
 		}
 
-		.hero-title h1 {
-			font-size: clamp(2.5rem, 9.4vw, 4.2rem);
-			line-height: 1.12;
+		.hero-title h2 {
+			font-size: 7.6vw;
+			line-height: 1.2;
 		}
 
 		.hero-intro {
@@ -444,20 +424,27 @@
 
 		.hero-art {
 			flex: 1 1 auto;
-			box-shadow: 0 0 0 2vw #f0f4f1;
-			border-radius: calc(var(--layout-columns-gap, 44px) * 0.5);
+			box-shadow: 0 0 0 2vw var(--portfolio-white);
+			border-radius: calc(var(--portfolio-layout-columns-gap, 44px) * 0.5);
 		}
 
 		.hero-intro-mobile {
 			display: block;
-			margin: 1rem 0 0;
-			background: #f0f4f1;
-			font-size: 0.82rem;
-			line-height: 1.45;
+			margin: 0;
+			padding-top: var(--portfolio-layout-columns-gap);
+			background: var(--portfolio-white);
+			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-white);
+			font-size: 3.4vw;
+			font-weight: 550;
+			line-height: 1.4;
 		}
 
 		.infinite-container {
-			height: calc(var(--layout-columns-gap, 44px) * 2);
+			height: calc(var(--portfolio-layout-columns-gap, 44px) * 2);
+		}
+
+		.infinite-item span {
+			font-size: 2vw !important;
 		}
 	}
 

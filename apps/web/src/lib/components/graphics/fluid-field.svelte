@@ -208,6 +208,14 @@
 
 	onMount(() => {
 		const isMobile = window.innerWidth < 812;
+		const portfolioWhite = new Color(
+			getComputedStyle(document.documentElement).getPropertyValue('--portfolio-white').trim()
+		);
+		const portfolioFluidBackground = new Color(
+			getComputedStyle(document.documentElement)
+				.getPropertyValue('--portfolio-fluid-background')
+				.trim()
+		);
 		const dyeResolution = isMobile ? 64 : 256;
 		const simulationResolution = isMobile ? 16 : 50;
 		const densityDissipation = isMobile ? 0.96 : 0.965;
@@ -288,7 +296,7 @@
 			tFluid: new Uniform(density.read.texture),
 			texelSize: new Uniform(new Vector2()),
 			uColor: new Uniform(new Vector3()),
-			uPostColor: new Uniform(new Color('#f0f4f1')),
+			uPostColor: new Uniform(portfolioWhite),
 			uPointer: new Uniform(new Vector2()),
 			uRadius: new Uniform(radius / 100),
 			aspectRatio: new Uniform(window.innerWidth / window.innerHeight),
@@ -297,7 +305,7 @@
 			dt: new Uniform(0.016),
 			uDissipation: new Uniform(1),
 			uIntensity: new Uniform(5 * 0.0001),
-			uBackgroundColor: new Uniform(new Color('#070410'))
+			uBackgroundColor: new Uniform(portfolioFluidBackground)
 		};
 
 		const createMaterial = (fragmentShader: string): ShaderMaterial =>
@@ -320,7 +328,7 @@
 			vorticity: createMaterial(shaders.vorticity),
 			post: createMaterial(shaders.post)
 		};
-		materials.splat.uniforms.uColor.value.set('#f0f4f1');
+		materials.splat.uniforms.uColor.value.set(portfolioWhite.r, portfolioWhite.g, portfolioWhite.b);
 		materials.post.uniforms.tFluid.value = density.read.texture;
 
 		const mesh = new Mesh(new PlaneGeometry(2, 2), materials.post);
@@ -481,7 +489,7 @@
 <style>
 	.fluid-field {
 		position: absolute;
-		z-index: 2;
+		z-index: var(--portfolio-layer-fluid);
 		inset: 0;
 		overflow: hidden;
 		pointer-events: none;

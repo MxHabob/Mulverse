@@ -83,7 +83,7 @@
 <style>
 	.clients-section {
 		position: relative;
-		padding: calc(var(--layout-columns-gap) * 2) var(--layout-margin);
+		padding: calc(var(--portfolio-layout-columns-gap) * 2) var(--portfolio-layout-margin);
 	}
 
 	.eyebrow,
@@ -133,12 +133,12 @@
 	.client-row:nth-child(2) .client-card {
 		grid-column: 12 / 17;
 		grid-row: 1;
-		margin-top: calc(var(--page-gutter) * 2);
+		margin-top: calc(var(--portfolio-gutter) * 2);
 	}
 
 	.client-row:nth-child(3) .client-card {
 		grid-column: 6 / 11;
-		margin-top: calc(var(--page-gutter) * 2);
+		margin-top: calc(var(--portfolio-gutter) * 2);
 	}
 
 	.client-row:nth-child(1) .client-copy {
@@ -170,7 +170,7 @@
 		position: relative;
 		z-index: 2;
 		max-width: 32rem;
-		background: #f0f4f1;
+		background: var(--portfolio-white);
 	}
 
 	.client-year {

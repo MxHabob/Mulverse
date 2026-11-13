@@ -67,12 +67,12 @@
 <style>
 	.loader-overlay {
 		position: fixed;
-		z-index: 100;
+		z-index: var(--portfolio-layer-loader);
 		inset: 0;
 		display: grid;
 		place-items: center;
 		overflow: hidden;
-		background: #f0f4f1;
+		background: var(--portfolio-white);
 		color: #020002;
 	}
 

@@ -18,6 +18,6 @@
 	.projects-page {
 		min-height: 100svh;
 		padding-top: clamp(6rem, 12vh, 10rem);
-		background: #f0f4f1;
+		background: var(--portfolio-white);
 	}
 </style>

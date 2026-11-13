@@ -155,6 +155,62 @@
 	--sidebar-ring: oklch(0.58 0.13 151);
 }
 
+:root {
+	--portfolio-white: #f0f4f1;
+	--portfolio-ink: #28282b;
+	--portfolio-gray: #d7d9d4;
+	--portfolio-selection: #a7baab;
+	--portfolio-font-primary: 'Neue Haas Grotesk Display Pro', sans-serif;
+	--portfolio-fluid-background: #070410;
+	--portfolio-wave-color-1: #3f3f3f;
+	--portfolio-wave-color-2: #262626;
+	--portfolio-wave-color-3: #09050c;
+	--portfolio-wave-color-accent: #141414;
+	--portfolio-mesh-dark: #1a1a1a;
+	--portfolio-mesh-glass: #d9e8e4;
+	--portfolio-mesh-accent-1: #8a2be2;
+	--portfolio-mesh-accent-2: #ff1493;
+	--portfolio-mesh-accent-3: #ffff00;
+	--portfolio-mesh-accent-4: #dc143c;
+
+	--portfolio-layer-background: 0;
+	--portfolio-layer-content: 1;
+	--portfolio-layer-page: 2;
+	--portfolio-layer-fluid: 2;
+	--portfolio-layer-scrollbar: 10;
+	--portfolio-layer-navigation: 20;
+	--portfolio-layer-loader: 100;
+	--portfolio-layer-accessibility: 110;
+	--portfolio-layer-noise: 9999;
+
+	--portfolio-layout-columns-count: 6;
+	--portfolio-layout-columns-gap: 5.4187192118vw;
+	--portfolio-layout-margin: 5.4187192118vw;
+	--portfolio-layout-width: calc(100vw - (2 * var(--portfolio-layout-margin)));
+	--portfolio-layout-column-width: calc(
+		(
+			var(--portfolio-layout-width) -
+				((var(--portfolio-layout-columns-count) - 1) * var(--portfolio-layout-columns-gap))
+		) / var(--portfolio-layout-columns-count)
+	);
+	--portfolio-gutter: var(--portfolio-layout-margin);
+}
+
+@media (min-width: 812px) {
+	:root {
+		--portfolio-layout-columns-count: 16;
+		--portfolio-layout-columns-gap: 1.3888888889vw;
+		--portfolio-layout-margin: 3.3333333333vw;
+		--portfolio-layout-width: calc(100vw - (2 * var(--portfolio-layout-margin)));
+		--portfolio-layout-column-width: calc(
+			(
+				var(--portfolio-layout-width) -
+					((var(--portfolio-layout-columns-count) - 1) * var(--portfolio-layout-columns-gap))
+			) / var(--portfolio-layout-columns-count)
+		);
+	}
+}
+
 :root[data-contrast='high'] {
 	--muted-foreground: oklch(0.32 0 0);
 	--border: oklch(0.68 0 0);

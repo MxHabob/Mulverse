@@ -61,7 +61,7 @@
 					{
 						x: '-40vw',
 						scale: 0.9,
-						border: '2px solid #f0f4f1',
+						border: '2px solid var(--portfolio-white)',
 						borderRadius: '1.3888888889vw',
 						pointerEvents: 'none'
 					},
@@ -177,21 +177,21 @@
 <style>
 	.site-header {
 		position: fixed;
-		z-index: 20;
+		z-index: var(--portfolio-layer-navigation);
 		top: 0;
 		left: 0;
 		display: flex;
 		width: 100%;
 		align-items: center;
 		justify-content: space-between;
-		padding: clamp(1.25rem, 3vw, 2.8rem) var(--page-gutter);
+		padding: clamp(1.25rem, 3vw, 2.8rem) var(--portfolio-gutter);
 		opacity: 0;
 		pointer-events: none;
 		transition: color 200ms ease;
 	}
 
 	.site-header.menu-open {
-		color: #f0f4f1;
+		color: var(--portfolio-white);
 	}
 
 	.wordmark {
@@ -234,9 +234,9 @@
 		align-items: center;
 		border: 0;
 		border-radius: 9vw;
-		background: #28282b;
+		background: var(--portfolio-ink);
 		padding: 0 1.25vw;
-		color: #f0f4f1;
+		color: var(--portfolio-white);
 		font-size: clamp(0.65rem, 0.85vw, 0.9rem);
 		text-transform: uppercase;
 		perspective: 500px;
@@ -277,8 +277,8 @@
 		inset: 0 0 0 auto;
 		width: 40vw;
 		overflow: hidden;
-		background: #28282b;
-		color: #f0f4f1;
+		background: var(--portfolio-ink);
+		color: var(--portfolio-white);
 		visibility: hidden;
 	}
 
@@ -433,7 +433,7 @@
 		}
 
 		.sidebar-inner {
-			padding: 5.5rem var(--page-gutter) 2rem;
+			padding: 5.5rem var(--portfolio-gutter) 2rem;
 		}
 
 		.sidebar-column {
@@ -469,7 +469,7 @@
 
 		.menu-close {
 			top: 1.5rem;
-			right: var(--page-gutter);
+			right: var(--portfolio-gutter);
 			width: 2.25rem;
 		}
 	}
