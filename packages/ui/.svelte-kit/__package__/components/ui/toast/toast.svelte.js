@@ -21,7 +21,7 @@ function show(title, options = {}) {
             description: options.description,
             variant: options.variant ?? 'default',
             open: true,
-            duration: options.duration
+            duration: options.duration ?? 4000
         }
     });
     return id;

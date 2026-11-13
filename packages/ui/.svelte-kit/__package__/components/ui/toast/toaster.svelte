@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { Check, CircleAlert, Info, X } from '../../../icons/index.js';
-	import { fade, fly } from 'svelte/transition';
 	import {
 		toastEventName,
 		type ToastCommand,
@@ -23,8 +22,6 @@
 			'bottom-right': 'right-3 bottom-3 sm:right-4 sm:bottom-4'
 		}[position]
 	);
-	const animationOffset = $derived(position.startsWith('top-') ? -8 : 8);
-
 	function clearTimer(id: ToastId): void {
 		const timer = timers.get(id);
 		if (!timer) return;
@@ -53,11 +50,15 @@
 			return;
 		}
 
-		items = [command.toast, ...items].slice(0, 5);
+		const nextItems = [command.toast, ...items].slice(0, 5);
 		for (const item of items) {
-			if (item.id === command.toast.id && Number.isFinite(item.duration) && item.duration! > 0) {
-				timers.set(item.id, setTimeout(() => dismiss(item.id), item.duration));
-			}
+			if (!nextItems.some((nextItem) => nextItem.id === item.id)) clearTimer(item.id);
+		}
+		items = nextItems;
+
+		const duration = command.toast.duration;
+		if (duration !== undefined && Number.isFinite(duration) && duration > 0) {
+			timers.set(command.toast.id, setTimeout(() => dismiss(command.toast.id), duration));
 		}
 	}
 
@@ -78,48 +79,52 @@
 	aria-label="Notifications"
 >
 	{#each items as item (item.id)}
-		{#if item.open}
-			<div
-				class="pointer-events-auto flex items-start gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-floating"
-				data-variant={item.variant}
-				role="status"
-				aria-live={item.variant === 'error' ? 'assertive' : 'polite'}
-				in:fly={{ y: animationOffset, duration: 140 }}
-				out:fade={{ duration: 140 }}
+		<div
+			class="pointer-events-auto flex items-start gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-floating"
+			data-variant={item.variant}
+			role="status"
+			aria-live={item.variant === 'error' ? 'assertive' : 'polite'}
+			class:animate-in={item.open}
+			class:fade-in={item.open}
+			class:zoom-in-95={item.open}
+			class:animate-out={!item.open}
+			class:fade-out={!item.open}
+			class:zoom-out-95={!item.open}
+			aria-hidden={!item.open}
+			inert={!item.open}
+		>
+			<span
+				class={`mt-0.5 shrink-0 ${
+					item.variant === 'success'
+						? 'text-primary'
+						: item.variant === 'error' || item.variant === 'warning'
+							? 'text-destructive'
+							: 'text-muted-foreground'
+				}`}
+				aria-hidden="true"
 			>
-				<span
-					class={`mt-0.5 shrink-0 ${
-						item.variant === 'success'
-							? 'text-primary'
-							: item.variant === 'error' || item.variant === 'warning'
-								? 'text-destructive'
-								: 'text-muted-foreground'
-					}`}
-					aria-hidden="true"
-				>
-					{#if item.variant === 'success'}
-						<Check size={16} />
-					{:else if item.variant === 'error' || item.variant === 'warning'}
-						<CircleAlert size={16} />
-					{:else}
-						<Info size={16} />
-					{/if}
-				</span>
-				<div class="min-w-0 flex-1">
-					<p class="text-sm font-medium leading-5">{item.title}</p>
-					{#if item.description}
-						<p class="mt-1 text-xs leading-5 text-muted-foreground">{item.description}</p>
-					{/if}
-				</div>
-				<button
-					type="button"
-					class="shrink-0 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-					aria-label="Dismiss notification"
-					onclick={() => dismiss(item.id)}
-				>
-					<X size={14} />
-				</button>
+				{#if item.variant === 'success'}
+					<Check size={16} />
+				{:else if item.variant === 'error' || item.variant === 'warning'}
+					<CircleAlert size={16} />
+				{:else}
+					<Info size={16} />
+				{/if}
+			</span>
+			<div class="min-w-0 flex-1">
+				<p class="text-sm font-medium leading-5">{item.title}</p>
+				{#if item.description}
+					<p class="mt-1 text-xs leading-5 text-muted-foreground">{item.description}</p>
+				{/if}
 			</div>
-		{/if}
+			<button
+				type="button"
+				class="shrink-0 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+				aria-label="Dismiss notification"
+				onclick={() => dismiss(item.id)}
+			>
+				<X size={14} />
+			</button>
+		</div>
 	{/each}
 </div>

@@ -1,10 +1,6 @@
 <script lang="ts">
 	import { InteractionProvider, Toaster } from '@mulverse/ui';
 	import '../app.css';
-	import type { Path } from '$app/types';
-	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import { locales, localizeHref } from '#lib/paraglide/runtime.js';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 
@@ -19,11 +15,3 @@
 	{@render children()}
 	<Toaster />
 </InteractionProvider>
-
-<div style="display:none">
-	{#each locales as locale (locale)}
-		<a
-			href={resolve(localizeHref(page.url.pathname, { locale }) as Path)}
-		>{locale}</a>
-	{/each}
-</div>
