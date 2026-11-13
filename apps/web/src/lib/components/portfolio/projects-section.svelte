@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { featuredProjects, portfolioProjects } from './portfolio-data.js';
-	import { reveal, revealWords } from './motion.js';
 
 	type Props = {
 		allProjects?: boolean;
@@ -11,98 +10,253 @@
 
 	let { allProjects = false }: Props = $props();
 	let projects = $derived(allProjects ? portfolioProjects : featuredProjects);
+	let titleText = $derived(allProjects ? 'All Projects' : 'Selected Projects');
+	let titleCharacters = $derived(
+		[...titleText].map((character) => (character === ' ' ? '\u00a0' : character))
+	);
+	let isMobile = $state(false);
 	let root: HTMLElement;
-	let canvasRefs = $state<HTMLDivElement[]>([]);
+	let canvasRefs: (HTMLDivElement | undefined)[] = [];
+
+	function revealTitle(node: HTMLElement) {
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry.boundingClientRect.top > 0) {
+				node.classList.toggle('visible', entry.isIntersecting);
+			}
+		});
+		observer.observe(node);
+
+		return {
+			destroy() {
+				observer.disconnect();
+			}
+		};
+	}
+
+	function projectButton(node: HTMLAnchorElement) {
+		const ball = node.querySelector<HTMLElement>('.ball');
+		if (!ball) return;
+
+		let relX = 0;
+		let relY = 0;
+
+		const onMouseEnter = (event: MouseEvent): void => {
+			const bounds = node.getBoundingClientRect();
+			if (!bounds.width) return;
+
+			relY = event.clientY < bounds.top + bounds.height / 2 ? 0 : 100;
+			relX = ((event.pageX - bounds.left) / bounds.width) * 100;
+			gsap.set(ball, { top: `${relY}%`, left: `${relX}%` });
+		};
+		const onMouseLeave = (): void => {
+			gsap.to(ball, {
+				duration: 0.6,
+				top: `${relY}%`,
+				left: `${relX}%`,
+				ease: 'cubic-bezier(.4,0,.1,1)'
+			});
+		};
+
+		node.addEventListener('mouseenter', onMouseEnter);
+		node.addEventListener('mouseleave', onMouseLeave);
+
+		return {
+			destroy() {
+				node.removeEventListener('mouseenter', onMouseEnter);
+				node.removeEventListener('mouseleave', onMouseLeave);
+				gsap.killTweensOf(ball);
+			}
+		};
+	}
+
+	function registerCanvas(node: HTMLDivElement, index: number) {
+		canvasRefs[index] = node;
+		return {
+			destroy() {
+				canvasRefs[index] = undefined;
+			}
+		};
+	}
 
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
+		const media = window.matchMedia('(max-width: 811px)');
 		let context: gsap.Context | undefined;
-		const setup = (): void => {
+		let disposed = false;
+
+		const setupProjectAnimations = (): void => {
 			context?.revert();
 			context = gsap.context(() => {
-				const height = window.innerHeight;
 				canvasRefs.slice(0, -1).forEach((canvas, index) => {
+					if (!canvas) return;
 					gsap.set(canvas, { yPercent: 0 });
-					gsap.timeline({
-						scrollTrigger: {
-							id: `project-card-${index}`,
-							trigger: root,
-							scroller: document.getElementById('main-content') ?? undefined,
-							start: `top+=${height * index}`,
-							end: `+=${(canvasRefs.length - 1) * height}`,
-							scrub: true,
-							invalidateOnRefresh: true
-						}
-					}).to(canvas, { yPercent: 100, stagger: 1 });
+					gsap
+						.timeline({
+							scrollTrigger: {
+								id: `projectRef-${index}`,
+								trigger: root,
+								start: `top+=${window.innerHeight * index}`,
+								end: () => `+=${(canvasRefs.length - 1) * window.innerHeight}`,
+								scrub: true,
+								scroller: document.querySelector('main') ?? undefined,
+								invalidateOnRefresh: true
+							}
+						})
+						.to(canvas, { yPercent: 100, stagger: 1 });
 				});
 			}, root);
 		};
 
-		setup();
-		window.addEventListener('resize', setup, { passive: true });
+		const onResize = (): void => {
+			isMobile = media.matches;
+			void tick().then(() => {
+				if (!disposed) setupProjectAnimations();
+			});
+		};
+
+		isMobile = media.matches;
+		void tick().then(() => {
+			if (!disposed) setupProjectAnimations();
+		});
+		window.addEventListener('resize', onResize, { passive: true });
+
 		return () => {
-			window.removeEventListener('resize', setup);
+			disposed = true;
+			window.removeEventListener('resize', onResize);
 			context?.revert();
 		};
 	});
 </script>
 
-<section class="projects-section">
-	<div class="projects-heading page-grid">
-		<p class="eyebrow">{allProjects ? 'THE WORK / 01—05' : 'A FEW RECENT FAVOURITES'}</p>
-		<h2 use:revealWords>
-			{#if allProjects}
-				<span class="heading-word" data-word>All</span>
-				<span class="heading-word" data-word>Projects</span>
-			{:else}
-				<span class="heading-word" data-word>Selected</span>
-				<span class="heading-word" data-word>Projects</span>
-			{/if}
-		</h2>
-		{#if !allProjects}
-			<p class="heading-note" use:reveal>
-				A selection of digital experiences, made with care.
-			</p>
-		{/if}
-	</div>
-
-	<div class="project-list" bind:this={root}>
-		{#each projects as project, index (project.id)}
-			<a
-				class="project-card"
-				href={`/projects/${project.id}`}
-				aria-label={`Go ${project.title}`}
-				style={`--project-color: ${project.primary}; --card-index: ${index}; --wrap-height: ${index === projects.length - 1 ? 200 : 200 + 100 * index}svh; --wrap-top: ${index === 0 ? 0 : -100}svh`}
-			>
-				<div class="project-wrap">
-					<div class="project-container page-grid">
-						<div class="project-details">
-							<p>{project.date}</p>
-							<h3>{project.title}</h3>
-						</div>
-						<div class="image-container">
-							<img src={project.image} alt={project.title} loading={index === 0 ? 'eager' : 'lazy'} />
-						</div>
-					</div>
-				</div>
-				<div class="project-canvas" bind:this={canvasRefs[index]}>
-					<img src={project.image} alt="" loading={index === 0 ? 'eager' : 'lazy'} />
-				</div>
-			</a>
-		{/each}
-	</div>
-
-	{#if !allProjects}
-		<div class="button-container">
-			<a class="all-projects" href="/projects">All Projects <span>↗</span></a>
-		</div>
+<section class="titleContainer layout-grid-inner">
+	<h1 class="title" aria-label={titleText}>
+		<span class="titleReveal" use:revealTitle aria-hidden="true">
+			{#each titleCharacters as character, index}
+				<span class="char" style={`--i: ${index}`}>{character}</span>
+			{/each}
+		</span>
+	</h1>
+	{#if allProjects}
+		<p class="allProjectsEyebrow">THE WORK / 01—05</p>
 	{/if}
 </section>
 
+<section class="root layout-block-inner" bind:this={root}>
+	<div class="innerContainer">
+		{#each projects as project, index (project.id)}
+			{@const isLast = index === projects.length - 1}
+			{@const wrapHeight = isMobile
+				? isLast
+					? 100
+					: 200 + 100 * index
+				: isLast
+					? 200
+					: 200 + 100 * index}
+			{@const wrapTop = index === 0 ? 0 : isMobile ? -50 : -100}
+			<a
+				class="card"
+				href={`/projects/${project.id}`}
+				id={project.id}
+				aria-label={`Go ${project.title}`}
+				data-sveltekit-noscroll
+			>
+				<div class="projectsWrap" style={`height: ${wrapHeight}svh; top: ${wrapTop}svh`}>
+					<div class="container layout-grid-inner">
+						<div class="projectsDetails">
+							<h6 class="h6">{project.date}</h6>
+							<h3 class="h3">{project.title}</h3>
+						</div>
+						<div class="imageContainer">
+							<img src={project.image} alt={project.title} loading="lazy" />
+						</div>
+					</div>
+				</div>
+				<div class="canvas" use:registerCanvas={index}>
+					<img
+						class:firstCard={index === 0}
+						class:lastCard={isLast}
+						src={project.image}
+						alt={project.title}
+						loading="eager"
+						fetchpriority="high"
+					/>
+				</div>
+			</a>
+		{/each}
+
+		{#if !allProjects}
+			<div class="buttonContainer">
+				<a
+					class="btnPosnawr"
+					href="/projects"
+					aria-label="ALL PROJECTS"
+					data-sveltekit-noscroll
+					use:projectButton
+				>
+					<span class="labelClassic">ALL PROJECTS</span>
+					<svg class="arrowClassic" viewBox="0 0 26 27" aria-hidden="true">
+						<path
+							d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z"
+						/>
+					</svg>
+					<span class="ball" aria-hidden="true"></span>
+				</a>
+			</div>
+		{/if}
+	</div>
+</section>
+
 <style>
-	.projects-section {
+	.titleContainer {
+		align-items: center;
+		background-color: var(--portfolio-white);
+		padding-top: 0;
+		padding-bottom: 0;
+	}
+
+	.title {
+		grid-column: 1 / 10;
+		margin: 0;
+		padding-bottom: var(--portfolio-layout-columns-gap);
+		font-size: 6.7vw;
+		font-weight: 550;
+		line-height: 120%;
+	}
+
+	.titleReveal {
+		display: inline-block;
+	}
+
+	.char {
+		display: inline-block;
+		overflow: hidden;
+		opacity: 0;
+		transform: translateY(20%);
+	}
+
+	.titleReveal:global(.visible) > .char {
+		transition: 0.45s ease-in-out all;
+		transition-delay: calc(50ms * var(--i));
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	.allProjectsEyebrow {
+		grid-column: 12 / 17;
+		margin: 0;
+		padding-bottom: var(--portfolio-layout-columns-gap);
+		font-size: 0.68rem;
+		letter-spacing: 0.12em;
+		text-align: right;
+	}
+
+	.root {
 		position: relative;
-		padding: 0;
+		display: block;
+		width: 100%;
+		padding-top: 0;
+		padding-bottom: 0;
+		contain: paint;
 		box-shadow:
 			inset 0 0 0 0 var(--portfolio-white),
 			inset calc(var(--portfolio-layout-margin) * -1.0065) 0 0 0 var(--portfolio-white),
@@ -110,66 +264,45 @@
 			inset calc(var(--portfolio-layout-margin) * 1.0065) 0 0 0 var(--portfolio-white);
 	}
 
-	.projects-heading {
-		align-items: end;
-		margin: 0 var(--portfolio-gutter) clamp(2rem, 4vw, 4rem);
-	}
-
-	.eyebrow {
-		grid-column: 1 / 5;
-		font-size: 0.68rem;
-		letter-spacing: 0.12em;
-	}
-
-	.projects-heading h2 {
-		display: flex;
-		grid-column: 5 / 12;
-		gap: 0.2em;
-		overflow: hidden;
-		font-size: clamp(2.7rem, 6.7vw, 6.8rem);
-		font-weight: 550;
-		letter-spacing: -0.075em;
-		line-height: 1;
-	}
-
-	.heading-word {
-		display: inline-block;
-	}
-
-	.heading-note {
-		grid-column: 13 / 17;
-		max-width: 14rem;
-		font-size: 0.85rem;
-		line-height: 1.4;
-	}
-
-	.project-list {
-		position: relative;
+	.innerContainer {
 		width: 100%;
-		contain: paint;
+		display: block;
+		border-radius: var(--portfolio-layout-columns-gap);
+		box-shadow: 0 0 0 var(--portfolio-layout-columns-gap) var(--portfolio-white);
 	}
 
-	.project-card {
+	.card {
 		position: relative;
 		display: block;
 		width: 100%;
 		height: 100svh;
-		overflow: hidden;
-		background: var(--project-color);
+		padding: 0;
+		contain: paint;
+		cursor: pointer;
 	}
 
-	.project-wrap {
+	.card:hover .projectsDetails > h6,
+	.card:hover .projectsDetails > h3 {
+		color: var(--portfolio-ink);
+		text-shadow: 0.1vw 0.1vw 0.1vw var(--portfolio-white);
+	}
+
+	.card:hover .canvas {
+		will-change: transform;
+		opacity: 0.85;
+	}
+
+	.projectsWrap {
 		position: absolute;
 		z-index: 1;
-		top: var(--wrap-top);
-		right: 0;
 		left: 0;
+		right: 0;
 		width: 100%;
-		height: var(--wrap-height);
+		will-change: transform;
 		pointer-events: none;
 	}
 
-	.project-container {
+	.container {
 		position: sticky;
 		top: 0;
 		width: 100%;
@@ -178,157 +311,260 @@
 		transform: translateZ(0);
 	}
 
-	.project-details {
+	.projectsDetails {
 		display: flex;
 		grid-column: 2 / 9;
 		flex-direction: column;
-		gap: var(--portfolio-gutter);
+		gap: var(--portfolio-layout-columns-gap);
 	}
 
-	.project-details p,
-	.project-details h3 {
+	.projectsDetails > h6,
+	.projectsDetails > h3 {
 		margin: 0;
 		color: var(--portfolio-white);
-		text-shadow: 0 1px 5px rgb(0 0 0 / 25%);
-		transition: color 600ms cubic-bezier(0.4, 0, 0.1, 1);
+		text-shadow: none;
+		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
-	.project-details p {
-		font-size: 0.75rem;
-	}
-
-	.project-details h3 {
-		font-size: clamp(2.5rem, 3.8vw, 4rem);
+	.projectsDetails h6 {
+		font-size: 1.5vw;
 		font-weight: 550;
-		letter-spacing: -0.06em;
+		line-height: 140%;
 	}
 
-	.image-container {
-		position: relative;
+	.projectsDetails h3 {
+		font-size: 3.8vw;
+		font-weight: 550;
+		line-height: 130%;
+	}
+
+	.imageContainer {
+		position: absolute;
 		grid-column: 9 / 17;
 		width: 100%;
 		aspect-ratio: 1920 / 900;
-		overflow: hidden;
-		border-radius: clamp(0.6rem, 1.2vw, 1.25rem);
+		border-radius: var(--portfolio-layout-columns-gap);
 	}
 
-	.image-container img {
+	.imageContainer > img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
-		object-fit: cover;
+		border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
+		box-shadow: 0 0 0 0.01vw rgb(40 40 43 / 30%);
+		object-fit: fill;
 	}
 
-	.project-canvas {
+	.canvas {
 		position: absolute;
 		inset: 0;
 		will-change: transform;
 		opacity: 0.4;
-		transition: opacity 600ms cubic-bezier(0.4, 0, 0.1, 1);
+		transition: opacity 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
-	.project-canvas img {
+	.canvas > img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
+		border-radius: 0 !important;
 		object-fit: cover;
 	}
 
-	.project-card:hover .project-canvas {
-		opacity: 0.85;
+	.canvas > img.firstCard {
+		border-top-left-radius: var(--portfolio-layout-columns-gap) !important;
+		border-top-right-radius: var(--portfolio-layout-columns-gap) !important;
 	}
 
-	.project-card:hover .project-details p,
-	.project-card:hover .project-details h3 {
-		color: var(--portfolio-ink);
-		text-shadow: 0.1vw 0.1vw 0.1vw var(--portfolio-white);
+	.canvas > img.lastCard {
+		border-bottom-left-radius: var(--portfolio-layout-columns-gap) !important;
+		border-bottom-right-radius: var(--portfolio-layout-columns-gap) !important;
 	}
 
-	.button-container {
+	.buttonContainer {
 		display: flex;
+		width: 100%;
 		justify-content: center;
-		background: var(--portfolio-white);
-		padding: clamp(3rem, 7vw, 7rem) 0 clamp(1.5rem, 3vw, 3rem);
+		padding: calc(var(--portfolio-layout-columns-gap) * 4) 0
+			var(--portfolio-layout-columns-gap);
+		background-color: var(--portfolio-white);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.07) var(--portfolio-white);
 	}
 
-	.all-projects {
-		display: inline-flex;
+	.btnPosnawr {
+		position: relative;
+		display: flex;
+		height: 2.5vw;
 		align-items: center;
-		gap: 2rem;
-		border: 1px solid var(--portfolio-ink);
-		border-radius: 100px;
-		padding: 0.9rem 1.5rem;
-		font-size: 0.76rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		transition:
-			color 250ms ease,
-			background-color 250ms ease;
+		justify-content: center;
+		overflow: hidden;
+		gap: calc(var(--portfolio-layout-columns-gap) / 2);
+		border-radius: 9vw;
+		background-color: #f9f9f9;
+		padding: 0 1.25vw;
+		box-shadow:
+			0 0.32vw 0.52vw rgb(0 0 0 / 4%),
+			0 0.12vw 0.22vw rgb(0 0 0 / 4%);
 	}
 
-	.all-projects:hover {
-		background: var(--portfolio-ink);
-		color: var(--portfolio-white);
+	.labelClassic {
+		z-index: 2;
+		font-size: 0.85vw;
+		font-weight: 550;
+		line-height: 46%;
+		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
+	}
+
+	.arrowClassic {
+		position: absolute;
+		z-index: 2;
+		right: calc(var(--portfolio-layout-columns-gap) * -0.8);
+		width: 0.6vw;
+		height: 0.6vw;
+		fill: var(--portfolio-ink);
+		stroke: var(--portfolio-ink);
+		transform: rotate(-90deg);
+		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
+	}
+
+	.ball {
+		position: absolute;
+		z-index: 1;
+		display: block;
+		width: 0;
+		height: 0;
+		border-radius: 40vw;
+		background-color: #f2ffbd;
+		transform: translate(-50%, -50%);
+		transition:
+			width 0.6s cubic-bezier(0.4, 0, 0.1, 1),
+			height 0.6s cubic-bezier(0.4, 0, 0.1, 1);
+	}
+
+	.btnPosnawr:hover .ball {
+		z-index: 1;
+		width: 25vw;
+		height: 25vw;
+	}
+
+	.btnPosnawr:hover .labelClassic {
+		transform: translate3d(calc(var(--portfolio-layout-columns-gap) * -0.4), 0, 0);
+	}
+
+	.btnPosnawr:hover .arrowClassic {
+		transform: translate3d(calc(var(--portfolio-layout-columns-gap) * -1.3), 0, 0)
+			rotate(-90deg);
 	}
 
 	@media (max-width: 811px) {
-		.projects-heading {
-			gap: 1rem;
+		.title {
+			grid-column: 1 / 7;
+			font-size: 9.4vw;
+			line-height: 130%;
 		}
 
-		.eyebrow,
-		.projects-heading h2 {
-			grid-column: 1 / -1;
+		.allProjectsEyebrow {
+			grid-column: 1 / 7;
+			padding-bottom: var(--portfolio-layout-columns-gap);
+			text-align: left;
 		}
 
-		.projects-heading h2 {
-			font-size: clamp(2.8rem, 9.4vw, 4.5rem);
+		.root {
+			box-shadow:
+				0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-white),
+				inset calc(var(--portfolio-layout-margin) * -1.0065) 0 0 0 var(--portfolio-white),
+				inset calc(var(--portfolio-layout-margin) * 1.0065) 0 0 0 var(--portfolio-white);
 		}
 
-		.project-card {
+		.innerContainer {
+			display: flex;
+			flex-direction: column;
+			gap: var(--portfolio-layout-columns-gap);
+			border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
+			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-white);
+		}
+
+		.card {
+			height: 50svh;
+			border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
+			box-shadow: 0 0 0 var(--portfolio-layout-columns-gap) var(--portfolio-white);
+		}
+
+		.container {
 			height: 50svh;
 		}
 
-		.project-wrap {
-			height: var(--wrap-height);
-			top: var(--wrap-top);
-		}
-
-		.project-container {
-			height: 50svh;
-			align-items: center;
-		}
-
-		.project-details {
+		.projectsDetails {
 			position: absolute;
-			z-index: 2;
-			inset: auto 0 2rem;
-			grid-column: 1 / -1;
+			width: 100%;
+			height: 100%;
 			align-items: center;
-			gap: 0.5rem;
-			text-shadow: 0 1px 5px rgb(0 0 0 / 40%);
+			justify-content: flex-end;
+			gap: calc(var(--portfolio-layout-columns-gap) * 0.5);
+			grid-column: auto;
+			margin-bottom: calc(var(--portfolio-layout-columns-gap) * 2);
 		}
 
-		.project-details h3 {
-			font-size: clamp(1.8rem, 7vw, 3.5rem);
+		.projectsDetails h6 {
+			font-size: 3.4vw;
+			line-height: 140%;
 		}
 
-		.image-container {
-			position: absolute;
+		.projectsDetails h3 {
+			font-size: 7vw;
+			line-height: 130%;
+		}
+
+		.imageContainer {
 			top: 50%;
 			left: 50%;
 			width: 83%;
 			transform: translate(-50%, -50%);
 		}
 
-		.projects-heading .heading-note {
-			grid-column: 1 / -1;
+		.imageContainer > img {
+			border-radius: calc(var(--portfolio-layout-columns-gap) * 0.25);
 		}
-	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.project-canvas,
-		.project-details p,
-		.project-details h3 {
-			transition: none;
+		.canvas > img.firstCard {
+			border-top-left-radius: calc(var(--portfolio-layout-columns-gap) * 0.5) !important;
+			border-top-right-radius: calc(var(--portfolio-layout-columns-gap) * 0.5) !important;
+		}
+
+		.canvas > img.lastCard {
+			border-bottom-left-radius: calc(var(--portfolio-layout-columns-gap) * 0.5) !important;
+			border-bottom-right-radius: calc(var(--portfolio-layout-columns-gap) * 0.5) !important;
+		}
+
+		.btnPosnawr {
+			height: 9vw;
+			padding: 0 4vw;
+		}
+
+		.labelClassic {
+			font-size: 2.8vw;
+			line-height: 100%;
+		}
+
+		.arrowClassic {
+			width: 2vw;
+			height: 2vw;
+		}
+
+		.btnPosnawr:hover .ball {
+			width: 80vw;
+			height: 80vw;
+		}
+
+		.btnPosnawr:hover .labelClassic {
+			transform: translate3d(calc(var(--portfolio-layout-columns-gap) * -0.3), 0, 0);
+		}
+
+		.btnPosnawr:hover .arrowClassic {
+			transform: translate3d(calc(var(--portfolio-layout-columns-gap) * -1.2), 0, 0)
+				rotate(-90deg);
 		}
 	}
 </style>

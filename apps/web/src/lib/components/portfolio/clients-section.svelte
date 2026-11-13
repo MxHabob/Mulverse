@@ -1,228 +1,546 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import ClientBadge from './client-badge.svelte';
-	import { reveal, revealWords } from './motion.js';
+
+	const titleCharacters = [...'Clients'];
+	const descriptionLines = [
+		'Lorem ipsum dolor sit amet, consectetur',
+		'adipiscing elit. Sed do eiusmod tempor',
+		'incididunt ut labore et dolore magna aliqua.',
+		'Ut enim ad minim veniam, quis nostrud',
+		'exercitation ullamco laboris nisi ut aliquip',
+		'ex ea commodo consequat. Duis aute irure',
+		'dolor in reprehenderit in voluptate velit',
+		'esse cillum dolore eu fugiat nulla pariatur.'
+	];
 
 	let section: HTMLElement;
-	let textRefs = $state<HTMLDivElement[]>([]);
+	let isMobile = $state(false);
+	let textRefs: (HTMLDivElement | undefined)[] = [];
 
-	const clients = [
-		{ name: 'Company 1', year: '2024', badge: 1 },
-		{ name: 'Company 2', year: '2023', badge: 2 },
-		{ name: 'Company 3', year: '2021', badge: 3 }
-	] as const;
+	function bindText(node: HTMLDivElement, index: number) {
+		textRefs[index] = node;
+		return {
+			destroy() {
+				textRefs[index] = undefined;
+			}
+		};
+	}
+
+	function revealClient(node: HTMLElement) {
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry.boundingClientRect.top > 0) {
+				node.classList.toggle('visible', entry.isIntersecting);
+			}
+		});
+		observer.observe(node);
+
+		return {
+			destroy() {
+				observer.disconnect();
+			}
+		};
+	}
 
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
-		const mobile = window.matchMedia('(max-width: 811px)');
+		const media = window.matchMedia('(max-width: 811px)');
 		let context: gsap.Context | undefined;
-		const setup = (): void => {
+
+		const setupScrollAnimation = (): void => {
 			context?.revert();
-			if (mobile.matches) return;
+			if (isMobile) return;
+
 			context = gsap.context(() => {
 				textRefs.forEach((text, index) => {
-					gsap.fromTo(
-						text,
-						{ y: 0 },
-						{
-							y: `${30 + index * 5.555}vw`,
-							ease: 'none',
+					if (!text) return;
+
+					const viewportOffset = (percentage: number): number =>
+						(window.innerHeight * percentage) / 100;
+					gsap
+						.timeline({
 							scrollTrigger: {
 								trigger: section,
-								scroller: document.getElementById('main-content') ?? undefined,
-								start: `top+=${window.innerHeight * (index ? 0.35 + index * 0.0555 : -0.35)}`,
-								end: `bottom+=${window.innerHeight * 0.25}`,
+								start:
+									index === 0
+										? `top-=${viewportOffset(35)}`
+										: `top+=${viewportOffset(35 + 5.5555556 * index)}`,
+								end:
+									index === 0
+										? `bottom-=${viewportOffset(35 + 5.5555556 * index)}`
+										: `bottom+=${viewportOffset(25)}`,
+								toggleActions: 'play none reverse none',
 								scrub: true,
+								scroller: document.getElementById('main-content') ?? undefined,
 								invalidateOnRefresh: true
 							}
-						}
-					);
+						})
+						.to(text, { top: `${10 + 30 * index + 5.5555556 * index}vw` });
 				});
 			}, section);
 		};
 
-		setup();
-		mobile.addEventListener('change', setup);
+		isMobile = media.matches;
+		setupScrollAnimation();
+
+		const onResize = (): void => {
+			const nextIsMobile = media.matches;
+			if (nextIsMobile !== isMobile) {
+				isMobile = nextIsMobile;
+				void tick().then(setupScrollAnimation);
+				return;
+			}
+			setupScrollAnimation();
+		};
+
+		window.addEventListener('resize', onResize);
 		return () => {
-			mobile.removeEventListener('change', setup);
+			window.removeEventListener('resize', onResize);
 			context?.revert();
 		};
 	});
 </script>
 
-<section class="clients-section" bind:this={section}>
-	<div class="section-title page-grid">
-		<p class="eyebrow">CLIENTS / EXPERIENCE</p>
-		<h2 use:revealWords>
-			<span data-word>Clients</span>
-		</h2>
-	</div>
-
-	<div class="client-list">
-		{#each clients as client, index (client.name)}
-			<article class:reverse={index === 1} class="client-row">
-				<div class="client-card" style={`--card-rotation: ${index % 2 === 0 ? '-5deg' : '5deg'}`}>
-					<ClientBadge company={client.badge} label={client.name} />
-				</div>
-				<div class="client-copy" bind:this={textRefs[index]}>
-					<p class="client-year" use:reveal>{client.year}</p>
-					<h3 use:reveal>{client.name}</h3>
-					<p use:reveal>
-						Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-						incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
-						exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-					</p>
-				</div>
-			</article>
+{#snippet clientDescription()}
+	<div class="description-reveal reveal-group" use:revealClient>
+		{#each descriptionLines as line, index}
+			<div class="line-mask">
+				<div class="reveal-line" style={`--line-index: ${index}`}>{line}</div>
+			</div>
 		{/each}
 	</div>
+{/snippet}
+
+<section class="clients-section layout-grid-inner" bind:this={section}>
+	<h1 class="section-title">
+		<span class="title-characters reveal-group" use:revealClient>
+			{#each titleCharacters as character, index}
+				<span class="title-character" style={`--line-index: ${index}`}>
+					<span>{character}</span>
+				</span>
+			{/each}
+		</span>
+	</h1>
+
+	{#if isMobile}
+		<div class="mobile-empty"></div>
+		<div class="mobile-count">
+			<div class="reveal-group" use:revealClient>
+				<h6 class="reveal-line">2024</h6>
+			</div>
+		</div>
+	{/if}
+
+	<div class="badge-first">
+		<ClientBadge company={1} label="Company 1" />
+	</div>
+
+	{#if isMobile}
+		<div class="mobile-empty-second"></div>
+		<div class="mobile-text">
+			<div class="reveal-group" use:revealClient>
+				<h4 class="client-name reveal-line">Company 1</h4>
+			</div>
+			{@render clientDescription()}
+		</div>
+	{:else}
+		<div class="empty-first"></div>
+		<div class="first-text" use:bindText={0}>
+			<div class="reveal-group" use:revealClient>
+				<h6 class="reveal-line">2024</h6>
+			</div>
+			<div class="reveal-group" use:revealClient>
+				<h4 class="client-name reveal-line">Company 1</h4>
+			</div>
+			{@render clientDescription()}
+		</div>
+	{/if}
+
+	{#if isMobile}
+		<div class="mobile-empty"></div>
+		<div class="mobile-count">
+			<div class="reveal-group" use:revealClient>
+				<h6 class="reveal-line">2023</h6>
+			</div>
+		</div>
+	{:else}
+		<div class="empty-second"></div>
+	{/if}
+
+	<div class="badge-second">
+		<ClientBadge company={2} label="Company 2" />
+	</div>
+
+	{#if isMobile}
+		<div class="mobile-empty-second"></div>
+		<div class="mobile-text">
+			<div class="reveal-group" use:revealClient>
+				<h4 class="client-name reveal-line">Company 2</h4>
+			</div>
+			{@render clientDescription()}
+		</div>
+	{:else}
+		<div class="second-text" use:bindText={1}>
+			<div class="reveal-group" use:revealClient>
+				<h6 class="reveal-line">2023</h6>
+			</div>
+			<div class="reveal-group" use:revealClient>
+				<h4 class="client-name reveal-line">Company 2</h4>
+			</div>
+			{@render clientDescription()}
+		</div>
+		<div class="empty-fourth"></div>
+	{/if}
+
+	{#if isMobile}
+		<div class="mobile-empty"></div>
+		<div class="mobile-count">
+			<div class="reveal-group" use:revealClient>
+				<h6 class="reveal-line">2021</h6>
+			</div>
+		</div>
+	{/if}
+
+	<div class="badge-third">
+		<ClientBadge company={3} label="Company 3" />
+	</div>
+
+	{#if isMobile}
+		<div class="mobile-empty-second"></div>
+		<div class="mobile-text">
+			<div class="reveal-group" use:revealClient>
+				<h4 class="client-name reveal-line">Company 3</h4>
+			</div>
+			{@render clientDescription()}
+		</div>
+	{:else}
+		<div class="empty-fifth"></div>
+		<div class="third-text" use:bindText={2}>
+			<div class="reveal-group" use:revealClient>
+				<h6 class="reveal-line">2021</h6>
+			</div>
+			<div class="reveal-group" use:revealClient>
+				<h4 class="client-name reveal-line">Company 3</h4>
+			</div>
+			{@render clientDescription()}
+		</div>
+	{/if}
 </section>
 
 <style>
 	.clients-section {
 		position: relative;
-		padding: calc(var(--portfolio-layout-columns-gap) * 2) var(--portfolio-layout-margin);
-	}
-
-	.eyebrow,
-	.client-year {
-		font-size: 0.68rem;
-		letter-spacing: 0.12em;
+		grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
+		row-gap: 0;
 	}
 
 	.section-title {
-		align-items: end;
-		margin-bottom: clamp(3rem, 7vw, 7rem);
-	}
-
-	.section-title .eyebrow {
-		grid-column: 1 / 5;
-	}
-
-	.section-title h2 {
-		grid-column: 6 / 17;
-		margin: 0;
-		font-size: clamp(2.6rem, 6.7vw, 6.8rem);
-		font-weight: 500;
-		letter-spacing: -0.075em;
-		line-height: 0.98;
-	}
-
-	.client-list {
-		display: grid;
-		grid-template-columns: repeat(16, minmax(0, 1fr));
-		row-gap: clamp(2rem, 5vw, 5rem);
-	}
-
-	.client-row {
-		position: relative;
-		display: grid;
 		grid-column: 1 / -1;
-		grid-template-columns: repeat(16, minmax(0, 1fr));
-		align-items: start;
-		min-height: clamp(23rem, 38vw, 39rem);
-		border-top: 1px solid rgb(40 40 43 / 20%);
+		margin: 0;
+		background: var(--portfolio-white);
+		padding-bottom: var(--portfolio-layout-columns-gap);
+		font-size: 6.7vw;
+		font-weight: 550;
+		line-height: 1.2;
 	}
 
-	.client-row:nth-child(1) .client-card {
+	.title-characters {
+		display: inline-block;
+	}
+
+	.title-character {
+		display: inline-block;
+		overflow: hidden;
+	}
+
+	.title-character > span {
+		display: inline-block;
+		opacity: 0;
+		transform: translateY(20%);
+	}
+
+	.title-characters:global(.visible) > .title-character > span {
+		transition: 0.45s ease-in-out all;
+		transition-delay: calc(50ms * var(--line-index));
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	.badge-first,
+	.badge-second,
+	.badge-third {
+		position: relative;
+		height: 30vw;
+		border-radius: var(--portfolio-layout-columns-gap);
+		box-shadow: 0 0 0 var(--portfolio-layout-columns-gap) var(--portfolio-white);
+	}
+
+	.badge-first {
 		grid-column: 1 / 6;
 	}
 
-	.client-row:nth-child(2) .client-card {
-		grid-column: 12 / 17;
-		grid-row: 1;
-		margin-top: calc(var(--portfolio-gutter) * 2);
-	}
-
-	.client-row:nth-child(3) .client-card {
-		grid-column: 6 / 11;
-		margin-top: calc(var(--portfolio-gutter) * 2);
-	}
-
-	.client-row:nth-child(1) .client-copy {
-		grid-column: 7 / 13;
-		margin-top: 10vw;
-	}
-
-	.client-row:nth-child(2) .client-copy {
-		grid-column: 1 / 7;
-		grid-row: 1;
-		margin-top: 10vw;
-	}
-
-	.client-row:nth-child(3) .client-copy {
-		grid-column: 12 / 17;
-		margin-top: 10vw;
-	}
-
-	.client-card {
+	.empty-first {
 		position: relative;
-		width: 100%;
-		height: clamp(16rem, 30vw, 31rem);
-		justify-self: center;
-		perspective: 60rem;
-		transform: rotate(var(--card-rotation));
+		grid-column: 6 / 17;
+		background: var(--portfolio-white);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.15) var(--portfolio-white);
 	}
 
-	.client-copy {
-		position: relative;
+	.empty-first::before {
+		position: absolute;
+		z-index: 1;
+		left: calc(var(--portfolio-layout-columns-gap) * -1);
+		width: var(--portfolio-layout-columns-gap);
+		height: 100%;
+		background: var(--portfolio-white);
+		content: '';
+	}
+
+	.first-text,
+	.second-text,
+	.third-text {
+		position: absolute;
 		z-index: 2;
-		max-width: 32rem;
+		display: flex;
+		flex-direction: column;
+		gap: var(--portfolio-layout-columns-gap);
 		background: var(--portfolio-white);
 	}
 
-	.client-year {
-		margin: 0;
+	.first-text {
+		top: 25vw;
+		grid-column: 7 / 12;
 	}
 
-	.client-copy h3 {
-		margin: 0.6rem 0 1rem;
-		font-size: clamp(2rem, 4vw, 4rem);
+	.empty-second {
+		position: relative;
+		grid-column: 1 / 12;
+		background: var(--portfolio-white);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.15) var(--portfolio-white);
+	}
+
+	.empty-second::after,
+	.empty-fourth::after {
+		position: absolute;
+		right: calc(var(--portfolio-layout-columns-gap) * -1);
+		width: var(--portfolio-layout-columns-gap);
+		height: 100%;
+		background: var(--portfolio-white);
+		content: '';
+	}
+
+	.badge-second {
+		grid-column: 12 / 17;
+		margin-top: calc(var(--portfolio-layout-columns-gap) * 4);
+	}
+
+	.badge-second::before,
+	.badge-third::before {
+		position: absolute;
+		z-index: 1;
+		top: calc(var(--portfolio-layout-columns-gap) * -4);
+		width: 100%;
+		height: calc(var(--portfolio-layout-columns-gap) * 4);
+		background: var(--portfolio-white);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.15) var(--portfolio-white);
+		content: '';
+	}
+
+	.second-text {
+		top: 55vw;
+		grid-column: 1 / 6;
+	}
+
+	.empty-fourth {
+		position: relative;
+		grid-column: 1 / 6;
+		background: var(--portfolio-white);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.15) var(--portfolio-white);
+	}
+
+	.badge-third {
+		grid-column: 6 / 11;
+		margin-top: calc(var(--portfolio-layout-columns-gap) * 4);
+	}
+
+	.empty-fifth {
+		position: relative;
+		grid-column: 11 / 17;
+		background: var(--portfolio-white);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.15) var(--portfolio-white);
+	}
+
+	.empty-fourth::after {
+		right: calc(var(--portfolio-layout-columns-gap) * -1);
+	}
+
+	.empty-fifth::after {
+		position: absolute;
+		left: calc(var(--portfolio-layout-columns-gap) * -1);
+		width: var(--portfolio-layout-columns-gap);
+		height: 100%;
+		background: var(--portfolio-white);
+		content: '';
+	}
+
+	.third-text {
+		top: 92vw;
+		grid-column: 12 / 17;
+	}
+
+	.client-name {
+		margin: 0;
+		font-size: 2.3vw;
 		font-weight: 750;
-		letter-spacing: -0.07em;
+		line-height: 1.3;
 	}
 
-	.client-copy p:last-child {
+	.first-text h6,
+	.second-text h6,
+	.third-text h6 {
 		margin: 0;
-		font-size: clamp(0.9rem, 1.15vw, 1.1rem);
-		line-height: 1.5;
+		font-size: 1.5vw;
+		font-weight: 550;
+		line-height: 1.4;
+	}
+
+	.reveal-group {
+		overflow: hidden;
+	}
+
+	.line-mask {
+		overflow: hidden;
+	}
+
+	.reveal-line {
+		display: block;
+		margin: 0;
+		opacity: 0;
+		transform: translateY(100%) skewY(1deg);
+	}
+
+	.reveal-group:global(.visible) > .reveal-line,
+	.reveal-group:global(.visible) > .line-mask > .reveal-line {
+		transition:
+			transform 0.45s ease-out,
+			opacity 0.45s ease-out;
+		transition-delay: calc(50ms * var(--line-index, 0));
+		opacity: 1;
+		transform: translateY(0) skewY(0);
+	}
+
+	.first-text .reveal-line,
+	.second-text .reveal-line,
+	.third-text .reveal-line {
+		background: var(--portfolio-white);
+	}
+
+	.description-reveal {
+		font-size: 1.15vw;
+		font-weight: 550;
+		line-height: 1.4;
 	}
 
 	@media (max-width: 811px) {
 		.section-title {
-			gap: 1rem;
+			grid-column: 1 / 7;
+			font-size: 9.4vw;
+			line-height: 1.3;
 		}
 
-		.section-title .eyebrow,
-		.section-title h2 {
-			grid-column: 1 / -1;
+		.mobile-empty {
+			position: relative;
+			grid-column: 1 / 7;
+			height: calc(var(--portfolio-layout-columns-gap) * 2);
+			background: var(--portfolio-white);
 		}
 
-		.client-list {
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-			row-gap: 0;
+		.mobile-count {
+			position: relative;
+			background: var(--portfolio-white);
+			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-white);
 		}
 
-		.client-row,
-		.client-row.reverse {
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-			row-gap: 1rem;
-			min-height: 0;
-			padding: 2rem 0;
+		.mobile-count::after {
+			position: absolute;
+			z-index: 1;
+			top: 0;
+			right: calc(var(--portfolio-layout-columns-gap) * -1);
+			width: var(--portfolio-layout-columns-gap);
+			height: 100%;
+			background: var(--portfolio-white);
+			content: '';
 		}
 
-		.client-row:nth-child(n) .client-card,
-		.client-row:nth-child(n) .client-copy {
-			grid-column: 1 / -1;
-			grid-row: auto;
+		.badge-first,
+		.badge-second,
+		.badge-third {
+			grid-column: 2 / 7;
+			height: 90vw;
 			margin-top: 0;
+			border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
+			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-white);
 		}
 
-		.client-card {
-			height: 80vw;
-			max-height: 26rem;
+		.badge-second::before,
+		.badge-third::before {
+			content: none;
+		}
+
+		.empty-first,
+		.empty-second,
+		.empty-fourth,
+		.empty-fifth,
+		.first-text,
+		.second-text,
+		.third-text {
+			display: none;
+		}
+
+		.mobile-empty-second {
+			position: relative;
+			grid-column: 1 / 7;
+			background: var(--portfolio-white);
+			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-white);
+		}
+
+		.mobile-empty-second::after {
+			position: absolute;
+			z-index: 1;
+			right: calc(var(--portfolio-layout-columns-gap) * -1);
+			width: var(--portfolio-layout-columns-gap);
+			height: 100%;
+			background: var(--portfolio-white);
+			content: '';
+		}
+
+		.mobile-text {
+			grid-column: 2 / 7;
+			display: flex;
+			flex-direction: column;
+			gap: var(--portfolio-layout-columns-gap);
+			background: var(--portfolio-white);
+			padding: calc(var(--portfolio-layout-columns-gap) * 2) 0;
+			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.07) var(--portfolio-white);
+		}
+
+		.client-name {
+			font-size: 5.9vw;
+			line-height: 1.4;
+		}
+
+		.mobile-count h6 {
+			margin: 0;
+			font-size: 3.4vw;
+			font-weight: 550;
+			line-height: 1.4;
+		}
+
+		.description-reveal {
+			font-size: 3.1vw;
+			line-height: 1.4;
 		}
 	}
 </style>

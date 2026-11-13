@@ -143,17 +143,12 @@ export async function createClientBadgeScene(
 	let lastTime = performance.now();
 	let time = 0;
 	let scrollImpulse = 0;
-	let scrollY = window.scrollY;
+	const scrollContainer = document.getElementById('main-content');
+	let scrollY = scrollContainer?.scrollTop ?? window.scrollY;
 	const onScroll = (): void => {
-		const nextScrollY = window.scrollY;
+		const nextScrollY = scrollContainer?.scrollTop ?? window.scrollY;
 		scrollImpulse = Math.max(-1, Math.min(1, (nextScrollY - scrollY) * 0.01));
 		scrollY = nextScrollY;
-	};
-	const onPointerMove = (event: PointerEvent): void => {
-		const bounds = host.getBoundingClientRect();
-		if (!bounds.width) return;
-		tagGroup.rotation.z += (event.clientX - (bounds.left + bounds.width / 2)) / bounds.width * 0.025;
-		tagGroup.rotation.x += (event.clientY - (bounds.top + bounds.height / 2)) / bounds.height * -0.025;
 	};
 
 	const render = (now: number): void => {
@@ -181,10 +176,7 @@ export async function createClientBadgeScene(
 		tagGroup.position.x = Math.sin(time * 0.9) * 0.18;
 		tagGroup.position.y = 1.3 + Math.sin(time * 1.3) * 0.16 + scrollImpulse * 0.5;
 		renderer.render(scene, camera);
-
-		if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			animationFrame = requestAnimationFrame(render);
-		}
+		animationFrame = requestAnimationFrame(render);
 	};
 
 	const start = (): void => {
@@ -213,14 +205,14 @@ export async function createClientBadgeScene(
 	document.addEventListener('visibilitychange', onVisibility);
 
 	resize();
-	window.addEventListener('scroll', onScroll, { passive: true });
-	host.addEventListener('pointermove', onPointerMove, { passive: true });
+	scrollContainer?.addEventListener('scroll', onScroll, { passive: true });
+	if (!scrollContainer) window.addEventListener('scroll', onScroll, { passive: true });
 
 	return () => {
 		disposed = true;
 		if (animationFrame) cancelAnimationFrame(animationFrame);
-		window.removeEventListener('scroll', onScroll);
-		host.removeEventListener('pointermove', onPointerMove);
+		scrollContainer?.removeEventListener('scroll', onScroll);
+		if (!scrollContainer) window.removeEventListener('scroll', onScroll);
 		resizeObserver.disconnect();
 		intersection.disconnect();
 		document.removeEventListener('visibilitychange', onVisibility);
