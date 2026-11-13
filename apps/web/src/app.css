@@ -1,2 +1,172 @@
 @import '@mulverse/ui/styles/app.css';
 @source './**/*.{svelte,ts,js}';
+
+@font-face {
+	font-family: 'Neue Haas Display';
+	src: url('/portfolio/fonts/NeueHaasDisplayLight.woff2') format('woff2');
+	font-style: normal;
+	font-weight: 300 450;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Neue Haas Display';
+	src: url('/portfolio/fonts/NeueHaasDisplayRoman.woff2') format('woff2');
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Neue Haas Display';
+	src: url('/portfolio/fonts/NeueHaasDisplayMedium.woff2') format('woff2');
+	font-style: normal;
+	font-weight: 600 650;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Neue Haas Display';
+	src: url('/portfolio/fonts/NeueHaasDisplayBold.woff2') format('woff2');
+	font-style: normal;
+	font-weight: 700 800;
+	font-display: swap;
+}
+
+:root {
+	--layout-columns-count: 6;
+	--layout-columns-gap: 5.4187192118vw;
+	--layout-margin: 5.4187192118vw;
+	--layout-width: calc(100vw - (2 * var(--layout-margin)));
+	--layout-column-width: calc(
+		(var(--layout-width) - ((var(--layout-columns-count) - 1) * var(--layout-columns-gap))) /
+			var(--layout-columns-count)
+	);
+	--page-gutter: var(--layout-margin);
+	background: #f0f4f1;
+	color: #28282b;
+	font-family: 'Neue Haas Display', Arial, sans-serif;
+	font-synthesis: none;
+	text-rendering: optimizeLegibility;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	scroll-behavior: auto;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	height: 100%;
+	min-width: 320px;
+	margin: 0;
+	overflow: hidden;
+	background: #f0f4f1;
+}
+
+.lenis.lenis-smooth {
+	scroll-behavior: auto;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+	overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+	overflow: hidden;
+}
+
+.lenis.lenis-scrolling iframe {
+	pointer-events: none;
+}
+
+button,
+a {
+	color: inherit;
+	font: inherit;
+}
+
+a {
+	text-decoration: none;
+}
+
+button {
+	cursor: pointer;
+}
+
+img {
+	display: block;
+	max-width: 100%;
+}
+
+.page-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--layout-columns-count), minmax(0, 1fr));
+	gap: var(--layout-columns-gap);
+}
+
+.layout-block {
+	width: var(--layout-width);
+	margin-inline: auto;
+}
+
+.layout-block-inner {
+	padding-inline: var(--layout-margin);
+}
+
+.layout-grid {
+	display: grid;
+	width: var(--layout-width);
+	margin-inline: auto;
+	grid-template-columns: repeat(var(--layout-columns-count), minmax(0, 1fr));
+	gap: var(--layout-columns-gap);
+}
+
+.layout-grid-inner {
+	display: grid;
+	grid-template-columns: repeat(var(--layout-columns-count), minmax(0, 1fr));
+	gap: var(--layout-columns-gap);
+	padding-inline: var(--layout-margin);
+}
+
+section {
+	padding-top: calc(var(--layout-columns-gap) * 2);
+	padding-bottom: calc(var(--layout-columns-gap) * 2);
+	box-shadow:
+		inset 0 calc(var(--layout-columns-gap) * 2.1) 0 0 #f0f4f1,
+		inset calc(var(--layout-margin) * -1.05) 0 0 0 #f0f4f1,
+		inset 0 calc(var(--layout-columns-gap) * -2.1) 0 0 #f0f4f1,
+		inset calc(var(--layout-margin) * 1.05) 0 0 0 #f0f4f1,
+		0 0 0 calc(var(--layout-columns-gap) * 0.045) #f0f4f1;
+}
+
+::selection {
+	background: #a7baab;
+	color: #28282b;
+}
+
+@media (min-width: 812px) {
+	:root {
+		--layout-columns-count: 16;
+		--layout-columns-gap: 1.3888888889vw;
+		--layout-margin: 3.3333333333vw;
+		--layout-width: calc(100vw - (2 * var(--layout-margin)));
+		--layout-column-width: calc(
+			(var(--layout-width) - ((var(--layout-columns-count) - 1) * var(--layout-columns-gap))) /
+				var(--layout-columns-count)
+		);
+	}
+}
+
+@media (max-width: 811px) {
+	section {
+		box-shadow:
+			inset 0 calc(var(--layout-columns-gap) * 2.1) 0 0 #f0f4f1,
+			inset calc(var(--layout-margin) * -1.0265) 0 0 0 #f0f4f1,
+			inset 0 calc(var(--layout-columns-gap) * -2.1) 0 0 #f0f4f1,
+			inset calc(var(--layout-margin) * 1.0265) 0 0 0 #f0f4f1,
+			0 0 0 calc(var(--layout-columns-gap) * 0.04) #f0f4f1;
+	}
+}

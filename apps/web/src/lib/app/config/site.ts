@@ -1,3 +1,3 @@
 export const siteConfig = {
-	name: 'Mulverse'
+	name: 'Giats — Frontend Developer Portfolio'
 } as const;

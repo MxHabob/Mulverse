@@ -1,25 +1,329 @@
 <script lang="ts">
+	import { afterNavigate, onNavigate } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import { InteractionProvider, Toaster } from '@mulverse/ui';
+	import { gsap } from 'gsap';
+	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import Lenis from 'lenis';
+	import Background from '#lib/components/graphics/background.svelte';
+	import FluidField from '#lib/components/graphics/fluid-field.svelte';
+	import Loader from '#lib/components/layout/loader.svelte';
+	import Navigation from '#lib/components/portfolio/navigation.svelte';
+	import PortfolioFooter from '#lib/components/portfolio/footer.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children?: Snippet } = $props();
+	let introComplete = $state(false);
+	let menuOpen = $state(false);
+	let routeLoading = $state(false);
+	let lenis = $state.raw<Lenis | null>(null);
+	let pageStage = $state<HTMLDivElement | null>(null);
+	let mainScroller: HTMLElement;
+	let mainContainer: HTMLDivElement;
+	let loaderOverlay = $state<HTMLDivElement | null>(null);
+	let scrollbarThumb: HTMLSpanElement;
+	let transitionPending = false;
+	let fadeTimer = 0;
+
+	onNavigate(async ({ from, to }) => {
+		const stage = pageStage;
+		if (!from || !to || from.url.pathname === to.url.pathname || !introComplete || !stage) return;
+
+		if (menuOpen) {
+			menuOpen = false;
+			await new Promise<void>((resolve) => window.setTimeout(resolve, 920));
+		}
+
+		lenis?.stop();
+		transitionPending = true;
+
+		await new Promise<void>((resolve) => {
+			gsap
+				.timeline({
+					onComplete: () => {
+						gsap.set(mainScroller, { xPercent: 100 });
+						routeLoading = true;
+						lenis?.scrollTo(0, { force: true });
+						resolve();
+					},
+					defaults: { ease: 'power2.inOut' }
+				})
+				.to('#scrollbar', { autoAlpha: 0, duration: 0.5 }, 0)
+				.to(
+					document.querySelector('.site-header'),
+					{
+						autoAlpha: 0,
+						duration: 0.5,
+						onComplete: () => {
+							gsap.set('.site-header', { left: 0, top: 0, x: 0, scale: 1 });
+							gsap.set(loaderOverlay, {
+								xPercent: 100,
+								scale: 0.9,
+								borderRadius: '1.3888888889vw',
+								autoAlpha: 1
+							});
+						}
+					},
+					0
+				)
+				.to(stage, { height: '90svh', opacity: 1, duration: 0.5 }, 0)
+				.to(
+					mainScroller,
+					{
+						scale: 0.9,
+						border: '2px solid #f0f4f1',
+						borderRadius: '1.3888888889vw',
+						duration: 0.5
+					},
+					0
+				)
+				.to(mainScroller, { xPercent: -100, duration: 0.5 }, 0.5)
+				.to(loaderOverlay, { xPercent: 0, duration: 0.5 }, 0.5);
+		});
+	});
+
+	afterNavigate(({ from, to }) => {
+		const stage = pageStage;
+		const overlay = loaderOverlay;
+		if (!from || !to || !transitionPending || !stage || !overlay) return;
+		gsap.set(mainScroller, {
+			xPercent: 100,
+			scale: 0.9,
+			opacity: 1,
+			height: '100%',
+			border: '2px solid #f0f4f1',
+			borderRadius: '1.3888888889vw',
+			pointerEvents: 'none'
+		});
+
+		gsap
+			.timeline({
+				defaults: { ease: 'power2.inOut' },
+				onComplete: () => {
+					transitionPending = false;
+					routeLoading = false;
+					lenis?.start();
+					ScrollTrigger.refresh();
+				}
+			})
+			.to(overlay, { xPercent: -100, duration: 0.5 }, 2.5)
+			.to(stage, { height: '90svh', duration: 0.01 }, 2.5)
+			.to(mainScroller, { xPercent: 0, duration: 0.5 }, 2.5)
+			.to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.5 }, 3)
+			.fromTo(
+				document.querySelector('.site-header'),
+				{ autoAlpha: 0 },
+				{ autoAlpha: 1, duration: 0.45 },
+				3.3
+			)
+			.to(
+				stage,
+				{
+					height: '100svh',
+					duration: 0.5
+				},
+				3
+			)
+			.set(mainScroller, { border: 'none', pointerEvents: 'auto' }, 3.3)
+			.set(overlay, { xPercent: 100, autoAlpha: 0 }, 3);
+	});
+
+	onMount(() => {
+		gsap.registerPlugin(ScrollTrigger);
+		gsap.ticker.lagSmoothing(0);
+
+		const smoothScroll = new Lenis({
+			smoothWheel: true,
+			syncTouch: true,
+			wrapper: mainScroller,
+			content: mainContainer
+		});
+		const onTick = (time: number): void => smoothScroll.raf(time * 1000);
+		const onScroll = (event: Lenis): void => {
+			ScrollTrigger.update();
+			if (!introComplete || menuOpen) return;
+			const progress = event.limit ? event.scroll / event.limit : 0;
+			gsap.to(scrollbarThumb, {
+				top: `${Math.min(74, Math.max(0, progress * 74))}svh`,
+				duration: 0.3,
+				overwrite: 'auto'
+			});
+			gsap.to('#scrollbar', { autoAlpha: 1, duration: 0.3 });
+			window.clearTimeout(fadeTimer);
+			fadeTimer = window.setTimeout(() => {
+				gsap.to('#scrollbar', { autoAlpha: 0, duration: 0.5 });
+			}, 1500);
+		};
+
+		lenis = smoothScroll;
+		ScrollTrigger.defaults({ scroller: mainScroller });
+		smoothScroll.stop();
+		smoothScroll.on('scroll', onScroll);
+		gsap.ticker.add(onTick);
+
+		return () => {
+			window.clearTimeout(fadeTimer);
+			smoothScroll.off('scroll', onScroll);
+			smoothScroll.destroy();
+			gsap.ticker.remove(onTick);
+			ScrollTrigger.getAll().forEach((trigger) => {
+				trigger.kill();
+			});
+			lenis = null;
+		};
+	});
+
+	function handleIntroProgressComplete(): void {
+		const stage = pageStage;
+		const overlay = loaderOverlay;
+		if (!stage || !overlay) return;
+
+		lenis?.scrollTo(0, { force: true });
+		gsap.set('.site-header', { autoAlpha: 0 });
+		gsap.set(pageStage, { height: '90svh' });
+		gsap.set(mainScroller, {
+			xPercent: 100,
+			scale: 0.9,
+			opacity: 1,
+			height: '100%',
+			border: '2px solid #f0f4f1',
+			borderRadius: '1.3888888889vw',
+			pointerEvents: 'none'
+		});
+		gsap
+			.timeline({
+				defaults: { ease: 'power2.inOut' },
+				onComplete: () => {
+					introComplete = true;
+					lenis?.start();
+					ScrollTrigger.refresh();
+				}
+			})
+			.to(overlay, { scale: 0.9, borderRadius: '1.3888888889vw', duration: 0.5 }, 0.8)
+			.to(overlay, { xPercent: -100, duration: 0.5 }, 1.7)
+			.to(mainScroller, { xPercent: 0, duration: 0.5 }, 1.7)
+			.to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.5 }, 2.2)
+			.to(document.querySelector('.site-header'), { autoAlpha: 1, duration: 0.5 }, 2.3)
+			.to(
+				stage,
+				{
+					height: '100svh',
+					duration: 0.5
+				},
+				2.2
+			)
+			.set(mainScroller, { border: 'none', pointerEvents: 'auto' }, 2.7)
+			.set(overlay, { autoAlpha: 0 }, 2.2);
+	}
+
+	function scrollToContact(): void {
+		menuOpen = false;
+		window.setTimeout(() => {
+			const contact = document.getElementById('contact');
+			if (contact) lenis?.scrollTo(contact, { duration: 1.5, force: true });
+		}, 950);
+	}
 </script>
 
 <InteractionProvider>
-	<a class="skip-link" href="#main-content">
-		{m.skip_to_content()}
-	</a>
-	<main id="main-content">
-		{@render children?.()}
-	</main>
+	<Background />
+	<a class="skip-link" href="#main-content">{m.skip_to_content()}</a>
+	<Navigation
+		open={menuOpen}
+		stage={pageStage ?? undefined}
+		{lenis}
+		onToggle={(open) => (menuOpen = open)}
+		onContact={scrollToContact}
+	/>
+	<div id="layout" class="page-stage" bind:this={pageStage}>
+		<FluidField />
+		<main id="main-content" class="main-content" bind:this={mainScroller}>
+			<div id="mainContainer" class="main-container" bind:this={mainContainer}>
+				{@render children?.()}
+				<PortfolioFooter />
+			</div>
+		</main>
+	</div>
+	<div id="scrollbar" class="scrollbar" aria-hidden="true">
+		<span bind:this={scrollbarThumb} class="scrollbar-thumb"></span>
+	</div>
+	<Loader
+		bind:overlay={loaderOverlay}
+		navigating={routeLoading}
+		onProgressComplete={handleIntroProgressComplete}
+	/>
 	<Toaster />
 </InteractionProvider>
 
 <style>
+	.page-stage {
+		position: relative;
+		z-index: 2;
+		width: 100%;
+		height: 100svh;
+		overflow: hidden;
+		transform-origin: center center;
+	}
+
+	.page-stage::before {
+		position: fixed;
+		z-index: 9999;
+		top: 0;
+		left: 0;
+		width: calc(100% + 20rem);
+		height: calc(100% + 20rem);
+		background-image: url('/other/noise.png');
+		content: '';
+		opacity: 0.65;
+		pointer-events: none;
+		animation: noise 1s steps(2) infinite;
+	}
+
+	.main-content {
+		position: absolute;
+		z-index: 1;
+		inset: 0;
+		width: 100%;
+		height: 100svh !important;
+		max-height: 100svh;
+		overflow: hidden;
+		transform-origin: center center;
+	}
+
+	.main-container {
+		width: 100%;
+		height: auto;
+		min-height: 100svh;
+	}
+
+	.scrollbar {
+		position: fixed;
+		z-index: 10;
+		top: 10svh;
+		right: 1vw;
+		width: 0.25vw;
+		height: 80svh;
+		border-radius: 0.15vw;
+		background: rgb(240 244 241 / 10%);
+		mix-blend-mode: difference;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.scrollbar-thumb {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 6svh;
+		border-radius: 0.15vw;
+		background: #f0f4f1;
+	}
+
 	.skip-link {
 		position: fixed;
-		z-index: var(--layer-toast);
+		z-index: 110;
 		inset-block-start: 1rem;
 		inset-inline-start: 1rem;
 		transform: translateY(-160%);
@@ -33,5 +337,33 @@
 
 	.skip-link:focus {
 		transform: translateY(0);
+	}
+
+	@media (max-width: 811px) {
+		.scrollbar {
+			width: 0.65vw;
+		}
+	}
+
+	@keyframes noise {
+		0% {
+			transform: translate(0, 0);
+		}
+
+		25% {
+			transform: translate(-2%, 1%);
+		}
+
+		50% {
+			transform: translate(1%, -2%);
+		}
+
+		75% {
+			transform: translate(-1%, 2%);
+		}
+
+		100% {
+			transform: translate(0, 0);
+		}
 	}
 </style>
