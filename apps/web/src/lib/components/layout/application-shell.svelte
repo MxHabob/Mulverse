@@ -253,7 +253,7 @@
 		>
 			<div id="mainContainer" class="main-container" bind:this={mainContainer}>
 				{@render children?.()}
-				<PortfolioFooter />
+				<PortfolioFooter {lenis} />
 			</div>
 		</main>
 	</div>

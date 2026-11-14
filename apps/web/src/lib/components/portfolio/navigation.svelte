@@ -82,7 +82,7 @@
 		if (!menu || !header || !stage || !ready) return;
 
 		if (!timeline) {
-			const menuItems = menu.querySelectorAll<HTMLElement>('.menu-list:first-child, .menu-list-item');
+			const menuItems = menu.querySelectorAll<HTMLElement>('.menu-list, .menu-list-item');
 			const fluidCanvas = document.getElementById('fluidCanvas');
 			const scrollbar = document.getElementById('scrollbar');
 			const isMobile = window.matchMedia('(max-width: 811px)').matches;
