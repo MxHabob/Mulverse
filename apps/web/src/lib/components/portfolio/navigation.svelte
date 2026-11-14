@@ -188,7 +188,11 @@
 	</div>
 </nav>
 
-<header bind:this={header} class="site-header">
+<header
+	bind:this={header}
+	class="site-header"
+	style={`--menuColor: ${page.url.pathname === '/projects/project3' ? '#ffd400' : '#28282b'}`}
+>
 	<div class="inner-header">
 		<a href="/" aria-label="Go home" data-sveltekit-reset="false" onclick={goToTop}>
 			<h4 class="wordmark-title">GIATS</h4>

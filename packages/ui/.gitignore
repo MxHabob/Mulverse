@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Bun
+.bun/
+
+# Turbo
+.turbo/
+
+# Build outputs
+dist/
+.next/
+out/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Rust
+target/
+
+# Coverage
+coverage/
+
+# Temporary & Databases
+.tmp/
+.temp/
+*.db
+*.db-*
+keys/
+
+giats-portfolio-awwwards/*
+/.svelte-kit
