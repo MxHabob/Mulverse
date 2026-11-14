@@ -1,7 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import CtaButton from '#lib/components/portfolio/cta-button.svelte';
 	import { portfolioProjects } from '#lib/components/portfolio/portfolio-data.js';
 	import type { PageProps } from './$types';
@@ -36,60 +33,6 @@
 			? project3Media
 			: project.images.map((src): ProjectMedia => ({ src, type: 'image', size: 'big' }))
 	);
-	let leftContainer: HTMLDivElement;
-	let rightContainer: HTMLDivElement;
-
-	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger);
-		const media = window.matchMedia('(max-width: 811px)');
-		const main = document.querySelector<HTMLElement>('#main-content');
-		let context: gsap.Context | undefined;
-		let readyObserver: MutationObserver | undefined;
-		let disposed = false;
-
-		const setupPin = (): void => {
-			context?.revert();
-			if (disposed || media.matches || !leftContainer || !rightContainer) return;
-
-			context = gsap.context(() => {
-				ScrollTrigger.create({
-					trigger: rightContainer,
-					start: 'top top',
-					end: 'bottom bottom',
-					pin: leftContainer,
-					scrub: true,
-					pinSpacing: false,
-					invalidateOnRefresh: true,
-					scroller: document.querySelector('main') ?? undefined
-				});
-			});
-			ScrollTrigger.refresh();
-		};
-
-		const setupWhenReady = (): void => {
-			if (disposed || main?.dataset.projectsReady !== 'true') return;
-			readyObserver?.disconnect();
-			setupPin();
-		};
-
-		if (main?.dataset.projectsReady === 'true') {
-			setupWhenReady();
-		} else if (main) {
-			readyObserver = new MutationObserver(setupWhenReady);
-			readyObserver.observe(main, {
-				attributes: true,
-				attributeFilter: ['data-projects-ready']
-			});
-		}
-		media.addEventListener('change', setupWhenReady);
-
-		return () => {
-			disposed = true;
-			media.removeEventListener('change', setupWhenReady);
-			readyObserver?.disconnect();
-			context?.revert();
-		};
-	});
 </script>
 
 <svelte:head>
@@ -107,7 +50,7 @@
 	style={`--project-color: ${project.primary}; --project-surface: ${project.secondary}`}
 >
 	<section class="project-layout layout-grid-inner">
-		<div class="details-column" bind:this={leftContainer}>
+		<div class="details-column">
 			<div class="project-details">
 				<h1 class="project-title">{project.title}</h1>
 				<p class="project-date">({project.date})</p>
@@ -132,7 +75,7 @@
 			</div>
 		</div>
 
-		<div class="gallery-column" bind:this={rightContainer}>
+		<div class="gallery-column">
 			<div class="project-images layout-grid-inner" aria-label={`${project.title} project images`}>
 				{#each projectMedia as item, index (item.src)}
 					{#if item.type === 'video'}
@@ -187,7 +130,10 @@
 	}
 
 	.details-column {
+		position: sticky;
+		top: 0;
 		grid-column: 1 / 7;
+		align-self: start;
 		height: 100svh;
 		background: var(--project-surface);
 		box-shadow:
@@ -374,6 +320,7 @@
 		}
 
 		.details-column {
+			position: static;
 			height: auto;
 			grid-column: 1 / -1;
 			box-shadow: 0 0 0 var(--portfolio-layout-columns-gap) var(--project-surface);

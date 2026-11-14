@@ -142,7 +142,7 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.loader-counter > span {
+	:global(.loader-counter > span) {
 		position: relative;
 		top: 0;
 	}
