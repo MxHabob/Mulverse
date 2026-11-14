@@ -9,42 +9,68 @@
 	};
 
 	let { navigating, overlay = $bindable<HTMLDivElement | null>(null), onProgressComplete }: Props = $props();
-	let fullName: HTMLHeadingElement | undefined = $state();
+	let fullNameLine: HTMLSpanElement | undefined = $state();
 	let shortName: HTMLDivElement | undefined = $state();
 	let shortNameLine: HTMLSpanElement | undefined = $state();
 	let counter: HTMLHeadingElement | undefined = $state();
-	let timeline: gsap.core.Timeline | undefined;
-	let visualProgress = $state(0);
+	let progressTween: gsap.core.Tween | undefined;
 
 	onMount(() => {
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			visualProgress = 100;
+			if (counter) {
+				counter.textContent = '100%';
+				counter.setAttribute('aria-label', '100 percent loaded');
+			}
 			onProgressComplete();
 			return;
 		}
 
-		if (!fullName || !shortName || !shortNameLine || !counter) {
+		if (!fullNameLine || !shortName || !shortNameLine || !counter) {
 			throw new Error('Loader animation elements were not mounted.');
 		}
 
-		const progress = { value: 0 };
-		timeline = gsap
-			.timeline()
-			.to(progress, {
-				value: 100,
-				duration: 5,
-				ease: 'power2.inOut',
-				onUpdate: () => {
-					visualProgress = Math.round(progress.value);
-				},
-				onComplete: onProgressComplete
-			})
-			.to(fullName, { yPercent: -120, duration: 1, ease: 'power4.inOut' })
-			.to(shortName, { autoAlpha: 1, duration: 0.01 }, '<')
-			.to(shortNameLine, { yPercent: 0, duration: 1, ease: 'power4.inOut' }, '<')
-			.to(counter, { yPercent: -120, duration: 1, ease: 'power4.inOut' }, '<');
+		const nameLine = fullNameLine;
+		const shortNameElement = shortName;
+		const shortNameText = shortNameLine;
+		const progressCounter = counter;
 
-		return () => timeline?.kill();
+		progressTween = gsap.to(progressCounter, {
+			innerText: '100%',
+			roundProps: 'innerText',
+			snap: { innerText: 1 },
+			duration: 5,
+			ease: 'power2.inOut',
+			onUpdate: () => {
+				const percentage = Number.parseInt(progressCounter.textContent ?? '0', 10);
+				progressCounter.setAttribute('aria-label', `${percentage} percent loaded`);
+			},
+			onComplete: () => {
+				onProgressComplete();
+
+				const counterLine = document.createElement('span');
+				counterLine.textContent = progressCounter.textContent;
+				progressCounter.replaceChildren(counterLine);
+
+				gsap.to(nameLine, {
+					top: '-12vw',
+					duration: 1,
+					ease: 'power4.inOut'
+				});
+				gsap.to(shortNameElement, { opacity: 1 });
+				gsap.to(shortNameText, {
+					top: '0px',
+					duration: 1,
+					ease: 'power4.inOut'
+				});
+				gsap.to(counterLine, {
+					top: '-12vw',
+					duration: 1,
+					ease: 'power4.inOut'
+				});
+			}
+		});
+
+		return () => progressTween?.kill();
 	});
 </script>
 
@@ -52,15 +78,13 @@
 	{#if navigating}
 		<h2 class="name-full">Loading</h2>
 	{:else}
-		<h2 bind:this={fullName} class="name-full">
-			<span class="name-line">Evangelos Giatsidis</span>
+		<h2 class="name-full">
+			<span bind:this={fullNameLine} class="name-line">Evangelos Giatsidis</span>
 		</h2>
 		<div bind:this={shortName} class="name-short" aria-hidden="true">
 			<span bind:this={shortNameLine} class="name-line">Call me Giats</span>
 		</div>
-		<h1 bind:this={counter} class="loader-counter" aria-label={`${visualProgress} percent loaded`}>
-			{visualProgress}%
-		</h1>
+		<h1 bind:this={counter} class="loader-counter" aria-label="0 percent loaded">0%</h1>
 	{/if}
 </div>
 
@@ -84,7 +108,7 @@
 		font-size: 4.7vw;
 		font-weight: 550;
 		letter-spacing: -0.07em;
-		line-height: 1.2;
+		line-height: 120%;
 		text-align: center;
 	}
 
@@ -93,7 +117,7 @@
 	}
 
 	.name-short {
-		visibility: hidden;
+		opacity: 0;
 	}
 
 	.name-line {
@@ -102,7 +126,7 @@
 	}
 
 	.name-short .name-line {
-		transform: translateY(120%);
+		top: 12vw;
 	}
 
 	.loader-counter {
@@ -114,8 +138,13 @@
 		font-size: 6.7vw;
 		font-weight: 550;
 		letter-spacing: -0.09em;
-		line-height: 1.2;
+		line-height: 120%;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.loader-counter > span {
+		position: relative;
+		top: 0;
 	}
 
 	@media (max-width: 811px) {
@@ -126,6 +155,7 @@
 
 		.loader-counter {
 			font-size: 9.4vw;
+			line-height: 130%;
 		}
 	}
 </style>
