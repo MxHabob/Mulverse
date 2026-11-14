@@ -3,10 +3,30 @@
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import CtaButton from './cta-button.svelte';
-	import { reveal, revealWords } from './motion.js';
 
 	let section: HTMLElement;
 	let quote: HTMLParagraphElement;
+
+	function appearTitle(node: HTMLElement) {
+		Array.from(node.children).forEach((child, index) => {
+			if (child instanceof HTMLElement) {
+				child.style.setProperty('--i', String(index + 1));
+			}
+		});
+
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry && entry.boundingClientRect.top > 0) {
+				node.classList.toggle('visible', entry.isIntersecting);
+			}
+		});
+		observer.observe(node);
+
+		return {
+			destroy() {
+				observer.disconnect();
+			}
+		};
+	}
 
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
@@ -18,9 +38,9 @@
 			context = gsap.context(() => {
 				gsap.fromTo(
 					quote,
-					{ y: '-20vw' },
+					{ top: '-20vw' },
 					{
-						y: '20vw',
+						top: '20vw',
 						ease: 'none',
 						scrollTrigger: {
 							trigger: section,
@@ -46,34 +66,45 @@
 
 <section class="about-section" id="about" bind:this={section}>
 	<div class="about-heading">
-		<p class="eyebrow">A LITTLE ABOUT ME</p>
-		<h2 use:revealWords>
-			<span class="heading-line" data-word>Hey, My name's</span>
-			<span class="heading-line" data-word>Evangelos Giatsidis!</span>
+			<h2 class="about-title title-animation" use:appearTitle>
+				<span class="title-mask"><span>Hey, My name's</span></span>
+				<span class="title-mask"><span>Evangelos Giatsidis!</span></span>
 		</h2>
 	</div>
 
 	<div class="about-content page-grid">
-		<p class="about-quote" bind:this={quote}>
-			“My solo learning journey as a self-taught developer empowers me to solve problems creatively
-			and efficiently, supporting the successful completion of your project goals.”
-		</p>
+			<p class="about-quote title-animation" bind:this={quote} use:appearTitle>
+				<span class="title-mask"><span>“My solo learning journey as a self-taught</span></span>
+				<span class="title-mask"><span>developer empowers me to solve problems</span></span>
+				<span class="title-mask"><span>creatively and efficiently, supporting the</span></span>
+				<span class="title-mask"><span>successful completion of your project goals”</span></span>
+			</p>
 		<div class="portrait">
-			<img src="/portfolio/giats/front.webp" alt="Evangelos Giatsidis" loading="lazy" />
-			<span class="portrait-caption">THESSALONIKI, GREECE · 40°38' N 22°56' E</span>
+				<img
+					src="/portfolio/giats/front.webp"
+					alt="Evangelos Giatsidis"
+					loading="eager"
+					fetchpriority="high"
+				/>
 		</div>
 		<div class="about-description">
-			<p use:reveal>
-				A passionate front-end developer hailing from Greece, with a strong eye for design and a
-				dedication to creating seamless user experiences.
-			</p>
-			<p use:reveal>
-				I specialize in bringing web applications to life with clean and efficient code.
-			</p>
-			<div class="text-link">
-				<CtaButton href="/about" label="About me" />
+				<p class="description-lines desktop-lines title-animation" use:appearTitle>
+					<span class="title-mask"><span>A passionate front-end developer hailing from Greece.</span></span>
+					<span class="title-mask"><span>With a strong eye for design and a dedication to</span></span>
+					<span class="title-mask"><span>creating seamless user experiences. I specialize in</span></span>
+					<span class="title-mask"><span>bringing web applications to life with clean and efficient</span></span>
+					<span class="title-mask"><span>code.</span></span>
+				</p>
+				<p class="description-lines mobile-lines title-animation" use:appearTitle>
+					<span class="title-mask"><span>A passionate front-end developer hailing from Greece. With a</span></span>
+					<span class="title-mask"><span>strong eye for design and a dedication to creating seamless</span></span>
+					<span class="title-mask"><span>user experiences. I specialize in bringing web applications to life</span></span>
+					<span class="title-mask"><span>with clean and efficient code.</span></span>
+				</p>
+				<div class="text-link">
+					<CtaButton href="/about" label="ABOUT ME" />
+				</div>
 			</div>
-		</div>
 	</div>
 </section>
 
@@ -87,53 +118,53 @@
 	}
 
 	.about-heading {
-		margin-bottom: clamp(3rem, 7vw, 7rem);
+		position: relative;
 	}
 
-	.eyebrow {
-		margin-bottom: 1.5rem;
-		font-size: 0.7rem;
-		letter-spacing: 0.12em;
-	}
-
-	.about-heading h2 {
+	.about-title {
 		display: flex;
 		flex-direction: column;
-		overflow: hidden;
-		font-size: clamp(3rem, 7vw, 7rem);
-		font-weight: 500;
-		letter-spacing: -0.075em;
-		line-height: 1.05;
-	}
-
-	.about-heading h2 span {
+		font-size: 6.7vw;
 		font-weight: 650;
+		line-height: 1.2;
 	}
 
-	.heading-line {
+	.title-animation > .title-mask {
 		display: block;
+		overflow: hidden;
+	}
+
+	.title-animation > .title-mask > span {
+		display: block;
+		transform: translateY(100%) skewY(1deg);
+		transition: transform 0.45s ease-out;
+		transition-delay: calc(50ms * var(--i));
+	}
+
+	:global(.title-animation.visible > .title-mask > span) {
+		transform: translateY(0) skewY(0);
 	}
 
 	.about-content {
+		margin-top: calc(var(--portfolio-layout-columns-gap) * 2);
 		align-items: center;
 	}
 
 	.about-quote {
-		grid-column: 2 / 7;
-		align-self: start;
-		padding-top: 15%;
-		font-size: clamp(1.05rem, 1.7vw, 1.7rem);
+		position: relative;
+		grid-column: 3 / 7;
+		font-size: 1.15vw;
+		font-weight: 550;
 		font-style: italic;
-		letter-spacing: -0.03em;
-		line-height: 1.3;
+		line-height: 1.4;
 	}
 
 	.portrait {
 		position: relative;
 		grid-column: 9 / 17;
 		overflow: hidden;
-		aspect-ratio: 0.82;
-		border-radius: clamp(0.75rem, 1.5vw, 1.5rem);
+		height: 53vw;
+		border-radius: var(--portfolio-layout-columns-gap);
 		background: var(--portfolio-gray);
 	}
 
@@ -141,64 +172,64 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		object-position: center 30%;
-		transition: transform 700ms cubic-bezier(0.2, 0.7, 0.1, 1);
-	}
-
-	.portrait:hover img {
-		transform: scale(1.035);
-	}
-
-	.portrait-caption {
-		position: absolute;
-		right: 1rem;
-		bottom: 1rem;
-		left: 1rem;
-		color: white;
-		font-size: 0.62rem;
-		letter-spacing: 0.12em;
-		text-shadow: 0 1px 5px rgb(0 0 0 / 70%);
+			object-position: center;
 	}
 
 	.about-description {
 		grid-column: 9 / 15;
-		max-width: 35rem;
-		padding-top: clamp(2rem, 4vw, 4rem);
-		font-size: clamp(0.95rem, 1.15vw, 1.15rem);
-		line-height: 1.55;
-	}
-
-	.about-description p + p {
-		margin-top: 1em;
+			font-size: 1.5vw;
+			font-weight: 550;
+			line-height: 1.4;
 	}
 
 	.text-link {
-		margin-top: 1.5rem;
+			width: max-content;
+			margin-top: var(--portfolio-layout-columns-gap);
 	}
 
 	@media (max-width: 811px) {
+			.about-section {
+				padding-top: calc(var(--portfolio-layout-columns-gap) * 4);
+			}
+
+			.about-title {
+				font-size: 9.4vw;
+				line-height: 1.3;
+			}
+
 		.about-content {
-			gap: 1.5rem;
+				row-gap: var(--portfolio-layout-columns-gap);
 		}
 
-		.about-quote,
-		.portrait,
-		.about-description {
+			.portrait {
+				grid-row: 1;
 			grid-column: 1 / -1;
+				height: 110vw;
+				border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
 		}
 
 		.about-quote {
-			max-width: 30rem;
-			padding-top: 0;
-			padding-bottom: 1rem;
-		}
-
-		.portrait {
-			aspect-ratio: 0.95;
+				grid-row: 2;
+				grid-column: 2 / 6;
+				margin-top: var(--portfolio-layout-columns-gap);
+				font-size: 3.1vw;
 		}
 
 		.about-description {
-			padding-top: 0.5rem;
-		}
+				grid-row: 3;
+				grid-column: 1 / -1;
+				margin-top: var(--portfolio-layout-columns-gap);
+				font-size: 3.4vw;
+			}
+
+			.desktop-lines {
+				display: none;
+			}
+	}
+
+	@media (min-width: 812px) {
+			.mobile-lines {
+				display: none;
+			}
 	}
 </style>

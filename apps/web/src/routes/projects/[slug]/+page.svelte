@@ -328,7 +328,7 @@
 	}
 
 	@media (max-width: 811px) {
-		.project-layout {
+		.project-page .project-layout {
 			row-gap: var(--portfolio-layout-columns-gap);
 			background: transparent;
 		}
