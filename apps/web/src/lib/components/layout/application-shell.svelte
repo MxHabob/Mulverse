@@ -137,6 +137,7 @@
 		const smoothScroll = new Lenis({
 			smoothWheel: true,
 			syncTouch: true,
+			respectReducedMotion: false,
 			wrapper: mainScroller,
 			content: mainContainer
 		});

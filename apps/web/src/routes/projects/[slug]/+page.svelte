@@ -115,12 +115,25 @@
 		--project-color: var(--portfolio-ink);
 		--project-surface: var(--portfolio-white);
 		color: var(--portfolio-ink);
-		background-color: var(--project-surface);
+		background-color: transparent;
 	}
 
 	.project-page section {
 		background-color: var(--project-surface);
 		box-shadow: none;
+	}
+
+	.project-page .project-layout {
+		background:
+			linear-gradient(
+				to right,
+				var(--project-surface) 0,
+				var(--project-surface) 38.85vw,
+				transparent 38.85vw,
+				transparent calc(100% - var(--portfolio-layout-margin)),
+				var(--project-surface) calc(100% - var(--portfolio-layout-margin)),
+				var(--project-surface) 100%
+			);
 	}
 
 	.project-layout {
@@ -317,10 +330,24 @@
 	@media (max-width: 811px) {
 		.project-layout {
 			row-gap: var(--portfolio-layout-columns-gap);
+			background: transparent;
+		}
+
+		.project-layout::before {
+			display: block;
+			grid-row: 1;
+			grid-column: 1 / -1;
+			margin-inline: calc(var(--portfolio-layout-margin) * -1);
+			background: var(--project-surface);
+			content: '';
+			pointer-events: none;
+			z-index: 0;
 		}
 
 		.details-column {
 			position: static;
+			z-index: 1;
+			grid-row: 1;
 			height: auto;
 			grid-column: 1 / -1;
 			box-shadow: 0 0 0 var(--portfolio-layout-columns-gap) var(--project-surface);
@@ -349,6 +376,9 @@
 		}
 
 		.gallery-column {
+			position: relative;
+			z-index: 1;
+			grid-row: 2;
 			grid-column: 1 / -1;
 		}
 
