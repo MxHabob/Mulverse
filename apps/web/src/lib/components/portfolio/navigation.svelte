@@ -7,6 +7,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
 	import CtaButton from './cta-button.svelte';
+	import SiteMusicToggle from './site-music-toggle.svelte';
 
 	type MenuLink = {
 		title: string;
@@ -230,6 +231,7 @@
 			>
 				{targetLanguageName}
 			</button>
+			<SiteMusicToggle />
 			<div class="contact-cta">
 				<CtaButton
 					href="mailto:hello@mulverse.com"
@@ -412,7 +414,7 @@
 		inset-inline-start: 0;
 		z-index: var(--portfolio-layer-navigation);
 		width: 100%;
-		padding: var(--layout-columns-gap) var(--layout-margin) 0;
+		padding: var(--portfolio-layout-padding-block) var(--layout-margin) 0;
 		opacity: 0;
 		pointer-events: none;
 		scale: 1;
@@ -424,7 +426,7 @@
 		align-items: center;
 		justify-content: space-between;
 		width: 100%;
-		height: 3.1vw;
+		height: var(--portfolio-nav-height);
 	}
 
 	.inner-header > a,
@@ -441,9 +443,19 @@
 	}
 
 	.right-container {
+		position: relative;
 		display: flex;
 		align-items: center;
-		gap: var(--layout-columns-gap);
+		gap: calc(var(--layout-columns-gap) * 0.75);
+	}
+
+	.contact-cta :global(.btn-posnawr) {
+		height: var(--portfolio-nav-height);
+		padding-inline: clamp(1.25rem, 1.6vw, 1.75rem);
+	}
+
+	.contact-cta :global(.label-classic) {
+		font-size: clamp(0.75rem, 0.9vw, 0.95rem);
 	}
 
 	.language-switch {
@@ -525,7 +537,8 @@
 	}
 
 	.menu-button {
-		height: 2.5vw;
+		height: var(--portfolio-nav-height);
+		padding-inline: clamp(1rem, 1.3vw, 1.5rem);
 		border: 0;
 		border-radius: 9vw;
 		background-color: var(--menuColor);
@@ -620,7 +633,7 @@
 		}
 
 		.inner-header {
-			height: 6.5vw;
+			height: var(--portfolio-nav-height);
 		}
 
 		.wordmark-title {
@@ -653,7 +666,8 @@
 		}
 
 		.menu-button {
-			height: 6vw;
+			height: var(--portfolio-nav-height);
+			padding-inline: 3vw;
 		}
 
 		.perspective-text {

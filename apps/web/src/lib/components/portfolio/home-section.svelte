@@ -279,13 +279,12 @@
 		display: flex;
 		height: 100svh;
 		flex-direction: column;
-		padding: calc(var(--portfolio-layout-columns-gap) + 2.2vw) var(--portfolio-layout-margin)
-			calc(var(--portfolio-layout-columns-gap) * 2);
+		padding: var(--portfolio-layout-padding-block) var(--portfolio-layout-margin);
 		background: transparent;
 		box-shadow:
-			inset 0 calc(var(--portfolio-layout-columns-gap) + 2.3vw) 0 0 var(--portfolio-white),
+			inset 0 var(--portfolio-layout-padding-block) 0 0 var(--portfolio-white),
 			inset calc(var(--portfolio-layout-margin) * -1.05) 0 0 0 var(--portfolio-white),
-			inset 0 calc(var(--portfolio-layout-columns-gap) * -1.0065 * 2) 0 0 var(--portfolio-white),
+			inset 0 calc(var(--portfolio-layout-padding-block) * -1.0065) 0 0 var(--portfolio-white),
 			inset calc(var(--portfolio-layout-margin) * 1.05) 0 0 0 var(--portfolio-white);
 	}
 
@@ -294,7 +293,8 @@
 		z-index: 1;
 		align-items: center;
 		flex: 0 1 auto;
-		padding: var(--portfolio-layout-columns-gap) 0;
+		padding: calc(var(--portfolio-nav-height) + var(--portfolio-layout-padding-block) * 0.25) 0
+			var(--portfolio-layout-padding-block);
 		background: var(--portfolio-white);
 		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-white);
 	}
@@ -408,17 +408,17 @@
 	@media (max-width: 811px) {
 		.hero {
 			height: 100svh;
-			padding-top: calc(var(--portfolio-layout-columns-gap) + 6.5vw);
-			padding-bottom: calc(var(--portfolio-layout-columns-gap) * 2);
+			padding-bottom: var(--portfolio-layout-padding-block);
 			box-shadow:
-				inset 0 calc(var(--portfolio-layout-columns-gap) + 6.6vw) 0 0 var(--portfolio-white),
+				inset 0 var(--portfolio-layout-padding-block) 0 0 var(--portfolio-white),
 				inset calc(var(--portfolio-layout-margin) * -1.1001) 0 0 0 var(--portfolio-white),
-				inset 0 calc(var(--portfolio-layout-columns-gap) * -1.04 * 2) 0 0 var(--portfolio-white),
+				inset 0 calc(var(--portfolio-layout-padding-block) * -1.04) 0 0 var(--portfolio-white),
 				inset calc(var(--portfolio-layout-margin) * 1.1001) 0 0 0 var(--portfolio-white);
 		}
 
 		.hero-heading {
-			padding: var(--portfolio-layout-columns-gap) 0;
+			padding: calc(var(--portfolio-nav-height) + var(--portfolio-layout-padding-block) * 0.25) 0
+				var(--portfolio-layout-padding-block);
 		}
 
 		.hero-title {

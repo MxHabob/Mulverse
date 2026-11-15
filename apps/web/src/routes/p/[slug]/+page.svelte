@@ -312,7 +312,8 @@
 		border-radius: var(--portfolio-layout-columns-gap);
 		background: transparent;
 		box-shadow:
-			inset 0 calc(var(--portfolio-layout-columns-gap) * 4.2) 0 0 var(--project-surface),
+			inset 0 calc(var(--portfolio-layout-columns-gap) * 4.2 * var(--portfolio-layout-block-start-scale)) 0 0
+				var(--project-surface),
 			0 0 0 calc(var(--portfolio-layout-columns-gap) * 1.2) var(--project-surface);
 	}
 
@@ -451,7 +452,9 @@
 
 		.project-details {
 			height: auto;
-			padding-top: calc(var(--portfolio-layout-columns-gap) * 4);
+			padding-top: calc(
+				var(--portfolio-layout-columns-gap) * 4 * var(--portfolio-layout-block-start-scale)
+			);
 		}
 
 		.project-title {
@@ -491,7 +494,8 @@
 			padding-inline: 0;
 			border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
 			box-shadow:
-				0 calc(var(--portfolio-layout-columns-gap) * 3) 0 0 var(--project-surface),
+				0 calc(var(--portfolio-layout-columns-gap) * 3 * var(--portfolio-layout-block-start-scale)) 0 0
+					var(--project-surface),
 				0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--project-surface);
 		}
 

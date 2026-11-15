@@ -207,8 +207,7 @@
 		position: relative;
 		z-index: 2;
 		align-items: center;
-		padding-inline-start: max(var(--portfolio-layout-margin), 5vw);
-		padding-inline-end: max(var(--portfolio-layout-margin), 4vw);
+		padding-inline: var(--portfolio-layout-margin);
 		transform: translateY(4.2vw);
 	}
 
@@ -264,7 +263,7 @@
 		grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
 		align-items: end;
 		gap: var(--portfolio-layout-columns-gap);
-		padding-inline: max(var(--portfolio-layout-margin), 5vw);
+		padding-inline: var(--portfolio-layout-margin);
 	}
 
 	.team-visual {
