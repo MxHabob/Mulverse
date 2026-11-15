@@ -1,5 +1,5 @@
 import { defineConfig } from '@inlang/paraglide-js';
 
 export default defineConfig({
-	strategy: ['url', 'cookie', 'globalVariable', 'baseLocale']
+	strategy: ['cookie', 'preferredLanguage', 'baseLocale']
 });

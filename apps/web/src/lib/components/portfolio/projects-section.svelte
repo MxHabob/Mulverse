@@ -20,6 +20,7 @@
 		painfx: () => m.painfx_category()
 	};
 	let titleText = $derived(allProjects ? m.all_products() : m.featured_work());
+	let titleIsArabic = $derived(/[\u0600-\u06ff]/u.test(titleText));
 	let titleCharacters = $derived(
 		[...titleText].map((character) => (character === ' ' ? '\u00a0' : character))
 	);
@@ -48,12 +49,11 @@
 		const image = node.querySelector<HTMLElement>('.featured-image');
 		if (!image) return;
 
-		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-		const rotateXTo = gsap.quickTo(image, 'rotateX', { duration: 0.45, ease: 'power3.out' });
-		const rotateYTo = gsap.quickTo(image, 'rotateY', { duration: 0.45, ease: 'power3.out' });
+		const rotateXTo = gsap.quickTo(image, 'rotationX', { duration: 0.45, ease: 'power3.out' });
+		const rotateYTo = gsap.quickTo(image, 'rotationY', { duration: 0.45, ease: 'power3.out' });
 		const onPointerMove = (event: PointerEvent): void => {
-			if (event.pointerType !== 'mouse' || reduceMotion.matches) return;
-			const bounds = node.getBoundingClientRect();
+			if (event.pointerType !== 'mouse') return;
+			const bounds = image.getBoundingClientRect();
 			if (!bounds.width || !bounds.height) return;
 
 			const x = (event.clientX - bounds.left) / bounds.width - 0.5;
@@ -67,13 +67,13 @@
 			rotateYTo(0);
 		};
 
-		node.addEventListener('pointermove', onPointerMove);
-		node.addEventListener('pointerleave', resetTilt);
+		image.addEventListener('pointermove', onPointerMove);
+		image.addEventListener('pointerleave', resetTilt);
 
 		return {
 			destroy() {
-				node.removeEventListener('pointermove', onPointerMove);
-				node.removeEventListener('pointerleave', resetTilt);
+				image.removeEventListener('pointermove', onPointerMove);
+				image.removeEventListener('pointerleave', resetTilt);
 				gsap.killTweensOf(image);
 				image.style.removeProperty('transform');
 			}
@@ -137,7 +137,6 @@
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
 		const media = window.matchMedia('(max-width: 811px)');
-		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		const main = document.querySelector<HTMLElement>('#main-content');
 		let context: gsap.Context | undefined;
 		let readyObserver: MutationObserver | undefined;
@@ -148,7 +147,6 @@
 			if (!scope) return;
 			context?.revert();
 			context = undefined;
-			if (!allProjects && reducedMotion.matches) return;
 			context = gsap.context(() => {
 				if (allProjects && root) {
 					canvasRefs.slice(0, -1).forEach((canvas, index) => {
@@ -242,10 +240,6 @@
 			});
 		};
 
-		const onMotionPreferenceChange = (): void => {
-			if (main?.dataset.projectsReady === 'true') setupProjectAnimations();
-		};
-
 		const setupWhenReady = (): void => {
 			if (disposed || main?.dataset.projectsReady !== 'true') return;
 			readyObserver?.disconnect();
@@ -265,12 +259,10 @@
 			});
 		}
 		window.addEventListener('resize', onResize, { passive: true });
-		reducedMotion.addEventListener('change', onMotionPreferenceChange);
 
 		return () => {
 			disposed = true;
 			window.removeEventListener('resize', onResize);
-			reducedMotion.removeEventListener('change', onMotionPreferenceChange);
 			readyObserver?.disconnect();
 			context?.revert();
 		};
@@ -336,12 +328,16 @@
 </section>
 {:else}
 <section class="featured-heading layout-grid-inner">
-	<h1 class="title" aria-label={titleText}>
-		<span class="titleReveal" use:revealTitle aria-hidden="true">
-			{#each titleCharacters as character, index}
-				<span class="char" style={`--i: ${index}`}>{character}</span>
-			{/each}
-		</span>
+	<h1 class="title" class:arabicTitle={titleIsArabic} aria-label={titleText}>
+		{#if titleIsArabic}
+			<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{titleText}</span>
+		{:else}
+			<span class="titleReveal" use:revealTitle aria-hidden="true">
+				{#each titleCharacters as character, index}
+					<span class="char" style={`--i: ${index}`}>{character}</span>
+				{/each}
+			</span>
+		{/if}
 	</h1>
 	<p class="featured-intro">
 		{m.featured_intro()}
@@ -361,11 +357,13 @@
 			>
 				<div class="featured-image">
 					<img src={project.image} alt={project.title} loading="lazy" />
-					<span class="featured-arrow" aria-hidden="true">↗</span>
 				</div>
 				<div class="featured-meta">
 					<p class="featured-category">{productCategories[project.id]()}</p>
 					<h2 class="featured-name" aria-label={project.title}>
+						<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
+							<path d="M4 16h23M17 5l11 11-11 11" />
+						</svg>
 						<span class="titleReveal" use:revealTitle aria-hidden="true">
 							{#each [...project.title] as character, index (`${project.id}-${index}`)}
 								<span class="char" style={`--i: ${index}`}>
@@ -440,6 +438,10 @@
 		line-height: 0.95;
 	}
 
+	.featured-heading .title.arabicTitle {
+		letter-spacing: normal;
+	}
+
 	.featured-intro {
 		grid-column: 11 / -1;
 		max-width: 24rem;
@@ -461,9 +463,24 @@
 		display: inline-block;
 	}
 
+	.arabicTitleReveal {
+		opacity: 0;
+		transform: translateY(110%);
+		transition:
+			opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+			transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.arabicTitleReveal:global(.visible) {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
 	.featured-name .titleReveal {
 		overflow: hidden;
 		vertical-align: top;
+		direction: ltr;
+		unicode-bidi: isolate;
 	}
 
 	.titleReveal:not(.reveal-ready) .char,
@@ -523,37 +540,34 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: transform 0.9s cubic-bezier(0.2, 1, 0.3, 1);
-	}
-
-	.featured-card:hover .featured-image img,
-	.featured-card:focus-visible .featured-image img {
-		transform: scale(1.035);
 	}
 
 	.featured-arrow {
-		position: absolute;
-		inset-inline-end: calc(var(--portfolio-layout-columns-gap) * 0.8);
-		bottom: calc(var(--portfolio-layout-columns-gap) * 0.8);
-		display: grid;
-		width: calc(var(--portfolio-layout-columns-gap) * 2.4);
-		aspect-ratio: 1;
-		place-items: center;
-		border-radius: 50%;
-		background: var(--portfolio-white);
-		font-size: 1.25vw;
+		width: 0;
+		min-width: 0;
+		height: 0.82em;
+		flex: 0 0 auto;
+		overflow: visible;
+		fill: none;
+		stroke: currentColor;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 1.5;
 		opacity: 0;
-		transform: translate(calc(var(--inline-direction) * -0.4vw), 0.4vw)
-			scaleX(var(--inline-direction));
+		transform: translateX(calc(var(--inline-direction) * -0.2em)) scaleX(var(--inline-direction));
 		transition:
+			width 0.4s cubic-bezier(0.2, 1, 0.3, 1),
+			margin-inline-end 0.4s cubic-bezier(0.2, 1, 0.3, 1),
 			opacity 0.35s ease,
 			transform 0.45s cubic-bezier(0.2, 1, 0.3, 1);
 	}
 
 	.featured-card:hover .featured-arrow,
 	.featured-card:focus-visible .featured-arrow {
+		width: 0.82em;
+		margin-inline-end: 0.16em;
 		opacity: 1;
-		transform: scaleX(var(--inline-direction));
+		transform: translateX(0) scaleX(var(--inline-direction));
 	}
 
 	.featured-meta {
@@ -569,6 +583,8 @@
 	}
 
 	.featured-name {
+		display: flex;
+		align-items: center;
 		margin: 0;
 		font-size: 3.4vw;
 		font-weight: 450;
@@ -579,14 +595,6 @@
 	.featured-name .char {
 		transition-duration: 0.75s;
 		transition-delay: calc(34ms * var(--i));
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.char,
-		.featured-image img,
-		.featured-arrow {
-			transition: none;
-		}
 	}
 
 	.root {
@@ -848,12 +856,10 @@
 		}
 
 		.featured-arrow {
-			inset-inline-end: var(--portfolio-layout-columns-gap);
-			bottom: var(--portfolio-layout-columns-gap);
-			width: calc(var(--portfolio-layout-columns-gap) * 2.5);
-			font-size: 4vw;
+			width: 0.82em;
+			margin-inline-end: 0.16em;
 			opacity: 1;
-			transform: none;
+			transform: scaleX(var(--inline-direction));
 		}
 
 		.featured-meta {

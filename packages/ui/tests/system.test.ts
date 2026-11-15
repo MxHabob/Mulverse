@@ -7,6 +7,7 @@ describe('interaction system', () => {
 	afterEach(() => {
 		destroy?.();
 		destroy = undefined;
+		delete document.documentElement.dataset.motion;
 		vi.unstubAllGlobals();
 	});
 
@@ -34,6 +35,26 @@ describe('interaction system', () => {
 			source: 'test-button',
 			userInitiated: true
 		});
+	});
+
+	it('keeps motion events enabled when the site opts into always-on motion', () => {
+		vi.stubGlobal(
+			'matchMedia',
+			vi.fn(() => ({
+				matches: true,
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn()
+			}))
+		);
+		document.documentElement.dataset.motion = 'always';
+		const system = createInteractionSystem();
+		destroy = system.destroy;
+		const motion = vi.fn();
+		system.subscribe('motion', motion);
+
+		system.emit('click');
+
+		expect(motion).toHaveBeenCalledWith('click', {});
 	});
 
 	it('does not create audio when sounds are disabled', () => {

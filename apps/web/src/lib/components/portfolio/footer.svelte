@@ -20,6 +20,7 @@
 	let { lenis }: Props = $props();
 	let preFooter: HTMLElement;
 	let siteFooter: HTMLElement;
+	let newsletterStatus = $state<'idle' | 'unavailable'>('idle');
 
 	const sitemapLinks: FooterLink[] = [
 		{ title: m.nav_home(), href: '/' },
@@ -29,8 +30,6 @@
 	const socialLinks: FooterLink[] = mulverse.socialLinks
 		.filter((link) => link.name !== 'Website')
 		.map((link) => ({ title: link.name, href: link.url }));
-	const websiteLink = mulverse.socialLinks.find((link) => link.name === 'Website');
-	const communityLink = mulverse.socialLinks.find((link) => link.name === 'Discord');
 
 	function revealFooter(node: HTMLElement) {
 		Array.from(node.children).forEach((child, index) => {
@@ -60,6 +59,15 @@
 			easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
 			onComplete: () => lenis?.start()
 		});
+	}
+
+	function submitNewsletter(event: SubmitEvent): void {
+		event.preventDefault();
+		newsletterStatus = 'unavailable';
+	}
+
+	function clearNewsletterStatus(): void {
+		newsletterStatus = 'idle';
 	}
 
 	onMount(() => {
@@ -118,55 +126,95 @@
 
 <footer class="footer-reveal">
 	<section class="site-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
-		<div class="footer-column footer-appear" use:revealFooter>
-			<h2 class="footer-title">{m.footer_sitemap()}</h2>
-			{#each sitemapLinks as link (link.title)}
-				<a href={link.href} aria-label={m.nav_go_to({ label: link.title })} data-sveltekit-reset="false">
-					<span>{link.title}</span>
-					<svg viewBox="0 0 26 27" aria-hidden="true">
-						<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />
-					</svg>
-				</a>
-			{/each}
-		</div>
-		<div class="footer-column footer-appear" use:revealFooter>
-			<h2 class="footer-title">{m.footer_follow_mulverse()}</h2>
-			{#each socialLinks as link (link.title)}
-				<a href={link.href} aria-label={m.nav_follow_on({ label: link.title })} target="_blank" rel="noopener noreferrer">
-					<span>{link.title}</span>
-					<svg viewBox="0 0 26 27" aria-hidden="true">
-						<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />
-					</svg>
-				</a>
-			{/each}
-		</div>
-		<div class="footer-email footer-appear" use:revealFooter>
-			<p>{m.footer_join_community()}</p>
-			<a href={communityLink?.url ?? websiteLink?.url ?? '/'} aria-label={m.footer_discord_aria()} target="_blank" rel="noopener noreferrer">
-				<span>Discord</span>
-			</a>
-		</div>
-
-		<div class="footer-meta footer-appear location" use:revealFooter>
+		<div class="footer-company footer-appear" use:revealFooter>
+			<p class="footer-company-name">{mulverse.name}</p>
 			<p>{m.company_category()}</p>
 			<p>{m.company_tagline()}</p>
+			<nav class="footer-sitemap" aria-label={m.footer_sitemap()}>
+				{#each sitemapLinks as link (link.title)}
+					<a class="footer-link" href={link.href} aria-label={m.nav_go_to({ label: link.title })} data-sveltekit-reset="false">
+						{link.title}
+					</a>
+				{/each}
+			</nav>
 		</div>
-		<div class="footer-meta footer-appear availability" use:revealFooter>
-			<p>{m.footer_our_vision()}</p>
-			<p>{m.company_tagline()}</p>
+		<div class="footer-contacts footer-appear" use:revealFooter>
+			<nav class="footer-socials" aria-label={m.footer_follow_mulverse()}>
+				{#each socialLinks as link (link.title)}
+					<a
+						class="footer-link"
+						href={link.href}
+						aria-label={link.title === 'Discord'
+							? m.footer_discord_aria()
+							: m.nav_follow_on({ label: link.title })}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						{link.title}
+					</a>
+				{/each}
+			</nav>
+			<div class="footer-contact-groups">
+				<div class="footer-contact-group">
+					<h2>{m.footer_general_enquiries()}</h2>
+					<a href="mailto:hello@mulverse.com" aria-label={m.footer_general_email_aria()}>
+						hello@mulverse.com
+					</a>
+				</div>
+				<div class="footer-contact-group">
+					<h2>{m.footer_new_business()}</h2>
+					<a href="mailto:business@mulverse.com" aria-label={m.footer_business_email_aria()}>
+						business@mulverse.com
+					</a>
+				</div>
+			</div>
 		</div>
-		<div class="footer-meta footer-appear copyright" use:revealFooter>
-			<p>© {new Date().getFullYear()} · {mulverse.name}</p>
-			<p>{m.footer_all_rights_reserved()}</p>
-		</div>
+		<section class="footer-newsletter footer-appear" aria-labelledby="footer-newsletter-title" use:revealFooter>
+			<h2 id="footer-newsletter-title">{m.footer_newsletter_title()}</h2>
+			<form class="newsletter-form" aria-labelledby="footer-newsletter-title" onsubmit={submitNewsletter}>
+				<input
+					id="footer-newsletter-email"
+					name="email"
+					type="email"
+					autocomplete="email"
+					placeholder={m.footer_newsletter_placeholder()}
+					aria-label={m.footer_newsletter_email_aria()}
+					aria-describedby="footer-newsletter-status"
+					required
+					oninput={clearNewsletterStatus}
+				/>
+				<button type="submit" aria-label={m.footer_newsletter_submit_aria()}>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M4.5 12h15m-6-6 6 6-6 6" />
+					</svg>
+				</button>
+			</form>
+			<p id="footer-newsletter-status" class="newsletter-status" role="status" aria-live="polite">
+				{newsletterStatus === 'unavailable' ? m.footer_newsletter_not_connected() : ''}
+			</p>
+		</section>
 
-		<a class="footer-wordmark" href="/" aria-label={m.footer_back_home_aria()}>{mulverse.name}</a>
-		<button class="back-to-top" type="button" aria-label={m.footer_go_top_aria()} onclick={scrollToTop} use:fluidButton>
-			<svg viewBox="0 0 26 27" aria-hidden="true">
-				<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />
-			</svg>
-			<span class="ball" aria-hidden="true"></span>
-		</button>
+		<div class="footer-bottom footer-appear" use:revealFooter>
+			<p class="footer-meta copyright">© {new Date().getFullYear()} {mulverse.name} · {m.footer_all_rights_reserved()}</p>
+			<a
+				class="footer-meta footer-lab"
+				href="https://lab.mulverse.com/"
+				aria-label={m.nav_open_lab()}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				{m.footer_lab_link()}
+			</a>
+			<p class="footer-meta footer-credit">
+				{m.footer_built_by()} <span class="footer-heart" aria-hidden="true">♥</span>
+			</p>
+			<button class="back-to-top" type="button" aria-label={m.footer_go_top_aria()} onclick={scrollToTop} use:fluidButton>
+				<svg viewBox="0 0 26 27" aria-hidden="true">
+					<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />
+				</svg>
+				<span class="ball" aria-hidden="true"></span>
+			</button>
+		</div>
 	</section>
 </footer>
 
@@ -214,6 +262,8 @@
 	.footer-reveal {
 		width: 100%;
 		overflow: hidden;
+		background: var(--portfolio-white);
+		color: var(--portfolio-ink);
 	}
 
 	.site-footer {
@@ -222,191 +272,277 @@
 		display: grid;
 		grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
 		gap: var(--portfolio-layout-columns-gap);
+		grid-template-rows: 1fr auto;
+		min-height: 100svh;
+		padding-block: clamp(5rem, 23svh, 13rem) clamp(1.5rem, 4svh, 3rem);
 		box-shadow: none;
-		background: transparent;
-		color: var(--portfolio-white);
+		background: var(--portfolio-white);
+		color: var(--portfolio-ink);
 	}
 
-	.footer-column,
-	.footer-meta {
+	.footer-company,
+	.footer-contacts,
+	.footer-contact-groups,
+	.footer-socials,
+	.footer-newsletter {
 		display: flex;
 		flex-direction: column;
 	}
 
-	.footer-column:first-child {
+	.footer-company {
 		grid-column: 1 / 5;
+		gap: 0.35em;
+		font-size: clamp(1rem, 1.15vw, 1.25rem);
+		font-weight: 550;
+		line-height: 1.45;
 	}
 
-	.footer-column:nth-child(2) {
+	.footer-company p {
+		margin: 0;
+	}
+
+	.footer-company-name {
+		font-weight: 650;
+	}
+
+	.footer-sitemap {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: calc(var(--portfolio-layout-columns-gap) * 0.35);
+		margin-block-start: calc(var(--portfolio-layout-columns-gap) * 1.5);
+	}
+
+	.footer-contacts {
 		grid-column: 5 / 9;
 	}
 
-	.footer-column {
-		padding-top: calc(var(--portfolio-layout-columns-gap) * 4);
-		font-size: 1.15vw;
+	.footer-socials {
+		gap: calc(var(--portfolio-layout-columns-gap) * 0.4);
+		font-size: clamp(1rem, 1.15vw, 1.25rem);
 		font-weight: 550;
-		line-height: 1.4;
+		line-height: 1.45;
 	}
 
-	.footer-title {
-		margin: 0;
-		padding-bottom: var(--portfolio-layout-columns-gap);
-		color: var(--portfolio-white);
-		font-size: 1.5vw;
-		font-weight: 550;
-		line-height: 1.4;
-	}
-
-	.footer-column > a {
+	.footer-link {
 		position: relative;
-		display: block;
+		display: inline-flex;
 		width: fit-content;
-		overflow: hidden;
-		padding-top: calc(var(--portfolio-layout-columns-gap) * 0.5);
-		color: var(--portfolio-white);
+		color: var(--portfolio-ink);
 		text-decoration: none;
+		transition:
+			color var(--motion-standard) var(--motion-ease-standard),
+			transform var(--motion-standard) var(--motion-ease-standard);
 	}
 
-	.footer-column > a > span {
-		position: relative;
-		display: inline-block;
-		transition: transform 0.4s cubic-bezier(0.4, 0, 0.1, 1);
+	.footer-link:hover {
+		color: var(--muted-foreground);
+		transform: translateX(calc(var(--inline-direction) * 0.2em));
 	}
 
-	.footer-column > a > svg {
-		position: absolute;
-		top: 0;
-		inset-inline-start: -1vw;
-		width: 0.75vw;
-		height: 0.75vw;
-		overflow: hidden;
-		fill: var(--portfolio-white);
-		transform: scaleX(var(--inline-direction)) rotate(-90deg);
-		transition: transform 0.4s ease-in;
+	.footer-contact-groups {
+		gap: clamp(2.5rem, 5vw, 5rem);
+		margin-block-start: clamp(3.5rem, 7vw, 6rem);
 	}
 
-	.footer-column > a:hover > span {
-		transform: translate3d(calc(var(--inline-direction) * 0.6vw), 0, 0);
+	.footer-contact-group h2 {
+		margin: 0 0 0.25em;
+		font-size: inherit;
+		font-weight: 650;
+		line-height: 1.4;
 	}
 
-	.footer-column > a:hover > svg {
-		transform: translate3d(calc(var(--inline-direction) * 1vw), 0, 0)
-			scaleX(var(--inline-direction)) rotate(-150deg);
+	.footer-contact-group a {
+		color: var(--portfolio-ink);
+		text-decoration: none;
+		transition:
+			color var(--motion-standard) var(--motion-ease-standard),
+			transform var(--motion-standard) var(--motion-ease-standard);
 	}
 
-	.footer-email {
+	.footer-contact-group a:hover {
+		color: var(--muted-foreground);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	.footer-newsletter {
 		grid-column: 9 / 17;
-		padding-top: calc(var(--portfolio-layout-columns-gap) * 4);
-		width: min-content;
+		align-self: start;
+		gap: clamp(1.5rem, 3vw, 2.5rem);
+		padding: 0;
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
 	}
 
-	.footer-email > p {
+	.footer-newsletter h2 {
+		max-width: 12ch;
 		margin: 0;
-		color: var(--portfolio-white);
-		font-size: 2.3vw;
-		font-weight: 550;
-		line-height: 1.3;
+		font-size: clamp(2.75rem, 3.2vw, 4rem);
+		font-weight: 450;
+		letter-spacing: -0.045em;
+		line-height: 1.12;
 	}
 
-	.footer-email > a {
-		position: relative;
-		display: block;
-		width: fit-content;
-		max-width: 100%;
-		color: var(--portfolio-white);
-		font-size: 2.3vw;
-		font-weight: 550;
-		line-height: 1.78;
-		white-space: nowrap;
+	.newsletter-form {
+		display: flex;
+		width: 100%;
+		min-height: clamp(3.75rem, 4.5vw, 5.25rem);
+		align-items: center;
+		gap: var(--portfolio-layout-columns-gap);
+		padding-inline: clamp(1rem, 1.5vw, 1.5rem);
+		border-radius: calc(var(--radius) * 1.5);
+		background: var(--secondary);
+		transition:
+			background-color var(--motion-standard) var(--motion-ease-standard),
+			box-shadow var(--motion-standard) var(--motion-ease-standard);
+	}
+
+	.newsletter-form:focus-within {
+		box-shadow: 0 0 0 2px var(--ring);
+	}
+
+	.newsletter-form input {
+		width: 100%;
+		min-width: 0;
+		border: 0;
+		outline: 0;
+		background: transparent;
+		color: var(--portfolio-ink);
+		font: inherit;
+		font-size: clamp(1rem, 1.2vw, 1.2rem);
+	}
+
+	.newsletter-form input::placeholder {
+		color: var(--muted-foreground);
+		opacity: 0.65;
+	}
+
+	.newsletter-form button {
+		display: grid;
+		width: clamp(2.5rem, 3vw, 3rem);
+		aspect-ratio: 1;
+		flex: 0 0 auto;
+		place-items: center;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--portfolio-ink);
+		transition:
+			background-color var(--motion-standard) var(--motion-ease-standard),
+			transform var(--motion-standard) var(--motion-ease-standard);
+	}
+
+	.newsletter-form button:hover {
+		background: color-mix(in srgb, var(--portfolio-ink) 8%, transparent);
+		transform: translateX(calc(var(--inline-direction) * 0.15em));
+	}
+
+	.newsletter-form button svg {
+		width: 1.4em;
+		height: 1.4em;
+		flex: 0 0 auto;
+		fill: none;
+		stroke: currentColor;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 1.6;
+		transform: scaleX(var(--inline-direction));
+	}
+
+	.newsletter-status {
+		margin: calc(var(--portfolio-layout-columns-gap) * -1.5) 0 0;
+		color: var(--muted-foreground);
+		font-size: 0.9rem;
+		line-height: 1.45;
+	}
+
+	.newsletter-status:empty {
+		display: none;
+	}
+
+	.footer-bottom {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
+		align-items: center;
+		gap: var(--portfolio-layout-columns-gap);
+		padding-top: clamp(4rem, 12svh, 8rem);
 	}
 
 	.footer-meta {
-		display: flex;
-		flex-direction: column;
-		font-size: 0.85vw;
-		font-weight: 550;
-		line-height: 1.4;
-	}
-
-	.footer-meta p {
+		min-width: 0;
 		margin: 0;
+		color: var(--portfolio-ink);
+		font-size: clamp(0.8rem, 0.9vw, 1rem);
+		font-weight: 550;
+		line-height: 1.45;
 	}
 
-	.footer-meta.location {
-		grid-column: 1 / 9;
+	.copyright {
+		grid-column: 1 / 7;
 	}
 
-	.footer-meta.availability {
-		grid-column: 9 / 13;
+	.footer-lab {
+		grid-column: 7 / 11;
+		color: inherit;
+		text-decoration: none;
 	}
 
-	.footer-meta.copyright {
-		grid-column: 13 / 17;
-		text-align: end;
+	.footer-lab:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 
-	.footer-meta p + p {
-		padding-top: calc(var(--portfolio-layout-columns-gap) * 0.5);
+	.footer-credit {
+		grid-column: 11 / 15;
+	}
+
+	.footer-heart {
+		color: var(--destructive);
 	}
 
 	.footer-appear > * {
-		transform: translateY(100%) skewY(1deg);
+		transform: translateY(1rem);
 		opacity: 0;
 		transition:
-			transform 0.45s ease-out,
-			opacity 0.45s ease-out;
+			transform var(--motion-slow) var(--motion-ease-standard),
+			opacity var(--motion-slow) var(--motion-ease-standard);
 		transition-delay: calc(100ms * var(--i));
 	}
 
 	:global(.footer-appear.visible-footer > *) {
-		transform: translateY(0) skewY(0);
+		transform: translateY(0);
 		opacity: 1;
 	}
 
-	.footer-wordmark {
-		grid-column: 1 / 13;
-		align-self: end;
-		margin: 0;
-		color: var(--portfolio-white);
-		font-size: 15.2vw;
-		font-weight: 700;
-		letter-spacing: -0.095em;
-		line-height: 12.628vw;
-		text-decoration: none;
-		transform: translate(calc(var(--inline-direction) * -0.3vw), 2.1vw);
-	}
-
 	.back-to-top {
-		--fillColor: #f2ffbd;
+		--fillColor: var(--primary);
 		position: relative;
-		grid-column: 13 / 17;
-		z-index: 2;
+		grid-column: 15 / 17;
 		align-self: end;
 		justify-self: end;
 		display: grid;
-		width: 4vw;
-		height: 4vw;
+		width: clamp(3rem, 4vw, 4rem);
+		aspect-ratio: 1;
 		place-items: center;
 		margin: 0;
 		padding: 0;
 		overflow: hidden;
 		border: 0;
 		border-radius: 50%;
-		background: var(--portfolio-white);
-		color: var(--portfolio-ink);
-		box-shadow:
-			0 0.32vw 0.52vw #0000000a,
-			0 0.12vw 0.22vw #0000000a;
+		background: var(--portfolio-ink);
+		color: var(--portfolio-white);
+		transition: color var(--motion-standard) var(--motion-ease-standard);
 	}
 
 	.back-to-top > svg {
 		position: absolute;
-		top: 1.25vw;
-		inset-inline-start: 1.25vw;
 		z-index: 2;
-		width: 1.5vw;
-		height: 1.5vw;
-		fill: var(--portfolio-ink);
+		width: 38%;
+		height: 38%;
+		fill: currentColor;
 		transform: rotate(180deg);
 	}
 
@@ -416,17 +552,17 @@
 		display: block;
 		width: 0;
 		height: 0;
-		border-radius: 40vw;
+		border-radius: 50%;
 		background: var(--fillColor);
 		transform: translate(-50%, -50%);
 		transition:
-			width 0.6s cubic-bezier(0.4, 0, 0.1, 1),
-			height 0.6s cubic-bezier(0.4, 0, 0.1, 1);
+			width var(--motion-slow) var(--motion-ease-emphasized),
+			height var(--motion-slow) var(--motion-ease-emphasized);
 	}
 
 	.back-to-top:hover > .ball {
-		width: 25vw;
-		height: 25vw;
+		width: 140%;
+		height: 140%;
 	}
 
 	@media (max-width: 811px) {
@@ -441,125 +577,89 @@
 		}
 
 		.site-footer {
-			padding-top: var(--portfolio-layout-columns-gap);
-			padding-bottom: var(--portfolio-layout-columns-gap);
+			grid-template-rows: auto;
+			min-height: auto;
+			padding-block: clamp(3rem, 12vw, 5rem) clamp(1.5rem, 6vw, 3rem);
 		}
 
-		.footer-column {
-			padding-top: calc(var(--portfolio-layout-columns-gap) * 1.5);
-		}
-
-		.footer-column > a {
-			padding-top: calc(var(--portfolio-layout-columns-gap) * 0.25);
-		}
-
-		.footer-title {
-			font-size: 3.4vw;
-		}
-
-		.footer-column:first-child {
+		.footer-company {
 			grid-column: 1 / 3;
+			font-size: clamp(0.9rem, 3.1vw, 1.1rem);
 		}
 
-		.footer-column:nth-child(2) {
+		.footer-sitemap {
+			gap: calc(var(--portfolio-layout-columns-gap) * 0.35);
+			margin-block-start: calc(var(--portfolio-layout-columns-gap) * 1.25);
+		}
+
+		.footer-contacts {
 			grid-column: 3 / 7;
 		}
 
-		.footer-column {
-			font-size: 3.1vw;
+		.footer-socials {
+			gap: calc(var(--portfolio-layout-columns-gap) * 0.3);
+			font-size: clamp(0.9rem, 3.1vw, 1.1rem);
 		}
 
-		.footer-email {
+		.footer-contact-groups {
+			gap: clamp(1.5rem, 6vw, 2.5rem);
+			margin-block-start: clamp(2.5rem, 10vw, 4rem);
+		}
+
+		.footer-contact-group h2,
+		.footer-contact-group a {
+			font-size: clamp(0.85rem, 3vw, 1rem);
+		}
+
+		.footer-newsletter {
 			grid-column: 1 / 7;
-			padding-top: var(--portfolio-layout-columns-gap);
+			gap: clamp(1.25rem, 5vw, 2rem);
+			margin-block-start: clamp(3rem, 12vw, 5rem);
 		}
 
-		.footer-email > p,
-		.footer-email > a {
-			font-size: 5.9vw;
-			line-height: 1.4;
+		.footer-newsletter h2 {
+			max-width: 13ch;
+			font-size: clamp(2.5rem, 8vw, 3.75rem);
 		}
 
-		.footer-email > a {
-			line-height: 1.6;
+		.newsletter-form {
+			min-height: 3.75rem;
+			padding-inline: 1rem;
+			border-radius: var(--radius);
 		}
 
-		.footer-column > a > svg {
-			inset-inline-start: -2vw;
-			width: 2vw;
-			height: 2vw;
+		.newsletter-form input {
+			font-size: 1rem;
 		}
 
-		.footer-column > a:hover > span {
-			transform: translate3d(calc(var(--inline-direction) * 1.8vw), 0, 0);
+		.newsletter-form button {
+			width: 2.5rem;
 		}
 
-		.footer-column > a:hover > svg {
-			transform: translate3d(calc(var(--inline-direction) * 2vw), 0, 0)
-				scaleX(var(--inline-direction)) rotate(-150deg);
+		.footer-bottom {
+			grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
+			gap: calc(var(--portfolio-layout-columns-gap) * 0.75);
+			margin-block-start: clamp(3.5rem, 14vw, 6rem);
+			padding-top: 0;
 		}
 
-		.footer-meta {
-			grid-column: 1 / 7;
-			padding-top: var(--portfolio-layout-columns-gap);
-			font-size: 2.8vw;
-		}
-
-		.footer-meta.location,
-		.footer-meta.availability,
-		.footer-meta.copyright {
-			grid-column: 1 / 7;
-		}
-
-		.footer-meta.copyright {
-			text-align: start;
-		}
-
-		.footer-wordmark {
+		.copyright {
 			grid-column: 1 / 6;
-			margin-top: 3rem;
-			font-size: 22.2vw;
-			line-height: 17.428vw;
+		}
+
+		.footer-lab {
+			grid-column: 1 / 4;
+		}
+
+		.footer-credit {
+			grid-column: 4 / 6;
 		}
 
 		.back-to-top {
 			grid-column: 6 / 7;
-			width: 10vw;
-			height: 10vw;
-		}
-
-		.back-to-top > svg {
-			top: 3.05vw;
-			inset-inline-start: 3.05vw;
-			width: 4vw;
-			height: 4vw;
-		}
-
-		.back-to-top:hover > .ball {
-			width: 80vw;
-			height: 80vw;
+			grid-row: 3;
+			width: clamp(3rem, 10vw, 4rem);
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.footer-column > a > span {
-			transition: transform 0.4s cubic-bezier(0.4, 0, 0.1, 1) !important;
-		}
-
-		.footer-column > a > svg {
-			transition: transform 0.4s ease-in !important;
-		}
-
-		.footer-appear > * {
-			transition:
-				transform 0.45s ease-out,
-				opacity 0.45s ease-out !important;
-		}
-
-		.back-to-top > .ball {
-			transition:
-				width 0.6s cubic-bezier(0.4, 0, 0.1, 1),
-				height 0.6s cubic-bezier(0.4, 0, 0.1, 1) !important;
-		}
-	}
 </style>

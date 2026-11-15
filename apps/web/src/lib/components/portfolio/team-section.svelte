@@ -20,7 +20,6 @@
 	let rotationRemaining = rotationDuration;
 	let rotationStartedAt = 0;
 	let rotationTimer: number | undefined;
-	let rotationEnabled = true;
 
 	const activeMember = $derived.by(() => {
 		const member = teamMembers[activeIndex];
@@ -67,7 +66,7 @@
 	}
 
 	function scheduleRotation(): void {
-		if (!rotationEnabled || pointerInside || hasFocus || rotationTimer !== undefined) return;
+		if (pointerInside || hasFocus || rotationTimer !== undefined) return;
 		rotationStartedAt = performance.now();
 		rotationTimer = window.setTimeout(() => {
 			rotationTimer = undefined;
@@ -77,7 +76,7 @@
 	}
 
 	function syncRotation(): void {
-		if (!rotationEnabled || pointerInside || hasFocus) {
+		if (pointerInside || hasFocus) {
 			clearRotationTimer(true);
 			return;
 		}
@@ -109,17 +108,9 @@
 	}
 
 	onMount(() => {
-		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-		const updateRotation = (): void => {
-			rotationEnabled = !reducedMotion.matches;
-			syncRotation();
-		};
-
-		updateRotation();
-		reducedMotion.addEventListener('change', updateRotation);
+		syncRotation();
 
 		return () => {
-			reducedMotion.removeEventListener('change', updateRotation);
 			clearRotationTimer(false);
 		};
 	});
@@ -469,14 +460,4 @@
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.team-rule span {
-			animation: none;
-			transform: scaleX(1);
-		}
-
-		.team-cursor {
-			transition: none;
-		}
-	}
 </style>

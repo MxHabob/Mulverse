@@ -1,5 +1,13 @@
+function motionIsForced(): boolean {
+	return typeof document !== 'undefined' && document.documentElement.dataset.motion === 'always';
+}
+
 export function prefersReducedMotion(): boolean {
-	return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+	return (
+		!motionIsForced() &&
+		typeof window !== 'undefined' &&
+		window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+	);
 }
 
 export function observeReducedMotion(onChange: (reduced: boolean) => void): () => void {
@@ -8,9 +16,9 @@ export function observeReducedMotion(onChange: (reduced: boolean) => void): () =
 	}
 
 	const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-	const handleChange = (event: MediaQueryListEvent) => onChange(event.matches);
+	const handleChange = () => onChange(prefersReducedMotion());
 
-	onChange(mediaQuery.matches);
+	onChange(prefersReducedMotion());
 	mediaQuery.addEventListener('change', handleChange);
 
 	return () => mediaQuery.removeEventListener('change', handleChange);

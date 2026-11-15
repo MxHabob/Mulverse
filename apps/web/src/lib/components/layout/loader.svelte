@@ -18,15 +18,6 @@
 	let progressTween: gsap.core.Tween | undefined;
 
 	onMount(() => {
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			if (counter) {
-				counter.textContent = '100%';
-				counter.setAttribute('aria-label', m.loader_progress({ percent: '100' }));
-			}
-			onProgressComplete();
-			return;
-		}
-
 		if (!fullNameLine || !shortName || !shortNameLine || !counter) {
 			throw new Error('Loader animation elements were not mounted.');
 		}

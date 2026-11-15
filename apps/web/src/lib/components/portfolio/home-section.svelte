@@ -457,9 +457,4 @@
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.infinite-track {
-			transform: none !important;
-		}
-	}
 </style>

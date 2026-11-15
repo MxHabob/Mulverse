@@ -41,9 +41,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	*,
-	*::before,
-	*::after {
+	:root:not([data-motion='always']),
+	:root:not([data-motion='always']) *,
+	:root:not([data-motion='always']) *::before,
+	:root:not([data-motion='always']) *::after {
 		scroll-behavior: auto !important;
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;
