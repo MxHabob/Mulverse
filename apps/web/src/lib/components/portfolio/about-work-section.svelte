@@ -4,6 +4,7 @@
 	import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { getInteractionContext, interactionFeedback } from '@mulverse/ui';
 	import { revealWords } from './motion.js';
 	import type { AboutCategory, AboutOption } from './about-work-section.types.js';
 
@@ -26,6 +27,7 @@
 	let desktopObject: HTMLDivElement;
 	let activeIndex = $state(0);
 	let hoveredOption = $state<AboutOption | null>(null);
+	const interactions = getInteractionContext();
 
 	function drawObjectTexture(context: CanvasRenderingContext2D, options: ObjectOptions): void {
 		const { width, height } = context.canvas;
@@ -302,6 +304,7 @@
 									onpointerleave={() => (hoveredOption = null)}
 									onfocus={() => (hoveredOption = option)}
 									onblur={() => (hoveredOption = null)}
+									use:interactionFeedback={{ system: interactions, source: 'button', destination: 'click' }}
 								>
 									<svg class="option-arrow" viewBox="0 0 16 16" aria-hidden="true">
 										<path d="M1 8h13M8 2l6 6-6 6" />

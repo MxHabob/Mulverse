@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { Link } from '@mulverse/ui';
 	import type Lenis from 'lenis';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -146,8 +147,9 @@
 	</div>
 	<div class="next-page-main">
 		<h2 id="next-page-title">{nextPage.title}</h2>
-		<a
+		<Link
 			class="next-page-link"
+			variant="secondary"
 			href={nextPage.href}
 			aria-label={m.nav_go_to({ label: nextPage.title })}
 		>
@@ -165,7 +167,7 @@
 			<svg viewBox="0 0 24 24" aria-hidden="true">
 				<path d="M4 12h15m-6-6 6 6-6 6" />
 			</svg>
-		</a>
+		</Link>
 	</div>
 </section>
 
@@ -214,16 +216,22 @@
 		text-transform: uppercase;
 	}
 
-	.next-page-link {
+	:global(.next-page-link) {
 		display: flex;
 		min-width: min(38%, 21rem);
 		align-items: center;
 		gap: clamp(0.75rem, 1.2vw, 1.5rem);
 		color: inherit;
 		font-size: var(--portfolio-type-label);
+		font-weight: inherit;
 		letter-spacing: var(--portfolio-tracking-label);
 		text-decoration: none;
 		text-transform: uppercase;
+	}
+
+	:global(.next-page-link:hover) {
+		color: inherit;
+		text-decoration: none;
 	}
 
 	.next-page-progress {
@@ -244,7 +252,7 @@
 		transition: transform 75ms linear;
 	}
 
-	.next-page-link svg {
+	:global(.next-page-link svg) {
 		width: 1.25rem;
 		height: 1.25rem;
 		flex: 0 0 auto;
@@ -257,7 +265,7 @@
 		transition: transform var(--motion-standard) var(--motion-ease-standard);
 	}
 
-	.next-page-link:hover svg {
+	:global(.next-page-link:hover svg) {
 		transform: translateX(calc(var(--inline-direction) * 0.25rem))
 			scaleX(var(--inline-direction));
 	}
@@ -282,7 +290,7 @@
 			font-size: var(--portfolio-type-display);
 		}
 
-		.next-page-link {
+		:global(.next-page-link) {
 			width: 100%;
 			min-width: 0;
 			font-size: var(--portfolio-type-label);

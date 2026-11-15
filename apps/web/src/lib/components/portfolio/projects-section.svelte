@@ -247,7 +247,10 @@
 		position: relative;
 		display: block;
 		width: 100%;
-		padding-top: calc(var(--portfolio-layout-columns-gap) * 5);
+		padding-top: calc(
+			var(--portfolio-layout-padding-block) + var(--portfolio-nav-height) +
+				var(--portfolio-layout-columns-gap)
+		);
 		padding-bottom: calc(var(--portfolio-layout-columns-gap) * 2);
 	}
 
@@ -513,7 +516,7 @@
 		overflow: hidden;
 		gap: calc(var(--portfolio-layout-columns-gap) / 2);
 		border-radius: 9vw;
-		background-color: #f9f9f9;
+		background-color: var(--card);
 		padding: 0 1.25vw;
 		color: var(--portfolio-button-foreground);
 		box-shadow:
@@ -548,7 +551,7 @@
 		width: 0;
 		height: 0;
 		border-radius: 40vw;
-		background-color: #f2ffbd;
+		background-color: var(--accent);
 		transform: translate(-50%, -50%);
 		transition:
 			width 0.6s cubic-bezier(0.4, 0, 0.1, 1),
@@ -643,11 +646,6 @@
 		.all-projects-section {
 			padding-top: var(--portfolio-layout-columns-gap);
 			padding-bottom: calc(var(--portfolio-layout-columns-gap) * 3);
-		}
-
-		.titleContainer.allProjectsTitleContainer {
-			padding-top: calc(var(--portfolio-layout-columns-gap) * 3);
-			padding-bottom: calc(var(--portfolio-layout-columns-gap) * 1.5);
 		}
 
 		.title.allProjectsTitle {

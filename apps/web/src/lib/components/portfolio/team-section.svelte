@@ -2,11 +2,13 @@
 	import { onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { teamMembers } from '@mulverse/content/people';
+	import { getInteractionContext, interactionFeedback } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, getTextDirection } from '#lib/paraglide/runtime.js';
 
 	const rotationDuration = 3000;
 	const inlineDirection = getTextDirection(getLocale()) === 'rtl' ? -1 : 1;
+	const interactions = getInteractionContext();
 	const progressTicks = Array.from({ length: 12 }, (_, index) => index);
 	let activeIndex = $state(0);
 	let pointerInside = $state(false);
@@ -177,6 +179,7 @@
 			onpointerleave={() => (cursorVisible = false)}
 			onkeydown={handleNavigationKeydown}
 			onclick={navigateFromCursor}
+			use:interactionFeedback={{ system: interactions, source: 'button', destination: 'click' }}
 		>
 			{#if cursorVisible}
 				<span

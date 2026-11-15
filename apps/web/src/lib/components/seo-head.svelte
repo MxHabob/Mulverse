@@ -18,7 +18,7 @@
 		path,
 		image = siteConfig.image,
 		imageAlt = mulverse.name,
-		themeColor = '#f0f4f1'
+		themeColor = '#faf8ff'
 	}: Props = $props();
 
 	let canonicalUrl = $derived(new URL(path, siteConfig.url).href);

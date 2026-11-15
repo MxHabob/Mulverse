@@ -105,7 +105,7 @@
 <div
 	id="top"
 	class="project-page"
-	style={`--project-color: ${localizedProject.primary}; --project-surface: ${localizedProject.secondary}`}
+	style={`--project-color: ${localizedProject.primary}; --project-brand-surface: ${localizedProject.secondary}`}
 >
 	<section class="project-layout layout-grid-inner">
 		<div class="details-column">
@@ -188,9 +188,20 @@
 <style>
 	.project-page {
 		--project-color: var(--portfolio-ink);
-		--project-surface: var(--portfolio-surface);
+		--project-brand-surface: var(--portfolio-surface);
+		--project-platform-color: var(--project-color);
+		--project-surface: var(--project-brand-surface);
 		color: var(--portfolio-ink);
 		background-color: transparent;
+	}
+
+	:global(html.dark) .project-page {
+		--project-platform-color: color-mix(in srgb, var(--project-color) 45%, var(--portfolio-ink));
+		--project-surface: color-mix(
+			in srgb,
+			var(--project-brand-surface) 9%,
+			var(--portfolio-surface)
+		);
 	}
 
 	.project-page section {
@@ -233,7 +244,10 @@
 		display: flex;
 		height: 100svh;
 		flex-direction: column;
-		padding-top: calc(var(--portfolio-layout-columns-gap) * 4);
+		padding-top: calc(
+			var(--portfolio-layout-padding-block) + var(--portfolio-nav-height) +
+				var(--portfolio-layout-columns-gap)
+		);
 		background: var(--project-surface);
 		box-shadow: 0 0 0 var(--portfolio-layout-columns-gap) var(--project-surface);
 	}
@@ -271,9 +285,9 @@
 
 	.project-platforms li {
 		padding: 0.35em 0.75em;
-		border: 1px solid color-mix(in srgb, var(--project-color) 24%, transparent);
+		border: 1px solid color-mix(in srgb, var(--project-platform-color) 24%, transparent);
 		border-radius: 999px;
-		color: var(--project-color);
+		color: var(--project-platform-color);
 		font-size: var(--portfolio-type-meta);
 		font-weight: var(--portfolio-weight-medium);
 		letter-spacing: var(--portfolio-tracking-label);
@@ -308,7 +322,10 @@
 
 	.project-images {
 		position: relative;
-		padding-top: calc(var(--portfolio-layout-columns-gap) * 6);
+		padding-top: calc(
+			var(--portfolio-layout-padding-block) + var(--portfolio-nav-height) +
+				var(--portfolio-layout-columns-gap)
+		);
 		border-radius: var(--portfolio-layout-columns-gap);
 		background: transparent;
 		box-shadow:
@@ -451,7 +468,6 @@
 
 		.project-details {
 			height: auto;
-			padding-top: calc(var(--portfolio-layout-columns-gap) * 4);
 		}
 
 		.project-title {
@@ -487,7 +503,7 @@
 		}
 
 		.project-images {
-			padding-top: calc(var(--portfolio-layout-columns-gap) * 2);
+			padding-top: calc(var(--portfolio-layout-columns-gap) * 1.5);
 			padding-inline: 0;
 			border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
 			box-shadow:

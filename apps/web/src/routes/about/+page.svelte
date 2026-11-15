@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SeoHead from '#lib/components/seo-head.svelte';
 	import { mulverse } from '@mulverse/content/company';
+	import { Link } from '@mulverse/ui';
 	import { reveal } from '#lib/components/portfolio/motion.js';
 	import TeamSection from '#lib/components/portfolio/team-section.svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -35,9 +36,9 @@
 	<section class="company-links">
 		<h2>{m.about_find_us()}</h2>
 		{#each mulverse.socialLinks as link (link.name)}
-			<a href={link.url} target="_blank" rel="noopener noreferrer">
+			<Link class="company-link" variant="secondary" href={link.url} target="_blank" rel="noopener noreferrer">
 				{link.name === 'Website' ? m.company_website_link() : link.name}
-			</a>
+			</Link>
 		{/each}
 	</section>
 </div>
@@ -136,8 +137,16 @@
 		line-height: var(--portfolio-leading-heading);
 	}
 
-	.company-links a {
+	.company-links :global(.company-link) {
+		color: inherit;
 		font-size: var(--portfolio-type-lead);
+		font-weight: inherit;
+		text-decoration: none;
+	}
+
+	.company-links :global(.company-link:hover) {
+		color: inherit;
+		text-decoration: underline;
 	}
 
 	@media (max-width: 811px) {
@@ -186,7 +195,7 @@
 			font-size: var(--portfolio-type-heading);
 		}
 
-		.company-links a {
+		.company-links :global(.company-link) {
 			font-size: var(--portfolio-type-lead);
 		}
 	}

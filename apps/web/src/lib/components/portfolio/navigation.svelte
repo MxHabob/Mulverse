@@ -3,6 +3,7 @@
 	import { onDestroy } from 'svelte';
 	import { gsap } from 'gsap';
 	import { mulverse } from '@mulverse/content/company';
+	import { Button, getInteractionContext, interactionFeedback, Link } from '@mulverse/ui';
 	import type Lenis from 'lenis';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
@@ -43,6 +44,7 @@
 	let menu = $state<HTMLElement | null>(null);
 	let header = $state<HTMLElement | null>(null);
 	let timeline: gsap.core.Timeline | undefined;
+	const interactions = getInteractionContext();
 
 	const themeStorageKey = 'mulverse-theme';
 
@@ -63,7 +65,11 @@
 
 	function toggleTheme(): void {
 		const root = document.documentElement;
-		localStorage.setItem(themeStorageKey, root.classList.toggle('dark') ? 'dark' : 'light');
+		const isDark = root.classList.toggle('dark');
+		localStorage.setItem(themeStorageKey, isDark ? 'dark' : 'light');
+		document
+			.querySelector('meta[name="theme-color"]')
+			?.setAttribute('content', isDark ? '#1b1424' : '#faf8ff');
 	}
 
 	function goToBottom(): void {
@@ -153,9 +159,15 @@
 			{#each sitemapLinks as link (link.title)}
 				<div class="menu-list-item" class:menu-list-item-active={isActiveLink(link)}>
 					{#if link.href !== undefined}
-						<a href={link.href} aria-label={m.nav_go_to({ label: link.title })} data-sveltekit-reset="false">
+						<Link
+							class="menu-nav-link"
+							variant="secondary"
+							href={link.href}
+							aria-label={m.nav_go_to({ label: link.title })}
+							data-sveltekit-reset={false}
+						>
 							<span>{link.title}</span>
-						</a>
+						</Link>
 					{:else}
 						<span
 							role="button"
@@ -172,6 +184,7 @@
 				aria-label={m.nav_open_lab()}
 				target="_blank"
 				rel="noopener noreferrer"
+				use:interactionFeedback={{ system: interactions, source: 'link', destination: 'navigation' }}
 			>
 				<span class="lab-menu-cta-label">{m.nav_lab()}</span>
 				<span class="lab-menu-cta-icon" aria-hidden="true">
@@ -184,15 +197,17 @@
 
 		<div class="menu-list">
 			<div class="menu-list-item" role="presentation">
-				<a
+				<Link
+					class="menu-nav-link"
+					variant="secondary"
 					href={communityLink?.url ?? mulverse.socialLinks[0].url}
 					aria-label={m.nav_join_community_aria()}
 					target="_blank"
 					rel="noopener noreferrer"
-					data-sveltekit-reset="false"
+					data-sveltekit-reset={false}
 				>
 					<span>{m.nav_join_community()}</span>
-				</a>
+				</Link>
 			</div>
 		</div>
 
@@ -200,47 +215,63 @@
 			<h2 class="menu-list-heading">{m.footer_follow_mulverse()}</h2>
 			{#each socialLinks as link (link.title)}
 				<div class="menu-list-item">
-					<a
+					<Link
+						class="menu-nav-link"
+						variant="secondary"
 						href={link.href}
 						aria-label={m.nav_follow_on({ label: link.title })}
 						target="_blank"
 						rel="noopener noreferrer"
-						data-sveltekit-reset="false"
+						data-sveltekit-reset={false}
 					>
 						<span>{link.title}</span>
-					</a>
+					</Link>
 				</div>
 			{/each}
 		</div>
 
-		<button class="menu-close" type="button" aria-label={m.nav_close_menu()} onclick={closeMenu}>
+		<Button
+			class="menu-close"
+			variant="outline"
+			size="icon"
+			aria-label={m.nav_close_menu()}
+			onclick={closeMenu}
+		>
 			<p>&#10005;</p>
-		</button>
+		</Button>
 	</div>
 </nav>
 
 <header
 	bind:this={header}
 	class="site-header"
-	style="--menuColor: #28282b"
 >
 	<div class="inner-header">
-		<a href="/" aria-label={m.nav_go_home()} data-sveltekit-reset="false" onclick={goToTop}>
+		<Link
+			class="wordmark-link"
+			variant="secondary"
+			href="/"
+			aria-label={m.nav_go_home()}
+			data-sveltekit-reset={false}
+			onclick={goToTop}
+		>
 			<h4 class="wordmark-title">{mulverse.name}</h4>
-		</a>
+		</Link>
 
 		<div class="right-container">
-			<button
-				class="language-switch"
-				type="button"
+			<Button
+				class="header-control language-switch"
+				variant="outline"
+				size="sm"
 				aria-label={m.nav_language_switch({ language: targetLanguageName })}
 				onclick={switchLanguage}
 			>
 				{targetLanguageName}
-			</button>
-			<button
-				class="theme-toggle"
-				type="button"
+			</Button>
+			<Button
+				class="header-control theme-toggle"
+				variant="outline"
+				size="icon"
 				aria-label={m.nav_theme_toggle()}
 				title={m.nav_theme_toggle()}
 				onclick={toggleTheme}
@@ -252,7 +283,7 @@
 				<svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true">
 					<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" />
 				</svg>
-			</button>
+			</Button>
 			<SiteMusicToggle />
 			<div class="contact-cta">
 				<CtaButton
@@ -261,9 +292,10 @@
 				/>
 			</div>
 
-			<button
-				class="menu-button p-xs"
-				type="button"
+			<Button
+				class="header-control menu-button"
+				variant="outline"
+				size="sm"
 				aria-label={m.nav_open_menu()}
 				aria-expanded={open}
 				aria-controls="menu"
@@ -275,7 +307,7 @@
 						<p>{m.nav_menu()}</p>
 					</span>
 				</span>
-			</button>
+			</Button>
 		</div>
 	</div>
 </header>
@@ -285,16 +317,13 @@
 	.site-header {
 		--layout-columns-gap: var(--portfolio-layout-columns-gap);
 		--layout-margin: var(--portfolio-layout-margin);
-		--white: #f0f4f1;
+		--white: var(--portfolio-white);
 		--black: var(--portfolio-ink);
-		--menuColor: #28282b;
-		--accentColor: #f9f9f9;
-		--fillColor: #f2ffbd;
-		--menuFontColor: #f0f4f1;
+		--fillColor: var(--primary);
 	}
 
 	.menu {
-		--black: #28282b;
+		--black: var(--portfolio-ink);
 		position: fixed;
 		top: 0;
 		inset-inline-end: 0;
@@ -392,8 +421,19 @@
 			opacity 0.1s linear;
 	}
 
-	.menu-list-item a,
+	.menu-list-item :global(.menu-nav-link),
 	.menu-list-item > span {
+		color: var(--white);
+		text-decoration: none;
+	}
+
+	.menu-list-item :global(.menu-nav-link) {
+		display: block;
+		font-size: inherit;
+		font-weight: inherit;
+	}
+
+	.menu-list-item :global(.menu-nav-link:hover) {
 		color: var(--white);
 		text-decoration: none;
 	}
@@ -408,7 +448,7 @@
 		display: none;
 	}
 
-	.menu-close {
+	:global(.menu-close) {
 		position: absolute;
 		top: var(--layout-columns-gap);
 		inset-inline-end: var(--layout-margin);
@@ -425,7 +465,7 @@
 		cursor: pointer;
 	}
 
-	.menu-close p {
+	:global(.menu-close) p {
 		margin: 0;
 		font-size: var(--portfolio-type-label);
 		line-height: 0.4;
@@ -452,7 +492,22 @@
 		height: var(--portfolio-nav-height);
 	}
 
-	.inner-header > a,
+	:global(.inner-header > .wordmark-link) {
+		pointer-events: auto;
+	}
+
+	:global(.wordmark-link) {
+		gap: 0;
+		border-radius: 0;
+		color: var(--black);
+		text-decoration: none;
+	}
+
+	:global(.wordmark-link:hover) {
+		color: var(--black);
+		text-decoration: none;
+	}
+
 	.right-container {
 		pointer-events: auto;
 	}
@@ -474,50 +529,67 @@
 
 	.contact-cta :global(.btn-posnawr) {
 		height: var(--portfolio-nav-height);
+		border: 1px solid var(--primary);
+		border-radius: 999px;
 		padding-inline: clamp(1.25rem, 1.6vw, 1.75rem);
+		background-color: var(--primary);
+		color: var(--primary-foreground);
+		box-shadow: none;
 	}
 
 	.contact-cta :global(.label-classic) {
 		font-size: clamp(0.75rem, 0.9vw, 0.95rem);
 	}
 
-	.language-switch {
-		border: 0;
-		padding: 0;
-		background: transparent;
-		color: var(--black);
+	:global(.contact-cta .btn-posnawr:hover .label-classic) {
+		color: var(--accent-foreground);
+	}
+
+	:global(.header-control) {
+		height: var(--portfolio-nav-height);
+		min-height: var(--portfolio-nav-height);
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		background: var(--secondary);
+		color: var(--foreground);
+		box-shadow: none;
+		transition:
+			background-color var(--motion-standard) var(--motion-ease-standard),
+			border-color var(--motion-standard) var(--motion-ease-standard),
+			color var(--motion-standard) var(--motion-ease-standard),
+			transform var(--motion-fast) var(--motion-ease-standard);
+	}
+
+	:global(.header-control:hover) {
+		border-color: var(--primary);
+		background: var(--primary);
+		color: var(--primary-foreground);
+	}
+
+	:global(.header-control:active) {
+		transform: translateY(1px);
+	}
+
+	:global(.language-switch) {
+		min-width: var(--portfolio-nav-height);
+		padding-inline: clamp(0.8rem, 1.1vw, 1.1rem);
 		font-size: var(--portfolio-type-label);
 		letter-spacing: var(--portfolio-tracking-label);
 		font-weight: var(--portfolio-weight-medium);
-		text-decoration: none;
-		cursor: pointer;
 	}
 
-	.theme-toggle {
+	:global(.theme-toggle) {
 		display: grid;
 		width: var(--portfolio-nav-height);
 		height: var(--portfolio-nav-height);
 		flex: 0 0 auto;
 		place-items: center;
 		padding: 0;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-md);
-		background: var(--background);
-		color: var(--foreground);
-		cursor: pointer;
-		transition:
-			background-color var(--motion-standard) var(--motion-ease-standard),
-			color var(--motion-standard) var(--motion-ease-standard);
 	}
 
-	.theme-toggle:hover {
-		background: var(--accent);
-		color: var(--accent-foreground);
-	}
-
-	.theme-toggle svg {
-		width: 54%;
-		height: 54%;
+	:global(.theme-toggle svg) {
+		width: 58%;
+		height: 58%;
 		fill: none;
 		stroke: currentColor;
 		stroke-linecap: round;
@@ -525,15 +597,15 @@
 		stroke-width: 1.7;
 	}
 
-	.theme-toggle .moon-icon {
+	:global(.theme-toggle .moon-icon) {
 		display: none;
 	}
 
-	:global(.dark) .theme-toggle .sun-icon {
+	:global(.dark .theme-toggle .sun-icon) {
 		display: none;
 	}
 
-	:global(.dark) .theme-toggle .moon-icon {
+	:global(.dark .theme-toggle .moon-icon) {
 		display: block;
 	}
 
@@ -578,7 +650,7 @@
 		place-items: center;
 		border-radius: 50%;
 		background: var(--fillColor);
-		color: var(--black);
+		color: var(--primary-foreground);
 		transition: transform 0.25s ease;
 	}
 
@@ -603,15 +675,9 @@
 			scaleX(var(--inline-direction));
 	}
 
-	.menu-button {
+	:global(.menu-button) {
 		height: var(--portfolio-nav-height);
 		padding-inline: clamp(1rem, 1.3vw, 1.5rem);
-		border: 0;
-		border-radius: 9vw;
-		background-color: var(--menuColor);
-		box-shadow:
-			0 0.32vw 0.52vw #0000000a,
-			0 0.12vw 0.22vw #0000000a;
 	}
 
 	.perspective-root {
@@ -638,7 +704,7 @@
 
 	.perspective-text p {
 		margin: 0;
-		color: var(--menuFontColor);
+		color: currentColor;
 		font-size: var(--portfolio-type-label);
 		font-weight: var(--portfolio-weight-medium);
 		line-height: var(--portfolio-leading-heading);
@@ -690,12 +756,12 @@
 			line-height: var(--portfolio-leading-heading);
 		}
 
-		.menu-close {
+		:global(.menu-close) {
 			width: 6vw;
 			height: 6vw;
 		}
 
-		.menu-close p {
+		:global(.menu-close) p {
 			font-size: var(--portfolio-type-label);
 		}
 
@@ -712,7 +778,7 @@
 			display: none;
 		}
 
-		.language-switch {
+		:global(.language-switch) {
 			font-size: var(--portfolio-type-label);
 		}
 
@@ -736,7 +802,7 @@
 			height: 3.4vw;
 		}
 
-		.menu-button {
+		:global(.menu-button) {
 			height: var(--portfolio-nav-height);
 			padding-inline: 3vw;
 		}

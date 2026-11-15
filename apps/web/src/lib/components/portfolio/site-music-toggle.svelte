@@ -2,6 +2,7 @@
 	import backgroundTrack from '#lib/assets/forest-mist-whispers.mp3';
 	import { gsap } from 'gsap';
 	import { onDestroy, tick } from 'svelte';
+	import { Button } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let isPlaying = $state(false);
@@ -97,9 +98,10 @@
 
 <audio bind:this={audioElement} src={backgroundTrack} loop preload="none" aria-hidden="true"></audio>
 
-<button
-	class="site-music-toggle"
-	type="button"
+<Button
+	class="site-music-toggle header-control"
+	variant="outline"
+	size="icon"
 	aria-label={isPlaying ? m.nav_music_turn_off() : m.nav_music_turn_on()}
 	aria-pressed={isPlaying}
 	title={isPlaying ? m.nav_music_turn_off() : m.nav_music_turn_on()}
@@ -115,34 +117,29 @@
 			<path d="M6 12h12" />
 		{/if}
 	</svg>
-</button>
+</Button>
 {#if hasError}
 	<span class="music-error" role="status">{m.nav_music_unavailable()}</span>
 {/if}
 
 <style>
-	.site-music-toggle {
+	:global(.site-music-toggle) {
 		display: grid;
 		width: var(--portfolio-nav-height);
 		height: var(--portfolio-nav-height);
 		flex: 0 0 auto;
 		place-items: center;
-		border: 0;
-		border-radius: 50%;
-		background: var(--secondary);
-		color: var(--portfolio-ink);
-		cursor: pointer;
-		transition: background-color var(--motion-standard) var(--motion-ease-standard);
+		padding: 0;
 	}
 
-	.site-music-toggle:focus-visible {
+	:global(.site-music-toggle:focus-visible) {
 		outline: 2px solid currentColor;
 		outline-offset: 3px;
 	}
 
-	.site-music-toggle svg {
-		width: 64%;
-		height: 64%;
+	:global(.site-music-toggle svg) {
+		width: 58%;
+		height: 58%;
 		fill: none;
 		stroke: currentColor;
 		stroke-linecap: round;

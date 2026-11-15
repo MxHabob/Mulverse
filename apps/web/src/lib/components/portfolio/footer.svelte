@@ -3,6 +3,7 @@
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { mulverse } from '@mulverse/content/company';
+	import { Button, getInteractionContext, Input, interactionFeedback, Link } from '@mulverse/ui';
 	import type Lenis from 'lenis';
 	import { m } from '#lib/paraglide/messages.js';
 	import { fluidButton, reveal, revealWords } from './motion.js';
@@ -21,6 +22,7 @@
 	let preFooter: HTMLElement;
 	let siteFooter: HTMLElement;
 	let newsletterStatus = $state<'idle' | 'unavailable'>('idle');
+	const interactions = getInteractionContext();
 
 	const sitemapLinks: FooterLink[] = [
 		{ title: m.nav_home(), href: '/' },
@@ -124,17 +126,18 @@
 			<p>{m.company_tagline()}</p>
 			<nav class="footer-sitemap" aria-label={m.footer_sitemap()}>
 				{#each sitemapLinks as link (link.title)}
-					<a class="footer-link" href={link.href} aria-label={m.nav_go_to({ label: link.title })} data-sveltekit-reset="false">
+					<Link class="footer-link" variant="secondary" href={link.href} aria-label={m.nav_go_to({ label: link.title })} data-sveltekit-reset={false}>
 						{link.title}
-					</a>
+					</Link>
 				{/each}
 			</nav>
 		</div>
 		<div class="footer-contacts" use:reveal={{ footer: true }}>
 			<nav class="footer-socials" aria-label={m.footer_follow_mulverse()}>
 				{#each socialLinks as link (link.title)}
-					<a
+					<Link
 						class="footer-link"
+						variant="secondary"
 						href={link.href}
 						aria-label={link.title === 'Discord'
 							? m.footer_discord_aria()
@@ -143,28 +146,29 @@
 						rel="noopener noreferrer"
 					>
 						{link.title}
-					</a>
+					</Link>
 				{/each}
 			</nav>
 			<div class="footer-contact-groups">
 				<div class="footer-contact-group">
 					<h2>{m.footer_general_enquiries()}</h2>
-					<a href="mailto:hello@mulverse.com" aria-label={m.footer_general_email_aria()}>
+					<Link class="footer-contact-link" variant="secondary" href="mailto:hello@mulverse.com" aria-label={m.footer_general_email_aria()}>
 						hello@mulverse.com
-					</a>
+					</Link>
 				</div>
 				<div class="footer-contact-group">
 					<h2>{m.footer_new_business()}</h2>
-					<a href="mailto:business@mulverse.com" aria-label={m.footer_business_email_aria()}>
+					<Link class="footer-contact-link" variant="secondary" href="mailto:business@mulverse.com" aria-label={m.footer_business_email_aria()}>
 						business@mulverse.com
-					</a>
+					</Link>
 				</div>
 			</div>
 		</div>
 		<section class="footer-newsletter" aria-labelledby="footer-newsletter-title" use:reveal={{ footer: true }}>
 			<h2 id="footer-newsletter-title">{m.footer_newsletter_title()}</h2>
 			<form class="newsletter-form" aria-labelledby="footer-newsletter-title" onsubmit={submitNewsletter}>
-				<input
+				<Input
+					class="newsletter-input"
 					id="footer-newsletter-email"
 					name="email"
 					type="email"
@@ -175,11 +179,17 @@
 					required
 					oninput={clearNewsletterStatus}
 				/>
-				<button type="submit" aria-label={m.footer_newsletter_submit_aria()}>
+				<Button
+					class="newsletter-submit"
+					variant="ghost"
+					size="icon"
+					type="submit"
+					aria-label={m.footer_newsletter_submit_aria()}
+				>
 					<svg viewBox="0 0 24 24" aria-hidden="true">
 						<path d="M4.5 12h15m-6-6 6 6-6 6" />
 					</svg>
-				</button>
+				</Button>
 			</form>
 			<p id="footer-newsletter-status" class="newsletter-status" role="status" aria-live="polite">
 				{newsletterStatus === 'unavailable' ? m.footer_newsletter_not_connected() : ''}
@@ -188,19 +198,27 @@
 
 		<div class="footer-bottom" use:reveal={{ footer: true }}>
 			<p class="footer-meta copyright">© {new Date().getFullYear()} {mulverse.name} · {m.footer_all_rights_reserved()}</p>
-			<a
+			<Link
 				class="footer-meta footer-lab"
+				variant="muted"
 				href="https://lab.mulverse.com/"
 				aria-label={m.nav_open_lab()}
 				target="_blank"
 				rel="noopener noreferrer"
 			>
 				{m.footer_lab_link()}
-			</a>
+			</Link>
 			<p class="footer-meta footer-credit">
 				{m.footer_built_by()} <span class="footer-heart" aria-hidden="true">♥</span>
 			</p>
-			<button class="back-to-top" type="button" aria-label={m.footer_go_top_aria()} onclick={scrollToTop} use:fluidButton>
+			<button
+				class="back-to-top"
+				type="button"
+				aria-label={m.footer_go_top_aria()}
+				onclick={scrollToTop}
+				use:fluidButton
+				use:interactionFeedback={{ system: interactions, source: 'button', destination: 'click' }}
+			>
 				<svg viewBox="0 0 26 27" aria-hidden="true">
 					<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />
 				</svg>
@@ -317,20 +335,25 @@
 		line-height: var(--portfolio-leading-copy);
 	}
 
-	.footer-link {
+	:global(.footer-link) {
 		position: relative;
 		display: inline-flex;
 		width: fit-content;
+		gap: 0;
+		border-radius: 0;
 		color: var(--portfolio-ink);
+		font-size: inherit;
+		font-weight: inherit;
 		text-decoration: none;
 		transition:
 			color var(--motion-standard) var(--motion-ease-standard),
 			transform var(--motion-standard) var(--motion-ease-standard);
 	}
 
-	.footer-link:hover {
+	:global(.footer-link:hover) {
 		color: var(--muted-foreground);
 		transform: translateX(calc(var(--inline-direction) * 0.2em));
+		text-decoration: none;
 	}
 
 	.footer-contact-groups {
@@ -345,15 +368,18 @@
 		line-height: var(--portfolio-leading-copy);
 	}
 
-	.footer-contact-group a {
+	:global(.footer-contact-link) {
+		gap: 0;
+		border-radius: 0;
 		color: var(--portfolio-ink);
+		font: inherit;
 		text-decoration: none;
 		transition:
 			color var(--motion-standard) var(--motion-ease-standard),
 			transform var(--motion-standard) var(--motion-ease-standard);
 	}
 
-	.footer-contact-group a:hover {
+	:global(.footer-contact-link:hover) {
 		color: var(--muted-foreground);
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
@@ -396,30 +422,40 @@
 		box-shadow: 0 0 0 2px var(--ring);
 	}
 
-	.newsletter-form input {
+	.newsletter-form :global(.newsletter-input) {
 		width: 100%;
 		min-width: 0;
 		border: 0;
+		border-radius: 0;
 		outline: 0;
 		background: transparent;
 		color: var(--portfolio-ink);
 		font: inherit;
 		font-size: var(--portfolio-type-body);
+		padding: 0;
+		box-shadow: none;
 	}
 
-	.newsletter-form input::placeholder {
+	.newsletter-form :global(.newsletter-input:focus-visible) {
+		box-shadow: none;
+	}
+
+	.newsletter-form :global(.newsletter-input::placeholder) {
 		color: var(--muted-foreground);
 		opacity: 0.65;
 	}
 
-	.newsletter-form button {
+	.newsletter-form :global(.newsletter-submit) {
 		display: grid;
 		width: clamp(2.5rem, 3vw, 3rem);
+		height: auto;
+		min-height: 0;
 		aspect-ratio: 1;
 		flex: 0 0 auto;
 		place-items: center;
 		border: 0;
 		border-radius: 50%;
+		padding: 0;
 		background: transparent;
 		color: var(--portfolio-ink);
 		transition:
@@ -427,12 +463,12 @@
 			transform var(--motion-standard) var(--motion-ease-standard);
 	}
 
-	.newsletter-form button:hover {
+	.newsletter-form :global(.newsletter-submit:hover) {
 		background: color-mix(in srgb, var(--portfolio-ink) 8%, transparent);
 		transform: translateX(calc(var(--inline-direction) * 0.15em));
 	}
 
-	.newsletter-form button svg {
+	.newsletter-form :global(.newsletter-submit svg) {
 		width: 1.4em;
 		height: 1.4em;
 		flex: 0 0 auto;
@@ -477,13 +513,20 @@
 		grid-column: 1 / 7;
 	}
 
-	.footer-lab {
+	:global(.footer-lab) {
+		min-width: 0;
 		grid-column: 7 / 11;
-		color: inherit;
+		gap: 0;
+		border-radius: 0;
+		color: var(--portfolio-ink);
+		font-size: var(--portfolio-type-body);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-copy);
 		text-decoration: none;
+		margin: 0;
 	}
 
-	.footer-lab:hover {
+	:global(.footer-lab:hover) {
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
 	}
@@ -586,7 +629,7 @@
 		}
 
 		.footer-contact-group h2,
-		.footer-contact-group a {
+		:global(.footer-contact-link) {
 			font-size: var(--portfolio-type-lead);
 		}
 
@@ -611,11 +654,11 @@
 			border-radius: var(--radius);
 		}
 
-		.newsletter-form input {
+		.newsletter-form :global(.newsletter-input) {
 			font-size: var(--portfolio-type-lead);
 		}
 
-		.newsletter-form button {
+		.newsletter-form :global(.newsletter-submit) {
 			width: 2.5rem;
 		}
 
@@ -630,7 +673,7 @@
 			grid-column: 1 / 6;
 		}
 
-		.footer-lab {
+		:global(.footer-lab) {
 			grid-column: 1 / 4;
 		}
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getInteractionContext, interactionFeedback } from '@mulverse/ui';
 	import { fluidButton } from './motion.js';
 
 	type Props = {
@@ -8,6 +9,7 @@
 	};
 
 	let { href, label, target = false }: Props = $props();
+	const interactions = getInteractionContext();
 </script>
 
 <a
@@ -18,6 +20,7 @@
 	aria-label={label}
 	data-sveltekit-reset="false"
 	use:fluidButton
+	use:interactionFeedback={{ system: interactions, source: 'link', destination: 'navigation' }}
 >
 	<span class="label-classic">{label}</span>
 	<svg class="arrow-classic" viewBox="0 0 26 27" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,9 +31,9 @@
 
 <style>
 	.btn-posnawr {
-		--accentColor: #f9f9f9;
-		--black: #28282b;
-		--fillColor: #f2ffbd;
+		--accentColor: var(--card);
+		--black: var(--foreground);
+		--fillColor: var(--accent);
 		--layout-columns-gap: var(--portfolio-layout-columns-gap);
 		position: relative;
 		display: flex;
