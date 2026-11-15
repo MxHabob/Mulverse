@@ -41,7 +41,7 @@
 	onMount(() => {
 		const isSectionReady = (): boolean => {
 			const bounds = section.getBoundingClientRect();
-			return bounds.top >= 0 && bounds.bottom <= window.innerHeight;
+			return bounds.top >= -1 && bounds.bottom <= window.innerHeight + 1;
 		};
 		const clearProgressDecay = (): void => {
 			window.clearTimeout(progressResetTimer);
@@ -71,13 +71,17 @@
 			progress = 0;
 			lenis?.start();
 		};
+		const allowReverseScroll = (): void => {
+			scrollLocked = false;
+			lenis?.start();
+		};
 		const onWheel = (event: WheelEvent): void => {
 			if (!isSectionReady()) {
 				releaseScroll();
 				return;
 			}
 			if (event.deltaY < 0) {
-				releaseScroll();
+				allowReverseScroll();
 				return;
 			}
 			if (event.deltaY === 0) return;
@@ -105,7 +109,7 @@
 				return;
 			}
 			if (delta < 0) {
-				releaseScroll();
+				allowReverseScroll();
 				return;
 			}
 			if (delta === 0) return;
