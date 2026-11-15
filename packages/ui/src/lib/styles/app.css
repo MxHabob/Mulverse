@@ -201,7 +201,7 @@
 	:root {
 		--portfolio-layout-columns-count: 16;
 		--portfolio-layout-columns-gap: 1.3888888889vw;
-		--portfolio-layout-margin: 3.3333333333vw;
+		--portfolio-layout-margin: 4.5vw;
 		--portfolio-layout-width: calc(100vw - (2 * var(--portfolio-layout-margin)));
 		--portfolio-layout-column-width: calc(
 			(

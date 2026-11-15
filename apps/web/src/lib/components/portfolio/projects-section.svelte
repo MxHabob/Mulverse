@@ -19,15 +19,18 @@
 		safar: () => m.safar_category(),
 		painfx: () => m.painfx_category()
 	};
-	let titleText = $derived(allProjects ? m.all_products() : m.featured_work());
+	let titleText = $derived(allProjects ? m.projects_heading() : m.featured_work());
 	let titleIsArabic = $derived(/[\u0600-\u06ff]/u.test(titleText));
+	let projectCount = $derived(
+		new Intl.NumberFormat(titleIsArabic ? 'ar' : 'en', { minimumIntegerDigits: 2 }).format(
+			projects.length
+		)
+	);
 	let titleCharacters = $derived(
 		[...titleText].map((character) => (character === ' ' ? '\u00a0' : character))
 	);
 	let isMobile = $state(false);
-	let root = $state<HTMLElement>();
 	let featuredGrid = $state<HTMLDivElement>();
-	let allProjectCardRefs: (HTMLAnchorElement | undefined)[] = [];
 	let featuredCardRefs: (HTMLAnchorElement | undefined)[] = [];
 
 	function revealTitle(node: HTMLElement) {
@@ -116,15 +119,6 @@
 		};
 	}
 
-	function registerAllProjectCard(node: HTMLAnchorElement, index: number) {
-		allProjectCardRefs[index] = node;
-		return {
-			destroy() {
-				allProjectCardRefs[index] = undefined;
-			}
-		};
-	}
-
 	function registerFeaturedCard(node: HTMLAnchorElement, index: number) {
 		featuredCardRefs[index] = node;
 		return {
@@ -137,7 +131,6 @@
 	function animateProjectCard(
 		card: HTMLAnchorElement,
 		index: number,
-		idPrefix: string,
 		scroller: HTMLElement | null
 	): void {
 		gsap.fromTo(
@@ -157,7 +150,7 @@
 				ease: 'none',
 				immediateRender: false,
 				scrollTrigger: {
-					id: `${idPrefix}-${index}`,
+					id: `featured-project-${index}`,
 					trigger: card,
 					start: 'top 92%',
 					end: 'top 38%',
@@ -174,7 +167,7 @@
 			autoAlpha: 0.9,
 			ease: 'none',
 			scrollTrigger: {
-				id: `${idPrefix}-exit-${index}`,
+				id: `featured-project-exit-${index}`,
 				trigger: card,
 				start: 'bottom 70%',
 				end: 'bottom 10%',
@@ -194,22 +187,14 @@
 		let disposed = false;
 
 		const setupProjectAnimations = (): void => {
-			const scope = allProjects ? root : featuredGrid;
-			if (!scope) return;
+			if (allProjects || !featuredGrid) return;
 			context?.revert();
 			context = undefined;
 			context = gsap.context(() => {
-				if (allProjects && root) {
-					allProjectCardRefs.forEach((card, index) => {
-						if (card) animateProjectCard(card, index, 'all-project-card', main);
-					});
-					return;
-				}
-
 				featuredCardRefs.forEach((card, index) => {
-					if (card) animateProjectCard(card, index, 'featured-project', main);
+					if (card) animateProjectCard(card, index, main);
 				});
-			}, scope);
+			}, featuredGrid);
 			ScrollTrigger.refresh();
 		};
 
@@ -253,13 +238,21 @@
 <section
 	class="titleContainer allProjectsTitleContainer layout-block-inner"
 >
-	<h1 class="title allProjectsTitle" aria-label={titleText}>
-		{titleText}
-	</h1>
+	<div class="all-projects-heading">
+		<h1 class="title allProjectsTitle" aria-label={titleText}>
+			{titleText}
+		</h1>
+		<div class="all-projects-index" role="img" aria-label={m.projects_count({ count: projects.length })}>
+			<span class="all-projects-count" aria-hidden="true">{projectCount}</span>
+			<svg class="all-projects-scroll-mark" viewBox="0 0 32 32" aria-hidden="true">
+				<path d="M4 4 28 28M28 28V8M28 28H8" />
+			</svg>
+		</div>
+	</div>
 </section>
 
 <section class="all-projects-section layout-block-inner">
-	<div class="all-projects-grid" bind:this={root}>
+	<div class="all-projects-grid">
 		{#each projects as project, index (project.id)}
 			<a
 				class="featured-card all-project-card"
@@ -268,7 +261,6 @@
 				aria-label={m.view_product({ product: project.title })}
 				data-sveltekit-reset="false"
 				use:productTilt
-				use:registerAllProjectCard={index}
 			>
 				<div class="featured-image">
 					<img src={project.image} alt={project.title} loading={index < 2 ? 'eager' : 'lazy'} />
@@ -375,8 +367,15 @@
 		position: relative;
 		display: block;
 		width: 100%;
-		padding-top: calc(var(--portfolio-layout-columns-gap) * 4);
-		padding-bottom: var(--portfolio-layout-columns-gap);
+		padding-top: calc(var(--portfolio-layout-columns-gap) * 5);
+		padding-bottom: calc(var(--portfolio-layout-columns-gap) * 2);
+	}
+
+	.all-projects-heading {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--portfolio-layout-columns-gap);
 	}
 
 	.title {
@@ -423,8 +422,37 @@
 	.title.allProjectsTitle {
 		position: relative;
 		grid-column: auto;
-		width: max-content;
+		width: auto;
+		font-size: clamp(7.5rem, 17vw, var(--portfolio-type-decorative));
+		font-weight: var(--portfolio-weight-regular);
+		line-height: 0.82;
+		white-space: nowrap;
 		padding-bottom: 0;
+	}
+
+	.all-projects-index {
+		display: flex;
+		flex: 0 0 auto;
+		flex-direction: column;
+		align-items: center;
+		gap: calc(var(--portfolio-layout-columns-gap) * 2);
+	}
+
+	.all-projects-count {
+		font-size: clamp(2rem, 4vw, 4.5rem);
+		font-weight: var(--portfolio-weight-regular);
+		line-height: 1;
+	}
+
+	.all-projects-scroll-mark {
+		width: clamp(2.75rem, 4vw, 4.5rem);
+		aspect-ratio: 1;
+		fill: none;
+		stroke: currentColor;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 1.2;
+		transform: scaleX(var(--inline-direction));
 	}
 
 	.titleReveal {
@@ -567,7 +595,7 @@
 	}
 
 	.all-projects-section {
-		padding-top: calc(var(--portfolio-layout-columns-gap) * 2);
+		padding-top: calc(var(--portfolio-layout-columns-gap) * 2.5);
 		padding-bottom: calc(var(--portfolio-layout-columns-gap) * 4);
 		background: var(--portfolio-white);
 	}
@@ -581,13 +609,8 @@
 		perspective-origin: 50% 40%;
 	}
 
-	.all-project-card {
-		transform-style: preserve-3d;
-		will-change: transform, opacity;
-	}
-
 	.all-project-card .featured-image {
-		border-radius: calc(var(--portfolio-layout-columns-gap) * 0.28);
+		border-radius: calc(var(--portfolio-layout-columns-gap) * 0.7);
 		background: #101115;
 	}
 
@@ -731,6 +754,28 @@
 		.all-projects-section {
 			padding-top: var(--portfolio-layout-columns-gap);
 			padding-bottom: calc(var(--portfolio-layout-columns-gap) * 3);
+		}
+
+		.titleContainer.allProjectsTitleContainer {
+			padding-top: calc(var(--portfolio-layout-columns-gap) * 3);
+			padding-bottom: calc(var(--portfolio-layout-columns-gap) * 1.5);
+		}
+
+		.title.allProjectsTitle {
+			font-size: var(--portfolio-type-display);
+			line-height: var(--portfolio-leading-display);
+		}
+
+		.all-projects-index {
+			gap: calc(var(--portfolio-layout-columns-gap) * 0.6);
+		}
+
+		.all-projects-count {
+			font-size: clamp(1.5rem, 7vw, 2.5rem);
+		}
+
+		.all-projects-scroll-mark {
+			width: clamp(2rem, 9vw, 3rem);
 		}
 
 		.all-project-card .featured-image {

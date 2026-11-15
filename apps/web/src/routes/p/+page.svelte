@@ -9,8 +9,8 @@
 </script>
 
 <SeoHead
-	title={m.products_page_title({ company: mulverse.name })}
-	description={m.products_page_description({ products: productNames })}
+	title={m.projects_page_title({ company: mulverse.name })}
+	description={m.projects_page_description({ products: productNames })}
 	path="/p"
 />
 

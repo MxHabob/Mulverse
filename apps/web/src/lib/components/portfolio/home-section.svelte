@@ -279,11 +279,11 @@
 		display: flex;
 		height: 100svh;
 		flex-direction: column;
-		padding: calc(var(--portfolio-layout-columns-gap) + 3.1vw) var(--portfolio-layout-margin)
+		padding: calc(var(--portfolio-layout-columns-gap) + 2.2vw) var(--portfolio-layout-margin)
 			calc(var(--portfolio-layout-columns-gap) * 2);
 		background: transparent;
 		box-shadow:
-			inset 0 calc(var(--portfolio-layout-columns-gap) + 3.2vw) 0 0 var(--portfolio-white),
+			inset 0 calc(var(--portfolio-layout-columns-gap) + 2.3vw) 0 0 var(--portfolio-white),
 			inset calc(var(--portfolio-layout-margin) * -1.05) 0 0 0 var(--portfolio-white),
 			inset 0 calc(var(--portfolio-layout-columns-gap) * -1.0065 * 2) 0 0 var(--portfolio-white),
 			inset calc(var(--portfolio-layout-margin) * 1.05) 0 0 0 var(--portfolio-white);
