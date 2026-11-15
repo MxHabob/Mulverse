@@ -5,6 +5,9 @@
 
 	let { data }: PageProps = $props();
 	let { project } = $derived(data);
+	let projectLinks = $derived(
+		project.links ?? (project.liveLink ? [{ href: project.liveLink, label: 'VISIT PRODUCT' }] : [])
+	);
 	let nextProduct = $derived(
 		products[(products.findIndex((item) => item.id === project.id) + 1) % products.length]
 	);
@@ -26,13 +29,20 @@
 			<div class="project-details">
 				<h1 class="project-title">{project.title}</h1>
 				<p class="project-date">{project.category}</p>
+				<ul class="project-platforms" aria-label="Available platforms">
+					{#each project.platforms as platform}
+						<li>{platform}</li>
+					{/each}
+				</ul>
 				<div class="project-description">
 					{#each project.description as paragraph}
 						<p>{paragraph}</p>
 					{/each}
-					{#if project.liveLink}
+					{#if projectLinks.length > 0}
 						<div class="button-container">
-							<CtaButton href={project.liveLink} label="VISIT PRODUCT" target />
+							{#each projectLinks as link}
+								<CtaButton href={link.href} label={link.label} target />
+							{/each}
 						</div>
 					{/if}
 				</div>
@@ -51,8 +61,13 @@
 					{:else}
 						<div
 							class={`media image-media ${item.size === 'small' ? `small-media ${item.side}-media` : 'big-media'}`}
+							style={item.aspectRatio ? `aspect-ratio: ${item.aspectRatio}` : undefined}
 						>
-							<img src={item.src} alt={`${project.title} product image ${index + 1}`} loading="lazy" />
+							<img
+								src={item.src}
+								alt={item.alt ?? `${project.title} product image ${index + 1}`}
+								loading="lazy"
+							/>
 						</div>
 					{/if}
 				{/each}
@@ -148,6 +163,25 @@
 		line-height: 1.3;
 	}
 
+	.project-platforms {
+		display: flex;
+		flex-wrap: wrap;
+		gap: calc(var(--portfolio-layout-columns-gap) * 0.4);
+		margin: calc(var(--portfolio-layout-columns-gap) * 0.7) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.project-platforms li {
+		padding: 0.35em 0.75em;
+		border: 1px solid color-mix(in srgb, var(--project-color) 24%, transparent);
+		border-radius: 999px;
+		color: var(--project-color);
+		font-size: 0.72vw;
+		font-weight: 550;
+		text-transform: uppercase;
+	}
+
 	.project-description {
 		display: flex;
 		width: 100%;
@@ -164,7 +198,10 @@
 	}
 
 	.button-container {
+		display: flex;
 		width: max-content;
+		flex-wrap: wrap;
+		gap: var(--portfolio-layout-columns-gap);
 	}
 
 	.gallery-column {
@@ -323,6 +360,14 @@
 
 		.project-date {
 			font-size: 5.9vw;
+		}
+
+		.project-platforms {
+			margin-top: calc(var(--portfolio-layout-columns-gap) * 0.6);
+		}
+
+		.project-platforms li {
+			font-size: 2.6vw;
 		}
 
 		.project-description {

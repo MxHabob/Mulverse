@@ -10,6 +10,7 @@ const safar: ProductContent = {
 	image: '/portfolio/project4/project4.webp',
 	primary: '#263745',
 	secondary: '#e0dffc',
+	platforms: ['Web', 'Desktop', 'Mobile'],
 	liveLink: 'https://safar-sable.vercel.app',
 	description: [
 		'A good trip is more than a list of places. Safar uses AI to shape travel ideas into custom itineraries.',

@@ -11,6 +11,7 @@ const painfx: ProductContent = {
 	image: '/portfolio/project5/project5.webp',
 	primary: '#171717',
 	secondary: '#ffd54f',
+	platforms: ['Web', 'Desktop', 'Mobile'],
 	description: [
 		'Healthcare relies on clear communication. PainFX brings messaging, voice, and video together for real-time conversations.',
 		'Its web and mobile experience gives care teams a shared place to connect.'
