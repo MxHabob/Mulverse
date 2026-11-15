@@ -5,7 +5,7 @@
 	import { mulverse } from '@mulverse/content/company';
 	import type Lenis from 'lenis';
 	import { m } from '#lib/paraglide/messages.js';
-	import { fluidButton, revealWords } from './motion.js';
+	import { fluidButton, reveal, revealWords } from './motion.js';
 	import FruitNinja from './fruit-ninja.svelte';
 
 	type Props = {
@@ -33,27 +33,6 @@
 
 	function splitWords(text: string): string[] {
 		return text.trim().split(/\s+/u).filter(Boolean);
-	}
-
-	function revealFooter(node: HTMLElement) {
-		Array.from(node.children).forEach((child, index) => {
-			if (child instanceof HTMLElement) {
-				child.style.setProperty('--i', String(index));
-			}
-		});
-
-		const observer = new IntersectionObserver(([entry]) => {
-			if (entry && entry.boundingClientRect.top > 0) {
-				node.classList.toggle('visible-footer', entry.isIntersecting);
-			}
-		});
-		observer.observe(node);
-
-		return {
-			destroy() {
-				observer.disconnect();
-			}
-		};
 	}
 
 	function scrollToTop(): void {
@@ -139,7 +118,7 @@
 
 <footer class="footer-reveal">
 	<section class="site-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
-		<div class="footer-company footer-appear" use:revealFooter>
+		<div class="footer-company" use:reveal={{ footer: true }}>
 			<p class="footer-company-name">{mulverse.name}</p>
 			<p>{m.company_category()}</p>
 			<p>{m.company_tagline()}</p>
@@ -151,7 +130,7 @@
 				{/each}
 			</nav>
 		</div>
-		<div class="footer-contacts footer-appear" use:revealFooter>
+		<div class="footer-contacts" use:reveal={{ footer: true }}>
 			<nav class="footer-socials" aria-label={m.footer_follow_mulverse()}>
 				{#each socialLinks as link (link.title)}
 					<a
@@ -182,7 +161,7 @@
 				</div>
 			</div>
 		</div>
-		<section class="footer-newsletter footer-appear" aria-labelledby="footer-newsletter-title" use:revealFooter>
+		<section class="footer-newsletter" aria-labelledby="footer-newsletter-title" use:reveal={{ footer: true }}>
 			<h2 id="footer-newsletter-title">{m.footer_newsletter_title()}</h2>
 			<form class="newsletter-form" aria-labelledby="footer-newsletter-title" onsubmit={submitNewsletter}>
 				<input
@@ -207,7 +186,7 @@
 			</p>
 		</section>
 
-		<div class="footer-bottom footer-appear" use:revealFooter>
+		<div class="footer-bottom" use:reveal={{ footer: true }}>
 			<p class="footer-meta copyright">© {new Date().getFullYear()} {mulverse.name} · {m.footer_all_rights_reserved()}</p>
 			<a
 				class="footer-meta footer-lab"
@@ -305,7 +284,7 @@
 	.footer-company {
 		grid-column: 1 / 5;
 		gap: 0.35em;
-		font-size: clamp(1rem, 1.15vw, 1.25rem);
+		font-size: clamp(1rem, 1.15vw, 1.375rem);
 		font-weight: 550;
 		line-height: 1.45;
 	}
@@ -332,7 +311,7 @@
 
 	.footer-socials {
 		gap: calc(var(--portfolio-layout-columns-gap) * 0.4);
-		font-size: clamp(1rem, 1.15vw, 1.25rem);
+		font-size: clamp(1rem, 1.15vw, 1.375rem);
 		font-weight: 550;
 		line-height: 1.45;
 	}
@@ -424,7 +403,7 @@
 		background: transparent;
 		color: var(--portfolio-ink);
 		font: inherit;
-		font-size: clamp(1rem, 1.2vw, 1.2rem);
+		font-size: clamp(1rem, 1.2vw, 1.25rem);
 	}
 
 	.newsletter-form input::placeholder {
@@ -488,7 +467,7 @@
 		min-width: 0;
 		margin: 0;
 		color: var(--portfolio-ink);
-		font-size: clamp(0.8rem, 0.9vw, 1rem);
+		font-size: clamp(1rem, 1.05vw, 1.25rem);
 		font-weight: 550;
 		line-height: 1.45;
 	}
@@ -514,20 +493,6 @@
 
 	.footer-heart {
 		color: var(--destructive);
-	}
-
-	.footer-appear > * {
-		transform: translateY(1rem);
-		opacity: 0;
-		transition:
-			transform var(--motion-slow) var(--motion-ease-standard),
-			opacity var(--motion-slow) var(--motion-ease-standard);
-		transition-delay: calc(100ms * var(--i));
-	}
-
-	:global(.footer-appear.visible-footer > *) {
-		transform: translateY(0);
-		opacity: 1;
 	}
 
 	.back-to-top {
@@ -597,7 +562,7 @@
 
 		.footer-company {
 			grid-column: 1 / 3;
-			font-size: clamp(0.9rem, 3.1vw, 1.1rem);
+			font-size: clamp(1rem, 3.8vw, 1.25rem);
 		}
 
 		.footer-sitemap {
@@ -611,7 +576,7 @@
 
 		.footer-socials {
 			gap: calc(var(--portfolio-layout-columns-gap) * 0.3);
-			font-size: clamp(0.9rem, 3.1vw, 1.1rem);
+			font-size: clamp(1rem, 3.8vw, 1.25rem);
 		}
 
 		.footer-contact-groups {
@@ -621,7 +586,11 @@
 
 		.footer-contact-group h2,
 		.footer-contact-group a {
-			font-size: clamp(0.85rem, 3vw, 1rem);
+			font-size: clamp(1rem, 3.8vw, 1.25rem);
+		}
+
+		.footer-meta {
+			font-size: clamp(1.1rem, 3.8vw, 1.25rem);
 		}
 
 		.footer-newsletter {
@@ -642,7 +611,7 @@
 		}
 
 		.newsletter-form input {
-			font-size: 1rem;
+			font-size: clamp(1rem, 3.8vw, 1.25rem);
 		}
 
 		.newsletter-form button {
