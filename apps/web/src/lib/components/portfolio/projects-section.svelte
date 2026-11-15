@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { featuredProducts, products, type ProductId } from '@mulverse/content/products';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -29,10 +27,6 @@
 	let titleCharacters = $derived(
 		[...titleText].map((character) => (character === ' ' ? '\u00a0' : character))
 	);
-	let isMobile = $state(false);
-	let featuredGrid = $state<HTMLDivElement>();
-	let featuredCardRefs: (HTMLAnchorElement | undefined)[] = [];
-
 	function revealTitle(node: HTMLElement) {
 		node.classList.add('reveal-ready');
 		const observer = new IntersectionObserver(
@@ -119,119 +113,6 @@
 		};
 	}
 
-	function registerFeaturedCard(node: HTMLAnchorElement, index: number) {
-		featuredCardRefs[index] = node;
-		return {
-			destroy() {
-				featuredCardRefs[index] = undefined;
-			}
-		};
-	}
-
-	function animateProjectCard(
-		card: HTMLAnchorElement,
-		index: number,
-		scroller: HTMLElement | null
-	): void {
-		gsap.fromTo(
-			card,
-			{
-				scale: isMobile ? 0.9 : 0.84,
-				rotationX: isMobile ? 5 : 10,
-				y: isMobile ? 28 : 64,
-				autoAlpha: 0.7,
-				transformOrigin: '50% 50%'
-			},
-			{
-				scale: 1,
-				rotationX: 0,
-				y: 0,
-				autoAlpha: 1,
-				ease: 'none',
-				immediateRender: false,
-				scrollTrigger: {
-					id: `featured-project-${index}`,
-					trigger: card,
-					start: 'top 92%',
-					end: 'top 38%',
-					scrub: true,
-					scroller: scroller ?? undefined,
-					invalidateOnRefresh: true
-				}
-			}
-		);
-		gsap.to(card, {
-			scale: isMobile ? 0.97 : 0.94,
-			rotationX: isMobile ? -2 : -4,
-			y: isMobile ? -12 : -30,
-			autoAlpha: 0.9,
-			ease: 'none',
-			scrollTrigger: {
-				id: `featured-project-exit-${index}`,
-				trigger: card,
-				start: 'bottom 70%',
-				end: 'bottom 10%',
-				scrub: true,
-				scroller: scroller ?? undefined,
-				invalidateOnRefresh: true
-			}
-		});
-	}
-
-	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger);
-		const media = window.matchMedia('(max-width: 811px)');
-		const main = document.querySelector<HTMLElement>('#main-content');
-		let context: gsap.Context | undefined;
-		let readyObserver: MutationObserver | undefined;
-		let disposed = false;
-
-		const setupProjectAnimations = (): void => {
-			if (allProjects || !featuredGrid) return;
-			context?.revert();
-			context = undefined;
-			context = gsap.context(() => {
-				featuredCardRefs.forEach((card, index) => {
-					if (card) animateProjectCard(card, index, main);
-				});
-			}, featuredGrid);
-			ScrollTrigger.refresh();
-		};
-
-		const onResize = (): void => {
-			isMobile = media.matches;
-			void tick().then(() => {
-				if (!disposed && main?.dataset.projectsReady === 'true') setupProjectAnimations();
-			});
-		};
-
-		const setupWhenReady = (): void => {
-			if (disposed || main?.dataset.projectsReady !== 'true') return;
-			readyObserver?.disconnect();
-			void tick().then(() => {
-				if (!disposed) setupProjectAnimations();
-			});
-		};
-
-		isMobile = media.matches;
-		if (main?.dataset.projectsReady === 'true') {
-			setupWhenReady();
-		} else if (main) {
-			readyObserver = new MutationObserver(setupWhenReady);
-			readyObserver.observe(main, {
-				attributes: true,
-				attributeFilter: ['data-projects-ready']
-			});
-		}
-		window.addEventListener('resize', onResize, { passive: true });
-
-		return () => {
-			disposed = true;
-			window.removeEventListener('resize', onResize);
-			readyObserver?.disconnect();
-			context?.revert();
-		};
-	});
 </script>
 
 {#if allProjects}
@@ -303,7 +184,7 @@
 </section>
 
 <section class="featured-work layout-block-inner">
-	<div class="featured-grid" bind:this={featuredGrid}>
+	<div class="featured-grid">
 		{#each projects as project, index (project.id)}
 			<a
 				class="featured-card"
@@ -311,7 +192,6 @@
 				aria-label={m.view_product({ product: project.title })}
 				data-sveltekit-reset="false"
 				use:productTilt
-				use:registerFeaturedCard={index}
 			>
 				<div class="featured-image">
 					<img src={project.image} alt={project.title} loading="lazy" />
@@ -509,8 +389,8 @@
 	.featured-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		column-gap: var(--portfolio-layout-columns-gap);
-		row-gap: calc(var(--portfolio-layout-columns-gap) * 3);
+		column-gap: calc(var(--portfolio-layout-columns-gap) * 1.5);
+		row-gap: calc(var(--portfolio-layout-columns-gap) * 4);
 		perspective: 1400px;
 		perspective-origin: 50% 40%;
 	}
@@ -603,8 +483,8 @@
 	.all-projects-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		column-gap: var(--portfolio-layout-columns-gap);
-		row-gap: calc(var(--portfolio-layout-columns-gap) * 3);
+		column-gap: calc(var(--portfolio-layout-columns-gap) * 1.5);
+		row-gap: calc(var(--portfolio-layout-columns-gap) * 4);
 		perspective: 1400px;
 		perspective-origin: 50% 40%;
 	}
@@ -723,6 +603,14 @@
 		.all-projects-grid {
 			grid-template-columns: minmax(0, 1fr);
 			row-gap: calc(var(--portfolio-layout-columns-gap) * 1.5);
+		}
+
+		.all-projects-grid {
+			row-gap: calc(var(--portfolio-layout-columns-gap) * 2.5);
+		}
+
+		.featured-grid {
+			row-gap: calc(var(--portfolio-layout-columns-gap) * 2.5);
 		}
 
 		.featured-image {
