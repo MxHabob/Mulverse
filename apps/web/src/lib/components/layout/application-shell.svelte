@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { InteractionProvider, Toaster } from '@mulverse/ui';
+	import { products } from '@mulverse/content/products';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import Lenis from 'lenis';
@@ -10,10 +12,48 @@
 	import Loader from '#lib/components/layout/loader.svelte';
 	import Navigation from '#lib/components/portfolio/navigation.svelte';
 	import PortfolioFooter from '#lib/components/portfolio/footer.svelte';
+	import NextPageTransition from '#lib/components/portfolio/next-page-transition.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children?: Snippet } = $props();
+	let nextPage = $derived.by(() => {
+		if (page.route.id === '/') {
+			return {
+				title: m.nav_about(),
+				href: '/about'
+			};
+		}
+
+		if (page.route.id === '/about') {
+			return {
+				title: m.nav_projects(),
+				href: '/projects'
+			};
+		}
+
+		if (page.route.id === '/projects') {
+			const firstProduct = products[0];
+			return {
+				title: firstProduct.title,
+				href: `/projects/${firstProduct.id}`
+			};
+		}
+
+		if (page.route.id === '/projects/[slug]' && page.params.slug) {
+			const currentIndex = products.findIndex((product) => product.id === page.params.slug);
+			const nextProduct = products[(currentIndex + 1) % products.length];
+			return {
+				title: nextProduct.title,
+				href: `/projects/${nextProduct.id}`
+			};
+		}
+
+		return {
+			title: m.nav_home(),
+			href: '/'
+		};
+	});
 	let introComplete = $state(false);
 	let menuOpen = $state(false);
 	let routeLoading = $state(false);
@@ -257,6 +297,7 @@
 			<div id="mainContainer" class="main-container" bind:this={mainContainer}>
 				{@render children?.()}
 				<PortfolioFooter {lenis} />
+				<NextPageTransition {lenis} {nextPage} />
 			</div>
 		</main>
 	</div>
