@@ -5,7 +5,7 @@
 	import { mulverse } from '@mulverse/content/company';
 	import type Lenis from 'lenis';
 	import { m } from '#lib/paraglide/messages.js';
-	import { fluidButton } from './motion.js';
+	import { fluidButton, revealWords } from './motion.js';
 	import FruitNinja from './fruit-ninja.svelte';
 
 	type Props = {
@@ -30,6 +30,10 @@
 	const socialLinks: FooterLink[] = mulverse.socialLinks
 		.filter((link) => link.name !== 'Website')
 		.map((link) => ({ title: link.name, href: link.url }));
+
+	function splitWords(text: string): string[] {
+		return text.trim().split(/\s+/u).filter(Boolean);
+	}
 
 	function revealFooter(node: HTMLElement) {
 		Array.from(node.children).forEach((child, index) => {
@@ -108,18 +112,27 @@
 	});
 </script>
 
+{#snippet animatedWords(text: string)}
+	{@const words = splitWords(text)}
+	{#each words as word, index (index)}
+		<span data-word>{word}</span>{#if index < words.length - 1}{' '}{/if}
+	{/each}
+{/snippet}
+
 <section
 	class="pre-footer layout-block-inner"
 	bind:this={preFooter}
 	aria-labelledby="pre-footer-title"
 >
-	<div class="pre-footer-copy">
+	<div class="pre-footer-copy" use:revealWords>
 		<div id="pre-footer-title">
 			{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
-				<h2>{line}</h2>
+				{#if line}
+					<h2>{@render animatedWords(line)}</h2>
+				{/if}
 			{/each}
 		</div>
-		<p>{m.footer_products_prompt()}</p>
+		<p>{@render animatedWords(m.footer_products_prompt())}</p>
 	</div>
 	<FruitNinja />
 </section>
