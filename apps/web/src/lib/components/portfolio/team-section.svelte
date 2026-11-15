@@ -5,7 +5,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, getTextDirection } from '#lib/paraglide/runtime.js';
 
-	const rotationDuration = 6000;
+	const rotationDuration = 3000;
 	const inlineDirection = getTextDirection(getLocale()) === 'rtl' ? -1 : 1;
 	const progressTicks = Array.from({ length: 12 }, (_, index) => index);
 	let activeIndex = $state(0);
@@ -215,7 +215,7 @@
 	.team-index {
 		grid-column: 1 / 4;
 		margin: 0;
-		font-size: 0.7vw;
+		font-size: var(--portfolio-type-meta);
 	}
 
 	.team-progress {
@@ -242,8 +242,8 @@
 		grid-column: 12 / -1;
 		justify-self: end;
 		margin: 0;
-		font-size: 5.4vw;
-		font-weight: 450;
+		font-size: var(--portfolio-type-team);
+		font-weight: var(--portfolio-weight-regular);
 		letter-spacing: 0.32em;
 		line-height: 1.2;
 		transform: translateY(1.7vw);
@@ -294,8 +294,8 @@
 
 	.team-visual span {
 		color: color-mix(in srgb, var(--portfolio-white) 16%, transparent);
-		font-size: 24vw;
-		font-weight: 450;
+		font-size: var(--portfolio-type-decorative);
+		font-weight: var(--portfolio-weight-regular);
 		letter-spacing: -0.08em;
 		line-height: 1;
 	}
@@ -308,15 +308,16 @@
 
 	.team-member h3 {
 		margin: 0;
-		font-size: 1.15vw;
-		font-weight: 550;
-		letter-spacing: -0.055em;
-		line-height: 1.2;
+		font-size: var(--portfolio-type-body);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-heading);
 	}
 
 	.team-role {
 		margin: calc(var(--portfolio-layout-columns-gap) * 0.5) 0;
-		font-size: 0.75vw;
+		font-size: var(--portfolio-type-meta);
+		letter-spacing: var(--portfolio-tracking-label);
 		text-transform: uppercase;
 	}
 
@@ -334,7 +335,7 @@
 		background: var(--portfolio-white);
 		transform: scaleX(0);
 		transform-origin: var(--inline-start) center;
-		animation: team-progress-fill 6000ms linear forwards;
+		animation: team-progress-fill 3000ms linear forwards;
 	}
 
 	.team-rule span.paused {
@@ -374,7 +375,7 @@
 		border-radius: 50%;
 		background: var(--portfolio-selection);
 		color: var(--portfolio-ink);
-		font-size: 2.2vw;
+		font-size: var(--portfolio-type-menu);
 		transform: translate(-50%, -50%);
 		pointer-events: none;
 		transition:
@@ -400,7 +401,7 @@
 
 		.team-index {
 			grid-column: 1 / 3;
-			font-size: 2.4vw;
+			font-size: var(--portfolio-type-meta);
 		}
 
 		.team-progress {
@@ -409,7 +410,7 @@
 
 		.team-header h2 {
 			grid-column: 4 / -1;
-			font-size: 7vw;
+			font-size: var(--portfolio-type-team);
 			letter-spacing: 0.22em;
 			transform: none;
 		}
@@ -431,7 +432,7 @@
 		}
 
 		.team-visual span {
-			font-size: 40vw;
+			font-size: var(--portfolio-type-decorative);
 		}
 
 		.team-navigation {
@@ -447,16 +448,16 @@
 		}
 
 		.team-role {
-			font-size: 2.6vw;
+			font-size: var(--portfolio-type-meta);
 		}
 
 		.team-member h3 {
-			font-size: 4vw;
+			font-size: var(--portfolio-type-body);
 		}
 
 		.team-cursor {
 			width: calc(var(--portfolio-layout-columns-gap) * 3);
-			font-size: 4.5vw;
+			font-size: var(--portfolio-type-menu);
 		}
 	}
 

@@ -68,9 +68,9 @@
 	.label-classic {
 		position: relative;
 		z-index: 2;
-		font-size: 0.85vw;
-		font-weight: 550;
-		line-height: 46%;
+		font-size: var(--portfolio-type-label);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: 1;
 		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
@@ -121,9 +121,9 @@
 		}
 
 		.label-classic {
-			font-size: 2.8vw;
-			font-weight: 550;
-			line-height: 100%;
+			font-size: var(--portfolio-type-label);
+			font-weight: var(--portfolio-weight-medium);
+			line-height: 1;
 		}
 
 		.arrow-classic {

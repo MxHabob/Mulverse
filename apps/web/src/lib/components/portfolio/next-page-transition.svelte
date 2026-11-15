@@ -186,8 +186,9 @@
 
 	.next-page-prompt {
 		padding-inline: var(--portfolio-layout-margin);
-		font-size: clamp(0.8rem, 0.95vw, 1rem);
-		line-height: 1.35;
+		font-size: var(--portfolio-type-label);
+		letter-spacing: var(--portfolio-tracking-label);
+		line-height: var(--portfolio-leading-copy);
 		text-transform: uppercase;
 	}
 
@@ -206,10 +207,10 @@
 	.next-page-main h2 {
 		max-width: 70%;
 		margin: 0;
-		font-size: clamp(3rem, 3.8vw, 4.5rem);
-		font-weight: 450;
-		letter-spacing: -0.045em;
-		line-height: 1.1;
+		font-size: var(--portfolio-type-heading);
+		font-weight: var(--portfolio-weight-regular);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-heading);
 		text-transform: uppercase;
 	}
 
@@ -219,7 +220,8 @@
 		align-items: center;
 		gap: clamp(0.75rem, 1.2vw, 1.5rem);
 		color: inherit;
-		font-size: clamp(0.8rem, 0.95vw, 1rem);
+		font-size: var(--portfolio-type-label);
+		letter-spacing: var(--portfolio-tracking-label);
 		text-decoration: none;
 		text-transform: uppercase;
 	}
@@ -277,13 +279,13 @@
 
 		.next-page-main h2 {
 			max-width: 100%;
-			font-size: 9.4vw;
+			font-size: var(--portfolio-type-display);
 		}
 
 		.next-page-link {
 			width: 100%;
 			min-width: 0;
-			font-size: 0.8rem;
+			font-size: var(--portfolio-type-label);
 		}
 	}
 </style>

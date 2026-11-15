@@ -236,15 +236,16 @@
 	}
 
 	.pre-footer-copy h2 {
-		font-size: 6.7vw;
-		font-weight: 550;
-		line-height: 1.2;
+		font-size: var(--portfolio-type-display);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-display);
+		line-height: var(--portfolio-leading-display);
 	}
 
 	.pre-footer-copy > p {
-		font-size: 1.5vw;
-		font-weight: 550;
-		line-height: 1.4;
+		font-size: var(--portfolio-type-lead);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.pre-footer :global(.fruit-field) {
@@ -284,9 +285,9 @@
 	.footer-company {
 		grid-column: 1 / 5;
 		gap: 0.35em;
-		font-size: clamp(1rem, 1.15vw, 1.375rem);
-		font-weight: 550;
-		line-height: 1.45;
+		font-size: var(--portfolio-type-body);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.footer-company p {
@@ -294,7 +295,7 @@
 	}
 
 	.footer-company-name {
-		font-weight: 650;
+		font-weight: var(--portfolio-weight-semibold);
 	}
 
 	.footer-sitemap {
@@ -311,9 +312,9 @@
 
 	.footer-socials {
 		gap: calc(var(--portfolio-layout-columns-gap) * 0.4);
-		font-size: clamp(1rem, 1.15vw, 1.375rem);
-		font-weight: 550;
-		line-height: 1.45;
+		font-size: var(--portfolio-type-body);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.footer-link {
@@ -340,8 +341,8 @@
 	.footer-contact-group h2 {
 		margin: 0 0 0.25em;
 		font-size: inherit;
-		font-weight: 650;
-		line-height: 1.4;
+		font-weight: var(--portfolio-weight-semibold);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.footer-contact-group a {
@@ -371,10 +372,10 @@
 	.footer-newsletter h2 {
 		max-width: 12ch;
 		margin: 0;
-		font-size: clamp(2.75rem, 3.2vw, 4rem);
-		font-weight: 450;
-		letter-spacing: -0.045em;
-		line-height: 1.12;
+		font-size: var(--portfolio-type-heading);
+		font-weight: var(--portfolio-weight-regular);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-heading);
 	}
 
 	.newsletter-form {
@@ -403,7 +404,7 @@
 		background: transparent;
 		color: var(--portfolio-ink);
 		font: inherit;
-		font-size: clamp(1rem, 1.2vw, 1.25rem);
+		font-size: var(--portfolio-type-body);
 	}
 
 	.newsletter-form input::placeholder {
@@ -446,8 +447,8 @@
 	.newsletter-status {
 		margin: calc(var(--portfolio-layout-columns-gap) * -1.5) 0 0;
 		color: var(--muted-foreground);
-		font-size: 0.9rem;
-		line-height: 1.45;
+		font-size: var(--portfolio-type-body);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.newsletter-status:empty {
@@ -467,9 +468,9 @@
 		min-width: 0;
 		margin: 0;
 		color: var(--portfolio-ink);
-		font-size: clamp(1rem, 1.05vw, 1.25rem);
-		font-weight: 550;
-		line-height: 1.45;
+		font-size: var(--portfolio-type-body);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.copyright {
@@ -545,13 +546,13 @@
 
 	@media (max-width: 811px) {
 		.pre-footer-copy h2 {
-			font-size: 9.4vw;
-			line-height: 1.3;
+			font-size: var(--portfolio-type-display);
+			line-height: var(--portfolio-leading-display);
 		}
 
 		.pre-footer-copy > p {
-			font-size: 3.4vw;
-			line-height: 1.4;
+			font-size: var(--portfolio-type-lead);
+			line-height: var(--portfolio-leading-copy);
 		}
 
 		.site-footer {
@@ -562,7 +563,7 @@
 
 		.footer-company {
 			grid-column: 1 / 3;
-			font-size: clamp(1rem, 3.8vw, 1.25rem);
+			font-size: var(--portfolio-type-lead);
 		}
 
 		.footer-sitemap {
@@ -576,7 +577,7 @@
 
 		.footer-socials {
 			gap: calc(var(--portfolio-layout-columns-gap) * 0.3);
-			font-size: clamp(1rem, 3.8vw, 1.25rem);
+			font-size: var(--portfolio-type-lead);
 		}
 
 		.footer-contact-groups {
@@ -586,11 +587,11 @@
 
 		.footer-contact-group h2,
 		.footer-contact-group a {
-			font-size: clamp(1rem, 3.8vw, 1.25rem);
+			font-size: var(--portfolio-type-lead);
 		}
 
 		.footer-meta {
-			font-size: clamp(1.1rem, 3.8vw, 1.25rem);
+			font-size: var(--portfolio-type-lead);
 		}
 
 		.footer-newsletter {
@@ -601,7 +602,7 @@
 
 		.footer-newsletter h2 {
 			max-width: 13ch;
-			font-size: clamp(2.5rem, 8vw, 3.75rem);
+			font-size: var(--portfolio-type-heading);
 		}
 
 		.newsletter-form {
@@ -611,7 +612,7 @@
 		}
 
 		.newsletter-form input {
-			font-size: clamp(1rem, 3.8vw, 1.25rem);
+			font-size: var(--portfolio-type-lead);
 		}
 
 		.newsletter-form button {

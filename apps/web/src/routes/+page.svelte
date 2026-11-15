@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SeoHead from '#lib/components/seo-head.svelte';
 	import AboutSection from '#lib/components/portfolio/about-section.svelte';
 	import HomeSection from '#lib/components/portfolio/home-section.svelte';
 	import ProjectsSection from '#lib/components/portfolio/projects-section.svelte';
@@ -6,10 +7,11 @@
 	import { m } from '#lib/paraglide/messages.js';
 </script>
 
-<svelte:head>
-	<title>{m.site_title()}</title>
-	<meta name="description" content={m.site_description()} />
-</svelte:head>
+<SeoHead
+	title={m.site_title()}
+	description={m.site_description()}
+	path="/"
+/>
 
 <div id="top" class="portfolio-home">
 	<HomeSection />

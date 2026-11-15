@@ -1,14 +1,16 @@
 <script lang="ts">
+	import SeoHead from '#lib/components/seo-head.svelte';
 	import { mulverse } from '@mulverse/content/company';
 	import { reveal } from '#lib/components/portfolio/motion.js';
 	import TeamSection from '#lib/components/portfolio/team-section.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 </script>
 
-<svelte:head>
-	<title>{m.about_page_title({ company: mulverse.name })}</title>
-	<meta name="description" content={m.site_description()} />
-</svelte:head>
+<SeoHead
+	title={m.about_page_title({ company: mulverse.name })}
+	description={m.about_description()}
+	path="/about"
+/>
 
 <div id="top" class="about-page">
 	<section class="about-hero">
@@ -70,16 +72,17 @@
 
 	.hero-copy p {
 		margin: 0 0 var(--portfolio-layout-columns-gap);
-		font-size: 1.15vw;
+		font-size: var(--portfolio-type-label);
+		letter-spacing: var(--portfolio-tracking-label);
 		text-transform: uppercase;
 	}
 
 	.hero-copy h1 {
 		margin: 0;
-		font-size: 4.7vw;
-		font-weight: 550;
-		letter-spacing: -0.055em;
-		line-height: 1.2;
+		font-size: var(--portfolio-type-hero);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-heading);
 	}
 
 	.overview {
@@ -91,10 +94,10 @@
 
 	.overview-quote {
 		grid-column: 5 / 16;
-		font-size: clamp(1.7rem, 3.8vw, 4.25rem);
-		font-weight: 550;
-		letter-spacing: -0.055em;
-		line-height: 1.3;
+		font-size: var(--portfolio-type-heading);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-heading);
 	}
 
 	.overview-quote p,
@@ -105,17 +108,17 @@
 	.story-label {
 		grid-column: 5 / 8;
 		margin: calc(var(--portfolio-layout-columns-gap) * 1.5) 0 0;
-		font-size: 1.15vw;
+		font-size: var(--portfolio-type-body);
 		font-style: italic;
-		line-height: 1.4;
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.story-copy {
 		grid-column: 8 / 16;
 		margin-top: calc(var(--portfolio-layout-columns-gap) * 1.5);
-		font-size: 1.5vw;
-		font-weight: 550;
-		line-height: 1.4;
+		font-size: var(--portfolio-type-lead);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.company-links {
@@ -128,11 +131,13 @@
 	.company-links h2 {
 		width: 100%;
 		margin: 0;
-		font-size: 3.8vw;
+		font-size: var(--portfolio-type-heading);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-heading);
 	}
 
 	.company-links a {
-		font-size: 1.5vw;
+		font-size: var(--portfolio-type-lead);
 	}
 
 	@media (max-width: 811px) {
@@ -146,12 +151,12 @@
 		}
 
 		.hero-copy h1 {
-			font-size: 7.6vw;
-			line-height: 1.2;
+			font-size: var(--portfolio-type-hero);
+			line-height: var(--portfolio-leading-heading);
 		}
 
 		.hero-copy p {
-			font-size: 3.1vw;
+			font-size: var(--portfolio-type-label);
 		}
 
 		.overview {
@@ -161,28 +166,28 @@
 
 		.overview-quote {
 			grid-column: 1 / 7;
-			font-size: 7vw;
-			line-height: 1.3;
+			font-size: var(--portfolio-type-heading);
+			line-height: var(--portfolio-leading-heading);
 		}
 
 		.story-label {
 			grid-column: 1 / 7;
 			margin-top: var(--portfolio-layout-columns-gap);
-			font-size: 3.1vw;
+			font-size: var(--portfolio-type-body);
 		}
 
 		.story-copy {
 			grid-column: 1 / 7;
 			margin-top: 0;
-			font-size: 3.4vw;
+			font-size: var(--portfolio-type-lead);
 		}
 
 		.company-links h2 {
-			font-size: 7vw;
+			font-size: var(--portfolio-type-heading);
 		}
 
 		.company-links a {
-			font-size: 3.4vw;
+			font-size: var(--portfolio-type-lead);
 		}
 	}
 </style>

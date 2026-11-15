@@ -263,7 +263,7 @@
 		{#each projects as project, index (project.id)}
 			<a
 				class="featured-card all-project-card"
-				href={`/projects/${project.id}`}
+				href={`/p/${project.id}`}
 				id={project.id}
 				aria-label={m.view_product({ product: project.title })}
 				data-sveltekit-reset="false"
@@ -315,7 +315,7 @@
 		{#each projects as project, index (project.id)}
 			<a
 				class="featured-card"
-				href={`/projects/${project.id}`}
+				href={`/p/${project.id}`}
 				aria-label={m.view_product({ product: project.title })}
 				data-sveltekit-reset="false"
 				use:productTilt
@@ -346,7 +346,7 @@
 	<div class="buttonContainer">
 		<a
 			class="btnPosnawr"
-			href="/projects"
+			href="/p"
 			aria-label={m.all_projects()}
 			data-sveltekit-reset="false"
 			use:projectButton
@@ -383,9 +383,10 @@
 		grid-column: 1 / 10;
 		margin: 0;
 		padding-bottom: var(--portfolio-layout-columns-gap);
-		font-size: 6.7vw;
-		font-weight: 550;
-		line-height: 120%;
+		font-size: var(--portfolio-type-display);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-display);
+		line-height: var(--portfolio-leading-display);
 	}
 
 	.featured-heading {
@@ -398,10 +399,10 @@
 	.featured-heading .title {
 		grid-column: 1 / 10;
 		padding: 0;
-		font-size: 7vw;
-		font-weight: 450;
-		letter-spacing: -0.07em;
-		line-height: 0.95;
+		font-size: var(--portfolio-type-display);
+		font-weight: var(--portfolio-weight-regular);
+		letter-spacing: var(--portfolio-tracking-display);
+		line-height: 0.98;
 	}
 
 	.featured-heading .title.arabicTitle {
@@ -412,9 +413,10 @@
 		grid-column: 11 / -1;
 		max-width: 24rem;
 		margin: 0 0 0.45vw auto;
-		font-size: 0.92vw;
-		font-weight: 550;
-		line-height: 1.45;
+		font-size: var(--portfolio-type-label);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-label);
+		line-height: var(--portfolio-leading-copy);
 		text-transform: uppercase;
 	}
 
@@ -542,9 +544,10 @@
 
 	.featured-category {
 		margin: 0 0 calc(var(--portfolio-layout-columns-gap) * 0.35);
-		font-size: 0.72vw;
-		font-weight: 550;
-		line-height: 1.4;
+		font-size: var(--portfolio-type-meta);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-label);
+		line-height: var(--portfolio-leading-copy);
 		text-transform: uppercase;
 	}
 
@@ -552,10 +555,10 @@
 		display: flex;
 		align-items: center;
 		margin: 0;
-		font-size: 3.4vw;
-		font-weight: 450;
-		letter-spacing: -0.055em;
-		line-height: 1.05;
+		font-size: var(--portfolio-type-card);
+		font-weight: var(--portfolio-weight-regular);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-display);
 	}
 
 	.featured-name .char {
@@ -616,9 +619,9 @@
 
 	.labelClassic {
 		z-index: 2;
-		font-size: 0.85vw;
-		font-weight: 550;
-		line-height: 46%;
+		font-size: var(--portfolio-type-label);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: 1;
 		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
@@ -666,8 +669,8 @@
 	@media (max-width: 811px) {
 		.title {
 			grid-column: 1 / 7;
-			font-size: 9.4vw;
-			line-height: 130%;
+			font-size: var(--portfolio-type-display);
+			line-height: var(--portfolio-leading-display);
 		}
 
 		.featured-heading {
@@ -677,15 +680,15 @@
 
 		.featured-heading .title {
 			grid-column: 1 / -1;
-			font-size: 11vw;
-			line-height: 1;
+			font-size: var(--portfolio-type-display);
+			line-height: var(--portfolio-leading-display);
 		}
 
 		.featured-intro {
 			grid-column: 1 / -1;
 			max-width: 70%;
 			margin: 0;
-			font-size: 2.8vw;
+			font-size: var(--portfolio-type-label);
 		}
 
 		.featured-work {
@@ -718,11 +721,11 @@
 
 		.featured-category {
 			margin-bottom: calc(var(--portfolio-layout-columns-gap) * 0.25);
-			font-size: 2.7vw;
+			font-size: var(--portfolio-type-meta);
 		}
 
 		.featured-name {
-			font-size: 8vw;
+			font-size: var(--portfolio-type-card);
 		}
 
 		.all-projects-section {
@@ -741,7 +744,7 @@
 		}
 
 		.labelClassic {
-			font-size: 2.8vw;
+			font-size: var(--portfolio-type-label);
 			line-height: 100%;
 		}
 

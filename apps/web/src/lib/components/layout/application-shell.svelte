@@ -28,24 +28,24 @@
 		if (page.route.id === '/about') {
 			return {
 				title: m.nav_projects(),
-				href: '/projects'
+				href: '/p'
 			};
 		}
 
-		if (page.route.id === '/projects') {
+		if (page.route.id === '/p') {
 			const firstProduct = products[0];
 			return {
 				title: firstProduct.title,
-				href: `/projects/${firstProduct.id}`
+				href: `/p/${firstProduct.id}`
 			};
 		}
 
-		if (page.route.id === '/projects/[slug]' && page.params.slug) {
+		if (page.route.id === '/p/[slug]' && page.params.slug) {
 			const currentIndex = products.findIndex((product) => product.id === page.params.slug);
 			const nextProduct = products[(currentIndex + 1) % products.length];
 			return {
 				title: nextProduct.title,
-				href: `/projects/${nextProduct.id}`
+				href: `/p/${nextProduct.id}`
 			};
 		}
 

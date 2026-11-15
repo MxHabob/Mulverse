@@ -1,42 +1,33 @@
 @import '@mulverse/ui/styles/app.css';
 @source './**/*.{svelte,ts,js}';
 
-@font-face {
-	font-family: 'Neue Haas Grotesk Display Pro';
-	src: url('/portfolio/fonts/NeueHaasDisplayLight.woff2') format('woff2');
-	font-style: normal;
-	font-weight: 450;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: 'Neue Haas Grotesk Display Pro';
-	src: url('/portfolio/fonts/NeueHaasDisplayRoman.woff2') format('woff2');
-	font-style: normal;
-	font-weight: 550;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: 'Neue Haas Grotesk Display Pro';
-	src: url('/portfolio/fonts/NeueHaasDisplayMedium.woff2') format('woff2');
-	font-style: normal;
-	font-weight: 650;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: 'Neue Haas Grotesk Display Pro';
-	src: url('/portfolio/fonts/NeueHaasDisplayBold.woff2') format('woff2');
-	font-style: normal;
-	font-weight: 750;
-	font-display: swap;
-}
-
 :root {
 	--inline-direction: 1;
 	--inline-start: left;
 	--inline-gradient: to right;
+	--portfolio-font-primary: 'Inter Variable', sans-serif;
+	--portfolio-weight-regular: 400;
+	--portfolio-weight-medium: 500;
+	--portfolio-weight-semibold: 600;
+	--portfolio-weight-bold: 700;
+	--portfolio-type-display: clamp(3rem, 6.7vw, 7.5rem);
+	--portfolio-type-hero: clamp(2rem, 4.7vw, 4.5rem);
+	--portfolio-type-heading: clamp(1.875rem, 3.8vw, 4rem);
+	--portfolio-type-card: clamp(1.5rem, 3.4vw, 3rem);
+	--portfolio-type-team: clamp(2.5rem, 5.4vw, 5rem);
+	--portfolio-type-decorative: clamp(8rem, 24vw, 22rem);
+	--portfolio-type-nav: clamp(1rem, 2.3vw, 2rem);
+	--portfolio-type-menu: clamp(0.875rem, 1.9vw, 1.5rem);
+	--portfolio-type-lead: clamp(1rem, 1.5vw, 1.5rem);
+	--portfolio-type-body: clamp(0.875rem, 1.15vw, 1.125rem);
+	--portfolio-type-label: clamp(0.75rem, 0.85vw, 0.875rem);
+	--portfolio-type-meta: clamp(0.6875rem, 0.72vw, 0.75rem);
+	--portfolio-leading-display: 1.05;
+	--portfolio-leading-heading: 1.15;
+	--portfolio-leading-copy: 1.5;
+	--portfolio-tracking-display: -0.06em;
+	--portfolio-tracking-heading: -0.04em;
+	--portfolio-tracking-label: 0.06em;
 	background: var(--portfolio-white);
 	color: var(--portfolio-ink);
 	font-family: var(--portfolio-font-primary);
@@ -51,6 +42,9 @@
 	--inline-direction: -1;
 	--inline-start: right;
 	--inline-gradient: to left;
+	--portfolio-tracking-display: 0;
+	--portfolio-tracking-heading: 0;
+	--portfolio-tracking-label: 0;
 }
 
 * {
@@ -69,7 +63,7 @@ body {
 }
 
 html {
-	font-weight: 550;
+	font-weight: var(--portfolio-weight-regular);
 	scrollbar-width: thin;
 	text-size-adjust: 100%;
 }
@@ -169,6 +163,25 @@ section {
 }
 
 @media (max-width: 811px) {
+	:root {
+		--portfolio-type-display: clamp(2.125rem, 9.4vw, 4.5rem);
+		--portfolio-type-hero: clamp(1.75rem, 7.6vw, 3.5rem);
+		--portfolio-type-heading: clamp(1.75rem, 7vw, 3rem);
+		--portfolio-type-card: clamp(1.5rem, 7vw, 3rem);
+		--portfolio-type-team: clamp(1.75rem, 7vw, 3rem);
+		--portfolio-type-decorative: clamp(10rem, 40vw, 40rem);
+		--portfolio-type-nav: clamp(1rem, 5.9vw, 1.5rem);
+		--portfolio-type-menu: clamp(0.875rem, 3.7vw, 1.25rem);
+		--portfolio-type-lead: clamp(1rem, 3.4vw, 1.25rem);
+		--portfolio-type-body: clamp(0.875rem, 3.1vw, 1.125rem);
+		--portfolio-type-label: clamp(0.6875rem, 2.8vw, 0.875rem);
+		--portfolio-type-meta: clamp(0.625rem, 2.6vw, 0.75rem);
+		--portfolio-leading-display: 1.12;
+		--portfolio-leading-heading: 1.2;
+		--portfolio-tracking-display: -0.04em;
+		--portfolio-tracking-heading: -0.025em;
+	}
+
 	section {
 		box-shadow:
 			inset 0 calc(var(--portfolio-layout-columns-gap) * 2.1) 0 0 var(--portfolio-white),

@@ -102,10 +102,10 @@
 		grid-area: 1 / 1;
 		margin: 0;
 		overflow: hidden;
-		font-size: 4.7vw;
-		font-weight: 550;
-		letter-spacing: -0.07em;
-		line-height: 120%;
+		font-size: var(--portfolio-type-hero);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-heading);
 		text-align: center;
 	}
 
@@ -132,10 +132,10 @@
 		bottom: 2svh;
 		margin: 0;
 		overflow: hidden;
-		font-size: 6.7vw;
-		font-weight: 550;
-		letter-spacing: -0.09em;
-		line-height: 120%;
+		font-size: var(--portfolio-type-display);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-display);
+		line-height: var(--portfolio-leading-display);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -147,12 +147,12 @@
 	@media (max-width: 811px) {
 		.name-full,
 		.name-short {
-			font-size: 7.6vw;
+			font-size: var(--portfolio-type-hero);
 		}
 
 		.loader-counter {
-			font-size: 9.4vw;
-			line-height: 130%;
+			font-size: var(--portfolio-type-display);
+			line-height: var(--portfolio-leading-display);
 		}
 	}
 </style>

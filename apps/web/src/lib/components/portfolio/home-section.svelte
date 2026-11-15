@@ -307,21 +307,22 @@
 
 	.hero-title h2 {
 		margin: 0;
-		font-size: 4.7vw;
-		font-weight: 550;
-		line-height: 1.2;
+		font-size: var(--portfolio-type-hero);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-heading);
 	}
 
 	.title-bold {
-		font-weight: 750;
+		font-weight: var(--portfolio-weight-bold);
 	}
 
 	.hero-intro {
 		grid-column: 11 / 17;
 		margin: 0;
-		font-size: 1.5vw;
-		font-weight: 550;
-		line-height: 1.4;
+		font-size: var(--portfolio-type-lead);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.hero-art {
@@ -389,7 +390,9 @@
 		position: relative;
 		z-index: 1;
 		display: inline-block;
-		font-size: 1vw;
+		font-size: var(--portfolio-type-label);
+		letter-spacing: var(--portfolio-tracking-label);
+		text-transform: uppercase;
 	}
 
 	.infinite-item.stroke {
@@ -423,8 +426,8 @@
 		}
 
 		.hero-title h2 {
-			font-size: 7.6vw;
-			line-height: 1.2;
+			font-size: var(--portfolio-type-hero);
+			line-height: var(--portfolio-leading-heading);
 		}
 
 		.hero-intro {
@@ -443,9 +446,9 @@
 			padding-top: var(--portfolio-layout-columns-gap);
 			background: var(--portfolio-white);
 			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-white);
-			font-size: 3.4vw;
-			font-weight: 550;
-			line-height: 1.4;
+			font-size: var(--portfolio-type-lead);
+			font-weight: var(--portfolio-weight-medium);
+			line-height: var(--portfolio-leading-copy);
 		}
 
 		.infinite-container {
@@ -453,7 +456,7 @@
 		}
 
 		.infinite-item span {
-			font-size: 2vw !important;
+			font-size: var(--portfolio-type-label);
 		}
 	}
 

@@ -27,7 +27,7 @@
 	const sitemapLinks: MenuLink[] = [
 		{ title: m.nav_home(), href: '/' },
 		{ title: m.nav_about(), href: '/about' },
-		{ title: m.nav_projects(), href: '/projects' },
+		{ title: m.nav_projects(), href: '/p' },
 		{ title: m.nav_contact() }
 	];
 
@@ -82,7 +82,7 @@
 
 	function isActiveLink(link: MenuLink): boolean {
 		if (!link.href) return false;
-		if (link.href === '/projects') {
+		if (link.href === '/p') {
 			return page.url.pathname === link.href || page.url.pathname.startsWith(`${link.href}/`);
 		}
 		return page.url.pathname === link.href;
@@ -308,16 +308,16 @@
 	.menu-list-heading {
 		margin: 0 0 var(--layout-columns-gap);
 		color: var(--accentColor);
-		font-size: 2.3vw;
-		font-weight: 700;
-		line-height: 130%;
+		font-size: var(--portfolio-type-nav);
+		font-weight: var(--portfolio-weight-bold);
+		line-height: var(--portfolio-leading-heading);
 	}
 
 	.menu-list-item {
 		position: relative;
 		width: fit-content;
 		margin-bottom: var(--layout-columns-gap);
-		font-weight: 450;
+		font-weight: var(--portfolio-weight-regular);
 		text-indent: 0;
 		cursor: pointer;
 		pointer-events: auto;
@@ -375,8 +375,8 @@
 
 	.menu-list-item span {
 		display: block;
-		font-size: 1.9vw;
-		line-height: 1.15;
+		font-size: var(--portfolio-type-menu);
+		line-height: var(--portfolio-leading-heading);
 	}
 
 	.menu-list:nth-child(2) {
@@ -402,7 +402,7 @@
 
 	.menu-close p {
 		margin: 0;
-		font-size: 1.2vw;
+		font-size: var(--portfolio-type-label);
 		line-height: 0.4;
 	}
 
@@ -435,9 +435,9 @@
 	.wordmark-title {
 		margin: 0;
 		color: var(--black);
-		font-size: 2.3vw;
-		font-weight: 750;
-		line-height: 130%;
+		font-size: var(--portfolio-type-nav);
+		font-weight: var(--portfolio-weight-bold);
+		line-height: var(--portfolio-leading-heading);
 	}
 
 	.right-container {
@@ -451,8 +451,9 @@
 		padding: 0;
 		background: transparent;
 		color: var(--black);
-		font-size: 0.85vw;
-		font-weight: 550;
+		font-size: var(--portfolio-type-label);
+		letter-spacing: var(--portfolio-tracking-label);
+		font-weight: var(--portfolio-weight-medium);
 		text-decoration: none;
 		cursor: pointer;
 	}
@@ -470,8 +471,8 @@
 		border-radius: calc(var(--layout-columns-gap) * 0.35);
 		background: color-mix(in srgb, var(--fillColor) 8%, transparent);
 		color: var(--white);
-		font-size: 1.6vw;
-		font-weight: 650;
+		font-size: var(--portfolio-type-menu);
+		font-weight: var(--portfolio-weight-semibold);
 		text-decoration: none;
 		transition:
 			background-color 0.25s ease,
@@ -558,9 +559,9 @@
 	.perspective-text p {
 		margin: 0;
 		color: var(--menuFontColor);
-		font-size: 0.85vw;
-		font-weight: 550;
-		line-height: 140%;
+		font-size: var(--portfolio-type-label);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-heading);
 		text-transform: uppercase;
 		transition: all 0.45s cubic-bezier(0.4, 0, 0.1, 1);
 	}
@@ -592,8 +593,8 @@
 		}
 
 		.menu-list-heading {
-			font-size: 5.9vw;
-			line-height: 140%;
+			font-size: var(--portfolio-type-nav);
+			line-height: var(--portfolio-leading-heading);
 		}
 
 		.menu-list:nth-child(2) {
@@ -605,8 +606,8 @@
 		}
 
 		.menu-list-item span {
-			font-size: 3.7vw;
-			line-height: 140%;
+			font-size: var(--portfolio-type-menu);
+			line-height: var(--portfolio-leading-heading);
 		}
 
 		.menu-close {
@@ -615,7 +616,7 @@
 		}
 
 		.menu-close p {
-			font-size: 3.8vw;
+			font-size: var(--portfolio-type-label);
 		}
 
 		.inner-header {
@@ -623,8 +624,8 @@
 		}
 
 		.wordmark-title {
-			font-size: 5.9vw;
-			line-height: 140%;
+			font-size: var(--portfolio-type-nav);
+			line-height: var(--portfolio-leading-heading);
 		}
 
 		.contact-cta {
@@ -632,13 +633,13 @@
 		}
 
 		.language-switch {
-			font-size: 2.8vw;
+			font-size: var(--portfolio-type-label);
 		}
 
 		.lab-menu-cta {
 			min-height: 12vw;
 			padding: 1.2vw 2.2vw;
-			font-size: 4vw;
+			font-size: var(--portfolio-type-menu);
 		}
 
 		.lab-menu-cta-icon {
@@ -660,7 +661,7 @@
 		}
 
 		.perspective-text p {
-			font-size: 2.8vw;
+			font-size: var(--portfolio-type-label);
 		}
 	}
 </style>

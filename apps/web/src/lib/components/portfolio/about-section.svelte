@@ -104,9 +104,10 @@
 	.about-title {
 		display: flex;
 		flex-direction: column;
-		font-size: 6.7vw;
-		font-weight: 650;
-		line-height: 1.2;
+		font-size: var(--portfolio-type-display);
+		font-weight: var(--portfolio-weight-semibold);
+		letter-spacing: var(--portfolio-tracking-display);
+		line-height: var(--portfolio-leading-display);
 	}
 
 	.title-animation > .title-mask {
@@ -133,10 +134,10 @@
 	.about-quote {
 		position: relative;
 		grid-column: 3 / 7;
-		font-size: 1.15vw;
-		font-weight: 550;
+		font-size: var(--portfolio-type-body);
+		font-weight: var(--portfolio-weight-medium);
 		font-style: italic;
-		line-height: 1.4;
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.portrait {
@@ -153,9 +154,9 @@
 
 	.about-description {
 		grid-column: 9 / 15;
-			font-size: 1.5vw;
-			font-weight: 550;
-			line-height: 1.4;
+		font-size: var(--portfolio-type-lead);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.text-link {
@@ -169,8 +170,8 @@
 			}
 
 			.about-title {
-				font-size: 9.4vw;
-				line-height: 1.3;
+				font-size: var(--portfolio-type-display);
+				line-height: var(--portfolio-leading-display);
 			}
 
 		.about-content {
@@ -188,14 +189,14 @@
 				grid-row: 2;
 				grid-column: 2 / 6;
 				margin-top: var(--portfolio-layout-columns-gap);
-				font-size: 3.1vw;
+				font-size: var(--portfolio-type-body);
 		}
 
 		.about-description {
 				grid-row: 3;
 				grid-column: 1 / -1;
 				margin-top: var(--portfolio-layout-columns-gap);
-				font-size: 3.4vw;
+				font-size: var(--portfolio-type-lead);
 			}
 
 	}

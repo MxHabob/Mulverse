@@ -1,6 +1,4 @@
-import { m } from '#lib/paraglide/messages.js';
-
 export const siteConfig = {
-	name: () => m.site_title(),
-	description: () => m.site_description()
+	url: 'https://www.mulverse.com',
+	image: '/brand/mulverse-logo.png'
 } as const;

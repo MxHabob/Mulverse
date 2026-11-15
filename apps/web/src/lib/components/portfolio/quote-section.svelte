@@ -80,9 +80,10 @@
 		justify-content: center;
 		align-items: center;
 		margin: 0;
-		font-size: 3.8vw;
-		font-weight: 550;
-		line-height: 1.3;
+		font-size: var(--portfolio-type-heading);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-heading);
 		text-align: center;
 	}
 
@@ -103,8 +104,8 @@
 		}
 
 		.quote-text {
-			font-size: 7vw;
-			line-height: 1.3;
+			font-size: var(--portfolio-type-heading);
+			line-height: var(--portfolio-leading-heading);
 		}
 	}
 </style>

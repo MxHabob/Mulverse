@@ -49,7 +49,7 @@
 
 		context.globalAlpha = 0.8;
 		context.fillStyle = '#111111';
-		context.font = 'italic 74px "Neue Haas Grotesk Display Pro", sans-serif';
+		context.font = 'italic 74px "Inter Variable", sans-serif';
 		for (let row = 0; row < 5; row += 1) {
 			const y = 60 + row * 112;
 			const offset = row % 2 ? -120 : 0;
@@ -340,10 +340,10 @@
 
 	.work-heading h2 {
 		margin: 0;
-		font-size: 6.7vw;
-		font-weight: 550;
-		letter-spacing: -0.07em;
-		line-height: 1.2;
+		font-size: var(--portfolio-type-display);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-display);
+		line-height: var(--portfolio-leading-display);
 	}
 
 	.work-heading h2 [data-word] {
@@ -445,17 +445,17 @@
 
 	.category h3 {
 		margin: 0;
-		font-size: 1.5vw;
-		font-weight: 550;
-		line-height: 1.4;
+		font-size: var(--portfolio-type-lead);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.category-description {
 		max-width: 80%;
 		margin: 0;
-		font-size: 1.15vw;
-		font-weight: 550;
-		line-height: 1.4;
+		font-size: var(--portfolio-type-body);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.options {
@@ -474,9 +474,9 @@
 		padding: 0;
 		background: transparent;
 		color: inherit;
-		font-size: 1.15vw;
-		font-weight: 550;
-		line-height: 1.4;
+		font-size: var(--portfolio-type-body);
+		font-weight: var(--portfolio-weight-medium);
+		line-height: var(--portfolio-leading-copy);
 		text-align: start;
 		cursor: pointer;
 	}
@@ -533,12 +533,12 @@
 
 	.hover-detail p {
 		margin: 0;
-		font-size: 1.15vw;
-		line-height: 1.35;
+		font-size: var(--portfolio-type-body);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.hover-detail p:first-child {
-		font-weight: 650;
+		font-weight: var(--portfolio-weight-semibold);
 	}
 
 	@media (max-width: 811px) {
@@ -552,8 +552,8 @@
 		}
 
 		.work-heading h2 {
-			font-size: 9.4vw;
-			line-height: 1.3;
+			font-size: var(--portfolio-type-display);
+			line-height: var(--portfolio-leading-display);
 		}
 
 		.work-layout {
@@ -609,16 +609,16 @@
 		}
 
 		.category h3 {
-			font-size: 3.4vw;
-			line-height: 1.4;
+			font-size: var(--portfolio-type-lead);
+			line-height: var(--portfolio-leading-copy);
 		}
 
 		.category-description,
 		.option,
 		.hover-detail p {
 			max-width: 100%;
-			font-size: 3.1vw;
-			line-height: 1.4;
+			font-size: var(--portfolio-type-body);
+			line-height: var(--portfolio-leading-copy);
 		}
 
 		.options {

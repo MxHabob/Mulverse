@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SeoHead from '#lib/components/seo-head.svelte';
 	import CtaButton from '#lib/components/portfolio/cta-button.svelte';
 	import { products, type ProductContent, type ProductId, type ProductPlatform } from '@mulverse/content/products';
 	import { m } from '#lib/paraglide/messages.js';
@@ -92,11 +93,14 @@
 	let nextProductCategory = $derived(productCopy[nextProduct.id].category());
 </script>
 
-<svelte:head>
-	<title>{localizedProject.title} — Mulverse</title>
-	<meta name="description" content={localizedProject.summary} />
-	<meta name="theme-color" content={localizedProject.primary} />
-</svelte:head>
+<SeoHead
+	title={`${localizedProject.title} — Mulverse`}
+	description={localizedProject.summary}
+	path={`/p/${project.id}`}
+	image={localizedProject.image}
+	imageAlt={localizedProject.title}
+	themeColor={localizedProject.primary}
+/>
 
 <div
 	id="top"
@@ -169,7 +173,7 @@
 	<section class="next-project layout-block-inner">
 		<a
 			class="next-card"
-			href={`/projects/${nextProduct.id}`}
+			href={`/p/${nextProduct.id}`}
 			aria-label={m.view_product({ product: nextProduct.title })}
 		>
 			<div class="next-details">
@@ -240,19 +244,20 @@
 	.next-details p,
 	.next-details h3 {
 		margin: 0;
-		font-weight: 550;
+		font-weight: var(--portfolio-weight-medium);
 	}
 
 	.project-title {
-		font-size: 3.8vw;
-		line-height: 1.3;
+		font-size: var(--portfolio-type-heading);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-heading);
 	}
 
 	.project-date {
-		font-size: 2.3vw;
+		font-size: var(--portfolio-type-body);
 		font-style: italic;
-		font-weight: 450;
-		line-height: 1.3;
+		font-weight: var(--portfolio-weight-regular);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.project-platforms {
@@ -269,8 +274,9 @@
 		border: 1px solid color-mix(in srgb, var(--project-color) 24%, transparent);
 		border-radius: 999px;
 		color: var(--project-color);
-		font-size: 0.72vw;
-		font-weight: 550;
+		font-size: var(--portfolio-type-meta);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-label);
 		text-transform: uppercase;
 	}
 
@@ -285,8 +291,8 @@
 	}
 
 	.project-description p {
-		font-size: 1.15vw;
-		line-height: 1.4;
+		font-size: var(--portfolio-type-body);
+		line-height: var(--portfolio-leading-copy);
 	}
 
 	.button-container {
@@ -359,9 +365,10 @@
 	.next-title h2 {
 		width: max-content;
 		margin: 0;
-		font-size: 6.7vw;
-		font-weight: 550;
-		line-height: 1.2;
+		font-size: var(--portfolio-type-display);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-display);
+		line-height: var(--portfolio-leading-display);
 	}
 
 	.next-project {
@@ -393,12 +400,13 @@
 	}
 
 	.next-details p {
-		font-size: 1.5vw;
+		font-size: var(--portfolio-type-lead);
 	}
 
 	.next-details h3 {
-		font-size: 3.8vw;
-		line-height: 1.3;
+		font-size: var(--portfolio-type-heading);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: var(--portfolio-leading-heading);
 	}
 
 	.next-card > img {
@@ -447,11 +455,11 @@
 		}
 
 		.project-title {
-			font-size: 7vw;
+			font-size: var(--portfolio-type-heading);
 		}
 
 		.project-date {
-			font-size: 5.9vw;
+			font-size: var(--portfolio-type-body);
 		}
 
 		.project-platforms {
@@ -459,7 +467,7 @@
 		}
 
 		.project-platforms li {
-			font-size: 2.6vw;
+			font-size: var(--portfolio-type-meta);
 		}
 
 		.project-description {
@@ -468,7 +476,7 @@
 		}
 
 		.project-description p {
-			font-size: 3.1vw;
+			font-size: var(--portfolio-type-body);
 		}
 
 		.gallery-column {
@@ -496,7 +504,7 @@
 		}
 
 		.next-title h2 {
-			font-size: 9.4vw;
+			font-size: var(--portfolio-type-display);
 		}
 
 		.next-card {
@@ -511,11 +519,11 @@
 		}
 
 		.next-details p {
-			font-size: 3.4vw;
+			font-size: var(--portfolio-type-lead);
 		}
 
 		.next-details h3 {
-			font-size: 7vw;
+			font-size: var(--portfolio-type-heading);
 		}
 	}
 </style>
