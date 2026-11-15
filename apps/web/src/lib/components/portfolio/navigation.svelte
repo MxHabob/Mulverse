@@ -35,6 +35,7 @@
 		.filter((link) => link.name !== 'Website')
 		.map((link) => ({ title: link.name, href: link.url }));
 	const communityLink = mulverse.socialLinks.find((link) => link.name === 'Discord');
+	const labUrl = 'https://lab.mulverse.com/';
 	const targetLocale = getLocale() === 'en' ? 'ar' : 'en';
 	const targetLanguageName = targetLocale === 'ar' ? m.language_arabic() : m.language_english();
 
@@ -157,6 +158,20 @@
 					{/if}
 				</div>
 			{/each}
+			<a
+				class="lab-menu-cta"
+				href={labUrl}
+				aria-label={m.nav_open_lab()}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				<span class="lab-menu-cta-label">{m.nav_lab()}</span>
+				<span class="lab-menu-cta-icon" aria-hidden="true">
+					<svg viewBox="0 0 24 24">
+						<path d="M8 16 16 8M9 8h7v7" />
+					</svg>
+				</span>
+			</a>
 		</div>
 
 		<div class="menu-list">
@@ -217,9 +232,8 @@
 			</button>
 			<div class="contact-cta">
 				<CtaButton
-					href={communityLink?.url ?? mulverse.socialLinks[0].url}
-					label={m.nav_join_community()}
-					target
+					href="mailto:hello@mulverse.com"
+					label={m.nav_lets_talk()}
 				/>
 			</div>
 
@@ -443,6 +457,72 @@
 		cursor: pointer;
 	}
 
+	.lab-menu-cta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 4.6vw;
+		gap: var(--layout-columns-gap);
+		margin-block-start: calc(var(--layout-columns-gap) * 1.5);
+		padding: 0.7vw 1vw;
+		border: 1px solid color-mix(in srgb, var(--fillColor) 32%, transparent);
+		border-inline-start: 3px solid var(--fillColor);
+		border-radius: calc(var(--layout-columns-gap) * 0.35);
+		background: color-mix(in srgb, var(--fillColor) 8%, transparent);
+		color: var(--white);
+		font-size: 1.6vw;
+		font-weight: 650;
+		text-decoration: none;
+		transition:
+			background-color 0.25s ease,
+			border-color 0.25s ease,
+			transform 0.25s ease;
+	}
+
+	.lab-menu-cta:hover {
+		transform: translateY(-2px);
+		border-color: var(--fillColor);
+		background: color-mix(in srgb, var(--fillColor) 14%, transparent);
+	}
+
+	.lab-menu-cta:focus-visible {
+		outline: 2px solid var(--fillColor);
+		outline-offset: 3px;
+	}
+
+	.lab-menu-cta-icon {
+		display: grid;
+		width: 2.7vw;
+		height: 2.7vw;
+		flex: 0 0 auto;
+		place-items: center;
+		border-radius: 50%;
+		background: var(--fillColor);
+		color: var(--black);
+		transition: transform 0.25s ease;
+	}
+
+	.lab-menu-cta-icon svg {
+		width: 1.1vw;
+		height: 1.1vw;
+		fill: none;
+		stroke: currentColor;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 1.8;
+		transform: scaleX(var(--inline-direction));
+		transition: transform 0.25s ease;
+	}
+
+	.lab-menu-cta:hover .lab-menu-cta-icon {
+		transform: scale(1.08);
+	}
+
+	.lab-menu-cta:hover svg {
+		transform: translateX(calc(var(--inline-direction) * 0.12em))
+			scaleX(var(--inline-direction));
+	}
+
 	.menu-button {
 		height: 2.5vw;
 		border: 0;
@@ -553,6 +633,22 @@
 
 		.language-switch {
 			font-size: 2.8vw;
+		}
+
+		.lab-menu-cta {
+			min-height: 12vw;
+			padding: 1.2vw 2.2vw;
+			font-size: 4vw;
+		}
+
+		.lab-menu-cta-icon {
+			width: 8vw;
+			height: 8vw;
+		}
+
+		.lab-menu-cta-icon svg {
+			width: 3.4vw;
+			height: 3.4vw;
 		}
 
 		.menu-button {
