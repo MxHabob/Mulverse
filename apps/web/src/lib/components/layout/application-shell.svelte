@@ -30,6 +30,7 @@
 		const stage = pageStage;
 		if (!from || !to || from.url.pathname === to.url.pathname || !introComplete || !stage) return;
 
+		const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
 		transitionPending = true;
 		if (menuOpen) {
 			menuOpen = false;
@@ -42,7 +43,7 @@
 			gsap
 				.timeline({
 					onComplete: () => {
-						gsap.set(mainScroller, { xPercent: 100 });
+						gsap.set(mainScroller, { xPercent: 100 * inlineDirection });
 						routeLoading = true;
 						lenis?.scrollTo(0, { force: true });
 						resolve();
@@ -56,9 +57,9 @@
 						autoAlpha: 0,
 						duration: 0.5,
 						onComplete: () => {
-							gsap.set('.site-header', { left: 0, top: 0, scale: 1 });
+							gsap.set('.site-header', { x: 0, top: 0, scale: 1 });
 							gsap.set(loaderOverlay, {
-								xPercent: 100,
+								xPercent: 100 * inlineDirection,
 								scale: 0.9,
 								borderRadius: '1.3888888889vw',
 								autoAlpha: 1
@@ -79,7 +80,7 @@
 					},
 					0
 				)
-				.to(mainScroller, { xPercent: -100, duration: 0.5 }, 0.5)
+				.to(mainScroller, { xPercent: -100 * inlineDirection, duration: 0.5 }, 0.5)
 				.to(loaderOverlay, { xPercent: 0, duration: 0.5 }, 0.5);
 		});
 	});
@@ -88,8 +89,9 @@
 		const stage = pageStage;
 		const overlay = loaderOverlay;
 		if (!from || !to || !transitionPending || !stage || !overlay) return;
+		const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
 		gsap.set(mainScroller, {
-			xPercent: 100,
+			xPercent: 100 * inlineDirection,
 			scale: 0.9,
 			opacity: 1,
 			height: '100%',
@@ -108,7 +110,7 @@
 					ScrollTrigger.refresh();
 				}
 			})
-			.to(overlay, { xPercent: -100, duration: 0.5 }, 2.5)
+			.to(overlay, { xPercent: -100 * inlineDirection, duration: 0.5 }, 2.5)
 			.to(stage, { height: '90svh', duration: 0.01 }, 2.5)
 			.to(mainScroller, { xPercent: 0, duration: 0.5 }, 2.5)
 			.to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.5 }, 3)
@@ -127,7 +129,7 @@
 				3
 			)
 			.set(mainScroller, { border: 'none', pointerEvents: 'auto' }, 3.3)
-			.set(overlay, { xPercent: 100, autoAlpha: 0 }, 3);
+			.set(overlay, { xPercent: 100 * inlineDirection, autoAlpha: 0 }, 3);
 	});
 
 	onMount(() => {
@@ -181,11 +183,12 @@
 		const overlay = loaderOverlay;
 		if (!stage || !overlay) return;
 
+		const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
 		lenis?.scrollTo(0, { force: true });
 		gsap.set('.site-header', { autoAlpha: 0 });
 		gsap.set(pageStage, { height: '90svh' });
 		gsap.set(mainScroller, {
-			xPercent: 100,
+			xPercent: 100 * inlineDirection,
 			scale: 0.9,
 			opacity: 1,
 			height: '100%',
@@ -203,7 +206,7 @@
 				}
 			})
 			.to(overlay, { scale: 0.9, borderRadius: '1.3888888889vw', duration: 0.5 }, 0.8)
-			.to(overlay, { xPercent: -100, duration: 0.5 }, 1.7)
+			.to(overlay, { xPercent: -100 * inlineDirection, duration: 0.5 }, 1.7)
 			.to(mainScroller, { xPercent: 0, duration: 0.5 }, 1.7)
 			.to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.5 }, 2.2)
 			.to(document.querySelector('.site-header'), { autoAlpha: 1, duration: 0.5 }, 2.3)
@@ -282,7 +285,7 @@
 		position: fixed;
 		z-index: var(--portfolio-layer-noise);
 		top: 0;
-		left: 0;
+		inset-inline-start: 0;
 		width: calc(100% + 20rem);
 		height: calc(100% + 20rem);
 		background-image: url('/other/noise.png');
@@ -313,7 +316,7 @@
 		position: fixed;
 		z-index: var(--portfolio-layer-scrollbar);
 		top: 10svh;
-		right: 1vw;
+		inset-inline-end: 1vw;
 		width: 0.25vw;
 		height: 80svh;
 		border-radius: 0.15vw;
@@ -326,7 +329,7 @@
 	.scrollbar-thumb {
 		position: absolute;
 		top: 0;
-		left: 0;
+		inset-inline-start: 0;
 		width: 100%;
 		height: 6svh;
 		border-radius: 0.15vw;

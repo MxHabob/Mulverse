@@ -4,6 +4,7 @@
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { mulverse } from '@mulverse/content/company';
 	import type Lenis from 'lenis';
+	import { m } from '#lib/paraglide/messages.js';
 	import { fluidButton } from './motion.js';
 	import FruitNinja from './fruit-ninja.svelte';
 
@@ -21,8 +22,8 @@
 	let siteFooter: HTMLElement;
 
 	const sitemapLinks: FooterLink[] = [
-		{ title: 'Home', href: '/' },
-		{ title: 'About Mulverse', href: '/about' }
+		{ title: m.nav_home(), href: '/' },
+		{ title: m.nav_about(), href: '/about' }
 	];
 
 	const socialLinks: FooterLink[] = mulverse.socialLinks
@@ -106,11 +107,11 @@
 >
 	<div class="pre-footer-copy">
 		<div id="pre-footer-title">
-			{#each mulverse.footerInvitation as line (line)}
+			{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
 				<h2>{line}</h2>
 			{/each}
 		</div>
-		<p>Explore our products and join the conversation.</p>
+		<p>{m.footer_products_prompt()}</p>
 	</div>
 	<FruitNinja />
 </section>
@@ -118,9 +119,9 @@
 <footer class="footer-reveal">
 	<section class="site-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
 		<div class="footer-column footer-appear" use:revealFooter>
-			<h2 class="footer-title">Sitemap</h2>
+			<h2 class="footer-title">{m.footer_sitemap()}</h2>
 			{#each sitemapLinks as link (link.title)}
-				<a href={link.href} aria-label={`Go ${link.title}`} data-sveltekit-reset="false">
+				<a href={link.href} aria-label={m.nav_go_to({ label: link.title })} data-sveltekit-reset="false">
 					<span>{link.title}</span>
 					<svg viewBox="0 0 26 27" aria-hidden="true">
 						<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />
@@ -129,9 +130,9 @@
 			{/each}
 		</div>
 		<div class="footer-column footer-appear" use:revealFooter>
-			<h2 class="footer-title">Follow Mulverse</h2>
+			<h2 class="footer-title">{m.footer_follow_mulverse()}</h2>
 			{#each socialLinks as link (link.title)}
-				<a href={link.href} aria-label={`Go ${link.title}`} target="_blank" rel="noopener noreferrer">
+				<a href={link.href} aria-label={m.nav_follow_on({ label: link.title })} target="_blank" rel="noopener noreferrer">
 					<span>{link.title}</span>
 					<svg viewBox="0 0 26 27" aria-hidden="true">
 						<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />
@@ -140,27 +141,27 @@
 			{/each}
 		</div>
 		<div class="footer-email footer-appear" use:revealFooter>
-			<p>Join the community:</p>
-			<a href={communityLink?.url ?? websiteLink?.url ?? '/'} aria-label="Join the Mulverse Discord" target="_blank" rel="noopener noreferrer">
+			<p>{m.footer_join_community()}</p>
+			<a href={communityLink?.url ?? websiteLink?.url ?? '/'} aria-label={m.footer_discord_aria()} target="_blank" rel="noopener noreferrer">
 				<span>Discord</span>
 			</a>
 		</div>
 
 		<div class="footer-meta footer-appear location" use:revealFooter>
-			<p>{mulverse.category}</p>
-			<p>{mulverse.tagline}</p>
+			<p>{m.company_category()}</p>
+			<p>{m.company_tagline()}</p>
 		</div>
 		<div class="footer-meta footer-appear availability" use:revealFooter>
-			<p>Our vision</p>
-			<p>Infinite solutions. One universe.</p>
+			<p>{m.footer_our_vision()}</p>
+			<p>{m.company_tagline()}</p>
 		</div>
 		<div class="footer-meta footer-appear copyright" use:revealFooter>
 			<p>© {new Date().getFullYear()} · {mulverse.name}</p>
-			<p>All Rights Reserved</p>
+			<p>{m.footer_all_rights_reserved()}</p>
 		</div>
 
-		<a class="footer-wordmark" href="/" aria-label="Mulverse — Back to home">{mulverse.name}</a>
-		<button class="back-to-top" type="button" aria-label="Go top" onclick={scrollToTop} use:fluidButton>
+		<a class="footer-wordmark" href="/" aria-label={m.footer_back_home_aria()}>{mulverse.name}</a>
+		<button class="back-to-top" type="button" aria-label={m.footer_go_top_aria()} onclick={scrollToTop} use:fluidButton>
 			<svg viewBox="0 0 26 27" aria-hidden="true">
 				<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />
 			</svg>
@@ -275,21 +276,22 @@
 	.footer-column > a > svg {
 		position: absolute;
 		top: 0;
-		left: -1vw;
+		inset-inline-start: -1vw;
 		width: 0.75vw;
 		height: 0.75vw;
 		overflow: hidden;
 		fill: var(--portfolio-white);
-		transform: rotate(-90deg);
+		transform: scaleX(var(--inline-direction)) rotate(-90deg);
 		transition: transform 0.4s ease-in;
 	}
 
 	.footer-column > a:hover > span {
-		transform: translate3d(0.6vw, 0, 0);
+		transform: translate3d(calc(var(--inline-direction) * 0.6vw), 0, 0);
 	}
 
 	.footer-column > a:hover > svg {
-		transform: translate3d(1vw, 0, 0) rotate(-150deg);
+		transform: translate3d(calc(var(--inline-direction) * 1vw), 0, 0)
+			scaleX(var(--inline-direction)) rotate(-150deg);
 	}
 
 	.footer-email {
@@ -340,7 +342,7 @@
 
 	.footer-meta.copyright {
 		grid-column: 13 / 17;
-		text-align: right;
+		text-align: end;
 	}
 
 	.footer-meta p + p {
@@ -371,7 +373,7 @@
 		letter-spacing: -0.095em;
 		line-height: 12.628vw;
 		text-decoration: none;
-		transform: translate(-0.3vw, 2.1vw);
+		transform: translate(calc(var(--inline-direction) * -0.3vw), 2.1vw);
 	}
 
 	.back-to-top {
@@ -400,7 +402,7 @@
 	.back-to-top > svg {
 		position: absolute;
 		top: 1.25vw;
-		left: 1.25vw;
+		inset-inline-start: 1.25vw;
 		z-index: 2;
 		width: 1.5vw;
 		height: 1.5vw;
@@ -483,17 +485,18 @@
 		}
 
 		.footer-column > a > svg {
-			left: -2vw;
+			inset-inline-start: -2vw;
 			width: 2vw;
 			height: 2vw;
 		}
 
 		.footer-column > a:hover > span {
-			transform: translate3d(1.8vw, 0, 0);
+			transform: translate3d(calc(var(--inline-direction) * 1.8vw), 0, 0);
 		}
 
 		.footer-column > a:hover > svg {
-			transform: translate3d(2vw, 0, 0) rotate(-150deg);
+			transform: translate3d(calc(var(--inline-direction) * 2vw), 0, 0)
+				scaleX(var(--inline-direction)) rotate(-150deg);
 		}
 
 		.footer-meta {
@@ -509,7 +512,7 @@
 		}
 
 		.footer-meta.copyright {
-			text-align: left;
+			text-align: start;
 		}
 
 		.footer-wordmark {
@@ -527,7 +530,7 @@
 
 		.back-to-top > svg {
 			top: 3.05vw;
-			left: 3.05vw;
+			inset-inline-start: 3.05vw;
 			width: 4vw;
 			height: 4vw;
 		}

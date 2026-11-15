@@ -2,11 +2,11 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-	import { mulverse } from '@mulverse/content/company';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let section: HTMLElement;
 	let quote: HTMLHeadingElement;
-	const words = mulverse.vision.split(' ');
+	const words = m.company_vision().split(' ');
 
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
@@ -51,7 +51,7 @@
 	class="quote-section layout-block-inner"
 	id="vision"
 	bind:this={section}
-	aria-label="Mulverse vision"
+	aria-label={m.vision_aria_label()}
 >
 	<h3 bind:this={quote} class="quote-text">
 		<span class="quote-title">

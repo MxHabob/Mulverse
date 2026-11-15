@@ -2,13 +2,16 @@
 	import ProjectsSection from '#lib/components/portfolio/projects-section.svelte';
 	import { mulverse } from '@mulverse/content/company';
 	import { products } from '@mulverse/content/products';
+	import { m } from '#lib/paraglide/messages.js';
+
+	const productNames = products.map((product) => product.title).join(', ');
 </script>
 
 <svelte:head>
-	<title>Products — {mulverse.name}</title>
+	<title>{m.products_page_title({ company: mulverse.name })}</title>
 	<meta
 		name="description"
-		content={`Explore the products developed within Mulverse: ${products.map((product) => product.title).join(', ')}.`}
+		content={m.products_page_description({ products: productNames })}
 	/>
 </svelte:head>
 

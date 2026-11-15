@@ -8,6 +8,7 @@ export type ProductMedia = {
 };
 
 export type ProductPlatform = 'Web' | 'Desktop' | 'Mobile';
+export type ProductId = 'authen' | 'aqar-desk' | 'orbis' | 'pharsy' | 'safar' | 'painfx';
 
 export type ProductLink = {
 	href: string;
@@ -15,7 +16,7 @@ export type ProductLink = {
 };
 
 export type ProductContent = {
-	id: string;
+	id: ProductId;
 	title: string;
 	category: string;
 	summary: string;

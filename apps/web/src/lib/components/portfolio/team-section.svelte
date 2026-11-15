@@ -2,8 +2,11 @@
 	import { onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { teamMembers } from '@mulverse/content/people';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale, getTextDirection } from '#lib/paraglide/runtime.js';
 
 	const rotationDuration = 6000;
+	const inlineDirection = getTextDirection(getLocale()) === 'rtl' ? -1 : 1;
 	const progressTicks = Array.from({ length: 12 }, (_, index) => index);
 	let activeIndex = $state(0);
 	let pointerInside = $state(false);
@@ -24,6 +27,14 @@
 		if (!member) throw new Error(`Missing team member at index ${activeIndex}.`);
 		return member;
 	});
+	const activeMemberName = $derived(
+		activeMember.placeholder
+			? m.team_member_number({ number: String(activeIndex).padStart(2, '0') })
+			: activeMember.name
+	);
+	const activeMemberRole = $derived(
+		activeMember.placeholder ? m.team_role_pending() : m.team_role_founder()
+	);
 
 	const memberMark = $derived(
 		activeMember.placeholder
@@ -77,7 +88,9 @@
 		const bounds = stage.getBoundingClientRect();
 		cursorX = event.clientX - bounds.left;
 		cursorY = event.clientY - bounds.top;
-		cursorDirection = cursorX < bounds.width / 2 ? 'previous' : 'next';
+		const atInlineEnd =
+			inlineDirection === 1 ? cursorX >= bounds.width / 2 : cursorX < bounds.width / 2;
+		cursorDirection = atInlineEnd ? 'next' : 'previous';
 		cursorVisible = true;
 	}
 
@@ -88,10 +101,10 @@
 	function handleNavigationKeydown(event: KeyboardEvent): void {
 		if (event.key === 'ArrowLeft') {
 			event.preventDefault();
-			selectMember(-1);
+			selectMember(inlineDirection === 1 ? -1 : 1);
 		} else if (event.key === 'ArrowRight') {
 			event.preventDefault();
-			selectMember(1);
+			selectMember(inlineDirection === 1 ? 1 : -1);
 		}
 	}
 
@@ -141,22 +154,22 @@
 				<span class:active={index === activeTick}></span>
 			{/each}
 		</div>
-		<h2 id="team-title">Team</h2>
+		<h2 id="team-title">{m.team_title()}</h2>
 	</div>
 
 	<div class="team-stage" bind:this={stage}>
 		{#key activeMember.id}
 			<article
 				class="team-slide"
-				in:fly={{ x: slideDirection * 64, duration: 320, opacity: 0.15 }}
-				out:fly={{ x: slideDirection * -64, duration: 320, opacity: 0.15 }}
+				in:fly={{ x: slideDirection * inlineDirection * 64, duration: 320, opacity: 0.15 }}
+				out:fly={{ x: slideDirection * inlineDirection * -64, duration: 320, opacity: 0.15 }}
 			>
 				<div class="team-visual" aria-hidden="true">
 					<span>{memberMark}</span>
 				</div>
 				<div class="team-member">
-					<h3>{activeMember.name}</h3>
-					<p class="team-role">{activeMember.role}</p>
+					<h3>{activeMemberName}</h3>
+					<p class="team-role">{activeMemberRole}</p>
 					<div class="team-rule" aria-hidden="true">
 						<span class:paused={pointerInside || hasFocus}></span>
 					</div>
@@ -167,7 +180,7 @@
 		<button
 			class="team-navigation"
 			type="button"
-			aria-label={cursorDirection === 'next' ? 'Browse to next team member' : 'Browse to previous team member'}
+			aria-label={cursorDirection === 'next' ? m.team_next_member() : m.team_previous_member()}
 			onpointerenter={updateCursor}
 			onpointermove={updateCursor}
 			onpointerleave={() => (cursorVisible = false)}
@@ -182,7 +195,7 @@
 					style:top={`${cursorY}px`}
 					aria-hidden="true"
 				>
-					{cursorDirection === 'next' ? '→' : '←'}
+					{cursorDirection === 'next' ? (inlineDirection === 1 ? '→' : '←') : (inlineDirection === 1 ? '←' : '→')}
 				</span>
 			{/if}
 		</button>
@@ -203,8 +216,8 @@
 		position: relative;
 		z-index: 2;
 		align-items: center;
-		padding-left: max(var(--portfolio-layout-margin), 5vw);
-		padding-right: max(var(--portfolio-layout-margin), 4vw);
+		padding-inline-start: max(var(--portfolio-layout-margin), 5vw);
+		padding-inline-end: max(var(--portfolio-layout-margin), 4vw);
 		transform: translateY(4.2vw);
 	}
 
@@ -265,7 +278,8 @@
 
 	.team-visual {
 		position: absolute;
-		inset: 4% 30% 10% 14%;
+		inset-block: 4% 10%;
+		inset-inline: 14% 30%;
 		display: grid;
 		place-items: center;
 		pointer-events: none;
@@ -328,7 +342,7 @@
 		inset: 0;
 		background: var(--portfolio-white);
 		transform: scaleX(0);
-		transform-origin: left center;
+		transform-origin: var(--inline-start) center;
 		animation: team-progress-fill 6000ms linear forwards;
 	}
 
@@ -421,7 +435,8 @@
 		}
 
 		.team-visual {
-			inset: 0 0 28%;
+			inset-block: 0 28%;
+			inset-inline: 0;
 		}
 
 		.team-visual span {

@@ -2,37 +2,40 @@
 	import { mulverse } from '@mulverse/content/company';
 	import { reveal } from '#lib/components/portfolio/motion.js';
 	import TeamSection from '#lib/components/portfolio/team-section.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 </script>
 
 <svelte:head>
-	<title>About {mulverse.name}</title>
-	<meta name="description" content={mulverse.description} />
+	<title>{m.about_page_title({ company: mulverse.name })}</title>
+	<meta name="description" content={m.site_description()} />
 </svelte:head>
 
 <div id="top" class="about-page">
 	<section class="about-hero">
 		<div class="hero-copy">
-			<p>{mulverse.category}</p>
-			<h1>{mulverse.aboutTitle.join(' ')}</h1>
+			<p>{m.company_category()}</p>
+			<h1>{m.about_title_line_one()} {m.about_title_line_two()}</h1>
 		</div>
 	</section>
 
 	<section class="overview">
 		<div class="overview-quote" use:reveal>
-			<p>{mulverse.aboutQuote}</p>
+			<p>{m.about_quote()}</p>
 		</div>
-		<p class="story-label" use:reveal><span>{mulverse.vision}</span></p>
+		<p class="story-label" use:reveal><span>{m.company_vision()}</span></p>
 		<div class="story-copy" use:reveal>
-			<p>{mulverse.aboutDescription}</p>
+			<p>{m.about_description()}</p>
 		</div>
 	</section>
 
 	<TeamSection />
 
 	<section class="company-links">
-		<h2>Find Mulverse</h2>
+		<h2>{m.about_find_us()}</h2>
 		{#each mulverse.socialLinks as link (link.name)}
-			<a href={link.url} target="_blank" rel="noopener noreferrer">{link.name}</a>
+			<a href={link.url} target="_blank" rel="noopener noreferrer">
+				{link.name === 'Website' ? m.company_website_link() : link.name}
+			</a>
 		{/each}
 	</section>
 </div>

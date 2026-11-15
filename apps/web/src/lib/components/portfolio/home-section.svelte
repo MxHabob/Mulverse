@@ -2,7 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-	import { mulverse } from '@mulverse/content/company';
+	import { m } from '#lib/paraglide/messages.js';
 	import FloatingMeshes from './floating-meshes.svelte';
 
 	type GridPosition = {
@@ -167,7 +167,10 @@
 				runMaskAnimation();
 				const containerWidth = marquee.getBoundingClientRect().width;
 				const itemWidth = marqueeTrack.children[0]?.getBoundingClientRect().width ?? 0;
-				const initialOffset = containerWidth ? ((2 * itemWidth) / containerWidth) * -100 : -40;
+				const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
+				const initialOffset = containerWidth
+					? ((2 * itemWidth) / containerWidth) * -100 * inlineDirection
+					: -40 * inlineDirection;
 				gsap.set(marqueeTrack, { xPercent: initialOffset });
 				gsap.to(marqueeTrack, { xPercent: 0, duration: 5, ease: 'none', repeat: -1 });
 				gsap.to(marquee, {
@@ -207,11 +210,11 @@
 <section class="hero" id="home" bind:this={hero}>
 	<div class="hero-heading layout-grid-inner">
 		<div class="hero-title">
-			<h2>Infinite solutions.</h2>
-			<h2 class="title-bold">One universe.</h2>
+			<h2>{m.hero_infinite_solutions()}</h2>
+			<h2 class="title-bold">{m.hero_one_universe()}</h2>
 		</div>
 		<h6 class="hero-intro">
-			{mulverse.homeDescription}
+			{m.home_description()}
 		</h6>
 	</div>
 
@@ -254,7 +257,7 @@
 
 	{#if isMobile}
 		<h6 class="hero-intro-mobile">
-			{mulverse.homeDescription}
+			{m.home_description()}
 		</h6>
 	{/if}
 
@@ -262,7 +265,7 @@
 		<div class="infinite-track" bind:this={marqueeTrack}>
 			{#each Array.from({ length: 5 }) as _, index (index)}
 				<div class:stroke={index % 2 === 0} class="infinite-item">
-					<span>Scroll Down</span>
+					<span>{m.hero_scroll_down()}</span>
 				</div>
 			{/each}
 		</div>
@@ -359,9 +362,8 @@
 
 	.infinite-container {
 		position: absolute;
-		right: var(--portfolio-layout-margin);
+		inset-inline: var(--portfolio-layout-margin);
 		bottom: 0;
-		left: var(--portfolio-layout-margin);
 		height: calc(var(--portfolio-layout-columns-gap, 20px) * 2);
 		overflow: hidden;
 		background: var(--portfolio-white);

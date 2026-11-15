@@ -12,8 +12,8 @@
 	<link rel="apple-touch-icon" href="/brand/mulverse-logo.png" />
 	<link rel="manifest" href="/portfolio/site.webmanifest" />
 	<meta name="theme-color" content="#f0f4f1" />
-	<meta name="description" content={siteConfig.description} />
-	<title>{siteConfig.name}</title>
+	<meta name="description" content={siteConfig.description()} />
+	<title>{siteConfig.name()}</title>
 </svelte:head>
 
 <ApplicationShell>

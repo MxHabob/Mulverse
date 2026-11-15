@@ -375,11 +375,11 @@
 	.visual-sticky .work-object {
 		position: absolute;
 		top: 5vw;
-		left: 20%;
+		inset-inline-start: 20%;
 	}
 
 	.visual-sticky .work-object.block {
-		left: 0;
+		inset-inline-start: 0;
 	}
 
 	.work-object {
@@ -477,7 +477,7 @@
 		font-size: 1.15vw;
 		font-weight: 550;
 		line-height: 1.4;
-		text-align: left;
+		text-align: start;
 		cursor: pointer;
 	}
 
@@ -488,12 +488,13 @@
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 1.5;
+		transform: scaleX(var(--inline-direction));
 		transition: transform 350ms ease;
 	}
 
 	.option:hover .option-arrow,
 	.option:focus-visible .option-arrow {
-		transform: translateX(0.25em);
+		transform: translateX(calc(var(--inline-direction) * 0.25em)) scaleX(var(--inline-direction));
 	}
 
 	.option:focus-visible {
@@ -508,7 +509,7 @@
 	.hover-detail {
 		position: fixed;
 		z-index: 3;
-		right: var(--portfolio-layout-margin);
+		inset-inline-end: var(--portfolio-layout-margin);
 		bottom: calc(var(--portfolio-layout-columns-gap) * 2);
 		display: flex;
 		width: 25%;
@@ -630,7 +631,7 @@
 		}
 
 		.hover-detail {
-			right: var(--portfolio-layout-margin);
+			inset-inline-end: var(--portfolio-layout-margin);
 			bottom: var(--portfolio-layout-columns-gap);
 			width: 50%;
 		}

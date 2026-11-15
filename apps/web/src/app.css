@@ -34,6 +34,9 @@
 }
 
 :root {
+	--inline-direction: 1;
+	--inline-start: left;
+	--inline-gradient: to right;
 	background: var(--portfolio-white);
 	color: var(--portfolio-ink);
 	font-family: var(--portfolio-font-primary);
@@ -42,6 +45,12 @@
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 	scroll-behavior: auto;
+}
+
+:root[dir='rtl'] {
+	--inline-direction: -1;
+	--inline-start: right;
+	--inline-gradient: to left;
 }
 
 * {
@@ -150,8 +159,8 @@ section {
 }
 
 #mainContainer > .portfolio-home > section:last-child {
-	border-bottom-left-radius: var(--portfolio-layout-columns-gap);
-	border-bottom-right-radius: var(--portfolio-layout-columns-gap);
+	border-end-start-radius: var(--portfolio-layout-columns-gap);
+	border-end-end-radius: var(--portfolio-layout-columns-gap);
 }
 
 ::selection {
@@ -170,7 +179,7 @@ section {
 	}
 
 	#mainContainer > .portfolio-home > section:last-child {
-		border-bottom-left-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
-		border-bottom-right-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
+		border-end-start-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
+		border-end-end-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
 	}
 }

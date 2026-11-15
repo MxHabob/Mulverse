@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { mulverse } from '@mulverse/content/company';
+	import { m } from '#lib/paraglide/messages.js';
 
 	type Props = {
 		navigating: boolean;
@@ -20,7 +21,7 @@
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			if (counter) {
 				counter.textContent = '100%';
-				counter.setAttribute('aria-label', '100 percent loaded');
+				counter.setAttribute('aria-label', m.loader_progress({ percent: '100' }));
 			}
 			onProgressComplete();
 			return;
@@ -43,7 +44,7 @@
 			ease: 'power2.inOut',
 			onUpdate: () => {
 				const percentage = Number.parseInt(progressCounter.textContent ?? '0', 10);
-				progressCounter.setAttribute('aria-label', `${percentage} percent loaded`);
+				progressCounter.setAttribute('aria-label', m.loader_progress({ percent: String(percentage) }));
 			},
 			onComplete: () => {
 				onProgressComplete();
@@ -77,15 +78,19 @@
 
 <div bind:this={overlay} id="loader" class="loader-overlay" aria-live="polite">
 	{#if navigating}
-		<h2 class="name-full">Loading</h2>
+		<h2 class="name-full">{m.loading_experience()}</h2>
 	{:else}
 		<h2 class="name-full">
 			<span bind:this={fullNameLine} class="name-line">{mulverse.name}</span>
 		</h2>
 		<div bind:this={shortName} class="name-short" aria-hidden="true">
-			<span bind:this={shortNameLine} class="name-line">{mulverse.tagline}</span>
+			<span bind:this={shortNameLine} class="name-line">{m.company_tagline()}</span>
 		</div>
-		<h1 bind:this={counter} class="loader-counter" aria-label="0 percent loaded">0%</h1>
+		<h1
+			bind:this={counter}
+			class="loader-counter"
+			aria-label={m.loader_progress({ percent: '0' })}>0%</h1
+		>
 	{/if}
 </div>
 
@@ -132,7 +137,7 @@
 
 	.loader-counter {
 		position: absolute;
-		right: 0;
+		inset-inline-end: 0;
 		bottom: 2svh;
 		margin: 0;
 		overflow: hidden;

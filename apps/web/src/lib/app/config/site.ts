@@ -1,6 +1,6 @@
-import { mulverse } from '@mulverse/content/company';
+import { m } from '#lib/paraglide/messages.js';
 
 export const siteConfig = {
-	name: `${mulverse.name} — ${mulverse.tagline}`,
-	description: mulverse.description
+	name: () => m.site_title(),
+	description: () => m.site_description()
 } as const;

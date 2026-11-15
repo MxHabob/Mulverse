@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-	import { mulverse } from '@mulverse/content/company';
+	import { m } from '#lib/paraglide/messages.js';
 	import CtaButton from './cta-button.svelte';
 
 	let section: HTMLElement;
@@ -68,7 +68,7 @@
 <section class="about-section" id="about" bind:this={section}>
 	<div class="about-heading">
 			<h2 class="about-title title-animation" use:appearTitle>
-					{#each mulverse.aboutTitle as line (line)}
+						{#each [m.about_title_line_one(), m.about_title_line_two()] as line (line)}
 						<span class="title-mask"><span>{line}</span></span>
 					{/each}
 		</h2>
@@ -76,13 +76,13 @@
 
 	<div class="about-content page-grid">
 			<p class="about-quote title-animation" bind:this={quote} use:appearTitle>
-				<span class="title-mask"><span>{mulverse.aboutQuote}</span></span>
+				<span class="title-mask"><span>{m.about_quote()}</span></span>
 			</p>
 			<div class="portrait" aria-hidden="true"></div>
 		<div class="about-description">
-				<p>{mulverse.aboutDescription}</p>
+				<p>{m.about_description()}</p>
 				<div class="text-link">
-					<CtaButton href="/about" label="ABOUT MULVERSE" />
+					<CtaButton href="/about" label={m.about_button()} />
 				</div>
 			</div>
 	</div>

@@ -2,7 +2,8 @@
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-	import { featuredProducts, products } from '@mulverse/content/products';
+	import { featuredProducts, products, type ProductId } from '@mulverse/content/products';
+	import { m } from '#lib/paraglide/messages.js';
 
 	type Props = {
 		allProjects?: boolean;
@@ -10,7 +11,15 @@
 
 	let { allProjects = false }: Props = $props();
 	let projects = $derived(allProjects ? products : featuredProducts);
-	let titleText = $derived(allProjects ? 'All Products' : 'Featured Work');
+	const productCategories: Record<ProductId, () => string> = {
+		authen: () => m.authen_category(),
+		'aqar-desk': () => m.aqar_desk_category(),
+		orbis: () => m.orbis_category(),
+		pharsy: () => m.pharsy_category(),
+		safar: () => m.safar_category(),
+		painfx: () => m.painfx_category()
+	};
+	let titleText = $derived(allProjects ? m.all_products() : m.featured_work());
 	let titleCharacters = $derived(
 		[...titleText].map((character) => (character === ' ' ? '\u00a0' : character))
 	);
@@ -293,7 +302,7 @@
 				class="card"
 				href={`/projects/${project.id}`}
 				id={project.id}
-				aria-label={`Go ${project.title}`}
+				aria-label={m.view_product({ product: project.title })}
 				data-sveltekit-reset="false"
 			>
 				<div
@@ -302,7 +311,7 @@
 				>
 					<div class="container layout-grid-inner">
 						<div class="projectsDetails">
-							<h6>{project.category}</h6>
+							<h6>{productCategories[project.id]()}</h6>
 							<h3>{project.title}</h3>
 						</div>
 						<div class="imageContainer">
@@ -335,7 +344,7 @@
 		</span>
 	</h1>
 	<p class="featured-intro">
-		Ideas made into useful products—from trusted media to smarter, more connected everyday tools.
+		{m.featured_intro()}
 	</p>
 </section>
 
@@ -345,7 +354,7 @@
 			<a
 				class="featured-card"
 				href={`/projects/${project.id}`}
-				aria-label={`View ${project.title}`}
+				aria-label={m.view_product({ product: project.title })}
 				data-sveltekit-reset="false"
 				use:productTilt
 				use:registerFeaturedCard={index}
@@ -355,7 +364,7 @@
 					<span class="featured-arrow" aria-hidden="true">↗</span>
 				</div>
 				<div class="featured-meta">
-					<p class="featured-category">{project.category}</p>
+					<p class="featured-category">{productCategories[project.id]()}</p>
 					<h2 class="featured-name" aria-label={project.title}>
 						<span class="titleReveal" use:revealTitle aria-hidden="true">
 							{#each [...project.title] as character, index (`${project.id}-${index}`)}
@@ -374,11 +383,11 @@
 		<a
 			class="btnPosnawr"
 			href="/projects"
-			aria-label="ALL PROJECTS"
+			aria-label={m.all_projects()}
 			data-sveltekit-reset="false"
 			use:projectButton
 		>
-			<span class="labelClassic">ALL PROJECTS</span>
+			<span class="labelClassic">{m.all_projects()}</span>
 			<svg class="arrowClassic" viewBox="0 0 26 27" aria-hidden="true">
 				<path
 					d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z"
@@ -524,7 +533,7 @@
 
 	.featured-arrow {
 		position: absolute;
-		right: calc(var(--portfolio-layout-columns-gap) * 0.8);
+		inset-inline-end: calc(var(--portfolio-layout-columns-gap) * 0.8);
 		bottom: calc(var(--portfolio-layout-columns-gap) * 0.8);
 		display: grid;
 		width: calc(var(--portfolio-layout-columns-gap) * 2.4);
@@ -534,7 +543,8 @@
 		background: var(--portfolio-white);
 		font-size: 1.25vw;
 		opacity: 0;
-		transform: translate(-0.4vw, 0.4vw);
+		transform: translate(calc(var(--inline-direction) * -0.4vw), 0.4vw)
+			scaleX(var(--inline-direction));
 		transition:
 			opacity 0.35s ease,
 			transform 0.45s cubic-bezier(0.2, 1, 0.3, 1);
@@ -543,7 +553,7 @@
 	.featured-card:hover .featured-arrow,
 	.featured-card:focus-visible .featured-arrow {
 		opacity: 1;
-		transform: translate(0, 0);
+		transform: scaleX(var(--inline-direction));
 	}
 
 	.featured-meta {
@@ -628,8 +638,7 @@
 	.projectsWrap {
 		position: absolute;
 		z-index: 1;
-		left: 0;
-		right: 0;
+		inset-inline: 0;
 		width: 100%;
 		will-change: transform;
 		pointer-events: none;
@@ -759,12 +768,12 @@
 	.arrowClassic {
 		position: absolute;
 		z-index: 2;
-		right: calc(var(--portfolio-layout-columns-gap) * -0.8);
+		inset-inline-end: calc(var(--portfolio-layout-columns-gap) * -0.8);
 		width: 0.6vw;
 		height: 0.6vw;
 		fill: var(--portfolio-ink);
 		stroke: var(--portfolio-ink);
-		transform: rotate(-90deg);
+		transform: scaleX(var(--inline-direction)) rotate(-90deg);
 		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
@@ -789,12 +798,12 @@
 	}
 
 	.btnPosnawr:hover .labelClassic {
-		transform: translate3d(calc(var(--portfolio-layout-columns-gap) * -0.4), 0, 0);
+		transform: translate3d(calc(var(--inline-direction) * var(--portfolio-layout-columns-gap) * -0.4), 0, 0);
 	}
 
 	.btnPosnawr:hover .arrowClassic {
-		transform: translate3d(calc(var(--portfolio-layout-columns-gap) * -1.3), 0, 0)
-			rotate(-90deg);
+		transform: translate3d(calc(var(--inline-direction) * var(--portfolio-layout-columns-gap) * -1.3), 0, 0)
+			scaleX(var(--inline-direction)) rotate(-90deg);
 	}
 
 	@media (max-width: 811px) {
@@ -839,7 +848,7 @@
 		}
 
 		.featured-arrow {
-			right: var(--portfolio-layout-columns-gap);
+			inset-inline-end: var(--portfolio-layout-columns-gap);
 			bottom: var(--portfolio-layout-columns-gap);
 			width: calc(var(--portfolio-layout-columns-gap) * 2.5);
 			font-size: 4vw;
@@ -908,9 +917,9 @@
 
 		.imageContainer {
 			top: 50%;
-			left: 50%;
+			inset-inline-start: 50%;
 			width: 83%;
-			transform: translate(-50%, -50%);
+			transform: translate(calc(var(--inline-direction) * -50%), -50%);
 		}
 
 		.imageContainer > img {

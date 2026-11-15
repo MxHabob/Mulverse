@@ -4,6 +4,8 @@
 	import { gsap } from 'gsap';
 	import { mulverse } from '@mulverse/content/company';
 	import type Lenis from 'lenis';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
 	import CtaButton from './cta-button.svelte';
 
 	type MenuLink = {
@@ -23,19 +25,18 @@
 	let { open, ready, stage, lenis, onToggle, onContact }: Props = $props();
 
 	const sitemapLinks: MenuLink[] = [
-		{ title: 'Home', href: '/' },
-		{ title: 'About Mulverse', href: '/about' },
-		{ title: 'Contact' }
-	];
-
-	const visionLinks: MenuLink[] = [
-		{ title: 'Our vision', href: '/#vision' }
+		{ title: m.nav_home(), href: '/' },
+		{ title: m.nav_about(), href: '/about' },
+		{ title: m.nav_projects(), href: '/projects' },
+		{ title: m.nav_contact() }
 	];
 
 	const socialLinks: MenuLink[] = mulverse.socialLinks
 		.filter((link) => link.name !== 'Website')
 		.map((link) => ({ title: link.name, href: link.url }));
 	const communityLink = mulverse.socialLinks.find((link) => link.name === 'Discord');
+	const targetLocale = getLocale() === 'en' ? 'ar' : 'en';
+	const targetLanguageName = targetLocale === 'ar' ? m.language_arabic() : m.language_english();
 
 	let menu = $state<HTMLElement | null>(null);
 	let header = $state<HTMLElement | null>(null);
@@ -50,6 +51,10 @@
 	function closeMenu(): void {
 		onToggle(false);
 		lenis?.start();
+	}
+
+	function switchLanguage(): void {
+		setLocale(targetLocale);
 	}
 
 	function goToBottom(): void {
@@ -74,6 +79,14 @@
 		}
 	}
 
+	function isActiveLink(link: MenuLink): boolean {
+		if (!link.href) return false;
+		if (link.href === '/projects') {
+			return page.url.pathname === link.href || page.url.pathname.startsWith(`${link.href}/`);
+		}
+		return page.url.pathname === link.href;
+	}
+
 	$effect(() => {
 		if (!menu || !header || !stage || !ready) return;
 
@@ -82,14 +95,15 @@
 			const fluidCanvas = document.getElementById('fluidCanvas');
 			const scrollbar = document.getElementById('scrollbar');
 			const isMobile = window.matchMedia('(max-width: 811px)').matches;
+			const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
 
 			gsap.set(menu, { pointerEvents: 'none', autoAlpha: 0 });
-			gsap.set(menuItems, { x: '-100%' });
+			gsap.set(menuItems, { xPercent: -inlineDirection * 100 });
 			timeline = gsap
 				.timeline({ paused: true, defaults: { duration: 0.92, ease: 'expo.inOut' } })
 				.to(menu, { autoAlpha: 1, stagger: 0.01, pointerEvents: 'auto' }, 0)
 				.to(fluidCanvas, { duration: 0, opacity: 0 }, 0)
-				.to(menuItems, { x: 0, stagger: 0.016, pointerEvents: 'auto' }, 0)
+				.to(menuItems, { xPercent: 0, stagger: 0.016, pointerEvents: 'auto' }, 0)
 				.to(
 					'main',
 					{
@@ -97,17 +111,17 @@
 						border: '2px solid #f0f4f1',
 						scale: 0.9,
 						pointerEvents: 'none',
-						left: '-40vw'
+						x: `${-inlineDirection * 40}vw`
 					},
 					0
 				)
 				.to(stage, { opacity: isMobile ? 0.05 : 0.3, height: '90svh' }, 0)
-				.to(scrollbar, { opacity: 0, right: '46vw', scale: 0.9 }, 0)
+				.to(scrollbar, { opacity: 0, x: `${-inlineDirection * 45}vw`, scale: 0.9 }, 0)
 				.to(
 					header,
 					{
 						autoAlpha: 0,
-						left: '-100vw',
+						x: `${-inlineDirection * 100}vw`,
 						top: isMobile ? '6vw' : '3vw',
 						scale: 0.9,
 						overwrite: true
@@ -126,10 +140,11 @@
 <nav bind:this={menu} class="menu" id="menu">
 	<div class="menu-wrapper layout-block-inner">
 		<div class="menu-list">
+			<h2 class="menu-list-heading">{m.footer_sitemap()}</h2>
 			{#each sitemapLinks as link (link.title)}
-				<div class="menu-list-item" class:menu-list-item-active={page.url.pathname === link.href}>
+				<div class="menu-list-item" class:menu-list-item-active={isActiveLink(link)}>
 					{#if link.href !== undefined}
-						<a href={link.href} aria-label={`Go ${link.title}`} data-sveltekit-reset="false">
+						<a href={link.href} aria-label={m.nav_go_to({ label: link.title })} data-sveltekit-reset="false">
 							<span>{link.title}</span>
 						</a>
 					{:else}
@@ -137,19 +152,9 @@
 							role="button"
 							tabindex="0"
 							onclick={goToBottom}
-							onkeydown={handleContactKeydown}>Contact</span
+							onkeydown={handleContactKeydown}>{m.nav_contact()}</span
 						>
 					{/if}
-				</div>
-			{/each}
-		</div>
-
-		<div class="menu-list">
-			{#each visionLinks as link (link.title)}
-				<div class="menu-list-item">
-					<a href={link.href} aria-label={`Go ${link.title}`} data-sveltekit-reset="false">
-						<span>{link.title}</span>
-					</a>
 				</div>
 			{/each}
 		</div>
@@ -158,22 +163,23 @@
 			<div class="menu-list-item" role="presentation">
 				<a
 					href={communityLink?.url ?? mulverse.socialLinks[0].url}
-					aria-label="Join the Mulverse community"
+					aria-label={m.nav_join_community_aria()}
 					target="_blank"
 					rel="noopener noreferrer"
 					data-sveltekit-reset="false"
 				>
-					<span>JOIN THE COMMUNITY</span>
+					<span>{m.nav_join_community()}</span>
 				</a>
 			</div>
 		</div>
 
 		<div class="menu-list">
+			<h2 class="menu-list-heading">{m.footer_follow_mulverse()}</h2>
 			{#each socialLinks as link (link.title)}
 				<div class="menu-list-item">
 					<a
 						href={link.href}
-						aria-label={`Follow Mulverse on ${link.title}`}
+						aria-label={m.nav_follow_on({ label: link.title })}
 						target="_blank"
 						rel="noopener noreferrer"
 						data-sveltekit-reset="false"
@@ -184,7 +190,7 @@
 			{/each}
 		</div>
 
-		<button class="menu-close" type="button" onclick={closeMenu}>
+		<button class="menu-close" type="button" aria-label={m.nav_close_menu()} onclick={closeMenu}>
 			<p>&#10005;</p>
 		</button>
 	</div>
@@ -196,15 +202,23 @@
 	style="--menuColor: #28282b"
 >
 	<div class="inner-header">
-		<a href="/" aria-label="Go home" data-sveltekit-reset="false" onclick={goToTop}>
+		<a href="/" aria-label={m.nav_go_home()} data-sveltekit-reset="false" onclick={goToTop}>
 			<h4 class="wordmark-title">{mulverse.name}</h4>
 		</a>
 
 		<div class="right-container">
+			<button
+				class="language-switch"
+				type="button"
+				aria-label={m.nav_language_switch({ language: targetLanguageName })}
+				onclick={switchLanguage}
+			>
+				{targetLanguageName}
+			</button>
 			<div class="contact-cta">
 				<CtaButton
 					href={communityLink?.url ?? mulverse.socialLinks[0].url}
-					label="JOIN THE COMMUNITY"
+					label={m.nav_join_community()}
 					target
 				/>
 			</div>
@@ -212,15 +226,15 @@
 			<button
 				class="menu-button p-xs"
 				type="button"
-				aria-label="Open Menu"
+				aria-label={m.nav_open_menu()}
 				aria-expanded={open}
 				aria-controls="menu"
 				onclick={openMenu}
 			>
 				<span class="perspective-root">
 					<span class="perspective-text p-x">
-						<p>Menu</p>
-						<p>Menu</p>
+						<p>{m.nav_menu()}</p>
+						<p>{m.nav_menu()}</p>
 					</span>
 				</span>
 			</button>
@@ -244,7 +258,7 @@
 	.menu {
 		position: fixed;
 		top: 0;
-		right: 0;
+		inset-inline-end: 0;
 		z-index: calc(var(--portfolio-layer-navigation) - 1);
 		width: 40vw;
 		height: 100%;
@@ -277,33 +291,12 @@
 		counter-reset: menu-list;
 	}
 
-	.menu-list:nth-child(2) {
-		counter-reset: menu-list-2 4;
-	}
-
-	.menu-list::before {
-		position: relative;
-		display: inline-block;
-		margin-bottom: var(--layout-columns-gap);
+	.menu-list-heading {
+		margin: 0 0 var(--layout-columns-gap);
 		color: var(--accentColor);
 		font-size: 2.3vw;
-		font-weight: 550;
+		font-weight: 700;
 		line-height: 130%;
-	}
-
-	.menu-list:nth-child(1)::before {
-		content: 'Sitemap';
-		font-weight: 700;
-	}
-
-	.menu-list:nth-child(2)::before {
-		content: 'The Vision';
-		font-weight: 700;
-	}
-
-	.menu-list:nth-child(4)::before {
-		content: 'Follow Us';
-		font-weight: 700;
 	}
 
 	.menu-list-item {
@@ -319,14 +312,14 @@
 	.menu-list-item::after {
 		position: absolute;
 		top: 89%;
-		left: 0;
+		inset-inline-start: 0;
 		z-index: -1;
 		width: 100%;
 		height: 0.375vw;
 		background: var(--white);
 		content: '';
 		transform: scale3d(0.001, 1, 1);
-		transform-origin: 0% 50%;
+		transform-origin: var(--inline-start) 50%;
 		opacity: 0;
 		transition:
 			transform 0.3s cubic-bezier(0.2, 1, 0.3, 1),
@@ -335,7 +328,7 @@
 
 	.menu-list-item:hover::after {
 		transform: scale3d(0.15, 1, 1);
-		transform-origin: 0% 50%;
+		transform-origin: var(--inline-start) 50%;
 		opacity: 1;
 		transition:
 			transform 0.7s cubic-bezier(0.2, 1, 0.3, 1),
@@ -344,7 +337,7 @@
 
 	.menu-list-item.menu-list-item-active::after {
 		transform: scale3d(1, 1, 1);
-		transform-origin: 0% 50%;
+		transform-origin: var(--inline-start) 50%;
 		opacity: 1;
 		transition:
 			transform 0.7s cubic-bezier(0.2, 1, 0.3, 1),
@@ -353,7 +346,7 @@
 
 	.menu-list-item.menu-list-item-active:hover::after {
 		transform: scale3d(1, 1, 1);
-		transform-origin: 0% 50%;
+		transform-origin: var(--inline-start) 50%;
 		opacity: 1;
 		transition:
 			transform 0.7s cubic-bezier(0.2, 1, 0.3, 1),
@@ -372,14 +365,14 @@
 		line-height: 1.15;
 	}
 
-	.menu-list:nth-child(3) {
+	.menu-list:nth-child(2) {
 		display: none;
 	}
 
 	.menu-close {
 		position: absolute;
 		top: var(--layout-columns-gap);
-		right: var(--layout-margin);
+		inset-inline-end: var(--layout-margin);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -402,7 +395,7 @@
 	.site-header {
 		position: fixed;
 		top: 0;
-		left: 0;
+		inset-inline-start: 0;
 		z-index: var(--portfolio-layer-navigation);
 		width: 100%;
 		padding: var(--layout-columns-gap) var(--layout-margin) 0;
@@ -437,6 +430,17 @@
 		display: flex;
 		align-items: center;
 		gap: var(--layout-columns-gap);
+	}
+
+	.language-switch {
+		border: 0;
+		padding: 0;
+		background: transparent;
+		color: var(--black);
+		font-size: 0.85vw;
+		font-weight: 550;
+		text-decoration: none;
+		cursor: pointer;
 	}
 
 	.menu-button {
@@ -507,16 +511,16 @@
 			padding-bottom: calc(var(--layout-columns-gap) * 2);
 		}
 
-		.menu-list::before {
+		.menu-list-heading {
 			font-size: 5.9vw;
 			line-height: 140%;
 		}
 
-		.menu-list:nth-child(3) {
+		.menu-list:nth-child(2) {
 			display: block;
 		}
 
-		.menu-list:nth-child(4) {
+		.menu-list:nth-child(3) {
 			display: none;
 		}
 
@@ -545,6 +549,10 @@
 
 		.contact-cta {
 			display: none;
+		}
+
+		.language-switch {
+			font-size: 2.8vw;
 		}
 
 		.menu-button {

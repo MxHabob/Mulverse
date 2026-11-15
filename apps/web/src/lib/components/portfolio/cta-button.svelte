@@ -55,11 +55,12 @@
 	}
 
 	.btn-posnawr:hover .label-classic {
-		transform: translate3d(calc(var(--layout-columns-gap) * -0.4), 0, 0);
+		transform: translate3d(calc(var(--inline-direction) * var(--layout-columns-gap) * -0.4), 0, 0);
 	}
 
 	.btn-posnawr:hover .arrow-classic {
-		transform: translate3d(calc(var(--layout-columns-gap) * -1.3), 0, 0) rotate(-90deg);
+		transform: translate3d(calc(var(--inline-direction) * var(--layout-columns-gap) * -1.3), 0, 0)
+			scaleX(var(--inline-direction)) rotate(-90deg);
 		fill: var(--black);
 		stroke: var(--black);
 	}
@@ -75,13 +76,13 @@
 
 	.arrow-classic {
 		position: absolute;
-		right: calc(var(--layout-columns-gap) * -0.8);
+		inset-inline-end: calc(var(--layout-columns-gap) * -0.8);
 		z-index: 2;
 		width: 0.6vw;
 		height: 0.6vw;
 		fill: var(--black);
 		stroke: var(--black);
-		transform: rotate(-90deg);
+		transform: scaleX(var(--inline-direction)) rotate(-90deg);
 		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
@@ -111,11 +112,12 @@
 		}
 
 		.btn-posnawr:hover .label-classic {
-			transform: translate3d(calc(var(--layout-columns-gap) * -0.3), 0, 0);
+			transform: translate3d(calc(var(--inline-direction) * var(--layout-columns-gap) * -0.3), 0, 0);
 		}
 
 		.btn-posnawr:hover .arrow-classic {
-			transform: translate3d(calc(var(--layout-columns-gap) * -1.2), 0, 0) rotate(-90deg);
+			transform: translate3d(calc(var(--inline-direction) * var(--layout-columns-gap) * -1.2), 0, 0)
+				scaleX(var(--inline-direction)) rotate(-90deg);
 		}
 
 		.label-classic {

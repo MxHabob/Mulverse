@@ -1,41 +1,120 @@
 <script lang="ts">
 	import CtaButton from '#lib/components/portfolio/cta-button.svelte';
-	import { products } from '@mulverse/content/products';
+	import { products, type ProductContent, type ProductId, type ProductPlatform } from '@mulverse/content/products';
+	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	let { project } = $derived(data);
-	let projectLinks = $derived(
-		project.links ?? (project.liveLink ? [{ href: project.liveLink, label: 'VISIT PRODUCT' }] : [])
-	);
+	type ProductCopy = {
+		category: () => string;
+		summary: () => string;
+		description: readonly [() => string, () => string];
+		linkLabels: (() => string)[];
+		mediaAlt?: (() => string)[];
+	};
+	const productCopy: Record<ProductId, ProductCopy> = {
+		authen: {
+			category: () => m.authen_category(),
+			summary: () => m.authen_summary(),
+			description: [() => m.authen_description_one(), () => m.authen_description_two()],
+			linkLabels: [() => m.authen_website_link(), () => m.authen_app_link()],
+			mediaAlt: [() => m.authen_website_alt(), () => m.authen_app_alt()]
+		},
+		'aqar-desk': {
+			category: () => m.aqar_desk_category(),
+			summary: () => m.aqar_desk_summary(),
+			description: [() => m.aqar_desk_description_one(), () => m.aqar_desk_description_two()],
+			linkLabels: [],
+			mediaAlt: [() => m.aqar_desk_website_alt()]
+		},
+		orbis: {
+			category: () => m.orbis_category(),
+			summary: () => m.orbis_summary(),
+			description: [() => m.orbis_description_one(), () => m.orbis_description_two()],
+			linkLabels: [],
+			mediaAlt: [() => m.orbis_ecosystem_alt()]
+		},
+		pharsy: {
+			category: () => m.pharsy_category(),
+			summary: () => m.pharsy_summary(),
+			description: [() => m.pharsy_description_one(), () => m.pharsy_description_two()],
+			linkLabels: []
+		},
+		safar: {
+			category: () => m.safar_category(),
+			summary: () => m.safar_summary(),
+			description: [() => m.safar_description_one(), () => m.safar_description_two()],
+			linkLabels: []
+		},
+		painfx: {
+			category: () => m.painfx_category(),
+			summary: () => m.painfx_summary(),
+			description: [() => m.painfx_description_one(), () => m.painfx_description_two()],
+			linkLabels: []
+		}
+	};
+	const platformLabels: Record<ProductPlatform, () => string> = {
+		Web: () => m.platform_web(),
+		Desktop: () => m.platform_desktop(),
+		Mobile: () => m.platform_mobile()
+	};
+	let localizedProject = $derived.by(() => {
+		const copy = productCopy[project.id];
+		const links =
+			project.links?.map((link, index) => {
+				const label = copy.linkLabels[index];
+				if (!label) throw new Error(`Missing localized link label for product "${project.id}".`);
+				return { ...link, label: label() };
+			}) ?? (project.liveLink ? [{ href: project.liveLink, label: m.visit_product() }] : []);
+
+		return {
+			...project,
+			category: copy.category(),
+			summary: copy.summary(),
+			description: copy.description.map((translate) => translate()),
+			links,
+			media: project.media.map((item, index) => ({
+				...item,
+				alt:
+					item.alt ??
+					copy.mediaAlt?.[index]?.() ??
+					(item.type === 'video'
+						? m.product_video_alt({ product: project.title, number: index + 1 })
+						: m.product_image_alt({ product: project.title, number: index + 1 }))
+			}))
+		} satisfies ProductContent;
+	});
+	let projectLinks = $derived(localizedProject.links ?? []);
 	let nextProduct = $derived(
 		products[(products.findIndex((item) => item.id === project.id) + 1) % products.length]
 	);
+	let nextProductCategory = $derived(productCopy[nextProduct.id].category());
 </script>
 
 <svelte:head>
-	<title>{project.title} — Mulverse</title>
-	<meta name="description" content={project.summary} />
-	<meta name="theme-color" content={project.primary} />
+	<title>{localizedProject.title} — Mulverse</title>
+	<meta name="description" content={localizedProject.summary} />
+	<meta name="theme-color" content={localizedProject.primary} />
 </svelte:head>
 
 <div
 	id="top"
 	class="project-page"
-	style={`--project-color: ${project.primary}; --project-surface: ${project.secondary}`}
+	style={`--project-color: ${localizedProject.primary}; --project-surface: ${localizedProject.secondary}`}
 >
 	<section class="project-layout layout-grid-inner">
 		<div class="details-column">
 			<div class="project-details">
-				<h1 class="project-title">{project.title}</h1>
-				<p class="project-date">{project.category}</p>
-				<ul class="project-platforms" aria-label="Available platforms">
-					{#each project.platforms as platform}
-						<li>{platform}</li>
+				<h1 class="project-title">{localizedProject.title}</h1>
+				<p class="project-date">{localizedProject.category}</p>
+				<ul class="project-platforms" aria-label={m.available_platforms()}>
+					{#each localizedProject.platforms as platform}
+						<li>{platformLabels[platform]()}</li>
 					{/each}
 				</ul>
 				<div class="project-description">
-					{#each project.description as paragraph}
+					{#each localizedProject.description as paragraph}
 						<p>{paragraph}</p>
 					{/each}
 					{#if projectLinks.length > 0}
@@ -50,11 +129,20 @@
 		</div>
 
 		<div class="gallery-column">
-			<div class="project-images layout-grid-inner" aria-label={`${project.title} product images`}>
-				{#each project.media as item, index (item.src)}
+			<div
+				class="project-images layout-grid-inner"
+				aria-label={m.product_gallery_images({ product: localizedProject.title })}
+			>
+				{#each localizedProject.media as item, index (item.src)}
 					{#if item.type === 'video'}
 						<div class="media video-media">
-							<video autoplay loop muted playsinline aria-label={`${project.title} product video ${index + 1}`}>
+							<video
+								autoplay
+								loop
+								muted
+								playsinline
+								aria-label={m.product_video_alt({ product: localizedProject.title, number: index + 1 })}
+							>
 								<source src={item.src} type="video/mp4" />
 							</video>
 						</div>
@@ -65,7 +153,7 @@
 						>
 							<img
 								src={item.src}
-								alt={item.alt ?? `${project.title} product image ${index + 1}`}
+								alt={item.alt ?? m.product_image_alt({ product: localizedProject.title, number: index + 1 })}
 								loading="lazy"
 							/>
 						</div>
@@ -76,12 +164,16 @@
 	</section>
 
 	<section class="next-title layout-block-inner">
-		<h2>Next Product</h2>
+		<h2>{m.next_product()}</h2>
 	</section>
 	<section class="next-project layout-block-inner">
-		<a class="next-card" href={`/projects/${nextProduct.id}`} aria-label={`Go ${nextProduct.title}`}>
+		<a
+			class="next-card"
+			href={`/projects/${nextProduct.id}`}
+			aria-label={m.view_product({ product: nextProduct.title })}
+		>
 			<div class="next-details">
-				<p>{nextProduct.category}</p>
+				<p>{nextProductCategory}</p>
 				<h3>{nextProduct.title}</h3>
 			</div>
 			<img src={nextProduct.image} alt={nextProduct.title} loading="lazy" />
@@ -105,7 +197,7 @@
 	.project-page .project-layout {
 		background:
 			linear-gradient(
-				to right,
+				var(--inline-gradient),
 				var(--project-surface) 0,
 				var(--project-surface) 38.85vw,
 				transparent 38.85vw,
