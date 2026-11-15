@@ -1,6 +1,5 @@
 <script lang="ts">
 	import AboutSection from '#lib/components/portfolio/about-section.svelte';
-	import ClientsSection from '#lib/components/portfolio/clients-section.svelte';
 	import HomeSection from '#lib/components/portfolio/home-section.svelte';
 	import ProjectsSection from '#lib/components/portfolio/projects-section.svelte';
 	import QuoteSection from '#lib/components/portfolio/quote-section.svelte';
@@ -15,7 +14,6 @@
 <div id="top" class="portfolio-home">
 	<HomeSection />
 	<AboutSection />
-	<ClientsSection />
 	<QuoteSection />
 	<ProjectsSection />
 </div>
