@@ -15,3 +15,6 @@ content/src/people/<slug>/
 ```
 
 After creating a package, register it in `index.ts`.
+
+The shared team roster lives in `team.ts`. It reuses the founder profile and marks
+unconfirmed entries as placeholders; replace those entries with approved details before publishing.

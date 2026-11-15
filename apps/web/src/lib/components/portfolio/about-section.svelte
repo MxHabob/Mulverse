@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { mulverse } from '@mulverse/content/company';
 	import CtaButton from './cta-button.svelte';
 
 	let section: HTMLElement;
@@ -67,42 +68,21 @@
 <section class="about-section" id="about" bind:this={section}>
 	<div class="about-heading">
 			<h2 class="about-title title-animation" use:appearTitle>
-				<span class="title-mask"><span>Hey, My name's</span></span>
-				<span class="title-mask"><span>Evangelos Giatsidis!</span></span>
+					{#each mulverse.aboutTitle as line (line)}
+						<span class="title-mask"><span>{line}</span></span>
+					{/each}
 		</h2>
 	</div>
 
 	<div class="about-content page-grid">
 			<p class="about-quote title-animation" bind:this={quote} use:appearTitle>
-				<span class="title-mask"><span>“My solo learning journey as a self-taught</span></span>
-				<span class="title-mask"><span>developer empowers me to solve problems</span></span>
-				<span class="title-mask"><span>creatively and efficiently, supporting the</span></span>
-				<span class="title-mask"><span>successful completion of your project goals”</span></span>
+				<span class="title-mask"><span>{mulverse.aboutQuote}</span></span>
 			</p>
-		<div class="portrait">
-				<img
-					src="/portfolio/giats/front.webp"
-					alt="Evangelos Giatsidis"
-					loading="eager"
-					fetchpriority="high"
-				/>
-		</div>
+			<div class="portrait" aria-hidden="true"></div>
 		<div class="about-description">
-				<p class="description-lines desktop-lines title-animation" use:appearTitle>
-					<span class="title-mask"><span>A passionate front-end developer hailing from Greece.</span></span>
-					<span class="title-mask"><span>With a strong eye for design and a dedication to</span></span>
-					<span class="title-mask"><span>creating seamless user experiences. I specialize in</span></span>
-					<span class="title-mask"><span>bringing web applications to life with clean and efficient</span></span>
-					<span class="title-mask"><span>code.</span></span>
-				</p>
-				<p class="description-lines mobile-lines title-animation" use:appearTitle>
-					<span class="title-mask"><span>A passionate front-end developer hailing from Greece. With a</span></span>
-					<span class="title-mask"><span>strong eye for design and a dedication to creating seamless</span></span>
-					<span class="title-mask"><span>user experiences. I specialize in bringing web applications to life</span></span>
-					<span class="title-mask"><span>with clean and efficient code.</span></span>
-				</p>
+				<p>{mulverse.aboutDescription}</p>
 				<div class="text-link">
-					<CtaButton href="/about" label="ABOUT ME" />
+					<CtaButton href="/about" label="ABOUT MULVERSE" />
 				</div>
 			</div>
 	</div>
@@ -165,14 +145,10 @@
 		overflow: hidden;
 		height: 53vw;
 		border-radius: var(--portfolio-layout-columns-gap);
-		background: var(--portfolio-gray);
-	}
-
-	.portrait img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-			object-position: center;
+		background:
+			radial-gradient(ellipse at 70% 30%, rgb(167 105 255 / 55%), transparent 30%),
+			radial-gradient(ellipse at 30% 70%, rgb(58 103 255 / 45%), transparent 32%),
+			linear-gradient(145deg, #090a12, #151021 55%, #050609);
 	}
 
 	.about-description {
@@ -222,14 +198,5 @@
 				font-size: 3.4vw;
 			}
 
-			.desktop-lines {
-				display: none;
-			}
-	}
-
-	@media (min-width: 812px) {
-			.mobile-lines {
-				display: none;
-			}
 	}
 </style>

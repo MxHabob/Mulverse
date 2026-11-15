@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { mulverse } from '@mulverse/content/company';
 	import type Lenis from 'lenis';
 	import { fluidButton } from './motion.js';
 	import FruitNinja from './fruit-ninja.svelte';
@@ -16,21 +17,19 @@
 	};
 
 	let { lenis }: Props = $props();
-	let athensTime = $state('');
 	let preFooter: HTMLElement;
 	let siteFooter: HTMLElement;
 
 	const sitemapLinks: FooterLink[] = [
 		{ title: 'Home', href: '/' },
-		{ title: 'About me', href: '/about' },
-		{ title: 'Projects', href: '/projects' }
+		{ title: 'About Mulverse', href: '/about' }
 	];
 
-	const socialLinks: FooterLink[] = [
-		{ title: 'LinkedIn', href: 'https://www.linkedin.com/in/giats/' },
-		{ title: 'GitHub', href: 'https://github.com/Giats2498' },
-		{ title: 'Instagram', href: 'https://www.instagram.com/giats_/' }
-	];
+	const socialLinks: FooterLink[] = mulverse.socialLinks
+		.filter((link) => link.name !== 'Website')
+		.map((link) => ({ title: link.name, href: link.url }));
+	const websiteLink = mulverse.socialLinks.find((link) => link.name === 'Website');
+	const communityLink = mulverse.socialLinks.find((link) => link.name === 'Discord');
 
 	function revealFooter(node: HTMLElement) {
 		Array.from(node.children).forEach((child, index) => {
@@ -63,16 +62,6 @@
 	}
 
 	onMount(() => {
-		const updateTime = (): void => {
-			athensTime = new Intl.DateTimeFormat('el-GR', {
-				hour: '2-digit',
-				minute: '2-digit',
-				hour12: false
-			}).format(new Date());
-		};
-
-		updateTime();
-		const interval = window.setInterval(updateTime, 1000);
 		gsap.registerPlugin(ScrollTrigger);
 
 		const setupFooterReveal = (): void => {
@@ -103,7 +92,6 @@
 		window.addEventListener('resize', setupFooterReveal);
 
 		return () => {
-			window.clearInterval(interval);
 			window.removeEventListener('resize', setupFooterReveal);
 			ScrollTrigger.getById('portfolio-footer-reveal')?.kill();
 			gsap.set(siteFooter, { clearProps: 'height,transform' });
@@ -118,11 +106,11 @@
 >
 	<div class="pre-footer-copy">
 		<div id="pre-footer-title">
-			<h2>Let's slice through</h2>
-			<h2>your next challenge</h2>
-			<h2>together!</h2>
+			{#each mulverse.footerInvitation as line (line)}
+				<h2>{line}</h2>
+			{/each}
 		</div>
-		<p>Start your project with a trusted partner today.</p>
+		<p>Explore our products and join the conversation.</p>
 	</div>
 	<FruitNinja />
 </section>
@@ -141,7 +129,7 @@
 			{/each}
 		</div>
 		<div class="footer-column footer-appear" use:revealFooter>
-			<h2 class="footer-title">Follow me</h2>
+			<h2 class="footer-title">Follow Mulverse</h2>
 			{#each socialLinks as link (link.title)}
 				<a href={link.href} aria-label={`Go ${link.title}`} target="_blank" rel="noopener noreferrer">
 					<span>{link.title}</span>
@@ -152,26 +140,26 @@
 			{/each}
 		</div>
 		<div class="footer-email footer-appear" use:revealFooter>
-			<p>Work With Me:</p>
-			<a href="mailto:vaggelisgiats@gmail.com" aria-label="Send email">
-				<span>vaggelisgiats@gmail.com</span>
+			<p>Join the community:</p>
+			<a href={communityLink?.url ?? websiteLink?.url ?? '/'} aria-label="Join the Mulverse Discord" target="_blank" rel="noopener noreferrer">
+				<span>Discord</span>
 			</a>
 		</div>
 
 		<div class="footer-meta footer-appear location" use:revealFooter>
-			<p>Based in Thessaloniki, Greece</p>
-			<p>Current Time: {athensTime}</p>
+			<p>{mulverse.category}</p>
+			<p>{mulverse.tagline}</p>
 		</div>
 		<div class="footer-meta footer-appear availability" use:revealFooter>
-			<p>Availability</p>
-			<p>Currently available for limited projects</p>
+			<p>Our vision</p>
+			<p>Infinite solutions. One universe.</p>
 		</div>
 		<div class="footer-meta footer-appear copyright" use:revealFooter>
-			<p>© 2025 · Evangelos Giatsidis</p>
+			<p>© {new Date().getFullYear()} · {mulverse.name}</p>
 			<p>All Rights Reserved</p>
 		</div>
 
-		<a class="footer-wordmark" href="/" aria-label="GIATS — Back to home">GIATS</a>
+		<a class="footer-wordmark" href="/" aria-label="Mulverse — Back to home">{mulverse.name}</a>
 		<button class="back-to-top" type="button" aria-label="Go top" onclick={scrollToTop} use:fluidButton>
 			<svg viewBox="0 0 26 27" aria-hidden="true">
 				<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />

@@ -1,46 +1,18 @@
 <script lang="ts">
 	import CtaButton from '#lib/components/portfolio/cta-button.svelte';
-	import { portfolioProjects } from '#lib/components/portfolio/portfolio-data.js';
+	import { products } from '@mulverse/content/products';
 	import type { PageProps } from './$types';
-
-	type ProjectMedia = {
-		src: string;
-		type: 'image' | 'video';
-		size?: 'small' | 'big';
-		side?: 'left' | 'right';
-	};
-
-	const project3Media: ProjectMedia[] = [
-		{ src: '/portfolio/project3/video.mp4', type: 'video' },
-		{ src: '/portfolio/project3/7.webp', type: 'image', size: 'small', side: 'left' },
-		{ src: '/portfolio/project3/6.webp', type: 'image', size: 'small', side: 'right' },
-		{ src: '/portfolio/project3/video2.mp4', type: 'video' },
-		{ src: '/portfolio/project3/1.webp', type: 'image', size: 'big' },
-		{ src: '/portfolio/project3/5.webp', type: 'image', size: 'small', side: 'left' },
-		{ src: '/portfolio/project3/8.webp', type: 'image', size: 'small', side: 'right' },
-		{ src: '/portfolio/project3/2.webp', type: 'image', size: 'big' },
-		{ src: '/portfolio/project3/3.webp', type: 'image', size: 'big' }
-	];
-	const project3Highlights = /(Frederick|high-quality|renowned|vast selection of fabrics|elegance)/gi;
 
 	let { data }: PageProps = $props();
 	let { project } = $derived(data);
-	let nextProject = $derived(
-		portfolioProjects[(portfolioProjects.findIndex((item) => item.id === project.id) + 1) % portfolioProjects.length]
-	);
-	let projectMedia = $derived(
-		project.id === 'project3'
-			? project3Media
-			: project.images.map((src): ProjectMedia => ({ src, type: 'image', size: 'big' }))
+	let nextProduct = $derived(
+		products[(products.findIndex((item) => item.id === project.id) + 1) % products.length]
 	);
 </script>
 
 <svelte:head>
-	<title>{project.title} — Giats</title>
-	<meta
-		name="description"
-		content={`A selected digital project by Evangelos Giatsidis — ${project.company}, ${project.date}.`}
-	/>
+	<title>{project.title} — Mulverse</title>
+	<meta name="description" content={project.summary} />
 	<meta name="theme-color" content={project.primary} />
 </svelte:head>
 
@@ -53,22 +25,14 @@
 		<div class="details-column">
 			<div class="project-details">
 				<h1 class="project-title">{project.title}</h1>
-				<p class="project-date">({project.date})</p>
+				<p class="project-date">{project.category}</p>
 				<div class="project-description">
 					{#each project.description as paragraph}
-						<p>
-							{#each paragraph.split(project3Highlights) as segment, segmentIndex}
-								{#if project.id === 'project3' && segmentIndex % 2 === 1}
-									<mark>{segment}</mark>
-								{:else}
-									{segment}
-								{/if}
-							{/each}
-						</p>
+						<p>{paragraph}</p>
 					{/each}
 					{#if project.liveLink}
 						<div class="button-container">
-							<CtaButton href={project.liveLink} label="VISIT LIVE SITE" target />
+							<CtaButton href={project.liveLink} label="VISIT PRODUCT" target />
 						</div>
 					{/if}
 				</div>
@@ -76,11 +40,11 @@
 		</div>
 
 		<div class="gallery-column">
-			<div class="project-images layout-grid-inner" aria-label={`${project.title} project images`}>
-				{#each projectMedia as item, index (item.src)}
+			<div class="project-images layout-grid-inner" aria-label={`${project.title} product images`}>
+				{#each project.media as item, index (item.src)}
 					{#if item.type === 'video'}
 						<div class="media video-media">
-							<video autoplay loop muted playsinline aria-label={`${project.title} project video ${index + 1}`}>
+							<video autoplay loop muted playsinline aria-label={`${project.title} product video ${index + 1}`}>
 								<source src={item.src} type="video/mp4" />
 							</video>
 						</div>
@@ -88,7 +52,7 @@
 						<div
 							class={`media image-media ${item.size === 'small' ? `small-media ${item.side}-media` : 'big-media'}`}
 						>
-							<img src={item.src} alt={`${project.title} project image ${index + 1}`} loading="lazy" />
+							<img src={item.src} alt={`${project.title} product image ${index + 1}`} loading="lazy" />
 						</div>
 					{/if}
 				{/each}
@@ -97,15 +61,15 @@
 	</section>
 
 	<section class="next-title layout-block-inner">
-		<h2>Next Project</h2>
+		<h2>Next Product</h2>
 	</section>
 	<section class="next-project layout-block-inner">
-		<a class="next-card" href={`/projects/${nextProject.id}`} aria-label={`Go ${nextProject.title}`}>
+		<a class="next-card" href={`/projects/${nextProduct.id}`} aria-label={`Go ${nextProduct.title}`}>
 			<div class="next-details">
-				<p>({nextProject.date})</p>
-				<h3>{nextProject.title}</h3>
+				<p>{nextProduct.category}</p>
+				<h3>{nextProduct.title}</h3>
 			</div>
-			<img src={nextProject.image} alt={nextProject.title} loading="lazy" />
+			<img src={nextProduct.image} alt={nextProduct.title} loading="lazy" />
 		</a>
 	</section>
 </div>
@@ -197,11 +161,6 @@
 	.project-description p {
 		font-size: 1.15vw;
 		line-height: 1.4;
-	}
-
-	.project-description mark {
-		background: rgb(255 212 0 / 28%);
-		color: inherit;
 	}
 
 	.button-container {

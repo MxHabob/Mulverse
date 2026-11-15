@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { onDestroy } from 'svelte';
 	import { gsap } from 'gsap';
+	import { mulverse } from '@mulverse/content/company';
 	import type Lenis from 'lenis';
 	import CtaButton from './cta-button.svelte';
 
@@ -23,23 +24,18 @@
 
 	const sitemapLinks: MenuLink[] = [
 		{ title: 'Home', href: '/' },
-		{ title: 'About me', href: '/about' },
-		{ title: 'Projects', href: '/projects' },
+		{ title: 'About Mulverse', href: '/about' },
 		{ title: 'Contact' }
 	];
 
-	const projectLinks: MenuLink[] = [
-		{ title: 'Project 3', href: '/projects/project3' },
-		{ title: 'Project 4', href: '/projects/project4' },
-		{ title: 'Project 2', href: '/projects/project2' }
+	const visionLinks: MenuLink[] = [
+		{ title: 'Our vision', href: '/#vision' }
 	];
 
-	const socialLinks: MenuLink[] = [
-		{ title: 'Github', href: 'https://github.com/Giats2498' },
-		{ title: 'LinkedIn', href: 'https://www.linkedin.com/in/giats' },
-		{ title: 'Instagram', href: 'https://www.instagram.com/giats_/' },
-		{ title: 'Twitter', href: 'https://twitter.com/Giats_' }
-	];
+	const socialLinks: MenuLink[] = mulverse.socialLinks
+		.filter((link) => link.name !== 'Website')
+		.map((link) => ({ title: link.name, href: link.url }));
+	const communityLink = mulverse.socialLinks.find((link) => link.name === 'Discord');
 
 	let menu = $state<HTMLElement | null>(null);
 	let header = $state<HTMLElement | null>(null);
@@ -149,7 +145,7 @@
 		</div>
 
 		<div class="menu-list">
-			{#each projectLinks as link (link.title)}
+			{#each visionLinks as link (link.title)}
 				<div class="menu-list-item">
 					<a href={link.href} aria-label={`Go ${link.title}`} data-sveltekit-reset="false">
 						<span>{link.title}</span>
@@ -160,8 +156,14 @@
 
 		<div class="menu-list">
 			<div class="menu-list-item" role="presentation">
-				<a href="mailto:vaggelisgiats@gmail.com" aria-label="Send email" data-sveltekit-reset="false">
-					<span>GET IN TOUCH</span>
+				<a
+					href={communityLink?.url ?? mulverse.socialLinks[0].url}
+					aria-label="Join the Mulverse community"
+					target="_blank"
+					rel="noopener noreferrer"
+					data-sveltekit-reset="false"
+				>
+					<span>JOIN THE COMMUNITY</span>
 				</a>
 			</div>
 		</div>
@@ -171,7 +173,7 @@
 				<div class="menu-list-item">
 					<a
 						href={link.href}
-						aria-label={`Find me on ${link.title}`}
+						aria-label={`Follow Mulverse on ${link.title}`}
 						target="_blank"
 						rel="noopener noreferrer"
 						data-sveltekit-reset="false"
@@ -191,16 +193,20 @@
 <header
 	bind:this={header}
 	class="site-header"
-	style={`--menuColor: ${page.url.pathname === '/projects/project3' ? '#ffd400' : '#28282b'}`}
+	style="--menuColor: #28282b"
 >
 	<div class="inner-header">
 		<a href="/" aria-label="Go home" data-sveltekit-reset="false" onclick={goToTop}>
-			<h4 class="wordmark-title">GIATS</h4>
+			<h4 class="wordmark-title">{mulverse.name}</h4>
 		</a>
 
 		<div class="right-container">
 			<div class="contact-cta">
-				<CtaButton href="mailto:vaggelisgiats@gmail.com" label="GET IN TOUCH" />
+				<CtaButton
+					href={communityLink?.url ?? mulverse.socialLinks[0].url}
+					label="JOIN THE COMMUNITY"
+					target
+				/>
 			</div>
 
 			<button
@@ -291,7 +297,7 @@
 	}
 
 	.menu-list:nth-child(2)::before {
-		content: 'Selected Projects';
+		content: 'The Vision';
 		font-weight: 700;
 	}
 

@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import type { ProductContent } from '@mulverse/content/products';
 	import { createClientBadgeScene } from '#lib/graphics/core/create-client-badge-scene.js';
 
 	type Props = {
 		company: 1 | 2 | 3;
-		label: string;
+		product: ProductContent;
 	};
 
-	let { company, label }: Props = $props();
+	let { company, product }: Props = $props();
 	let host: HTMLDivElement;
 	let failed = $state(false);
 
@@ -15,14 +16,14 @@
 		let disposed = false;
 		let cleanup: (() => void) | undefined;
 
-		void createClientBadgeScene(host, company)
+		void createClientBadgeScene(host, company, product.image)
 			.then((dispose) => {
 				if (disposed) dispose();
 				else cleanup = dispose;
 			})
 			.catch((error: unknown) => {
 				failed = true;
-				console.error(`[ClientBadge] Unable to load the ${label} badge scene.`, error);
+				console.error(`[ProductBadge] Unable to load the ${product.title} badge scene.`, error);
 			});
 
 		return () => {
@@ -32,8 +33,14 @@
 	});
 </script>
 
-<div class="badge-scene" class:failed bind:this={host} role="img" aria-label={`${label} 3D badge`}>
-	<img src={`/portfolio/logos/${company === 1 ? 'gsap' : company === 2 ? 'threejs' : 'react'}.webp`} alt="" />
+<div
+	class="badge-scene"
+	class:failed
+	bind:this={host}
+	role="img"
+	aria-label={`${product.title} 3D product badge`}
+>
+	<img src={product.image} alt="" />
 </div>
 
 <style>

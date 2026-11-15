@@ -2,6 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { mulverse } from '@mulverse/content/company';
 	import FloatingMeshes from './floating-meshes.svelte';
 
 	type GridPosition = {
@@ -206,12 +207,11 @@
 <section class="hero" id="home" bind:this={hero}>
 	<div class="hero-heading layout-grid-inner">
 		<div class="hero-title">
-			<h2>Remarkable</h2>
-			<h2 class="title-bold">Virtual Experiences</h2>
+			<h2>Infinite solutions.</h2>
+			<h2 class="title-bold">One universe.</h2>
 		</div>
 		<h6 class="hero-intro">
-			With years of experience, I create immersive digital environments that elevate your virtual
-			presence. Join me in redefining digital interaction.
+			{mulverse.homeDescription}
 		</h6>
 	</div>
 
@@ -254,8 +254,7 @@
 
 	{#if isMobile}
 		<h6 class="hero-intro-mobile">
-			With years of experience, I create immersive digital environments that elevate your virtual
-			presence. Join me in redefining digital interaction.
+			{mulverse.homeDescription}
 		</h6>
 	{/if}
 

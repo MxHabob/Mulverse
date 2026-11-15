@@ -2,19 +2,12 @@
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { featuredProducts } from '@mulverse/content/products';
+	import type { ProductContent } from '@mulverse/content/products';
 	import ClientBadge from './client-badge.svelte';
 
-	const titleCharacters = [...'Clients'];
-	const descriptionLines = [
-		'Lorem ipsum dolor sit amet, consectetur',
-		'adipiscing elit. Sed do eiusmod tempor',
-		'incididunt ut labore et dolore magna aliqua.',
-		'Ut enim ad minim veniam, quis nostrud',
-		'exercitation ullamco laboris nisi ut aliquip',
-		'ex ea commodo consequat. Duis aute irure',
-		'dolor in reprehenderit in voluptate velit',
-		'esse cillum dolore eu fugiat nulla pariatur.'
-	];
+	const titleCharacters = [...'Products'];
+	const [firstProduct, secondProduct, thirdProduct] = featuredProducts;
 
 	let section: HTMLElement;
 	let isMobile = $state(false);
@@ -103,13 +96,11 @@
 	});
 </script>
 
-{#snippet clientDescription()}
+{#snippet productDescription(product: ProductContent)}
 	<div class="description-reveal reveal-group" use:revealClient>
-		{#each descriptionLines as line, index}
-			<div class="line-mask">
-				<div class="reveal-line" style={`--line-index: ${index}`}>{line}</div>
-			</div>
-		{/each}
+		<div class="line-mask">
+			<div class="reveal-line">{product.summary}</div>
+		</div>
 	</div>
 {/snippet}
 
@@ -128,33 +119,33 @@
 		<div class="mobile-empty"></div>
 		<div class="mobile-count">
 			<div class="reveal-group" use:revealClient>
-				<h6 class="reveal-line">2024</h6>
+				<h6 class="reveal-line">{firstProduct.category}</h6>
 			</div>
 		</div>
 	{/if}
 
 	<div class="badge-first">
-		<ClientBadge company={1} label="Company 1" />
+		<ClientBadge company={1} product={firstProduct} />
 	</div>
 
 	{#if isMobile}
 		<div class="mobile-empty-second"></div>
 		<div class="mobile-text">
 			<div class="reveal-group" use:revealClient>
-				<h4 class="client-name reveal-line">Company 1</h4>
+				<h4 class="client-name reveal-line">{firstProduct.title}</h4>
 			</div>
-			{@render clientDescription()}
+			{@render productDescription(firstProduct)}
 		</div>
 	{:else}
 		<div class="empty-first"></div>
 		<div class="first-text" use:bindText={0}>
 			<div class="reveal-group" use:revealClient>
-				<h6 class="reveal-line">2024</h6>
+				<h6 class="reveal-line">{firstProduct.category}</h6>
 			</div>
 			<div class="reveal-group" use:revealClient>
-				<h4 class="client-name reveal-line">Company 1</h4>
+				<h4 class="client-name reveal-line">{firstProduct.title}</h4>
 			</div>
-			{@render clientDescription()}
+			{@render productDescription(firstProduct)}
 		</div>
 	{/if}
 
@@ -162,7 +153,7 @@
 		<div class="mobile-empty"></div>
 		<div class="mobile-count">
 			<div class="reveal-group" use:revealClient>
-				<h6 class="reveal-line">2023</h6>
+				<h6 class="reveal-line">{secondProduct.category}</h6>
 			</div>
 		</div>
 	{:else}
@@ -170,26 +161,26 @@
 	{/if}
 
 	<div class="badge-second">
-		<ClientBadge company={2} label="Company 2" />
+		<ClientBadge company={2} product={secondProduct} />
 	</div>
 
 	{#if isMobile}
 		<div class="mobile-empty-second"></div>
 		<div class="mobile-text">
 			<div class="reveal-group" use:revealClient>
-				<h4 class="client-name reveal-line">Company 2</h4>
+				<h4 class="client-name reveal-line">{secondProduct.title}</h4>
 			</div>
-			{@render clientDescription()}
+			{@render productDescription(secondProduct)}
 		</div>
 	{:else}
 		<div class="second-text" use:bindText={1}>
 			<div class="reveal-group" use:revealClient>
-				<h6 class="reveal-line">2023</h6>
+				<h6 class="reveal-line">{secondProduct.category}</h6>
 			</div>
 			<div class="reveal-group" use:revealClient>
-				<h4 class="client-name reveal-line">Company 2</h4>
+				<h4 class="client-name reveal-line">{secondProduct.title}</h4>
 			</div>
-			{@render clientDescription()}
+			{@render productDescription(secondProduct)}
 		</div>
 		<div class="empty-fourth"></div>
 	{/if}
@@ -198,33 +189,33 @@
 		<div class="mobile-empty"></div>
 		<div class="mobile-count">
 			<div class="reveal-group" use:revealClient>
-				<h6 class="reveal-line">2021</h6>
+				<h6 class="reveal-line">{thirdProduct.category}</h6>
 			</div>
 		</div>
 	{/if}
 
 	<div class="badge-third">
-		<ClientBadge company={3} label="Company 3" />
+		<ClientBadge company={3} product={thirdProduct} />
 	</div>
 
 	{#if isMobile}
 		<div class="mobile-empty-second"></div>
 		<div class="mobile-text">
 			<div class="reveal-group" use:revealClient>
-				<h4 class="client-name reveal-line">Company 3</h4>
+				<h4 class="client-name reveal-line">{thirdProduct.title}</h4>
 			</div>
-			{@render clientDescription()}
+			{@render productDescription(thirdProduct)}
 		</div>
 	{:else}
 		<div class="empty-fifth"></div>
 		<div class="third-text" use:bindText={2}>
 			<div class="reveal-group" use:revealClient>
-				<h6 class="reveal-line">2021</h6>
+				<h6 class="reveal-line">{thirdProduct.category}</h6>
 			</div>
 			<div class="reveal-group" use:revealClient>
-				<h4 class="client-name reveal-line">Company 3</h4>
+				<h4 class="client-name reveal-line">{thirdProduct.title}</h4>
 			</div>
-			{@render clientDescription()}
+			{@render productDescription(thirdProduct)}
 		</div>
 	{/if}
 </section>

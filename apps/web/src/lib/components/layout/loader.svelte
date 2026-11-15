@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
+	import { mulverse } from '@mulverse/content/company';
 
 	type Props = {
 		navigating: boolean;
@@ -79,10 +80,10 @@
 		<h2 class="name-full">Loading</h2>
 	{:else}
 		<h2 class="name-full">
-			<span bind:this={fullNameLine} class="name-line">Evangelos Giatsidis</span>
+			<span bind:this={fullNameLine} class="name-line">{mulverse.name}</span>
 		</h2>
 		<div bind:this={shortName} class="name-short" aria-hidden="true">
-			<span bind:this={shortNameLine} class="name-line">Call me Giats</span>
+			<span bind:this={shortNameLine} class="name-line">{mulverse.tagline}</span>
 		</div>
 		<h1 bind:this={counter} class="loader-counter" aria-label="0 percent loaded">0%</h1>
 	{/if}

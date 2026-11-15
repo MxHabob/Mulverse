@@ -1,3 +1,6 @@
+import { mulverse } from '@mulverse/content/company';
+
 export const siteConfig = {
-	name: 'Giats — Frontend Developer Portfolio'
+	name: `${mulverse.name} — ${mulverse.tagline}`,
+	description: mulverse.description
 } as const;

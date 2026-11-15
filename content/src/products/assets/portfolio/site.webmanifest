@@ -1,0 +1,25 @@
+{
+  "name": "Mulverse",
+  "short_name": "Mulverse",
+  "description": "Mulverse is a technology company with a bold, evolving vision: bring boundless solutions to the world and connect them in one universe.",
+  "icons": [
+    {
+      "src": "/brand/mulverse-logo.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/brand/mulverse-logo.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "theme_color": "#f0f4f1",
+  "background_color": "#f0f4f1",
+  "start_url": "/",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait"
+}

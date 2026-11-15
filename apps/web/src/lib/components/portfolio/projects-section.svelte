@@ -2,15 +2,15 @@
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-	import { featuredProjects, portfolioProjects } from './portfolio-data.js';
+	import { featuredProducts, products } from '@mulverse/content/products';
 
 	type Props = {
 		allProjects?: boolean;
 	};
 
 	let { allProjects = false }: Props = $props();
-	let projects = $derived(allProjects ? portfolioProjects : featuredProjects);
-	let titleText = $derived(allProjects ? 'All Projects' : 'Selected Projects');
+	let projects = $derived(allProjects ? products : featuredProducts);
+	let titleText = $derived(allProjects ? 'All Products' : 'Featured Products');
 	let titleCharacters = $derived(
 		[...titleText].map((character) => (character === ' ' ? '\u00a0' : character))
 	);
@@ -188,7 +188,7 @@
 				>
 					<div class="container layout-grid-inner">
 						<div class="projectsDetails">
-							<h6 class="h6">{project.date}</h6>
+							<h6 class="h6">{project.category}</h6>
 							<h3 class="h3">{project.title}</h3>
 						</div>
 						<div class="imageContainer">

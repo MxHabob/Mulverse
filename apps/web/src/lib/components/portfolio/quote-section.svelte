@@ -2,12 +2,11 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { mulverse } from '@mulverse/content/company';
 
 	let section: HTMLElement;
 	let quote: HTMLHeadingElement;
-	const quoteText =
-		"When starting a new project, it's crucial to choose the appropriate tools. With prior experience in this area, I am confident in selecting the tools that will guide us to success.";
-	const words = quoteText.split(' ');
+	const words = mulverse.vision.split(' ');
 
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
@@ -48,7 +47,12 @@
 	});
 </script>
 
-<section class="quote-section layout-block-inner" bind:this={section} aria-label="My approach">
+<section
+	class="quote-section layout-block-inner"
+	id="vision"
+	bind:this={section}
+	aria-label="Mulverse vision"
+>
 	<h3 bind:this={quote} class="quote-text">
 		<span class="quote-title">
 			{#each words as word, index (`${index}-${word}`)}

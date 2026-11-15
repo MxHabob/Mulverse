@@ -1,12 +1,14 @@
 <script lang="ts">
 	import ProjectsSection from '#lib/components/portfolio/projects-section.svelte';
+	import { mulverse } from '@mulverse/content/company';
+	import { products } from '@mulverse/content/products';
 </script>
 
 <svelte:head>
-	<title>Projects — Giats</title>
+	<title>Products — {mulverse.name}</title>
 	<meta
 		name="description"
-		content="Explore selected front-end development and interactive design projects by Evangelos Giatsidis."
+		content={`Explore the products developed within Mulverse: ${products.map((product) => product.title).join(', ')}.`}
 	/>
 </svelte:head>
 

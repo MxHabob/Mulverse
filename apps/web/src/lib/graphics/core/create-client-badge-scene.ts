@@ -23,7 +23,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export async function createClientBadgeScene(
 	host: HTMLElement,
-	company: number
+	company: number,
+	image: string
 ): Promise<() => void> {
 	const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
@@ -59,7 +60,7 @@ export async function createClientBadgeScene(
 	room.dispose();
 	pmrem.dispose();
 
-	const tagTexture = await new TextureLoader().loadAsync(`/portfolio/model/Tagcompany${company}.png`);
+	const tagTexture = await new TextureLoader().loadAsync(image);
 	tagTexture.flipY = false;
 	tagTexture.colorSpace = SRGBColorSpace;
 	tagTexture.wrapS = RepeatWrapping;

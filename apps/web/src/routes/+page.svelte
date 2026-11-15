@@ -4,14 +4,12 @@
 	import HomeSection from '#lib/components/portfolio/home-section.svelte';
 	import ProjectsSection from '#lib/components/portfolio/projects-section.svelte';
 	import QuoteSection from '#lib/components/portfolio/quote-section.svelte';
+	import { mulverse } from '@mulverse/content/company';
 </script>
 
 <svelte:head>
-	<title>Giats — Frontend Developer Portfolio</title>
-	<meta
-		name="description"
-		content="Evangelos Giatsidis is a front-end developer from Greece creating remarkable virtual experiences and immersive digital environments."
-	/>
+	<title>{mulverse.name} — {mulverse.tagline}</title>
+	<meta name="description" content={mulverse.description} />
 </svelte:head>
 
 <div id="top" class="portfolio-home">

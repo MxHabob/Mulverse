@@ -1,5 +1,8 @@
 import founder from './founder';
 
+export { teamMembers } from './team';
+export type { TeamMember } from './team';
+
 export const people = {
     founder,
 };
