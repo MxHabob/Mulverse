@@ -107,7 +107,7 @@
 					header,
 					{
 						autoAlpha: 0,
-						left: '-40vw',
+						left: '-100vw',
 						top: isMobile ? '6vw' : '3vw',
 						scale: 0.9,
 						overwrite: true
@@ -213,7 +213,7 @@
 				class="menu-button p-xs"
 				type="button"
 				aria-label="Open Menu"
-				aria-expanded={false}
+				aria-expanded={open}
 				aria-controls="menu"
 				onclick={openMenu}
 			>
