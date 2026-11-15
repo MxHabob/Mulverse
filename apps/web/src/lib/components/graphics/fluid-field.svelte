@@ -208,8 +208,8 @@
 
 	onMount(() => {
 		const isMobile = window.innerWidth < 812;
-		const portfolioWhite = new Color(
-			getComputedStyle(document.documentElement).getPropertyValue('--portfolio-white').trim()
+		const portfolioFluidColor = new Color(
+			getComputedStyle(document.documentElement).getPropertyValue('--portfolio-fluid-color').trim()
 		);
 		const portfolioFluidBackground = new Color(
 			getComputedStyle(document.documentElement)
@@ -302,7 +302,7 @@
 			tFluid: new Uniform(density.read.texture),
 			texelSize: new Uniform(new Vector2()),
 			uColor: new Uniform(new Vector3()),
-			uPostColor: new Uniform(portfolioWhite),
+			uPostColor: new Uniform(portfolioFluidColor),
 			uPointer: new Uniform(new Vector2()),
 			uRadius: new Uniform(radius / 100),
 			aspectRatio: new Uniform(window.innerWidth / window.innerHeight),
@@ -334,7 +334,11 @@
 			vorticity: createMaterial(shaders.vorticity),
 			post: createMaterial(shaders.post)
 		};
-		materials.splat.uniforms.uColor.value.set(portfolioWhite.r, portfolioWhite.g, portfolioWhite.b);
+		materials.splat.uniforms.uColor.value.set(
+			portfolioFluidColor.r,
+			portfolioFluidColor.g,
+			portfolioFluidColor.b
+		);
 		materials.post.uniforms.tFluid.value = density.read.texture;
 
 		const mesh = new Mesh(new PlaneGeometry(2, 2), materials.post);

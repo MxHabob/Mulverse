@@ -93,8 +93,8 @@
 		position: relative;
 		padding: calc(var(--portfolio-layout-columns-gap) * 6) var(--portfolio-layout-margin)
 			calc(var(--portfolio-layout-columns-gap) * 2);
-		background: var(--portfolio-white);
-		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-white);
+		background: var(--portfolio-surface);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-surface);
 	}
 
 	.about-heading {

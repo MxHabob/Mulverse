@@ -335,7 +335,7 @@
 		position: relative;
 		z-index: 1;
 		padding: 0 var(--portfolio-layout-margin) calc(var(--portfolio-layout-columns-gap) * 2);
-		background: var(--portfolio-white);
+		background: var(--portfolio-surface);
 	}
 
 	.work-heading h2 {
@@ -420,8 +420,8 @@
 	.category-column {
 		grid-column: 2;
 		grid-row: 1;
-		background: var(--portfolio-white);
-		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 5) var(--portfolio-white);
+		background: var(--portfolio-surface);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 5) var(--portfolio-surface);
 	}
 
 	.services-section .category-column {
@@ -584,7 +584,7 @@
 			place-items: center;
 			overflow: hidden;
 			border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
-			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-white);
+			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-surface);
 			background: transparent;
 		}
 
@@ -605,7 +605,7 @@
 		.category-copy {
 			gap: calc(var(--portfolio-layout-columns-gap) * 2);
 			padding: calc(var(--portfolio-layout-columns-gap) * 2) 0;
-			background: var(--portfolio-white);
+			background: var(--portfolio-surface);
 		}
 
 		.category h3 {

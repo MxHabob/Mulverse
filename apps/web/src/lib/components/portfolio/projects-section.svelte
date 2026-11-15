@@ -238,7 +238,7 @@
 <style>
 	.titleContainer {
 		align-items: center;
-		background-color: var(--portfolio-white);
+		background-color: var(--portfolio-surface);
 		padding-top: 0;
 		padding-bottom: 0;
 	}
@@ -272,7 +272,7 @@
 		align-items: end;
 		padding-top: calc(var(--portfolio-layout-columns-gap) * 3);
 		padding-bottom: calc(var(--portfolio-layout-columns-gap) * 1.5);
-		background: var(--portfolio-white);
+		background: var(--portfolio-surface);
 	}
 
 	.featured-heading .title {
@@ -383,7 +383,7 @@
 	.featured-work {
 		padding-top: calc(var(--portfolio-layout-columns-gap) * 1.5);
 		padding-bottom: calc(var(--portfolio-layout-columns-gap) * 4);
-		background: var(--portfolio-white);
+		background: var(--portfolio-surface);
 	}
 
 	.featured-grid {
@@ -407,7 +407,7 @@
 		aspect-ratio: 1.54;
 		overflow: hidden;
 		border-radius: calc(var(--portfolio-layout-columns-gap) * 0.28);
-		background: color-mix(in srgb, var(--portfolio-ink) 8%, var(--portfolio-white));
+		background: color-mix(in srgb, var(--portfolio-ink) 8%, var(--portfolio-surface));
 		transform-style: preserve-3d;
 		will-change: transform;
 	}
@@ -477,7 +477,7 @@
 	.all-projects-section {
 		padding-top: calc(var(--portfolio-layout-columns-gap) * 2.5);
 		padding-bottom: calc(var(--portfolio-layout-columns-gap) * 4);
-		background: var(--portfolio-white);
+		background: var(--portfolio-surface);
 	}
 
 	.all-projects-grid {
@@ -500,8 +500,8 @@
 		justify-content: center;
 		padding: calc(var(--portfolio-layout-columns-gap) * 4) 0
 			var(--portfolio-layout-columns-gap);
-		background-color: var(--portfolio-white);
-		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.07) var(--portfolio-white);
+		background-color: var(--portfolio-surface);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.07) var(--portfolio-surface);
 	}
 
 	.btnPosnawr {
@@ -515,6 +515,7 @@
 		border-radius: 9vw;
 		background-color: #f9f9f9;
 		padding: 0 1.25vw;
+		color: var(--portfolio-button-foreground);
 		box-shadow:
 			0 0.32vw 0.52vw rgb(0 0 0 / 4%),
 			0 0.12vw 0.22vw rgb(0 0 0 / 4%);
@@ -534,8 +535,8 @@
 		inset-inline-end: calc(var(--portfolio-layout-columns-gap) * -0.8);
 		width: 0.6vw;
 		height: 0.6vw;
-		fill: var(--portfolio-ink);
-		stroke: var(--portfolio-ink);
+		fill: var(--portfolio-button-foreground);
+		stroke: var(--portfolio-button-foreground);
 		transform: scaleX(var(--inline-direction)) rotate(-90deg);
 		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}

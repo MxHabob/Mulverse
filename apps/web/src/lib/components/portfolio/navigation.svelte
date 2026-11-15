@@ -44,6 +44,8 @@
 	let header = $state<HTMLElement | null>(null);
 	let timeline: gsap.core.Timeline | undefined;
 
+	const themeStorageKey = 'mulverse-theme';
+
 	function openMenu(): void {
 		if (!ready) return;
 		onToggle(true);
@@ -57,6 +59,11 @@
 
 	function switchLanguage(): void {
 		setLocale(targetLocale);
+	}
+
+	function toggleTheme(): void {
+		const root = document.documentElement;
+		localStorage.setItem(themeStorageKey, root.classList.toggle('dark') ? 'dark' : 'light');
 	}
 
 	function goToBottom(): void {
@@ -110,7 +117,7 @@
 					'main',
 					{
 						borderRadius: '1.3888888889vw',
-						border: '2px solid #f0f4f1',
+						border: '2px solid var(--portfolio-surface)',
 						scale: 0.9,
 						pointerEvents: 'none',
 						x: `${-inlineDirection * 40}vw`
@@ -231,6 +238,21 @@
 			>
 				{targetLanguageName}
 			</button>
+			<button
+				class="theme-toggle"
+				type="button"
+				aria-label={m.nav_theme_toggle()}
+				title={m.nav_theme_toggle()}
+				onclick={toggleTheme}
+			>
+				<svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4" />
+					<path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+				</svg>
+				<svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" />
+				</svg>
+			</button>
 			<SiteMusicToggle />
 			<div class="contact-cta">
 				<CtaButton
@@ -264,7 +286,7 @@
 		--layout-columns-gap: var(--portfolio-layout-columns-gap);
 		--layout-margin: var(--portfolio-layout-margin);
 		--white: #f0f4f1;
-		--black: #28282b;
+		--black: var(--portfolio-ink);
 		--menuColor: #28282b;
 		--accentColor: #f9f9f9;
 		--fillColor: #f2ffbd;
@@ -272,6 +294,7 @@
 	}
 
 	.menu {
+		--black: #28282b;
 		position: fixed;
 		top: 0;
 		inset-inline-end: 0;
@@ -470,6 +493,50 @@
 		cursor: pointer;
 	}
 
+	.theme-toggle {
+		display: grid;
+		width: var(--portfolio-nav-height);
+		height: var(--portfolio-nav-height);
+		flex: 0 0 auto;
+		place-items: center;
+		padding: 0;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--background);
+		color: var(--foreground);
+		cursor: pointer;
+		transition:
+			background-color var(--motion-standard) var(--motion-ease-standard),
+			color var(--motion-standard) var(--motion-ease-standard);
+	}
+
+	.theme-toggle:hover {
+		background: var(--accent);
+		color: var(--accent-foreground);
+	}
+
+	.theme-toggle svg {
+		width: 54%;
+		height: 54%;
+		fill: none;
+		stroke: currentColor;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 1.7;
+	}
+
+	.theme-toggle .moon-icon {
+		display: none;
+	}
+
+	:global(.dark) .theme-toggle .sun-icon {
+		display: none;
+	}
+
+	:global(.dark) .theme-toggle .moon-icon {
+		display: block;
+	}
+
 	.lab-menu-cta {
 		display: flex;
 		align-items: center;
@@ -647,6 +714,10 @@
 
 		.language-switch {
 			font-size: var(--portfolio-type-label);
+		}
+
+		.right-container {
+			gap: calc(var(--layout-columns-gap) * 0.45);
 		}
 
 		.lab-menu-cta {

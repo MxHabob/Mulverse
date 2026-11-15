@@ -67,7 +67,7 @@
 		position: relative;
 		width: 100%;
 		height: 300svh;
-		background: var(--portfolio-white);
+		background: var(--portfolio-surface);
 	}
 
 	.quote-text {

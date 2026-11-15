@@ -218,7 +218,7 @@
 		overflow: hidden;
 		margin: 0;
 		padding: 0;
-		background: var(--portfolio-white);
+		background: var(--portfolio-surface);
 		color: var(--portfolio-ink);
 	}
 
@@ -255,7 +255,7 @@
 	.footer-reveal {
 		width: 100%;
 		overflow: hidden;
-		background: var(--portfolio-white);
+		background: var(--portfolio-surface);
 		color: var(--portfolio-ink);
 	}
 
@@ -269,7 +269,7 @@
 		min-height: 100svh;
 		padding-block: clamp(5rem, 23svh, 13rem) clamp(1.5rem, 4svh, 3rem);
 		box-shadow: none;
-		background: var(--portfolio-white);
+		background: var(--portfolio-surface);
 		color: var(--portfolio-ink);
 	}
 
@@ -511,8 +511,8 @@
 		overflow: hidden;
 		border: 0;
 		border-radius: 50%;
-		background: var(--portfolio-ink);
-		color: var(--portfolio-white);
+		background: var(--foreground);
+		color: var(--background);
 		transition: color var(--motion-standard) var(--motion-ease-standard);
 	}
 

@@ -41,6 +41,7 @@
 		gap: calc(var(--layout-columns-gap) / 2);
 		padding: 0 1.25vw;
 		border-radius: 9vw;
+		color: var(--portfolio-button-foreground);
 		background-color: var(--accentColor);
 		box-shadow:
 			0 0.32vw 0.52vw #0000000a,

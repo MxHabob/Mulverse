@@ -93,8 +93,8 @@
 		display: grid;
 		place-items: center;
 		overflow: hidden;
-		background: var(--portfolio-white);
-		color: #020002;
+		background: var(--portfolio-surface);
+		color: var(--portfolio-loader-foreground);
 	}
 
 	.name-full,

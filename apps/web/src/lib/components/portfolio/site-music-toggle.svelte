@@ -7,31 +7,29 @@
 	let isPlaying = $state(false);
 	let hasError = $state(false);
 	let audioElement = $state<HTMLAudioElement>();
-	let toggleButton = $state<HTMLButtonElement>();
+	let wavePath = $state<SVGPathElement>();
 	let waveTimeline: gsap.core.Timeline | undefined;
 	let volumeTween: gsap.core.Tween | undefined;
 	let toggleSequence = 0;
 
 	function updateWaveMotion(active: boolean): void {
-		if (!toggleButton || typeof window === 'undefined') return;
 		waveTimeline?.kill();
+		const path = wavePath;
+		if (!path || typeof window === 'undefined') return;
 
-		if (!active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (!active) {
+			gsap.set(path, { clearProps: 'transform' });
+			return;
+		}
 
-		const bars = toggleButton.querySelectorAll<SVGRectElement>('.music-bar');
-		const heights = [7, 12, 16, 11, 6];
-		waveTimeline = gsap.timeline({ repeat: -1, yoyo: true });
-		bars.forEach((bar, index) => {
-			const height = heights[index];
-			waveTimeline?.to(
-				bar,
-				{
-					attr: { height, y: (24 - height) / 2 },
-					duration: 0.32,
-					ease: 'sine.inOut'
-				},
-				index * 0.07
-			);
+		const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		waveTimeline = gsap.timeline({ repeat: -1, yoyo: true }).to(path, {
+			scaleY: prefersReducedMotion ? 1.16 : 1.35,
+			scaleX: prefersReducedMotion ? 1.02 : 1.04,
+			duration: prefersReducedMotion ? 0.65 : 0.42,
+			ease: 'sine.inOut',
+			transformOrigin: '50% 50%',
+			svgOrigin: '12 12'
 		});
 	}
 
@@ -100,7 +98,6 @@
 <audio bind:this={audioElement} src={backgroundTrack} loop preload="none" aria-hidden="true"></audio>
 
 <button
-	bind:this={toggleButton}
 	class="site-music-toggle"
 	type="button"
 	aria-label={isPlaying ? m.nav_music_turn_off() : m.nav_music_turn_on()}
@@ -110,11 +107,10 @@
 >
 	<svg viewBox="0 0 24 24" aria-hidden="true">
 		{#if isPlaying}
-			<rect class="music-bar" x="4" y="10" width="2" height="4" rx="1" />
-			<rect class="music-bar" x="8" y="9" width="2" height="6" rx="1" />
-			<rect class="music-bar" x="12" y="8" width="2" height="8" rx="1" />
-			<rect class="music-bar" x="16" y="9" width="2" height="6" rx="1" />
-			<rect class="music-bar" x="20" y="10" width="2" height="4" rx="1" />
+			<path
+				bind:this={wavePath}
+				d="M4 12c2.2 0 2.3-5.5 5-5.5s2.8 11 5.5 11 2.8-5.5 5.5-5.5"
+			/>
 		{:else}
 			<path d="M6 12h12" />
 		{/if}
@@ -152,10 +148,6 @@
 		stroke-linecap: round;
 		stroke-linejoin: round;
 		stroke-width: 3.6;
-	}
-
-	.music-bar {
-		fill: currentColor;
 	}
 
 	.music-error {

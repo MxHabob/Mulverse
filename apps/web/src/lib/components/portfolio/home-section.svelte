@@ -282,10 +282,10 @@
 		padding: var(--portfolio-layout-padding-block) var(--portfolio-layout-margin);
 		background: transparent;
 		box-shadow:
-			inset 0 var(--portfolio-layout-padding-block) 0 0 var(--portfolio-white),
-			inset calc(var(--portfolio-layout-margin) * -1.05) 0 0 0 var(--portfolio-white),
-			inset 0 calc(var(--portfolio-layout-padding-block) * -1.0065) 0 0 var(--portfolio-white),
-			inset calc(var(--portfolio-layout-margin) * 1.05) 0 0 0 var(--portfolio-white);
+			inset 0 var(--portfolio-layout-padding-block) 0 0 var(--portfolio-surface),
+			inset calc(var(--portfolio-layout-margin) * -1.05) 0 0 0 var(--portfolio-surface),
+			inset 0 calc(var(--portfolio-layout-padding-block) * -1.0065) 0 0 var(--portfolio-surface),
+			inset calc(var(--portfolio-layout-margin) * 1.05) 0 0 0 var(--portfolio-surface);
 	}
 
 	.hero-heading {
@@ -295,8 +295,8 @@
 		flex: 0 1 auto;
 		padding: calc(var(--portfolio-nav-height) + var(--portfolio-layout-padding-block) * 0.25) 0
 			var(--portfolio-layout-padding-block);
-		background: var(--portfolio-white);
-		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-white);
+		background: var(--portfolio-surface);
+		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-surface);
 	}
 
 	.hero-title {
@@ -332,7 +332,7 @@
 		height: 1px;
 		border-radius: var(--portfolio-layout-columns-gap, 1.3888888889vw);
 		background: transparent;
-		box-shadow: 0 0 0 1vw var(--portfolio-white);
+		box-shadow: 0 0 0 1vw var(--portfolio-surface);
 	}
 
 	.mask-wrapper {
@@ -356,7 +356,7 @@
 	}
 
 	.mask-cover {
-		fill: var(--portfolio-white);
+		fill: var(--portfolio-surface);
 		-webkit-mask: url(#hero-mask);
 		mask: url(#hero-mask);
 	}
@@ -367,7 +367,7 @@
 		bottom: 0;
 		height: calc(var(--portfolio-layout-columns-gap, 20px) * 2);
 		overflow: hidden;
-		background: var(--portfolio-white);
+		background: var(--portfolio-surface);
 	}
 
 	.infinite-track {
@@ -410,10 +410,10 @@
 			height: 100svh;
 			padding-bottom: var(--portfolio-layout-padding-block);
 			box-shadow:
-				inset 0 var(--portfolio-layout-padding-block) 0 0 var(--portfolio-white),
-				inset calc(var(--portfolio-layout-margin) * -1.1001) 0 0 0 var(--portfolio-white),
-				inset 0 calc(var(--portfolio-layout-padding-block) * -1.04) 0 0 var(--portfolio-white),
-				inset calc(var(--portfolio-layout-margin) * 1.1001) 0 0 0 var(--portfolio-white);
+				inset 0 var(--portfolio-layout-padding-block) 0 0 var(--portfolio-surface),
+				inset calc(var(--portfolio-layout-margin) * -1.1001) 0 0 0 var(--portfolio-surface),
+				inset 0 calc(var(--portfolio-layout-padding-block) * -1.04) 0 0 var(--portfolio-surface),
+				inset calc(var(--portfolio-layout-margin) * 1.1001) 0 0 0 var(--portfolio-surface);
 		}
 
 		.hero-heading {
@@ -436,7 +436,7 @@
 
 		.hero-art {
 			flex: 1 1 auto;
-			box-shadow: 0 0 0 2vw var(--portfolio-white);
+			box-shadow: 0 0 0 2vw var(--portfolio-surface);
 			border-radius: calc(var(--portfolio-layout-columns-gap, 44px) * 0.5);
 		}
 
@@ -444,8 +444,8 @@
 			display: block;
 			margin: 0;
 			padding-top: var(--portfolio-layout-columns-gap);
-			background: var(--portfolio-white);
-			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-white);
+			background: var(--portfolio-surface);
+			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-surface);
 			font-size: var(--portfolio-type-lead);
 			font-weight: var(--portfolio-weight-medium);
 			line-height: var(--portfolio-leading-copy);

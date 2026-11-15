@@ -5,6 +5,16 @@
 	--inline-direction: 1;
 	--inline-start: left;
 	--inline-gradient: to right;
+	--background: #f0f4f1;
+	--foreground: #28282b;
+	--portfolio-fluid-color: #f0f4f1;
+	--portfolio-surface: var(--background);
+	--portfolio-white: #f0f4f1;
+	--portfolio-ink: var(--foreground);
+	--portfolio-gray: #d7d9d4;
+	--portfolio-selection: #a7baab;
+	--portfolio-button-foreground: #28282b;
+	--portfolio-loader-foreground: #020002;
 	--portfolio-layout-margin: max(5vw, 40px);
 	--portfolio-layout-columns-gap: 4vw;
 	--portfolio-layout-padding-block: 22.5px;
@@ -32,7 +42,8 @@
 	--portfolio-tracking-display: -0.06em;
 	--portfolio-tracking-heading: -0.04em;
 	--portfolio-tracking-label: 0.06em;
-	background: var(--portfolio-white);
+	color-scheme: light;
+	background: var(--portfolio-surface);
 	color: var(--portfolio-ink);
 	font-family: var(--portfolio-font-primary);
 	font-synthesis: none;
@@ -40,6 +51,15 @@
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 	scroll-behavior: auto;
+}
+
+.dark {
+	--background: #17191c;
+	--foreground: #edf0ed;
+	--portfolio-gray: #3c4145;
+	--portfolio-selection: #56685e;
+	--portfolio-loader-foreground: var(--foreground);
+	color-scheme: dark;
 }
 
 :root[dir='rtl'] {
@@ -61,7 +81,7 @@ body {
 	min-width: 320px;
 	margin: 0;
 	overflow: hidden;
-	background: var(--portfolio-white);
+	background: var(--portfolio-surface);
 	color: var(--portfolio-ink);
 	font-family: var(--portfolio-font-primary);
 }
@@ -149,11 +169,11 @@ section {
 	padding-bottom: calc(var(--portfolio-layout-columns-gap) * 2);
 	background-color: transparent;
 	box-shadow:
-		inset 0 calc(var(--portfolio-layout-columns-gap) * 2.1) 0 0 var(--portfolio-white),
-		inset calc(var(--portfolio-layout-margin) * -1.05) 0 0 0 var(--portfolio-white),
-		inset 0 calc(var(--portfolio-layout-columns-gap) * -2.1) 0 0 var(--portfolio-white),
-		inset calc(var(--portfolio-layout-margin) * 1.05) 0 0 0 var(--portfolio-white),
-		0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.045) var(--portfolio-white);
+		inset 0 calc(var(--portfolio-layout-columns-gap) * 2.1) 0 0 var(--portfolio-surface),
+		inset calc(var(--portfolio-layout-margin) * -1.05) 0 0 0 var(--portfolio-surface),
+		inset 0 calc(var(--portfolio-layout-columns-gap) * -2.1) 0 0 var(--portfolio-surface),
+		inset calc(var(--portfolio-layout-margin) * 1.05) 0 0 0 var(--portfolio-surface),
+		0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.045) var(--portfolio-surface);
 }
 
 ::selection {
@@ -200,11 +220,11 @@ section {
 
 	section {
 		box-shadow:
-			inset 0 calc(var(--portfolio-layout-columns-gap) * 2.1) 0 0 var(--portfolio-white),
-			inset calc(var(--portfolio-layout-margin) * -1.0265) 0 0 0 var(--portfolio-white),
-			inset 0 calc(var(--portfolio-layout-columns-gap) * -2.1) 0 0 var(--portfolio-white),
-			inset calc(var(--portfolio-layout-margin) * 1.0265) 0 0 0 var(--portfolio-white),
-			0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-white);
+			inset 0 calc(var(--portfolio-layout-columns-gap) * 2.1) 0 0 var(--portfolio-surface),
+			inset calc(var(--portfolio-layout-margin) * -1.0265) 0 0 0 var(--portfolio-surface),
+			inset 0 calc(var(--portfolio-layout-columns-gap) * -2.1) 0 0 var(--portfolio-surface),
+			inset calc(var(--portfolio-layout-margin) * 1.0265) 0 0 0 var(--portfolio-surface),
+			0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-surface);
 	}
 
 }

@@ -114,7 +114,7 @@
 					mainScroller,
 					{
 						scale: 0.9,
-						border: '2px solid var(--portfolio-white)',
+						border: '2px solid var(--portfolio-surface)',
 						borderRadius: '1.3888888889vw',
 						duration: 0.5
 					},
@@ -135,7 +135,7 @@
 			scale: 0.9,
 			opacity: 1,
 			height: '100%',
-			border: '2px solid var(--portfolio-white)',
+			border: '2px solid var(--portfolio-surface)',
 			borderRadius: '1.3888888889vw',
 			pointerEvents: 'none'
 		});
@@ -232,7 +232,7 @@
 			scale: 0.9,
 			opacity: 1,
 			height: '100%',
-			border: '2px solid var(--portfolio-white)',
+			border: '2px solid var(--portfolio-surface)',
 			borderRadius: '1.3888888889vw',
 			pointerEvents: 'none'
 		});
@@ -361,7 +361,7 @@
 		width: 0.25vw;
 		height: 80svh;
 		border-radius: 0.15vw;
-		background: rgb(240 244 241 / 10%);
+		background: color-mix(in srgb, var(--portfolio-surface) 10%, transparent);
 		mix-blend-mode: difference;
 		opacity: 0;
 		pointer-events: none;
@@ -374,7 +374,7 @@
 		width: 100%;
 		height: 6svh;
 		border-radius: 0.15vw;
-		background: var(--portfolio-white);
+		background: var(--portfolio-surface);
 	}
 
 	.skip-link {

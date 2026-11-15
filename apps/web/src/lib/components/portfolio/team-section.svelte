@@ -386,6 +386,7 @@
 
 	.team-cursor.previous {
 		background: var(--portfolio-white);
+		color: var(--portfolio-button-foreground);
 	}
 
 	@media (max-width: 811px) {
