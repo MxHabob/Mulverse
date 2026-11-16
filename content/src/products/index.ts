@@ -12,4 +12,11 @@ export function getProduct(slug: string) {
 	return products.find((product) => product.id === slug);
 }
 
-export type { ProductContent, ProductId, ProductLink, ProductMedia, ProductPlatform } from './types';
+export type {
+	ProductContent,
+	ProductId,
+	ProductLegalLinks,
+	ProductLink,
+	ProductMedia,
+	ProductPlatform
+} from './types';

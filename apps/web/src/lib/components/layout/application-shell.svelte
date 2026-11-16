@@ -264,7 +264,7 @@
 
 	function scrollToContact(): void {
 		window.setTimeout(() => {
-			lenis?.scrollTo(mainScroller.scrollHeight, {
+			lenis?.scrollTo('#contact', {
 				duration: 1.5,
 				force: true,
 				easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),

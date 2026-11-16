@@ -7,6 +7,16 @@
 
 	let { data }: PageProps = $props();
 	let { project } = $derived(data);
+	let productLegalLinks = $derived.by(() => {
+		const links: { href: string; label: string }[] = [];
+		if (project.legalLinks?.terms) {
+			links.push({ href: project.legalLinks.terms, label: m.product_terms() });
+		}
+		if (project.legalLinks?.privacy) {
+			links.push({ href: project.legalLinks.privacy, label: m.product_privacy() });
+		}
+		return links;
+	});
 	type ProductCopy = {
 		category: () => string;
 		summary: () => string;
@@ -127,6 +137,13 @@
 								<CtaButton href={link.href} label={link.label} target />
 							{/each}
 						</div>
+					{/if}
+					{#if productLegalLinks.length > 0}
+						<nav class="product-legal-links" aria-label={m.product_legal_links()}>
+							{#each productLegalLinks as link (link.href)}
+								<a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
+							{/each}
+						</nav>
 					{/if}
 				</div>
 			</div>
@@ -314,6 +331,22 @@
 		width: max-content;
 		flex-wrap: wrap;
 		gap: var(--portfolio-layout-columns-gap);
+	}
+
+	.product-legal-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--portfolio-layout-columns-gap);
+		font-size: var(--portfolio-type-meta);
+	}
+
+	.product-legal-links a {
+		color: var(--muted-foreground);
+		text-underline-offset: 0.2em;
+	}
+
+	.product-legal-links a:hover {
+		color: var(--portfolio-ink);
 	}
 
 	.gallery-column {

@@ -15,6 +15,11 @@ export type ProductLink = {
 	label: string;
 };
 
+export type ProductLegalLinks = {
+	terms?: string;
+	privacy?: string;
+};
+
 export type ProductContent = {
 	id: ProductId;
 	title: string;
@@ -27,6 +32,7 @@ export type ProductContent = {
 	platforms: ProductPlatform[];
 	liveLink?: string;
 	links?: ProductLink[];
+	legalLinks?: ProductLegalLinks;
 	description: string[];
 	media: ProductMedia[];
 };

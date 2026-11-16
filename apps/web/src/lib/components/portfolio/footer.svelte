@@ -119,7 +119,7 @@
 </section>
 
 <footer class="footer-reveal">
-	<section class="site-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
+	<section id="contact" class="site-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
 		<div class="footer-company" use:reveal={{ footer: true }}>
 			<p class="footer-company-name">{mulverse.name}</p>
 			<p>{m.company_category()}</p>
