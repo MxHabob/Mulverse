@@ -54,82 +54,6 @@
 		dustCloud.add(plume, flow);
 		scene.add(dustCloud);
 
-		const dimensions = new THREE.Group();
-		const dimensionMaterials: Array<THREE.MeshBasicMaterial | THREE.LineBasicMaterial> = [];
-		const dimensionGeometry = new THREE.PlaneGeometry(13, 7.5, 44, 26);
-		const dimensionPositions = dimensionGeometry.attributes.position;
-		for (let index = 0; index < dimensionPositions.count; index += 1) {
-			const x = dimensionPositions.getX(index);
-			const y = dimensionPositions.getY(index);
-			dimensionPositions.setZ(
-				index,
-				Math.sin(x * 0.54 + y * 0.31) * 0.12 + Math.cos(y * 0.83 - x * 0.22) * 0.09
-			);
-		}
-		dimensionGeometry.computeVertexNormals();
-
-		for (let layer = 0; layer < 3; layer += 1) {
-			const membraneMaterial = new THREE.MeshBasicMaterial({
-				color: layer === 1 ? foreground : accent,
-				wireframe: true,
-				transparent: true,
-				opacity: 0.012,
-				depthWrite: false,
-				side: THREE.DoubleSide,
-				blending: THREE.AdditiveBlending
-			});
-			dimensionMaterials.push(membraneMaterial);
-
-			const membrane = new THREE.Mesh(dimensionGeometry, membraneMaterial);
-			membrane.position.set(0, 0.15 - layer * 0.18, -2.1 - layer * 1.35);
-			membrane.rotation.set(0.07 * (layer - 1), 0.2 * (layer - 1), 0.045 * (layer - 1));
-			membrane.scale.setScalar(1 + layer * 0.12);
-			dimensions.add(membrane);
-		}
-
-		const strandGeometries: THREE.BufferGeometry[] = [];
-		for (let strand = 0; strand < 9; strand += 1) {
-			const phase = (strand / 9) * Math.PI * 2;
-			const points: THREE.Vector3[] = [];
-			for (let step = 0; step <= 120; step += 1) {
-				const t = step / 120;
-				const x = (t - 0.5) * 15;
-				const y =
-					Math.sin(t * Math.PI * 2 + phase) * (0.24 + (strand % 3) * 0.1) +
-					Math.sin(t * Math.PI * 4 - phase) * 0.065;
-				const z = -1.45 - strand * 0.27 + Math.cos(t * Math.PI * 2 + phase) * 0.2;
-				points.push(new THREE.Vector3(x, y, z));
-			}
-
-			const strandGeometry = new THREE.BufferGeometry().setFromPoints(points);
-			const strandMaterial = new THREE.LineBasicMaterial({
-				color: strand % 4 === 0 ? foreground : accent,
-				transparent: true,
-				opacity: 0.035,
-				depthWrite: false,
-				blending: THREE.AdditiveBlending
-			});
-			strandGeometries.push(strandGeometry);
-			dimensionMaterials.push(strandMaterial);
-			dimensions.add(new THREE.Line(strandGeometry, strandMaterial));
-		}
-
-		const beamGeometry = new THREE.ConeGeometry(0.8, 7, 40, 1, true);
-		const beamMaterial = new THREE.MeshBasicMaterial({
-			color: foreground,
-			transparent: true,
-			opacity: 0.012,
-			depthWrite: false,
-			side: THREE.DoubleSide,
-			blending: THREE.AdditiveBlending
-		});
-		const beam = new THREE.Mesh(beamGeometry, beamMaterial);
-		beam.position.set(0.25, 1.35, -2.4);
-		dimensions.add(beam);
-		dimensions.position.y = -0.12;
-		scene.add(dimensions);
-		dimensionMaterials.push(beamMaterial);
-
 		const terrainGeometry = new THREE.PlaneGeometry(18, 12, 56, 36);
 		const terrainPositions = terrainGeometry.attributes.position;
 		for (let index = 0; index < terrainPositions.count; index += 1) {
@@ -154,20 +78,7 @@
 			depthWrite: false,
 			side: THREE.DoubleSide
 		});
-		const terrainWireMaterial = new THREE.MeshBasicMaterial({
-			color: accent,
-			wireframe: true,
-			transparent: true,
-			opacity: 0.015,
-			depthWrite: false,
-			polygonOffset: true,
-			polygonOffsetFactor: -1,
-			polygonOffsetUnits: -1
-		});
-		const terrain = new THREE.Group();
-		const terrainSurface = new THREE.Mesh(terrainGeometry, terrainMaterial);
-		const terrainLines = new THREE.Mesh(terrainGeometry, terrainWireMaterial);
-		terrain.add(terrainSurface, terrainLines);
+		const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
 		terrain.rotation.x = -Math.PI / 2;
 		terrain.position.set(0, -1.35, -1.65);
 		terrain.scale.setScalar(0.82);
@@ -279,15 +190,7 @@
 			const environmentProgress = THREE.MathUtils.smoothstep(progress, 0.1, 0.76);
 			const lightReveal = 0.1 + environmentProgress * 0.9;
 			camera.position.z = 6 + environmentProgress * 2.4;
-			for (const material of dimensionMaterials) {
-				material.opacity = material === beamMaterial
-					? 0.012 + environmentProgress * 0.025
-					: material instanceof THREE.MeshBasicMaterial
-						? 0.012 + environmentProgress * 0.085
-						: 0.035 + environmentProgress * 0.13;
-			}
 			terrainMaterial.opacity = 0.025 + environmentProgress * 0.48;
-			terrainWireMaterial.opacity = 0.015 + environmentProgress * 0.2;
 			terrain.scale.setScalar(0.82 + environmentProgress * 0.23);
 			dustCloud.scale.set(1 + environmentProgress * 0.14, 1, 1 + environmentProgress * 0.1);
 			dustCloud.position.y = Math.sin(now * 0.00018) * 0.055 - environmentProgress * 0.1;
@@ -305,8 +208,6 @@
 				plume.rotation.y += 0.00055;
 				flow.rotation.x += (targetRotation.y * 0.045 - flow.rotation.x) * 0.025;
 				flow.rotation.y += (0.04 + targetRotation.x * 0.08 - flow.rotation.y) * 0.025;
-				dimensions.rotation.x += (targetRotation.y * 0.035 - dimensions.rotation.x) * 0.024;
-				dimensions.rotation.y += (targetRotation.x * 0.05 - dimensions.rotation.y) * 0.024;
 				terrain.rotation.y += (targetRotation.x * 0.035 - terrain.rotation.y) * 0.025;
 				terrain.rotation.z += (targetRotation.y * -0.025 - terrain.rotation.z) * 0.025;
 			}
@@ -376,12 +277,7 @@
 			resizeObserver.disconnect();
 			intersectionObserver.disconnect();
 			terrainGeometry.dispose();
-			dimensionGeometry.dispose();
-			for (const geometry of strandGeometries) geometry.dispose();
-			beamGeometry.dispose();
 			terrainMaterial.dispose();
-			terrainWireMaterial.dispose();
-			for (const material of dimensionMaterials) material.dispose();
 			particleGeometry.dispose();
 			flowGeometry.dispose();
 			sparkleGeometry.dispose();

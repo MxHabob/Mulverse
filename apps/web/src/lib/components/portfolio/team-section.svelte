@@ -833,7 +833,7 @@
 
 		.team-header {
 			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: auto auto auto;
+			grid-template-rows: auto auto;
 			row-gap: 0.75rem;
 		}
 
@@ -844,22 +844,7 @@
 		}
 
 		.team-progress {
-			display: flex;
-			grid-column: 1;
-			grid-row: 3;
-			gap: 0.25rem;
-			width: 100%;
-			margin-top: 0;
-		}
-
-		.team-progress span {
-			width: auto;
-			height: 2px;
-			flex: 1;
-		}
-
-		.team-progress span.active {
-			height: 3px;
+			display: none;
 		}
 
 		.team-header h2 {
