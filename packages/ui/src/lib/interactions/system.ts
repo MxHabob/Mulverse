@@ -42,12 +42,13 @@ export function createInteractionSystem(options: InteractionOptions = {}) {
 			for (const listener of listeners.motion) listener(event, detail);
 		}
 		for (const listener of listeners.sound) listener(event, detail);
-		if (event !== 'focus') sounds.play(event, detail.userInitiated);
+		sounds.play(event, detail.userInitiated);
 	}
 
 	return {
 		emit,
 		subscribe,
+		unlockSounds: sounds.unlock,
 		setSoundEnabled: sounds.setEnabled,
 		setSoundVolume: sounds.setVolume,
 		setSoundCooldown: sounds.setCooldown,

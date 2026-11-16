@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { getInteractionContext, interactionFeedback } from '@mulverse/ui';
-	import { fluidButton } from './motion.js';
+	import { Button } from '@mulverse/ui';
 
 	type Props = {
 		href: string;
@@ -9,28 +8,27 @@
 	};
 
 	let { href, label, target = false }: Props = $props();
-	const interactions = getInteractionContext();
 </script>
 
-<a
+<Button
 	class="btn-posnawr"
+	variant="default"
+	size="lg"
 	{href}
 	target={target ? '_blank' : undefined}
 	rel={target ? 'noopener noreferrer' : undefined}
 	aria-label={label}
-	data-sveltekit-reset="false"
-	use:fluidButton
-	use:interactionFeedback={{ system: interactions, source: 'link', destination: 'navigation' }}
+	data-sveltekit-reset={false}
 >
 	<span class="label-classic">{label}</span>
 	<svg class="arrow-classic" viewBox="0 0 26 27" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 		<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />
 	</svg>
 	<span class="ball" aria-hidden="true"></span>
-</a>
+</Button>
 
 <style>
-	.btn-posnawr {
+	:global(.btn-posnawr) {
 		--accentColor: var(--card);
 		--black: var(--foreground);
 		--fillColor: var(--accent);
@@ -52,24 +50,24 @@
 		text-decoration: none;
 	}
 
-	.btn-posnawr:hover .ball {
+	:global(.btn-posnawr:hover .ball) {
 		z-index: 1;
 		width: 25vw;
 		height: 25vw;
 	}
 
-	.btn-posnawr:hover .label-classic {
+	:global(.btn-posnawr:hover .label-classic) {
 		transform: translate3d(calc(var(--inline-direction) * var(--layout-columns-gap) * -0.4), 0, 0);
 	}
 
-	.btn-posnawr:hover .arrow-classic {
+	:global(.btn-posnawr:hover .arrow-classic) {
 		transform: translate3d(calc(var(--inline-direction) * var(--layout-columns-gap) * -1.3), 0, 0)
 			scaleX(var(--inline-direction)) rotate(-90deg);
 		fill: var(--black);
 		stroke: var(--black);
 	}
 
-	.label-classic {
+	:global(.btn-posnawr .label-classic) {
 		position: relative;
 		z-index: 2;
 		font-size: var(--portfolio-type-label);
@@ -78,7 +76,7 @@
 		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
-	.arrow-classic {
+	:global(.btn-posnawr .arrow-classic) {
 		position: absolute;
 		inset-inline-end: calc(var(--layout-columns-gap) * -0.8);
 		z-index: 2;
@@ -90,7 +88,7 @@
 		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
-	.ball {
+	:global(.btn-posnawr .ball) {
 		position: absolute;
 		z-index: 1;
 		display: block;
@@ -105,34 +103,45 @@
 	}
 
 	@media (max-width: 811px) {
-		.btn-posnawr {
+		:global(.btn-posnawr) {
 			height: 9vw;
 			padding: 0 4vw;
 		}
 
-		.btn-posnawr:hover .ball {
+		:global(.btn-posnawr:hover .ball) {
 			width: 80vw;
 			height: 80vw;
 		}
 
-		.btn-posnawr:hover .label-classic {
+		:global(.btn-posnawr:hover .label-classic) {
 			transform: translate3d(calc(var(--inline-direction) * var(--layout-columns-gap) * -0.3), 0, 0);
 		}
 
-		.btn-posnawr:hover .arrow-classic {
+		:global(.btn-posnawr:hover .arrow-classic) {
 			transform: translate3d(calc(var(--inline-direction) * var(--layout-columns-gap) * -1.2), 0, 0)
 				scaleX(var(--inline-direction)) rotate(-90deg);
 		}
 
-		.label-classic {
+		:global(.btn-posnawr .label-classic) {
 			font-size: var(--portfolio-type-label);
 			font-weight: var(--portfolio-weight-medium);
 			line-height: 1;
 		}
 
-		.arrow-classic {
+			:global(.btn-posnawr .arrow-classic) {
 			width: 2vw;
 			height: 2vw;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		:global(.btn-posnawr .ball) {
+			display: none;
+		}
+
+		:global(.btn-posnawr:hover .label-classic),
+		:global(.btn-posnawr:hover .arrow-classic) {
+			transform: none;
 		}
 	}
 </style>

@@ -13,8 +13,8 @@
 	let {
 		children,
 		soundEnabled = false,
-		soundVolume = 0.2,
-		soundCooldownMs = 90
+		soundVolume = 0.65,
+		soundCooldownMs = 120
 	}: Props = $props();
 
 	const interactions = createInteractionSystem();

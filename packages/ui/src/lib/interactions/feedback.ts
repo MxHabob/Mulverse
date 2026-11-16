@@ -15,9 +15,13 @@ export function interactionFeedback(node: HTMLElement, initialOptions: FeedbackO
 			options.system?.emit(event, { source: options.source, userInitiated });
 		}
 	};
-	const onPointerEnter = () => emit('hover');
+	const onPointerEnter = (event: PointerEvent) => {
+		if (event.pointerType === 'mouse') emit('hover');
+	};
 	const onPointerDown = () => emit('press', true);
-	const onFocus = () => emit('focus');
+	const onFocus = () => {
+		if (node.matches(':focus-visible')) emit('focus');
+	};
 	const onClick = () => emit(options.destination, true);
 
 	node.addEventListener('pointerenter', onPointerEnter);

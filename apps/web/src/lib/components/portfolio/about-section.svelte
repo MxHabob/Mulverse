@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { prefersReducedMotion } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
 	import CtaButton from './cta-button.svelte';
 
@@ -35,7 +36,7 @@
 		let context: gsap.Context | undefined;
 		const setup = (): void => {
 			context?.revert();
-			if (mobile.matches) return;
+			if (mobile.matches || prefersReducedMotion()) return;
 			context = gsap.context(() => {
 				gsap.fromTo(
 					quote,
@@ -147,9 +148,22 @@
 		height: 53vw;
 		border-radius: var(--portfolio-layout-columns-gap);
 		background:
-			radial-gradient(ellipse at 70% 30%, rgb(167 105 255 / 55%), transparent 30%),
-			radial-gradient(ellipse at 30% 70%, rgb(58 103 255 / 45%), transparent 32%),
-			linear-gradient(145deg, #090a12, #151021 55%, #050609);
+			radial-gradient(
+				ellipse at 70% 30%,
+				color-mix(in srgb, var(--portfolio-mesh-accent-1) 48%, transparent),
+				transparent 30%
+			),
+			radial-gradient(
+				ellipse at 30% 70%,
+				color-mix(in srgb, var(--portfolio-mesh-glass) 22%, transparent),
+				transparent 32%
+			),
+			linear-gradient(
+				145deg,
+				var(--portfolio-fluid-background),
+				var(--portfolio-wave-color-2) 55%,
+				#08080a
+			);
 	}
 
 	.about-description {

@@ -4,7 +4,7 @@
 	import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-	import { getInteractionContext, interactionFeedback } from '@mulverse/ui';
+	import { Button, prefersReducedMotion } from '@mulverse/ui';
 	import { revealWords } from './motion.js';
 	import type { AboutCategory, AboutOption } from './about-work-section.types.js';
 
@@ -27,7 +27,6 @@
 	let desktopObject: HTMLDivElement;
 	let activeIndex = $state(0);
 	let hoveredOption = $state<AboutOption | null>(null);
-	const interactions = getInteractionContext();
 
 	function drawObjectTexture(context: CanvasRenderingContext2D, options: ObjectOptions): void {
 		const { width, height } = context.canvas;
@@ -191,6 +190,11 @@
 		activeIndex = index;
 		if (!desktopObject) return;
 
+		if (prefersReducedMotion()) {
+			gsap.set(desktopObject, { xPercent: 0, yPercent: 0, autoAlpha: 1 });
+			return;
+		}
+
 		const initial =
 			variant === 'services' ? { yPercent: -100, xPercent: 0 } : { yPercent: 0, xPercent: -100 };
 		gsap.fromTo(
@@ -297,20 +301,21 @@
 						<p class="category-description">{category.description}</p>
 						<div class="options">
 							{#each category.options as option (option.title)}
-								<button
+								<Button
 									class="option"
+									variant="ghost"
+									size="sm"
 									type="button"
 									onpointerenter={() => (hoveredOption = option)}
 									onpointerleave={() => (hoveredOption = null)}
 									onfocus={() => (hoveredOption = option)}
 									onblur={() => (hoveredOption = null)}
-									use:interactionFeedback={{ system: interactions, source: 'button', destination: 'click' }}
 								>
 									<svg class="option-arrow" viewBox="0 0 16 16" aria-hidden="true">
 										<path d="M1 8h13M8 2l6 6-6 6" />
 									</svg>
 									<span>{option.title}</span>
-								</button>
+								</Button>
 							{/each}
 						</div>
 					</div>
@@ -469,7 +474,7 @@
 		gap: var(--portfolio-layout-columns-gap);
 	}
 
-	.option {
+	:global(.option) {
 		display: flex;
 		align-items: center;
 		gap: calc(var(--portfolio-layout-columns-gap) * 0.5);
@@ -495,12 +500,12 @@
 		transition: transform 350ms ease;
 	}
 
-	.option:hover .option-arrow,
-	.option:focus-visible .option-arrow {
+	:global(.option:hover) .option-arrow,
+	:global(.option:focus-visible) .option-arrow {
 		transform: translateX(calc(var(--inline-direction) * 0.25em)) scaleX(var(--inline-direction));
 	}
 
-	.option:focus-visible {
+	:global(.option:focus-visible) {
 		outline: 1px solid currentColor;
 		outline-offset: 0.3em;
 	}
@@ -617,7 +622,7 @@
 		}
 
 		.category-description,
-		.option,
+		:global(.option),
 		.hover-detail p {
 			max-width: 100%;
 			font-size: var(--portfolio-type-body);

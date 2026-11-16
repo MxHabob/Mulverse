@@ -3,12 +3,12 @@
 	import { onDestroy } from 'svelte';
 	import { gsap } from 'gsap';
 	import { mulverse } from '@mulverse/content/company';
-	import { Button, getInteractionContext, interactionFeedback, Link } from '@mulverse/ui';
+	import { Button, Link, prefersReducedMotion } from '@mulverse/ui';
 	import type Lenis from 'lenis';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
 	import CtaButton from './cta-button.svelte';
-	import SiteMusicToggle from './site-music-toggle.svelte';
+	import SiteAudioToggle from './site-audio-toggle.svelte';
 
 	type MenuLink = {
 		title: string;
@@ -20,11 +20,22 @@
 		ready: boolean;
 		stage: HTMLElement | null;
 		lenis: Lenis | null;
+		siteAudioEnabled: boolean;
 		onToggle: (open: boolean) => void;
+		onToggleAudio: (enabled: boolean) => void;
 		onContact: () => void;
 	};
 
-	let { open, ready, stage, lenis, onToggle, onContact }: Props = $props();
+	let {
+		open,
+		ready,
+		stage,
+		lenis,
+		siteAudioEnabled,
+		onToggle,
+		onToggleAudio,
+		onContact
+	}: Props = $props();
 
 	const sitemapLinks: MenuLink[] = [
 		{ title: m.nav_home(), href: '/' },
@@ -38,15 +49,16 @@
 		.map((link) => ({ title: link.name, href: link.url }));
 	const communityLink = mulverse.socialLinks.find((link) => link.name === 'Discord');
 	const labUrl = 'https://lab.mulverse.com/';
-	const targetLocale = getLocale() === 'en' ? 'ar' : 'en';
-	const targetLanguageName = targetLocale === 'ar' ? m.language_arabic() : m.language_english();
+	let currentLocale = $state(getLocale());
+	const targetLocale = $derived(currentLocale === 'en' ? 'ar' : 'en');
+	const targetLanguageName = $derived(
+		targetLocale === 'ar' ? m.language_arabic() : m.language_english()
+	);
 
 	let menu = $state<HTMLElement | null>(null);
 	let header = $state<HTMLElement | null>(null);
 	let timeline: gsap.core.Timeline | undefined;
-	const interactions = getInteractionContext();
-
-	const themeStorageKey = 'mulverse-theme';
+	let isDark = $state(false);
 
 	function openMenu(): void {
 		if (!ready) return;
@@ -61,15 +73,15 @@
 
 	function switchLanguage(): void {
 		setLocale(targetLocale);
+		currentLocale = targetLocale;
 	}
 
 	function toggleTheme(): void {
 		const root = document.documentElement;
-		const isDark = root.classList.toggle('dark');
-		localStorage.setItem(themeStorageKey, isDark ? 'dark' : 'light');
+		isDark = root.classList.toggle('dark');
 		document
 			.querySelector('meta[name="theme-color"]')
-			?.setAttribute('content', isDark ? '#1b1424' : '#faf8ff');
+			?.setAttribute('content', isDark ? '#1b1a1e' : '#f5f4f6');
 	}
 
 	function goToBottom(): void {
@@ -106,7 +118,9 @@
 		if (!menu || !header || !stage || !ready) return;
 
 		if (!timeline) {
-			const menuItems = menu.querySelectorAll<HTMLElement>('.menu-list, .menu-list-item');
+			const menuItems = menu.querySelectorAll<HTMLElement>(
+				'.menu-list, .menu-list-item, .menu-appearance'
+			);
 			const fluidCanvas = document.getElementById('fluidCanvas');
 			const scrollbar = document.getElementById('scrollbar');
 			const isMobile = window.matchMedia('(max-width: 811px)').matches;
@@ -145,7 +159,9 @@
 				);
 		}
 
-		if (open) timeline.play();
+		if (prefersReducedMotion()) {
+			timeline.progress(open ? 1 : 0).pause();
+		} else if (open) timeline.play();
 		else if (timeline.isActive() || timeline.progress() > 0) timeline.reverse();
 	});
 
@@ -178,13 +194,13 @@
 					{/if}
 				</div>
 			{/each}
-			<a
+			<Link
 				class="lab-menu-cta"
+				variant="secondary"
 				href={labUrl}
 				aria-label={m.nav_open_lab()}
 				target="_blank"
 				rel="noopener noreferrer"
-				use:interactionFeedback={{ system: interactions, source: 'link', destination: 'navigation' }}
 			>
 				<span class="lab-menu-cta-label">{m.nav_lab()}</span>
 				<span class="lab-menu-cta-icon" aria-hidden="true">
@@ -192,7 +208,7 @@
 						<path d="M8 16 16 8M9 8h7v7" />
 					</svg>
 				</span>
-			</a>
+			</Link>
 		</div>
 
 		<div class="menu-list">
@@ -228,6 +244,34 @@
 					</Link>
 				</div>
 			{/each}
+		</div>
+
+		<div class="menu-appearance">
+			<h2 class="menu-list-heading">{m.nav_appearance()}</h2>
+			<Button
+				class="menu-appearance-toggle"
+				variant="outline"
+				size="lg"
+				aria-label={isDark ? m.nav_switch_to_light_theme() : m.nav_switch_to_dark_theme()}
+				aria-pressed={isDark}
+				onclick={toggleTheme}
+			>
+				<svg class="appearance-icon" viewBox="0 0 24 24" aria-hidden="true">
+					{#if isDark}
+						<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" />
+					{:else}
+						<circle cx="12" cy="12" r="4" />
+						<path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3-1.42-1.42" />
+					{/if}
+				</svg>
+				<span class="appearance-label">{m.nav_appearance()}</span>
+				<span class="appearance-value">
+					{isDark ? m.nav_theme_dark() : m.nav_theme_light()}
+				</span>
+				<span class="appearance-switch" class:active={isDark} aria-hidden="true">
+					<span></span>
+				</span>
+			</Button>
 		</div>
 
 		<Button
@@ -268,23 +312,7 @@
 			>
 				{targetLanguageName}
 			</Button>
-			<Button
-				class="header-control theme-toggle"
-				variant="outline"
-				size="icon"
-				aria-label={m.nav_theme_toggle()}
-				title={m.nav_theme_toggle()}
-				onclick={toggleTheme}
-			>
-				<svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true">
-					<circle cx="12" cy="12" r="4" />
-					<path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
-				</svg>
-				<svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true">
-					<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" />
-				</svg>
-			</Button>
-			<SiteMusicToggle />
+			<SiteAudioToggle enabled={siteAudioEnabled} onToggle={onToggleAudio} />
 			<div class="contact-cta">
 				<CtaButton
 					href="mailto:hello@mulverse.com"
@@ -306,6 +334,10 @@
 						<p>{m.nav_menu()}</p>
 						<p>{m.nav_menu()}</p>
 					</span>
+				</span>
+				<span class="menu-button-dots" aria-hidden="true">
+					<span></span>
+					<span></span>
 				</span>
 			</Button>
 		</div>
@@ -477,7 +509,7 @@
 		inset-inline-start: 0;
 		z-index: var(--portfolio-layer-navigation);
 		width: 100%;
-		padding: var(--portfolio-layout-padding-block) var(--layout-margin) 0;
+		padding: clamp(12px, 1.25vw, 22px) var(--layout-margin) 0;
 		opacity: 0;
 		pointer-events: none;
 		scale: 1;
@@ -578,38 +610,85 @@
 		font-weight: var(--portfolio-weight-medium);
 	}
 
-	:global(.theme-toggle) {
-		display: grid;
-		width: var(--portfolio-nav-height);
-		height: var(--portfolio-nav-height);
-		flex: 0 0 auto;
-		place-items: center;
-		padding: 0;
+	.menu-appearance {
+		margin-block-start: auto;
+		padding-block-start: var(--layout-columns-gap);
 	}
 
-	:global(.theme-toggle svg) {
-		width: 58%;
-		height: 58%;
+	:global(.menu-appearance-toggle) {
+		display: flex;
+		width: min(100%, 24rem);
+		height: auto;
+		min-height: 3.5rem;
+		justify-content: flex-start;
+		gap: 0.8rem;
+		border-color: color-mix(in srgb, var(--white) 22%, transparent);
+		border-radius: 999px;
+		padding: 0.6rem 1rem;
+		background: color-mix(in srgb, var(--white) 6%, transparent);
+		color: var(--white);
+		text-align: start;
+	}
+
+	:global(.menu-appearance-toggle:hover) {
+		border-color: color-mix(in srgb, var(--white) 42%, transparent);
+		background: color-mix(in srgb, var(--white) 12%, transparent);
+		color: var(--white);
+	}
+
+	:global(.menu-appearance-toggle .appearance-icon) {
+		width: 1.15rem;
+		height: 1.15rem;
+		flex: 0 0 auto;
 		fill: none;
 		stroke: currentColor;
 		stroke-linecap: round;
 		stroke-linejoin: round;
-		stroke-width: 1.7;
+		stroke-width: 1.6;
 	}
 
-	:global(.theme-toggle .moon-icon) {
-		display: none;
+	:global(.menu-appearance-toggle .appearance-label) {
+		flex: 1;
+		font-size: var(--portfolio-type-label);
+		font-weight: var(--portfolio-weight-medium);
 	}
 
-	:global(.dark .theme-toggle .sun-icon) {
-		display: none;
+	:global(.menu-appearance-toggle .appearance-value) {
+		color: color-mix(in srgb, var(--white) 65%, transparent);
+		font-size: var(--portfolio-type-meta);
 	}
 
-	:global(.dark .theme-toggle .moon-icon) {
-		display: block;
+	.appearance-switch {
+		display: flex;
+		width: 2.35rem;
+		height: 1.3rem;
+		flex: 0 0 auto;
+		align-items: center;
+		border: 1px solid color-mix(in srgb, var(--white) 38%, transparent);
+		border-radius: 999px;
+		padding: 2px;
+		background: color-mix(in srgb, var(--white) 12%, transparent);
+		transition: background-color var(--motion-standard) var(--motion-ease-standard);
 	}
 
-	.lab-menu-cta {
+	.appearance-switch.active {
+		background: color-mix(in srgb, var(--white) 28%, transparent);
+	}
+
+	.appearance-switch span {
+		width: 0.8rem;
+		height: 0.8rem;
+		border-radius: 50%;
+		background: var(--white);
+		transform: translateX(0);
+		transition: transform var(--motion-standard) var(--motion-ease-standard);
+	}
+
+	.appearance-switch.active span {
+		transform: translateX(calc(var(--inline-direction) * 1rem));
+	}
+
+	:global(.lab-menu-cta) {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -631,18 +710,18 @@
 			transform 0.25s ease;
 	}
 
-	.lab-menu-cta:hover {
+	:global(.lab-menu-cta:hover) {
 		transform: translateY(-2px);
 		border-color: var(--fillColor);
 		background: color-mix(in srgb, var(--fillColor) 14%, transparent);
 	}
 
-	.lab-menu-cta:focus-visible {
+	:global(.lab-menu-cta:focus-visible) {
 		outline: 2px solid var(--fillColor);
 		outline-offset: 3px;
 	}
 
-	.lab-menu-cta-icon {
+	:global(.lab-menu-cta-icon) {
 		display: grid;
 		width: 2.7vw;
 		height: 2.7vw;
@@ -654,7 +733,7 @@
 		transition: transform 0.25s ease;
 	}
 
-	.lab-menu-cta-icon svg {
+	:global(.lab-menu-cta-icon svg) {
 		width: 1.1vw;
 		height: 1.1vw;
 		fill: none;
@@ -666,11 +745,11 @@
 		transition: transform 0.25s ease;
 	}
 
-	.lab-menu-cta:hover .lab-menu-cta-icon {
+	:global(.lab-menu-cta:hover .lab-menu-cta-icon) {
 		transform: scale(1.08);
 	}
 
-	.lab-menu-cta:hover svg {
+	:global(.lab-menu-cta:hover svg) {
 		transform: translateX(calc(var(--inline-direction) * 0.12em))
 			scaleX(var(--inline-direction));
 	}
@@ -684,6 +763,21 @@
 		display: block;
 		width: 100%;
 		height: 100%;
+	}
+
+	.menu-button-dots {
+		display: inline-flex;
+		flex: 0 0 auto;
+		align-items: center;
+		gap: 0.22em;
+		margin-inline-start: 0.45em;
+	}
+
+	.menu-button-dots span {
+		width: 0.28em;
+		height: 0.28em;
+		border-radius: 50%;
+		background: currentColor;
 	}
 
 	.perspective-text {
@@ -786,33 +880,45 @@
 			gap: calc(var(--layout-columns-gap) * 0.45);
 		}
 
-		.lab-menu-cta {
+		:global(.lab-menu-cta) {
 			min-height: 12vw;
 			padding: 1.2vw 2.2vw;
 			font-size: var(--portfolio-type-menu);
 		}
 
-		.lab-menu-cta-icon {
+		:global(.lab-menu-cta-icon) {
 			width: 8vw;
 			height: 8vw;
 		}
 
-		.lab-menu-cta-icon svg {
+		:global(.lab-menu-cta-icon svg) {
 			width: 3.4vw;
 			height: 3.4vw;
 		}
 
 		:global(.menu-button) {
+			display: grid;
+			width: var(--portfolio-nav-height);
 			height: var(--portfolio-nav-height);
-			padding-inline: 3vw;
+			min-width: var(--portfolio-nav-height);
+			place-items: center;
+			padding: 0;
+			border-radius: 50%;
 		}
 
-		.perspective-text {
-			padding: 0 3vw;
+		.perspective-root {
+			display: none;
 		}
 
-		.perspective-text p {
-			font-size: var(--portfolio-type-label);
+		.menu-button-dots {
+			gap: 0.25rem;
+			margin: 0;
 		}
+
+		.menu-button-dots span {
+			width: 0.3rem;
+			height: 0.3rem;
+		}
+
 	}
 </style>

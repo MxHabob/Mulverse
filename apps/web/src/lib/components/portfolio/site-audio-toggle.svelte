@@ -1,10 +1,17 @@
 <script lang="ts">
-	import backgroundTrack from '#lib/assets/forest-mist-whispers.mp3';
+	import backgroundTrack from '#lib/assets/celestial-ambient.wav';
 	import { gsap } from 'gsap';
 	import { onDestroy, tick } from 'svelte';
-	import { Button } from '@mulverse/ui';
+	import { Button, getInteractionContext } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
 
+	type Props = {
+		enabled: boolean;
+		onToggle: (enabled: boolean) => void;
+	};
+
+	let { enabled, onToggle }: Props = $props();
+	const interactions = getInteractionContext();
 	let isPlaying = $state(false);
 	let hasError = $state(false);
 	let audioElement = $state<HTMLAudioElement>();
@@ -23,22 +30,27 @@
 			return;
 		}
 
-		const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			gsap.set(path, { clearProps: 'transform' });
+			return;
+		}
+
 		waveTimeline = gsap.timeline({ repeat: -1, yoyo: true }).to(path, {
-			scaleY: prefersReducedMotion ? 1.16 : 1.35,
-			scaleX: prefersReducedMotion ? 1.02 : 1.04,
-			duration: prefersReducedMotion ? 0.65 : 0.42,
+			scaleY: 1.35,
+			scaleX: 1.04,
+			duration: 0.42,
 			ease: 'sine.inOut',
 			transformOrigin: '50% 50%',
 			svgOrigin: '12 12'
 		});
 	}
 
-	async function toggleMusic(): Promise<void> {
+	async function toggleAudio(): Promise<void> {
 		const request = ++toggleSequence;
 		hasError = false;
 
-		if (isPlaying) {
+		if (enabled) {
+			onToggle(false);
 			isPlaying = false;
 			await tick();
 			updateWaveMotion(false);
@@ -57,6 +69,8 @@
 			return;
 		}
 
+		interactions?.unlockSounds();
+		onToggle(true);
 		isPlaying = true;
 		await tick();
 		updateWaveMotion(true);
@@ -81,6 +95,7 @@
 			if (request !== toggleSequence) return;
 			console.error('Unable to start site ambient music.', error);
 			audioElement?.pause();
+			onToggle(false);
 			isPlaying = false;
 			await tick();
 			updateWaveMotion(false);
@@ -99,13 +114,13 @@
 <audio bind:this={audioElement} src={backgroundTrack} loop preload="none" aria-hidden="true"></audio>
 
 <Button
-	class="site-music-toggle header-control"
+	class="site-audio-toggle header-control"
 	variant="outline"
 	size="icon"
-	aria-label={isPlaying ? m.nav_music_turn_off() : m.nav_music_turn_on()}
-	aria-pressed={isPlaying}
-	title={isPlaying ? m.nav_music_turn_off() : m.nav_music_turn_on()}
-	onclick={toggleMusic}
+	aria-label={enabled ? m.nav_audio_turn_off() : m.nav_audio_turn_on()}
+	aria-pressed={enabled}
+	title={enabled ? m.nav_audio_turn_off() : m.nav_audio_turn_on()}
+	onclick={toggleAudio}
 >
 	<svg viewBox="0 0 24 24" aria-hidden="true">
 		{#if isPlaying}
@@ -119,11 +134,11 @@
 	</svg>
 </Button>
 {#if hasError}
-	<span class="music-error" role="status">{m.nav_music_unavailable()}</span>
+	<span class="music-error" role="status">{m.nav_audio_unavailable()}</span>
 {/if}
 
 <style>
-	:global(.site-music-toggle) {
+	:global(.site-audio-toggle) {
 		display: grid;
 		width: var(--portfolio-nav-height);
 		height: var(--portfolio-nav-height);
@@ -132,12 +147,12 @@
 		padding: 0;
 	}
 
-	:global(.site-music-toggle:focus-visible) {
+	:global(.site-audio-toggle:focus-visible) {
 		outline: 2px solid currentColor;
 		outline-offset: 3px;
 	}
 
-	:global(.site-music-toggle svg) {
+	:global(.site-audio-toggle svg) {
 		width: 58%;
 		height: 58%;
 		fill: none;

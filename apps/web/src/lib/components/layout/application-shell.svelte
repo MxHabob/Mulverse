@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { InteractionProvider, Toaster } from '@mulverse/ui';
+	import { InteractionProvider, prefersReducedMotion, Toaster } from '@mulverse/ui';
 	import { products } from '@mulverse/content/products';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -57,6 +57,7 @@
 	let introComplete = $state(false);
 	let menuOpen = $state(false);
 	let routeLoading = $state(false);
+	let siteAudioEnabled = $state(false);
 	let lenis = $state.raw<Lenis | null>(null);
 	let pageStage = $state<HTMLDivElement | null>(null);
 	let mainScroller: HTMLElement;
@@ -69,6 +70,14 @@
 	onNavigate(async ({ from, to }) => {
 		const stage = pageStage;
 		if (!from || !to || from.url.pathname === to.url.pathname || !introComplete || !stage) return;
+
+		if (prefersReducedMotion()) {
+			menuOpen = false;
+			transitionPending = false;
+			routeLoading = false;
+			lenis?.start();
+			return;
+		}
 
 		const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
 		transitionPending = true;
@@ -175,11 +184,10 @@
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
 		gsap.ticker.lagSmoothing(0);
-
 		const smoothScroll = new Lenis({
 			smoothWheel: true,
 			syncTouch: true,
-			respectReducedMotion: false,
+			respectReducedMotion: true,
 			wrapper: mainScroller,
 			content: mainContainer
 		});
@@ -222,6 +230,26 @@
 		const stage = pageStage;
 		const overlay = loaderOverlay;
 		if (!stage || !overlay) return;
+
+		if (prefersReducedMotion()) {
+			introComplete = true;
+			routeLoading = false;
+			gsap.set(stage, { height: '100svh' });
+			gsap.set(mainScroller, {
+				xPercent: 0,
+				scale: 1,
+				opacity: 1,
+				height: '100%',
+				border: 'none',
+				borderRadius: 0,
+				pointerEvents: 'auto'
+			});
+			gsap.set('.site-header', { autoAlpha: 1, x: 0, top: 0, scale: 1 });
+			gsap.set(overlay, { autoAlpha: 0 });
+			lenis?.start();
+			ScrollTrigger.refresh();
+			return;
+		}
 
 		const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
 		lenis?.scrollTo(0, { force: true });
@@ -273,9 +301,13 @@
 		}, 850);
 	}
 
+	function toggleSiteAudio(enabled: boolean): void {
+		siteAudioEnabled = enabled;
+	}
+
 </script>
 
-<InteractionProvider>
+<InteractionProvider soundEnabled={siteAudioEnabled}>
 	<Background />
 	<a class="skip-link" href="#main-content">{m.skip_to_content()}</a>
 	<Navigation
@@ -283,7 +315,9 @@
 		ready={introComplete}
 		stage={pageStage}
 		{lenis}
+		siteAudioEnabled={siteAudioEnabled}
 		onToggle={(open) => (menuOpen = open)}
+		onToggleAudio={toggleSiteAudio}
 		onContact={scrollToContact}
 	/>
 	<div id="layout" class="page-stage" bind:this={pageStage}>

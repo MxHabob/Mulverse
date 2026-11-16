@@ -3,10 +3,10 @@
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { mulverse } from '@mulverse/content/company';
-	import { Button, getInteractionContext, Input, interactionFeedback, Link } from '@mulverse/ui';
+	import { Button, Input, Link } from '@mulverse/ui';
 	import type Lenis from 'lenis';
 	import { m } from '#lib/paraglide/messages.js';
-	import { fluidButton, reveal, revealWords } from './motion.js';
+	import { reveal, revealWords } from './motion.js';
 	import FruitNinja from './fruit-ninja.svelte';
 
 	type Props = {
@@ -22,7 +22,6 @@
 	let preFooter: HTMLElement;
 	let siteFooter: HTMLElement;
 	let newsletterStatus = $state<'idle' | 'unavailable'>('idle');
-	const interactions = getInteractionContext();
 
 	const sitemapLinks: FooterLink[] = [
 		{ title: m.nav_home(), href: '/' },
@@ -211,19 +210,19 @@
 			<p class="footer-meta footer-credit">
 				{m.footer_built_by()} <span class="footer-heart" aria-hidden="true">♥</span>
 			</p>
-			<button
+			<Button
 				class="back-to-top"
+				variant="default"
+				size="icon-lg"
 				type="button"
 				aria-label={m.footer_go_top_aria()}
 				onclick={scrollToTop}
-				use:fluidButton
-				use:interactionFeedback={{ system: interactions, source: 'button', destination: 'click' }}
 			>
 				<svg viewBox="0 0 26 27" aria-hidden="true">
 					<path d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z" />
 				</svg>
 				<span class="ball" aria-hidden="true"></span>
-			</button>
+			</Button>
 		</div>
 	</section>
 </footer>
@@ -539,7 +538,7 @@
 		color: var(--destructive);
 	}
 
-	.back-to-top {
+	:global(.back-to-top) {
 		--fillColor: var(--primary);
 		position: relative;
 		grid-column: 15 / 17;
@@ -547,6 +546,7 @@
 		justify-self: end;
 		display: grid;
 		width: clamp(3rem, 4vw, 4rem);
+		height: auto;
 		aspect-ratio: 1;
 		place-items: center;
 		margin: 0;
@@ -559,7 +559,7 @@
 		transition: color var(--motion-standard) var(--motion-ease-standard);
 	}
 
-	.back-to-top > svg {
+	:global(.back-to-top > svg) {
 		position: absolute;
 		z-index: 2;
 		width: 38%;
@@ -568,10 +568,12 @@
 		transform: rotate(180deg);
 	}
 
-	.back-to-top > .ball {
+	:global(.back-to-top > .ball) {
 		position: absolute;
 		z-index: 1;
 		display: block;
+		top: 50%;
+		left: 50%;
 		width: 0;
 		height: 0;
 		border-radius: 50%;
@@ -582,9 +584,15 @@
 			height var(--motion-slow) var(--motion-ease-emphasized);
 	}
 
-	.back-to-top:hover > .ball {
+	:global(.back-to-top:hover > .ball) {
 		width: 140%;
 		height: 140%;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		:global(.back-to-top > .ball) {
+			display: none;
+		}
 	}
 
 	@media (max-width: 811px) {
@@ -681,7 +689,7 @@
 			grid-column: 4 / 6;
 		}
 
-		.back-to-top {
+		:global(.back-to-top) {
 			grid-column: 6 / 7;
 			grid-row: 3;
 			width: clamp(3rem, 10vw, 4rem);

@@ -1,4 +1,4 @@
-export type SoundEvent = 'hover' | 'press' | 'click' | 'success' | 'error' | 'navigation';
+export type SoundEvent = 'hover' | 'focus' | 'press' | 'click' | 'success' | 'error' | 'navigation';
 
 export type SoundOptions = {
 	enabled?: boolean;
@@ -8,16 +8,18 @@ export type SoundOptions = {
 };
 
 const soundProfiles: Record<SoundEvent, { frequency: number; duration: number; waveform: OscillatorType }> = {
-	hover: { frequency: 820, duration: 0.018, waveform: 'sine' },
-	press: { frequency: 260, duration: 0.028, waveform: 'sine' },
-	click: { frequency: 520, duration: 0.042, waveform: 'sine' },
-	success: { frequency: 740, duration: 0.075, waveform: 'triangle' },
-	error: { frequency: 190, duration: 0.09, waveform: 'triangle' },
-	navigation: { frequency: 620, duration: 0.05, waveform: 'sine' }
+	hover: { frequency: 920, duration: 0.032, waveform: 'sine' },
+	focus: { frequency: 720, duration: 0.04, waveform: 'sine' },
+	press: { frequency: 260, duration: 0.04, waveform: 'sine' },
+	click: { frequency: 560, duration: 0.06, waveform: 'triangle' },
+	success: { frequency: 740, duration: 0.09, waveform: 'triangle' },
+	error: { frequency: 190, duration: 0.11, waveform: 'triangle' },
+	navigation: { frequency: 480, duration: 0.07, waveform: 'sine' }
 };
 
 const defaultEventSettings: Record<SoundEvent, boolean> = {
-	hover: false,
+	hover: true,
+	focus: true,
 	press: false,
 	click: true,
 	success: true,
@@ -26,13 +28,13 @@ const defaultEventSettings: Record<SoundEvent, boolean> = {
 };
 
 function clampVolume(volume: number): number {
-	return Math.min(1, Math.max(0, volume));
+	return Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 0;
 }
 
 export function createSoundSystem(options: SoundOptions = {}) {
 	let enabled = options.enabled ?? false;
-	let volume = clampVolume(options.volume ?? 0.2);
-	let cooldownMs = Math.max(0, options.cooldownMs ?? 90);
+	let volume = clampVolume(options.volume ?? 0.65);
+	let cooldownMs = Math.max(0, options.cooldownMs ?? 120);
 	const eventSettings = { ...defaultEventSettings, ...options.events };
 	const lastPlayedAt = new Map<SoundEvent, number>();
 	let context: AudioContext | undefined;
@@ -49,7 +51,7 @@ export function createSoundSystem(options: SoundOptions = {}) {
 	}
 
 	function play(event: SoundEvent, userInitiated = false): boolean {
-		if (!enabled || !eventSettings[event]) return false;
+		if (!enabled || !eventSettings[event] || volume === 0) return false;
 		if (userInitiated) unlock();
 		if (!context || context.state === 'closed') return false;
 
@@ -62,7 +64,7 @@ export function createSoundSystem(options: SoundOptions = {}) {
 		const oscillator = context.createOscillator();
 		const gain = context.createGain();
 		const startAt = context.currentTime;
-		const peak = volume * 0.08;
+		const peak = volume * 0.42;
 
 		oscillator.type = profile.waveform;
 		oscillator.frequency.setValueAtTime(profile.frequency, startAt);

@@ -2,13 +2,12 @@
 	import { onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { teamMembers } from '@mulverse/content/people';
-	import { getInteractionContext, interactionFeedback } from '@mulverse/ui';
+	import { Button, prefersReducedMotion } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, getTextDirection } from '#lib/paraglide/runtime.js';
 
 	const rotationDuration = 3000;
 	const inlineDirection = getTextDirection(getLocale()) === 'rtl' ? -1 : 1;
-	const interactions = getInteractionContext();
 	const progressTicks = Array.from({ length: 12 }, (_, index) => index);
 	let activeIndex = $state(0);
 	let pointerInside = $state(false);
@@ -68,7 +67,7 @@
 	}
 
 	function scheduleRotation(): void {
-		if (pointerInside || hasFocus || rotationTimer !== undefined) return;
+		if (prefersReducedMotion() || pointerInside || hasFocus || rotationTimer !== undefined) return;
 		rotationStartedAt = performance.now();
 		rotationTimer = window.setTimeout(() => {
 			rotationTimer = undefined;
@@ -154,8 +153,16 @@
 		{#key activeMember.id}
 			<article
 				class="team-slide"
-				in:fly={{ x: slideDirection * inlineDirection * 64, duration: 320, opacity: 0.15 }}
-				out:fly={{ x: slideDirection * inlineDirection * -64, duration: 320, opacity: 0.15 }}
+				in:fly={{
+					x: slideDirection * inlineDirection * 64,
+					duration: prefersReducedMotion() ? 0 : 320,
+					opacity: 0.15
+				}}
+				out:fly={{
+					x: slideDirection * inlineDirection * -64,
+					duration: prefersReducedMotion() ? 0 : 320,
+					opacity: 0.15
+				}}
 			>
 				<div class="team-visual" aria-hidden="true">
 					<span>{memberMark}</span>
@@ -170,8 +177,10 @@
 			</article>
 		{/key}
 
-		<button
+		<Button
 			class="team-navigation"
+			variant="ghost"
+			size="icon-lg"
 			type="button"
 			aria-label={cursorDirection === 'next' ? m.team_next_member() : m.team_previous_member()}
 			onpointerenter={updateCursor}
@@ -179,7 +188,6 @@
 			onpointerleave={() => (cursorVisible = false)}
 			onkeydown={handleNavigationKeydown}
 			onclick={navigateFromCursor}
-			use:interactionFeedback={{ system: interactions, source: 'button', destination: 'click' }}
 		>
 			{#if cursorVisible}
 				<span
@@ -192,7 +200,7 @@
 					{cursorDirection === 'next' ? (inlineDirection === 1 ? '→' : '←') : (inlineDirection === 1 ? '←' : '→')}
 				</span>
 			{/if}
-		</button>
+		</Button>
 	</div>
 </section>
 
@@ -350,11 +358,13 @@
 		}
 	}
 
-	.team-navigation {
+	:global(.team-navigation) {
 		position: absolute;
 		z-index: 1;
 		inset: 0 0 20%;
 		width: 100%;
+		height: auto;
+		min-height: 0;
 		border: 0;
 		padding: 0;
 		background: transparent;
@@ -362,7 +372,14 @@
 		cursor: none;
 	}
 
-	.team-navigation:focus-visible {
+	:global(.team-navigation:hover),
+	:global(.team-navigation:active) {
+		background: transparent;
+		box-shadow: none;
+		transform: none;
+	}
+
+	:global(.team-navigation:focus-visible) {
 		outline: 2px solid var(--portfolio-white);
 		outline-offset: 3px;
 	}
@@ -438,7 +455,7 @@
 			font-size: var(--portfolio-type-decorative);
 		}
 
-		.team-navigation {
+		:global(.team-navigation) {
 			inset: 0 0 40%;
 		}
 

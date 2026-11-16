@@ -67,4 +67,76 @@ describe('interaction system', () => {
 
 		expect(audioContext).not.toHaveBeenCalled();
 	});
+
+	it('unlocks audio on explicit opt-in so later hover sounds can play', () => {
+		const resumeMock = vi.fn();
+		const createOscillatorMock = vi.fn(() => ({
+			type: 'sine' as OscillatorType,
+			frequency: { setValueAtTime: vi.fn() },
+			connect: vi.fn(),
+			start: vi.fn(),
+			stop: vi.fn()
+		}));
+		const createGain = vi.fn(() => ({
+			gain: {
+				setValueAtTime: vi.fn(),
+				exponentialRampToValueAtTime: vi.fn()
+			},
+			connect: vi.fn()
+		}));
+		class MockAudioContext {
+			state = 'suspended';
+			resume = resumeMock.mockImplementation(() => {
+				this.state = 'running';
+				return Promise.resolve();
+			});
+			close = vi.fn().mockResolvedValue(undefined);
+			createOscillator = createOscillatorMock;
+			createGain = createGain;
+		}
+		const audioContext = vi.fn(MockAudioContext);
+		vi.stubGlobal('AudioContext', audioContext);
+		const system = createInteractionSystem({ sound: { enabled: false } });
+		destroy = system.destroy;
+
+		system.unlockSounds();
+		system.setSoundEnabled(true);
+		system.emit('hover');
+
+		expect(audioContext).toHaveBeenCalledOnce();
+		expect(resumeMock).toHaveBeenCalledOnce();
+		expect(createOscillatorMock).toHaveBeenCalledOnce();
+	});
+
+	it('plays interaction cues at an audible gain above the ambient music level', () => {
+		const rampTo = vi.fn();
+		class MockAudioContext {
+			state = 'running';
+			currentTime = 0;
+			destination = {};
+			createOscillator = vi.fn(() => ({
+				type: 'sine' as OscillatorType,
+				frequency: { setValueAtTime: vi.fn() },
+				connect: vi.fn(),
+				start: vi.fn(),
+				stop: vi.fn()
+			}));
+			createGain = vi.fn(() => ({
+				gain: {
+					setValueAtTime: vi.fn(),
+					exponentialRampToValueAtTime: rampTo
+				},
+				connect: vi.fn()
+			}));
+			resume = vi.fn().mockResolvedValue(undefined);
+			close = vi.fn().mockResolvedValue(undefined);
+		}
+		vi.stubGlobal('AudioContext', vi.fn(MockAudioContext));
+		const system = createInteractionSystem({ sound: { enabled: true } });
+		destroy = system.destroy;
+
+		system.emit('click', { userInitiated: true });
+
+		expect(rampTo.mock.calls[0][0]).toBeGreaterThan(0.2);
+	});
 });

@@ -45,19 +45,13 @@ function createBalls(
 	return Array.from({ length: count }, (_, index) => ({
 		position: new Vector3(spread(mobile ? 10 : 20), spread(10), spread(20)),
 		velocity: new Vector3(),
-		offset: new Vector3(
-			spread(mobile ? 14 : 40),
-			spread(10),
-			spread(10)
-		),
+		offset: new Vector3(spread(mobile ? 14 : 40), spread(10), spread(10)),
 		factor: 20 + Math.floor(Math.random() * 81),
 		radius: mobile ? 0.8 : 1,
 		color:
-			index < fixedDarkCount
+			index < fixedDarkCount || index >= count - transparentCount
 				? dark.clone()
-				: index < count - transparentCount
-					? firstAccent.clone()
-					: dark.clone()
+				: firstAccent.clone()
 	}));
 }
 
@@ -70,6 +64,48 @@ function setInstance(
 ): void {
 	matrix.compose(ball.position, quaternion, new Vector3(ball.radius, ball.radius, ball.radius));
 	mesh.setMatrixAt(index, matrix);
+}
+
+function resolveBallCollisions(balls: FloatingBall[]): void {
+	const offset = new Vector3();
+	const normal = new Vector3();
+	const relativeVelocity = new Vector3();
+	const volumeFactor = (4 / 3) * Math.PI;
+
+	for (let firstIndex = 0; firstIndex < balls.length; firstIndex += 1) {
+		const first = balls[firstIndex];
+		if (!first) continue;
+
+		for (let secondIndex = firstIndex + 1; secondIndex < balls.length; secondIndex += 1) {
+			const second = balls[secondIndex];
+			if (!second) continue;
+
+			offset.subVectors(second.position, first.position);
+			const minimumDistance = first.radius + second.radius;
+			const distanceSquared = offset.lengthSq();
+			if (distanceSquared >= minimumDistance * minimumDistance) continue;
+
+			const distance = Math.sqrt(distanceSquared);
+			if (distance > 0.0001) normal.copy(offset).multiplyScalar(1 / distance);
+			else normal.set(firstIndex % 2 ? -1 : 1, 0, 0);
+
+			const firstInverseMass = 1 / (volumeFactor * first.radius ** 3);
+			const secondInverseMass = 1 / (volumeFactor * second.radius ** 3);
+			const totalInverseMass = firstInverseMass + secondInverseMass;
+			const correction = (minimumDistance - distance) / totalInverseMass;
+			first.position.addScaledVector(normal, -correction * firstInverseMass);
+			second.position.addScaledVector(normal, correction * secondInverseMass);
+
+			const relativeSpeed = relativeVelocity
+				.subVectors(second.velocity, first.velocity)
+				.dot(normal);
+			if (relativeSpeed < 0) {
+				const impulse = -relativeSpeed / totalInverseMass;
+				first.velocity.addScaledVector(normal, -impulse * firstInverseMass);
+				second.velocity.addScaledVector(normal, impulse * secondInverseMass);
+			}
+		}
+	}
 }
 
 export function createFloatingMeshScene(host: HTMLElement): () => void {
@@ -107,26 +143,27 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 
 	const count = window.matchMedia('(max-width: 811px)').matches ? 12 : 18;
 	const transparentCount = window.matchMedia('(max-width: 811px)').matches ? 3 : 5;
-	const fixedDarkCount = window.matchMedia('(max-width: 811px)').matches ? 4 : 7;
 	const accents: [Color, Color, Color, Color] = [
-		readColorToken('--portfolio-mesh-accent-1'),
-		readColorToken('--portfolio-mesh-accent-2'),
-		readColorToken('--portfolio-mesh-accent-3'),
-		readColorToken('--portfolio-mesh-accent-4')
+		new Color('#8A2BE2'),
+		new Color('#FF1493'),
+		new Color('#FFFF00'),
+		new Color('#DC143C')
 	];
-	const dark = readColorToken('--portfolio-mesh-dark');
+	const dark = new Color('#1A1A1A');
+	const glass = readColorToken('--portfolio-mesh-glass');
+	const fixedDarkCount = window.matchMedia('(max-width: 811px)').matches ? 4 : 7;
 	const balls = createBalls(count, transparentCount, dark, accents[0]);
 	const normalCount = count - transparentCount;
 	const geometry = new SphereGeometry(1, 32, 16);
 	const normalMesh = new InstancedMesh(
 		geometry,
-		new MeshStandardMaterial({ roughness: 0.5, metalness: 0.2, vertexColors: true }),
+		new MeshStandardMaterial({ roughness: 0.5, metalness: 0.2 }),
 		normalCount
 	);
 	const glassMesh = new InstancedMesh(
 		geometry,
 		new MeshPhysicalMaterial({
-			color: readColorToken('--portfolio-mesh-glass'),
+			color: glass,
 			metalness: 0.08,
 			roughness: 0,
 			transmission: 1,
@@ -190,14 +227,23 @@ export function createFloatingMeshScene(host: HTMLElement): () => void {
 				Math.sin(t) + Math.cos(t * 2) / 10 + ball.offset.z + Math.cos((t / 10) * ball.factor) + (Math.sin(t * 3) * ball.factor) / 4
 			);
 			const direction = target.sub(ball.position);
-			ball.velocity.addScaledVector(direction.normalize(), 0.5);
-			ball.velocity.multiplyScalar(1 / (1 + 50 * delta));
+			const mass = (4 / 3) * Math.PI * ball.radius ** 3;
+			ball.velocity.addScaledVector(direction.normalize(), 0.5 / mass);
+			ball.velocity.multiplyScalar(Math.exp(-50 * delta));
 			ball.position.addScaledVector(ball.velocity, delta);
 			if (index < normalCount) {
 				if (index >= fixedDarkCount) {
-					ball.color.lerp(targetAccent, Math.min(1, delta * 1.6));
+					ball.color.lerp(targetAccent, 1 - Math.exp(-0.1 * delta));
 					normalMesh.setColorAt(index, ball.color);
 				}
+			}
+		}
+
+		resolveBallCollisions(balls);
+		for (let index = 0; index < balls.length; index += 1) {
+			const ball = balls[index];
+			if (!ball) continue;
+			if (index < normalCount) {
 				matrix.compose(ball.position, rotation, scale.setScalar(ball.radius));
 				normalMesh.setMatrixAt(index, matrix);
 			} else {

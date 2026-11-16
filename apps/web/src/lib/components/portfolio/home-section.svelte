@@ -327,6 +327,7 @@
 
 	.hero-art {
 		position: relative;
+		isolation: isolate;
 		flex: 1 1 auto;
 		width: 100%;
 		height: 1px;
@@ -363,6 +364,7 @@
 
 	.infinite-container {
 		position: absolute;
+		z-index: 1;
 		inset-inline: var(--portfolio-layout-margin);
 		bottom: 0;
 		height: calc(var(--portfolio-layout-columns-gap, 20px) * 2);

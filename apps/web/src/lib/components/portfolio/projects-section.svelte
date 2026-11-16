@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { gsap } from 'gsap';
 	import { featuredProducts, products, type ProductId } from '@mulverse/content/products';
+	import { Link, prefersReducedMotion } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
 
 	type Props = {
@@ -42,8 +43,12 @@
 		};
 	}
 
-	function productTilt(node: HTMLAnchorElement) {
-		const image = node.querySelector<HTMLElement>('.featured-image');
+	function productTilt(node: HTMLElement) {
+		if (prefersReducedMotion()) return;
+
+		const image = node.matches('.featured-image')
+			? node
+			: node.querySelector<HTMLElement>('.featured-image');
 		if (!image) return;
 
 		const rotateXTo = gsap.quickTo(image, 'rotationX', { duration: 0.45, ease: 'power3.out' });
@@ -77,19 +82,22 @@
 		};
 	}
 
-	function projectButton(node: HTMLAnchorElement) {
-		const ball = node.querySelector<HTMLElement>('.ball');
-		if (!ball) return;
+	function projectButton(node: HTMLElement) {
+		if (prefersReducedMotion()) return;
+
+		const link = node.closest<HTMLAnchorElement>('a');
+		const ball = link?.querySelector<HTMLElement>('.ball');
+		if (!link || !ball) return;
 
 		let relX = 0;
 		let relY = 0;
 
 		const onMouseEnter = (event: MouseEvent): void => {
-			const bounds = node.getBoundingClientRect();
+			const bounds = link.getBoundingClientRect();
 			if (!bounds.width) return;
 
 			relY = event.clientY < bounds.top + bounds.height / 2 ? 0 : 100;
-			relX = ((event.pageX - bounds.left) / bounds.width) * 100;
+			relX = ((event.clientX - bounds.left) / bounds.width) * 100;
 			gsap.set(ball, { top: `${relY}%`, left: `${relX}%` });
 		};
 		const onMouseLeave = (): void => {
@@ -101,13 +109,13 @@
 			});
 		};
 
-		node.addEventListener('mouseenter', onMouseEnter);
-		node.addEventListener('mouseleave', onMouseLeave);
+		link.addEventListener('mouseenter', onMouseEnter);
+		link.addEventListener('mouseleave', onMouseLeave);
 
 		return {
 			destroy() {
-				node.removeEventListener('mouseenter', onMouseEnter);
-				node.removeEventListener('mouseleave', onMouseLeave);
+				link.removeEventListener('mouseenter', onMouseEnter);
+				link.removeEventListener('mouseleave', onMouseLeave);
 				gsap.killTweensOf(ball);
 			}
 		};
@@ -135,15 +143,15 @@
 <section class="all-projects-section layout-block-inner">
 	<div class="all-projects-grid">
 		{#each projects as project, index (project.id)}
-			<a
+			<Link
 				class="featured-card all-project-card"
+				variant="secondary"
 				href={`/p/${project.id}`}
 				id={project.id}
 				aria-label={m.view_product({ product: project.title })}
-				data-sveltekit-reset="false"
-				use:productTilt
+				data-sveltekit-reset={false}
 			>
-				<div class="featured-image">
+				<div class="featured-image" use:productTilt>
 					<img src={project.image} alt={project.title} loading={index < 2 ? 'eager' : 'lazy'} />
 				</div>
 				<div class="featured-meta">
@@ -161,7 +169,7 @@
 						</span>
 					</h2>
 				</div>
-			</a>
+			</Link>
 		{/each}
 	</div>
 </section>
@@ -186,14 +194,14 @@
 <section class="featured-work layout-block-inner">
 	<div class="featured-grid">
 		{#each projects as project, index (project.id)}
-			<a
+			<Link
 				class="featured-card"
+				variant="secondary"
 				href={`/p/${project.id}`}
 				aria-label={m.view_product({ product: project.title })}
-				data-sveltekit-reset="false"
-				use:productTilt
+				data-sveltekit-reset={false}
 			>
-				<div class="featured-image">
+				<div class="featured-image" use:productTilt>
 					<img src={project.image} alt={project.title} loading="lazy" />
 				</div>
 				<div class="featured-meta">
@@ -211,18 +219,19 @@
 						</span>
 					</h2>
 				</div>
-			</a>
+			</Link>
 		{/each}
 	</div>
 
 	<div class="buttonContainer">
-		<a
+		<Link
 			class="btnPosnawr"
+			variant="secondary"
 			href="/p"
 			aria-label={m.all_projects()}
-			data-sveltekit-reset="false"
-			use:projectButton
+			data-sveltekit-reset={false}
 		>
+			<span class="project-button-behavior" use:projectButton aria-hidden="true"></span>
 			<span class="labelClassic">{m.all_projects()}</span>
 			<svg class="arrowClassic" viewBox="0 0 26 27" aria-hidden="true">
 				<path
@@ -230,7 +239,7 @@
 				/>
 			</svg>
 			<span class="ball" aria-hidden="true"></span>
-		</a>
+		</Link>
 	</div>
 </section>
 {/if}
@@ -398,11 +407,17 @@
 		perspective-origin: 50% 40%;
 	}
 
-	.featured-card {
+	:global(.featured-card) {
 		display: block;
 		min-width: 0;
 		color: var(--portfolio-ink);
+		font: inherit;
+		text-decoration: none;
 		transform-style: preserve-3d;
+	}
+
+	:global(.featured-card:hover) {
+		text-decoration: none;
 	}
 
 	.featured-image {
@@ -441,8 +456,8 @@
 			transform 0.45s cubic-bezier(0.2, 1, 0.3, 1);
 	}
 
-	.featured-card:hover .featured-arrow,
-	.featured-card:focus-visible .featured-arrow {
+	:global(.featured-card:hover) .featured-arrow,
+	:global(.featured-card:focus-visible) .featured-arrow {
 		width: 0.82em;
 		margin-inline-end: 0.16em;
 		opacity: 1;
@@ -492,7 +507,7 @@
 		perspective-origin: 50% 40%;
 	}
 
-	.all-project-card .featured-image {
+	:global(.all-project-card .featured-image) {
 		border-radius: calc(var(--portfolio-layout-columns-gap) * 0.7);
 		background: #101115;
 	}
@@ -507,7 +522,7 @@
 		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.07) var(--portfolio-surface);
 	}
 
-	.btnPosnawr {
+	:global(.btnPosnawr) {
 		position: relative;
 		display: flex;
 		height: 2.5vw;
@@ -519,9 +534,21 @@
 		background-color: var(--card);
 		padding: 0 1.25vw;
 		color: var(--portfolio-button-foreground);
+		text-decoration: none;
+		isolation: isolate;
 		box-shadow:
 			0 0.32vw 0.52vw rgb(0 0 0 / 4%),
 			0 0.12vw 0.22vw rgb(0 0 0 / 4%);
+	}
+
+	:global(.btnPosnawr .project-button-behavior) {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+
+	:global(.btnPosnawr:hover) {
+		text-decoration: none;
 	}
 
 	.labelClassic {
@@ -558,17 +585,17 @@
 			height 0.6s cubic-bezier(0.4, 0, 0.1, 1);
 	}
 
-	.btnPosnawr:hover .ball {
+	:global(.btnPosnawr:hover .ball) {
 		z-index: 1;
 		width: 25vw;
 		height: 25vw;
 	}
 
-	.btnPosnawr:hover .labelClassic {
+	:global(.btnPosnawr:hover .labelClassic) {
 		transform: translate3d(calc(var(--inline-direction) * var(--portfolio-layout-columns-gap) * -0.4), 0, 0);
 	}
 
-	.btnPosnawr:hover .arrowClassic {
+	:global(.btnPosnawr:hover .arrowClassic) {
 		transform: translate3d(calc(var(--inline-direction) * var(--portfolio-layout-columns-gap) * -1.3), 0, 0)
 			scaleX(var(--inline-direction)) rotate(-90deg);
 	}
@@ -665,12 +692,12 @@
 			width: clamp(2rem, 9vw, 3rem);
 		}
 
-		.all-project-card .featured-image {
+		:global(.all-project-card .featured-image) {
 			aspect-ratio: 1.35;
 			border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
 		}
 
-		.btnPosnawr {
+		:global(.btnPosnawr) {
 			height: 9vw;
 			padding: 0 4vw;
 		}
@@ -685,16 +712,16 @@
 			height: 2vw;
 		}
 
-		.btnPosnawr:hover .ball {
+		:global(.btnPosnawr:hover .ball) {
 			width: 80vw;
 			height: 80vw;
 		}
 
-		.btnPosnawr:hover .labelClassic {
+		:global(.btnPosnawr:hover .labelClassic) {
 			transform: translate3d(calc(var(--portfolio-layout-columns-gap) * -0.3), 0, 0);
 		}
 
-		.btnPosnawr:hover .arrowClassic {
+		:global(.btnPosnawr:hover .arrowClassic) {
 			transform: translate3d(calc(var(--portfolio-layout-columns-gap) * -1.2), 0, 0)
 				rotate(-90deg);
 		}
