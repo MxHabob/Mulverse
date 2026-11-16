@@ -24,6 +24,7 @@
 	onMount(() => {
 		if (prefersReducedMotion()) return;
 
+		const mobileLayout = window.matchMedia('(max-width: 811px)').matches;
 		gsap.registerPlugin(ScrollTrigger);
 		const context = gsap.context(() => {
 			gsap.set(statementPanel, { xPercent: 0, autoAlpha: 1 });
@@ -94,10 +95,10 @@
 					trigger: experience,
 					scroller: document.getElementById('main-content') ?? undefined,
 					start: 'top top',
-					end: () => `+=${window.innerHeight * 9}`,
+					end: () => `+=${window.innerHeight * (mobileLayout ? 4.5 : 9)}`,
 					pin: true,
 					pinSpacing: true,
-					scrub: 0.8,
+					scrub: mobileLayout ? 0.35 : 0.8,
 					anticipatePin: 1,
 					invalidateOnRefresh: true,
 					onUpdate: (trigger) => {
@@ -164,7 +165,12 @@
 	});
 </script>
 
-<section class="about-experience" bind:this={experience} aria-labelledby="about-title">
+<section
+	class="about-experience"
+	class:rtl={inlineDirection === -1}
+	bind:this={experience}
+	aria-labelledby="about-title"
+>
 	<div class="hero-backgrounds" aria-hidden="true">
 		<div class="hero-background hero-background--mist" bind:this={backgroundStages[0]}></div>
 		<div class="hero-background hero-background--glow" bind:this={backgroundStages[1]}></div>
@@ -288,7 +294,7 @@
 		z-index: 3;
 		inset-block-end: clamp(5rem, 10vh, 8rem);
 		inset-inline-start: var(--portfolio-layout-margin);
-		margin: 0 0 0 -0.055em;
+		margin-inline-start: -0.055em;
 		font-size: clamp(6rem, 19.5vw, 45rem);
 		font-weight: var(--portfolio-weight-semibold);
 		letter-spacing: -0.085em;
@@ -322,6 +328,7 @@
 		letter-spacing: var(--portfolio-tracking-heading);
 		line-height: 0.98;
 		text-transform: uppercase;
+		text-align: start;
 	}
 
 	.brand-inline {
@@ -357,6 +364,7 @@
 		font-size: var(--portfolio-type-lead);
 		font-weight: var(--portfolio-weight-medium);
 		line-height: var(--portfolio-leading-copy);
+		text-align: end;
 	}
 
 	.story-team {
@@ -397,6 +405,16 @@
 		clip-path: inset(50%);
 	}
 
+	.about-experience.rtl .story-statement,
+	.about-experience.rtl .story-detail-quote {
+		letter-spacing: 0;
+	}
+
+	.about-experience.rtl .story-detail-copy {
+		justify-self: start;
+		text-align: start;
+	}
+
 	@media (max-width: 811px) {
 		.about-experience {
 			min-height: 34rem;
@@ -404,21 +422,22 @@
 		}
 
 		.brand-title {
-			font-size: clamp(3.25rem, 19vw, 15rem);
+			inset-inline: 0;
+			width: 100%;
+			margin: 0;
+			font-size: clamp(3rem, 17.5vw, 8rem);
 			letter-spacing: -0.075em;
+			text-align: center;
 		}
 
 		.story-panel--statement {
-			inset-block-start: 36%;
+			inset-block-start: 16%;
 		}
 
 		.story-statement {
 			grid-column: 1 / -1;
-		}
-
-		.story-statement {
-			max-width: 18ch;
-			font-size: clamp(1.9rem, 8.5vw, 3.5rem);
+			max-width: 10ch;
+			font-size: clamp(1.75rem, 8vw, 3.25rem);
 		}
 
 		.story-panel--detail {
@@ -437,9 +456,14 @@
 		}
 
 		.story-detail-copy {
+			width: 100%;
 			max-width: 28rem;
 		}
 
+		.scroll-cue {
+			inset-inline: 0;
+			text-align: center;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

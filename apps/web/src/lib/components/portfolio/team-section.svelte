@@ -21,6 +21,8 @@
 	let cursorDirection = $state<'previous' | 'next'>('next');
 	let slideDirection = $state<1 | -1>(1);
 	let hasMounted = $state(false);
+	let swipeOrigin: { x: number; y: number } | null = null;
+	let suppressNavigationClick = false;
 	let stage: HTMLDivElement;
 	let navigationButton: HTMLButtonElement;
 	let restingCursorX = 0;
@@ -120,6 +122,38 @@
 		selectMember(cursorDirection === 'next' ? 1 : -1);
 	}
 
+	function startSwipe(event: PointerEvent): void {
+		if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
+		swipeOrigin = { x: event.clientX, y: event.clientY };
+	}
+
+	function finishSwipe(event: PointerEvent): void {
+		if (!swipeOrigin) return;
+
+		const deltaX = event.clientX - swipeOrigin.x;
+		const deltaY = event.clientY - swipeOrigin.y;
+		swipeOrigin = null;
+		if (Math.abs(deltaX) < 48 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.2) return;
+
+		suppressNavigationClick = true;
+		window.setTimeout(() => {
+			suppressNavigationClick = false;
+		}, 350);
+		selectMember(deltaX * inlineDirection < 0 ? 1 : -1);
+	}
+
+	function cancelSwipe(): void {
+		swipeOrigin = null;
+	}
+
+	function handleNavigationClick(): void {
+		if (suppressNavigationClick) {
+			suppressNavigationClick = false;
+			return;
+		}
+		navigateFromCursor();
+	}
+
 	function handleNavigationKeydown(event: KeyboardEvent): void {
 		if (event.key === 'ArrowLeft') {
 			event.preventDefault();
@@ -150,6 +184,7 @@
 
 <section
 	class="team-section"
+	class:rtl={inlineDirection === -1}
 	aria-labelledby="team-title"
 	onpointerenter={() => {
 		pointerInside = true;
@@ -187,6 +222,9 @@
 		bind:this={stage}
 		role="group"
 		aria-label={m.team_title()}
+		onpointerdown={startSwipe}
+		onpointerup={finishSwipe}
+		onpointercancel={cancelSwipe}
 		onpointerenter={updateCursor}
 		onpointermove={updateCursor}
 		onpointerleave={resetCursor}
@@ -210,7 +248,7 @@
 					<span>{memberMark}</span>
 				</div>
 				<div class="team-member">
-					<p class="team-member-label" aria-hidden="true">MULVERSE / PEOPLE</p>
+					<p class="team-member-label" aria-hidden="true">{m.team_member_label()}</p>
 					<h3><TextEncoder text={activeMemberName} active={isActive} /></h3>
 					<p class="team-role"><TextEncoder text={activeMemberRole} active={isActive} /></p>
 					<div class="team-rule" aria-hidden="true">
@@ -235,7 +273,7 @@
 			onfocus={() => (cursorVisible = true)}
 			onblur={() => (cursorVisible = false)}
 			onkeydown={handleNavigationKeydown}
-			onclick={navigateFromCursor}
+			onclick={handleNavigationClick}
 		>
 			<svg
 				class:previous={cursorDirection === 'previous'}
@@ -383,6 +421,13 @@
 		text-transform: uppercase;
 	}
 
+	.team-section.rtl .team-member h3,
+	.team-section.rtl .team-role,
+	.team-section.rtl .team-copy {
+		letter-spacing: 0;
+		text-align: start;
+	}
+
 	.team-rule {
 		position: relative;
 		width: calc(var(--portfolio-layout-columns-gap) * 9);
@@ -516,6 +561,7 @@
 		padding: calc(var(--portfolio-nav-height) + clamp(4.5rem, 6.8vw, 7rem))
 			clamp(2rem, 5vw, 5.25rem) calc(var(--portfolio-layout-columns-gap) * 2);
 		background: transparent;
+		box-shadow: none;
 	}
 
 	.team-section::before,
@@ -786,27 +832,51 @@
 		}
 
 		.team-header {
-			grid-template-columns: minmax(0, 1fr) auto;
-			column-gap: clamp(0.75rem, 3vw, 1.5rem);
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: auto auto auto;
+			row-gap: 0.75rem;
 		}
 
 		.team-index {
 			grid-column: 1;
+			grid-row: 2;
 			font-size: var(--portfolio-type-meta);
 		}
 
 		.team-progress {
-			display: none;
+			display: flex;
+			grid-column: 1;
+			grid-row: 3;
+			gap: 0.25rem;
+			width: 100%;
+			margin-top: 0;
+		}
+
+		.team-progress span {
+			width: auto;
+			height: 2px;
+			flex: 1;
+		}
+
+		.team-progress span.active {
+			height: 3px;
 		}
 
 		.team-header h2 {
-			grid-column: 2;
-			font-size: clamp(2.25rem, 9vw, 3.25rem);
-			letter-spacing: 0.2em;
+			grid-column: 1;
+			grid-row: 1;
+			justify-self: start;
+			font-size: clamp(3rem, 15vw, 5.5rem);
+			letter-spacing: 0.15em;
+		}
+
+		.team-section.rtl .team-header h2 {
+			letter-spacing: 0;
 		}
 
 		.team-stage {
 			min-height: 0;
+			touch-action: pan-y;
 		}
 
 		.team-visual {
@@ -839,11 +909,20 @@
 
 		.team-navigation {
 			width: clamp(4.25rem, 17vw, 5.5rem);
+			touch-action: pan-y;
 		}
 
 		@media (hover: none) {
-			.team-navigation {
+			.team-navigation,
+			.team-navigation.visible {
+				opacity: 0;
+				pointer-events: none;
 				transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+			}
+
+			.team-navigation:focus-visible {
+				opacity: 1;
+				pointer-events: auto;
 			}
 		}
 	}

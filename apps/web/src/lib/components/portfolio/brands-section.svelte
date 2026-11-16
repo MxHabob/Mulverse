@@ -1,0 +1,218 @@
+<script lang="ts">
+	import { partnerBrands } from '@mulverse/content/company';
+	import { m } from '#lib/paraglide/messages.js';
+
+	const rows = [
+		{ id: 'first', brands: partnerBrands, reverse: false },
+		{ id: 'second', brands: [...partnerBrands].reverse(), reverse: true }
+	] as const;
+</script>
+
+<section class="brands-section" id="brands" aria-labelledby="brands-heading">
+	<div class="brands-intro layout-grid-inner">
+		<h2 id="brands-heading">{m.brands_heading()}</h2>
+		<p>{m.brands_description()}</p>
+	</div>
+
+	<div class="brand-marquees" aria-hidden="true" dir="ltr">
+		{#each rows as row (row.id)}
+			<div class="brand-row">
+				<div class="brand-track" class:reverse={row.reverse}>
+					<div class="brand-set">
+						{#each row.brands as brand (brand.id)}
+							<div class="brand-logo">
+								<img src={brand.src} alt="" loading="lazy" decoding="async" />
+							</div>
+						{/each}
+					</div>
+					<div class="brand-set" aria-hidden="true">
+						{#each row.brands as brand (`${row.id}-${brand.id}`)}
+							<div class="brand-logo">
+								<img src={brand.src} alt="" loading="lazy" decoding="async" />
+							</div>
+						{/each}
+					</div>
+				</div>
+			</div>
+		{/each}
+	</div>
+
+	<ul class="visually-hidden" aria-label={m.brands_heading()}>
+		{#each partnerBrands as brand (brand.id)}
+			<li>{brand.name}</li>
+		{/each}
+	</ul>
+</section>
+
+<style>
+	.brands-section {
+		display: flex;
+		min-height: 100svh;
+		flex-direction: column;
+		justify-content: space-between;
+		overflow: hidden;
+		padding-block: clamp(4rem, 7vw, 7rem);
+		background: var(--portfolio-fluid-background);
+		color: var(--portfolio-white);
+	}
+
+	.brands-intro {
+		display: grid;
+		grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
+		align-items: start;
+		gap: var(--portfolio-layout-columns-gap);
+	}
+
+	.brands-intro h2 {
+		grid-column: 1 / 12;
+		margin: 0;
+		font-size: clamp(3rem, 6.4vw, 7rem);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: -0.055em;
+		line-height: 0.9;
+		text-transform: uppercase;
+	}
+
+	.brands-intro p {
+		grid-column: 13 / -1;
+		justify-self: end;
+		max-width: 20rem;
+		margin: 0;
+		font-size: var(--portfolio-type-label);
+		letter-spacing: var(--portfolio-tracking-label);
+		line-height: var(--portfolio-leading-copy);
+	}
+
+	.brand-marquees {
+		display: grid;
+		gap: clamp(3rem, 7vw, 7rem);
+		margin-top: clamp(4rem, 8vw, 8rem);
+	}
+
+	.brand-row {
+		overflow: hidden;
+		mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+	}
+
+	.brand-track {
+		display: flex;
+		width: max-content;
+		animation: brand-marquee 48s linear infinite;
+	}
+
+	.brand-track.reverse {
+		animation-duration: 56s;
+		animation-direction: reverse;
+	}
+
+	.brand-row:hover .brand-track {
+		animation-play-state: paused;
+	}
+
+	.brand-set {
+		display: flex;
+		flex: 0 0 auto;
+		align-items: center;
+		gap: clamp(3rem, 7vw, 8rem);
+		padding-inline: clamp(2rem, 4vw, 4rem);
+	}
+
+	.brand-logo {
+		display: grid;
+		width: clamp(8rem, 12vw, 14rem);
+		height: clamp(4rem, 7vw, 6.5rem);
+		flex: 0 0 auto;
+		place-items: center;
+	}
+
+	.brand-logo img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		filter: grayscale(1) brightness(0) invert(1);
+		opacity: 0.78;
+		transition: opacity 250ms ease;
+	}
+
+	.brand-logo img:hover {
+		opacity: 1;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	@keyframes brand-marquee {
+		from {
+			transform: translateX(0);
+		}
+
+		to {
+			transform: translateX(-50%);
+		}
+	}
+
+	@media (max-width: 811px) {
+		.brands-section {
+			min-height: 100svh;
+			padding-block: 4rem;
+		}
+
+		.brands-intro {
+			grid-template-columns: 1fr;
+			gap: 1.5rem;
+		}
+
+		.brands-intro h2 {
+			grid-column: 1;
+			font-size: clamp(2.75rem, 10vw, 5rem);
+		}
+
+		.brands-intro p {
+			grid-column: 1;
+			justify-self: start;
+		}
+
+		.brand-marquees {
+			gap: 3rem;
+			margin-top: 5rem;
+		}
+
+		.brand-set {
+			gap: 2.5rem;
+		}
+
+		.brand-logo {
+			width: 8rem;
+			height: 4rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.brand-row {
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+
+		.brand-row::-webkit-scrollbar {
+			display: none;
+		}
+
+		.brand-track {
+			animation: none;
+		}
+
+		.brand-set[aria-hidden='true'] {
+			display: none;
+		}
+	}
+</style>

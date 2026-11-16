@@ -2,6 +2,8 @@
 	import SeoHead from '#lib/components/seo-head.svelte';
 	import { mulverse } from '@mulverse/content/company';
 	import AboutScrollStory from '#lib/components/portfolio/about-scroll-story.svelte';
+	import AwardsSection from '#lib/components/portfolio/awards-section.svelte';
+	import BrandsSection from '#lib/components/portfolio/brands-section.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 </script>
 
@@ -13,6 +15,8 @@
 
 <div id="top" class="about-page">
 	<AboutScrollStory />
+	<BrandsSection />
+	<AwardsSection />
 </div>
 
 <style>

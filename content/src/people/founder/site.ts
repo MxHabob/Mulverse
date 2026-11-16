@@ -1,13 +1,6 @@
-export const brands = [
-    { name: 'oxxio', src: '/assets/Brand Logos SVG/oxxio-logo.svg' },
-    { name: 'hema', src: '/assets/Brand Logos SVG/hema-logo.svg' },
-    { name: 'kfc', src: '/assets/Brand Logos SVG/kfc-logo.svg' },
-    { name: 'swapfiets', src: '/assets/Brand Logos SVG/swapfiets-logo.svg' },
-    { name: 'anwb', src: '/assets/Brand Logos SVG/anwb-logo.svg' },
-    { name: 'netflix', src: '/assets/Brand Logos SVG/netflix-logo.svg' },
-    { name: 'ace-tate', src: '/assets/Brand Logos SVG/ace-tate-logo.svg' },
-    { name: 'getir', src: '/assets/Brand Logos SVG/getir-logo.svg' },
-];
+import { partnerBrands } from '../../company/brands';
+
+export const brands = partnerBrands.map(({ id, src }) => ({ name: id, src }));
 
 export const colors = [
     'var(--color-green)', 'var(--color-lightblue)', 'var(--color-darkblue)',
