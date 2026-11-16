@@ -72,7 +72,10 @@ describe('interaction system', () => {
 		const resumeMock = vi.fn();
 		const createOscillatorMock = vi.fn(() => ({
 			type: 'sine' as OscillatorType,
-			frequency: { setValueAtTime: vi.fn() },
+			frequency: {
+				setValueAtTime: vi.fn(),
+				exponentialRampToValueAtTime: vi.fn()
+			},
 			connect: vi.fn(),
 			start: vi.fn(),
 			stop: vi.fn()
@@ -110,13 +113,17 @@ describe('interaction system', () => {
 
 	it('plays interaction cues at an audible gain above the ambient music level', () => {
 		const rampTo = vi.fn();
+		const frequencyRamp = vi.fn();
 		class MockAudioContext {
 			state = 'running';
 			currentTime = 0;
 			destination = {};
 			createOscillator = vi.fn(() => ({
 				type: 'sine' as OscillatorType,
-				frequency: { setValueAtTime: vi.fn() },
+				frequency: {
+					setValueAtTime: vi.fn(),
+					exponentialRampToValueAtTime: frequencyRamp
+				},
 				connect: vi.fn(),
 				start: vi.fn(),
 				stop: vi.fn()
@@ -138,5 +145,12 @@ describe('interaction system', () => {
 		system.emit('click', { userInitiated: true });
 
 		expect(rampTo.mock.calls[0][0]).toBeGreaterThan(0.2);
+		expect(rampTo.mock.calls[0][0]).toBeLessThan(0.27);
+
+		system.emit('hover');
+
+		expect(frequencyRamp).toHaveBeenCalledWith(860, 0.045);
+		expect(rampTo.mock.calls[2][0]).toBeLessThan(rampTo.mock.calls[0][0]);
+		expect(rampTo.mock.calls[2][0]).toBeGreaterThan(0.2);
 	});
 });

@@ -7,8 +7,17 @@ export type SoundOptions = {
 	events?: Partial<Record<SoundEvent, boolean>>;
 };
 
-const soundProfiles: Record<SoundEvent, { frequency: number; duration: number; waveform: OscillatorType }> = {
-	hover: { frequency: 920, duration: 0.032, waveform: 'sine' },
+const soundProfiles: Record<
+	SoundEvent,
+	{
+		frequency: number;
+		endFrequency?: number;
+		gain?: number;
+		duration: number;
+		waveform: OscillatorType;
+	}
+> = {
+	hover: { frequency: 720, endFrequency: 860, gain: 0.95, duration: 0.045, waveform: 'sine' },
 	focus: { frequency: 720, duration: 0.04, waveform: 'sine' },
 	press: { frequency: 260, duration: 0.04, waveform: 'sine' },
 	click: { frequency: 560, duration: 0.06, waveform: 'triangle' },
@@ -64,10 +73,16 @@ export function createSoundSystem(options: SoundOptions = {}) {
 		const oscillator = context.createOscillator();
 		const gain = context.createGain();
 		const startAt = context.currentTime;
-		const peak = volume * 0.42;
+		const peak = volume * 0.30 * (profile.gain ?? 1);
 
 		oscillator.type = profile.waveform;
 		oscillator.frequency.setValueAtTime(profile.frequency, startAt);
+		if (profile.endFrequency) {
+			oscillator.frequency.exponentialRampToValueAtTime(
+				profile.endFrequency,
+				startAt + profile.duration
+			);
+		}
 		gain.gain.setValueAtTime(0.0001, startAt);
 		gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), startAt + 0.006);
 		gain.gain.exponentialRampToValueAtTime(0.0001, startAt + profile.duration);
