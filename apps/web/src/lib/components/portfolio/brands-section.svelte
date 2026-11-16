@@ -49,10 +49,11 @@
 		display: flex;
 		min-height: 100svh;
 		flex-direction: column;
-		justify-content: space-between;
+		justify-content: flex-start;
 		overflow: hidden;
-		padding-block: clamp(4rem, 7vw, 7rem);
+		padding-block: clamp(3rem, 5vw, 5rem);
 		background: var(--portfolio-fluid-background);
+		box-shadow: none;
 		color: var(--portfolio-white);
 	}
 
@@ -66,7 +67,7 @@
 	.brands-intro h2 {
 		grid-column: 1 / 12;
 		margin: 0;
-		font-size: clamp(3rem, 6.4vw, 7rem);
+		font-size: clamp(3rem, 5vw, 5rem);
 		font-weight: var(--portfolio-weight-medium);
 		letter-spacing: -0.055em;
 		line-height: 0.9;
@@ -76,17 +77,18 @@
 	.brands-intro p {
 		grid-column: 13 / -1;
 		justify-self: end;
-		max-width: 20rem;
+		max-width: 16rem;
 		margin: 0;
-		font-size: var(--portfolio-type-label);
-		letter-spacing: var(--portfolio-tracking-label);
-		line-height: var(--portfolio-leading-copy);
+		font-size: clamp(0.75rem, 0.85vw, 1rem);
+		letter-spacing: 0.02em;
+		line-height: 1.35;
+		text-transform: uppercase;
 	}
 
 	.brand-marquees {
 		display: grid;
-		gap: clamp(3rem, 7vw, 7rem);
-		margin-top: clamp(4rem, 8vw, 8rem);
+		gap: clamp(8rem, 11vw, 12rem);
+		margin-top: clamp(6rem, 8vw, 8rem);
 	}
 
 	.brand-row {
@@ -113,24 +115,29 @@
 		display: flex;
 		flex: 0 0 auto;
 		align-items: center;
-		gap: clamp(3rem, 7vw, 8rem);
+		gap: clamp(3rem, 6vw, 7rem);
 		padding-inline: clamp(2rem, 4vw, 4rem);
 	}
 
 	.brand-logo {
-		display: grid;
-		width: clamp(8rem, 12vw, 14rem);
-		height: clamp(4rem, 7vw, 6.5rem);
+		position: relative;
+		width: clamp(7rem, 9.5vw, 11rem);
+		height: clamp(3.25rem, 3.5vw, 4rem);
 		flex: 0 0 auto;
-		place-items: center;
+		overflow: hidden;
 	}
 
 	.brand-logo img {
+		position: absolute;
+		inset: 0;
 		display: block;
 		width: 100%;
 		height: 100%;
-		object-fit: contain;
-		filter: grayscale(1) brightness(0) invert(1);
+		min-width: 0;
+		min-height: 0;
+		object-fit: cover;
+		object-position: center;
+		filter: grayscale(1);
 		opacity: 0.78;
 		transition: opacity 250ms ease;
 	}
@@ -193,25 +200,25 @@
 
 		.brand-logo {
 			width: 8rem;
-			height: 4rem;
+			height: 3rem;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.brand-row {
+		:global(html:not([data-motion='always'])) .brand-row {
 			overflow-x: auto;
 			scrollbar-width: none;
 		}
 
-		.brand-row::-webkit-scrollbar {
+		:global(html:not([data-motion='always'])) .brand-row::-webkit-scrollbar {
 			display: none;
 		}
 
-		.brand-track {
+		:global(html:not([data-motion='always'])) .brand-track {
 			animation: none;
 		}
 
-		.brand-set[aria-hidden='true'] {
+		:global(html:not([data-motion='always'])) .brand-set[aria-hidden='true'] {
 			display: none;
 		}
 	}
