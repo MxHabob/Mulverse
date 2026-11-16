@@ -289,6 +289,7 @@
 <header
 	bind:this={header}
 	class="site-header"
+	class:has-dark-backdrop={page.route.id === '/about'}
 >
 	<div class="inner-header">
 		<Link
@@ -550,6 +551,12 @@
 		font-size: var(--portfolio-type-nav);
 		font-weight: var(--portfolio-weight-bold);
 		line-height: var(--portfolio-leading-heading);
+	}
+
+	.site-header.has-dark-backdrop :global(.wordmark-link),
+	.site-header.has-dark-backdrop :global(.wordmark-link:hover),
+	.site-header.has-dark-backdrop :global(.wordmark-title) {
+		color: var(--portfolio-white);
 	}
 
 	.right-container {

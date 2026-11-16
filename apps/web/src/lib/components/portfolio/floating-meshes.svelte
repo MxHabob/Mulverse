@@ -5,12 +5,31 @@
 	let host: HTMLDivElement;
 
 	onMount(() => {
-		try {
-			return createFloatingMeshScene(host);
-		} catch (error) {
-			console.error('[FloatingMeshes] WebGL is unavailable; the hero background remains visible.', error);
-			return;
+		const mobileMedia = window.matchMedia('(max-width: 811px)');
+		let disposeScene = mountScene();
+
+		function mountScene(): () => void {
+			try {
+				return createFloatingMeshScene(host, mobileMedia.matches);
+			} catch (error) {
+				console.error(
+					'[FloatingMeshes] WebGL is unavailable; the hero background remains visible.',
+					error
+				);
+				return () => {};
+			}
 		}
+
+		const onViewportChange = (): void => {
+			disposeScene();
+			disposeScene = mountScene();
+		};
+		mobileMedia.addEventListener('change', onViewportChange);
+
+		return () => {
+			mobileMedia.removeEventListener('change', onViewportChange);
+			disposeScene();
+		};
 	});
 </script>
 

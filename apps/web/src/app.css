@@ -59,8 +59,8 @@
 	--portfolio-mesh-accent-2: #a899ae;
 	--portfolio-mesh-accent-3: #c5bcc6;
 	--portfolio-mesh-accent-4: #5e5263;
-	--portfolio-layout-margin: max(5vw, 40px);
-	--portfolio-layout-columns-gap: 4vw;
+	--portfolio-layout-margin: max(4vw, 32px);
+	--portfolio-layout-columns-gap: 5.4187192118vw;
 	--portfolio-layout-padding-block: 22.5px;
 	--portfolio-nav-height: clamp(2.75rem, 3.1vw, 3.5rem);
 	--portfolio-font-primary: 'Inter Variable', sans-serif;
@@ -272,22 +272,22 @@ section {
 
 @media (max-width: 400px) {
 	:root {
-		--portfolio-layout-margin: 15px;
+		--portfolio-layout-margin: 12px;
 		--portfolio-layout-padding-block: 13.5px;
 	}
 }
 
 @media (min-width: 812px) {
 	:root {
-		--portfolio-layout-margin: max(5vw, 40px);
-		--portfolio-layout-columns-gap: 2vw;
+		--portfolio-layout-margin: max(4vw, 32px);
+		--portfolio-layout-columns-gap: 1.3888888889vw;
 		--portfolio-layout-padding-block: clamp(27px, 3.6vw, 45px);
 	}
 }
 
 @media (max-width: 811px) {
 	:root {
-		--portfolio-layout-margin: 25px;
+		--portfolio-layout-margin: 20px;
 		--portfolio-nav-height: clamp(2.5rem, 8vw, 3.25rem);
 		--portfolio-type-display: clamp(2.125rem, 9.4vw, 4.5rem);
 		--portfolio-type-hero: clamp(1.75rem, 7.6vw, 3.5rem);
