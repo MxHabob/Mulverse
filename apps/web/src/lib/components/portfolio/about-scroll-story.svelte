@@ -14,12 +14,10 @@
 	let sceneProgress = $state(0);
 	let experience: HTMLElement;
 	let heroTitle: HTMLDivElement;
-	let topline: HTMLDivElement;
 	let statementPanel: HTMLDivElement;
 	let inlineBrand: HTMLSpanElement;
 	let detailPanel: HTMLDivElement;
 	let teamPanel: HTMLDivElement;
-	let progressFill: HTMLSpanElement;
 	let scrollCue: HTMLDivElement;
 	let backgroundStages: (HTMLDivElement | undefined)[] = [];
 
@@ -42,17 +40,21 @@
 				const titleBounds = heroTitle.getBoundingClientRect();
 				const brandBounds = inlineBrand.getBoundingClientRect();
 				gsap.set(statementPanel, { xPercent: panelX, autoAlpha: panelOpacity });
-				if (!titleBounds.width || !brandBounds.width) {
+				if (!titleBounds.width || !titleBounds.height || !brandBounds.width || !brandBounds.height) {
 					throw new Error('About scroll story brand targets have no measurable size.');
 				}
 
+				const scale = brandBounds.width / titleBounds.width;
 				return {
 					x:
 						inlineDirection === 1
 							? brandBounds.left - titleBounds.left
 							: brandBounds.right - titleBounds.right,
-					y: brandBounds.top - titleBounds.top,
-					scale: brandBounds.width / titleBounds.width
+					y:
+						brandBounds.top +
+						(brandBounds.height - titleBounds.height * scale) / 2 -
+						titleBounds.top,
+					scale
 				};
 			};
 			const teamHeader = teamPanel.querySelector<HTMLElement>('.team-header');
@@ -106,22 +108,21 @@
 			});
 
 			timeline
-				.to(progressFill, { scaleX: 1, duration: 1 }, 0)
 				.to(
 					heroTitle,
 					{
 						x: () => getBrandTransform().x,
 						y: () => getBrandTransform().y,
 						scale: () => getBrandTransform().scale,
-						duration: 0.22
+						duration: 0.26
 					},
 					0.08
 				)
 				.to(statementPanel, { xPercent: 0, autoAlpha: 1, duration: 0.22 }, 0.08)
 				.to(backgroundStages[0], { opacity: 0.9, duration: 0.2 }, 0.12)
-				.to(inlineBrand, { autoAlpha: 1, duration: 0.01 }, 0.31)
-				.to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.31)
-				.to(statementPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, 0.34)
+				.to(inlineBrand, { autoAlpha: 1, duration: 0.01 }, 0.35)
+				.to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.36)
+				.to(statementPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, 0.39)
 				.to(backgroundStages[0], { opacity: 0.3, duration: 0.2 }, 0.39)
 				.to(backgroundStages[1], { opacity: 0.85, duration: 0.22 }, 0.42)
 				.to(detailPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, 0.61)
@@ -129,8 +130,7 @@
 				.to(backgroundStages[0], { opacity: 0, duration: 0.16 }, 0.55)
 				.to(backgroundStages[1], { opacity: 0.32, duration: 0.2 }, 0.63)
 				.to(backgroundStages[2], { opacity: 0.76, duration: 0.22 }, 0.63)
-				.to(topline, { autoAlpha: 0, duration: 0.1 }, 0.68)
-				.to(scrollCue, { autoAlpha: 0, duration: 0.1 }, 0.7)
+				.to(scrollCue, { autoAlpha: 0, duration: 0.025 }, 0.025)
 				.to(teamPanel, { autoAlpha: 1, duration: 0.06 }, 0.71)
 				.to(teamTextTargets, { xPercent: 0, autoAlpha: 1, duration: 0.14, stagger: 0.045 }, 0.77)
 				.to(
@@ -169,23 +169,17 @@
 		<AboutHeroScene progress={sceneProgress} />
 	</div>
 
-	<div class="hero-topline" bind:this={topline}>
-		<p class="hero-category">{m.company_category()}</p>
-		<p class="hero-index">01</p>
-	</div>
-
 	<div class="brand-title" bind:this={heroTitle} aria-hidden="true">{mulverse.name}</div>
 	<h1 class="visually-hidden" id="about-title">{m.about_page_title({ company: mulverse.name })}</h1>
 
 	<div class="story-panel story-panel--statement" bind:this={statementPanel}>
-		<p class="story-kicker">{m.company_category()}</p>
 		<p class="story-statement">
-			<span class="brand-inline" bind:this={inlineBrand}>{mulverse.name}</span>{m.about_story_suffix()}
+			{m.about_story_prefix()}<span class="brand-inline" bind:this={inlineBrand}>{mulverse.name}</span>{m.about_story_suffix()}
 		</p>
 	</div>
 
 	<div class="story-panel story-panel--detail" bind:this={detailPanel}>
-		<p class="story-detail-quote">{m.company_vision()}</p>
+		<p class="story-detail-quote">{m.about_story_support()}</p>
 		<p class="story-detail-copy">{m.about_description()}</p>
 	</div>
 
@@ -194,10 +188,7 @@
 	</div>
 
 	<div class="scroll-cue" bind:this={scrollCue}>
-		<span>{m.hero_scroll_down()}</span>
-		<span class="scroll-progress" aria-hidden="true">
-			<span bind:this={progressFill} class="scroll-progress-fill"></span>
-		</span>
+		<span>{m.about_scroll_to_explore()}</span>
 	</div>
 </section>
 
@@ -287,36 +278,13 @@
 		transform-origin: center;
 	}
 
-	.hero-topline {
-		position: absolute;
-		z-index: 4;
-		inset-block-start: calc(var(--portfolio-nav-height) + var(--portfolio-layout-columns-gap) * 2);
-		inset-inline: var(--portfolio-layout-margin);
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: var(--portfolio-layout-columns-gap);
-	}
-
-	.hero-category,
-	.hero-index {
-		margin: 0;
-		font-size: var(--portfolio-type-label);
-		letter-spacing: var(--portfolio-tracking-label);
-		text-transform: uppercase;
-	}
-
-	.hero-index {
-		color: var(--portfolio-mesh-accent-2);
-	}
-
 	.brand-title {
 		position: absolute;
 		z-index: 3;
-		inset-block-end: calc(var(--portfolio-layout-columns-gap) * 2);
+		inset-block-end: clamp(5rem, 10vh, 8rem);
 		inset-inline-start: var(--portfolio-layout-margin);
 		margin: 0 0 0 -0.055em;
-		font-size: clamp(4.25rem, 16.4vw, 18rem);
+		font-size: clamp(6rem, 19.5vw, 45rem);
 		font-weight: var(--portfolio-weight-semibold);
 		letter-spacing: -0.085em;
 		line-height: 0.76;
@@ -334,34 +302,27 @@
 	}
 
 	.story-panel--statement {
-		inset-block-start: 24%;
+		inset-block-start: 53%;
 		display: grid;
 		grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
 		column-gap: var(--portfolio-layout-columns-gap);
 	}
 
-	.story-kicker {
-		grid-column: 2 / 6;
-		margin: 0 0 calc(var(--portfolio-layout-columns-gap) * 0.8);
-		font-size: var(--portfolio-type-label);
-		letter-spacing: var(--portfolio-tracking-label);
-		text-transform: uppercase;
-	}
-
 	.story-statement {
-		grid-column: 2 / 14;
-		max-width: 15ch;
+		grid-column: 1 / 14;
+		max-width: 20ch;
 		margin: 0;
-		font-size: clamp(2.6rem, 7.3vw, 8rem);
+		font-size: clamp(2rem, 4vw, 4.5rem);
 		font-weight: var(--portfolio-weight-medium);
 		letter-spacing: var(--portfolio-tracking-heading);
 		line-height: 0.98;
+		text-transform: uppercase;
 	}
 
 	.brand-inline {
 		display: inline-block;
 		font-weight: var(--portfolio-weight-semibold);
-		letter-spacing: -0.06em;
+		letter-spacing: -0.085em;
 		white-space: nowrap;
 	}
 
@@ -375,9 +336,9 @@
 
 	.story-detail-quote {
 		grid-column: 2 / 11;
-		max-width: 15ch;
+		max-width: 22ch;
 		margin: 0;
-		font-size: clamp(2.5rem, 6.2vw, 7rem);
+		font-size: clamp(1.75rem, 3.8vw, 4.25rem);
 		font-weight: var(--portfolio-weight-medium);
 		letter-spacing: var(--portfolio-tracking-heading);
 		line-height: 1.05;
@@ -413,32 +374,12 @@
 	.scroll-cue {
 		position: absolute;
 		z-index: 5;
-		inset-block-end: calc(var(--portfolio-layout-columns-gap) * 1.5);
+		inset-block-end: clamp(1.5rem, 4vh, 2.5rem);
 		inset-inline-end: var(--portfolio-layout-margin);
-		display: flex;
-		width: min(100%, 16rem);
-		flex-direction: column;
-		align-items: center;
-		font-size: var(--portfolio-type-label);
-		letter-spacing: var(--portfolio-tracking-label);
+		font-size: clamp(0.875rem, 1.3vw, 1.125rem);
+		letter-spacing: 0.04em;
+		white-space: nowrap;
 		text-transform: uppercase;
-	}
-
-	.scroll-progress {
-		width: 100%;
-		height: 1px;
-		margin-top: calc(var(--portfolio-layout-columns-gap) * 0.45);
-		overflow: hidden;
-		background: color-mix(in srgb, var(--portfolio-white) 28%, transparent);
-	}
-
-	.scroll-progress-fill {
-		display: block;
-		width: 100%;
-		height: 100%;
-		background: var(--portfolio-white);
-		transform: scaleX(0);
-		transform-origin: var(--inline-start) center;
 	}
 
 	.visually-hidden {
@@ -457,27 +398,22 @@
 			padding-top: calc(var(--portfolio-nav-height) + var(--portfolio-layout-columns-gap) * 1.5);
 		}
 
-		.hero-topline {
-			inset-block-start: calc(var(--portfolio-nav-height) + var(--portfolio-layout-columns-gap) * 1.5);
-		}
-
 		.brand-title {
-			font-size: clamp(3.25rem, 15.5vw, 8rem);
+			font-size: clamp(3.25rem, 19vw, 15rem);
 			letter-spacing: -0.075em;
 		}
 
 		.story-panel--statement {
-			inset-block-start: 29%;
+			inset-block-start: 36%;
 		}
 
-		.story-kicker,
 		.story-statement {
 			grid-column: 1 / -1;
 		}
 
 		.story-statement {
-			max-width: 13ch;
-			font-size: clamp(2.35rem, 10.5vw, 5rem);
+			max-width: 18ch;
+			font-size: clamp(1.9rem, 8.5vw, 3.5rem);
 		}
 
 		.story-panel--detail {
@@ -492,7 +428,7 @@
 		}
 
 		.story-detail-quote {
-			font-size: clamp(2.4rem, 9.5vw, 4.5rem);
+			font-size: clamp(1.75rem, 7.5vw, 3rem);
 		}
 
 		.story-detail-copy {
@@ -512,7 +448,6 @@
 			padding-block: calc(var(--portfolio-nav-height) + var(--portfolio-layout-columns-gap) * 2);
 		}
 
-		:global(html:not([data-motion='always'])) .hero-topline,
 		:global(html:not([data-motion='always'])) .brand-title,
 		:global(html:not([data-motion='always'])) .story-panel,
 		:global(html:not([data-motion='always'])) .story-team {

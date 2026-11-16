@@ -509,10 +509,9 @@
 	.team-section {
 		position: relative;
 		isolation: isolate;
-		display: grid;
+		display: block;
 		height: 100%;
 		min-height: 100%;
-		grid-template-rows: auto minmax(0, 1fr);
 		overflow: hidden;
 		padding: calc(var(--portfolio-nav-height) + clamp(4.5rem, 6.8vw, 7rem))
 			clamp(2rem, 5vw, 5.25rem) calc(var(--portfolio-layout-columns-gap) * 2);
@@ -564,6 +563,8 @@
 	}
 
 	.team-header {
+		position: relative;
+		z-index: 4;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(5rem, 12vw) minmax(0, 1fr);
 		align-items: start;
@@ -604,9 +605,11 @@
 	}
 
 	.team-stage {
-		grid-row: 2;
+		position: absolute;
+		z-index: 1;
+		inset: 0;
 		min-height: 0;
-		margin: clamp(1rem, 3svh, 2rem) 0 0;
+		margin: 0;
 		overflow: visible;
 	}
 
@@ -616,42 +619,42 @@
 	}
 
 	.team-visual {
-		inset: 4% 18% 7%;
+		inset: 0;
 		display: grid;
 		place-items: center;
-		border-radius: 50%;
+		border-radius: 0;
 		background:
 			radial-gradient(
 				ellipse at 48% 46%,
-				color-mix(in srgb, var(--portfolio-mesh-accent-2) 14%, transparent),
+				color-mix(in srgb, var(--portfolio-mesh-accent-2) 18%, transparent),
 				transparent 55%
 			),
 			repeating-linear-gradient(
 				0deg,
 				transparent 0,
-				transparent 2.4rem,
-				color-mix(in srgb, var(--portfolio-white) 3%, transparent) 2.45rem,
-				transparent 2.5rem
+				transparent 3.2rem,
+				color-mix(in srgb, var(--portfolio-white) 3.5%, transparent) 3.25rem,
+				transparent 3.3rem
 			);
-		mask-image: radial-gradient(ellipse, #000 32%, transparent 78%);
+		mask-image: radial-gradient(ellipse at center, #000 40%, transparent 100%);
 	}
 
 	.team-visual::before,
 	.team-visual::after {
-		width: min(48vw, 52vh);
+		width: min(112vw, 150vh);
 		border-color: color-mix(in srgb, var(--portfolio-mesh-accent-2) 28%, transparent);
 		transform: rotate(-24deg) scaleY(0.54);
 	}
 
 	.team-visual::after {
-		width: min(58vw, 62vh);
+		width: min(132vw, 170vh);
 		border-color: color-mix(in srgb, var(--portfolio-white) 18%, transparent);
 		transform: rotate(17deg) scaleY(0.36);
 	}
 
 	.team-visual span {
-		color: color-mix(in srgb, var(--portfolio-white) 13%, transparent);
-		font-size: clamp(16rem, 34vw, 40rem);
+		color: color-mix(in srgb, var(--portfolio-white) 9%, transparent);
+		font-size: clamp(18rem, 42vw, 52rem);
 		letter-spacing: -0.12em;
 		text-shadow: 0 0 5rem color-mix(in srgb, var(--portfolio-mesh-accent-2) 16%, transparent);
 	}
@@ -659,8 +662,8 @@
 	.team-member {
 		position: absolute;
 		z-index: 2;
-		inset-block-end: 0;
-		inset-inline-start: 0;
+		inset-block-end: clamp(2rem, 6vh, 5rem);
+		inset-inline-start: clamp(2rem, 5vw, 5.25rem);
 		width: min(32rem, 38%);
 		grid-column: auto;
 	}
@@ -696,8 +699,8 @@
 	.team-copy {
 		position: absolute;
 		z-index: 2;
-		inset-block-end: 0;
-		inset-inline-end: 0;
+		inset-block-end: clamp(2rem, 6vh, 5rem);
+		inset-inline-end: clamp(2rem, 5vw, 5.25rem);
 		width: min(22rem, 30%);
 		margin: 0;
 		font-size: clamp(0.8125rem, 0.85vw, 0.9375rem);
@@ -804,15 +807,14 @@
 
 		.team-stage {
 			min-height: 0;
-			margin-top: clamp(1rem, 3vh, 1.5rem);
 		}
 
 		.team-visual {
-			inset: 4% 0 27%;
+			inset: 0;
 		}
 
 		.team-visual span {
-			font-size: clamp(12rem, 54vw, 22rem);
+			font-size: clamp(14rem, 60vw, 26rem);
 		}
 
 		.team-member {
