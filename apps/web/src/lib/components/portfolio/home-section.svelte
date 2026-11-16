@@ -15,6 +15,7 @@
 	let marquee: HTMLDivElement;
 	let marqueeTrack: HTMLDivElement;
 	let isMobile = $state(false);
+	let isMaskHidden = $state(false);
 	let cells = $state<GridPosition[]>(desktopPositions());
 	let rectangleRefs = $state<(SVGRectElement | undefined)[]>([]);
 	let currentPositions = desktopPositions();
@@ -162,7 +163,7 @@
 					: -40 * inlineDirection;
 				gsap.set(marqueeTrack, { xPercent: initialOffset });
 				gsap.to(marqueeTrack, { xPercent: 0, duration: 5, ease: 'none', repeat: -1 });
-				gsap.to(marquee, {
+				gsap.to(marqueeTrack, {
 					autoAlpha: 0,
 					duration: 0.6,
 					scrollTrigger: {
@@ -170,7 +171,8 @@
 						scroller: document.getElementById('main-content') ?? undefined,
 						start: 'top+=3%',
 						end: 'top+=5%',
-						toggleActions: 'play none reverse none'
+						toggleActions: 'play none reverse none',
+						invalidateOnRefresh: true
 					}
 				});
 			}, hero);
@@ -201,8 +203,14 @@
 
 	<div class="hero-art" role="presentation">
 		<FloatingMeshes />
-		<div class="mask-wrapper" aria-hidden="true">
-			<svg class="art-mask" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+		<div
+			class="mask-wrapper"
+			class:mask-hidden={isMaskHidden}
+			aria-hidden="true"
+			onpointerenter={() => (isMaskHidden = true)}
+			onpointerleave={() => (isMaskHidden = false)}
+		>
+			<svg class="art-mask" width="100.1%" height="100.3%" viewBox="0 0 100 100" preserveAspectRatio="none">
 				<defs>
 					<mask
 						id="hero-mask"
@@ -269,7 +277,6 @@
 		box-shadow:
 			inset 0 calc(var(--portfolio-layout-columns-gap) + 3.2vw) 0 0 var(--portfolio-surface),
 			inset calc(var(--portfolio-layout-margin) * -1.05) 0 0 0 var(--portfolio-surface),
-			inset 0 calc(var(--portfolio-layout-columns-gap) * -1.0065 * 2) 0 0 var(--portfolio-surface),
 			inset calc(var(--portfolio-layout-margin) * 1.05) 0 0 0 var(--portfolio-surface);
 	}
 
@@ -312,12 +319,11 @@
 	.hero-art {
 		position: relative;
 		isolation: isolate;
+		overflow: hidden;
 		flex: 1 1 auto;
 		width: 100%;
 		height: 1px;
-		border-radius: var(--portfolio-layout-columns-gap, 1.3888888889vw);
 		background: transparent;
-		box-shadow: 0 0 0 1vw var(--portfolio-surface);
 	}
 
 	.mask-wrapper {
@@ -326,7 +332,11 @@
 		inset: 0;
 		overflow: hidden;
 		border-radius: inherit;
-		pointer-events: none;
+		transition: opacity 0.6s ease;
+	}
+
+	.mask-wrapper.mask-hidden {
+		opacity: 0;
 	}
 
 	.art-mask {
@@ -400,7 +410,6 @@
 			box-shadow:
 				inset 0 calc(var(--portfolio-layout-columns-gap) + 6.6vw) 0 0 var(--portfolio-surface),
 				inset calc(var(--portfolio-layout-margin) * -1.1001) 0 0 0 var(--portfolio-surface),
-				inset 0 calc(var(--portfolio-layout-columns-gap) * -1.04 * 2) 0 0 var(--portfolio-surface),
 				inset calc(var(--portfolio-layout-margin) * 1.1001) 0 0 0 var(--portfolio-surface);
 		}
 
@@ -425,8 +434,6 @@
 			flex: 1 1 auto;
 			min-height: 0;
 			height: auto;
-			box-shadow: 0 0 0 2vw var(--portfolio-surface);
-			border-radius: calc(var(--portfolio-layout-columns-gap, 44px) * 0.5);
 		}
 
 		.hero-intro-mobile {

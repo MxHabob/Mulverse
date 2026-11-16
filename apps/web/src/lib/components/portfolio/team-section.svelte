@@ -2,9 +2,12 @@
 	import { onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { teamMembers } from '@mulverse/content/people';
-	import { Button, prefersReducedMotion } from '@mulverse/ui';
+	import { prefersReducedMotion } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, getTextDirection } from '#lib/paraglide/runtime.js';
+	import TextEncoder from './text-encoder.svelte';
+
+	let { isActive = true }: { isActive?: boolean } = $props();
 
 	const rotationDuration = 3000;
 	const inlineDirection = getTextDirection(getLocale()) === 'rtl' ? -1 : 1;
@@ -17,7 +20,11 @@
 	let cursorY = $state(0);
 	let cursorDirection = $state<'previous' | 'next'>('next');
 	let slideDirection = $state<1 | -1>(1);
+	let hasMounted = $state(false);
 	let stage: HTMLDivElement;
+	let navigationButton: HTMLButtonElement;
+	let restingCursorX = 0;
+	let restingCursorY = 0;
 	let rotationRemaining = rotationDuration;
 	let rotationStartedAt = 0;
 	let rotationTimer: number | undefined;
@@ -67,7 +74,9 @@
 	}
 
 	function scheduleRotation(): void {
-		if (prefersReducedMotion() || pointerInside || hasFocus || rotationTimer !== undefined) return;
+		if (!isActive || prefersReducedMotion() || pointerInside || hasFocus || rotationTimer !== undefined) {
+			return;
+		}
 		rotationStartedAt = performance.now();
 		rotationTimer = window.setTimeout(() => {
 			rotationTimer = undefined;
@@ -86,12 +95,25 @@
 
 	function updateCursor(event: PointerEvent): void {
 		const bounds = stage.getBoundingClientRect();
-		cursorX = event.clientX - bounds.left;
-		cursorY = event.clientY - bounds.top;
+		const pointerX = event.clientX - bounds.left;
+		const pointerY = event.clientY - bounds.top;
+		const radius = navigationButton.offsetWidth / 2 + 8;
+		cursorX = Math.min(Math.max(pointerX, radius), bounds.width - radius);
+		cursorY = Math.min(Math.max(pointerY, radius), bounds.height - radius);
 		const atInlineEnd =
-			inlineDirection === 1 ? cursorX >= bounds.width / 2 : cursorX < bounds.width / 2;
+			inlineDirection === 1 ? pointerX >= bounds.width / 2 : pointerX < bounds.width / 2;
 		cursorDirection = atInlineEnd ? 'next' : 'previous';
 		cursorVisible = true;
+	}
+
+	function resetCursor(): void {
+		const bounds = stage.getBoundingClientRect();
+		restingCursorX = bounds.width * 0.82;
+		restingCursorY = bounds.height * 0.68;
+		cursorX = restingCursorX;
+		cursorY = restingCursorY;
+		cursorDirection = 'next';
+		cursorVisible = false;
 	}
 
 	function navigateFromCursor(): void {
@@ -109,11 +131,20 @@
 	}
 
 	onMount(() => {
+		hasMounted = true;
+		resetCursor();
+		window.addEventListener('resize', resetCursor);
 		syncRotation();
 
 		return () => {
+			window.removeEventListener('resize', resetCursor);
 			clearRotationTimer(false);
 		};
+	});
+
+	$effect(() => {
+		if (isActive) syncRotation();
+		else clearRotationTimer(true);
 	});
 </script>
 
@@ -137,9 +168,11 @@
 		syncRotation();
 	}}
 >
-	<div class="team-header layout-grid-inner">
+	<div class="team-header">
 		<p class="team-index">
-			{String(activeIndex + 1).padStart(2, '0')} / {String(teamMembers.length).padStart(2, '0')}
+			<span aria-hidden="true">[</span>
+			{String(activeIndex + 1).padStart(3, '0')} / {String(teamMembers.length).padStart(3, '0')}
+			<span aria-hidden="true">]</span>
 		</p>
 		<div class="team-progress" aria-hidden="true">
 			{#each progressTicks as tick, index (tick)}
@@ -149,18 +182,27 @@
 		<h2 id="team-title">{m.team_title()}</h2>
 	</div>
 
-	<div class="team-stage" bind:this={stage}>
+	<div
+		class="team-stage"
+		bind:this={stage}
+		role="group"
+		aria-label={m.team_title()}
+		onpointerenter={updateCursor}
+		onpointermove={updateCursor}
+		onpointerleave={resetCursor}
+	>
 		{#key activeMember.id}
 			<article
 				class="team-slide"
 				in:fly={{
 					x: slideDirection * inlineDirection * 64,
-					duration: prefersReducedMotion() ? 0 : 320,
+					duration: prefersReducedMotion() || !hasMounted ? 0 : 240,
+					delay: prefersReducedMotion() || !hasMounted ? 0 : 240,
 					opacity: 0.15
 				}}
 				out:fly={{
 					x: slideDirection * inlineDirection * -64,
-					duration: prefersReducedMotion() ? 0 : 320,
+					duration: prefersReducedMotion() || !hasMounted ? 0 : 240,
 					opacity: 0.15
 				}}
 			>
@@ -168,8 +210,9 @@
 					<span>{memberMark}</span>
 				</div>
 				<div class="team-member">
-					<h3>{activeMemberName}</h3>
-					<p class="team-role">{activeMemberRole}</p>
+					<p class="team-member-label" aria-hidden="true">MULVERSE / PEOPLE</p>
+					<h3><TextEncoder text={activeMemberName} active={isActive} /></h3>
+					<p class="team-role"><TextEncoder text={activeMemberRole} active={isActive} /></p>
 					<div class="team-rule" aria-hidden="true">
 						<span class:paused={pointerInside || hasFocus}></span>
 					</div>
@@ -177,30 +220,36 @@
 			</article>
 		{/key}
 
-		<Button
+		<p class="team-copy">
+			{m.team_description()}
+		</p>
+
+		<button
 			class="team-navigation"
-			variant="ghost"
-			size="icon-lg"
+			class:visible={cursorVisible}
+			bind:this={navigationButton}
 			type="button"
 			aria-label={cursorDirection === 'next' ? m.team_next_member() : m.team_previous_member()}
-			onpointerenter={updateCursor}
-			onpointermove={updateCursor}
-			onpointerleave={() => (cursorVisible = false)}
+			style:left={`${cursorX}px`}
+			style:top={`${cursorY}px`}
+			onfocus={() => (cursorVisible = true)}
+			onblur={() => (cursorVisible = false)}
 			onkeydown={handleNavigationKeydown}
 			onclick={navigateFromCursor}
 		>
-			{#if cursorVisible}
-				<span
-					class="team-cursor"
-					class:previous={cursorDirection === 'previous'}
-					style:left={`${cursorX}px`}
-					style:top={`${cursorY}px`}
-					aria-hidden="true"
-				>
-					{cursorDirection === 'next' ? (inlineDirection === 1 ? '→' : '←') : (inlineDirection === 1 ? '←' : '→')}
-				</span>
-			{/if}
-		</Button>
+			<svg
+				class:previous={cursorDirection === 'previous'}
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.8"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M5 12h14M13 6l6 6-6 6" />
+			</svg>
+		</button>
 	</div>
 </section>
 
@@ -284,6 +333,9 @@
 		display: grid;
 		place-items: center;
 		pointer-events: none;
+		transform-style: preserve-3d;
+		transform-origin: center;
+		will-change: transform;
 	}
 
 	.team-visual::before,
@@ -358,55 +410,32 @@
 		}
 	}
 
-	:global(.team-navigation) {
+	.team-navigation {
 		position: absolute;
-		z-index: 1;
-		inset: 0 0 20%;
+		z-index: 3;
+		inset: 0;
+		display: grid;
 		width: 100%;
-		height: auto;
+		height: 100%;
 		min-height: 0;
 		border: 0;
 		padding: 0;
+		appearance: none;
+		font: inherit;
 		background: transparent;
-		color: var(--portfolio-ink);
-		cursor: none;
+		color: var(--portfolio-white);
+		cursor: pointer;
 	}
 
-	:global(.team-navigation:hover),
-	:global(.team-navigation:active) {
+	.team-navigation:hover,
+	.team-navigation:active {
 		background: transparent;
 		box-shadow: none;
 		transform: none;
 	}
 
-	:global(.team-navigation:focus-visible) {
-		outline: 2px solid var(--portfolio-white);
-		outline-offset: 3px;
-	}
-
-	.team-cursor {
-		position: absolute;
-		display: grid;
-		width: calc(var(--portfolio-layout-columns-gap) * 6);
-		aspect-ratio: 1;
-		place-items: center;
-		border: 1px solid color-mix(in srgb, var(--portfolio-white) 60%, transparent);
-		border-radius: 50%;
-		background: var(--portfolio-selection);
-		color: var(--portfolio-ink);
-		font-size: var(--portfolio-type-menu);
-		transform: translate(-50%, -50%);
-		pointer-events: none;
-		transition:
-			left var(--motion-fast) linear,
-			top var(--motion-fast) linear,
-			background var(--motion-standard) var(--motion-ease-standard);
-		will-change: left, top;
-	}
-
-	.team-cursor.previous {
-		background: var(--portfolio-white);
-		color: var(--portfolio-button-foreground);
+	.team-navigation:focus-visible {
+		outline: none;
 	}
 
 	@media (max-width: 811px) {
@@ -455,7 +484,7 @@
 			font-size: var(--portfolio-type-decorative);
 		}
 
-		:global(.team-navigation) {
+		.team-navigation {
 			inset: 0 0 40%;
 		}
 
@@ -475,9 +504,350 @@
 			font-size: var(--portfolio-type-body);
 		}
 
-		.team-cursor {
-			width: calc(var(--portfolio-layout-columns-gap) * 3);
-			font-size: var(--portfolio-type-menu);
+	}
+
+	.team-section {
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		height: 100%;
+		min-height: 100%;
+		grid-template-rows: auto minmax(0, 1fr);
+		overflow: hidden;
+		padding: calc(var(--portfolio-nav-height) + clamp(4.5rem, 6.8vw, 7rem))
+			clamp(2rem, 5vw, 5.25rem) calc(var(--portfolio-layout-columns-gap) * 2);
+		background:
+			radial-gradient(
+				ellipse at 52% 54%,
+				color-mix(in srgb, var(--portfolio-mesh-accent-4) 18%, transparent),
+				transparent 56%
+			),
+			linear-gradient(132deg, var(--portfolio-fluid-background), var(--portfolio-wave-color-2) 60%, #08080a);
+	}
+
+	.team-section::before,
+	.team-section::after {
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		pointer-events: none;
+		content: '';
+	}
+
+	.team-section::before {
+		background:
+			radial-gradient(
+				ellipse at 50% 48%,
+				color-mix(in srgb, var(--portfolio-mesh-accent-2) 18%, transparent),
+				transparent 42%
+			),
+			radial-gradient(
+				ellipse at 84% 78%,
+				color-mix(in srgb, var(--portfolio-mesh-accent-4) 14%, transparent),
+				transparent 36%
+			);
+	}
+
+	.team-section::after {
+		z-index: 0;
+		background:
+			repeating-linear-gradient(
+				112deg,
+				transparent 0,
+				transparent 7.5rem,
+				color-mix(in srgb, var(--portfolio-white) 3%, transparent) 7.56rem,
+				transparent 7.62rem
+			),
+			linear-gradient(180deg, transparent 58%, color-mix(in srgb, #08080a 74%, transparent));
+		opacity: 0.62;
+	}
+
+	.team-header,
+	.team-stage {
+		position: relative;
+		z-index: 1;
+	}
+
+	.team-header {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(5rem, 12vw) minmax(0, 1fr);
+		align-items: start;
+		padding-inline: 0;
+		transform: none;
+	}
+
+	.team-index {
+		display: flex;
+		grid-column: 1;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0.4rem 0 0;
+		font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+		font-size: var(--portfolio-type-meta);
+		letter-spacing: 0.08em;
+	}
+
+	.team-index > span {
+		color: var(--portfolio-mesh-accent-2);
+	}
+
+	.team-progress {
+		grid-column: 2;
+		width: 100%;
+		margin-top: 0.65rem;
+	}
+
+	.team-header h2 {
+		grid-column: 3;
+		justify-self: end;
+		margin: 0;
+		font-size: clamp(2.75rem, 5.2vw, 5.75rem);
+		font-weight: var(--portfolio-weight-regular);
+		letter-spacing: 0.28em;
+		line-height: 0.9;
+		transform: none;
+	}
+
+	.team-stage {
+		grid-row: 2;
+		min-height: 0;
+		margin: clamp(1rem, 3svh, 2rem) 0 0;
+		overflow: visible;
+	}
+
+	.team-slide {
+		display: block;
+		padding: 0;
+	}
+
+	.team-visual {
+		inset: 4% 18% 7%;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		background:
+			radial-gradient(
+				ellipse at 48% 46%,
+				color-mix(in srgb, var(--portfolio-mesh-accent-2) 14%, transparent),
+				transparent 55%
+			),
+			repeating-linear-gradient(
+				0deg,
+				transparent 0,
+				transparent 2.4rem,
+				color-mix(in srgb, var(--portfolio-white) 3%, transparent) 2.45rem,
+				transparent 2.5rem
+			);
+		mask-image: radial-gradient(ellipse, #000 32%, transparent 78%);
+	}
+
+	.team-visual::before,
+	.team-visual::after {
+		width: min(48vw, 52vh);
+		border-color: color-mix(in srgb, var(--portfolio-mesh-accent-2) 28%, transparent);
+		transform: rotate(-24deg) scaleY(0.54);
+	}
+
+	.team-visual::after {
+		width: min(58vw, 62vh);
+		border-color: color-mix(in srgb, var(--portfolio-white) 18%, transparent);
+		transform: rotate(17deg) scaleY(0.36);
+	}
+
+	.team-visual span {
+		color: color-mix(in srgb, var(--portfolio-white) 13%, transparent);
+		font-size: clamp(16rem, 34vw, 40rem);
+		letter-spacing: -0.12em;
+		text-shadow: 0 0 5rem color-mix(in srgb, var(--portfolio-mesh-accent-2) 16%, transparent);
+	}
+
+	.team-member {
+		position: absolute;
+		z-index: 2;
+		inset-block-end: 0;
+		inset-inline-start: 0;
+		width: min(32rem, 38%);
+		grid-column: auto;
+	}
+
+	.team-member-label {
+		margin: 0 0 0.65rem;
+		color: var(--portfolio-mesh-accent-2);
+		font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+		font-size: clamp(0.5625rem, 0.62vw, 0.6875rem);
+		letter-spacing: 0.08em;
+	}
+
+	.team-member h3 {
+		margin: 0;
+		font-size: clamp(0.875rem, 1.05vw, 1.125rem);
+		font-weight: var(--portfolio-weight-medium);
+		letter-spacing: var(--portfolio-tracking-heading);
+		line-height: 1.3;
+	}
+
+	.team-role {
+		margin: 0.5rem 0 0.75rem;
+		font-size: clamp(0.5625rem, 0.65vw, 0.6875rem);
+		letter-spacing: 0.08em;
+		line-height: 1.5;
+		text-transform: uppercase;
+	}
+
+	.team-rule {
+		width: min(100%, 16rem);
+	}
+
+	.team-copy {
+		position: absolute;
+		z-index: 2;
+		inset-block-end: 0;
+		inset-inline-end: 0;
+		width: min(22rem, 30%);
+		margin: 0;
+		font-size: clamp(0.8125rem, 0.85vw, 0.9375rem);
+		line-height: var(--portfolio-leading-copy);
+	}
+
+	.team-navigation {
+		position: absolute;
+		z-index: 5;
+		inset: auto;
+		display: grid;
+		width: clamp(4.5rem, 7vw, 6.5rem);
+		height: auto;
+		min-height: 0;
+		aspect-ratio: 1;
+		place-items: center;
+		border: 1px solid color-mix(in srgb, var(--portfolio-mesh-accent-2) 72%, var(--portfolio-white));
+		border-radius: 50%;
+		padding: 0;
+		appearance: none;
+		background: var(--portfolio-mesh-accent-2);
+		color: var(--portfolio-fluid-background);
+		cursor: pointer;
+		opacity: 0;
+		pointer-events: none;
+		transform: translate(-50%, -50%);
+		transition:
+			left 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			top 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			opacity 180ms ease-out,
+			transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+		will-change: left, top;
+	}
+
+	.team-navigation.visible,
+	.team-navigation:focus-visible {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	.team-navigation:hover,
+	.team-navigation:active {
+		background: var(--portfolio-mesh-accent-2);
+		box-shadow: none;
+	}
+
+	.team-navigation:hover {
+		transform: translate(-50%, -50%) scale(1.06);
+	}
+
+	.team-navigation:active {
+		transform: translate(-50%, -50%) scale(0.96);
+	}
+
+	.team-navigation:focus-visible {
+		outline: 2px solid var(--portfolio-white);
+		outline-offset: 4px;
+	}
+
+	.team-navigation svg {
+		width: 48%;
+		height: 48%;
+		transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	.team-navigation svg.previous {
+		transform: scaleX(-1);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.team-navigation,
+		.team-navigation svg {
+			transition: none;
+		}
+	}
+
+	@media (max-width: 811px) {
+		.team-section {
+			height: 100%;
+			min-height: 100%;
+			padding: calc(var(--portfolio-nav-height) + clamp(1rem, 3.8vw, 1.5rem))
+				var(--portfolio-layout-margin) calc(var(--portfolio-layout-columns-gap) * 1.5);
+		}
+
+		.team-header {
+			grid-template-columns: minmax(0, 1fr) auto;
+			column-gap: clamp(0.75rem, 3vw, 1.5rem);
+		}
+
+		.team-index {
+			grid-column: 1;
+			font-size: var(--portfolio-type-meta);
+		}
+
+		.team-progress {
+			display: none;
+		}
+
+		.team-header h2 {
+			grid-column: 2;
+			font-size: clamp(2.25rem, 9vw, 3.25rem);
+			letter-spacing: 0.2em;
+		}
+
+		.team-stage {
+			min-height: 0;
+			margin-top: clamp(1rem, 3vh, 1.5rem);
+		}
+
+		.team-visual {
+			inset: 4% 0 27%;
+		}
+
+		.team-visual span {
+			font-size: clamp(12rem, 54vw, 22rem);
+		}
+
+		.team-member {
+			inset-block-end: 4%;
+			width: 48%;
+		}
+
+		.team-member h3 {
+			font-size: clamp(0.875rem, 4vw, 1.125rem);
+		}
+
+		.team-member-label,
+		.team-role {
+			font-size: clamp(0.625rem, 2.5vw, 0.6875rem);
+		}
+
+		.team-copy {
+			inset-block-end: 4%;
+			width: 43%;
+			font-size: clamp(0.75rem, 2.8vw, 0.8125rem);
+		}
+
+		.team-navigation {
+			width: clamp(4.25rem, 17vw, 5.5rem);
+		}
+
+		@media (hover: none) {
+			.team-navigation {
+				transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+			}
 		}
 	}
 
