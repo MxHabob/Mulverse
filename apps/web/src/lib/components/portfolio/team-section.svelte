@@ -516,13 +516,7 @@
 		overflow: hidden;
 		padding: calc(var(--portfolio-nav-height) + clamp(4.5rem, 6.8vw, 7rem))
 			clamp(2rem, 5vw, 5.25rem) calc(var(--portfolio-layout-columns-gap) * 2);
-		background:
-			radial-gradient(
-				ellipse at 52% 54%,
-				color-mix(in srgb, var(--portfolio-mesh-accent-4) 18%, transparent),
-				transparent 56%
-			),
-			linear-gradient(132deg, var(--portfolio-fluid-background), var(--portfolio-wave-color-2) 60%, #08080a);
+		background: transparent;
 	}
 
 	.team-section::before,
@@ -535,6 +529,7 @@
 	}
 
 	.team-section::before {
+		z-index: 0;
 		background:
 			radial-gradient(
 				ellipse at 50% 48%,

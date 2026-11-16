@@ -11,8 +11,8 @@
 
 	const inlineDirection = getTextDirection(getLocale()) === 'rtl' ? -1 : 1;
 	let teamActive = $state(false);
+	let sceneProgress = $state(0);
 	let experience: HTMLElement;
-	let sceneDepth: HTMLDivElement;
 	let heroTitle: HTMLDivElement;
 	let topline: HTMLDivElement;
 	let statementPanel: HTMLDivElement;
@@ -64,6 +64,7 @@
 			if (
 				!backgroundStages[0] ||
 				!backgroundStages[1] ||
+				!backgroundStages[2] ||
 				!teamHeader ||
 				!teamMemberLabel ||
 				!teamName ||
@@ -98,6 +99,7 @@
 					anticipatePin: 1,
 					invalidateOnRefresh: true,
 					onUpdate: (trigger) => {
+						sceneProgress = trigger.progress;
 						teamActive = trigger.progress >= 0.77 && trigger.progress < 1;
 					}
 				}
@@ -105,7 +107,6 @@
 
 			timeline
 				.to(progressFill, { scaleX: 1, duration: 1 }, 0)
-				.to(sceneDepth, { scale: 0.68, duration: 0.25 }, 0.08)
 				.to(
 					heroTitle,
 					{
@@ -117,17 +118,17 @@
 					0.08
 				)
 				.to(statementPanel, { xPercent: 0, autoAlpha: 1, duration: 0.22 }, 0.08)
-				.to(backgroundStages[0], { opacity: 1, duration: 0.2 }, 0.12)
+				.to(backgroundStages[0], { opacity: 0.9, duration: 0.2 }, 0.12)
 				.to(inlineBrand, { autoAlpha: 1, duration: 0.01 }, 0.31)
 				.to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.31)
 				.to(statementPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, 0.34)
-				.to(sceneDepth, { scale: 0.38, duration: 0.24 }, 0.32)
-				.to(backgroundStages[0], { opacity: 0, duration: 0.2 }, 0.39)
-				.to(backgroundStages[1], { opacity: 1, duration: 0.22 }, 0.42)
+				.to(backgroundStages[0], { opacity: 0.3, duration: 0.2 }, 0.39)
+				.to(backgroundStages[1], { opacity: 0.85, duration: 0.22 }, 0.42)
 				.to(detailPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, 0.61)
 				.to(detailPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0.43)
-				.to(sceneDepth, { scale: 0.16, opacity: 0.62, duration: 0.27 }, 0.58)
-				.to(backgroundStages[1], { opacity: 0, duration: 0.2 }, 0.63)
+				.to(backgroundStages[0], { opacity: 0, duration: 0.16 }, 0.55)
+				.to(backgroundStages[1], { opacity: 0.32, duration: 0.2 }, 0.63)
+				.to(backgroundStages[2], { opacity: 0.76, duration: 0.22 }, 0.63)
 				.to(topline, { autoAlpha: 0, duration: 0.1 }, 0.68)
 				.to(scrollCue, { autoAlpha: 0, duration: 0.1 }, 0.7)
 				.to(teamPanel, { autoAlpha: 1, duration: 0.06 }, 0.71)
@@ -162,9 +163,10 @@
 	<div class="hero-backgrounds" aria-hidden="true">
 		<div class="hero-background hero-background--mist" bind:this={backgroundStages[0]}></div>
 		<div class="hero-background hero-background--glow" bind:this={backgroundStages[1]}></div>
+		<div class="hero-background hero-background--team" bind:this={backgroundStages[2]}></div>
 	</div>
-	<div class="hero-scene-depth" bind:this={sceneDepth}>
-		<AboutHeroScene />
+	<div class="hero-scene-depth">
+		<AboutHeroScene progress={sceneProgress} />
 	</div>
 
 	<div class="hero-topline" bind:this={topline}>
@@ -268,6 +270,16 @@
 				var(--portfolio-wave-color-2) 50%,
 				var(--portfolio-fluid-background)
 			);
+	}
+
+	.hero-background--team {
+		background:
+			radial-gradient(
+				ellipse at 48% 58%,
+				color-mix(in srgb, var(--portfolio-mesh-accent-2) 12%, transparent),
+				transparent 56%
+			),
+			linear-gradient(180deg, #090a0d 0%, #111116 52%, #08090c 100%);
 	}
 
 	.hero-scene-depth {

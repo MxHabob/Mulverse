@@ -3,6 +3,7 @@
 	import * as THREE from 'three';
 	import { prefersReducedMotion } from '@mulverse/ui';
 
+	let { progress = 0 }: { progress?: number } = $props();
 	let host: HTMLDivElement;
 
 	onMount(() => {
@@ -43,6 +44,49 @@
 
 		const object = new THREE.Group();
 		scene.add(object);
+
+		const terrainGeometry = new THREE.PlaneGeometry(18, 12, 56, 36);
+		const terrainPositions = terrainGeometry.attributes.position;
+		for (let index = 0; index < terrainPositions.count; index += 1) {
+			const x = terrainPositions.getX(index);
+			const depth = terrainPositions.getY(index);
+			const rollingField =
+				Math.sin(x * 0.48 + Math.cos(depth * 0.34)) * 0.08 +
+				Math.cos(depth * 0.82 - x * 0.16) * 0.06;
+			const distantRidge =
+				Math.exp(-((x + 2.2) ** 2 * 0.055 + (depth - 1.8) ** 2 * 0.12)) * 0.5 +
+				Math.exp(-((x - 3.1) ** 2 * 0.045 + (depth - 2.4) ** 2 * 0.1)) * 0.7;
+			terrainPositions.setZ(index, rollingField + distantRidge);
+		}
+		terrainGeometry.computeVertexNormals();
+
+		const terrainMaterial = new THREE.MeshStandardMaterial({
+			color: 0x17181c,
+			metalness: 0.24,
+			roughness: 0.92,
+			transparent: true,
+			opacity: 0.025,
+			depthWrite: false,
+			side: THREE.DoubleSide
+		});
+		const terrainWireMaterial = new THREE.MeshBasicMaterial({
+			color: accent,
+			wireframe: true,
+			transparent: true,
+			opacity: 0.015,
+			depthWrite: false,
+			polygonOffset: true,
+			polygonOffsetFactor: -1,
+			polygonOffsetUnits: -1
+		});
+		const terrain = new THREE.Group();
+		const terrainSurface = new THREE.Mesh(terrainGeometry, terrainMaterial);
+		const terrainLines = new THREE.Mesh(terrainGeometry, terrainWireMaterial);
+		terrain.add(terrainSurface, terrainLines);
+		terrain.rotation.x = -Math.PI / 2;
+		terrain.position.set(0, -1.35, -1.65);
+		terrain.scale.setScalar(0.82);
+		scene.add(terrain);
 
 		const geometry = new THREE.IcosahedronGeometry(1.1, 3);
 		const material = new THREE.MeshPhysicalMaterial({
@@ -100,6 +144,7 @@
 
 		const reducedMotion = prefersReducedMotion();
 		const targetRotation = new THREE.Vector2();
+		const interactionArea = host.closest<HTMLElement>('.about-experience') ?? host;
 		let visible = false;
 		let frame = 0;
 		let disposed = false;
@@ -108,10 +153,21 @@
 			frame = 0;
 			if (disposed || !visible || document.hidden) return;
 
+			const environmentProgress = THREE.MathUtils.smoothstep(progress, 0.22, 0.8);
+			terrainMaterial.opacity = 0.025 + environmentProgress * 0.48;
+			terrainWireMaterial.opacity = 0.015 + environmentProgress * 0.2;
+			terrain.scale.setScalar(0.82 + environmentProgress * 0.23);
+			object.scale.setScalar(1 - environmentProgress * 0.58);
+			object.position.y = -environmentProgress * 0.3;
+			orbitMaterial.opacity = 0.2 - environmentProgress * 0.12;
+			particleMaterial.opacity = 0.64 - environmentProgress * 0.2;
+
 			if (!reducedMotion) {
 				object.rotation.x += (targetRotation.y - object.rotation.x) * 0.035;
 				object.rotation.y += (targetRotation.x - object.rotation.y) * 0.035 + 0.0015;
 				object.rotation.z += (0 - object.rotation.z) * 0.025;
+				terrain.rotation.y += (targetRotation.x * 0.035 - terrain.rotation.y) * 0.025;
+				terrain.rotation.z += (targetRotation.y * -0.025 - terrain.rotation.z) * 0.025;
 			}
 			renderer.render(scene, camera);
 			frame = window.requestAnimationFrame(render);
@@ -141,7 +197,7 @@
 		intersectionObserver.observe(host);
 
 		const onPointerMove = (event: PointerEvent): void => {
-			const bounds = host.getBoundingClientRect();
+			const bounds = interactionArea.getBoundingClientRect();
 			const insideHero =
 				event.clientX >= bounds.left &&
 				event.clientX <= bounds.right &&
@@ -157,7 +213,6 @@
 		const onPointerLeave = (): void => {
 			targetRotation.set(0, 0);
 		};
-		const hero = host.parentElement;
 		const onVisibilityChange = (): void => {
 			if (document.hidden && frame) {
 				window.cancelAnimationFrame(frame);
@@ -168,17 +223,20 @@
 		};
 
 		window.addEventListener('pointermove', onPointerMove, { passive: true });
-		hero?.addEventListener('pointerleave', onPointerLeave, { passive: true });
+		interactionArea.addEventListener('pointerleave', onPointerLeave, { passive: true });
 		document.addEventListener('visibilitychange', onVisibilityChange);
 
 		return () => {
 			disposed = true;
 			if (frame) window.cancelAnimationFrame(frame);
 			window.removeEventListener('pointermove', onPointerMove);
-			hero?.removeEventListener('pointerleave', onPointerLeave);
+			interactionArea.removeEventListener('pointerleave', onPointerLeave);
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 			resizeObserver.disconnect();
 			intersectionObserver.disconnect();
+			terrainGeometry.dispose();
+			terrainMaterial.dispose();
+			terrainWireMaterial.dispose();
 			geometry.dispose();
 			wireGeometry.dispose();
 			particleGeometry.dispose();
