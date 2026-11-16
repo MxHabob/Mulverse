@@ -276,8 +276,9 @@
 			frame = 0;
 			if (disposed || !visible || document.hidden) return;
 
-			const environmentProgress = THREE.MathUtils.smoothstep(progress, 0.22, 0.8);
+			const environmentProgress = THREE.MathUtils.smoothstep(progress, 0.1, 0.76);
 			const lightReveal = 0.1 + environmentProgress * 0.9;
+			camera.position.z = 6 + environmentProgress * 2.4;
 			for (const material of dimensionMaterials) {
 				material.opacity = material === beamMaterial
 					? 0.012 + environmentProgress * 0.025

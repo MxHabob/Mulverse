@@ -94,15 +94,15 @@
 					trigger: experience,
 					scroller: document.getElementById('main-content') ?? undefined,
 					start: 'top top',
-					end: () => `+=${window.innerHeight * 8}`,
+					end: () => `+=${window.innerHeight * 9}`,
 					pin: true,
 					pinSpacing: true,
-					scrub: 1.2,
+					scrub: 0.8,
 					anticipatePin: 1,
 					invalidateOnRefresh: true,
 					onUpdate: (trigger) => {
 						sceneProgress = trigger.progress;
-						teamActive = trigger.progress >= 0.77 && trigger.progress < 1;
+						teamActive = trigger.progress >= 0.76 && trigger.progress < 1;
 					}
 				}
 			});
@@ -114,25 +114,29 @@
 						x: () => getBrandTransform().x,
 						y: () => getBrandTransform().y,
 						scale: () => getBrandTransform().scale,
-						duration: 0.26
+						duration: 0.12
 					},
-					0.08
+					0
 				)
-				.to(statementPanel, { xPercent: 0, autoAlpha: 1, duration: 0.22 }, 0.08)
-				.to(backgroundStages[0], { opacity: 0.9, duration: 0.2 }, 0.12)
-				.to(inlineBrand, { autoAlpha: 1, duration: 0.01 }, 0.35)
-				.to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.36)
-				.to(statementPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, 0.39)
-				.to(backgroundStages[0], { opacity: 0.3, duration: 0.2 }, 0.39)
-				.to(backgroundStages[1], { opacity: 0.85, duration: 0.22 }, 0.42)
-				.to(detailPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, 0.61)
-				.to(detailPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0.43)
-				.to(backgroundStages[0], { opacity: 0, duration: 0.16 }, 0.55)
-				.to(backgroundStages[1], { opacity: 0.32, duration: 0.2 }, 0.63)
-				.to(backgroundStages[2], { opacity: 0.76, duration: 0.22 }, 0.63)
+				.to(statementPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0)
+				.to(backgroundStages[0], { opacity: 0.9, duration: 0.2 }, 0.1)
+				.to(inlineBrand, { autoAlpha: 1, duration: 0.01 }, 0.11)
+				.to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.12)
+				.to(
+					statementPanel,
+					{ xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 },
+					0.57
+				)
+				.to(backgroundStages[0], { opacity: 0.3, duration: 0.16 }, 0.57)
+				.to(backgroundStages[1], { opacity: 0.85, duration: 0.18 }, 0.62)
+				.to(detailPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, 0.76)
+				.to(detailPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0.61)
+				.to(backgroundStages[0], { opacity: 0, duration: 0.12 }, 0.7)
+				.to(backgroundStages[1], { opacity: 0.32, duration: 0.16 }, 0.76)
+				.to(backgroundStages[2], { opacity: 0.76, duration: 0.18 }, 0.78)
 				.to(scrollCue, { autoAlpha: 0, duration: 0.025 }, 0.025)
-				.to(teamPanel, { autoAlpha: 1, duration: 0.06 }, 0.71)
-				.to(teamTextTargets, { xPercent: 0, autoAlpha: 1, duration: 0.14, stagger: 0.045 }, 0.77)
+				.to(teamPanel, { autoAlpha: 1, duration: 0.06 }, 0.76)
+				.to(teamTextTargets, { xPercent: 0, autoAlpha: 1, duration: 0.1, stagger: 0.02 }, 0.78)
 				.to(
 					teamVisual,
 					{
@@ -141,10 +145,11 @@
 						rotationY: 3,
 						rotationX: -1.5,
 						scale: 1.025,
-						duration: 0.28
+						duration: 0.18
 					},
-					0.72
-				);
+					0.78
+				)
+				.to(teamPanel, { autoAlpha: 1, duration: 0.04 }, 0.96);
 		}, experience);
 
 		ScrollTrigger.refresh();
