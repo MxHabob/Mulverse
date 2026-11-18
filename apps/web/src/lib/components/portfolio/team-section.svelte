@@ -716,6 +716,7 @@
 		}
 
 		.team-copy {
+			display: none;
 			inset-block-end: 4%;
 			width: 43%;
 			font-size: clamp(0.75rem, 2.8vw, 0.8125rem);

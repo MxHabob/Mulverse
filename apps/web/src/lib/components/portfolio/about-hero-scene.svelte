@@ -10,11 +10,13 @@
 	onMount(() => {
 		if (prefersReducedMotion()) return;
 
+		const mobileLayout = window.matchMedia('(max-width: 811px)').matches;
+		const targetFrameInterval = mobileLayout ? 1000 / 30 : 0;
 		let renderer: THREE.WebGLRenderer;
 		try {
 			renderer = new THREE.WebGLRenderer({
 				alpha: true,
-				antialias: true,
+				antialias: !mobileLayout,
 				powerPreference: 'low-power'
 			});
 		} catch (error) {
@@ -22,7 +24,7 @@
 			return;
 		}
 
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileLayout ? 1 : 1.5));
 		renderer.setClearColor(0x000000, 0);
 		renderer.outputColorSpace = THREE.SRGBColorSpace;
 		renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -57,7 +59,7 @@
 		dustCloud.add(plume, flow);
 		scene.add(dustCloud);
 
-		const particleCount = 3600;
+		const particleCount = mobileLayout ? 1800 : 3600;
 		const particlePositions = new Float32Array(particleCount * 3);
 		const random = (index: number, salt: number): number => {
 			const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
@@ -99,7 +101,7 @@
 		});
 		plume.add(new THREE.Points(particleGeometry, hazeMaterial));
 
-		const flowCount = 2200;
+		const flowCount = mobileLayout ? 1100 : 2200;
 		const flowPositions = new Float32Array(flowCount * 3);
 		for (let index = 0; index < flowCount; index += 1) {
 			const t = random(index, 4);
@@ -153,11 +155,20 @@
 		let visible = false;
 		let frame = 0;
 		let disposed = false;
+		let lastRenderAt = 0;
 
 		const render = (now: number): void => {
 			frame = 0;
 			if (disposed || !visible || document.hidden) return;
+			if (targetFrameInterval && now - lastRenderAt < targetFrameInterval) {
+				frame = window.requestAnimationFrame(render);
+				return;
+			}
 
+			const frameScale = lastRenderAt
+				? Math.min((now - lastRenderAt) / (1000 / 60), 2)
+				: 1;
+			lastRenderAt = now;
 			const environmentProgress = THREE.MathUtils.smoothstep(progress, 0.1, 0.76);
 			const lightReveal = 0.1 + environmentProgress * 0.9;
 			camera.position.z = 6 + environmentProgress * 2.4;
@@ -170,12 +181,17 @@
 			horizonLight.intensity = 8 + lightReveal * 26;
 			horizonLight.position.x = 0.2 + targetRotation.x * 0.65;
 
-			dustCloud.rotation.x += (targetRotation.y * 0.52 - dustCloud.rotation.x) * 0.035;
-			dustCloud.rotation.y += (targetRotation.x * 0.62 - dustCloud.rotation.y) * 0.035 + 0.0007;
-			dustCloud.rotation.z += (targetRotation.x * -0.035 - dustCloud.rotation.z) * 0.025;
-			plume.rotation.y += 0.00055;
-			flow.rotation.x += (targetRotation.y * 0.045 - flow.rotation.x) * 0.025;
-			flow.rotation.y += (0.04 + targetRotation.x * 0.08 - flow.rotation.y) * 0.025;
+			dustCloud.rotation.x +=
+				(targetRotation.y * 0.52 - dustCloud.rotation.x) * 0.035 * frameScale;
+			dustCloud.rotation.y +=
+				(targetRotation.x * 0.62 - dustCloud.rotation.y) * 0.035 * frameScale +
+				0.0007 * frameScale;
+			dustCloud.rotation.z +=
+				(targetRotation.x * -0.035 - dustCloud.rotation.z) * 0.025 * frameScale;
+			plume.rotation.y += 0.00055 * frameScale;
+			flow.rotation.x += (targetRotation.y * 0.045 - flow.rotation.x) * 0.025 * frameScale;
+			flow.rotation.y +=
+				(0.04 + targetRotation.x * 0.08 - flow.rotation.y) * 0.025 * frameScale;
 			renderer.render(scene, camera);
 			frame = window.requestAnimationFrame(render);
 		};

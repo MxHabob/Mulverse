@@ -91,7 +91,7 @@ export function setupAboutScrollStoryMotion({
 					end: () => `+=${window.innerHeight * (mobileLayout ? 4.5 : 9)}`,
 					pin: true,
 					pinSpacing: true,
-					scrub: mobileLayout ? 0.35 : 0.8,
+					scrub: mobileLayout ? true : 0.8,
 					anticipatePin: 1,
 					invalidateOnRefresh: true,
 					onUpdate: (trigger) => {
