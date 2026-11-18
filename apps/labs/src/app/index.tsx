@@ -46,20 +46,10 @@ function Main() {
         onContactClick={() => setIsDrawerOpen(true)}
       />
       <PageLoader progress={textureProgress} total={media.length} />
-      <main className={`lab-overlay${viewMode === "list" ? " is-list" : ""}`} aria-label={m.lab_archive_label()}>
-        <div className="lab-intro">
-          <p className="lab-eyebrow">
-            <span className="lab-eyebrow__index">01</span>
-            <span className="lab-eyebrow__rule" />
-            {m.lab_hero_eyebrow()}
-          </p>
-          <h1 className="lab-title">
-            {m.lab_hero_title_first()}
-            <br />
-            <span>{m.lab_hero_title_second()}</span>
-          </h1>
-          <p className="lab-description">{m.lab_hero_description()}</p>
-        </div>
+      <main className="lab-overlay" aria-label={m.lab_archive_label()}>
+        <h1 className="sr-only">
+          {m.lab_hero_title_first()} {m.lab_hero_title_second()}
+        </h1>
       </main>
       {viewMode === "grid" ? (
         <InfiniteCanvas media={media} onTextureProgress={setTextureProgress} showControls />
