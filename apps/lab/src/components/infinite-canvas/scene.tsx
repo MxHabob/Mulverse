@@ -1,4 +1,4 @@
-import { KeyboardControls, Stats, useKeyboardControls, useProgress } from "@react-three/drei";
+import { Stats, useKeyboardControls, useProgress } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
@@ -18,30 +18,16 @@ import {
   VELOCITY_DECAY,
   VELOCITY_LERP,
 } from "./constants";
+import { KeyboardControlsProvider } from "./keyboard-controls";
+import type { KeyboardKeys } from "./keyboard-controls";
 import { getTexture } from "./texture-manager";
 import type { ChunkData, InfiniteCanvasProps, MediaItem, PlaneData } from "./types";
 import { generateChunkPlanesCached, getChunkUpdateThrottleMs, shouldThrottleUpdate } from "./utils";
 import { useTheme } from "@/lib/providers/theme-provider";
+import { useLocale } from "@/lib/providers/locale-provider";
+import { m } from "@/lib/paraglide/messages.js";
 
 const PLANE_GEOMETRY = new THREE.PlaneGeometry(1, 1);
-
-const KEYBOARD_MAP = [
-  { name: "forward", keys: ["w", "W", "ArrowUp"] },
-  { name: "backward", keys: ["s", "S", "ArrowDown"] },
-  { name: "left", keys: ["a", "A", "ArrowLeft"] },
-  { name: "right", keys: ["d", "D", "ArrowRight"] },
-  { name: "up", keys: ["e", "E"] },
-  { name: "down", keys: ["q", "Q"] },
-];
-
-type KeyboardKeys = {
-  forward: boolean;
-  backward: boolean;
-  left: boolean;
-  right: boolean;
-  up: boolean;
-  down: boolean;
-};
 
 const getTouchDistance = (touches: Touch[]) => {
   if (touches.length < 2) {
@@ -287,7 +273,13 @@ const createInitialState = (camZ: number): ControllerState => ({
   pendingChunk: null,
 });
 
-function SceneController({ media, onTextureProgress }: { media: MediaItem[]; onTextureProgress?: (progress: number) => void }) {
+function SceneController({
+  media,
+  onTextureProgress,
+}: {
+  media: MediaItem[];
+  onTextureProgress?: (progress: number) => void;
+}) {
   const { camera, gl } = useThree();
   const isTouchDevice = useIsTouchDevice();
   const [, getKeys] = useKeyboardControls<keyof KeyboardKeys>();
@@ -561,6 +553,7 @@ export function InfiniteCanvasScene({
   fogNear = 120,
   fogFar = 320,
 }: InfiniteCanvasProps) {
+  useLocale();
   const isTouchDevice = useIsTouchDevice();
   const dpr = Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.5);
   const { theme } = useTheme();
@@ -570,7 +563,7 @@ export function InfiniteCanvasScene({
   }
 
   return (
-    <KeyboardControls map={KEYBOARD_MAP}>
+    <KeyboardControlsProvider>
       <div className="h-full w-full absolute inset-0 touch-none">
         <Canvas
           camera={{ position: [0, 0, INITIAL_CAMERA_Z], fov: cameraFov, near: cameraNear, far: cameraFar }}
@@ -585,19 +578,27 @@ export function InfiniteCanvasScene({
         </Canvas>
 
         {showControls && (
-          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 backdrop-blur-md bg-opacity-50 text-sm px-3 py-1 rounded-md select-none pointer-events-none">
+          <div className="lab-canvas-controls">
             {isTouchDevice ? (
               <>
-                <b>Drag</b> Pan · <b>Pinch</b> Zoom
+                <span><b>{m.lab_drag()}</b> {m.lab_move()}</span>
+                <span className="lab-canvas-controls__divider" />
+                <span><b>{m.lab_pinch()}</b> {m.lab_zoom()}</span>
               </>
             ) : (
               <>
-                <b>WASD</b> Move · <b>QE</b> Up/Down · <b>Scroll/Space</b> Zoom
+                <span><b>{m.lab_drag()}</b> {m.lab_explore()}</span>
+                <span className="lab-canvas-controls__divider" />
+                <span><b>WASD</b> {m.lab_move()}</span>
+                <span className="lab-canvas-controls__divider" />
+                <span><b>QE</b> {m.lab_vertical()}</span>
+                <span className="lab-canvas-controls__divider" />
+                <span><b>{m.lab_scroll()}</b> {m.lab_zoom()}</span>
               </>
             )}
           </div>
         )}
       </div>
-    </KeyboardControls>
+    </KeyboardControlsProvider>
   );
 }

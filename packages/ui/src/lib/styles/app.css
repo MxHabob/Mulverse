@@ -128,7 +128,6 @@
 	--duration-slow: 320ms;
 	--ease-standard: cubic-bezier(0.2, 0, 0, 1);
 	--ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
-
 }
 
 :root {
@@ -187,6 +186,21 @@
 		) / var(--layout-columns-count)
 	);
 	--layout-gutter: var(--layout-margin);
+}
+
+:root {
+	--inline-direction: 1;
+	--inline-start: left;
+	--inline-gradient: to right;
+}
+
+:root[dir='rtl'] {
+	--inline-direction: -1;
+	--inline-start: right;
+	--inline-gradient: to left;
+	--tracking-display: 0;
+	--tracking-heading: 0;
+	--tracking-label: 0;
 }
 
 @media (min-width: 812px) {

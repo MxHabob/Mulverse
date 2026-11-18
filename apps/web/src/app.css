@@ -2,24 +2,12 @@
 @source './**/*.{svelte,ts,js}';
 
 :root {
-	--inline-direction: 1;
-	--inline-start: left;
-	--inline-gradient: to right;
 	color-scheme: only light;
 	scroll-behavior: auto;
 }
 
 .dark {
 	color-scheme: only dark;
-}
-
-:root[dir='rtl'] {
-	--inline-direction: -1;
-	--inline-start: right;
-	--inline-gradient: to left;
-	--tracking-display: 0;
-	--tracking-heading: 0;
-	--tracking-label: 0;
 }
 
 * {

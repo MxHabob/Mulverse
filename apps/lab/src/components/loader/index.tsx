@@ -1,7 +1,13 @@
 import * as React from "react";
+import { m } from "@/lib/paraglide/messages.js";
 import styles from "./style.module.css";
 
-export function PageLoader({ progress }: { progress: number }) {
+type PageLoaderProps = {
+  progress: number;
+  total: number;
+};
+
+export function PageLoader({ progress, total }: PageLoaderProps) {
   const [show, setShow] = React.useState(true);
   const [minTimeElapsed, setMinTimeElapsed] = React.useState(false);
   const visualRef = React.useRef(0);
@@ -46,11 +52,21 @@ export function PageLoader({ progress }: { progress: number }) {
   }
 
   const isHidden = minTimeElapsed && progress === 100 && visualProgress >= 99.5;
+  const loadedCount = Math.min(total, Math.round((visualProgress / 100) * total));
 
   return (
     <div className={`${styles.overlay} ${isHidden ? styles.hidden : styles.visible}`}>
-      <div className={styles.progressBarContainer}>
-        <div className={styles.progressBarFill} style={{ transform: `scaleX(${visualProgress / 100})` }} />
+      <div
+        className={styles.counter}
+        role="progressbar"
+        aria-label={m.lab_loading_archive()}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(visualProgress)}
+        aria-valuetext={m.lab_loaded_worlds({ loaded: loadedCount, total })}
+      >
+        <span aria-hidden="true">{loadedCount}</span>
+        <span aria-hidden="true">{total}</span>
       </div>
     </div>
   );

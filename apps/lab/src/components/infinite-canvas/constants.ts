@@ -20,13 +20,11 @@ export type ChunkOffset = {
 };
 
 export const CHUNK_OFFSETS: ChunkOffset[] = run(() => {
-  const maxDist = RENDER_DISTANCE + CHUNK_FADE_MARGIN;
   const offsets: ChunkOffset[] = [];
-  for (let dx = -maxDist; dx <= maxDist; dx++) {
-    for (let dy = -maxDist; dy <= maxDist; dy++) {
-      for (let dz = -maxDist; dz <= maxDist; dz++) {
+  for (let dx = -RENDER_DISTANCE; dx <= RENDER_DISTANCE; dx++) {
+    for (let dy = -RENDER_DISTANCE; dy <= RENDER_DISTANCE; dy++) {
+      for (let dz = -RENDER_DISTANCE; dz <= RENDER_DISTANCE; dz++) {
         const dist = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
-        if (dist > maxDist) continue;
         offsets.push({ dx, dy, dz, dist });
       }
     }

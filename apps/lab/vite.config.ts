@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
@@ -16,6 +17,12 @@ export default defineConfig({
       },
     }),
     tailwindcss(),
+    paraglideVitePlugin({
+      project: path.resolve(__dirname, "../web/project.inlang"),
+      outdir: path.resolve(__dirname, "src/lib/paraglide"),
+      strategy: ["cookie", "preferredLanguage", "baseLocale"],
+      emitTsDeclarations: true,
+    }),
   ],
   resolve: {
     alias: {

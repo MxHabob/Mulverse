@@ -1,12 +1,14 @@
 .overlay {
   position: fixed;
-  inset: 0;
   z-index: 9999;
+  inset: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  background-color: var(--background);
-  transition: opacity 0.5s ease-out;
+  padding-inline: clamp(24px, 4.5vw, 80px);
+  background: var(--background);
+  color: var(--foreground);
+  opacity: 1;
+  transition: opacity 500ms ease;
 }
 
 .overlay.hidden {
@@ -19,17 +21,30 @@
   pointer-events: auto;
 }
 
-.progressBarContainer {
-  width: 200px;
-  background-color: var(--muted);
-  height: 4px;
-  border-radius: 2px;
-  overflow: hidden;
+.counter {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  font-size: clamp(96px, 12vw, 216px);
+  font-weight: 700;
+  letter-spacing: -0.085em;
+  line-height: 0.8;
+  font-variant-numeric: tabular-nums;
 }
 
-.progressBarFill {
-  height: 100%;
-  width: 100%;
-  transform-origin: left;
-  background-color: var(--primary);
+@media (max-width: 600px) {
+  .overlay {
+    padding-inline: 20px;
+  }
+
+  .counter {
+    font-size: clamp(72px, 16vw, 112px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    transition: none;
+  }
 }
