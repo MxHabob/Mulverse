@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { mulverse } from '@mulverse/content/company';
-	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { setupAboutScrollStoryMotion } from './about-scroll-story.motion.js';
 	import AboutHeroScene from './about-hero-scene.svelte';
 	import TeamSection from './team-section.svelte';
 
@@ -16,142 +16,21 @@
 	let teamPanel: HTMLDivElement;
 	let scrollCue: HTMLDivElement;
 
-	onMount(() => {
-		const matchMedia = gsap.matchMedia();
-		let refreshFrame = 0;
-
-		matchMedia.add('all', () => {
-			const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
-			const mobileLayout = window.matchMedia('(max-width: 811px)').matches;
-			const teamRevealAt = 1.18;
-			const teamHoldStartsAt = 1.42;
-			const teamHoldDuration = 0.6;
-			const timelineEnd = teamHoldStartsAt + teamHoldDuration;
-
-			const context = gsap.context(() => {
-				gsap.set(statementPanel, { xPercent: 0, autoAlpha: 1 });
-				gsap.set(heroTitle, {
-					x: 0,
-					y: 0,
-					scale: 1,
-					transformOrigin: inlineDirection === 1 ? 'left top' : 'right top'
-				});
-				const getBrandTransform = () => {
-					const panelX = gsap.getProperty(statementPanel, 'xPercent');
-					const panelOpacity = gsap.getProperty(statementPanel, 'autoAlpha');
-					gsap.set(statementPanel, { xPercent: 0, autoAlpha: 1 });
-					const titleBounds = heroTitle.getBoundingClientRect();
-					const brandBounds = inlineBrand.getBoundingClientRect();
-					gsap.set(statementPanel, { xPercent: panelX, autoAlpha: panelOpacity });
-					if (!titleBounds.width || !titleBounds.height || !brandBounds.width || !brandBounds.height) {
-						throw new Error('About scroll story brand targets have no measurable size.');
-					}
-
-					const scale = brandBounds.width / titleBounds.width;
-					return {
-						x:
-							inlineDirection === 1
-								? brandBounds.left - titleBounds.left
-								: brandBounds.right - titleBounds.right,
-						y:
-							brandBounds.top +
-							(brandBounds.height - titleBounds.height * scale) / 2 -
-							titleBounds.top,
-						scale
-					};
-				};
-				const teamHeader = teamPanel.querySelector<HTMLElement>('.team-header');
-				const teamMemberLabel = teamPanel.querySelector<HTMLElement>('.team-member-label');
-				const teamName = teamPanel.querySelector<HTMLElement>('.team-member h3');
-				const teamRole = teamPanel.querySelector<HTMLElement>('.team-role');
-				const teamCopy = teamPanel.querySelector<HTMLElement>('.team-copy');
-				if (
-					!teamHeader ||
-					!teamMemberLabel ||
-					!teamName ||
-					!teamRole ||
-					!teamCopy
-				) {
-					throw new Error('About scroll story animation targets were not mounted.');
-				}
-				const teamTextTargets = [teamHeader, teamMemberLabel, teamName, teamRole, teamCopy];
-
-				getBrandTransform();
-
-				gsap.set(statementPanel, { xPercent: inlineDirection * 105, autoAlpha: 0 });
-				gsap.set(detailPanel, { xPercent: inlineDirection * 105, autoAlpha: 0 });
-				gsap.set(teamPanel, { autoAlpha: 0 });
-				gsap.set(teamTextTargets, { xPercent: inlineDirection * 16, autoAlpha: 0 });
-				gsap.set(inlineBrand, { autoAlpha: 0 });
-
-				const timeline = gsap.timeline({
-					defaults: { ease: 'none' },
-					scrollTrigger: {
-						id: 'about-scroll-story',
-						trigger: experience,
-						scroller: document.getElementById('main-content') ?? undefined,
-						start: 'top top',
-						end: () => `+=${window.innerHeight * (mobileLayout ? 4.5 : 9)}`,
-						pin: true,
-						pinSpacing: true,
-						scrub: mobileLayout ? 0.35 : 0.8,
-						anticipatePin: 1,
-						invalidateOnRefresh: true,
-						onUpdate: (trigger) => {
-							teamActive = trigger.progress >= teamRevealAt / timelineEnd && trigger.progress < 1;
-							sceneProgress = trigger.progress;
-						}
-					}
-				});
-
-				timeline
-					.to(heroTitle, {
-						x: () => getBrandTransform().x,
-						y: () => getBrandTransform().y,
-						scale: () => getBrandTransform().scale,
-						duration: 0.12
-					}, 0)
-					.to(statementPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0)
-					.to(inlineBrand, { autoAlpha: 1, duration: 0.01 }, 0.11)
-					.to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.12)
-					.to(statementPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, 0.57)
-					.to(detailPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0.61)
-					.to(detailPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, teamRevealAt)
-					.to(scrollCue, { autoAlpha: 0, duration: 0.025 }, 0.025)
-					.to(teamPanel, { autoAlpha: 1, duration: 0.06 }, teamRevealAt)
-					.to(teamTextTargets, { xPercent: 0, autoAlpha: 1, duration: 0.1, stagger: 0.02 }, 1.2)
-					.to(teamPanel, { autoAlpha: 1, duration: 0.04 }, 1.38)
-					.to(teamPanel, { autoAlpha: 1, duration: teamHoldDuration }, teamHoldStartsAt);
-			}, experience);
-
-			const refresh = (): void => {
-				if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
-				refreshFrame = window.requestAnimationFrame(() => {
-					refreshFrame = window.requestAnimationFrame(() => {
-						ScrollTrigger.getById('about-scroll-story')?.refresh();
-						ScrollTrigger.refresh();
-					});
-				});
-			};
-
-			refresh();
-			void document.fonts.ready.then(refresh);
-			window.addEventListener('resize', refresh, { passive: true });
-
-			return () => {
-				window.removeEventListener('resize', refresh);
-				if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
-				ScrollTrigger.getById('about-scroll-story')?.kill();
-				context.revert();
-			};
-		});
-
-		return () => {
-			ScrollTrigger.getById('about-scroll-story')?.kill();
-			if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
-			matchMedia.revert();
-		};
-	});
+	onMount(() =>
+		setupAboutScrollStoryMotion({
+			experience,
+			heroTitle,
+			statementPanel,
+			inlineBrand,
+			detailPanel,
+			teamPanel,
+			scrollCue,
+			onProgress: (progress, isTeamActive) => {
+				sceneProgress = progress;
+				teamActive = isTeamActive;
+			}
+		})
+	);
 </script>
 
 <section
@@ -235,6 +114,8 @@
 		display: grid;
 		grid-template-columns: repeat(var(--layout-columns-count), minmax(0, 1fr));
 		column-gap: var(--layout-column-gap);
+		visibility: hidden;
+		opacity: 0;
 	}
 
 	.story-statement {

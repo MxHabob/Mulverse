@@ -4,6 +4,7 @@
 	import { teamMembers } from '@mulverse/content/people';
 	import { prefersReducedMotion } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
+	import MagneticNavigationButton from './magnetic-navigation-button.svelte';
 	import TextEncoder from './text-encoder.svelte';
 
 	let { isActive = true }: { isActive?: boolean } = $props();
@@ -14,18 +15,11 @@
 	let activeIndex = $state(0);
 	let pointerInside = $state(false);
 	let hasFocus = $state(false);
-	let cursorVisible = $state(false);
-	let cursorX = $state(0);
-	let cursorY = $state(0);
-	let cursorDirection = $state<'previous' | 'next'>('next');
 	let slideDirection = $state<1 | -1>(1);
 	let hasMounted = $state(false);
 	let swipeOrigin: { x: number; y: number } | null = null;
 	let suppressNavigationClick = false;
-	let stage: HTMLDivElement;
-	let navigationButton: HTMLButtonElement;
-	let restingCursorX = 0;
-	let restingCursorY = 0;
+	let stage = $state<HTMLDivElement | null>(null);
 	let rotationRemaining = rotationDuration;
 	let rotationStartedAt = 0;
 	let rotationTimer: number | undefined;
@@ -94,33 +88,6 @@
 		scheduleRotation();
 	}
 
-	function updateCursor(event: PointerEvent): void {
-		const bounds = stage.getBoundingClientRect();
-		const pointerX = event.clientX - bounds.left;
-		const pointerY = event.clientY - bounds.top;
-		const radius = navigationButton.offsetWidth / 2 + 8;
-		cursorX = Math.min(Math.max(pointerX, radius), bounds.width - radius);
-		cursorY = Math.min(Math.max(pointerY, radius), bounds.height - radius);
-		const atInlineEnd =
-			inlineDirection === 1 ? pointerX >= bounds.width / 2 : pointerX < bounds.width / 2;
-		cursorDirection = atInlineEnd ? 'next' : 'previous';
-		cursorVisible = true;
-	}
-
-	function resetCursor(): void {
-		const bounds = stage.getBoundingClientRect();
-		restingCursorX = bounds.width * 0.82;
-		restingCursorY = bounds.height * 0.68;
-		cursorX = restingCursorX;
-		cursorY = restingCursorY;
-		cursorDirection = 'next';
-		cursorVisible = false;
-	}
-
-	function navigateFromCursor(): void {
-		selectMember(cursorDirection === 'next' ? 1 : -1);
-	}
-
 	function startSwipe(event: PointerEvent): void {
 		if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
 		swipeOrigin = { x: event.clientX, y: event.clientY };
@@ -145,33 +112,20 @@
 		swipeOrigin = null;
 	}
 
-	function handleNavigationClick(): void {
+	function navigateFromButton(direction: 1 | -1): void {
 		if (suppressNavigationClick) {
 			suppressNavigationClick = false;
 			return;
 		}
-		navigateFromCursor();
-	}
-
-	function handleNavigationKeydown(event: KeyboardEvent): void {
-		if (event.key === 'ArrowLeft') {
-			event.preventDefault();
-			selectMember(inlineDirection === 1 ? -1 : 1);
-		} else if (event.key === 'ArrowRight') {
-			event.preventDefault();
-			selectMember(inlineDirection === 1 ? 1 : -1);
-		}
+		selectMember(direction);
 	}
 
 	onMount(() => {
 		inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
 		hasMounted = true;
-		resetCursor();
-		window.addEventListener('resize', resetCursor);
 		syncRotation();
 
 		return () => {
-			window.removeEventListener('resize', resetCursor);
 			clearRotationTimer(false);
 		};
 	});
@@ -224,9 +178,6 @@
 		onpointerdown={startSwipe}
 		onpointerup={finishSwipe}
 		onpointercancel={cancelSwipe}
-		onpointerenter={updateCursor}
-		onpointermove={updateCursor}
-		onpointerleave={resetCursor}
 	>
 		{#key activeMember.id}
 			<article
@@ -261,32 +212,13 @@
 			{m.team_description()}
 		</p>
 
-		<button
-			class="team-navigation"
-			class:visible={cursorVisible}
-			bind:this={navigationButton}
-			type="button"
-			aria-label={cursorDirection === 'next' ? m.team_next_member() : m.team_previous_member()}
-			style:left={`${cursorX}px`}
-			style:top={`${cursorY}px`}
-			onfocus={() => (cursorVisible = true)}
-			onblur={() => (cursorVisible = false)}
-			onkeydown={handleNavigationKeydown}
-			onclick={handleNavigationClick}
-		>
-			<svg
-				class:previous={cursorDirection === 'previous'}
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="1.8"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				aria-hidden="true"
-			>
-				<path d="M5 12h14M13 6l6 6-6 6" />
-			</svg>
-		</button>
+		<MagneticNavigationButton
+			container={stage}
+			{inlineDirection}
+			nextLabel={m.team_next_member()}
+			previousLabel={m.team_previous_member()}
+			onNavigate={navigateFromButton}
+		/>
 	</div>
 </section>
 
@@ -454,34 +386,6 @@
 		}
 	}
 
-	.team-navigation {
-		position: absolute;
-		z-index: 3;
-		inset: 0;
-		display: grid;
-		width: 100%;
-		height: 100%;
-		min-height: 0;
-		border: 0;
-		padding: 0;
-		appearance: none;
-		font: inherit;
-		background: transparent;
-		color: var(--foreground-inverse);
-		cursor: pointer;
-	}
-
-	.team-navigation:hover,
-	.team-navigation:active {
-		background: transparent;
-		box-shadow: none;
-		transform: none;
-	}
-
-	.team-navigation:focus-visible {
-		outline: none;
-	}
-
 	@media (max-width: 811px) {
 		.team-section {
 			min-height: 92svh;
@@ -528,10 +432,6 @@
 			font-size: var(--text-decorative);
 		}
 
-		.team-navigation {
-			inset: 0 0 40%;
-		}
-
 		.team-member {
 			grid-column: 1 / -1;
 		}
@@ -557,7 +457,7 @@
 		height: 100%;
 		min-height: 100%;
 		overflow: hidden;
-		padding: calc(var(--nav-height) + clamp(4.5rem, 6.8vw, 7rem))
+		padding: calc(var(--nav-height) + clamp(1.25rem, 2.4vw, 2.25rem))
 			clamp(2rem, 5vw, 5.25rem) calc(var(--layout-column-gap) * 2);
 		background: transparent;
 		box-shadow: none;
@@ -752,81 +652,11 @@
 		line-height: var(--leading-copy);
 	}
 
-	.team-navigation {
-		position: absolute;
-		z-index: 5;
-		inset: auto;
-		display: grid;
-		width: clamp(4.5rem, 7vw, 6.5rem);
-		height: auto;
-		min-height: 0;
-		aspect-ratio: 1;
-		place-items: center;
-		border: 1px solid color-mix(in srgb, var(--effect-mesh-accent-2) 72%, var(--foreground-inverse));
-		border-radius: 50%;
-		padding: 0;
-		appearance: none;
-		background: var(--effect-mesh-accent-2);
-		color: var(--effect-fluid-background);
-		cursor: pointer;
-		opacity: 0;
-		pointer-events: none;
-		transform: translate(-50%, -50%);
-		transition:
-			left 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			top 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			opacity 180ms ease-out,
-			transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-		will-change: left, top;
-	}
-
-	.team-navigation.visible,
-	.team-navigation:focus-visible {
-		opacity: 1;
-		pointer-events: auto;
-	}
-
-	.team-navigation:hover,
-	.team-navigation:active {
-		background: var(--effect-mesh-accent-2);
-		box-shadow: none;
-	}
-
-	.team-navigation:hover {
-		transform: translate(-50%, -50%) scale(1.06);
-	}
-
-	.team-navigation:active {
-		transform: translate(-50%, -50%) scale(0.96);
-	}
-
-	.team-navigation:focus-visible {
-		outline: 2px solid var(--foreground-inverse);
-		outline-offset: 4px;
-	}
-
-	.team-navigation svg {
-		width: 48%;
-		height: 48%;
-		transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-	}
-
-	.team-navigation svg.previous {
-		transform: scaleX(-1);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.team-navigation,
-		.team-navigation svg {
-			transition: none;
-		}
-	}
-
 	@media (max-width: 811px) {
 		.team-section {
 			height: 100%;
 			min-height: 100%;
-			padding: calc(var(--nav-height) + clamp(1rem, 3.8vw, 1.5rem))
+			padding: calc(var(--nav-height) + clamp(0.75rem, 2.4vw, 1.125rem))
 				var(--layout-margin) calc(var(--layout-column-gap) * 1.5);
 		}
 
@@ -891,24 +721,6 @@
 			font-size: clamp(0.75rem, 2.8vw, 0.8125rem);
 		}
 
-		.team-navigation {
-			width: clamp(4.25rem, 17vw, 5.5rem);
-			touch-action: pan-y;
-		}
-
-		@media (hover: none) {
-			.team-navigation,
-			.team-navigation.visible {
-				opacity: 0;
-				pointer-events: none;
-				transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-			}
-
-			.team-navigation:focus-visible {
-				opacity: 1;
-				pointer-events: auto;
-			}
-		}
 	}
 
 </style>

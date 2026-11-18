@@ -5,7 +5,7 @@
 	import type Lenis from 'lenis';
 	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { reveal, revealWords } from './motion.js';
+	import { revealWords } from './motion.js';
 	import FruitNinja from './fruit-ninja.svelte';
 
 	type Props = {
@@ -61,37 +61,81 @@
 	}
 
 	onMount(() => {
+		let uncoverEnabled: boolean | undefined;
+		let resizeFrame = 0;
+		let disposed = false;
+		const footerContent = siteFooter.querySelectorAll<HTMLElement>('[data-footer-reveal]');
+
 		const setupFooterReveal = (): void => {
+			const shouldUncover = siteFooter.offsetHeight <= window.innerHeight;
+			if (uncoverEnabled === shouldUncover) {
+				ScrollTrigger.refresh();
+				return;
+			}
+			uncoverEnabled = shouldUncover;
+
 			ScrollTrigger.getById('footer-reveal')?.kill();
 			gsap.set(siteFooter, { clearProps: 'height,transform' });
+			gsap.set(footerContent, { clearProps: 'transform,opacity,visibility' });
 
-			if (siteFooter.offsetHeight > window.innerHeight) return;
+			if (shouldUncover) gsap.set(siteFooter, { yPercent: -50, height: '100.5svh' });
+			const uncover = gsap.timeline({ paused: true });
 
-			gsap.set(siteFooter, { yPercent: -50, height: '100.5svh' });
-			const uncover = gsap.timeline({ paused: true }).to(siteFooter, {
-				yPercent: 0,
-				ease: 'none'
-			});
+			if (shouldUncover) {
+				uncover.to(
+					siteFooter,
+					{
+						yPercent: 0,
+						ease: 'none'
+					},
+					0
+				);
+			}
+			uncover.fromTo(
+				footerContent,
+				{ yPercent: 16, autoAlpha: 0 },
+				{
+					yPercent: 0,
+					autoAlpha: 1,
+					duration: 0.36,
+					ease: 'power2.out',
+					stagger: 0.08
+				},
+				shouldUncover ? 0.2 : 0
+			);
 
 			ScrollTrigger.create({
 				id: 'footer-reveal',
 				trigger: preFooter,
 				start: 'bottom bottom',
-				end: '+=100%',
+				end: shouldUncover ? '+=100%' : '+=70%',
 				animation: uncover,
 				scrub: true,
 				scroller: document.getElementById('main-content') ?? undefined
 			});
 			ScrollTrigger.refresh();
 		};
+		const handleResize = (): void => {
+			if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
+			resizeFrame = window.requestAnimationFrame(() => {
+				resizeFrame = 0;
+				setupFooterReveal();
+			});
+		};
 
 		setupFooterReveal();
-		window.addEventListener('resize', setupFooterReveal);
+		void document.fonts.ready.then(() => {
+			if (!disposed) setupFooterReveal();
+		});
+		window.addEventListener('resize', handleResize, { passive: true });
 
 		return () => {
-			window.removeEventListener('resize', setupFooterReveal);
+			disposed = true;
+			window.removeEventListener('resize', handleResize);
+			if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
 			ScrollTrigger.getById('footer-reveal')?.kill();
 			gsap.set(siteFooter, { clearProps: 'height,transform' });
+			gsap.set(footerContent, { clearProps: 'transform,opacity,visibility' });
 		};
 	});
 </script>
@@ -123,7 +167,7 @@
 
 <footer class="footer-reveal">
 	<section id="contact" class="app-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
-		<div class="footer-company" use:reveal={{ footer: true }}>
+		<div class="footer-company" data-footer-reveal>
 			<p class="footer-company-name">{mulverse.name}</p>
 			<p>{m.company_category()}</p>
 			<p>{m.company_tagline()}</p>
@@ -135,7 +179,7 @@
 				{/each}
 			</nav>
 		</div>
-		<div class="footer-contacts" use:reveal={{ footer: true }}>
+		<div class="footer-contacts" data-footer-reveal>
 			<nav class="footer-socials" aria-label={m.footer_follow_mulverse()}>
 				{#each socialLinks as link (link.title)}
 					<Link
@@ -167,7 +211,7 @@
 				</div>
 			</div>
 		</div>
-		<section class="footer-newsletter" aria-labelledby="footer-newsletter-title" use:reveal={{ footer: true }}>
+		<section class="footer-newsletter" aria-labelledby="footer-newsletter-title" data-footer-reveal>
 			<h2 id="footer-newsletter-title">{m.footer_newsletter_title()}</h2>
 			<form class="newsletter-form" aria-labelledby="footer-newsletter-title" onsubmit={submitNewsletter}>
 				<Input
@@ -199,7 +243,7 @@
 			</p>
 		</section>
 
-		<div class="footer-bottom" use:reveal={{ footer: true }}>
+		<div class="footer-bottom" data-footer-reveal>
 			<p class="footer-meta copyright">
 				<span dir="ltr">© {new Date().getFullYear()} {mulverse.name}</span>
 				<span aria-hidden="true">·</span>

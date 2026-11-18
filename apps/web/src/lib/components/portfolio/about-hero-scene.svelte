@@ -57,36 +57,6 @@
 		dustCloud.add(plume, flow);
 		scene.add(dustCloud);
 
-		const terrainGeometry = new THREE.PlaneGeometry(18, 12, 56, 36);
-		const terrainPositions = terrainGeometry.attributes.position;
-		for (let index = 0; index < terrainPositions.count; index += 1) {
-			const x = terrainPositions.getX(index);
-			const depth = terrainPositions.getY(index);
-			const rollingField =
-				Math.sin(x * 0.48 + Math.cos(depth * 0.34)) * 0.08 +
-				Math.cos(depth * 0.82 - x * 0.16) * 0.06;
-			const distantRidge =
-				Math.exp(-((x + 2.2) ** 2 * 0.055 + (depth - 1.8) ** 2 * 0.12)) * 0.5 +
-				Math.exp(-((x - 3.1) ** 2 * 0.045 + (depth - 2.4) ** 2 * 0.1)) * 0.7;
-			terrainPositions.setZ(index, rollingField + distantRidge);
-		}
-		terrainGeometry.computeVertexNormals();
-
-		const terrainMaterial = new THREE.MeshStandardMaterial({
-			color: 0x17181c,
-			metalness: 0.24,
-			roughness: 0.92,
-			transparent: true,
-			opacity: 0.025,
-			depthWrite: false,
-			side: THREE.DoubleSide
-		});
-		const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
-		terrain.rotation.x = -Math.PI / 2;
-		terrain.position.set(0, -1.35, -1.65);
-		terrain.scale.setScalar(0.82);
-		scene.add(terrain);
-
 		const particleCount = 3600;
 		const particlePositions = new Float32Array(particleCount * 3);
 		const random = (index: number, salt: number): number => {
@@ -116,8 +86,7 @@
 			depthWrite: false,
 			blending: THREE.AdditiveBlending
 		});
-		const particles = new THREE.Points(particleGeometry, particleMaterial);
-		plume.add(particles);
+		plume.add(new THREE.Points(particleGeometry, particleMaterial));
 
 		const hazeMaterial = new THREE.PointsMaterial({
 			color: accent,
@@ -192,8 +161,6 @@
 			const environmentProgress = THREE.MathUtils.smoothstep(progress, 0.1, 0.76);
 			const lightReveal = 0.1 + environmentProgress * 0.9;
 			camera.position.z = 6 + environmentProgress * 2.4;
-			terrainMaterial.opacity = 0.025 + environmentProgress * 0.48;
-			terrain.scale.setScalar(0.82 + environmentProgress * 0.23);
 			dustCloud.scale.set(1 + environmentProgress * 0.14, 1, 1 + environmentProgress * 0.1);
 			dustCloud.position.y = Math.sin(now * 0.00018) * 0.055 - environmentProgress * 0.1;
 			particleMaterial.opacity = 0.44 + environmentProgress * 0.13;
@@ -209,8 +176,6 @@
 			plume.rotation.y += 0.00055;
 			flow.rotation.x += (targetRotation.y * 0.045 - flow.rotation.x) * 0.025;
 			flow.rotation.y += (0.04 + targetRotation.x * 0.08 - flow.rotation.y) * 0.025;
-			terrain.rotation.y += (targetRotation.x * 0.035 - terrain.rotation.y) * 0.025;
-			terrain.rotation.z += (targetRotation.y * -0.025 - terrain.rotation.z) * 0.025;
 			renderer.render(scene, camera);
 			frame = window.requestAnimationFrame(render);
 		};
@@ -276,8 +241,6 @@
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 			resizeObserver.disconnect();
 			intersectionObserver.disconnect();
-			terrainGeometry.dispose();
-			terrainMaterial.dispose();
 			particleGeometry.dispose();
 			flowGeometry.dispose();
 			sparkleGeometry.dispose();
