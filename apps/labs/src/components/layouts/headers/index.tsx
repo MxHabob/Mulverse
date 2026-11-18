@@ -12,20 +12,33 @@ type HeadersProps = {
   onViewModeChange: (mode: LabViewMode) => void;
   onAboutClick: () => void;
   onContactClick: () => void;
+  showViewMode?: boolean;
+  showBack?: boolean;
 };
 
-export function Headers({ viewMode, onViewModeChange, onAboutClick, onContactClick }: HeadersProps) {
+export function Headers({
+  viewMode,
+  onViewModeChange,
+  onAboutClick,
+  onContactClick,
+  showViewMode = true,
+  showBack = false,
+}: HeadersProps) {
   useLocale();
 
   return (
-    <header className="lab-header">
+    <header className={`lab-header${showViewMode ? "" : " lab-header--about"}`}>
       <LabBrand
         className="lab-header__brand"
         idleExpression="surprised"
         label={m.lab_brand_home()}
       />
-      <HeaderNavigation onAboutClick={onAboutClick} onContactClick={onContactClick} />
-      <ViewModeControl value={viewMode} onChange={onViewModeChange} />
+      <HeaderNavigation
+        onAboutClick={onAboutClick}
+        onContactClick={onContactClick}
+        showBack={showBack}
+      />
+      {showViewMode && <ViewModeControl value={viewMode} onChange={onViewModeChange} />}
       <HeaderPreferences />
     </header>
   );

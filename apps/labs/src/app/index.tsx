@@ -1,6 +1,6 @@
 import { universes } from "@mulverse/content/universes";
 import * as React from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useNavigate } from "react-router-dom";
 import { m } from "@/lib/paraglide/messages.js";
 import { Provider } from "@/lib/providers";
 import { LocaleProvider, useLocale } from "@/lib/providers/locale-provider";
@@ -12,10 +12,12 @@ import { Headers } from "@/components/layouts/headers";
 import { PageLoader } from "@/components/loader";
 import { MouseFluidTrail } from "@/components/mouse-fluid-trail";
 import { WorldList } from "@/components/world-list";
+import AboutPage from "@/pages/about";
 import NotFound from "@/pages/not-found";
 
 function Main() {
   const { locale } = useLocale();
+  const navigate = useNavigate();
   React.useEffect(() => {
     document.title = m.lab_page_title();
   }, [locale]);
@@ -42,7 +44,7 @@ function Main() {
       <Headers
         viewMode={viewMode}
         onViewModeChange={setViewMode}
-        onAboutClick={() => setIsDrawerOpen(true)}
+        onAboutClick={() => navigate("/about")}
         onContactClick={() => setIsDrawerOpen(true)}
       />
       <PageLoader progress={textureProgress} total={media.length} />
@@ -68,6 +70,7 @@ export function App() {
       <Provider>
         <Routes>
           <Route path="/" element={<Main />} />
+          <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Provider>
