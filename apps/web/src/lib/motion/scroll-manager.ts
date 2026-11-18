@@ -1,4 +1,5 @@
 import Lenis from 'lenis';
+import { prefersReducedMotion } from '@mulverse/ui';
 import { gsap, ScrollTrigger } from './gsap.js';
 
 let instance: Lenis | null = null;
@@ -7,7 +8,7 @@ let owner: { wrapper: HTMLElement; content: HTMLElement } | null = null;
 
 export function shouldUseSmoothScroll(): boolean {
 	if (typeof window === 'undefined') return false;
-	if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+	if (prefersReducedMotion()) return false;
 	if (window.matchMedia('(pointer: coarse)').matches) return false;
 	return window.matchMedia('(min-width: 812px)').matches;
 }
@@ -28,7 +29,7 @@ export function initScrollManager(
 	instance = new Lenis({
 		smoothWheel: true,
 		syncTouch: false,
-		respectReducedMotion: true,
+		respectReducedMotion: prefersReducedMotion(),
 		wrapper,
 		content
 	});

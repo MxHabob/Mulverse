@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { prefersReducedMotion } from '@mulverse/ui';
 	import { mulverse } from '@mulverse/content/company';
 	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -16,148 +15,141 @@
 	let detailPanel: HTMLDivElement;
 	let teamPanel: HTMLDivElement;
 	let scrollCue: HTMLDivElement;
-	let backgroundStages: (HTMLDivElement | undefined)[] = [];
 
 	onMount(() => {
-		if (prefersReducedMotion()) return;
+		const matchMedia = gsap.matchMedia();
+		let refreshFrame = 0;
 
-		const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
-		const mobileLayout = window.matchMedia('(max-width: 811px)').matches;
-		const context = gsap.context(() => {
-			gsap.set(statementPanel, { xPercent: 0, autoAlpha: 1 });
-			gsap.set(heroTitle, {
-				x: 0,
-				y: 0,
-				scale: 1,
-				transformOrigin: inlineDirection === 1 ? 'left top' : 'right top'
-			});
-			const getBrandTransform = () => {
-				const panelX = gsap.getProperty(statementPanel, 'xPercent');
-				const panelOpacity = gsap.getProperty(statementPanel, 'autoAlpha');
+		matchMedia.add('all', () => {
+			const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
+			const mobileLayout = window.matchMedia('(max-width: 811px)').matches;
+			const teamRevealAt = 1.18;
+			const teamHoldStartsAt = 1.42;
+			const teamHoldDuration = 0.6;
+			const timelineEnd = teamHoldStartsAt + teamHoldDuration;
+
+			const context = gsap.context(() => {
 				gsap.set(statementPanel, { xPercent: 0, autoAlpha: 1 });
-				const titleBounds = heroTitle.getBoundingClientRect();
-				const brandBounds = inlineBrand.getBoundingClientRect();
-				gsap.set(statementPanel, { xPercent: panelX, autoAlpha: panelOpacity });
-				if (!titleBounds.width || !titleBounds.height || !brandBounds.width || !brandBounds.height) {
-					throw new Error('About scroll story brand targets have no measurable size.');
-				}
-
-				const scale = brandBounds.width / titleBounds.width;
-				return {
-					x:
-						inlineDirection === 1
-							? brandBounds.left - titleBounds.left
-							: brandBounds.right - titleBounds.right,
-					y:
-						brandBounds.top +
-						(brandBounds.height - titleBounds.height * scale) / 2 -
-						titleBounds.top,
-					scale
-				};
-			};
-			const teamHeader = teamPanel.querySelector<HTMLElement>('.team-header');
-			const teamMemberLabel = teamPanel.querySelector<HTMLElement>('.team-member-label');
-			const teamName = teamPanel.querySelector<HTMLElement>('.team-member h3');
-			const teamRole = teamPanel.querySelector<HTMLElement>('.team-role');
-			const teamCopy = teamPanel.querySelector<HTMLElement>('.team-copy');
-			const teamVisual = teamPanel.querySelector<HTMLElement>('.team-visual');
-			if (
-				!backgroundStages[0] ||
-				!backgroundStages[1] ||
-				!backgroundStages[2] ||
-				!teamHeader ||
-				!teamMemberLabel ||
-				!teamName ||
-				!teamRole ||
-				!teamCopy ||
-				!teamVisual
-			) {
-				throw new Error('About scroll story animation targets were not mounted.');
-			}
-			const teamTextTargets = [teamHeader, teamMemberLabel, teamName, teamRole, teamCopy];
-
-			getBrandTransform();
-			gsap.set(teamVisual, { transformPerspective: 1000, transformOrigin: 'center center' });
-
-			gsap.set(statementPanel, { xPercent: inlineDirection * 105, autoAlpha: 0 });
-			gsap.set(detailPanel, { xPercent: inlineDirection * 105, autoAlpha: 0 });
-			gsap.set(teamPanel, { autoAlpha: 0 });
-			gsap.set(teamTextTargets, { xPercent: inlineDirection * 16, autoAlpha: 0 });
-			gsap.set(inlineBrand, { autoAlpha: 0 });
-			gsap.set(backgroundStages, { opacity: 0 });
-
-			const timeline = gsap.timeline({
-				defaults: { ease: 'none' },
-				scrollTrigger: {
-					trigger: experience,
-					scroller: document.getElementById('main-content') ?? undefined,
-					start: 'top top',
-					end: () => `+=${window.innerHeight * (mobileLayout ? 4.5 : 9)}`,
-					pin: true,
-					pinSpacing: true,
-					scrub: mobileLayout ? 0.35 : 0.8,
-					anticipatePin: 1,
-					invalidateOnRefresh: true,
-					onUpdate: (trigger) => {
-						sceneProgress = trigger.progress;
-						teamActive = trigger.progress >= 0.76 && trigger.progress < 1;
+				gsap.set(heroTitle, {
+					x: 0,
+					y: 0,
+					scale: 1,
+					transformOrigin: inlineDirection === 1 ? 'left top' : 'right top'
+				});
+				const getBrandTransform = () => {
+					const panelX = gsap.getProperty(statementPanel, 'xPercent');
+					const panelOpacity = gsap.getProperty(statementPanel, 'autoAlpha');
+					gsap.set(statementPanel, { xPercent: 0, autoAlpha: 1 });
+					const titleBounds = heroTitle.getBoundingClientRect();
+					const brandBounds = inlineBrand.getBoundingClientRect();
+					gsap.set(statementPanel, { xPercent: panelX, autoAlpha: panelOpacity });
+					if (!titleBounds.width || !titleBounds.height || !brandBounds.width || !brandBounds.height) {
+						throw new Error('About scroll story brand targets have no measurable size.');
 					}
-				}
-			});
 
-			timeline
-				.to(
-					heroTitle,
-					{
+					const scale = brandBounds.width / titleBounds.width;
+					return {
+						x:
+							inlineDirection === 1
+								? brandBounds.left - titleBounds.left
+								: brandBounds.right - titleBounds.right,
+						y:
+							brandBounds.top +
+							(brandBounds.height - titleBounds.height * scale) / 2 -
+							titleBounds.top,
+						scale
+					};
+				};
+				const teamHeader = teamPanel.querySelector<HTMLElement>('.team-header');
+				const teamMemberLabel = teamPanel.querySelector<HTMLElement>('.team-member-label');
+				const teamName = teamPanel.querySelector<HTMLElement>('.team-member h3');
+				const teamRole = teamPanel.querySelector<HTMLElement>('.team-role');
+				const teamCopy = teamPanel.querySelector<HTMLElement>('.team-copy');
+				if (
+					!teamHeader ||
+					!teamMemberLabel ||
+					!teamName ||
+					!teamRole ||
+					!teamCopy
+				) {
+					throw new Error('About scroll story animation targets were not mounted.');
+				}
+				const teamTextTargets = [teamHeader, teamMemberLabel, teamName, teamRole, teamCopy];
+
+				getBrandTransform();
+
+				gsap.set(statementPanel, { xPercent: inlineDirection * 105, autoAlpha: 0 });
+				gsap.set(detailPanel, { xPercent: inlineDirection * 105, autoAlpha: 0 });
+				gsap.set(teamPanel, { autoAlpha: 0 });
+				gsap.set(teamTextTargets, { xPercent: inlineDirection * 16, autoAlpha: 0 });
+				gsap.set(inlineBrand, { autoAlpha: 0 });
+
+				const timeline = gsap.timeline({
+					defaults: { ease: 'none' },
+					scrollTrigger: {
+						id: 'about-scroll-story',
+						trigger: experience,
+						scroller: document.getElementById('main-content') ?? undefined,
+						start: 'top top',
+						end: () => `+=${window.innerHeight * (mobileLayout ? 4.5 : 9)}`,
+						pin: true,
+						pinSpacing: true,
+						scrub: mobileLayout ? 0.35 : 0.8,
+						anticipatePin: 1,
+						invalidateOnRefresh: true,
+						onUpdate: (trigger) => {
+							teamActive = trigger.progress >= teamRevealAt / timelineEnd && trigger.progress < 1;
+							sceneProgress = trigger.progress;
+						}
+					}
+				});
+
+				timeline
+					.to(heroTitle, {
 						x: () => getBrandTransform().x,
 						y: () => getBrandTransform().y,
 						scale: () => getBrandTransform().scale,
 						duration: 0.12
-					},
-					0
-				)
-				.to(statementPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0)
-				.to(backgroundStages[0], { opacity: 0.9, duration: 0.2 }, 0.1)
-				.to(inlineBrand, { autoAlpha: 1, duration: 0.01 }, 0.11)
-				.to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.12)
-				.to(
-					statementPanel,
-					{ xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 },
-					0.57
-				)
-				.to(backgroundStages[0], { opacity: 0.3, duration: 0.16 }, 0.57)
-				.to(backgroundStages[1], { opacity: 0.85, duration: 0.18 }, 0.62)
-				.to(detailPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, 0.76)
-				.to(detailPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0.61)
-				.to(backgroundStages[0], { opacity: 0, duration: 0.12 }, 0.7)
-				.to(backgroundStages[1], { opacity: 0.32, duration: 0.16 }, 0.76)
-				.to(backgroundStages[2], { opacity: 0.76, duration: 0.18 }, 0.78)
-				.to(scrollCue, { autoAlpha: 0, duration: 0.025 }, 0.025)
-				.to(teamPanel, { autoAlpha: 1, duration: 0.06 }, 0.76)
-				.to(teamTextTargets, { xPercent: 0, autoAlpha: 1, duration: 0.1, stagger: 0.02 }, 0.78)
-				.to(
-					teamVisual,
-					{
-						x: () => Math.min(window.innerWidth * 0.016, 24),
-						y: () => -Math.min(window.innerHeight * 0.012, 14),
-						rotationY: 3,
-						rotationX: -1.5,
-						scale: 1.025,
-						duration: 0.18
-					},
-					0.78
-				)
-				.to(teamPanel, { autoAlpha: 1, duration: 0.04 }, 0.96);
-		}, experience);
+					}, 0)
+					.to(statementPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0)
+					.to(inlineBrand, { autoAlpha: 1, duration: 0.01 }, 0.11)
+					.to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.12)
+					.to(statementPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, 0.57)
+					.to(detailPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0.61)
+					.to(detailPanel, { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 }, teamRevealAt)
+					.to(scrollCue, { autoAlpha: 0, duration: 0.025 }, 0.025)
+					.to(teamPanel, { autoAlpha: 1, duration: 0.06 }, teamRevealAt)
+					.to(teamTextTargets, { xPercent: 0, autoAlpha: 1, duration: 0.1, stagger: 0.02 }, 1.2)
+					.to(teamPanel, { autoAlpha: 1, duration: 0.04 }, 1.38)
+					.to(teamPanel, { autoAlpha: 1, duration: teamHoldDuration }, teamHoldStartsAt);
+			}, experience);
 
-		ScrollTrigger.refresh();
-		let disposed = false;
-		void document.fonts.ready.then(() => {
-			if (!disposed) ScrollTrigger.refresh();
+			const refresh = (): void => {
+				if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+				refreshFrame = window.requestAnimationFrame(() => {
+					refreshFrame = window.requestAnimationFrame(() => {
+						ScrollTrigger.getById('about-scroll-story')?.refresh();
+						ScrollTrigger.refresh();
+					});
+				});
+			};
+
+			refresh();
+			void document.fonts.ready.then(refresh);
+			window.addEventListener('resize', refresh, { passive: true });
+
+			return () => {
+				window.removeEventListener('resize', refresh);
+				if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+				ScrollTrigger.getById('about-scroll-story')?.kill();
+				context.revert();
+			};
 		});
+
 		return () => {
-			disposed = true;
-			context.revert();
+			ScrollTrigger.getById('about-scroll-story')?.kill();
+			if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+			matchMedia.revert();
 		};
 	});
 </script>
@@ -167,11 +159,6 @@
 	bind:this={experience}
 	aria-labelledby="about-title"
 >
-	<div class="hero-backgrounds" aria-hidden="true">
-		<div class="hero-background hero-background--mist" bind:this={backgroundStages[0]}></div>
-		<div class="hero-background hero-background--glow" bind:this={backgroundStages[1]}></div>
-		<div class="hero-background hero-background--team" bind:this={backgroundStages[2]}></div>
-	</div>
 	<div class="hero-scene-depth">
 		<AboutHeroScene progress={sceneProgress} />
 	</div>
@@ -208,80 +195,15 @@
 		overflow: hidden;
 		padding: calc(var(--nav-height) + var(--layout-column-gap) * 2)
 			var(--layout-margin) calc(var(--layout-column-gap) * 1.5);
-		background:
-			radial-gradient(
-				ellipse at 52% 43%,
-				color-mix(in srgb, var(--effect-mesh-accent-1) 24%, transparent),
-				transparent 48%
-			),
-			linear-gradient(
-				132deg,
-				var(--effect-fluid-background),
-				var(--effect-wave-secondary) 54%,
-				var(--effect-wave-tertiary)
-			);
+		background: var(--effect-fluid-background);
 		color: var(--foreground-inverse);
 	}
 
-	.hero-backgrounds,
-	.hero-background,
 	.hero-scene-depth {
 		position: absolute;
+		z-index: 1;
 		inset: 0;
 		pointer-events: none;
-	}
-
-	.hero-backgrounds {
-		z-index: 0;
-		overflow: hidden;
-	}
-
-	.hero-background {
-		opacity: 0;
-	}
-
-	.hero-background--mist {
-		background:
-			radial-gradient(
-				ellipse at 28% 42%,
-				color-mix(in srgb, var(--effect-mesh-accent-4) 48%, transparent),
-				transparent 46%
-			),
-			linear-gradient(
-				132deg,
-				var(--effect-wave-tertiary),
-				var(--effect-fluid-background) 48%,
-				var(--effect-wave-primary)
-			);
-	}
-
-	.hero-background--glow {
-		background:
-			radial-gradient(
-				ellipse at 72% 38%,
-				color-mix(in srgb, var(--effect-mesh-accent-1) 34%, transparent),
-				transparent 48%
-			),
-			linear-gradient(
-				128deg,
-				var(--effect-wave-tertiary),
-				var(--effect-wave-secondary) 50%,
-				var(--effect-fluid-background)
-			);
-	}
-
-	.hero-background--team {
-		background:
-			radial-gradient(
-				ellipse at 48% 58%,
-				color-mix(in srgb, var(--effect-mesh-accent-2) 12%, transparent),
-				transparent 56%
-			),
-			linear-gradient(180deg, #090a0d 0%, #111116 52%, #08090c 100%);
-	}
-
-	.hero-scene-depth {
-		z-index: 1;
 		transform-origin: center;
 	}
 
@@ -378,6 +300,15 @@
 
 	:global(.story-team .team-stage) {
 		min-height: 0;
+	}
+
+	:global(.story-team .team-section::before),
+	:global(.story-team .team-section::after) {
+		background: none;
+	}
+
+	:global(.story-team .team-visual) {
+		display: none;
 	}
 
 	.scroll-cue {
@@ -512,11 +443,5 @@
 			display: none;
 		}
 
-		:global(html:not([data-motion='always'])) .hero-backgrounds,
-		:global(html:not([data-motion='always'])) .hero-scene-depth {
-			position: absolute;
-			inset-block-start: 0;
-			height: 100svh;
-		}
 	}
 </style>
