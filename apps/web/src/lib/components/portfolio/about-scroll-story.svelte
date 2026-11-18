@@ -1,15 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { prefersReducedMotion } from '@mulverse/ui';
 	import { mulverse } from '@mulverse/content/company';
-	import { getLocale, getTextDirection } from '#lib/paraglide/runtime.js';
+	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import AboutHeroScene from './about-hero-scene.svelte';
 	import TeamSection from './team-section.svelte';
 
-	const inlineDirection = getTextDirection(getLocale()) === 'rtl' ? -1 : 1;
 	let teamActive = $state(false);
 	let sceneProgress = $state(0);
 	let experience: HTMLElement;
@@ -24,8 +21,8 @@
 	onMount(() => {
 		if (prefersReducedMotion()) return;
 
+		const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
 		const mobileLayout = window.matchMedia('(max-width: 811px)').matches;
-		gsap.registerPlugin(ScrollTrigger);
 		const context = gsap.context(() => {
 			gsap.set(statementPanel, { xPercent: 0, autoAlpha: 1 });
 			gsap.set(heroTitle, {
@@ -167,7 +164,6 @@
 
 <section
 	class="about-experience"
-	class:rtl={inlineDirection === -1}
 	bind:this={experience}
 	aria-labelledby="about-title"
 >
@@ -210,21 +206,21 @@
 		height: 100svh;
 		min-height: 36rem;
 		overflow: hidden;
-		padding: calc(var(--portfolio-nav-height) + var(--portfolio-layout-columns-gap) * 2)
-			var(--portfolio-layout-margin) calc(var(--portfolio-layout-columns-gap) * 1.5);
+		padding: calc(var(--nav-height) + var(--layout-column-gap) * 2)
+			var(--layout-margin) calc(var(--layout-column-gap) * 1.5);
 		background:
 			radial-gradient(
 				ellipse at 52% 43%,
-				color-mix(in srgb, var(--portfolio-mesh-accent-1) 24%, transparent),
+				color-mix(in srgb, var(--effect-mesh-accent-1) 24%, transparent),
 				transparent 48%
 			),
 			linear-gradient(
 				132deg,
-				var(--portfolio-fluid-background),
-				var(--portfolio-wave-color-2) 54%,
-				var(--portfolio-wave-color-3)
+				var(--effect-fluid-background),
+				var(--effect-wave-secondary) 54%,
+				var(--effect-wave-tertiary)
 			);
-		color: var(--portfolio-white);
+		color: var(--foreground-inverse);
 	}
 
 	.hero-backgrounds,
@@ -248,14 +244,14 @@
 		background:
 			radial-gradient(
 				ellipse at 28% 42%,
-				color-mix(in srgb, var(--portfolio-mesh-accent-4) 48%, transparent),
+				color-mix(in srgb, var(--effect-mesh-accent-4) 48%, transparent),
 				transparent 46%
 			),
 			linear-gradient(
 				132deg,
-				var(--portfolio-wave-color-3),
-				var(--portfolio-fluid-background) 48%,
-				var(--portfolio-wave-color-1)
+				var(--effect-wave-tertiary),
+				var(--effect-fluid-background) 48%,
+				var(--effect-wave-primary)
 			);
 	}
 
@@ -263,14 +259,14 @@
 		background:
 			radial-gradient(
 				ellipse at 72% 38%,
-				color-mix(in srgb, var(--portfolio-mesh-accent-1) 34%, transparent),
+				color-mix(in srgb, var(--effect-mesh-accent-1) 34%, transparent),
 				transparent 48%
 			),
 			linear-gradient(
 				128deg,
-				var(--portfolio-wave-color-3),
-				var(--portfolio-wave-color-2) 50%,
-				var(--portfolio-fluid-background)
+				var(--effect-wave-tertiary),
+				var(--effect-wave-secondary) 50%,
+				var(--effect-fluid-background)
 			);
 	}
 
@@ -278,7 +274,7 @@
 		background:
 			radial-gradient(
 				ellipse at 48% 58%,
-				color-mix(in srgb, var(--portfolio-mesh-accent-2) 12%, transparent),
+				color-mix(in srgb, var(--effect-mesh-accent-2) 12%, transparent),
 				transparent 56%
 			),
 			linear-gradient(180deg, #090a0d 0%, #111116 52%, #08090c 100%);
@@ -293,10 +289,10 @@
 		position: absolute;
 		z-index: 3;
 		inset-block-end: clamp(5rem, 10vh, 8rem);
-		inset-inline-start: var(--portfolio-layout-margin);
+		inset-inline-start: var(--layout-margin);
 		margin-inline-start: -0.055em;
 		font-size: clamp(6rem, 19.5vw, 45rem);
-		font-weight: var(--portfolio-weight-semibold);
+		font-weight: var(--font-weight-semibold);
 		letter-spacing: -0.085em;
 		line-height: 0.76;
 		text-transform: uppercase;
@@ -307,7 +303,7 @@
 	.story-panel {
 		position: absolute;
 		z-index: 3;
-		inset-inline: var(--portfolio-layout-margin);
+		inset-inline: var(--layout-margin);
 		visibility: visible;
 		opacity: 1;
 	}
@@ -315,8 +311,8 @@
 	.story-panel--statement {
 		inset-block-start: 53%;
 		display: grid;
-		grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
-		column-gap: var(--portfolio-layout-columns-gap);
+		grid-template-columns: repeat(var(--layout-columns-count), minmax(0, 1fr));
+		column-gap: var(--layout-column-gap);
 	}
 
 	.story-statement {
@@ -324,8 +320,8 @@
 		max-width: 20ch;
 		margin: 0;
 		font-size: clamp(2rem, 4vw, 4.5rem);
-		font-weight: var(--portfolio-weight-medium);
-		letter-spacing: var(--portfolio-tracking-heading);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-heading);
 		line-height: 0.98;
 		text-transform: uppercase;
 		text-align: start;
@@ -333,7 +329,7 @@
 
 	.brand-inline {
 		display: inline-block;
-		font-weight: var(--portfolio-weight-semibold);
+		font-weight: var(--font-weight-semibold);
 		letter-spacing: -0.085em;
 		white-space: nowrap;
 	}
@@ -341,9 +337,9 @@
 	.story-panel--detail {
 		inset-block: 18% 14%;
 		display: grid;
-		grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
+		grid-template-columns: repeat(var(--layout-columns-count), minmax(0, 1fr));
 		align-content: space-between;
-		column-gap: var(--portfolio-layout-columns-gap);
+		column-gap: var(--layout-column-gap);
 	}
 
 	.story-detail-quote {
@@ -351,8 +347,8 @@
 		max-width: 22ch;
 		margin: 0;
 		font-size: clamp(1.75rem, 3.8vw, 4.25rem);
-		font-weight: var(--portfolio-weight-medium);
-		letter-spacing: var(--portfolio-tracking-heading);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-heading);
 		line-height: 1.05;
 	}
 
@@ -361,9 +357,9 @@
 		justify-self: end;
 		max-width: 34rem;
 		margin: 0;
-		font-size: var(--portfolio-type-lead);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-copy);
+		font-size: var(--text-lead);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 		text-align: end;
 	}
 
@@ -388,7 +384,7 @@
 		position: absolute;
 		z-index: 5;
 		inset-block-end: clamp(1.5rem, 4vh, 2.5rem);
-		inset-inline-end: var(--portfolio-layout-margin);
+		inset-inline-end: var(--layout-margin);
 		font-size: clamp(0.875rem, 1.3vw, 1.125rem);
 		letter-spacing: 0.04em;
 		white-space: nowrap;
@@ -405,12 +401,12 @@
 		clip-path: inset(50%);
 	}
 
-	.about-experience.rtl .story-statement,
-	.about-experience.rtl .story-detail-quote {
+	:global(html[dir='rtl']) .about-experience .story-statement,
+	:global(html[dir='rtl']) .about-experience .story-detail-quote {
 		letter-spacing: 0;
 	}
 
-	.about-experience.rtl .story-detail-copy {
+	:global(html[dir='rtl']) .about-experience .story-detail-copy {
 		justify-self: start;
 		text-align: start;
 	}
@@ -418,7 +414,7 @@
 	@media (max-width: 811px) {
 		.about-experience {
 			min-height: 34rem;
-			padding-top: calc(var(--portfolio-nav-height) + var(--portfolio-layout-columns-gap) * 1.5);
+			padding-top: calc(var(--nav-height) + var(--layout-column-gap) * 1.5);
 		}
 
 		.brand-title {
@@ -443,7 +439,7 @@
 		.story-panel--detail {
 			inset-block: 22% 12%;
 			grid-template-columns: 1fr;
-			row-gap: var(--portfolio-layout-columns-gap);
+			row-gap: var(--layout-column-gap);
 		}
 
 		.story-detail-quote,
@@ -472,9 +468,9 @@
 			height: auto;
 			min-height: 100svh;
 			flex-direction: column;
-			gap: calc(var(--portfolio-layout-columns-gap) * 2);
+			gap: calc(var(--layout-column-gap) * 2);
 			overflow: visible;
-			padding-block: calc(var(--portfolio-nav-height) + var(--portfolio-layout-columns-gap) * 2);
+			padding-block: calc(var(--nav-height) + var(--layout-column-gap) * 2);
 		}
 
 		:global(html:not([data-motion='always'])) .brand-title,
@@ -490,7 +486,7 @@
 		}
 
 		:global(html:not([data-motion='always'])) .brand-title {
-			margin-block: var(--portfolio-layout-columns-gap);
+			margin-block: var(--layout-column-gap);
 			font-size: clamp(3.25rem, 15.5vw, 8rem);
 		}
 
@@ -501,7 +497,7 @@
 
 		:global(html:not([data-motion='always'])) .story-panel--detail {
 			display: grid;
-			gap: var(--portfolio-layout-columns-gap);
+			gap: var(--layout-column-gap);
 		}
 
 		:global(html:not([data-motion='always'])) .brand-inline {

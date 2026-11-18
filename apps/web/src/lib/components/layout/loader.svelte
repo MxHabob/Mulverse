@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
+	import { prefersReducedMotion } from '@mulverse/ui';
 	import { mulverse } from '@mulverse/content/company';
+	import { gsap } from '#lib/motion/gsap.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	type Props = {
@@ -26,6 +27,16 @@
 		const shortNameElement = shortName;
 		const shortNameText = shortNameLine;
 		const progressCounter = counter;
+
+		if (prefersReducedMotion()) {
+			progressCounter.textContent = '100%';
+			progressCounter.setAttribute(
+				'aria-label',
+				m.loader_progress({ percent: '100' })
+			);
+			onProgressComplete();
+			return;
+		}
 
 		progressTween = gsap.to(progressCounter, {
 			innerText: '100%',
@@ -88,13 +99,13 @@
 <style>
 	.loader-overlay {
 		position: fixed;
-		z-index: var(--portfolio-layer-loader);
+		z-index: var(--z-index-modal);
 		inset: 0;
 		display: grid;
 		place-items: center;
 		overflow: hidden;
-		background: var(--portfolio-surface);
-		color: var(--portfolio-loader-foreground);
+		background: var(--canvas);
+		color: var(--foreground);
 	}
 
 	.name-full,
@@ -102,10 +113,10 @@
 		grid-area: 1 / 1;
 		margin: 0;
 		overflow: hidden;
-		font-size: var(--portfolio-type-hero);
-		font-weight: var(--portfolio-weight-medium);
-		letter-spacing: var(--portfolio-tracking-heading);
-		line-height: var(--portfolio-leading-heading);
+		font-size: var(--text-hero);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-heading);
+		line-height: var(--leading-heading);
 		text-align: center;
 	}
 
@@ -132,10 +143,10 @@
 		bottom: 2svh;
 		margin: 0;
 		overflow: hidden;
-		font-size: var(--portfolio-type-display);
-		font-weight: var(--portfolio-weight-medium);
-		letter-spacing: var(--portfolio-tracking-display);
-		line-height: var(--portfolio-leading-display);
+		font-size: var(--text-display);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-display);
+		line-height: var(--leading-display);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -147,12 +158,12 @@
 	@media (max-width: 811px) {
 		.name-full,
 		.name-short {
-			font-size: var(--portfolio-type-hero);
+			font-size: var(--text-hero);
 		}
 
 		.loader-counter {
-			font-size: var(--portfolio-type-display);
-			line-height: var(--portfolio-leading-display);
+			font-size: var(--text-display);
+			line-height: var(--leading-display);
 		}
 	}
 </style>

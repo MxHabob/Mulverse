@@ -15,29 +15,8 @@ import {
 	WebGLRenderer
 } from 'three';
 import type { WebGLRenderTarget } from 'three';
-import type * as RapierTypes from '@dimforge/rapier3d-compat';
 import referenceEnvironmentUrl from '#lib/assets/studio_small_09_1k.hdr?url';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-
-type RapierModule = typeof import('@dimforge/rapier3d-compat');
-
-let rapierInitialization: Promise<RapierModule> | undefined;
-
-function initializeRapier(): Promise<RapierModule> {
-	if (rapierInitialization) return rapierInitialization;
-
-	const initialization = import('@dimforge/rapier3d-compat')
-		.then(async (rapier) => {
-			await rapier.init();
-			return rapier;
-		})
-		.catch((error: unknown) => {
-			rapierInitialization = undefined;
-			throw error;
-		});
-	rapierInitialization = initialization;
-	return initialization;
-}
 
 type FloatingBall = {
 	position: Vector3;
@@ -45,7 +24,6 @@ type FloatingBall = {
 	factor: number;
 	radius: number;
 	color: Color;
-	body?: RapierTypes.RigidBody;
 };
 
 function createBalls(
@@ -143,17 +121,13 @@ export function createFloatingMeshScene(host: HTMLElement, mobile: boolean): () 
 	const matrix = new Matrix4();
 	const rotation = new Quaternion();
 	const scale = new Vector3();
-	const target = new Vector3();
-	const direction = new Vector3();
-	const fixedStep = 1 / 60;
+	const axis = new Vector3(0, 0, 1);
 	let frame = 0;
-	let startTime = 0;
-	let lastTime = 0;
-	let accumulator = 0;
+	const startTime = performance.now();
+	let lastTime = startTime;
 	let visible = true;
 	let disposed = false;
 	let intersection: IntersectionObserver | undefined;
-	let physicsWorld: RapierTypes.World | undefined;
 	let environment: WebGLRenderTarget | undefined;
 
 	const resize = (): void => {
@@ -166,11 +140,9 @@ export function createFloatingMeshScene(host: HTMLElement, mobile: boolean): () 
 
 	const render = (now: number): void => {
 		frame = 0;
-		const world = physicsWorld;
-		if (disposed || document.hidden || !visible || !world) return;
+		if (disposed || document.hidden || !visible) return;
 		const delta = Math.min((now - lastTime) / 1000, 0.04);
 		lastTime = now;
-		accumulator += delta;
 		const elapsed = Math.max(0, (now - startTime) * 0.001);
 		const accentIndex = Math.floor(elapsed / 5) % accents.length;
 		const targetAccent = accents[accentIndex];
@@ -180,42 +152,18 @@ export function createFloatingMeshScene(host: HTMLElement, mobile: boolean): () 
 
 		for (let index = 0; index < balls.length; index += 1) {
 			const ball = balls[index];
-			const body = ball.body;
-			if (!body) continue;
-			const t = ball.factor + elapsed * 0.25;
-			target.set(
-				Math.cos(t) + Math.sin(t) / 10 + ball.offset.x + Math.cos((t / 10) * ball.factor) + (Math.sin(t) * ball.factor) / 10,
-				Math.sin(t) + Math.cos(t * 2) / 10 + ball.offset.y + Math.sin((t / 10) * ball.factor) + (Math.cos(t * 2) * ball.factor) / 10,
-				Math.sin(t) + Math.cos(t * 2) / 10 + ball.offset.z + Math.cos((t / 10) * ball.factor) + (Math.sin(t * 3) * ball.factor) / 4
+			const phase = ball.factor + elapsed * 0.25;
+			ball.position.set(
+				ball.offset.x + Math.cos(phase * 0.7) * 1.4,
+				ball.offset.y + Math.sin(phase * 0.9) * 0.9,
+				ball.offset.z + Math.sin(phase * 0.5) * 0.8
 			);
-			const position = body.translation();
-			direction
-				.set(target.x - position.x, target.y - position.y, target.z - position.z)
-				.normalize()
-				.multiplyScalar(0.5);
-			body.applyImpulse(direction, true);
+			rotation.setFromAxisAngle(axis, phase * 0.12);
 			if (index < normalCount) {
 				if (index >= fixedDarkCount) {
 					ball.color.lerp(targetAccent, 1 - Math.exp(-0.1 * delta));
 					normalMesh.setColorAt(index, ball.color);
 				}
-			}
-		}
-
-		while (accumulator >= fixedStep) {
-			world.step();
-			accumulator -= fixedStep;
-		}
-
-		for (let index = 0; index < balls.length; index += 1) {
-			const ball = balls[index];
-			const body = ball.body;
-			if (!body) continue;
-			const position = body.translation();
-			const bodyRotation = body.rotation();
-			ball.position.set(position.x, position.y, position.z);
-			rotation.set(bodyRotation.x, bodyRotation.y, bodyRotation.z, bodyRotation.w);
-			if (index < normalCount) {
 				matrix.compose(ball.position, rotation, scale.setScalar(ball.radius));
 				normalMesh.setMatrixAt(index, matrix);
 			} else {
@@ -233,7 +181,7 @@ export function createFloatingMeshScene(host: HTMLElement, mobile: boolean): () 
 	};
 
 	const start = (): void => {
-		if (!frame && physicsWorld && visible && !document.hidden && !disposed) {
+		if (!frame && visible && !document.hidden && !disposed) {
 			lastTime = performance.now();
 			frame = requestAnimationFrame(render);
 		}
@@ -265,29 +213,6 @@ export function createFloatingMeshScene(host: HTMLElement, mobile: boolean): () 
 		}
 	};
 
-	const initializePhysics = async (): Promise<void> => {
-		const RAPIER = await initializeRapier();
-		if (disposed) return;
-
-		physicsWorld = new RAPIER.World({ x: 0, y: 0, z: 0 });
-		physicsWorld.timestep = fixedStep;
-		for (const ball of balls) {
-			const bodyDescriptor = RAPIER.RigidBodyDesc.dynamic()
-				.setTranslation(ball.position.x, ball.position.y, ball.position.z)
-				.setLinearDamping(50)
-				.setAngularDamping(50);
-			ball.body = physicsWorld.createRigidBody(bodyDescriptor);
-			physicsWorld.createCollider(
-				RAPIER.ColliderDesc.ball(ball.radius).setFriction(0.1),
-				ball.body
-			);
-		}
-
-		startTime = performance.now();
-		lastTime = startTime;
-		start();
-	};
-
 	const resizeObserver = new ResizeObserver(resize);
 	resizeObserver.observe(host);
 	intersection = new IntersectionObserver(([entry]) => {
@@ -306,11 +231,6 @@ export function createFloatingMeshScene(host: HTMLElement, mobile: boolean): () 
 			console.error('[FloatingMeshes] Unable to load the reference environment.', error);
 		}
 	});
-	void initializePhysics().catch((error: unknown) => {
-		if (!disposed) {
-			console.error('[FloatingMeshes] Unable to initialize sphere physics.', error);
-		}
-	});
 
 	return () => {
 		disposed = true;
@@ -318,8 +238,6 @@ export function createFloatingMeshScene(host: HTMLElement, mobile: boolean): () 
 		resizeObserver.disconnect();
 		intersection?.disconnect();
 		document.removeEventListener('visibilitychange', onVisibility);
-		physicsWorld?.free();
-		physicsWorld = undefined;
 		environment?.dispose();
 		geometry.dispose();
 		normalMesh.material.dispose();

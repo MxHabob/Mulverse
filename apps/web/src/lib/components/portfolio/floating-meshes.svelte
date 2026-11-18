@@ -1,33 +1,47 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { createFloatingMeshScene } from '#lib/graphics/core/create-floating-mesh-scene.js';
+	import { prefersReducedMotion } from '@mulverse/ui';
 
 	let host: HTMLDivElement;
 
 	onMount(() => {
 		const mobileMedia = window.matchMedia('(max-width: 811px)');
-		let disposeScene = mountScene();
+		const reducedMotionMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
+		let disposeScene = (): void => {};
+		let mountGeneration = 0;
+		let disposed = false;
 
-		function mountScene(): () => void {
+		async function mountScene(): Promise<void> {
+			const generation = ++mountGeneration;
+			disposeScene();
+			disposeScene = () => {};
+			if (prefersReducedMotion() || mobileMedia.matches) return;
+
 			try {
-				return createFloatingMeshScene(host, mobileMedia.matches);
+				const { createFloatingMeshScene } = await import(
+					'#lib/graphics/core/create-floating-mesh-scene.js'
+				);
+				if (disposed || generation !== mountGeneration) return;
+				disposeScene = createFloatingMeshScene(host, mobileMedia.matches);
 			} catch (error) {
+				if (disposed || generation !== mountGeneration) return;
 				console.error(
 					'[FloatingMeshes] WebGL is unavailable; the hero background remains visible.',
 					error
 				);
-				return () => {};
 			}
 		}
 
-		const onViewportChange = (): void => {
-			disposeScene();
-			disposeScene = mountScene();
-		};
-		mobileMedia.addEventListener('change', onViewportChange);
+		const onMediaChange = (): void => void mountScene();
+		void mountScene();
+		mobileMedia.addEventListener('change', onMediaChange);
+		reducedMotionMedia.addEventListener('change', onMediaChange);
 
 		return () => {
-			mobileMedia.removeEventListener('change', onViewportChange);
+			disposed = true;
+			mountGeneration += 1;
+			mobileMedia.removeEventListener('change', onMediaChange);
+			reducedMotionMedia.removeEventListener('change', onMediaChange);
 			disposeScene();
 		};
 	});
@@ -42,7 +56,13 @@
 		inset: 0;
 		overflow: hidden;
 		border-radius: inherit;
-		background: transparent;
+		background:
+			radial-gradient(
+				ellipse at 68% 32%,
+				color-mix(in srgb, var(--accent) 28%, transparent),
+				transparent 42%
+			),
+			linear-gradient(135deg, var(--effect-wave-secondary), var(--effect-fluid-background));
 		pointer-events: none;
 	}
 </style>

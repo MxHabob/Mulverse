@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { prefersReducedMotion } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
+	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
 	import FloatingMeshes from './floating-meshes.svelte';
 
 	type GridPosition = {
@@ -130,9 +130,11 @@
 	}
 
 	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger);
 		let context: gsap.Context | undefined;
+		let setupVersion = 0;
+		let disposed = false;
 		const setup = async (): Promise<void> => {
+			const version = ++setupVersion;
 			context?.revert();
 			maskTimeline?.kill();
 			maskDelay?.kill();
@@ -144,6 +146,7 @@
 			}));
 			cells = currentPositions.map((position) => ({ ...position }));
 			await tick();
+			if (disposed || version !== setupVersion) return;
 
 			context = gsap.context(() => {
 				cells.forEach((cell) => {
@@ -153,6 +156,8 @@
 					}
 					gsap.set(rectangle, { attr: { x: cell.x, y: cell.y } });
 				});
+				if (prefersReducedMotion()) return;
+
 				runMaskAnimation();
 
 				const containerWidth = marquee.getBoundingClientRect().width;
@@ -180,9 +185,14 @@
 
 		void setup();
 		const media = window.matchMedia('(max-width: 811px)');
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		media.addEventListener('change', setup);
+		reducedMotion.addEventListener('change', setup);
 		return () => {
+			disposed = true;
+			setupVersion += 1;
 			media.removeEventListener('change', setup);
+			reducedMotion.removeEventListener('change', setup);
 			context?.revert();
 			maskTimeline?.kill();
 			maskDelay?.kill();
@@ -265,19 +275,20 @@
 
 <style>
 	.hero {
-		--hero-marquee-height: calc(var(--portfolio-layout-columns-gap) * 2);
+		--hero-marquee-height: calc(var(--layout-column-gap) * 2);
 		position: relative;
 		z-index: 4;
 		display: flex;
 		height: 100svh;
 		flex-direction: column;
-		padding: calc(var(--portfolio-layout-columns-gap) + 3.1vw) var(--portfolio-layout-margin)
-			calc(var(--portfolio-layout-columns-gap) * 2);
+		padding: calc(var(--layout-column-gap) + 3.1vw) var(--layout-margin)
+			calc(var(--layout-column-gap) * 2);
 		background: transparent;
 		box-shadow:
-			inset 0 calc(var(--portfolio-layout-columns-gap) + 3.2vw) 0 0 var(--portfolio-surface),
-			inset calc(var(--portfolio-layout-margin) * -1.05) 0 0 0 var(--portfolio-surface),
-			inset calc(var(--portfolio-layout-margin) * 1.05) 0 0 0 var(--portfolio-surface);
+			inset 0 calc(var(--layout-column-gap) + 3.2vw) 0 0 var(--canvas),
+			inset calc(var(--layout-margin) * -1.05) 0 0 0 var(--canvas),
+			inset 0 calc(var(--layout-column-gap) * -1.0065 * 2) 0 0 var(--canvas),
+			inset calc(var(--layout-margin) * 1.05) 0 0 0 var(--canvas);
 	}
 
 	.hero-heading {
@@ -285,9 +296,9 @@
 		z-index: 1;
 		align-items: center;
 		flex: 0 1 auto;
-		padding: var(--portfolio-layout-columns-gap) 0;
-		background: var(--portfolio-surface);
-		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-surface);
+		padding: var(--layout-column-gap) 0;
+		background: var(--canvas);
+		box-shadow: 0 0 0 calc(var(--layout-column-gap) * 0.04) var(--canvas);
 	}
 
 	.hero-title {
@@ -298,22 +309,22 @@
 
 	.hero-title h2 {
 		margin: 0;
-		font-size: var(--portfolio-type-hero);
-		font-weight: var(--portfolio-weight-medium);
-		letter-spacing: var(--portfolio-tracking-heading);
-		line-height: var(--portfolio-leading-heading);
+		font-size: var(--text-hero);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-heading);
+		line-height: var(--leading-heading);
 	}
 
 	.title-bold {
-		font-weight: var(--portfolio-weight-bold);
+		font-weight: var(--font-weight-bold);
 	}
 
 	.hero-intro {
 		grid-column: 11 / 17;
 		margin: 0;
-		font-size: var(--portfolio-type-lead);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-copy);
+		font-size: var(--text-lead);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 	}
 
 	.hero-art {
@@ -323,7 +334,9 @@
 		flex: 1 1 auto;
 		width: 100%;
 		height: 1px;
+		border-radius: var(--layout-column-gap);
 		background: transparent;
+		box-shadow: 0 0 0 1vw var(--canvas);
 	}
 
 	.mask-wrapper {
@@ -352,7 +365,7 @@
 	}
 
 	.mask-cover {
-		fill: var(--portfolio-surface);
+		fill: var(--canvas);
 		-webkit-mask: url(#hero-mask);
 		mask: url(#hero-mask);
 	}
@@ -360,11 +373,11 @@
 	.infinite-container {
 		position: absolute;
 		z-index: 1;
-		inset-inline: var(--portfolio-layout-margin);
+		inset-inline: var(--layout-margin);
 		bottom: 0;
 		height: var(--hero-marquee-height);
 		overflow: hidden;
-		background: var(--portfolio-surface);
+		background: var(--canvas);
 	}
 
 	.infinite-track {
@@ -387,8 +400,8 @@
 		position: relative;
 		z-index: 1;
 		display: inline-block;
-		font-size: var(--portfolio-type-label);
-		letter-spacing: var(--portfolio-tracking-label);
+		font-size: var(--text-label);
+		letter-spacing: var(--tracking-label);
 		text-transform: uppercase;
 	}
 
@@ -405,16 +418,17 @@
 	@media (max-width: 811px) {
 		.hero {
 			height: 100svh;
-			padding: calc(var(--portfolio-layout-columns-gap) + 6.5vw) var(--portfolio-layout-margin)
-				calc(var(--portfolio-layout-columns-gap) * 2);
+			padding: calc(var(--layout-column-gap) + 6.5vw) var(--layout-margin)
+				calc(var(--layout-column-gap) * 2);
 			box-shadow:
-				inset 0 calc(var(--portfolio-layout-columns-gap) + 6.6vw) 0 0 var(--portfolio-surface),
-				inset calc(var(--portfolio-layout-margin) * -1.1001) 0 0 0 var(--portfolio-surface),
-				inset calc(var(--portfolio-layout-margin) * 1.1001) 0 0 0 var(--portfolio-surface);
+				inset 0 calc(var(--layout-column-gap) + 6.6vw) 0 0 var(--canvas),
+				inset calc(var(--layout-margin) * -1.1001) 0 0 0 var(--canvas),
+				inset 0 calc(var(--layout-column-gap) * -1.04 * 2) 0 0 var(--canvas),
+				inset calc(var(--layout-margin) * 1.1001) 0 0 0 var(--canvas);
 		}
 
 		.hero-heading {
-			padding: var(--portfolio-layout-columns-gap) 0;
+			padding: var(--layout-column-gap) 0;
 		}
 
 		.hero-title {
@@ -422,8 +436,8 @@
 		}
 
 		.hero-title h2 {
-			font-size: var(--portfolio-type-hero);
-			line-height: var(--portfolio-leading-heading);
+			font-size: var(--text-hero);
+			line-height: var(--leading-heading);
 		}
 
 		.hero-intro {
@@ -434,21 +448,23 @@
 			flex: 1 1 auto;
 			min-height: 0;
 			height: auto;
+			border-radius: calc(var(--layout-column-gap) * 0.5);
+			box-shadow: 0 0 0 2vw var(--canvas);
 		}
 
 		.hero-intro-mobile {
 			display: block;
 			margin: 0;
-			padding-top: var(--portfolio-layout-columns-gap);
-			background: var(--portfolio-surface);
-			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.04) var(--portfolio-surface);
-			font-size: var(--portfolio-type-lead);
-			font-weight: var(--portfolio-weight-medium);
-			line-height: var(--portfolio-leading-copy);
+			padding-top: var(--layout-column-gap);
+			background: var(--canvas);
+			box-shadow: 0 0 0 calc(var(--layout-column-gap) * 0.04) var(--canvas);
+			font-size: var(--text-lead);
+			font-weight: var(--font-weight-medium);
+			line-height: var(--leading-copy);
 		}
 
 		.infinite-item span {
-			font-size: var(--portfolio-type-label);
+			font-size: var(--text-label);
 		}
 	}
 

@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onDestroy } from 'svelte';
-	import { gsap } from 'gsap';
 	import { mulverse } from '@mulverse/content/company';
 	import { Button, Link, prefersReducedMotion } from '@mulverse/ui';
 	import type Lenis from 'lenis';
+	import { gsap } from '#lib/motion/gsap.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
 	import CtaButton from './cta-button.svelte';
-	import SiteAudioToggle from './site-audio-toggle.svelte';
+	import AudioToggle from './audio-toggle.svelte';
 
 	type MenuLink = {
 		title: string;
@@ -91,6 +91,13 @@
 
 	function goToTop(): void {
 		if (page.url.pathname !== '/') return;
+		if (!lenis) {
+			document.getElementById('top')?.scrollIntoView({
+				behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+				block: 'start'
+			});
+			return;
+		}
 		lenis?.scrollTo(0, {
 			duration: 1.5,
 			force: true,
@@ -137,7 +144,7 @@
 					'main',
 					{
 						borderRadius: '1.3888888889vw',
-						border: '2px solid var(--portfolio-surface)',
+						border: '2px solid var(--canvas)',
 						scale: 0.9,
 						pointerEvents: 'none',
 						x: `${-inlineDirection * 40}vw`
@@ -169,9 +176,20 @@
 </script>
 
 <nav bind:this={menu} class="menu" id="menu">
-	<div class="menu-wrapper layout-block-inner">
+	<div class="menu-wrapper">
 		<div class="menu-list">
-			<h2 class="menu-list-heading">{m.footer_sitemap()}</h2>
+			<div class="menu-list-header">
+				<h2 class="menu-list-heading">{m.footer_sitemap()}</h2>
+				<Button
+					class="menu-close"
+					variant="outline"
+					size="icon"
+					aria-label={m.nav_close_menu()}
+					onclick={closeMenu}
+				>
+					<p>&#10005;</p>
+				</Button>
+			</div>
 			{#each sitemapLinks as link (link.title)}
 				<div class="menu-list-item" class:menu-list-item-active={isActiveLink(link)}>
 					{#if link.href !== undefined}
@@ -265,30 +283,23 @@
 					{/if}
 				</svg>
 				<span class="appearance-label">{m.nav_appearance()}</span>
-				<span class="appearance-value">
-					{isDark ? m.nav_theme_dark() : m.nav_theme_light()}
-				</span>
-				<span class="appearance-switch" class:active={isDark} aria-hidden="true">
-					<span></span>
+				<span class="appearance-control">
+					<span class="appearance-value">
+						{isDark ? m.nav_theme_dark() : m.nav_theme_light()}
+					</span>
+					<span class="appearance-switch" class:active={isDark} aria-hidden="true">
+						<span></span>
+					</span>
 				</span>
 			</Button>
 		</div>
 
-		<Button
-			class="menu-close"
-			variant="outline"
-			size="icon"
-			aria-label={m.nav_close_menu()}
-			onclick={closeMenu}
-		>
-			<p>&#10005;</p>
-		</Button>
 	</div>
 </nav>
 
 <header
 	bind:this={header}
-	class="site-header"
+	class="app-header"
 	class:has-dark-backdrop={page.route.id === '/about'}
 >
 	<div class="inner-header">
@@ -313,7 +324,7 @@
 			>
 				{targetLanguageName}
 			</Button>
-			<SiteAudioToggle enabled={siteAudioEnabled} onToggle={onToggleAudio} />
+			<AudioToggle enabled={siteAudioEnabled} onToggle={onToggleAudio} />
 			<div class="contact-cta">
 				<CtaButton
 					href="mailto:hello@mulverse.com"
@@ -347,23 +358,24 @@
 
 <style>
 	.menu,
-	.site-header {
-		--layout-columns-gap: var(--portfolio-layout-columns-gap);
-		--layout-margin: var(--portfolio-layout-margin);
-		--white: var(--portfolio-white);
-		--black: var(--portfolio-ink);
+	.app-header {
+		direction: inherit;
+		--layout-columns-gap: var(--layout-column-gap);
+		--white: var(--foreground-inverse);
+		--black: var(--foreground);
 		--fillColor: var(--primary);
 	}
 
 	.menu {
-		--black: var(--portfolio-ink);
+		--black: var(--foreground);
 		position: fixed;
 		top: 0;
 		inset-inline-end: 0;
-		z-index: calc(var(--portfolio-layer-navigation) - 1);
+		z-index: calc(var(--z-index-dropdown) - 1);
 		width: 40vw;
 		height: 100%;
 		overflow: hidden;
+		text-align: start;
 		opacity: 0;
 		visibility: hidden;
 		pointer-events: none;
@@ -372,12 +384,15 @@
 	.menu-wrapper {
 		display: flex;
 		flex-direction: column;
+		align-items: stretch;
 		justify-content: space-between;
+		box-sizing: border-box;
 		width: 100%;
 		height: inherit;
 		overflow-y: scroll;
 		padding-top: calc(var(--layout-columns-gap) * 2);
 		padding-bottom: calc(var(--layout-columns-gap) * 2);
+		padding-inline: var(--layout-margin);
 		color: var(--white);
 		scrollbar-width: none;
 	}
@@ -388,23 +403,32 @@
 
 	.menu-list {
 		position: relative;
+		min-width: 0;
 		margin-bottom: calc(var(--layout-columns-gap) * 2);
 		counter-reset: menu-list;
 	}
 
+	.menu-list-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--layout-columns-gap);
+		margin-bottom: var(--layout-columns-gap);
+	}
+
 	.menu-list-heading {
-		margin: 0 0 var(--layout-columns-gap);
+		margin: 0;
 		color: var(--accentColor);
-		font-size: var(--portfolio-type-nav);
-		font-weight: var(--portfolio-weight-bold);
-		line-height: var(--portfolio-leading-heading);
+		font-size: var(--text-nav);
+		font-weight: var(--font-weight-bold);
+		line-height: var(--leading-heading);
 	}
 
 	.menu-list-item {
 		position: relative;
 		width: fit-content;
 		margin-bottom: var(--layout-columns-gap);
-		font-weight: var(--portfolio-weight-regular);
+		font-weight: var(--font-weight-regular);
 		text-indent: 0;
 		cursor: pointer;
 		pointer-events: auto;
@@ -473,8 +497,8 @@
 
 	.menu-list-item span {
 		display: block;
-		font-size: var(--portfolio-type-menu);
-		line-height: var(--portfolio-leading-heading);
+		font-size: var(--text-menu);
+		line-height: var(--leading-heading);
 	}
 
 	.menu-list:nth-child(2) {
@@ -482,14 +506,13 @@
 	}
 
 	:global(.menu-close) {
-		position: absolute;
-		top: var(--layout-columns-gap);
-		inset-inline-end: var(--layout-margin);
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 2.5vw;
-		height: 2.5vw;
+		width: clamp(2rem, 2.5vw, 2.75rem);
+		height: clamp(2rem, 2.5vw, 2.75rem);
+		flex: 0 0 auto;
 		padding: 0;
 		border: 1px solid var(--white);
 		border-radius: 50%;
@@ -500,17 +523,18 @@
 
 	:global(.menu-close) p {
 		margin: 0;
-		font-size: var(--portfolio-type-label);
+		font-size: var(--text-label);
 		line-height: 0.4;
 	}
 
-	.site-header {
+	.app-header {
 		position: fixed;
 		top: 0;
 		inset-inline-start: 0;
-		z-index: var(--portfolio-layer-navigation);
+		z-index: var(--z-index-dropdown);
 		width: 100%;
-		padding: clamp(12px, 1.25vw, 22px) var(--layout-margin) 0;
+		box-sizing: border-box;
+		padding: clamp(12px, 1.25vw, 22px) clamp(24px, 3.333vw, 64px) 0;
 		opacity: 0;
 		pointer-events: none;
 		scale: 1;
@@ -522,7 +546,7 @@
 		align-items: center;
 		justify-content: space-between;
 		width: 100%;
-		height: var(--portfolio-nav-height);
+		height: var(--nav-height);
 	}
 
 	:global(.inner-header > .wordmark-link) {
@@ -548,15 +572,15 @@
 	.wordmark-title {
 		margin: 0;
 		color: var(--black);
-		font-size: var(--portfolio-type-nav);
-		font-weight: var(--portfolio-weight-bold);
-		line-height: var(--portfolio-leading-heading);
+		font-size: var(--text-nav);
+		font-weight: var(--font-weight-bold);
+		line-height: var(--leading-heading);
 	}
 
-	.site-header.has-dark-backdrop :global(.wordmark-link),
-	.site-header.has-dark-backdrop :global(.wordmark-link:hover),
-	.site-header.has-dark-backdrop :global(.wordmark-title) {
-		color: var(--portfolio-white);
+	.app-header.has-dark-backdrop :global(.wordmark-link),
+	.app-header.has-dark-backdrop :global(.wordmark-link:hover),
+	.app-header.has-dark-backdrop :global(.wordmark-title) {
+		color: var(--foreground-inverse);
 	}
 
 	.right-container {
@@ -567,12 +591,9 @@
 	}
 
 	.contact-cta :global(.btn-posnawr) {
-		height: var(--portfolio-nav-height);
-		border: 1px solid var(--primary);
+		height: var(--nav-height);
 		border-radius: 999px;
 		padding-inline: clamp(1.25rem, 1.6vw, 1.75rem);
-		background-color: var(--primary);
-		color: var(--primary-foreground);
 		box-shadow: none;
 	}
 
@@ -580,74 +601,70 @@
 		font-size: clamp(0.75rem, 0.9vw, 0.95rem);
 	}
 
-	:global(.contact-cta .btn-posnawr:hover .label-classic) {
-		color: var(--accent-foreground);
-	}
-
 	:global(.header-control) {
-		height: var(--portfolio-nav-height);
-		min-height: var(--portfolio-nav-height);
-		border: 1px solid var(--border);
-		border-radius: 999px;
-		background: var(--secondary);
-		color: var(--foreground);
-		box-shadow: none;
-		transition:
-			background-color var(--motion-standard) var(--motion-ease-standard),
-			border-color var(--motion-standard) var(--motion-ease-standard),
-			color var(--motion-standard) var(--motion-ease-standard),
-			transform var(--motion-fast) var(--motion-ease-standard);
-	}
-
-	:global(.header-control:hover) {
-		border-color: var(--primary);
-		background: var(--primary);
-		color: var(--primary-foreground);
-	}
-
-	:global(.header-control:active) {
-		transform: translateY(1px);
+		height: var(--nav-height);
+		min-height: var(--nav-height);
+		border-radius: var(--radius-full);
 	}
 
 	:global(.language-switch) {
-		min-width: var(--portfolio-nav-height);
+		min-width: var(--nav-height);
 		padding-inline: clamp(0.8rem, 1.1vw, 1.1rem);
-		font-size: var(--portfolio-type-label);
-		letter-spacing: var(--portfolio-tracking-label);
-		font-weight: var(--portfolio-weight-medium);
+		font-size: var(--text-label);
+		letter-spacing: var(--tracking-label);
+		font-weight: var(--font-weight-medium);
 	}
 
 	.menu-appearance {
+		display: grid;
+		width: min(100%, 30rem);
+		align-self: flex-start;
+		gap: 0.75rem;
 		margin-block-start: auto;
 		padding-block-start: var(--layout-columns-gap);
 	}
 
 	:global(.menu-appearance-toggle) {
 		display: flex;
-		width: min(100%, 24rem);
+		width: 100%;
 		height: auto;
-		min-height: 3.5rem;
+		min-height: 4.25rem;
+		align-items: center;
 		justify-content: flex-start;
-		gap: 0.8rem;
-		border-color: color-mix(in srgb, var(--white) 22%, transparent);
-		border-radius: 999px;
-		padding: 0.6rem 1rem;
-		background: color-mix(in srgb, var(--white) 6%, transparent);
+		gap: clamp(0.7rem, 1.3vw, 1rem);
+		border-color: var(--border);
+		border-radius: var(--radius-full);
+		padding: 0.65rem 1.25rem;
+		background: linear-gradient(
+			110deg,
+			color-mix(in srgb, var(--white) 8%, transparent),
+			color-mix(in srgb, var(--white) 3%, transparent)
+		);
 		color: var(--white);
 		text-align: start;
+		transition:
+			border-color var(--duration-normal) var(--ease-standard),
+			background-color var(--duration-normal) var(--ease-standard),
+			transform var(--duration-fast) var(--ease-standard);
 	}
 
 	:global(.menu-appearance-toggle:hover) {
-		border-color: color-mix(in srgb, var(--white) 42%, transparent);
-		background: color-mix(in srgb, var(--white) 12%, transparent);
+		border-color: var(--primary);
+		background: color-mix(in srgb, var(--fillColor) 10%, transparent);
 		color: var(--white);
 	}
 
+	:global(.menu-appearance-toggle:focus-visible) {
+		outline: 2px solid var(--ring);
+		outline-offset: 3px;
+	}
+
 	:global(.menu-appearance-toggle .appearance-icon) {
-		width: 1.15rem;
-		height: 1.15rem;
+		width: 1.3rem;
+		height: 1.3rem;
 		flex: 0 0 auto;
 		fill: none;
+		color: var(--fillColor);
 		stroke: currentColor;
 		stroke-linecap: round;
 		stroke-linejoin: round;
@@ -656,49 +673,63 @@
 
 	:global(.menu-appearance-toggle .appearance-label) {
 		flex: 1;
-		font-size: var(--portfolio-type-label);
-		font-weight: var(--portfolio-weight-medium);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
+	}
+
+	:global(.menu-appearance-toggle .appearance-control) {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		flex: 0 0 auto;
 	}
 
 	:global(.menu-appearance-toggle .appearance-value) {
 		color: color-mix(in srgb, var(--white) 65%, transparent);
-		font-size: var(--portfolio-type-meta);
+		font-size: var(--text-meta);
 	}
 
 	.appearance-switch {
 		display: flex;
-		width: 2.35rem;
-		height: 1.3rem;
+		width: 2.8rem;
+		height: 1.55rem;
 		flex: 0 0 auto;
 		align-items: center;
-		border: 1px solid color-mix(in srgb, var(--white) 38%, transparent);
-		border-radius: 999px;
+		border: 1px solid var(--input);
+		border-radius: var(--radius-full);
 		padding: 2px;
 		background: color-mix(in srgb, var(--white) 12%, transparent);
-		transition: background-color var(--motion-standard) var(--motion-ease-standard);
+		transition:
+			background-color var(--duration-normal) var(--ease-standard),
+			border-color var(--duration-normal) var(--ease-standard);
 	}
 
 	.appearance-switch.active {
-		background: color-mix(in srgb, var(--white) 28%, transparent);
+		border-color: var(--primary);
+		background: var(--primary);
 	}
 
 	.appearance-switch span {
-		width: 0.8rem;
-		height: 0.8rem;
+		width: 1.1rem;
+		height: 1.1rem;
 		border-radius: 50%;
 		background: var(--white);
 		transform: translateX(0);
-		transition: transform var(--motion-standard) var(--motion-ease-standard);
+		transition:
+			background-color var(--duration-normal) var(--ease-standard),
+			transform var(--duration-normal) var(--ease-standard);
 	}
 
 	.appearance-switch.active span {
-		transform: translateX(calc(var(--inline-direction) * 1rem));
+		transform: translateX(calc(var(--inline-direction) * 1.45rem));
 	}
 
 	:global(.lab-menu-cta) {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		box-sizing: border-box;
+		width: 100%;
 		min-height: 4.6vw;
 		gap: var(--layout-columns-gap);
 		margin-block-start: calc(var(--layout-columns-gap) * 1.5);
@@ -708,8 +739,8 @@
 		border-radius: calc(var(--layout-columns-gap) * 0.35);
 		background: color-mix(in srgb, var(--fillColor) 8%, transparent);
 		color: var(--white);
-		font-size: var(--portfolio-type-menu);
-		font-weight: var(--portfolio-weight-semibold);
+		font-size: var(--text-menu);
+		font-weight: var(--font-weight-semibold);
 		text-decoration: none;
 		transition:
 			background-color 0.25s ease,
@@ -762,7 +793,7 @@
 	}
 
 	:global(.menu-button) {
-		height: var(--portfolio-nav-height);
+		height: var(--nav-height);
 		padding-inline: clamp(1rem, 1.3vw, 1.5rem);
 	}
 
@@ -806,9 +837,9 @@
 	.perspective-text p {
 		margin: 0;
 		color: currentColor;
-		font-size: var(--portfolio-type-label);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-heading);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-heading);
 		text-transform: uppercase;
 		transition: all 0.45s cubic-bezier(0.4, 0, 0.1, 1);
 	}
@@ -830,18 +861,21 @@
 	}
 
 	@media (max-width: 811px) {
+		.app-header {
+			padding: 12px 16px 0;
+		}
+
 		.menu {
 			width: 100vw;
 		}
 
 		.menu-wrapper {
-			padding-top: calc(var(--layout-columns-gap) * 2);
-			padding-bottom: calc(var(--layout-columns-gap) * 2);
+			padding: 5.5vw clamp(2rem, 8.7vw, 4.25rem);
 		}
 
 		.menu-list-heading {
-			font-size: var(--portfolio-type-nav);
-			line-height: var(--portfolio-leading-heading);
+			font-size: var(--text-nav);
+			line-height: var(--leading-heading);
 		}
 
 		.menu-list:nth-child(2) {
@@ -853,8 +887,8 @@
 		}
 
 		.menu-list-item span {
-			font-size: var(--portfolio-type-menu);
-			line-height: var(--portfolio-leading-heading);
+			font-size: var(--text-menu);
+			line-height: var(--leading-heading);
 		}
 
 		:global(.menu-close) {
@@ -863,16 +897,16 @@
 		}
 
 		:global(.menu-close) p {
-			font-size: var(--portfolio-type-label);
+			font-size: var(--text-label);
 		}
 
 		.inner-header {
-			height: var(--portfolio-nav-height);
+			height: var(--nav-height);
 		}
 
 		.wordmark-title {
-			font-size: var(--portfolio-type-nav);
-			line-height: var(--portfolio-leading-heading);
+			font-size: var(--text-nav);
+			line-height: var(--leading-heading);
 		}
 
 		.contact-cta {
@@ -880,7 +914,7 @@
 		}
 
 		:global(.language-switch) {
-			font-size: var(--portfolio-type-label);
+			font-size: var(--text-label);
 		}
 
 		.right-container {
@@ -890,7 +924,7 @@
 		:global(.lab-menu-cta) {
 			min-height: 12vw;
 			padding: 1.2vw 2.2vw;
-			font-size: var(--portfolio-type-menu);
+			font-size: var(--text-menu);
 		}
 
 		:global(.lab-menu-cta-icon) {
@@ -905,9 +939,9 @@
 
 		:global(.menu-button) {
 			display: grid;
-			width: var(--portfolio-nav-height);
-			height: var(--portfolio-nav-height);
-			min-width: var(--portfolio-nav-height);
+			width: var(--nav-height);
+			height: var(--nav-height);
+			min-width: var(--nav-height);
 			place-items: center;
 			padding: 0;
 			border-radius: 50%;

@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { mulverse } from '@mulverse/content/company';
 	import { Button, Input, Link } from '@mulverse/ui';
 	import type Lenis from 'lenis';
+	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { reveal, revealWords } from './motion.js';
 	import FruitNinja from './fruit-ninja.svelte';
@@ -37,6 +36,13 @@
 	}
 
 	function scrollToTop(): void {
+		if (!lenis) {
+			document.getElementById('top')?.scrollIntoView({
+				behavior: 'smooth',
+				block: 'start'
+			});
+			return;
+		}
 		lenis?.scrollTo(0, {
 			duration: 1.5,
 			force: true,
@@ -55,10 +61,8 @@
 	}
 
 	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger);
-
 		const setupFooterReveal = (): void => {
-			ScrollTrigger.getById('portfolio-footer-reveal')?.kill();
+			ScrollTrigger.getById('footer-reveal')?.kill();
 			gsap.set(siteFooter, { clearProps: 'height,transform' });
 
 			if (siteFooter.offsetHeight > window.innerHeight) return;
@@ -70,7 +74,7 @@
 			});
 
 			ScrollTrigger.create({
-				id: 'portfolio-footer-reveal',
+				id: 'footer-reveal',
 				trigger: preFooter,
 				start: 'bottom bottom',
 				end: '+=100%',
@@ -86,7 +90,7 @@
 
 		return () => {
 			window.removeEventListener('resize', setupFooterReveal);
-			ScrollTrigger.getById('portfolio-footer-reveal')?.kill();
+			ScrollTrigger.getById('footer-reveal')?.kill();
 			gsap.set(siteFooter, { clearProps: 'height,transform' });
 		};
 	});
@@ -118,7 +122,7 @@
 </section>
 
 <footer class="footer-reveal">
-	<section id="contact" class="site-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
+	<section id="contact" class="app-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
 		<div class="footer-company" use:reveal={{ footer: true }}>
 			<p class="footer-company-name">{mulverse.name}</p>
 			<p>{m.company_category()}</p>
@@ -196,7 +200,7 @@
 		</section>
 
 		<div class="footer-bottom" use:reveal={{ footer: true }}>
-			<p class="footer-meta copyright">© {new Date().getFullYear()} {mulverse.name} · {m.footer_all_rights_reserved()}</p>
+			<p class="footer-meta copyright">آ© {new Date().getFullYear()} {mulverse.name} آ· {m.footer_all_rights_reserved()}</p>
 			<Link
 				class="footer-meta footer-lab"
 				variant="muted"
@@ -208,7 +212,7 @@
 				{m.footer_lab_link()}
 			</Link>
 			<p class="footer-meta footer-credit">
-				{m.footer_built_by()} <span class="footer-heart" aria-hidden="true">♥</span>
+				{m.footer_built_by()} <span class="footer-heart" aria-hidden="true">â™¥</span>
 			</p>
 			<Button
 				class="back-to-top"
@@ -235,8 +239,8 @@
 		overflow: hidden;
 		margin: 0;
 		padding: 0;
-		background: var(--portfolio-surface);
-		color: var(--portfolio-ink);
+		background: var(--canvas);
+		color: var(--foreground);
 	}
 
 	.pre-footer-copy {
@@ -247,22 +251,22 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: calc(var(--portfolio-layout-columns-gap) * 4);
+		gap: calc(var(--layout-column-gap) * 4);
 		pointer-events: none;
 		text-align: center;
 	}
 
 	.pre-footer-copy h2 {
-		font-size: var(--portfolio-type-display);
-		font-weight: var(--portfolio-weight-medium);
-		letter-spacing: var(--portfolio-tracking-display);
-		line-height: var(--portfolio-leading-display);
+		font-size: var(--text-display);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-display);
+		line-height: var(--leading-display);
 	}
 
 	.pre-footer-copy > p {
-		font-size: var(--portfolio-type-lead);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-copy);
+		font-size: var(--text-lead);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 	}
 
 	.pre-footer :global(.fruit-field) {
@@ -272,22 +276,22 @@
 	.footer-reveal {
 		width: 100%;
 		overflow: hidden;
-		background: var(--portfolio-surface);
-		color: var(--portfolio-ink);
+		background: var(--canvas);
+		color: var(--foreground);
 	}
 
-	.site-footer {
+	.app-footer {
 		position: relative;
 		z-index: 1;
 		display: grid;
-		grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
-		gap: var(--portfolio-layout-columns-gap);
+		grid-template-columns: repeat(var(--layout-columns-count), minmax(0, 1fr));
+		gap: var(--layout-column-gap);
 		grid-template-rows: 1fr auto;
 		min-height: 100svh;
 		padding-block: clamp(5rem, 23svh, 13rem) clamp(1.5rem, 4svh, 3rem);
 		box-shadow: none;
-		background: var(--portfolio-surface);
-		color: var(--portfolio-ink);
+		background: var(--canvas);
+		color: var(--foreground);
 	}
 
 	.footer-company,
@@ -302,9 +306,9 @@
 	.footer-company {
 		grid-column: 1 / 5;
 		gap: 0.35em;
-		font-size: var(--portfolio-type-body);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-copy);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 	}
 
 	.footer-company p {
@@ -312,15 +316,15 @@
 	}
 
 	.footer-company-name {
-		font-weight: var(--portfolio-weight-semibold);
+		font-weight: var(--font-weight-semibold);
 	}
 
 	.footer-sitemap {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: calc(var(--portfolio-layout-columns-gap) * 0.35);
-		margin-block-start: calc(var(--portfolio-layout-columns-gap) * 1.5);
+		gap: calc(var(--layout-column-gap) * 0.35);
+		margin-block-start: calc(var(--layout-column-gap) * 1.5);
 	}
 
 	.footer-contacts {
@@ -328,10 +332,10 @@
 	}
 
 	.footer-socials {
-		gap: calc(var(--portfolio-layout-columns-gap) * 0.4);
-		font-size: var(--portfolio-type-body);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-copy);
+		gap: calc(var(--layout-column-gap) * 0.4);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 	}
 
 	:global(.footer-link) {
@@ -340,13 +344,13 @@
 		width: fit-content;
 		gap: 0;
 		border-radius: 0;
-		color: var(--portfolio-ink);
+		color: var(--foreground);
 		font-size: inherit;
 		font-weight: inherit;
 		text-decoration: none;
 		transition:
-			color var(--motion-standard) var(--motion-ease-standard),
-			transform var(--motion-standard) var(--motion-ease-standard);
+			color var(--duration-normal) var(--ease-standard),
+			transform var(--duration-normal) var(--ease-standard);
 	}
 
 	:global(.footer-link:hover) {
@@ -363,19 +367,19 @@
 	.footer-contact-group h2 {
 		margin: 0 0 0.25em;
 		font-size: inherit;
-		font-weight: var(--portfolio-weight-semibold);
-		line-height: var(--portfolio-leading-copy);
+		font-weight: var(--font-weight-semibold);
+		line-height: var(--leading-copy);
 	}
 
 	:global(.footer-contact-link) {
 		gap: 0;
 		border-radius: 0;
-		color: var(--portfolio-ink);
+		color: var(--foreground);
 		font: inherit;
 		text-decoration: none;
 		transition:
-			color var(--motion-standard) var(--motion-ease-standard),
-			transform var(--motion-standard) var(--motion-ease-standard);
+			color var(--duration-normal) var(--ease-standard),
+			transform var(--duration-normal) var(--ease-standard);
 	}
 
 	:global(.footer-contact-link:hover) {
@@ -397,10 +401,10 @@
 	.footer-newsletter h2 {
 		max-width: 12ch;
 		margin: 0;
-		font-size: var(--portfolio-type-heading);
-		font-weight: var(--portfolio-weight-regular);
-		letter-spacing: var(--portfolio-tracking-heading);
-		line-height: var(--portfolio-leading-heading);
+		font-size: var(--text-heading);
+		font-weight: var(--font-weight-regular);
+		letter-spacing: var(--tracking-heading);
+		line-height: var(--leading-heading);
 	}
 
 	.newsletter-form {
@@ -408,13 +412,13 @@
 		width: 100%;
 		min-height: clamp(3.75rem, 4.5vw, 5.25rem);
 		align-items: center;
-		gap: var(--portfolio-layout-columns-gap);
+		gap: var(--layout-column-gap);
 		padding-inline: clamp(1rem, 1.5vw, 1.5rem);
 		border-radius: calc(var(--radius) * 1.5);
 		background: var(--secondary);
 		transition:
-			background-color var(--motion-standard) var(--motion-ease-standard),
-			box-shadow var(--motion-standard) var(--motion-ease-standard);
+			background-color var(--duration-normal) var(--ease-standard),
+			box-shadow var(--duration-normal) var(--ease-standard);
 	}
 
 	.newsletter-form:focus-within {
@@ -428,9 +432,9 @@
 		border-radius: 0;
 		outline: 0;
 		background: transparent;
-		color: var(--portfolio-ink);
+		color: var(--foreground);
 		font: inherit;
-		font-size: var(--portfolio-type-body);
+		font-size: var(--text-body);
 		padding: 0;
 		box-shadow: none;
 	}
@@ -456,14 +460,14 @@
 		border-radius: 50%;
 		padding: 0;
 		background: transparent;
-		color: var(--portfolio-ink);
+		color: var(--foreground);
 		transition:
-			background-color var(--motion-standard) var(--motion-ease-standard),
-			transform var(--motion-standard) var(--motion-ease-standard);
+			background-color var(--duration-normal) var(--ease-standard),
+			transform var(--duration-normal) var(--ease-standard);
 	}
 
 	.newsletter-form :global(.newsletter-submit:hover) {
-		background: color-mix(in srgb, var(--portfolio-ink) 8%, transparent);
+		background: color-mix(in srgb, var(--foreground) 8%, transparent);
 		transform: translateX(calc(var(--inline-direction) * 0.15em));
 	}
 
@@ -480,10 +484,10 @@
 	}
 
 	.newsletter-status {
-		margin: calc(var(--portfolio-layout-columns-gap) * -1.5) 0 0;
+		margin: calc(var(--layout-column-gap) * -1.5) 0 0;
 		color: var(--muted-foreground);
-		font-size: var(--portfolio-type-body);
-		line-height: var(--portfolio-leading-copy);
+		font-size: var(--text-body);
+		line-height: var(--leading-copy);
 	}
 
 	.newsletter-status:empty {
@@ -493,19 +497,19 @@
 	.footer-bottom {
 		grid-column: 1 / -1;
 		display: grid;
-		grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
+		grid-template-columns: repeat(var(--layout-columns-count), minmax(0, 1fr));
 		align-items: center;
-		gap: var(--portfolio-layout-columns-gap);
+		gap: var(--layout-column-gap);
 		padding-top: clamp(4rem, 12svh, 8rem);
 	}
 
 	.footer-meta {
 		min-width: 0;
 		margin: 0;
-		color: var(--portfolio-ink);
-		font-size: var(--portfolio-type-body);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-copy);
+		color: var(--foreground);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 	}
 
 	.copyright {
@@ -517,10 +521,10 @@
 		grid-column: 7 / 11;
 		gap: 0;
 		border-radius: 0;
-		color: var(--portfolio-ink);
-		font-size: var(--portfolio-type-body);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-copy);
+		color: var(--foreground);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 		text-decoration: none;
 		margin: 0;
 	}
@@ -556,7 +560,7 @@
 		border-radius: 50%;
 		background: var(--foreground);
 		color: var(--background);
-		transition: color var(--motion-standard) var(--motion-ease-standard);
+		transition: color var(--duration-normal) var(--ease-standard);
 	}
 
 	:global(.back-to-top > svg) {
@@ -580,8 +584,8 @@
 		background: var(--fillColor);
 		transform: translate(-50%, -50%);
 		transition:
-			width var(--motion-slow) var(--motion-ease-emphasized),
-			height var(--motion-slow) var(--motion-ease-emphasized);
+			width var(--duration-slow) var(--ease-emphasized),
+			height var(--duration-slow) var(--ease-emphasized);
 	}
 
 	:global(.back-to-top:hover > .ball) {
@@ -597,16 +601,16 @@
 
 	@media (max-width: 811px) {
 		.pre-footer-copy h2 {
-			font-size: var(--portfolio-type-display);
-			line-height: var(--portfolio-leading-display);
+			font-size: var(--text-display);
+			line-height: var(--leading-display);
 		}
 
 		.pre-footer-copy > p {
-			font-size: var(--portfolio-type-lead);
-			line-height: var(--portfolio-leading-copy);
+			font-size: var(--text-lead);
+			line-height: var(--leading-copy);
 		}
 
-		.site-footer {
+		.app-footer {
 			grid-template-rows: auto;
 			min-height: auto;
 			padding-block: clamp(3rem, 12vw, 5rem) clamp(1.5rem, 6vw, 3rem);
@@ -614,12 +618,12 @@
 
 		.footer-company {
 			grid-column: 1 / 3;
-			font-size: var(--portfolio-type-lead);
+			font-size: var(--text-lead);
 		}
 
 		.footer-sitemap {
-			gap: calc(var(--portfolio-layout-columns-gap) * 0.35);
-			margin-block-start: calc(var(--portfolio-layout-columns-gap) * 1.25);
+			gap: calc(var(--layout-column-gap) * 0.35);
+			margin-block-start: calc(var(--layout-column-gap) * 1.25);
 		}
 
 		.footer-contacts {
@@ -627,8 +631,8 @@
 		}
 
 		.footer-socials {
-			gap: calc(var(--portfolio-layout-columns-gap) * 0.3);
-			font-size: var(--portfolio-type-lead);
+			gap: calc(var(--layout-column-gap) * 0.3);
+			font-size: var(--text-lead);
 		}
 
 		.footer-contact-groups {
@@ -638,11 +642,11 @@
 
 		.footer-contact-group h2,
 		:global(.footer-contact-link) {
-			font-size: var(--portfolio-type-lead);
+			font-size: var(--text-lead);
 		}
 
 		.footer-meta {
-			font-size: var(--portfolio-type-lead);
+			font-size: var(--text-lead);
 		}
 
 		.footer-newsletter {
@@ -653,7 +657,7 @@
 
 		.footer-newsletter h2 {
 			max-width: 13ch;
-			font-size: var(--portfolio-type-heading);
+			font-size: var(--text-heading);
 		}
 
 		.newsletter-form {
@@ -663,7 +667,7 @@
 		}
 
 		.newsletter-form :global(.newsletter-input) {
-			font-size: var(--portfolio-type-lead);
+			font-size: var(--text-lead);
 		}
 
 		.newsletter-form :global(.newsletter-submit) {
@@ -671,8 +675,8 @@
 		}
 
 		.footer-bottom {
-			grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
-			gap: calc(var(--portfolio-layout-columns-gap) * 0.75);
+			grid-template-columns: repeat(var(--layout-columns-count), minmax(0, 1fr));
+			gap: calc(var(--layout-column-gap) * 0.75);
 			margin-block-start: clamp(3.5rem, 14vw, 6rem);
 			padding-top: 0;
 		}

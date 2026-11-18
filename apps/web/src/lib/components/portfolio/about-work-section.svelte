@@ -2,9 +2,8 @@
 	import { onMount } from 'svelte';
 	import * as THREE from 'three';
 	import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { Button, prefersReducedMotion } from '@mulverse/ui';
+	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
 	import { revealWords } from './motion.js';
 	import type { AboutCategory, AboutOption } from './about-work-section.types.js';
 
@@ -27,6 +26,7 @@
 	let desktopObject: HTMLDivElement;
 	let activeIndex = $state(0);
 	let hoveredOption = $state<AboutOption | null>(null);
+	let context: gsap.Context | undefined;
 
 	function drawObjectTexture(context: CanvasRenderingContext2D, options: ObjectOptions): void {
 		const { width, height } = context.canvas;
@@ -62,6 +62,13 @@
 	}
 
 	function magicObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
+		if (prefersReducedMotion()) {
+			return {
+				update() {},
+				destroy() {}
+			};
+		}
+
 		const renderer = new THREE.WebGLRenderer({
 			canvas: node,
 			alpha: true,
@@ -197,21 +204,30 @@
 
 		const initial =
 			variant === 'services' ? { yPercent: -100, xPercent: 0 } : { yPercent: 0, xPercent: -100 };
-		gsap.fromTo(
-			desktopObject,
-			{ ...initial, autoAlpha: 0 },
-			{ xPercent: 0, yPercent: 0, autoAlpha: 1, duration: 1, ease: 'bounce.out', overwrite: true }
-		);
+		const animate = (): void => {
+			gsap.fromTo(
+				desktopObject,
+				{ ...initial, autoAlpha: 0 },
+				{
+					xPercent: 0,
+					yPercent: 0,
+					autoAlpha: 1,
+					duration: 1,
+					ease: 'bounce.out',
+					overwrite: true
+				}
+			);
+		};
+		if (context) context.add(animate);
+		else animate();
 	}
 
 	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger);
-
 		const mobile = window.matchMedia('(max-width: 811px)');
-		let context: gsap.Context | undefined;
 
 		const setupScrollTriggers = (): void => {
 			context?.revert();
+			context = undefined;
 			if (mobile.matches) return;
 
 			context = gsap.context(() => {
@@ -245,6 +261,7 @@
 		return () => {
 			mobile.removeEventListener('change', setupScrollTriggers);
 			context?.revert();
+			context = undefined;
 		};
 	});
 </script>
@@ -334,24 +351,24 @@
 	.work-section {
 		position: relative;
 		overflow: clip;
-		padding: calc(var(--portfolio-layout-columns-gap) * 2) 0
-			calc(var(--portfolio-layout-columns-gap) * 5);
+		padding: calc(var(--layout-column-gap) * 2) 0
+			calc(var(--layout-column-gap) * 5);
 		background: transparent;
 	}
 
 	.work-heading {
 		position: relative;
 		z-index: 1;
-		padding: 0 var(--portfolio-layout-margin) calc(var(--portfolio-layout-columns-gap) * 2);
-		background: var(--portfolio-surface);
+		padding: 0 var(--layout-margin) calc(var(--layout-column-gap) * 2);
+		background: var(--canvas);
 	}
 
 	.work-heading h2 {
 		margin: 0;
-		font-size: var(--portfolio-type-display);
-		font-weight: var(--portfolio-weight-medium);
-		letter-spacing: var(--portfolio-tracking-display);
-		line-height: var(--portfolio-leading-display);
+		font-size: var(--text-display);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-display);
+		line-height: var(--leading-display);
 	}
 
 	.work-heading h2 [data-word] {
@@ -428,8 +445,8 @@
 	.category-column {
 		grid-column: 2;
 		grid-row: 1;
-		background: var(--portfolio-surface);
-		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 5) var(--portfolio-surface);
+		background: var(--canvas);
+		box-shadow: 0 0 0 calc(var(--layout-column-gap) * 5) var(--canvas);
 	}
 
 	.services-section .category-column {
@@ -440,30 +457,30 @@
 		display: flex;
 		min-height: 75svh;
 		flex-direction: column;
-		gap: calc(var(--portfolio-layout-columns-gap) * 2);
-		padding: calc(var(--portfolio-layout-columns-gap) * 4) 0;
+		gap: calc(var(--layout-column-gap) * 2);
+		padding: calc(var(--layout-column-gap) * 4) 0;
 	}
 
 	.category-copy {
 		display: flex;
 		width: 100%;
 		flex-direction: column;
-		gap: calc(var(--portfolio-layout-columns-gap) * 2);
+		gap: calc(var(--layout-column-gap) * 2);
 	}
 
 	.category h3 {
 		margin: 0;
-		font-size: var(--portfolio-type-lead);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-copy);
+		font-size: var(--text-lead);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 	}
 
 	.category-description {
 		max-width: 80%;
 		margin: 0;
-		font-size: var(--portfolio-type-body);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-copy);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 	}
 
 	.options {
@@ -471,20 +488,20 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: var(--portfolio-layout-columns-gap);
+		gap: var(--layout-column-gap);
 	}
 
 	:global(.option) {
 		display: flex;
 		align-items: center;
-		gap: calc(var(--portfolio-layout-columns-gap) * 0.5);
+		gap: calc(var(--layout-column-gap) * 0.5);
 		border: 0;
 		padding: 0;
 		background: transparent;
 		color: inherit;
-		font-size: var(--portfolio-type-body);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-copy);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 		text-align: start;
 		cursor: pointer;
 	}
@@ -517,14 +534,14 @@
 	.hover-detail {
 		position: fixed;
 		z-index: 3;
-		inset-inline-end: var(--portfolio-layout-margin);
-		bottom: calc(var(--portfolio-layout-columns-gap) * 2);
+		inset-inline-end: var(--layout-margin);
+		bottom: calc(var(--layout-column-gap) * 2);
 		display: flex;
 		width: 25%;
 		flex-direction: column;
-		gap: calc(var(--portfolio-layout-columns-gap) * 0.5);
-		padding: calc(var(--portfolio-layout-columns-gap) * 0.5);
-		color: var(--portfolio-white);
+		gap: calc(var(--layout-column-gap) * 0.5);
+		padding: calc(var(--layout-column-gap) * 0.5);
+		color: var(--foreground-inverse);
 		mix-blend-mode: difference;
 		opacity: 0;
 		pointer-events: none;
@@ -541,27 +558,27 @@
 
 	.hover-detail p {
 		margin: 0;
-		font-size: var(--portfolio-type-body);
-		line-height: var(--portfolio-leading-copy);
+		font-size: var(--text-body);
+		line-height: var(--leading-copy);
 	}
 
 	.hover-detail p:first-child {
-		font-weight: var(--portfolio-weight-semibold);
+		font-weight: var(--font-weight-semibold);
 	}
 
 	@media (max-width: 811px) {
 		.work-section {
-			padding-top: calc(var(--portfolio-layout-columns-gap) * 2);
-			padding-bottom: calc(var(--portfolio-layout-columns-gap) * 2);
+			padding-top: calc(var(--layout-column-gap) * 2);
+			padding-bottom: calc(var(--layout-column-gap) * 2);
 		}
 
 		.work-heading {
-			padding-bottom: calc(var(--portfolio-layout-columns-gap) * 2);
+			padding-bottom: calc(var(--layout-column-gap) * 2);
 		}
 
 		.work-heading h2 {
-			font-size: var(--portfolio-type-display);
-			line-height: var(--portfolio-leading-display);
+			font-size: var(--text-display);
+			line-height: var(--leading-display);
 		}
 
 		.work-layout {
@@ -591,8 +608,8 @@
 			height: 79vw;
 			place-items: center;
 			overflow: hidden;
-			border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
-			box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-surface);
+			border-radius: calc(var(--layout-column-gap) * 0.5);
+			box-shadow: 0 0 0 calc(var(--layout-column-gap) * 0.5) var(--canvas);
 			background: transparent;
 		}
 
@@ -611,26 +628,26 @@
 		}
 
 		.category-copy {
-			gap: calc(var(--portfolio-layout-columns-gap) * 2);
-			padding: calc(var(--portfolio-layout-columns-gap) * 2) 0;
-			background: var(--portfolio-surface);
+			gap: calc(var(--layout-column-gap) * 2);
+			padding: calc(var(--layout-column-gap) * 2) 0;
+			background: var(--canvas);
 		}
 
 		.category h3 {
-			font-size: var(--portfolio-type-lead);
-			line-height: var(--portfolio-leading-copy);
+			font-size: var(--text-lead);
+			line-height: var(--leading-copy);
 		}
 
 		.category-description,
 		:global(.option),
 		.hover-detail p {
 			max-width: 100%;
-			font-size: var(--portfolio-type-body);
-			line-height: var(--portfolio-leading-copy);
+			font-size: var(--text-body);
+			line-height: var(--leading-copy);
 		}
 
 		.options {
-			gap: var(--portfolio-layout-columns-gap);
+			gap: var(--layout-column-gap);
 		}
 
 		.option-arrow {
@@ -639,8 +656,8 @@
 		}
 
 		.hover-detail {
-			inset-inline-end: var(--portfolio-layout-margin);
-			bottom: var(--portfolio-layout-columns-gap);
+			inset-inline-end: var(--layout-margin);
+			bottom: var(--layout-column-gap);
 			width: 50%;
 		}
 	}

@@ -52,23 +52,23 @@
 		justify-content: flex-start;
 		overflow: hidden;
 		padding-block: clamp(3rem, 5vw, 5rem);
-		background: var(--portfolio-fluid-background);
+		background: var(--effect-fluid-background);
 		box-shadow: none;
-		color: var(--portfolio-white);
+		color: var(--foreground-inverse);
 	}
 
 	.brands-intro {
 		display: grid;
-		grid-template-columns: repeat(var(--portfolio-layout-columns-count), minmax(0, 1fr));
+		grid-template-columns: repeat(var(--layout-columns-count), minmax(0, 1fr));
 		align-items: start;
-		gap: var(--portfolio-layout-columns-gap);
+		gap: var(--layout-column-gap);
 	}
 
 	.brands-intro h2 {
 		grid-column: 1 / 12;
 		margin: 0;
 		font-size: clamp(3rem, 5vw, 5rem);
-		font-weight: var(--portfolio-weight-medium);
+		font-weight: var(--font-weight-medium);
 		letter-spacing: -0.055em;
 		line-height: 0.9;
 		text-transform: uppercase;

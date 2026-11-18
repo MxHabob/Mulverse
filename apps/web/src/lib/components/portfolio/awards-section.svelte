@@ -40,18 +40,18 @@
 		isolation: isolate;
 		overflow: hidden;
 		padding-block: clamp(5rem, 9vw, 9rem);
-		background: var(--portfolio-fluid-background);
-		color: var(--portfolio-white);
+		background: var(--effect-fluid-background);
+		color: var(--foreground-inverse);
 	}
 
 	.awards-watermark {
 		position: absolute;
 		z-index: -1;
 		top: 12%;
-		left: -0.035em;
-		color: color-mix(in srgb, var(--portfolio-white) 4%, transparent);
+		inset-inline-start: -0.035em;
+		color: color-mix(in srgb, var(--foreground-inverse) 4%, transparent);
 		font-size: clamp(10rem, 32vw, 38rem);
-		font-weight: var(--portfolio-weight-semibold);
+		font-weight: var(--font-weight-semibold);
 		letter-spacing: -0.08em;
 		line-height: 0.8;
 		pointer-events: none;
@@ -67,7 +67,7 @@
 		grid-column: 1 / 9;
 		margin: 0;
 		font-size: clamp(3rem, 6.4vw, 7rem);
-		font-weight: var(--portfolio-weight-medium);
+		font-weight: var(--font-weight-medium);
 		letter-spacing: -0.055em;
 		line-height: 0.9;
 		text-transform: uppercase;
@@ -81,14 +81,14 @@
 
 	.awards-copy p {
 		margin: 0;
-		font-size: var(--portfolio-type-label);
-		letter-spacing: var(--portfolio-tracking-label);
-		line-height: var(--portfolio-leading-copy);
+		font-size: var(--text-label);
+		letter-spacing: var(--tracking-label);
+		line-height: var(--leading-copy);
 	}
 
 	.awards-copy .awards-demo-notice {
 		margin-top: 1rem;
-		color: color-mix(in srgb, var(--portfolio-white) 66%, transparent);
+		color: color-mix(in srgb, var(--foreground-inverse) 66%, transparent);
 	}
 
 	.award-list {
@@ -100,13 +100,13 @@
 	.award-row {
 		align-items: center;
 		padding-block: 1rem;
-		border-top: 1px solid color-mix(in srgb, var(--portfolio-white) 17%, transparent);
-		font-size: var(--portfolio-type-body);
+		border-top: 1px solid color-mix(in srgb, var(--foreground-inverse) 17%, transparent);
+		font-size: var(--text-body);
 		line-height: 1.35;
 	}
 
 	.award-row:last-child {
-		border-bottom: 1px solid color-mix(in srgb, var(--portfolio-white) 17%, transparent);
+		border-bottom: 1px solid color-mix(in srgb, var(--foreground-inverse) 17%, transparent);
 	}
 
 	.award-organization {
@@ -154,7 +154,7 @@
 		.award-row {
 			grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1.5fr);
 			gap: 0.75rem;
-			font-size: var(--portfolio-type-label);
+			font-size: var(--text-label);
 		}
 
 		.award-organization,

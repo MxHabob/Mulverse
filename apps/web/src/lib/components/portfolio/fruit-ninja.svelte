@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { prefersReducedMotion } from '@mulverse/ui';
 
 	const names = [
 		'threejs',
@@ -35,6 +36,8 @@
 	let height = 0;
 
 	onMount(() => {
+		if (prefersReducedMotion()) return;
+
 		const context = canvas.getContext('2d');
 		if (!context) {
 			console.error('[FruitNinja] Canvas 2D is unavailable.');
@@ -55,6 +58,7 @@
 		let frame = 0;
 		let spawnTimer = 0;
 		let lastFrame = performance.now();
+		let visible = false;
 		let previousPointer: { x: number; y: number } | undefined;
 		let disposed = false;
 
@@ -128,7 +132,7 @@
 
 		const render = (now: number): void => {
 			frame = 0;
-			if (disposed || document.hidden) return;
+			if (disposed || !visible || document.hidden) return;
 			const delta = Math.min((now - lastFrame) / 1000, 0.04);
 			lastFrame = now;
 			spawnTimer += delta;
@@ -159,28 +163,43 @@
 
 			frame = requestAnimationFrame(render);
 		};
+		const start = (): void => {
+			if (visible && !document.hidden && !frame) {
+				lastFrame = performance.now();
+				frame = requestAnimationFrame(render);
+			}
+		};
 
 		const onVisibility = (): void => {
 			if (document.hidden) {
 				if (frame) cancelAnimationFrame(frame);
 				frame = 0;
 			} else {
-				lastFrame = performance.now();
-				frame = requestAnimationFrame(render);
+				start();
 			}
 		};
 
 		const resizeObserver = new ResizeObserver(resize);
+		const intersectionObserver = new IntersectionObserver(([entry]) => {
+			visible = Boolean(entry?.isIntersecting);
+			if (visible) start();
+			else if (frame) {
+				cancelAnimationFrame(frame);
+				frame = 0;
+			}
+		});
 		resizeObserver.observe(host);
+		intersectionObserver.observe(host);
 		canvas.addEventListener('pointermove', onPointerMove, { passive: true });
 		document.addEventListener('visibilitychange', onVisibility);
 		resize();
-		frame = requestAnimationFrame(render);
+		start();
 
 		return () => {
 			disposed = true;
 			if (frame) cancelAnimationFrame(frame);
 			resizeObserver.disconnect();
+			intersectionObserver.disconnect();
 			canvas.removeEventListener('pointermove', onPointerMove);
 			document.removeEventListener('visibilitychange', onVisibility);
 		};

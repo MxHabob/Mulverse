@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { prefersReducedMotion } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
+	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
 	import CtaButton from './cta-button.svelte';
 
 	let section: HTMLElement;
@@ -31,7 +30,6 @@
 	}
 
 	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger);
 		const mobile = window.matchMedia('(max-width: 811px)');
 		let context: gsap.Context | undefined;
 		const setup = (): void => {
@@ -92,10 +90,10 @@
 <style>
 	.about-section {
 		position: relative;
-		padding: calc(var(--portfolio-layout-columns-gap) * 6) var(--portfolio-layout-margin)
-			calc(var(--portfolio-layout-columns-gap) * 2);
-		background: var(--portfolio-surface);
-		box-shadow: 0 0 0 calc(var(--portfolio-layout-columns-gap) * 0.5) var(--portfolio-surface);
+		padding: calc(var(--layout-column-gap) * 6) var(--layout-margin)
+			calc(var(--layout-column-gap) * 2);
+		background: var(--canvas);
+		box-shadow: 0 0 0 calc(var(--layout-column-gap) * 0.5) var(--canvas);
 	}
 
 	.about-heading {
@@ -105,10 +103,10 @@
 	.about-title {
 		display: flex;
 		flex-direction: column;
-		font-size: var(--portfolio-type-display);
-		font-weight: var(--portfolio-weight-semibold);
-		letter-spacing: var(--portfolio-tracking-display);
-		line-height: var(--portfolio-leading-display);
+		font-size: var(--text-display);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-display);
+		line-height: var(--leading-display);
 	}
 
 	.title-animation > .title-mask {
@@ -128,17 +126,17 @@
 	}
 
 	.about-content {
-		margin-top: calc(var(--portfolio-layout-columns-gap) * 2);
+		margin-top: calc(var(--layout-column-gap) * 2);
 		align-items: center;
 	}
 
 	.about-quote {
 		position: relative;
 		grid-column: 3 / 7;
-		font-size: var(--portfolio-type-body);
-		font-weight: var(--portfolio-weight-medium);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-medium);
 		font-style: italic;
-		line-height: var(--portfolio-leading-copy);
+		line-height: var(--leading-copy);
 	}
 
 	.portrait {
@@ -146,71 +144,71 @@
 		grid-column: 9 / 17;
 		overflow: hidden;
 		height: 53vw;
-		border-radius: var(--portfolio-layout-columns-gap);
+		border-radius: var(--layout-column-gap);
 		background:
 			radial-gradient(
 				ellipse at 70% 30%,
-				color-mix(in srgb, var(--portfolio-mesh-accent-1) 48%, transparent),
+				color-mix(in srgb, var(--effect-mesh-accent-1) 48%, transparent),
 				transparent 30%
 			),
 			radial-gradient(
 				ellipse at 30% 70%,
-				color-mix(in srgb, var(--portfolio-mesh-glass) 22%, transparent),
+				color-mix(in srgb, var(--effect-mesh-glass) 22%, transparent),
 				transparent 32%
 			),
 			linear-gradient(
 				145deg,
-				var(--portfolio-fluid-background),
-				var(--portfolio-wave-color-2) 55%,
+				var(--effect-fluid-background),
+				var(--effect-wave-secondary) 55%,
 				#08080a
 			);
 	}
 
 	.about-description {
 		grid-column: 9 / 15;
-		font-size: var(--portfolio-type-lead);
-		font-weight: var(--portfolio-weight-medium);
-		line-height: var(--portfolio-leading-copy);
+		font-size: var(--text-lead);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 	}
 
 	.text-link {
 			width: max-content;
-			margin-top: var(--portfolio-layout-columns-gap);
+			margin-top: var(--layout-column-gap);
 	}
 
 	@media (max-width: 811px) {
 			.about-section {
-				padding-top: calc(var(--portfolio-layout-columns-gap) * 4);
+				padding-top: calc(var(--layout-column-gap) * 4);
 			}
 
 			.about-title {
-				font-size: var(--portfolio-type-display);
-				line-height: var(--portfolio-leading-display);
+				font-size: var(--text-display);
+				line-height: var(--leading-display);
 			}
 
 		.about-content {
-				row-gap: var(--portfolio-layout-columns-gap);
+				row-gap: var(--layout-column-gap);
 		}
 
 			.portrait {
 				grid-row: 1;
 			grid-column: 1 / -1;
 				height: 110vw;
-				border-radius: calc(var(--portfolio-layout-columns-gap) * 0.5);
+				border-radius: calc(var(--layout-column-gap) * 0.5);
 		}
 
 		.about-quote {
 				grid-row: 2;
 				grid-column: 2 / 6;
-				margin-top: var(--portfolio-layout-columns-gap);
-				font-size: var(--portfolio-type-body);
+				margin-top: var(--layout-column-gap);
+				font-size: var(--text-body);
 		}
 
 		.about-description {
 				grid-row: 3;
 				grid-column: 1 / -1;
-				margin-top: var(--portfolio-layout-columns-gap);
-				font-size: var(--portfolio-type-lead);
+				margin-top: var(--layout-column-gap);
+				font-size: var(--text-lead);
 			}
 
 	}

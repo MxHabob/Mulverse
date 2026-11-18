@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@mulverse/ui/globals.css";
+@import "@mulverse/ui/styles/app.css";
 
 /* Scrollbars using muted design tokens */
 ::-webkit-scrollbar {

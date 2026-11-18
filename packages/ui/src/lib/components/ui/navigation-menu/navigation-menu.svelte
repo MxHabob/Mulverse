@@ -14,6 +14,6 @@
 	bind:ref
 	bind:value
 	data-slot="navigation-menu"
-	class={cn('relative z-[var(--layer-dropdown)] flex max-w-max items-center', className)}
+	class={cn('relative z-[var(--z-index-dropdown)] flex max-w-max items-center', className)}
 	{...restProps}
 />

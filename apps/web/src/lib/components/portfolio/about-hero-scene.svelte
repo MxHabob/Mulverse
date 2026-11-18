@@ -2,11 +2,14 @@
 	import { onMount } from 'svelte';
 	import * as THREE from 'three';
 	import { prefersReducedMotion } from '@mulverse/ui';
+	import { readCssColor } from '../../graphics/read-css-color';
 
 	let { progress = 0 }: { progress?: number } = $props();
 	let host: HTMLDivElement;
 
 	onMount(() => {
+		if (prefersReducedMotion()) return;
+
 		let renderer: THREE.WebGLRenderer;
 		try {
 			renderer = new THREE.WebGLRenderer({
@@ -30,10 +33,10 @@
 		const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
 		camera.position.set(0, 0, 6);
 
-		const root = document.documentElement;
-		const styles = getComputedStyle(root);
-		const foreground = new THREE.Color(styles.getPropertyValue('--portfolio-white').trim());
-		const accent = new THREE.Color(styles.getPropertyValue('--portfolio-mesh-accent-2').trim());
+		const foregroundRgb = readCssColor('--foreground-inverse');
+		const accentRgb = readCssColor('--effect-mesh-accent-2');
+		const foreground = new THREE.Color(foregroundRgb.x, foregroundRgb.y, foregroundRgb.z);
+		const accent = new THREE.Color(accentRgb.x, accentRgb.y, accentRgb.z);
 		scene.add(new THREE.AmbientLight(0xffffff, 1.05));
 
 		const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
@@ -176,7 +179,6 @@
 		});
 		plume.add(new THREE.Points(sparkleGeometry, sparkleMaterial));
 
-		const reducedMotion = prefersReducedMotion();
 		const targetRotation = new THREE.Vector2();
 		const interactionArea = host.closest<HTMLElement>('.about-experience') ?? host;
 		let visible = false;
@@ -201,16 +203,14 @@
 			horizonLight.intensity = 8 + lightReveal * 26;
 			horizonLight.position.x = 0.2 + targetRotation.x * 0.65;
 
-			if (!reducedMotion) {
-				dustCloud.rotation.x += (targetRotation.y * 0.52 - dustCloud.rotation.x) * 0.035;
-				dustCloud.rotation.y += (targetRotation.x * 0.62 - dustCloud.rotation.y) * 0.035 + 0.0007;
-				dustCloud.rotation.z += (targetRotation.x * -0.035 - dustCloud.rotation.z) * 0.025;
-				plume.rotation.y += 0.00055;
-				flow.rotation.x += (targetRotation.y * 0.045 - flow.rotation.x) * 0.025;
-				flow.rotation.y += (0.04 + targetRotation.x * 0.08 - flow.rotation.y) * 0.025;
-				terrain.rotation.y += (targetRotation.x * 0.035 - terrain.rotation.y) * 0.025;
-				terrain.rotation.z += (targetRotation.y * -0.025 - terrain.rotation.z) * 0.025;
-			}
+			dustCloud.rotation.x += (targetRotation.y * 0.52 - dustCloud.rotation.x) * 0.035;
+			dustCloud.rotation.y += (targetRotation.x * 0.62 - dustCloud.rotation.y) * 0.035 + 0.0007;
+			dustCloud.rotation.z += (targetRotation.x * -0.035 - dustCloud.rotation.z) * 0.025;
+			plume.rotation.y += 0.00055;
+			flow.rotation.x += (targetRotation.y * 0.045 - flow.rotation.x) * 0.025;
+			flow.rotation.y += (0.04 + targetRotation.x * 0.08 - flow.rotation.y) * 0.025;
+			terrain.rotation.y += (targetRotation.x * 0.035 - terrain.rotation.y) * 0.025;
+			terrain.rotation.z += (targetRotation.y * -0.025 - terrain.rotation.z) * 0.025;
 			renderer.render(scene, camera);
 			frame = window.requestAnimationFrame(render);
 		};

@@ -74,13 +74,13 @@
 </script>
 
 <div
-	class={`pointer-events-none fixed z-[var(--layer-toast)] flex w-[min(24rem,calc(100vw-1.5rem))] flex-col gap-2 ${positionClass}`}
+	class={`pointer-events-none fixed z-[var(--z-index-toast)] flex w-[min(24rem,calc(100vw-1.5rem))] flex-col gap-2 ${positionClass}`}
 	role="region"
 	aria-label="Notifications"
 >
 	{#each items as item (item.id)}
 		<div
-			class="pointer-events-auto flex items-start gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-floating"
+			class="pointer-events-auto flex items-start gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-lg"
 			data-variant={item.variant}
 			role="status"
 			aria-live={item.variant === 'error' ? 'assertive' : 'polite'}

@@ -13,7 +13,7 @@
 	path="/"
 />
 
-<div id="top" class="portfolio-home">
+<div id="top" class="web-home">
 	<HomeSection />
 	<AboutSection />
 	<QuoteSection />
@@ -21,8 +21,8 @@
 </div>
 
 <style>
-	.portfolio-home {
+	.web-home {
 		background: transparent;
-		color: var(--portfolio-ink);
+		color: var(--foreground);
 	}
 </style>

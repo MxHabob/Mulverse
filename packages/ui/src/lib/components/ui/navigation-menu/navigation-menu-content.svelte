@@ -13,7 +13,7 @@
 	bind:ref
 	data-slot="navigation-menu-content"
 	class={cn(
-		'absolute left-0 top-full mt-2 min-w-56 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-floating',
+		'absolute left-0 top-full mt-2 min-w-56 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-lg',
 		className
 	)}
 	{...restProps}

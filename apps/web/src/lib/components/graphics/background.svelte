@@ -1,30 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import {
-		Camera,
-		Color,
-		Mesh,
-		PlaneGeometry,
-		Scene,
-		ShaderMaterial,
-		Uniform,
-		Vector2,
-		Vector3,
-		WebGLRenderer
-	} from 'three';
+	import type { Uniform as UniformType, WebGLRenderer } from 'three';
+	import { prefersReducedMotion } from '@mulverse/ui';
 
 	let host: HTMLDivElement;
-
-	function readRgbToken(name: string): Vector3 {
-		const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-		const match = /^#([0-9a-f]{6})$/i.exec(value);
-		if (!match) throw new Error(`Invalid color token: ${name}`);
-		return new Vector3(
-			Number.parseInt(match[1].slice(0, 2), 16) / 255,
-			Number.parseInt(match[1].slice(2, 4), 16) / 255,
-			Number.parseInt(match[1].slice(4, 6), 16) / 255
-		);
-	}
 
 	const vertexShader = `
 		varying vec2 vUv;
@@ -129,103 +108,132 @@
 	`;
 
 	onMount(() => {
-		const renderer = new WebGLRenderer({
-			antialias: false,
-			stencil: false,
-			depth: false,
-			powerPreference: 'low-power'
-		});
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
-		renderer.setSize(window.innerWidth, window.innerHeight, false);
-		renderer.domElement.setAttribute('aria-hidden', 'true');
-		host.append(renderer.domElement);
-
-		const scene = new Scene();
-		const camera = new Camera();
-		const geometry = new PlaneGeometry(2, 2);
-		const uniforms = {
-			uTime: new Uniform(0),
-			uColor1: new Uniform(readRgbToken('--portfolio-wave-color-1')),
-			uColor2: new Uniform(readRgbToken('--portfolio-wave-color-2')),
-			uColor3: new Uniform(readRgbToken('--portfolio-wave-color-3')),
-			uColorAccent: new Uniform(
-				new Color(
-					getComputedStyle(document.documentElement)
-						.getPropertyValue('--portfolio-wave-color-accent')
-						.trim()
-				)
-			),
-			uPlaneRes: new Uniform(new Vector2(window.innerWidth, window.innerHeight)),
-			uMouse2D: new Uniform(new Vector2(1, 1)),
-			uLinesBlur: new Uniform(0.49),
-			uNoise: new Uniform(0.02),
-			uOffsetX: new Uniform(0.34),
-			uOffsetY: new Uniform(0),
-			uLinesAmount: new Uniform(5),
-			uBackgroundScale: new Uniform(3)
-		};
-		const material = new ShaderMaterial({
-			uniforms,
-			vertexShader,
-			fragmentShader,
-			depthTest: false,
-			depthWrite: false,
-			toneMapped: false
-		});
-		const mesh = new Mesh(geometry, material);
-		scene.add(mesh);
-
-		let offsetXIncreasing = true;
-		let offsetYIncreasing = true;
-		let frame = 0;
-		let lastFrame = performance.now();
 		let disposed = false;
+		let disposeScene = (): void => {};
+		const initialize = async (): Promise<void> => {
+			if (disposed || prefersReducedMotion()) return;
 
-		const updateOffset = (uniform: Uniform<number>, increasing: boolean): boolean => {
-			if (uniform.value >= 5 && increasing) increasing = false;
-			else if (uniform.value <= 0.1 && !increasing) increasing = true;
-			uniform.value += increasing ? 0.00005 : -0.00005;
-			return increasing;
-		};
-		const render = (now: number): void => {
-			frame = 0;
-			if (disposed || document.hidden) return;
-			const delta = Math.min((now - lastFrame) / 1000, 0.05);
-			lastFrame = now;
-			uniforms.uTime.value += delta * 0.001;
-			offsetXIncreasing = updateOffset(uniforms.uOffsetX, offsetXIncreasing);
-			offsetYIncreasing = updateOffset(uniforms.uOffsetY, offsetYIncreasing);
-			renderer.render(scene, camera);
-			frame = requestAnimationFrame(render);
-		};
-		const resize = (): void => {
-			renderer.setSize(window.innerWidth, window.innerHeight, false);
-			uniforms.uPlaneRes.value.set(window.innerWidth, window.innerHeight);
-			if (!frame && !document.hidden) frame = requestAnimationFrame(render);
-		};
-		const onVisibilityChange = (): void => {
-			if (document.hidden && frame) {
-				cancelAnimationFrame(frame);
-				frame = 0;
-			} else if (!document.hidden && !frame) {
-				lastFrame = performance.now();
-				frame = requestAnimationFrame(render);
+			const {
+				Camera,
+				Mesh,
+				PlaneGeometry,
+				Scene,
+				ShaderMaterial,
+				Uniform,
+				Vector2,
+				WebGLRenderer
+			} = await import('three');
+			const { readCssColor } = await import('../../graphics/read-css-color.js');
+			if (disposed) return;
+
+			let renderer: WebGLRenderer;
+			try {
+				renderer = new WebGLRenderer({
+					antialias: false,
+					stencil: false,
+					depth: false,
+					powerPreference: 'low-power'
+				});
+			} catch (error) {
+				console.error(
+					'[Background] WebGL is unavailable; the CSS background remains visible.',
+					error
+				);
+				return;
 			}
+			renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+			renderer.setSize(window.innerWidth, window.innerHeight, false);
+			renderer.domElement.setAttribute('aria-hidden', 'true');
+			host.append(renderer.domElement);
+
+			const scene = new Scene();
+			const camera = new Camera();
+			const geometry = new PlaneGeometry(2, 2);
+			const uniforms = {
+				uTime: new Uniform(0),
+				uColor1: new Uniform(readCssColor('--effect-wave-primary')),
+				uColor2: new Uniform(readCssColor('--effect-wave-secondary')),
+				uColor3: new Uniform(readCssColor('--effect-wave-tertiary')),
+				uColorAccent: new Uniform(readCssColor('--effect-wave-accent')),
+				uPlaneRes: new Uniform(new Vector2(window.innerWidth, window.innerHeight)),
+				uMouse2D: new Uniform(new Vector2(1, 1)),
+				uLinesBlur: new Uniform(0.49),
+				uNoise: new Uniform(0.02),
+				uOffsetX: new Uniform(0.34),
+				uOffsetY: new Uniform(0),
+				uLinesAmount: new Uniform(5),
+				uBackgroundScale: new Uniform(3)
+			};
+			const material = new ShaderMaterial({
+				uniforms,
+				vertexShader,
+				fragmentShader,
+				depthTest: false,
+				depthWrite: false,
+				toneMapped: false
+			});
+			const mesh = new Mesh(geometry, material);
+			scene.add(mesh);
+
+			let offsetXIncreasing = true;
+			let offsetYIncreasing = true;
+			let frame = 0;
+			let lastFrame = performance.now();
+
+			const updateOffset = (uniform: UniformType<number>, increasing: boolean): boolean => {
+				if (uniform.value >= 5 && increasing) increasing = false;
+				else if (uniform.value <= 0.1 && !increasing) increasing = true;
+				uniform.value += increasing ? 0.00005 : -0.00005;
+				return increasing;
+			};
+			const render = (now: number): void => {
+				frame = 0;
+				if (disposed || document.hidden) return;
+				const delta = Math.min((now - lastFrame) / 1000, 0.05);
+				lastFrame = now;
+				uniforms.uTime.value += delta * 0.001;
+				offsetXIncreasing = updateOffset(uniforms.uOffsetX, offsetXIncreasing);
+				offsetYIncreasing = updateOffset(uniforms.uOffsetY, offsetYIncreasing);
+				renderer.render(scene, camera);
+				frame = requestAnimationFrame(render);
+			};
+			const resize = (): void => {
+				renderer.setSize(window.innerWidth, window.innerHeight, false);
+				uniforms.uPlaneRes.value.set(window.innerWidth, window.innerHeight);
+				if (!frame && !document.hidden) frame = requestAnimationFrame(render);
+			};
+			const onVisibilityChange = (): void => {
+				if (document.hidden && frame) {
+					cancelAnimationFrame(frame);
+					frame = 0;
+				} else if (!document.hidden && !frame) {
+					lastFrame = performance.now();
+					frame = requestAnimationFrame(render);
+				}
+			};
+
+			window.addEventListener('resize', resize, { passive: true });
+			document.addEventListener('visibilitychange', onVisibilityChange);
+			frame = requestAnimationFrame(render);
+
+			disposeScene = () => {
+				if (frame) cancelAnimationFrame(frame);
+				window.removeEventListener('resize', resize);
+				document.removeEventListener('visibilitychange', onVisibilityChange);
+				geometry.dispose();
+				material.dispose();
+				renderer.dispose();
+				renderer.domElement.remove();
+			};
 		};
 
-		window.addEventListener('resize', resize, { passive: true });
-		document.addEventListener('visibilitychange', onVisibilityChange);
-		frame = requestAnimationFrame(render);
+		void initialize().catch((error: unknown) => {
+			if (!disposed) console.error('[Background] Unable to initialize the WebGL scene.', error);
+		});
 
 		return () => {
 			disposed = true;
-			if (frame) cancelAnimationFrame(frame);
-			window.removeEventListener('resize', resize);
-			document.removeEventListener('visibilitychange', onVisibilityChange);
-			geometry.dispose();
-			material.dispose();
-			renderer.dispose();
-			renderer.domElement.remove();
+			disposeScene();
 		};
 	});
 </script>
@@ -235,7 +243,7 @@
 <style>
 	.background-field {
 		position: fixed;
-		z-index: var(--portfolio-layer-background);
+		z-index: var(--z-index-background);
 		inset: 0;
 		overflow: hidden;
 		pointer-events: none;

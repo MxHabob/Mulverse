@@ -1,25 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import {
-		Camera,
-		Color,
-		HalfFloatType,
-		LinearFilter,
-		Mesh,
-		PlaneGeometry,
-		RGBAFormat,
-		RGFormat,
-		RedFormat,
-		Scene,
-		ShaderMaterial,
-		Texture,
-		Uniform,
-		Vector2,
-		Vector3,
+	import type {
+		PixelFormat,
+		ShaderMaterial as ShaderMaterialType,
 		WebGLRenderer,
 		WebGLRenderTarget
 	} from 'three';
-	import type { PixelFormat } from 'three';
+	import { prefersReducedMotion } from '@mulverse/ui';
 
 	const shaders = {
 		vertex: `
@@ -207,14 +194,40 @@
 	let host: HTMLDivElement;
 
 	onMount(() => {
+		if (prefersReducedMotion()) return;
+		let disposed = false;
+		let disposeScene = (): void => {};
+		const initialize = async (): Promise<void> => {
+			const {
+				Camera,
+				Color,
+				HalfFloatType,
+				LinearFilter,
+				Mesh,
+				PlaneGeometry,
+				RGBAFormat,
+				RGFormat,
+				RedFormat,
+				Scene,
+				ShaderMaterial,
+				Texture,
+				Uniform,
+				Vector2,
+				Vector3,
+				WebGLRenderer,
+				WebGLRenderTarget
+			} = await import('three');
+			const { readCssColor } = await import('../../graphics/read-css-color.js');
+			if (disposed || prefersReducedMotion()) return;
+
 		const isMobile = window.innerWidth < 812;
-		const portfolioFluidColor = new Color(
-			getComputedStyle(document.documentElement).getPropertyValue('--portfolio-fluid-color').trim()
-		);
-		const portfolioFluidBackground = new Color(
-			getComputedStyle(document.documentElement)
-				.getPropertyValue('--portfolio-fluid-background')
-				.trim()
+		const fluidColorRgb = readCssColor('--effect-fluid-color');
+		const fluidBackgroundRgb = readCssColor('--effect-fluid-background');
+		const fluidColor = new Color(fluidColorRgb.x, fluidColorRgb.y, fluidColorRgb.z);
+		const fluidBackground = new Color(
+			fluidBackgroundRgb.x,
+			fluidBackgroundRgb.y,
+			fluidBackgroundRgb.z
 		);
 		const dyeResolution = isMobile ? 64 : 256;
 		const simulationResolution = isMobile ? 16 : 50;
@@ -223,27 +236,31 @@
 		const swirl = 3;
 		const pressure = 0;
 		const radius = isMobile ? 0.11 : 0.14;
-		const edgeMarginY = Math.min(0.45, Math.sqrt((radius / 100) * 5));
-		const edgeMarginX = Math.min(
-			0.45,
-			edgeMarginY / (window.innerWidth / window.innerHeight)
-		);
 		const pointerEvents: Splat[] = [];
 		const previousPointer = new Vector2();
+		const pointerTarget = document.getElementById('main-content');
+		if (!pointerTarget) {
+			throw new Error('Fluid field requires the #main-content pointer target.');
+		}
 		const geometry = new PlaneGeometry(2, 2);
 		let hasMoved = false;
 		let lastPointerAt = 0;
 		let frame = 0;
-		let disposed = false;
 
-		const renderer = new WebGLRenderer({
-			antialias: false,
-			alpha: true,
-			premultipliedAlpha: false,
-			stencil: false,
-			depth: false,
-			powerPreference: 'low-power'
-		});
+		let renderer: WebGLRenderer;
+		try {
+			renderer = new WebGLRenderer({
+				antialias: false,
+				alpha: true,
+				premultipliedAlpha: false,
+				stencil: false,
+				depth: false,
+				powerPreference: 'low-power'
+			});
+		} catch (error) {
+			console.error('[FluidField] WebGL is unavailable; pointer effects remain disabled.', error);
+			return;
+		}
 		renderer.setPixelRatio(0.5);
 		renderer.setSize(window.innerWidth, window.innerHeight, false);
 		renderer.setClearColor(0x000000, 0);
@@ -302,7 +319,7 @@
 			tFluid: new Uniform(density.read.texture),
 			texelSize: new Uniform(new Vector2()),
 			uColor: new Uniform(new Vector3()),
-			uPostColor: new Uniform(portfolioFluidColor),
+			uPostColor: new Uniform(fluidColor),
 			uPointer: new Uniform(new Vector2()),
 			uRadius: new Uniform(radius / 100),
 			aspectRatio: new Uniform(window.innerWidth / window.innerHeight),
@@ -311,10 +328,10 @@
 			dt: new Uniform(0.016),
 			uDissipation: new Uniform(1),
 			uIntensity: new Uniform(0.02),
-			uBackgroundColor: new Uniform(portfolioFluidBackground)
+			uBackgroundColor: new Uniform(fluidBackground)
 		};
 
-		const createMaterial = (fragmentShader: string): ShaderMaterial =>
+		const createMaterial = (fragmentShader: string): ShaderMaterialType =>
 			new ShaderMaterial({
 				uniforms,
 				vertexShader: shaders.vertex,
@@ -335,13 +352,13 @@
 			post: createMaterial(shaders.post)
 		};
 		materials.splat.uniforms.uColor.value.set(
-			portfolioFluidColor.r,
-			portfolioFluidColor.g,
-			portfolioFluidColor.b
+			fluidColor.r,
+			fluidColor.g,
+			fluidColor.b
 		);
 		materials.post.uniforms.tFluid.value = density.read.texture;
 
-		const mesh = new Mesh(new PlaneGeometry(2, 2), materials.post);
+		const mesh = new Mesh(geometry, materials.post);
 		simulationScene.add(mesh);
 		const setTarget = (renderTarget: Target): void => {
 			renderer.setRenderTarget(renderTarget);
@@ -356,7 +373,6 @@
 			renderTarget.swap();
 		};
 		const onPointerMove = (event: PointerEvent): void => {
-			if (!event.isPrimary) return;
 			const clientX = event.clientX || 0;
 			const clientY = event.clientY || 0;
 			const deltaX = clientX - previousPointer.x;
@@ -369,11 +385,8 @@
 
 			previousPointer.set(clientX, clientY);
 			pointerEvents.push({
-				mouseX: Math.min(1 - edgeMarginX, Math.max(edgeMarginX, clientX / window.innerWidth)),
-				mouseY: Math.min(
-					1 - edgeMarginY,
-					Math.max(edgeMarginY, 1 - clientY / window.innerHeight)
-				),
+				mouseX: clientX / window.innerWidth,
+				mouseY: 1 - clientY / window.innerHeight,
 				velocityX: deltaX * force,
 				velocityY: -deltaY * force
 			});
@@ -469,15 +482,14 @@
 		};
 
 		window.addEventListener('resize', resize, { passive: true });
-		window.addEventListener('pointermove', onPointerMove, { passive: true });
+		pointerTarget.addEventListener('pointermove', onPointerMove, { passive: true });
 		document.addEventListener('visibilitychange', onVisibilityChange);
 		resize();
 
-		return () => {
-			disposed = true;
+		disposeScene = () => {
 			if (frame) cancelAnimationFrame(frame);
 			window.removeEventListener('resize', resize);
-			window.removeEventListener('pointermove', onPointerMove);
+			pointerTarget.removeEventListener('pointermove', onPointerMove);
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 			geometry.dispose();
 			for (const material of Object.values(materials)) material.dispose();
@@ -492,7 +504,14 @@
 			renderer.dispose();
 			renderer.domElement.remove();
 		};
-
+		};
+		void initialize().catch((error: unknown) => {
+			if (!disposed) console.error('[FluidField] Unable to initialize the WebGL scene.', error);
+		});
+		return () => {
+			disposed = true;
+			disposeScene();
+		};
 	});
 </script>
 
@@ -501,7 +520,7 @@
 <style>
 	.fluid-field {
 		position: absolute;
-		z-index: var(--portfolio-layer-fluid);
+		z-index: var(--z-index-fluid);
 		inset: 0;
 		overflow: hidden;
 		pointer-events: none;

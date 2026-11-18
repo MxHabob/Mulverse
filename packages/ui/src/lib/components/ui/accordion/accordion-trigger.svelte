@@ -22,5 +22,5 @@
 	{...restProps}
 >
 	{@render children?.()}
-	<ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform duration-[var(--motion-standard)] ease-standard" aria-hidden="true" />
+	<ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform duration-[var(--duration-normal)] ease-standard" aria-hidden="true" />
 </AccordionPrimitive.Trigger>

@@ -22,7 +22,7 @@
 <style>
 	.about-page {
 		background: transparent;
-		color: var(--portfolio-white);
+		color: var(--foreground-inverse);
 	}
 
 	.about-page :global(section) {

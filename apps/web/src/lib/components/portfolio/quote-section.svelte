@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let section: HTMLElement;
@@ -9,7 +8,6 @@
 	const words = m.company_vision().split(' ');
 
 	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger);
 		const context = gsap.context(() => {
 			const quoteWords = quote.querySelectorAll<HTMLElement>('.quote-word');
 			gsap.set(quoteWords, { opacity: 0 });
@@ -67,7 +65,7 @@
 		position: relative;
 		width: 100%;
 		height: 300svh;
-		background: var(--portfolio-surface);
+		background: var(--canvas);
 	}
 
 	.quote-text {
@@ -80,10 +78,10 @@
 		justify-content: center;
 		align-items: center;
 		margin: 0;
-		font-size: var(--portfolio-type-heading);
-		font-weight: var(--portfolio-weight-medium);
-		letter-spacing: var(--portfolio-tracking-heading);
-		line-height: var(--portfolio-leading-heading);
+		font-size: var(--text-heading);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-heading);
+		line-height: var(--leading-heading);
 		text-align: center;
 	}
 
@@ -104,8 +102,8 @@
 		}
 
 		.quote-text {
-			font-size: var(--portfolio-type-heading);
-			line-height: var(--portfolio-leading-heading);
+			font-size: var(--text-heading);
+			line-height: var(--leading-heading);
 		}
 	}
 </style>

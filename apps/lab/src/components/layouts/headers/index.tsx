@@ -7,7 +7,7 @@ export function Headers() {
       <ModeToggle/>
       <div className="">
         <span>By </span>
-        <a href="#">Mohamed</a>
+        <span>Mohamed</span>
       </div>
     </header>
   );

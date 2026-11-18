@@ -16,6 +16,7 @@
       "svelte": "./dist/index.js"
     },
     "./styles/app.css": "./dist/styles/app.css",
+    "./globals.css": "./dist/styles/app.css",
     "./utils": {
       "types": "./dist/utils.d.ts",
       "default": "./dist/utils.js"

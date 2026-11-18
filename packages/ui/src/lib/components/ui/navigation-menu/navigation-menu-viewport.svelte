@@ -13,7 +13,7 @@
 	bind:ref
 	data-slot="navigation-menu-viewport"
 	class={cn(
-		'relative mt-2 h-[var(--bits-navigation-menu-viewport-height)] w-[var(--bits-navigation-menu-viewport-width)] overflow-hidden rounded-xl border border-border bg-popover shadow-floating',
+		'relative mt-2 h-[var(--bits-navigation-menu-viewport-height)] w-[var(--bits-navigation-menu-viewport-width)] overflow-hidden rounded-xl border border-border bg-popover shadow-lg',
 		className
 	)}
 	{...restProps}

@@ -22,5 +22,5 @@
 	{...restProps}
 >
 	{@render children?.()}
-	<ChevronDown class="size-3.5 text-muted-foreground transition-transform duration-[var(--motion-fast)] ease-standard group-data-[state=open]:rotate-180" aria-hidden="true" />
+	<ChevronDown class="size-3.5 text-muted-foreground transition-transform duration-[var(--duration-fast)] ease-standard group-data-[state=open]:rotate-180" aria-hidden="true" />
 </NavigationMenuPrimitive.Trigger>

@@ -28,7 +28,7 @@
 			navigationStarted = false;
 			scrollLocked = false;
 			lenis?.start();
-			console.error('Failed to navigate to the next portfolio page.', error);
+			console.error('Failed to navigate to the next page.', error);
 		});
 	}
 
@@ -183,14 +183,14 @@
 		padding-inline: 0;
 		background: transparent;
 		box-shadow: none;
-		color: var(--portfolio-white);
+		color: var(--foreground-inverse);
 	}
 
 	.next-page-prompt {
-		padding-inline: var(--portfolio-layout-margin);
-		font-size: var(--portfolio-type-label);
-		letter-spacing: var(--portfolio-tracking-label);
-		line-height: var(--portfolio-leading-copy);
+		padding-inline: var(--layout-margin);
+		font-size: var(--text-label);
+		letter-spacing: var(--tracking-label);
+		line-height: var(--leading-copy);
 		text-transform: uppercase;
 	}
 
@@ -202,17 +202,17 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: var(--portfolio-layout-columns-gap);
-		padding-inline: var(--portfolio-layout-margin);
+		gap: var(--layout-column-gap);
+		padding-inline: var(--layout-margin);
 	}
 
 	.next-page-main h2 {
 		max-width: 70%;
 		margin: 0;
-		font-size: var(--portfolio-type-heading);
-		font-weight: var(--portfolio-weight-regular);
-		letter-spacing: var(--portfolio-tracking-heading);
-		line-height: var(--portfolio-leading-heading);
+		font-size: var(--text-heading);
+		font-weight: var(--font-weight-regular);
+		letter-spacing: var(--tracking-heading);
+		line-height: var(--leading-heading);
 		text-transform: uppercase;
 	}
 
@@ -222,9 +222,9 @@
 		align-items: center;
 		gap: clamp(0.75rem, 1.2vw, 1.5rem);
 		color: inherit;
-		font-size: var(--portfolio-type-label);
+		font-size: var(--text-label);
 		font-weight: inherit;
-		letter-spacing: var(--portfolio-tracking-label);
+		letter-spacing: var(--tracking-label);
 		text-decoration: none;
 		text-transform: uppercase;
 	}
@@ -262,7 +262,7 @@
 		stroke-linejoin: round;
 		stroke-width: 1.5;
 		transform: scaleX(var(--inline-direction));
-		transition: transform var(--motion-standard) var(--motion-ease-standard);
+		transition: transform var(--duration-normal) var(--ease-standard);
 	}
 
 	:global(.next-page-link:hover svg) {
@@ -287,13 +287,13 @@
 
 		.next-page-main h2 {
 			max-width: 100%;
-			font-size: var(--portfolio-type-display);
+			font-size: var(--text-display);
 		}
 
 		:global(.next-page-link) {
 			width: 100%;
 			min-width: 0;
-			font-size: var(--portfolio-type-label);
+			font-size: var(--text-label);
 		}
 	}
 </style>
