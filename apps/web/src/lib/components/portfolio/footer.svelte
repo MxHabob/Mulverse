@@ -200,7 +200,11 @@
 		</section>
 
 		<div class="footer-bottom" use:reveal={{ footer: true }}>
-			<p class="footer-meta copyright">آ© {new Date().getFullYear()} {mulverse.name} آ· {m.footer_all_rights_reserved()}</p>
+			<p class="footer-meta copyright">
+				<span dir="ltr">© {new Date().getFullYear()} {mulverse.name}</span>
+				<span aria-hidden="true">·</span>
+				{m.footer_all_rights_reserved()}
+			</p>
 			<Link
 				class="footer-meta footer-lab"
 				variant="muted"
@@ -212,7 +216,7 @@
 				{m.footer_lab_link()}
 			</Link>
 			<p class="footer-meta footer-credit">
-				{m.footer_built_by()} <span class="footer-heart" aria-hidden="true">â™¥</span>
+				{m.footer_built_by()} <span class="footer-heart" aria-hidden="true">♥</span>
 			</p>
 			<Button
 				class="back-to-top"
