@@ -4,7 +4,7 @@
 	import { prefersReducedMotion } from '@mulverse/ui';
 	import { readCssColor } from '../../graphics/read-css-color';
 
-	let { progress = 0 }: { progress?: number } = $props();
+	let { sceneState }: { sceneState: { progress: number } } = $props();
 	let host: HTMLDivElement;
 
 	onMount(() => {
@@ -169,7 +169,7 @@
 				? Math.min((now - lastRenderAt) / (1000 / 60), 2)
 				: 1;
 			lastRenderAt = now;
-			const environmentProgress = THREE.MathUtils.smoothstep(progress, 0.1, 0.76);
+			const environmentProgress = THREE.MathUtils.smoothstep(sceneState.progress, 0.1, 0.76);
 			const lightReveal = 0.1 + environmentProgress * 0.9;
 			camera.position.z = 6 + environmentProgress * 2.4;
 			dustCloud.scale.set(1 + environmentProgress * 0.14, 1, 1 + environmentProgress * 0.1);

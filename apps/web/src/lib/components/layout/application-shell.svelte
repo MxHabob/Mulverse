@@ -205,15 +205,10 @@
 			}, 1500);
 		};
 		const onNativeScroll = (): void => {
-			updateScrollTriggers();
 			if (!introComplete || menuOpen) return;
 			const maxScroll = mainScroller.scrollHeight - mainScroller.clientHeight;
 			const progress = maxScroll > 0 ? Math.min(1, Math.max(0, mainScroller.scrollTop / maxScroll)) : 0;
-			gsap.to(scrollbarThumb, {
-				top: `${progress * 14}svh`,
-				duration: 0.3,
-				overwrite: 'auto'
-			});
+			gsap.set(scrollbarThumb, { y: `${progress * 14}svh` });
 			gsap.set('#scrollbar', { autoAlpha: 1 });
 			window.clearTimeout(fadeTimer);
 			fadeTimer = window.setTimeout(() => {

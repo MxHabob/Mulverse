@@ -27,6 +27,7 @@ export function setupAboutScrollStoryMotion({
 	matchMedia.add('all', () => {
 		const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
 		const mobileLayout = window.matchMedia('(max-width: 811px)').matches;
+		const scroller = document.getElementById('main-content');
 		const teamRevealAt = 1.18;
 		const teamHoldStartsAt = 1.42;
 		const teamHoldDuration = 0.6;
@@ -86,9 +87,10 @@ export function setupAboutScrollStoryMotion({
 				scrollTrigger: {
 					id: 'about-scroll-story',
 					trigger: experience,
-					scroller: document.getElementById('main-content') ?? undefined,
+					scroller: scroller ?? undefined,
 					start: 'top top',
-					end: () => `+=${window.innerHeight * (mobileLayout ? 4.5 : 9)}`,
+					end: () =>
+						`+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 4.5 : 9)}`,
 					pin: true,
 					pinSpacing: true,
 					scrub: mobileLayout ? true : 0.8,

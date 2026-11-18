@@ -7,7 +7,7 @@
 	import TeamSection from './team-section.svelte';
 
 	let teamActive = $state(false);
-	let sceneProgress = $state(0);
+	const sceneState = { progress: 0 };
 	let experience: HTMLElement;
 	let heroTitle: HTMLDivElement;
 	let statementPanel: HTMLDivElement;
@@ -16,8 +16,8 @@
 	let teamPanel: HTMLDivElement;
 	let scrollCue: HTMLDivElement;
 
-	onMount(() =>
-		setupAboutScrollStoryMotion({
+	onMount(() => {
+		const teardown = setupAboutScrollStoryMotion({
 			experience,
 			heroTitle,
 			statementPanel,
@@ -26,11 +26,13 @@
 			teamPanel,
 			scrollCue,
 			onProgress: (progress, isTeamActive) => {
-				sceneProgress = progress;
+				sceneState.progress = progress;
 				teamActive = isTeamActive;
 			}
-		})
-	);
+		});
+
+		return teardown;
+	});
 </script>
 
 <section
@@ -39,7 +41,7 @@
 	aria-labelledby="about-title"
 >
 	<div class="hero-scene-depth">
-		<AboutHeroScene progress={sceneProgress} />
+		<AboutHeroScene {sceneState} />
 	</div>
 
 	<div class="brand-title" bind:this={heroTitle} aria-hidden="true">{mulverse.name}</div>
@@ -70,7 +72,7 @@
 		position: relative;
 		isolation: isolate;
 		height: 100svh;
-		min-height: 36rem;
+		min-height: min(36rem, 100svh);
 		overflow: hidden;
 		padding: calc(var(--nav-height) + var(--layout-column-gap) * 2)
 			var(--layout-margin) calc(var(--layout-column-gap) * 1.5);
@@ -225,7 +227,7 @@
 
 	@media (max-width: 811px) {
 		.about-experience {
-			min-height: 34rem;
+			min-height: min(34rem, 100svh);
 			padding-top: calc(var(--nav-height) + var(--layout-column-gap) * 1.5);
 		}
 

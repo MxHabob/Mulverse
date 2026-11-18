@@ -14,40 +14,41 @@
 		<p>{m.brands_description()}</p>
 	</div>
 
-	<div class="brand-marquees" aria-hidden="true" dir="ltr">
-		{#each rows as row (row.id)}
-			<div class="brand-row">
-				<div class="brand-track" class:reverse={row.reverse}>
-					<div class="brand-set">
-						{#each row.brands as brand (brand.id)}
-							<div class="brand-logo">
-								<img src={brand.src} alt="" loading="lazy" decoding="async" />
-							</div>
-						{/each}
-					</div>
-					<div class="brand-set" aria-hidden="true">
-						{#each row.brands as brand (`${row.id}-${brand.id}`)}
-							<div class="brand-logo">
-								<img src={brand.src} alt="" loading="lazy" decoding="async" />
-							</div>
-						{/each}
+	{#if partnerBrands.length > 0}
+		<div class="brand-marquees" aria-hidden="true" dir="ltr">
+			{#each rows as row (row.id)}
+				<div class="brand-row">
+					<div class="brand-track" class:reverse={row.reverse}>
+						<div class="brand-set">
+							{#each row.brands as brand (brand.id)}
+								<div class="brand-logo">
+									<img src={brand.src} alt="" loading="lazy" decoding="async" />
+								</div>
+							{/each}
+						</div>
+						<div class="brand-set" aria-hidden="true">
+							{#each row.brands as brand (`${row.id}-${brand.id}`)}
+								<div class="brand-logo">
+									<img src={brand.src} alt="" loading="lazy" decoding="async" />
+								</div>
+							{/each}
+						</div>
 					</div>
 				</div>
-			</div>
-		{/each}
-	</div>
+			{/each}
+		</div>
 
-	<ul class="visually-hidden" aria-label={m.brands_heading()}>
-		{#each partnerBrands as brand (brand.id)}
-			<li>{brand.name}</li>
-		{/each}
-	</ul>
+		<ul class="visually-hidden" aria-label={m.brands_heading()}>
+			{#each partnerBrands as brand (brand.id)}
+				<li>{brand.name}</li>
+			{/each}
+		</ul>
+	{/if}
 </section>
 
 <style>
 	.brands-section {
 		display: flex;
-		min-height: 100svh;
 		flex-direction: column;
 		justify-content: flex-start;
 		overflow: hidden;
@@ -170,8 +171,7 @@
 
 	@media (max-width: 811px) {
 		.brands-section {
-			min-height: 100svh;
-			padding-block: 4rem;
+			padding-block: 4rem 2rem;
 		}
 
 		.brands-intro {

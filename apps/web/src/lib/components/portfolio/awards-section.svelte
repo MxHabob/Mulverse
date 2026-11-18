@@ -124,7 +124,7 @@
 
 	@media (max-width: 811px) {
 		.awards-section {
-			padding-block: 4rem;
+			padding-block: 2rem 4rem;
 		}
 
 		.awards-watermark {
