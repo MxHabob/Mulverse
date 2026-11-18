@@ -183,7 +183,11 @@
 				},
 				3
 			)
-			.set(mainScroller, { border: 'none', pointerEvents: 'auto' }, 3.3)
+			.set(
+				mainScroller,
+				{ clearProps: 'transform', border: 'none', pointerEvents: 'auto' },
+				3.3
+			)
 			.set(overlay, { xPercent: 100 * inlineDirection, autoAlpha: 0 }, 3);
 	});
 
@@ -240,8 +244,7 @@
 			routeLoading = false;
 			gsap.set(stage, { height: '100svh' });
 			gsap.set(mainScroller, {
-				xPercent: 0,
-				scale: 1,
+				clearProps: 'transform',
 				opacity: 1,
 				height: '100%',
 				border: 'none',
@@ -290,7 +293,11 @@
 				},
 				2.2
 			)
-			.set(mainScroller, { border: 'none', pointerEvents: 'auto' }, 2.7)
+			.set(
+				mainScroller,
+				{ clearProps: 'transform', border: 'none', pointerEvents: 'auto' },
+				2.7
+			)
 			.set(overlay, { autoAlpha: 0 }, 2.2);
 	}
 
@@ -377,7 +384,7 @@
 		content: '';
 		opacity: 0.65;
 		pointer-events: none;
-		animation: noise 1s steps(2) infinite;
+
 	}
 
 	.main-content {
@@ -453,28 +460,6 @@
 
 		.scrollbar-thumb {
 			width: 5px;
-		}
-	}
-
-	@keyframes noise {
-		0% {
-			transform: translate(0, 0);
-		}
-
-		25% {
-			transform: translate(-2%, 1%);
-		}
-
-		50% {
-			transform: translate(1%, -2%);
-		}
-
-		75% {
-			transform: translate(-1%, 2%);
-		}
-
-		100% {
-			transform: translate(0, 0);
 		}
 	}
 </style>

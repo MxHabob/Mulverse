@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { Uniform as UniformType, WebGLRenderer } from 'three';
+	import type { WebGLRenderer } from 'three';
 	import { prefersReducedMotion } from '@mulverse/ui';
 
 	let host: HTMLDivElement;
@@ -67,7 +67,6 @@
 		uniform float uOffsetY;
 		uniform float uLinesAmount;
 		uniform float uBackgroundScale;
-		uniform float uTime;
 		varying vec2 vUv;
 
 		float lines(vec2 uv, float offset) {
@@ -142,7 +141,8 @@
 				return;
 			}
 			renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
-			renderer.setSize(window.innerWidth, window.innerHeight, false);
+			const initialBounds = host.getBoundingClientRect();
+			renderer.setSize(initialBounds.width, initialBounds.height, false);
 			renderer.domElement.setAttribute('aria-hidden', 'true');
 			host.append(renderer.domElement);
 
@@ -150,12 +150,11 @@
 			const camera = new Camera();
 			const geometry = new PlaneGeometry(2, 2);
 			const uniforms = {
-				uTime: new Uniform(0),
 				uColor1: new Uniform(readCssColor('--effect-wave-primary')),
 				uColor2: new Uniform(readCssColor('--effect-wave-secondary')),
 				uColor3: new Uniform(readCssColor('--effect-wave-tertiary')),
 				uColorAccent: new Uniform(readCssColor('--effect-wave-accent')),
-				uPlaneRes: new Uniform(new Vector2(window.innerWidth, window.innerHeight)),
+				uPlaneRes: new Uniform(new Vector2(initialBounds.width, initialBounds.height)),
 				uMouse2D: new Uniform(new Vector2(1, 1)),
 				uLinesBlur: new Uniform(0.49),
 				uNoise: new Uniform(0.02),
@@ -175,51 +174,20 @@
 			const mesh = new Mesh(geometry, material);
 			scene.add(mesh);
 
-			let offsetXIncreasing = true;
-			let offsetYIncreasing = true;
-			let frame = 0;
-			let lastFrame = performance.now();
-
-			const updateOffset = (uniform: UniformType<number>, increasing: boolean): boolean => {
-				if (uniform.value >= 5 && increasing) increasing = false;
-				else if (uniform.value <= 0.1 && !increasing) increasing = true;
-				uniform.value += increasing ? 0.00005 : -0.00005;
-				return increasing;
-			};
-			const render = (now: number): void => {
-				frame = 0;
-				if (disposed || document.hidden) return;
-				const delta = Math.min((now - lastFrame) / 1000, 0.05);
-				lastFrame = now;
-				uniforms.uTime.value += delta * 0.001;
-				offsetXIncreasing = updateOffset(uniforms.uOffsetX, offsetXIncreasing);
-				offsetYIncreasing = updateOffset(uniforms.uOffsetY, offsetYIncreasing);
-				renderer.render(scene, camera);
-				frame = requestAnimationFrame(render);
-			};
 			const resize = (): void => {
-				renderer.setSize(window.innerWidth, window.innerHeight, false);
-				uniforms.uPlaneRes.value.set(window.innerWidth, window.innerHeight);
-				if (!frame && !document.hidden) frame = requestAnimationFrame(render);
+				if (disposed) return;
+				const { width, height } = host.getBoundingClientRect();
+				if (!width || !height) return;
+				renderer.setSize(width, height, false);
+				uniforms.uPlaneRes.value.set(width, height);
+				renderer.render(scene, camera);
 			};
-			const onVisibilityChange = (): void => {
-				if (document.hidden && frame) {
-					cancelAnimationFrame(frame);
-					frame = 0;
-				} else if (!document.hidden && !frame) {
-					lastFrame = performance.now();
-					frame = requestAnimationFrame(render);
-				}
-			};
-
-			window.addEventListener('resize', resize, { passive: true });
-			document.addEventListener('visibilitychange', onVisibilityChange);
-			frame = requestAnimationFrame(render);
+			const resizeObserver = new ResizeObserver(resize);
+			resizeObserver.observe(host);
+			resize();
 
 			disposeScene = () => {
-				if (frame) cancelAnimationFrame(frame);
-				window.removeEventListener('resize', resize);
-				document.removeEventListener('visibilitychange', onVisibilityChange);
+				resizeObserver.disconnect();
 				geometry.dispose();
 				material.dispose();
 				renderer.dispose();

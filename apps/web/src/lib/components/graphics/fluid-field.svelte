@@ -262,7 +262,8 @@
 			return;
 		}
 		renderer.setPixelRatio(0.5);
-		renderer.setSize(window.innerWidth, window.innerHeight, false);
+		const initialBounds = host.getBoundingClientRect();
+		renderer.setSize(initialBounds.width, initialBounds.height, false);
 		renderer.setClearColor(0x000000, 0);
 		renderer.domElement.id = 'fluidCanvas';
 		renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -322,7 +323,7 @@
 			uPostColor: new Uniform(fluidColor),
 			uPointer: new Uniform(new Vector2()),
 			uRadius: new Uniform(radius / 100),
-			aspectRatio: new Uniform(window.innerWidth / window.innerHeight),
+			aspectRatio: new Uniform(initialBounds.width / initialBounds.height),
 			uClearValue: new Uniform(pressure),
 			uCurlValue: new Uniform(1),
 			dt: new Uniform(0.016),
@@ -375,6 +376,7 @@
 		const onPointerMove = (event: PointerEvent): void => {
 			const clientX = event.clientX || 0;
 			const clientY = event.clientY || 0;
+			const bounds = host.getBoundingClientRect();
 			const deltaX = clientX - previousPointer.x;
 			const deltaY = clientY - previousPointer.y;
 			if (!hasMoved) {
@@ -385,8 +387,8 @@
 
 			previousPointer.set(clientX, clientY);
 			pointerEvents.push({
-				mouseX: clientX / window.innerWidth,
-				mouseY: 1 - clientY / window.innerHeight,
+				mouseX: (clientX - bounds.left) / bounds.width,
+				mouseY: 1 - (clientY - bounds.top) / bounds.height,
 				velocityX: deltaX * force,
 				velocityY: -deltaY * force
 			});
@@ -394,10 +396,12 @@
 			if (!frame) frame = requestAnimationFrame(renderFrame);
 		};
 		const resize = (): void => {
-			renderer.setSize(window.innerWidth, window.innerHeight, false);
-			uniforms.aspectRatio.value = window.innerWidth / window.innerHeight;
+			const { width, height } = host.getBoundingClientRect();
+			if (!width || !height) return;
+			renderer.setSize(width, height, false);
+			uniforms.aspectRatio.value = width / height;
 			uniforms.texelSize.value.set(
-				1 / (simulationResolution * (window.innerWidth / (window.innerHeight + 400))),
+				1 / (simulationResolution * (width / (height + 400))),
 				1 / simulationResolution
 			);
 			if (!frame) frame = requestAnimationFrame(renderFrame);
@@ -481,14 +485,15 @@
 			}
 		};
 
-		window.addEventListener('resize', resize, { passive: true });
+		const resizeObserver = new ResizeObserver(resize);
+		resizeObserver.observe(host);
 		pointerTarget.addEventListener('pointermove', onPointerMove, { passive: true });
 		document.addEventListener('visibilitychange', onVisibilityChange);
 		resize();
 
 		disposeScene = () => {
 			if (frame) cancelAnimationFrame(frame);
-			window.removeEventListener('resize', resize);
+			resizeObserver.disconnect();
 			pointerTarget.removeEventListener('pointermove', onPointerMove);
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 			geometry.dispose();

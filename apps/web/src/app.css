@@ -78,7 +78,6 @@ button {
 }
 
 #menu,
-main,
 #scrollbar,
 header {
 	will-change: transform, opacity;
