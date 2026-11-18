@@ -245,7 +245,7 @@
 			</div>
 		</div>
 
-		<div class="menu-list">
+		<div class="menu-list menu-social-list">
 			<h2 class="menu-list-heading">{m.footer_follow_mulverse()}</h2>
 			{#each socialLinks as link (link.title)}
 				<div class="menu-list-item">
@@ -385,13 +385,14 @@
 		display: flex;
 		flex-direction: column;
 		align-items: stretch;
-		justify-content: space-between;
+		justify-content: flex-start;
 		box-sizing: border-box;
 		width: 100%;
 		height: inherit;
 		overflow-y: scroll;
-		padding-top: calc(var(--layout-columns-gap) * 2);
-		padding-bottom: calc(var(--layout-columns-gap) * 2);
+		gap: clamp(1.5rem, 4vh, 3rem);
+		padding-block: calc(var(--nav-height) + clamp(1rem, 3vw, 2rem))
+			clamp(1.5rem, 4vh, 3rem);
 		padding-inline: var(--layout-margin);
 		color: var(--white);
 		scrollbar-width: none;
@@ -404,8 +405,21 @@
 	.menu-list {
 		position: relative;
 		min-width: 0;
-		margin-bottom: calc(var(--layout-columns-gap) * 2);
 		counter-reset: menu-list;
+	}
+
+	.menu-social-list {
+		display: flex;
+		flex-direction: column;
+		gap: clamp(0.35rem, 1vh, 0.75rem);
+	}
+
+	.menu-social-list .menu-list-heading {
+		margin-block-end: clamp(0.35rem, 1vh, 0.75rem);
+	}
+
+	.menu-social-list .menu-list-item {
+		margin-bottom: 0;
 	}
 
 	.menu-list-header {
@@ -870,7 +884,9 @@
 		}
 
 		.menu-wrapper {
-			padding: 5.5vw clamp(2rem, 8.7vw, 4.25rem);
+			padding-block-start: calc(var(--nav-height) + clamp(1rem, 3vw, 1.5rem));
+			padding-block-end: clamp(2rem, 5.5vw, 3rem);
+			padding-inline: clamp(2rem, 8.7vw, 4.25rem);
 		}
 
 		.menu-list-heading {

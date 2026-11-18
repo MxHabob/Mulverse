@@ -37,7 +37,7 @@ export function reveal(node: HTMLElement, options: RevealOptions = {}) {
 	};
 }
 
-export function revealWords(node: HTMLElement) {
+export function revealWords(node: HTMLElement, options: { once?: boolean } = {}) {
 	const words = node.querySelectorAll<HTMLElement>('[data-word]');
 	const context = gsap.context(() => {
 		gsap.fromTo(
@@ -54,7 +54,7 @@ export function revealWords(node: HTMLElement) {
 					trigger: node,
 					scroller: document.getElementById('main-content') ?? undefined,
 					start: 'top 86%',
-					toggleActions: 'play none none reverse'
+					toggleActions: options.once ? 'play none none none' : 'play none none reverse'
 				}
 			}
 		);

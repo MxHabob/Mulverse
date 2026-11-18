@@ -152,7 +152,7 @@
 	bind:this={preFooter}
 	aria-labelledby="pre-footer-title"
 >
-	<div class="pre-footer-copy" use:revealWords>
+	<div class="pre-footer-copy" use:revealWords={{ once: true }}>
 		<div id="pre-footer-title">
 			{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
 				{#if line}
