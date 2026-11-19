@@ -90,10 +90,10 @@ export function setupAboutScrollStoryMotion({
 					scroller: scroller ?? undefined,
 					start: 'top top',
 					end: () =>
-						`+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 4.5 : 9)}`,
+						`+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 6 : 9)}`,
 					pin: true,
 					pinSpacing: true,
-					scrub: mobileLayout ? true : 0.8,
+					scrub: mobileLayout ? 0.16 : 0.8,
 					anticipatePin: 1,
 					invalidateOnRefresh: true,
 					onUpdate: (trigger) => {

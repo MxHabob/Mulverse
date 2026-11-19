@@ -227,13 +227,19 @@
 
 	@media (max-width: 811px) {
 		.about-experience {
-			min-height: min(34rem, 100svh);
-			padding-top: calc(var(--nav-height) + var(--layout-column-gap) * 1.5);
+			height: 100dvh;
+			min-height: 100dvh;
+			padding: calc(var(--nav-height) + var(--layout-column-gap) * 1.5)
+				var(--layout-margin) calc(var(--layout-column-gap) * 1.5);
+			overflow: hidden;
+			contain: layout paint;
+			will-change: transform;
 		}
 
 		.brand-title {
-			inset-inline: 0;
-			width: 100%;
+			inset-block-end: clamp(4.5rem, 12dvh, 7rem);
+			inset-inline: var(--layout-margin);
+			width: auto;
 			margin: 0;
 			font-size: clamp(3rem, 17.5vw, 8rem);
 			letter-spacing: -0.075em;
@@ -241,7 +247,7 @@
 		}
 
 		.story-panel--statement {
-			inset-block-start: 16%;
+			inset-block-start: 17%;
 		}
 
 		.story-statement {
@@ -251,9 +257,17 @@
 		}
 
 		.story-panel--detail {
-			inset-block: 22% 12%;
+			inset-block: 16% 12%;
 			grid-template-columns: 1fr;
 			row-gap: var(--layout-column-gap);
+		}
+
+		.story-team {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100dvh;
+			min-height: 100dvh;
 		}
 
 		.story-detail-quote,

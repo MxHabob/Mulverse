@@ -9,8 +9,7 @@ let owner: { wrapper: HTMLElement; content: HTMLElement } | null = null;
 export function shouldUseSmoothScroll(): boolean {
 	if (typeof window === 'undefined') return false;
 	if (prefersReducedMotion()) return false;
-	if (window.matchMedia('(pointer: coarse)').matches) return false;
-	return window.matchMedia('(min-width: 812px)').matches;
+	return true;
 }
 
 export function initScrollManager(
@@ -28,7 +27,10 @@ export function initScrollManager(
 
 	instance = new Lenis({
 		smoothWheel: true,
-		syncTouch: false,
+		syncTouch: true,
+		syncTouchLerp: 0.12,
+		touchMultiplier: 1,
+		lerp: 0.12,
 		respectReducedMotion: prefersReducedMotion(),
 		wrapper,
 		content

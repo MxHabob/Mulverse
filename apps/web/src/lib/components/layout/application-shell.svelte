@@ -181,7 +181,7 @@
 			.to(
 				stage,
 				{
-					height: '100svh',
+					height: '100dvh',
 					duration: 0.5
 				},
 				3
@@ -245,7 +245,7 @@
 		if (prefersReducedMotion()) {
 			introComplete = true;
 			routeLoading = false;
-			gsap.set(stage, { height: '100svh' });
+			gsap.set(stage, { height: '100dvh' });
 			gsap.set(mainScroller, {
 				clearProps: 'transform',
 				opacity: 1,
@@ -291,7 +291,7 @@
 			.to(
 				stage,
 				{
-					height: '100svh',
+					height: '100dvh',
 					duration: 0.5
 				},
 				2.2
@@ -371,7 +371,7 @@
 		position: relative;
 		z-index: var(--z-index-page);
 		width: 100%;
-		height: 100svh;
+		height: 100dvh;
 		overflow: hidden;
 		transform-origin: center center;
 	}
@@ -395,10 +395,11 @@
 		z-index: var(--z-index-content);
 		inset: 0;
 		width: 100%;
-		height: 100svh !important;
-		max-height: 100svh;
+		height: 100dvh !important;
+		max-height: 100dvh;
 		overflow: hidden;
 		transform-origin: center center;
+		touch-action: pan-y;
 	}
 
 	.main-content[data-smooth-scroll='false'] {
