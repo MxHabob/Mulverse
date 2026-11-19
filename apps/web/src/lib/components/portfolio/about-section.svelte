@@ -77,7 +77,15 @@
 			<p class="about-quote title-animation" bind:this={quote} use:appearTitle>
 				<span class="title-mask"><span>{m.about_quote()}</span></span>
 			</p>
-			<div class="portrait" aria-hidden="true"></div>
+			<div class="portrait">
+				<iframe
+					src="https://player.vimeo.com/video/761102167?title=0&byline=0&controls=0&app_id=122963"
+					title={m.about_reel_video_title()}
+					allow="autoplay; fullscreen; picture-in-picture"
+					allowfullscreen
+					loading="lazy"
+				></iframe>
+			</div>
 		<div class="about-description">
 				<p>{m.about_description()}</p>
 				<div class="text-link">
@@ -143,7 +151,7 @@
 		position: relative;
 		grid-column: 9 / 17;
 		overflow: hidden;
-		height: 53vw;
+		aspect-ratio: 16 / 9;
 		border-radius: var(--layout-column-gap);
 		background:
 			radial-gradient(
@@ -162,6 +170,14 @@
 				var(--effect-wave-secondary) 55%,
 				#08080a
 			);
+	}
+
+	.portrait iframe {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border: 0;
 	}
 
 	.about-description {
@@ -190,11 +206,10 @@
 				row-gap: var(--layout-column-gap);
 		}
 
-			.portrait {
-				grid-row: 1;
+		.portrait {
+			grid-row: 1;
 			grid-column: 1 / -1;
-				height: 110vw;
-				border-radius: calc(var(--layout-column-gap) * 0.5);
+			border-radius: calc(var(--layout-column-gap) * 0.5);
 		}
 
 		.about-quote {
