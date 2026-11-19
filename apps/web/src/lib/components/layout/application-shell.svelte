@@ -384,7 +384,7 @@
 		content: '';
 		opacity: 0.65;
 		pointer-events: none;
-
+		animation: noise 1s steps(2) infinite;
 	}
 
 	.main-content {
@@ -460,6 +460,28 @@
 
 		.scrollbar-thumb {
 			width: 5px;
+		}
+	}
+
+	@keyframes noise {
+		0% {
+			transform: translate(0, 0);
+		}
+
+		25% {
+			transform: translate(-2%, 1%);
+		}
+
+		50% {
+			transform: translate(1%, -2%);
+		}
+
+		75% {
+			transform: translate(-1%, 2%);
+		}
+
+		100% {
+			transform: translate(0, 0);
 		}
 	}
 </style>
