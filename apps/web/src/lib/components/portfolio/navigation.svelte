@@ -48,7 +48,7 @@
 		.filter((link) => link.name !== 'Website')
 		.map((link) => ({ title: link.name, href: link.url }));
 	const communityLink = mulverse.socialLinks.find((link) => link.name === 'Discord');
-	const labUrl = 'https://lab.mulverse.com/';
+	const labUrl = 'https://labs.mulverse.com/';
 	let currentLocale = $state(getLocale());
 	const targetLocale = $derived(currentLocale === 'en' ? 'ar' : 'en');
 	const targetLanguageName = $derived(

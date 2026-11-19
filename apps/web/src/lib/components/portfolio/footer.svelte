@@ -252,7 +252,7 @@
 			<Link
 				class="footer-meta footer-lab"
 				variant="muted"
-				href="https://lab.mulverse.com/"
+				href="https://labs.mulverse.com/"
 				aria-label={m.nav_open_lab()}
 				target="_blank"
 				rel="noopener noreferrer"
