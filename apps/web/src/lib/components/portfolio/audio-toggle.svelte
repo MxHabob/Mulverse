@@ -2,6 +2,7 @@
 	import backgroundTrack from '#lib/assets/celestial-ambient.wav';
 	import { onDestroy, tick } from 'svelte';
 	import { gsap } from '#lib/motion/gsap.js';
+	import { shouldRunMotion } from '#lib/motion/policy.js';
 	import { Button, getInteractionContext } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -39,7 +40,7 @@
 			return;
 		}
 
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		if (!shouldRunMotion()) {
 			gsap.set(path, { clearProps: 'transform' });
 			return;
 		}

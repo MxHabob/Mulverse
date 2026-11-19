@@ -2,11 +2,16 @@ function motionIsForced(): boolean {
 	return typeof document !== 'undefined' && document.documentElement.dataset.motion === 'always';
 }
 
+function motionIsDisabled(): boolean {
+	return typeof document !== 'undefined' && document.documentElement.dataset.motion === 'never';
+}
+
 export function prefersReducedMotion(): boolean {
 	return (
-		!motionIsForced() &&
-		typeof window !== 'undefined' &&
-		window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+		motionIsDisabled() ||
+		(!motionIsForced() &&
+			typeof window !== 'undefined' &&
+			window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true)
 	);
 }
 

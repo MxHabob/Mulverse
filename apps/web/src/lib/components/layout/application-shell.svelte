@@ -6,6 +6,7 @@
 	import { products } from '@mulverse/content/products';
 	import type Lenis from 'lenis';
 	import { gsap } from '#lib/motion/gsap.js';
+	import { applyMotionPolicy } from '#lib/motion/policy.js';
 	import {
 		destroyScrollManager,
 		initScrollManager,
@@ -20,6 +21,8 @@
 	import NextPageTransition from '#lib/components/portfolio/next-page-transition.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Snippet } from 'svelte';
+
+	applyMotionPolicy();
 
 	let { children }: { children?: Snippet } = $props();
 	let nextPage = $derived.by(() => {
