@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ContactDrawer } from "@/components/contact-drawer";
-import { Headers } from "@/components/layouts/headers";
+import { Headers } from "@/components/layouts/headers/headers";
 import { MouseFluidTrail } from "@/components/mouse-fluid-trail";
 import { TextScramble } from "@/components/ui/text-scramble";
 import { m } from "@/lib/paraglide/messages.js";
@@ -113,11 +113,8 @@ export default function AboutPage() {
   return (
     <>
       <Headers
-        viewMode="grid"
-        onViewModeChange={() => {}}
         onAboutClick={() => navigate("/about")}
         onContactClick={() => setIsDrawerOpen(true)}
-        showViewMode={false}
         showBack
       />
       <main ref={scrollerRef} className="lab-about">

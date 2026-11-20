@@ -314,22 +314,9 @@
   .lab-flip-text.is-changing .lab-flip-text__face--back {
     opacity: 1;
   }
-
-  .lab-header__view-control {
-    grid-column: 10 / span 2;
-    justify-self: center;
-    width: fit-content;
-    pointer-events: auto;
-  }
-
   .lab-header--about .lab-header__nav {
     grid-column: 8 / span 3;
   }
-
-  .lab-header--about .lab-header__view-control {
-    display: none;
-  }
-
   .lab-header__preferences {
     grid-column: 12;
     display: flex;
@@ -403,38 +390,6 @@
   .ui-scroll-area:focus-visible {
     outline: 1px solid color-mix(in srgb, var(--foreground) 42%, transparent);
     outline-offset: -2px;
-  }
-
-  .lab-view-switch {
-    display: inline-flex;
-    align-items: center;
-    min-width: 0;
-    margin: 0;
-    padding: 2px;
-    border: 1px solid color-mix(in srgb, var(--foreground) 38%, transparent);
-    border-radius: var(--radius-full);
-  }
-
-  .lab-view-switch button {
-    min-width: 0;
-    flex: 0 0 auto;
-    padding: 5px 14px;
-    border: 0;
-    border-radius: var(--radius-full);
-    background: transparent;
-    color: var(--muted-foreground);
-    font-size: 1em;
-    letter-spacing: 0.02em;
-    line-height: 1;
-    text-transform: uppercase;
-    transition:
-      background-color var(--duration-normal) var(--ease-standard),
-      color var(--duration-normal) var(--ease-standard);
-  }
-
-  .lab-view-switch button[aria-pressed="true"] {
-    background: var(--foreground);
-    color: var(--background);
   }
 
   .lab-theme-toggle {
@@ -622,152 +577,6 @@
     user-select: none;
     pointer-events: none;
   }
-
-  .lab-world-list {
-    position: fixed;
-    z-index: 5;
-    inset: 112px clamp(28px, 4vw, 70px) 24px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    color: var(--foreground);
-  }
-
-  .lab-world-list__filters {
-    display: flex;
-    position: relative;
-    z-index: 1;
-    align-items: center;
-    min-width: 0;
-    gap: clamp(14px, 1.4vw, 24px);
-    min-height: 74px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .lab-world-list__filters::-webkit-scrollbar {
-    display: none;
-  }
-
-  .lab-world-list__scroll-area {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-  }
-
-  .lab-world-list__filters button {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 7px;
-    padding: 7px 0;
-    border: 0;
-    background: transparent;
-    color: var(--muted-foreground);
-    font-size: clamp(12px, 1.1vw, 17px);
-    transition: color 180ms ease;
-  }
-
-  .lab-world-list__filters button:hover,
-  .lab-world-list__filters button[aria-pressed="true"] {
-    color: var(--foreground);
-  }
-
-  .lab-world-list__filters button span {
-    display: grid;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 5px;
-    place-items: center;
-    border: 1px solid color-mix(in srgb, var(--foreground) 75%, transparent);
-    border-radius: 999px;
-    color: var(--foreground);
-    font-size: 10px;
-  }
-
-  .lab-world-list ul {
-    position: relative;
-    z-index: 1;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .lab-world-list li {
-    border-bottom: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
-  }
-
-  .lab-world-list__row {
-    display: grid;
-    grid-template-columns: minmax(88px, 0.32fr) minmax(84px, 0.28fr) minmax(190px, 1fr) minmax(180px, 0.8fr) 42px;
-    align-items: center;
-    gap: 16px;
-    width: 100%;
-    min-height: 112px;
-    padding: 12px 0;
-    border: 0;
-    background: transparent;
-    color: color-mix(in srgb, var(--foreground) 34%, transparent);
-    text-align: left;
-    transition: color 220ms ease;
-  }
-
-  .lab-world-list__row:hover,
-  .lab-world-list__row:focus-visible,
-  .lab-world-list__row[aria-pressed="true"] {
-    color: var(--foreground);
-  }
-
-  .lab-world-list__number,
-  .lab-world-list__year,
-  .lab-world-list__source {
-    color: var(--muted-foreground);
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  .lab-world-list__title {
-    font-size: clamp(18px, 1.5vw, 24px);
-    font-weight: 400;
-    letter-spacing: -0.03em;
-  }
-
-  .lab-world-list__source span {
-    padding: 0 5px;
-    color: color-mix(in srgb, var(--foreground) 38%, transparent);
-  }
-
-  .lab-world-list__action {
-    display: grid;
-    width: 38px;
-    aspect-ratio: 1;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--foreground);
-    color: var(--background);
-    font-size: 20px;
-    line-height: 1;
-    opacity: 0.26;
-    transition: opacity 180ms ease, transform 180ms ease;
-  }
-
-  .lab-world-list__action svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .lab-world-list__row:hover .lab-world-list__action,
-  .lab-world-list__row:focus-visible .lab-world-list__action,
-  .lab-world-list__row[aria-pressed="true"] .lab-world-list__action {
-    opacity: 1;
-    transform: translate(2px, -2px);
-  }
-
-  .lab-drawer {
     position: fixed;
     z-index: 100;
     inset: 0;
@@ -1470,13 +1279,6 @@
       gap: 1.1vw;
       font-size: 0.8em;
     }
-
-    .lab-header__view-control {
-      grid-column: 6;
-      justify-self: center;
-      transform: none;
-    }
-
     .lab-header__preferences {
       grid-column: 7;
       justify-self: end;
@@ -1553,17 +1355,6 @@
 
     .lab-header__nav button {
       font-size: 1.34em;
-    }
-
-    .lab-header__view-control {
-      grid-column: 3;
-      width: 100%;
-    }
-
-    .lab-view-switch button {
-      min-width: 0;
-      padding: 4px 8px;
-      font-size: 1em;
     }
 
     .lab-header__preferences {
@@ -1673,41 +1464,7 @@
 
     .lab-footer__contact button svg {
       width: 10px;
-    }
-
-    .lab-world-list {
-      inset: 76px 16px 16px;
-    }
-
-    .lab-world-list__filters {
-      gap: 12px;
-      min-height: 64px;
-    }
-
-    .lab-world-list__row {
-      grid-template-columns: 62px minmax(0, 1fr) 32px;
-      gap: 8px;
-      min-height: 76px;
-    }
-
-    .lab-world-list__year,
-    .lab-world-list__source {
-      display: none;
-    }
-
-    .lab-world-list__number {
-      font-size: 8px;
-    }
-
-    .lab-world-list__title {
-      font-size: 15px;
-    }
-
-    .lab-world-list__action {
-      width: 30px;
-    }
-
-    .lab-canvas-controls {
+    }lab-canvas-controls {
       bottom: 20px;
       left: 50%;
       gap: 8px;
@@ -1862,11 +1619,6 @@
       margin-left: 6px;
       font-size: 1em;
     }
-
-    .lab-world-list {
-      inset-inline: 8px;
-    }
-
     .lab-canvas-controls {
       gap: 6px;
       padding-inline: 9px;

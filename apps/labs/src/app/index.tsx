@@ -5,13 +5,11 @@ import { m } from "@/lib/paraglide/messages.js";
 import { Provider } from "@/lib/providers";
 import { LocaleProvider, useLocale } from "@/lib/providers/locale-provider";
 import { ContactDrawer } from "@/components/contact-drawer";
-import { InfiniteCanvas } from "@/components/infinite-canvas";
+import { InfiniteCanvas } from "@/components/infinite-canvas/infinite-canvas";
 import type { MediaItem } from "@/components/infinite-canvas/types";
-import type { LabViewMode } from "@/components/layouts/headers";
-import { Headers } from "@/components/layouts/headers";
-import { PageLoader } from "@/components/loader";
+import { Headers } from "@/components/layouts/headers/headers";
+import { PageLoader } from "@/components/loader/loader";
 import { MouseFluidTrail } from "@/components/mouse-fluid-trail";
-import { WorldList } from "@/components/world-list";
 import AboutPage from "@/pages/about";
 import NotFound from "@/pages/not-found";
 
@@ -31,7 +29,6 @@ function Main() {
     }))
   );
   const [textureProgress, setTextureProgress] = React.useState(0);
-  const [viewMode, setViewMode] = React.useState<LabViewMode>("grid");
   const [isDrawerOpen, setIsDrawerOpen] = React.useState(false);
   const closeDrawer = React.useCallback(() => setIsDrawerOpen(false), []);
 
@@ -42,8 +39,6 @@ function Main() {
   return (
     <>
       <Headers
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
         onAboutClick={() => navigate("/about")}
         onContactClick={() => setIsDrawerOpen(true)}
       />
@@ -53,11 +48,7 @@ function Main() {
           {m.lab_hero_title_first()} {m.lab_hero_title_second()}
         </h1>
       </main>
-      {viewMode === "grid" ? (
-        <InfiniteCanvas media={media} onTextureProgress={setTextureProgress} showControls />
-      ) : (
-        <WorldList items={universes} />
-      )}
+      <InfiniteCanvas media={media} onTextureProgress={setTextureProgress} showControls />
       <MouseFluidTrail />
       <ContactDrawer open={isDrawerOpen} onClose={closeDrawer} />
     </>
