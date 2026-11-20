@@ -77,9 +77,13 @@
   });
 </script>
 
-<div class:is-open={open} class="lab-drawer" aria-hidden={!open} inert={!open}>
+<div
+  class={`fixed inset-0 z-[100] transition-[visibility] duration-[560ms] ${open ? "visible pointer-events-auto delay-0" : "invisible pointer-events-none"}`}
+  aria-hidden={!open}
+  inert={!open}
+>
   <button
-    class="lab-drawer__backdrop"
+    class={`absolute inset-0 h-full w-full border-0 bg-[oklch(0.08_0.02_270_/_42%)] p-0 opacity-0 backdrop-saturate-[0.85] transition-opacity duration-[560ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] ${open ? "opacity-100" : ""}`}
     type="button"
     aria-label={m.lab_close_drawer()}
     tabindex="-1"
@@ -88,17 +92,22 @@
   <dialog
     open
     bind:this={panel}
-    class="lab-drawer__panel"
+    class={`absolute inset-x-0 bottom-0 z-[1] m-0 block h-[89svh] w-full max-w-none overflow-hidden overscroll-contain border-0 bg-background px-[4.75rem] text-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-transform duration-[650ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] [@media(max-height:700px)]:pt-[28px] [@media(max-height:700px)]:pb-[18px] max-[768px]:overflow-hidden max-[768px]:px-5 max-[768px]:pt-[18px] max-[768px]:pb-3 [@media(max-width:768px)_and_(max-height:700px)]:px-4 [@media(max-width:768px)_and_(max-height:700px)]:!py-2 ${open ? "[transform:translateY(0)]" : "[transform:translateY(102%)]"}`}
     aria-modal={open}
     aria-labelledby="lab-drawer-title"
   >
-    <div class="lab-drawer__top">
-      <Link variant="muted" class="lab-drawer__brand" href="/">MULVERSE<span>:</span>LABS</Link>
+    <div class="static max-[768px]:flex max-[768px]:min-h-16 max-[768px]:items-center max-[768px]:justify-between [@media(max-width:768px)_and_(max-height:700px)]:!min-h-12">
+      <Link
+        variant="muted"
+        class="absolute top-[125px] left-[4.75rem] font-[Helvetica_Neue,Arial,sans-serif] text-[clamp(22px,1.25vw,24px)] leading-none font-bold tracking-[0.01em] text-foreground no-underline max-[768px]:static max-[768px]:text-[20px]"
+        href="/"
+        >MULVERSE<span class="mx-[9px] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)]">:</span>LABS</Link
+      >
       <Button
         bind:ref={closeButton}
         variant="ghost"
         size="icon"
-        class="lab-drawer__close"
+        class="!absolute !top-[92px] !right-[4.75rem] !z-[2] !grid !h-[28px] !w-[28px] !place-items-center !rounded-none !border-0 !bg-transparent !p-0 text-foreground cursor-pointer hover:opacity-65 [&_svg]:h-[22px] [&_svg]:w-[22px] [&_svg]:[stroke-width:1.5] max-[768px]:!static max-[768px]:!h-6 max-[768px]:!w-6"
         type="button"
         aria-label={closeLabel}
         onclick={onClose}
@@ -107,35 +116,44 @@
       </Button>
     </div>
 
-    <div class="lab-drawer__content">
-      <div class="lab-drawer__area">
-        <span class="lab-drawer__eyebrow">{m.lab_section_label()}</span>
+    <div
+      class="absolute inset-[92px_4.75rem_126px] grid grid-cols-12 grid-rows-[40px_180px_minmax(120px,1fr)] gap-x-4 max-[768px]:relative max-[768px]:inset-auto max-[768px]:grid-cols-1 max-[768px]:grid-rows-[auto_auto_auto_auto] max-[768px]:min-h-0 max-[768px]:content-start max-[768px]:gap-[clamp(10px,2vh,24px)] max-[768px]:overflow-hidden [@media(max-width:768px)_and_(max-height:700px)]:gap-2"
+    >
+      <div class="col-start-4 col-span-3 row-start-1 mb-[22px] pt-[3px] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] max-[768px]:col-start-1 max-[768px]:row-start-1 max-[768px]:m-0 max-[768px]:pt-0">
+        <span class="block text-[0.62rem] tracking-[0.16em] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] uppercase">{m.lab_section_label()}</span>
       </div>
-      <section class="lab-drawer__about" aria-labelledby="lab-drawer-title">
-        <h2 id="lab-drawer-title">
+      <section class="col-start-4 col-span-4 row-start-2 pt-[10px] max-[768px]:col-start-1 max-[768px]:row-start-2 max-[768px]:m-0 max-[768px]:pt-0" aria-labelledby="lab-drawer-title">
+        <h2 class="m-0 text-[clamp(30px,1.9vw,36px)] leading-[1.02] font-normal tracking-[-0.035em] max-[768px]:text-[clamp(30px,9vw,42px)] [@media(max-width:768px)_and_(max-height:700px)]:!text-[clamp(24px,8vw,34px)]" id="lab-drawer-title">
           {m.lab_playground().toUpperCase()}<br />
           {m.lab_research_collection().toUpperCase()}<br />
           {m.lab_experiments().toUpperCase()}
         </h2>
       </section>
-      <nav class="lab-drawer__follow" aria-label={m.footer_follow_mulverse()}>
-        <span class="lab-drawer__eyebrow">{m.lab_follow()}</span>
+      <nav class="col-start-10 col-span-3 row-start-1 row-span-2 flex flex-col items-start gap-3 pt-[3px] max-[768px]:hidden" aria-label={m.footer_follow_mulverse()}>
+        <span class="mb-4 block text-[0.62rem] tracking-[0.16em] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] uppercase">{m.lab_follow()}</span>
         {#each socialLinks as link (link.name)}
-          <Link variant="secondary" href={link.url} target="_blank" rel="noopener noreferrer">
+          <Link
+            variant="secondary"
+            class="inline-flex items-center text-[0.95rem] leading-none text-foreground no-underline hover:opacity-65"
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {link.name.toUpperCase()}
           </Link>
         {/each}
       </nav>
-      <section class="lab-drawer__newsletter" aria-labelledby="lab-drawer-newsletter">
-        <span class="lab-drawer__eyebrow">NEWSLETTER</span>
-        <form onsubmit={handleSubmit}>
-          <span id="lab-drawer-newsletter" class="lab-drawer__newsletter-title">
+      <section class="col-start-4 col-span-4 row-start-3 self-start pt-[3px] max-[768px]:col-start-1 max-[768px]:row-start-3 max-[768px]:m-0 max-[768px]:pt-0" aria-labelledby="lab-drawer-newsletter">
+        <span class="mb-4 block text-[0.62rem] tracking-[0.16em] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] uppercase">NEWSLETTER</span>
+        <form class="flex flex-col" onsubmit={handleSubmit}>
+          <span id="lab-drawer-newsletter" class="mt-[18px] mb-[14px] block text-[1.17rem] max-[768px]:mt-3 max-[768px]:mb-[10px] max-[768px]:text-[14px] [@media(max-width:768px)_and_(max-height:700px)]:!my-[6px] [@media(max-width:768px)_and_(max-height:700px)]:!text-[12px]">
             {subscribed ? "THANK YOU" : "SUBSCRIBE"}
-            {#if !subscribed}<small> (YOU MAY OPT OUT ANYTIME)</small>{/if}
+            {#if !subscribed}<small class="text-[0.72rem] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] max-[768px]:text-[9px]"> (YOU MAY OPT OUT ANYTIME)</small>{/if}
           </span>
-          <label class="lab-drawer__email">
+          <label class="grid h-16 w-[min(100%,460px)] grid-cols-[minmax(0,1fr)_68px] items-center rounded-[10px] border-[1.5px] border-current max-[768px]:h-14 max-[768px]:w-full max-[768px]:grid-cols-[minmax(0,1fr)_56px] [@media(max-width:768px)_and_(max-height:700px)]:h-12">
             <span class="sr-only">{m.footer_newsletter_email_aria()}</span>
             <Input
+              class="!h-full !w-full !rounded-[9px] !border-0 !bg-transparent px-4 py-0 text-[1.45rem] text-foreground placeholder:text-[color-mix(in_srgb,var(--foreground)_48%,transparent)] !shadow-none !outline-none focus:!shadow-none focus:!outline-none focus-visible:!shadow-none focus-visible:!outline-none max-[768px]:text-[14px]"
               bind:value={email}
               type="email"
               placeholder="EMAIL ADDRESS"
@@ -143,40 +161,47 @@
               required
             />
             <Button
+              class="!mx-auto !grid !h-[42px] !w-[42px] !place-items-center !rounded-full !border-0 !bg-foreground !p-0 cursor-pointer max-[768px]:!h-9 max-[768px]:!w-9 [@media(max-width:768px)_and_(max-height:700px)]:!h-8 [@media(max-width:768px)_and_(max-height:700px)]:!w-8"
               type="submit"
               variant="ghost"
               size="icon-lg"
-              class="lab-drawer__email-submit"
               aria-label={m.footer_newsletter_submit_aria()}
             >
               <span
-                class={email.trim().length > 0 ? "lab-drawer__submit-arrow" : ""}
+                class={email.trim().length > 0
+                  ? "relative h-3 w-3 border-0 bg-transparent before:absolute before:top-[5px] before:left-0 before:h-[1.5px] before:w-[10px] before:bg-background before:content-[''] after:absolute after:top-[2px] after:right-px after:h-[6px] after:w-[6px] after:rotate-45 after:border-t-[1.5px] after:border-r-[1.5px] after:border-background after:content-['']"
+                  : "h-2 w-2 rounded-full bg-background"}
                 aria-hidden="true"
               ></span>
             </Button>
           </label>
         </form>
       </section>
-      <section class="lab-drawer__contact" aria-labelledby="lab-drawer-contact">
-        <span class="lab-drawer__eyebrow">{m.lab_nav_contact()}</span>
+      <section class="col-start-10 col-span-3 row-start-3 self-start flex flex-col items-start gap-4 pt-[3px] max-[768px]:col-start-1 max-[768px]:row-start-4 max-[768px]:m-0 max-[768px]:gap-2 max-[768px]:pt-0 [@media(max-width:768px)_and_(max-height:700px)]:!gap-1" aria-labelledby="lab-drawer-contact">
+        <span class="mb-4 block text-[0.62rem] tracking-[0.16em] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] uppercase">{m.lab_nav_contact()}</span>
         <h3 id="lab-drawer-contact" class="sr-only">{m.lab_contact_prompt()}</h3>
-        <Link variant="secondary" href="mailto:hello@mulverse.com">HELLO@MULVERSE.COM</Link>
+        <Link
+          variant="secondary"
+          class="inline-flex items-center text-[0.95rem] leading-none text-foreground no-underline hover:opacity-65 max-[768px]:text-[14px]"
+          href="mailto:hello@mulverse.com"
+          >HELLO@MULVERSE.COM</Link
+        >
       </section>
     </div>
 
-    <footer class="lab-drawer__bottom">
-      <span class="lab-drawer__copyright">©{time.getFullYear()}</span>
-      <div class="lab-drawer__division">
+    <footer class="absolute right-[4.75rem] bottom-[42px] left-[4.75rem] grid grid-cols-12 items-end gap-x-4 max-[768px]:static max-[768px]:grid-cols-[1fr_auto]">
+      <span class="col-span-3 col-start-1 self-end font-[Helvetica_Neue,Arial,sans-serif] text-[3.2rem] tracking-[-0.08em] max-[768px]:hidden">©{time.getFullYear()}</span>
+      <div class="col-start-4 col-span-6 grid gap-2 text-[0.95rem] max-[768px]:hidden">
         <span>THE R&amp;D DIVISION</span>
-        <span>OF CREATIVE STUDIO <b>↗ MULVERSE</b></span>
+        <span>OF CREATIVE STUDIO <b class="font-normal">↗ MULVERSE</b></span>
       </div>
-      <div class="lab-drawer__status">
-        <time datetime={time.toISOString()}>
+      <div class="col-start-10 col-span-2 flex items-center justify-start gap-[14px] max-[768px]:col-span-full max-[768px]:col-start-1 max-[768px]:justify-between">
+        <time class="font-[Helvetica_Neue,Arial,sans-serif] text-[1.05rem] max-[768px]:text-[14px] [@media(max-width:768px)_and_(max-height:700px)]:!text-[12px]" datetime={time.toISOString()}>
           {time.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}
         </time>
-        <span>{time.getHours() < 5 ? "GOOD NIGHT" : time.getHours() < 12 ? "GOOD MORNING" : time.getHours() < 18 ? "GOOD AFTERNOON" : "GOOD NIGHT"}</span>
+        <span class="rounded-full bg-foreground px-[10px] py-[7px] text-[9px] tracking-[0.08em] text-background">{time.getHours() < 5 ? "GOOD NIGHT" : time.getHours() < 12 ? "GOOD MORNING" : time.getHours() < 18 ? "GOOD AFTERNOON" : "GOOD NIGHT"}</span>
       </div>
-      <span class="lab-drawer__l-mark" aria-hidden="true">M</span>
+      <span class="col-start-12 justify-self-end font-mono text-[34px] leading-[0.7] font-bold max-[768px]:hidden" aria-hidden="true">M</span>
     </footer>
   </dialog>
 </div>

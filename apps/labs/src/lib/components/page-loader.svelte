@@ -49,9 +49,11 @@
 </script>
 
 {#if !dismissed}
-  <div class:completed={minTimeElapsed && progress >= 100} class="lab-loading">
+  <div
+    class={`fixed inset-0 z-[9999] flex items-center px-[clamp(24px,4.5vw,80px)] bg-background text-foreground opacity-100 transition-opacity duration-500 [transition-timing-function:ease] motion-reduce:transition-none max-[600px]:px-[20px] ${minTimeElapsed && progress >= 100 ? "pointer-events-none opacity-0" : ""}`}
+  >
     <div
-      class="lab-loading__counter"
+      class="flex w-full items-center justify-between text-[clamp(96px,12vw,216px)] leading-[0.8] font-bold tracking-[-0.085em] tabular-nums max-[600px]:text-[clamp(72px,16vw,112px)]"
       role="progressbar"
       aria-label={loadingLabel}
       aria-valuemin="0"
@@ -64,51 +66,3 @@
     </div>
   </div>
 {/if}
-
-<style>
-  .lab-loading {
-    position: fixed;
-    z-index: 9999;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    padding-inline: clamp(24px, 4.5vw, 80px);
-    background: var(--background);
-    color: var(--foreground);
-    opacity: 1;
-    transition: opacity 500ms ease;
-  }
-
-  .lab-loading.completed {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .lab-loading__counter {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    font-size: clamp(96px, 12vw, 216px);
-    font-weight: 700;
-    letter-spacing: -0.085em;
-    line-height: 0.8;
-    font-variant-numeric: tabular-nums;
-  }
-
-  @media (max-width: 600px) {
-    .lab-loading {
-      padding-inline: 20px;
-    }
-
-    .lab-loading__counter {
-      font-size: clamp(72px, 16vw, 112px);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .lab-loading {
-      transition: none;
-    }
-  }
-</style>

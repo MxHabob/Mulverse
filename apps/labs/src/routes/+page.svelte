@@ -2,10 +2,10 @@
   import { universes } from "@mulverse/content/universes";
   import { getContext } from "svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import InfiniteCanvas from "../components/infinite-canvas/infinite-canvas.svelte";
+  import InfiniteCanvas from "../lib/components/infinite-canvas/infinite-canvas.svelte";
   import PageLoader from "#lib/components/page-loader.svelte";
   import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
-  import type { MediaItem } from "../components/infinite-canvas/types";
+  import type { MediaItem } from "../lib/components/infinite-canvas/types";
 
   const labs = getContext<LabsContext>(LABS_CONTEXT);
   const media: MediaItem[] = universes.map(({ resources, ...universe }) => ({
@@ -34,7 +34,10 @@
 </svelte:head>
 
 <PageLoader progress={textureProgress} total={media.length} />
-<main class="lab-overlay" aria-label={archiveLabel}>
+<main
+  class="fixed inset-0 z-[2] overflow-hidden text-[var(--foreground)] pointer-events-none"
+  aria-label={archiveLabel}
+>
   <h1 class="sr-only">{m.lab_hero_title_first()} {m.lab_hero_title_second()}</h1>
 </main>
 <InfiniteCanvas

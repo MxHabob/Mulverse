@@ -46,7 +46,9 @@
   });
 </script>
 
-<div class="lab-infinite-canvas">
+<div
+  class="fixed inset-0 z-[1] h-full w-full overflow-hidden touch-none bg-background [&_canvas]:block [&_canvas]:size-full [&_canvas]:touch-none"
+>
   <Canvas
     dpr={dpr}
     renderMode="always"
@@ -61,40 +63,22 @@
     <InfiniteCanvasScene {media} {theme} {isTouchDevice} {onTextureProgress} />
   </Canvas>
   {#if showControls}
-    <div class="lab-canvas-controls">
+    <div
+      class="absolute bottom-6 left-1/2 z-[6] flex -translate-x-1/2 items-center gap-3 border border-foreground/14 bg-background/46 px-4 py-[11px] text-[9px] tracking-[0.06em] text-muted-foreground whitespace-nowrap backdrop-blur-[16px] select-none pointer-events-none rounded-[3px] [@media(max-width:768px)]:bottom-5 [@media(max-width:768px)]:gap-2 [@media(max-width:768px)]:px-3 [@media(max-width:768px)]:py-2.5 [@media(max-width:768px)]:text-[8px] [@media(max-width:380px)]:gap-1.5 [@media(max-width:380px)]:px-[9px] [@media(max-width:380px)]:[&>span:nth-child(4)]:hidden [@media(max-width:380px)]:[&>span:nth-child(5)]:hidden [@media(max-width:380px)]:[&>span:nth-child(6)]:hidden"
+    >
       {#if isTouchDevice}
-        <span><b>{controls.drag}</b> {controls.move}</span>
-        <span class="lab-canvas-controls__divider"></span>
-        <span><b>{controls.pinch}</b> {controls.zoom}</span>
+        <span><b class="font-semibold text-foreground">{controls.drag}</b> {controls.move}</span>
+        <span class="h-3 w-px bg-foreground/18"></span>
+        <span><b class="font-semibold text-foreground">{controls.pinch}</b> {controls.zoom}</span>
       {:else}
-        <span><b>{controls.drag}</b> {controls.explore}</span>
-        <span class="lab-canvas-controls__divider"></span>
-        <span><b>WASD</b> {controls.move}</span>
-        <span class="lab-canvas-controls__divider"></span>
-        <span><b>QE</b> {controls.vertical}</span>
-        <span class="lab-canvas-controls__divider"></span>
-        <span><b>{controls.scroll}</b> {controls.zoom}</span>
+        <span><b class="font-semibold text-foreground">{controls.drag}</b> {controls.explore}</span>
+        <span class="h-3 w-px bg-foreground/18"></span>
+        <span><b class="font-semibold text-foreground">WASD</b> {controls.move}</span>
+        <span class="h-3 w-px bg-foreground/18"></span>
+        <span><b class="font-semibold text-foreground">QE</b> {controls.vertical}</span>
+        <span class="h-3 w-px bg-foreground/18"></span>
+        <span><b class="font-semibold text-foreground">{controls.scroll}</b> {controls.zoom}</span>
       {/if}
     </div>
   {/if}
 </div>
-
-<style>
-  .lab-infinite-canvas {
-    position: fixed;
-    z-index: 1;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: var(--background);
-    touch-action: none;
-  }
-
-  .lab-infinite-canvas :global(canvas) {
-    display: block;
-    width: 100%;
-    height: 100%;
-    touch-action: none;
-  }
-</style>

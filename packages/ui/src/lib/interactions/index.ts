@@ -1,3 +1,4 @@
+export { default as InteractionProvider } from './interaction-provider.svelte';
 export {
 	createInteractionSystem,
 	type InteractionChannel,
