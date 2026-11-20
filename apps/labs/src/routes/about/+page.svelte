@@ -25,7 +25,7 @@
 </svelte:head>
 
 <main
-  class="fixed inset-0 z-[1] overflow-x-hidden overflow-y-auto overscroll-contain bg-[var(--background)] text-[var(--foreground)] [scrollbar-gutter:auto] scroll-smooth [-webkit-overflow-scrolling:touch]"
+  class="fixed inset-0 z-[1] overflow-x-hidden overflow-y-auto overscroll-contain scrollbar-none bg-[var(--background)] text-[var(--foreground)] scroll-smooth [-webkit-overflow-scrolling:touch]"
 >
   <section
     class="relative isolate h-svh min-h-[620px] overflow-hidden bg-[#080808] p-0 text-[#f5f5f5] max-[768px]:min-h-[540px]"
