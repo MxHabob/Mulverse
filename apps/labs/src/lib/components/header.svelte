@@ -167,7 +167,7 @@
   </Link>
 
   <nav
-    class={`flex items-center justify-self-start pointer-events-auto max-[768px]:col-start-2 max-[768px]:col-span-1 max-[768px]:justify-self-end max-[768px]:gap-0 max-[768px]:[&>a]:hidden ${showBack ? "col-start-5 col-span-6 justify-between gap-[clamp(14px,2vw,30px)] m-0 min-[769px]:max-[1024px]:col-start-4 min-[769px]:max-[1024px]:col-span-3 min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:text-[0.8em] max-[768px]:col-start-2 max-[768px]:text-[length:inherit]" : "col-start-7 col-span-3 gap-[2vw] min-[769px]:max-[1024px]:col-start-3 min-[769px]:max-[1024px]:col-span-3 min-[769px]:max-[1024px]:justify-center"}`}
+    class="col-start-5 col-span-6 flex items-center justify-between justify-self-start gap-[clamp(14px,2vw,30px)] pointer-events-auto min-[769px]:max-[1024px]:col-start-3 min-[769px]:max-[1024px]:col-span-3 min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:text-[0.8em] max-[768px]:col-start-2 max-[768px]:col-span-1 max-[768px]:justify-self-end max-[768px]:gap-0 max-[768px]:[&>a]:hidden"
     aria-label={navigationLabel}
   >
     {#if showBack}

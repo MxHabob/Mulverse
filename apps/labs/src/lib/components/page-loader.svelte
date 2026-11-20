@@ -38,7 +38,10 @@
 
   $effect(() => {
     if (!minTimeElapsed || progress < 100 || visibleProgress < 99.5) return;
-    const timer = window.setTimeout(() => (dismissed = true), 200);
+    const timer = window.setTimeout(() => {
+      dismissed = true;
+      labs.archive.hasLoaded = true;
+    }, 200);
     return () => window.clearTimeout(timer);
   });
 

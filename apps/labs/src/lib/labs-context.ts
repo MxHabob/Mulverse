@@ -8,6 +8,9 @@ export type LabsContext = {
   theme: {
     resolved: LabsTheme;
   };
+  archive: {
+    hasLoaded: boolean;
+  };
 };
 
 export const LABS_CONTEXT = Symbol("labs-context");

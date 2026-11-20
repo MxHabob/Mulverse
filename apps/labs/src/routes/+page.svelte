@@ -33,7 +33,9 @@
   <title>{pageTitle}</title>
 </svelte:head>
 
-<PageLoader progress={textureProgress} total={media.length} />
+{#if !labs.archive.hasLoaded}
+  <PageLoader progress={textureProgress} total={media.length} />
+{/if}
 <main
   class="fixed inset-0 z-[2] overflow-hidden text-[var(--foreground)] pointer-events-none"
   aria-label={archiveLabel}
