@@ -125,6 +125,8 @@
 	"footer_newsletter_email_aria": "Your email address",
 	"footer_newsletter_submit_aria": "Submit newsletter email",
 	"footer_newsletter_not_connected": "Newsletter sign-up is not connected yet. Please check back soon.",
+	"lab_newsletter_popup_title": "Subscribe",
+	"lab_newsletter_popup_note": "You may opt out anytime",
 	"footer_lab_link": "R&D: labs.mulverse.com",
 	"footer_built_by": "Built by Mulverse",
 	"footer_all_rights_reserved": "All Rights Reserved",

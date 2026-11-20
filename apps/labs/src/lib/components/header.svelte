@@ -123,12 +123,12 @@
 {/snippet}
 
 <header
-  class="fixed inset-x-0 top-0 z-50 grid grid-cols-12 items-center border-0 bg-transparent px-[5em] pt-[3.4em] pb-[12em] text-right text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase pointer-events-none min-[769px]:max-[1024px]:grid-cols-7 min-[769px]:max-[1024px]:py-[2em] max-[768px]:grid-cols-[42px_minmax(0,1fr)_clamp(96px,16vw,112px)_auto] max-[768px]:gap-x-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:py-[2em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)]"
+  class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] border-0 bg-transparent px-[5em] pt-[3.4em] pb-[12em] text-right text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase pointer-events-none min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[2em] min-[769px]:max-[1024px]:gap-[1.1vw] max-[768px]:gap-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:py-[2em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)]"
 >
   <Link
     variant="muted"
     href="/"
-    class="group relative col-span-6 col-start-1 flex items-center gap-0 justify-self-start pointer-events-auto no-underline [--brand-size:3em] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[7px] min-[769px]:max-[1024px]:col-span-2 max-[768px]:col-span-1"
+    class="group relative flex shrink-0 items-center gap-0 pointer-events-auto no-underline [--brand-size:3em] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[7px]"
     aria-label={homeLabel}
     onpointerenter={() => (emphasized = true)}
     onpointerleave={() => (emphasized = false)}
@@ -167,7 +167,7 @@
   </Link>
 
   <nav
-    class="col-start-5 col-span-6 flex items-center justify-between justify-self-start gap-[clamp(14px,2vw,30px)] pointer-events-auto min-[769px]:max-[1024px]:col-start-3 min-[769px]:max-[1024px]:col-span-3 min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:text-[0.8em] max-[768px]:col-start-2 max-[768px]:col-span-1 max-[768px]:justify-self-end max-[768px]:gap-0 max-[768px]:[&>a]:hidden"
+    class="flex items-center gap-[clamp(14px,2vw,30px)] pointer-events-auto min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:text-[0.8em] max-[768px]:gap-0 max-[768px]:[&>a]:hidden"
     aria-label={navigationLabel}
   >
     {#if showBack}
@@ -203,7 +203,7 @@
   </nav>
 
   <div
-    class="col-start-12 flex items-center justify-self-end gap-[1.125em] pointer-events-auto min-[769px]:max-[1024px]:col-start-7 min-[769px]:max-[1024px]:gap-[0.5em] max-[768px]:col-start-4 max-[768px]:gap-[clamp(7px,2vw,12px)]"
+    class="flex shrink-0 items-center gap-[1.125em] pointer-events-auto min-[769px]:max-[1024px]:gap-[0.5em] max-[768px]:gap-[clamp(7px,2vw,12px)]"
   >
     <Button
       variant="ghost"

@@ -1,9 +1,14 @@
 <script lang="ts">
   import { getContext } from "svelte";
+  import Footer from "#lib/components/footer.svelte";
+  import NewsletterPopup from "#lib/components/newsletter-popup.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
 
   const labs = getContext<LabsContext>(LABS_CONTEXT);
+  let aboutScroller: HTMLElement | undefined;
+  let newsletterVisible = $state(false);
+  let newsletterDismissed = false;
   const title = $derived.by(() => {
     labs.locale.current;
     return [m.about_title_line_one(), m.about_title_line_two()];
@@ -17,6 +22,15 @@
       m.lab_about_expertise_four(),
     ];
   });
+
+  function handleScroll(): void {
+    newsletterVisible = (aboutScroller?.scrollTop ?? 0) > 160 && !newsletterDismissed;
+  }
+
+  function dismissNewsletter(): void {
+    newsletterDismissed = true;
+    newsletterVisible = false;
+  }
 </script>
 
 <svelte:head>
@@ -24,6 +38,8 @@
 </svelte:head>
 
 <main
+  bind:this={aboutScroller}
+  onscroll={handleScroll}
   class="fixed inset-0 z-[1] overflow-x-hidden overflow-y-auto overscroll-contain scrollbar-none bg-background text-foreground"
 >
   <div class="mx-auto w-full max-w-7xl px-6 pt-32 pb-20 md:px-12 md:pt-40 md:pb-24">
@@ -83,4 +99,6 @@
       </ul>
     </section>
   </div>
+  <Footer />
 </main>
+<NewsletterPopup visible={newsletterVisible} onClose={dismissNewsletter} />

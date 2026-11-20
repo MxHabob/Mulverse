@@ -125,6 +125,8 @@
 	"footer_newsletter_email_aria": "عنوان بريدك الإلكتروني",
 	"footer_newsletter_submit_aria": "إرسال بريد الاشتراك",
 	"footer_newsletter_not_connected": "الاشتراك في النشرة البريدية غير مفعّل بعد. نرجو العودة قريبًا.",
+	"lab_newsletter_popup_title": "اشترك",
+	"lab_newsletter_popup_note": "يمكنك إلغاء الاشتراك في أي وقت",
 	"footer_lab_link": "البحث والتطوير: labs.mulverse.com",
 	"footer_built_by": "صُنع في Mulverse",
 	"footer_all_rights_reserved": "جميع الحقوق محفوظة",
