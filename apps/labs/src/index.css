@@ -577,6 +577,8 @@
     user-select: none;
     pointer-events: none;
   }
+
+  .lab-drawer {
     position: fixed;
     z-index: 100;
     inset: 0;
