@@ -31,6 +31,11 @@ pub struct InviteMemberRequest {
     pub invited_by: Uuid,
 }
 
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct AssignMemberRoleRequest {
+    pub role_id: Uuid,
+}
+
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct InviteMemberResponse {
     pub invitation: CustomerInvitation,
@@ -194,11 +199,146 @@ impl RbacService {
         self.rbac_repo.list_members_by_customer(customer_id).await
     }
 
+    pub async fn list_invitations(&self, customer_id: Uuid) -> Result<Vec<CustomerInvitation>> {
+        self.rbac_repo
+            .list_invitations_by_customer(customer_id)
+            .await
+    }
+
+    pub async fn revoke_invitation(&self, customer_id: Uuid, invitation_id: Uuid) -> Result<()> {
+        let mut invitation = self
+            .rbac_repo
+            .find_invitation_by_id(invitation_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("CustomerInvitation", invitation_id.to_string()))?;
+        if invitation.customer_id != customer_id {
+            return Err(AppError::not_found(
+                "CustomerInvitation",
+                invitation_id.to_string(),
+            ));
+        }
+        if invitation.status != InvitationStatus::Pending {
+            return Err(AppError::conflict(
+                "Only pending invitations can be revoked",
+            ));
+        }
+        invitation.status = InvitationStatus::Revoked;
+        self.rbac_repo.update_invitation(&invitation).await?;
+        let audit = AuditEvent::new(
+            "ORGANIZATION_INVITATION_REVOKED",
+            "CustomerInvitation",
+            invitation.id.to_string(),
+            "REVOKE",
+        )
+        .with_customer(customer_id)
+        .with_details(format!("Revoked invitation for {}", invitation.email));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(())
+    }
+
+    pub async fn list_member_roles(
+        &self,
+        customer_id: Uuid,
+        membership_id: Uuid,
+    ) -> Result<Vec<Role>> {
+        self.ensure_customer_membership(customer_id, membership_id)
+            .await?;
+        self.rbac_repo.list_membership_roles(membership_id).await
+    }
+
+    pub async fn assign_member_role(
+        &self,
+        customer_id: Uuid,
+        membership_id: Uuid,
+        role_id: Uuid,
+    ) -> Result<()> {
+        self.ensure_customer_membership(customer_id, membership_id)
+            .await?;
+        self.ensure_customer_role(customer_id, role_id).await?;
+        self.rbac_repo
+            .assign_role_to_membership(membership_id, role_id)
+            .await?;
+        let audit = AuditEvent::new(
+            "CUSTOMER_MEMBER_ROLE_ASSIGNED",
+            "CustomerMembership",
+            membership_id.to_string(),
+            "ASSIGN_ROLE",
+        )
+        .with_customer(customer_id)
+        .with_details(format!(
+            "Assigned role {role_id} to membership {membership_id}"
+        ));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(())
+    }
+
+    pub async fn remove_member_role(
+        &self,
+        customer_id: Uuid,
+        membership_id: Uuid,
+        role_id: Uuid,
+    ) -> Result<()> {
+        self.ensure_customer_membership(customer_id, membership_id)
+            .await?;
+        self.ensure_customer_role(customer_id, role_id).await?;
+        self.rbac_repo
+            .remove_role_from_membership(membership_id, role_id)
+            .await?;
+        let audit = AuditEvent::new(
+            "CUSTOMER_MEMBER_ROLE_REMOVED",
+            "CustomerMembership",
+            membership_id.to_string(),
+            "REMOVE_ROLE",
+        )
+        .with_customer(customer_id)
+        .with_details(format!(
+            "Removed role {role_id} from membership {membership_id}"
+        ));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(())
+    }
+
+    async fn ensure_customer_membership(
+        &self,
+        customer_id: Uuid,
+        membership_id: Uuid,
+    ) -> Result<CustomerMembership> {
+        let membership = self
+            .rbac_repo
+            .find_membership_by_id(membership_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("CustomerMembership", membership_id.to_string()))?;
+        if membership.customer_id != customer_id {
+            return Err(AppError::not_found(
+                "CustomerMembership",
+                membership_id.to_string(),
+            ));
+        }
+        Ok(membership)
+    }
+
+    async fn ensure_customer_role(&self, customer_id: Uuid, role_id: Uuid) -> Result<Role> {
+        let role = self
+            .rbac_repo
+            .find_role_by_id(role_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Role", role_id.to_string()))?;
+        if role.customer_id != Some(customer_id) && !role.is_system {
+            return Err(AppError::not_found("Role", role_id.to_string()));
+        }
+        Ok(role)
+    }
+
     pub async fn invite_member(
         &self,
         customer_id: Uuid,
         req: InviteMemberRequest,
     ) -> Result<InviteMemberResponse> {
+        self.ensure_customer_role(customer_id, req.role_id).await?;
+        let email = req.email.trim().to_lowercase();
+        if email.is_empty() || !email.contains('@') {
+            return Err(AppError::validation("A valid member email is required"));
+        }
         let raw_token = format!("inv_{}_{}", Uuid::new_v4(), Uuid::new_v4());
         let token_hash = blake3::hash(raw_token.as_bytes()).to_hex().to_string();
         let now = Utc::now();
@@ -207,7 +347,7 @@ impl RbacService {
         let inv = CustomerInvitation {
             id: Uuid::new_v4(),
             customer_id: customer_id,
-            email: req.email.trim().to_lowercase(),
+            email,
             role_id: req.role_id,
             token_hash,
             invited_by: req.invited_by,
@@ -239,6 +379,7 @@ impl RbacService {
         &self,
         raw_token: &str,
         user_id: Uuid,
+        user_email: &str,
     ) -> Result<CustomerMembership> {
         let token_hash = blake3::hash(raw_token.as_bytes()).to_hex().to_string();
         let mut inv = self
@@ -251,6 +392,11 @@ impl RbacService {
 
         if inv.status != InvitationStatus::Pending {
             return Err(AppError::conflict("Invitation is no longer pending"));
+        }
+        if !inv.email.eq_ignore_ascii_case(user_email.trim()) {
+            return Err(AppError::forbidden(
+                "The signed-in user's email does not match this invitation",
+            ));
         }
 
         if Utc::now() > inv.expires_at {
@@ -277,10 +423,9 @@ impl RbacService {
         };
 
         self.rbac_repo.create_membership(&membership).await?;
-        let _ = self
-            .rbac_repo
+        self.rbac_repo
             .assign_role_to_membership(membership.id, inv.role_id)
-            .await;
+            .await?;
 
         let audit = AuditEvent::new(
             "ORGANIZATION_MEMBER_JOINED",

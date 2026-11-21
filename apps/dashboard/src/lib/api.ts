@@ -92,4 +92,45 @@ export async function platformAdminRequest<T>(
   return payload as T;
 }
 
+export async function uploadReleaseArtifact<T>(
+  releaseId: string,
+  token: string | null,
+  file: File,
+  platform: string,
+  architecture: string,
+  signature: string,
+): Promise<T> {
+  if (!token) throw new Error('Sign in to upload release artifacts.');
+
+  const headers = new Headers({
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/octet-stream',
+    'x-file-name': encodeURIComponent(file.name),
+  });
+  if (signature.trim()) {
+    const bytes = new TextEncoder().encode(signature.trim());
+    const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
+    headers.set('x-signature-base64', btoa(binary));
+  }
+
+  const response = await fetch(
+    `${apiBaseUrl}/api/v1/admin/releases/${encodeURIComponent(releaseId)}/artifacts/${encodeURIComponent(platform)}/${encodeURIComponent(architecture)}`,
+    { method: 'PUT', headers, body: file },
+  );
+  const body = await response.text();
+  let payload: unknown;
+  if (body) {
+    try {
+      payload = JSON.parse(body);
+    } catch {
+      throw new Error(`Platform API returned an invalid response (${response.status}).`);
+    }
+  }
+  if (!response.ok) {
+    throw new Error(extractErrorMessage(payload, `Artifact upload failed (${response.status}).`));
+  }
+  if (payload === undefined) throw new Error('Platform API returned an empty response.');
+  return payload as T;
+}
+
 export { client };

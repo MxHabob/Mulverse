@@ -145,11 +145,20 @@ pub trait RbacRepository: Send + Sync {
         customer_id: Uuid,
         user_id: Uuid,
     ) -> crate::error::Result<Option<CustomerMembership>>;
+    async fn find_membership_by_id(
+        &self,
+        membership_id: Uuid,
+    ) -> crate::error::Result<Option<CustomerMembership>>;
     async fn list_members_by_customer(
         &self,
         customer_id: Uuid,
     ) -> crate::error::Result<Vec<CustomerMembership>>;
     async fn assign_role_to_membership(
+        &self,
+        membership_id: Uuid,
+        role_id: Uuid,
+    ) -> crate::error::Result<()>;
+    async fn remove_role_from_membership(
         &self,
         membership_id: Uuid,
         role_id: Uuid,
@@ -164,9 +173,17 @@ pub trait RbacRepository: Send + Sync {
 
     // Invitations
     async fn create_invitation(&self, inv: &CustomerInvitation) -> crate::error::Result<()>;
+    async fn find_invitation_by_id(
+        &self,
+        invitation_id: Uuid,
+    ) -> crate::error::Result<Option<CustomerInvitation>>;
     async fn find_invitation_by_token_hash(
         &self,
         token_hash: &str,
     ) -> crate::error::Result<Option<CustomerInvitation>>;
+    async fn list_invitations_by_customer(
+        &self,
+        customer_id: Uuid,
+    ) -> crate::error::Result<Vec<CustomerInvitation>>;
     async fn update_invitation(&self, inv: &CustomerInvitation) -> crate::error::Result<()>;
 }

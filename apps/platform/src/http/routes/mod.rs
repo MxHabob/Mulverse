@@ -217,7 +217,22 @@ pub fn build_router(state: AppState) -> Router {
             put(rbac::update_role).delete(rbac::delete_role),
         )
         .route("/customers/{id}/members", get(rbac::list_members))
-        .route("/customers/{id}/invitations", post(rbac::invite_member))
+        .route(
+            "/customers/{id}/members/{membership_id}/roles",
+            get(rbac::list_member_roles).post(rbac::assign_member_role),
+        )
+        .route(
+            "/customers/{id}/members/{membership_id}/roles/{role_id}",
+            axum::routing::delete(rbac::remove_member_role),
+        )
+        .route(
+            "/customers/{id}/invitations",
+            get(rbac::list_invitations).post(rbac::invite_member),
+        )
+        .route(
+            "/customers/{id}/invitations/{invitation_id}/revoke",
+            post(rbac::revoke_invitation),
+        )
         .route(
             "/customers/{id}/licenses",
             get(licenses::list_licenses_by_customer),

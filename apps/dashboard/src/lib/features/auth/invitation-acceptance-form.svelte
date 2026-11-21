@@ -9,28 +9,28 @@
   import { getFieldError } from '#lib/shared/form-errors.js';
   import FormField from '#lib/shared/components/form-field.svelte';
 
-  type Values = { token: string; user_id: string };
+  type Values = { token: string; email: string };
   type Props = {
     token: string;
-    userId: string;
+    email: string;
     onSubmit: (values: Values) => Promise<void>;
   };
 
-  let { token, userId, onSubmit }: Props = $props();
+  let { token, email, onSubmit }: Props = $props();
   let submitError = $state('');
-  const defaultValues = untrack(() => ({ token, user_id: userId }));
+  const defaultValues = untrack(() => ({ token, email }));
   const form = createForm(() => ({
     defaultValues,
     validators: {
       onSubmit: z.object({
         token: z.string().trim().min(1, m.dashboard_invalid_invitation()),
-        user_id: z.string().trim().min(1, m.dashboard_invalid_invitation()),
+        email: z.string().trim().email(m.dashboard_invalid_invitation()),
       }),
     },
     onSubmit: async ({ value }) => {
       submitError = '';
       try {
-        await onSubmit({ token: value.token.trim(), user_id: value.user_id.trim() });
+        await onSubmit({ token: value.token.trim(), email: value.email.trim() });
       } catch (reason) {
         submitError = reason instanceof Error ? reason.message : m.dashboard_invitation_error();
       }
@@ -56,10 +56,10 @@
       </FormField>
     {/snippet}
   </form.Field>
-  <form.Field name="user_id">
+  <form.Field name="email">
     {#snippet children(field)}
-      <FormField label={m.dashboard_assigned_user_id()} id="user-id" error={getFieldError(field.state.meta.errors)}>
-        <Input id="user-id" required value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} placeholder={m.dashboard_assigned_user_id()} />
+      <FormField label={m.dashboard_email_address()} id="invite-email" error={getFieldError(field.state.meta.errors)}>
+        <Input id="invite-email" type="email" required autocomplete="email" value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} placeholder={m.dashboard_email_address()} />
       </FormField>
     {/snippet}
   </form.Field>

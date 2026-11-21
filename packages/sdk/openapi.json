@@ -1946,6 +1946,39 @@
       }
     },
     "/api/v1/admin/customers/{id}/invitations": {
+      "get": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "list_invitations",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List customer invitations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerInvitation"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "rbac"
@@ -1983,6 +2016,47 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/invitations/{invitation_id}/revoke": {
+      "post": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "revoke_invitation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "invitation_id",
+            "in": "path",
+            "description": "Invitation ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Invitation revoked"
+          },
+          "404": {
+            "description": "Invitation not found for this customer"
+          },
+          "409": {
+            "description": "Invitation is no longer pending"
           }
         }
       }
@@ -2088,6 +2162,148 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/members/{membership_id}/roles": {
+      "get": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "list_member_roles",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "membership_id",
+            "in": "path",
+            "description": "Membership ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List roles assigned to a customer member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Role"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Membership not found for this customer"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "assign_member_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "membership_id",
+            "in": "path",
+            "description": "Membership ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignMemberRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Role assigned to customer member"
+          },
+          "404": {
+            "description": "Membership or role not found for this customer"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/members/{membership_id}/roles/{role_id}": {
+      "delete": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "remove_member_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "membership_id",
+            "in": "path",
+            "description": "Membership ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "description": "Role ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Role removed from customer member"
+          },
+          "404": {
+            "description": "Membership or role not found for this customer"
           }
         }
       }
@@ -3451,7 +3667,7 @@
           {
             "name": "x-file-name",
             "in": "header",
-            "description": "Artifact file name",
+            "description": "URL-encoded UTF-8 artifact file name",
             "required": true,
             "schema": {
               "type": "string"
@@ -3460,10 +3676,13 @@
           {
             "name": "x-checksum-sha256",
             "in": "header",
-            "description": "Expected SHA-256",
-            "required": true,
+            "description": "Optional expected SHA-256",
+            "required": false,
             "schema": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           {
@@ -4727,15 +4946,14 @@
         "type": "object",
         "required": [
           "token",
-          "user_id"
+          "email"
         ],
         "properties": {
-          "token": {
+          "email": {
             "type": "string"
           },
-          "user_id": {
-            "type": "string",
-            "format": "uuid"
+          "token": {
+            "type": "string"
           }
         }
       },
@@ -5543,6 +5761,18 @@
           "available",
           "withdrawn"
         ]
+      },
+      "AssignMemberRoleRequest": {
+        "type": "object",
+        "required": [
+          "role_id"
+        ],
+        "properties": {
+          "role_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
       },
       "AttachApplicationRequest": {
         "type": "object",

@@ -13,7 +13,7 @@
 
   let locale = $state(getLocale() as DashboardLocale);
   const token = page.url.searchParams.get('token') ?? '';
-  const userId = page.url.searchParams.get('user_id') ?? '';
+  const email = page.url.searchParams.get('email') ?? '';
   let done = $state(false);
   const copy = $derived.by(() => {
     locale;
@@ -38,7 +38,7 @@
     document.documentElement.dir = getTextDirection(locale);
   }
 
-  async function accept(values: { token: string; user_id: string }): Promise<void> {
+  async function accept(values: { token: string; email: string }): Promise<void> {
     try {
       const response = await acceptInvitation({ body: values });
       if (response.error) throw new Error(extractErrorMessage(response.error, copy.invalidInvitation));
@@ -60,7 +60,7 @@
     {#if done}
       <Button class="mt-[10px] w-full" href="/login"><Check size={16} /> {copy.continue}</Button>
     {:else}
-      <InvitationAcceptanceForm {token} {userId} onSubmit={accept} />
+      <InvitationAcceptanceForm {token} {email} onSubmit={accept} />
     {/if}
     <div class="mt-5 border-t border-border pt-[15px] text-center text-[10px] text-muted-foreground"><Link class="font-medium" href="/login">{copy.back}</Link></div>
   </Card>

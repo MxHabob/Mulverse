@@ -6,7 +6,8 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::application::rbac::{
-    CreateRoleRequest, InviteMemberRequest, InviteMemberResponse, UpdateRoleRequest,
+    AssignMemberRoleRequest, CreateRoleRequest, InviteMemberRequest, InviteMemberResponse,
+    UpdateRoleRequest,
 };
 use crate::domain::rbac::{CustomerMembership, Permission, Role};
 use crate::error::Result;
@@ -15,7 +16,7 @@ use crate::http::state::AppState;
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct AcceptInvitationRequest {
     pub token: String,
-    pub user_id: Uuid,
+    pub email: String,
 }
 
 #[utoipa::path(
@@ -144,6 +145,81 @@ pub async fn list_members(
 }
 
 #[utoipa::path(
+    get,
+    path = "/api/v1/admin/customers/{id}/members/{membership_id}/roles",
+    tag = "rbac",
+    params(
+        ("id" = Uuid, Path, description = "Customer ID"),
+        ("membership_id" = Uuid, Path, description = "Membership ID")
+    ),
+    responses(
+        (status = 200, description = "List roles assigned to a customer member", body = Vec<Role>),
+        (status = 404, description = "Membership not found for this customer")
+    )
+)]
+pub async fn list_member_roles(
+    State(state): State<AppState>,
+    Path((customer_id, membership_id)): Path<(Uuid, Uuid)>,
+) -> Result<impl IntoResponse> {
+    let roles = state
+        .rbac_service
+        .list_member_roles(customer_id, membership_id)
+        .await?;
+    Ok(Json(roles))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/customers/{id}/members/{membership_id}/roles",
+    tag = "rbac",
+    params(
+        ("id" = Uuid, Path, description = "Customer ID"),
+        ("membership_id" = Uuid, Path, description = "Membership ID")
+    ),
+    request_body = AssignMemberRoleRequest,
+    responses(
+        (status = 204, description = "Role assigned to customer member"),
+        (status = 404, description = "Membership or role not found for this customer")
+    )
+)]
+pub async fn assign_member_role(
+    State(state): State<AppState>,
+    Path((customer_id, membership_id)): Path<(Uuid, Uuid)>,
+    Json(req): Json<AssignMemberRoleRequest>,
+) -> Result<StatusCode> {
+    state
+        .rbac_service
+        .assign_member_role(customer_id, membership_id, req.role_id)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/customers/{id}/members/{membership_id}/roles/{role_id}",
+    tag = "rbac",
+    params(
+        ("id" = Uuid, Path, description = "Customer ID"),
+        ("membership_id" = Uuid, Path, description = "Membership ID"),
+        ("role_id" = Uuid, Path, description = "Role ID")
+    ),
+    responses(
+        (status = 204, description = "Role removed from customer member"),
+        (status = 404, description = "Membership or role not found for this customer")
+    )
+)]
+pub async fn remove_member_role(
+    State(state): State<AppState>,
+    Path((customer_id, membership_id, role_id)): Path<(Uuid, Uuid, Uuid)>,
+) -> Result<StatusCode> {
+    state
+        .rbac_service
+        .remove_member_role(customer_id, membership_id, role_id)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
     post,
     path = "/api/v1/admin/customers/{id}/invitations",
     tag = "rbac",
@@ -165,6 +241,50 @@ pub async fn invite_member(
 }
 
 #[utoipa::path(
+    get,
+    path = "/api/v1/admin/customers/{id}/invitations",
+    tag = "rbac",
+    params(
+        ("id" = Uuid, Path, description = "Customer ID")
+    ),
+    responses(
+        (status = 200, description = "List customer invitations", body = Vec<crate::domain::rbac::CustomerInvitation>)
+    )
+)]
+pub async fn list_invitations(
+    State(state): State<AppState>,
+    Path(customer_id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    let invitations = state.rbac_service.list_invitations(customer_id).await?;
+    Ok(Json(invitations))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/customers/{id}/invitations/{invitation_id}/revoke",
+    tag = "rbac",
+    params(
+        ("id" = Uuid, Path, description = "Customer ID"),
+        ("invitation_id" = Uuid, Path, description = "Invitation ID")
+    ),
+    responses(
+        (status = 204, description = "Invitation revoked"),
+        (status = 404, description = "Invitation not found for this customer"),
+        (status = 409, description = "Invitation is no longer pending")
+    )
+)]
+pub async fn revoke_invitation(
+    State(state): State<AppState>,
+    Path((customer_id, invitation_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode> {
+    state
+        .rbac_service
+        .revoke_invitation(customer_id, invitation_id)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
     post,
     path = "/api/v1/public/auth/invitations/accept",
     tag = "rbac",
@@ -179,9 +299,10 @@ pub async fn accept_invitation(
     State(state): State<AppState>,
     Json(req): Json<AcceptInvitationRequest>,
 ) -> Result<impl IntoResponse> {
+    let user = state.user_service.get_user_by_email(&req.email).await?;
     let member = state
         .rbac_service
-        .accept_invitation(&req.token, req.user_id)
+        .accept_invitation(&req.token, user.id, &user.email)
         .await?;
     Ok(Json(member))
 }

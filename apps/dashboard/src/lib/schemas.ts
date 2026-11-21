@@ -220,6 +220,15 @@ export const createReleaseSchema = z.object({
 export type CreateReleaseFormValues = z.infer<typeof createReleaseSchema>;
 export type CreateReleaseFormInput = z.input<typeof createReleaseSchema>;
 
+export const artifactUploadSchema = z.object({
+  platform: z.string().trim().min(1, 'Platform is required').regex(/^[a-z0-9][a-z0-9_-]*$/, 'Use lowercase letters, numbers, hyphens, or underscores'),
+  architecture: z.string().trim().min(1, 'Architecture is required').regex(/^[a-z0-9][a-z0-9_-]*$/, 'Use lowercase letters, numbers, hyphens, or underscores'),
+  signature: z.string().optional(),
+});
+
+export type ArtifactUploadFormValues = z.infer<typeof artifactUploadSchema>;
+export type ArtifactUploadFormInput = z.input<typeof artifactUploadSchema>;
+
 export const createCustomerSchema = z.object({
   name: z.string().trim().min(2, 'Customer name is required'),
   slug: z.string().trim().min(2, 'Slug is required').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
@@ -258,6 +267,22 @@ export const inviteMemberSchema = z.object({
 });
 
 export type InviteMemberFormValues = z.infer<typeof inviteMemberSchema>;
+
+export const createCustomerRoleSchema = z.object({
+  name: z.string().trim().min(2, 'Role name must be at least 2 characters'),
+  slug: z.string().trim().min(2, 'Role identifier must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Use lowercase letters, numbers, underscores, dots, or hyphens'),
+  description: z.string().optional(),
+  permission_ids: z.array(z.string().uuid()),
+});
+
+export type CreateCustomerRoleFormValues = z.infer<typeof createCustomerRoleSchema>;
+export type CreateCustomerRoleFormInput = z.input<typeof createCustomerRoleSchema>;
+
+export const assignMemberRoleSchema = z.object({
+  role_id: z.string().uuid(),
+});
+
+export type AssignMemberRoleFormValues = z.infer<typeof assignMemberRoleSchema>;
 
 export const createUserSchema = z.object({
   email: z.string().email('Valid email address is required'),

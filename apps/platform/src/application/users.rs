@@ -198,6 +198,14 @@ impl UserService {
             .ok_or_else(|| AppError::not_found("User", id.to_string()))
     }
 
+    pub async fn get_user_by_email(&self, email: &str) -> Result<User> {
+        let email = email.trim().to_lowercase();
+        self.user_repo
+            .find_by_email(&email)
+            .await?
+            .ok_or_else(|| AppError::not_found("User", email))
+    }
+
     pub async fn list_users(&self, limit: Option<i64>, offset: Option<i64>) -> Result<Vec<User>> {
         self.user_repo
             .list_all(limit.unwrap_or(50), offset.unwrap_or(0))

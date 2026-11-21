@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { CircleAlert, ClipboardList, Download, Plus, RefreshCw, Users } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
@@ -27,6 +28,8 @@
     suspendLicenseMutationOptions,
     revokeLicenseMutationOptions,
     renewLicenseMutationOptions,
+    publishReleaseMutationOptions,
+    withdrawReleaseMutationOptions,
     type ResourceCreateOptions,
     type DashboardRecord,
     type DashboardResource,
@@ -40,6 +43,7 @@
   import ResourceDeleteDialog from '#lib/features/resources/resource-delete-dialog.svelte';
   import TrialEditSheet from '#lib/features/resources/trial-edit-sheet.svelte';
   import LicenseEditSheet from '#lib/features/resources/license-edit-sheet.svelte';
+  import ReleaseArtifactsSheet from '#lib/features/resources/release-artifacts-sheet.svelte';
 
   type Column = {
     key: string;
@@ -83,6 +87,8 @@
   const createLimitMutation = createMutation(() => createLimitMutationOptions(queryClient, applicationId));
   const createLicenseMutation = createMutation(() => createLicenseMutationOptions(queryClient));
   const createReleaseMutation = createMutation(() => createReleaseMutationOptions(queryClient, applicationId));
+  const publishReleaseMutation = createMutation(() => publishReleaseMutationOptions(queryClient));
+  const withdrawReleaseMutation = createMutation(() => withdrawReleaseMutationOptions(queryClient));
   const deleteCustomerMutation = createMutation(() =>
     deleteResourceMutationOptions(queryClient, 'customers', applicationId),
   );
@@ -140,6 +146,8 @@
   let trialEditSheetOpen = $state(false);
   let licenseEditTarget = $state<{ id: string } | null>(null);
   let licenseEditSheetOpen = $state(false);
+  let releaseArtifactsTarget = $state<{ id: string; version: string } | null>(null);
+  let releaseArtifactsOpen = $state(false);
   const deletePending = $derived(
     deleteCustomerMutation.isPending || deletePlanMutation.isPending || deleteUserMutation.isPending,
   );
@@ -233,7 +241,7 @@
     };
   });
 
-  const hasRowActions = $derived(Boolean(deletableResource) || resource === 'trials' || resource === 'licenses');
+  const hasRowActions = $derived(Boolean(deletableResource) || resource === 'trials' || resource === 'licenses' || resource === 'releases' || (resource === 'customers' && !applicationId));
   const gridColumns = $derived<GridColumnDef[]>([
     ...pageCopy.columns.map((column) => ({
       id: column.key,
@@ -277,6 +285,32 @@
             id: 'edit',
             icon: 'Pencil',
             label: 'Edit license',
+            variant: 'ghost' as const,
+          }] : []),
+          ...(resource === 'releases' ? [
+            {
+              id: 'artifacts',
+              icon: 'Package',
+              label: m.dashboard_release_artifacts(),
+              variant: 'ghost' as const,
+            },
+            {
+              id: 'publish',
+              icon: 'Upload',
+              label: m.dashboard_publish_release(),
+              variant: 'ghost' as const,
+            },
+            {
+              id: 'withdraw',
+              icon: 'Ban',
+              label: m.dashboard_withdraw_release(),
+              variant: 'destructive' as const,
+            },
+          ] : []),
+          ...(resource === 'customers' && !applicationId ? [{
+            id: 'access',
+            icon: 'Shield',
+            label: m.dashboard_customer_access(),
             variant: 'ghost' as const,
           }] : []),
           ...(resource === 'plans' ? [{
@@ -342,6 +376,37 @@
     const id = textValue(event.row.id);
     if (!id) {
       dashboard.notify('Cannot act on a record without an ID.', 'error');
+      return;
+    }
+    if (resource === 'customers' && !applicationId && event.actionId === 'access') {
+      void goto(`/customers/${encodeURIComponent(id)}/access`);
+      return;
+    }
+    if (resource === 'releases') {
+      if (event.actionId === 'artifacts') {
+        releaseArtifactsTarget = { id, version: textValue(event.row.version) };
+        releaseArtifactsOpen = true;
+        return;
+      }
+      const status = textValue(event.row.status);
+      void (async () => {
+        try {
+          if (event.actionId === 'publish' && status === 'draft') {
+            await publishReleaseMutation.mutateAsync(id);
+            dashboard.notify(m.dashboard_release_published(), 'success');
+          } else if (event.actionId === 'withdraw' && status === 'published') {
+            await withdrawReleaseMutation.mutateAsync(id);
+            dashboard.notify(m.dashboard_release_withdrawn(), 'success');
+          } else {
+            dashboard.notify(m.dashboard_release_action_invalid(), 'error');
+          }
+        } catch (reason) {
+          dashboard.notify(
+            reason instanceof Error ? reason.message : m.dashboard_release_action_failed(),
+            'error',
+          );
+        }
+      })();
       return;
     }
     if (resource === 'trials' && event.actionId === 'edit') {
@@ -738,6 +803,18 @@
     plan={planSheetMode === 'edit' ? planDetailsQuery.data : undefined}
     onSubmit={createResource}
     onClose={closeCreateSheet}
+  />
+{/if}
+
+{#if releaseArtifactsTarget}
+  <ReleaseArtifactsSheet
+    bind:open={releaseArtifactsOpen}
+    releaseId={releaseArtifactsTarget.id}
+    version={releaseArtifactsTarget.version}
+    onClose={() => {
+      releaseArtifactsOpen = false;
+      releaseArtifactsTarget = null;
+    }}
   />
 {/if}
 

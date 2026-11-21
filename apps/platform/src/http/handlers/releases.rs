@@ -16,6 +16,32 @@ use crate::error::Result;
 use crate::http::middleware::auth::ReleaseAutomationAuth;
 use crate::http::state::AppState;
 
+fn decode_file_name_header(encoded: &str) -> Result<String> {
+    let bytes = encoded.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' {
+            let hex = bytes
+                .get(index + 1..index + 3)
+                .ok_or_else(|| crate::error::AppError::validation("Invalid x-file-name header"))?;
+            let hex = std::str::from_utf8(hex)
+                .map_err(|_| crate::error::AppError::validation("Invalid x-file-name header"))?;
+            decoded.push(
+                u8::from_str_radix(hex, 16).map_err(|_| {
+                    crate::error::AppError::validation("Invalid x-file-name header")
+                })?,
+            );
+            index += 3;
+        } else {
+            decoded.push(bytes[index]);
+            index += 1;
+        }
+    }
+    String::from_utf8(decoded)
+        .map_err(|_| crate::error::AppError::validation("Invalid UTF-8 x-file-name header"))
+}
+
 #[utoipa::path(
     get,
     path = "/api/v1/admin/applications/{application_id}/channels",
@@ -230,8 +256,8 @@ pub async fn list_artifacts(
         ("id" = Uuid, Path, description = "Release ID"),
         ("platform" = String, Path, description = "Target platform"),
         ("architecture" = String, Path, description = "Target architecture"),
-        ("x-file-name" = String, Header, description = "Artifact file name"),
-        ("x-checksum-sha256" = String, Header, description = "Expected SHA-256"),
+        ("x-file-name" = String, Header, description = "URL-encoded UTF-8 artifact file name"),
+        ("x-checksum-sha256" = Option<String>, Header, description = "Optional expected SHA-256"),
         ("x-signature-base64" = String, Header, description = "Base64-encoded Tauri signature")
     ),
     request_body(content = String, content_type = "application/octet-stream"),
@@ -247,18 +273,28 @@ pub async fn upload_artifact(
     headers: HeaderMap,
     body: Body,
 ) -> crate::error::Result<impl IntoResponse> {
-    let file_name = headers
+    let encoded_file_name = headers
         .get("x-file-name")
         .and_then(|value| value.to_str().ok())
         .ok_or_else(|| crate::error::AppError::validation("Missing x-file-name header"))?;
+    let file_name = decode_file_name_header(encoded_file_name)?;
     let expected_checksum = headers
         .get("x-checksum-sha256")
-        .and_then(|value| value.to_str().ok())
-        .map(str::to_ascii_lowercase)
-        .filter(|value| value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit()))
-        .ok_or_else(|| {
-            crate::error::AppError::validation("Missing or invalid x-checksum-sha256 header")
-        })?;
+        .map(|value| {
+            let checksum = value
+                .to_str()
+                .map_err(|_| {
+                    crate::error::AppError::validation("Invalid x-checksum-sha256 header")
+                })?
+                .to_ascii_lowercase();
+            if checksum.len() != 64 || !checksum.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                return Err(crate::error::AppError::validation(
+                    "Invalid x-checksum-sha256 header",
+                ));
+            }
+            Ok(checksum)
+        })
+        .transpose()?;
     let signature = headers
         .get("x-signature-base64")
         .map(|value| {
@@ -273,9 +309,14 @@ pub async fn upload_artifact(
         })
         .transpose()?;
 
-    let (storage_path, file_size_bytes, checksum_sha256) =
-        state.storage_service.save_artifact(file_name, body).await?;
-    if checksum_sha256 != expected_checksum {
+    let (storage_path, file_size_bytes, checksum_sha256) = state
+        .storage_service
+        .save_artifact(&file_name, body)
+        .await?;
+    if expected_checksum
+        .as_deref()
+        .is_some_and(|expected| checksum_sha256 != expected)
+    {
         state.storage_service.delete_artifact(&storage_path).await?;
         return Err(crate::error::AppError::validation(
             "Uploaded artifact checksum does not match x-checksum-sha256",
@@ -284,7 +325,7 @@ pub async fn upload_artifact(
     let request = CreateArtifactRequest {
         platform,
         architecture,
-        file_name: file_name.to_string(),
+        file_name,
         storage_path: storage_path.clone(),
         checksum_sha256,
         signature,
@@ -314,5 +355,25 @@ pub async fn upload_artifact(
             }
             Err(error)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_file_name_header;
+
+    #[test]
+    fn decodes_url_encoded_unicode_artifact_names() {
+        assert_eq!(
+            decode_file_name_header("%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1.zip").unwrap(),
+            "الإصدار.zip"
+        );
+    }
+
+    #[test]
+    fn rejects_malformed_encoded_artifact_names() {
+        assert!(decode_file_name_header("artifact%2").is_err());
+        assert!(decode_file_name_header("artifact%GG.zip").is_err());
+        assert!(decode_file_name_header("%FF.zip").is_err());
     }
 }

@@ -273,6 +273,18 @@ impl RbacRepository for PgRbacRepository {
             .map(membership_into_domain))
     }
 
+    async fn find_membership_by_id(
+        &self,
+        membership_id: Uuid,
+    ) -> Result<Option<CustomerMembership>> {
+        Ok(
+            customer_memberships::Entity::find_by_id(membership_id.to_string())
+                .one(&self.db)
+                .await?
+                .map(membership_into_domain),
+        )
+    }
+
     async fn list_members_by_customer(&self, customer_id: Uuid) -> Result<Vec<CustomerMembership>> {
         let rows = customer_memberships::Entity::find()
             .filter(customer_memberships::Column::CustomerId.eq(customer_id.to_string()))
@@ -297,6 +309,15 @@ impl RbacRepository for PgRbacRepository {
         )
         .exec(&self.db)
         .await?;
+        Ok(())
+    }
+
+    async fn remove_role_from_membership(&self, membership_id: Uuid, role_id: Uuid) -> Result<()> {
+        membership_roles::Entity::delete_many()
+            .filter(membership_roles::Column::MembershipId.eq(membership_id.to_string()))
+            .filter(membership_roles::Column::RoleId.eq(role_id.to_string()))
+            .exec(&self.db)
+            .await?;
         Ok(())
     }
 
@@ -426,6 +447,18 @@ impl RbacRepository for PgRbacRepository {
         Ok(())
     }
 
+    async fn find_invitation_by_id(
+        &self,
+        invitation_id: Uuid,
+    ) -> Result<Option<CustomerInvitation>> {
+        Ok(
+            customer_invitations::Entity::find_by_id(invitation_id.to_string())
+                .one(&self.db)
+                .await?
+                .map(invitation_into_domain),
+        )
+    }
+
     async fn find_invitation_by_token_hash(
         &self,
         token_hash: &str,
@@ -435,6 +468,18 @@ impl RbacRepository for PgRbacRepository {
             .one(&self.db)
             .await?
             .map(invitation_into_domain))
+    }
+
+    async fn list_invitations_by_customer(
+        &self,
+        customer_id: Uuid,
+    ) -> Result<Vec<CustomerInvitation>> {
+        let rows = customer_invitations::Entity::find()
+            .filter(customer_invitations::Column::CustomerId.eq(customer_id.to_string()))
+            .order_by_desc(customer_invitations::Column::CreatedAt)
+            .all(&self.db)
+            .await?;
+        Ok(rows.into_iter().map(invitation_into_domain).collect())
     }
 
     async fn update_invitation(&self, inv: &CustomerInvitation) -> Result<()> {

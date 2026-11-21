@@ -4,6 +4,7 @@ import {
   createCompanyEmployee,
   createChannel,
   createCustomer,
+  createCustomerRole,
   createEntitlement,
   createLimit,
   createLicense,
@@ -14,6 +15,7 @@ import {
   deleteCustomer,
   deletePlan,
   deleteUser,
+  deleteRole,
   generateKey,
   getApplicationDashboard,
   getActivePublicKey,
@@ -28,6 +30,11 @@ import {
   listCompanyDepartments,
   listCompanyEmployees,
   listCustomers,
+  getCustomer,
+  listMembers,
+  listInvitations,
+  listCustomerRoles,
+  listPermissions,
   listApplicationCustomers,
   listKeysByApplication,
   listLicensesByApplication,
@@ -40,13 +47,22 @@ import {
   listActivationsByLicense,
   listRecentAudit,
   listReleases,
+  listArtifacts,
   listTrialDevices,
   listUsers,
+  inviteMember,
+  revokeInvitation,
+  listMemberRoles,
+  assignMemberRole,
+  removeMemberRole,
+  publishRelease,
+  withdrawRelease,
   updateApplication,
   updateCustomer,
   updateKey,
   updateLicense,
   updatePlan,
+  updateRole,
   updateTrialDeviceCustomer,
   updateTrialDeviceStatus,
   updateUser,
@@ -68,8 +84,16 @@ import {
   type License,
   type LicenseDetails,
   type Release,
+  type ReleaseArtifact,
   type TrialDeviceDto,
   type User,
+  type Role,
+  type Permission,
+  type CustomerMembership,
+  type CustomerInvitation,
+  type InviteMemberRequest,
+  type CreateRoleRequest,
+  type UpdateRoleRequest,
   type GenerateKeyRequest,
   type GeneratedKeyResponse,
   type RevokeKeyRequest,
@@ -140,6 +164,10 @@ export const dashboardQueryKeys = {
     ['dashboard', 'resource-create-options', resource, applicationId] as const,
   licenseDetails: (id: string) => ['dashboard', 'licenses', id] as const,
   planDetails: (id: string) => ['dashboard', 'plans', id] as const,
+  releaseArtifacts: (id: string) => ['dashboard', 'releases', id, 'artifacts'] as const,
+  customerAccess: (id: string) => ['dashboard', 'customers', id, 'access'] as const,
+  membershipRoles: (customerId: string, membershipId: string) =>
+    ['dashboard', 'customers', customerId, 'members', membershipId, 'roles'] as const,
 };
 
 async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>, label: string): Promise<T> {
@@ -147,6 +175,11 @@ async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>, label:
   if (response.error) throw new Error(extractErrorMessage(response.error, label));
   if (response.data === undefined) throw new Error(label);
   return response.data;
+}
+
+async function expectSuccess(request: Promise<{ error?: unknown }>, label: string): Promise<void> {
+  const response = await request;
+  if (response.error) throw new Error(extractErrorMessage(response.error, label));
 }
 
 function records<T extends object>(items: T[]): DashboardRecord[] {
@@ -321,6 +354,55 @@ export function resourceQueryOptions(
       ? dashboardQueryKeys.instanceResource(resource, applicationId, instanceId)
       : dashboardQueryKeys.resource(resource, applicationId),
     queryFn: () => fetchResource(resource, applicationId, instanceId),
+  });
+}
+
+export function releaseArtifactsQueryOptions(releaseId: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.releaseArtifacts(releaseId),
+    queryFn: () => unwrap<ReleaseArtifact[]>(
+      listArtifacts({ path: { id: releaseId } }),
+      'Could not load release artifacts.',
+    ),
+    enabled: Boolean(releaseId),
+  });
+}
+
+export type CustomerAccessData = {
+  customer: Customer;
+  members: CustomerMembership[];
+  invitations: CustomerInvitation[];
+  roles: Role[];
+  permissions: Permission[];
+  users: User[];
+};
+
+export function customerAccessQueryOptions(customerId: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.customerAccess(customerId),
+    enabled: Boolean(customerId),
+    queryFn: async (): Promise<CustomerAccessData> => {
+      const [customer, members, invitations, roles, permissions, users] = await Promise.all([
+        unwrap<Customer>(getCustomer({ path: { id: customerId } }), 'Could not load customer.'),
+        unwrap<CustomerMembership[]>(listMembers({ path: { id: customerId } }), 'Could not load customer members.'),
+        unwrap<CustomerInvitation[]>(listInvitations({ path: { id: customerId } }), 'Could not load customer invitations.'),
+        unwrap<Role[]>(listCustomerRoles({ path: { id: customerId } }), 'Could not load customer roles.'),
+        unwrap<Permission[]>(listPermissions({}), 'Could not load available permissions.'),
+        unwrap<User[]>(listUsers({ query: { limit: 500, offset: 0 } }), 'Could not load users.'),
+      ]);
+      return { customer, members, invitations, roles, permissions, users };
+    },
+  });
+}
+
+export function membershipRolesQueryOptions(customerId: string, membershipId: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.membershipRoles(customerId, membershipId),
+    enabled: Boolean(customerId && membershipId),
+    queryFn: () => unwrap<Role[]>(
+      listMemberRoles({ path: { id: customerId, membership_id: membershipId } }),
+      'Could not load member roles.',
+    ),
   });
 }
 
@@ -915,6 +997,105 @@ export function createLimitMutationOptions(queryClient: QueryClient, application
   };
 }
 
+export function createCustomerRoleMutationOptions(queryClient: QueryClient, customerId: string) {
+  return {
+    mutationFn: (input: CreateRoleRequest) => unwrap<Role>(
+      createCustomerRole({ path: { id: customerId }, body: input }),
+      'Could not create customer role.',
+    ),
+    onSuccess: () => queryClient.invalidateQueries({
+      queryKey: dashboardQueryKeys.customerAccess(customerId),
+    }),
+  };
+}
+
+export function updateCustomerRoleMutationOptions(queryClient: QueryClient, customerId: string) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateRoleRequest }) => unwrap<Role>(
+      updateRole({ path: { id: customerId, role_id: id }, body: input }),
+      'Could not update customer role.',
+    ),
+    onSuccess: () => queryClient.invalidateQueries({
+      queryKey: dashboardQueryKeys.customerAccess(customerId),
+    }),
+  };
+}
+
+export function deleteCustomerRoleMutationOptions(queryClient: QueryClient, customerId: string) {
+  return {
+    mutationFn: (roleId: string) => expectSuccess(
+      deleteRole({ path: { id: customerId, role_id: roleId } }),
+      'Could not delete customer role.',
+    ),
+    onSuccess: () => queryClient.invalidateQueries({
+      queryKey: dashboardQueryKeys.customerAccess(customerId),
+    }),
+  };
+}
+
+export function inviteCustomerMemberMutationOptions(queryClient: QueryClient, customerId: string) {
+  return {
+    mutationFn: (input: InviteMemberRequest) => unwrap(
+      inviteMember({ path: { id: customerId }, body: input }),
+      'Could not invite customer member.',
+    ),
+    onSuccess: () => queryClient.invalidateQueries({
+      queryKey: dashboardQueryKeys.customerAccess(customerId),
+    }),
+  };
+}
+
+export function revokeCustomerInvitationMutationOptions(queryClient: QueryClient, customerId: string) {
+  return {
+    mutationFn: (invitationId: string) => expectSuccess(
+      revokeInvitation({ path: { id: customerId, invitation_id: invitationId } }),
+      'Could not revoke customer invitation.',
+    ),
+    onSuccess: () => queryClient.invalidateQueries({
+      queryKey: dashboardQueryKeys.customerAccess(customerId),
+    }),
+  };
+}
+
+export function assignMemberRoleMutationOptions(queryClient: QueryClient, customerId: string) {
+  return {
+    mutationFn: ({
+      membershipId,
+      roleId,
+    }: { membershipId: string; roleId: string }) => expectSuccess(
+      assignMemberRole({
+        path: { id: customerId, membership_id: membershipId },
+        body: { role_id: roleId },
+      }),
+      'Could not assign role to member.',
+    ),
+    onSuccess: (_data: unknown, variables: { membershipId: string }) => {
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.membershipRoles(customerId, variables.membershipId),
+      });
+    },
+  };
+}
+
+export function removeMemberRoleMutationOptions(queryClient: QueryClient, customerId: string) {
+  return {
+    mutationFn: ({
+      membershipId,
+      roleId,
+    }: { membershipId: string; roleId: string }) => expectSuccess(
+      removeMemberRole({
+        path: { id: customerId, membership_id: membershipId, role_id: roleId },
+      }),
+      'Could not remove role from member.',
+    ),
+    onSuccess: (_data: unknown, variables: { membershipId: string }) => {
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.membershipRoles(customerId, variables.membershipId),
+      });
+    },
+  };
+}
+
 export function updatePlanMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: ({ id, input }: { id: string; input: UpdatePlanRequest }) =>
@@ -933,6 +1114,26 @@ export function createLicenseMutationOptions(queryClient: QueryClient) {
 export function createReleaseMutationOptions(queryClient: QueryClient, applicationId: string) {
   return {
     mutationFn: (input: CreateReleaseRequest) => createReleaseRecord(applicationId, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function publishReleaseMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) => unwrap(
+      publishRelease({ path: { id } }),
+      'Could not publish release.',
+    ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function withdrawReleaseMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) => unwrap(
+      withdrawRelease({ path: { id } }),
+      'Could not withdraw release.',
+    ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
