@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Link } from '@mulverse/ui/components/ui/link';
   import { m } from '#lib/paraglide/messages.js';
-  import type { DashboardLocale } from '#lib/dashboard-context.js';
+  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
   import { resolveDashboardResource } from '#lib/routes.js';
 
   type Props = {

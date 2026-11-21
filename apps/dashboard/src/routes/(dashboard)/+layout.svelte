@@ -4,9 +4,9 @@
   import { page } from '$app/state';
   import { createQuery } from '@tanstack/svelte-query';
   import type { LayoutProps } from './$types';
-  import DashboardShell from '#lib/components/layout/dashboard-shell.svelte';
-  import { createDashboardController } from '#lib/dashboard-controller.svelte.js';
-  import { DASHBOARD_CONTEXT } from '#lib/dashboard-context.js';
+  import DashboardShell from '#lib/shell/dashboard-shell.svelte';
+  import { createDashboardController } from '#lib/core/dashboard-controller.svelte.js';
+  import { DASHBOARD_CONTEXT } from '#lib/core/dashboard-context.js';
   import { applicationInstancesQueryOptions } from '#lib/queries.js';
   import { resolveDashboardResource, resolveDashboardTitle } from '#lib/routes.js';
 

@@ -5,11 +5,11 @@
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardContent } from '@mulverse/ui/components/ui/card';
   import { Toaster } from '@mulverse/ui/components/ui/toast';
-  import CreateDialog from '#lib/components/common/create-dialog.svelte';
-  import Topbar from '#lib/components/layout/topbar.svelte';
-  import DashboardNavigation from '#lib/components/layout/dashboard-navigation.svelte';
+  import CreateEntitySheet from '#lib/features/entities/create-entity-sheet.svelte';
+  import Topbar from '#lib/shell/topbar.svelte';
+  import DashboardNavigation from '#lib/shell/dashboard-navigation.svelte';
   import { m } from '#lib/paraglide/messages.js';
-  import { DASHBOARD_CONTEXT, type DashboardContext, type DashboardState } from '#lib/dashboard-context.js';
+  import { DASHBOARD_CONTEXT, type DashboardContext, type DashboardState } from '#lib/core/dashboard-context.js';
   import type { ApplicationInstance, DashboardRecord } from '#lib/queries.js';
   import { getContext } from 'svelte';
 
@@ -100,7 +100,7 @@
       {/key}
     </main>
 
-    <CreateDialog
+    <CreateEntitySheet
       bind:open={state.createOpen}
       kind={state.createKind}
       locale={state.locale.current}

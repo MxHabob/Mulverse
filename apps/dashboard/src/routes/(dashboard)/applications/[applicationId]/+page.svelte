@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ApplicationOverviewPage from '#lib/components/pages/application-overview-page.svelte';
+  import ApplicationOverviewPage from '#lib/features/applications/application-overview-page.svelte';
 </script>
 
 <ApplicationOverviewPage />

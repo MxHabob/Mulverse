@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import ResourceListPage from '#lib/components/pages/resource-list-page.svelte';
+  import ResourceListPage from '#lib/features/resources/resource-list-page.svelte';
 
   const applicationId = $derived(page.params.applicationId ?? '');
   const columns = [

@@ -12,7 +12,7 @@
     type DashboardRecord,
     type DashboardResource,
   } from '#lib/queries.js';
-  import { DASHBOARD_CONTEXT, type DashboardContext, type CreateKind } from '#lib/dashboard-context.js';
+  import { DASHBOARD_CONTEXT, type DashboardContext, type CreateKind } from '#lib/core/dashboard-context.js';
   import { getContext } from 'svelte';
 
   type Column = {

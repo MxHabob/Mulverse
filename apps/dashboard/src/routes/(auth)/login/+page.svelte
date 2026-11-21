@@ -1,5 +1,5 @@
 <script lang="ts">
-  import LoginPage from '#lib/components/pages/login-page.svelte';
+  import LoginPage from '#lib/features/auth/login-page.svelte';
 </script>
 
 <LoginPage />

@@ -10,7 +10,7 @@
     SelectTrigger,
   } from '@mulverse/ui/components/ui/select';
   import { m } from '#lib/paraglide/messages.js';
-  import type { DashboardLocale } from '#lib/dashboard-context.js';
+  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
   import type { ApplicationInstance, DashboardRecord } from '#lib/queries.js';
 
   type Props = {

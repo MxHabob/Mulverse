@@ -9,8 +9,8 @@ import {
   dashboardQueryKeys,
   platformConnectionMutationOptions,
   type DashboardRecord,
-} from './queries';
-import { m } from './paraglide/messages.js';
+} from '../queries';
+import { m } from '../paraglide/messages.js';
 import { DASHBOARD_CONTEXT, type DashboardContext, type DashboardLocale } from './dashboard-context';
 
 export function createDashboardController() {

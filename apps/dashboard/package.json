@@ -23,6 +23,7 @@
     "@mulverse/svelte-grid": "workspace:*",
     "@mulverse/ui": "workspace:*",
     "@sveltejs/kit": "^3.0.0",
+    "@tanstack/svelte-form": "^1.33.5",
     "@tanstack/svelte-query": "^6.4.5",
     "svelte": "^5.57.2",
     "zod": "^3.24.2"

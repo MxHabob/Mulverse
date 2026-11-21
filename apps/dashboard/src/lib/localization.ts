@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
-import type { DashboardLocale } from './dashboard-context';
+import type { DashboardLocale } from './core/dashboard-context';
 
 export function translateStatus(value: string, locale: DashboardLocale): string {
   locale;

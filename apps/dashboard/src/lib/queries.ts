@@ -231,6 +231,17 @@ export function resourceQueryOptions(
   });
 }
 
+export function applicationKeysQueryOptions(applicationId: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.resource('keys', applicationId),
+    queryFn: () => unwrap<ApplicationKeyView[]>(
+      listKeysByApplication({ path: { application_id: applicationId } }),
+      'Could not load application keys.',
+    ),
+    enabled: Boolean(applicationId),
+  });
+}
+
 export type ApplicationOverviewData = ApplicationDashboard;
 
 async function fetchApplicationOverview(

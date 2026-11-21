@@ -1,15 +1,13 @@
 <script lang="ts">
   import { createQuery } from '@tanstack/svelte-query';
-  import { ArrowUpRight, Box, Plus } from '@lucide/svelte';
+  import { Box, Plus } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Link } from '@mulverse/ui/components/ui/link';
+  import { Card, CardTitle } from '@mulverse/ui/components/ui/card';
   import { m } from '#lib/paraglide/messages.js';
-  import { translateStatus } from '#lib/localization.js';
   import { getContext } from 'svelte';
   import { applicationDashboardsQueryOptions } from '#lib/queries.js';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/dashboard-context.js';
+  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
+  import ApplicationCard from '#lib/features/applications/application-card.svelte';
 
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
   const copy = $derived.by(() => {
@@ -38,18 +36,13 @@
       ? applicationsQuery.error.message
       : applicationsQuery.isError ? copy.couldNotLoad : '',
   );
-
-  function display(value: unknown): string {
-    return typeof value === 'string' ? value : '';
-  }
-
-  function formatUpdatedAt(value: unknown): string {
-    if (typeof value !== 'string') return '';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '';
-    const locale = dashboard.state.locale.current === 'ar' ? 'ar' : 'en';
-    return `${copy.updated} ${date.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })}`;
-  }
+  const cardLabels = $derived({
+    active: copy.active,
+    updated: copy.updated,
+    customers: copy.customers,
+    plans: copy.plans,
+    licenses: copy.licenses,
+  });
 
   function load(): void {
     void applicationsQuery.refetch();
@@ -82,41 +75,11 @@
 {:else}
   <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,288px))] gap-3.5 max-[600px]:grid-cols-1">
     {#each applications as summary (summary.application.id)}
-      {@const application = summary.application}
-      <Link
-        class="group block rounded-xl no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring hover:no-underline"
-        variant="secondary"
-        href={`/applications/${encodeURIComponent(application.id)}`}
-      >
-        <Card class="min-h-[216px] gap-0 border-border bg-card">
-          <CardHeader class="flex min-h-[58px] grid-cols-[auto_1fr_auto] items-center gap-2.5">
-            <span class="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-muted-foreground"><Box size={17} /></span>
-            <code class="min-w-0 truncate font-mono text-[11px] text-muted-foreground">{display(application.stable_key) || display(application.slug)}</code>
-            <ArrowUpRight size={16} class="text-muted-foreground" />
-          </CardHeader>
-          <CardContent class="flex-1 pt-4">
-            <div class="flex items-center justify-between gap-2">
-              <CardTitle class="truncate text-[15px] font-semibold">{display(application.name)}</CardTitle>
-              <Badge variant={application.status === 'active' ? 'default' : 'secondary'}>{display(application.status) ? translateStatus(display(application.status), dashboard.state.locale.current) : copy.active}</Badge>
-            </div>
-            <div class="mt-5 grid grid-cols-3 gap-2 border-t border-border pt-3">
-              <div class="min-w-0">
-                <span class="block truncate text-[10px] text-muted-foreground">{copy.customers}</span>
-                <strong class="mt-1 block text-sm font-semibold">{summary.metrics.customers}</strong>
-              </div>
-              <div class="min-w-0">
-                <span class="block truncate text-[10px] text-muted-foreground">{copy.plans}</span>
-                <strong class="mt-1 block text-sm font-semibold">{summary.metrics.plans}</strong>
-              </div>
-              <div class="min-w-0">
-                <span class="block truncate text-[10px] text-muted-foreground">{copy.licenses}</span>
-                <strong class="mt-1 block text-sm font-semibold">{summary.metrics.licenses}</strong>
-              </div>
-            </div>
-          </CardContent>
-          <CardFooter class="min-h-10 text-[11px] text-muted-foreground">{formatUpdatedAt(application.updated_at)}</CardFooter>
-        </Card>
-      </Link>
+      <ApplicationCard
+        {summary}
+        locale={dashboard.state.locale.current}
+        labels={cardLabels}
+      />
     {/each}
   </div>
 {/if}

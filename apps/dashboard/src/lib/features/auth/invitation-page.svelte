@@ -1,33 +1,26 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { Check, KeyRound } from '@lucide/svelte';
+  import { Check } from '@lucide/svelte';
   import { acceptInvitation } from '@mulverse/sdk';
   import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
   import { Card } from '@mulverse/ui/components/ui/card';
-  import { Label } from '@mulverse/ui/components/ui/label';
   import { Link } from '@mulverse/ui/components/ui/link';
   import { extractErrorMessage } from '#lib/api.js';
   import { m } from '#lib/paraglide/messages.js';
   import { getLocale, getTextDirection, setLocale } from '#lib/paraglide/runtime.js';
-  import type { DashboardLocale } from '#lib/dashboard-context.js';
+  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
+  import InvitationAcceptanceForm from '#lib/features/auth/invitation-acceptance-form.svelte';
 
   let locale = $state(getLocale() as DashboardLocale);
-  let token = $state(page.url.searchParams.get('token') ?? '');
-  let userId = $state(page.url.searchParams.get('user_id') ?? '');
-  let error = $state('');
+  const token = page.url.searchParams.get('token') ?? '';
+  const userId = page.url.searchParams.get('user_id') ?? '';
   let done = $state(false);
-  let pending = $state(false);
   const copy = $derived.by(() => {
     locale;
     return {
       title: done ? m.dashboard_invitation_accepted() : m.dashboard_accept_invitation(),
       description: done ? m.dashboard_invitation_description() : m.dashboard_invitation_details(),
       workspaceAccess: m.dashboard_workspace_access(),
-      token: m.dashboard_invitation_token(),
-      assignedUserId: m.dashboard_assigned_user_id(),
-      activate: m.dashboard_activate_account(),
-      validating: m.dashboard_validating_invitation(),
       continue: m.dashboard_continue_to_sign_in(),
       back: m.dashboard_back_to_sign_in(),
       platform: m.dashboard_platform_brand(),
@@ -45,18 +38,13 @@
     document.documentElement.dir = getTextDirection(locale);
   }
 
-  async function submit(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    pending = true;
-    error = '';
+  async function accept(values: { token: string; user_id: string }): Promise<void> {
     try {
-      const response = await acceptInvitation({ body: { token: token.trim(), user_id: userId.trim() } });
+      const response = await acceptInvitation({ body: values });
       if (response.error) throw new Error(extractErrorMessage(response.error, copy.invalidInvitation));
       done = true;
     } catch (reason) {
-      error = extractErrorMessage(reason, copy.invitationError);
-    } finally {
-      pending = false;
+      throw new Error(extractErrorMessage(reason, copy.invitationError));
     }
   }
 </script>
@@ -69,17 +57,10 @@
     <div class="text-[9px] font-semibold tracking-[0.1em] text-primary">{done ? copy.workspaceAccess : copy.platform}</div>
     <h1 class="mt-2.5 mb-[5px] text-[21px] font-semibold tracking-[-0.035em] rtl:tracking-normal">{copy.title}</h1>
     <p class="mt-0 mb-[22px] text-[11px] text-muted-foreground">{copy.description}</p>
-    {#if error}<div class="mb-3 rounded-md border border-destructive/25 bg-destructive/5 px-2.5 py-[9px] text-[11px] leading-[1.45] text-destructive" role="alert">{error}</div>{/if}
     {#if done}
       <Button class="mt-[10px] w-full" href="/login"><Check size={16} /> {copy.continue}</Button>
     {:else}
-      <form class="grid gap-2" onsubmit={submit}>
-        <Label class="mt-[5px] block text-[11px] font-medium text-foreground" for="invite-token">{copy.token}</Label>
-        <div class="relative flex items-center"><KeyRound class="absolute start-[10px] z-[1] text-muted-foreground" size={15} /><Input class="ps-[33px]" id="invite-token" required bind:value={token} placeholder={copy.token} /></div>
-        <Label class="mt-[5px] block text-[11px] font-medium text-foreground" for="user-id">{copy.assignedUserId}</Label>
-        <Input id="user-id" required bind:value={userId} placeholder={copy.assignedUserId} />
-        <Button class="mt-[10px] w-full" type="submit" loading={pending} loadingLabel={copy.validating}>{copy.activate}</Button>
-      </form>
+      <InvitationAcceptanceForm {token} {userId} onSubmit={accept} />
     {/if}
     <div class="mt-5 border-t border-border pt-[15px] text-center text-[10px] text-muted-foreground"><Link class="font-medium" href="/login">{copy.back}</Link></div>
   </Card>

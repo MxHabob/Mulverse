@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
 export const createApplicationSchema = z.object({
-  name: z.string().min(2, 'Application name must be at least 2 characters'),
-  slug: z.string().min(2, 'Slug must be at least 2 characters').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
-  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[A-Za-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
+  name: z.string().trim().min(2, 'Application name must be at least 2 characters'),
+  slug: z.string().trim().min(2, 'Slug must be at least 2 characters').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
+  stable_key: z.string().trim().min(2, 'Stable key must be at least 2 characters').regex(/^[A-Za-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
   application_type: z.enum(['desktop_application', 'web_application', 'saa_s', 'api', 'service', 'library'] as const),
-  description: z.string().optional(),
+  description: z.string().trim().optional(),
 });
 
 export type CreateApplicationFormValues = z.infer<typeof createApplicationSchema>;
@@ -148,11 +148,35 @@ export const createReleaseSchema = z.object({
 export type CreateReleaseFormValues = z.infer<typeof createReleaseSchema>;
 
 export const createCustomerSchema = z.object({
-  name: z.string().min(2, 'Customer name is required'),
-  slug: z.string().min(2, 'Slug is required').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
+  name: z.string().trim().min(2, 'Customer name is required'),
+  slug: z.string().trim().min(2, 'Slug is required').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
 });
 
 export type CreateCustomerFormValues = z.infer<typeof createCustomerSchema>;
+
+export const createEntityFormSchema = z.object({
+  kind: z.enum(['applications', 'customers'] as const),
+  name: z.string(),
+  slug: z.string(),
+  stable_key: z.string(),
+  description: z.string(),
+}).superRefine((values, context) => {
+  const parsed = values.kind === 'applications'
+    ? createApplicationSchema.safeParse({
+        name: values.name,
+        slug: values.slug,
+        stable_key: values.stable_key,
+        description: values.description || undefined,
+        application_type: 'web_application',
+      })
+    : createCustomerSchema.safeParse({ name: values.name, slug: values.slug });
+
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) context.addIssue(issue);
+  }
+});
+
+export type CreateEntityFormValues = z.infer<typeof createEntityFormSchema>;
 
 export const inviteMemberSchema = z.object({
   email: z.string().email('Valid email address is required'),
@@ -172,3 +196,35 @@ export const createUserSchema = z.object({
 });
 
 export type CreateUserFormValues = z.infer<typeof createUserSchema>;
+
+export const applicationKeyFormSchema = z.object({
+  mode: z.enum(['create', 'edit'] as const),
+  application_id: z.string().min(1, 'Application is required'),
+  key_type: z.enum(['redeemable', 'customer_bound'] as const),
+  issued_to_customer_id: z.string(),
+  edition_id: z.string(),
+  plan_id: z.string(),
+  validity_days: z.number().int().min(1, 'Key validity must be at least one day').max(3650, 'Key validity cannot exceed 3650 days').optional(),
+  license_validity_days: z.number().int().min(1, 'License validity must be at least one day').max(36500, 'License validity cannot exceed 36500 days').optional(),
+  expires_at: z.string(),
+}).superRefine((values, context) => {
+  if (values.mode === 'create' && values.key_type === 'customer_bound' && !values.issued_to_customer_id) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['issued_to_customer_id'],
+      message: 'Select a customer for a customer-bound key',
+    });
+  }
+  if (values.mode === 'edit' && values.expires_at.trim()) {
+    const expiresAt = new Date(values.expires_at).getTime();
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['expires_at'],
+        message: 'Key expiration must be a future date',
+      });
+    }
+  }
+});
+
+export type ApplicationKeyFormValues = z.infer<typeof applicationKeyFormSchema>;

@@ -3,28 +3,25 @@
   import { CircleAlert, Copy, Download, KeyRound, Plus, RefreshCw, X } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardContent, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@mulverse/ui/components/ui/dialog';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
   import { SvelteGrid, type GridActionEvent, type GridColumnDef } from '@mulverse/svelte-grid';
   import { getContext } from 'svelte';
   import { m } from '#lib/paraglide/messages.js';
   import { translateStatus } from '#lib/localization.js';
   import {
-    generateKeySchema,
-    revokeApplicationKeySchema,
-    updateApplicationKeySchema,
+    type ApplicationKeyFormValues,
   } from '#lib/schemas.js';
   import {
     applicationKeyOptionsQueryOptions,
+    applicationKeysQueryOptions,
     generateApplicationKeyMutationOptions,
     resourceQueryOptions,
     revokeApplicationKeyMutationOptions,
     updateApplicationKeyMutationOptions,
     type DashboardRecord,
   } from '#lib/queries.js';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/dashboard-context.js';
+  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
+  import ApplicationKeySheet from '#lib/features/application-keys/application-key-sheet.svelte';
+  import RevokeApplicationKeyDialog from '#lib/features/application-keys/revoke-application-key-dialog.svelte';
 
   type Props = {
     applicationId: string;
@@ -37,7 +34,7 @@
   let showForm = $state(false);
   let formMode = $state<FormMode>('create');
   let editingKeyId = $state('');
-  const keyQuery = createQuery(() => resourceQueryOptions('keys', applicationId));
+  const keyQuery = createQuery(() => applicationKeysQueryOptions(applicationId));
   const keyOptionsQuery = createQuery(() => ({
     ...applicationKeyOptionsQueryOptions(applicationId),
     enabled: showForm && formMode === 'create' && Boolean(applicationId),
@@ -55,7 +52,7 @@
   const revokeMutation = createMutation(() =>
     revokeApplicationKeyMutationOptions(queryClient, applicationId),
   );
-  const rows = $derived(keyQuery.data ?? []);
+  const rows: DashboardRecord[] = $derived((keyQuery.data ?? []).map((row) => ({ ...row })));
   const customers = $derived(customersQuery.data ?? []);
   const options = $derived(keyOptionsQuery.data);
   const isFetching = $derived(keyQuery.isFetching);
@@ -129,27 +126,15 @@
     value: edition.id,
     label: edition.name,
   })));
-  const availablePlans = $derived((options?.plans ?? []).filter((plan) =>
-    !editionId || plan.edition_id === editionId,
-  ));
-  const planItems = $derived(availablePlans.map((plan) => ({
+  const planItems = $derived((options?.plans ?? []).map((plan) => ({
     value: plan.id,
     label: plan.name,
+    edition_id: plan.edition_id,
   })));
-
-  let keyType = $state<'redeemable' | 'customer_bound'>('redeemable');
-  let customerId = $state('');
-  let editionId = $state('');
-  let planId = $state('');
-  let validityDays = $state('');
-  let licenseValidityDays = $state('');
-  let expiresAt = $state('');
-  let formError = $state('');
+  let initialFormValues = $state<Partial<ApplicationKeyFormValues>>({});
   let generatedKey = $state('');
   let revokeTarget = $state<DashboardRecord | null>(null);
   let revokeDialogOpen = $state(false);
-  let revokeReason = $state('');
-  let revokeError = $state('');
 
   function text(value: unknown): string {
     return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
@@ -183,29 +168,27 @@
     showForm = false;
     formMode = 'create';
     editingKeyId = '';
-    keyType = 'redeemable';
-    customerId = '';
-    editionId = '';
-    planId = '';
-    validityDays = '';
-    licenseValidityDays = '';
-    expiresAt = '';
-    formError = '';
+    initialFormValues = {};
   }
 
   function startCreate(): void {
     resetForm();
+    initialFormValues = { mode: 'create', application_id: applicationId, key_type: 'redeemable' };
     showForm = true;
   }
 
   function startEdit(key: DashboardRecord): void {
     formMode = 'edit';
     editingKeyId = text(key.id);
-    customerId = text(key.issued_to_customer_id);
-    editionId = text(key.edition_id);
-    planId = text(key.plan_id);
-    expiresAt = toLocalDateTime(text(key.expires_at));
-    formError = '';
+    initialFormValues = {
+      mode: 'edit',
+      application_id: applicationId,
+      key_type: text(key.issued_to_customer_id) ? 'customer_bound' : 'redeemable',
+      issued_to_customer_id: text(key.issued_to_customer_id),
+      edition_id: text(key.edition_id),
+      plan_id: text(key.plan_id),
+      expires_at: toLocalDateTime(text(key.expires_at)),
+    };
     showForm = true;
   }
 
@@ -217,92 +200,49 @@
     return localDate.toISOString().slice(0, 16);
   }
 
-  async function submitForm(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    formError = '';
-
-    if (formMode === 'create') {
-      if (keyType === 'customer_bound' && !customerId) {
-        formError = m.dashboard_select_customer();
-        return;
-      }
-      const parsed = generateKeySchema.safeParse({
-        application_id: applicationId,
-        edition_id: editionId || undefined,
-        plan_id: planId || undefined,
-        issued_to_customer_id: keyType === 'customer_bound' ? customerId : undefined,
-        validity_days: validityDays.trim() ? Number(validityDays) : undefined,
-        license_validity_days: licenseValidityDays.trim() ? Number(licenseValidityDays) : undefined,
+  async function submitKey(values: ApplicationKeyFormValues): Promise<void> {
+    if (values.mode === 'create') {
+      const result = await generateMutation.mutateAsync({
+        edition_id: values.edition_id || undefined,
+        plan_id: values.plan_id || undefined,
+        issued_to_customer_id: values.key_type === 'customer_bound'
+          ? values.issued_to_customer_id
+          : undefined,
+        validity_days: values.validity_days,
+        license_validity_days: values.license_validity_days,
       });
-      if (!parsed.success) {
-        formError = parsed.error.issues[0]?.message ?? m.dashboard_key_options_error();
-        return;
-      }
-
-      try {
-        const result = await generateMutation.mutateAsync({
-          edition_id: parsed.data.edition_id,
-          plan_id: parsed.data.plan_id,
-          issued_to_customer_id: parsed.data.issued_to_customer_id,
-          validity_days: parsed.data.validity_days,
-          license_validity_days: parsed.data.license_validity_days,
-        });
-        generatedKey = result.raw_key;
-        resetForm();
-      } catch (reason) {
-        formError = reason instanceof Error ? reason.message : m.dashboard_key_options_error();
-      }
+      generatedKey = result.raw_key;
       return;
     }
 
-    const parsed = updateApplicationKeySchema.safeParse({
-      issued_to_customer_id: customerId || undefined,
-      expires_at: expiresAt ? new Date(expiresAt).toISOString() : undefined,
+    await updateMutation.mutateAsync({
+      id: editingKeyId,
+      input: {
+        issued_to_customer_id: values.issued_to_customer_id || undefined,
+        expires_at: values.expires_at
+          ? new Date(values.expires_at).toISOString()
+          : undefined,
+      },
     });
-    if (!parsed.success) {
-      formError = parsed.error.issues[0]?.message ?? m.dashboard_key_options_error();
-      return;
-    }
-
-    try {
-      await updateMutation.mutateAsync({
-        id: editingKeyId,
-        input: parsed.data,
-      });
-      resetForm();
-    } catch (reason) {
-      formError = reason instanceof Error ? reason.message : m.dashboard_key_options_error();
-    }
   }
 
   function handleGridAction(event: GridActionEvent): void {
     if (event.actionId === 'edit') startEdit(event.row);
     if (event.actionId === 'revoke') {
       revokeTarget = event.row;
-      revokeReason = '';
-      revokeError = '';
       revokeDialogOpen = true;
     }
   }
 
-  async function confirmRevoke(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
+  async function revokeKey(reason: string): Promise<void> {
     const id = text(revokeTarget?.id);
-    const parsed = revokeApplicationKeySchema.safeParse({ reason: revokeReason });
-    if (!id || !parsed.success) {
-      revokeError = parsed.success
-        ? m.dashboard_revoke_reason()
-        : parsed.error.issues[0]?.message ?? m.dashboard_revoke_reason();
-      return;
-    }
+    if (!id) throw new Error(m.dashboard_key_options_error());
+    await revokeMutation.mutateAsync({ id, input: { reason } });
+  }
 
-    try {
-      await revokeMutation.mutateAsync({ id, input: parsed.data });
-      revokeDialogOpen = false;
-      revokeTarget = null;
-    } catch (reason) {
-      revokeError = reason instanceof Error ? reason.message : m.dashboard_key_options_error();
-    }
+  function closeRevokeDialog(): void {
+    revokeDialogOpen = false;
+    revokeTarget = null;
   }
 
   async function copyKey(): Promise<void> {
@@ -369,111 +309,19 @@
   </Card>
 {/if}
 
-{#if showForm}
-  <Card class="mb-4 gap-4 border-border p-4">
-    <div class="flex items-center justify-between gap-3">
-      <CardTitle class="text-sm">{formMode === 'create' ? m.dashboard_create_key() : m.dashboard_edit_key()}</CardTitle>
-      <Button variant="ghost" size="icon" aria-label={m.dashboard_close_dialog()} onclick={resetForm}><X size={15} /></Button>
-    </div>
-    {#if (formMode === 'create' && keyOptionsQuery.isError) || customersQuery.isError}
-      <div class="flex items-center gap-2 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">
-        <CircleAlert size={15} />{m.dashboard_key_options_error()}
-      </div>
-    {:else if (formMode === 'create' && keyOptionsQuery.isPending) || customersQuery.isPending}
-      <div class="grid gap-3 sm:grid-cols-2" aria-label={m.dashboard_loading_applications()}>
-        <div class="h-9 animate-pulse rounded-md bg-muted"></div>
-        <div class="h-9 animate-pulse rounded-md bg-muted"></div>
-      </div>
-    {:else}
-      <form class="grid gap-4" onsubmit={submitForm}>
-        {#if formMode === 'create'}
-          <div class="grid gap-1.5">
-            <Label for="key-type">{m.dashboard_key_type()}</Label>
-            <Select type="single" value={keyType} items={[
-              { value: 'redeemable', label: m.dashboard_redeemable_key() },
-              { value: 'customer_bound', label: m.dashboard_customer_bound_key() },
-            ]} onValueChange={(value) => (keyType = value === 'customer_bound' ? 'customer_bound' : 'redeemable')}>
-              <SelectTrigger id="key-type" class="w-full"><span>{keyType === 'redeemable' ? m.dashboard_redeemable_key() : m.dashboard_customer_bound_key()}</span></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="redeemable" label={m.dashboard_redeemable_key()}>{m.dashboard_redeemable_key()}</SelectItem>
-                <SelectItem value="customer_bound" label={m.dashboard_customer_bound_key()}>{m.dashboard_customer_bound_key()}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        {/if}
-
-        {#if formMode === 'create' && keyType === 'customer_bound' || formMode === 'edit'}
-          <div class="grid gap-1.5">
-            <Label for="key-customer">{m.dashboard_column_customer()}</Label>
-            <Select type="single" value={customerId} items={customerItems} onValueChange={(value) => (customerId = value ?? '')}>
-              <SelectTrigger id="key-customer" class="w-full"><span>{customerItems.find((item) => item.value === customerId)?.label ?? m.dashboard_select_customer()}</span></SelectTrigger>
-              <SelectContent>
-                {#each customerItems as item (item.value)}
-                  <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
-                {/each}
-              </SelectContent>
-            </Select>
-            {#if customerItems.length === 0}<p class="m-0 text-xs text-muted-foreground">{m.dashboard_no_customers()}</p>{/if}
-          </div>
-        {/if}
-
-        {#if formMode === 'create'}
-          <div class="grid gap-4 sm:grid-cols-2">
-            <div class="grid gap-1.5">
-              <Label for="key-edition">{m.dashboard_column_edition()}</Label>
-              <Select type="single" value={editionId} items={editionItems} onValueChange={(value) => { editionId = value ?? ''; if (planId && !availablePlans.some((plan) => plan.id === planId)) planId = ''; }}>
-                <SelectTrigger id="key-edition" class="w-full"><span>{editionItems.find((item) => item.value === editionId)?.label ?? m.dashboard_select_edition()}</span></SelectTrigger>
-                <SelectContent>
-                  {#each editionItems as item (item.value)}
-                    <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
-                  {/each}
-                </SelectContent>
-              </Select>
-              {#if editionItems.length === 0}<p class="m-0 text-xs text-muted-foreground">{m.dashboard_no_editions()}</p>{/if}
-            </div>
-            <div class="grid gap-1.5">
-              <Label for="key-plan">{m.dashboard_column_plan()}</Label>
-              <Select type="single" value={planId} items={planItems} onValueChange={(value) => { planId = value ?? ''; const plan = availablePlans.find((item) => item.id === value); if (plan) editionId = plan.edition_id; }}>
-                <SelectTrigger id="key-plan" class="w-full"><span>{planItems.find((item) => item.value === planId)?.label ?? m.dashboard_select_plan()}</span></SelectTrigger>
-                <SelectContent>
-                  {#each planItems as item (item.value)}
-                    <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
-                  {/each}
-                </SelectContent>
-              </Select>
-              {#if planItems.length === 0}<p class="m-0 text-xs text-muted-foreground">{m.dashboard_no_plans()}</p>{/if}
-            </div>
-          </div>
-          <div class="grid gap-4 sm:grid-cols-2">
-            <div class="grid gap-1.5">
-              <Label for="key-validity">{m.dashboard_key_validity_days()}</Label>
-              <Input id="key-validity" type="number" min="1" step="1" bind:value={validityDays} />
-            </div>
-            <div class="grid gap-1.5">
-              <Label for="license-validity">{m.dashboard_license_validity_days()}</Label>
-              <Input id="license-validity" type="number" min="1" step="1" bind:value={licenseValidityDays} />
-            </div>
-          </div>
-        {:else}
-          <div class="grid gap-1.5">
-            <Label for="key-expiration">{m.dashboard_key_expires()}</Label>
-            <Input id="key-expiration" type="datetime-local" bind:value={expiresAt} />
-          </div>
-        {/if}
-
-        {#if formError}<p class="m-0 text-xs text-destructive" role="alert">{formError}</p>{/if}
-        <div class="flex justify-end gap-2 border-t border-border pt-3">
-          <Button type="button" variant="outline" onclick={resetForm}>{m.dashboard_cancel()}</Button>
-          {#if formMode === 'create'}
-            <Button type="submit" loading={generateMutation.isPending} loadingLabel={m.dashboard_generating_key()}><KeyRound size={14} />{m.dashboard_generate_key()}</Button>
-          {:else}
-            <Button type="submit" loading={updateMutation.isPending} loadingLabel={m.dashboard_updating_key()}>{m.dashboard_update_key()}</Button>
-          {/if}
-        </div>
-      </form>
-    {/if}
-  </Card>
-{/if}
+<ApplicationKeySheet
+  bind:open={showForm}
+  {applicationId}
+  mode={formMode}
+  customers={customerItems}
+  editions={editionItems}
+  plans={planItems}
+  loadingOptions={(formMode === 'create' && keyOptionsQuery.isPending) || customersQuery.isPending}
+  optionsError={(formMode === 'create' && keyOptionsQuery.isError) || customersQuery.isError}
+  initialValues={initialFormValues}
+  onSubmit={submitKey}
+  onClose={resetForm}
+/>
 
 {#if isPending}
   <div class="grid gap-2 py-1" aria-label={m.dashboard_refreshing()}>
@@ -514,22 +362,9 @@
   </Card>
 {/if}
 
-<Dialog bind:open={revokeDialogOpen}>
-  <DialogContent class="max-w-[420px] gap-0 p-5">
-    <DialogHeader class="mb-4">
-      <DialogTitle class="text-base">{m.dashboard_revoke_key_title()}</DialogTitle>
-      <DialogDescription class="text-sm">{m.dashboard_revoke_key_description()}</DialogDescription>
-    </DialogHeader>
-    <form class="grid gap-4" onsubmit={confirmRevoke}>
-      <div class="grid gap-1.5">
-        <Label for="revoke-reason">{m.dashboard_revoke_reason()}</Label>
-        <Input id="revoke-reason" required minlength={2} bind:value={revokeReason} />
-      </div>
-      {#if revokeError}<p class="m-0 text-xs text-destructive" role="alert">{revokeError}</p>{/if}
-      <DialogFooter class="gap-2">
-        <Button type="button" variant="outline" onclick={() => (revokeDialogOpen = false)}>{m.dashboard_cancel()}</Button>
-        <Button type="submit" variant="destructive" loading={revokeMutation.isPending} loadingLabel={m.dashboard_updating_key()}>{m.dashboard_confirm_revoke()}</Button>
-      </DialogFooter>
-    </form>
-  </DialogContent>
-</Dialog>
+<RevokeApplicationKeyDialog
+  bind:open={revokeDialogOpen}
+  pending={revokeMutation.isPending}
+  onSubmit={revokeKey}
+  onClose={closeRevokeDialog}
+/>

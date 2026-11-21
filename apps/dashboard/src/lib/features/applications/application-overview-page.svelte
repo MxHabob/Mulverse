@@ -1,16 +1,15 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { createQuery } from '@tanstack/svelte-query';
-  import { ArrowRight, Building2, ClipboardList, KeyRound, ShieldCheck } from '@lucide/svelte';
+  import { ArrowRight } from '@lucide/svelte';
   import { Badge } from '@mulverse/ui/components/ui/badge';
   import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent } from '@mulverse/ui/components/ui/card';
-  import { Link } from '@mulverse/ui/components/ui/link';
   import { m } from '#lib/paraglide/messages.js';
   import { translateStatus } from '#lib/localization.js';
   import { getContext } from 'svelte';
   import { applicationOverviewQueryOptions } from '#lib/queries.js';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/dashboard-context.js';
+  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
+  import ApplicationMetricsGrid from '#lib/features/applications/application-metrics-grid.svelte';
 
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
   const applicationId = $derived(page.params.applicationId ?? '');
@@ -41,12 +40,12 @@
   const sections = $derived.by(() => {
     dashboard.state.locale.current;
     return [
-      { title: m.dashboard_customers(), resource: 'customers' as const, icon: Building2 },
-      { title: m.dashboard_plans(), resource: 'plans' as const, icon: ShieldCheck },
-      { title: m.dashboard_licenses(), resource: 'licenses' as const, icon: KeyRound },
-      { title: m.dashboard_application_keys(), resource: 'keys' as const, icon: KeyRound },
-      { title: m.dashboard_releases(), resource: 'releases' as const, icon: ClipboardList },
-      { title: m.dashboard_trials(), resource: 'trials' as const, icon: ClipboardList },
+      { title: m.dashboard_customers(), resource: 'customers' as const },
+      { title: m.dashboard_plans(), resource: 'plans' as const },
+      { title: m.dashboard_licenses(), resource: 'licenses' as const },
+      { title: m.dashboard_application_keys(), resource: 'keys' as const },
+      { title: m.dashboard_releases(), resource: 'releases' as const },
+      { title: m.dashboard_trials(), resource: 'trials' as const },
     ];
   });
   const metrics = $derived(sections.map((section) => ({
@@ -76,25 +75,10 @@
 </section>
 
 {#if error}<div class="mb-4 flex items-center gap-2.5 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-[11px] text-[11px] text-destructive" role="alert">{error}<Button class="ms-auto" variant="ghost" size="sm" onclick={load}>{copy.retry}</Button></div>{/if}
-<div class="grid grid-cols-6 gap-3 max-[1100px]:grid-cols-3 max-[811px]:grid-cols-2 max-[420px]:grid-cols-1">
-  {#each metrics as metric}
-    {@const Icon = metric.icon}
-    <Link
-      class="block rounded-lg no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring hover:no-underline"
-      variant="secondary"
-      href={`${applicationPath}/${metric.resource}`}
-    >
-      <Card class="min-h-[108px] gap-0 border-border bg-card">
-        <CardContent class="grid grid-cols-[1fr_auto] content-start gap-[7px] p-3.5">
-          <span class="text-[10px] text-muted-foreground">{metric.title}</span><Icon size={17} class="text-muted-foreground" />
-          {#if loading}
-            <span class="col-span-full mt-[7px] h-7 w-16 animate-pulse rounded bg-muted" aria-hidden="true"></span>
-          {:else}
-            <strong class="col-span-full mt-[5px] text-[23px] font-semibold tracking-[-0.03em]">{metric.count === null ? '—' : metric.count}</strong>
-          {/if}
-          {#if !loading}<span class="col-span-full flex items-center gap-1 text-[9px] text-muted-foreground">{metric.count === null ? copy.unavailable : copy.viewDetails} <ArrowRight size={13} class="text-primary rtl:rotate-180" /></span>{/if}
-        </CardContent>
-      </Card>
-    </Link>
-  {/each}
-</div>
+<ApplicationMetricsGrid
+  {metrics}
+  {applicationPath}
+  {loading}
+  unavailableLabel={copy.unavailable}
+  viewDetailsLabel={copy.viewDetails}
+/>

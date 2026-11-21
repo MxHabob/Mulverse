@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store';
 import type { User } from '@mulverse/sdk';
-import { client } from './api';
+import { client } from '../api';
 
 type AuthState = {
   user: User | null;

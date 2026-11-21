@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SettingsPage from '#lib/components/pages/settings-page.svelte';
+  import SettingsPage from '#lib/features/settings/settings-page.svelte';
 </script>
 
 <SettingsPage />

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ResourceListPage from '#lib/components/pages/resource-list-page.svelte';
+  import ResourceListPage from '#lib/features/resources/resource-list-page.svelte';
 
   const columns = [
     { key: 'action', label: 'Action' },

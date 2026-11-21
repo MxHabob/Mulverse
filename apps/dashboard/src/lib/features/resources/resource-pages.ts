@@ -1,4 +1,4 @@
-import type { DashboardResource } from './queries';
+import type { DashboardResource } from '#lib/queries.js';
 
 type Column = {
   key: string;
