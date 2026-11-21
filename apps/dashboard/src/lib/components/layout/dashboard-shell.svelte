@@ -9,6 +9,7 @@
   import DashboardNavigation from '#lib/components/layout/dashboard-navigation.svelte';
   import { m } from '#lib/paraglide/messages.js';
   import { DASHBOARD_CONTEXT, type DashboardContext, type DashboardState } from '#lib/dashboard-context.js';
+  import type { ApplicationInstance, DashboardRecord } from '#lib/queries.js';
   import { getContext } from 'svelte';
 
   type Props = {
@@ -16,12 +17,17 @@
     state: DashboardState;
     activePath: string;
     applicationId: string;
+    instanceId: string;
     applicationName: string;
-    title: string;
+    applications: DashboardRecord[];
+    instances: ApplicationInstance[];
+    instanceLoadError?: boolean;
     rootPage: boolean;
     showSearch: boolean;
     showCreate: boolean;
     createKind: DashboardState['createKind'];
+    onApplicationChange: (applicationId: string) => void;
+    onInstanceChange: (instanceId: string) => void;
   };
 
   let {
@@ -29,12 +35,17 @@
     state,
     activePath,
     applicationId,
+    instanceId,
     applicationName,
-    title,
+    applications,
+    instances,
+    instanceLoadError = false,
     rootPage,
     showSearch,
     showCreate,
     createKind,
+    onApplicationChange,
+    onInstanceChange,
   }: Props = $props();
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
 </script>
@@ -50,7 +61,11 @@
   <div class="min-h-screen bg-background">
     <div class="sticky top-0 z-30 bg-background">
       <Topbar
-        {title}
+        {applications}
+        {applicationId}
+        {instances}
+        {instanceId}
+        {instanceLoadError}
         rootPage={rootPage}
         {showSearch}
         userName={state.user?.first_name || state.user?.email || m.dashboard_account()}
@@ -60,6 +75,8 @@
         locale={state.locale.current}
         showCreate={showCreate && !rootPage}
         onCreate={() => dashboard.openCreate(createKind)}
+        {onApplicationChange}
+        {onInstanceChange}
         onSync={dashboard.syncPlatform}
         onTheme={dashboard.toggleTheme}
         onLocale={dashboard.toggleLocale}
@@ -68,6 +85,7 @@
       <DashboardNavigation
         {activePath}
         {applicationId}
+        {instanceId}
         {applicationName}
         locale={state.locale.current}
       />

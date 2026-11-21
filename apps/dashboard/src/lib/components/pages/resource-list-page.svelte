@@ -28,6 +28,7 @@
     resource: DashboardResource;
     columns: Column[];
     applicationId?: string;
+    instanceId?: string;
     createKind?: CreateKind;
   };
 
@@ -37,11 +38,12 @@
     resource,
     columns,
     applicationId = '',
+    instanceId = '',
     createKind,
   }: Props = $props();
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
   const queryClient = useQueryClient();
-  const resourceQuery = createQuery(() => resourceQueryOptions(resource, applicationId));
+  const resourceQuery = createQuery(() => resourceQueryOptions(resource, applicationId, instanceId));
   const updateMutation = createMutation(() =>
     updateResourceCellMutationOptions(queryClient, resource, applicationId),
   );
@@ -290,7 +292,7 @@
       columns={gridColumns}
       source={visibleRows}
       rowIdKey="id"
-      height="min(64vh, 620px)"
+      height="min(64vh, calc(100dvh - 300px), 620px)"
       rtl={dashboard.state.locale.current === 'ar'}
       readonly={!hasEditableColumns || savingChanges}
       showSearch={false}

@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use uuid::Uuid;
 
 // ─── Entities ────────────────────────────────────────────────────────────────
@@ -19,6 +20,33 @@ pub struct Application {
     pub application_type: ApplicationType,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct ApplicationMetrics {
+    pub customers: u64,
+    pub plans: u64,
+    pub licenses: u64,
+    pub keys: u64,
+    pub releases: u64,
+    pub deployments: u64,
+    pub activations: u64,
+    pub trials: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct ApplicationDashboard {
+    pub application: Application,
+    pub metrics: ApplicationMetrics,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct ApplicationInstanceSummary {
+    pub id: Uuid,
+    pub customer_id: Uuid,
+    pub customer_name: String,
+    pub environment: Option<String>,
+    pub status: String,
 }
 
 // ─── Value Objects ───────────────────────────────────────────────────────────
@@ -95,6 +123,15 @@ pub trait ApplicationRepository: Send + Sync {
     async fn find_by_stable_key(&self, key: &str) -> crate::error::Result<Option<Application>>;
     async fn find_by_slug(&self, slug: &str) -> crate::error::Result<Option<Application>>;
     async fn list_all(&self) -> crate::error::Result<Vec<Application>>;
+    async fn dashboard_metrics(
+        &self,
+        application_id: Option<Uuid>,
+        instance_id: Option<Uuid>,
+    ) -> crate::error::Result<HashMap<Uuid, ApplicationMetrics>>;
+    async fn list_application_instances(
+        &self,
+        application_id: Uuid,
+    ) -> crate::error::Result<Vec<ApplicationInstanceSummary>>;
     async fn update(&self, application: &Application) -> crate::error::Result<()>;
     async fn delete(&self, id: Uuid) -> crate::error::Result<()>;
 }

@@ -86,6 +86,9 @@ use crate::http::handlers::*;
         rbac::invite_member,
         rbac::accept_invitation,
         applications::list_applications,
+        applications::list_application_dashboards,
+        applications::get_application_dashboard,
+        applications::list_application_instances,
         applications::get_application,
         applications::create_application,
         applications::update_application,
@@ -164,7 +167,7 @@ use crate::http::handlers::*;
     ),
     components(
         schemas(
-            Application, ApplicationStatus, ApplicationType, CreateApplicationRequest, UpdateApplicationRequest,
+            Application, ApplicationDashboard, ApplicationInstanceSummary, ApplicationMetrics, ApplicationStatus, ApplicationType, CreateApplicationRequest, UpdateApplicationRequest,
             Customer, CustomerStatus, ApplicationCustomer, ApplicationCustomerStatus,
             CreateCustomerRequest, UpdateCustomerRequest, AttachApplicationRequest,
             ApplicationDeployment, DeploymentStatus, DeploymentVerificationStatus,

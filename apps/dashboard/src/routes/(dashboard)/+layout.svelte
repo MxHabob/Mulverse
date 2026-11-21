@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { onMount, setContext } from 'svelte';
   import { page } from '$app/state';
+  import { createQuery } from '@tanstack/svelte-query';
   import type { LayoutProps } from './$types';
   import DashboardShell from '#lib/components/layout/dashboard-shell.svelte';
   import { createDashboardController } from '#lib/dashboard-controller.svelte.js';
   import { DASHBOARD_CONTEXT } from '#lib/dashboard-context.js';
+  import { applicationInstancesQueryOptions } from '#lib/queries.js';
   import { resolveDashboardResource, resolveDashboardTitle } from '#lib/routes.js';
 
   let { children }: LayoutProps = $props();
@@ -13,6 +16,12 @@
 
   const activePath = $derived(page.url.pathname);
   const applicationId = $derived(page.params.applicationId ?? '');
+  const instanceId = $derived(page.params.instanceId ?? '');
+  const applicationInstancesQuery = createQuery(() => ({
+    ...applicationInstancesQueryOptions(applicationId),
+    enabled: Boolean(applicationId && controller.state.authenticated),
+  }));
+  const instances = $derived(applicationInstancesQuery.data ?? []);
   const applicationName = $derived.by(() => {
     const name = controller.state.applications.find((application) => application.id === applicationId)?.name;
     return typeof name === 'string' && name ? name : applicationId || 'Application';
@@ -27,6 +36,29 @@
   const showCreate = $derived(resource === 'applications' || (resource === 'customers' && !applicationId));
   const createKind = $derived(resource === 'customers' ? 'customers' : 'applications');
 
+  function navigateToApplication(nextApplicationId: string): void {
+    if (!nextApplicationId || nextApplicationId === applicationId) return;
+    void goto(`/applications/${encodeURIComponent(nextApplicationId)}`);
+  }
+
+  function navigateToInstance(nextInstanceId: string): void {
+    if (!applicationId || !nextInstanceId || nextInstanceId === instanceId) return;
+    const base = `/applications/${encodeURIComponent(applicationId)}/instances/${encodeURIComponent(nextInstanceId)}`;
+    const section = resource === 'app-overview' ? '' : `/${resource}`;
+    const search = page.url.search;
+    void goto(`${base}${section}${search}`);
+  }
+
+  $effect(() => {
+    if (
+      instanceId
+      && applicationInstancesQuery.isSuccess
+      && !instances.some((instance) => instance.id === instanceId)
+    ) {
+      void goto(`/applications/${encodeURIComponent(applicationId)}`, { replaceState: true });
+    }
+  });
+
   onMount(controller.mount);
 </script>
 
@@ -38,12 +70,17 @@
   state={controller.state}
   {activePath}
   {applicationId}
+  {instanceId}
   {applicationName}
-  {title}
+  applications={controller.state.applications}
+  {instances}
+  instanceLoadError={applicationInstancesQuery.isError}
   {rootPage}
   {showSearch}
   {showCreate}
   {createKind}
+  onApplicationChange={navigateToApplication}
+  onInstanceChange={navigateToInstance}
 >
   {@render children()}
 </DashboardShell>

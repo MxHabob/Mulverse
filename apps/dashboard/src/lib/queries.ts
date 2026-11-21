@@ -1,8 +1,11 @@
 import {
   createApplication,
   createCustomer,
+  getApplicationDashboard,
   getActivePublicKey,
   listApplications,
+  listApplicationDashboards,
+  listApplicationInstances,
   listCompanyDepartments,
   listCompanyEmployees,
   listCustomers,
@@ -17,6 +20,8 @@ import {
   updateCustomer,
   updatePlan,
   type Application,
+  type ApplicationDashboard,
+  type ApplicationInstanceSummary,
   type ApplicationKey,
   type ApplicationCustomer,
   type ApplicationPlan,
@@ -50,11 +55,24 @@ export type DashboardResource =
 
 export type DashboardRecord = Record<string, unknown>;
 
+export type ApplicationInstance = {
+  id: string;
+  customerId: string;
+  customerName: string;
+  environment: string | null;
+  status: string;
+};
+
 export const dashboardQueryKeys = {
   all: ['dashboard'] as const,
   applications: () => ['dashboard', 'applications'] as const,
+  applicationDashboards: () => ['dashboard', 'application-dashboards'] as const,
+  applicationInstances: (applicationId: string) =>
+    ['dashboard', 'applications', applicationId, 'instances'] as const,
   resource: (resource: DashboardResource, applicationId: string) =>
     ['dashboard', 'resource', resource, applicationId] as const,
+  instanceResource: (resource: DashboardResource, applicationId: string, instanceId: string) =>
+    ['dashboard', 'resource', resource, applicationId, instanceId] as const,
   overview: (applicationId: string) => ['dashboard', 'overview', applicationId] as const,
 };
 
@@ -69,9 +87,32 @@ function records<T extends object>(items: T[]): DashboardRecord[] {
   return items.map((item) => item as DashboardRecord);
 }
 
+async function fetchApplicationInstances(applicationId: string): Promise<ApplicationInstance[]> {
+  const instances = await unwrap<ApplicationInstanceSummary[]>(
+    listApplicationInstances({ path: { id: applicationId } }),
+    'Could not load application instances.',
+  );
+  return instances.map((instance) => ({
+    id: instance.id,
+    customerId: instance.customer_id,
+    customerName: instance.customer_name,
+    environment: instance.environment?.trim() || null,
+    status: instance.status,
+  }));
+}
+
+export function applicationInstancesQueryOptions(applicationId: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.applicationInstances(applicationId),
+    queryFn: () => fetchApplicationInstances(applicationId),
+    enabled: Boolean(applicationId),
+  });
+}
+
 async function fetchResource(
   resource: DashboardResource,
   applicationId: string,
+  instanceId = '',
 ): Promise<DashboardRecord[]> {
   switch (resource) {
     case 'applications':
@@ -85,7 +126,10 @@ async function fetchResource(
           `Could not load applications for ${customer.name}.`,
         );
         return attached
-          .filter((relationship) => relationship.application_id === applicationId)
+          .filter((relationship) =>
+            relationship.application_id === applicationId
+            && (!instanceId || relationship.id === instanceId),
+          )
           .map((relationship) => ({
             ...customer,
             status: relationship.status,
@@ -153,47 +197,48 @@ export function applicationsQueryOptions() {
   });
 }
 
-export function resourceQueryOptions(resource: DashboardResource, applicationId: string) {
+export function applicationDashboardsQueryOptions() {
   return queryOptions({
-    queryKey: dashboardQueryKeys.resource(resource, applicationId),
-    queryFn: () => fetchResource(resource, applicationId),
+    queryKey: dashboardQueryKeys.applicationDashboards(),
+    queryFn: () => unwrap<ApplicationDashboard[]>(
+      listApplicationDashboards({}),
+      'Could not load application dashboards.',
+    ),
   });
 }
 
-export type ApplicationOverviewData = {
-  application: Application;
-  counts: Record<'customers' | 'plans' | 'licenses' | 'keys' | 'releases', number | null>;
-  hasPartialData: boolean;
-};
-
-async function fetchApplicationOverview(applicationId: string): Promise<ApplicationOverviewData> {
-  const application = (await unwrap<Application[]>(
-    listApplications({}),
-    'Could not load applications.',
-  )).find((item) => item.id === applicationId);
-  if (!application) throw new Error('Application not found.');
-
-  const resources = ['customers', 'plans', 'licenses', 'keys', 'releases'] as const;
-  const results = await Promise.allSettled(
-    resources.map((resource) => fetchResource(resource, applicationId)),
-  );
-  const counts = Object.fromEntries(
-    resources.map((resource, index) => {
-      const result = results[index];
-      return [resource, result?.status === 'fulfilled' ? result.value.length : null];
-    }),
-  ) as ApplicationOverviewData['counts'];
-  return {
-    application,
-    counts,
-    hasPartialData: results.some((result) => result.status === 'rejected'),
-  };
+export function resourceQueryOptions(
+  resource: DashboardResource,
+  applicationId: string,
+  instanceId = '',
+) {
+  return queryOptions({
+    queryKey: instanceId
+      ? dashboardQueryKeys.instanceResource(resource, applicationId, instanceId)
+      : dashboardQueryKeys.resource(resource, applicationId),
+    queryFn: () => fetchResource(resource, applicationId, instanceId),
+  });
 }
 
-export function applicationOverviewQueryOptions(applicationId: string) {
+export type ApplicationOverviewData = ApplicationDashboard;
+
+async function fetchApplicationOverview(
+  applicationId: string,
+  instanceId: string,
+): Promise<ApplicationOverviewData> {
+  return unwrap<ApplicationDashboard>(
+    getApplicationDashboard({
+      path: { id: applicationId },
+      query: instanceId ? { instance_id: instanceId } : {},
+    }),
+    'Could not load application dashboard.',
+  );
+}
+
+export function applicationOverviewQueryOptions(applicationId: string, instanceId = '') {
   return queryOptions({
-    queryKey: dashboardQueryKeys.overview(applicationId),
-    queryFn: () => fetchApplicationOverview(applicationId),
+    queryKey: [...dashboardQueryKeys.overview(applicationId), instanceId],
+    queryFn: () => fetchApplicationOverview(applicationId, instanceId),
     enabled: Boolean(applicationId),
   });
 }

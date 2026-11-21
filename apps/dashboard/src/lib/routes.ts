@@ -41,7 +41,9 @@ const applicationRoutes: Record<string, DashboardResource> = {
 
 export function resolveDashboardResource(path: string, appId: string): PageResource {
   const normalizedPath = path.length > 1 ? path.replace(/\/+$/, '') : path;
-  const applicationRoute = normalizedPath.match(/^\/applications\/[^/]+(?:\/([^/]+))?$/);
+  const applicationRoute = normalizedPath.match(
+    /^\/applications\/[^/]+(?:\/instances\/[^/]+)?(?:\/([^/]+))?$/,
+  );
   if (applicationRoute) {
     if (!appId) return 'not-found';
     return applicationRoute[1] ? applicationRoutes[applicationRoute[1]] ?? 'not-found' : 'app-overview';

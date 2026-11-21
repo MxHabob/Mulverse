@@ -4,10 +4,15 @@
   import { Input } from '@mulverse/ui/components/ui/input';
   import { m } from '#lib/paraglide/messages.js';
   import type { DashboardLocale } from '#lib/dashboard-context.js';
+  import type { ApplicationInstance, DashboardRecord } from '#lib/queries.js';
 
   type Props = {
-    title: string;
     locale: DashboardLocale;
+    applications: DashboardRecord[];
+    applicationId: string;
+    instances: ApplicationInstance[];
+    instanceId: string;
+    instanceLoadError?: boolean;
     rootPage?: boolean;
     showSearch?: boolean;
     userName?: string;
@@ -17,6 +22,8 @@
     syncing?: boolean;
     onSearch?: (value: string) => void;
     onCreate?: () => void;
+    onApplicationChange?: (applicationId: string) => void;
+    onInstanceChange?: (instanceId: string) => void;
     onSync?: () => void;
     onTheme?: () => void;
     onLocale?: () => void;
@@ -24,8 +31,12 @@
   };
 
   let {
-    title,
     locale,
+    applications,
+    applicationId,
+    instances,
+    instanceId,
+    instanceLoadError = false,
     rootPage = false,
     showSearch = true,
     userName = 'Account',
@@ -35,6 +46,8 @@
     syncing = false,
     onSearch = () => {},
     onCreate = () => {},
+    onApplicationChange = () => {},
+    onInstanceChange = () => {},
     onSync = () => {},
     onTheme = () => {},
     onLocale = () => {},
@@ -46,6 +59,9 @@
     return {
       personalWorkspace: m.dashboard_personal_workspace(),
       home: m.dashboard_home(),
+      selectApplication: m.dashboard_select_application(),
+      selectInstance: m.dashboard_select_instance(),
+      instancesError: m.dashboard_could_not_load_application_instances(),
       search: m.dashboard_search(),
       searchCurrentPage: m.dashboard_search_current_page(),
       create: m.dashboard_create(),
@@ -61,15 +77,48 @@
 </script>
 
 <header class="relative flex min-h-[60px] items-center justify-between gap-4 border-b border-border bg-background/95 px-6 backdrop-blur-md max-[1100px]:px-[18px] max-[811px]:min-h-[56px] max-[811px]:gap-2 max-[811px]:px-4">
-  <div class="flex min-w-0 items-center gap-3">
+  <div class="flex min-w-0 items-center gap-3 max-[811px]:gap-2">
     <a class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-foreground" href="/" aria-label={labels.home}>M</a>
-    <div class="grid min-w-0 gap-0.5">
-      {#if rootPage}
-        <strong class="truncate text-sm font-medium text-foreground">{labels.personalWorkspace}</strong>
-      {:else}
-        <strong class="truncate text-sm font-medium text-foreground">{title}</strong>
-      {/if}
-    </div>
+    {#if rootPage}
+      <strong class="truncate text-sm font-medium text-foreground max-[480px]:hidden">{labels.personalWorkspace}</strong>
+    {:else}
+      <div class="flex min-w-0 items-center gap-2 max-[811px]:gap-1">
+        <label class="relative min-w-0">
+          <span class="sr-only">{labels.selectApplication}</span>
+          <select
+            class="h-8 max-w-[190px] appearance-none truncate rounded-md border border-border bg-card py-1 ps-2.5 pe-7 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-ring max-[811px]:max-w-[120px] max-[420px]:max-w-[90px]"
+            aria-label={labels.selectApplication}
+            value={applicationId}
+            onchange={(event) => onApplicationChange(event.currentTarget.value)}
+          >
+            {#each applications as application (String(application.id))}
+              <option value={String(application.id)}>{String(application.name)}</option>
+            {/each}
+          </select>
+          <span class="pointer-events-none absolute inset-y-0 end-2 grid place-items-center text-muted-foreground">⌄</span>
+        </label>
+        <span class="text-muted-foreground">/</span>
+        <label class="relative min-w-0">
+          <span class="sr-only">{labels.selectInstance}</span>
+          <select
+            class="h-8 max-w-[210px] appearance-none truncate rounded-md border border-border bg-card py-1 ps-2.5 pe-7 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-ring max-[811px]:max-w-[140px] max-[420px]:max-w-[105px]"
+            aria-label={labels.selectInstance}
+            aria-invalid={instanceLoadError}
+            value={instanceId}
+            disabled={instances.length === 0 || instanceLoadError}
+            onchange={(event) => onInstanceChange(event.currentTarget.value)}
+          >
+            <option value="" disabled>{instanceLoadError ? labels.instancesError : labels.selectInstance}</option>
+            {#each instances as instance (instance.id)}
+              <option value={instance.id}>
+                {instance.environment ? `${instance.environment} · ${instance.customerName}` : instance.customerName}
+              </option>
+            {/each}
+          </select>
+          <span class="pointer-events-none absolute inset-y-0 end-2 grid place-items-center text-muted-foreground">⌄</span>
+        </label>
+      </div>
+    {/if}
   </div>
   <div class="flex shrink-0 items-center gap-1.5 max-[760px]:gap-0.5">
     {#if showSearch}

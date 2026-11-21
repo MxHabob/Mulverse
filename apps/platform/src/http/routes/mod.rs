@@ -78,10 +78,22 @@ pub fn build_router(state: AppState) -> Router {
             get(applications::list_applications).post(applications::create_application),
         )
         .route(
+            "/applications/dashboard",
+            get(applications::list_application_dashboards),
+        )
+        .route(
+            "/applications/{id}/instances",
+            get(applications::list_application_instances),
+        )
+        .route(
             "/applications/{id}",
             get(applications::get_application)
                 .put(applications::update_application)
                 .delete(applications::delete_application),
+        )
+        .route(
+            "/applications/{id}/dashboard",
+            get(applications::get_application_dashboard),
         )
         .route(
             "/applications/{application_id}/editions",

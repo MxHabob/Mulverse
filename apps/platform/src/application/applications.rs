@@ -4,7 +4,8 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::applications::{
-    Application, ApplicationRepository, ApplicationStatus, ApplicationType,
+    Application, ApplicationDashboard, ApplicationInstanceSummary, ApplicationMetrics,
+    ApplicationRepository, ApplicationStatus, ApplicationType,
 };
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::error::{AppError, Result};
@@ -127,6 +128,55 @@ impl ApplicationService {
 
     pub async fn list_applications(&self) -> Result<Vec<Application>> {
         self.application_repo.list_all().await
+    }
+
+    pub async fn list_application_dashboards(&self) -> Result<Vec<ApplicationDashboard>> {
+        let applications = self.application_repo.list_all().await?;
+        let metrics = self.application_repo.dashboard_metrics(None, None).await?;
+
+        Ok(applications
+            .into_iter()
+            .map(|application| ApplicationDashboard {
+                metrics: metrics.get(&application.id).cloned().unwrap_or_default(),
+                application,
+            })
+            .collect())
+    }
+
+    pub async fn get_application_dashboard(
+        &self,
+        id: Uuid,
+        instance_id: Option<Uuid>,
+    ) -> Result<ApplicationDashboard> {
+        let application = self.get_application(id).await?;
+        let metrics = self
+            .application_repo
+            .dashboard_metrics(Some(id), instance_id)
+            .await?
+            .remove(&id)
+            .unwrap_or_else(ApplicationMetrics::default);
+
+        if let Some(instance_id) = instance_id
+            && metrics.customers == 0
+        {
+            return Err(AppError::not_found(
+                "Application instance",
+                instance_id.to_string(),
+            ));
+        }
+
+        Ok(ApplicationDashboard {
+            application,
+            metrics,
+        })
+    }
+
+    pub async fn list_application_instances(
+        &self,
+        id: Uuid,
+    ) -> Result<Vec<ApplicationInstanceSummary>> {
+        self.get_application(id).await?;
+        self.application_repo.list_application_instances(id).await
     }
 
     pub async fn update_application(

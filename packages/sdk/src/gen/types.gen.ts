@@ -96,6 +96,11 @@ export type ApplicationCustomer = {
 
 export type ApplicationCustomerStatus = 'active' | 'suspended' | 'terminated';
 
+export type ApplicationDashboard = {
+    application: Application;
+    metrics: ApplicationMetrics;
+};
+
 export type ApplicationDeployment = {
     application_customer_id: string;
     created_at: string;
@@ -125,6 +130,14 @@ export type ApplicationEdition = {
     stable_key: string;
     status: CatalogItemStatus;
     updated_at: string;
+};
+
+export type ApplicationInstanceSummary = {
+    customer_id: string;
+    customer_name: string;
+    environment?: string | null;
+    id: string;
+    status: string;
 };
 
 /**
@@ -165,6 +178,17 @@ export type ApplicationKey = {
 export type ApplicationKeyStatus = 'generated' | 'issued' | 'activated' | 'revoked' | 'expired' | 'replaced';
 
 export type ApplicationKeyType = 'customer_bound' | 'redeemable';
+
+export type ApplicationMetrics = {
+    activations: number;
+    customers: number;
+    deployments: number;
+    keys: number;
+    licenses: number;
+    plans: number;
+    releases: number;
+    trials: number;
+};
 
 /**
  * A plan within an edition defines a specific commercial tier.
@@ -816,6 +840,7 @@ export type PublicUpdateCheckResponse = {
 
 export type RefreshTrialRequest = {
     app_version: string;
+    application_id: string;
     challenge: string;
     challenge_id: string;
     customer_id: string;
@@ -827,6 +852,7 @@ export type RefreshTrialRequest = {
 
 export type RegisterTrialRequest = {
     app_version: string;
+    application_id: string;
     challenge: string;
     challenge_id: string;
     customer_id: string;
@@ -1251,6 +1277,22 @@ export type CreateApplicationResponses = {
 
 export type CreateApplicationResponse = CreateApplicationResponses[keyof CreateApplicationResponses];
 
+export type ListApplicationDashboardsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/applications/dashboard';
+};
+
+export type ListApplicationDashboardsResponses = {
+    /**
+     * Applications and backend-calculated dashboard metrics
+     */
+    200: Array<ApplicationDashboard>;
+};
+
+export type ListApplicationDashboardsResponse = ListApplicationDashboardsResponses[keyof ListApplicationDashboardsResponses];
+
 export type ListChannelsData = {
     body?: never;
     path: {
@@ -1653,6 +1695,64 @@ export type UpdateApplicationResponses = {
 };
 
 export type UpdateApplicationResponse = UpdateApplicationResponses[keyof UpdateApplicationResponses];
+
+export type GetApplicationDashboardData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        id: string;
+    };
+    query?: {
+        instance_id?: string;
+    };
+    url: '/api/v1/admin/applications/{id}/dashboard';
+};
+
+export type GetApplicationDashboardErrors = {
+    /**
+     * Application or instance not found
+     */
+    404: unknown;
+};
+
+export type GetApplicationDashboardResponses = {
+    /**
+     * Application and backend-calculated dashboard metrics
+     */
+    200: ApplicationDashboard;
+};
+
+export type GetApplicationDashboardResponse = GetApplicationDashboardResponses[keyof GetApplicationDashboardResponses];
+
+export type ListApplicationInstancesData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{id}/instances';
+};
+
+export type ListApplicationInstancesErrors = {
+    /**
+     * Application not found
+     */
+    404: unknown;
+};
+
+export type ListApplicationInstancesResponses = {
+    /**
+     * Application instances and their customer labels
+     */
+    200: Array<ApplicationInstanceSummary>;
+};
+
+export type ListApplicationInstancesResponse = ListApplicationInstancesResponses[keyof ListApplicationInstancesResponses];
 
 export type ListRecentAuditData = {
     body?: never;

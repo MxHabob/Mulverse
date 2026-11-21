@@ -4,6 +4,8 @@
   import { ArrowRight, Building2, ClipboardList, KeyRound, ShieldCheck } from '@lucide/svelte';
   import { Badge } from '@mulverse/ui/components/ui/badge';
   import { Button } from '@mulverse/ui/components/ui/button';
+  import { Card, CardContent } from '@mulverse/ui/components/ui/card';
+  import { Link } from '@mulverse/ui/components/ui/link';
   import { m } from '#lib/paraglide/messages.js';
   import { translateStatus } from '#lib/localization.js';
   import { getContext } from 'svelte';
@@ -12,7 +14,8 @@
 
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
   const applicationId = $derived(page.params.applicationId ?? '');
-  const overviewQuery = createQuery(() => applicationOverviewQueryOptions(applicationId));
+  const instanceId = $derived(page.params.instanceId ?? '');
+  const overviewQuery = createQuery(() => applicationOverviewQueryOptions(applicationId, instanceId));
   const copy = $derived.by(() => {
     dashboard.state.locale.current;
     return {
@@ -24,19 +27,15 @@
       viewDetails: m.dashboard_view_details(),
       retry: m.dashboard_retry(),
       applicationNotFound: m.dashboard_application_not_found(),
-      partialData: m.dashboard_partial_application_data(),
       webApplication: m.dashboard_web_application(),
-      trials: m.dashboard_trials(),
     };
   });
   const application = $derived(overviewQuery.data?.application ?? null);
   const loading = $derived(overviewQuery.isPending);
   const error = $derived(
     overviewQuery.isError
-      ? overviewQuery.error instanceof Error && overviewQuery.error.message === 'Application not found.'
-        ? copy.applicationNotFound
-        : overviewQuery.error instanceof Error ? overviewQuery.error.message : copy.applicationNotFound
-      : overviewQuery.data?.hasPartialData ? copy.partialData : '',
+      ? overviewQuery.error instanceof Error ? overviewQuery.error.message : copy.applicationNotFound
+      : '',
   );
 
   const sections = $derived.by(() => {
@@ -47,12 +46,16 @@
       { title: m.dashboard_licenses(), resource: 'licenses' as const, icon: KeyRound },
       { title: m.dashboard_application_keys(), resource: 'keys' as const, icon: KeyRound },
       { title: m.dashboard_releases(), resource: 'releases' as const, icon: ClipboardList },
+      { title: m.dashboard_trials(), resource: 'trials' as const, icon: ClipboardList },
     ];
   });
   const metrics = $derived(sections.map((section) => ({
     ...section,
-    count: overviewQuery.data?.counts[section.resource] ?? null,
+    count: overviewQuery.data?.metrics[section.resource] ?? null,
   })));
+  const applicationPath = $derived(
+    `/applications/${encodeURIComponent(applicationId)}${instanceId ? `/instances/${encodeURIComponent(instanceId)}` : ''}`,
+  );
 
   function load(): void {
     void overviewQuery.refetch();
@@ -73,24 +76,33 @@
 </section>
 
 {#if error}<div class="mb-4 flex items-center gap-2.5 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-[11px] text-[11px] text-destructive" role="alert">{error}<Button class="ms-auto" variant="ghost" size="sm" onclick={load}>{copy.retry}</Button></div>{/if}
-<div class="grid grid-cols-5 gap-3 max-[1100px]:grid-cols-3 max-[811px]:grid-cols-2 max-[420px]:grid-cols-1">
+<div class="grid grid-cols-6 gap-3 max-[1100px]:grid-cols-3 max-[811px]:grid-cols-2 max-[420px]:grid-cols-1">
   {#each metrics as metric}
     {@const Icon = metric.icon}
-    <a class="grid min-h-[108px] grid-cols-[1fr_auto] content-start gap-[7px] rounded-lg border border-border bg-card p-3.5" href={`/applications/${encodeURIComponent(applicationId)}/${metric.resource}`}>
-      <span class="text-[10px] text-muted-foreground">{metric.title}</span><Icon size={17} class="text-muted-foreground" />
-      <strong class="col-span-full mt-[5px] text-[23px] font-semibold tracking-[-0.03em]">{loading ? '…' : metric.count === null ? '—' : metric.count}</strong>
-      <span class="col-span-full flex items-center gap-1 text-[9px] text-muted-foreground">{metric.count === null ? copy.unavailable : copy.viewDetails} <ArrowRight size={13} class="text-primary rtl:rotate-180" /></span>
-    </a>
+    <Link
+      class="block rounded-lg no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring hover:no-underline"
+      variant="secondary"
+      href={`${applicationPath}/${metric.resource}`}
+    >
+      <Card class="min-h-[108px] border-border bg-card">
+        <CardContent class="grid grid-cols-[1fr_auto] content-start gap-[7px] p-3.5">
+          <span class="text-[10px] text-muted-foreground">{metric.title}</span><Icon size={17} class="text-muted-foreground" />
+          <strong class="col-span-full mt-[5px] text-[23px] font-semibold tracking-[-0.03em]">{loading ? '…' : metric.count === null ? '—' : metric.count}</strong>
+          <span class="col-span-full flex items-center gap-1 text-[9px] text-muted-foreground">{metric.count === null ? copy.unavailable : copy.viewDetails} <ArrowRight size={13} class="text-primary rtl:rotate-180" /></span>
+        </CardContent>
+      </Card>
+    </Link>
   {/each}
 </div>
 <div class="mt-7 grid grid-cols-3 gap-[9px] max-[760px]:grid-cols-2 max-[420px]:grid-cols-1">
   {#each sections as section}
     {@const Icon = section.icon}
-    <a href={`/applications/${encodeURIComponent(applicationId)}/${section.resource}`} class="flex min-h-[54px] items-center gap-2.5 rounded-md border border-border bg-card px-[11px] py-[9px] text-[11px] font-medium">
+    <Button
+      href={`${applicationPath}/${section.resource}`}
+      variant="outline"
+      class="h-auto min-h-[54px] w-full justify-start gap-2.5 whitespace-normal px-[11px] py-[9px] text-start text-[11px] font-medium motion-safe:hover:translate-y-0 motion-safe:hover:shadow-none"
+    >
       <span class="grid size-[29px] place-items-center rounded-md bg-background text-primary"><Icon size={17} /></span><span>{section.title}</span><ArrowRight size={14} class="ms-auto text-muted-foreground rtl:rotate-180" />
-    </a>
+    </Button>
   {/each}
-  <a href={`/applications/${encodeURIComponent(applicationId)}/trials`} class="flex min-h-[54px] items-center gap-2.5 rounded-md border border-border bg-card px-[11px] py-[9px] text-[11px] font-medium">
-    <span class="grid size-[29px] place-items-center rounded-md bg-background text-primary"><Building2 size={17} /></span><span>{copy.trials}</span><ArrowRight size={14} class="ms-auto text-muted-foreground rtl:rotate-180" />
-  </a>
 </div>

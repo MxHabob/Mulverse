@@ -1,13 +1,86 @@
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
+use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::application::applications::{CreateApplicationRequest, UpdateApplicationRequest};
-use crate::domain::applications::Application;
+use crate::domain::applications::{Application, ApplicationDashboard};
 use crate::error::Result;
 use crate::http::state::AppState;
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ApplicationDashboardQuery {
+    pub instance_id: Option<Uuid>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/applications/{id}/instances",
+    tag = "applications",
+    params(
+        ("id" = Uuid, Path, description = "Application ID")
+    ),
+    responses(
+        (status = 200, description = "Application instances and their customer labels", body = Vec<crate::domain::applications::ApplicationInstanceSummary>),
+        (status = 404, description = "Application not found")
+    )
+)]
+pub async fn list_application_instances(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    let instances = state
+        .application_service
+        .list_application_instances(id)
+        .await?;
+    Ok(Json(instances))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/applications/dashboard",
+    tag = "applications",
+    responses(
+        (status = 200, description = "Applications and backend-calculated dashboard metrics", body = Vec<ApplicationDashboard>)
+    )
+)]
+pub async fn list_application_dashboards(
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse> {
+    let dashboards = state
+        .application_service
+        .list_application_dashboards()
+        .await?;
+    Ok(Json(dashboards))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/applications/{id}/dashboard",
+    tag = "applications",
+    params(
+        ("id" = Uuid, Path, description = "Application ID"),
+        ApplicationDashboardQuery
+    ),
+    responses(
+        (status = 200, description = "Application and backend-calculated dashboard metrics", body = ApplicationDashboard),
+        (status = 404, description = "Application or instance not found")
+    )
+)]
+pub async fn get_application_dashboard(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Query(query): Query<ApplicationDashboardQuery>,
+) -> Result<impl IntoResponse> {
+    let dashboard = state
+        .application_service
+        .get_application_dashboard(id, query.instance_id)
+        .await?;
+    Ok(Json(dashboard))
+}
 
 #[utoipa::path(
     get,

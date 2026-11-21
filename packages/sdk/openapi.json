@@ -63,6 +63,29 @@
         }
       }
     },
+    "/api/v1/admin/applications/dashboard": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "operationId": "list_application_dashboards",
+        "responses": {
+          "200": {
+            "description": "Applications and backend-calculated dashboard metrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationDashboard"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/applications/{application_id}/channels": {
       "get": {
         "tags": [
@@ -746,6 +769,88 @@
           },
           "409": {
             "description": "Application is referenced by related records"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/applications/{id}/dashboard": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "operationId": "get_application_dashboard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application and backend-calculated dashboard metrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDashboard"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Application or instance not found"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/applications/{id}/instances": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "operationId": "list_application_instances",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application instances and their customer labels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationInstanceSummary"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Application not found"
           }
         }
       }
@@ -4838,6 +4943,21 @@
           "terminated"
         ]
       },
+      "ApplicationDashboard": {
+        "type": "object",
+        "required": [
+          "application",
+          "metrics"
+        ],
+        "properties": {
+          "application": {
+            "$ref": "#/components/schemas/Application"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ApplicationMetrics"
+          }
+        }
+      },
       "ApplicationDeployment": {
         "type": "object",
         "required": [
@@ -4930,6 +5050,37 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ApplicationInstanceSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "customer_name",
+          "status"
+        ],
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "environment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -5065,6 +5216,61 @@
           "customer_bound",
           "redeemable"
         ]
+      },
+      "ApplicationMetrics": {
+        "type": "object",
+        "required": [
+          "customers",
+          "plans",
+          "licenses",
+          "keys",
+          "releases",
+          "deployments",
+          "activations",
+          "trials"
+        ],
+        "properties": {
+          "activations": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "customers": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "deployments": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "keys": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "licenses": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "plans": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "releases": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "trials": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
       },
       "ApplicationPlan": {
         "type": "object",
@@ -7540,11 +7746,16 @@
           "challenge",
           "installation_id",
           "customer_id",
-          "app_version"
+          "app_version",
+          "application_id"
         ],
         "properties": {
           "app_version": {
             "type": "string"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "challenge": {
             "type": "string"
@@ -7585,11 +7796,16 @@
           "customer_slug",
           "customer_profile",
           "platform",
-          "app_version"
+          "app_version",
+          "application_id"
         ],
         "properties": {
           "app_version": {
             "type": "string"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "challenge": {
             "type": "string"
