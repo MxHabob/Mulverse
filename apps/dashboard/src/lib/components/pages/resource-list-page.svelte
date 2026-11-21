@@ -2,6 +2,7 @@
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { CircleAlert, ClipboardList, Plus, RefreshCw, Users } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
+  import { Card, CardContent, CardTitle } from '@mulverse/ui/components/ui/card';
   import { SvelteGrid, type GridColumnDef, type GridRowsChangeEvent } from '@mulverse/svelte-grid';
   import { m } from '#lib/paraglide/messages.js';
   import { translateStatus } from '#lib/localization.js';
@@ -264,30 +265,32 @@
   {#if createKind}<Button class="shrink-0 max-[760px]:px-2" onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{/if}
 </section>
 
-<div class="flex min-h-[49px] items-center gap-3 rounded-t-lg border border-b-0 border-border bg-card p-2 max-[760px]:flex-wrap">
-  <div class="flex-1 text-[11px] text-muted-foreground max-[760px]:min-w-[calc(50%_-_10px)]">
-    {#if visibleRows.length !== rows.length}
-      {m.dashboard_filtered_record_count({ visible: visibleRows.length, total: rows.length, label: pageCopy.totalCount })}
-    {:else}
-      {m.dashboard_record_count({ count: visibleRows.length, label: pageCopy.recordCount })}
-    {/if}
-  </div>
-  <Button variant="outline" size="sm" loading={loading} loadingLabel={pageCopy.refreshing} onclick={refresh}><RefreshCw size={14} />{pageCopy.refresh}</Button>
-</div>
+<Card class="min-h-[49px] gap-0 rounded-t-lg border-border bg-card p-2">
+  <CardContent class="flex items-center gap-3 p-0 max-[760px]:flex-wrap">
+    <div class="flex-1 text-[11px] text-muted-foreground max-[760px]:min-w-[calc(50%_-_10px)]">
+      {#if visibleRows.length !== rows.length}
+        {m.dashboard_filtered_record_count({ visible: visibleRows.length, total: rows.length, label: pageCopy.totalCount })}
+      {:else}
+        {m.dashboard_record_count({ count: visibleRows.length, label: pageCopy.recordCount })}
+      {/if}
+    </div>
+    <Button variant="outline" size="sm" loading={loading} loadingLabel={pageCopy.refreshing} onclick={refresh}><RefreshCw size={14} />{pageCopy.refresh}</Button>
+  </CardContent>
+</Card>
 
 {#if loading}
-  <div class="grid gap-[9px] py-2" aria-label={pageCopy.refreshing}><span class="h-[50px] animate-pulse rounded-md border border-border bg-gradient-to-r from-card via-background to-card"></span><span class="h-[50px] animate-pulse rounded-md border border-border bg-gradient-to-r from-card via-background to-card"></span><span class="h-[50px] animate-pulse rounded-md border border-border bg-gradient-to-r from-card via-background to-card"></span></div>
+  <div class="grid gap-[9px] py-2" aria-label={pageCopy.refreshing}>{#each [1, 2, 3] as item (item)}<Card class="h-[50px] animate-pulse rounded-md border-border bg-gradient-to-r from-card via-background to-card" />{/each}</div>
 {:else if error}
   <div class="flex items-center gap-2.5 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-[11px] text-[11px] text-destructive" role="alert"><CircleAlert size={16} class="shrink-0" />{error}<Button class="ms-auto" variant="outline" size="sm" onclick={refresh}>{pageCopy.retry}</Button></div>
 {:else if visibleRows.length === 0}
-  <div class="flex min-h-[260px] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card p-[30px] text-center">
+  <Card class="flex min-h-[260px] flex-col items-center justify-center gap-0 rounded-lg border-dashed bg-card p-[30px] text-center">
     <span class="grid size-[42px] place-items-center rounded-lg border border-border bg-background text-muted-foreground">{#if resource === 'users' || resource === 'employees' || resource === 'company'}<Users size={21} />{:else}<ClipboardList size={21} />{/if}</span>
-    <h2 class="mt-3.5 mb-1 text-[13px] font-semibold">{rows.length ? pageCopy.noMatches : pageCopy.noData}</h2>
+    <CardTitle class="mt-3.5 mb-1 text-[13px] font-semibold">{rows.length ? pageCopy.noMatches : pageCopy.noData}</CardTitle>
     <p class="mb-4 text-[11px] text-muted-foreground">{rows.length ? pageCopy.noMatchesDescription : pageCopy.noDataDescription}</p>
     {#if createKind && !rows.length}<Button onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{/if}
-  </div>
+  </Card>
 {:else}
-  <div class="overflow-hidden rounded-b-lg border border-border bg-card">
+  <Card class="gap-0 overflow-hidden rounded-b-lg border-border bg-card p-0">
     <SvelteGrid
       columns={gridColumns}
       source={visibleRows}
@@ -302,5 +305,5 @@
       onrowschange={handleGridRowsChange}
       formatCellValue={formatGridCell}
     />
-  </div>
+  </Card>
 {/if}

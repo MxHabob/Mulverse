@@ -4,6 +4,9 @@
   import { acceptInvitation } from '@mulverse/sdk';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Input } from '@mulverse/ui/components/ui/input';
+  import { Card } from '@mulverse/ui/components/ui/card';
+  import { Label } from '@mulverse/ui/components/ui/label';
+  import { Link } from '@mulverse/ui/components/ui/link';
   import { extractErrorMessage } from '#lib/api.js';
   import { m } from '#lib/paraglide/messages.js';
   import { getLocale, getTextDirection, setLocale } from '#lib/paraglide/runtime.js';
@@ -61,8 +64,8 @@
 <svelte:head><title>{copy.title} · Mulverse</title></svelte:head>
 
 <main class="relative flex min-h-screen flex-col items-center justify-center bg-background p-[26px]">
-  <div class="absolute inset-x-8 top-7 flex items-center justify-between max-[420px]:inset-x-5"><a class="flex items-center gap-[9px] text-[13px] font-semibold" href="/login"><span class="inline-flex size-[27px] items-center justify-center rounded-md bg-primary text-[13px] font-bold text-primary-foreground">M</span> Mulverse</a><Button variant="ghost" size="sm" aria-label={copy.language} onclick={toggleLocale}>{locale === 'en' ? 'AR' : 'EN'}</Button></div>
-  <section class="w-full max-w-[390px] rounded-lg border border-border bg-card p-[29px] shadow-[var(--shadow-sm)] max-[420px]:px-[19px] max-[420px]:py-[23px]">
+  <div class="absolute inset-x-8 top-7 flex items-center justify-between max-[420px]:inset-x-5"><Link class="flex items-center gap-[9px] text-[13px] font-semibold no-underline hover:no-underline" href="/login" variant="secondary"><span class="inline-flex size-[27px] items-center justify-center rounded-md bg-primary text-[13px] font-bold text-primary-foreground">M</span> Mulverse</Link><Button variant="ghost" size="sm" aria-label={copy.language} onclick={toggleLocale}>{locale === 'en' ? 'AR' : 'EN'}</Button></div>
+  <Card class="w-full max-w-[390px] gap-0 p-[29px] shadow-[var(--shadow-sm)] max-[420px]:px-[19px] max-[420px]:py-[23px]">
     <div class="text-[9px] font-semibold tracking-[0.1em] text-primary">{done ? copy.workspaceAccess : copy.platform}</div>
     <h1 class="mt-2.5 mb-[5px] text-[21px] font-semibold tracking-[-0.035em] rtl:tracking-normal">{copy.title}</h1>
     <p class="mt-0 mb-[22px] text-[11px] text-muted-foreground">{copy.description}</p>
@@ -71,14 +74,14 @@
       <Button class="mt-[10px] w-full" href="/login"><Check size={16} /> {copy.continue}</Button>
     {:else}
       <form class="grid gap-2" onsubmit={submit}>
-        <label class="mt-[5px] text-[11px] font-medium text-foreground" for="invite-token">{copy.token}</label>
+        <Label class="mt-[5px] block text-[11px] font-medium text-foreground" for="invite-token">{copy.token}</Label>
         <div class="relative flex items-center"><KeyRound class="absolute start-[10px] z-[1] text-muted-foreground" size={15} /><Input class="ps-[33px]" id="invite-token" required bind:value={token} placeholder={copy.token} /></div>
-        <label class="mt-[5px] text-[11px] font-medium text-foreground" for="user-id">{copy.assignedUserId}</label>
+        <Label class="mt-[5px] block text-[11px] font-medium text-foreground" for="user-id">{copy.assignedUserId}</Label>
         <Input id="user-id" required bind:value={userId} placeholder={copy.assignedUserId} />
         <Button class="mt-[10px] w-full" type="submit" loading={pending} loadingLabel={copy.validating}>{copy.activate}</Button>
       </form>
     {/if}
-    <div class="mt-5 border-t border-border pt-[15px] text-center text-[10px] text-muted-foreground"><a class="font-medium text-primary hover:underline" href="/login">{copy.back}</a></div>
-  </section>
+    <div class="mt-5 border-t border-border pt-[15px] text-center text-[10px] text-muted-foreground"><Link class="font-medium" href="/login">{copy.back}</Link></div>
+  </Card>
   <footer class="absolute bottom-5 text-[9px] text-muted-foreground">© {new Date().getFullYear()} Mulverse <span class="px-[5px]">·</span> {copy.footer}</footer>
 </main>

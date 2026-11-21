@@ -73,7 +73,7 @@
 {:else if error}
   <div class="flex items-center gap-2.5 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-[11px] text-[11px] text-destructive" role="alert">{error}<Button class="ms-auto" variant="outline" size="sm" onclick={load}>{copy.tryAgain}</Button></div>
 {:else if applications.length === 0}
-  <Card class="flex min-h-[260px] items-center justify-center border-dashed bg-card p-[30px] text-center">
+  <Card class="flex min-h-[260px] items-center justify-center gap-0 border-dashed bg-card p-[30px] text-center">
     <span class="grid size-[42px] place-items-center rounded-lg border border-border bg-background text-muted-foreground"><Box size={21} /></span>
     <CardTitle class="mt-3.5 mb-1 text-[13px] font-semibold">{copy.noApplications}</CardTitle>
     <p class="mb-4 text-[11px] text-muted-foreground">{copy.createFirstApplication}</p>
@@ -88,7 +88,7 @@
         variant="secondary"
         href={`/applications/${encodeURIComponent(application.id)}`}
       >
-        <Card class="min-h-[216px] border-border bg-card">
+        <Card class="min-h-[216px] gap-0 border-border bg-card">
           <CardHeader class="flex min-h-[58px] grid-cols-[auto_1fr_auto] items-center gap-2.5">
             <span class="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-muted-foreground"><Box size={17} /></span>
             <code class="min-w-0 truncate font-mono text-[11px] text-muted-foreground">{display(application.stable_key) || display(application.slug)}</code>

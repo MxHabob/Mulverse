@@ -145,14 +145,14 @@ impl ApplicationRepository for PgApplicationRepository {
                 GROUP BY td.application_id
             )
             SELECT application_id,
-                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'customers'), 0) AS customers,
-                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'plans'), 0) AS plans,
-                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'licenses'), 0) AS licenses,
-                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'keys'), 0) AS keys,
-                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'releases'), 0) AS releases,
-                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'deployments'), 0) AS deployments,
-                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'activations'), 0) AS activations,
-                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'trials'), 0) AS trials
+                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'customers'), 0)::BIGINT AS customers,
+                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'plans'), 0)::BIGINT AS plans,
+                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'licenses'), 0)::BIGINT AS licenses,
+                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'keys'), 0)::BIGINT AS keys,
+                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'releases'), 0)::BIGINT AS releases,
+                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'deployments'), 0)::BIGINT AS deployments,
+                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'activations'), 0)::BIGINT AS activations,
+                COALESCE(SUM(metric_count) FILTER (WHERE metric = 'trials'), 0)::BIGINT AS trials
             FROM metric_rows
             GROUP BY application_id
             ",

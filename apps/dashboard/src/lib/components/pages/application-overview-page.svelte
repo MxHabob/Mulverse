@@ -84,7 +84,7 @@
       variant="secondary"
       href={`${applicationPath}/${metric.resource}`}
     >
-      <Card class="min-h-[108px] border-border bg-card">
+      <Card class="min-h-[108px] gap-0 border-border bg-card">
         <CardContent class="grid grid-cols-[1fr_auto] content-start gap-[7px] p-3.5">
           <span class="text-[10px] text-muted-foreground">{metric.title}</span><Icon size={17} class="text-muted-foreground" />
           <strong class="col-span-full mt-[5px] text-[23px] font-semibold tracking-[-0.03em]">{loading ? '…' : metric.count === null ? '—' : metric.count}</strong>

@@ -2,6 +2,13 @@
   import { Languages, LogOut, Moon, Plus, RefreshCw, Search, Sun } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Input } from '@mulverse/ui/components/ui/input';
+  import { Link } from '@mulverse/ui/components/ui/link';
+  import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+  } from '@mulverse/ui/components/ui/select';
   import { m } from '#lib/paraglide/messages.js';
   import type { DashboardLocale } from '#lib/dashboard-context.js';
   import type { ApplicationInstance, DashboardRecord } from '#lib/queries.js';
@@ -73,56 +80,83 @@
       }),
     };
   });
+  const applicationItems = $derived(applications.map((application) => ({
+    label: String(application.name),
+    value: String(application.id),
+  })));
+  const instanceItems = $derived(instances.map((instance) => ({
+    label: instance.environment ? `${instance.environment} · ${instance.customerName}` : instance.customerName,
+    value: instance.id,
+  })));
+  const selectedApplicationLabel = $derived(
+    applicationItems.find((item) => item.value === applicationId)?.label ?? labels.selectApplication,
+  );
+  const selectedInstanceLabel = $derived(
+    instanceItems.find((item) => item.value === instanceId)?.label
+      ?? (instanceLoadError ? labels.instancesError : labels.selectInstance),
+  );
 
 </script>
 
 <header class="relative flex min-h-[60px] items-center justify-between gap-4 border-b border-border bg-background/95 px-6 backdrop-blur-md max-[1100px]:px-[18px] max-[811px]:min-h-[56px] max-[811px]:gap-2 max-[811px]:px-4">
   <div class="flex min-w-0 items-center gap-3 max-[811px]:gap-2">
-    <a class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-foreground" href="/" aria-label={labels.home}>M</a>
+    <Link class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-foreground hover:no-underline" href="/" variant="secondary" aria-label={labels.home}>M</Link>
     {#if rootPage}
       <strong class="truncate text-sm font-medium text-foreground max-[480px]:hidden">{labels.personalWorkspace}</strong>
     {:else}
       <div class="flex min-w-0 items-center gap-2 max-[811px]:gap-1">
-        <label class="relative min-w-0">
-          <span class="sr-only">{labels.selectApplication}</span>
-          <select
-            class="h-8 max-w-[190px] appearance-none truncate rounded-md border border-border bg-card py-1 ps-2.5 pe-7 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-ring max-[811px]:max-w-[120px] max-[420px]:max-w-[90px]"
+        <Select
+          type="single"
+          value={applicationId}
+          items={applicationItems}
+          onValueChange={(value) => onApplicationChange(value ?? '')}
+        >
+          <SelectTrigger
+            class="h-8 min-w-0 max-w-[190px] truncate rounded-md border border-border bg-card py-1 ps-2.5 pe-2 text-xs font-medium text-foreground max-[811px]:max-w-[120px] max-[420px]:max-w-[90px]"
             aria-label={labels.selectApplication}
-            value={applicationId}
-            onchange={(event) => onApplicationChange(event.currentTarget.value)}
           >
+            <span class="truncate">{selectedApplicationLabel}</span>
+          </SelectTrigger>
+          <SelectContent>
             {#each applications as application (String(application.id))}
-              <option value={String(application.id)}>{String(application.name)}</option>
+              <SelectItem value={String(application.id)} label={String(application.name)}>
+                {String(application.name)}
+              </SelectItem>
             {/each}
-          </select>
-          <span class="pointer-events-none absolute inset-y-0 end-2 grid place-items-center text-muted-foreground">⌄</span>
-        </label>
+          </SelectContent>
+        </Select>
         <span class="text-muted-foreground">/</span>
-        <label class="relative min-w-0">
-          <span class="sr-only">{labels.selectInstance}</span>
-          <select
-            class="h-8 max-w-[210px] appearance-none truncate rounded-md border border-border bg-card py-1 ps-2.5 pe-7 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-ring max-[811px]:max-w-[140px] max-[420px]:max-w-[105px]"
+        <Select
+          type="single"
+          value={instanceId || undefined}
+          items={instanceItems}
+          onValueChange={(value) => onInstanceChange(value ?? '')}
+        >
+          <SelectTrigger
+            class="h-8 min-w-0 max-w-[210px] truncate rounded-md border border-border bg-card py-1 ps-2.5 pe-2 text-xs text-foreground max-[811px]:max-w-[140px] max-[420px]:max-w-[105px]"
             aria-label={labels.selectInstance}
             aria-invalid={instanceLoadError}
-            value={instanceId}
             disabled={instances.length === 0 || instanceLoadError}
-            onchange={(event) => onInstanceChange(event.currentTarget.value)}
           >
-            <option value="" disabled>{instanceLoadError ? labels.instancesError : labels.selectInstance}</option>
+            <span class="truncate">{selectedInstanceLabel}</span>
+          </SelectTrigger>
+          <SelectContent>
             {#each instances as instance (instance.id)}
-              <option value={instance.id}>
+              <SelectItem
+                value={instance.id}
+                label={instance.environment ? `${instance.environment} · ${instance.customerName}` : instance.customerName}
+              >
                 {instance.environment ? `${instance.environment} · ${instance.customerName}` : instance.customerName}
-              </option>
+              </SelectItem>
             {/each}
-          </select>
-          <span class="pointer-events-none absolute inset-y-0 end-2 grid place-items-center text-muted-foreground">⌄</span>
-        </label>
+          </SelectContent>
+        </Select>
       </div>
     {/if}
   </div>
   <div class="flex shrink-0 items-center gap-1.5 max-[760px]:gap-0.5">
     {#if showSearch}
-      <label class="group/search flex h-[31px] items-center gap-[7px] rounded-md border border-border bg-card px-2 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/15 max-[760px]:w-8 max-[760px]:justify-center max-[760px]:border-transparent max-[760px]:bg-transparent max-[760px]:p-0 max-[760px]:focus-within:absolute max-[760px]:focus-within:end-[145px] max-[760px]:focus-within:z-10 max-[760px]:focus-within:w-[min(220px,55vw)] max-[760px]:focus-within:border-ring max-[760px]:focus-within:bg-card max-[760px]:focus-within:px-2">
+      <div role="search" class="group/search flex h-[31px] items-center gap-[7px] rounded-md border border-border bg-card px-2 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/15 max-[760px]:w-8 max-[760px]:justify-center max-[760px]:border-transparent max-[760px]:bg-transparent max-[760px]:p-0 max-[760px]:focus-within:absolute max-[760px]:focus-within:end-[145px] max-[760px]:focus-within:z-10 max-[760px]:focus-within:w-[min(220px,55vw)] max-[760px]:focus-within:border-ring max-[760px]:focus-within:bg-card max-[760px]:focus-within:px-2">
         <Search size={15} />
         <Input
           class="h-7 w-[150px] min-w-0 border-0 bg-transparent p-0 text-[11px] shadow-none outline-none focus-visible:ring-0 max-[760px]:hidden max-[760px]:w-full max-[760px]:group-focus-within/search:block"
@@ -132,7 +166,7 @@
           oninput={(event) => onSearch(event.currentTarget.value)}
         />
         <kbd class="shrink-0 rounded border border-border bg-background px-1 py-px font-sans text-[9px] max-[760px]:hidden">⌘ K</kbd>
-      </label>
+      </div>
     {/if}
     {#if showCreate}<Button variant="default" size="sm" onclick={onCreate}><Plus size={15} />{labels.create}</Button>{/if}
     <Button variant="ghost" size="icon" aria-label={labels.sync} title={labels.sync} loading={syncing} onclick={onSync}>
