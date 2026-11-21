@@ -14,7 +14,6 @@
 
   let { activePath, applicationId, instanceId, applicationName, locale }: Props = $props();
 
-  const isRootPage = $derived(activePath === '/');
   const rootItems = $derived.by(() => {
     locale;
     return [
@@ -54,7 +53,7 @@
   }
 </script>
 
-{#if isRootPage}
+{#if !applicationId}
   <nav class="border-b border-border bg-card" aria-label={m.dashboard_workspace()}>
   <div class="scrollbar-hidden mx-auto flex h-11 max-w-[1300px] items-stretch gap-6 overflow-x-auto px-6 max-[811px]:gap-5 max-[811px]:px-4">
     {#each rootItems as item (item.href)}
