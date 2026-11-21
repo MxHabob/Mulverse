@@ -5,9 +5,14 @@
   import ResourceListPage from '#lib/features/resources/resource-list-page.svelte';
   import { getApplicationResourcePage } from '#lib/features/resources/resource-pages.js';
 
+  type Props = {
+    resourceSlug?: string;
+  };
+
+  let { resourceSlug }: Props = $props();
   const applicationId = $derived(page.params.applicationId ?? '');
   const instanceId = $derived(page.params.instanceId ?? '');
-  const resourcePage = $derived(getApplicationResourcePage(page.params.resource ?? ''));
+  const resourcePage = $derived(getApplicationResourcePage(resourceSlug ?? page.params.resource ?? ''));
 
   $effect(() => {
     if (instanceId && resourcePage && ['plans', 'entitlements', 'limits', 'releases'].includes(resourcePage.resource)) {

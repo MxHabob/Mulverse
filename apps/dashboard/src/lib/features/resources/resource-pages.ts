@@ -114,7 +114,8 @@ export const applicationResourcePages = {
 } satisfies Record<string, ApplicationResourcePage>;
 
 export function getApplicationResourcePage(slug: string): ApplicationResourcePage | undefined {
-  return Object.prototype.hasOwnProperty.call(applicationResourcePages, slug)
-    ? applicationResourcePages[slug as keyof typeof applicationResourcePages]
+  const canonicalSlug = slug === 'activations' ? 'licenses' : slug;
+  return Object.prototype.hasOwnProperty.call(applicationResourcePages, canonicalSlug)
+    ? applicationResourcePages[canonicalSlug as keyof typeof applicationResourcePages]
     : undefined;
 }
