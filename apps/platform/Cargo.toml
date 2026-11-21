@@ -19,6 +19,7 @@ serde_json = "1"
 
 # Database
 sea-orm = { version = "1", default-features = false, features = ["macros", "runtime-tokio-rustls", "sqlx-postgres", "with-chrono"] }
+aws-sdk-s3 = "1"
 
 # Identity
 uuid = { version = "1", features = ["v4", "serde"] }

@@ -309,27 +309,30 @@ pub async fn upload_artifact(
         })
         .transpose()?;
 
-    let (storage_path, file_size_bytes, checksum_sha256) = state
-        .storage_service
-        .save_artifact(&file_name, body)
+    let release = state.release_service.get_release(release_id).await?;
+    let application = state
+        .application_service
+        .get_application(release.application_id)
         .await?;
-    if expected_checksum
-        .as_deref()
-        .is_some_and(|expected| checksum_sha256 != expected)
-    {
-        state.storage_service.delete_artifact(&storage_path).await?;
-        return Err(crate::error::AppError::validation(
-            "Uploaded artifact checksum does not match x-checksum-sha256",
-        ));
-    }
+    let release_version = release.version.trim().trim_start_matches('v');
+    let object_key = format!(
+        "{}/releases/v{}/{}",
+        application.slug.trim().to_lowercase(),
+        release_version,
+        file_name
+    );
+    let uploaded = state
+        .storage_service
+        .save_artifact(&object_key, expected_checksum.as_deref(), body)
+        .await?;
     let request = CreateArtifactRequest {
         platform,
         architecture,
         file_name,
-        storage_path: storage_path.clone(),
-        checksum_sha256,
+        storage_path: uploaded.storage_path.clone(),
+        checksum_sha256: uploaded.checksum_sha256.clone(),
         signature,
-        file_size_bytes: i64::try_from(file_size_bytes)
+        file_size_bytes: i64::try_from(uploaded.file_size_bytes)
             .map_err(|_| crate::error::AppError::validation("Artifact size exceeds the limit"))?,
     };
 
@@ -339,18 +342,29 @@ pub async fn upload_artifact(
         .await
     {
         Ok(artifact) => {
-            let status = if artifact.storage_path == storage_path {
+            let status = if uploaded.is_new_object && artifact.storage_path == uploaded.storage_path
+            {
                 StatusCode::CREATED
             } else {
-                if let Err(error) = state.storage_service.delete_artifact(&storage_path).await {
-                    tracing::warn!(error = %error, "Failed to clean up duplicate artifact upload");
+                if artifact.storage_path != uploaded.storage_path {
+                    if let Err(error) = state
+                        .storage_service
+                        .discard_uncommitted_upload(&uploaded.storage_path)
+                        .await
+                    {
+                        tracing::warn!(error = %error, "Failed to clean up duplicate artifact upload");
+                    }
                 }
                 StatusCode::OK
             };
             Ok((status, Json(artifact)))
         }
         Err(error) => {
-            if let Err(cleanup_error) = state.storage_service.delete_artifact(&storage_path).await {
+            if let Err(cleanup_error) = state
+                .storage_service
+                .discard_uncommitted_upload(&uploaded.storage_path)
+                .await
+            {
                 tracing::warn!(error = %cleanup_error, "Failed to clean up rejected artifact upload");
             }
             Err(error)

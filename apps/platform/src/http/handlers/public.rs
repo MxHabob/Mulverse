@@ -2,7 +2,7 @@ use axum::Json;
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderValue, StatusCode, header};
-use axum::response::{IntoResponse, Response};
+use axum::response::{IntoResponse, Redirect, Response};
 use serde::Serialize;
 use tokio_util::io::ReaderStream;
 use uuid::Uuid;
@@ -113,15 +113,25 @@ pub async fn public_check_updates(
     Query(req): Query<CheckUpdateRequest>,
 ) -> Result<impl IntoResponse> {
     let update = state.release_service.check_for_updates(req).await?;
-    let artifact = update.artifact.map(|artifact| PublicUpdateArtifact {
-        file_name: artifact.file_name,
-        download_url: format!(
-            "{}/api/v1/public/updates/artifacts/{}/download",
-            state.public_base_url, artifact.id
-        ),
-        checksum_sha256: artifact.checksum_sha256,
-        signature: artifact.signature,
-        file_size_bytes: artifact.file_size_bytes,
+    let artifact = update.artifact.map(|artifact| {
+        let download_url = state
+            .storage_service
+            .public_url(&artifact.storage_path)
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| {
+                format!(
+                    "{}/api/v1/public/updates/artifacts/{}/download",
+                    state.public_base_url, artifact.id
+                )
+            });
+        PublicUpdateArtifact {
+            file_name: artifact.file_name,
+            download_url,
+            checksum_sha256: artifact.checksum_sha256,
+            signature: artifact.signature,
+            file_size_bytes: artifact.file_size_bytes,
+        }
     });
     Ok(Json(PublicUpdateCheckResponse {
         update_available: update.update_available,
@@ -177,14 +187,22 @@ pub async fn public_check_tauri_updates(
             artifact.id
         ))
     })?;
+    let url = state
+        .storage_service
+        .public_url(&artifact.storage_path)
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| {
+            format!(
+                "{}/api/v1/public/updates/artifacts/{}/download",
+                state.public_base_url, artifact.id
+            )
+        });
     let manifest = TauriUpdateManifest {
         version,
         notes: update.release_notes,
         pub_date: update.published_at,
-        url: format!(
-            "{}/api/v1/public/updates/artifacts/{}/download",
-            state.public_base_url, artifact.id
-        ),
+        url,
         signature,
     };
     Ok((StatusCode::OK, Json(manifest)).into_response())
@@ -214,6 +232,9 @@ pub async fn public_download_update_artifact(
             "ReleaseArtifact",
             artifact_id.to_string(),
         ));
+    }
+    if let Some(public_url) = state.storage_service.public_url(&artifact.storage_path)? {
+        return Ok(Redirect::temporary(&public_url).into_response());
     }
 
     let file = state
