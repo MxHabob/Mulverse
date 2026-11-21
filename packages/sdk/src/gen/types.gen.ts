@@ -179,6 +179,29 @@ export type ApplicationKeyStatus = 'generated' | 'issued' | 'activated' | 'revok
 
 export type ApplicationKeyType = 'customer_bound' | 'redeemable';
 
+export type ApplicationKeyView = {
+    activated_at?: string | null;
+    application_id: string;
+    created_at: string;
+    customer_name?: string | null;
+    edition_id?: string | null;
+    edition_name?: string | null;
+    expires_at?: string | null;
+    generated_at: string;
+    id: string;
+    issued_at?: string | null;
+    issued_to_customer_id?: string | null;
+    key_prefix: string;
+    key_type: ApplicationKeyType;
+    license_validity_days?: number | null;
+    plan_id?: string | null;
+    plan_name?: string | null;
+    revocation_reason?: string | null;
+    revoked_at?: string | null;
+    revoked_by?: string | null;
+    status: ApplicationKeyStatus;
+};
+
 export type ApplicationMetrics = {
     activations: number;
     customers: number;
@@ -604,7 +627,7 @@ export type GenerateKeyRequest = {
 };
 
 export type GeneratedKeyResponse = {
-    application_key: ApplicationKey;
+    application_key: ApplicationKeyView;
     /**
      * The raw key string is returned ONLY ONCE upon creation and never stored.
      */
@@ -1435,7 +1458,7 @@ export type ListKeysByApplicationResponses = {
     /**
      * List application keys for application
      */
-    200: Array<ApplicationKey>;
+    200: Array<ApplicationKeyView>;
 };
 
 export type ListKeysByApplicationResponse = ListKeysByApplicationResponses[keyof ListKeysByApplicationResponses];
@@ -2381,7 +2404,7 @@ export type ListKeysByCustomerResponses = {
     /**
      * List application keys for customer
      */
-    200: Array<ApplicationKey>;
+    200: Array<ApplicationKeyView>;
 };
 
 export type ListKeysByCustomerResponse = ListKeysByCustomerResponses[keyof ListKeysByCustomerResponses];
@@ -2817,7 +2840,7 @@ export type GetKeyResponses = {
     /**
      * Application key metadata
      */
-    200: ApplicationKey;
+    200: ApplicationKeyView;
 };
 
 export type GetKeyResponse = GetKeyResponses[keyof GetKeyResponses];
@@ -2845,7 +2868,7 @@ export type UpdateKeyResponses = {
     /**
      * Application key updated
      */
-    200: ApplicationKey;
+    200: ApplicationKeyView;
 };
 
 export type UpdateKeyResponse = UpdateKeyResponses[keyof UpdateKeyResponses];
@@ -2866,7 +2889,7 @@ export type RevokeKeyResponses = {
     /**
      * Key revoked
      */
-    200: ApplicationKey;
+    200: ApplicationKeyView;
 };
 
 export type RevokeKeyResponse = RevokeKeyResponses[keyof RevokeKeyResponses];

@@ -15,6 +15,7 @@
     createApplicationMutationOptions,
     createCustomerMutationOptions,
   } from '#lib/queries.js';
+  import { createApplicationSchema, createCustomerSchema } from '#lib/schemas.js';
   import { extractErrorMessage } from '#lib/api.js';
   import { m } from '#lib/paraglide/messages.js';
   import type { DashboardLocale } from '#lib/dashboard-context.js';
@@ -85,14 +86,30 @@
     error = '';
     try {
       if (kind === 'applications') {
-        await createApplicationMutation.mutateAsync({
+        const parsed = createApplicationSchema.safeParse({
           name: name.trim(),
           slug: slug.trim(),
           stable_key: stableKey.trim(),
           description: description.trim() || undefined,
+          application_type: 'web_application',
+        });
+        if (!parsed.success) {
+          error = parsed.error.issues[0]?.message ?? copy.createError;
+          return;
+        }
+        await createApplicationMutation.mutateAsync({
+          name: parsed.data.name,
+          slug: parsed.data.slug,
+          stable_key: parsed.data.stable_key,
+          description: parsed.data.description,
         });
       } else {
-        await createCustomerMutation.mutateAsync({ name: name.trim(), slug: slug.trim() });
+        const parsed = createCustomerSchema.safeParse({ name: name.trim(), slug: slug.trim() });
+        if (!parsed.success) {
+          error = parsed.error.issues[0]?.message ?? copy.createError;
+          return;
+        }
+        await createCustomerMutation.mutateAsync(parsed.data);
       }
       onCreated(name.trim());
       onClose();

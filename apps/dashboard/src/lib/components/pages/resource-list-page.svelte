@@ -1,8 +1,8 @@
 <script lang="ts">
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { CircleAlert, ClipboardList, Plus, RefreshCw, Users } from '@lucide/svelte';
+  import { CircleAlert, ClipboardList, Download, Plus, RefreshCw, Users } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardTitle } from '@mulverse/ui/components/ui/card';
+  import { Card, CardTitle } from '@mulverse/ui/components/ui/card';
   import { SvelteGrid, type GridColumnDef, type GridRowsChangeEvent } from '@mulverse/svelte-grid';
   import { m } from '#lib/paraglide/messages.js';
   import { translateStatus } from '#lib/localization.js';
@@ -114,12 +114,11 @@
       noData: m.dashboard_no_title_yet({ title: pageTitle.toLowerCase() }),
       noMatchesDescription: m.dashboard_try_changing_search(),
       noDataDescription: m.dashboard_records_will_appear(),
-      recordCount: visibleRows.length === 1 ? m.dashboard_record() : m.dashboard_records(),
-      totalCount: rows.length === 1 ? m.dashboard_record() : m.dashboard_records(),
       addCustomer: m.dashboard_add_customer(),
       createApplication: m.dashboard_create_application(),
       refresh: m.dashboard_refresh(),
       refreshing: m.dashboard_refreshing(),
+      export: m.dashboard_export_csv(),
       statusUnknown: m.dashboard_status_unknown(),
       rowChangesNotSupported: m.dashboard_grid_row_changes_not_supported(),
       retry: m.dashboard_retry(),
@@ -251,6 +250,29 @@
   async function refresh(): Promise<void> {
     await resourceQuery.refetch();
   }
+
+  function exportCsv(): void {
+    const records = [
+      pageCopy.columns.map((column) => column.label),
+      ...visibleRows.map((row) =>
+        gridColumns.map((column) => formatGridCell(row, column)),
+      ),
+    ];
+    const csv = `\uFEFF${records
+      .map((record) => record.map(escapeCsvValue).join(','))
+      .join('\r\n')}`;
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${resource}.csv`;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  function escapeCsvValue(value: string): string {
+    const safeValue = /^[\t\r ]*[=+\-@]/.test(value) ? `'${value}` : value;
+    return `"${safeValue.replaceAll('"', '""')}"`;
+  }
 </script>
 
 <svelte:head>
@@ -258,25 +280,16 @@
   <meta name="description" content={pageCopy.description} />
 </svelte:head>
 
-<section class="mb-[26px] flex items-end justify-between gap-5 max-[811px]:mb-5 max-[811px]:items-start max-[600px]:flex-col max-[600px]:items-stretch">
+<section class="mb-5 flex items-center justify-between gap-4 max-[811px]:mb-4 max-[600px]:flex-col max-[600px]:items-stretch">
   <div>
     <h1 class="m-0 text-[23px] font-semibold leading-[1.25] tracking-[-0.035em] max-[760px]:text-[21px] rtl:tracking-normal">{pageCopy.title}</h1>
   </div>
-  {#if createKind}<Button class="shrink-0 max-[760px]:px-2" onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{/if}
+  <div class="flex shrink-0 items-center gap-2 max-[600px]:flex-wrap">
+    {#if createKind}<Button class="shrink-0" onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{/if}
+    <Button variant="outline" size="sm" loading={resourceQuery.isFetching} loadingLabel={pageCopy.refreshing} onclick={refresh}><RefreshCw size={14} />{pageCopy.refresh}</Button>
+    <Button variant="outline" size="sm" disabled={visibleRows.length === 0} onclick={exportCsv}><Download size={14} />{pageCopy.export}</Button>
+  </div>
 </section>
-
-<Card class="min-h-[49px] gap-0 rounded-t-lg border-border bg-card p-2">
-  <CardContent class="flex items-center gap-3 p-0 max-[760px]:flex-wrap">
-    <div class="flex-1 text-[11px] text-muted-foreground max-[760px]:min-w-[calc(50%_-_10px)]">
-      {#if visibleRows.length !== rows.length}
-        {m.dashboard_filtered_record_count({ visible: visibleRows.length, total: rows.length, label: pageCopy.totalCount })}
-      {:else}
-        {m.dashboard_record_count({ count: visibleRows.length, label: pageCopy.recordCount })}
-      {/if}
-    </div>
-    <Button variant="outline" size="sm" loading={loading} loadingLabel={pageCopy.refreshing} onclick={refresh}><RefreshCw size={14} />{pageCopy.refresh}</Button>
-  </CardContent>
-</Card>
 
 {#if loading}
   <div class="grid gap-[9px] py-2" aria-label={pageCopy.refreshing}>{#each [1, 2, 3] as item (item)}<Card class="h-[50px] animate-pulse rounded-md border-border bg-gradient-to-r from-card via-background to-card" />{/each}</div>
@@ -296,6 +309,7 @@
       source={visibleRows}
       rowIdKey="id"
       height="min(64vh, calc(100dvh - 300px), 620px)"
+      toolbar={false}
       rtl={dashboard.state.locale.current === 'ar'}
       readonly={!hasEditableColumns || savingChanges}
       showSearch={false}

@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use crate::domain::application_keys::{
     ApplicationKey, ApplicationKeyRepository, ApplicationKeyStatus, ApplicationKeyType,
+    ApplicationKeyView,
 };
 use crate::domain::applications::ApplicationRepository;
 use crate::domain::audit::{AuditEvent, AuditRepository};
@@ -25,7 +26,7 @@ pub struct GenerateKeyRequest {
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct GeneratedKeyResponse {
-    pub application_key: ApplicationKey,
+    pub application_key: ApplicationKeyView,
     /// The raw key string is returned ONLY ONCE upon creation and never stored.
     pub raw_key: String,
 }
@@ -69,6 +70,26 @@ pub struct ApplicationKeyService {
 }
 
 impl ApplicationKeyService {
+    fn expiration_after_days(
+        now: chrono::DateTime<Utc>,
+        days: Option<i64>,
+        label: &str,
+    ) -> Result<Option<chrono::DateTime<Utc>>> {
+        let Some(days) = days else {
+            return Ok(None);
+        };
+        let duration = Duration::try_days(days)
+            .filter(|_| days > 0)
+            .ok_or_else(|| {
+                AppError::validation(format!(
+                    "{label} validity must be greater than zero and within the supported range"
+                ))
+            })?;
+        now.checked_add_signed(duration).map(Some).ok_or_else(|| {
+            AppError::validation(format!("{label} expiration is outside the supported range"))
+        })
+    }
+
     pub fn new(
         application_key_repo: Arc<dyn ApplicationKeyRepository>,
         application_repo: Arc<dyn ApplicationRepository>,
@@ -168,13 +189,6 @@ impl ApplicationKeyService {
             },
         };
 
-        if req.validity_days.is_some_and(|days| days <= 0)
-            || req.license_validity_days.is_some_and(|days| days <= 0)
-        {
-            return Err(AppError::validation(
-                "Key and license validity must be greater than zero days",
-            ));
-        }
         if let Some(customer_id) = req.issued_to_customer_id {
             let customer = self
                 .customer_repo
@@ -192,7 +206,8 @@ impl ApplicationKeyService {
         let key_prefix = raw_key.chars().take(8).collect::<String>();
 
         let now = Utc::now();
-        let expires_at = req.validity_days.map(|days| now + Duration::days(days));
+        let expires_at = Self::expiration_after_days(now, req.validity_days, "Key")?;
+        Self::expiration_after_days(now, req.license_validity_days, "License")?;
         let status = ApplicationKeyStatus::Issued;
 
         let application_key = ApplicationKey {
@@ -240,7 +255,7 @@ impl ApplicationKeyService {
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(GeneratedKeyResponse {
-            application_key,
+            application_key: ApplicationKeyView::from(application_key),
             raw_key,
         })
     }
@@ -336,6 +351,8 @@ impl ApplicationKeyService {
             }
             None => {
                 let now = Utc::now();
+                let valid_until =
+                    Self::expiration_after_days(now, key.license_validity_days, "License")?;
                 match self
                     .license_service
                     .create_license(crate::application::licenses::CreateLicenseRequest {
@@ -345,9 +362,7 @@ impl ApplicationKeyService {
                         plan_id: key.plan_id,
                         application_key_id: key.id,
                         valid_from: Some(now),
-                        valid_until: key
-                            .license_validity_days
-                            .map(|days| now + Duration::days(days)),
+                        valid_until,
                         max_version: None,
                         min_version: None,
                         offline_allowed: Some(true),
@@ -490,7 +505,10 @@ impl ApplicationKeyService {
         Ok(key)
     }
 
-    pub async fn list_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationKey>> {
+    pub async fn list_by_application(
+        &self,
+        application_id: Uuid,
+    ) -> Result<Vec<ApplicationKeyView>> {
         self.application_key_repo
             .list_by_application(application_id)
             .await
@@ -506,6 +524,7 @@ impl ApplicationKeyService {
 #[cfg(test)]
 mod tests {
     use super::ApplicationKeyService;
+    use chrono::Utc;
 
     #[test]
     fn generated_key_matches_orbis_format() {
@@ -515,5 +534,14 @@ mod tests {
         assert_eq!(groups.len(), 5);
         assert_eq!(groups[0], "ORBIS");
         assert!(groups[1..].iter().all(|group| group.len() == 5));
+    }
+
+    #[test]
+    fn validity_days_reject_nonpositive_and_unrepresentable_expirations() {
+        assert!(ApplicationKeyService::expiration_after_days(Utc::now(), Some(0), "Key").is_err());
+        assert!(
+            ApplicationKeyService::expiration_after_days(Utc::now(), Some(i64::MAX), "Key")
+                .is_err()
+        );
     }
 }

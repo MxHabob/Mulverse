@@ -32,6 +32,57 @@ pub struct ApplicationKey {
     pub created_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
+pub struct ApplicationKeyView {
+    pub id: Uuid,
+    pub application_id: Uuid,
+    pub key_type: ApplicationKeyType,
+    pub edition_id: Option<Uuid>,
+    pub edition_name: Option<String>,
+    pub plan_id: Option<Uuid>,
+    pub plan_name: Option<String>,
+    pub key_prefix: String,
+    pub status: ApplicationKeyStatus,
+    pub issued_to_customer_id: Option<Uuid>,
+    pub customer_name: Option<String>,
+    pub generated_at: DateTime<Utc>,
+    pub issued_at: Option<DateTime<Utc>>,
+    pub activated_at: Option<DateTime<Utc>>,
+    pub license_validity_days: Option<i64>,
+    pub revoked_at: Option<DateTime<Utc>>,
+    pub revoked_by: Option<String>,
+    pub revocation_reason: Option<String>,
+    pub expires_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+}
+
+impl From<ApplicationKey> for ApplicationKeyView {
+    fn from(key: ApplicationKey) -> Self {
+        Self {
+            id: key.id,
+            application_id: key.application_id,
+            key_type: key.key_type,
+            edition_id: key.edition_id,
+            edition_name: None,
+            plan_id: key.plan_id,
+            plan_name: None,
+            key_prefix: key.key_prefix,
+            status: key.status,
+            issued_to_customer_id: key.issued_to_customer_id,
+            customer_name: None,
+            generated_at: key.generated_at,
+            issued_at: key.issued_at,
+            activated_at: key.activated_at,
+            license_validity_days: key.license_validity_days,
+            revoked_at: key.revoked_at,
+            revoked_by: key.revoked_by,
+            revocation_reason: key.revocation_reason,
+            expires_at: key.expires_at,
+            created_at: key.created_at,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ApplicationKeyType {
@@ -109,7 +160,7 @@ pub trait ApplicationKeyRepository: Send + Sync {
     async fn list_by_application(
         &self,
         application_id: Uuid,
-    ) -> crate::error::Result<Vec<ApplicationKey>>;
+    ) -> crate::error::Result<Vec<ApplicationKeyView>>;
     async fn list_by_customer(
         &self,
         customer_id: Uuid,
@@ -124,7 +175,9 @@ pub trait ApplicationKeyRepository: Send + Sync {
 
 #[cfg(test)]
 mod tests {
-    use super::ApplicationKeyType;
+    use super::{ApplicationKey, ApplicationKeyStatus, ApplicationKeyType, ApplicationKeyView};
+    use chrono::Utc;
+    use uuid::Uuid;
 
     #[test]
     fn application_key_type_is_serialized_for_dashboard_contract() {
@@ -140,5 +193,34 @@ mod tests {
             ApplicationKeyType::from_str("redeemable"),
             Some(ApplicationKeyType::Redeemable)
         );
+    }
+
+    #[test]
+    fn application_key_view_does_not_expose_the_stored_hash() {
+        let now = Utc::now();
+        let view = ApplicationKeyView::from(ApplicationKey {
+            id: Uuid::new_v4(),
+            application_id: Uuid::new_v4(),
+            key_type: ApplicationKeyType::Redeemable,
+            edition_id: None,
+            plan_id: None,
+            key_hash: "private-hash".to_owned(),
+            key_prefix: "APP-123".to_owned(),
+            status: ApplicationKeyStatus::Issued,
+            issued_to_customer_id: None,
+            generated_at: now,
+            issued_at: Some(now),
+            activated_at: None,
+            license_validity_days: None,
+            revoked_at: None,
+            revoked_by: None,
+            revocation_reason: None,
+            expires_at: None,
+            created_at: now,
+        });
+
+        let serialized = serde_json::to_value(view).unwrap();
+        assert!(serialized.get("key_hash").is_none());
+        assert_eq!(serialized["key_prefix"], "APP-123");
     }
 }

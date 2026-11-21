@@ -347,7 +347,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ApplicationKey"
+                    "$ref": "#/components/schemas/ApplicationKeyView"
                   }
                 }
               }
@@ -1975,7 +1975,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ApplicationKey"
+                    "$ref": "#/components/schemas/ApplicationKeyView"
                   }
                 }
               }
@@ -2663,7 +2663,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApplicationKey"
+                  "$ref": "#/components/schemas/ApplicationKeyView"
                 }
               }
             }
@@ -2706,7 +2706,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApplicationKey"
+                  "$ref": "#/components/schemas/ApplicationKeyView"
                 }
               }
             }
@@ -2751,7 +2751,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApplicationKey"
+                  "$ref": "#/components/schemas/ApplicationKeyView"
                 }
               }
             }
@@ -5217,6 +5217,131 @@
           "redeemable"
         ]
       },
+      "ApplicationKeyView": {
+        "type": "object",
+        "required": [
+          "id",
+          "application_id",
+          "key_type",
+          "key_prefix",
+          "status",
+          "generated_at",
+          "created_at"
+        ],
+        "properties": {
+          "activated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "edition_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "edition_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issued_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "issued_to_customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "key_prefix": {
+            "type": "string"
+          },
+          "key_type": {
+            "$ref": "#/components/schemas/ApplicationKeyType"
+          },
+          "license_validity_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "plan_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "plan_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revocation_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revoked_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationKeyStatus"
+          }
+        }
+      },
       "ApplicationMetrics": {
         "type": "object",
         "required": [
@@ -6938,7 +7063,7 @@
         ],
         "properties": {
           "application_key": {
-            "$ref": "#/components/schemas/ApplicationKey"
+            "$ref": "#/components/schemas/ApplicationKeyView"
           },
           "raw_key": {
             "type": "string",

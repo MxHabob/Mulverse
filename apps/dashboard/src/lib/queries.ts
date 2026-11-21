@@ -1,8 +1,10 @@
 import {
   createApplication,
   createCustomer,
+  generateKey,
   getApplicationDashboard,
   getActivePublicKey,
+  listEditions,
   listApplications,
   listApplicationDashboards,
   listApplicationInstances,
@@ -12,17 +14,20 @@ import {
   listKeysByApplication,
   listLicensesByApplication,
   listPlans,
+  revokeKey,
   listOrgApplications,
   listRecentAudit,
   listReleases,
   listTrialDevices,
   listUsers,
   updateCustomer,
+  updateKey,
   updatePlan,
   type Application,
   type ApplicationDashboard,
+  type ApplicationEdition,
   type ApplicationInstanceSummary,
-  type ApplicationKey,
+  type ApplicationKeyView,
   type ApplicationCustomer,
   type ApplicationPlan,
   type AuditEvent,
@@ -33,6 +38,10 @@ import {
   type Release,
   type TrialDeviceDto,
   type User,
+  type GenerateKeyRequest,
+  type GeneratedKeyResponse,
+  type RevokeKeyRequest,
+  type UpdateApplicationKeyRequest,
 } from '@mulverse/sdk';
 import { queryOptions, type QueryClient } from '@tanstack/svelte-query';
 import { extractErrorMessage } from './api';
@@ -74,6 +83,8 @@ export const dashboardQueryKeys = {
   instanceResource: (resource: DashboardResource, applicationId: string, instanceId: string) =>
     ['dashboard', 'resource', resource, applicationId, instanceId] as const,
   overview: (applicationId: string) => ['dashboard', 'overview', applicationId] as const,
+  applicationKeyOptions: (applicationId: string) =>
+    ['dashboard', 'applications', applicationId, 'key-options'] as const,
 };
 
 async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>, label: string): Promise<T> {
@@ -158,7 +169,7 @@ async function fetchResource(
       ));
     case 'keys':
       if (!applicationId) return [];
-      return records(await unwrap<ApplicationKey[]>(
+      return records(await unwrap<ApplicationKeyView[]>(
         listKeysByApplication({ path: { application_id: applicationId } }),
         'Could not load application keys.',
       ));
@@ -241,6 +252,89 @@ export function applicationOverviewQueryOptions(applicationId: string, instanceI
     queryFn: () => fetchApplicationOverview(applicationId, instanceId),
     enabled: Boolean(applicationId),
   });
+}
+
+export function applicationKeyOptionsQueryOptions(applicationId: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.applicationKeyOptions(applicationId),
+    enabled: Boolean(applicationId),
+    queryFn: async () => {
+      const [editions, plans] = await Promise.all([
+        unwrap<ApplicationEdition[]>(
+          listEditions({ path: { application_id: applicationId } }),
+          'Could not load application editions.',
+        ),
+        unwrap<ApplicationPlan[]>(
+          listPlans({ path: { application_id: applicationId } }),
+          'Could not load application plans.',
+        ),
+      ]);
+      return { editions, plans };
+    },
+  });
+}
+
+async function generateApplicationKeyRecord(
+  applicationId: string,
+  input: GenerateKeyRequest,
+): Promise<GeneratedKeyResponse> {
+  return unwrap(
+    generateKey({ path: { application_id: applicationId }, body: input }),
+    'Could not generate an application key.',
+  );
+}
+
+async function updateApplicationKeyRecord(
+  id: string,
+  input: UpdateApplicationKeyRequest,
+): Promise<ApplicationKeyView> {
+  return unwrap(updateKey({ path: { id }, body: input }), 'Could not update the application key.');
+}
+
+async function revokeApplicationKeyRecord(
+  id: string,
+  input: RevokeKeyRequest,
+): Promise<ApplicationKeyView> {
+  return unwrap(revokeKey({ path: { id }, body: input }), 'Could not revoke the application key.');
+}
+
+function invalidateApplicationKeys(queryClient: QueryClient, applicationId: string): void {
+  void queryClient.invalidateQueries({
+    queryKey: dashboardQueryKeys.resource('keys', applicationId),
+  });
+}
+
+export function generateApplicationKeyMutationOptions(
+  queryClient: QueryClient,
+  applicationId: string,
+) {
+  return {
+    mutationFn: (input: GenerateKeyRequest) =>
+      generateApplicationKeyRecord(applicationId, input),
+    onSuccess: () => invalidateApplicationKeys(queryClient, applicationId),
+  };
+}
+
+export function updateApplicationKeyMutationOptions(
+  queryClient: QueryClient,
+  applicationId: string,
+) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateApplicationKeyRequest }) =>
+      updateApplicationKeyRecord(id, input),
+    onSuccess: () => invalidateApplicationKeys(queryClient, applicationId),
+  };
+}
+
+export function revokeApplicationKeyMutationOptions(
+  queryClient: QueryClient,
+  applicationId: string,
+) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: RevokeKeyRequest }) =>
+      revokeApplicationKeyRecord(id, input),
+    onSuccess: () => invalidateApplicationKeys(queryClient, applicationId),
+  };
 }
 
 async function createApplicationRecord(input: {

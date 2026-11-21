@@ -87,22 +87,14 @@
       <Card class="min-h-[108px] gap-0 border-border bg-card">
         <CardContent class="grid grid-cols-[1fr_auto] content-start gap-[7px] p-3.5">
           <span class="text-[10px] text-muted-foreground">{metric.title}</span><Icon size={17} class="text-muted-foreground" />
-          <strong class="col-span-full mt-[5px] text-[23px] font-semibold tracking-[-0.03em]">{loading ? '…' : metric.count === null ? '—' : metric.count}</strong>
-          <span class="col-span-full flex items-center gap-1 text-[9px] text-muted-foreground">{metric.count === null ? copy.unavailable : copy.viewDetails} <ArrowRight size={13} class="text-primary rtl:rotate-180" /></span>
+          {#if loading}
+            <span class="col-span-full mt-[7px] h-7 w-16 animate-pulse rounded bg-muted" aria-hidden="true"></span>
+          {:else}
+            <strong class="col-span-full mt-[5px] text-[23px] font-semibold tracking-[-0.03em]">{metric.count === null ? '—' : metric.count}</strong>
+          {/if}
+          {#if !loading}<span class="col-span-full flex items-center gap-1 text-[9px] text-muted-foreground">{metric.count === null ? copy.unavailable : copy.viewDetails} <ArrowRight size={13} class="text-primary rtl:rotate-180" /></span>{/if}
         </CardContent>
       </Card>
     </Link>
-  {/each}
-</div>
-<div class="mt-7 grid grid-cols-3 gap-[9px] max-[760px]:grid-cols-2 max-[420px]:grid-cols-1">
-  {#each sections as section}
-    {@const Icon = section.icon}
-    <Button
-      href={`${applicationPath}/${section.resource}`}
-      variant="outline"
-      class="h-auto min-h-[54px] w-full justify-start gap-2.5 whitespace-normal px-[11px] py-[9px] text-start text-[11px] font-medium motion-safe:hover:translate-y-0 motion-safe:hover:shadow-none"
-    >
-      <span class="grid size-[29px] place-items-center rounded-md bg-background text-primary"><Icon size={17} /></span><span>{section.title}</span><ArrowRight size={14} class="ms-auto text-muted-foreground rtl:rotate-180" />
-    </Button>
   {/each}
 </div>

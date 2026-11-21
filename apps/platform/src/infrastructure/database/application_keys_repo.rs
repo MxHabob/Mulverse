@@ -3,10 +3,14 @@ use crate::error::Result;
 use crate::infrastructure::database::entities::application_keys::{
     ActiveModel as KeyActiveModel, Column as KeyColumn, Entity as KeyEntity, Model as KeyModel,
 };
+use crate::infrastructure::database::entities::{
+    application_editions, application_plans, customers,
+};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
     sea_query::Expr,
 };
+use std::collections::HashMap;
 use uuid::Uuid;
 
 pub struct PgApplicationKeyRepository {
@@ -75,14 +79,83 @@ impl ApplicationKeyRepository for PgApplicationKeyRepository {
             .map(KeyModel::into_domain))
     }
 
-    async fn list_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationKey>> {
-        Ok(KeyEntity::find()
+    async fn list_by_application(&self, application_id: Uuid) -> Result<Vec<ApplicationKeyView>> {
+        let keys = KeyEntity::find()
             .filter(KeyColumn::ApplicationId.eq(application_id.to_string()))
             .order_by_desc(KeyColumn::CreatedAt)
             .all(&self.db)
-            .await?
+            .await?;
+
+        let customer_ids = keys
+            .iter()
+            .filter_map(|key| key.issued_to_customer_id.clone())
+            .collect::<Vec<_>>();
+        let plan_ids = keys
+            .iter()
+            .filter_map(|key| key.plan_id.clone())
+            .collect::<Vec<_>>();
+        let edition_ids = keys
+            .iter()
+            .filter_map(|key| key.edition_id.clone())
+            .collect::<Vec<_>>();
+
+        let customer_names = async {
+            if customer_ids.is_empty() {
+                Ok::<HashMap<String, String>, sea_orm::DbErr>(HashMap::new())
+            } else {
+                Ok(customers::Entity::find()
+                    .filter(customers::Column::Id.is_in(customer_ids))
+                    .all(&self.db)
+                    .await?
+                    .into_iter()
+                    .map(|customer| (customer.id, customer.name))
+                    .collect())
+            }
+        };
+        let plan_names = async {
+            if plan_ids.is_empty() {
+                Ok::<HashMap<String, String>, sea_orm::DbErr>(HashMap::new())
+            } else {
+                Ok(application_plans::Entity::find()
+                    .filter(application_plans::Column::Id.is_in(plan_ids))
+                    .all(&self.db)
+                    .await?
+                    .into_iter()
+                    .map(|plan| (plan.id, plan.name))
+                    .collect())
+            }
+        };
+        let edition_names = async {
+            if edition_ids.is_empty() {
+                Ok::<HashMap<String, String>, sea_orm::DbErr>(HashMap::new())
+            } else {
+                Ok(application_editions::Entity::find()
+                    .filter(application_editions::Column::Id.is_in(edition_ids))
+                    .all(&self.db)
+                    .await?
+                    .into_iter()
+                    .map(|edition| (edition.id, edition.name))
+                    .collect())
+            }
+        };
+        let (customer_names, plan_names, edition_names) =
+            tokio::try_join!(customer_names, plan_names, edition_names)?;
+
+        Ok(keys
             .into_iter()
-            .map(KeyModel::into_domain)
+            .map(|key| {
+                let mut view = ApplicationKeyView::from(key.into_domain());
+                view.customer_name = view
+                    .issued_to_customer_id
+                    .and_then(|id| customer_names.get(&id.to_string()).cloned());
+                view.plan_name = view
+                    .plan_id
+                    .and_then(|id| plan_names.get(&id.to_string()).cloned());
+                view.edition_name = view
+                    .edition_id
+                    .and_then(|id| edition_names.get(&id.to_string()).cloned());
+                view
+            })
             .collect())
     }
 

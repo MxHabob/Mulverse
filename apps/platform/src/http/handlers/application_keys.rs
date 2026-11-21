@@ -8,7 +8,7 @@ use crate::application::application_keys::{
     ClaimApplicationKeyRequest, ClaimApplicationKeyResponse, GenerateKeyRequest,
     GeneratedKeyResponse, RevokeKeyRequest, UpdateApplicationKeyRequest,
 };
-use crate::domain::application_keys::ApplicationKey;
+use crate::domain::application_keys::ApplicationKeyView;
 use crate::error::Result;
 use crate::http::state::AppState;
 
@@ -62,7 +62,7 @@ pub async fn generate_key(
         ("id" = Uuid, Path, description = "Key ID")
     ),
     responses(
-        (status = 200, description = "Application key metadata", body = ApplicationKey),
+        (status = 200, description = "Application key metadata", body = ApplicationKeyView),
         (status = 404, description = "Key not found")
     )
 )]
@@ -71,7 +71,7 @@ pub async fn get_key(
     Path(id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
     let key = state.application_key_service.get_key_by_id(id).await?;
-    Ok(Json(key))
+    Ok(Json(ApplicationKeyView::from(key)))
 }
 
 #[utoipa::path(
@@ -81,7 +81,7 @@ pub async fn get_key(
     params(("id" = Uuid, Path, description = "Key ID")),
     request_body = UpdateApplicationKeyRequest,
     responses(
-        (status = 200, description = "Application key updated", body = ApplicationKey),
+        (status = 200, description = "Application key updated", body = ApplicationKeyView),
         (status = 409, description = "Activated keys cannot be edited")
     )
 )]
@@ -90,9 +90,9 @@ pub async fn update_key(
     Path(id): Path<Uuid>,
     Json(req): Json<UpdateApplicationKeyRequest>,
 ) -> Result<impl IntoResponse> {
-    Ok(Json(
+    Ok(Json(ApplicationKeyView::from(
         state.application_key_service.update_key(id, req).await?,
-    ))
+    )))
 }
 
 #[utoipa::path(
@@ -104,7 +104,7 @@ pub async fn update_key(
     ),
     request_body = RevokeKeyRequest,
     responses(
-        (status = 200, description = "Key revoked", body = ApplicationKey)
+        (status = 200, description = "Key revoked", body = ApplicationKeyView)
     )
 )]
 pub async fn revoke_key(
@@ -113,7 +113,7 @@ pub async fn revoke_key(
     Json(req): Json<RevokeKeyRequest>,
 ) -> Result<impl IntoResponse> {
     let key = state.application_key_service.revoke_key(id, req).await?;
-    Ok(Json(key))
+    Ok(Json(ApplicationKeyView::from(key)))
 }
 
 #[utoipa::path(
@@ -124,7 +124,7 @@ pub async fn revoke_key(
         ("application_id" = Uuid, Path, description = "Application ID")
     ),
     responses(
-        (status = 200, description = "List application keys for application", body = Vec<ApplicationKey>)
+        (status = 200, description = "List application keys for application", body = Vec<ApplicationKeyView>)
     )
 )]
 pub async fn list_keys_by_application(
@@ -146,7 +146,7 @@ pub async fn list_keys_by_application(
         ("id" = Uuid, Path, description = "Customer ID")
     ),
     responses(
-        (status = 200, description = "List application keys for customer", body = Vec<ApplicationKey>)
+        (status = 200, description = "List application keys for customer", body = Vec<ApplicationKeyView>)
     )
 )]
 pub async fn list_keys_by_customer(
@@ -157,5 +157,9 @@ pub async fn list_keys_by_customer(
         .application_key_service
         .list_by_customer(customer_id)
         .await?;
-    Ok(Json(keys))
+    Ok(Json(
+        keys.into_iter()
+            .map(ApplicationKeyView::from)
+            .collect::<Vec<_>>(),
+    ))
 }

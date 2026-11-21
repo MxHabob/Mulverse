@@ -781,9 +781,12 @@ mod tests {
         async fn list_by_application(
             &self,
             application_id: Uuid,
-        ) -> crate::error::Result<Vec<ApplicationKey>> {
+        ) -> crate::error::Result<Vec<crate::domain::application_keys::ApplicationKeyView>>
+        {
             Ok((self.key.application_id == application_id)
-                .then_some(vec![self.key.clone()])
+                .then_some(vec![
+                    crate::domain::application_keys::ApplicationKeyView::from(self.key.clone()),
+                ])
                 .unwrap_or_default())
         }
 

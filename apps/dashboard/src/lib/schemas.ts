@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const createApplicationSchema = z.object({
   name: z.string().min(2, 'Application name must be at least 2 characters'),
   slug: z.string().min(2, 'Slug must be at least 2 characters').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
-  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[a-z0-9_.-]+$/, 'Stable key must be lowercase alphanumeric, underscores or dots'),
+  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[A-Za-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
   application_type: z.enum(['desktop_application', 'web_application', 'saa_s', 'api', 'service', 'library'] as const),
   description: z.string().optional(),
 });
@@ -106,11 +106,28 @@ export const generateKeySchema = z.object({
   edition_id: z.string().optional(),
   plan_id: z.string().optional(),
   issued_to_customer_id: z.string().optional(),
-  validity_days: z.number().int().min(1).max(3650).default(365),
-  license_validity_days: z.number().int().min(1).max(36500).optional(),
+  validity_days: z.number().int().min(1, 'Key validity must be at least one day').max(3650, 'Key validity cannot exceed 3650 days').optional(),
+  license_validity_days: z.number().int().min(1, 'License validity must be at least one day').max(36500, 'License validity cannot exceed 36500 days').optional(),
 });
 
 export type GenerateKeyFormValues = z.infer<typeof generateKeySchema>;
+
+export const updateApplicationKeySchema = z.object({
+  issued_to_customer_id: z.string().optional(),
+  expires_at: z.string().datetime({ offset: true }).optional(),
+}).superRefine((values, context) => {
+  if (values.expires_at && new Date(values.expires_at).getTime() <= Date.now()) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['expires_at'],
+      message: 'Key expiration must be in the future',
+    });
+  }
+});
+
+export const revokeApplicationKeySchema = z.object({
+  reason: z.string().trim().min(2, 'Enter a reason with at least two characters'),
+});
 
 export const createChannelSchema = z.object({
   name: z.string().min(2, 'Channel name is required'),
