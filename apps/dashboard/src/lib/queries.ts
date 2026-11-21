@@ -1,10 +1,23 @@
 import {
   createApplication,
+  createCompanyDepartment,
+  createCompanyEmployee,
+  createChannel,
   createCustomer,
+  createLicense,
+  createPlan,
+  createRelease,
+  createUser,
+  deleteApplication,
+  deleteCustomer,
+  deletePlan,
+  deleteUser,
   generateKey,
   getApplicationDashboard,
   getActivePublicKey,
+  getLicenseDetails,
   listEditions,
+  listChannels,
   listApplications,
   listApplicationDashboards,
   listApplicationInstances,
@@ -20,9 +33,14 @@ import {
   listReleases,
   listTrialDevices,
   listUsers,
+  updateApplication,
   updateCustomer,
   updateKey,
+  updateLicense,
   updatePlan,
+  updateTrialDeviceCustomer,
+  updateTrialDeviceStatus,
+  updateUser,
   type Application,
   type ApplicationDashboard,
   type ApplicationEdition,
@@ -30,11 +48,13 @@ import {
   type ApplicationKeyView,
   type ApplicationCustomer,
   type ApplicationPlan,
+  type ReleaseChannel,
   type AuditEvent,
   type Department,
   type Employee,
   type Customer,
   type License,
+  type LicenseDetails,
   type Release,
   type TrialDeviceDto,
   type User,
@@ -42,6 +62,18 @@ import {
   type GeneratedKeyResponse,
   type RevokeKeyRequest,
   type UpdateApplicationKeyRequest,
+  type CreateDepartmentRequest,
+  type CreateChannelRequest,
+  type CreateEmployeeRequest,
+  type CreateLicenseRequest,
+  type CreatePlanRequest,
+  type CreateReleaseRequest,
+  type CreateUserRequest,
+  type UpdateApplicationRequest,
+  type UpdateLicenseRequest,
+  type UpdateTrialCustomerRequest,
+  type UpdateTrialStatusRequest,
+  type UpdateUserRequest,
 } from '@mulverse/sdk';
 import { queryOptions, type QueryClient } from '@tanstack/svelte-query';
 import { extractErrorMessage } from './api';
@@ -85,6 +117,9 @@ export const dashboardQueryKeys = {
   overview: (applicationId: string) => ['dashboard', 'overview', applicationId] as const,
   applicationKeyOptions: (applicationId: string) =>
     ['dashboard', 'applications', applicationId, 'key-options'] as const,
+  resourceCreateOptions: (resource: DashboardResource, applicationId: string) =>
+    ['dashboard', 'resource-create-options', resource, applicationId] as const,
+  licenseDetails: (id: string) => ['dashboard', 'licenses', id] as const,
 };
 
 async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>, label: string): Promise<T> {
@@ -285,6 +320,100 @@ export function applicationKeyOptionsQueryOptions(applicationId: string) {
   });
 }
 
+export type ResourceCreateOptions = {
+  departments: Department[];
+  customers: Customer[];
+  keys: ApplicationKeyView[];
+  editions: ApplicationEdition[];
+  plans: ApplicationPlan[];
+  channels: ReleaseChannel[];
+};
+
+export function resourceCreateOptionsQueryOptions(
+  resource: DashboardResource,
+  applicationId: string,
+) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.resourceCreateOptions(resource, applicationId),
+    enabled: ['employees', 'plans', 'licenses', 'releases', 'trials'].includes(resource)
+      && (!['plans', 'licenses', 'releases'].includes(resource) || Boolean(applicationId)),
+    queryFn: async (): Promise<ResourceCreateOptions> => {
+      const empty: ResourceCreateOptions = {
+        departments: [],
+        customers: [],
+        keys: [],
+        editions: [],
+        plans: [],
+        channels: [],
+      };
+      if (resource === 'employees') {
+        return {
+          ...empty,
+          departments: await unwrap<Department[]>(
+            listCompanyDepartments({}),
+            'Could not load departments.',
+          ),
+        };
+      }
+
+      if (resource === 'trials') {
+        return {
+          ...empty,
+          customers: await unwrap<Customer[]>(listCustomers({}), 'Could not load customers.'),
+        };
+      }
+      if (resource === 'plans') {
+        return {
+          ...empty,
+          editions: await unwrap<ApplicationEdition[]>(
+            listEditions({ path: { application_id: applicationId } }),
+            'Could not load application editions.',
+          ),
+        };
+      }
+      if (resource === 'licenses') {
+        const [customers, keys, editions, plans] = await Promise.all([
+          unwrap<Customer[]>(listCustomers({}), 'Could not load customers.'),
+          unwrap<ApplicationKeyView[]>(
+            listKeysByApplication({ path: { application_id: applicationId } }),
+            'Could not load application keys.',
+          ),
+          unwrap<ApplicationEdition[]>(
+            listEditions({ path: { application_id: applicationId } }),
+            'Could not load application editions.',
+          ),
+          unwrap<ApplicationPlan[]>(
+            listPlans({ path: { application_id: applicationId } }),
+            'Could not load application plans.',
+          ),
+        ]);
+        return { ...empty, customers, keys, editions, plans };
+      }
+      if (resource === 'releases') {
+        return {
+          ...empty,
+          channels: await unwrap<ReleaseChannel[]>(
+            listChannels({ path: { application_id: applicationId } }),
+            'Could not load release channels.',
+          ),
+        };
+      }
+      return empty;
+    },
+  });
+}
+
+export function licenseDetailsQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.licenseDetails(id),
+    enabled: Boolean(id),
+    queryFn: () => unwrap<LicenseDetails>(
+      getLicenseDetails({ path: { id } }),
+      'Could not load license details.',
+    ),
+  });
+}
+
 async function generateApplicationKeyRecord(
   applicationId: string,
   input: GenerateKeyRequest,
@@ -366,6 +495,113 @@ async function createCustomerRecord(input: { name: string; slug: string }): Prom
   return unwrap(createCustomer({ body: input }), 'Could not create customer.');
 }
 
+async function createDepartmentRecord(input: CreateDepartmentRequest): Promise<Department> {
+  return unwrap(createCompanyDepartment({ body: input }), 'Could not create department.');
+}
+
+async function createChannelRecord(
+  applicationId: string,
+  input: CreateChannelRequest,
+): Promise<ReleaseChannel> {
+  return unwrap(
+    createChannel({ path: { application_id: applicationId }, body: input }),
+    'Could not create release channel.',
+  );
+}
+
+async function createEmployeeRecord(input: CreateEmployeeRequest): Promise<Employee> {
+  return unwrap(createCompanyEmployee({ body: input }), 'Could not create employee.');
+}
+
+async function createUserRecord(input: CreateUserRequest): Promise<User> {
+  return unwrap(createUser({ body: input }), 'Could not create user.');
+}
+
+async function createPlanRecord(
+  applicationId: string,
+  input: CreatePlanRequest,
+): Promise<ApplicationPlan> {
+  return unwrap(
+    createPlan({ path: { application_id: applicationId }, body: input }),
+    'Could not create plan.',
+  );
+}
+
+async function createLicenseRecord(input: CreateLicenseRequest): Promise<LicenseDetails> {
+  return unwrap(createLicense({ body: input }), 'Could not create license.');
+}
+
+async function createReleaseRecord(
+  applicationId: string,
+  input: CreateReleaseRequest,
+): Promise<Release> {
+  return unwrap(
+    createRelease({ path: { application_id: applicationId }, body: input }),
+    'Could not create release.',
+  );
+}
+
+async function updateUserRecord(id: string, input: UpdateUserRequest): Promise<User> {
+  return unwrap(updateUser({ path: { id }, body: input }), 'Could not update user.');
+}
+
+async function updateApplicationRecord(
+  id: string,
+  input: UpdateApplicationRequest,
+): Promise<Application> {
+  return unwrap(updateApplication({ path: { id }, body: input }), 'Could not update application.');
+}
+
+async function updateLicenseRecord(id: string, input: UpdateLicenseRequest): Promise<LicenseDetails> {
+  return unwrap(updateLicense({ path: { id }, body: input }), 'Could not update license.');
+}
+
+async function updateTrialCustomerRecord(
+  id: string,
+  input: UpdateTrialCustomerRequest,
+): Promise<TrialDeviceDto> {
+  return unwrap(
+    updateTrialDeviceCustomer({ path: { id }, body: input }),
+    'Could not update trial customer.',
+  );
+}
+
+async function updateTrialStatusRecord(
+  id: string,
+  input: UpdateTrialStatusRequest,
+): Promise<TrialDeviceDto> {
+  return unwrap(
+    updateTrialDeviceStatus({ path: { id }, body: input }),
+    'Could not update trial status.',
+  );
+}
+
+async function deleteDashboardRecord(
+  resource: 'applications' | 'customers' | 'plans' | 'users',
+  id: string,
+  applicationId: string,
+): Promise<void> {
+  if (!id) throw new Error('Cannot delete a record without an ID.');
+  if (resource === 'customers' && applicationId) {
+    throw new Error('Customers cannot be deleted from an application resource list.');
+  }
+  if (resource === 'applications') {
+    const response = await deleteApplication({ path: { id } });
+    if (response.error) throw new Error(extractErrorMessage(response.error, 'Could not delete application.'));
+    return;
+  }
+  if (resource === 'customers') {
+    await unwrap(deleteCustomer({ path: { id } }), 'Could not delete customer.');
+    return;
+  }
+  if (resource === 'plans') {
+    const response = await deletePlan({ path: { id } });
+    if (response.error) throw new Error(extractErrorMessage(response.error, 'Could not delete plan.'));
+    return;
+  }
+  await unwrap(deleteUser({ path: { id } }), 'Could not deactivate user.');
+}
+
 async function updateResourceCell(
   resource: DashboardResource,
   id: string,
@@ -384,8 +620,41 @@ async function updateResourceCell(
     await unwrap(updateCustomer({ path: { id }, body: { slug: text } }), 'Could not update customer slug.');
     return;
   }
+  if (resource === 'customers' && field === 'status') {
+    if (text !== 'active' && text !== 'suspended' && text !== 'terminated') {
+      throw new Error('Choose a valid customer status.');
+    }
+    await unwrap(updateCustomer({ path: { id }, body: { status: text } }), 'Could not update customer status.');
+    return;
+  }
   if (resource === 'plans' && field === 'name') {
     await unwrap(updatePlan({ path: { id }, body: { name: text } }), 'Could not update plan name.');
+    return;
+  }
+  if (resource === 'plans' && field === 'display_order') {
+    const displayOrder = typeof value === 'number' ? value : Number(text);
+    if (!Number.isInteger(displayOrder) || displayOrder < 0) {
+      throw new Error('Order must be a non-negative whole number.');
+    }
+    await unwrap(updatePlan({ path: { id }, body: { display_order: displayOrder } }), 'Could not update plan order.');
+    return;
+  }
+  if (resource === 'plans' && field === 'status') {
+    if (text !== 'active' && text !== 'deprecated' && text !== 'disabled') {
+      throw new Error('Choose a valid plan status.');
+    }
+    await unwrap(updatePlan({ path: { id }, body: { status: text } }), 'Could not update plan status.');
+    return;
+  }
+  if (resource === 'users' && field === 'first_name') {
+    await updateUserRecord(id, { first_name: text });
+    return;
+  }
+  if (resource === 'users' && field === 'status') {
+    if (text !== 'active' && text !== 'invited' && text !== 'suspended' && text !== 'deactivated') {
+      throw new Error('Choose a valid user status.');
+    }
+    await updateUserRecord(id, { status: text });
     return;
   }
   throw new Error('This field cannot be edited here.');
@@ -406,6 +675,102 @@ export function createCustomerMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: createCustomerRecord,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
+  };
+}
+
+function invalidateDashboard(queryClient: QueryClient): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
+}
+
+export function createDepartmentMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: createDepartmentRecord,
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function createChannelMutationOptions(queryClient: QueryClient, applicationId: string) {
+  return {
+    mutationFn: (input: CreateChannelRequest) => createChannelRecord(applicationId, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function createEmployeeMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: createEmployeeRecord,
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function createUserMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: createUserRecord,
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function createPlanMutationOptions(queryClient: QueryClient, applicationId: string) {
+  return {
+    mutationFn: (input: CreatePlanRequest) => createPlanRecord(applicationId, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function createLicenseMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: createLicenseRecord,
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function createReleaseMutationOptions(queryClient: QueryClient, applicationId: string) {
+  return {
+    mutationFn: (input: CreateReleaseRequest) => createReleaseRecord(applicationId, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateTrialCustomerMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateTrialCustomerRequest }) =>
+      updateTrialCustomerRecord(id, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateTrialStatusMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateTrialStatusRequest }) =>
+      updateTrialStatusRecord(id, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateLicenseMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateLicenseRequest }) =>
+      updateLicenseRecord(id, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateApplicationMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateApplicationRequest }) =>
+      updateApplicationRecord(id, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function deleteResourceMutationOptions(
+  queryClient: QueryClient,
+  resource: 'applications' | 'customers' | 'plans' | 'users',
+  applicationId: string,
+) {
+  return {
+    mutationFn: (id: string) => deleteDashboardRecord(resource, id, applicationId),
+    onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 

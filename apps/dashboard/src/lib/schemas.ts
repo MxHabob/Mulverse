@@ -10,6 +10,15 @@ export const createApplicationSchema = z.object({
 
 export type CreateApplicationFormValues = z.infer<typeof createApplicationSchema>;
 
+export const updateApplicationSchema = z.object({
+  name: z.string().trim().min(2, 'Application name must be at least 2 characters'),
+  description: z.string().trim().optional(),
+  application_type: z.enum(['desktop_application', 'web_application', 'saa_s', 'api', 'service', 'library'] as const),
+  status: z.enum(['active', 'disabled', 'archived'] as const),
+});
+
+export type UpdateApplicationFormValues = z.infer<typeof updateApplicationSchema>;
+
 export const createEditionSchema = z.object({
   name: z.string().min(2, 'Edition name must be at least 2 characters'),
   stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[A-Za-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
@@ -36,6 +45,7 @@ export const createPlanSchema = z.object({
 });
 
 export type CreatePlanFormValues = z.infer<typeof createPlanSchema>;
+export type CreatePlanFormInput = z.input<typeof createPlanSchema>;
 
 export const createEntitlementSchema = z.object({
   name: z.string().min(2, 'Entitlement name must be at least 2 characters'),
@@ -100,6 +110,41 @@ export const createLicenseSchema = z.object({
 });
 
 export type CreateLicenseFormValues = z.infer<typeof createLicenseSchema>;
+export type CreateLicenseFormInput = z.input<typeof createLicenseSchema>;
+
+export const updateLicenseSchema = z.object({
+  edition_id: z.string().optional(),
+  entitlements: z.array(z.object({
+    entitlement_definition_id: z.string().min(1),
+    granted: z.boolean(),
+  })),
+  limits: z.array(z.object({
+    limit_definition_id: z.string().min(1),
+    max_value: z.number().int().nonnegative().nullable().optional(),
+  })),
+  max_version: z.string().optional(),
+  min_version: z.string().optional(),
+  offline_allowed: z.boolean(),
+  offline_grace_period_days: z.number().int().min(0).max(3650).optional(),
+  plan_id: z.string().optional(),
+  valid_from: z.string().min(1, 'Enter a valid license start date'),
+  valid_until: z.string().optional(),
+  verification_interval_hours: z.number().int().min(1).optional(),
+}).superRefine((values, context) => {
+  const validFrom = new Date(values.valid_from).getTime();
+  const validUntil = values.valid_until?.trim() ? new Date(values.valid_until).getTime() : null;
+  if (!Number.isFinite(validFrom)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['valid_from'], message: 'Enter a valid license start date' });
+  }
+  if (validUntil !== null && !Number.isFinite(validUntil)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['valid_until'], message: 'Enter a valid license expiration date' });
+  } else if (validUntil !== null && Number.isFinite(validFrom) && validUntil <= validFrom) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['valid_until'], message: 'Expiration must be after the start date' });
+  }
+});
+
+export type UpdateLicenseFormValues = z.infer<typeof updateLicenseSchema>;
+export type UpdateLicenseFormInput = z.input<typeof updateLicenseSchema>;
 
 export const generateKeySchema = z.object({
   application_id: z.string().min(1, 'Application is required'),
@@ -137,6 +182,7 @@ export const createChannelSchema = z.object({
 });
 
 export type CreateChannelFormValues = z.infer<typeof createChannelSchema>;
+export type CreateChannelFormInput = z.input<typeof createChannelSchema>;
 
 export const createReleaseSchema = z.object({
   channel_id: z.string().min(1, 'Channel is required'),
@@ -146,6 +192,7 @@ export const createReleaseSchema = z.object({
 });
 
 export type CreateReleaseFormValues = z.infer<typeof createReleaseSchema>;
+export type CreateReleaseFormInput = z.input<typeof createReleaseSchema>;
 
 export const createCustomerSchema = z.object({
   name: z.string().trim().min(2, 'Customer name is required'),
@@ -190,12 +237,39 @@ export const createUserSchema = z.object({
   email: z.string().email('Valid email address is required'),
   first_name: z.string().min(1, 'First name is required'),
   last_name: z.string().min(1, 'Last name is required'),
-  password: z.string().min(8, 'Password must be at least 8 characters').optional(),
+  password: z.string()
+    .optional()
+    .refine((value) => !value || value.length >= 8, 'Password must be at least 8 characters')
+    .transform((value) => value || undefined),
   timezone: z.string().default('UTC'),
   locale: z.string().default('en-US'),
 });
 
 export type CreateUserFormValues = z.infer<typeof createUserSchema>;
+export type CreateUserFormInput = z.input<typeof createUserSchema>;
+
+export const createDepartmentSchema = z.object({
+  name: z.string().trim().min(2, 'Department name must be at least 2 characters'),
+  code: z.string().trim().min(2, 'Department code must be at least 2 characters'),
+  description: z.string().trim().optional(),
+});
+
+export type CreateDepartmentFormValues = z.infer<typeof createDepartmentSchema>;
+export type CreateDepartmentFormInput = z.input<typeof createDepartmentSchema>;
+
+export const createEmployeeSchema = z.object({
+  employee_number: z.string().trim().min(1, 'Employee number is required'),
+  first_name: z.string().trim().min(1, 'First name is required'),
+  last_name: z.string().trim().min(1, 'Last name is required'),
+  work_email: z.string().email('Valid work email is required'),
+  job_title: z.string().trim().min(1, 'Job title is required'),
+  hire_date: z.string().min(1, 'Hire date is required'),
+  employment_type: z.enum(['full_time', 'part_time', 'contractor', 'intern'] as const),
+  department_id: z.string().optional(),
+});
+
+export type CreateEmployeeFormValues = z.infer<typeof createEmployeeSchema>;
+export type CreateEmployeeFormInput = z.input<typeof createEmployeeSchema>;
 
 export const applicationKeyFormSchema = z.object({
   mode: z.enum(['create', 'edit'] as const),

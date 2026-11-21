@@ -3,17 +3,36 @@
   import { CircleAlert, ClipboardList, Download, Plus, RefreshCw, Users } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { SvelteGrid, type GridColumnDef, type GridRowsChangeEvent } from '@mulverse/svelte-grid';
+  import { SvelteGrid, type GridActionEvent, type GridColumnDef, type GridRowsChangeEvent } from '@mulverse/svelte-grid';
   import { m } from '#lib/paraglide/messages.js';
   import { translateStatus } from '#lib/localization.js';
   import {
     resourceQueryOptions,
+    resourceCreateOptionsQueryOptions,
+    createDepartmentMutationOptions,
+    createEmployeeMutationOptions,
+    createLicenseMutationOptions,
+    createPlanMutationOptions,
+    createReleaseMutationOptions,
+    createUserMutationOptions,
+    deleteResourceMutationOptions,
+    updateLicenseMutationOptions,
+    updateTrialCustomerMutationOptions,
+    updateTrialStatusMutationOptions,
     updateResourceCellMutationOptions,
+    type ResourceCreateOptions,
     type DashboardRecord,
     type DashboardResource,
   } from '#lib/queries.js';
   import { DASHBOARD_CONTEXT, type DashboardContext, type CreateKind } from '#lib/core/dashboard-context.js';
   import { getContext } from 'svelte';
+  import ResourceCreateSheet, {
+    type CreatableResource,
+    type ResourceCreateSubmission,
+  } from '#lib/features/resources/resource-create-sheet.svelte';
+  import ResourceDeleteDialog from '#lib/features/resources/resource-delete-dialog.svelte';
+  import TrialEditSheet from '#lib/features/resources/trial-edit-sheet.svelte';
+  import LicenseEditSheet from '#lib/features/resources/license-edit-sheet.svelte';
 
   type Column = {
     key: string;
@@ -45,8 +64,42 @@
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
   const queryClient = useQueryClient();
   const resourceQuery = createQuery(() => resourceQueryOptions(resource, applicationId, instanceId));
+  const createOptionsQuery = createQuery(() => resourceCreateOptionsQueryOptions(resource, applicationId));
+  const createDepartmentMutation = createMutation(() => createDepartmentMutationOptions(queryClient));
+  const createEmployeeMutation = createMutation(() => createEmployeeMutationOptions(queryClient));
+  const createUserMutation = createMutation(() => createUserMutationOptions(queryClient));
+  const createPlanMutation = createMutation(() => createPlanMutationOptions(queryClient, applicationId));
+  const createLicenseMutation = createMutation(() => createLicenseMutationOptions(queryClient));
+  const createReleaseMutation = createMutation(() => createReleaseMutationOptions(queryClient, applicationId));
+  const deleteCustomerMutation = createMutation(() =>
+    deleteResourceMutationOptions(queryClient, 'customers', applicationId),
+  );
+  const deletePlanMutation = createMutation(() =>
+    deleteResourceMutationOptions(queryClient, 'plans', applicationId),
+  );
+  const deleteUserMutation = createMutation(() =>
+    deleteResourceMutationOptions(queryClient, 'users', applicationId),
+  );
+  const updateTrialCustomerMutation = createMutation(() =>
+    updateTrialCustomerMutationOptions(queryClient),
+  );
+  const updateTrialStatusMutation = createMutation(() =>
+    updateTrialStatusMutationOptions(queryClient),
+  );
+  const updateLicenseMutation = createMutation(() => updateLicenseMutationOptions(queryClient));
   const updateMutation = createMutation(() =>
     updateResourceCellMutationOptions(queryClient, resource, applicationId),
+  );
+  const creatableResource = $derived(getCreatableResource(resource));
+  const createOptions = $derived(createOptionsQuery.data ?? emptyCreateOptions());
+  const createOptionsError = $derived(
+    createOptionsQuery.error instanceof Error
+      ? createOptionsQuery.error.message
+      : createOptionsQuery.isError ? 'Could not load options for this form.' : '',
+  );
+  const createOptionsLoading = $derived(
+    Boolean(creatableResource && ['employees', 'plans', 'licenses', 'releases'].includes(creatableResource))
+      && createOptionsQuery.isPending,
   );
   const rows = $derived(resourceQuery.data ?? []);
   const loading = $derived(resourceQuery.isPending);
@@ -56,6 +109,29 @@
       : resourceQuery.isError ? `Could not load ${title.toLowerCase()}.` : '',
   );
   let savingChanges = $state(false);
+  let createSheetOpen = $state(false);
+  let deleteDialogOpen = $state(false);
+  let deleteTarget = $state<{ id: string; name: string; resource: 'customers' | 'plans' | 'users' } | null>(null);
+  let deleteError = $state('');
+  let trialEditTarget = $state<{ id: string; status: string; customerId: string } | null>(null);
+  let trialEditSheetOpen = $state(false);
+  let licenseEditTarget = $state<{ id: string } | null>(null);
+  let licenseEditSheetOpen = $state(false);
+  const deletePending = $derived(
+    deleteCustomerMutation.isPending || deletePlanMutation.isPending || deleteUserMutation.isPending,
+  );
+  const deletableResource = $derived(getDeletableResource(resource, applicationId));
+  const deleteDialogTitle = $derived(
+    deleteTarget?.resource === 'users' ? 'Deactivate user?' : `Delete ${deleteTarget?.resource === 'plans' ? 'plan' : 'customer'}?`,
+  );
+  const deleteDialogDescription = $derived(
+    deleteTarget
+      ? deleteTarget.resource === 'users'
+        ? `The account ${deleteTarget.name} will be deactivated.`
+        : `${deleteTarget.name} and its associated data will be permanently deleted.`
+      : '',
+  );
+  const deleteConfirmLabel = $derived(deleteTarget?.resource === 'users' ? 'Deactivate user' : 'Delete');
 
   const visibleRows = $derived(rows.filter((row) => {
     const query = dashboard.state.searchQuery.trim().toLowerCase();
@@ -119,30 +195,231 @@
       refresh: m.dashboard_refresh(),
       refreshing: m.dashboard_refreshing(),
       export: m.dashboard_export_csv(),
+      create: m.dashboard_create(),
       statusUnknown: m.dashboard_status_unknown(),
       rowChangesNotSupported: m.dashboard_grid_row_changes_not_supported(),
       retry: m.dashboard_retry(),
     };
   });
 
-  const gridColumns = $derived<GridColumnDef[]>(pageCopy.columns.map((column) => ({
-    id: column.key,
-    prop: column.key,
-    header: column.label,
-    width: column.id ? 170 : column.person ? 190 : column.date ? 150 : 135,
-    type: column.status ? 'badge' : column.date ? 'date' : 'text',
-    readonly: !isEditableField(resource, applicationId, column.key),
-    sortable: true,
-    cellClass: column.id ? 'font-mono text-muted-foreground' : undefined,
-    accessor: column.person
-      ? (row) => [textValue(row.first_name), textValue(row.last_name)].filter(Boolean).join(' ') || textValue(row[column.key])
-      : undefined,
-  })));
+  const hasRowActions = $derived(Boolean(deletableResource) || resource === 'trials' || resource === 'licenses');
+  const gridColumns = $derived<GridColumnDef[]>([
+    ...pageCopy.columns.map((column) => ({
+      id: column.key,
+      prop: column.key,
+      header: column.label,
+      width: column.id ? 170 : column.person ? 190 : column.date ? 150 : 135,
+      type: column.status ? 'badge' as const
+        : column.date ? 'date' as const
+          : column.key === 'display_order' ? 'integer' as const
+            : 'text' as const,
+      readonly: !isEditableField(resource, applicationId, column.key),
+      sortable: true,
+      cellClass: column.id ? 'font-mono text-muted-foreground' : undefined,
+      ...(column.status && isEditableField(resource, applicationId, column.key)
+        ? {
+            type: 'enum' as const,
+            options: statusOptions(resource),
+          }
+        : {}),
+      accessor: column.person
+        ? (row: DashboardRecord) => [textValue(row.first_name), textValue(row.last_name)].filter(Boolean).join(' ') || textValue(row[column.key])
+        : undefined,
+    })),
+    ...(hasRowActions ? [{
+      id: 'actions',
+      prop: 'actions',
+      header: m.dashboard_column_action(),
+      width: 120,
+      type: 'action' as const,
+      readonly: true,
+      sortable: false,
+      meta: {
+        items: [
+          ...(resource === 'trials' ? [{
+            id: 'edit',
+            icon: 'Pencil',
+            label: 'Edit trial',
+            variant: 'ghost' as const,
+          }] : []),
+          ...(resource === 'licenses' ? [{
+            id: 'edit',
+            icon: 'Pencil',
+            label: 'Edit license',
+            variant: 'ghost' as const,
+          }] : []),
+          ...(deletableResource ? [{
+            id: 'delete',
+            icon: 'Trash2',
+            label: deletableResource === 'users' ? 'Deactivate user' : 'Delete',
+            variant: 'destructive' as const,
+          }] : []),
+        ],
+      },
+    }] : []),
+  ]);
   const hasEditableColumns = $derived(gridColumns.some((column) => !column.readonly));
 
   function isEditableField(resource: DashboardResource, applicationId: string, field: string): boolean {
-    if (resource === 'customers') return !applicationId && (field === 'name' || field === 'slug');
-    return resource === 'plans' && field === 'name';
+    if (resource === 'customers') {
+      return !applicationId && (field === 'name' || field === 'slug' || field === 'status');
+    }
+    if (resource === 'users') return field === 'first_name' || field === 'status';
+    return resource === 'plans' && (field === 'name' || field === 'display_order' || field === 'status');
+  }
+
+  function statusOptions(resource: DashboardResource): { value: string; label: string }[] {
+    if (resource === 'customers') {
+      return [
+        { value: 'active', label: 'Active' },
+        { value: 'suspended', label: 'Suspended' },
+        { value: 'terminated', label: 'Terminated' },
+      ];
+    }
+    if (resource === 'plans') {
+      return [
+        { value: 'active', label: 'Active' },
+        { value: 'deprecated', label: 'Deprecated' },
+        { value: 'disabled', label: 'Disabled' },
+      ];
+    }
+    return [
+      { value: 'active', label: 'Active' },
+      { value: 'invited', label: 'Invited' },
+      { value: 'suspended', label: 'Suspended' },
+      { value: 'deactivated', label: 'Deactivated' },
+    ];
+  }
+
+  function getDeletableResource(
+    value: DashboardResource,
+    applicationId: string,
+  ): 'customers' | 'plans' | 'users' | undefined {
+    if (value === 'customers' && !applicationId) return 'customers';
+    if (value === 'plans' && applicationId) return 'plans';
+    if (value === 'users') return 'users';
+    return undefined;
+  }
+
+  function handleGridAction(event: GridActionEvent): void {
+    const id = textValue(event.row.id);
+    if (!id) {
+      dashboard.notify('Cannot act on a record without an ID.', 'error');
+      return;
+    }
+    if (resource === 'trials' && event.actionId === 'edit') {
+      trialEditTarget = {
+        id,
+        status: textValue(event.row.status),
+        customerId: textValue(event.row.customer_id),
+      };
+      trialEditSheetOpen = true;
+      return;
+    }
+    if (resource === 'licenses' && event.actionId === 'edit') {
+      licenseEditTarget = { id };
+      licenseEditSheetOpen = true;
+      return;
+    }
+    if (event.actionId !== 'delete' || !deletableResource) return;
+    const name = deletableResource === 'users'
+      ? [textValue(event.row.first_name), textValue(event.row.last_name)].filter(Boolean).join(' ')
+        || textValue(event.row.email)
+      : textValue(event.row.name);
+    deleteTarget = { id, name: name || id, resource: deletableResource };
+    deleteError = '';
+    deleteDialogOpen = true;
+  }
+
+  async function confirmDelete(): Promise<void> {
+    if (!deleteTarget) return;
+    deleteError = '';
+    try {
+      if (deleteTarget.resource === 'customers') await deleteCustomerMutation.mutateAsync(deleteTarget.id);
+      else if (deleteTarget.resource === 'plans') await deletePlanMutation.mutateAsync(deleteTarget.id);
+      else await deleteUserMutation.mutateAsync(deleteTarget.id);
+      dashboard.notify(
+        deleteTarget.resource === 'users' ? 'User deactivated.' : 'Record deleted.',
+        'success',
+      );
+      deleteDialogOpen = false;
+      deleteTarget = null;
+      await refresh();
+    } catch (reason) {
+      deleteError = reason instanceof Error ? reason.message : 'Could not complete this action.';
+    }
+  }
+
+  async function updateTrialStatus(status: 'active' | 'revoked'): Promise<void> {
+    if (!trialEditTarget) throw new Error('Select a trial to update.');
+    await updateTrialStatusMutation.mutateAsync({
+      id: trialEditTarget.id,
+      input: { status },
+    });
+    dashboard.notify('Trial status updated.', 'success');
+  }
+
+  async function updateTrialCustomer(customerId: string): Promise<void> {
+    if (!trialEditTarget) throw new Error('Select a trial to update.');
+    await updateTrialCustomerMutation.mutateAsync({
+      id: trialEditTarget.id,
+      input: { customer_id: customerId || null },
+    });
+    dashboard.notify('Trial customer updated.', 'success');
+  }
+
+  async function updateLicense(
+    values: import('#lib/schemas.js').UpdateLicenseFormValues,
+  ): Promise<void> {
+    if (!licenseEditTarget) throw new Error('Select a license to update.');
+    await updateLicenseMutation.mutateAsync({ id: licenseEditTarget.id, input: values });
+    dashboard.notify('License updated.', 'success');
+  }
+
+  function getCreatableResource(value: DashboardResource): CreatableResource | undefined {
+    switch (value) {
+      case 'departments':
+      case 'employees':
+      case 'users':
+      case 'plans':
+      case 'licenses':
+      case 'releases':
+        return value;
+      default:
+        return undefined;
+    }
+  }
+
+  function emptyCreateOptions(): ResourceCreateOptions {
+    return { departments: [], customers: [], keys: [], editions: [], plans: [], channels: [] };
+  }
+
+  async function createResource(submission: ResourceCreateSubmission): Promise<void> {
+    switch (submission.resource) {
+      case 'departments':
+        await createDepartmentMutation.mutateAsync(submission.values);
+        break;
+      case 'employees':
+        await createEmployeeMutation.mutateAsync({
+          ...submission.values,
+          department_id: submission.values.department_id || undefined,
+        });
+        break;
+      case 'users':
+        await createUserMutation.mutateAsync(submission.values);
+        break;
+      case 'plans':
+        await createPlanMutation.mutateAsync(submission.values);
+        break;
+      case 'licenses':
+        await createLicenseMutation.mutateAsync(submission.values);
+        break;
+      case 'releases':
+        await createReleaseMutation.mutateAsync(submission.values);
+        break;
+    }
+    createSheetOpen = false;
+    dashboard.notify(`${pageCopy.title} created.`, 'success');
   }
 
   function textValue(value: unknown): string {
@@ -200,7 +477,7 @@
   function formatGridCell(row: DashboardRecord, column: GridColumnDef): string {
     const value = row[column.id ?? ''];
     if (column.type === 'date') return formatDate(value);
-    if (column.type === 'badge') {
+    if (column.type === 'badge' || column.type === 'enum') {
       return textValue(value) ? translateStatus(textValue(value), dashboard.state.locale.current) : pageCopy.statusUnknown;
     }
     const cellValue = column.accessor ? column.accessor(row) : value;
@@ -285,7 +562,7 @@
     <h1 class="m-0 text-[23px] font-semibold leading-[1.25] tracking-[-0.035em] max-[760px]:text-[21px] rtl:tracking-normal">{pageCopy.title}</h1>
   </div>
   <div class="flex shrink-0 items-center gap-2 max-[600px]:flex-wrap">
-    {#if createKind}<Button class="shrink-0" onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{/if}
+    {#if createKind}<Button class="shrink-0" onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{:else if creatableResource}<Button class="shrink-0" onclick={() => createSheetOpen = true}><Plus size={15} />{pageCopy.create}</Button>{/if}
     <Button variant="outline" size="sm" loading={resourceQuery.isFetching} loadingLabel={pageCopy.refreshing} onclick={refresh}><RefreshCw size={14} />{pageCopy.refresh}</Button>
     <Button variant="outline" size="sm" disabled={visibleRows.length === 0} onclick={exportCsv}><Download size={14} />{pageCopy.export}</Button>
   </div>
@@ -300,7 +577,7 @@
     <span class="grid size-[42px] place-items-center rounded-lg border border-border bg-background text-muted-foreground">{#if resource === 'users' || resource === 'employees' || resource === 'company'}<Users size={21} />{:else}<ClipboardList size={21} />{/if}</span>
     <CardTitle class="mt-3.5 mb-1 text-[13px] font-semibold">{rows.length ? pageCopy.noMatches : pageCopy.noData}</CardTitle>
     <p class="mb-4 text-[11px] text-muted-foreground">{rows.length ? pageCopy.noMatchesDescription : pageCopy.noDataDescription}</p>
-    {#if createKind && !rows.length}<Button onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{/if}
+    {#if createKind && !rows.length}<Button onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{:else if creatableResource && !rows.length}<Button onclick={() => createSheetOpen = true}><Plus size={15} />{pageCopy.create}</Button>{/if}
   </Card>
 {:else}
   <Card class="gap-0 overflow-hidden rounded-b-lg border-border bg-card p-0">
@@ -317,7 +594,64 @@
       allowRowMutation={false}
       onbeforeedit={() => !savingChanges}
       onrowschange={handleGridRowsChange}
+      onaction={handleGridAction}
       formatCellValue={formatGridCell}
     />
   </Card>
+{/if}
+
+{#if creatableResource}
+  <ResourceCreateSheet
+    bind:open={createSheetOpen}
+    resource={creatableResource}
+    {applicationId}
+    options={createOptions}
+    loadingOptions={createOptionsLoading}
+    optionsError={createOptionsError}
+    onSubmit={createResource}
+    onClose={() => createSheetOpen = false}
+  />
+{/if}
+
+<ResourceDeleteDialog
+  bind:open={deleteDialogOpen}
+  title={deleteDialogTitle}
+  description={deleteDialogDescription}
+  confirmLabel={deleteConfirmLabel}
+  pending={deletePending}
+  error={deleteError}
+  onConfirm={() => void confirmDelete()}
+  onClose={() => {
+    deleteDialogOpen = false;
+    deleteError = '';
+  }}
+/>
+
+{#if trialEditTarget}
+  <TrialEditSheet
+    bind:open={trialEditSheetOpen}
+    status={trialEditTarget.status}
+    customerId={trialEditTarget.customerId}
+    customers={createOptions.customers.map((item) => ({ value: item.id, label: item.name }))}
+    customersLoading={createOptionsQuery.isPending}
+    customersError={createOptionsError}
+    onUpdateStatus={updateTrialStatus}
+    onUpdateCustomer={updateTrialCustomer}
+    onClose={() => {
+      trialEditSheetOpen = false;
+      trialEditTarget = null;
+    }}
+  />
+{/if}
+
+{#if licenseEditTarget}
+  <LicenseEditSheet
+    bind:open={licenseEditSheetOpen}
+    licenseId={licenseEditTarget.id}
+    onSubmit={updateLicense}
+    onClose={() => {
+      licenseEditSheetOpen = false;
+      licenseEditTarget = null;
+    }}
+  />
 {/if}

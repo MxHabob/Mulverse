@@ -27,11 +27,11 @@
     open: boolean;
     kind: Kind;
     locale: DashboardLocale;
-    onClose?: () => void;
-    onCreated?: (name: string) => void;
+    onClose: () => void;
+    onCreated: (name: string) => void;
   };
 
-  let { open = $bindable(), kind, locale, onClose = () => {}, onCreated = () => {} }: Props = $props();
+  let { open = $bindable(), kind, locale, onClose, onCreated }: Props = $props();
   const queryClient = useQueryClient();
   const createApplicationMutation = createMutation(() =>
     createApplicationMutationOptions(queryClient),

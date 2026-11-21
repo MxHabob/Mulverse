@@ -23,7 +23,7 @@
     applications: DashboardRecord[];
     instances: ApplicationInstance[];
     instanceLoadError?: boolean;
-    rootPage: boolean;
+    workspacePage: boolean;
     showSearch: boolean;
     showCreate: boolean;
     createKind: DashboardState['createKind'];
@@ -41,7 +41,7 @@
     applications,
     instances,
     instanceLoadError = false,
-    rootPage,
+    workspacePage,
     showSearch,
     showCreate,
     createKind,
@@ -67,14 +67,14 @@
         {instances}
         {instanceId}
         {instanceLoadError}
-        rootPage={rootPage}
+        rootPage={workspacePage}
         {showSearch}
         userName={state.user?.first_name || state.user?.email || m.dashboard_account()}
         bind:searchQuery={state.searchQuery}
         syncing={state.syncing}
         darkTheme={state.darkTheme}
         locale={state.locale.current}
-        showCreate={showCreate && !rootPage}
+        showCreate={showCreate && !workspacePage}
         onCreate={() => dashboard.openCreate(createKind)}
         {onApplicationChange}
         {onInstanceChange}

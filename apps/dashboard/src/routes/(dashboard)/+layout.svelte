@@ -31,7 +31,7 @@
     controller.state.locale.current;
     return resolveDashboardTitle(resource, applicationName);
   });
-  const rootPage = $derived(activePath === '/');
+  const workspacePage = $derived(!applicationId);
   const showSearch = $derived(!['applications', 'app-overview', 'settings', 'not-found'].includes(resource));
   const showCreate = $derived(resource === 'applications' || (resource === 'customers' && !applicationId));
   const createKind = $derived(resource === 'customers' ? 'customers' : 'applications');
@@ -75,7 +75,7 @@
   applications={controller.state.applications}
   {instances}
   instanceLoadError={applicationInstancesQuery.isError}
-  {rootPage}
+  {workspacePage}
   {showSearch}
   {showCreate}
   {createKind}

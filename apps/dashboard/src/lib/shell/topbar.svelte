@@ -20,21 +20,20 @@
     instances: ApplicationInstance[];
     instanceId: string;
     instanceLoadError?: boolean;
-    rootPage?: boolean;
-    showSearch?: boolean;
-    userName?: string;
-    showCreate?: boolean;
-    darkTheme?: boolean;
+    rootPage: boolean;
+    showSearch: boolean;
+    userName: string;
+    showCreate: boolean;
+    darkTheme: boolean;
     searchQuery?: string;
-    syncing?: boolean;
-    onSearch?: (value: string) => void;
-    onCreate?: () => void;
-    onApplicationChange?: (applicationId: string) => void;
-    onInstanceChange?: (instanceId: string) => void;
-    onSync?: () => void;
-    onTheme?: () => void;
-    onLocale?: () => void;
-    onLogout?: () => void;
+    syncing: boolean;
+    onCreate: () => void;
+    onApplicationChange: (applicationId: string) => void;
+    onInstanceChange: (instanceId: string) => void;
+    onSync: () => void;
+    onTheme: () => void;
+    onLocale: () => void;
+    onLogout: () => void;
   };
 
   let {
@@ -51,14 +50,13 @@
     darkTheme = false,
     searchQuery = $bindable(''),
     syncing = false,
-    onSearch = () => {},
-    onCreate = () => {},
-    onApplicationChange = () => {},
-    onInstanceChange = () => {},
-    onSync = () => {},
-    onTheme = () => {},
-    onLocale = () => {},
-    onLogout = () => {},
+    onCreate,
+    onApplicationChange,
+    onInstanceChange,
+    onSync,
+    onTheme,
+    onLocale,
+    onLogout,
   }: Props = $props();
 
   const labels = $derived.by(() => {
@@ -163,7 +161,6 @@
           aria-label={labels.searchCurrentPage}
           placeholder={labels.search}
           bind:value={searchQuery}
-          oninput={(event) => onSearch(event.currentTarget.value)}
         />
         <kbd class="shrink-0 rounded border border-border bg-background px-1 py-px font-sans text-[9px] max-[760px]:hidden">⌘ K</kbd>
       </div>

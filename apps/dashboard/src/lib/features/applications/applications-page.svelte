@@ -1,15 +1,25 @@
 <script lang="ts">
-  import { createQuery } from '@tanstack/svelte-query';
+  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { Box, Plus } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardTitle } from '@mulverse/ui/components/ui/card';
   import { m } from '#lib/paraglide/messages.js';
   import { getContext } from 'svelte';
   import { applicationDashboardsQueryOptions } from '#lib/queries.js';
+  import { deleteResourceMutationOptions, updateApplicationMutationOptions } from '#lib/queries.js';
   import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
   import ApplicationCard from '#lib/features/applications/application-card.svelte';
+  import type { Application } from '@mulverse/sdk';
+  import type { UpdateApplicationFormValues } from '#lib/schemas.js';
+  import ApplicationEditSheet from '#lib/features/applications/application-edit-sheet.svelte';
+  import ResourceDeleteDialog from '#lib/features/resources/resource-delete-dialog.svelte';
 
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+  const queryClient = useQueryClient();
+  const updateApplicationMutation = createMutation(() => updateApplicationMutationOptions(queryClient));
+  const deleteApplicationMutation = createMutation(() =>
+    deleteResourceMutationOptions(queryClient, 'applications', ''),
+  );
   const copy = $derived.by(() => {
     dashboard.state.locale.current;
     return {
@@ -43,9 +53,47 @@
     plans: copy.plans,
     licenses: copy.licenses,
   });
+  let editTarget = $state<Application | null>(null);
+  let editSheetOpen = $state(false);
+  let deleteTarget = $state<Application | null>(null);
+  let deleteDialogOpen = $state(false);
+  let deleteError = $state('');
 
-  function load(): void {
-    void applicationsQuery.refetch();
+  async function load(): Promise<void> {
+    await applicationsQuery.refetch();
+  }
+
+  function editApplication(application: Application): void {
+    editTarget = application;
+    editSheetOpen = true;
+  }
+
+  function confirmDeleteApplication(application: Application): void {
+    deleteTarget = application;
+    deleteError = '';
+    deleteDialogOpen = true;
+  }
+
+  async function saveApplication(values: UpdateApplicationFormValues): Promise<void> {
+    if (!editTarget) throw new Error('Select an application to update.');
+    await updateApplicationMutation.mutateAsync({ id: editTarget.id, input: values });
+    dashboard.notify('Application updated.', 'success');
+    editSheetOpen = false;
+    editTarget = null;
+  }
+
+  async function deleteApplication(): Promise<void> {
+    if (!deleteTarget) return;
+    deleteError = '';
+    try {
+      await deleteApplicationMutation.mutateAsync(deleteTarget.id);
+      dashboard.notify('Application deleted.', 'success');
+      deleteDialogOpen = false;
+      deleteTarget = null;
+      await load();
+    } catch (reason) {
+      deleteError = reason instanceof Error ? reason.message : 'Could not delete application.';
+    }
   }
 </script>
 
@@ -79,7 +127,40 @@
         {summary}
         locale={dashboard.state.locale.current}
         labels={cardLabels}
+        onEdit={editApplication}
+        onDelete={confirmDeleteApplication}
       />
     {/each}
   </div>
 {/if}
+
+{#if editTarget}
+  <ApplicationEditSheet
+    bind:open={editSheetOpen}
+    initialValues={{
+      name: editTarget.name,
+      description: editTarget.description ?? '',
+      application_type: editTarget.application_type,
+      status: editTarget.status,
+    }}
+    onSubmit={saveApplication}
+    onClose={() => {
+      editSheetOpen = false;
+      editTarget = null;
+    }}
+  />
+{/if}
+
+<ResourceDeleteDialog
+  bind:open={deleteDialogOpen}
+  title="Delete application?"
+  description={deleteTarget ? `${deleteTarget.name} and its related records will be permanently deleted.` : ''}
+  confirmLabel="Delete application"
+  pending={deleteApplicationMutation.isPending}
+  error={deleteError}
+  onConfirm={() => void deleteApplication()}
+  onClose={() => {
+    deleteDialogOpen = false;
+    deleteError = '';
+  }}
+/>

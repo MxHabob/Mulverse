@@ -1,0 +1,114 @@
+<script lang="ts">
+  import { X } from '@lucide/svelte';
+  import { Button } from '@mulverse/ui/components/ui/button';
+  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
+  import { m } from '#lib/paraglide/messages.js';
+  import type {
+    CreateDepartmentFormValues,
+    CreateEmployeeFormValues,
+    CreateLicenseFormValues,
+    CreatePlanFormValues,
+    CreateReleaseFormValues,
+    CreateUserFormValues,
+  } from '#lib/schemas.js';
+  import type { ResourceCreateOptions } from '#lib/queries.js';
+  import DepartmentForm from '#lib/features/resources/department-form.svelte';
+  import EmployeeForm from '#lib/features/resources/employee-form.svelte';
+  import LicenseForm from '#lib/features/resources/license-form.svelte';
+  import PlanForm from '#lib/features/resources/plan-form.svelte';
+  import ReleaseForm from '#lib/features/resources/release-form.svelte';
+  import UserForm from '#lib/features/resources/user-form.svelte';
+  import ChannelCreateSheet from '#lib/features/resources/channel-create-sheet.svelte';
+
+  export type CreatableResource = 'departments' | 'employees' | 'users' | 'plans' | 'licenses' | 'releases';
+  export type ResourceCreateSubmission =
+    | { resource: 'departments'; values: CreateDepartmentFormValues }
+    | { resource: 'employees'; values: CreateEmployeeFormValues }
+    | { resource: 'users'; values: CreateUserFormValues }
+    | { resource: 'plans'; values: CreatePlanFormValues }
+    | { resource: 'licenses'; values: CreateLicenseFormValues }
+    | { resource: 'releases'; values: CreateReleaseFormValues };
+
+  type Props = {
+    open?: boolean;
+    resource: CreatableResource;
+    applicationId: string;
+    options: ResourceCreateOptions;
+    loadingOptions: boolean;
+    optionsError: string;
+    onSubmit: (submission: ResourceCreateSubmission) => Promise<void>;
+    onClose: () => void;
+  };
+
+  let {
+    open = $bindable(false),
+    resource,
+    applicationId,
+    options,
+    loadingOptions,
+    optionsError,
+    onSubmit,
+    onClose,
+  }: Props = $props();
+  const title = $derived.by(() => {
+    switch (resource) {
+      case 'departments': return 'Create department';
+      case 'employees': return 'Create employee';
+      case 'users': return 'Create user';
+      case 'plans': return 'Create plan';
+      case 'licenses': return 'Create license';
+      case 'releases': return 'Create release';
+    }
+  });
+  const optionResource = $derived(['employees', 'plans', 'licenses', 'releases'].includes(resource));
+  let channelSheetOpen = $state(false);
+</script>
+
+<Sheet bind:open>
+  <SheetContent side="end" class="flex max-w-xl flex-col gap-0 p-0" showCloseButton={false}>
+    <SheetHeader class="shrink-0 flex-row items-center justify-between border-b border-border px-4 py-3">
+      <SheetTitle class="text-base font-semibold">{title}</SheetTitle>
+      <Button variant="ghost" size="icon" aria-label={m.dashboard_close_dialog()} onclick={onClose}><X size={15} /></Button>
+    </SheetHeader>
+    {#if open}
+      {#if optionResource && loadingOptions}
+        <div class="grid flex-1 content-start gap-4 p-4" aria-label={m.dashboard_loading_applications()} aria-busy="true">
+          {#each [1, 2, 3, 4] as item (item)}
+            <div class="grid gap-2"><div class="h-4 w-24 animate-pulse rounded bg-muted"></div><div class="h-9 animate-pulse rounded-md border border-border bg-muted"></div></div>
+          {/each}
+        </div>
+      {:else if optionResource && optionsError}
+        <div class="m-4 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{optionsError}</div>
+      {:else if resource === 'departments'}
+        <DepartmentForm onSubmit={(values) => onSubmit({ resource, values })} onCancel={onClose} />
+      {:else if resource === 'employees'}
+        <EmployeeForm departments={options.departments.map((item) => ({ value: item.id, label: item.name }))} onSubmit={(values) => onSubmit({ resource, values })} onCancel={onClose} />
+      {:else if resource === 'users'}
+        <UserForm onSubmit={(values) => onSubmit({ resource, values })} onCancel={onClose} />
+      {:else if resource === 'plans'}
+        <PlanForm editions={options.editions.map((item) => ({ value: item.id, label: item.name }))} onSubmit={(values) => onSubmit({ resource, values })} onCancel={onClose} />
+      {:else if resource === 'licenses'}
+        <LicenseForm
+          {applicationId}
+          customers={options.customers.map((item) => ({ value: item.id, label: item.name }))}
+          keys={options.keys.map((item) => ({ value: item.id, label: item.key_prefix }))}
+          editions={options.editions.map((item) => ({ value: item.id, label: item.name }))}
+          plans={options.plans.map((item) => ({ value: item.id, label: item.name, edition_id: item.edition_id }))}
+          onSubmit={(values) => onSubmit({ resource, values })}
+          onCancel={onClose}
+        />
+      {:else}
+        <ReleaseForm
+          channels={options.channels.map((item) => ({ value: item.id, label: item.name }))}
+          onCreateChannel={() => channelSheetOpen = true}
+          onSubmit={(values) => onSubmit({ resource, values })}
+          onCancel={onClose}
+        />
+      {/if}
+    {/if}
+  </SheetContent>
+</Sheet>
+
+{#if resource === 'releases'}
+  <ChannelCreateSheet bind:open={channelSheetOpen} {applicationId} onClose={() => channelSheetOpen = false} />
+{/if}
