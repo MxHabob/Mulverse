@@ -9,19 +9,38 @@
   let aboutScroller: HTMLElement | undefined;
   let newsletterVisible = $state(false);
   let newsletterDismissed = false;
+  let activeFocus = $state(0);
+
   const title = $derived.by(() => {
     labs.locale.current;
     return [m.about_title_line_one(), m.about_title_line_two()];
   });
-  const expertise = $derived.by(() => {
+  const focusItems = $derived.by(() => {
     labs.locale.current;
     return [
-      m.lab_about_expertise_one(),
-      m.lab_about_expertise_two(),
-      m.lab_about_expertise_three(),
-      m.lab_about_expertise_four(),
+      {
+        title: m.lab_playground(),
+        description: m.lab_about_focus_playground(),
+      },
+      {
+        title: m.lab_research_collection(),
+        description: m.lab_about_focus_research(),
+      },
+      {
+        title: m.lab_experiments(),
+        description: m.lab_about_focus_experiments(),
+      },
     ];
   });
+  const questions = $derived.by(() => {
+    labs.locale.current;
+    return [
+      { question: m.lab_about_question_one(), answer: m.lab_about_answer_one() },
+      { question: m.lab_about_question_two(), answer: m.lab_about_answer_two() },
+      { question: m.lab_about_question_three(), answer: m.lab_about_answer_three() },
+    ];
+  });
+  const activeFocusTitle = $derived(focusItems[activeFocus]?.title ?? "");
 
   function handleScroll(): void {
     newsletterVisible = (aboutScroller?.scrollTop ?? 0) > 160 && !newsletterDismissed;
@@ -42,63 +61,153 @@
   onscroll={handleScroll}
   class="fixed inset-0 z-[1] overflow-x-hidden overflow-y-auto overscroll-contain scrollbar-none bg-background text-foreground"
 >
-  <div class="mx-auto w-full max-w-7xl px-6 pt-32 pb-20 md:px-12 md:pt-40 md:pb-24">
-    <header class="border-b border-foreground/15 pb-10 md:pb-14">
-      <p class="mb-6 text-xs tracking-[0.12em] text-muted-foreground uppercase md:mb-8">
+  <section
+    class="relative flex min-h-[140svh] flex-col justify-end overflow-hidden bg-[#08090b] px-6 pb-[24svh] text-white md:px-[8vw] md:pb-[42svh]"
+    aria-labelledby="about-title"
+  >
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div
+        class="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_38%,rgb(52_46_76_/_45%),transparent_44%),radial-gradient(ellipse_at_20%_74%,rgb(34_70_85_/_30%),transparent_38%),linear-gradient(180deg,#08090b_0%,#11121a_58%,#08090b_100%)]"
+      ></div>
+      <div
+        class="absolute start-[24%] top-[-18%] h-[95vw] w-[95vw] rounded-full border border-white/10 md:h-[68vw] md:w-[68vw]"
+      ></div>
+      <div
+        class="absolute start-[36%] top-[-9%] h-[72vw] w-[72vw] rounded-full border border-white/10 md:h-[50vw] md:w-[50vw]"
+      ></div>
+      <div
+        class="absolute start-[46%] top-[6%] h-[38vw] w-[38vw] rounded-full bg-[radial-gradient(circle_at_35%_32%,rgb(199_190_255_/_65%),rgb(71_83_130_/_30%)_24%,rgb(10_11_18_/_0%)_68%)] blur-sm"
+      ></div>
+    </div>
+
+    <div class="relative z-10 mx-auto w-full max-w-[1500px]">
+      <p class="mb-6 text-xs tracking-[0.12em] text-white/60 uppercase md:mb-8">
         {m.lab_about_hero_eyebrow()}
       </p>
       <h1
-        class="m-0 max-w-5xl text-[clamp(3rem,8vw,7.5rem)] leading-[1.05] font-normal tracking-[-0.06em] rtl:tracking-normal"
+        id="about-title"
+        class="m-0 max-w-6xl text-[clamp(3.2rem,10vw,10rem)] leading-[0.98] font-normal tracking-[-0.065em] uppercase rtl:tracking-normal"
       >
         {#each title as line (line)}
           <span class="block">{line}</span>
         {/each}
       </h1>
-    </header>
+      <p class="mt-8 max-w-[46ch] text-base leading-relaxed text-white/70 md:mt-10 md:text-xl">
+        {m.lab_about_hero_description()}
+      </p>
+    </div>
+  </section>
 
-    <section
-      class="grid gap-10 border-b border-foreground/15 py-10 md:grid-cols-3 md:gap-8 md:py-14"
-    >
-      <article class="min-w-0">
-        <h2 class="mb-4 text-xs font-normal tracking-[0.08em] text-muted-foreground uppercase">
-          {m.lab_about_question_one()}
-        </h2>
-        <p class="m-0 max-w-[38ch] text-lg leading-relaxed md:text-xl">
-          {m.lab_about_answer_one()}
-        </p>
-      </article>
-      <article class="min-w-0">
-        <h2 class="mb-4 text-xs font-normal tracking-[0.08em] text-muted-foreground uppercase">
-          {m.lab_about_question_two()}
-        </h2>
-        <p class="m-0 max-w-[38ch] text-lg leading-relaxed md:text-xl">
-          {m.lab_about_answer_two()}
-        </p>
-      </article>
-      <article class="min-w-0">
-        <h2 class="mb-4 text-xs font-normal tracking-[0.08em] text-muted-foreground uppercase">
-          {m.lab_about_question_three()}
-        </h2>
-        <p class="m-0 max-w-[38ch] text-lg leading-relaxed md:text-xl">
-          {m.lab_about_answer_three()}
-        </p>
-      </article>
-    </section>
-
-    <section class="grid gap-6 pt-8 md:grid-cols-[minmax(0,1fr)_2fr] md:gap-12 md:pt-10">
-      <h2 class="m-0 text-xs font-normal tracking-[0.08em] text-muted-foreground uppercase">
-        {m.lab_about_focus_eyebrow()}
+  <section class="mx-auto grid max-w-7xl gap-12 px-6 py-24 md:grid-cols-12 md:px-12 md:py-36">
+    <div class="md:col-start-4 md:col-span-9">
+      <h2
+        class="m-0 max-w-5xl text-[clamp(2.4rem,6.6vw,6.5rem)] leading-[1.05] font-normal tracking-[-0.055em] rtl:tracking-normal"
+      >
+        {m.lab_about_statement()}
       </h2>
-      <ul class="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
-        {#each expertise as item (item)}
-          <li class="flex items-center gap-3 text-sm md:text-base">
-            <span class="text-muted-foreground" aria-hidden="true">—</span>
-            <span>{item}</span>
-          </li>
+    </div>
+    <div class="grid gap-4 md:col-start-4 md:col-span-9 md:grid-cols-3 md:gap-10">
+      <p class="m-0 text-xs tracking-[0.08em] text-muted-foreground uppercase">
+        {m.lab_about_section_eyebrow()}
+      </p>
+      <p class="m-0 max-w-[55ch] text-base leading-relaxed md:col-span-2 md:text-lg">
+        {m.lab_about_hero_description()}
+      </p>
+    </div>
+  </section>
+
+  <section class="border-y border-foreground/15 py-20 md:py-32">
+    <div class="mx-auto grid max-w-7xl gap-12 px-6 md:grid-cols-12 md:items-center md:px-12">
+      <div class="md:col-span-5">
+        <p class="mb-5 text-xs tracking-[0.12em] text-muted-foreground uppercase">
+          {m.lab_about_focus_eyebrow()}
+        </p>
+        <h2 class="m-0 text-[clamp(2rem,4vw,4rem)] leading-[1.05] font-normal tracking-[-0.05em] rtl:tracking-normal">
+          {m.lab_about_focus_title()}
+        </h2>
+
+        <ul class="mt-10 m-0 list-none p-0">
+          {#each focusItems as item, index (item.title)}
+            <li class="border-t border-foreground/15 last:border-b">
+              <button
+                class={`flex w-full items-start justify-between gap-6 py-5 text-start transition-opacity ${
+                  activeFocus === index ? "opacity-100" : "opacity-55 hover:opacity-85"
+                }`}
+                type="button"
+                aria-pressed={activeFocus === index}
+                onclick={() => (activeFocus = index)}
+                onmouseenter={() => (activeFocus = index)}
+              >
+                <span>
+                  <span class="mb-2 block text-lg md:text-xl">{item.title}</span>
+                  <span class="block max-w-[42ch] text-sm leading-relaxed text-muted-foreground">
+                    {item.description}
+                  </span>
+                </span>
+                <span class="pt-1 text-sm text-muted-foreground" aria-hidden="true">↗</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </div>
+
+      <div class="md:col-start-7 md:col-span-6">
+        <div
+          class="relative mx-auto aspect-square w-full max-w-[560px] overflow-hidden rounded-full bg-[#08090b]"
+          role="img"
+          aria-label={activeFocusTitle}
+        >
+          <div
+            class={`absolute inset-[14%] rounded-full border border-white/15 transition-transform duration-700 ${
+              activeFocus === 1 ? "scale-90" : activeFocus === 2 ? "scale-105" : "scale-100"
+            }`}
+          ></div>
+          <div
+            class={`absolute inset-[21%] rounded-full transition-all duration-700 ${
+              activeFocus === 0
+                ? "bg-[radial-gradient(circle_at_34%_29%,#f3d9ff_0%,#9064d8_18%,#252040_54%,#08090b_74%)]"
+                : activeFocus === 1
+                  ? "bg-[radial-gradient(circle_at_34%_29%,#d1fbff_0%,#549bb4_18%,#1b3347_54%,#08090b_74%)]"
+                  : "bg-[radial-gradient(circle_at_34%_29%,#f8f2c8_0%,#c58543_18%,#47352b_54%,#08090b_74%)]"
+            }`}
+          ></div>
+          <div class="absolute inset-[8%] rounded-full border border-white/10"></div>
+          <p
+            class="absolute inset-x-0 bottom-[13%] m-0 text-center text-xs tracking-[0.14em] text-white/70 uppercase"
+          >
+            {activeFocusTitle}
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-6 py-24 md:px-12 md:py-36">
+    <div class="grid gap-12 md:grid-cols-12">
+      <header class="md:col-span-4">
+        <p class="mb-5 text-xs tracking-[0.12em] text-muted-foreground uppercase">
+          {m.lab_section_label()}
+        </p>
+        <h2 class="m-0 text-[clamp(2.5rem,5vw,5rem)] leading-none font-normal tracking-[-0.06em] rtl:tracking-normal">
+          {m.lab_about_process_title()}
+        </h2>
+      </header>
+      <div class="md:col-start-6 md:col-span-7">
+        {#each questions as item, index (item.question)}
+          <article class="grid gap-3 border-t border-foreground/20 py-6 md:grid-cols-[4rem_1fr] md:gap-6">
+            <span class="text-sm text-muted-foreground">0{index + 1}</span>
+            <div>
+              <h3 class="m-0 mb-3 text-xl font-normal md:text-2xl">{item.question}</h3>
+              <p class="m-0 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
+                {item.answer}
+              </p>
+            </div>
+          </article>
         {/each}
-      </ul>
-    </section>
-  </div>
+      </div>
+    </div>
+  </section>
+
   <Footer />
 </main>
 <NewsletterPopup visible={newsletterVisible} onClose={dismissNewsletter} />
