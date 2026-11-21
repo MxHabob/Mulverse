@@ -22,6 +22,9 @@
     updateTrialStatusMutationOptions,
     updateResourceCellMutationOptions,
     planDetailsQueryOptions,
+    suspendLicenseMutationOptions,
+    revokeLicenseMutationOptions,
+    renewLicenseMutationOptions,
     type ResourceCreateOptions,
     type DashboardRecord,
     type DashboardResource,
@@ -92,6 +95,9 @@
     updateTrialStatusMutationOptions(queryClient),
   );
   const updateLicenseMutation = createMutation(() => updateLicenseMutationOptions(queryClient));
+  const suspendLicenseMutation = createMutation(() => suspendLicenseMutationOptions(queryClient));
+  const revokeLicenseMutation = createMutation(() => revokeLicenseMutationOptions(queryClient));
+  const renewLicenseMutation = createMutation(() => renewLicenseMutationOptions(queryClient));
   const updatePlanMutation = createMutation(() => updatePlanMutationOptions(queryClient));
   const updateMutation = createMutation(() =>
     updateResourceCellMutationOptions(queryClient, resource, applicationId),
@@ -399,6 +405,38 @@
     if (!licenseEditTarget) throw new Error('Select a license to update.');
     await updateLicenseMutation.mutateAsync({ id: licenseEditTarget.id, input: values });
     dashboard.notify('License updated.', 'success');
+  }
+
+  async function suspendLicense(): Promise<void> {
+    if (!licenseEditTarget) throw new Error('Select a license to suspend.');
+    await suspendLicenseMutation.mutateAsync(licenseEditTarget.id);
+    dashboard.notify('License suspended.', 'success');
+    closeLicenseEditSheet();
+  }
+
+  async function revokeLicense(reason: string): Promise<void> {
+    if (!licenseEditTarget) throw new Error('Select a license to revoke.');
+    await revokeLicenseMutation.mutateAsync({
+      id: licenseEditTarget.id,
+      input: { reason },
+    });
+    dashboard.notify('License revoked.', 'success');
+    closeLicenseEditSheet();
+  }
+
+  async function renewLicense(validUntil: string): Promise<void> {
+    if (!licenseEditTarget) throw new Error('Select a license to renew.');
+    await renewLicenseMutation.mutateAsync({
+      id: licenseEditTarget.id,
+      input: { new_valid_until: validUntil },
+    });
+    dashboard.notify('License renewed.', 'success');
+    closeLicenseEditSheet();
+  }
+
+  function closeLicenseEditSheet(): void {
+    licenseEditSheetOpen = false;
+    licenseEditTarget = null;
   }
 
   function getCreatableResource(value: DashboardResource): CreatableResource | undefined {
@@ -715,12 +753,14 @@
   <LicenseEditSheet
     bind:open={licenseEditSheetOpen}
     licenseId={licenseEditTarget.id}
+    editions={createOptions.editions}
+    plans={createOptions.plans}
     entitlements={createOptions.entitlements}
     limits={createOptions.limits}
     onSubmit={updateLicense}
-    onClose={() => {
-      licenseEditSheetOpen = false;
-      licenseEditTarget = null;
-    }}
+    onSuspend={suspendLicense}
+    onRevoke={revokeLicense}
+    onRenew={renewLicense}
+    onClose={closeLicenseEditSheet}
   />
 {/if}

@@ -25,6 +25,7 @@
   };
   type PlanOption = Option & {
     edition_id: string;
+    status: string;
     entitlements: { entitlement_definition_id: string; granted: boolean; value?: string | null }[];
     limits: { limit_definition_id: string; max_value?: number | null }[];
   };
@@ -119,13 +120,16 @@
     return keys.filter((key) =>
       key.status === 'issued'
       && key.issued_to_customer_id === customerId
-      && (!key.expires_at || new Date(key.expires_at).getTime() > now),
+      && (!key.expires_at || new Date(key.expires_at).getTime() > now)
+      && (!key.plan_id || plans.some((plan) => plan.value === key.plan_id && plan.status === 'active')),
     );
   }
 
   function availablePlans(): PlanOption[] {
     const key = keys.find((item) => item.value === form.state.values.application_key_id);
     return plans.filter((plan) =>
+      plan.status === 'active'
+      &&
       (!form.state.values.edition_id || plan.edition_id === form.state.values.edition_id)
       && (!key?.edition_id || plan.edition_id === key.edition_id)
       && (!key?.plan_id || plan.value === key.plan_id),

@@ -133,6 +133,7 @@
             value: item.id,
             label: item.name,
             edition_id: item.edition_id,
+            status: item.status,
             entitlements: item.entitlements,
             limits: item.limits,
           }))}

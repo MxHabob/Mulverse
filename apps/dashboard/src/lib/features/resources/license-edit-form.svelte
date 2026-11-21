@@ -1,6 +1,11 @@
 <script lang="ts">
   import { createForm } from '@tanstack/svelte-form';
-  import type { LicenseDetails } from '@mulverse/sdk';
+  import type {
+    Activation,
+    ApplicationEdition,
+    ApplicationPlan,
+    LicenseDetails,
+  } from '@mulverse/sdk';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Input } from '@mulverse/ui/components/ui/input';
   import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
@@ -10,17 +15,40 @@
   import { m } from '#lib/paraglide/messages.js';
   import { getFieldError } from '#lib/shared/form-errors.js';
   import FormField from '#lib/shared/components/form-field.svelte';
+  import LicenseLifecycleActions from '#lib/features/resources/license-lifecycle-actions.svelte';
   import { updateLicenseSchema, type UpdateLicenseFormInput, type UpdateLicenseFormValues } from '#lib/schemas.js';
 
   type Props = {
     details: LicenseDetails;
+    editions: ApplicationEdition[];
+    plans: ApplicationPlan[];
+    activations: Activation[];
+    activationsLoading: boolean;
+    activationsError: string;
     entitlements: EntitlementDefinition[];
     limits: LimitDefinition[];
     onSubmit: (values: UpdateLicenseFormValues) => Promise<void>;
+    onSuspend: () => Promise<void>;
+    onRevoke: (reason: string) => Promise<void>;
+    onRenew: (validUntil: string) => Promise<void>;
     onCancel: () => void;
   };
 
-  let { details, entitlements, limits, onSubmit, onCancel }: Props = $props();
+  let {
+    details,
+    editions,
+    plans,
+    activations,
+    activationsLoading,
+    activationsError,
+    entitlements,
+    limits,
+    onSubmit,
+    onSuspend,
+    onRevoke,
+    onRenew,
+    onCancel,
+  }: Props = $props();
   let submitError = $state('');
 
   function toLocalDateTime(value: string): string {
@@ -80,6 +108,36 @@
     event.preventDefault();
     event.stopPropagation();
     void form.handleSubmit();
+  }
+
+  function setPlan(planId: string, handleChange: (value: string) => void): void {
+    handleChange(planId);
+    const plan = plans.find((item) => item.id === planId);
+    if (!plan) {
+      form.setFieldValue('entitlements', []);
+      form.setFieldValue('limits', []);
+      return;
+    }
+    form.setFieldValue('edition_id', plan.edition_id);
+    form.setFieldValue('entitlements', plan.entitlements.map((item) => ({
+      entitlement_definition_id: item.entitlement_definition_id,
+      granted: item.granted,
+      value: item.value ?? undefined,
+    })));
+    form.setFieldValue('limits', plan.limits.map((item) => ({
+      limit_definition_id: item.limit_definition_id,
+      max_value: item.max_value ?? null,
+    })));
+  }
+
+  function setEdition(editionId: string, handleChange: (value: string) => void): void {
+    handleChange(editionId);
+    const selectedPlan = plans.find((plan) => plan.id === form.state.values.plan_id);
+    if (selectedPlan && selectedPlan.edition_id !== editionId) {
+      form.setFieldValue('plan_id', '');
+      form.setFieldValue('entitlements', []);
+      form.setFieldValue('limits', []);
+    }
   }
 
   function entitlementState(id: string): string {
@@ -156,6 +214,36 @@
   <div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 scrollbar-none">
     {#if submitError}<p class="m-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{submitError}</p>{/if}
     <div class="grid gap-4 sm:grid-cols-2">
+      <form.Field name="edition_id">
+        {#snippet children(field)}
+          <FormField label={m.dashboard_column_edition()} id="edit-license-edition">
+            <Select type="single" value={field.state.value} items={editions.map((item) => ({ value: item.id, label: item.name }))} onValueChange={(value) => setEdition(value ?? '', field.handleChange)}>
+              <SelectTrigger id="edit-license-edition" class="w-full"><span>{editions.find((item) => item.id === field.state.value)?.name ?? m.dashboard_select_edition()}</span></SelectTrigger>
+              <SelectContent>
+                {#each editions as item (item.id)}<SelectItem value={item.id} label={item.name}>{item.name}</SelectItem>{/each}
+              </SelectContent>
+            </Select>
+          </FormField>
+        {/snippet}
+      </form.Field>
+      <form.Field name="plan_id">
+        {#snippet children(field)}
+          {@const availablePlans = plans.filter((plan) =>
+            (plan.status === 'active' || plan.id === field.state.value)
+            && (!form.state.values.edition_id || plan.edition_id === form.state.values.edition_id),
+          )}
+          <FormField label={m.dashboard_column_plan()} id="edit-license-plan">
+            <Select type="single" value={field.state.value} items={availablePlans.map((item) => ({ value: item.id, label: item.name }))} onValueChange={(value) => setPlan(value ?? '', field.handleChange)}>
+              <SelectTrigger id="edit-license-plan" class="w-full"><span>{plans.find((item) => item.id === field.state.value)?.name ?? m.dashboard_select_plan()}</span></SelectTrigger>
+              <SelectContent>
+                {#each availablePlans as item (item.id)}<SelectItem value={item.id} label={item.name}>{item.name}</SelectItem>{/each}
+              </SelectContent>
+            </Select>
+          </FormField>
+        {/snippet}
+      </form.Field>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
       <form.Field name="min_version">
         {#snippet children(field)}
           <FormField label="Minimum version" id="license-min-version" description={m.dashboard_optional()} error={getFieldError(field.state.meta.errors)}>
@@ -197,6 +285,37 @@
           {/if}
         </div>
       {/each}
+    </section>
+    <section class="grid gap-3 border-t border-border pt-4">
+      <h3 class="m-0 text-sm font-semibold">{m.dashboard_license_activations()}</h3>
+      {#if activationsError}
+        <p class="m-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{activationsError}</p>
+      {:else if activationsLoading}
+        <div class="grid gap-2" aria-busy="true">
+          <div class="h-14 animate-pulse rounded-md border border-border bg-muted"></div>
+          <div class="h-14 animate-pulse rounded-md border border-border bg-muted"></div>
+        </div>
+      {:else if activations.length === 0}
+        <p class="m-0 text-xs text-muted-foreground">{m.dashboard_license_no_activations()}</p>
+      {:else}
+        {#each activations as activation (activation.id)}
+          <div class="grid gap-1 rounded-md border border-border p-3">
+            <div class="flex items-center justify-between gap-3">
+              <span class="truncate text-sm font-medium">{activation.machine_label || activation.installation_id}</span>
+              <span class="text-xs text-muted-foreground">{activation.status}</span>
+            </div>
+            <p class="m-0 text-xs text-muted-foreground">{activation.platform}{activation.app_version ? ` · ${activation.app_version}` : ''}</p>
+            <p class="m-0 text-xs text-muted-foreground">{activation.last_seen_at ? new Date(activation.last_seen_at).toLocaleString() : ''}</p>
+          </div>
+        {/each}
+      {/if}
+      <LicenseLifecycleActions
+        status={details.license.status}
+        validUntil={details.license.valid_until}
+        {onSuspend}
+        {onRevoke}
+        {onRenew}
+      />
     </section>
     <section class="grid gap-3 border-t border-border pt-4">
       <h3 class="m-0 text-sm font-semibold">{m.dashboard_plan_limits()}</h3>

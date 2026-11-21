@@ -4,22 +4,48 @@
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
   import { m } from '#lib/paraglide/messages.js';
-  import type { EntitlementDefinition, LimitDefinition } from '@mulverse/sdk';
-  import { licenseDetailsQueryOptions } from '#lib/queries.js';
+  import type {
+    ApplicationEdition,
+    ApplicationPlan,
+    EntitlementDefinition,
+    LimitDefinition,
+  } from '@mulverse/sdk';
+  import {
+    licenseActivationsQueryOptions,
+    licenseDetailsQueryOptions,
+  } from '#lib/queries.js';
   import type { UpdateLicenseFormValues } from '#lib/schemas.js';
   import LicenseEditForm from '#lib/features/resources/license-edit-form.svelte';
 
   type Props = {
     open?: boolean;
     licenseId: string;
+    editions: ApplicationEdition[];
+    plans: ApplicationPlan[];
     entitlements: EntitlementDefinition[];
     limits: LimitDefinition[];
     onSubmit: (values: UpdateLicenseFormValues) => Promise<void>;
+    onSuspend: () => Promise<void>;
+    onRevoke: (reason: string) => Promise<void>;
+    onRenew: (validUntil: string) => Promise<void>;
     onClose: () => void;
   };
 
-  let { open = $bindable(false), licenseId, entitlements, limits, onSubmit, onClose }: Props = $props();
+  let {
+    open = $bindable(false),
+    licenseId,
+    editions,
+    plans,
+    entitlements,
+    limits,
+    onSubmit,
+    onSuspend,
+    onRevoke,
+    onRenew,
+    onClose,
+  }: Props = $props();
   const detailsQuery = createQuery(() => licenseDetailsQueryOptions(licenseId));
+  const activationsQuery = createQuery(() => licenseActivationsQueryOptions(licenseId));
   const error = $derived(
     detailsQuery.error instanceof Error
       ? detailsQuery.error.message
@@ -43,7 +69,21 @@
       {:else if error}
         <p class="m-4 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{error}</p>
       {:else if detailsQuery.data}
-        <LicenseEditForm details={detailsQuery.data} {entitlements} {limits} {onSubmit} onCancel={onClose} />
+        <LicenseEditForm
+          details={detailsQuery.data}
+          activations={activationsQuery.data ?? []}
+          activationsLoading={activationsQuery.isPending}
+          activationsError={activationsQuery.error instanceof Error ? activationsQuery.error.message : ''}
+          {editions}
+          {plans}
+          {entitlements}
+          {limits}
+          {onSubmit}
+          {onSuspend}
+          {onRevoke}
+          {onRenew}
+          onCancel={onClose}
+        />
       {/if}
     {/if}
   </SheetContent>

@@ -32,6 +32,10 @@ import {
   listLimits,
   listPlans,
   revokeKey,
+  revokeLicense,
+  renewLicense,
+  suspendLicense,
+  listActivationsByLicense,
   listRecentAudit,
   listReleases,
   listTrialDevices,
@@ -45,6 +49,7 @@ import {
   updateTrialDeviceStatus,
   updateUser,
   type Application,
+  type Activation,
   type ApplicationDashboard,
   type ApplicationEdition,
   type ApplicationInstanceSummary,
@@ -66,6 +71,8 @@ import {
   type GenerateKeyRequest,
   type GeneratedKeyResponse,
   type RevokeKeyRequest,
+  type RevokeLicenseRequest,
+  type RenewLicenseRequest,
   type UpdateApplicationKeyRequest,
   type CreateDepartmentRequest,
   type CreateChannelRequest,
@@ -500,6 +507,17 @@ export function licenseDetailsQueryOptions(id: string) {
   });
 }
 
+export function licenseActivationsQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: ['dashboard', 'licenses', id, 'activations'] as const,
+    enabled: Boolean(id),
+    queryFn: () => unwrap<Activation[]>(
+      listActivationsByLicense({ path: { id } }),
+      'Could not load license activations.',
+    ),
+  });
+}
+
 export function planDetailsQueryOptions(id: string) {
   return queryOptions({
     queryKey: dashboardQueryKeys.planDetails(id),
@@ -670,6 +688,18 @@ async function updateLicenseRecord(id: string, input: UpdateLicenseRequest): Pro
       min_version: input.min_version?.trim() || undefined,
     },
   }), 'Could not update license.');
+}
+
+async function suspendLicenseRecord(id: string): Promise<License> {
+  return unwrap(suspendLicense({ path: { id } }), 'Could not suspend license.');
+}
+
+async function revokeLicenseRecord(id: string, input: RevokeLicenseRequest): Promise<License> {
+  return unwrap(revokeLicense({ path: { id }, body: input }), 'Could not revoke license.');
+}
+
+async function renewLicenseRecord(id: string, input: RenewLicenseRequest): Promise<License> {
+  return unwrap(renewLicense({ path: { id }, body: input }), 'Could not renew license.');
 }
 
 async function updateTrialCustomerRecord(
@@ -875,6 +905,29 @@ export function updateLicenseMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: ({ id, input }: { id: string; input: UpdateLicenseRequest }) =>
       updateLicenseRecord(id, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function suspendLicenseMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: suspendLicenseRecord,
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function revokeLicenseMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: RevokeLicenseRequest }) =>
+      revokeLicenseRecord(id, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function renewLicenseMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: RenewLicenseRequest }) =>
+      renewLicenseRecord(id, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }

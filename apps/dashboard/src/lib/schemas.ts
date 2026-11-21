@@ -153,6 +153,23 @@ export const updateLicenseSchema = z.object({
 export type UpdateLicenseFormValues = z.infer<typeof updateLicenseSchema>;
 export type UpdateLicenseFormInput = z.input<typeof updateLicenseSchema>;
 
+export const revokeLicenseActionSchema = z.object({
+  reason: z.string().trim().min(3, 'Enter a reason with at least 3 characters'),
+});
+
+export const renewLicenseActionSchema = z.object({
+  new_valid_until: z.string().min(1, 'Enter a renewal expiration date'),
+}).superRefine((values, context) => {
+  const timestamp = new Date(values.new_valid_until).getTime();
+  if (!Number.isFinite(timestamp) || timestamp <= Date.now()) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['new_valid_until'],
+      message: 'Renewal expiration must be in the future',
+    });
+  }
+});
+
 export const generateKeySchema = z.object({
   application_id: z.string().min(1, 'Application is required'),
   edition_id: z.string().optional(),

@@ -639,6 +639,10 @@ impl LicenseService {
             .await?
             .ok_or_else(|| AppError::not_found("License", id.to_string()))?;
 
+        let reason = req.reason.trim();
+        if reason.is_empty() {
+            return Err(AppError::validation("A revocation reason is required"));
+        }
         if license.status == LicenseStatus::Revoked {
             return Ok(license);
         }
@@ -647,7 +651,7 @@ impl LicenseService {
         license.status = LicenseStatus::Revoked;
         license.revoked_at = Some(now);
         license.revoked_by = req.revoked_by;
-        license.revocation_reason = Some(req.reason.clone());
+        license.revocation_reason = Some(reason.to_owned());
         license.updated_at = now;
 
         self.license_repo.update(&license).await?;
@@ -660,7 +664,7 @@ impl LicenseService {
         )
         .with_application(license.application_id)
         .with_customer(license.customer_id)
-        .with_details(format!("Revoked license: {}", req.reason));
+        .with_details(format!("Revoked license: {reason}"));
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(license)
@@ -673,6 +677,11 @@ impl LicenseService {
             .await?
             .ok_or_else(|| AppError::not_found("License", id.to_string()))?;
 
+        if license.status != LicenseStatus::Active {
+            return Err(AppError::conflict(
+                "Only an active license can be suspended",
+            ));
+        }
         let now = Utc::now();
         license.status = LicenseStatus::Suspended;
         license.suspended_at = Some(now);
