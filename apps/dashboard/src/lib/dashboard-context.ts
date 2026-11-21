@@ -1,5 +1,5 @@
 import type { User } from '@mulverse/sdk';
-import type { DashboardRecord } from '#lib/dashboard-api.js';
+import type { DashboardRecord } from '#lib/queries.js';
 
 export type CreateKind = 'applications' | 'customers';
 export type ToastKind = 'success' | 'error';
@@ -9,6 +9,7 @@ export type DashboardState = {
   searchQuery: string;
   applications: DashboardRecord[];
   user: User | null;
+  authenticated: boolean;
   ready: boolean;
   createOpen: boolean;
   createKind: CreateKind;
@@ -17,8 +18,6 @@ export type DashboardState = {
   syncing: boolean;
   darkTheme: boolean;
   locale: { current: DashboardLocale };
-  mobileNavOpen: boolean;
-  dataVersion: number;
 };
 
 export type DashboardContext = {
@@ -26,7 +25,6 @@ export type DashboardContext = {
   openCreate: (kind?: CreateKind) => void;
   closeCreate: () => void;
   notify: (message: string, kind?: ToastKind) => void;
-  closeNav: () => void;
   toggleTheme: () => void;
   toggleLocale: () => void;
   syncPlatform: () => Promise<void>;

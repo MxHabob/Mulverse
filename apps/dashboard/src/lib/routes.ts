@@ -1,50 +1,75 @@
-import type { DashboardResource } from '#lib/dashboard-api.js';
+import type { DashboardResource } from '#lib/queries.js';
+import { m } from '#lib/paraglide/messages.js';
 
 export type PageResource = DashboardResource | 'app-overview' | 'not-found';
 
-export function resolveDashboardResource(path: string, appId: string): PageResource {
-  if (path === '/' || path === '/applications' || path === '/overview') return 'applications';
-  if (path === '/team' || path === '/users' || path === '/access/users' || path === '/customers/access' || path === '/customers/users') return 'users';
-  if (path === '/departments') return 'departments';
-  if (path === '/employees' || path === '/company' || path === '/customers/employees' || path === '/customers/roles') return 'employees';
-  if (path === '/trials') return 'trials';
-  if (path === '/audit') return 'audit';
-  if (path === '/settings' || path === '/account') return 'settings';
-  if (path === '/licenses' || path === '/activations') return 'licenses';
-  if (path === '/keys') return 'keys';
-  if (path === '/releases') return 'releases';
-  if (path === '/customers' || path.startsWith('/customers/') || path === '/identity') return 'customers';
+const workspaceRoutes: Record<string, DashboardResource> = {
+  '/': 'applications',
+  '/applications': 'applications',
+  '/overview': 'applications',
+  '/team': 'users',
+  '/users': 'users',
+  '/access/users': 'users',
+  '/customers/access': 'users',
+  '/customers/users': 'users',
+  '/departments': 'departments',
+  '/employees': 'employees',
+  '/company': 'employees',
+  '/customers/employees': 'employees',
+  '/customers/roles': 'employees',
+  '/trials': 'trials',
+  '/audit': 'audit',
+  '/settings': 'settings',
+  '/account': 'settings',
+  '/licenses': 'licenses',
+  '/activations': 'licenses',
+  '/keys': 'keys',
+  '/releases': 'releases',
+  '/customers': 'customers',
+  '/identity': 'customers',
+};
 
-  if (path.startsWith('/applications/')) {
+const applicationRoutes: Record<string, DashboardResource> = {
+  customers: 'customers',
+  plans: 'plans',
+  licenses: 'licenses',
+  activations: 'licenses',
+  keys: 'keys',
+  releases: 'releases',
+  trials: 'trials',
+};
+
+export function resolveDashboardResource(path: string, appId: string): PageResource {
+  const normalizedPath = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  const applicationRoute = normalizedPath.match(/^\/applications\/[^/]+(?:\/([^/]+))?$/);
+  if (applicationRoute) {
     if (!appId) return 'not-found';
-    const section = path.split('/')[3];
-    if (!section) return 'app-overview';
-    if (section === 'activations') return 'licenses';
-    if (['customers', 'plans', 'licenses', 'keys', 'releases', 'trials'].includes(section)) {
-      return section as DashboardResource;
-    }
+    return applicationRoute[1] ? applicationRoutes[applicationRoute[1]] ?? 'not-found' : 'app-overview';
   }
-  return 'not-found';
+
+  const resource = workspaceRoutes[normalizedPath];
+  if (resource) return resource;
+  return normalizedPath.startsWith('/customers/') ? 'customers' : 'not-found';
 }
 
 export function resolveDashboardTitle(pageResource: PageResource, appName: string): string {
   if (pageResource === 'app-overview') return appName;
-  const titles: Partial<Record<PageResource, string>> = {
-    applications: 'Applications',
-    customers: 'Customers',
-    departments: 'Departments',
-    employees: 'Employees',
-    plans: 'Plans',
-    licenses: 'Licenses',
-    keys: 'Application keys',
-    releases: 'Releases',
-    trials: 'Trials',
-    users: 'Team members',
-    company: 'Internal teams',
-    audit: 'Audit log',
-    settings: 'Settings',
-    overview: 'Overview',
-    'not-found': 'Not found',
+  const titles: Record<Exclude<PageResource, 'app-overview'>, () => string> = {
+    applications: m.dashboard_applications_title,
+    customers: m.dashboard_customers,
+    departments: m.dashboard_departments,
+    employees: m.dashboard_employees,
+    plans: m.dashboard_plans,
+    licenses: m.dashboard_licenses,
+    keys: m.dashboard_application_keys,
+    releases: m.dashboard_releases,
+    trials: m.dashboard_trials,
+    users: m.dashboard_platform_users,
+    audit: m.dashboard_audit_log,
+    settings: m.dashboard_settings,
+    overview: m.dashboard_overview,
+    company: m.dashboard_employees,
+    'not-found': m.dashboard_not_found,
   };
-  return titles[pageResource] ?? 'Workspace';
+  return titles[pageResource]();
 }

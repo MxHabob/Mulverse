@@ -29,6 +29,7 @@ import {
   type TrialDeviceDto,
   type User,
 } from '@mulverse/sdk';
+import { queryOptions, type QueryClient } from '@tanstack/svelte-query';
 import { extractErrorMessage } from './api';
 
 export type DashboardResource =
@@ -49,6 +50,14 @@ export type DashboardResource =
 
 export type DashboardRecord = Record<string, unknown>;
 
+export const dashboardQueryKeys = {
+  all: ['dashboard'] as const,
+  applications: () => ['dashboard', 'applications'] as const,
+  resource: (resource: DashboardResource, applicationId: string) =>
+    ['dashboard', 'resource', resource, applicationId] as const,
+  overview: (applicationId: string) => ['dashboard', 'overview', applicationId] as const,
+};
+
 async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>, label: string): Promise<T> {
   const response = await request;
   if (response.error) throw new Error(extractErrorMessage(response.error, label));
@@ -60,7 +69,7 @@ function records<T extends object>(items: T[]): DashboardRecord[] {
   return items.map((item) => item as DashboardRecord);
 }
 
-export async function fetchResource(
+async function fetchResource(
   resource: DashboardResource,
   applicationId: string,
 ): Promise<DashboardRecord[]> {
@@ -137,7 +146,59 @@ export async function fetchResource(
   }
 }
 
-export async function createApplicationRecord(input: {
+export function applicationsQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.applications(),
+    queryFn: () => fetchResource('applications', ''),
+  });
+}
+
+export function resourceQueryOptions(resource: DashboardResource, applicationId: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.resource(resource, applicationId),
+    queryFn: () => fetchResource(resource, applicationId),
+  });
+}
+
+export type ApplicationOverviewData = {
+  application: Application;
+  counts: Record<'customers' | 'plans' | 'licenses' | 'keys' | 'releases', number | null>;
+  hasPartialData: boolean;
+};
+
+async function fetchApplicationOverview(applicationId: string): Promise<ApplicationOverviewData> {
+  const application = (await unwrap<Application[]>(
+    listApplications({}),
+    'Could not load applications.',
+  )).find((item) => item.id === applicationId);
+  if (!application) throw new Error('Application not found.');
+
+  const resources = ['customers', 'plans', 'licenses', 'keys', 'releases'] as const;
+  const results = await Promise.allSettled(
+    resources.map((resource) => fetchResource(resource, applicationId)),
+  );
+  const counts = Object.fromEntries(
+    resources.map((resource, index) => {
+      const result = results[index];
+      return [resource, result?.status === 'fulfilled' ? result.value.length : null];
+    }),
+  ) as ApplicationOverviewData['counts'];
+  return {
+    application,
+    counts,
+    hasPartialData: results.some((result) => result.status === 'rejected'),
+  };
+}
+
+export function applicationOverviewQueryOptions(applicationId: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.overview(applicationId),
+    queryFn: () => fetchApplicationOverview(applicationId),
+    enabled: Boolean(applicationId),
+  });
+}
+
+async function createApplicationRecord(input: {
   name: string;
   slug: string;
   stable_key: string;
@@ -151,11 +212,11 @@ export async function createApplicationRecord(input: {
   );
 }
 
-export async function createCustomerRecord(input: { name: string; slug: string }): Promise<Customer> {
+async function createCustomerRecord(input: { name: string; slug: string }): Promise<Customer> {
   return unwrap(createCustomer({ body: input }), 'Could not create customer.');
 }
 
-export async function updateResourceCell(
+async function updateResourceCell(
   resource: DashboardResource,
   id: string,
   field: string,
@@ -180,6 +241,38 @@ export async function updateResourceCell(
   throw new Error('This field cannot be edited here.');
 }
 
-export async function checkPlatformConnection(): Promise<void> {
+async function checkPlatformConnection(): Promise<void> {
   await unwrap(getActivePublicKey({}), 'Could not connect to the platform.');
+}
+
+export function createApplicationMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: createApplicationRecord,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
+  };
+}
+
+export function createCustomerMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: createCustomerRecord,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
+  };
+}
+
+export function updateResourceCellMutationOptions(
+  queryClient: QueryClient,
+  resource: DashboardResource,
+  applicationId: string,
+) {
+  return {
+    mutationFn: ({ id, field, value }: { id: string; field: string; value: unknown }) =>
+      updateResourceCell(resource, id, field, value),
+    onSuccess: () => queryClient.invalidateQueries({
+      queryKey: dashboardQueryKeys.resource(resource, applicationId),
+    }),
+  };
+}
+
+export function platformConnectionMutationOptions() {
+  return { mutationFn: checkPlatformConnection };
 }

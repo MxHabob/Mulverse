@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { createMutation, useQueryClient } from '@tanstack/svelte-query';
   import { X } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Input } from '@mulverse/ui/components/ui/input';
-  import { createApplicationRecord, createCustomerRecord } from '#lib/dashboard-api.js';
+  import {
+    createApplicationMutationOptions,
+    createCustomerMutationOptions,
+  } from '#lib/queries.js';
   import { extractErrorMessage } from '#lib/api.js';
   import { m } from '#lib/paraglide/messages.js';
   import type { DashboardLocale } from '#lib/dashboard-context.js';
@@ -17,6 +21,13 @@
   };
 
   let { open, kind, locale, onClose = () => {}, onCreated = () => {} }: Props = $props();
+  const queryClient = useQueryClient();
+  const createApplicationMutation = createMutation(() =>
+    createApplicationMutationOptions(queryClient),
+  );
+  const createCustomerMutation = createMutation(() =>
+    createCustomerMutationOptions(queryClient),
+  );
   let name = $state('');
   let slug = $state('');
   let stableKey = $state('');
@@ -26,7 +37,7 @@
   const copy = $derived.by(() => {
     locale;
     return {
-      workspace: m.dashboard_workspace(),
+
       title: kind === 'applications' ? m.dashboard_new_application() : m.dashboard_new_customer(),
       name: m.dashboard_name(),
       slug: m.dashboard_slug(),
@@ -66,9 +77,14 @@
     error = '';
     try {
       if (kind === 'applications') {
-        await createApplicationRecord({ name: name.trim(), slug: slug.trim(), stable_key: stableKey.trim(), description: description.trim() || undefined });
+        await createApplicationMutation.mutateAsync({
+          name: name.trim(),
+          slug: slug.trim(),
+          stable_key: stableKey.trim(),
+          description: description.trim() || undefined,
+        });
       } else {
-        await createCustomerRecord({ name: name.trim(), slug: slug.trim() });
+        await createCustomerMutation.mutateAsync({ name: name.trim(), slug: slug.trim() });
       }
       onCreated(name.trim());
       onClose();
@@ -83,7 +99,7 @@
 {#if open}
   <div class="fixed inset-0 z-[100] grid place-items-center bg-black/40 p-[18px] backdrop-blur-sm" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <dialog open class="animate-in fade-in zoom-in-95 w-full max-w-[440px] overflow-y-auto rounded-lg border border-border bg-card p-5 shadow-[var(--shadow-lg)] duration-150 max-h-[min(90vh,680px)]" aria-modal="true" aria-labelledby="create-title">
-      <header class="mb-[18px] flex items-start justify-between"><div><div class="mb-[7px] text-[9px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{copy.workspace}</div><h2 id="create-title" class="m-0 text-base font-semibold tracking-[-0.02em] rtl:tracking-normal">{copy.title}</h2></div><Button variant="ghost" size="icon" aria-label={copy.close} onclick={onClose}><X size={17} /></Button></header>
+      <header class="mb-[18px] flex items-start justify-between"><h2 id="create-title" class="m-0 text-base font-semibold tracking-[-0.02em] rtl:tracking-normal">{copy.title}</h2><Button variant="ghost" size="icon" aria-label={copy.close} onclick={onClose}><X size={17} /></Button></header>
       {#if error}<div class="mb-3 rounded-md border border-destructive/25 bg-destructive/5 px-2.5 py-[9px] text-[11px] leading-[1.45] text-destructive" role="alert">{error}</div>{/if}
       <form class="grid gap-2" onsubmit={submit}>
         <label class="mt-[5px] text-[11px] font-medium text-foreground" for="entity-name">{copy.name}</label>

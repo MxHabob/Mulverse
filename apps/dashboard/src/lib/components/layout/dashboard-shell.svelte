@@ -1,0 +1,101 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { fade } from 'svelte/transition';
+  import { AlertCircle, CheckCircle2 } from '@lucide/svelte';
+  import { Button } from '@mulverse/ui/components/ui/button';
+  import { Toaster } from '@mulverse/ui/components/ui/toast';
+  import CreateDialog from '#lib/components/common/create-dialog.svelte';
+  import Topbar from '#lib/components/layout/topbar.svelte';
+  import DashboardNavigation from '#lib/components/layout/dashboard-navigation.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { DASHBOARD_CONTEXT, type DashboardContext, type DashboardState } from '#lib/dashboard-context.js';
+  import { getContext } from 'svelte';
+
+  type Props = {
+    children: Snippet;
+    state: DashboardState;
+    activePath: string;
+    applicationId: string;
+    applicationName: string;
+    title: string;
+    rootPage: boolean;
+    showSearch: boolean;
+    showCreate: boolean;
+    createKind: DashboardState['createKind'];
+  };
+
+  let {
+    children,
+    state,
+    activePath,
+    applicationId,
+    applicationName,
+    title,
+    rootPage,
+    showSearch,
+    showCreate,
+    createKind,
+  }: Props = $props();
+  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+</script>
+
+{#if !state.ready || !state.authenticated}
+  <main class="grid min-h-screen place-items-center bg-background" aria-label={m.dashboard_workspace()}>
+    <div class="flex w-[180px] flex-col gap-2.5">
+      <span class="h-2.5 animate-pulse rounded bg-muted"></span>
+      <span class="h-2.5 w-3/4 animate-pulse rounded bg-muted"></span>
+    </div>
+  </main>
+{:else}
+  <div class="min-h-screen bg-background">
+    <div class="sticky top-0 z-30 bg-background">
+      <Topbar
+        {title}
+        rootPage={rootPage}
+        {showSearch}
+        userName={state.user?.first_name || state.user?.email || m.dashboard_account()}
+        bind:searchQuery={state.searchQuery}
+        syncing={state.syncing}
+        darkTheme={state.darkTheme}
+        locale={state.locale.current}
+        showCreate={showCreate && !rootPage}
+        onCreate={() => dashboard.openCreate(createKind)}
+        onSync={dashboard.syncPlatform}
+        onTheme={dashboard.toggleTheme}
+        onLocale={dashboard.toggleLocale}
+        onLogout={dashboard.logout}
+      />
+      <DashboardNavigation
+        {activePath}
+        {applicationId}
+        {applicationName}
+        locale={state.locale.current}
+      />
+    </div>
+
+    <main class="mx-auto min-h-[calc(100dvh-104px)] w-full max-w-[1300px] px-6 pb-12 pt-8 max-[811px]:px-4 max-[811px]:pb-8 max-[811px]:pt-6">
+      {#key activePath}
+        <div in:fade={{ duration: 100 }}>
+          {@render children()}
+        </div>
+      {/key}
+    </main>
+
+    <CreateDialog
+      open={state.createOpen}
+      kind={state.createKind}
+      locale={state.locale.current}
+      onClose={dashboard.closeCreate}
+      onCreated={(name) => dashboard.notify(m.dashboard_created_successfully({ name }))}
+    />
+  </div>
+
+  <Toaster />
+  {#if state.toastMessage}
+    <div class={`fixed end-[18px] top-[14px] z-[120] flex max-w-[min(420px,calc(100vw-28px))] items-center gap-[9px] rounded-md border bg-card px-3 py-[10px] text-[11px] leading-[1.4] shadow-[var(--shadow-lg)] ${state.toastKind === 'error' ? 'border-destructive text-destructive' : 'border-border text-foreground'}`} role={state.toastKind === 'error' ? 'alert' : 'status'}>
+      {#if state.toastKind === 'error'}<AlertCircle size={17} />{:else}<CheckCircle2 size={17} />{/if}
+      <span>{state.toastMessage}</span>
+      <Button variant="ghost" size="icon-xs" aria-label={m.dashboard_close_dialog()} onclick={() => state.toastMessage = ''}>×</Button>
+    </div>
+  {/if}
+{/if}

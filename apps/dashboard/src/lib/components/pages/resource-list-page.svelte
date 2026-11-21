@@ -1,10 +1,16 @@
 <script lang="ts">
+  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { CircleAlert, ClipboardList, Plus, RefreshCw, Users } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { SvelteGrid, type GridColumnDef, type GridRowsChangeEvent } from '@mulverse/svelte-grid';
   import { m } from '#lib/paraglide/messages.js';
   import { translateStatus } from '#lib/localization.js';
-  import { fetchResource, updateResourceCell, type DashboardRecord, type DashboardResource } from '#lib/dashboard-api.js';
+  import {
+    resourceQueryOptions,
+    updateResourceCellMutationOptions,
+    type DashboardRecord,
+    type DashboardResource,
+  } from '#lib/queries.js';
   import { DASHBOARD_CONTEXT, type DashboardContext, type CreateKind } from '#lib/dashboard-context.js';
   import { getContext } from 'svelte';
 
@@ -34,11 +40,19 @@
     createKind,
   }: Props = $props();
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  let rows = $state<DashboardRecord[]>([]);
-  let loading = $state(true);
-  let error = $state('');
+  const queryClient = useQueryClient();
+  const resourceQuery = createQuery(() => resourceQueryOptions(resource, applicationId));
+  const updateMutation = createMutation(() =>
+    updateResourceCellMutationOptions(queryClient, resource, applicationId),
+  );
+  const rows = $derived(resourceQuery.data ?? []);
+  const loading = $derived(resourceQuery.isPending);
+  const error = $derived(
+    resourceQuery.error instanceof Error
+      ? resourceQuery.error.message
+      : resourceQuery.isError ? `Could not load ${title.toLowerCase()}.` : '',
+  );
   let savingChanges = $state(false);
-  let requestId = 0;
 
   const visibleRows = $derived(rows.filter((row) => {
     const query = dashboard.state.searchQuery.trim().toLowerCase();
@@ -92,7 +106,6 @@
     return {
       title: pageTitle,
       description: descriptionText,
-      scope: applicationId ? m.dashboard_application() : m.dashboard_workspace(),
       columns: columns.map((column) => ({ ...column, label: translateColumn(column.label) })),
       noMatches: m.dashboard_no_matching_records(),
       noData: m.dashboard_no_title_yet({ title: pageTitle.toLowerCase() }),
@@ -220,7 +233,7 @@
           if (column.readonly || !column.id) continue;
           const value = changedRow[column.id];
           if (Object.is(original[column.id], value)) continue;
-          await updateResourceCell(resource, id, column.id, value);
+          await updateMutation.mutateAsync({ id, field: column.id, value });
         }
       }
       await refresh();
@@ -233,31 +246,18 @@
   }
 
   async function refresh(): Promise<void> {
-    const currentRequest = ++requestId;
-    loading = true;
-    error = '';
-    try {
-      rows = await fetchResource(resource, applicationId);
-    } catch (reason) {
-      if (currentRequest === requestId) error = reason instanceof Error ? reason.message : `Could not load ${title.toLowerCase()}.`;
-    } finally {
-      if (currentRequest === requestId) loading = false;
-    }
+    await resourceQuery.refetch();
   }
-
-  $effect(() => {
-    resource;
-    applicationId;
-    dashboard.state.dataVersion;
-    void refresh();
-  });
 </script>
 
-<section class="mb-[26px] flex items-end justify-between gap-5 max-[760px]:mb-5 max-[760px]:items-start">
+<svelte:head>
+  <title>{pageCopy.title} · Mulverse</title>
+  <meta name="description" content={pageCopy.description} />
+</svelte:head>
+
+<section class="mb-[26px] flex items-end justify-between gap-5 max-[811px]:mb-5 max-[811px]:items-start max-[600px]:flex-col max-[600px]:items-stretch">
   <div>
-    <div class="mb-[7px] text-[9px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{pageCopy.scope}</div>
     <h1 class="m-0 text-[23px] font-semibold leading-[1.25] tracking-[-0.035em] max-[760px]:text-[21px] rtl:tracking-normal">{pageCopy.title}</h1>
-    <p class="mt-1.5 mb-0 text-xs text-muted-foreground">{pageCopy.description}</p>
   </div>
   {#if createKind}<Button class="shrink-0 max-[760px]:px-2" onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{/if}
 </section>
