@@ -40,6 +40,8 @@ coverage/
 *.db
 *.db-*
 keys/
+!apps/dashboard/src/routes/(dashboard)/applications/*/keys/
+!apps/dashboard/src/routes/(dashboard)/applications/*/keys/**
 
 giats-portfolio-awwwards/*
 /.svelte-kit

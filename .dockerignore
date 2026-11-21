@@ -22,6 +22,8 @@ target/
 *.db-shm
 *.db-wal
 keys/
+!apps/dashboard/src/routes/(dashboard)/applications/*/keys/
+!apps/dashboard/src/routes/(dashboard)/applications/*/keys/**
 .tmp/
 .temp/
 
