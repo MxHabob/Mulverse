@@ -212,6 +212,7 @@ impl R2StorageService {
             .credentials_provider(credentials)
             .endpoint_url(format!("https://{account_id}.r2.cloudflarestorage.com"))
             .force_path_style(true)
+            .behavior_version(aws_sdk_s3::config::BehaviorVersion::latest())
             .build();
         let staging_storage = LocalStorageService::new(staging_dir).await?;
         let local_fallback = LocalStorageService::new(local_fallback_dir).await?;
