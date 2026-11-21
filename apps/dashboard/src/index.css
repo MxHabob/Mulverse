@@ -1,21 +1,34 @@
-@import "tailwindcss";
 @import "@mulverse/ui/styles/app.css";
+@source "./**/*.{svelte,ts,js}";
+@source "../../packages/ui/src/lib/**/*.{svelte,ts,js}";
 
-/* Scrollbars using muted design tokens */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+:root {
+  color-scheme: light;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--muted);
+.dark {
+  color-scheme: dark;
 }
 
-::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: var(--radius-sm);
+.light {
+  color-scheme: light;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--muted-foreground);
+@layer base {
+  html,
+  body {
+    @apply m-0 min-h-full;
+  }
+
+  body {
+    @apply min-h-screen min-w-[360px] bg-background font-sans text-[13px] text-foreground antialiased;
+  }
+
+  a {
+    @apply text-inherit no-underline;
+  }
+
+  button {
+    @apply cursor-pointer;
+  }
 }

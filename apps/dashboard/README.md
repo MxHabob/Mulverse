@@ -1,32 +1,13 @@
-# React + TypeScript + Vite
+# Mulverse dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The dashboard follows the SvelteKit structure used by the `web` and `labs` apps:
 
-Currently, two official plugins are available:
+- Each screen lives in its own `src/routes` folder and uses SvelteKit file-based routing.
+- The root page lists applications; choosing an application opens `/applications/[applicationId]`.
+- Application management and application customers are grouped separately from platform administration.
+- Platform departments, employees, users, audit history, and settings have dedicated routes.
+- English and Arabic are supported. The language switch persists the selection and enables RTL layout for Arabic.
+- Shared Svelte components live under `src/lib/components`, with kebab-case filenames and `#lib` imports.
+- Shared `@mulverse/ui` components, design tokens, and interaction feedback are used throughout.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Run `bun run dev` from this directory for local development. Paraglide compiles the shared locale catalogs from `../web/messages` before development, checks, and builds. `bun run check`, `bun run lint`, and `bun run build` validate the app.

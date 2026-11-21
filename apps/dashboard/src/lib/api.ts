@@ -12,7 +12,7 @@ client.setConfig({
 
 /**
  * Safely extracts a user-readable error message string from any API response or caught error.
- * Prevents React Error #31 (attempting to render an object in JSX children).
+ * Avoids exposing API error envelopes directly to the UI.
  */
 export function extractErrorMessage(
   err: unknown,

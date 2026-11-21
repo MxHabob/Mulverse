@@ -1,0 +1,14 @@
+<script lang="ts">
+  import { page } from '$app/state';
+  import ResourceListPage from '#lib/components/pages/resource-list-page.svelte';
+
+  const applicationId = $derived(page.params.applicationId ?? '');
+  const columns = [
+    { key: 'name', label: 'Plan' },
+    { key: 'stable_key', label: 'Identifier' },
+    { key: 'display_order', label: 'Order' },
+    { key: 'status', label: 'Status', status: true },
+  ];
+</script>
+
+<ResourceListPage title="Plans" description="Commercial plans available for this application." resource="plans" {columns} {applicationId} />
