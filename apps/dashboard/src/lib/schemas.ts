@@ -56,6 +56,7 @@ export const createEntitlementSchema = z.object({
 });
 
 export type CreateEntitlementFormValues = z.infer<typeof createEntitlementSchema>;
+export type CreateEntitlementFormInput = z.input<typeof createEntitlementSchema>;
 
 export const createLimitSchema = z.object({
   name: z.string().min(2, 'Limit name must be at least 2 characters'),
@@ -65,6 +66,7 @@ export const createLimitSchema = z.object({
 });
 
 export type CreateLimitFormValues = z.infer<typeof createLimitSchema>;
+export type CreateLimitFormInput = z.input<typeof createLimitSchema>;
 
 export const createLicenseSchema = z.object({
   application_id: z.string().min(1, 'Application is required'),

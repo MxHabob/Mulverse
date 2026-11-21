@@ -357,11 +357,17 @@ impl LicenseService {
                         "Plan entitlement must belong to the selected application",
                     ));
                 }
-                let value = validate_entitlement_value(
-                    definition.entitlement_type,
-                    item.granted,
-                    item.value.clone(),
-                )?;
+                let value = if entitlement_overrides.iter().any(|override_item| {
+                    override_item.entitlement_definition_id == item.entitlement_definition_id
+                }) {
+                    item.value.clone()
+                } else {
+                    validate_entitlement_value(
+                        definition.entitlement_type,
+                        item.granted,
+                        item.value.clone(),
+                    )?
+                };
                 entitlements.push(LicenseEntitlement {
                     id: Uuid::new_v4(),
                     license_id,

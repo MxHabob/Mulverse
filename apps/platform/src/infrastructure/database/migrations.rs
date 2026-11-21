@@ -512,8 +512,8 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
     if !tier_entitlement_migration_applied {
         let tx = db.begin().await?;
         tx.execute_unprepared(
-            "ALTER TABLE plan_entitlements ADD COLUMN IF NOT EXISTS value TEXT;
-             ALTER TABLE license_entitlements ADD COLUMN IF NOT EXISTS value TEXT",
+            "ALTER TABLE plan_entitlements ADD COLUMN IF NOT EXISTS \"value\" TEXT;
+             ALTER TABLE license_entitlements ADD COLUMN IF NOT EXISTS \"value\" TEXT",
         )
         .await?;
         tx.execute(Statement::from_string(

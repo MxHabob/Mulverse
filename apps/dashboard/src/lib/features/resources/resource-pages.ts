@@ -39,6 +39,30 @@ export const applicationResourcePages = {
       { key: 'status', label: 'Status', status: true },
     ],
   },
+  entitlements: {
+    resource: 'entitlements',
+    title: 'Entitlements',
+    description: 'Define boolean and tier-based capabilities for this application.',
+    columns: [
+      { key: 'name', label: 'Entitlement' },
+      { key: 'stable_key', label: 'Identifier' },
+      { key: 'entitlement_type', label: 'Type' },
+      { key: 'description', label: 'Description' },
+      { key: 'status', label: 'Status', status: true },
+    ],
+  },
+  limits: {
+    resource: 'limits',
+    title: 'Usage limits',
+    description: 'Define measurable limits enforced by licenses and plans.',
+    columns: [
+      { key: 'name', label: 'Limit' },
+      { key: 'stable_key', label: 'Identifier' },
+      { key: 'unit', label: 'Unit' },
+      { key: 'description', label: 'Description' },
+      { key: 'status', label: 'Status', status: true },
+    ],
+  },
   licenses: {
     resource: 'licenses',
     title: 'Licenses',

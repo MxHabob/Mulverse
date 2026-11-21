@@ -4,6 +4,8 @@ import {
   createCompanyEmployee,
   createChannel,
   createCustomer,
+  createEntitlement,
+  createLimit,
   createLicense,
   createPlan,
   createRelease,
@@ -75,6 +77,8 @@ import {
   type RenewLicenseRequest,
   type UpdateApplicationKeyRequest,
   type CreateDepartmentRequest,
+  type CreateEntitlementRequest,
+  type CreateLimitRequest,
   type CreateChannelRequest,
   type CreateEmployeeRequest,
   type CreateLicenseRequest,
@@ -97,6 +101,8 @@ export type DashboardResource =
   | 'departments'
   | 'employees'
   | 'plans'
+  | 'entitlements'
+  | 'limits'
   | 'licenses'
   | 'keys'
   | 'releases'
@@ -224,6 +230,18 @@ async function fetchResource(
         limits_count: plan.limits.length,
       })));
     }
+    case 'entitlements':
+      if (!applicationId || instanceId) return [];
+      return records(await unwrap<EntitlementDefinition[]>(
+        listEntitlements({ path: { application_id: applicationId } }),
+        'Could not load entitlement definitions.',
+      ));
+    case 'limits':
+      if (!applicationId || instanceId) return [];
+      return records(await unwrap<LimitDefinition[]>(
+        listLimits({ path: { application_id: applicationId } }),
+        'Could not load limit definitions.',
+      ));
     case 'licenses':
       if (!applicationId) return [];
       {
@@ -642,6 +660,26 @@ async function createPlanRecord(
   );
 }
 
+async function createEntitlementRecord(
+  applicationId: string,
+  input: CreateEntitlementRequest,
+): Promise<EntitlementDefinition> {
+  return unwrap(
+    createEntitlement({ path: { application_id: applicationId }, body: input }),
+    'Could not create entitlement definition.',
+  );
+}
+
+async function createLimitRecord(
+  applicationId: string,
+  input: CreateLimitRequest,
+): Promise<LimitDefinition> {
+  return unwrap(
+    createLimit({ path: { application_id: applicationId }, body: input }),
+    'Could not create limit definition.',
+  );
+}
+
 async function updatePlanRecord(id: string, input: UpdatePlanRequest): Promise<ApplicationPlan> {
   return unwrap(updatePlan({ path: { id }, body: input }), 'Could not update plan.');
 }
@@ -859,6 +897,20 @@ export function createUserMutationOptions(queryClient: QueryClient) {
 export function createPlanMutationOptions(queryClient: QueryClient, applicationId: string) {
   return {
     mutationFn: (input: CreatePlanRequest) => createPlanRecord(applicationId, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function createEntitlementMutationOptions(queryClient: QueryClient, applicationId: string) {
+  return {
+    mutationFn: (input: CreateEntitlementRequest) => createEntitlementRecord(applicationId, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function createLimitMutationOptions(queryClient: QueryClient, applicationId: string) {
+  return {
+    mutationFn: (input: CreateLimitRequest) => createLimitRecord(applicationId, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }

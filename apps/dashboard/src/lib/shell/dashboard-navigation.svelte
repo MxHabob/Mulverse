@@ -34,6 +34,8 @@
       { href: base, label: m.dashboard_overview(), resource: 'app-overview' },
       { href: `${base}/customers`, label: m.dashboard_customers(), resource: 'customers' },
       { href: `${appPath}/plans`, label: m.dashboard_plans(), resource: 'plans' },
+      { href: `${appPath}/entitlements`, label: m.dashboard_plan_entitlements(), resource: 'entitlements' },
+      { href: `${appPath}/limits`, label: m.dashboard_plan_limits(), resource: 'limits' },
       { href: `${base}/licenses`, label: m.dashboard_licenses(), resource: 'licenses' },
       { href: `${base}/keys`, label: m.dashboard_application_keys(), resource: 'keys' },
       { href: `${appPath}/releases`, label: m.dashboard_releases(), resource: 'releases' },

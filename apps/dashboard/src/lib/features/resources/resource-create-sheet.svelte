@@ -5,8 +5,10 @@
   import { m } from '#lib/paraglide/messages.js';
   import type {
     CreateDepartmentFormValues,
+    CreateEntitlementFormValues,
     CreateEmployeeFormValues,
     CreateLicenseFormValues,
+    CreateLimitFormValues,
     CreatePlanFormValues,
     CreateReleaseFormValues,
     CreateUserFormValues,
@@ -20,13 +22,17 @@
   import ReleaseForm from '#lib/features/resources/release-form.svelte';
   import UserForm from '#lib/features/resources/user-form.svelte';
   import ChannelCreateSheet from '#lib/features/resources/channel-create-sheet.svelte';
+  import EntitlementDefinitionForm from '#lib/features/resources/entitlement-definition-form.svelte';
+  import LimitDefinitionForm from '#lib/features/resources/limit-definition-form.svelte';
 
-  export type CreatableResource = 'departments' | 'employees' | 'users' | 'plans' | 'licenses' | 'releases';
+  export type CreatableResource = 'departments' | 'employees' | 'users' | 'plans' | 'entitlements' | 'limits' | 'licenses' | 'releases';
   export type ResourceCreateSubmission =
     | { resource: 'departments'; values: CreateDepartmentFormValues }
     | { resource: 'employees'; values: CreateEmployeeFormValues }
     | { resource: 'users'; values: CreateUserFormValues }
     | { resource: 'plans'; values: CreatePlanFormValues }
+    | { resource: 'entitlements'; values: CreateEntitlementFormValues }
+    | { resource: 'limits'; values: CreateLimitFormValues }
     | { resource: 'licenses'; values: CreateLicenseFormValues }
     | { resource: 'releases'; values: CreateReleaseFormValues };
 
@@ -61,6 +67,8 @@
       case 'employees': return 'Create employee';
       case 'users': return 'Create user';
       case 'plans': return planMode === 'edit' ? m.dashboard_plan_edit() : m.dashboard_plan_create();
+      case 'entitlements': return m.dashboard_create_entitlement();
+      case 'limits': return m.dashboard_create_limit();
       case 'licenses': return 'Create license';
       case 'releases': return 'Create release';
     }
@@ -115,6 +123,10 @@
           onSubmit={(values) => onSubmit({ resource, values })}
           onCancel={onClose}
         />
+      {:else if resource === 'entitlements'}
+        <EntitlementDefinitionForm onSubmit={(values) => onSubmit({ resource, values })} onCancel={onClose} />
+      {:else if resource === 'limits'}
+        <LimitDefinitionForm onSubmit={(values) => onSubmit({ resource, values })} onCancel={onClose} />
       {:else if resource === 'licenses'}
         <LicenseForm
           {applicationId}

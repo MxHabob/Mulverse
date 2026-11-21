@@ -10,7 +10,9 @@
     resourceQueryOptions,
     resourceCreateOptionsQueryOptions,
     createDepartmentMutationOptions,
+    createEntitlementMutationOptions,
     createEmployeeMutationOptions,
+    createLimitMutationOptions,
     createLicenseMutationOptions,
     createPlanMutationOptions,
     createReleaseMutationOptions,
@@ -77,6 +79,8 @@
   const createEmployeeMutation = createMutation(() => createEmployeeMutationOptions(queryClient));
   const createUserMutation = createMutation(() => createUserMutationOptions(queryClient));
   const createPlanMutation = createMutation(() => createPlanMutationOptions(queryClient, applicationId));
+  const createEntitlementMutation = createMutation(() => createEntitlementMutationOptions(queryClient, applicationId));
+  const createLimitMutation = createMutation(() => createLimitMutationOptions(queryClient, applicationId));
   const createLicenseMutation = createMutation(() => createLicenseMutationOptions(queryClient));
   const createReleaseMutation = createMutation(() => createReleaseMutationOptions(queryClient, applicationId));
   const deleteCustomerMutation = createMutation(() =>
@@ -173,13 +177,17 @@
                 ? m.dashboard_trials()
                 : resource === 'plans'
                   ? m.dashboard_plans()
-                  : resource === 'licenses'
-                    ? m.dashboard_licenses()
-                    : resource === 'keys'
-                      ? m.dashboard_application_keys()
-                      : resource === 'releases'
-                        ? m.dashboard_releases()
-                        : title;
+                  : resource === 'entitlements'
+                    ? m.dashboard_plan_entitlements()
+                    : resource === 'limits'
+                      ? m.dashboard_plan_limits()
+                      : resource === 'licenses'
+                        ? m.dashboard_licenses()
+                        : resource === 'keys'
+                          ? m.dashboard_application_keys()
+                          : resource === 'releases'
+                            ? m.dashboard_releases()
+                            : title;
     const descriptionText = resource === 'customers'
       ? applicationId ? m.dashboard_application_customers_intro() : m.dashboard_customers_intro()
       : resource === 'departments'
@@ -194,13 +202,17 @@
                 ? m.dashboard_trials_intro()
                 : resource === 'plans'
                   ? m.dashboard_plans_intro()
-                  : resource === 'licenses'
-                    ? m.dashboard_licenses_intro()
-                    : resource === 'keys'
-                      ? m.dashboard_keys_intro()
-                      : resource === 'releases'
-                        ? m.dashboard_releases_intro()
-                        : description;
+                  : resource === 'entitlements'
+                    ? m.dashboard_entitlements_intro()
+                    : resource === 'limits'
+                      ? m.dashboard_limits_intro()
+                      : resource === 'licenses'
+                        ? m.dashboard_licenses_intro()
+                        : resource === 'keys'
+                          ? m.dashboard_keys_intro()
+                          : resource === 'releases'
+                            ? m.dashboard_releases_intro()
+                            : description;
     return {
       title: pageTitle,
       description: descriptionText,
@@ -445,6 +457,8 @@
       case 'employees':
       case 'users':
       case 'plans':
+      case 'entitlements':
+      case 'limits':
       case 'licenses':
       case 'releases':
         return value;
@@ -498,6 +512,12 @@
           dashboard.notify(`${pageCopy.title} created.`, 'success');
         }
         break;
+      case 'entitlements':
+        await createEntitlementMutation.mutateAsync(submission.values);
+        break;
+      case 'limits':
+        await createLimitMutation.mutateAsync(submission.values);
+        break;
       case 'licenses':
         await createLicenseMutation.mutateAsync(submission.values);
         break;
@@ -544,6 +564,8 @@
       Started: m.dashboard_column_started(),
       Expires: m.dashboard_column_expires(),
       Plan: m.dashboard_column_plan(),
+      Entitlement: m.dashboard_column_entitlement(),
+      Limit: m.dashboard_column_limit(),
       Identifier: m.dashboard_column_identifier(),
       Order: m.dashboard_column_order(),
       Entitlements: m.dashboard_column_entitlements(),
@@ -561,6 +583,7 @@
       Department: m.dashboard_column_department(),
       Code: m.dashboard_column_code(),
       Description: m.dashboard_column_description(),
+      Unit: m.dashboard_column_unit(),
       'Work email': m.dashboard_column_work_email(),
       Role: m.dashboard_column_role(),
       Hired: m.dashboard_column_hired(),

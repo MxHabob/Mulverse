@@ -136,6 +136,11 @@
     );
   }
 
+  function availableEditions(): Option[] {
+    const key = keys.find((item) => item.value === form.state.values.application_key_id);
+    return editions.filter((edition) => !key?.edition_id || edition.value === key.edition_id);
+  }
+
   function setCustomer(customerId: string, handleChange: (value: string) => void): void {
     handleChange(customerId);
     form.setFieldValue('application_key_id', '');
@@ -256,7 +261,7 @@
       <form.Field name="edition_id">
         {#snippet children(field)}
           <FormField label={m.dashboard_column_edition()} id="license-edition">
-            <Select type="single" value={field.state.value} items={editions} onValueChange={(value) => {
+            <Select type="single" value={field.state.value} items={availableEditions()} onValueChange={(value) => {
               const editionId = value ?? '';
               field.handleChange(editionId);
               if (form.state.values.plan_id && !plans.some((plan) => plan.value === form.state.values.plan_id && plan.edition_id === editionId)) {
@@ -267,7 +272,7 @@
             }}>
               <SelectTrigger id="license-edition" class="w-full"><span>{editions.find((item) => item.value === field.state.value)?.label ?? m.dashboard_select_edition()}</span></SelectTrigger>
               <SelectContent>
-                {#each editions as item (item.value)}<SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>{/each}
+                {#each availableEditions() as item (item.value)}<SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>{/each}
               </SelectContent>
             </Select>
           </FormField>

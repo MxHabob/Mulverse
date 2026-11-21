@@ -10,7 +10,7 @@
   const resourcePage = $derived(getApplicationResourcePage(page.params.resource ?? ''));
 
   $effect(() => {
-    if (instanceId && resourcePage && ['plans', 'releases'].includes(resourcePage.resource)) {
+    if (instanceId && resourcePage && ['plans', 'entitlements', 'limits', 'releases'].includes(resourcePage.resource)) {
       void goto(
         `/applications/${encodeURIComponent(applicationId)}/${resourcePage.resource}`,
         { replaceState: true },
