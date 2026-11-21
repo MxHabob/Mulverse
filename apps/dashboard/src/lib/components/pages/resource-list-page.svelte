@@ -1,7 +1,7 @@
 <script lang="ts">
   import { CircleAlert, ClipboardList, Plus, RefreshCw, Users } from '@lucide/svelte';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
   import { Button } from '@mulverse/ui/components/ui/button';
+  import { SvelteGrid, type AqarDeskColumnDef } from '@mulverse/svelte-grid';
   import { m } from '#lib/paraglide/messages.js';
   import { translateStatus } from '#lib/localization.js';
   import { fetchResource, type DashboardRecord, type DashboardResource } from '#lib/dashboard-api.js';
@@ -44,7 +44,6 @@
     const matchesSearch = !query || Object.values(row).some((value) => String(value ?? '').toLowerCase().includes(query));
     return matchesSearch;
   }));
-
   const pageCopy = $derived.by(() => {
     dashboard.state.locale.current;
     const pageTitle = resource === 'customers'
@@ -100,7 +99,6 @@
       noDataDescription: m.dashboard_records_will_appear(),
       recordCount: visibleRows.length === 1 ? m.dashboard_record() : m.dashboard_records(),
       totalCount: rows.length === 1 ? m.dashboard_record() : m.dashboard_records(),
-      resultCount: visibleRows.length === 1 ? m.dashboard_result() : m.dashboard_results(),
       addCustomer: m.dashboard_add_customer(),
       createApplication: m.dashboard_create_application(),
       refresh: m.dashboard_refresh(),
@@ -109,6 +107,20 @@
       retry: m.dashboard_retry(),
     };
   });
+
+  const gridColumns = $derived<AqarDeskColumnDef[]>(pageCopy.columns.map((column) => ({
+    id: column.key,
+    prop: column.key,
+    header: column.label,
+    width: column.id ? 170 : column.person ? 190 : column.date ? 150 : 135,
+    type: column.status ? 'badge' : column.date ? 'date' : 'text',
+    readonly: true,
+    sortable: true,
+    cellClass: column.id ? 'font-mono text-muted-foreground' : undefined,
+    accessor: column.person
+      ? (row) => [textValue(row.first_name), textValue(row.last_name)].filter(Boolean).join(' ') || textValue(row[column.key])
+      : undefined,
+  })));
 
   function textValue(value: unknown): string {
     return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
@@ -162,11 +174,14 @@
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
   }
 
-  function statusVariant(status: unknown): 'default' | 'secondary' | 'outline' | 'destructive' {
-    const value = textValue(status).toLowerCase();
-    if (value === 'active' || value === 'published') return 'default';
-    if (value === 'revoked' || value === 'expired' || value === 'suspended' || value === 'withdrawn') return 'destructive';
-    return 'secondary';
+  function formatGridCell(row: DashboardRecord, column: AqarDeskColumnDef): string {
+    const value = row[column.id ?? ''];
+    if (column.type === 'date') return formatDate(value);
+    if (column.type === 'badge') {
+      return textValue(value) ? translateStatus(textValue(value), dashboard.state.locale.current) : pageCopy.statusUnknown;
+    }
+    const cellValue = column.accessor ? column.accessor(row) : value;
+    return textValue(cellValue) || '—';
   }
 
   async function refresh(): Promise<void> {
@@ -222,25 +237,19 @@
     {#if createKind && !rows.length}<Button onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{/if}
   </div>
 {:else}
-  <div class="overflow-x-auto rounded-b-lg border border-border bg-card">
-    <table class="w-full border-collapse text-start whitespace-nowrap">
-      <thead><tr>{#each pageCopy.columns as column}<th class="h-[37px] border-b border-border bg-muted/50 px-3.5 text-[9px] font-semibold uppercase tracking-[0.045em] text-muted-foreground">{column.label}</th>{/each}</tr></thead>
-      <tbody>
-        {#each visibleRows as row}
-          <tr class="hover:bg-muted/40">
-            {#each pageCopy.columns as column}
-              <td class="h-12 border-b border-border/70 px-3.5 text-[11px] last:border-b-0 max-[760px]:px-2.5">
-                {#if column.status}<Badge variant={statusVariant(row[column.key])}>{textValue(row[column.key]) ? translateStatus(textValue(row[column.key]), dashboard.state.locale.current) : pageCopy.statusUnknown}</Badge>
-                {:else if column.date}{formatDate(row[column.key])}
-                {:else if column.person}<strong class="font-medium">{[textValue(row.first_name), textValue(row.last_name)].filter(Boolean).join(' ') || textValue(row[column.key]) || '—'}</strong>
-                {:else if column.id}<code class="truncate font-mono text-[10px] text-muted-foreground">{textValue(row[column.key]) || '—'}</code>
-                {:else}<span class={!row[column.key] ? 'text-muted-foreground' : ''}>{textValue(row[column.key]) || '—'}</span>{/if}
-              </td>
-            {/each}
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-    <div class="border-t border-border px-3.5 py-2.5 text-[10px] text-muted-foreground">{m.dashboard_showing_results({ count: visibleRows.length, label: pageCopy.resultCount })}</div>
+  <div class="overflow-hidden rounded-b-lg border border-border bg-card">
+    <SvelteGrid
+      columns={gridColumns}
+      source={visibleRows}
+      rowIdKey="id"
+      height="min(64vh, 620px)"
+      rtl={dashboard.state.locale.current === 'ar'}
+      readonly
+      toolbar={false}
+      showSearch={false}
+      showFilterButton={false}
+      showExportButton={false}
+      {formatCellValue}
+    />
   </div>
 {/if}

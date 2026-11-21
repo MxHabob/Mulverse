@@ -20,6 +20,7 @@
   "dependencies": {
     "@lucide/svelte": "^1.70.0",
     "@mulverse/sdk": "workspace:*",
+    "@mulverse/svelte-grid": "workspace:*",
     "@mulverse/ui": "workspace:*",
     "@sveltejs/kit": "^3.0.0",
     "svelte": "^5.57.2",
