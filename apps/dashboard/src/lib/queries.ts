@@ -16,6 +16,8 @@ import {
   getApplicationDashboard,
   getActivePublicKey,
   getLicenseDetails,
+  getPlan,
+  listEntitlements,
   listEditions,
   listChannels,
   listApplications,
@@ -24,11 +26,12 @@ import {
   listCompanyDepartments,
   listCompanyEmployees,
   listCustomers,
+  listApplicationCustomers,
   listKeysByApplication,
   listLicensesByApplication,
+  listLimits,
   listPlans,
   revokeKey,
-  listOrgApplications,
   listRecentAudit,
   listReleases,
   listTrialDevices,
@@ -48,6 +51,8 @@ import {
   type ApplicationKeyView,
   type ApplicationCustomer,
   type ApplicationPlan,
+  type EntitlementDefinition,
+  type LimitDefinition,
   type ReleaseChannel,
   type AuditEvent,
   type Department,
@@ -71,6 +76,7 @@ import {
   type CreateUserRequest,
   type UpdateApplicationRequest,
   type UpdateLicenseRequest,
+  type UpdatePlanRequest,
   type UpdateTrialCustomerRequest,
   type UpdateTrialStatusRequest,
   type UpdateUserRequest,
@@ -120,6 +126,7 @@ export const dashboardQueryKeys = {
   resourceCreateOptions: (resource: DashboardResource, applicationId: string) =>
     ['dashboard', 'resource-create-options', resource, applicationId] as const,
   licenseDetails: (id: string) => ['dashboard', 'licenses', id] as const,
+  planDetails: (id: string) => ['dashboard', 'plans', id] as const,
 };
 
 async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>, label: string): Promise<T> {
@@ -160,66 +167,92 @@ async function fetchResource(
   applicationId: string,
   instanceId = '',
 ): Promise<DashboardRecord[]> {
+  const instanceCustomer = instanceId
+    ? (await unwrap<ApplicationCustomer[]>(
+        listApplicationCustomers({ path: { application_id: applicationId } }),
+        'Could not load application customers.',
+      )).find((relationship) => relationship.id === instanceId)
+    : undefined;
+  if (instanceId && !instanceCustomer) return [];
+
   switch (resource) {
     case 'applications':
       return records(await unwrap<Application[]>(listApplications({}), 'Could not load applications.'));
     case 'customers': {
       const customers = await unwrap<Customer[]>(listCustomers({}), 'Could not load customers.');
       if (!applicationId) return records(customers);
-      const relationships = await Promise.all(customers.map(async (customer) => {
-        const attached = await unwrap<ApplicationCustomer[]>(
-          listOrgApplications({ path: { id: customer.id } }),
-          `Could not load applications for ${customer.name}.`,
-        );
-        return attached
-          .filter((relationship) =>
-            relationship.application_id === applicationId
-            && (!instanceId || relationship.id === instanceId),
-          )
-          .map((relationship) => ({
+      const relationships = instanceCustomer
+        ? [instanceCustomer]
+        : await unwrap<ApplicationCustomer[]>(
+            listApplicationCustomers({ path: { application_id: applicationId } }),
+            'Could not load customers for this application.',
+          );
+      const customersById = new Map(customers.map((customer) => [customer.id, customer]));
+      return relationships
+        .filter((relationship) => !instanceId || relationship.id === instanceId)
+        .flatMap((relationship) => {
+          const customer = customersById.get(relationship.customer_id);
+          return customer ? [{
             ...customer,
             status: relationship.status,
             created_at: relationship.created_at,
             relationship_id: relationship.id,
-          }));
-      }));
-      return relationships.flat();
+          }] : [];
+        });
     }
     case 'departments':
       return records(await unwrap<Department[]>(
         listCompanyDepartments({}),
         'Could not load departments.',
       ));
-    case 'plans':
-      if (!applicationId) return [];
-      return records(await unwrap<ApplicationPlan[]>(
+    case 'plans': {
+      if (!applicationId || instanceId) return [];
+      const plans = await unwrap<ApplicationPlan[]>(
         listPlans({ path: { application_id: applicationId } }),
         'Could not load plans.',
-      ));
+      );
+      return records(plans.map((plan) => ({
+        ...plan,
+        entitlements_count: plan.entitlements.length,
+        limits_count: plan.limits.length,
+      })));
+    }
     case 'licenses':
       if (!applicationId) return [];
-      return records(await unwrap<License[]>(
+      {
+        const licenses = await unwrap<License[]>(
         listLicensesByApplication({ path: { application_id: applicationId } }),
         'Could not load licenses.',
-      ));
+        );
+        return records(instanceId
+          ? licenses.filter((license) => license.application_customer_id === instanceId)
+          : licenses);
+      }
     case 'keys':
       if (!applicationId) return [];
-      return records(await unwrap<ApplicationKeyView[]>(
+      {
+        const keys = await unwrap<ApplicationKeyView[]>(
         listKeysByApplication({ path: { application_id: applicationId } }),
         'Could not load application keys.',
-      ));
+        );
+        return records(instanceId
+          ? keys.filter((key) => key.issued_to_customer_id === instanceCustomer?.customer_id)
+          : keys);
+      }
     case 'releases':
-      if (!applicationId) return [];
+      if (!applicationId || instanceId) return [];
       return records(await unwrap<Release[]>(
         listReleases({ path: { application_id: applicationId } }),
         'Could not load releases.',
       ));
     case 'trials': {
       const response = await unwrap<{ devices: TrialDeviceDto[] }>(
-        listTrialDevices({}),
+        listTrialDevices({ query: applicationId ? { application_id: applicationId } : {} }),
         'Could not load trial devices.',
       );
-      return records(response.devices);
+      return records(instanceId
+        ? response.devices.filter((device) => device.customer_id === instanceCustomer?.customer_id)
+        : response.devices);
     }
     case 'employees':
       return records(await unwrap<Employee[]>(listCompanyEmployees({}), 'Could not load internal team members.'));
@@ -325,6 +358,8 @@ export type ResourceCreateOptions = {
   customers: Customer[];
   keys: ApplicationKeyView[];
   editions: ApplicationEdition[];
+  entitlements: EntitlementDefinition[];
+  limits: LimitDefinition[];
   plans: ApplicationPlan[];
   channels: ReleaseChannel[];
 };
@@ -343,6 +378,8 @@ export function resourceCreateOptionsQueryOptions(
         customers: [],
         keys: [],
         editions: [],
+        entitlements: [],
+        limits: [],
         plans: [],
         channels: [],
       };
@@ -357,22 +394,46 @@ export function resourceCreateOptionsQueryOptions(
       }
 
       if (resource === 'trials') {
+        const customers = await unwrap<Customer[]>(listCustomers({}), 'Could not load customers.');
+        if (!applicationId) return { ...empty, customers };
+        const relationships = await unwrap<ApplicationCustomer[]>(
+          listApplicationCustomers({ path: { application_id: applicationId } }),
+          'Could not load customers for this application.',
+        );
+        const activeCustomerIds = new Set(
+          relationships.filter((item) => item.status === 'active').map((item) => item.customer_id),
+        );
         return {
           ...empty,
-          customers: await unwrap<Customer[]>(listCustomers({}), 'Could not load customers.'),
-        };
-      }
-      if (resource === 'plans') {
-        return {
-          ...empty,
-          editions: await unwrap<ApplicationEdition[]>(
-            listEditions({ path: { application_id: applicationId } }),
-            'Could not load application editions.',
+          customers: customers.filter((customer) =>
+            customer.status === 'active' && activeCustomerIds.has(customer.id),
           ),
         };
       }
+      if (resource === 'plans') {
+        const [editions, entitlements, limits] = await Promise.all([
+          unwrap<ApplicationEdition[]>(
+            listEditions({ path: { application_id: applicationId } }),
+            'Could not load application editions.',
+          ),
+          unwrap<EntitlementDefinition[]>(
+            listEntitlements({ path: { application_id: applicationId } }),
+            'Could not load entitlement definitions.',
+          ),
+          unwrap<LimitDefinition[]>(
+            listLimits({ path: { application_id: applicationId } }),
+            'Could not load limit definitions.',
+          ),
+        ]);
+        return {
+          ...empty,
+          editions,
+          entitlements,
+          limits,
+        };
+      }
       if (resource === 'licenses') {
-        const [customers, keys, editions, plans] = await Promise.all([
+        const [customers, keys, editions, plans, entitlements, limits, relationships] = await Promise.all([
           unwrap<Customer[]>(listCustomers({}), 'Could not load customers.'),
           unwrap<ApplicationKeyView[]>(
             listKeysByApplication({ path: { application_id: applicationId } }),
@@ -386,8 +447,33 @@ export function resourceCreateOptionsQueryOptions(
             listPlans({ path: { application_id: applicationId } }),
             'Could not load application plans.',
           ),
+          unwrap<EntitlementDefinition[]>(
+            listEntitlements({ path: { application_id: applicationId } }),
+            'Could not load entitlement definitions.',
+          ),
+          unwrap<LimitDefinition[]>(
+            listLimits({ path: { application_id: applicationId } }),
+            'Could not load limit definitions.',
+          ),
+          unwrap<ApplicationCustomer[]>(
+            listApplicationCustomers({ path: { application_id: applicationId } }),
+            'Could not load customers for this application.',
+          ),
         ]);
-        return { ...empty, customers, keys, editions, plans };
+        const activeCustomerIds = new Set(
+          relationships.filter((item) => item.status === 'active').map((item) => item.customer_id),
+        );
+        return {
+          ...empty,
+          customers: customers.filter((customer) =>
+            customer.status === 'active' && activeCustomerIds.has(customer.id),
+          ),
+          keys,
+          editions,
+          plans,
+          entitlements,
+          limits,
+        };
       }
       if (resource === 'releases') {
         return {
@@ -410,6 +496,17 @@ export function licenseDetailsQueryOptions(id: string) {
     queryFn: () => unwrap<LicenseDetails>(
       getLicenseDetails({ path: { id } }),
       'Could not load license details.',
+    ),
+  });
+}
+
+export function planDetailsQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.planDetails(id),
+    enabled: Boolean(id),
+    queryFn: () => unwrap<ApplicationPlan>(
+      getPlan({ path: { id } }),
+      'Could not load plan details.',
     ),
   });
 }
@@ -527,8 +624,18 @@ async function createPlanRecord(
   );
 }
 
+async function updatePlanRecord(id: string, input: UpdatePlanRequest): Promise<ApplicationPlan> {
+  return unwrap(updatePlan({ path: { id }, body: input }), 'Could not update plan.');
+}
+
 async function createLicenseRecord(input: CreateLicenseRequest): Promise<LicenseDetails> {
-  return unwrap(createLicense({ body: input }), 'Could not create license.');
+  return unwrap(createLicense({
+    body: {
+      ...input,
+      edition_id: input.edition_id || undefined,
+      plan_id: input.plan_id || undefined,
+    },
+  }), 'Could not create license.');
 }
 
 async function createReleaseRecord(
@@ -553,7 +660,16 @@ async function updateApplicationRecord(
 }
 
 async function updateLicenseRecord(id: string, input: UpdateLicenseRequest): Promise<LicenseDetails> {
-  return unwrap(updateLicense({ path: { id }, body: input }), 'Could not update license.');
+  return unwrap(updateLicense({
+    path: { id },
+    body: {
+      ...input,
+      edition_id: input.edition_id || undefined,
+      plan_id: input.plan_id || undefined,
+      max_version: input.max_version?.trim() || undefined,
+      min_version: input.min_version?.trim() || undefined,
+    },
+  }), 'Could not update license.');
 }
 
 async function updateTrialCustomerRecord(
@@ -713,6 +829,14 @@ export function createUserMutationOptions(queryClient: QueryClient) {
 export function createPlanMutationOptions(queryClient: QueryClient, applicationId: string) {
   return {
     mutationFn: (input: CreatePlanRequest) => createPlanRecord(applicationId, input),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updatePlanMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdatePlanRequest }) =>
+      updatePlanRecord(id, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }

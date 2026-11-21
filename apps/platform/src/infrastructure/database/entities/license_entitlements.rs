@@ -8,6 +8,7 @@ pub struct Model {
     pub license_id: String,
     pub entitlement_definition_id: String,
     pub granted: bool,
+    pub value: Option<String>,
     pub created_at: String,
 }
 

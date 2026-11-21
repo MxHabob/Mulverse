@@ -47,6 +47,8 @@ pub struct LicenseEntitlement {
     /// The entitlement definition's stable_key, denormalized for the signed document.
     pub entitlement_key: String,
     pub granted: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
     pub created_at: DateTime<Utc>,
 }
 

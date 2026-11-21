@@ -33,10 +33,10 @@
     return [
       { href: base, label: m.dashboard_overview(), resource: 'app-overview' },
       { href: `${base}/customers`, label: m.dashboard_customers(), resource: 'customers' },
-      { href: `${base}/plans`, label: m.dashboard_plans(), resource: 'plans' },
+      { href: `${appPath}/plans`, label: m.dashboard_plans(), resource: 'plans' },
       { href: `${base}/licenses`, label: m.dashboard_licenses(), resource: 'licenses' },
       { href: `${base}/keys`, label: m.dashboard_application_keys(), resource: 'keys' },
-      { href: `${base}/releases`, label: m.dashboard_releases(), resource: 'releases' },
+      { href: `${appPath}/releases`, label: m.dashboard_releases(), resource: 'releases' },
       { href: `${base}/trials`, label: m.dashboard_trials(), resource: 'trials' },
     ];
   });

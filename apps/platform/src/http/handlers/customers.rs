@@ -145,3 +145,28 @@ pub async fn list_org_applications(
         .await?;
     Ok(Json(pos))
 }
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/applications/{application_id}/customers",
+    tag = "customers",
+    params(("application_id" = Uuid, Path, description = "Application ID")),
+    responses(
+        (status = 200, description = "List customers attached to an application", body = Vec<ApplicationCustomer>),
+        (status = 404, description = "Application not found")
+    )
+)]
+pub async fn list_application_customers(
+    State(state): State<AppState>,
+    Path(application_id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    state
+        .application_service
+        .get_application(application_id)
+        .await?;
+    let customers = state
+        .org_service
+        .list_application_customers_for_application(application_id)
+        .await?;
+    Ok(Json(customers))
+}

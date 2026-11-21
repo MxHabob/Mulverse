@@ -315,6 +315,7 @@ impl ActivationService {
             .map(|e| EntitlementGrant {
                 key: e.entitlement_key,
                 granted: e.granted,
+                value: e.value,
             })
             .collect();
 
@@ -447,6 +448,7 @@ impl ActivationService {
             .map(|e| EntitlementGrant {
                 key: e.entitlement_key,
                 granted: e.granted,
+                value: e.value,
             })
             .collect();
 

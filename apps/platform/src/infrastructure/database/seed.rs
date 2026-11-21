@@ -648,6 +648,7 @@ async fn seed_orbis_catalog(
                     plan_id: Set(id.to_owned()),
                     entitlement_definition_id: Set(definition_id.to_owned()),
                     granted: Set(granted),
+                    value: Set(None),
                 },
                 db,
             )

@@ -51,6 +51,7 @@ impl PgCatalogRepository {
                     entitlement_definition_id: Uuid::parse_str(&row.entitlement_definition_id)
                         .unwrap(),
                     granted: row.granted,
+                    value: row.value,
                 })
                 .collect(),
             limit_rows
@@ -163,6 +164,7 @@ impl CatalogRepository for PgCatalogRepository {
                 plan_id: Set(p.id.to_string()),
                 entitlement_definition_id: Set(entitlement.entitlement_definition_id.to_string()),
                 granted: Set(entitlement.granted),
+                value: Set(entitlement.value.clone()),
             }
             .insert(&tx)
             .await?;
@@ -251,6 +253,7 @@ impl CatalogRepository for PgCatalogRepository {
                 plan_id: Set(p.id.to_string()),
                 entitlement_definition_id: Set(entitlement.entitlement_definition_id.to_string()),
                 granted: Set(entitlement.granted),
+                value: Set(entitlement.value.clone()),
             }
             .insert(&tx)
             .await?;

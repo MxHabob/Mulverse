@@ -44,6 +44,8 @@ pub struct ApplicationPlan {
 pub struct PlanEntitlement {
     pub entitlement_definition_id: Uuid,
     pub granted: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]

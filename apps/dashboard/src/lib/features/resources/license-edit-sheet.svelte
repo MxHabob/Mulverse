@@ -4,6 +4,7 @@
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
   import { m } from '#lib/paraglide/messages.js';
+  import type { EntitlementDefinition, LimitDefinition } from '@mulverse/sdk';
   import { licenseDetailsQueryOptions } from '#lib/queries.js';
   import type { UpdateLicenseFormValues } from '#lib/schemas.js';
   import LicenseEditForm from '#lib/features/resources/license-edit-form.svelte';
@@ -11,11 +12,13 @@
   type Props = {
     open?: boolean;
     licenseId: string;
+    entitlements: EntitlementDefinition[];
+    limits: LimitDefinition[];
     onSubmit: (values: UpdateLicenseFormValues) => Promise<void>;
     onClose: () => void;
   };
 
-  let { open = $bindable(false), licenseId, onSubmit, onClose }: Props = $props();
+  let { open = $bindable(false), licenseId, entitlements, limits, onSubmit, onClose }: Props = $props();
   const detailsQuery = createQuery(() => licenseDetailsQueryOptions(licenseId));
   const error = $derived(
     detailsQuery.error instanceof Error
@@ -40,7 +43,7 @@
       {:else if error}
         <p class="m-4 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{error}</p>
       {:else if detailsQuery.data}
-        <LicenseEditForm details={detailsQuery.data} {onSubmit} onCancel={onClose} />
+        <LicenseEditForm details={detailsQuery.data} {entitlements} {limits} {onSubmit} onCancel={onClose} />
       {/if}
     {/if}
   </SheetContent>

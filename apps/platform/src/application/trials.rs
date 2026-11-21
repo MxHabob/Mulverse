@@ -18,8 +18,9 @@ use crate::domain::signing::{
 };
 use crate::error::{AppError, Result};
 use crate::infrastructure::database::entities::{
-    application_editions, application_plans, applications, customers, entitlement_definitions,
-    limit_definitions, plan_entitlements, plan_limits, trial_challenges, trial_devices,
+    application_customers, application_editions, application_plans, applications, customers,
+    entitlement_definitions, limit_definitions, plan_entitlements, plan_limits, trial_challenges,
+    trial_devices,
 };
 
 const TRIAL_DURATION_DAYS: i64 = 30;
@@ -75,6 +76,7 @@ pub struct TrialChallengeDto {
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct TrialDeviceDto {
     pub id: Uuid,
+    pub application_id: Option<Uuid>,
     pub device_id: String,
     pub customer_id: Option<Uuid>,
     pub installation_id: String,
@@ -357,8 +359,13 @@ impl TrialService {
         self.registration_response(updated, application_id).await
     }
 
-    pub async fn list(&self) -> Result<Vec<TrialDeviceDto>> {
-        let rows = trial_devices::Entity::find()
+    pub async fn list(&self, application_id: Option<Uuid>) -> Result<Vec<TrialDeviceDto>> {
+        let mut query = trial_devices::Entity::find();
+        if let Some(application_id) = application_id {
+            query =
+                query.filter(trial_devices::Column::ApplicationId.eq(application_id.to_string()));
+        }
+        let rows = query
             .order_by_desc(trial_devices::Column::CreatedAt)
             .all(&self.db)
             .await?;
@@ -396,6 +403,10 @@ impl TrialService {
         id: Uuid,
         customer_id: Option<Uuid>,
     ) -> Result<TrialDeviceDto> {
+        let row = trial_devices::Entity::find_by_id(id.to_string())
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| AppError::not_found("TrialDevice", id.to_string()))?;
         if let Some(customer_id) = customer_id {
             let customer = self.customer(customer_id).await?;
             if customer.status != "active" {
@@ -403,12 +414,20 @@ impl TrialService {
                     "Trial devices can only be assigned to active customers",
                 ));
             }
+            let application_id = row.application_id.as_deref().ok_or_else(|| {
+                AppError::validation("Trial device is not associated with an application")
+            })?;
+            let relationship = application_customers::Entity::find()
+                .filter(application_customers::Column::ApplicationId.eq(application_id))
+                .filter(application_customers::Column::CustomerId.eq(customer_id.to_string()))
+                .one(&self.db)
+                .await?;
+            if !relationship.is_some_and(|relationship| relationship.status == "active") {
+                return Err(AppError::validation(
+                    "Trial customers must be actively attached to the trial application",
+                ));
+            }
         }
-
-        let row = trial_devices::Entity::find_by_id(id.to_string())
-            .one(&self.db)
-            .await?
-            .ok_or_else(|| AppError::not_found("TrialDevice", id.to_string()))?;
         let mut active: trial_devices::ActiveModel = row.into();
         active.customer_id = Set(customer_id.map(|value| value.to_string()));
         active.updated_at = Set(Utc::now().to_rfc3339());
@@ -517,6 +536,7 @@ impl TrialService {
                 entitlements.push(EntitlementGrant {
                     key: definition.stable_key,
                     granted: row.granted,
+                    value: row.value,
                 });
             }
         }
@@ -786,6 +806,11 @@ fn trial_device_into_dto(row: trial_devices::Model) -> Result<TrialDeviceDto> {
     Ok(TrialDeviceDto {
         id: Uuid::parse_str(&row.id)
             .map_err(|_| AppError::internal("Trial device contains an invalid ID"))?,
+        application_id: row
+            .application_id
+            .map(|id| Uuid::parse_str(&id))
+            .transpose()
+            .map_err(|_| AppError::internal("Trial device contains an invalid application ID"))?,
         device_id: row.device_id,
         customer_id: row
             .customer_id

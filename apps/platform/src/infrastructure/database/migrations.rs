@@ -502,6 +502,28 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
         tx.commit().await?;
     }
 
+    let tier_entitlement_migration_applied = db
+        .query_one(Statement::from_string(
+            DatabaseBackend::Postgres,
+            "SELECT version FROM schema_migrations WHERE version = 7".to_owned(),
+        ))
+        .await?
+        .is_some();
+    if !tier_entitlement_migration_applied {
+        let tx = db.begin().await?;
+        tx.execute_unprepared(
+            "ALTER TABLE plan_entitlements ADD COLUMN IF NOT EXISTS value TEXT;
+             ALTER TABLE license_entitlements ADD COLUMN IF NOT EXISTS value TEXT",
+        )
+        .await?;
+        tx.execute(Statement::from_string(
+            DatabaseBackend::Postgres,
+            "INSERT INTO schema_migrations (version) VALUES (7)".to_owned(),
+        ))
+        .await?;
+        tx.commit().await?;
+    }
+
     Ok(())
 }
 

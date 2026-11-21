@@ -6,6 +6,7 @@
   import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
   import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
   import { untrack } from 'svelte';
+  import type { EntitlementDefinition, LimitDefinition } from '@mulverse/sdk';
   import { m } from '#lib/paraglide/messages.js';
   import { getFieldError } from '#lib/shared/form-errors.js';
   import FormField from '#lib/shared/components/form-field.svelte';
@@ -13,11 +14,13 @@
 
   type Props = {
     details: LicenseDetails;
+    entitlements: EntitlementDefinition[];
+    limits: LimitDefinition[];
     onSubmit: (values: UpdateLicenseFormValues) => Promise<void>;
     onCancel: () => void;
   };
 
-  let { details, onSubmit, onCancel }: Props = $props();
+  let { details, entitlements, limits, onSubmit, onCancel }: Props = $props();
   let submitError = $state('');
 
   function toLocalDateTime(value: string): string {
@@ -30,6 +33,7 @@
     entitlements: details.entitlements.map((grant) => ({
       entitlement_definition_id: grant.entitlement_definition_id,
       granted: grant.granted,
+      value: grant.value ?? undefined,
     })),
     limits: details.limits.map((grant) => ({
       limit_definition_id: grant.limit_definition_id,
@@ -51,6 +55,15 @@
       submitError = '';
       try {
         const parsed = updateLicenseSchema.parse(value);
+        const missingTier = entitlements.find((definition) =>
+          definition.entitlement_type === 'tier'
+          && parsed.entitlements.some((grant) =>
+            grant.entitlement_definition_id === definition.id
+            && grant.granted
+            && !grant.value?.trim(),
+          ),
+        );
+        if (missingTier) throw new Error(m.dashboard_tier_value_required());
         await onSubmit({
           ...parsed,
           valid_from: new Date(parsed.valid_from).toISOString(),
@@ -68,6 +81,75 @@
     event.stopPropagation();
     void form.handleSubmit();
   }
+
+  function entitlementState(id: string): string {
+    const grant = form.state.values.entitlements.find((item) => item.entitlement_definition_id === id);
+    return grant ? grant.granted ? 'granted' : 'denied' : 'unconfigured';
+  }
+
+  function setEntitlementState(id: string, state: string): void {
+    const existing = form.state.values.entitlements.find((item) => item.entitlement_definition_id === id);
+    const next = form.state.values.entitlements.filter((item) => item.entitlement_definition_id !== id);
+    if (state === 'granted' || state === 'denied') {
+      next.push({
+        entitlement_definition_id: id,
+        granted: state === 'granted',
+        value: state === 'granted' ? existing?.value : undefined,
+      });
+    }
+    form.setFieldValue('entitlements', next);
+  }
+
+  function entitlementValue(id: string): string {
+    return form.state.values.entitlements.find((item) => item.entitlement_definition_id === id)?.value ?? '';
+  }
+
+  function updateEntitlementValue(id: string, value: string): void {
+    form.setFieldValue(
+      'entitlements',
+      form.state.values.entitlements.map((item) =>
+        item.entitlement_definition_id === id ? { ...item, value } : item,
+      ),
+    );
+  }
+
+  function limitState(id: string): string {
+    const limit = form.state.values.limits.find((item) => item.limit_definition_id === id);
+    return !limit ? 'unconfigured' : limit.max_value === null ? 'unlimited' : 'limited';
+  }
+
+  function setLimitState(id: string, state: string): void {
+    const existing = form.state.values.limits.find((item) => item.limit_definition_id === id);
+    const next = form.state.values.limits.filter((item) => item.limit_definition_id !== id);
+    if (state === 'unlimited') next.push({ limit_definition_id: id, max_value: null });
+    if (state === 'limited') {
+      next.push({ limit_definition_id: id, max_value: existing?.max_value ?? 0 });
+    }
+    form.setFieldValue('limits', next);
+  }
+
+  function updateLimitValue(id: string, value: string): void {
+    const nextValue = Number(value);
+    form.setFieldValue(
+      'limits',
+      form.state.values.limits.map((item) =>
+        item.limit_definition_id === id
+          ? { ...item, max_value: Number.isFinite(nextValue) ? nextValue : 0 }
+          : item,
+      ),
+    );
+  }
+
+  const entitlementStateOptions = [
+    { value: 'unconfigured', label: m.dashboard_plan_not_configured() },
+    { value: 'granted', label: m.dashboard_plan_granted() },
+    { value: 'denied', label: m.dashboard_plan_denied() },
+  ];
+  const limitStateOptions = [
+    { value: 'unconfigured', label: m.dashboard_plan_not_configured() },
+    { value: 'unlimited', label: m.dashboard_plan_unlimited() },
+    { value: 'limited', label: m.dashboard_plan_limited() },
+  ];
 </script>
 
 <form id="edit-license-form" class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>
@@ -89,6 +171,58 @@
         {/snippet}
       </form.Field>
     </div>
+    <section class="grid gap-3 border-t border-border pt-4">
+      <div class="grid gap-1">
+        <h3 class="m-0 text-sm font-semibold">{m.dashboard_plan_entitlements()}</h3>
+        <p class="m-0 text-xs text-muted-foreground">{m.dashboard_license_overrides_help()}</p>
+      </div>
+      {#each entitlements as item (item.id)}
+        <div class="grid gap-2 rounded-md border border-border p-3">
+          <div class="min-w-0">
+            <p class="m-0 truncate text-sm font-medium">{item.name}</p>
+            <p class="m-0 truncate font-mono text-[11px] text-muted-foreground">{item.stable_key}</p>
+          </div>
+          <FormField label={m.dashboard_plan_access()} id={`edit-license-entitlement-${item.id}`}>
+            <Select type="single" value={entitlementState(item.id)} items={entitlementStateOptions} onValueChange={(value) => setEntitlementState(item.id, value ?? 'unconfigured')}>
+              <SelectTrigger id={`edit-license-entitlement-${item.id}`} class="w-full"><span>{entitlementStateOptions.find((option) => option.value === entitlementState(item.id))?.label}</span></SelectTrigger>
+              <SelectContent>
+                {#each entitlementStateOptions as option (option.value)}<SelectItem value={option.value} label={option.label}>{option.label}</SelectItem>{/each}
+              </SelectContent>
+            </Select>
+          </FormField>
+          {#if item.entitlement_type === 'tier' && entitlementState(item.id) === 'granted'}
+            <FormField label={m.dashboard_tier_value()} id={`edit-license-entitlement-value-${item.id}`}>
+              <Input id={`edit-license-entitlement-value-${item.id}`} required value={entitlementValue(item.id)} oninput={(event) => updateEntitlementValue(item.id, event.currentTarget.value)} />
+            </FormField>
+          {/if}
+        </div>
+      {/each}
+    </section>
+    <section class="grid gap-3 border-t border-border pt-4">
+      <h3 class="m-0 text-sm font-semibold">{m.dashboard_plan_limits()}</h3>
+      {#each limits as item (item.id)}
+        {@const configuredLimit = form.state.values.limits.find((limit) => limit.limit_definition_id === item.id)}
+        <div class="grid gap-2 rounded-md border border-border p-3">
+          <div class="min-w-0">
+            <p class="m-0 truncate text-sm font-medium">{item.name}</p>
+            <p class="m-0 truncate font-mono text-[11px] text-muted-foreground">{item.stable_key}</p>
+          </div>
+          <FormField label={m.dashboard_plan_limit_state()} id={`edit-license-limit-${item.id}`}>
+            <Select type="single" value={limitState(item.id)} items={limitStateOptions} onValueChange={(value) => setLimitState(item.id, value ?? 'unconfigured')}>
+              <SelectTrigger id={`edit-license-limit-${item.id}`} class="w-full"><span>{limitStateOptions.find((option) => option.value === limitState(item.id))?.label}</span></SelectTrigger>
+              <SelectContent>
+                {#each limitStateOptions as option (option.value)}<SelectItem value={option.value} label={option.label}>{option.label}</SelectItem>{/each}
+              </SelectContent>
+            </Select>
+          </FormField>
+          {#if configuredLimit && configuredLimit.max_value !== null}
+            <FormField label={item.unit ? `${m.dashboard_plan_maximum()} (${item.unit})` : m.dashboard_plan_maximum()} id={`edit-license-limit-value-${item.id}`}>
+              <Input id={`edit-license-limit-value-${item.id}`} type="number" min="0" step="1" value={configuredLimit.max_value} oninput={(event) => updateLimitValue(item.id, event.currentTarget.value)} />
+            </FormField>
+          {/if}
+        </div>
+      {/each}
+    </section>
     <form.Field name="offline_allowed">
       {#snippet children(field)}
         <FormField label="Offline use" id="license-offline">

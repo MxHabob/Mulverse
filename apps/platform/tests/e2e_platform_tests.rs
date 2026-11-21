@@ -344,10 +344,12 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
                     PlanEntitlement {
                         entitlement_definition_id: ent_students.id,
                         granted: true,
+                        value: None,
                     },
                     PlanEntitlement {
                         entitlement_definition_id: ent_ai.id,
                         granted: true,
+                        value: None,
                     },
                 ]),
                 limits: Some(vec![
@@ -684,6 +686,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
                     .map(|entitlement| GrantEntitlementInput {
                         entitlement_definition_id: entitlement.entitlement_definition_id,
                         granted: entitlement.granted,
+                        value: entitlement.value.clone(),
                     })
                     .collect(),
                 limits: license_details
@@ -725,6 +728,7 @@ async fn test_full_commercial_lifecycle_and_cryptographic_verification() {
                     .map(|entitlement| GrantEntitlementInput {
                         entitlement_definition_id: entitlement.entitlement_definition_id,
                         granted: entitlement.granted,
+                        value: entitlement.value.clone(),
                     })
                     .collect(),
                 limits: license_details

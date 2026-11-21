@@ -30,13 +30,14 @@ export type CreateEditionFormValues = z.infer<typeof createEditionSchema>;
 
 export const createPlanSchema = z.object({
   edition_id: z.string().min(1, 'Edition is required'),
-  name: z.string().min(2, 'Plan name must be at least 2 characters'),
-  stable_key: z.string().min(2, 'Stable key must be at least 2 characters').regex(/^[A-Za-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
-  description: z.string().optional(),
+  name: z.string().trim().min(2, 'Plan name must be at least 2 characters'),
+  stable_key: z.string().trim().min(2, 'Stable key must be at least 2 characters').regex(/^[A-Za-z0-9_.-]+$/, 'Stable key must be alphanumeric, underscores or dots'),
+  description: z.string().trim().optional(),
   display_order: z.number().int().min(0).default(0),
   entitlements: z.array(z.object({
     entitlement_definition_id: z.string().min(1),
     granted: z.boolean(),
+    value: z.string().optional(),
   })),
   limits: z.array(z.object({
     limit_definition_id: z.string().min(1),
@@ -71,10 +72,15 @@ export const createLicenseSchema = z.object({
   application_key_id: z.string().min(1, 'Application key is required'),
   edition_id: z.string().optional(),
   plan_id: z.string().optional(),
+  entitlements: z.array(z.object({
+    entitlement_definition_id: z.string().min(1),
+    granted: z.boolean(),
+    value: z.string().optional(),
+  })),
   limits: z.array(z.object({
     limit_definition_id: z.string().min(1),
     max_value: z.number().int().nonnegative().nullable(),
-  })).default([]),
+  })),
   offline_allowed: z.boolean().default(true),
   offline_grace_period_days: z.number().int().min(0).max(3650).default(14),
   valid_from: z.string().optional(),
@@ -117,6 +123,7 @@ export const updateLicenseSchema = z.object({
   entitlements: z.array(z.object({
     entitlement_definition_id: z.string().min(1),
     granted: z.boolean(),
+    value: z.string().optional(),
   })),
   limits: z.array(z.object({
     limit_definition_id: z.string().min(1),

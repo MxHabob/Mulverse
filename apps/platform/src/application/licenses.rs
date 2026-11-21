@@ -8,7 +8,7 @@ use crate::domain::applications::ApplicationRepository;
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::catalog::{ApplicationPlan, CatalogRepository};
 use crate::domain::customers::{ApplicationCustomerStatus, CustomerRepository, CustomerStatus};
-use crate::domain::entitlements::EntitlementRepository;
+use crate::domain::entitlements::{EntitlementRepository, EntitlementType};
 use crate::domain::licenses::{
     License, LicenseEntitlement, LicenseLimit, LicenseRepository, LicenseStatus, RenewalState,
 };
@@ -37,6 +37,8 @@ pub struct CreateLicenseRequest {
 pub struct GrantEntitlementInput {
     pub entitlement_definition_id: Uuid,
     pub granted: bool,
+    #[serde(default)]
+    pub value: Option<String>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -355,12 +357,18 @@ impl LicenseService {
                         "Plan entitlement must belong to the selected application",
                     ));
                 }
+                let value = validate_entitlement_value(
+                    definition.entitlement_type,
+                    item.granted,
+                    item.value.clone(),
+                )?;
                 entitlements.push(LicenseEntitlement {
                     id: Uuid::new_v4(),
                     license_id,
                     entitlement_definition_id: definition.id,
                     entitlement_key: definition.stable_key,
                     granted: item.granted,
+                    value,
                     created_at: now,
                 });
             }
@@ -388,11 +396,14 @@ impl LicenseService {
                     "Entitlement must belong to the selected application",
                 ));
             }
+            let value =
+                validate_entitlement_value(definition.entitlement_type, item.granted, item.value)?;
             if let Some(existing) = entitlements
                 .iter_mut()
                 .find(|grant| grant.entitlement_definition_id == definition.id)
             {
                 existing.granted = item.granted;
+                existing.value = value;
             } else {
                 entitlements.push(LicenseEntitlement {
                     id: Uuid::new_v4(),
@@ -400,6 +411,7 @@ impl LicenseService {
                     entitlement_definition_id: definition.id,
                     entitlement_key: definition.stable_key,
                     granted: item.granted,
+                    value,
                     created_at: now,
                 });
             }
@@ -728,6 +740,27 @@ impl LicenseService {
     }
 }
 
+fn validate_entitlement_value(
+    entitlement_type: EntitlementType,
+    granted: bool,
+    value: Option<String>,
+) -> Result<Option<String>> {
+    let value = value.map(|item| item.trim().to_owned());
+    match (entitlement_type, granted, value) {
+        (EntitlementType::Boolean, _, None) | (EntitlementType::Tier, false, None) => Ok(None),
+        (EntitlementType::Boolean, _, Some(_)) => Err(AppError::validation(
+            "Boolean entitlements cannot have a tier value",
+        )),
+        (EntitlementType::Tier, true, Some(value)) if !value.is_empty() => Ok(Some(value)),
+        (EntitlementType::Tier, true, _) => Err(AppError::validation(
+            "A value is required for a granted tier entitlement",
+        )),
+        (EntitlementType::Tier, false, Some(_)) => Err(AppError::validation(
+            "A denied tier entitlement cannot have a value",
+        )),
+    }
+}
+
 fn resolve_valid_until(
     plan_key: Option<&str>,
     requested: Option<DateTime<Utc>>,
@@ -747,7 +780,8 @@ fn resolve_valid_until(
 mod tests {
     use chrono::{Duration, Utc};
 
-    use super::resolve_valid_until;
+    use super::{resolve_valid_until, validate_entitlement_value};
+    use crate::domain::entitlements::EntitlementType;
 
     #[test]
     fn trial_license_defaults_to_thirty_days_and_cannot_exceed_them() {
@@ -776,6 +810,22 @@ mod tests {
         assert_eq!(
             resolve_valid_until(Some("PROFESSIONAL"), None, valid_from),
             None
+        );
+    }
+
+    #[test]
+    fn license_tier_values_are_trimmed_and_required_when_granted() {
+        assert_eq!(
+            validate_entitlement_value(EntitlementType::Tier, true, Some(" pro ".to_owned()))
+                .unwrap(),
+            Some("pro".to_owned())
+        );
+        assert!(
+            validate_entitlement_value(EntitlementType::Tier, true, Some("  ".to_owned())).is_err()
+        );
+        assert!(
+            validate_entitlement_value(EntitlementType::Tier, false, Some("pro".to_owned()))
+                .is_err()
         );
     }
 }

@@ -590,6 +590,7 @@ export type EntitlementDefinition = {
 export type EntitlementGrant = {
     granted: boolean;
     key: string;
+    value?: string | null;
 };
 
 /**
@@ -645,6 +646,7 @@ export type GeneratedOrbisApiKey = {
 export type GrantEntitlementInput = {
     entitlement_definition_id: string;
     granted: boolean;
+    value?: string | null;
 };
 
 export type GrantLimitInput = {
@@ -726,6 +728,7 @@ export type LicenseEntitlement = {
     granted: boolean;
     id: string;
     license_id: string;
+    value?: string | null;
 };
 
 /**
@@ -830,6 +833,7 @@ export type Permission = {
 export type PlanEntitlement = {
     entitlement_definition_id: string;
     granted: boolean;
+    value?: string | null;
 };
 
 export type PlanLimit = {
@@ -1065,6 +1069,7 @@ export type TrialChallengeDto = {
 
 export type TrialDeviceDto = {
     app_version: string;
+    application_id?: string | null;
     customer_id?: string | null;
     device_id: string;
     id: string;
@@ -1357,6 +1362,34 @@ export type CreateChannelResponses = {
 };
 
 export type CreateChannelResponse = CreateChannelResponses[keyof CreateChannelResponses];
+
+export type ListApplicationCustomersData = {
+    body?: never;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/customers';
+};
+
+export type ListApplicationCustomersErrors = {
+    /**
+     * Application not found
+     */
+    404: unknown;
+};
+
+export type ListApplicationCustomersResponses = {
+    /**
+     * List customers attached to an application
+     */
+    200: Array<ApplicationCustomer>;
+};
+
+export type ListApplicationCustomersResponse = ListApplicationCustomersResponses[keyof ListApplicationCustomersResponses];
 
 export type ListEditionsData = {
     body?: never;
@@ -3379,7 +3412,9 @@ export type WithdrawReleaseResponse = WithdrawReleaseResponses[keyof WithdrawRel
 export type ListTrialDevicesData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        application_id?: string;
+    };
     url: '/api/v1/admin/trials';
 };
 

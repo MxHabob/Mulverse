@@ -220,6 +220,7 @@ impl LicenseRepository for PgLicenseRepository {
                         .unwrap(),
                     entitlement_key: definition.stable_key,
                     granted: row.granted,
+                    value: row.value,
                     created_at: parse_dt(&row.created_at),
                 })
             })
@@ -288,6 +289,7 @@ fn entitlement_active_model(e: &LicenseEntitlement) -> license_entitlements::Act
         license_id: Set(e.license_id.to_string()),
         entitlement_definition_id: Set(e.entitlement_definition_id.to_string()),
         granted: Set(e.granted),
+        value: Set(e.value.clone()),
         created_at: Set(e.created_at.to_rfc3339()),
     }
 }

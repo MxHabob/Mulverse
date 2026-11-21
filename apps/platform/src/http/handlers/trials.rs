@@ -1,6 +1,6 @@
 use axum::Json;
-use axum::extract::{Path, State};
-use serde::Serialize;
+use axum::extract::{Path, Query, State};
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::application::trials::{
@@ -14,6 +14,12 @@ use crate::http::state::AppState;
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct TrialDevicesResponse {
     pub devices: Vec<TrialDeviceDto>,
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct TrialDevicesQuery {
+    pub application_id: Option<Uuid>,
 }
 
 #[utoipa::path(
@@ -68,15 +74,17 @@ pub async fn refresh_trial(
     get,
     path = "/api/v1/admin/trials",
     tag = "trials",
+    params(TrialDevicesQuery),
     responses((status = 200, description = "Registered trial devices", body = TrialDevicesResponse))
 )]
 pub async fn list_trial_devices(
     auth: AuthUser,
     State(state): State<AppState>,
+    Query(query): Query<TrialDevicesQuery>,
 ) -> Result<Json<TrialDevicesResponse>> {
     require_trial_admin(&state, &auth).await?;
     Ok(Json(TrialDevicesResponse {
-        devices: state.trial_service.list().await?,
+        devices: state.trial_service.list(query.application_id).await?,
     }))
 }
 

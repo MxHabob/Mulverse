@@ -96,6 +96,10 @@ pub fn build_router(state: AppState) -> Router {
             get(applications::get_application_dashboard),
         )
         .route(
+            "/applications/{application_id}/customers",
+            get(customers::list_application_customers),
+        )
+        .route(
             "/applications/{application_id}/editions",
             get(catalog::list_editions).post(catalog::create_edition),
         )

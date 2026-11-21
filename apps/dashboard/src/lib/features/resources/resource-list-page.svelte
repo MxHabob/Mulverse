@@ -17,9 +17,11 @@
     createUserMutationOptions,
     deleteResourceMutationOptions,
     updateLicenseMutationOptions,
+    updatePlanMutationOptions,
     updateTrialCustomerMutationOptions,
     updateTrialStatusMutationOptions,
     updateResourceCellMutationOptions,
+    planDetailsQueryOptions,
     type ResourceCreateOptions,
     type DashboardRecord,
     type DashboardResource,
@@ -63,8 +65,11 @@
   }: Props = $props();
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
   const queryClient = useQueryClient();
+  let planEditTarget = $state<{ id: string } | null>(null);
+  let planSheetMode = $state<'create' | 'edit'>('create');
   const resourceQuery = createQuery(() => resourceQueryOptions(resource, applicationId, instanceId));
   const createOptionsQuery = createQuery(() => resourceCreateOptionsQueryOptions(resource, applicationId));
+  const planDetailsQuery = createQuery(() => planDetailsQueryOptions(planEditTarget?.id ?? ''));
   const createDepartmentMutation = createMutation(() => createDepartmentMutationOptions(queryClient));
   const createEmployeeMutation = createMutation(() => createEmployeeMutationOptions(queryClient));
   const createUserMutation = createMutation(() => createUserMutationOptions(queryClient));
@@ -87,6 +92,7 @@
     updateTrialStatusMutationOptions(queryClient),
   );
   const updateLicenseMutation = createMutation(() => updateLicenseMutationOptions(queryClient));
+  const updatePlanMutation = createMutation(() => updatePlanMutationOptions(queryClient));
   const updateMutation = createMutation(() =>
     updateResourceCellMutationOptions(queryClient, resource, applicationId),
   );
@@ -95,11 +101,18 @@
   const createOptionsError = $derived(
     createOptionsQuery.error instanceof Error
       ? createOptionsQuery.error.message
-      : createOptionsQuery.isError ? 'Could not load options for this form.' : '',
+      : createOptionsQuery.isError
+        ? 'Could not load options for this form.'
+        : resource === 'plans' && planSheetMode === 'edit' && planDetailsQuery.error instanceof Error
+          ? planDetailsQuery.error.message
+          : resource === 'plans' && planSheetMode === 'edit' && planDetailsQuery.isError
+            ? 'Could not load plan details.'
+            : '',
   );
   const createOptionsLoading = $derived(
-    Boolean(creatableResource && ['employees', 'plans', 'licenses', 'releases'].includes(creatableResource))
-      && createOptionsQuery.isPending,
+    (Boolean(creatableResource && ['employees', 'plans', 'licenses', 'releases'].includes(creatableResource))
+      && createOptionsQuery.isPending)
+      || (resource === 'plans' && planSheetMode === 'edit' && Boolean(planEditTarget) && planDetailsQuery.isPending),
   );
   const rows = $derived(resourceQuery.data ?? []);
   const loading = $derived(resourceQuery.isPending);
@@ -248,6 +261,12 @@
             label: 'Edit license',
             variant: 'ghost' as const,
           }] : []),
+          ...(resource === 'plans' ? [{
+            id: 'edit',
+            icon: 'Pencil',
+            label: m.dashboard_plan_edit(),
+            variant: 'ghost' as const,
+          }] : []),
           ...(deletableResource ? [{
             id: 'delete',
             icon: 'Trash2',
@@ -321,6 +340,12 @@
       licenseEditSheetOpen = true;
       return;
     }
+    if (resource === 'plans' && event.actionId === 'edit') {
+      planEditTarget = { id };
+      planSheetMode = 'edit';
+      createSheetOpen = true;
+      return;
+    }
     if (event.actionId !== 'delete' || !deletableResource) return;
     const name = deletableResource === 'users'
       ? [textValue(event.row.first_name), textValue(event.row.last_name)].filter(Boolean).join(' ')
@@ -391,7 +416,16 @@
   }
 
   function emptyCreateOptions(): ResourceCreateOptions {
-    return { departments: [], customers: [], keys: [], editions: [], plans: [], channels: [] };
+    return {
+      departments: [],
+      customers: [],
+      keys: [],
+      editions: [],
+      entitlements: [],
+      limits: [],
+      plans: [],
+      channels: [],
+    };
   }
 
   async function createResource(submission: ResourceCreateSubmission): Promise<void> {
@@ -409,7 +443,22 @@
         await createUserMutation.mutateAsync(submission.values);
         break;
       case 'plans':
-        await createPlanMutation.mutateAsync(submission.values);
+        if (planSheetMode === 'edit' && planEditTarget) {
+          await updatePlanMutation.mutateAsync({
+            id: planEditTarget.id,
+            input: {
+              name: submission.values.name.trim(),
+              description: submission.values.description?.trim() ?? '',
+              display_order: submission.values.display_order,
+              entitlements: submission.values.entitlements,
+              limits: submission.values.limits,
+            },
+          });
+          dashboard.notify('Plan updated.', 'success');
+        } else {
+          await createPlanMutation.mutateAsync(submission.values);
+          dashboard.notify(`${pageCopy.title} created.`, 'success');
+        }
         break;
       case 'licenses':
         await createLicenseMutation.mutateAsync(submission.values);
@@ -418,8 +467,22 @@
         await createReleaseMutation.mutateAsync(submission.values);
         break;
     }
+    if (submission.resource !== 'plans') {
+      dashboard.notify(`${pageCopy.title} created.`, 'success');
+    }
+    closeCreateSheet();
+  }
+
+  function openCreateSheet(): void {
+    planSheetMode = 'create';
+    planEditTarget = null;
+    createSheetOpen = true;
+  }
+
+  function closeCreateSheet(): void {
     createSheetOpen = false;
-    dashboard.notify(`${pageCopy.title} created.`, 'success');
+    planSheetMode = 'create';
+    planEditTarget = null;
   }
 
   function textValue(value: unknown): string {
@@ -445,6 +508,8 @@
       Plan: m.dashboard_column_plan(),
       Identifier: m.dashboard_column_identifier(),
       Order: m.dashboard_column_order(),
+      Entitlements: m.dashboard_column_entitlements(),
+      Limits: m.dashboard_column_limits(),
       'License ID': m.dashboard_column_license_id(),
       Issued: m.dashboard_column_issued(),
       'Valid until': m.dashboard_column_valid_until(),
@@ -562,7 +627,7 @@
     <h1 class="m-0 text-[23px] font-semibold leading-[1.25] tracking-[-0.035em] max-[760px]:text-[21px] rtl:tracking-normal">{pageCopy.title}</h1>
   </div>
   <div class="flex shrink-0 items-center gap-2 max-[600px]:flex-wrap">
-    {#if createKind}<Button class="shrink-0" onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{:else if creatableResource}<Button class="shrink-0" onclick={() => createSheetOpen = true}><Plus size={15} />{pageCopy.create}</Button>{/if}
+    {#if createKind}<Button class="shrink-0" onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{:else if creatableResource}<Button class="shrink-0" onclick={openCreateSheet}><Plus size={15} />{pageCopy.create}</Button>{/if}
     <Button variant="outline" size="sm" loading={resourceQuery.isFetching} loadingLabel={pageCopy.refreshing} onclick={refresh}><RefreshCw size={14} />{pageCopy.refresh}</Button>
     <Button variant="outline" size="sm" disabled={visibleRows.length === 0} onclick={exportCsv}><Download size={14} />{pageCopy.export}</Button>
   </div>
@@ -577,7 +642,7 @@
     <span class="grid size-[42px] place-items-center rounded-lg border border-border bg-background text-muted-foreground">{#if resource === 'users' || resource === 'employees' || resource === 'company'}<Users size={21} />{:else}<ClipboardList size={21} />{/if}</span>
     <CardTitle class="mt-3.5 mb-1 text-[13px] font-semibold">{rows.length ? pageCopy.noMatches : pageCopy.noData}</CardTitle>
     <p class="mb-4 text-[11px] text-muted-foreground">{rows.length ? pageCopy.noMatchesDescription : pageCopy.noDataDescription}</p>
-    {#if createKind && !rows.length}<Button onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{:else if creatableResource && !rows.length}<Button onclick={() => createSheetOpen = true}><Plus size={15} />{pageCopy.create}</Button>{/if}
+    {#if createKind && !rows.length}<Button onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{:else if creatableResource && !rows.length}<Button onclick={openCreateSheet}><Plus size={15} />{pageCopy.create}</Button>{/if}
   </Card>
 {:else}
   <Card class="gap-0 overflow-hidden rounded-b-lg border-border bg-card p-0">
@@ -608,8 +673,10 @@
     options={createOptions}
     loadingOptions={createOptionsLoading}
     optionsError={createOptionsError}
+    planMode={planSheetMode}
+    plan={planSheetMode === 'edit' ? planDetailsQuery.data : undefined}
     onSubmit={createResource}
-    onClose={() => createSheetOpen = false}
+    onClose={closeCreateSheet}
   />
 {/if}
 
@@ -648,6 +715,8 @@
   <LicenseEditSheet
     bind:open={licenseEditSheetOpen}
     licenseId={licenseEditTarget.id}
+    entitlements={createOptions.entitlements}
+    limits={createOptions.limits}
     onSubmit={updateLicense}
     onClose={() => {
       licenseEditSheetOpen = false;

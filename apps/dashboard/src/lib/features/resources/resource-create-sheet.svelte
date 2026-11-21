@@ -11,6 +11,7 @@
     CreateReleaseFormValues,
     CreateUserFormValues,
   } from '#lib/schemas.js';
+  import type { ApplicationPlan } from '@mulverse/sdk';
   import type { ResourceCreateOptions } from '#lib/queries.js';
   import DepartmentForm from '#lib/features/resources/department-form.svelte';
   import EmployeeForm from '#lib/features/resources/employee-form.svelte';
@@ -36,6 +37,8 @@
     options: ResourceCreateOptions;
     loadingOptions: boolean;
     optionsError: string;
+    planMode?: 'create' | 'edit';
+    plan?: ApplicationPlan;
     onSubmit: (submission: ResourceCreateSubmission) => Promise<void>;
     onClose: () => void;
   };
@@ -47,6 +50,8 @@
     options,
     loadingOptions,
     optionsError,
+    planMode = 'create',
+    plan,
     onSubmit,
     onClose,
   }: Props = $props();
@@ -55,7 +60,7 @@
       case 'departments': return 'Create department';
       case 'employees': return 'Create employee';
       case 'users': return 'Create user';
-      case 'plans': return 'Create plan';
+      case 'plans': return planMode === 'edit' ? m.dashboard_plan_edit() : m.dashboard_plan_create();
       case 'licenses': return 'Create license';
       case 'releases': return 'Create release';
     }
@@ -86,14 +91,53 @@
       {:else if resource === 'users'}
         <UserForm onSubmit={(values) => onSubmit({ resource, values })} onCancel={onClose} />
       {:else if resource === 'plans'}
-        <PlanForm editions={options.editions.map((item) => ({ value: item.id, label: item.name }))} onSubmit={(values) => onSubmit({ resource, values })} onCancel={onClose} />
+        <PlanForm
+          mode={planMode}
+          editions={options.editions.map((item) => ({ value: item.id, label: item.name }))}
+          entitlements={options.entitlements}
+          limits={options.limits}
+          initialValues={plan ? {
+            edition_id: plan.edition_id,
+            name: plan.name,
+            stable_key: plan.stable_key,
+            description: plan.description ?? '',
+            display_order: plan.display_order,
+            entitlements: plan.entitlements.map((item) => ({
+              entitlement_definition_id: item.entitlement_definition_id,
+              granted: item.granted,
+              value: item.value ?? undefined,
+            })),
+            limits: plan.limits.map((item) => ({
+              limit_definition_id: item.limit_definition_id,
+              max_value: item.max_value ?? null,
+            })),
+          } : undefined}
+          onSubmit={(values) => onSubmit({ resource, values })}
+          onCancel={onClose}
+        />
       {:else if resource === 'licenses'}
         <LicenseForm
           {applicationId}
           customers={options.customers.map((item) => ({ value: item.id, label: item.name }))}
-          keys={options.keys.map((item) => ({ value: item.id, label: item.key_prefix }))}
+          keys={options.keys.map((item) => ({
+            value: item.id,
+            label: item.key_prefix,
+            status: item.status,
+            issued_to_customer_id: item.issued_to_customer_id,
+            expires_at: item.expires_at,
+            edition_id: item.edition_id,
+            plan_id: item.plan_id,
+          }))}
           editions={options.editions.map((item) => ({ value: item.id, label: item.name }))}
-          plans={options.plans.map((item) => ({ value: item.id, label: item.name, edition_id: item.edition_id }))}
+          plans={options.plans.map((item) => ({
+            value: item.id,
+            label: item.name,
+            edition_id: item.edition_id,
+            entitlements: item.entitlements,
+            limits: item.limits,
+          }))}
+          entitlements={options.entitlements}
+          limits={options.limits}
           onSubmit={(values) => onSubmit({ resource, values })}
           onCancel={onClose}
         />

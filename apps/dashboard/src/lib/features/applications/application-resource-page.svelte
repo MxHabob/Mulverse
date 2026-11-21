@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { m } from '#lib/paraglide/messages.js';
   import ResourceListPage from '#lib/features/resources/resource-list-page.svelte';
@@ -7,6 +8,15 @@
   const applicationId = $derived(page.params.applicationId ?? '');
   const instanceId = $derived(page.params.instanceId ?? '');
   const resourcePage = $derived(getApplicationResourcePage(page.params.resource ?? ''));
+
+  $effect(() => {
+    if (instanceId && resourcePage && ['plans', 'releases'].includes(resourcePage.resource)) {
+      void goto(
+        `/applications/${encodeURIComponent(applicationId)}/${resourcePage.resource}`,
+        { replaceState: true },
+      );
+    }
+  });
 </script>
 
 {#if resourcePage}

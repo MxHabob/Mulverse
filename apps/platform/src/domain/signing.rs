@@ -66,6 +66,8 @@ pub struct EntitlementPayload {
 pub struct EntitlementGrant {
     pub key: String,
     pub granted: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]

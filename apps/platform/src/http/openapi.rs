@@ -100,6 +100,7 @@ use crate::http::handlers::*;
         customers::delete_customer,
         customers::attach_application_to_org,
         customers::list_org_applications,
+        customers::list_application_customers,
         deployments::list_for_customer,
         deployments::create,
         deployments::get,
