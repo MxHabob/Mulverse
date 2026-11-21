@@ -92,6 +92,7 @@ interface Props {
   showFilterButton?: boolean;
   showExportButton?: boolean;
   showAddRow?: boolean;
+  allowRowMutation?: boolean;
   toolbarFilters?: Snippet;
   filterTranslations?: FilterTranslations;
   uniformColumns?: boolean;
@@ -136,6 +137,7 @@ let {
   showFilterButton = true,
   showExportButton = true,
   showAddRow = false,
+  allowRowMutation = true,
   toolbarFilters,
   filterTranslations,
   uniformColumns = true,
@@ -1303,6 +1305,10 @@ function onContext(row: number, col: number, e: MouseEvent) {
     (item) =>
       isColumnSortable(visibleCols[col] ?? {}) ||
       (item.id !== "sort-asc" && item.id !== "sort-desc"),
+  ).filter(
+    (item) =>
+      allowRowMutation ||
+      (item.id !== "duplicate" && item.id !== "delete-row"),
   );
   menu = {
     x: e.clientX,

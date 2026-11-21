@@ -23,6 +23,7 @@ export type {
   GridRowsChangeEvent,
   GroupNode,
   AqarDeskColumnDef,
+  AqarDeskColumnDef as GridColumnDef,
   PinSide,
   SelectScope,
   SelectionSnapshot,

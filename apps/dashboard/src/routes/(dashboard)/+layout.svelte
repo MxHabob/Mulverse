@@ -4,6 +4,7 @@
   import { onMount, setContext } from 'svelte';
   import { fade } from 'svelte/transition';
   import { Button } from '@mulverse/ui/components/ui/button';
+  import { Toaster } from '@mulverse/ui/components/ui/toast';
   import { m } from '#lib/paraglide/messages.js';
   import { getLocale, getTextDirection, setLocale } from '#lib/paraglide/runtime.js';
   import { AlertCircle, CheckCircle2 } from '@lucide/svelte';
@@ -220,6 +221,7 @@
       onCreated={handleCreated}
     />
   </div>
+  <Toaster />
   {#if state.toastMessage}
     <div class={`fixed end-[18px] top-[14px] z-[120] flex max-w-[min(420px,calc(100vw-28px))] items-center gap-[9px] rounded-md border bg-card px-3 py-[10px] text-[11px] leading-[1.4] shadow-[var(--shadow-lg)] ${state.toastKind === 'error' ? 'border-destructive text-destructive' : 'border-border text-foreground'}`} role={state.toastKind === 'error' ? 'alert' : 'status'}>
       {#if state.toastKind === 'error'}<AlertCircle size={17} />{:else}<CheckCircle2 size={17} />{/if}

@@ -14,6 +14,8 @@ import {
   listReleases,
   listTrialDevices,
   listUsers,
+  updateCustomer,
+  updatePlan,
   type Application,
   type ApplicationKey,
   type ApplicationCustomer,
@@ -151,6 +153,31 @@ export async function createApplicationRecord(input: {
 
 export async function createCustomerRecord(input: { name: string; slug: string }): Promise<Customer> {
   return unwrap(createCustomer({ body: input }), 'Could not create customer.');
+}
+
+export async function updateResourceCell(
+  resource: DashboardResource,
+  id: string,
+  field: string,
+  value: unknown,
+): Promise<void> {
+  const text = typeof value === 'string' ? value.trim() : String(value ?? '').trim();
+  if (!id) throw new Error('Cannot save a record without an ID.');
+  if (!text) throw new Error('This field cannot be empty.');
+
+  if (resource === 'customers' && field === 'name') {
+    await unwrap(updateCustomer({ path: { id }, body: { name: text } }), 'Could not update customer name.');
+    return;
+  }
+  if (resource === 'customers' && field === 'slug') {
+    await unwrap(updateCustomer({ path: { id }, body: { slug: text } }), 'Could not update customer slug.');
+    return;
+  }
+  if (resource === 'plans' && field === 'name') {
+    await unwrap(updatePlan({ path: { id }, body: { name: text } }), 'Could not update plan name.');
+    return;
+  }
+  throw new Error('This field cannot be edited here.');
 }
 
 export async function checkPlatformConnection(): Promise<void> {

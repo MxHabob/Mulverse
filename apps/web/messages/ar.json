@@ -254,6 +254,7 @@
 	"dashboard_record": "سجل",
 	"dashboard_records": "سجلات",
 	"dashboard_status_unknown": "غير معروف",
+	"dashboard_grid_row_changes_not_supported": "هذا الجدول لا يدعم هذا التغيير.",
 	"dashboard_retry": "إعادة المحاولة",
 	"dashboard_try_again": "حاول مرة أخرى",
 	"dashboard_customers_intro": "الجهات المرتبطة بتطبيقاتك.",

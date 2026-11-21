@@ -1,10 +1,10 @@
 <script lang="ts">
   import { CircleAlert, ClipboardList, Plus, RefreshCw, Users } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
-  import { SvelteGrid, type AqarDeskColumnDef } from '@mulverse/svelte-grid';
+  import { SvelteGrid, type GridColumnDef, type GridRowsChangeEvent } from '@mulverse/svelte-grid';
   import { m } from '#lib/paraglide/messages.js';
   import { translateStatus } from '#lib/localization.js';
-  import { fetchResource, type DashboardRecord, type DashboardResource } from '#lib/dashboard-api.js';
+  import { fetchResource, updateResourceCell, type DashboardRecord, type DashboardResource } from '#lib/dashboard-api.js';
   import { DASHBOARD_CONTEXT, type DashboardContext, type CreateKind } from '#lib/dashboard-context.js';
   import { getContext } from 'svelte';
 
@@ -37,6 +37,7 @@
   let rows = $state<DashboardRecord[]>([]);
   let loading = $state(true);
   let error = $state('');
+  let savingChanges = $state(false);
   let requestId = 0;
 
   const visibleRows = $derived(rows.filter((row) => {
@@ -104,23 +105,30 @@
       refresh: m.dashboard_refresh(),
       refreshing: m.dashboard_refreshing(),
       statusUnknown: m.dashboard_status_unknown(),
+      rowChangesNotSupported: m.dashboard_grid_row_changes_not_supported(),
       retry: m.dashboard_retry(),
     };
   });
 
-  const gridColumns = $derived<AqarDeskColumnDef[]>(pageCopy.columns.map((column) => ({
+  const gridColumns = $derived<GridColumnDef[]>(pageCopy.columns.map((column) => ({
     id: column.key,
     prop: column.key,
     header: column.label,
     width: column.id ? 170 : column.person ? 190 : column.date ? 150 : 135,
     type: column.status ? 'badge' : column.date ? 'date' : 'text',
-    readonly: true,
+    readonly: !isEditableField(resource, applicationId, column.key),
     sortable: true,
     cellClass: column.id ? 'font-mono text-muted-foreground' : undefined,
     accessor: column.person
       ? (row) => [textValue(row.first_name), textValue(row.last_name)].filter(Boolean).join(' ') || textValue(row[column.key])
       : undefined,
   })));
+  const hasEditableColumns = $derived(gridColumns.some((column) => !column.readonly));
+
+  function isEditableField(resource: DashboardResource, applicationId: string, field: string): boolean {
+    if (resource === 'customers') return !applicationId && (field === 'name' || field === 'slug');
+    return resource === 'plans' && field === 'name';
+  }
 
   function textValue(value: unknown): string {
     return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
@@ -174,7 +182,7 @@
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
   }
 
-  function formatGridCell(row: DashboardRecord, column: AqarDeskColumnDef): string {
+  function formatGridCell(row: DashboardRecord, column: GridColumnDef): string {
     const value = row[column.id ?? ''];
     if (column.type === 'date') return formatDate(value);
     if (column.type === 'badge') {
@@ -182,6 +190,46 @@
     }
     const cellValue = column.accessor ? column.accessor(row) : value;
     return textValue(cellValue) || '—';
+  }
+
+  function handleGridRowsChange(event: GridRowsChangeEvent): void {
+    void persistGridRowsChange(event);
+  }
+
+  async function persistGridRowsChange(event: GridRowsChangeEvent): Promise<void> {
+    if (savingChanges) {
+      dashboard.notify(pageCopy.rowChangesNotSupported, 'error');
+      await refresh();
+      return;
+    }
+
+    if (!['edit', 'paste', 'cut', 'delete', 'fill-down', 'fill-right'].includes(event.action)) {
+      dashboard.notify(pageCopy.rowChangesNotSupported, 'error');
+      await refresh();
+      return;
+    }
+
+    savingChanges = true;
+    try {
+      for (const changedRow of event.changedRows) {
+        const id = textValue(changedRow.id);
+        const original = rows.find((row) => textValue(row.id) === id);
+        if (!id || !original) throw new Error('Cannot save a record without a valid ID.');
+
+        for (const column of gridColumns) {
+          if (column.readonly || !column.id) continue;
+          const value = changedRow[column.id];
+          if (Object.is(original[column.id], value)) continue;
+          await updateResourceCell(resource, id, column.id, value);
+        }
+      }
+      await refresh();
+    } catch (reason) {
+      dashboard.notify(reason instanceof Error ? reason.message : 'Could not save this change.', 'error');
+      await refresh();
+    } finally {
+      savingChanges = false;
+    }
   }
 
   async function refresh(): Promise<void> {
@@ -244,12 +292,13 @@
       rowIdKey="id"
       height="min(64vh, 620px)"
       rtl={dashboard.state.locale.current === 'ar'}
-      readonly
-      toolbar={false}
+      readonly={!hasEditableColumns || savingChanges}
       showSearch={false}
       showFilterButton={false}
-      showExportButton={false}
-      {formatCellValue}
+      allowRowMutation={false}
+      onbeforeedit={() => !savingChanges}
+      onrowschange={handleGridRowsChange}
+      formatCellValue={formatGridCell}
     />
   </div>
 {/if}

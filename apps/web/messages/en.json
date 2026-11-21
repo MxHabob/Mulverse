@@ -254,6 +254,7 @@
 	"dashboard_record": "record",
 	"dashboard_records": "records",
 	"dashboard_status_unknown": "Unknown",
+	"dashboard_grid_row_changes_not_supported": "This table does not support that change.",
 	"dashboard_retry": "Retry",
 	"dashboard_try_again": "Try again",
 	"dashboard_customers_intro": "Organizations connected to your applications.",

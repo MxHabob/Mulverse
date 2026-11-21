@@ -17,6 +17,7 @@
       "dependencies": {
         "@lucide/svelte": "^1.70.0",
         "@mulverse/sdk": "workspace:*",
+        "@mulverse/svelte-grid": "workspace:*",
         "@mulverse/ui": "workspace:*",
         "@sveltejs/kit": "^3.0.0",
         "svelte": "^5.57.2",
@@ -113,6 +114,17 @@
         "@mulverse/tsconfig": "workspace:*",
         "@types/node": "^22.0.0",
         "typescript": "^5.7.0",
+      },
+    },
+    "packages/svelte-grid": {
+      "name": "@mulverse/svelte-grid",
+      "version": "2.0.0",
+      "dependencies": {
+        "@lucide/svelte": "^1.70.0",
+        "@mulverse/ui": "workspace:*",
+      },
+      "peerDependencies": {
+        "svelte": "^5.0.0",
       },
     },
     "packages/tsconfig": {
@@ -313,6 +325,8 @@
     "@mulverse/location": ["@mulverse/location@workspace:packages/location"],
 
     "@mulverse/sdk": ["@mulverse/sdk@workspace:packages/sdk"],
+
+    "@mulverse/svelte-grid": ["@mulverse/svelte-grid@workspace:packages/svelte-grid"],
 
     "@mulverse/tsconfig": ["@mulverse/tsconfig@workspace:packages/tsconfig"],
 
