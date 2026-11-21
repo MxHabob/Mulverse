@@ -110,6 +110,29 @@ mod tests {
         assert_eq!(serialized["valid_from"], "2026-10-10T00:53:49.435Z");
         assert_eq!(serialized["valid_until"], "2026-10-10T00:53:49.435Z");
     }
+
+    #[test]
+    fn optional_entitlement_values_preserve_boolean_payload_compatibility() {
+        let boolean = EntitlementGrant {
+            key: "feature".to_owned(),
+            granted: true,
+            value: None,
+        };
+        assert_eq!(
+            serde_json::to_value(boolean).expect("grant should serialize"),
+            serde_json::json!({ "key": "feature", "granted": true })
+        );
+
+        let tier = EntitlementGrant {
+            key: "plan_tier".to_owned(),
+            granted: true,
+            value: Some("enterprise".to_owned()),
+        };
+        assert_eq!(
+            serde_json::to_value(tier).expect("grant should serialize")["value"],
+            "enterprise"
+        );
+    }
 }
 
 // ─── Value Objects ───────────────────────────────────────────────────────────
