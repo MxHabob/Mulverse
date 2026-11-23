@@ -236,6 +236,14 @@ export const createCustomerSchema = z.object({
 
 export type CreateCustomerFormValues = z.infer<typeof createCustomerSchema>;
 
+export const updateCustomerSchema = z.object({
+  name: z.string().trim().min(2, 'Customer name is required'),
+  slug: z.string().trim().min(2, 'Slug is required').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric and hyphens'),
+  status: z.enum(['active', 'suspended', 'terminated'] as const),
+});
+
+export type UpdateCustomerFormValues = z.infer<typeof updateCustomerSchema>;
+
 export const createEntityFormSchema = z.object({
   kind: z.enum(['applications', 'customers'] as const),
   name: z.string(),

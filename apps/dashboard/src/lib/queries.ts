@@ -710,6 +710,10 @@ async function createCustomerRecord(input: { name: string; slug: string }): Prom
   return unwrap(createCustomer({ body: input }), 'Could not create customer.');
 }
 
+async function updateCustomerRecord(id: string, input: { name: string; slug: string; status: 'active' | 'suspended' | 'terminated' }): Promise<Customer> {
+  return unwrap(updateCustomer({ path: { id }, body: input }), 'Could not update customer.');
+}
+
 async function createDepartmentRecord(input: CreateDepartmentRequest): Promise<Department> {
   return unwrap(createCompanyDepartment({ body: input }), 'Could not create department.');
 }
@@ -940,6 +944,14 @@ export function createApplicationMutationOptions(queryClient: QueryClient) {
 export function createCustomerMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: createCustomerRecord,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
+  };
+}
+
+export function updateCustomerMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: { name: string; slug: string; status: 'active' | 'suspended' | 'terminated' } }) =>
+      updateCustomerRecord(id, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
   };
 }

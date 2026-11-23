@@ -24,6 +24,7 @@
     updateTrialCustomerMutationOptions,
     updateTrialStatusMutationOptions,
     updateResourceCellMutationOptions,
+    updateCustomerMutationOptions,
     planDetailsQueryOptions,
     suspendLicenseMutationOptions,
     revokeLicenseMutationOptions,
@@ -44,6 +45,8 @@
   import TrialEditSheet from '#lib/features/resources/trial-edit-sheet.svelte';
   import LicenseEditSheet from '#lib/features/resources/license-edit-sheet.svelte';
   import ReleaseArtifactsSheet from '#lib/features/resources/release-artifacts-sheet.svelte';
+  import CustomerEditSheet from '#lib/features/resources/customer-edit-sheet.svelte';
+  import type { UpdateCustomerFormValues } from '#lib/schemas.js';
 
   type Column = {
     key: string;
@@ -148,6 +151,9 @@
   let licenseEditSheetOpen = $state(false);
   let releaseArtifactsTarget = $state<{ id: string; version: string } | null>(null);
   let releaseArtifactsOpen = $state(false);
+  let customerEditTarget = $state<{ id: string; name: string; slug: string; status: string } | null>(null);
+  let customerEditOpen = $state(false);
+  const updateCustomerMutation = createMutation(() => updateCustomerMutationOptions(queryClient));
   const deletePending = $derived(
     deleteCustomerMutation.isPending || deletePlanMutation.isPending || deleteUserMutation.isPending,
   );
@@ -312,6 +318,11 @@
             icon: 'Shield',
             label: m.dashboard_customer_access(),
             variant: 'ghost' as const,
+          }, {
+            id: 'edit',
+            icon: 'Pencil',
+            label: 'Edit customer',
+            variant: 'ghost' as const,
           }] : []),
           ...(resource === 'plans' ? [{
             id: 'edit',
@@ -382,6 +393,16 @@
       void goto(`/customers/${encodeURIComponent(id)}/access`);
       return;
     }
+    if (resource === 'customers' && !applicationId && event.actionId === 'edit') {
+      customerEditTarget = {
+        id,
+        name: textValue(event.row.name),
+        slug: textValue(event.row.slug),
+        status: textValue(event.row.status),
+      };
+      customerEditOpen = true;
+      return;
+    }
     if (resource === 'releases') {
       if (event.actionId === 'artifacts') {
         releaseArtifactsTarget = { id, version: textValue(event.row.version) };
@@ -437,6 +458,10 @@
     deleteTarget = { id, name: name || id, resource: deletableResource };
     deleteError = '';
     deleteDialogOpen = true;
+  }
+
+  async function updateCustomer(id: string, values: UpdateCustomerFormValues): Promise<void> {
+    await updateCustomerMutation.mutateAsync({ id, input: values });
   }
 
   async function confirmDelete(): Promise<void> {
@@ -814,6 +839,18 @@
     onClose={() => {
       releaseArtifactsOpen = false;
       releaseArtifactsTarget = null;
+    }}
+  />
+{/if}
+
+{#if customerEditTarget}
+  <CustomerEditSheet
+    bind:open={customerEditOpen}
+    customer={customerEditTarget}
+    onSubmit={updateCustomer}
+    onClose={() => {
+      customerEditOpen = false;
+      customerEditTarget = null;
     }}
   />
 {/if}
