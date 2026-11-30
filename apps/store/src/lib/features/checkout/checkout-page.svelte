@@ -58,7 +58,7 @@ function localized(value: Parameters<typeof getText>[0]): string {
 <div class="min-h-screen bg-transparent text-foreground" lang={locale} dir={getStoreDirection(locale)}>
 	<StoreHeader />
 
-	<main class="store-page-main">
+	<main id="main-content" class="store-page-main">
 		<div class="mx-auto max-w-3xl space-y-6">
 			<div>
 				<p class="text-sm font-medium text-primary">{m.checkout_payment_heading()}</p>

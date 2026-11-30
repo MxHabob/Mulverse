@@ -4,6 +4,7 @@ import { prefersReducedMotion } from "@mulverse/ui";
 import { InteractionProvider } from "@mulverse/ui/interactions";
 import { onMount } from "svelte";
 import Background from "#lib/components/graphics/background.svelte";
+import FluidField from "#lib/components/graphics/fluid-field.svelte";
 import { m } from "#lib/paraglide/messages.js";
 import "../app.css";
 import type { LayoutProps } from "./$types";
@@ -55,7 +56,12 @@ onMount(() => {
 
 <InteractionProvider>
 	{#if isDark}
-		<Background />
+		<div class="store-background-layer" aria-hidden="true">
+			<Background />
+		</div>
+		<div class="store-effects-layer">
+			<FluidField />
+		</div>
 	{/if}
 	<div class="store-content">
 		{@render children()}

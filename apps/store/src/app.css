@@ -34,10 +34,40 @@ body::-webkit-scrollbar {
   overscroll-behavior: contain;
 }
 
+.store-background-layer {
+  position: fixed;
+  z-index: var(--z-index-background);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.store-background-layer::before {
+  position: fixed;
+  z-index: var(--z-index-noise);
+  top: 0;
+  inset-inline-start: 0;
+  width: calc(100% + 20rem);
+  height: calc(100% + 20rem);
+  background-image: url("/other/noise.png");
+  content: "";
+  opacity: 0.65;
+  pointer-events: none;
+  animation: noise 1s steps(2) infinite;
+}
+
 .store-content {
   position: relative;
   z-index: var(--z-index-content);
   min-height: 100vh;
+}
+
+.store-effects-layer {
+  position: fixed;
+  z-index: var(--z-index-page);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .store-page-main {
@@ -46,4 +76,26 @@ body::-webkit-scrollbar {
   margin-inline: auto;
   padding-top: clamp(7.5rem, 9vw, 9rem);
   padding-bottom: calc(var(--layout-column-gap) * 2);
+}
+
+@keyframes noise {
+  0% {
+    transform: translate(0, 0);
+  }
+
+  25% {
+    transform: translate(-2%, 1%);
+  }
+
+  50% {
+    transform: translate(1%, -2%);
+  }
+
+  75% {
+    transform: translate(-1%, 2%);
+  }
+
+  100% {
+    transform: translate(0, 0);
+  }
 }

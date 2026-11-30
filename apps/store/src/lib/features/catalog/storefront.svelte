@@ -145,7 +145,7 @@ function openCheckout(app: App, subscriptionId: string): void {
 <div class="min-h-screen bg-transparent text-foreground" lang={locale} dir={getStoreDirection(locale)}>
 	<StoreHeader />
 
-	<main class="store-page-main pb-16">
+	<main id="main-content" class="store-page-main pb-16">
 		<section class="mx-auto max-w-3xl text-center !p-0">
 			<h1 class="text-3xl font-semibold tracking-tight sm:text-5xl">{m.store_heading()}</h1>
 		</section>

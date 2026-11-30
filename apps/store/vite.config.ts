@@ -11,6 +11,9 @@ export default defineConfig({
       compilerOptions: {
         runes: true,
       },
+      files: {
+        assets: "../../content/src/products/assets",
+      },
       adapter: adapter(),
     }),
     paraglideVitePlugin({
