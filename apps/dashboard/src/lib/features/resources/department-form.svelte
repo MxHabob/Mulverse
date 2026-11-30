@@ -30,7 +30,7 @@
         await onSubmit(createDepartmentSchema.parse(value));
         onCancel();
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not create department.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));
@@ -47,14 +47,14 @@
     {#if submitError}<p class="m-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{submitError}</p>{/if}
     <form.Field name="name">
       {#snippet children(field)}
-        <FormField label="Department name" id="department-name" error={getFieldError(field.state.meta.errors)}>
+        <FormField label={m.dashboard_department_name()} id="department-name" error={getFieldError(field.state.meta.errors)}>
           <Input id="department-name" required minlength={2} autofocus value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
         </FormField>
       {/snippet}
     </form.Field>
     <form.Field name="code">
       {#snippet children(field)}
-        <FormField label="Department code" id="department-code" error={getFieldError(field.state.meta.errors)}>
+        <FormField label={m.dashboard_department_code()} id="department-code" error={getFieldError(field.state.meta.errors)}>
           <Input id="department-code" required minlength={2} value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
         </FormField>
       {/snippet}
@@ -69,6 +69,6 @@
   </div>
   <SheetFooter class="shrink-0 flex-row items-center justify-end gap-2 border-t border-border bg-popover px-4 py-3">
     <Button type="button" variant="outline" onclick={onCancel}>{m.dashboard_cancel()}</Button>
-    <Button type="submit" form="create-department-form" loading={form.state.isSubmitting} loadingLabel="Creating department">Create department</Button>
+    <Button type="submit" form="create-department-form" loading={form.state.isSubmitting} loadingLabel={m.dashboard_creating_department()}>{m.dashboard_create_department()}</Button>
   </SheetFooter>
 </form>

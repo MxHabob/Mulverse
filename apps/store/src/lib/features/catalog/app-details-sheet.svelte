@@ -38,7 +38,7 @@ function localized(value: Parameters<typeof getText>[0]): string {
 </script>
 
 <Sheet bind:open>
-  <SheetContent side="end" class="max-w-xl overflow-hidden p-0" showCloseButton={false}>
+  <SheetContent side="start" class="max-w-xl overflow-hidden p-0" showCloseButton={false}>
     {#if app}
       <div class="flex h-full min-h-0 flex-col">
         <div class="relative h-40 shrink-0 bg-muted/50">
@@ -62,7 +62,7 @@ function localized(value: Parameters<typeof getText>[0]): string {
           </div>
           <SheetClose
             class="absolute end-4 top-4 grid size-9 place-items-center rounded-full border border-border/70 bg-background/90 shadow-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={m.store_close_details()}
+            aria-label={m.store_close_details({}, { locale })}
           >
             <svg
               viewBox="0 0 24 24"
@@ -78,7 +78,7 @@ function localized(value: Parameters<typeof getText>[0]): string {
           </SheetClose>
         </div>
 
-        <SheetHeader class="gap-3 border-b border-border/70 px-5 py-5 text-end">
+        <SheetHeader class="gap-3 border-b border-border/70 px-5 py-5 text-start">
           <div>
             <SheetTitle class="text-start">{localized(app.name)}</SheetTitle>
             <SheetDescription class="mt-1 text-start">
@@ -86,7 +86,7 @@ function localized(value: Parameters<typeof getText>[0]): string {
             </SheetDescription>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">{m.store_demo_badge()}</Badge>
+            <Badge variant="outline">            {m.store_demo_badge({}, { locale })}</Badge>
             {#if category}
               <Badge variant="secondary">{localized(category.name)}</Badge>
             {/if}
@@ -103,10 +103,10 @@ function localized(value: Parameters<typeof getText>[0]): string {
 
           <section class="!p-0" aria-labelledby="store-offers-heading">
             <h2 id="store-offers-heading" class="text-lg font-semibold">
-              {m.store_offers_heading()}
+              {m.store_offers_heading({}, { locale })}
             </h2>
             <p class="mt-1 text-xs leading-5 text-muted-foreground">
-              {m.store_demo_notice()}
+              {m.store_demo_notice({}, { locale })}
             </p>
 
             {#if app.subscriptions.length}
@@ -122,7 +122,7 @@ function localized(value: Parameters<typeof getText>[0]): string {
               </div>
             {:else}
               <p class="mt-3 rounded-md border border-border/70 p-4 text-sm text-muted-foreground">
-                {m.store_no_offers_description()}
+                {m.store_no_offers_description({}, { locale })}
               </p>
             {/if}
           </section>

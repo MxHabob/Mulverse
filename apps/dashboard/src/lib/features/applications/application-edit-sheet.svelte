@@ -19,7 +19,7 @@
 <Sheet bind:open>
   <SheetContent side="end" class="flex max-w-xl flex-col gap-0 p-0" showCloseButton={false}>
     <SheetHeader class="shrink-0 flex-row items-center justify-between border-b border-border px-4 py-3">
-      <SheetTitle class="text-base font-semibold">Edit application</SheetTitle>
+      <SheetTitle class="text-base font-semibold">{m.dashboard_edit_application()}</SheetTitle>
       <Button variant="ghost" size="icon" aria-label={m.dashboard_close_dialog()} onclick={onClose}><X size={15} /></Button>
     </SheetHeader>
     {#if open}<ApplicationEditForm {initialValues} {onSubmit} onCancel={onClose} />{/if}

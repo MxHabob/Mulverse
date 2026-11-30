@@ -75,9 +75,9 @@
   }
 
   async function saveApplication(values: UpdateApplicationFormValues): Promise<void> {
-    if (!editTarget) throw new Error('Select an application to update.');
+    if (!editTarget) throw new Error(m.dashboard_edit_application_selected());
     await updateApplicationMutation.mutateAsync({ id: editTarget.id, input: values });
-    dashboard.notify('Application updated.', 'success');
+    dashboard.notify(m.dashboard_application_updated(), 'success');
     editSheetOpen = false;
     editTarget = null;
   }
@@ -87,12 +87,12 @@
     deleteError = '';
     try {
       await deleteApplicationMutation.mutateAsync(deleteTarget.id);
-      dashboard.notify('Application deleted.', 'success');
+      dashboard.notify(m.dashboard_application_deleted(), 'success');
       deleteDialogOpen = false;
       deleteTarget = null;
       await load();
     } catch (reason) {
-      deleteError = reason instanceof Error ? reason.message : 'Could not delete application.';
+      deleteError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
     }
   }
 </script>
@@ -153,9 +153,9 @@
 
 <ResourceDeleteDialog
   bind:open={deleteDialogOpen}
-  title="Delete application?"
-  description={deleteTarget ? `${deleteTarget.name} and its related records will be permanently deleted.` : ''}
-  confirmLabel="Delete application"
+  title={m.dashboard_delete_application_title()}
+  description={deleteTarget ? m.dashboard_delete_application_description({ name: deleteTarget.name }) : ''}
+  confirmLabel={m.dashboard_delete_application()}
   pending={deleteApplicationMutation.isPending}
   error={deleteError}
   onConfirm={() => void deleteApplication()}

@@ -18,6 +18,14 @@
     labs.locale.current;
     return m.lab_nav_contact();
   });
+  const followMulverseLabel = $derived.by(() => {
+    labs.locale.current;
+    return m.footer_follow_mulverse();
+  });
+  const contactPrompt = $derived.by(() => {
+    labs.locale.current;
+    return m.lab_contact_prompt();
+  });
   const experiments = $derived.by(() => {
     labs.locale.current;
     return [m.lab_playground(), m.lab_research_collection(), m.lab_experiments()];
@@ -44,7 +52,7 @@
       </h2>
     </section>
 
-    <nav aria-label={m.footer_follow_mulverse()}>
+    <nav aria-label={followMulverseLabel}>
       <p class="mb-5 text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
         {followLabel}
       </p>
@@ -68,7 +76,7 @@
       <p class="mb-5 text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
         {contactLabel}
       </p>
-      <h2 id="about-footer-contact" class="sr-only">{m.lab_contact_prompt()}</h2>
+      <h2 id="about-footer-contact" class="sr-only">{contactPrompt}</h2>
       <a
         class="text-lg leading-tight font-normal uppercase transition-opacity hover:opacity-65 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-4"
         href="mailto:hello@mulverse.com"

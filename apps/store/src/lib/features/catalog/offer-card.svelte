@@ -23,9 +23,9 @@ function localized(value: Parameters<typeof getText>[0]): string {
 }
 
 function statusLabel(status: Subscription["status"]): string {
-  if (status === "active") return m.store_available();
-  if (status === "coming-soon") return m.store_coming_soon();
-  return m.store_unavailable();
+  if (status === "active") return m.store_available({}, { locale });
+  if (status === "coming-soon") return m.store_coming_soon({}, { locale });
+  return m.store_unavailable({}, { locale });
 }
 </script>
 
@@ -47,7 +47,7 @@ function statusLabel(status: Subscription["status"]): string {
 
     {#if offer.details}
       <details class="border-t border-border/70 pt-3 text-sm">
-        <summary class="cursor-pointer font-medium">{m.store_offer_details()}</summary>
+        <summary class="cursor-pointer font-medium">{m.store_offer_details({}, { locale })}</summary>
         <MarkdownContent content={offer.details} {locale} className="mt-2" />
       </details>
     {/if}
@@ -56,11 +56,11 @@ function statusLabel(status: Subscription["status"]): string {
       <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {#if formatStoreDuration(offer.duration, locale)}
           <span>
-            {m.checkout_duration()}: {formatStoreDuration(offer.duration, locale)}
+            {m.checkout_duration({}, { locale })}: {formatStoreDuration(offer.duration, locale)}
           </span>
         {/if}
         <span class="font-semibold">
-          {formatStorePrice(offer.price, locale) ?? m.store_offer_unavailable()}
+          {formatStorePrice(offer.price, locale) ?? m.store_offer_unavailable({}, { locale })}
         </span>
         {#if offer.compareAtPrice}
           <span class="text-muted-foreground line-through">
@@ -77,11 +77,11 @@ function statusLabel(status: Subscription["status"]): string {
         }
         onclick={onRequest}
       >
-        {m.store_request_offer()}
+        {m.store_request_offer({}, { locale })}
       </Button>
     </div>
     {#if appStatus !== "active" || offer.status !== "active"}
-      <p class="text-xs text-muted-foreground">{m.store_offer_unavailable()}</p>
+      <p class="text-xs text-muted-foreground">{m.store_offer_unavailable({}, { locale })}</p>
     {/if}
   </CardContent>
 </Card>

@@ -28,7 +28,7 @@
         const parsed = schema.parse(value);
         await onSubmit(parsed.status);
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not update trial status.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));
@@ -41,7 +41,7 @@
 }}>
   <form.Field name="status">
     {#snippet children(field)}
-      <FormField label="Trial status" id="trial-status" error={getFieldError(field.state.meta.errors)}>
+      <FormField label={m.dashboard_trial_status()} id="trial-status" error={getFieldError(field.state.meta.errors)}>
         <Select type="single" value={field.state.value} items={[
           { value: 'active', label: m.dashboard_active() },
           { value: 'revoked', label: m.dashboard_revoked() },
@@ -58,5 +58,5 @@
     {/snippet}
   </form.Field>
   {#if submitError}<p class="m-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{submitError}</p>{/if}
-  <div class="flex justify-end"><Button type="submit" variant="outline" loading={form.state.isSubmitting} loadingLabel="Updating status">Update status</Button></div>
+  <div class="flex justify-end"><Button type="submit" variant="outline" loading={form.state.isSubmitting} loadingLabel={m.dashboard_updating_status()}>{m.dashboard_update_status()}</Button></div>
 </form>

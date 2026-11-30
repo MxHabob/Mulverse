@@ -35,7 +35,7 @@
 <Sheet bind:open>
   <SheetContent side="end" class="flex max-w-xl flex-col gap-0 p-0" showCloseButton={false}>
     <SheetHeader class="shrink-0 flex-row items-center justify-between border-b border-border px-4 py-3">
-      <SheetTitle class="text-base font-semibold">Edit trial</SheetTitle>
+      <SheetTitle class="text-base font-semibold">{m.dashboard_edit_trial()}</SheetTitle>
       <Button variant="ghost" size="icon" aria-label={m.dashboard_close_dialog()} onclick={onClose}><X size={15} /></Button>
     </SheetHeader>
     {#if open}
@@ -43,7 +43,7 @@
         <TrialStatusForm {status} onSubmit={onUpdateStatus} />
         <div class="border-t border-border pt-5">
           {#if customersLoading}
-            <div class="grid gap-2" aria-label="Loading customers" aria-busy="true">
+            <div class="grid gap-2" aria-label={m.dashboard_loading_customers()} aria-busy="true">
               <div class="h-4 w-24 animate-pulse rounded bg-muted"></div>
               <div class="h-9 animate-pulse rounded-md border border-border bg-muted"></div>
             </div>

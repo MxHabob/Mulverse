@@ -35,7 +35,7 @@
         await onSubmit(createLimitSchema.parse(value));
         onCancel();
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not create limit.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));

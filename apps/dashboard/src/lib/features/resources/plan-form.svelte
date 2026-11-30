@@ -64,9 +64,7 @@
         await onSubmit(parsed);
         onCancel();
       } catch (reason) {
-        submitError = reason instanceof Error
-          ? reason.message
-          : mode === 'edit' ? 'Could not update plan.' : 'Could not create plan.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));

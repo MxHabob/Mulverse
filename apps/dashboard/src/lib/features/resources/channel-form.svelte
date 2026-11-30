@@ -35,7 +35,7 @@
         await onSubmit(createChannelSchema.parse(value));
         onCancel();
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not create channel.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));
@@ -86,6 +86,6 @@
   </div>
   <SheetFooter class="shrink-0 flex-row items-center justify-end gap-2 border-t border-border bg-popover px-4 py-3">
     <Button type="button" variant="outline" onclick={onCancel}>{m.dashboard_cancel()}</Button>
-    <Button type="submit" form="create-channel-form" loading={form.state.isSubmitting} loadingLabel="Creating channel">Create channel</Button>
+    <Button type="submit" form="create-channel-form" loading={form.state.isSubmitting} loadingLabel={m.dashboard_creating_channel()}>{m.dashboard_create_channel()}</Button>
   </SheetFooter>
 </form>

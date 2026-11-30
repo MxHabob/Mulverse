@@ -20,9 +20,25 @@
     labs.locale.current;
     return m.lab_newsletter_popup_title();
   });
+  const closeLabel = $derived.by(() => {
+    labs.locale.current;
+    return m.lab_close_panel();
+  });
   const note = $derived.by(() => {
     labs.locale.current;
     return m.lab_newsletter_popup_note();
+  });
+  const emailPlaceholder = $derived.by(() => {
+    labs.locale.current;
+    return m.footer_newsletter_placeholder();
+  });
+  const emailLabel = $derived.by(() => {
+    labs.locale.current;
+    return m.footer_newsletter_email_aria();
+  });
+  const submitLabel = $derived.by(() => {
+    labs.locale.current;
+    return m.footer_newsletter_submit_aria();
   });
   const status = $derived.by(() => {
     labs.locale.current;
@@ -37,7 +53,7 @@
 
 {#if visible}
   <section
-  class="fixed bottom-[11.3vh] left-1/2 z-[80] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 max-[600px]:bottom-6"
+  class="fixed bottom-[11.3vh] start-1/2 z-[80] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 rtl:translate-x-1/2 max-[600px]:bottom-6"
     aria-labelledby="lab-newsletter-title"
   >
     <div
@@ -50,7 +66,7 @@
         size="icon"
         class="absolute top-4 end-4 h-8 w-8 border-0 bg-transparent p-0 text-2xl font-light text-black hover:bg-black/5"
         type="button"
-        aria-label={m.lab_close_panel()}
+        aria-label={closeLabel}
         onclick={onClose}
       >
         ×
@@ -66,8 +82,8 @@
           class="!h-full !min-w-0 !border-0 !bg-transparent px-3 text-lg text-white !shadow-none !outline-none placeholder:text-white/60 focus:!shadow-none focus:!outline-none focus-visible:!shadow-none focus-visible:!outline-none max-[600px]:text-base"
           bind:value={email}
           type="email"
-          placeholder={m.footer_newsletter_placeholder()}
-          aria-label={m.footer_newsletter_email_aria()}
+          placeholder={emailPlaceholder}
+          aria-label={emailLabel}
           aria-describedby="lab-newsletter-status"
           autocomplete="email"
           required
@@ -78,7 +94,7 @@
           type="submit"
           variant="ghost"
           size="icon-lg"
-          aria-label={m.footer_newsletter_submit_aria()}
+          aria-label={submitLabel}
         >
           {#if email.length > 0}
             <svg

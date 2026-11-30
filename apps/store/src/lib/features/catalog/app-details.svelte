@@ -14,7 +14,7 @@ let { details, locale }: Props = $props();
 
 <section class="!p-0" aria-labelledby="store-app-details-heading">
   <h2 id="store-app-details-heading" class="text-sm font-semibold">
-    {m.store_app_details()}
+    {m.store_app_details({}, { locale })}
   </h2>
   <MarkdownContent content={details} {locale} className="mt-2" />
 </section>

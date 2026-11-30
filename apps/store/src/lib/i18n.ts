@@ -4,8 +4,10 @@ export type StoreLocale = (typeof locales)[number];
 export type StoreDirection = 'ltr' | 'rtl';
 export const STORE_LOCALE_CHANGE_EVENT = 'mulverse-store-locale-change';
 
+let activeLocale: StoreLocale | undefined;
+
 export function getStoreLocale(): StoreLocale {
-	return getLocale();
+	return activeLocale ?? getLocale();
 }
 
 export function getStoreDirection(locale: StoreLocale = getStoreLocale()): StoreDirection {
@@ -13,6 +15,7 @@ export function getStoreDirection(locale: StoreLocale = getStoreLocale()): Store
 }
 
 export function setStoreLocale(locale: StoreLocale): void {
+	activeLocale = locale;
 	setLocale(locale, { reload: false });
 
 	if (typeof document !== 'undefined') {

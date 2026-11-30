@@ -8,6 +8,7 @@
     DialogHeader,
     DialogTitle,
   } from '@mulverse/ui/components/ui/dialog';
+  import { m } from '#lib/paraglide/messages.js';
 
   type Props = {
     open?: boolean;
@@ -40,8 +41,8 @@
     </DialogHeader>
     {#if error}<p class="mb-4 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{error}</p>{/if}
     <DialogFooter class="flex-row justify-end gap-2">
-      <Button type="button" variant="outline" disabled={pending} onclick={onClose}>Cancel</Button>
-      <Button type="button" variant="destructive" loading={pending} loadingLabel="Working…" onclick={onConfirm}>{confirmLabel}</Button>
+      <Button type="button" variant="outline" disabled={pending} onclick={onClose}>{m.dashboard_cancel()}</Button>
+      <Button type="button" variant="destructive" loading={pending} loadingLabel={m.dashboard_working()} onclick={onConfirm}>{confirmLabel}</Button>
     </DialogFooter>
   </DialogContent>
 </Dialog>

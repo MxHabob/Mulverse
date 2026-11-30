@@ -199,13 +199,13 @@
 			<div class="footer-contact-groups">
 				<div class="footer-contact-group">
 					<h2>{m.footer_general_enquiries()}</h2>
-					<Link class="footer-contact-link" variant="secondary" href="mailto:hello@mulverse.com" aria-label={m.footer_general_email_aria()}>
+					<Link class="footer-contact-link" variant="secondary" href="mailto:hello@mulverse.com" aria-label={m.footer_general_email_aria()} dir="ltr">
 						hello@mulverse.com
 					</Link>
 				</div>
 				<div class="footer-contact-group">
 					<h2>{m.footer_new_business()}</h2>
-					<Link class="footer-contact-link" variant="secondary" href="mailto:business@mulverse.com" aria-label={m.footer_business_email_aria()}>
+					<Link class="footer-contact-link" variant="secondary" href="mailto:business@mulverse.com" aria-label={m.footer_business_email_aria()} dir="ltr">
 						business@mulverse.com
 					</Link>
 				</div>
@@ -219,6 +219,7 @@
 					id="footer-newsletter-email"
 					name="email"
 					type="email"
+					dir="ltr"
 					autocomplete="email"
 					placeholder={m.footer_newsletter_placeholder()}
 					aria-label={m.footer_newsletter_email_aria()}
@@ -485,6 +486,11 @@
 		font-size: var(--text-body);
 		padding: 0;
 		box-shadow: none;
+		text-align: start;
+	}
+
+	:global(html[dir='rtl']) .newsletter-form :global(.newsletter-input) {
+		text-align: end;
 	}
 
 	.newsletter-form :global(.newsletter-input:focus-visible) {

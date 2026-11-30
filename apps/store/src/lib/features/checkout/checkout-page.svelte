@@ -52,7 +52,7 @@ function localized(value: Parameters<typeof getText>[0]): string {
 </script>
 
 <svelte:head>
-	<title>{m.checkout_title()} — {m.store_title()}</title>
+	<title>{m.checkout_title({}, { locale })} — {m.store_title({}, { locale })}</title>
 </svelte:head>
 
 <div class="min-h-screen bg-transparent text-foreground" lang={locale} dir={getStoreDirection(locale)}>
@@ -61,15 +61,15 @@ function localized(value: Parameters<typeof getText>[0]): string {
 	<main id="main-content" class="store-page-main">
 		<div class="mx-auto max-w-3xl space-y-6">
 			<div>
-				<p class="text-sm font-medium text-primary">{m.checkout_payment_heading()}</p>
-				<h1 class="mt-2 text-3xl font-semibold tracking-tight">{m.checkout_title()}</h1>
-				<p class="mt-3 text-muted-foreground">{m.checkout_description()}</p>
+				<p class="text-sm font-medium text-primary">{m.checkout_payment_heading({}, { locale })}</p>
+				<h1 class="mt-2 text-3xl font-semibold tracking-tight">{m.checkout_title({}, { locale })}</h1>
+				<p class="mt-3 text-muted-foreground">{m.checkout_description({}, { locale })}</p>
 			</div>
 
 			{#if subscriptionIsAvailable && app && subscription}
 				<Card>
 					<CardHeader>
-						<CardTitle>{m.checkout_summary_heading()}</CardTitle>
+						<CardTitle>{m.checkout_summary_heading({}, { locale })}</CardTitle>
 						<CardDescription>{localized(app.name)}</CardDescription>
 					</CardHeader>
 					<CardContent class="space-y-4">
@@ -83,21 +83,21 @@ function localized(value: Parameters<typeof getText>[0]): string {
 								{/if}
 							</div>
 							<div class="flex flex-wrap items-center gap-2">
-								<Badge variant="outline">{m.store_demo_badge()}</Badge>
-								<Badge>{m.store_available()}</Badge>
+								<Badge variant="outline">{m.store_demo_badge({}, { locale })}</Badge>
+								<Badge>{m.store_available({}, { locale })}</Badge>
 							</div>
 						</div>
 						<dl class="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
 							{#if formatStoreDuration(subscription.duration, locale)}
 								<div>
-									<dt class="text-sm text-muted-foreground">{m.checkout_duration()}</dt>
+									<dt class="text-sm text-muted-foreground">{m.checkout_duration({}, { locale })}</dt>
 									<dd class="mt-1 font-medium">
 										{formatStoreDuration(subscription.duration, locale)}
 									</dd>
 								</div>
 							{/if}
 							<div>
-								<dt class="text-sm text-muted-foreground">{m.checkout_price()}</dt>
+								<dt class="text-sm text-muted-foreground">{m.checkout_price({}, { locale })}</dt>
 								<dd class="mt-1 font-semibold">
 									{formatStorePrice(subscription.price, locale)}
 								</dd>
@@ -108,20 +108,20 @@ function localized(value: Parameters<typeof getText>[0]): string {
 
 				<Card>
 					<CardHeader>
-						<CardTitle>{m.checkout_payment_unavailable_title()}</CardTitle>
-						<CardDescription>{m.checkout_payment_unavailable_description()}</CardDescription>
+						<CardTitle>{m.checkout_payment_unavailable_title({}, { locale })}</CardTitle>
+						<CardDescription>{m.checkout_payment_unavailable_description({}, { locale })}</CardDescription>
 					</CardHeader>
 				</Card>
 			{:else}
 				<Card>
 					<CardHeader>
-						<CardTitle>{m.checkout_offer_missing()}</CardTitle>
-						<CardDescription>{m.checkout_payment_unavailable_description()}</CardDescription>
+						<CardTitle>{m.checkout_offer_missing({}, { locale })}</CardTitle>
+						<CardDescription>{m.checkout_payment_unavailable_description({}, { locale })}</CardDescription>
 					</CardHeader>
 				</Card>
 			{/if}
 
-			<Button variant="outline" onclick={() => goto('/')}>{m.checkout_back_to_store()}</Button>
+			<Button variant="outline" onclick={() => goto('/')}>{m.checkout_back_to_store({}, { locale })}</Button>
 		</div>
 	</main>
 </div>

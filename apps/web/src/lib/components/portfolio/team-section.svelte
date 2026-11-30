@@ -4,6 +4,7 @@
 	import { teamMembers } from '@mulverse/content/people';
 	import { prefersReducedMotion } from '@mulverse/ui';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import MagneticNavigationButton from './magnetic-navigation-button.svelte';
 	import TextEncoder from './text-encoder.svelte';
 
@@ -11,6 +12,8 @@
 
 	const rotationDuration = 3000;
 	const progressTicks = Array.from({ length: 12 }, (_, index) => index);
+	const memberNumberFormat = new Intl.NumberFormat(getLocale(), { minimumIntegerDigits: 2 });
+	const indexNumberFormat = new Intl.NumberFormat(getLocale(), { minimumIntegerDigits: 3 });
 	let inlineDirection = $state<-1 | 1>(1);
 	let activeIndex = $state(0);
 	let pointerInside = $state(false);
@@ -31,7 +34,7 @@
 	});
 	const activeMemberName = $derived(
 		activeMember.placeholder
-			? m.team_member_number({ number: String(activeIndex).padStart(2, '0') })
+			? m.team_member_number({ number: memberNumberFormat.format(activeIndex) })
 			: activeMember.name
 	);
 	const activeMemberRole = $derived(
@@ -40,7 +43,7 @@
 
 	const memberMark = $derived(
 		activeMember.placeholder
-			? String(activeIndex).padStart(2, '0')
+			? memberNumberFormat.format(activeIndex)
 			: activeMember.name
 					.split(' ')
 					.map((part) => part[0])
@@ -159,7 +162,7 @@
 	<div class="team-header">
 		<p class="team-index">
 			<span aria-hidden="true">[</span>
-			{String(activeIndex + 1).padStart(3, '0')} / {String(teamMembers.length).padStart(3, '0')}
+			{indexNumberFormat.format(activeIndex + 1)} / {indexNumberFormat.format(teamMembers.length)}
 			<span aria-hidden="true">]</span>
 		</p>
 		<div class="team-progress" aria-hidden="true">

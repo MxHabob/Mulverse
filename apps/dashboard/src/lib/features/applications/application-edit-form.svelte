@@ -29,7 +29,7 @@
         await onSubmit(updateApplicationSchema.parse(value));
         onCancel();
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not update application.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));
@@ -38,6 +38,27 @@
     event.preventDefault();
     event.stopPropagation();
     void form.handleSubmit();
+  }
+
+  function applicationTypeLabel(value: string): string {
+    switch (value) {
+      case 'desktop_application': return m.dashboard_desktop_application();
+      case 'web_application': return m.dashboard_web_application();
+      case 'saa_s': return 'SaaS';
+      case 'api': return 'API';
+      case 'service': return m.dashboard_service();
+      case 'library': return m.dashboard_library();
+      default: return m.dashboard_status_unknown();
+    }
+  }
+
+  function applicationStatusLabel(value: string): string {
+    switch (value) {
+      case 'active': return m.dashboard_active();
+      case 'disabled': return m.dashboard_disabled();
+      case 'archived': return m.dashboard_archived();
+      default: return m.dashboard_status_unknown();
+    }
   }
 </script>
 
@@ -60,25 +81,25 @@
     </form.Field>
     <form.Field name="application_type">
       {#snippet children(field)}
-        <FormField label="Application type" id="application-type" error={getFieldError(field.state.meta.errors)}>
+        <FormField label={m.dashboard_application_type()} id="application-type" error={getFieldError(field.state.meta.errors)}>
           <Select type="single" value={field.state.value} items={[
-            { value: 'desktop_application', label: 'Desktop application' },
+            { value: 'desktop_application', label: m.dashboard_desktop_application() },
             { value: 'web_application', label: m.dashboard_web_application() },
             { value: 'saa_s', label: 'SaaS' },
             { value: 'api', label: 'API' },
-            { value: 'service', label: 'Service' },
-            { value: 'library', label: 'Library' },
+            { value: 'service', label: m.dashboard_service() },
+            { value: 'library', label: m.dashboard_library() },
           ]} onValueChange={(value) => {
             if (value === 'desktop_application' || value === 'web_application' || value === 'saa_s' || value === 'api' || value === 'service' || value === 'library') field.handleChange(value);
           }}>
-            <SelectTrigger id="application-type" class="w-full"><span>{field.state.value}</span></SelectTrigger>
+            <SelectTrigger id="application-type" class="w-full"><span>{applicationTypeLabel(field.state.value)}</span></SelectTrigger>
             <SelectContent>
-              <SelectItem value="desktop_application" label="Desktop application">Desktop application</SelectItem>
+              <SelectItem value="desktop_application" label={m.dashboard_desktop_application()}>{m.dashboard_desktop_application()}</SelectItem>
               <SelectItem value="web_application" label={m.dashboard_web_application()}>{m.dashboard_web_application()}</SelectItem>
               <SelectItem value="saa_s" label="SaaS">SaaS</SelectItem>
               <SelectItem value="api" label="API">API</SelectItem>
-              <SelectItem value="service" label="Service">Service</SelectItem>
-              <SelectItem value="library" label="Library">Library</SelectItem>
+              <SelectItem value="service" label={m.dashboard_service()}>{m.dashboard_service()}</SelectItem>
+              <SelectItem value="library" label={m.dashboard_library()}>{m.dashboard_library()}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
@@ -90,15 +111,15 @@
           <Select type="single" value={field.state.value} items={[
             { value: 'active', label: m.dashboard_active() },
             { value: 'disabled', label: m.dashboard_disabled() },
-            { value: 'archived', label: 'Archived' },
+            { value: 'archived', label: m.dashboard_archived() },
           ]} onValueChange={(value) => {
             if (value === 'active' || value === 'disabled' || value === 'archived') field.handleChange(value);
           }}>
-            <SelectTrigger id="application-status" class="w-full"><span>{field.state.value}</span></SelectTrigger>
+            <SelectTrigger id="application-status" class="w-full"><span>{applicationStatusLabel(field.state.value)}</span></SelectTrigger>
             <SelectContent>
               <SelectItem value="active" label={m.dashboard_active()}>{m.dashboard_active()}</SelectItem>
               <SelectItem value="disabled" label={m.dashboard_disabled()}>{m.dashboard_disabled()}</SelectItem>
-              <SelectItem value="archived" label="Archived">Archived</SelectItem>
+              <SelectItem value="archived" label={m.dashboard_archived()}>{m.dashboard_archived()}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
@@ -107,6 +128,6 @@
   </div>
   <SheetFooter class="shrink-0 flex-row items-center justify-end gap-2 border-t border-border bg-popover px-4 py-3">
     <Button type="button" variant="outline" onclick={onCancel}>{m.dashboard_cancel()}</Button>
-    <Button type="submit" form="edit-application-form" loading={form.state.isSubmitting} loadingLabel="Saving changes">Save changes</Button>
+    <Button type="submit" form="edit-application-form" loading={form.state.isSubmitting} loadingLabel={m.dashboard_saving_changes()}>{m.dashboard_save_changes()}</Button>
   </SheetFooter>
 </form>

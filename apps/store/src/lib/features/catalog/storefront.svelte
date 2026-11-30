@@ -138,8 +138,8 @@ function openCheckout(app: App, subscriptionId: string): void {
 </script>
 
 <svelte:head>
-	<title>{m.store_title()}</title>
-	<meta name="description" content={m.store_description()} />
+	<title>{m.store_title({}, { locale })}</title>
+	<meta name="description" content={m.store_description({}, { locale })} />
 </svelte:head>
 
 <div class="min-h-screen bg-transparent text-foreground" lang={locale} dir={getStoreDirection(locale)}>
@@ -147,11 +147,11 @@ function openCheckout(app: App, subscriptionId: string): void {
 
 	<main id="main-content" class="store-page-main pb-16">
 		<section class="mx-auto max-w-3xl text-center !p-0">
-			<h1 class="text-3xl font-semibold tracking-tight sm:text-5xl">{m.store_heading()}</h1>
+			<h1 class="text-3xl font-semibold tracking-tight sm:text-5xl">{m.store_heading({}, { locale })}</h1>
 		</section>
 
 		<div class="relative mx-auto mt-6 w-full max-w-sm">
-			<label class="sr-only" for="catalog-search">{m.store_search_label()}</label>
+			<label class="sr-only" for="catalog-search">{m.store_search_label({}, { locale })}</label>
 			<svg
 				class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
 				viewBox="0 0 24 24"
@@ -168,8 +168,8 @@ function openCheckout(app: App, subscriptionId: string): void {
 				id="catalog-search"
 				bind:value={query}
 				type="search"
-				aria-label={m.store_search_label()}
-				placeholder={m.store_search_placeholder()}
+				aria-label={m.store_search_label({}, { locale })}
+				placeholder={m.store_search_placeholder({}, { locale })}
 				class="h-10 border-border/70 bg-background/80 ps-10"
 			/>
 		</div>
@@ -177,7 +177,7 @@ function openCheckout(app: App, subscriptionId: string): void {
 		<nav
 			id="store-categories"
 			class="scrollbar-none mt-6 flex justify-start gap-2 overflow-x-auto pb-1 sm:justify-center"
-			aria-label={m.store_category_label()}
+			aria-label={m.store_category_label({}, { locale })}
 		>
 					<Button
 						variant={selectedCategory === '' ? 'default' : 'outline'}
@@ -186,7 +186,7 @@ function openCheckout(app: App, subscriptionId: string): void {
 						aria-pressed={selectedCategory === ''}
 						onclick={() => (selectedCategory = '')}
 					>
-						{m.store_all_categories()}
+						{m.store_all_categories({}, { locale })}
 					</Button>
 					{#each categories as category (category.id)}
 						<Button
@@ -201,10 +201,10 @@ function openCheckout(app: App, subscriptionId: string): void {
 					{/each}
 		</nav>
 		<p class="mt-3 text-center text-xs leading-5 text-muted-foreground">
-			{m.store_demo_notice()}
+			{m.store_demo_notice({}, { locale })}
 		</p>
 
-		<section id="store-apps" class="mt-6 scroll-mt-28 !p-0" aria-label={m.store_heading()}>
+		<section id="store-apps" class="mt-6 scroll-mt-28 !p-0" aria-label={m.store_heading({}, { locale })}>
 			{#if filteredApps.length}
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 					{#each visibleApps as app (app.id)}
@@ -229,8 +229,8 @@ function openCheckout(app: App, subscriptionId: string): void {
 			{:else}
 				<Card class="mx-auto max-w-xl rounded-md border-border/70 bg-background/80 shadow-none">
 					<CardHeader class="text-center">
-						<CardTitle>{m.store_no_results_title()}</CardTitle>
-						<CardDescription>{m.store_no_results_description()}</CardDescription>
+						<CardTitle>{m.store_no_results_title({}, { locale })}</CardTitle>
+						<CardDescription>{m.store_no_results_description({}, { locale })}</CardDescription>
 					</CardHeader>
 					<CardContent class="text-center">
 						<Button
@@ -240,7 +240,7 @@ function openCheckout(app: App, subscriptionId: string): void {
 								selectedCategory = "";
 							}}
 						>
-							{m.store_clear_filters()}
+							{m.store_clear_filters({}, { locale })}
 						</Button>
 					</CardContent>
 				</Card>

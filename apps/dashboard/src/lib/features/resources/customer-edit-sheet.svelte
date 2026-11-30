@@ -20,9 +20,9 @@
   let { open = $bindable(), customer, onSubmit, onClose }: Props = $props();
   let submitError = $state('');
   const statusOptions = [
-    { value: 'active', label: 'Active' },
-    { value: 'suspended', label: 'Suspended' },
-    { value: 'terminated', label: 'Terminated' },
+    { value: 'active', label: m.dashboard_active() },
+    { value: 'suspended', label: m.dashboard_suspended() },
+    { value: 'terminated', label: m.dashboard_terminated() },
   ];
   const form = createForm(() => ({
     defaultValues: {
@@ -37,7 +37,7 @@
         await onSubmit(customer.id, value);
         onClose();
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not update customer.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));
@@ -52,7 +52,7 @@
 <Sheet bind:open>
   <SheetContent side="end" class="flex max-w-xl flex-col gap-0 p-0" showCloseButton={false}>
     <SheetHeader class="shrink-0 flex-row items-center justify-between border-b border-border px-4 py-3">
-      <SheetTitle class="text-base font-semibold">Edit customer</SheetTitle>
+      <SheetTitle class="text-base font-semibold">{m.dashboard_edit_customer()}</SheetTitle>
       <Button variant="ghost" size="icon" aria-label={m.dashboard_cancel()} onclick={onClose}><X size={15} /></Button>
     </SheetHeader>
     {#if open}
@@ -77,7 +77,7 @@
             {#snippet children(field)}
               <FormField label={m.dashboard_column_status()} id="customer-edit-status" error={getFieldError(field.state.meta.errors)}>
                 <Select type="single" value={field.state.value} items={statusOptions} onValueChange={(value) => field.handleChange((value ?? 'active') as UpdateCustomerFormValues['status'])}>
-                  <SelectTrigger id="customer-edit-status" class="w-full"><span>{statusOptions.find((item) => item.value === field.state.value)?.label ?? 'Active'}</span></SelectTrigger>
+                  <SelectTrigger id="customer-edit-status" class="w-full"><span>{statusOptions.find((item) => item.value === field.state.value)?.label ?? m.dashboard_active()}</span></SelectTrigger>
                   <SelectContent>{#each statusOptions as item (item.value)}<SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>{/each}</SelectContent>
                 </Select>
               </FormField>
@@ -86,7 +86,7 @@
         </div>
         <SheetFooter class="shrink-0 flex-row items-center justify-end gap-2 border-t border-border bg-popover px-4 py-3">
           <Button type="button" variant="outline" onclick={onClose}>{m.dashboard_cancel()}</Button>
-          <Button type="submit" form="edit-customer-form" loading={form.state.isSubmitting} loadingLabel="Saving changes">{m.dashboard_save()}</Button>
+          <Button type="submit" form="edit-customer-form" loading={form.state.isSubmitting} loadingLabel={m.dashboard_saving_changes()}>{m.dashboard_save()}</Button>
         </SheetFooter>
       </form>
     {/if}

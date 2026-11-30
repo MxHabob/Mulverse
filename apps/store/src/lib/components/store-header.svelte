@@ -4,6 +4,11 @@ import { Link } from "@mulverse/ui/components/ui/link";
 import { m } from "#lib/paraglide/messages.js";
 import LocaleSwitcher from "#lib/components/locale-switcher.svelte";
 import ThemeSwitcher from "#lib/components/theme-switcher.svelte";
+import {
+  getStoreLocale,
+  STORE_LOCALE_CHANGE_EVENT,
+  type StoreLocale,
+} from "#lib/i18n.js";
 
 let emphasized = $state(false);
 let lookX = 0;
@@ -11,7 +16,8 @@ let lookY = 0;
 let pointerFrame = 0;
 let reactionTimer = 0;
 let reacting = $state(false);
-let brandFace: HTMLSpanElement | undefined;
+let brandFace = $state<HTMLSpanElement>();
+let locale = $state<StoreLocale>(getStoreLocale());
 
 function trackBrandPointer(event: PointerEvent): void {
   if (event.pointerType === "touch" || !brandFace) return;
@@ -56,17 +62,22 @@ function reactToClick(): void {
 
 onMount(() => {
   const root = document.documentElement;
+  const updateLocale = () => {
+    locale = getStoreLocale();
+  };
   window.addEventListener("pointermove", trackBrandPointer, {
     capture: true,
     passive: true,
   });
   document.addEventListener("click", reactToClick, true);
   root.addEventListener("pointerleave", resetBrandPointer);
+  window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
 
   return () => {
     window.removeEventListener("pointermove", trackBrandPointer, true);
     document.removeEventListener("click", reactToClick, true);
     root.removeEventListener("pointerleave", resetBrandPointer);
+    window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
     if (pointerFrame) cancelAnimationFrame(pointerFrame);
     window.clearTimeout(reactionTimer);
   };
@@ -90,14 +101,15 @@ onMount(() => {
   </span>
 {/snippet}
 
+{#key locale}
 <header
-  class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] border-0 bg-transparent px-[5em] pt-[3.4em] pb-[12em] text-right text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase pointer-events-none min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[2em] min-[769px]:max-[1024px]:gap-[1.1vw] max-[768px]:gap-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:py-[2em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)]"
+  class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] border-0 bg-transparent px-[5em] pt-[3.4em] pb-[12em] text-start text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase pointer-events-none min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[2em] min-[769px]:max-[1024px]:gap-[1.1vw] max-[768px]:gap-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:py-[2em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)]"
 >
   <Link
     variant="muted"
     href="/"
     class="group relative flex shrink-0 items-center gap-0 pointer-events-auto no-underline [--brand-size:3em] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[7px]"
-    aria-label={m.store_brand_home()}
+    aria-label={m.store_brand_home({}, { locale })}
     onpointerenter={() => (emphasized = true)}
     onpointerleave={() => (emphasized = false)}
     onfocus={() => (emphasized = true)}
@@ -136,19 +148,19 @@ onMount(() => {
 
   <nav
     class="flex items-center gap-[clamp(14px,2vw,30px)] pointer-events-auto min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:text-[0.8em] max-[768px]:gap-0 max-[768px]:[&>a]:hidden"
-    aria-label={m.store_nav_label()}
+    aria-label={m.store_nav_label({}, { locale })}
   >
     <Link
       variant="muted"
       class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground no-underline [transition:opacity_180ms_ease,color_var(--duration-fast)_var(--ease-standard),background-color_var(--duration-fast)_var(--ease-standard),border-color_var(--duration-fast)_var(--ease-standard),box-shadow_var(--duration-fast)_var(--ease-standard),transform_var(--duration-fast)_var(--ease-standard)] hover:opacity-[0.62]"
       href="#store-apps"
-      >{@render flipText(m.store_nav_apps())}</Link
+      >{@render flipText(m.store_nav_apps({}, { locale }))}</Link
     >
     <Link
       variant="muted"
       class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground no-underline [transition:opacity_180ms_ease,color_var(--duration-fast)_var(--ease-standard),background-color_var(--duration-fast)_var(--ease-standard),border-color_var(--duration-fast)_var(--ease-standard),box-shadow_var(--duration-fast)_var(--ease-standard),transform_var(--duration-fast)_var(--ease-standard)] hover:opacity-[0.62]"
       href="#store-categories"
-      >{@render flipText(m.store_nav_categories())}</Link
+      >{@render flipText(m.store_nav_categories({}, { locale }))}</Link
     >
   </nav>
 
@@ -159,3 +171,4 @@ onMount(() => {
     <ThemeSwitcher />
   </div>
 </header>
+{/key}

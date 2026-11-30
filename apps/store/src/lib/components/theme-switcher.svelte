@@ -2,9 +2,15 @@
 import { onMount } from "svelte";
 import { Button } from "@mulverse/ui/components/ui/button";
 import { m } from "#lib/paraglide/messages.js";
+import {
+  getStoreLocale,
+  STORE_LOCALE_CHANGE_EVENT,
+  type StoreLocale,
+} from "#lib/i18n.js";
 
 const storageKey = "mulverse-store-theme";
 let isDark = $state(false);
+let locale = $state<StoreLocale>(getStoreLocale());
 
 function applyTheme(dark: boolean): void {
   isDark = dark;
@@ -13,6 +19,11 @@ function applyTheme(dark: boolean): void {
 
 onMount(() => {
   isDark = document.documentElement.classList.contains("dark");
+  const updateLocale = () => {
+    locale = getStoreLocale();
+  };
+  window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
+  return () => window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
 });
 
 function toggleTheme(): void {
@@ -29,7 +40,9 @@ function toggleTheme(): void {
 <Button
 	variant="ghost"
 	class="inline-flex [direction:ltr] items-center gap-[5px] !border-0 !bg-transparent px-0 py-[6px] text-[1.34em] font-medium leading-none tracking-[0.02em] text-foreground transition-[opacity,color,background-color,border-color,box-shadow,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
-	aria-label={isDark ? m.theme_switch_to_light() : m.theme_switch_to_dark()}
+	aria-label={isDark
+		? m.theme_switch_to_light({}, { locale })
+		: m.theme_switch_to_dark({}, { locale })}
 	aria-pressed={isDark}
 	onclick={toggleTheme}
 >

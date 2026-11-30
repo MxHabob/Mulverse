@@ -36,7 +36,7 @@
         await onSubmit(createEntitlementSchema.parse(value));
         onCancel();
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not create entitlement.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));
@@ -69,13 +69,13 @@
       {#snippet children(field)}
         <FormField label={m.dashboard_entitlement_type()} id="entitlement-type" error={getFieldError(field.state.meta.errors)}>
           <Select type="single" value={field.state.value} items={[
-            { value: 'boolean', label: 'Boolean' },
-            { value: 'tier', label: 'Tier' },
+            { value: 'boolean', label: m.dashboard_create_entitlement_type_boolean() },
+            { value: 'tier', label: m.dashboard_create_entitlement_type_tier() },
           ]} onValueChange={(value) => field.handleChange(value === 'tier' ? 'tier' : 'boolean')}>
-            <SelectTrigger id="entitlement-type" class="w-full"><span>{field.state.value === 'tier' ? 'Tier' : 'Boolean'}</span></SelectTrigger>
+            <SelectTrigger id="entitlement-type" class="w-full"><span>{field.state.value === 'tier' ? m.dashboard_create_entitlement_type_tier() : m.dashboard_create_entitlement_type_boolean()}</span></SelectTrigger>
             <SelectContent>
-              <SelectItem value="boolean" label="Boolean">Boolean</SelectItem>
-              <SelectItem value="tier" label="Tier">Tier</SelectItem>
+              <SelectItem value="boolean" label={m.dashboard_create_entitlement_type_boolean()}>{m.dashboard_create_entitlement_type_boolean()}</SelectItem>
+              <SelectItem value="tier" label={m.dashboard_create_entitlement_type_tier()}>{m.dashboard_create_entitlement_type_tier()}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>

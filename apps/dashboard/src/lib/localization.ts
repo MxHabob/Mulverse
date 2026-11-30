@@ -21,6 +21,6 @@ export function translateStatus(value: string, locale: DashboardLocale): string 
     case 'draft':
       return m.dashboard_draft();
     default:
-      return value;
+      return m.dashboard_status_unknown();
   }
 }

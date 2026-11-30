@@ -49,6 +49,19 @@
     locale;
     return m.lab_brand_home();
   });
+  const externalLinkLabel = $derived.by(() => {
+    locale;
+    return m.lab_external_link();
+  });
+  const languageSwitchLabel = $derived.by(() => {
+    targetLanguage;
+    return m.nav_language_switch({ language: targetLanguage });
+  });
+  const themeSwitchLabel = $derived.by(() => {
+    locale;
+    isDark;
+    return isDark ? m.nav_switch_to_light_theme() : m.nav_switch_to_dark_theme();
+  });
 
   function trackBrandPointer(event: PointerEvent) {
     if (event.pointerType === "touch" || !brandFace) return;
@@ -123,7 +136,7 @@
 {/snippet}
 
 <header
-  class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] border-0 bg-transparent px-[5em] pt-[3.4em] pb-[12em] text-right text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase pointer-events-none min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[2em] min-[769px]:max-[1024px]:gap-[1.1vw] max-[768px]:gap-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:py-[2em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)]"
+  class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] border-0 bg-transparent px-[5em] pt-[3.4em] pb-[12em] text-end text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase pointer-events-none min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[2em] min-[769px]:max-[1024px]:gap-[1.1vw] max-[768px]:gap-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:py-[2em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)]"
 >
   <Link
     variant="muted"
@@ -144,22 +157,22 @@
         aria-hidden="true"
       >
         <span
-          class={`absolute left-[32%] w-[5px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-transform duration-100 ease-out ${emphasized || reacting ? "top-[34%] h-[2px]" : "top-[31%] h-[7px]"}`}
+          class={`absolute start-[32%] w-[5px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-transform duration-100 ease-out ${emphasized || reacting ? "top-[34%] h-[2px]" : "top-[31%] h-[7px]"}`}
         ></span>
         <span
-          class={`absolute right-[32%] w-[5px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-transform duration-100 ease-out ${emphasized || reacting ? "top-[34%] h-[2px]" : "top-[31%] h-[7px]"}`}
+          class={`absolute end-[32%] w-[5px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-transform duration-100 ease-out ${emphasized || reacting ? "top-[34%] h-[2px]" : "top-[31%] h-[7px]"}`}
         ></span>
         <span
           class={emphasized || reacting
-            ? "absolute top-[58%] left-[calc(50%-7px)] h-[7px] w-[14px] rounded-b-full border-b-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"
-            : "absolute top-[58%] left-[calc(50%-4.5px)] h-[9px] w-[9px] rounded-full border-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"}
+            ? "absolute top-[58%] start-[calc(50%-7px)] h-[7px] w-[14px] rounded-b-full border-b-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"
+            : "absolute top-[58%] start-[calc(50%-4.5px)] h-[9px] w-[9px] rounded-full border-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"}
         ></span>
       </span>
       <span
-        class="relative ml-0 flex max-w-0 flex-[0_0_auto] items-center gap-[5px] overflow-hidden whitespace-nowrap text-[1em] font-semibold tracking-[0.09em] text-background opacity-0 [transform:translateX(-5px)] [transition:max-width_360ms_ease,margin-left_360ms_ease,opacity_240ms_ease,transform_300ms_ease] group-hover:ml-[6px] group-hover:max-w-[164px] group-hover:[transform:translateX(0)] group-hover:opacity-100 group-focus-visible:ml-[6px] group-focus-visible:max-w-[164px] group-focus-visible:[transform:translateX(0)] group-focus-visible:opacity-100 max-[768px]:text-[length:var(--text-label)] max-[768px]:group-hover:max-w-[12em] max-[768px]:group-focus-visible:max-w-[12em] max-[768px]:group-hover:text-[1em] max-[768px]:group-focus-visible:text-[1em] max-[380px]:text-[1em] max-[380px]:group-hover:ml-[6px] max-[380px]:group-focus-visible:ml-[6px]"
+        class="relative ms-0 flex max-w-0 flex-[0_0_auto] items-center gap-[5px] overflow-hidden whitespace-nowrap text-[1em] font-semibold tracking-[0.09em] text-background opacity-0 [transform:translateX(-5px)] rtl:[transform:translateX(5px)] [transition:max-width_360ms_ease,margin-inline-start_360ms_ease,opacity_240ms_ease,transform_300ms_ease] group-hover:ms-[6px] group-hover:max-w-[164px] group-hover:[transform:translateX(0)] group-hover:opacity-100 group-focus-visible:ms-[6px] group-focus-visible:max-w-[164px] group-focus-visible:[transform:translateX(0)] group-focus-visible:opacity-100 max-[768px]:text-[length:var(--text-label)] max-[768px]:group-hover:max-w-[12em] max-[768px]:group-focus-visible:max-w-[12em] max-[768px]:group-hover:text-[1em] max-[768px]:group-focus-visible:text-[1em] max-[380px]:text-[1em] max-[380px]:group-hover:ms-[6px] max-[380px]:group-focus-visible:ms-[6px]"
         aria-hidden="true"
       >
-        <span class="inline-flex flex-[0_0_auto] items-center gap-[5px]">
+        <span class="inline-flex flex-[0_0_auto] items-center gap-[5px] [direction:ltr]">
           MULVERSE<span class="font-normal text-muted-foreground">:</span>LABS
         </span>
       </span>
@@ -198,7 +211,7 @@
       target="_blank"
       rel="noopener noreferrer"
     >
-      {@render flipText(m.lab_external_link())} <span aria-hidden="true">↗</span>
+      {@render flipText(externalLinkLabel)} <span class="inline-block rtl:-scale-x-100" aria-hidden="true">↗</span>
     </Link>
   </nav>
 
@@ -209,7 +222,7 @@
       variant="ghost"
       class="inline-flex cursor-pointer items-center justify-center !border-0 !bg-transparent px-0 py-[6px] text-[1.34em] font-medium leading-none text-foreground transition-[opacity,color,background-color,border-color,box-shadow,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
       type="button"
-      aria-label={m.nav_language_switch({ language: targetLanguage })}
+      aria-label={languageSwitchLabel}
       onclick={onToggleLocale}
     >
       {targetLocale.toUpperCase()}
@@ -218,7 +231,7 @@
       variant="ghost"
       class="inline-flex [direction:ltr] items-center gap-[5px] !border-0 !bg-transparent px-0 py-[6px] text-[1.34em] font-medium leading-none tracking-[0.02em] text-foreground transition-[opacity,color,background-color,border-color,box-shadow,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
       type="button"
-      aria-label={isDark ? m.nav_switch_to_light_theme() : m.nav_switch_to_dark_theme()}
+      aria-label={themeSwitchLabel}
       aria-pressed={isDark}
       onclick={onToggleTheme}
     >

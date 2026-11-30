@@ -23,6 +23,10 @@
     labs.locale.current;
     return m.lab_archive_label();
   });
+  const heroTitle = $derived.by(() => {
+    labs.locale.current;
+    return `${m.lab_hero_title_first()} ${m.lab_hero_title_second()}`;
+  });
 
   function updateTextureProgress(progress: number): void {
     textureProgress = progress;
@@ -40,7 +44,7 @@
   class="fixed inset-0 z-[2] overflow-hidden text-[var(--foreground)] pointer-events-none"
   aria-label={archiveLabel}
 >
-  <h1 class="sr-only">{m.lab_hero_title_first()} {m.lab_hero_title_second()}</h1>
+  <h1 class="sr-only">{heroTitle}</h1>
 </main>
 <InfiniteCanvas
   {media}

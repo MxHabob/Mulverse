@@ -39,7 +39,7 @@
       const response = await loginUser({ body: { email: values.email, password: values.password || undefined } });
       if (response.error) throw new Error(extractErrorMessage(response.error, copy.invalidSignIn));
       const session = response.data;
-      if (!session?.session_token || !session.user) throw new Error('The server returned an invalid sign-in response.');
+      if (!session?.session_token || !session.user) throw new Error(m.dashboard_auth_connection_error());
       setSession(session.user, session.session_token);
       await goto('/', { replace: true });
     } catch (reason) {

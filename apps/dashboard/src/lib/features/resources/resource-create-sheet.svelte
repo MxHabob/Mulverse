@@ -63,14 +63,14 @@
   }: Props = $props();
   const title = $derived.by(() => {
     switch (resource) {
-      case 'departments': return 'Create department';
-      case 'employees': return 'Create employee';
-      case 'users': return 'Create user';
+      case 'departments': return m.dashboard_create_department();
+      case 'employees': return m.dashboard_create_employee();
+      case 'users': return m.dashboard_create_user();
       case 'plans': return planMode === 'edit' ? m.dashboard_plan_edit() : m.dashboard_plan_create();
       case 'entitlements': return m.dashboard_create_entitlement();
       case 'limits': return m.dashboard_create_limit();
-      case 'licenses': return 'Create license';
-      case 'releases': return 'Create release';
+      case 'licenses': return m.dashboard_create_license();
+      case 'releases': return m.dashboard_create_release();
     }
   });
   const optionResource = $derived(['employees', 'plans', 'licenses', 'releases'].includes(resource));

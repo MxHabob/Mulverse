@@ -8,12 +8,22 @@ import FluidField from "#lib/components/graphics/fluid-field.svelte";
 import { m } from "#lib/paraglide/messages.js";
 import "../app.css";
 import type { LayoutProps } from "./$types";
+import {
+  getStoreLocale,
+  STORE_LOCALE_CHANGE_EVENT,
+  type StoreLocale,
+} from "#lib/i18n.js";
 
 let { children }: LayoutProps = $props();
 let isDark = $state(false);
+let locale = $state<StoreLocale>(getStoreLocale());
 
 onMount(() => {
   const root = document.documentElement;
+  const updateLocale = () => {
+    locale = getStoreLocale();
+  };
+  window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
   const syncTheme = () => {
     isDark = root.classList.contains("dark");
   };
@@ -22,7 +32,10 @@ onMount(() => {
   syncTheme();
 
   if (prefersReducedMotion()) {
-    return () => themeObserver.disconnect();
+    return () => {
+      window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
+      themeObserver.disconnect();
+    };
   }
 
   const lenis = new Lenis({
@@ -42,6 +55,7 @@ onMount(() => {
 
   animationFrame = window.requestAnimationFrame(raf);
   return () => {
+    window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
     themeObserver.disconnect();
     window.cancelAnimationFrame(animationFrame);
     lenis.destroy();
@@ -50,8 +64,8 @@ onMount(() => {
 </script>
 
 <svelte:head>
-	<title>{m.store_title()}</title>
-	<meta name="description" content={m.store_description()} />
+	<title>{m.store_title({}, { locale })}</title>
+	<meta name="description" content={m.store_description({}, { locale })} />
 </svelte:head>
 
 <InteractionProvider>

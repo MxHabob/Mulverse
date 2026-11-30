@@ -36,7 +36,7 @@
         await onSubmit(createUserSchema.parse(value));
         onCancel();
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not create user.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));
@@ -61,14 +61,14 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <form.Field name="first_name">
         {#snippet children(field)}
-          <FormField label="First name" id="user-first-name" error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_first_name()} id="user-first-name" error={getFieldError(field.state.meta.errors)}>
             <Input id="user-first-name" required autocomplete="given-name" value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
       </form.Field>
       <form.Field name="last_name">
         {#snippet children(field)}
-          <FormField label="Last name" id="user-last-name" error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_last_name()} id="user-last-name" error={getFieldError(field.state.meta.errors)}>
             <Input id="user-last-name" required autocomplete="family-name" value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
@@ -84,7 +84,7 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <form.Field name="timezone">
         {#snippet children(field)}
-          <FormField label="Timezone" id="user-timezone">
+          <FormField label={m.dashboard_timezone()} id="user-timezone">
             <Input id="user-timezone" value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
@@ -100,6 +100,6 @@
   </div>
   <SheetFooter class="shrink-0 flex-row items-center justify-end gap-2 border-t border-border bg-popover px-4 py-3">
     <Button type="button" variant="outline" onclick={onCancel}>{m.dashboard_cancel()}</Button>
-    <Button type="submit" form="create-user-form" loading={form.state.isSubmitting} loadingLabel="Creating user">Create user</Button>
+    <Button type="submit" form="create-user-form" loading={form.state.isSubmitting} loadingLabel={m.dashboard_creating_user()}>{m.dashboard_create_user()}</Button>
   </SheetFooter>
 </form>

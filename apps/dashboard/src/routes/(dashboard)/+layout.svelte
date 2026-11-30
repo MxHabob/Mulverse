@@ -9,6 +9,7 @@
   import { DASHBOARD_CONTEXT } from '#lib/core/dashboard-context.js';
   import { applicationInstancesQueryOptions } from '#lib/queries.js';
   import { resolveDashboardResource, resolveDashboardTitle } from '#lib/routes.js';
+  import { m } from '#lib/paraglide/messages.js';
 
   let { children }: LayoutProps = $props();
   const controller = createDashboardController();
@@ -29,6 +30,8 @@
   const resource = $derived(resolveDashboardResource(activePath, applicationId));
   const title = $derived.by(() => {
     controller.state.locale.current;
+    if (activePath === '/company') return m.dashboard_company_teams();
+    if (activePath === '/team') return m.dashboard_team_members();
     return resolveDashboardTitle(resource, applicationName);
   });
   const workspacePage = $derived(!applicationId);

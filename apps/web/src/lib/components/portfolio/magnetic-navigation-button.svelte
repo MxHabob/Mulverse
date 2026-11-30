@@ -97,7 +97,7 @@
 
 		const setRestingPosition = (): void => {
 			const bounds = stage.getBoundingClientRect();
-			restingX = bounds.width * 0.82;
+			restingX = bounds.width * (directionSign === 1 ? 0.82 : 0.18);
 			restingY = bounds.height * 0.68;
 			targetX = restingX;
 			targetY = restingY;
@@ -205,6 +205,10 @@
 			opacity 180ms ease-out,
 			box-shadow 220ms ease-out;
 		will-change: left, top, transform;
+	}
+
+	:global(html[dir='rtl']) .magnetic-navigation-button {
+		left: 18%;
 	}
 
 	.magnetic-navigation-button.visible,

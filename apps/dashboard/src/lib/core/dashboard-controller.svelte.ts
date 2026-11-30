@@ -38,7 +38,11 @@ export function createDashboardController() {
   let toastTimer: ReturnType<typeof setTimeout>;
 
   function notify(message: string, kind: DashboardContext['state']['toastKind'] = 'success'): void {
-    state.toastMessage = message;
+    state.toastMessage = kind === 'error'
+      && state.locale.current === 'ar'
+      && /^[A-Za-z]/.test(message)
+      ? m.dashboard_action_failed()
+      : message;
     state.toastKind = kind;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
@@ -68,9 +72,9 @@ export function createDashboardController() {
       await queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
       if (applicationsQuery.isError) throw applicationsQuery.error;
       state.applications = applicationsQuery.data ?? [];
-      notify('Platform data synchronized.');
+      notify(m.dashboard_sync_success());
     } catch (reason) {
-      notify(reason instanceof Error ? reason.message : 'Could not connect to platform services.', 'error');
+      notify(reason instanceof Error ? reason.message : m.dashboard_sync_error(), 'error');
     } finally {
       state.syncing = false;
     }

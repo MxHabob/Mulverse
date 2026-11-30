@@ -4,6 +4,14 @@
 	import { mulverse } from '@mulverse/content/company';
 	import { gsap } from '#lib/motion/gsap.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+
+	const locale = getLocale();
+	const numberFormat = new Intl.NumberFormat(locale);
+	const percentSuffix = locale === 'ar' ? '٪' : '%';
+	const formatPercent = (percent: number): string => numberFormat.format(percent);
+	const formatVisiblePercent = (percent: number): string =>
+		`${formatPercent(percent)}${percentSuffix}`;
 
 	type Props = {
 		navigating: boolean;
@@ -27,26 +35,30 @@
 		const shortNameElement = shortName;
 		const shortNameText = shortNameLine;
 		const progressCounter = counter;
-
-		if (prefersReducedMotion()) {
-			progressCounter.textContent = '100%';
+		const setProgress = (percentage: number): void => {
+			const formattedPercent = formatPercent(percentage);
+			progressCounter.textContent = formatVisiblePercent(percentage);
 			progressCounter.setAttribute(
 				'aria-label',
-				m.loader_progress({ percent: '100' })
+				m.loader_progress({ percent: formattedPercent })
 			);
+		};
+
+		if (prefersReducedMotion()) {
+			setProgress(100);
 			onProgressComplete();
 			return;
 		}
 
-		progressTween = gsap.to(progressCounter, {
-			innerText: '100%',
-			roundProps: 'innerText',
-			snap: { innerText: 1 },
+		const progress = { value: 0 };
+		progressTween = gsap.to(progress, {
+			value: 100,
+			roundProps: 'value',
+			snap: { value: 1 },
 			duration: 5,
 			ease: 'power2.inOut',
 			onUpdate: () => {
-				const percentage = Number.parseInt(progressCounter.textContent ?? '0', 10);
-				progressCounter.setAttribute('aria-label', m.loader_progress({ percent: String(percentage) }));
+				setProgress(progress.value);
 			},
 			onComplete: () => {
 				onProgressComplete();
@@ -91,8 +103,10 @@
 		<h1
 			bind:this={counter}
 			class="loader-counter"
-			aria-label={m.loader_progress({ percent: '0' })}>0%</h1
+			aria-label={m.loader_progress({ percent: formatPercent(0) })}
 		>
+			{formatVisiblePercent(0)}
+		</h1>
 	{/if}
 </div>
 

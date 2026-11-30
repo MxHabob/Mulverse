@@ -121,11 +121,11 @@
     createOptionsQuery.error instanceof Error
       ? createOptionsQuery.error.message
       : createOptionsQuery.isError
-        ? 'Could not load options for this form.'
+        ? m.dashboard_action_failed()
         : resource === 'plans' && planSheetMode === 'edit' && planDetailsQuery.error instanceof Error
           ? planDetailsQuery.error.message
           : resource === 'plans' && planSheetMode === 'edit' && planDetailsQuery.isError
-            ? 'Could not load plan details.'
+            ? m.dashboard_action_failed()
             : '',
   );
   const createOptionsLoading = $derived(
@@ -138,7 +138,7 @@
   const error = $derived(
     resourceQuery.error instanceof Error
       ? resourceQuery.error.message
-      : resourceQuery.isError ? `Could not load ${title.toLowerCase()}.` : '',
+      : resourceQuery.isError ? m.dashboard_action_failed() : '',
   );
   let savingChanges = $state(false);
   let createSheetOpen = $state(false);
@@ -159,16 +159,22 @@
   );
   const deletableResource = $derived(getDeletableResource(resource, applicationId));
   const deleteDialogTitle = $derived(
-    deleteTarget?.resource === 'users' ? 'Deactivate user?' : `Delete ${deleteTarget?.resource === 'plans' ? 'plan' : 'customer'}?`,
+    deleteTarget?.resource === 'users'
+      ? m.dashboard_deactivate_user_title()
+      : deleteTarget?.resource === 'plans'
+        ? m.dashboard_delete_plan_title()
+        : m.dashboard_delete_customer_title(),
   );
   const deleteDialogDescription = $derived(
     deleteTarget
       ? deleteTarget.resource === 'users'
-        ? `The account ${deleteTarget.name} will be deactivated.`
-        : `${deleteTarget.name} and its associated data will be permanently deleted.`
+        ? m.dashboard_deactivate_user_description({ name: deleteTarget.name })
+        : m.dashboard_delete_related_description({ name: deleteTarget.name })
       : '',
   );
-  const deleteConfirmLabel = $derived(deleteTarget?.resource === 'users' ? 'Deactivate user' : 'Delete');
+  const deleteConfirmLabel = $derived(
+    deleteTarget?.resource === 'users' ? m.dashboard_deactivate_user() : m.dashboard_delete(),
+  );
 
   const visibleRows = $derived(rows.filter((row) => {
     const query = dashboard.state.searchQuery.trim().toLowerCase();
@@ -176,15 +182,17 @@
     return matchesSearch;
   }));
   const pageCopy = $derived.by(() => {
-    dashboard.state.locale.current;
+    const locale = dashboard.state.locale.current;
     const pageTitle = resource === 'customers'
       ? m.dashboard_customers()
       : resource === 'departments'
         ? m.dashboard_departments()
-        : resource === 'employees' || resource === 'company'
+        : resource === 'company'
+          ? m.dashboard_company_teams()
+          : resource === 'employees'
           ? m.dashboard_employees()
           : resource === 'users'
-            ? m.dashboard_platform_users()
+            ? title === 'Team members' ? m.dashboard_team_members() : m.dashboard_platform_users()
             : resource === 'audit'
               ? m.dashboard_audit_log()
               : resource === 'trials'
@@ -206,10 +214,12 @@
       ? applicationId ? m.dashboard_application_customers_intro() : m.dashboard_customers_intro()
       : resource === 'departments'
         ? m.dashboard_departments_intro()
-        : resource === 'employees' || resource === 'company'
+        : resource === 'company'
+          ? m.dashboard_company_intro()
+          : resource === 'employees'
           ? m.dashboard_employees_intro()
           : resource === 'users'
-            ? m.dashboard_users_intro()
+            ? title === 'Team members' ? m.dashboard_team_members_intro() : m.dashboard_users_intro()
             : resource === 'audit'
               ? m.dashboard_audit_intro()
               : resource === 'trials'
@@ -232,7 +242,7 @@
       description: descriptionText,
       columns: columns.map((column) => ({ ...column, label: translateColumn(column.label) })),
       noMatches: m.dashboard_no_matching_records(),
-      noData: m.dashboard_no_title_yet({ title: pageTitle.toLowerCase() }),
+      noData: m.dashboard_no_title_yet({ title: locale === 'ar' ? pageTitle : pageTitle.toLowerCase() }),
       noMatchesDescription: m.dashboard_try_changing_search(),
       noDataDescription: m.dashboard_records_will_appear(),
       addCustomer: m.dashboard_add_customer(),
@@ -284,13 +294,13 @@
           ...(resource === 'trials' ? [{
             id: 'edit',
             icon: 'Pencil',
-            label: 'Edit trial',
+            label: m.dashboard_edit_trial(),
             variant: 'ghost' as const,
           }] : []),
           ...(resource === 'licenses' ? [{
             id: 'edit',
             icon: 'Pencil',
-            label: 'Edit license',
+            label: m.dashboard_edit_license(),
             variant: 'ghost' as const,
           }] : []),
           ...(resource === 'releases' ? [
@@ -321,7 +331,7 @@
           }, {
             id: 'edit',
             icon: 'Pencil',
-            label: 'Edit customer',
+            label: m.dashboard_edit_customer(),
             variant: 'ghost' as const,
           }] : []),
           ...(resource === 'plans' ? [{
@@ -333,7 +343,7 @@
           ...(deletableResource ? [{
             id: 'delete',
             icon: 'Trash2',
-            label: deletableResource === 'users' ? 'Deactivate user' : 'Delete',
+            label: deletableResource === 'users' ? m.dashboard_deactivate_user() : m.dashboard_delete(),
             variant: 'destructive' as const,
           }] : []),
         ],
@@ -353,23 +363,23 @@
   function statusOptions(resource: DashboardResource): { value: string; label: string }[] {
     if (resource === 'customers') {
       return [
-        { value: 'active', label: 'Active' },
-        { value: 'suspended', label: 'Suspended' },
-        { value: 'terminated', label: 'Terminated' },
+        { value: 'active', label: m.dashboard_active() },
+        { value: 'suspended', label: m.dashboard_suspended() },
+        { value: 'terminated', label: m.dashboard_terminated() },
       ];
     }
     if (resource === 'plans') {
       return [
-        { value: 'active', label: 'Active' },
-        { value: 'deprecated', label: 'Deprecated' },
-        { value: 'disabled', label: 'Disabled' },
+        { value: 'active', label: m.dashboard_active() },
+        { value: 'deprecated', label: m.dashboard_deprecated() },
+        { value: 'disabled', label: m.dashboard_disabled() },
       ];
     }
     return [
-      { value: 'active', label: 'Active' },
-      { value: 'invited', label: 'Invited' },
-      { value: 'suspended', label: 'Suspended' },
-      { value: 'deactivated', label: 'Deactivated' },
+      { value: 'active', label: m.dashboard_active() },
+      { value: 'invited', label: m.dashboard_invited() },
+      { value: 'suspended', label: m.dashboard_suspended() },
+      { value: 'deactivated', label: m.dashboard_deactivated() },
     ];
   }
 
@@ -386,7 +396,7 @@
   function handleGridAction(event: GridActionEvent): void {
     const id = textValue(event.row.id);
     if (!id) {
-      dashboard.notify('Cannot act on a record without an ID.', 'error');
+      dashboard.notify(m.dashboard_cannot_act_without_id(), 'error');
       return;
     }
     if (resource === 'customers' && !applicationId && event.actionId === 'access') {
@@ -472,67 +482,67 @@
       else if (deleteTarget.resource === 'plans') await deletePlanMutation.mutateAsync(deleteTarget.id);
       else await deleteUserMutation.mutateAsync(deleteTarget.id);
       dashboard.notify(
-        deleteTarget.resource === 'users' ? 'User deactivated.' : 'Record deleted.',
+        deleteTarget.resource === 'users' ? m.dashboard_user_deactivated() : m.dashboard_record_deleted(),
         'success',
       );
       deleteDialogOpen = false;
       deleteTarget = null;
       await refresh();
     } catch (reason) {
-      deleteError = reason instanceof Error ? reason.message : 'Could not complete this action.';
+      deleteError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
     }
   }
 
   async function updateTrialStatus(status: 'active' | 'revoked'): Promise<void> {
-    if (!trialEditTarget) throw new Error('Select a trial to update.');
+    if (!trialEditTarget) throw new Error(m.dashboard_select_trial_to_update());
     await updateTrialStatusMutation.mutateAsync({
       id: trialEditTarget.id,
       input: { status },
     });
-    dashboard.notify('Trial status updated.', 'success');
+    dashboard.notify(m.dashboard_trial_status_updated(), 'success');
   }
 
   async function updateTrialCustomer(customerId: string): Promise<void> {
-    if (!trialEditTarget) throw new Error('Select a trial to update.');
+    if (!trialEditTarget) throw new Error(m.dashboard_select_trial_to_update());
     await updateTrialCustomerMutation.mutateAsync({
       id: trialEditTarget.id,
       input: { customer_id: customerId || null },
     });
-    dashboard.notify('Trial customer updated.', 'success');
+    dashboard.notify(m.dashboard_trial_customer_updated(), 'success');
   }
 
   async function updateLicense(
     values: import('#lib/schemas.js').UpdateLicenseFormValues,
   ): Promise<void> {
-    if (!licenseEditTarget) throw new Error('Select a license to update.');
+    if (!licenseEditTarget) throw new Error(m.dashboard_select_license_to_update());
     await updateLicenseMutation.mutateAsync({ id: licenseEditTarget.id, input: values });
-    dashboard.notify('License updated.', 'success');
+    dashboard.notify(m.dashboard_license_updated(), 'success');
   }
 
   async function suspendLicense(): Promise<void> {
-    if (!licenseEditTarget) throw new Error('Select a license to suspend.');
+    if (!licenseEditTarget) throw new Error(m.dashboard_select_license_to_suspend());
     await suspendLicenseMutation.mutateAsync(licenseEditTarget.id);
-    dashboard.notify('License suspended.', 'success');
+    dashboard.notify(m.dashboard_license_suspended(), 'success');
     closeLicenseEditSheet();
   }
 
   async function revokeLicense(reason: string): Promise<void> {
-    if (!licenseEditTarget) throw new Error('Select a license to revoke.');
+    if (!licenseEditTarget) throw new Error(m.dashboard_select_license_to_revoke());
     await revokeLicenseMutation.mutateAsync({
       id: licenseEditTarget.id,
       input: { reason },
     });
-    dashboard.notify('License revoked.', 'success');
+    dashboard.notify(m.dashboard_license_revoked(), 'success');
     closeLicenseEditSheet();
   }
 
   async function renewLicense(validUntil: string): Promise<void> {
-    if (!licenseEditTarget) throw new Error('Select a license to renew.');
+    if (!licenseEditTarget) throw new Error(m.dashboard_select_license_to_renew());
     await renewLicenseMutation.mutateAsync({
       id: licenseEditTarget.id,
       input: { new_valid_until: validUntil },
     });
-    dashboard.notify('License renewed.', 'success');
+    dashboard.notify(m.dashboard_license_renewed(), 'success');
     closeLicenseEditSheet();
   }
 
@@ -596,10 +606,10 @@
               limits: submission.values.limits,
             },
           });
-          dashboard.notify('Plan updated.', 'success');
+          dashboard.notify(m.dashboard_plan_updated(), 'success');
         } else {
           await createPlanMutation.mutateAsync(submission.values);
-          dashboard.notify(`${pageCopy.title} created.`, 'success');
+          dashboard.notify(m.dashboard_resource_created({ resource: pageCopy.title }), 'success');
         }
         break;
       case 'entitlements':
@@ -616,7 +626,7 @@
         break;
     }
     if (submission.resource !== 'plans') {
-      dashboard.notify(`${pageCopy.title} created.`, 'success');
+      dashboard.notify(m.dashboard_resource_created({ resource: pageCopy.title }), 'success');
     }
     closeCreateSheet();
   }
@@ -653,6 +663,7 @@
       Platform: m.dashboard_column_platform(),
       Started: m.dashboard_column_started(),
       Expires: m.dashboard_column_expires(),
+      Edition: m.dashboard_column_edition(),
       Plan: m.dashboard_column_plan(),
       Entitlement: m.dashboard_column_entitlement(),
       Limit: m.dashboard_column_limit(),
@@ -722,7 +733,7 @@
       for (const changedRow of event.changedRows) {
         const id = textValue(changedRow.id);
         const original = rows.find((row) => textValue(row.id) === id);
-        if (!id || !original) throw new Error('Cannot save a record without a valid ID.');
+        if (!id || !original) throw new Error(m.dashboard_cannot_act_without_id());
 
         for (const column of gridColumns) {
           if (column.readonly || !column.id) continue;
@@ -733,7 +744,7 @@
       }
       await refresh();
     } catch (reason) {
-      dashboard.notify(reason instanceof Error ? reason.message : 'Could not save this change.', 'error');
+      dashboard.notify(reason instanceof Error ? reason.message : m.dashboard_save_change_failed(), 'error');
       await refresh();
     } finally {
       savingChanges = false;

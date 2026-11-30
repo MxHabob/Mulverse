@@ -25,7 +25,7 @@
         const parsed = schema.parse(value);
         await onSubmit(parsed.customer_id === 'none' ? '' : parsed.customer_id);
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not update trial customer.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));
@@ -40,12 +40,12 @@
     {#snippet children(field)}
       <FormField label={m.dashboard_column_customer()} id="trial-customer">
         <Select type="single" value={field.state.value} items={[
-          { value: 'none', label: 'No customer' },
+          { value: 'none', label: m.dashboard_no_customer() },
           ...customers,
         ]} onValueChange={(value) => field.handleChange(value ?? 'none')}>
-          <SelectTrigger id="trial-customer" class="w-full"><span>{customers.find((item) => item.value === field.state.value)?.label ?? 'No customer'}</span></SelectTrigger>
+          <SelectTrigger id="trial-customer" class="w-full"><span>{customers.find((item) => item.value === field.state.value)?.label ?? m.dashboard_no_customer()}</span></SelectTrigger>
           <SelectContent>
-            <SelectItem value="none" label="No customer">No customer</SelectItem>
+            <SelectItem value="none" label={m.dashboard_no_customer()}>{m.dashboard_no_customer()}</SelectItem>
             {#each customers as item (item.value)}<SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>{/each}
           </SelectContent>
         </Select>
@@ -53,5 +53,5 @@
     {/snippet}
   </form.Field>
   {#if submitError}<p class="m-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{submitError}</p>{/if}
-  <div class="flex justify-end"><Button type="submit" variant="outline" loading={form.state.isSubmitting} loadingLabel="Updating customer">Update customer</Button></div>
+  <div class="flex justify-end"><Button type="submit" variant="outline" loading={form.state.isSubmitting} loadingLabel={m.dashboard_updating_customer()}>{m.dashboard_update_customer()}</Button></div>
 </form>

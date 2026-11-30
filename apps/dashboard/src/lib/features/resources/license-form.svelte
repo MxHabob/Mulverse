@@ -79,7 +79,7 @@
         });
         onCancel();
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not create license.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));
@@ -248,12 +248,12 @@
       {#snippet children(field)}
         <FormField label={m.dashboard_column_key()} id="license-key" error={getFieldError(field.state.meta.errors)}>
           <Select type="single" value={field.state.value} items={availableKeys()} onValueChange={(value) => setApplicationKey(value ?? '', field.handleChange)}>
-            <SelectTrigger id="license-key" class="w-full"><span>{keys.find((item) => item.value === field.state.value)?.label ?? 'Select an application key'}</span></SelectTrigger>
+            <SelectTrigger id="license-key" class="w-full"><span>{keys.find((item) => item.value === field.state.value)?.label ?? m.dashboard_select_application_key()}</span></SelectTrigger>
             <SelectContent>
               {#each availableKeys() as item (item.value)}<SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>{/each}
             </SelectContent>
           </Select>
-          {#if availableKeys().length === 0}<p class="m-0 text-xs text-muted-foreground">No available key is assigned to this customer.</p>{/if}
+          {#if availableKeys().length === 0}<p class="m-0 text-xs text-muted-foreground">{m.dashboard_no_available_key()}</p>{/if}
         </FormField>
       {/snippet}
     </form.Field>
@@ -294,7 +294,7 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <form.Field name="valid_from">
         {#snippet children(field)}
-          <FormField label="Valid from" id="license-valid-from" description={m.dashboard_optional()} error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_valid_from()} id="license-valid-from" description={m.dashboard_optional()} error={getFieldError(field.state.meta.errors)}>
             <Input id="license-valid-from" type="datetime-local" value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
@@ -362,6 +362,6 @@
   </div>
   <SheetFooter class="shrink-0 flex-row items-center justify-end gap-2 border-t border-border bg-popover px-4 py-3">
     <Button type="button" variant="outline" onclick={onCancel}>{m.dashboard_cancel()}</Button>
-    <Button type="submit" form="create-license-form" disabled={!customers.length || !availableKeys().length} loading={form.state.isSubmitting} loadingLabel="Creating license">Create license</Button>
+    <Button type="submit" form="create-license-form" disabled={!customers.length || !availableKeys().length} loading={form.state.isSubmitting} loadingLabel={m.dashboard_creating_license()}>{m.dashboard_create_license()}</Button>
   </SheetFooter>
 </form>

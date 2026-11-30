@@ -59,21 +59,21 @@
         await onSuspend();
       } else if (action === 'revoke') {
         const parsed = revokeLicenseActionSchema.safeParse({ reason });
-        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Enter a revocation reason.');
+        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? m.dashboard_revocation_reason_required());
         await onRevoke(parsed.data.reason);
       } else {
         const parsed = renewLicenseActionSchema.safeParse({ new_valid_until: renewedUntil });
-        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Enter a valid renewal date.');
+        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? m.dashboard_renewal_date_invalid());
         const nextValidUntil = new Date(parsed.data.new_valid_until);
         if (validUntil && nextValidUntil <= new Date(validUntil)) {
-          throw new Error('Renewal expiration must extend the current license term.');
+          throw new Error(m.dashboard_renewal_must_extend());
         }
         await onRenew(nextValidUntil.toISOString());
       }
       dialogOpen = false;
       action = null;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not complete the license action.';
+      error = cause instanceof Error ? cause.message : m.dashboard_action_failed();
     } finally {
       pending = false;
     }

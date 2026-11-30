@@ -15,6 +15,20 @@
     labs.locale.current;
     return [m.about_title_line_one(), m.about_title_line_two()];
   });
+  const labels = $derived.by(() => {
+    labs.locale.current;
+    return {
+      pageTitle: m.about_page_title({ company: "Mulverse Labs" }),
+      heroEyebrow: m.lab_about_hero_eyebrow(),
+      heroDescription: m.lab_about_hero_description(),
+      statement: m.lab_about_statement(),
+      sectionEyebrow: m.lab_about_section_eyebrow(),
+      focusEyebrow: m.lab_about_focus_eyebrow(),
+      focusTitle: m.lab_about_focus_title(),
+      sectionLabel: m.lab_section_label(),
+      processTitle: m.lab_about_process_title(),
+    };
+  });
   const focusItems = $derived.by(() => {
     labs.locale.current;
     return [
@@ -53,7 +67,7 @@
 </script>
 
 <svelte:head>
-  <title>{m.about_page_title({ company: "Mulverse Labs" })}</title>
+  <title>{labels.pageTitle}</title>
 </svelte:head>
 
 <main
@@ -82,7 +96,7 @@
 
     <div class="relative z-10 mx-auto w-full max-w-[1500px]">
       <p class="mb-6 text-xs tracking-[0.12em] text-white/60 uppercase md:mb-8">
-        {m.lab_about_hero_eyebrow()}
+        {labels.heroEyebrow}
       </p>
       <h1
         id="about-title"
@@ -93,7 +107,7 @@
         {/each}
       </h1>
       <p class="mt-8 max-w-[46ch] text-base leading-relaxed text-white/70 md:mt-10 md:text-xl">
-        {m.lab_about_hero_description()}
+        {labels.heroDescription}
       </p>
     </div>
   </section>
@@ -103,15 +117,15 @@
       <h2
         class="m-0 max-w-5xl text-[clamp(2.4rem,6.6vw,6.5rem)] leading-[1.05] font-normal tracking-[-0.055em] rtl:tracking-normal"
       >
-        {m.lab_about_statement()}
+        {labels.statement}
       </h2>
     </div>
     <div class="grid gap-4 md:col-start-4 md:col-span-9 md:grid-cols-3 md:gap-10">
       <p class="m-0 text-xs tracking-[0.08em] text-muted-foreground uppercase">
-        {m.lab_about_section_eyebrow()}
+        {labels.sectionEyebrow}
       </p>
       <p class="m-0 max-w-[55ch] text-base leading-relaxed md:col-span-2 md:text-lg">
-        {m.lab_about_hero_description()}
+        {labels.heroDescription}
       </p>
     </div>
   </section>
@@ -120,10 +134,10 @@
     <div class="mx-auto grid max-w-7xl gap-12 px-6 md:grid-cols-12 md:items-center md:px-12">
       <div class="md:col-span-5">
         <p class="mb-5 text-xs tracking-[0.12em] text-muted-foreground uppercase">
-          {m.lab_about_focus_eyebrow()}
+          {labels.focusEyebrow}
         </p>
         <h2 class="m-0 text-[clamp(2rem,4vw,4rem)] leading-[1.05] font-normal tracking-[-0.05em] rtl:tracking-normal">
-          {m.lab_about_focus_title()}
+          {labels.focusTitle}
         </h2>
 
         <ul class="mt-10 m-0 list-none p-0">
@@ -144,7 +158,7 @@
                     {item.description}
                   </span>
                 </span>
-                <span class="pt-1 text-sm text-muted-foreground" aria-hidden="true">↗</span>
+                <span class="pt-1 text-sm text-muted-foreground rtl:-scale-x-100" aria-hidden="true">↗</span>
               </button>
             </li>
           {/each}
@@ -186,10 +200,10 @@
     <div class="grid gap-12 md:grid-cols-12">
       <header class="md:col-span-4">
         <p class="mb-5 text-xs tracking-[0.12em] text-muted-foreground uppercase">
-          {m.lab_section_label()}
+          {labels.sectionLabel}
         </p>
         <h2 class="m-0 text-[clamp(2.5rem,5vw,5rem)] leading-none font-normal tracking-[-0.06em] rtl:tracking-normal">
-          {m.lab_about_process_title()}
+          {labels.processTitle}
         </h2>
       </header>
       <div class="md:col-start-6 md:col-span-7">

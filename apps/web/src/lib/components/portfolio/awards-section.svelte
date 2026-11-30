@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { awards } from '@mulverse/content/company';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+
+	const awardCountFormat = new Intl.NumberFormat(getLocale(), { minimumIntegerDigits: 3 });
 </script>
 
 <section
@@ -9,7 +12,7 @@
 	aria-labelledby="awards-heading"
 	aria-describedby={awards.isSample ? 'awards-demo-notice' : undefined}
 >
-	<span class="awards-watermark" aria-hidden="true">AWARDS</span>
+	<span class="awards-watermark" aria-hidden="true">{m.awards_heading()}</span>
 
 	<header class="awards-intro layout-grid-inner">
 		<h2 id="awards-heading">{m.awards_heading()}</h2>
@@ -27,7 +30,7 @@
 		{#each awards.items as award (award.id)}
 			<li class="award-row layout-grid-inner">
 				<span class="award-organization">{award.organization}</span>
-				<span class="award-count">{String(award.count).padStart(3, '0')}</span>
+				<span class="award-count">{awardCountFormat.format(award.count)}</span>
 				<span class="award-recognition">{award.recognition}</span>
 			</li>
 		{/each}

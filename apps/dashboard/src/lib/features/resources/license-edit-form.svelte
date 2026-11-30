@@ -99,7 +99,7 @@
         });
         onCancel();
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not update license.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));
@@ -246,14 +246,14 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <form.Field name="min_version">
         {#snippet children(field)}
-          <FormField label="Minimum version" id="license-min-version" description={m.dashboard_optional()} error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_minimum_version()} id="license-min-version" description={m.dashboard_optional()} error={getFieldError(field.state.meta.errors)}>
             <Input id="license-min-version" value={field.state.value ?? ''} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
       </form.Field>
       <form.Field name="max_version">
         {#snippet children(field)}
-          <FormField label="Maximum version" id="license-max-version" description={m.dashboard_optional()} error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_maximum_version()} id="license-max-version" description={m.dashboard_optional()} error={getFieldError(field.state.meta.errors)}>
             <Input id="license-max-version" value={field.state.value ?? ''} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
@@ -344,15 +344,15 @@
     </section>
     <form.Field name="offline_allowed">
       {#snippet children(field)}
-        <FormField label="Offline use" id="license-offline">
+        <FormField label={m.dashboard_offline_use()} id="license-offline">
           <Select type="single" value={String(field.state.value)} items={[
-            { value: 'true', label: 'Allowed' },
-            { value: 'false', label: 'Not allowed' },
+            { value: 'true', label: m.dashboard_allowed() },
+            { value: 'false', label: m.dashboard_not_allowed() },
           ]} onValueChange={(value) => field.handleChange(value === 'true')}>
-            <SelectTrigger id="license-offline" class="w-full"><span>{field.state.value ? 'Allowed' : 'Not allowed'}</span></SelectTrigger>
+            <SelectTrigger id="license-offline" class="w-full"><span>{field.state.value ? m.dashboard_allowed() : m.dashboard_not_allowed()}</span></SelectTrigger>
             <SelectContent>
-              <SelectItem value="true" label="Allowed">Allowed</SelectItem>
-              <SelectItem value="false" label="Not allowed">Not allowed</SelectItem>
+              <SelectItem value="true" label={m.dashboard_allowed()}>{m.dashboard_allowed()}</SelectItem>
+              <SelectItem value="false" label={m.dashboard_not_allowed()}>{m.dashboard_not_allowed()}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
@@ -361,14 +361,14 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <form.Field name="offline_grace_period_days">
         {#snippet children(field)}
-          <FormField label="Offline grace period (days)" id="license-grace-days" error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_offline_grace_period_days()} id="license-grace-days" error={getFieldError(field.state.meta.errors)}>
             <Input id="license-grace-days" type="number" min="0" max="3650" step="1" value={field.state.value ?? ''} oninput={(event) => field.handleChange(event.currentTarget.value ? Number(event.currentTarget.value) : undefined)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
       </form.Field>
       <form.Field name="verification_interval_hours">
         {#snippet children(field)}
-          <FormField label="Verification interval (hours)" id="license-verification-hours" description={m.dashboard_optional()} error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_verification_interval_hours()} id="license-verification-hours" description={m.dashboard_optional()} error={getFieldError(field.state.meta.errors)}>
             <Input id="license-verification-hours" type="number" min="1" step="1" value={field.state.value ?? ''} oninput={(event) => field.handleChange(event.currentTarget.value ? Number(event.currentTarget.value) : undefined)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
@@ -377,7 +377,7 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <form.Field name="valid_from">
         {#snippet children(field)}
-          <FormField label="Valid from" id="license-valid-from" error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_valid_from()} id="license-valid-from" error={getFieldError(field.state.meta.errors)}>
             <Input id="license-valid-from" type="datetime-local" required value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
@@ -393,6 +393,6 @@
   </div>
   <SheetFooter class="shrink-0 flex-row items-center justify-end gap-2 border-t border-border bg-popover px-4 py-3">
     <Button type="button" variant="outline" onclick={onCancel}>{m.dashboard_cancel()}</Button>
-    <Button type="submit" form="edit-license-form" loading={form.state.isSubmitting} loadingLabel="Saving changes">Save changes</Button>
+    <Button type="submit" form="edit-license-form" loading={form.state.isSubmitting} loadingLabel={m.dashboard_saving_changes()}>{m.dashboard_save_changes()}</Button>
   </SheetFooter>
 </form>

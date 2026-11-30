@@ -45,7 +45,7 @@
     instanceLoadError = false,
     rootPage = false,
     showSearch = true,
-    userName = 'Account',
+    userName = m.dashboard_account(),
     showCreate = false,
     darkTheme = false,
     searchQuery = $bindable(''),

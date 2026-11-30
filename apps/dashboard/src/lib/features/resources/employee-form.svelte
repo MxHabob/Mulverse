@@ -41,10 +41,20 @@
         await onSubmit(createEmployeeSchema.parse(value));
         onCancel();
       } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : 'Could not create employee.';
+        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
       }
     },
   }));
+
+  function employmentTypeLabel(value: string): string {
+    switch (value) {
+      case 'full_time': return m.dashboard_full_time();
+      case 'part_time': return m.dashboard_part_time();
+      case 'contractor': return m.dashboard_contractor();
+      case 'intern': return m.dashboard_intern();
+      default: return m.dashboard_status_unknown();
+    }
+  }
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
@@ -59,14 +69,14 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <form.Field name="first_name">
         {#snippet children(field)}
-          <FormField label="First name" id="employee-first-name" error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_first_name()} id="employee-first-name" error={getFieldError(field.state.meta.errors)}>
             <Input id="employee-first-name" required autofocus value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
       </form.Field>
       <form.Field name="last_name">
         {#snippet children(field)}
-          <FormField label="Last name" id="employee-last-name" error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_last_name()} id="employee-last-name" error={getFieldError(field.state.meta.errors)}>
             <Input id="employee-last-name" required value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
@@ -75,7 +85,7 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <form.Field name="employee_number">
         {#snippet children(field)}
-          <FormField label="Employee number" id="employee-number" error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_employee_number()} id="employee-number" error={getFieldError(field.state.meta.errors)}>
             <Input id="employee-number" required value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
           </FormField>
         {/snippet}
@@ -105,21 +115,21 @@
       </form.Field>
       <form.Field name="employment_type">
         {#snippet children(field)}
-          <FormField label="Employment type" id="employee-type" error={getFieldError(field.state.meta.errors)}>
+          <FormField label={m.dashboard_employment_type()} id="employee-type" error={getFieldError(field.state.meta.errors)}>
             <Select type="single" value={field.state.value} items={[
-              { value: 'full_time', label: 'Full time' },
-              { value: 'part_time', label: 'Part time' },
-              { value: 'contractor', label: 'Contractor' },
-              { value: 'intern', label: 'Intern' },
+              { value: 'full_time', label: m.dashboard_full_time() },
+              { value: 'part_time', label: m.dashboard_part_time() },
+              { value: 'contractor', label: m.dashboard_contractor() },
+              { value: 'intern', label: m.dashboard_intern() },
             ]} onValueChange={(value) => {
               if (value === 'full_time' || value === 'part_time' || value === 'contractor' || value === 'intern') field.handleChange(value);
             }}>
-              <SelectTrigger id="employee-type" class="w-full"><span>{field.state.value.replace('_', ' ')}</span></SelectTrigger>
+              <SelectTrigger id="employee-type" class="w-full"><span>{employmentTypeLabel(field.state.value)}</span></SelectTrigger>
               <SelectContent>
-                <SelectItem value="full_time" label="Full time">Full time</SelectItem>
-                <SelectItem value="part_time" label="Part time">Part time</SelectItem>
-                <SelectItem value="contractor" label="Contractor">Contractor</SelectItem>
-                <SelectItem value="intern" label="Intern">Intern</SelectItem>
+                <SelectItem value="full_time" label={m.dashboard_full_time()}>{m.dashboard_full_time()}</SelectItem>
+                <SelectItem value="part_time" label={m.dashboard_part_time()}>{m.dashboard_part_time()}</SelectItem>
+                <SelectItem value="contractor" label={m.dashboard_contractor()}>{m.dashboard_contractor()}</SelectItem>
+                <SelectItem value="intern" label={m.dashboard_intern()}>{m.dashboard_intern()}</SelectItem>
               </SelectContent>
             </Select>
           </FormField>
@@ -130,9 +140,9 @@
       {#snippet children(field)}
         <FormField label={m.dashboard_column_department()} id="employee-department">
           <Select type="single" value={field.state.value} items={departments} onValueChange={(value) => field.handleChange(value ?? '')}>
-            <SelectTrigger id="employee-department" class="w-full"><span>{departments.find((item) => item.value === field.state.value)?.label ?? 'No department'}</span></SelectTrigger>
+            <SelectTrigger id="employee-department" class="w-full"><span>{departments.find((item) => item.value === field.state.value)?.label ?? m.dashboard_no_department()}</span></SelectTrigger>
             <SelectContent>
-              <SelectItem value="" label="No department">No department</SelectItem>
+              <SelectItem value="" label={m.dashboard_no_department()}>{m.dashboard_no_department()}</SelectItem>
               {#each departments as item (item.value)}<SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>{/each}
             </SelectContent>
           </Select>
@@ -142,6 +152,6 @@
   </div>
   <SheetFooter class="shrink-0 flex-row items-center justify-end gap-2 border-t border-border bg-popover px-4 py-3">
     <Button type="button" variant="outline" onclick={onCancel}>{m.dashboard_cancel()}</Button>
-    <Button type="submit" form="create-employee-form" loading={form.state.isSubmitting} loadingLabel="Creating employee">Create employee</Button>
+    <Button type="submit" form="create-employee-form" loading={form.state.isSubmitting} loadingLabel={m.dashboard_creating_employee()}>{m.dashboard_create_employee()}</Button>
   </SheetFooter>
 </form>

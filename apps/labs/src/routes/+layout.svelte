@@ -7,6 +7,7 @@
   import type { LayoutProps } from "./$types";
   import ContactDrawer from "#lib/components/contact-drawer.svelte";
   import Header from "#lib/components/header.svelte";
+  import { m } from "#lib/paraglide/messages.js";
   import { getLocale, getTextDirection, setLocale } from "#lib/paraglide/runtime.js";
   import { LABS_CONTEXT, type LabsContext, type LabsLocale, type LabsTheme } from "#lib/labs-context";
   import "../index.css";
@@ -20,6 +21,10 @@
     archive: { hasLoaded: false },
   });
   const showBack = $derived(page.url.pathname !== "/");
+  const description = $derived.by(() => {
+    labsContext.locale.current;
+    return m.lab_meta_description();
+  });
 
   setContext(LABS_CONTEXT, labsContext);
 
@@ -72,6 +77,10 @@
     return () => colorScheme.removeEventListener("change", applyTheme);
   });
 </script>
+
+<svelte:head>
+  <meta name="description" content={description} />
+</svelte:head>
 
 <InteractionProvider>
   <Header

@@ -5,6 +5,7 @@
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
   import { Link } from '@mulverse/ui/components/ui/link';
+  import { m } from '#lib/paraglide/messages.js';
   import { translateStatus } from '#lib/localization.js';
   import type { DashboardLocale } from '#lib/core/dashboard-context.js';
 
@@ -69,7 +70,7 @@
     </Card>
   </Link>
   <div class="absolute end-2 top-2 z-10 flex items-center gap-1">
-    <Button variant="ghost" size="icon" aria-label="Edit application" onclick={() => onEdit(application)}><Pencil size={14} /></Button>
-    <Button variant="ghost" size="icon" aria-label="Delete application" onclick={() => onDelete(application)}><Trash2 size={14} /></Button>
+    <Button variant="ghost" size="icon" aria-label={m.dashboard_edit_application()} onclick={() => onEdit(application)}><Pencil size={14} /></Button>
+    <Button variant="ghost" size="icon" aria-label={m.dashboard_delete_application_action()} onclick={() => onDelete(application)}><Trash2 size={14} /></Button>
   </div>
 </div>

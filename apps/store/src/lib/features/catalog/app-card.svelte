@@ -29,7 +29,7 @@ function localized(value: Parameters<typeof getText>[0]): string {
 <button
   type="button"
   class="group block h-full w-full rounded-none text-start outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-  aria-label={`${m.store_open_details()}: ${localized(app.name)}`}
+  aria-label={`${m.store_open_details({}, { locale })}: ${localized(app.name)}`}
   onclick={() => onOpen(app)}
 >
   <Card class="h-full min-h-48 rounded-none border-border/70 bg-card/80 shadow-none transition-colors group-hover:border-primary/50">
