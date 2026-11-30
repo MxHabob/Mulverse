@@ -8,16 +8,29 @@ type Props = {
   content: Markdown;
   locale: StoreLocale;
   className?: string;
+  hideFirstHeading?: boolean;
 };
 
-let { content, locale, className = "" }: Props = $props();
+let { content, locale, className = "", hideFirstHeading = false }: Props = $props();
 
 const markdown = new MarkdownIt({
   html: false,
   linkify: false,
   typographer: false,
 });
-const rendered = $derived(markdown.render(getText(content.content, locale)));
+
+function stripFirstHeading(value: string): string {
+  const trimmedValue = value.trimStart();
+  const newlineIndex = trimmedValue.indexOf("\n");
+  const firstLine = newlineIndex === -1 ? trimmedValue : trimmedValue.slice(0, newlineIndex);
+  if (!/^#{1,6}\s+/.test(firstLine)) return value;
+  return newlineIndex === -1 ? "" : trimmedValue.slice(newlineIndex + 1).trimStart();
+}
+
+const rendered = $derived.by(() => {
+  const value = getText(content.content, locale);
+  return markdown.render(hideFirstHeading ? stripFirstHeading(value) : value);
+});
 </script>
 
 <div class={`markdown-content text-sm leading-6 text-muted-foreground ${className}`}>
