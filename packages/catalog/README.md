@@ -1,0 +1,68 @@
+# @mulverse/catalog
+
+Typed, framework-independent data and queries for store apps, subscriptions, and assets.
+
+## Structure
+
+Each app owns its localized information, subscriptions, and assets. Shared types, validation, formatting, and query logic stay centralized.
+
+```text
+src/
+├── apps/
+│   ├── <slug>/
+│   │   ├── app.ts
+│   │   ├── subscriptions.ts
+│   │   ├── index.ts
+│   │   └── assets/
+│   │       ├── logo.ts
+│   │       └── images.ts
+│   └── index.ts
+├── data/
+│   ├── categories.ts
+│   └── catalog.ts
+├── queries/
+│   └── index.ts
+├── shared/
+│   ├── assets/
+│   ├── currency.ts
+│   ├── format.ts
+│   ├── types.ts
+│   └── validate.ts
+└── index.ts
+```
+
+App and subscription details use localized Markdown. Optional attributes and image lists let each app define only the fields it needs. Keep app-specific content in its folder; add shared logic only when more than one app needs it.
+
+## Use focused entry points
+
+```ts
+import { getApps } from "@mulverse/catalog/apps";
+import { getSubscriptions } from "@mulverse/catalog/subscriptions";
+import { getImages, getLogo } from "@mulverse/catalog/assets";
+import { logoSvg } from "@mulverse/catalog/apps/figma/assets/logo";
+
+const apps = getApps({ categoryId: "ai" });
+const plans = getSubscriptions({ appSlug: "chatgpt-plus" });
+const logo = getLogo("chatgpt-plus", "ar");
+const images = getImages("chatgpt-plus");
+```
+
+The root entry point re-exports the same queries and concise types such as `App`, `Subscription`, `Price`, `Duration`, `Markdown`, and `Image`. `getLogo` returns SVG markup and an `<img>`-ready data URI. `getImages` returns `undefined` for an unknown app and an empty array when the app has no images.
+
+Each app has its own `assets/logo.ts`. The current files contain temporary monogram SVG placeholders, not official brand artwork. Replace a placeholder with an approved SVG source when the licensed logo is provided; do not copy artwork into the package without its usage rights.
+
+Example localized Markdown in an app or subscription:
+
+```ts
+details: {
+  format: "markdown",
+  content: {
+    ar: `### تفاصيل الاشتراك
+- مدة التفعيل: شهر واحد`,
+    en: `### Subscription details
+- Activation period: one month`,
+  },
+}
+```
+
+The starter data is illustrative and has no live subscriptions, prices, or app screenshots.

@@ -1,0 +1,185 @@
+import type { Assets, Catalog, Issue, Price } from "./types.js";
+import { isHexColor, isSvgMarkup } from "./assets/svg.js";
+import { isValidCurrencyCode } from "./currency.js";
+
+export function validateCatalog(catalog: Catalog): Issue[] {
+  const issues: Issue[] = [];
+  const categoryIds = new Set<string>();
+  const appIds = new Set<string>();
+  const appSlugs = new Set<string>();
+
+  for (const [index, category] of catalog.categories.entries()) {
+    if (categoryIds.has(category.id)) {
+      issues.push({
+        code: "duplicate-category-id",
+        path: `categories.${index}.id`,
+        message: `Category id "${category.id}" is used more than once.`,
+      });
+    }
+    categoryIds.add(category.id);
+  }
+
+  for (const [appIndex, app] of catalog.apps.entries()) {
+    const appPath = `apps.${appIndex}`;
+    if (appIds.has(app.id)) {
+      issues.push({
+        code: "duplicate-app-id",
+        path: `${appPath}.id`,
+        message: `App id "${app.id}" is used more than once.`,
+      });
+    }
+    appIds.add(app.id);
+
+    if (appSlugs.has(app.slug)) {
+      issues.push({
+        code: "duplicate-app-slug",
+        path: `${appPath}.slug`,
+        message: `App slug "${app.slug}" is used more than once.`,
+      });
+    }
+    appSlugs.add(app.slug);
+
+    if (!categoryIds.has(app.categoryId)) {
+      issues.push({
+        code: "unknown-category",
+        path: `${appPath}.categoryId`,
+        message: `App references unknown category "${app.categoryId}".`,
+      });
+    }
+
+    for (const [colorName, color] of [
+      ["background", app.brand.background],
+      ["foreground", app.brand.foreground],
+    ] as const) {
+      if (!isHexColor(color)) {
+        issues.push({
+          code: "invalid-brand-color",
+          path: `${appPath}.brand.${colorName}`,
+          message: "Brand colors must use six-digit hex notation.",
+        });
+      }
+    }
+    if (!app.brand.monogram.trim()) {
+      issues.push({
+        code: "empty-brand-monogram",
+        path: `${appPath}.brand.monogram`,
+        message: "Brand monogram must not be empty.",
+      });
+    }
+
+    validateAssets(app.assets, `${appPath}.assets`, issues);
+
+    const subscriptionIds = new Set<string>();
+    for (const [index, subscription] of app.subscriptions.entries()) {
+      const path = `${appPath}.subscriptions.${index}`;
+      if (subscriptionIds.has(subscription.id)) {
+        issues.push({
+          code: "duplicate-subscription-id",
+          path: `${path}.id`,
+          message: `Subscription id "${subscription.id}" is duplicated in this app.`,
+        });
+      }
+      subscriptionIds.add(subscription.id);
+      validateAssets(subscription.assets, `${path}.assets`, issues);
+
+      for (const [key, price] of [
+        ["price", subscription.price],
+        ["compareAtPrice", subscription.compareAtPrice],
+      ] as const) {
+        if (price) validatePrice(price, `${path}.${key}`, issues);
+      }
+
+      if (
+        subscription.duration &&
+        (!Number.isInteger(subscription.duration.value) ||
+          subscription.duration.value <= 0)
+      ) {
+        issues.push({
+          code: "invalid-duration",
+          path: `${path}.duration.value`,
+          message: "Duration must be a positive integer.",
+        });
+      }
+      if (subscription.status === "active" && !subscription.price) {
+        issues.push({
+          code: "active-subscription-missing-price",
+          path: `${path}.price`,
+          message: "An active subscription must define its price.",
+        });
+      }
+      if (subscription.status === "active" && app.status !== "active") {
+        issues.push({
+          code: "active-subscription-for-inactive-app",
+          path: `${path}.status`,
+          message: "An active subscription requires an active app.",
+        });
+      }
+    }
+  }
+
+  return issues;
+}
+
+function validatePrice(price: Price, path: string, issues: Issue[]): void {
+  if (!Number.isFinite(price.amount) || price.amount < 0) {
+    issues.push({
+      code: "invalid-price",
+      path: `${path}.amount`,
+      message: "Price must be a non-negative finite number.",
+    });
+  }
+  if (!isValidCurrencyCode(price.currency)) {
+    issues.push({
+      code: "invalid-currency",
+      path: `${path}.currency`,
+      message: "Currency must be a valid three-letter currency code.",
+    });
+  }
+}
+
+function validateAssets(
+  assets: Assets | undefined,
+  path: string,
+  issues: Issue[],
+): void {
+  if (!assets) return;
+
+  if (assets.logoSvg !== undefined && !isSvgMarkup(assets.logoSvg)) {
+    issues.push({
+      code: "invalid-logo-svg",
+      path: `${path}.logoSvg`,
+      message: "Logo asset must contain an SVG root element.",
+    });
+  }
+
+  const imageIds = new Set<string>();
+  for (const [index, image] of (assets.images ?? []).entries()) {
+    const imagePath = `${path}.images.${index}`;
+    if (imageIds.has(image.id)) {
+      issues.push({
+        code: "duplicate-image-id",
+        path: `${imagePath}.id`,
+        message: `Image id "${image.id}" is duplicated in this asset collection.`,
+      });
+    }
+    imageIds.add(image.id);
+
+    if (!image.src.trim()) {
+      issues.push({
+        code: "empty-image-src",
+        path: `${imagePath}.src`,
+        message: "Image source must not be empty.",
+      });
+    }
+    for (const dimension of ["width", "height"] as const) {
+      const value = image[dimension];
+      if (value !== undefined && (!Number.isInteger(value) || value <= 0)) {
+        issues.push({
+          code: "invalid-image-dimension",
+          path: `${imagePath}.${dimension}`,
+          message: `Image ${dimension} must be a positive integer.`,
+        });
+      }
+    }
+  }
+}
