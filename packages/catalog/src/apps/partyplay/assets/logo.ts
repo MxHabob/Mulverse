@@ -1,2 +1,0 @@
-// Official monochrome brand mark from Simple Icons (CC0).
-export const logoSvg = "<svg role=\"img\" aria-label=\"Roblox\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M18.926 23.998 0 18.892 5.075.002 24 5.108ZM15.348 10.09l-5.282-1.453-1.414 5.273 5.282 1.453z\"/></svg>";

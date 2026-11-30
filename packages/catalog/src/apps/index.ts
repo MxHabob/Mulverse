@@ -1,5 +1,4 @@
 import type { App } from "../shared/types.js";
-import { app as appXboxGamePass } from "./xbox-game-pass/index.js";
 import { app as appChatgptPlus } from "./chatgpt-plus/index.js";
 import { app as appSpotify } from "./spotify/index.js";
 import { app as appCanvaPro } from "./canva-pro/index.js";
@@ -10,7 +9,6 @@ import { app as appNetflix } from "./netflix/index.js";
 import { app as appFigma } from "./figma/index.js";
 import { app as appYoutubePremium } from "./youtube-premium/index.js";
 import { app as appClaudePro } from "./claude-pro/index.js";
-import { app as appDiscordNitro } from "./discord-nitro/index.js";
 import { app as appNotion } from "./notion/index.js";
 import { app as appDisneyPlus } from "./disney-plus/index.js";
 import { app as appAdobeCreativeCloud } from "./adobe-creative-cloud/index.js";
@@ -49,13 +47,6 @@ import { app as appMailpilot } from "./mailpilot/index.js";
 import { app as appDocuflow } from "./docuflow/index.js";
 import { app as appSyncnote } from "./syncnote/index.js";
 import { app as appProjectgrid } from "./projectgrid/index.js";
-import { app as appGamevault } from "./gamevault/index.js";
-import { app as appCloudarcade } from "./cloudarcade/index.js";
-import { app as appPixelquest } from "./pixelquest/index.js";
-import { app as appPlayforge } from "./playforge/index.js";
-import { app as appLootlane } from "./lootlane/index.js";
-import { app as appPartyplay } from "./partyplay/index.js";
-import { app as appRetroverse } from "./retroverse/index.js";
 import { app as appSkillspring } from "./skillspring/index.js";
 import { app as appLearnloop } from "./learnloop/index.js";
 import { app as appLanguagekit } from "./languagekit/index.js";
@@ -71,7 +62,6 @@ import { app as appNetguardian } from "./netguardian/index.js";
 import { app as appPasskeep } from "./passkeep/index.js";
 
 export const apps: readonly App[] = [
-  appXboxGamePass,
   appChatgptPlus,
   appSpotify,
   appCanvaPro,
@@ -82,7 +72,6 @@ export const apps: readonly App[] = [
   appFigma,
   appYoutubePremium,
   appClaudePro,
-  appDiscordNitro,
   appNotion,
   appDisneyPlus,
   appAdobeCreativeCloud,
@@ -121,13 +110,6 @@ export const apps: readonly App[] = [
   appDocuflow,
   appSyncnote,
   appProjectgrid,
-  appGamevault,
-  appCloudarcade,
-  appPixelquest,
-  appPlayforge,
-  appLootlane,
-  appPartyplay,
-  appRetroverse,
   appSkillspring,
   appLearnloop,
   appLanguagekit,

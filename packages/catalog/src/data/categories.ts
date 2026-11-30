@@ -52,16 +52,6 @@ export const categories: readonly Category[] = [
     order: 5,
   },
   {
-    id: "gaming",
-    name: { ar: "الألعاب", en: "Gaming" },
-    description: {
-      ar: "مكتبات ألعاب وتجارب جديدة.",
-      en: "Game libraries and new experiences.",
-    },
-    accent: "#a3e577",
-    order: 6,
-  },
-  {
     id: "learning",
     name: { ar: "التعلّم", en: "Learning" },
     description: {
@@ -69,7 +59,7 @@ export const categories: readonly Category[] = [
       en: "Learn new skills every day.",
     },
     accent: "#f48de0",
-    order: 7,
+    order: 6,
   },
   {
     id: "security",
@@ -79,6 +69,6 @@ export const categories: readonly Category[] = [
       en: "Protection and privacy wherever you are.",
     },
     accent: "#8fa4ff",
-    order: 8,
+    order: 7,
   },
 ];

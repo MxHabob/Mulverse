@@ -38,8 +38,7 @@ function localized(value: Parameters<typeof getText>[0]): string {
         <AppLogo
           {app}
           {locale}
-          size={36}
-          className="size-9 shrink-0 rounded-none object-contain"
+          size={48}
           decorative
         />
         <div class="mt-3 w-full min-w-0 text-start">

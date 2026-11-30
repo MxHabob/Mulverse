@@ -15,10 +15,16 @@ import {
 } from "../index.js";
 
 describe("apps", () => {
-  it("provides a complete 70-app demo catalog with priced plans", () => {
+  it("provides a complete 61-app demo catalog with priced plans", () => {
     expect(starterCatalog.isDemo).toBe(true);
-    expect(starterCatalog.apps).toHaveLength(70);
-    expect(new Set(starterCatalog.apps.map((app) => app.order)).size).toBe(70);
+    expect(starterCatalog.apps).toHaveLength(61);
+    expect(new Set(starterCatalog.apps.map((app) => app.order)).size).toBe(61);
+    expect(starterCatalog.categories.map((category) => category.id)).not.toContain(
+      "gaming",
+    );
+    expect(
+      starterCatalog.apps.some((app) => app.categoryId === "gaming"),
+    ).toBe(false);
     for (const app of starterCatalog.apps) {
       expect(app.details?.format).toBe("markdown");
       expect(app.assets?.images).toHaveLength(1);
@@ -93,7 +99,7 @@ describe("subscriptions", () => {
       currency: "SAR",
     });
     expect(getSubscription("spotify", "missing", catalog)).toBeUndefined();
-    expect(getSubscriptions()).toHaveLength(210);
+    expect(getSubscriptions()).toHaveLength(183);
   });
 });
 

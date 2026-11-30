@@ -56,8 +56,6 @@ function localized(value: Parameters<typeof getText>[0]): string {
               {app}
               {locale}
               size={64}
-              className="size-16 rounded-none object-contain bg-transparent p-0 shadow-none ring-0"
-              tile={false}
               decorative
             />
           </div>
