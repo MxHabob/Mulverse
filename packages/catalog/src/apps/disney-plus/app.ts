@@ -12,12 +12,55 @@ export const appInfo: AppInfo = {
     en: "A world of stories and films for the whole family.",
   },
   categoryId: "entertainment",
-  status: "coming-soon",
+  status: "active",
   brand: {
     monogram: "D+",
     background: "#1b2549",
     foreground: "#91b5ff",
   },
+  details: {
+    format: "markdown",
+    content: {
+      ar: "### Disney+\nعالم من القصص والأفلام لكل العائلة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
+      en: "### Disney+\nA world of stories and films for the whole family.\n\nFictional demo listing with sample data for storefront testing.",
+    },
+  },
+  attributes: [
+    {
+      id: "category",
+      label: {
+        ar: "الفئة",
+        en: "Category",
+      },
+      value: {
+        ar: "الترفيه",
+        en: "Entertainment",
+      },
+    },
+    {
+      id: "market",
+      label: {
+        ar: "السوق",
+        en: "Market",
+      },
+      value: {
+        ar: "السعودية",
+        en: "Saudi Arabia",
+      },
+    },
+    {
+      id: "data-mode",
+      label: {
+        ar: "نوع البيانات",
+        en: "Data mode",
+      },
+      value: {
+        ar: "تجريبية",
+        en: "Demo",
+      },
+    },
+  ],
   searchTerms: ["ديزني", "disney", "أفلام"],
-  order: 3,
+  featured: false,
+  order: 14,
 };

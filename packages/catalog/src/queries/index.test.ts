@@ -15,6 +15,27 @@ import {
 } from "../index.js";
 
 describe("apps", () => {
+  it("provides a complete 70-app demo catalog with priced plans", () => {
+    expect(starterCatalog.isDemo).toBe(true);
+    expect(starterCatalog.apps).toHaveLength(70);
+    expect(new Set(starterCatalog.apps.map((app) => app.order)).size).toBe(70);
+    for (const app of starterCatalog.apps) {
+      expect(app.details?.format).toBe("markdown");
+      expect(app.assets?.images).toHaveLength(1);
+      expect(app.subscriptions).toHaveLength(3);
+      expect(new Set(app.subscriptions.map((plan) => plan.id)).size).toBe(3);
+      for (const subscription of app.subscriptions) {
+        expect(subscription.price?.currency).toBe("SAR");
+        expect(subscription.compareAtPrice?.amount).toBeGreaterThan(
+          subscription.price?.amount ?? 0,
+        );
+        expect(subscription.details?.format).toBe("markdown");
+        expect(subscription.terms?.format).toBe("markdown");
+      }
+    }
+    expect(validateCatalog(starterCatalog)).toEqual([]);
+  });
+
   it("filters by category and searches Arabic and English content", () => {
     expect(
       filterApps(starterCatalog.apps, {
@@ -72,7 +93,7 @@ describe("subscriptions", () => {
       currency: "SAR",
     });
     expect(getSubscription("spotify", "missing", catalog)).toBeUndefined();
-    expect(getSubscriptions()).toEqual([]);
+    expect(getSubscriptions()).toHaveLength(210);
   });
 });
 
@@ -86,7 +107,7 @@ describe("assets", () => {
     expect(logo.svg).toContain("<svg");
     expect(logo.svg).toContain(app.brand.monogram);
     expect(logo.dataUri).toMatch(/^data:image\/svg\+xml;charset=utf-8,/);
-    expect(getAppAssets("spotify", "en")?.images).toEqual([]);
+    expect(getAppAssets("spotify", "en")?.images).toHaveLength(1);
     expect(getImages("not-an-app")).toBeUndefined();
   });
 

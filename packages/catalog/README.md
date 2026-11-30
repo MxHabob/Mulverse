@@ -57,12 +57,23 @@ Example localized Markdown in an app or subscription:
 details: {
   format: "markdown",
   content: {
-    ar: `### تفاصيل الاشتراك
-- مدة التفعيل: شهر واحد`,
-    en: `### Subscription details
-- Activation period: one month`,
+    ar: `### كيف يعمل
+يعرض هذا الاشتراك تفاصيل التفعيل والميزات المتاحة.
+
+### المميزات الرئيسية
+- مدة التفعيل: شهر واحد
+- دعم عربي وإنجليزي`,
+    en: `### How it works
+This subscription describes its activation and included features.
+
+### Key features
+- One-month activation
+- Arabic and English support`,
   },
 }
 ```
 
-The starter data is illustrative and has no live subscriptions, prices, or app screenshots.
+The store renders these localized documents with `markdown-it`; raw HTML is disabled so
+catalog content remains safe to render while preserving headings, paragraphs, lists, and links.
+
+The catalog contains 70 fictional demo listings with three sample plans per app. Prices are illustrative SAR values for storefront development only; they are not real offers, and the checkout does not create orders or collect payments. Each listing has a generated SVG preview and a temporary monogram logo. Replace demo content only with approved offer details and licensed brand artwork.

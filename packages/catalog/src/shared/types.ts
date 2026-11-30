@@ -92,6 +92,7 @@ export type AppInfo = Omit<App, "subscriptions" | "assets">;
 export type Catalog = {
   categories: readonly Category[];
   apps: readonly App[];
+  isDemo?: boolean;
 };
 
 export type AppFilters = {

@@ -12,12 +12,55 @@ export const appInfo: AppInfo = {
     en: "Apps and tools for studying and getting work done.",
   },
   categoryId: "productivity",
-  status: "coming-soon",
+  status: "active",
   brand: {
     monogram: "M",
     background: "#1b2b3a",
     foreground: "#84caff",
   },
+  details: {
+    format: "markdown",
+    content: {
+      ar: "### Microsoft 365\nتطبيقات وأدوات تساعدك في الدراسة والعمل.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
+      en: "### Microsoft 365\nApps and tools for studying and getting work done.\n\nFictional demo listing with sample data for storefront testing.",
+    },
+  },
+  attributes: [
+    {
+      id: "category",
+      label: {
+        ar: "الفئة",
+        en: "Category",
+      },
+      value: {
+        ar: "الإنتاجية",
+        en: "Productivity",
+      },
+    },
+    {
+      id: "market",
+      label: {
+        ar: "السوق",
+        en: "Market",
+      },
+      value: {
+        ar: "السعودية",
+        en: "Saudi Arabia",
+      },
+    },
+    {
+      id: "data-mode",
+      label: {
+        ar: "نوع البيانات",
+        en: "Data mode",
+      },
+      value: {
+        ar: "تجريبية",
+        en: "Demo",
+      },
+    },
+  ],
   searchTerms: ["مايكروسوفت", "office", "اوفيس", "وورد"],
-  order: 1,
+  featured: false,
+  order: 7,
 };

@@ -12,12 +12,55 @@ export const appInfo: AppInfo = {
     en: "Courses and learning paths to build your skills.",
   },
   categoryId: "learning",
-  status: "coming-soon",
+  status: "active",
   brand: {
     monogram: "Co",
     background: "#182e50",
     foreground: "#8bc5ff",
   },
+  details: {
+    format: "markdown",
+    content: {
+      ar: "### Coursera Plus\nدورات ومسارات تعليمية لتطوير مهاراتك.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
+      en: "### Coursera Plus\nCourses and learning paths to build your skills.\n\nFictional demo listing with sample data for storefront testing.",
+    },
+  },
+  attributes: [
+    {
+      id: "category",
+      label: {
+        ar: "الفئة",
+        en: "Category",
+      },
+      value: {
+        ar: "التعلّم",
+        en: "Learning",
+      },
+    },
+    {
+      id: "market",
+      label: {
+        ar: "السوق",
+        en: "Market",
+      },
+      value: {
+        ar: "السعودية",
+        en: "Saudi Arabia",
+      },
+    },
+    {
+      id: "data-mode",
+      label: {
+        ar: "نوع البيانات",
+        en: "Data mode",
+      },
+      value: {
+        ar: "تجريبية",
+        en: "Demo",
+      },
+    },
+  ],
   searchTerms: ["كورسيرا", "coursera", "تعلم", "دورات"],
-  order: 1,
+  featured: false,
+  order: 6,
 };

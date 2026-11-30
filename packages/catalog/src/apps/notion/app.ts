@@ -12,12 +12,55 @@ export const appInfo: AppInfo = {
     en: "One place to organize your notes and projects.",
   },
   categoryId: "productivity",
-  status: "coming-soon",
+  status: "active",
   brand: {
     monogram: "N",
     background: "#292b30",
     foreground: "#f1f0eb",
   },
+  details: {
+    format: "markdown",
+    content: {
+      ar: "### Notion Plus\nمكان واحد لتنظيم ملاحظاتك ومشاريعك.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
+      en: "### Notion Plus\nOne place to organize your notes and projects.\n\nFictional demo listing with sample data for storefront testing.",
+    },
+  },
+  attributes: [
+    {
+      id: "category",
+      label: {
+        ar: "الفئة",
+        en: "Category",
+      },
+      value: {
+        ar: "الإنتاجية",
+        en: "Productivity",
+      },
+    },
+    {
+      id: "market",
+      label: {
+        ar: "السوق",
+        en: "Market",
+      },
+      value: {
+        ar: "السعودية",
+        en: "Saudi Arabia",
+      },
+    },
+    {
+      id: "data-mode",
+      label: {
+        ar: "نوع البيانات",
+        en: "Data mode",
+      },
+      value: {
+        ar: "تجريبية",
+        en: "Demo",
+      },
+    },
+  ],
   searchTerms: ["نوشن", "notion", "تنظيم"],
-  order: 2,
+  featured: false,
+  order: 13,
 };
