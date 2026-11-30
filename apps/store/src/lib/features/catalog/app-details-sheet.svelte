@@ -81,10 +81,7 @@ $effect(() => {
     const container = scrollContainer;
     const heroHeight = heroSection.offsetHeight;
     const source = heroLogo;
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const state = reduceMotion ? undefined : Flip.getState(source);
+    const state = Flip.getState(source);
 
     logoInTitle = true;
     await tick();

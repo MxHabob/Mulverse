@@ -1,6 +1,5 @@
 <script lang="ts">
 import Lenis from "lenis";
-import { prefersReducedMotion } from "@mulverse/ui";
 import { InteractionProvider } from "@mulverse/ui/interactions";
 import { onMount } from "svelte";
 import Background from "#lib/components/graphics/background.svelte";
@@ -30,13 +29,6 @@ onMount(() => {
   const themeObserver = new MutationObserver(syncTheme);
   themeObserver.observe(root, { attributes: true, attributeFilter: ["class"] });
   syncTheme();
-
-  if (prefersReducedMotion()) {
-    return () => {
-      window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-      themeObserver.disconnect();
-    };
-  }
 
   const lenis = new Lenis({
     allowNestedScroll: true,
