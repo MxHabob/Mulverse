@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "pixelmint",
-  slug: "pixelmint",
+  id: "adobe-photoshop",
+  slug: "adobe-photoshop",
   name: {
-    ar: "بكسل منت",
-    en: "PixelMint",
+    ar: "أدوبي فوتوشوب",
+    en: "Adobe Photoshop",
   },
   description: {
-    ar: "مجموعة أدوات عملية للتصميم الرقمي.",
-    en: "A compact toolkit for digital visual design.",
+    ar: "تعديل صور وتصميم بصري بأدوات احترافية.",
+    en: "Professional image editing and visual design tools.",
   },
   categoryId: "design",
   status: "active",
   brand: {
-    monogram: "P",
-    background: "#202e49",
-    foreground: "#9cc5ff",
+    monogram: "AP",
+    background: "#101828",
+    foreground: "#31A8FF",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### بكسل منت\nمجموعة أدوات عملية للتصميم الرقمي.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### PixelMint\nA compact toolkit for digital visual design.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### أدوبي فوتوشوب\nتعديل صور وتصميم بصري بأدوات احترافية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Adobe Photoshop\nProfessional image editing and visual design tools.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "التصميم والإبداع",
-        en: "Design & Creativity",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["pixelmint", "pixelmint", "بكسل منت"],
-  featured: false,
+  searchTerms: ["Adobe Photoshop", "أدوبي فوتوشوب", "adobe-photoshop"],
+  featured: true,
   order: 40,
 };

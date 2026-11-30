@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "iconforge",
-  slug: "iconforge",
+  id: "procreate",
+  slug: "procreate",
   name: {
-    ar: "أيقون فورج",
-    en: "IconForge",
+    ar: "بروكرييت",
+    en: "Procreate",
   },
   description: {
-    ar: "أنشئ مجموعات الأيقونات ونظمها لمشاريعك.",
-    en: "Create and organize icon sets for your projects.",
+    ar: "رسم رقمي احترافي بلوحات وأدوات مرسومة بدقة.",
+    en: "Professional digital illustration and painting tools.",
   },
   categoryId: "design",
   status: "active",
   brand: {
-    monogram: "I",
-    background: "#19244a",
-    foreground: "#a9b8ff",
+    monogram: "P",
+    background: "#101828",
+    foreground: "#1C1C1C",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### أيقون فورج\nأنشئ مجموعات الأيقونات ونظمها لمشاريعك.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### IconForge\nCreate and organize icon sets for your projects.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### بروكرييت\nرسم رقمي احترافي بلوحات وأدوات مرسومة بدقة.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Procreate\nProfessional digital illustration and painting tools.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "التصميم والإبداع",
-        en: "Design & Creativity",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["iconforge", "iconforge", "أيقون فورج"],
-  featured: false,
+  searchTerms: ["Procreate", "بروكرييت", "procreate"],
+  featured: true,
   order: 41,
 };

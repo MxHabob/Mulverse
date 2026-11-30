@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "pixelquest",
-  slug: "pixelquest",
+  id: "minecraft",
+  slug: "minecraft",
   name: {
-    ar: "بكسل كويست",
-    en: "PixelQuest",
+    ar: "ماينكرافت",
+    en: "Minecraft",
   },
   description: {
-    ar: "اكتشف مغامرات مستقلة واحفظ تقدمك.",
-    en: "Discover indie adventures and save your progress.",
+    ar: "بناء واستكشاف عوالم إبداعية بلا حدود.",
+    en: "Creative exploration and building in open worlds.",
   },
   categoryId: "gaming",
   status: "active",
   brand: {
-    monogram: "P",
-    background: "#252b45",
-    foreground: "#a8b8ff",
+    monogram: "M",
+    background: "#101828",
+    foreground: "#62B47A",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### بكسل كويست\nاكتشف مغامرات مستقلة واحفظ تقدمك.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### PixelQuest\nDiscover indie adventures and save your progress.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### ماينكرافت\nبناء واستكشاف عوالم إبداعية بلا حدود.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Minecraft\nCreative exploration and building in open worlds.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الألعاب",
-        en: "Gaming",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["pixelquest", "pixelquest", "بكسل كويست"],
-  featured: false,
+  searchTerms: ["Minecraft", "ماينكرافت", "minecraft"],
+  featured: true,
   order: 53,
 };

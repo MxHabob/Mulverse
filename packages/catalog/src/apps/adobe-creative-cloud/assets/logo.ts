@@ -1,3 +1,2 @@
-// Temporary monogram; replace with the approved SVG for this app.
-export const logoSvg =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Adobe Creative Cloud"><rect width="96" height="96" rx="20" fill="#381b20"/><text x="48" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#ff858e" font-family="system-ui,sans-serif" font-size="32" font-weight="700">A</text></svg>';
+// Official brand mark downloaded from Logolist.
+export const logoSvg = "<svg role=\"img\" aria-label=\"Adobe Creative Cloud\" width=\"256px\" height=\"227px\" viewBox=\"0 0 256 227\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" preserveAspectRatio=\"xMidYMid\">\n    \n    <g>\n        <path d=\"M128.023598,83.5273036 L188.31164,226.568637 L148.799233,226.568637 L130.76096,181.015154 L86.642233,181.015154 L128.023598,83.5273036 Z M256,2.84217094e-14 L256,226.540319 L161.353342,2.84217094e-14 L256,2.84217094e-14 Z M94.6844143,2.84217094e-14 L0,226.540319 L0,2.84217094e-14 L94.6844143,2.84217094e-14 Z\" fill=\"#FA0F00\"></path>\n    </g>\n</svg>";

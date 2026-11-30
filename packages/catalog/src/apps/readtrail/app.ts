@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "readtrail",
-  slug: "readtrail",
+  id: "udemy",
+  slug: "udemy",
   name: {
-    ar: "ريد تريل",
-    en: "ReadTrail",
+    ar: "يوّدمي",
+    en: "Udemy",
   },
   description: {
-    ar: "أداة لمتابعة قراءاتك وأهداف التعلم.",
-    en: "A reading tracker for books and learning goals.",
+    ar: "دورات تقنية ومهنية بمدربين وخيارات متعددة.",
+    en: "Professional and technical courses across many topics.",
   },
   categoryId: "learning",
   status: "active",
   brand: {
-    monogram: "R",
-    background: "#432b1f",
-    foreground: "#ffd091",
+    monogram: "U",
+    background: "#101828",
+    foreground: "#A435F0",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### ريد تريل\nأداة لمتابعة قراءاتك وأهداف التعلم.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### ReadTrail\nA reading tracker for books and learning goals.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### يوّدمي\nدورات تقنية ومهنية بمدربين وخيارات متعددة.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Udemy\nProfessional and technical courses across many topics.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "التعلّم",
-        en: "Learning",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["readtrail", "readtrail", "ريد تريل"],
-  featured: false,
+  searchTerms: ["Udemy", "يوّدمي", "udemy"],
+  featured: true,
   order: 63,
 };

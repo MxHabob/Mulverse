@@ -1,3 +1,2 @@
-// Temporary monogram logo for demo data.
-export const logoSvg =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="VoiceCraft AI demo logo"><rect width="96" height="96" rx="22" fill="#202e49"/><text x="48" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#9cc5ff" font-family="system-ui,sans-serif" font-size="30" font-weight="700">VA</text></svg>';
+// Official monochrome brand mark from Simple Icons (CC0).
+export const logoSvg = "<svg role=\"img\" aria-label=\"ElevenLabs\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M4.6035 0v24h4.9317V0zm9.8613 0v24h4.9317V0z\"/></svg>";

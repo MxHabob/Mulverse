@@ -1,3 +1,2 @@
-// Temporary monogram logo for demo data.
-export const logoSvg =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="MailPilot demo logo"><rect width="96" height="96" rx="22" fill="#432b1f"/><text x="48" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#ffd091" font-family="system-ui,sans-serif" font-size="30" font-weight="700">M</text></svg>';
+// Official monochrome brand mark from Simple Icons (CC0).
+export const logoSvg = "<svg role=\"img\" aria-label=\"Dropbox\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M6 1.807L0 5.629l6 3.822 6.001-3.822L6 1.807zM18 1.807l-6 3.822 6 3.822 6-3.822-6-3.822zM0 13.274l6 3.822 6.001-3.822L6 9.452l-6 3.822zM18 9.452l-6 3.822 6 3.822 6-3.822-6-3.822zM6 18.371l6.001 3.822 6-3.822-6-3.822L6 18.371z\"/></svg>";

@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "mathmosaic",
-  slug: "mathmosaic",
+  id: "brilliant",
+  slug: "brilliant",
   name: {
-    ar: "ماث موزايك",
-    en: "MathMosaic",
+    ar: "برليانت",
+    en: "Brilliant",
   },
   description: {
-    ar: "استكشف مفاهيم الرياضيات بتدريبات تفاعلية.",
-    en: "Explore math concepts through interactive practice.",
+    ar: "تمارين تفاعلية لتعلم الرياضيات والعلوم البرمجية.",
+    en: "Interactive lessons in math, science, and computing.",
   },
   categoryId: "learning",
   status: "active",
   brand: {
-    monogram: "M",
-    background: "#1f3a32",
-    foreground: "#9ce5c0",
+    monogram: "B",
+    background: "#101828",
+    foreground: "#0055FF",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### ماث موزايك\nاستكشف مفاهيم الرياضيات بتدريبات تفاعلية.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### MathMosaic\nExplore math concepts through interactive practice.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### برليانت\nتمارين تفاعلية لتعلم الرياضيات والعلوم البرمجية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Brilliant\nInteractive lessons in math, science, and computing.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "التعلّم",
-        en: "Learning",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["mathmosaic", "mathmosaic", "ماث موزايك"],
-  featured: false,
+  searchTerms: ["Brilliant", "برليانت", "brilliant"],
+  featured: true,
   order: 62,
 };

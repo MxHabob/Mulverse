@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "netguardian",
-  slug: "netguardian",
+  id: "proton-vpn",
+  slug: "proton-vpn",
   name: {
-    ar: "نت غارديان",
-    en: "NetGuardian",
+    ar: "بروتون في بي إن",
+    en: "Proton VPN",
   },
   description: {
-    ar: "تابع حالة الشبكة واتصالات الأجهزة.",
-    en: "Monitor network health and device connections.",
+    ar: "خصوصية وأمان اتصال شبكي بتشفير قوي.",
+    en: "Private, secure VPN access with strong encryption.",
   },
   categoryId: "security",
   status: "active",
   brand: {
-    monogram: "N",
-    background: "#252b45",
-    foreground: "#a8b8ff",
+    monogram: "PV",
+    background: "#101828",
+    foreground: "#6D4AFF",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### نت غارديان\nتابع حالة الشبكة واتصالات الأجهزة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### NetGuardian\nMonitor network health and device connections.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### بروتون في بي إن\nخصوصية وأمان اتصال شبكي بتشفير قوي.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Proton VPN\nPrivate, secure VPN access with strong encryption.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الأمان والخصوصية",
-        en: "Security & Privacy",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["netguardian", "netguardian", "نت غارديان"],
-  featured: false,
+  searchTerms: ["Proton VPN", "بروتون في بي إن", "proton-vpn"],
+  featured: true,
   order: 69,
 };

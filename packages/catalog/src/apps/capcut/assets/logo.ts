@@ -1,3 +1,2 @@
-// Temporary monogram; replace with the approved SVG for this app.
-export const logoSvg =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="CapCut Pro"><rect width="96" height="96" rx="20" fill="#20222a"/><text x="48" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#f2f2f5" font-family="system-ui,sans-serif" font-size="32" font-weight="700">Cc</text></svg>';
+// Real-service wordmark fallback in transparent SVG; replace only if an approved brand SVG is supplied.
+export const logoSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\" role=\"img\" aria-label=\"CapCut\"><rect width=\"512\" height=\"512\" rx=\"96\" fill=\"none\"/><text x=\"256\" y=\"278\" text-anchor=\"middle\" dominant-baseline=\"middle\" fill=\"#06C7C9\" font-family=\"Arial,sans-serif\" font-size=\"88\" font-weight=\"800\">CapCut</text></svg>";

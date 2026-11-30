@@ -1,3 +1,2 @@
-// Temporary monogram logo for demo data.
-export const logoSvg =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="ProjectGrid demo logo"><rect width="96" height="96" rx="22" fill="#2c1f3f"/><text x="48" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#e1a8ff" font-family="system-ui,sans-serif" font-size="30" font-weight="700">P</text></svg>';
+// Official monochrome brand mark from Simple Icons (CC0).
+export const logoSvg = "<svg role=\"img\" aria-label=\"Asana\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M18.78 12.653c-2.882 0-5.22 2.336-5.22 5.22s2.338 5.22 5.22 5.22 5.22-2.34 5.22-5.22-2.336-5.22-5.22-5.22zm-13.56 0c-2.88 0-5.22 2.337-5.22 5.22s2.338 5.22 5.22 5.22 5.22-2.338 5.22-5.22-2.336-5.22-5.22-5.22zm12-6.525c0 2.883-2.337 5.22-5.22 5.22-2.882 0-5.22-2.337-5.22-5.22 0-2.88 2.338-5.22 5.22-5.22 2.883 0 5.22 2.34 5.22 5.22z\"/></svg>";

@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "privacysphere",
-  slug: "privacysphere",
+  id: "proton-mail",
+  slug: "proton-mail",
   name: {
-    ar: "برايفسي سفير",
-    en: "PrivacySphere",
+    ar: "بروتون ميل",
+    en: "Proton Mail",
   },
   description: {
-    ar: "إعدادات بسيطة لعادات الخصوصية الرقمية.",
-    en: "Simple controls for your digital privacy habits.",
+    ar: "بريد إلكتروني مشفر وخصوصية رقمية عالية.",
+    en: "Encrypted email and private digital communication.",
   },
   categoryId: "security",
   status: "active",
   brand: {
-    monogram: "P",
-    background: "#203c4a",
-    foreground: "#87dbed",
+    monogram: "PM",
+    background: "#101828",
+    foreground: "#6D4AFF",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### برايفسي سفير\nإعدادات بسيطة لعادات الخصوصية الرقمية.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### PrivacySphere\nSimple controls for your digital privacy habits.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### بروتون ميل\nبريد إلكتروني مشفر وخصوصية رقمية عالية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Proton Mail\nEncrypted email and private digital communication.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الأمان والخصوصية",
-        en: "Security & Privacy",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["privacysphere", "privacysphere", "برايفسي سفير"],
-  featured: false,
+  searchTerms: ["Proton Mail", "بروتون ميل", "proton-mail"],
+  featured: true,
   order: 67,
 };

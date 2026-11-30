@@ -1,3 +1,2 @@
-// Temporary monogram logo for demo data.
-export const logoSvg =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Renderly demo logo"><rect width="96" height="96" rx="22" fill="#3c223d"/><text x="48" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#f0a8d1" font-family="system-ui,sans-serif" font-size="30" font-weight="700">R</text></svg>';
+// Official monochrome brand mark from Simple Icons (CC0).
+export const logoSvg = "<svg role=\"img\" aria-label=\"Sketch\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 1.25l6.75 6.637V2L12 1.25zm0 0l-6.05 7h12.1l-6.05-7zm0 0L5.25 2v5.887L12 1.25zM5.25 2L0 9l4.416-.68L5.25 2zM0 9l11.959 13.703.008-.014L4.443 9H0zm18.75-7l.834 6.32L24 9l-5.25-7zM24 9h-4.506l-7.523 13.69.029.06L24 9zM12 22.75l-.031-.057-.008.012.039.045zM5.436 9l6.533 13.686L18.564 9H5.436Z\"/></svg>";

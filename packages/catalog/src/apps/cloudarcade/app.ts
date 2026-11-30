@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "cloudarcade",
-  slug: "cloudarcade",
+  id: "steam",
+  slug: "steam",
   name: {
-    ar: "كلاود أركيد",
-    en: "CloudArcade",
+    ar: "ستيم",
+    en: "Steam",
   },
   description: {
-    ar: "العب مجموعة من الألعاب الخفيفة عبر السحابة.",
-    en: "Play a selection of casual games from the cloud.",
+    ar: "مكتبة ألعاب وألعاب عالمية ومجتمعات اللاعبين.",
+    en: "A global PC game library, updates, and player communities.",
   },
   categoryId: "gaming",
   status: "active",
   brand: {
-    monogram: "C",
-    background: "#3c223d",
-    foreground: "#f0a8d1",
+    monogram: "S",
+    background: "#101828",
+    foreground: "#66C0F4",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### كلاود أركيد\nالعب مجموعة من الألعاب الخفيفة عبر السحابة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### CloudArcade\nPlay a selection of casual games from the cloud.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### ستيم\nمكتبة ألعاب وألعاب عالمية ومجتمعات اللاعبين.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Steam\nA global PC game library, updates, and player communities.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الألعاب",
-        en: "Gaming",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["cloudarcade", "cloudarcade", "كلاود أركيد"],
-  featured: false,
+  searchTerms: ["Steam", "ستيم", "steam"],
+  featured: true,
   order: 52,
 };

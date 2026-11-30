@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "learnloop",
-  slug: "learnloop",
+  id: "khan-academy",
+  slug: "khan-academy",
   name: {
-    ar: "ليرن لوب",
-    en: "LearnLoop",
+    ar: "أكاديمية خان",
+    en: "Khan Academy",
   },
   description: {
-    ar: "أنشئ روتين دراسة ثابتًا عبر دروس موجهة.",
-    en: "Build a steady study routine with guided lessons.",
+    ar: "دروس مجانية في العلوم والرياضيات والمهارات.",
+    en: "Free lessons across science, math, and life skills.",
   },
   categoryId: "learning",
   status: "active",
   brand: {
-    monogram: "L",
-    background: "#203c4a",
-    foreground: "#87dbed",
+    monogram: "KA",
+    background: "#101828",
+    foreground: "#14BF96",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### ليرن لوب\nأنشئ روتين دراسة ثابتًا عبر دروس موجهة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### LearnLoop\nBuild a steady study routine with guided lessons.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### أكاديمية خان\nدروس مجانية في العلوم والرياضيات والمهارات.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Khan Academy\nFree lessons across science, math, and life skills.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "التعلّم",
-        en: "Learning",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["learnloop", "learnloop", "ليرن لوب"],
-  featured: false,
+  searchTerms: ["Khan Academy", "أكاديمية خان", "khan-academy"],
+  featured: true,
   order: 59,
 };

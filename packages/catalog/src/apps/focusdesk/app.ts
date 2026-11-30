@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "focusdesk",
-  slug: "focusdesk",
+  id: "trello",
+  slug: "trello",
   name: {
-    ar: "فوكس دسك",
-    en: "FocusDesk",
+    ar: "تريلو",
+    en: "Trello",
   },
   description: {
-    ar: "اجمع جلسات التركيز وأولوياتك اليومية.",
-    en: "Keep focused sessions and daily priorities together.",
+    ar: "لوحات مهام مرئية لتنظيم المشاريع والفرق.",
+    en: "Visual boards for organizing projects and teams.",
   },
   categoryId: "productivity",
   status: "active",
   brand: {
-    monogram: "F",
-    background: "#1f3a32",
-    foreground: "#9ce5c0",
+    monogram: "T",
+    background: "#101828",
+    foreground: "#0052CC",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### فوكس دسك\nاجمع جلسات التركيز وأولوياتك اليومية.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### FocusDesk\nKeep focused sessions and daily priorities together.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### تريلو\nلوحات مهام مرئية لتنظيم المشاريع والفرق.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Trello\nVisual boards for organizing projects and teams.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الإنتاجية",
-        en: "Productivity",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["focusdesk", "focusdesk", "فوكس دسك"],
-  featured: false,
+  searchTerms: ["Trello", "تريلو", "trello"],
+  featured: true,
   order: 46,
 };

@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "sageflow-ai",
-  slug: "sageflow-ai",
+  id: "anthropic",
+  slug: "anthropic",
   name: {
-    ar: "سيج فلو",
-    en: "SageFlow AI",
+    ar: "Anthropic",
+    en: "Anthropic",
   },
   description: {
-    ar: "مسارات ذكية بسيطة للأعمال الإبداعية اليومية.",
-    en: "Simple AI workflows for routine creative work.",
+    ar: "Claude and responsible AI models for complex work and writing.",
+    en: "Claude and responsible AI models for complex work and writing.",
   },
   categoryId: "ai",
   status: "active",
   brand: {
-    monogram: "SA",
-    background: "#252b45",
-    foreground: "#a8b8ff",
+    monogram: "A",
+    background: "#101828",
+    foreground: "#D97757",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### سيج فلو\nمسارات ذكية بسيطة للأعمال الإبداعية اليومية.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### SageFlow AI\nSimple AI workflows for routine creative work.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### Anthropic\nClaude and responsible AI models for complex work and writing.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Anthropic\nClaude and responsible AI models for complex work and writing.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الذكاء الاصطناعي",
-        en: "AI",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["sageflow ai", "sageflow-ai", "سيج فلو"],
-  featured: false,
+  searchTerms: ["Anthropic", "Anthropic", "anthropic"],
+  featured: true,
   order: 21,
 };

@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "sonicroom",
-  slug: "sonicroom",
+  id: "deezer",
+  slug: "deezer",
   name: {
-    ar: "سونيك روم",
-    en: "SonicRoom",
+    ar: "ديزر",
+    en: "Deezer",
   },
   description: {
-    ar: "غرفة مشتركة للاستماع مع الأصدقاء.",
-    en: "A shared room for listening with friends.",
+    ar: "موسيقى شخصية للبث والاستماع دون انقطاع.",
+    en: "Personalized music streaming and discovery.",
   },
   categoryId: "music",
   status: "active",
   brand: {
-    monogram: "S",
-    background: "#432b1f",
-    foreground: "#ffd091",
+    monogram: "D",
+    background: "#101828",
+    foreground: "#FF0092",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### سونيك روم\nغرفة مشتركة للاستماع مع الأصدقاء.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### SonicRoom\nA shared room for listening with friends.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### ديزر\nموسيقى شخصية للبث والاستماع دون انقطاع.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Deezer\nPersonalized music streaming and discovery.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الموسيقى",
-        en: "Music",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["sonicroom", "sonicroom", "سونيك روم"],
-  featured: false,
+  searchTerms: ["Deezer", "ديزر", "deezer"],
+  featured: true,
   order: 39,
 };

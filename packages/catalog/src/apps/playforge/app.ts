@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "playforge",
-  slug: "playforge",
+  id: "ea-play",
+  slug: "ea-play",
   name: {
-    ar: "بلاي فورج",
-    en: "PlayForge",
+    ar: "EA Play",
+    en: "EA Play",
   },
   description: {
-    ar: "منصة لجلسات اللعب الجماعي والليالي الممتعة.",
-    en: "A hub for multiplayer sessions and game nights.",
+    ar: "مكتبة ألعاب EA ووصول مبكر ومزايا للاعبين.",
+    en: "EA games library, early trials, and player benefits.",
   },
   categoryId: "gaming",
   status: "active",
   brand: {
-    monogram: "P",
-    background: "#1f3a32",
-    foreground: "#9ce5c0",
+    monogram: "EP",
+    background: "#101828",
+    foreground: "#000000",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### بلاي فورج\nمنصة لجلسات اللعب الجماعي والليالي الممتعة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### PlayForge\nA hub for multiplayer sessions and game nights.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### EA Play\nمكتبة ألعاب EA ووصول مبكر ومزايا للاعبين.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### EA Play\nEA games library, early trials, and player benefits.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الألعاب",
-        en: "Gaming",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["playforge", "playforge", "بلاي فورج"],
-  featured: false,
+  searchTerms: ["EA Play", "EA Play", "ea-play"],
+  featured: true,
   order: 54,
 };

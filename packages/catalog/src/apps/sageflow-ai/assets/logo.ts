@@ -1,3 +1,2 @@
-// Temporary monogram logo for demo data.
-export const logoSvg =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="SageFlow AI demo logo"><rect width="96" height="96" rx="22" fill="#252b45"/><text x="48" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#a8b8ff" font-family="system-ui,sans-serif" font-size="30" font-weight="700">SA</text></svg>';
+// Official monochrome brand mark from Simple Icons (CC0).
+export const logoSvg = "<svg role=\"img\" aria-label=\"Anthropic\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z\"/></svg>";

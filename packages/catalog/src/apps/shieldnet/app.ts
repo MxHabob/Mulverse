@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "shieldnet",
-  slug: "shieldnet",
+  id: "dashlane",
+  slug: "dashlane",
   name: {
-    ar: "شيلد نت",
-    en: "ShieldNet",
+    ar: "داشلين",
+    en: "Dashlane",
   },
   description: {
-    ar: "راجع إعدادات حماية أجهزتك من مكان واحد.",
-    en: "Review device protection settings in one place.",
+    ar: "مدير كلمات مرور وتنبيهات أمنية مع حماية الهوية.",
+    en: "Password management and identity security tools.",
   },
   categoryId: "security",
   status: "active",
   brand: {
-    monogram: "S",
-    background: "#2c1f3f",
-    foreground: "#e1a8ff",
+    monogram: "D",
+    background: "#101828",
+    foreground: "#0E353D",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### شيلد نت\nراجع إعدادات حماية أجهزتك من مكان واحد.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### ShieldNet\nReview device protection settings in one place.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### داشلين\nمدير كلمات مرور وتنبيهات أمنية مع حماية الهوية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Dashlane\nPassword management and identity security tools.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الأمان والخصوصية",
-        en: "Security & Privacy",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["shieldnet", "shieldnet", "شيلد نت"],
-  featured: false,
+  searchTerms: ["Dashlane", "داشلين", "dashlane"],
+  featured: true,
   order: 66,
 };

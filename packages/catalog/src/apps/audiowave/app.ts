@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "audiowave",
-  slug: "audiowave",
+  id: "youtube-music",
+  slug: "youtube-music",
   name: {
-    ar: "أوديو ويف",
-    en: "AudioWave",
+    ar: "يوتيوب ميوزك",
+    en: "YouTube Music",
   },
   description: {
-    ar: "استكشف مجموعات صوتية مختارة حسب الموضوع.",
-    en: "Explore audio collections curated by theme.",
+    ar: "استماع للموسيقى والبودكاست بأغاني لا نهائية.",
+    en: "Music and podcasts with an intelligent library.",
   },
   categoryId: "music",
   status: "active",
   brand: {
-    monogram: "A",
-    background: "#3c223d",
-    foreground: "#f0a8d1",
+    monogram: "YM",
+    background: "#101828",
+    foreground: "#FF0033",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### أوديو ويف\nاستكشف مجموعات صوتية مختارة حسب الموضوع.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### AudioWave\nExplore audio collections curated by theme.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### يوتيوب ميوزك\nاستماع للموسيقى والبودكاست بأغاني لا نهائية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### YouTube Music\nMusic and podcasts with an intelligent library.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الموسيقى",
-        en: "Music",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["audiowave", "audiowave", "أوديو ويف"],
-  featured: false,
+  searchTerms: ["YouTube Music", "يوتيوب ميوزك", "youtube-music"],
+  featured: true,
   order: 36,
 };

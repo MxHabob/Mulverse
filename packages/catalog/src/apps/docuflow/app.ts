@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "docuflow",
-  slug: "docuflow",
+  id: "slack",
+  slug: "slack",
   name: {
-    ar: "دوكو فلو",
-    en: "DocuFlow",
+    ar: "سلاك",
+    en: "Slack",
   },
   description: {
-    ar: "اكتب مستندات العمل وراجعها وشاركها.",
-    en: "Draft, review, and share working documents.",
+    ar: "مراسلة وفِرق عمل وتنظيم المحادثات والمشاريع.",
+    en: "Team messaging and organized collaboration for work.",
   },
   categoryId: "productivity",
   status: "active",
   brand: {
-    monogram: "D",
-    background: "#202e49",
-    foreground: "#9cc5ff",
+    monogram: "S",
+    background: "#101828",
+    foreground: "#4A154B",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### دوكو فلو\nاكتب مستندات العمل وراجعها وشاركها.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### DocuFlow\nDraft, review, and share working documents.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### سلاك\nمراسلة وفِرق عمل وتنظيم المحادثات والمشاريع.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Slack\nTeam messaging and organized collaboration for work.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الإنتاجية",
-        en: "Productivity",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["docuflow", "docuflow", "دوكو فلو"],
-  featured: false,
+  searchTerms: ["Slack", "سلاك", "slack"],
+  featured: true,
   order: 48,
 };

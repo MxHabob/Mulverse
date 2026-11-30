@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "retroverse",
-  slug: "retroverse",
+  id: "nintendo",
+  slug: "nintendo",
   name: {
-    ar: "ريتروفيرس",
-    en: "RetroVerse",
+    ar: "نينتندو سويتش أونلاين",
+    en: "Nintendo Switch Online",
   },
   description: {
-    ar: "استعد تجارب الأركيد المستوحاة من الألعاب الكلاسيكية.",
-    en: "Revisit classic-inspired arcade experiences.",
+    ar: "ألعاب كلاسيكية واتصال متعدد اللاعبين لخدمات Nintendo.",
+    en: "Classic games and online play for Nintendo systems.",
   },
   categoryId: "gaming",
   status: "active",
   brand: {
-    monogram: "R",
-    background: "#19244a",
-    foreground: "#a9b8ff",
+    monogram: "NSO",
+    background: "#101828",
+    foreground: "#E60012",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### ريتروفيرس\nاستعد تجارب الأركيد المستوحاة من الألعاب الكلاسيكية.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### RetroVerse\nRevisit classic-inspired arcade experiences.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### نينتندو سويتش أونلاين\nألعاب كلاسيكية واتصال متعدد اللاعبين لخدمات Nintendo.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Nintendo Switch Online\nClassic games and online play for Nintendo systems.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الألعاب",
-        en: "Gaming",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["retroverse", "retroverse", "ريتروفيرس"],
-  featured: false,
+  searchTerms: ["Nintendo Switch Online", "نينتندو سويتش أونلاين", "nintendo"],
+  featured: true,
   order: 57,
 };

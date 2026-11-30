@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "lyricloom",
-  slug: "lyricloom",
+  id: "amazon-music",
+  slug: "amazon-music",
   name: {
-    ar: "ليريك لوم",
-    en: "LyricLoom",
+    ar: "أمازون ميوزك",
+    en: "Amazon Music",
   },
   description: {
-    ar: "تابع كلمات الأغاني واحفظ أداءاتك المفضلة.",
-    en: "Follow lyrics and save favorite performances.",
+    ar: "موسيقى وبودكاست من مكتبة عالمية واسعة.",
+    en: "Global music and podcast streaming with rich catalogs.",
   },
   categoryId: "music",
   status: "active",
   brand: {
-    monogram: "L",
-    background: "#1f3a32",
-    foreground: "#9ce5c0",
+    monogram: "AM",
+    background: "#101828",
+    foreground: "#25D1DA",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### ليريك لوم\nتابع كلمات الأغاني واحفظ أداءاتك المفضلة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### LyricLoom\nFollow lyrics and save favorite performances.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### أمازون ميوزك\nموسيقى وبودكاست من مكتبة عالمية واسعة.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Amazon Music\nGlobal music and podcast streaming with rich catalogs.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الموسيقى",
-        en: "Music",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["lyricloom", "lyricloom", "ليريك لوم"],
-  featured: false,
+  searchTerms: ["Amazon Music", "أمازون ميوزك", "amazon-music"],
+  featured: true,
   order: 38,
 };

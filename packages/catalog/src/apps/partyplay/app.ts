@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "partyplay",
-  slug: "partyplay",
+  id: "roblox",
+  slug: "roblox",
   name: {
-    ar: "بارتي بلاي",
-    en: "PartyPlay",
+    ar: "روبلوكس",
+    en: "Roblox",
   },
   description: {
-    ar: "ألعاب جماعية سريعة للأصدقاء والعائلة.",
-    en: "Quick party games for friends and families.",
+    ar: "عالم ألعاب وتجارب أنشأها المجتمع.",
+    en: "A community-built universe of games and experiences.",
   },
   categoryId: "gaming",
   status: "active",
   brand: {
-    monogram: "P",
-    background: "#202e49",
-    foreground: "#9cc5ff",
+    monogram: "R",
+    background: "#101828",
+    foreground: "#000000",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### بارتي بلاي\nألعاب جماعية سريعة للأصدقاء والعائلة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### PartyPlay\nQuick party games for friends and families.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### روبلوكس\nعالم ألعاب وتجارب أنشأها المجتمع.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Roblox\nA community-built universe of games and experiences.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الألعاب",
-        en: "Gaming",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["partyplay", "partyplay", "بارتي بلاي"],
-  featured: false,
+  searchTerms: ["Roblox", "روبلوكس", "roblox"],
+  featured: true,
   order: 56,
 };

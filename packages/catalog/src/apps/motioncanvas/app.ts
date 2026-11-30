@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "motioncanvas",
-  slug: "motioncanvas",
+  id: "adobe-illustrator",
+  slug: "adobe-illustrator",
   name: {
-    ar: "موشن كانفس",
-    en: "MotionCanvas",
+    ar: "أدوبي إليستريتور",
+    en: "Adobe Illustrator",
   },
   description: {
-    ar: "خطط للرسوم المتحركة ولوحات القصص بسهولة.",
-    en: "Plan lightweight motion graphics and storyboards.",
+    ar: "تصميم شعارات ورسومات متجهة احترافية.",
+    en: "Professional vector graphics and logo design tools.",
   },
   categoryId: "design",
   status: "active",
   brand: {
-    monogram: "M",
-    background: "#2c1f3f",
-    foreground: "#e1a8ff",
+    monogram: "AI",
+    background: "#101828",
+    foreground: "#FF9A00",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### موشن كانفس\nخطط للرسوم المتحركة ولوحات القصص بسهولة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### MotionCanvas\nPlan lightweight motion graphics and storyboards.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### أدوبي إليستريتور\nتصميم شعارات ورسومات متجهة احترافية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Adobe Illustrator\nProfessional vector graphics and logo design tools.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "التصميم والإبداع",
-        en: "Design & Creativity",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["motioncanvas", "motioncanvas", "موشن كانفس"],
-  featured: false,
+  searchTerms: ["Adobe Illustrator", "أدوبي إليستريتور", "adobe-illustrator"],
+  featured: true,
   order: 42,
 };

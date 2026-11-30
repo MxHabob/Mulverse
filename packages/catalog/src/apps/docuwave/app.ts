@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "docuwave",
-  slug: "docuwave",
+  id: "hulu",
+  slug: "hulu",
   name: {
-    ar: "دوكو ويف",
-    en: "DocuWave",
+    ar: "هولو",
+    en: "Hulu",
   },
   description: {
-    ar: "أفلام وثائقية ومعرفية في مكتبة واحدة.",
-    en: "Documentaries and learning films in one library.",
+    ar: "بث مباشر ومكتبة واسعة من المسلسلات والأفلام.",
+    en: "Live TV and a large library of series and movies.",
   },
   categoryId: "entertainment",
   status: "active",
   brand: {
-    monogram: "D",
-    background: "#1f3a32",
-    foreground: "#9ce5c0",
+    monogram: "H",
+    background: "#101828",
+    foreground: "#1CE783",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### دوكو ويف\nأفلام وثائقية ومعرفية في مكتبة واحدة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### DocuWave\nDocumentaries and learning films in one library.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### هولو\nبث مباشر ومكتبة واسعة من المسلسلات والأفلام.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Hulu\nLive TV and a large library of series and movies.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الترفيه",
-        en: "Entertainment",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["docuwave", "docuwave", "دوكو ويف"],
-  featured: false,
+  searchTerms: ["Hulu", "هولو", "hulu"],
+  featured: true,
   order: 30,
 };

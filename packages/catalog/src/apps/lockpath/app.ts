@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "lockpath",
-  slug: "lockpath",
+  id: "1password",
+  slug: "1password",
   name: {
-    ar: "لوك باث",
-    en: "LockPath",
+    ar: "1Password",
+    en: "1Password",
   },
   description: {
-    ar: "قائمة إرشادية لأساسيات حماية الحسابات.",
-    en: "A guided checklist for account safety basics.",
+    ar: "إدارة كلمات مرور آمنة ومفاتيح دخول للمؤسسات والأفراد.",
+    en: "Secure password and passkey management.",
   },
   categoryId: "security",
   status: "active",
   brand: {
-    monogram: "L",
-    background: "#3c223d",
-    foreground: "#f0a8d1",
+    monogram: "1",
+    background: "#101828",
+    foreground: "#0A7CFF",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### لوك باث\nقائمة إرشادية لأساسيات حماية الحسابات.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### LockPath\nA guided checklist for account safety basics.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### 1Password\nإدارة كلمات مرور آمنة ومفاتيح دخول للمؤسسات والأفراد.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### 1Password\nSecure password and passkey management.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الأمان والخصوصية",
-        en: "Security & Privacy",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["lockpath", "lockpath", "لوك باث"],
-  featured: false,
+  searchTerms: ["1Password", "1Password", "1password"],
+  featured: true,
   order: 68,
 };

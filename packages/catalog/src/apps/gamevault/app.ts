@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "gamevault",
-  slug: "gamevault",
+  id: "epic-games",
+  slug: "epic-games",
   name: {
-    ar: "جيم فولت",
-    en: "GameVault",
+    ar: "Epic Games",
+    en: "Epic Games",
   },
   description: {
-    ar: "مجموعة ألعاب متجددة للاستكشاف.",
-    en: "A rotating collection of games to explore.",
+    ar: "متجر ألعاب وعناوين حصرية وألعاب متعددة اللاعبين.",
+    en: "Game store, exclusive releases, and multiplayer experiences.",
   },
   categoryId: "gaming",
   status: "active",
   brand: {
-    monogram: "G",
-    background: "#203c4a",
-    foreground: "#87dbed",
+    monogram: "EG",
+    background: "#101828",
+    foreground: "#2A2A2A",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### جيم فولت\nمجموعة ألعاب متجددة للاستكشاف.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### GameVault\nA rotating collection of games to explore.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### Epic Games\nمتجر ألعاب وعناوين حصرية وألعاب متعددة اللاعبين.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Epic Games\nGame store, exclusive releases, and multiplayer experiences.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الألعاب",
-        en: "Gaming",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["gamevault", "gamevault", "جيم فولت"],
-  featured: false,
+  searchTerms: ["Epic Games", "Epic Games", "epic-games"],
+  featured: true,
   order: 51,
 };

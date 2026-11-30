@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "drama-cloud",
-  slug: "drama-cloud",
+  id: "paramount-plus",
+  slug: "paramount-plus",
   name: {
-    ar: "دراما كلاود",
-    en: "DramaCloud",
+    ar: "باراماونت بلس",
+    en: "Paramount+",
   },
   description: {
-    ar: "وجهة للمسلسلات الدرامية والإصدارات الجديدة.",
-    en: "A home for serialized dramas and new releases.",
+    ar: "أفلام ومسلسلات من عوالم ترفيهية عالمية.",
+    en: "Movies and shows from leading global entertainment worlds.",
   },
   categoryId: "entertainment",
   status: "active",
   brand: {
-    monogram: "D",
-    background: "#432b1f",
-    foreground: "#ffd091",
+    monogram: "P",
+    background: "#101828",
+    foreground: "#0064FF",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### دراما كلاود\nوجهة للمسلسلات الدرامية والإصدارات الجديدة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### DramaCloud\nA home for serialized dramas and new releases.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### باراماونت بلس\nأفلام ومسلسلات من عوالم ترفيهية عالمية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Paramount+\nMovies and shows from leading global entertainment worlds.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الترفيه",
-        en: "Entertainment",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["dramacloud", "drama-cloud", "دراما كلاود"],
-  featured: false,
+  searchTerms: ["Paramount+", "باراماونت بلس", "paramount-plus"],
+  featured: true,
   order: 31,
 };

@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "skillspring",
-  slug: "skillspring",
+  id: "skillshare",
+  slug: "skillshare",
   name: {
-    ar: "سكيل سبرينغ",
-    en: "SkillSpring",
+    ar: "سكل شير",
+    en: "Skillshare",
   },
   description: {
-    ar: "مسارات تعلم قصيرة لاكتساب مهارات عملية.",
-    en: "Short learning paths for practical new skills.",
+    ar: "تعلم الإبداع والتصميم والمهارات العملية بالفيديو.",
+    en: "Creative, design, and professional video learning.",
   },
   categoryId: "learning",
   status: "active",
   brand: {
     monogram: "S",
-    background: "#2c1f3f",
-    foreground: "#e1a8ff",
+    background: "#101828",
+    foreground: "#00FF84",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### سكيل سبرينغ\nمسارات تعلم قصيرة لاكتساب مهارات عملية.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### SkillSpring\nShort learning paths for practical new skills.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### سكل شير\nتعلم الإبداع والتصميم والمهارات العملية بالفيديو.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Skillshare\nCreative, design, and professional video learning.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "التعلّم",
-        en: "Learning",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["skillspring", "skillspring", "سكيل سبرينغ"],
-  featured: false,
+  searchTerms: ["Skillshare", "سكل شير", "skillshare"],
+  featured: true,
   order: 58,
 };

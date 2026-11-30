@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "cineorbit",
-  slug: "cineorbit",
+  id: "prime-video",
+  slug: "prime-video",
   name: {
-    ar: "سين أوربت",
-    en: "CineOrbit",
+    ar: "برايم فيديو",
+    en: "Prime Video",
   },
   description: {
-    ar: "اكتشف قصصًا متنوعة ضمن تصنيفات ومجموعات.",
-    en: "Discover stories across genres and collections.",
+    ar: "أفلام ومسلسلات ومحتوى حصري للبث المباشر.",
+    en: "Movies, shows, and exclusive originals for streaming.",
   },
   categoryId: "entertainment",
   status: "active",
   brand: {
-    monogram: "C",
-    background: "#203c4a",
-    foreground: "#87dbed",
+    monogram: "PV",
+    background: "#101828",
+    foreground: "#1399FF",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### سين أوربت\nاكتشف قصصًا متنوعة ضمن تصنيفات ومجموعات.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### CineOrbit\nDiscover stories across genres and collections.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### برايم فيديو\nأفلام ومسلسلات ومحتوى حصري للبث المباشر.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Prime Video\nMovies, shows, and exclusive originals for streaming.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الترفيه",
-        en: "Entertainment",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["cineorbit", "cineorbit", "سين أوربت"],
-  featured: false,
+  searchTerms: ["Prime Video", "برايم فيديو", "prime-video"],
+  featured: true,
   order: 27,
 };

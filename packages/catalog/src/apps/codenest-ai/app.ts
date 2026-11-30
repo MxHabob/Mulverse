@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "codenest-ai",
-  slug: "codenest-ai",
+  id: "github-copilot",
+  slug: "github-copilot",
   name: {
-    ar: "كود نيست",
-    en: "CodeNest AI",
+    ar: "GitHub Copilot",
+    en: "GitHub Copilot",
   },
   description: {
-    ar: "مساعد برمجي لمهام التطوير اليومية.",
-    en: "A coding assistant for small development tasks.",
+    ar: "مساعد برمجي للترميز والتطوير داخل المحرر.",
+    en: "AI coding companion for development inside your editor.",
   },
   categoryId: "ai",
   status: "active",
   brand: {
-    monogram: "CA",
-    background: "#432b1f",
-    foreground: "#ffd091",
+    monogram: "GC",
+    background: "#101828",
+    foreground: "#24292F",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### كود نيست\nمساعد برمجي لمهام التطوير اليومية.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### CodeNest AI\nA coding assistant for small development tasks.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### GitHub Copilot\nمساعد برمجي للترميز والتطوير داخل المحرر.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### GitHub Copilot\nAI coding companion for development inside your editor.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الذكاء الاصطناعي",
-        en: "AI",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["codenest ai", "codenest-ai", "كود نيست"],
-  featured: false,
+  searchTerms: ["GitHub Copilot", "GitHub Copilot", "github-copilot"],
+  featured: true,
   order: 23,
 };

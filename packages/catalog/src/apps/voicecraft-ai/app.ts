@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "voicecraft-ai",
-  slug: "voicecraft-ai",
+  id: "elevenlabs",
+  slug: "elevenlabs",
   name: {
-    ar: "فويس كرافت",
-    en: "VoiceCraft AI",
+    ar: "ElevenLabs",
+    en: "ElevenLabs",
   },
   description: {
-    ar: "أدوات لكتابة المحتوى الصوتي وتنظيمه.",
-    en: "Tools for drafting and organizing spoken content.",
+    ar: "توليد صوتي ونطق طبيعي ومقاطع صوتية واقعية.",
+    en: "Natural voice generation and realistic speech for media.",
   },
   categoryId: "ai",
   status: "active",
   brand: {
-    monogram: "VA",
-    background: "#202e49",
-    foreground: "#9cc5ff",
+    monogram: "E",
+    background: "#101828",
+    foreground: "#000000",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### فويس كرافت\nأدوات لكتابة المحتوى الصوتي وتنظيمه.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### VoiceCraft AI\nTools for drafting and organizing spoken content.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### ElevenLabs\nتوليد صوتي ونطق طبيعي ومقاطع صوتية واقعية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### ElevenLabs\nNatural voice generation and realistic speech for media.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الذكاء الاصطناعي",
-        en: "AI",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["voicecraft ai", "voicecraft-ai", "فويس كرافت"],
-  featured: false,
+  searchTerms: ["ElevenLabs", "ElevenLabs", "elevenlabs"],
+  featured: true,
   order: 24,
 };

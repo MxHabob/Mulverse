@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "tracktide",
-  slug: "tracktide",
+  id: "soundcloud",
+  slug: "soundcloud",
   name: {
-    ar: "تراك تايد",
-    en: "TrackTide",
+    ar: "ساوند كلاود",
+    en: "SoundCloud",
   },
   description: {
-    ar: "أنشئ موسيقاك الخاصة واكتشف أعمالًا جديدة.",
-    en: "Build a personal soundtrack from new finds.",
+    ar: "موسيقى جديدة ومزجات ومواهب مستقلة.",
+    en: "New music, mixes, and independent creators.",
   },
   categoryId: "music",
   status: "active",
   brand: {
-    monogram: "T",
-    background: "#252b45",
-    foreground: "#a8b8ff",
+    monogram: "S",
+    background: "#101828",
+    foreground: "#FF5500",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### تراك تايد\nأنشئ موسيقاك الخاصة واكتشف أعمالًا جديدة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### TrackTide\nBuild a personal soundtrack from new finds.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### ساوند كلاود\nموسيقى جديدة ومزجات ومواهب مستقلة.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### SoundCloud\nNew music, mixes, and independent creators.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الموسيقى",
-        en: "Music",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["tracktide", "tracktide", "تراك تايد"],
-  featured: false,
+  searchTerms: ["SoundCloud", "ساوند كلاود", "soundcloud"],
+  featured: true,
   order: 37,
 };

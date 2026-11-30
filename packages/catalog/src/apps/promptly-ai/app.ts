@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "promptly-ai",
-  slug: "promptly-ai",
+  id: "perplexity",
+  slug: "perplexity",
   name: {
-    ar: "برومبتلي",
-    en: "Promptly AI",
+    ar: "بيربلكسيتِي",
+    en: "Perplexity",
   },
   description: {
-    ar: "مساحة عملية لكتابة الأوامر وتحسينها.",
-    en: "A focused workspace for writing and refining prompts.",
+    ar: "محرك إجابات ذكي للبحث والتحليل مع مصادر موثوقة.",
+    en: "AI answer engine for research and analysis with sources.",
   },
   categoryId: "ai",
   status: "active",
   brand: {
-    monogram: "PA",
-    background: "#203c4a",
-    foreground: "#87dbed",
+    monogram: "P",
+    background: "#101828",
+    foreground: "#20B8CD",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### برومبتلي\nمساحة عملية لكتابة الأوامر وتحسينها.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### Promptly AI\nA focused workspace for writing and refining prompts.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### بيربلكسيتِي\nمحرك إجابات ذكي للبحث والتحليل مع مصادر موثوقة.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Perplexity\nAI answer engine for research and analysis with sources.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الذكاء الاصطناعي",
-        en: "AI",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["promptly ai", "promptly-ai", "برومبتلي"],
-  featured: false,
+  searchTerms: ["Perplexity", "بيربلكسيتِي", "perplexity"],
+  featured: true,
   order: 19,
 };

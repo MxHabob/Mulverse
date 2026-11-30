@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "soundnest",
-  slug: "soundnest",
+  id: "tidal",
+  slug: "tidal",
   name: {
-    ar: "ساوند نيست",
-    en: "SoundNest",
+    ar: "تايدال",
+    en: "Tidal",
   },
   description: {
-    ar: "اجمع ألبوماتك وبودكاستك وقوائم الاستماع.",
-    en: "Collect albums, podcasts, and listening queues.",
+    ar: "موسيقى عالية الدقة وملفات صوتية أصلية.",
+    en: "High-fidelity music and premium artist releases.",
   },
   categoryId: "music",
   status: "active",
   brand: {
-    monogram: "S",
-    background: "#2c1f3f",
-    foreground: "#e1a8ff",
+    monogram: "T",
+    background: "#101828",
+    foreground: "#000000",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### ساوند نيست\nاجمع ألبوماتك وبودكاستك وقوائم الاستماع.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### SoundNest\nCollect albums, podcasts, and listening queues.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### تايدال\nموسيقى عالية الدقة وملفات صوتية أصلية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Tidal\nHigh-fidelity music and premium artist releases.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الموسيقى",
-        en: "Music",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["soundnest", "soundnest", "ساوند نيست"],
-  featured: false,
+  searchTerms: ["Tidal", "تايدال", "tidal"],
+  featured: true,
   order: 34,
 };

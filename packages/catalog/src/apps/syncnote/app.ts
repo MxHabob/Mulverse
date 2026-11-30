@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "syncnote",
-  slug: "syncnote",
+  id: "evernote",
+  slug: "evernote",
   name: {
-    ar: "سينك نوت",
-    en: "SyncNote",
+    ar: "إيفرنوت",
+    en: "Evernote",
   },
   description: {
-    ar: "زامن ملاحظاتك وقوائمك بين أجهزتك.",
-    en: "Keep notes and checklists in sync across devices.",
+    ar: "ملاحظات ومهام وأرشفة ذكية للمعلومات.",
+    en: "Notes, tasks, and organized personal knowledge.",
   },
   categoryId: "productivity",
   status: "active",
   brand: {
-    monogram: "S",
-    background: "#19244a",
-    foreground: "#a9b8ff",
+    monogram: "E",
+    background: "#101828",
+    foreground: "#00A82D",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### سينك نوت\nزامن ملاحظاتك وقوائمك بين أجهزتك.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### SyncNote\nKeep notes and checklists in sync across devices.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### إيفرنوت\nملاحظات ومهام وأرشفة ذكية للمعلومات.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Evernote\nNotes, tasks, and organized personal knowledge.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الإنتاجية",
-        en: "Productivity",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["syncnote", "syncnote", "سينك نوت"],
-  featured: false,
+  searchTerms: ["Evernote", "إيفرنوت", "evernote"],
+  featured: true,
   order: 49,
 };

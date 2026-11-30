@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "pixelpilot-ai",
-  slug: "pixelpilot-ai",
+  id: "midjourney",
+  slug: "midjourney",
   name: {
-    ar: "بيكسل بايلوت",
-    en: "PixelPilot AI",
+    ar: "ميدجيرني",
+    en: "Midjourney",
   },
   description: {
-    ar: "أداة لتوليد أفكار بصرية وتجربتها.",
-    en: "An image ideation tool for visual experiments.",
+    ar: "توليد صور فنية وإبداعية بمجموعة أدوات ذكية.",
+    en: "AI image generation for expressive visual concepts.",
   },
   categoryId: "ai",
   status: "active",
   brand: {
-    monogram: "PA",
-    background: "#1f3a32",
-    foreground: "#9ce5c0",
+    monogram: "M",
+    background: "#101828",
+    foreground: "#3A7DFF",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### بيكسل بايلوت\nأداة لتوليد أفكار بصرية وتجربتها.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### PixelPilot AI\nAn image ideation tool for visual experiments.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### ميدجيرني\nتوليد صور فنية وإبداعية بمجموعة أدوات ذكية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Midjourney\nAI image generation for expressive visual concepts.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الذكاء الاصطناعي",
-        en: "AI",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["pixelpilot ai", "pixelpilot-ai", "بيكسل بايلوت"],
-  featured: false,
+  searchTerms: ["Midjourney", "ميدجيرني", "midjourney"],
+  featured: true,
   order: 22,
 };

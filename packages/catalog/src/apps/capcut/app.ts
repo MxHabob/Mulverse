@@ -4,63 +4,28 @@ export const appInfo: AppInfo = {
   id: "capcut",
   slug: "capcut",
   name: {
-    ar: "CapCut Pro",
-    en: "CapCut Pro",
+    ar: "كاب كات",
+    en: "CapCut",
   },
   description: {
-    ar: "أدوات إضافية لتحرير الفيديو وصناعة المحتوى.",
-    en: "Extra tools for video editing and content creation.",
+    ar: "مونتاج فيديو سريع بأدوات تحرير ومحتوى جاهز.",
+    en: "Fast video editing with templates and creator tools.",
   },
   categoryId: "design",
   status: "active",
   brand: {
-    monogram: "Cc",
-    background: "#20222a",
-    foreground: "#f2f2f5",
+    monogram: "C",
+    background: "#101828",
+    foreground: "#06C7C9",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### CapCut Pro\nأدوات إضافية لتحرير الفيديو وصناعة المحتوى.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### CapCut Pro\nExtra tools for video editing and content creation.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### كاب كات\nمونتاج فيديو سريع بأدوات تحرير ومحتوى جاهز.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### CapCut\nFast video editing with templates and creator tools.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "التصميم والإبداع",
-        en: "Design & Creativity",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["كاب كت", "capcut", "فيديو"],
-  featured: false,
+  searchTerms: ["CapCut", "كاب كات", "capcut"],
+  featured: true,
   order: 17,
 };

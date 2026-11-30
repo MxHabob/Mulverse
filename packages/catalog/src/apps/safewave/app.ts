@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "safewave",
-  slug: "safewave",
+  id: "malwarebytes",
+  slug: "malwarebytes",
   name: {
-    ar: "سيف ويف",
-    en: "SafeWave",
+    ar: "مالويربايتس",
+    en: "Malwarebytes",
   },
   description: {
-    ar: "لوحة خصوصية لمتابعة أجهزتك المتصلة.",
-    en: "A privacy dashboard for connected devices.",
+    ar: "حماية من البرمجيات الخبيثة والتهديدات الرقمية.",
+    en: "Protection against malware and digital threats.",
   },
   categoryId: "security",
   status: "active",
   brand: {
-    monogram: "S",
-    background: "#202e49",
-    foreground: "#9cc5ff",
+    monogram: "M",
+    background: "#101828",
+    foreground: "#00AEEF",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### سيف ويف\nلوحة خصوصية لمتابعة أجهزتك المتصلة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### SafeWave\nA privacy dashboard for connected devices.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### مالويربايتس\nحماية من البرمجيات الخبيثة والتهديدات الرقمية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Malwarebytes\nProtection against malware and digital threats.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الأمان والخصوصية",
-        en: "Security & Privacy",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["safewave", "safewave", "سيف ويف"],
-  featured: false,
+  searchTerms: ["Malwarebytes", "مالويربايتس", "malwarebytes"],
+  featured: true,
   order: 64,
 };

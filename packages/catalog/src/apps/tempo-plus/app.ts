@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "tempo-plus",
-  slug: "tempo-plus",
+  id: "bandcamp",
+  slug: "bandcamp",
   name: {
-    ar: "تيمبو بلس",
-    en: "Tempo Plus",
+    ar: "باندكامب",
+    en: "Bandcamp",
   },
   description: {
-    ar: "مشغل بسيط للاستماع بتركيز.",
-    en: "A simple player for focused listening.",
+    ar: "اكتشاف موسيقى مستقلة ودعم الفنانين مباشرة.",
+    en: "Discover independent music and support artists directly.",
   },
   categoryId: "music",
   status: "active",
   brand: {
-    monogram: "TP",
-    background: "#203c4a",
-    foreground: "#87dbed",
+    monogram: "B",
+    background: "#101828",
+    foreground: "#1DA0C3",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### تيمبو بلس\nمشغل بسيط للاستماع بتركيز.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### Tempo Plus\nA simple player for focused listening.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### باندكامب\nاكتشاف موسيقى مستقلة ودعم الفنانين مباشرة.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Bandcamp\nDiscover independent music and support artists directly.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الموسيقى",
-        en: "Music",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["tempo plus", "tempo-plus", "تيمبو بلس"],
-  featured: false,
+  searchTerms: ["Bandcamp", "باندكامب", "bandcamp"],
+  featured: true,
   order: 35,
 };

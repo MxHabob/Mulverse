@@ -1,3 +1,2 @@
-// Temporary monogram; replace with the approved SVG for this app.
-export const logoSvg =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Netflix"><rect width="96" height="96" rx="20" fill="#35171b"/><text x="48" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#ff6a74" font-family="system-ui,sans-serif" font-size="32" font-weight="700">N</text></svg>';
+// Official monochrome brand mark from Simple Icons (CC0).
+export const logoSvg = "<svg role=\"img\" aria-label=\"Netflix\" fill=\"#E50914\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"m5.398 0 8.348 23.602c2.346.059 4.856.398 4.856.398L10.113 0H5.398zm8.489 0v9.172l4.715 13.33V0h-4.715zM5.398 1.5V24c1.873-.225 2.81-.312 4.715-.398V14.83L5.398 1.5z\"/></svg>";

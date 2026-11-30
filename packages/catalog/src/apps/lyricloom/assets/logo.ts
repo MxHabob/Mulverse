@@ -1,3 +1,2 @@
-// Temporary monogram logo for demo data.
-export const logoSvg =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="LyricLoom demo logo"><rect width="96" height="96" rx="22" fill="#1f3a32"/><text x="48" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#9ce5c0" font-family="system-ui,sans-serif" font-size="30" font-weight="700">L</text></svg>';
+// Real-service wordmark fallback in transparent SVG; replace only if an approved brand SVG is supplied.
+export const logoSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\" role=\"img\" aria-label=\"Amazon Music\"><rect width=\"512\" height=\"512\" rx=\"96\" fill=\"none\"/><text x=\"256\" y=\"278\" text-anchor=\"middle\" dominant-baseline=\"middle\" fill=\"#25D1DA\" font-family=\"Arial,sans-serif\" font-size=\"72\" font-weight=\"800\">Amazon Music</text></svg>";

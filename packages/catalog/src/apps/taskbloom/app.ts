@@ -1,66 +1,31 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "taskbloom",
-  slug: "taskbloom",
+  id: "google-keep",
+  slug: "google-keep",
   name: {
-    ar: "تاسك بلوم",
-    en: "TaskBloom",
+    ar: "Google Keep",
+    en: "Google Keep",
   },
   description: {
-    ar: "خطط لمشاريعك عبر لوحة مهام واضحة.",
-    en: "Plan personal projects with a calm task board.",
+    ar: "ملاحظات وتذكيرات مرنة ومزامنة سريعة.",
+    en: "Fast notes and reminders with Google account sync.",
   },
   categoryId: "productivity",
   status: "active",
   brand: {
-    monogram: "T",
-    background: "#252b45",
-    foreground: "#a8b8ff",
+    monogram: "GK",
+    background: "#101828",
+    foreground: "#FFBB00",
   },
   details: {
     format: "markdown",
     content: {
-      ar: "### تاسك بلوم\nخطط لمشاريعك عبر لوحة مهام واضحة.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### TaskBloom\nPlan personal projects with a calm task board.\n\nFictional demo listing with sample data for storefront testing.",
+      ar: "### Google Keep\nملاحظات وتذكيرات مرنة ومزامنة سريعة.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
+      en: "### Google Keep\nFast notes and reminders with Google account sync.\n\nA globally recognized service available for subscription.",
     },
   },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الإنتاجية",
-        en: "Productivity",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["taskbloom", "taskbloom", "تاسك بلوم"],
-  featured: false,
+  searchTerms: ["Google Keep", "Google Keep", "google-keep"],
+  featured: true,
   order: 45,
 };
