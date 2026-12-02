@@ -421,6 +421,11 @@ impl UserService {
             .ok_or_else(|| AppError::not_found("User", id.to_string()))
     }
 
+    pub async fn find_user_by_email(&self, email: &str) -> Result<Option<User>> {
+        let email = email.trim().to_lowercase();
+        self.user_repo.find_by_email(&email).await
+    }
+
     pub async fn get_user_by_email(&self, email: &str) -> Result<User> {
         let email = email.trim().to_lowercase();
         self.user_repo

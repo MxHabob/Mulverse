@@ -438,6 +438,8 @@
 	"dashboard_check_connection": "Check connection",
 	"dashboard_current_page": "Current page",
 	"dashboard_welcome_back": "Welcome back",
+	"dashboard_employee_sign_in": "Sign in to Mulverse",
+	"dashboard_employee_sign_in_subtitle": "Internal staff access",
 	"dashboard_sign_in_description": "Sign in to manage your workspace.",
 	"dashboard_email_address": "Email address",
 	"dashboard_password": "Password",

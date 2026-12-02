@@ -52,7 +52,9 @@
     ...(initialValues.license_validity_days !== undefined
       ? { license_validity_days: initialValues.license_validity_days }
       : {}),
-    quantity: initialValues.quantity ?? 1,
+    ...(initialValues.quantity !== undefined
+      ? { quantity: initialValues.quantity }
+      : {}),
     expires_at: initialValues.expires_at ?? '',
   }));
   const form = createForm(() => ({

@@ -2,6 +2,9 @@
 
 export type AcceptInvitationRequest = {
     email: string;
+    first_name?: string | null;
+    last_name?: string | null;
+    password?: string | null;
     token: string;
 };
 

@@ -1122,7 +1122,7 @@
     onUpdate={async (values: UpdateEditionRequest) => {
       if (!editionEditTarget) return;
       await updateEditionMutation.mutateAsync({ id: editionEditTarget.id, input: values });
-      dashboard.notify(m.dashboard_record_updated(), 'success');
+      dashboard.notify(m.dashboard_updated(), 'success');
     }}
     onClose={() => {
       editionSheetOpen = false;

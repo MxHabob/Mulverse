@@ -91,8 +91,6 @@
           variant="outline"
           size="sm"
           onclick={() => {
-            code = '';
-            dialogError = '';
             disableDialogOpen = true;
           }}
         >

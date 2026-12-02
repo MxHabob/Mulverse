@@ -438,6 +438,8 @@
 	"dashboard_check_connection": "التحقق من الاتصال",
 	"dashboard_current_page": "الصفحة الحالية",
 	"dashboard_welcome_back": "مرحبًا بعودتك",
+	"dashboard_employee_sign_in": "تسجيل الدخول إلى Mulverse",
+	"dashboard_employee_sign_in_subtitle": "دخول الموظفين المصرح لهم",
 	"dashboard_sign_in_description": "سجّل الدخول لإدارة مساحة عملك.",
 	"dashboard_email_address": "عنوان البريد الإلكتروني",
 	"dashboard_password": "كلمة المرور",

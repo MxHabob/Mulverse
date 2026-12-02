@@ -23,8 +23,8 @@
   const copy = $derived.by(() => {
     locale;
     return {
-      title: m.dashboard_welcome_back(),
-      subtitle: m.dashboard_sign_in_description(),
+      title: m.dashboard_employee_sign_in(),
+      subtitle: m.dashboard_employee_sign_in_subtitle(),
       email: m.dashboard_email_address(),
       password: m.dashboard_password(),
       passwordPlaceholder: m.dashboard_password_placeholder(),

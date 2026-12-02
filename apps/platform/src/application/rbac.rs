@@ -436,13 +436,14 @@ impl RbacService {
         })
     }
 
-    pub async fn accept_invitation(
+    pub async fn validate_invitation(
         &self,
         raw_token: &str,
-        user_id: Uuid,
         user_email: &str,
-    ) -> Result<CustomerMembership> {
-        let token_hash = blake3::hash(raw_token.as_bytes()).to_hex().to_string();
+    ) -> Result<CustomerInvitation> {
+        let token_hash = blake3::hash(raw_token.trim().as_bytes())
+            .to_hex()
+            .to_string();
         let mut inv = self
             .rbac_repo
             .find_invitation_by_token_hash(&token_hash)
@@ -456,7 +457,7 @@ impl RbacService {
         }
         if !inv.email.eq_ignore_ascii_case(user_email.trim()) {
             return Err(AppError::forbidden(
-                "The signed-in user's email does not match this invitation",
+                "The email address does not match this invitation",
             ));
         }
 
@@ -466,27 +467,48 @@ impl RbacService {
             return Err(AppError::forbidden("Invitation has expired"));
         }
 
-        let now = Utc::now();
-        inv.status = InvitationStatus::Accepted;
-        inv.accepted_at = Some(now);
-        self.rbac_repo.update_invitation(&inv).await?;
+        Ok(inv)
+    }
 
-        let membership = CustomerMembership {
-            id: Uuid::new_v4(),
-            customer_id: inv.customer_id,
-            user_id,
-            employee_id: None,
-            status: MembershipStatus::Active,
-            joined_at: now,
-            invited_by: Some(inv.invited_by),
-            created_at: now,
-            updated_at: now,
+    pub async fn accept_invitation(
+        &self,
+        raw_token: &str,
+        user_id: Uuid,
+        user_email: &str,
+    ) -> Result<CustomerMembership> {
+        let mut inv = self.validate_invitation(raw_token, user_email).await?;
+
+        let now = Utc::now();
+        let membership = match self
+            .rbac_repo
+            .find_membership(inv.customer_id, user_id)
+            .await?
+        {
+            Some(existing) => existing,
+            None => {
+                let created = CustomerMembership {
+                    id: Uuid::new_v4(),
+                    customer_id: inv.customer_id,
+                    user_id,
+                    employee_id: None,
+                    status: MembershipStatus::Active,
+                    joined_at: now,
+                    invited_by: Some(inv.invited_by),
+                    created_at: now,
+                    updated_at: now,
+                };
+                self.rbac_repo.create_membership(&created).await?;
+                created
+            }
         };
 
-        self.rbac_repo.create_membership(&membership).await?;
         self.rbac_repo
             .assign_role_to_membership(membership.id, inv.role_id)
             .await?;
+
+        inv.status = InvitationStatus::Accepted;
+        inv.accepted_at = Some(now);
+        self.rbac_repo.update_invitation(&inv).await?;
 
         let audit = AuditEvent::new(
             "ORGANIZATION_MEMBER_JOINED",

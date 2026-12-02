@@ -152,8 +152,6 @@
       size="sm"
       disabled={!selectedCustomerId || applications.length === 0}
       onclick={() => {
-        attachAppId = applications[0] ? String(applications[0].id) : '';
-        attachError = '';
         attachOpen = true;
       }}
     >
@@ -235,7 +233,6 @@
       class="mt-2"
       disabled={!selectedCustomerId || applications.length === 0}
       onclick={() => {
-        attachAppId = applications[0] ? String(applications[0].id) : '';
         attachOpen = true;
       }}
     >

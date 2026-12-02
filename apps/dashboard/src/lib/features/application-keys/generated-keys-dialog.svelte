@@ -19,7 +19,7 @@
     open?: boolean;
     keys: GeneratedKeyResponse[];
     locale: DashboardLocale;
-    onNotify: (message: string, variant?: 'success' | 'error' | 'info') => void;
+    onNotify: (message: string, kind?: 'success' | 'error') => void;
     onClose?: () => void;
   };
 
