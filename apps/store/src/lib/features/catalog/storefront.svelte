@@ -86,9 +86,6 @@ let previousFilterKey: string | undefined;
 const selectedApp = $derived(
   selectedSlug ? getApp(selectedSlug) : undefined,
 );
-const activeCategory = $derived(
-  selectedCategory ? categoryLookup.get(selectedCategory) : undefined,
-);
 const isFiltering = $derived(Boolean(query.trim() || selectedCategory));
 const filteredApps = $derived(
   filterAndSortStoreApps(apps, {
@@ -320,94 +317,68 @@ function resetFilters(): void {
 			onSelect={openApp}
 		/>
 
-		<!-- Mulverse Kinetic Architectural Category Dock -->
-		<CategoryDock
-			{categories}
-			{categoryCounts}
-			totalApps={apps.length}
-			{selectedCategory}
-			{locale}
-			onSelect={selectCategory}
-		/>
-
-		<!-- Main Borderless Tonal Catalog Grid -->
+		<!-- Main Borderless Tonal Catalog Grid with Architecturally Fused Mulverse Realm Index -->
 		<section
 			id="store-apps"
-			class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pb-12 pt-6 sm:pt-8"
+			class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pb-12 pt-5 sm:pt-7"
 			aria-label={m.store_heading({}, { locale })}
 		>
-			<!-- Clean Editorial Catalog Header + Sort Controls -->
-			<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-				<div class="min-w-0 space-y-0.5">
-					<div class="flex flex-wrap items-center gap-2.5">
-						<h2 class="text-base font-bold tracking-tight text-foreground sm:text-lg">
-							{activeCategory
-								? localized(activeCategory.name)
-								: m.store_nav_apps({}, { locale })}
-						</h2>
-						<span class="store-nums rounded-full bg-[var(--store-surface-elevated)] px-2.5 py-0.5 text-xs font-medium text-muted-foreground" aria-live="polite">
-							{m.store_results_found({ count: filteredApps.length }, { locale })}
-						</span>
-						{#if activeCategory}
-							<button
-								type="button"
-								class="cursor-pointer rounded-full px-2.5 py-0.5 text-xs font-medium text-primary transition-opacity hover:opacity-75"
-								onclick={() => (selectedCategory = "")}
-							>
-								{m.store_return_all_realms({}, { locale })}
-							</button>
-						{/if}
-					</div>
-					{#if activeCategory?.description}
-						<p class="text-xs text-muted-foreground sm:text-sm">
-							{localized(activeCategory.description)}
-						</p>
-					{/if}
-				</div>
-
-				<Select
-					type="single"
-					items={sortItems}
-					value={sortKey}
-					onValueChange={(nextValue) => {
-						if (
-							nextValue === "featured" ||
-							nextValue === "price-asc" ||
-							nextValue === "name"
-						) {
-							sortKey = nextValue;
-						}
-					}}
-				>
-					<SelectTrigger
-						aria-label={m.store_sort_label({}, { locale })}
-						class="!h-9 min-w-[8.75rem] cursor-pointer !rounded-xl !border-0 bg-[var(--store-surface-elevated)] px-3 text-xs font-medium shadow-none hover:bg-[var(--store-surface-hover)]"
+			<CategoryDock
+				{categories}
+				{categoryCounts}
+				totalApps={apps.length}
+				filteredCount={filteredApps.length}
+				{selectedCategory}
+				{locale}
+				onSelect={selectCategory}
+			>
+				{#snippet sortControl()}
+					<Select
+						type="single"
+						items={sortItems}
+						value={sortKey}
+						onValueChange={(nextValue) => {
+							if (
+								nextValue === "featured" ||
+								nextValue === "price-asc" ||
+								nextValue === "name"
+							) {
+								sortKey = nextValue;
+							}
+						}}
 					>
-						<SelectValue placeholder={sortLabel}>
-							{sortLabel}
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent align="end">
-						{#each sortItems as item (item.value)}
-							<SelectItem value={item.value} label={item.label} />
-						{/each}
-					</SelectContent>
-				</Select>
-			</div>
+						<SelectTrigger
+							aria-label={m.store_sort_label({}, { locale })}
+							class="!h-9 min-w-[8.75rem] cursor-pointer !rounded-xl !border-0 bg-[var(--store-surface-elevated)] px-3 text-xs font-medium shadow-none hover:bg-[var(--store-surface-hover)]"
+						>
+							<SelectValue placeholder={sortLabel}>
+								{sortLabel}
+							</SelectValue>
+						</SelectTrigger>
+						<SelectContent align="end">
+							{#each sortItems as item (item.value)}
+								<SelectItem value={item.value} label={item.label} />
+							{/each}
+						</SelectContent>
+					</Select>
+				{/snippet}
+			</CategoryDock>
 
 			{#if filteredApps.length > 0}
-				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3 2xl:grid-cols-4">
-					{#each visibleApps as app (app.id)}
-						{@const category = categoryLookup.get(app.categoryId)}
-						<AppCard
-							{app}
-							categoryName={category ? localized(category.name) : app.categoryId}
-							categoryAccent={category?.accent ?? "#4f6ef7"}
-							{locale}
-							onOpen={openApp}
-						/>
-					{/each}
-				</div>
+				{#key selectedCategory}
+					<div class="store-grid-animate grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3 2xl:grid-cols-4">
+						{#each visibleApps as app (app.id)}
+							{@const category = categoryLookup.get(app.categoryId)}
+							<AppCard
+								{app}
+								categoryName={category ? localized(category.name) : app.categoryId}
+								categoryAccent={category?.accent ?? "#4f6ef7"}
+								{locale}
+								onOpen={openApp}
+							/>
+						{/each}
+					</div>
+				{/key}
 
 				{#if visibleApps.length < filteredApps.length}
 					<div class="mt-9 flex flex-col items-center gap-3 text-center">
