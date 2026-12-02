@@ -1,11 +1,11 @@
 <script lang="ts">
-import { BadgeCheck, Check, CircleAlert, Package } from "@mulverse/ui/icons";
 import {
   getCompareAtSavingsPercent,
   getText,
   isOfferInStock,
 } from "@mulverse/catalog";
 import type { AppStatus, Subscription } from "@mulverse/catalog";
+import { BadgeCheck, Check, CircleAlert, Package } from "@mulverse/ui/icons";
 import {
   formatOriginBadge,
   formatStoreBulkTier,
@@ -67,41 +67,22 @@ const isPendingPrice = $derived(
 
 function badgeClasses(badge: string): string {
   if (badge === "vip") {
-    return "bg-amber-500/14 text-amber-700 dark:text-amber-300";
+    return "bg-amber-500/12 text-amber-700 dark:text-amber-300";
   }
   if (badge === "best-seller") {
-    return "bg-primary/14 text-primary dark:bg-[#7da6ff]/16 dark:text-[#9cbdff]";
+    return "bg-[var(--portal-tint,color-mix(in_oklch,var(--primary)_14%,transparent))] text-[var(--portal-ink,var(--primary))]";
   }
-  return "bg-[var(--canvas)]/70 text-foreground/85";
-}
-
-function warrantyClasses(): string {
-  if (offer.warranty?.kind === "full") {
-    return "bg-[color-mix(in_oklch,var(--store-verified)_12%,transparent)] text-[var(--store-verified)]";
-  }
-  if (offer.warranty?.kind === "none") {
-    return "bg-[var(--canvas)]/65 text-muted-foreground";
-  }
-  return "bg-[var(--canvas)]/70 text-foreground/85";
-}
-
-function stockClasses(): string {
-  if (!stockInfo) return "";
-  if (stockInfo.state === "out-of-stock") {
-    return "bg-destructive/12 text-destructive";
-  }
-  if (stockInfo.state === "low-stock") {
-    return "bg-amber-500/14 text-amber-700 dark:text-amber-300";
-  }
-  return "bg-[var(--canvas)]/65 text-muted-foreground";
+  return "bg-[var(--store-surface-subtle)] text-foreground/80";
 }
 </script>
 
+<!-- Architectural Plan Ledger Row (Zero heavy cards or pill soup) -->
 <div
 	role="radio"
 	tabindex="0"
 	aria-checked={selected}
 	aria-label={`${m.store_plan_label({}, { locale })}: ${offerName}`}
+	data-selected={selected ? "true" : "false"}
 	onclick={onSelect}
 	onkeydown={(event) => {
 		if (event.key === "Enter" || event.key === " ") {
@@ -109,28 +90,25 @@ function stockClasses(): string {
 			onSelect();
 		}
 	}}
-	class={`group relative cursor-pointer overflow-hidden rounded-2xl p-4 text-start transition-[background-color,box-shadow,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.995] ${
-		selected
-			? "bg-[color-mix(in_srgb,var(--store-surface-elevated)_90%,var(--primary)_10%)] ring-1.5 ring-primary/65"
-			: "bg-[var(--store-surface-elevated)] hover:bg-[var(--store-surface-hover)]"
-	} ${!isAvailable ? "opacity-80" : ""}`}
+	class={`portal-plan-row group relative cursor-pointer border-b border-[var(--store-hairline)] px-4 py-4 text-start outline-none transition-[background-color] duration-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:px-5 sm:py-4.5 ${
+		!isAvailable ? "opacity-75" : ""
+	}`}
 >
-	<!-- Subtle start accent bar on selected plan -->
-	{#if selected}
-		<span
-			class="pointer-events-none absolute inset-y-2.5 start-0 w-[3px] rounded-e-full bg-primary"
-			aria-hidden="true"
-		></span>
-	{/if}
+	<!-- Precision Vertical Selection Beam -->
+	<span
+		class="portal-row-beam pointer-events-none absolute inset-y-0 start-0 w-[2.5px]"
+		aria-hidden="true"
+	></span>
 
-	<!-- Top row: Radio indicator + Title + Price -->
-	<div class="flex items-start justify-between gap-3.5">
-		<div class="flex min-w-0 items-start gap-2.5">
+	<!-- Primary Row: Radio + Plan Identity + Price -->
+	<div class="flex items-start justify-between gap-4">
+		<div class="flex min-w-0 flex-1 items-start gap-3">
+			<!-- Architectural Selection Node -->
 			<span
-				class={`mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full border transition-colors ${
+				class={`mt-1 grid size-4.5 shrink-0 place-items-center rounded-full border transition-all duration-200 ${
 					selected
-						? "border-primary bg-primary text-primary-foreground"
-						: "border-[var(--store-hairline-strong)] bg-[var(--store-surface)]"
+						? "border-[var(--portal-ink,var(--primary))] bg-[var(--portal-ink,var(--primary))] text-[var(--canvas)]"
+						: "border-[var(--store-hairline-strong)] bg-transparent group-hover:border-foreground/45"
 				}`}
 				aria-hidden="true"
 			>
@@ -139,29 +117,25 @@ function stockClasses(): string {
 				{/if}
 			</span>
 
-			<div class="min-w-0 space-y-1">
-				<div class="flex flex-wrap items-center gap-1.5">
-					<span class="text-sm font-semibold leading-snug text-foreground">
+			<div class="min-w-0 flex-1">
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground rtl:tracking-normal">
 						<bdi dir="auto">{offerName}</bdi>
 					</span>
 					{#each offer.badges ?? [] as badge (badge)}
 						<span
-							class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide ${badgeClasses(badge)}`}
+							class={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-none ${badgeClasses(badge)}`}
 						>
 							{formatStoreOfferBadge(badge, locale)}
 						</span>
 					{/each}
 					{#if showOriginTag && origin === "sample"}
-						<span
-							class="inline-flex items-center rounded-full bg-[var(--canvas)]/65 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
-						>
-							{formatOriginBadge(origin, locale)}
+						<span class="text-[11.5px] font-medium text-foreground/55">
+							· {formatOriginBadge(origin, locale)}
 						</span>
 					{/if}
 					{#if !isAvailable}
-						<span
-							class="inline-flex items-center rounded-full bg-[var(--canvas)]/65 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
-						>
+						<span class="rounded-md bg-[var(--store-surface-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-foreground/65">
 							{appStatus === "coming-soon" || offer.status === "coming-soon"
 								? m.store_coming_soon({}, { locale })
 								: !inStock
@@ -172,99 +146,149 @@ function stockClasses(): string {
 				</div>
 
 				{#if offerDescription}
-					<p class="text-xs leading-5 text-muted-foreground">
+					<p class="mt-1 text-[13px] leading-[1.55] text-foreground/68">
 						{offerDescription}
 					</p>
+				{/if}
+
+				<!-- Clean Inline Typographic Spec Meta (Zero pill clutter) -->
+				{#if formattedDuration || formattedWarranty || stockInfo}
+					<div class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px]">
+						{#if formattedDuration}
+							<span class="font-medium text-foreground/75">
+								{formattedDuration}
+							</span>
+						{/if}
+
+						{#if formattedWarranty}
+							{#if formattedDuration}
+								<span class="text-foreground/22" aria-hidden="true">·</span>
+							{/if}
+							<span
+								class={`inline-flex items-center gap-1 font-medium ${
+									offer.warranty?.kind === "full"
+										? "text-[var(--store-verified)]"
+										: offer.warranty?.kind === "none"
+											? "text-foreground/55"
+											: "text-foreground/78"
+								}`}
+							>
+								<BadgeCheck class="size-3.5 shrink-0" aria-hidden="true" />
+								<span>{formattedWarranty}</span>
+							</span>
+						{/if}
+
+						{#if stockInfo}
+							{#if formattedDuration || formattedWarranty}
+								<span class="text-foreground/22" aria-hidden="true">·</span>
+							{/if}
+							<span
+								class={`store-nums inline-flex items-center gap-1 font-medium ${
+									stockInfo.state === "out-of-stock"
+										? "text-destructive"
+										: stockInfo.state === "low-stock"
+											? "text-amber-700 dark:text-amber-300"
+											: "text-foreground/62"
+								}`}
+							>
+								{#if stockInfo.state === "low-stock" || stockInfo.state === "out-of-stock"}
+									<CircleAlert class="size-3.5 shrink-0" aria-hidden="true" />
+								{:else}
+									<Package class="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
+								{/if}
+								<span>{stockInfo.label}</span>
+							</span>
+						{/if}
+					</div>
 				{/if}
 			</div>
 		</div>
 
+		<!-- End-Aligned Tabular Price Column -->
 		<div class="store-nums shrink-0 text-end">
 			{#if formattedPrice}
-				<div dir="ltr" class="text-base font-bold tracking-tight text-foreground">
+				<div dir="ltr" class="text-[17px] font-bold tracking-[-0.02em] text-foreground">
 					<bdi>{formattedPrice}</bdi>
 				</div>
 				{#if formattedCompareAt && savingsPercent > 0}
-					<div class="mt-0.5 flex items-center justify-end gap-1.5 whitespace-nowrap text-[11px]">
-						<span dir="ltr" class="text-muted-foreground line-through">
+					<div class="mt-0.5 flex items-center justify-end gap-1.5 whitespace-nowrap text-[12px]">
+						<span dir="ltr" class="text-foreground/48 line-through">
 							<bdi>{formattedCompareAt}</bdi>
 						</span>
 						<span
 							dir="ltr"
-							class="rounded bg-[color-mix(in_oklch,var(--store-verified)_12%,transparent)] px-1 py-px font-semibold text-[var(--store-verified)]"
+							class="font-semibold text-[var(--store-verified)]"
 						>
 							-{savingsPercent}%
 						</span>
 					</div>
 				{/if}
 			{:else}
-				<span class="inline-block max-w-[8.5rem] text-xs font-medium text-muted-foreground">
+				<span class="inline-block max-w-[9rem] text-[12.5px] font-medium text-foreground/60">
 					{isPendingPrice
 						? m.store_price_pending({}, { locale })
 						: m.store_unavailable({}, { locale })}
 				</span>
 			{/if}
-			{#if formattedDuration}
-				<div class="mt-0.5 text-[11px] font-medium text-muted-foreground">
-					{formattedDuration}
-				</div>
-			{/if}
 		</div>
 	</div>
 
-	<!-- Structured commercial meta: Warranty & Stock pills -->
-	{#if formattedWarranty || stockInfo}
-		<div class="mt-3 flex flex-wrap items-center gap-1.5 ps-7">
-			{#if formattedWarranty}
-				<span
-					class={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${warrantyClasses()}`}
-				>
-					<BadgeCheck class="size-3 shrink-0" aria-hidden="true" />
-					<span>{formattedWarranty}</span>
-				</span>
-			{/if}
-
-			{#if stockInfo}
-				<span
-					class={`store-nums inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${stockClasses()}`}
-				>
-					{#if stockInfo.state === "low-stock" || stockInfo.state === "out-of-stock"}
-						<CircleAlert class="size-3 shrink-0" aria-hidden="true" />
-					{:else}
-						<Package class="size-3 shrink-0" aria-hidden="true" />
-					{/if}
-					<span>{stockInfo.label}</span>
-				</span>
-			{/if}
-		</div>
-	{/if}
-
 	<!-- Interactive Bulk / Volume Discount Tiers -->
 	{#if offer.bulkDiscounts && offer.bulkDiscounts.length > 0}
-		<div class="mt-3 pt-2 ps-7">
-			<div class="mb-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-				{m.store_bulk_heading({}, { locale })}
-			</div>
-			<div class="flex flex-wrap gap-1.5">
-				{#each offer.bulkDiscounts as tier (tier.minQuantity)}
-					{@const isTierActive = selected && activeQuantity >= tier.minQuantity}
-					<button
-						type="button"
-						onclick={(event) => {
-							event.stopPropagation();
-							onSelect();
-							onSelectBulkQuantity?.(tier.minQuantity);
-						}}
-						class={`store-nums inline-flex cursor-pointer items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-							isTierActive
-								? "bg-primary/16 text-primary dark:bg-[#7da6ff]/18 dark:text-[#a8c5ff]"
-								: "bg-[var(--canvas)]/70 text-foreground/80 hover:bg-[var(--canvas)] hover:text-foreground"
-						}`}
-					>
-						{formatStoreBulkTier(tier, locale)}
-					</button>
-				{/each}
-			</div>
+		<div class="mt-3 flex flex-wrap items-center gap-1.5 ps-7.5">
+			<span class="me-1 text-[11.5px] font-medium text-foreground/55">
+				{m.store_bulk_heading({}, { locale })}:
+			</span>
+			{#each offer.bulkDiscounts as tier (tier.minQuantity)}
+				{@const isTierActive = selected && activeQuantity >= tier.minQuantity}
+				<button
+					type="button"
+					onclick={(event) => {
+						event.stopPropagation();
+						onSelect();
+						onSelectBulkQuantity?.(tier.minQuantity);
+					}}
+					class={`store-nums inline-flex cursor-pointer items-center rounded-md px-2 py-1 text-[11.5px] font-medium transition-colors ${
+						isTierActive
+							? "bg-[var(--portal-tint,color-mix(in_oklch,var(--primary)_16%,transparent))] font-semibold text-[var(--portal-ink,var(--primary))]"
+							: "bg-[var(--store-surface-subtle)] text-foreground/74 hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+					}`}
+				>
+					{formatStoreBulkTier(tier, locale)}
+				</button>
+			{/each}
 		</div>
 	{/if}
 </div>
+
+<style>
+	.portal-plan-row {
+		background-color: transparent;
+	}
+
+	.portal-plan-row:hover {
+		background-color: color-mix(in oklch, var(--foreground) 2.5%, transparent);
+	}
+
+	.portal-plan-row[data-selected="true"] {
+		background-color: var(--portal-wash, color-mix(in oklch, var(--primary) 5%, transparent));
+	}
+
+	.portal-row-beam {
+		background-color: var(--portal-ink, var(--primary));
+		transform-origin: top center;
+		transform: scaleY(0);
+		transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.portal-plan-row[data-selected="true"] .portal-row-beam {
+		transform: scaleY(1);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.portal-plan-row,
+		.portal-row-beam {
+			transition: none !important;
+		}
+	}
+</style>

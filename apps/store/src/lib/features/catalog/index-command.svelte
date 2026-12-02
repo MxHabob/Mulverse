@@ -472,11 +472,11 @@ $effect(() => {
 						{m.store_search_prefix({}, { locale })}
 					</span>
 					{#if currentSuggestion && typedName.length > 0}
-						<span class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-[var(--store-surface-elevated)] transition-opacity duration-150 sm:size-8.5">
+						<span class="inline-flex shrink-0 items-center transition-opacity duration-150">
 							<AppLogo
 								app={currentSuggestion}
 								{locale}
-								size={24}
+								size={28}
 								framed={false}
 								decorative
 							/>

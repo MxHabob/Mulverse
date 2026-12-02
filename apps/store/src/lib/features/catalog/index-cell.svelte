@@ -103,12 +103,10 @@ const effectiveAccent = $derived(
 			aria-hidden="true"
 		></span>
 
-		<!-- Identity: Brand Emblem Stage + Name + Description -->
+		<!-- Identity: Transparent Brand Logo + Name + Description -->
 		<div class="flex min-w-0 flex-1 items-center gap-3.5 sm:col-span-5 sm:gap-4">
-			<div
-				class="atlas-emblem-stage grid size-11.5 shrink-0 place-items-center rounded-xl sm:size-12"
-			>
-				<AppLogo {app} {locale} size={34} framed={false} decorative />
+			<div class="atlas-logo shrink-0">
+				<AppLogo {app} {locale} size={46} framed={false} decorative />
 			</div>
 			<div class="min-w-0 flex-1">
 				<div class="flex items-center gap-2">
@@ -260,14 +258,12 @@ const effectiveAccent = $derived(
 			<div class="relative z-[1] flex min-w-0 flex-1 items-center gap-3.5 sm:flex-col sm:items-stretch sm:gap-4">
 				<!-- Identity Header Row -->
 				<div class="flex min-w-0 flex-1 items-center gap-3.5 sm:w-full sm:flex-none sm:items-start sm:justify-between sm:gap-4">
-					<div class="flex min-w-0 items-center gap-3.5 sm:gap-4.5">
-						<div
-							class="atlas-emblem-stage grid size-12 shrink-0 place-items-center rounded-2xl sm:size-15.5"
-						>
+					<div class="flex min-w-0 items-center gap-3.5 sm:gap-4">
+						<div class="atlas-logo shrink-0">
 							<AppLogo
 								{app}
 								{locale}
-								size={44}
+								size={46}
 								framed={false}
 								decorative
 							/>
@@ -368,15 +364,13 @@ const effectiveAccent = $derived(
 		{:else}
 			<!-- STANDARD ATLAS SPECIMEN COMPOSITION -->
 			<div class="relative z-[1] flex min-w-0 flex-1 items-center gap-3.5 sm:flex-col sm:items-stretch sm:gap-4">
-				<!-- Top Band: Emblem Stage + Realm / API Coordinate -->
+				<!-- Top Band: Transparent Brand Logo + Realm / API Coordinate -->
 				<div class="flex shrink-0 items-center justify-between gap-3 sm:w-full">
-					<div
-						class="atlas-emblem-stage grid size-12 shrink-0 place-items-center rounded-[14px] sm:size-13"
-					>
+					<div class="atlas-logo shrink-0">
 						<AppLogo
 							{app}
 							{locale}
-							size={36}
+							size={46}
 							framed={false}
 							decorative
 						/>
@@ -535,9 +529,7 @@ const effectiveAccent = $derived(
 <style>
 	.atlas-specimen {
 		--cell-ink: color-mix(in oklch, var(--cell-accent, var(--primary)) 62%, var(--foreground));
-		--cell-plate: color-mix(in oklch, var(--cell-accent, var(--primary)) 10%, var(--store-surface-elevated));
 		--cell-plate-hover: color-mix(in oklch, var(--cell-accent, var(--primary)) 18%, var(--store-surface-elevated));
-		--cell-plate-ring: color-mix(in oklch, var(--cell-accent, var(--primary)) 22%, transparent);
 		--cell-wash: color-mix(in oklch, var(--cell-accent, var(--primary)) 4.5%, var(--canvas));
 		--cat-ink: color-mix(in oklch, var(--cat-accent, var(--primary)) 64%, var(--foreground));
 		background-color: var(--canvas);
@@ -549,18 +541,14 @@ const effectiveAccent = $derived(
 
 	:global(.dark) .atlas-specimen {
 		--cell-ink: color-mix(in oklch, var(--cell-accent, var(--primary)) 78%, white);
-		--cell-plate: color-mix(in oklch, var(--cell-accent, var(--primary)) 14%, var(--store-surface-elevated));
 		--cell-plate-hover: color-mix(in oklch, var(--cell-accent, var(--primary)) 24%, var(--store-surface-elevated));
-		--cell-plate-ring: color-mix(in oklch, var(--cell-accent, var(--primary)) 28%, transparent);
 		--cell-wash: color-mix(in oklch, var(--cell-accent, var(--primary)) 8%, var(--canvas));
 		--cat-ink: color-mix(in oklch, var(--cat-accent, var(--primary)) 76%, white);
 	}
 
 	.atlas-specimen[data-api="true"] {
 		--cell-ink: var(--store-api);
-		--cell-plate: color-mix(in oklch, var(--store-api) 11%, var(--store-surface-elevated));
 		--cell-plate-hover: color-mix(in oklch, var(--store-api) 19%, var(--store-surface-elevated));
-		--cell-plate-ring: color-mix(in oklch, var(--store-api) 26%, transparent);
 		--cell-wash: color-mix(in oklch, var(--store-api) 4.5%, var(--canvas));
 	}
 
@@ -577,58 +565,39 @@ const effectiveAccent = $derived(
 		color: var(--cat-ink);
 	}
 
-	/* Chromatic Brand Emblem Stage */
-	.atlas-emblem-stage {
-		position: relative;
-		background-color: var(--cell-plate);
-		box-shadow: inset 0 0 0 1px var(--cell-plate-ring);
-		transition:
-			transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-			background-color 240ms ease,
-			box-shadow 240ms ease;
+	/* Transparent Brand Logo with Realm-Tuned Micro-Physics */
+	.atlas-logo {
+		transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
-	/* Subtle technical dot grid inside API emblem stages */
-	.atlas-specimen[data-api="true"] .atlas-emblem-stage {
-		background-image: radial-gradient(
-			circle,
-			color-mix(in oklch, var(--store-api) 24%, transparent) 1px,
-			transparent 1px
-		);
-		background-size: 8px 8px;
+	.atlas-specimen:hover .atlas-logo,
+	.atlas-specimen:focus-visible .atlas-logo {
+		transform: translateY(-2px) scale(1.07);
 	}
 
-	.atlas-specimen:hover .atlas-emblem-stage,
-	.atlas-specimen:focus-visible .atlas-emblem-stage {
-		background-color: var(--cell-plate-hover);
-		box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--cell-ink) 36%, transparent);
-		transform: translateY(-2px) scale(1.05);
+	.atlas-specimen[data-realm="music"]:hover .atlas-logo,
+	.atlas-specimen[data-realm="music"]:focus-visible .atlas-logo {
+		transform: translateY(-2.5px) rotate(-4deg) scale(1.08);
 	}
 
-	/* Realm-tuned Emblem Micro-Physics */
-	.atlas-specimen[data-realm="music"]:hover .atlas-emblem-stage,
-	.atlas-specimen[data-realm="music"]:focus-visible .atlas-emblem-stage {
-		transform: translateY(-2.5px) rotate(-3.5deg) scale(1.06);
+	.atlas-specimen[data-realm="design"]:hover .atlas-logo,
+	.atlas-specimen[data-realm="design"]:focus-visible .atlas-logo {
+		transform: translateY(-2px) rotate(4deg) scale(1.08);
 	}
 
-	.atlas-specimen[data-realm="design"]:hover .atlas-emblem-stage,
-	.atlas-specimen[data-realm="design"]:focus-visible .atlas-emblem-stage {
-		transform: translateY(-2px) rotate(3.5deg) scale(1.06);
+	.atlas-specimen[data-realm="api"]:hover .atlas-logo,
+	.atlas-specimen[data-realm="api"]:focus-visible .atlas-logo {
+		transform: translateX(2px) scale(1.07);
 	}
 
-	.atlas-specimen[data-realm="api"]:hover .atlas-emblem-stage,
-	.atlas-specimen[data-realm="api"]:focus-visible .atlas-emblem-stage {
-		transform: translateX(2px) scale(1.045);
+	:global([dir="rtl"]) .atlas-specimen[data-realm="api"]:hover .atlas-logo,
+	:global([dir="rtl"]) .atlas-specimen[data-realm="api"]:focus-visible .atlas-logo {
+		transform: translateX(-2px) scale(1.07);
 	}
 
-	:global([dir="rtl"]) .atlas-specimen[data-realm="api"]:hover .atlas-emblem-stage,
-	:global([dir="rtl"]) .atlas-specimen[data-realm="api"]:focus-visible .atlas-emblem-stage {
-		transform: translateX(-2px) scale(1.045);
-	}
-
-	.atlas-specimen[data-realm="security"]:hover .atlas-emblem-stage,
-	.atlas-specimen[data-realm="security"]:focus-visible .atlas-emblem-stage {
-		transform: scale(1.065);
+	.atlas-specimen[data-realm="security"]:hover .atlas-logo,
+	.atlas-specimen[data-realm="security"]:focus-visible .atlas-logo {
+		transform: scale(1.08);
 	}
 
 	/* Tier / Plan Architectural Tokens */
@@ -737,7 +706,7 @@ const effectiveAccent = $derived(
 
 	@media (prefers-reduced-motion: reduce) {
 		.atlas-specimen,
-		.atlas-emblem-stage,
+		.atlas-logo,
 		.atlas-tier-token,
 		.atlas-beam-top,
 		.atlas-beam-vertical,
