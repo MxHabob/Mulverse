@@ -98,17 +98,12 @@ function updateInkOrigin(event: PointerEvent): void {
 >
 	<!-- Serene Architectural Header -->
 	<div class="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-11">
-		<div class="min-w-0 space-y-1.5">
-			<h2
-				id="store-most-used-title"
-				class="text-[clamp(1.65rem,3.1vw,2.45rem)] font-semibold leading-[1.1] tracking-[-0.03em] text-foreground rtl:tracking-normal"
-			>
-				{m.store_most_used_heading({}, { locale })}
-			</h2>
-			<p class="max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
-				{m.store_most_used_subtitle({}, { locale })}
-			</p>
-		</div>
+		<h2
+			id="store-most-used-title"
+			class="text-[clamp(1.65rem,3.1vw,2.45rem)] font-semibold leading-[1.1] tracking-[-0.03em] text-foreground rtl:tracking-normal"
+		>
+			{m.store_most_used_heading({}, { locale })}
+		</h2>
 
 		<a
 			href="/catalog"

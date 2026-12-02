@@ -13,6 +13,7 @@ import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
 import EditorialShowcase from "#lib/features/catalog/editorial-showcase.svelte";
 import LogoOrbits from "#lib/features/catalog/logo-orbits.svelte";
+import TypewriterSearch from "#lib/features/catalog/typewriter-search.svelte";
 import {
   getStoreDirection,
   getStoreLocale,
@@ -46,8 +47,22 @@ const apps = starterCatalog.apps.filter((app) => app.status !== "draft");
 const categories = starterCatalog.categories;
 const orbitRows = getOrbitRows(apps);
 const mostUsedApps = getEditorialMostUsedApps(apps);
+const typewriterSuggestions = [
+  "chatgpt",
+  "codex-astra-api",
+  "claude",
+  "youtube",
+  "spotify",
+  "netflix",
+  "canva",
+  "adobe",
+  "nordvpn",
+]
+  .map((slug) => getApp(slug))
+  .filter((entry): entry is App => entry !== undefined);
 
 let locale = $state<StoreLocale>(getStoreLocale());
+let heroQuery = $state("");
 let selectedSlug = $state<string | undefined>(undefined);
 let sheetOpen = $state(false);
 let originSnapshot = $state<ModalOriginSnapshot | null>(null);
@@ -146,6 +161,14 @@ function openCheckout(
   }
   void goto(`${url.pathname}${url.search}`);
 }
+
+function submitHeroSearch(): void {
+  const trimmed = heroQuery.trim();
+  if (!trimmed) return;
+  const url = new URL("/catalog", page.url.href);
+  url.searchParams.set("q", trimmed);
+  void goto(`${url.pathname}${url.search}`);
+}
 </script>
 
 <svelte:head>
@@ -162,14 +185,30 @@ function openCheckout(
 
 	<main id="main-content" class="flex-1">
 		<!-- Minimalist Centered Editorial Hero -->
-		<section class="store-hero-stage pb-9 pt-[calc(var(--store-header-height)+3.75rem)] sm:pb-12 sm:pt-[calc(var(--store-header-height)+5rem)] lg:pb-16 lg:pt-[calc(var(--store-header-height)+6.25rem)]">
+		<section class="store-hero-stage pb-8 pt-[calc(var(--store-header-height)+3.25rem)] sm:pb-11 sm:pt-[calc(var(--store-header-height)+4.5rem)] lg:pb-14 lg:pt-[calc(var(--store-header-height)+5.5rem)]">
 			<div class="store-container relative z-[1] flex flex-col items-center text-center">
-				<h1 class="text-[clamp(2.65rem,7.6vw,5.75rem)] font-medium leading-[1.04] tracking-[var(--tracking-display)] text-foreground rtl:tracking-normal">
+				<h1 class="text-[clamp(2.55rem,7.2vw,5.4rem)] font-medium leading-[1.06] tracking-[var(--tracking-display)] text-foreground rtl:tracking-normal">
 					<span class="block">{m.store_heading_line_one({}, { locale })}</span>
 					<span class="block font-bold">
 						{m.store_heading_line_two({}, { locale })}
 					</span>
 				</h1>
+
+				<form
+					class="mt-8 w-full sm:mt-10"
+					onsubmit={(event) => {
+						event.preventDefault();
+						submitHeroSearch();
+					}}
+				>
+					<TypewriterSearch
+						bind:value={heroQuery}
+						{locale}
+						suggestions={typewriterSuggestions}
+						paused={sheetOpen}
+						onSubmitQuery={submitHeroSearch}
+					/>
+				</form>
 			</div>
 		</section>
 
