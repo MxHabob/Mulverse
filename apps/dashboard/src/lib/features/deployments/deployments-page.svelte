@@ -85,7 +85,10 @@
   ]);
 
   function exportCsv(): void {
-    const csv = exportRows(visibleRows as Record<string, unknown>[], columns, { format: 'csv' });
+    const csv = exportRows(visibleRows as Record<string, unknown>[], columns, {
+      format: 'csv',
+      scope: 'all',
+    });
     downloadText('deployments.csv', csv, 'text/csv;charset=utf-8');
   }
 
