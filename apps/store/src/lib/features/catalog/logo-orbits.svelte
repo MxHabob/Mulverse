@@ -102,7 +102,7 @@ function handleLeave(): void {
 		aria-hidden={duplicate ? "true" : undefined}
 		aria-label={duplicate ? undefined : `${m.store_open_details({}, { locale })} ${name}`}
 		style={`--orbit-accent:${metrics.accentColor}`}
-		class="group relative grid size-14 shrink-0 cursor-pointer place-items-center border border-[var(--store-hairline)] bg-[var(--store-logo-plate)] shadow-[var(--store-logo-plate-shadow)] transition-[transform,border-color,box-shadow] duration-200 ease-out hover:z-10 hover:-translate-y-1 hover:scale-105 hover:border-[color-mix(in_oklch,var(--orbit-accent)_65%,var(--store-hairline-strong))] hover:shadow-[0_12px_28px_-10px_color-mix(in_oklch,var(--orbit-accent)_50%,transparent)] active:scale-95 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-[3.85rem]"
+		class="group relative grid size-14 shrink-0 cursor-pointer place-items-center rounded-xl bg-[var(--store-surface-elevated)] transition-[transform,background-color] duration-200 ease-out hover:z-10 hover:-translate-y-1 hover:scale-105 hover:bg-[var(--store-surface-hover)] active:scale-95 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-[3.85rem]"
 		onpointerenter={() => handleEnter(app)}
 		onpointerleave={handleLeave}
 		onfocus={() => handleEnter(app)}
@@ -110,12 +110,12 @@ function handleLeave(): void {
 		onclick={(event) => onSelect(app, event.currentTarget)}
 	>
 		<span
-			class="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-			style="background: radial-gradient(circle at 50% 50%, color-mix(in oklch, var(--orbit-accent) 16%, transparent), transparent 72%);"
+			class="pointer-events-none absolute inset-0 rounded-xl opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+			style="background: radial-gradient(circle at 50% 50%, color-mix(in oklch, var(--orbit-accent) 14%, transparent), transparent 72%);"
 			aria-hidden="true"
 		></span>
 		<span class="relative z-[1] grid place-items-center">
-			<AppLogo {app} {locale} size={46} framed={false} decorative />
+			<AppLogo {app} {locale} size={44} framed={false} decorative />
 		</span>
 	</button>
 {/snippet}
@@ -125,32 +125,29 @@ function handleLeave(): void {
 	inert={collapsed}
 	aria-hidden={collapsed ? "true" : undefined}
 	data-orbit-paused={isPaused ? "true" : undefined}
-	class={`relative bg-[color-mix(in_oklch,var(--store-surface-subtle)_72%,transparent)] [contain:layout_style] ${
+	class={`relative bg-transparent [contain:layout_style] ${
 		collapsed
-			? "pointer-events-none h-0 overflow-hidden border-y-0 py-0 opacity-0 [content-visibility:hidden]"
-			: "border-y border-[var(--store-hairline)] py-4 sm:py-5"
+			? "pointer-events-none h-0 overflow-hidden py-0 opacity-0 [content-visibility:hidden]"
+			: "pb-5 pt-2 sm:pb-6 sm:pt-3"
 	}`}
 	aria-label={m.store_orbits_label({}, { locale })}
 >
-	<!-- Live Interactive Readout Bar (Desktop/Tablet) -->
-	<div class="store-container mb-3 hidden h-6 items-center justify-between text-xs sm:flex">
-		<div class="flex items-center gap-2 text-muted-foreground">
-			<span class="size-1.5 rounded-full bg-primary/80" aria-hidden="true"></span>
-			{#if previewApp}
-				<span class="font-semibold text-foreground" dir="auto">
-					{getText(previewApp.name, locale)}
+	{#if previewApp}
+		<div
+			class="pointer-events-none absolute -top-2 left-1/2 z-20 hidden -translate-x-1/2 -translate-y-full items-center gap-2 rounded-full bg-[var(--store-surface-elevated)]/95 px-3 py-1 text-xs backdrop-blur-sm sm:inline-flex"
+			aria-live="polite"
+		>
+			<span class="font-semibold text-foreground" dir="auto">
+				{getText(previewApp.name, locale)}
+			</span>
+			{#if previewPrice}
+				<span class="text-muted-foreground/60">·</span>
+				<span class="store-nums text-muted-foreground">
+					{m.store_starts_from({}, { locale })} {previewPrice}
 				</span>
-				{#if previewPrice}
-					<span class="text-muted-foreground/60">·</span>
-					<span class="store-nums text-muted-foreground">
-						{m.store_starts_from({}, { locale })} {previewPrice}
-					</span>
-				{/if}
-			{:else}
-				<span>{m.store_orbits_hint({}, { locale })}</span>
 			{/if}
 		</div>
-	</div>
+	{/if}
 
 	<div class="store-orbit-mask space-y-2.5 sm:space-y-3" dir="ltr">
 		<div class="store-orbit-row overflow-hidden py-1">

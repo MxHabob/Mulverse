@@ -111,7 +111,7 @@ onDestroy(() => {
 	onpointerenter={handlePointerEnter}
 	onpointermove={handlePointerMove}
 	onpointerleave={handlePointerLeave}
-	class="store-card-item store-card-spotlight group relative flex w-full cursor-pointer flex-row items-center gap-3.5 overflow-hidden border-e border-b border-[var(--store-hairline)] px-4 py-3.5 text-start outline-none transition-[background-color,border-color,transform] duration-200 hover:bg-[var(--store-surface-hover)] active:scale-[0.992] focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:min-h-[15rem] sm:flex-col sm:items-stretch sm:justify-between sm:gap-4 sm:p-5 sm:active:scale-100"
+	class="store-card-item store-card-spotlight group relative flex w-full cursor-pointer flex-row items-center gap-3.5 overflow-hidden rounded-2xl px-4 py-3.5 text-start outline-none transition-[background-color,transform] duration-200 hover:bg-[var(--store-surface-hover)] active:scale-[0.992] focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:min-h-[14.5rem] sm:flex-col sm:items-stretch sm:justify-between sm:gap-4 sm:p-5 sm:hover:-translate-y-0.5 sm:active:scale-100"
 	aria-label={`${m.store_open_details({}, { locale })} ${appName}`}
 	onclick={(event) => onOpen(app, event.currentTarget)}
 >
@@ -140,8 +140,8 @@ onDestroy(() => {
 			<div class="hidden items-center gap-1.5 sm:flex">
 				{#if isNonActive}
 					<Badge
-						variant="outline"
-						class="rounded-full border-[var(--store-hairline-strong)] px-2 py-0.5 text-[10px] font-medium"
+						variant="secondary"
+						class="rounded-full border-0 px-2 py-0.5 text-[10px] font-medium"
 					>
 						{app.status === "coming-soon"
 							? m.store_coming_soon({}, { locale })
@@ -150,13 +150,13 @@ onDestroy(() => {
 				{/if}
 				{#if metrics.isApiCategory}
 					<span
-						class="inline-flex items-center rounded-full border border-[color-mix(in_oklch,#2eb8d6_38%,transparent)] bg-[color-mix(in_oklch,#2eb8d6_12%,transparent)] px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-foreground"
+						class="inline-flex items-center rounded-full bg-[color-mix(in_oklch,#2eb8d6_14%,transparent)] px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-foreground"
 					>
 						{m.store_api_badge({}, { locale })}
 					</span>
 				{/if}
 				<span
-					class="inline-flex max-w-[11.5rem] items-center gap-1.5 rounded-md border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors group-hover:border-[var(--store-hairline-strong)] group-hover:text-foreground/90"
+					class="inline-flex max-w-[11.5rem] items-center gap-1.5 rounded-full bg-[var(--canvas)]/65 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors group-hover:text-foreground/90"
 				>
 					<span style={`color:${categoryAccent}`} class="inline-flex items-center">
 						<CategoryIcon categoryId={app.categoryId} size={12} />
@@ -174,7 +174,7 @@ onDestroy(() => {
 				{#if creditRangeLabel}
 					<span
 						dir="ltr"
-						class="store-nums hidden shrink-0 rounded-md border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline"
+						class="store-nums hidden shrink-0 rounded-full bg-[var(--canvas)]/65 px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline"
 					>
 						{creditRangeLabel}
 					</span>
@@ -207,7 +207,7 @@ onDestroy(() => {
 
 	<!-- Commercial Footer / Mobile inline-end price & transparent data origin indicator -->
 	<div
-		class="relative z-[1] flex shrink-0 flex-col items-end justify-center gap-1 sm:w-full sm:flex-row sm:items-end sm:justify-between sm:border-t sm:border-[var(--store-hairline)] sm:pt-3.5"
+		class="relative z-[1] flex shrink-0 flex-col items-end justify-center gap-1 sm:w-full sm:flex-row sm:items-end sm:justify-between sm:pt-2"
 	>
 		<div class="flex flex-col items-end sm:items-start">
 			{#if startingPrice}
@@ -216,7 +216,7 @@ onDestroy(() => {
 						{m.store_starts_from({}, { locale })}
 					</span>
 					{#if dataOrigin === "reference"}
-						<span class="hidden rounded border border-primary/30 bg-primary/8 px-1.5 py-px text-[9px] font-medium text-primary sm:inline-block">
+						<span class="hidden rounded-full bg-primary/10 px-1.5 py-px text-[9px] font-medium text-primary sm:inline-block">
 							{originBadgeText}
 						</span>
 					{/if}
@@ -247,7 +247,7 @@ onDestroy(() => {
 				</span>
 			{/if}
 			<span
-				class="grid size-7 place-items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface)] text-foreground/80 transition-[background-color,border-color,color,transform] duration-200 group-hover:border-foreground group-hover:bg-foreground group-hover:text-background"
+				class="grid size-7 place-items-center rounded-full bg-[var(--canvas)]/75 text-foreground/80 transition-[background-color,color,transform] duration-200 group-hover:bg-foreground group-hover:text-background"
 				aria-hidden="true"
 			>
 				<ArrowRight

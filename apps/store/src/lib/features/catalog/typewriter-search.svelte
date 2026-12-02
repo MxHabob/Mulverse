@@ -14,9 +14,7 @@ type Props = {
   value?: string;
   locale: StoreLocale;
   suggestions: readonly App[];
-  quickPicks: readonly App[];
   paused?: boolean;
-  onPickApp?: (app: App, originEl?: HTMLElement | null) => void;
   onSubmitQuery?: (originEl?: HTMLElement | null) => void;
 };
 
@@ -24,9 +22,7 @@ let {
   value = $bindable(""),
   locale,
   suggestions,
-  quickPicks,
   paused = false,
-  onPickApp,
   onSubmitQuery,
 }: Props = $props();
 
@@ -172,16 +168,16 @@ function clearSearch(): void {
 }
 </script>
 
-<div bind:this={rootEl} class="w-full max-w-2xl">
+<div bind:this={rootEl} class="mx-auto w-full max-w-[44rem]">
 	<div
-		class="group relative flex h-13 items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] shadow-[var(--store-specular),0_14px_34px_-22px_oklch(0.12_0.03_264/0.35)] transition-[border-color,box-shadow,background-color] duration-200 hover:border-foreground/30 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20 sm:h-14"
+		class="group relative flex h-15 items-center rounded-2xl bg-[var(--store-surface-elevated)] transition-[box-shadow,background-color] duration-200 hover:bg-[var(--store-surface-hover)] focus-within:bg-[var(--store-surface-elevated)] focus-within:ring-2 focus-within:ring-ring sm:h-[4.25rem]"
 	>
 		<label class="sr-only" for="catalog-search">
 			{m.store_search_label({}, { locale })}
 		</label>
 
 		<Search
-			class="pointer-events-none ms-4 size-4.5 shrink-0 text-muted-foreground transition-colors group-focus-within:text-primary sm:ms-5"
+			class="pointer-events-none ms-5 size-5 shrink-0 text-muted-foreground transition-colors group-focus-within:text-primary sm:ms-6"
 			aria-hidden="true"
 		/>
 
@@ -203,12 +199,12 @@ function clearSearch(): void {
 						onSubmitQuery?.(rootEl);
 					}
 				}}
-				class="h-full w-full min-w-0 bg-transparent px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/80 sm:text-[15px] [&::-webkit-search-cancel-button]:hidden"
+				class="h-full w-full min-w-0 bg-transparent px-3.5 text-base text-foreground outline-none placeholder:text-muted-foreground/80 sm:px-4 sm:text-lg [&::-webkit-search-cancel-button]:hidden"
 			/>
 
 			{#if showTypewriter}
 				<span
-					class="pointer-events-none absolute inset-x-3 flex items-center gap-2 overflow-hidden whitespace-nowrap text-sm text-muted-foreground/85 transition-opacity duration-150 group-focus-within:opacity-0 sm:text-[15px]"
+					class="pointer-events-none absolute inset-x-3.5 flex items-center gap-2.5 overflow-hidden whitespace-nowrap text-base text-muted-foreground/85 transition-opacity duration-150 group-focus-within:opacity-0 sm:inset-x-4 sm:text-lg"
 					aria-hidden="true"
 				>
 					<span>{m.store_search_prefix({}, { locale })}</span>
@@ -217,7 +213,7 @@ function clearSearch(): void {
 							<AppLogo
 								app={currentSuggestion}
 								{locale}
-								size={19}
+								size={24}
 								framed={false}
 								decorative
 							/>
@@ -225,27 +221,27 @@ function clearSearch(): void {
 					{/if}
 					<span class="font-medium text-foreground/90" dir="auto">{typedName}</span>
 					<span
-						class="store-caret inline-block h-4 w-[1.5px] bg-primary"
+						class="store-caret inline-block h-5 w-[2px] bg-primary"
 						style={shouldAnimateTypewriter ? undefined : "animation-play-state:paused"}
 					></span>
 				</span>
 			{/if}
 		</div>
 
-		<div class="me-2.5 flex shrink-0 items-center gap-1.5 sm:me-3">
+		<div class="me-3 flex shrink-0 items-center gap-1.5 sm:me-4">
 			{#if value}
 				<Button
 					variant="ghost"
 					size="icon-sm"
-					class="size-8 cursor-pointer rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+					class="size-9 cursor-pointer rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
 					aria-label={m.store_search_clear({}, { locale })}
 					onclick={clearSearch}
 				>
-					<X class="size-4" aria-hidden="true" />
+					<X class="size-4.5" aria-hidden="true" />
 				</Button>
 			{:else}
 				<kbd
-					class="hidden items-center justify-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-subtle)] px-2.5 py-1 font-sans text-[11px] font-medium text-muted-foreground sm:inline-flex"
+					class="hidden items-center justify-center rounded-lg bg-[var(--canvas)]/75 px-2.5 py-1 font-sans text-xs font-medium text-muted-foreground sm:inline-flex"
 					title={m.store_search_shortcut({}, { locale })}
 				>
 					/
@@ -253,30 +249,4 @@ function clearSearch(): void {
 			{/if}
 		</div>
 	</div>
-
-	{#if quickPicks.length > 0 && !value}
-		<div
-			class="scrollbar-none -mx-1 mt-3 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:gap-2 sm:overflow-visible"
-		>
-			<span class="shrink-0 text-xs text-muted-foreground">
-				{m.store_search_quick_label({}, { locale })}:
-			</span>
-			{#each quickPicks as app (app.id)}
-				<button
-					type="button"
-					class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)]/90 px-2.5 text-xs font-medium text-foreground/85 shadow-[var(--store-specular)] transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:border-primary/50 hover:text-foreground active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-					onclick={(event) => {
-						if (onPickApp) {
-							onPickApp(app, event.currentTarget);
-						} else {
-							value = getText(app.name, locale);
-						}
-					}}
-				>
-					<AppLogo {app} {locale} size={16} framed={false} decorative />
-					<span dir="auto">{getText(app.name, locale)}</span>
-				</button>
-			{/each}
-		</div>
-	{/if}
 </div>

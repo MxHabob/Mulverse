@@ -64,7 +64,7 @@ onMount(() => {
     frame = requestAnimationFrame(() => {
       frame = 0;
       if (auraEl) {
-        auraEl.style.transform = `translate3d(${pointerX - 280}px, ${pointerY - 280}px, 0)`;
+        auraEl.style.transform = `translate3d(${pointerX - 260}px, ${pointerY - 260}px, 0)`;
       }
     });
   };
@@ -102,8 +102,6 @@ onMount(() => {
 		<a class="store-skip-link" href="#main-content">
 			{m.skip_to_content({}, { locale })}
 		</a>
-		<div class="store-backdrop" aria-hidden="true"></div>
-		<div class="store-grain" aria-hidden="true"></div>
 		<div
 			bind:this={auraEl}
 			class="store-pointer-aura"
@@ -113,6 +111,7 @@ onMount(() => {
 		<div class="store-content">
 			{@render children()}
 		</div>
+		<div class="store-grain" aria-hidden="true"></div>
 	</div>
 	<Toaster />
 </InteractionProvider>

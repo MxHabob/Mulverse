@@ -5,73 +5,57 @@
   color-scheme: light;
   --font-sans: "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
 
-  /* Mulverse Store — Luminous Editorial Light Palette (Isolated to apps/store) */
-  --store-surface: oklch(0.988 0.003 264);
-  --store-surface-elevated: oklch(1 0 0);
-  --store-surface-subtle: oklch(0.962 0.005 264);
-  --store-surface-hover: oklch(0.978 0.006 264);
-  --store-hairline: oklch(0.14 0.01 264 / 9%);
-  --store-hairline-strong: oklch(0.14 0.01 264 / 18%);
-  --store-grid-line: oklch(0.14 0.01 264 / 4.2%);
+  /* Mulverse Store — Unified Pure Parent Canvas & Tonal Surfaces (Isolated to apps/store) */
+  --store-surface: var(--canvas);
+  --store-surface-elevated: oklch(0.968 0 0);
+  --store-surface-subtle: var(--muted);
+  --store-surface-hover: oklch(0.938 0 0);
+  --store-surface-modal: oklch(0.99 0 0);
+  --store-hairline: oklch(0.08 0 0 / 7%);
+  --store-hairline-strong: oklch(0.08 0 0 / 13%);
+  --store-grid-line: oklch(0.08 0 0 / 5%);
   --store-verified: oklch(0.49 0.15 156);
   --store-verified-soft: oklch(0.49 0.15 156 / 10%);
   --store-signal: oklch(0.64 0.155 72);
   --store-signal-soft: oklch(0.64 0.155 72 / 12%);
   --store-api: oklch(0.53 0.135 215);
   --store-api-soft: oklch(0.53 0.135 215 / 11%);
-  --store-logo-plate: oklch(1 0 0);
-  --store-logo-plate-border: oklch(0.14 0.01 264 / 10%);
-  --store-logo-plate-shadow:
-    0 1px 2px oklch(0.14 0.01 264 / 6%),
-    0 6px 16px -8px oklch(0.14 0.01 264 / 10%);
-  --store-specular: inset 0 1px 0 oklch(1 0 0 / 80%);
-  --store-header-height: 4rem;
+  --store-logo-plate: oklch(0.968 0 0);
+  --store-logo-plate-border: transparent;
+  --store-logo-plate-shadow: none;
+  --store-header-height: clamp(4.25rem, 5.2vw, 5.25rem);
 }
 
 :root[dir="rtl"] {
   --font-sans: "IBM Plex Sans Arabic", "Inter Variable", system-ui, -apple-system, sans-serif;
-  --leading-copy: 1.68;
-  --leading-heading: 1.2;
+  --leading-copy: 1.65;
+  --leading-heading: 1.18;
 }
 
-/* Reimagined Dark Mode — Layered Sculptural Obsidian-Graphite Studio */
+/* Unified Parent Dark Mode — Pure Mulverse #000 Canvas & Neutral Tonal Layers */
 :root.dark {
   color-scheme: dark;
-  --background: oklch(0.125 0.012 264);
-  --foreground: oklch(0.965 0.004 264);
-  --card: oklch(0.165 0.013 264);
-  --card-foreground: oklch(0.965 0.004 264);
-  --popover: oklch(0.165 0.013 264);
-  --popover-foreground: oklch(0.965 0.004 264);
-  --secondary: oklch(0.215 0.014 264);
-  --muted: oklch(0.205 0.013 264);
-  --muted-foreground: oklch(0.73 0.012 264);
-  --border: oklch(1 0 0 / 13%);
-  --input: oklch(1 0 0 / 16%);
-
-  --store-surface: oklch(0.125 0.012 264);
-  --store-surface-elevated: oklch(0.168 0.013 264);
-  --store-surface-subtle: oklch(0.148 0.012 264);
-  --store-surface-hover: oklch(0.198 0.015 264);
-  --store-hairline: oklch(1 0 0 / 10%);
-  --store-hairline-strong: oklch(1 0 0 / 18%);
-  --store-grid-line: oklch(0.86 0.02 264 / 5.5%);
+  --store-surface: var(--canvas);
+  --store-surface-elevated: oklch(0.115 0 0);
+  --store-surface-subtle: oklch(0.085 0 0);
+  --store-surface-hover: oklch(0.155 0 0);
+  --store-surface-modal: oklch(0.095 0 0);
+  --store-hairline: oklch(1 0 0 / 8%);
+  --store-hairline-strong: oklch(1 0 0 / 15%);
+  --store-grid-line: oklch(1 0 0 / 6.5%);
   --store-verified: oklch(0.76 0.145 156);
   --store-verified-soft: oklch(0.76 0.145 156 / 15%);
   --store-signal: oklch(0.82 0.135 75);
   --store-signal-soft: oklch(0.82 0.135 75 / 15%);
   --store-api: oklch(0.77 0.125 215);
   --store-api-soft: oklch(0.77 0.125 215 / 15%);
-  --store-logo-plate: oklch(0.218 0.014 264);
-  --store-logo-plate-border: oklch(1 0 0 / 14%);
-  --store-logo-plate-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 10%),
-    0 10px 24px -12px oklch(0 0 0 / 65%);
-  --store-specular: inset 0 1px 0 oklch(1 0 0 / 7%);
+  --store-logo-plate: oklch(0.135 0 0);
+  --store-logo-plate-border: transparent;
+  --store-logo-plate-shadow: none;
 }
 
 html {
-  background-color: var(--store-surface);
+  background-color: var(--canvas);
   font-family: var(--font-sans);
   scroll-behavior: smooth;
 }
@@ -80,7 +64,7 @@ body {
   margin: 0;
   min-width: 20rem;
   min-height: 100dvh;
-  background-color: var(--store-surface);
+  background-color: var(--canvas);
   color: var(--foreground);
   font-family: var(--font-sans);
 }
@@ -94,104 +78,74 @@ body {
   position: relative;
   min-height: 100dvh;
   isolation: isolate;
+  background-color: var(--canvas);
 }
 
-/* Layered Studio Atmosphere — Crisp in Light, Sculptural & Luminous in Dark (0 WebGL) */
-.store-backdrop {
-  position: fixed;
-  z-index: 0;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  background-color: var(--store-surface);
+/* Authentic Mulverse parent film-grain overlay (same /other/noise.png texture as apps/web) */
+@keyframes store-noise {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-2%, 1%, 0);
+  }
+  50% {
+    transform: translate3d(1%, -2%, 0);
+  }
+  75% {
+    transform: translate3d(-1%, 2%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
 }
 
-.store-backdrop::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background-image:
-    linear-gradient(to right, var(--store-grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--store-grid-line) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse 90% 72% at 50% 0%, #000 12%, transparent 84%);
-  -webkit-mask-image: radial-gradient(ellipse 90% 72% at 50% 0%, #000 12%, transparent 84%);
-}
-
-.store-backdrop::after {
-  position: absolute;
-  inset: -14% -12% auto;
-  height: min(72vh, 42rem);
-  content: "";
-  background:
-    radial-gradient(
-      ellipse 56% 64% at 50% 0%,
-      color-mix(in oklch, var(--brand-primary) 10%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse 36% 48% at 86% 12%,
-      color-mix(in oklch, var(--store-api) 7%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 30% 42% at 14% 18%,
-      color-mix(in oklch, var(--brand-primary) 5%, transparent),
-      transparent 72%
-    );
-}
-
-:root.dark .store-backdrop::after {
-  background:
-    radial-gradient(
-      ellipse 60% 70% at 50% -4%,
-      oklch(0.55 0.235 264 / 24%),
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse 42% 52% at 84% 12%,
-      oklch(0.68 0.14 215 / 14%),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 36% 48% at 14% 20%,
-      oklch(0.62 0.16 285 / 12%),
-      transparent 72%
-    );
-}
-
-/* Whisper-light studio grain — static inline SVG, no GPU blend-mode readback */
 .store-grain {
   position: fixed;
-  z-index: 0;
-  inset: 0;
+  z-index: var(--z-index-noise);
+  top: -10rem;
+  inset-inline-start: -10rem;
+  width: calc(100% + 20rem);
+  height: calc(100% + 20rem);
   pointer-events: none;
-  opacity: 0.024;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url("/other/noise.png");
   background-repeat: repeat;
-  background-size: 180px 180px;
+  opacity: 0.58;
+  will-change: transform;
+  animation: store-noise 1s steps(2) infinite;
 }
 
 :root.dark .store-grain {
-  opacity: 0.032;
+  opacity: 0.24;
 }
 
-/* Pointer-responsive ambient aura — GPU-composited translate3d disc (zero fullscreen repaint) */
+@media (max-width: 811px) {
+  .store-grain {
+    top: 0;
+    inset-inline-start: 0;
+    width: 100%;
+    height: 100%;
+    will-change: auto;
+    animation: none;
+  }
+}
+
+/* Whisper-subtle pointer aura — GPU-composited translate3d disc */
 .store-pointer-aura {
   position: fixed;
   z-index: 0;
   top: 0;
   left: 0;
-  width: 560px;
-  height: 560px;
+  width: 520px;
+  height: 520px;
   pointer-events: none;
   opacity: 0;
   will-change: transform;
   contain: strict;
-  transition: opacity 380ms ease;
+  transition: opacity 360ms ease;
   background: radial-gradient(
     circle at 50% 50%,
-    color-mix(in oklch, var(--brand-primary) 8%, transparent),
+    color-mix(in oklch, var(--brand-primary) 5.5%, transparent),
     transparent 68%
   );
 }
@@ -199,7 +153,7 @@ body {
 :root.dark .store-pointer-aura {
   background: radial-gradient(
     circle at 50% 50%,
-    oklch(0.62 0.22 264 / 14%),
+    oklch(0.58 0.18 264 / 9%),
     transparent 68%
   );
 }
@@ -216,37 +170,48 @@ body {
   flex-direction: column;
 }
 
+/* Container aligned with @mulverse/ui --layout-margin rhythm */
 .store-container {
   width: 100%;
-  max-width: min(86rem, calc(100% - 2rem));
+  max-width: min(92rem, calc(100% - (2 * var(--layout-margin))));
   margin-inline: auto;
 }
 
-@media (min-width: 640px) {
-  .store-container {
-    max-width: min(86rem, calc(100% - 3rem));
-  }
+/* Subtle architectural square grid exclusively behind the Hero, dissolving smoothly into --canvas */
+.store-hero-stage {
+  position: relative;
+  overflow: clip;
 }
 
-@media (min-width: 1024px) {
-  .store-container {
-    max-width: min(86rem, calc(100% - 5rem));
-  }
+.store-hero-stage::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  content: "";
+  background-image:
+    linear-gradient(to right, var(--store-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--store-grid-line) 1px, transparent 1px);
+  background-size: 46px 46px;
+  background-position: center top;
+  mask-image: radial-gradient(
+    ellipse 86% 78% at 50% 34%,
+    #000 18%,
+    transparent 84%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 86% 78% at 50% 34%,
+    #000 18%,
+    transparent 84%
+  );
 }
 
 .store-page-main {
   width: 100%;
-  max-width: min(86rem, calc(100% - 2rem));
+  max-width: min(92rem, calc(100% - (2 * var(--layout-margin))));
   margin-inline: auto;
-  padding-top: 2.5rem;
-  padding-bottom: 4rem;
-}
-
-@media (min-width: 640px) {
-  .store-page-main {
-    max-width: min(86rem, calc(100% - 3rem));
-    padding-top: 3.5rem;
-  }
+  padding-top: calc(var(--store-header-height) + 1.5rem);
+  padding-bottom: 4.5rem;
 }
 
 /* Skip link matching apps/web */
@@ -292,9 +257,11 @@ body {
 [data-tab-hidden="true"] .mascot-eye-idle,
 [data-tab-hidden="true"] .store-caret,
 [data-tab-hidden="true"] .store-orbit-track,
+[data-tab-hidden="true"] .store-grain,
 [data-modal-open="true"] .mascot-eye-idle,
 [data-modal-open="true"] .store-caret,
-[data-modal-open="true"] .store-orbit-track {
+[data-modal-open="true"] .store-orbit-track,
+[data-modal-open="true"] .store-grain {
   animation-play-state: paused !important;
 }
 
@@ -304,11 +271,11 @@ body {
 
 /* Crisp balanced overlay scrim without heavy full-screen backdrop blur */
 .store-modal-scrim {
-  background-color: oklch(0.12 0.015 264 / 36%);
+  background-color: oklch(0 0 0 / 42%);
 }
 
 :root.dark .store-modal-scrim {
-  background-color: oklch(0.03 0.01 264 / 64%);
+  background-color: oklch(0 0 0 / 72%);
 }
 
 /* Mulverse ink-fill pill button (lightweight CSS echo of apps/web btn-posnawr) */
@@ -360,11 +327,10 @@ body {
   animation: store-caret-blink 1s steps(1, end) infinite;
 }
 
-/* Card pointer spotlight surface — GPU-composited translate3d disc (zero background repaint) */
+/* Borderless tonal card spotlight — GPU-composited translate3d disc */
 .store-card-spotlight {
   position: relative;
   background-color: var(--store-surface-elevated);
-  box-shadow: var(--store-specular);
   contain: layout style paint;
 }
 
@@ -372,15 +338,15 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  width: 300px;
-  height: 300px;
+  width: 280px;
+  height: 280px;
   pointer-events: none;
   opacity: 0;
   will-change: transform;
   transition: opacity 220ms ease;
   background: radial-gradient(
     circle at 50% 50%,
-    color-mix(in oklch, var(--app-accent, var(--brand-primary)) 13%, transparent),
+    color-mix(in oklch, var(--app-accent, var(--brand-primary)) 11%, transparent),
     transparent 70%
   );
 }
@@ -388,7 +354,7 @@ body {
 :root.dark .store-spotlight-disc {
   background: radial-gradient(
     circle at 50% 50%,
-    color-mix(in oklch, var(--app-accent, var(--brand-primary)) 22%, transparent),
+    color-mix(in oklch, var(--app-accent, var(--brand-primary)) 18%, transparent),
     transparent 70%
   );
 }
@@ -489,7 +455,7 @@ body {
 
 @media (min-width: 640px) {
   .store-card-item {
-    contain-intrinsic-size: auto 238px;
+    contain-intrinsic-size: auto 232px;
   }
 }
 
@@ -500,7 +466,8 @@ body {
 
   .mascot-eye-idle,
   .store-caret,
-  .store-grid-animate {
+  .store-grid-animate,
+  .store-grain {
     animation: none;
   }
 

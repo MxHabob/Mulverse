@@ -9,11 +9,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@mulverse/ui/components/ui/select";
-import { Check, Info } from "@mulverse/ui/icons";
+import { Info } from "@mulverse/ui/icons";
 import { getApp, getText, starterCatalog } from "@mulverse/catalog";
 import type { App } from "@mulverse/catalog";
 import type { Component } from "svelte";
-import { onMount, tick } from "svelte";
+import { onMount } from "svelte";
 import CategoryIcon from "#lib/components/category-icon.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
@@ -83,22 +83,11 @@ let DetailsSheet = $state.raw<DetailsSheetComponent | null>(null);
 let detailsSheetPromise: Promise<DetailsSheetComponent> | undefined;
 let previousFilterKey: string | undefined;
 
-// GPU-composited sliding baseline laser indicator for Realms Dock
-let categoryInnerEl = $state<HTMLDivElement | null>(null);
-let indicatorStyle = $state("");
-let indicatorReady = $state(false);
-
 const selectedApp = $derived(
   selectedSlug ? getApp(selectedSlug) : undefined,
 );
 const activeCategory = $derived(
   selectedCategory ? categoryLookup.get(selectedCategory) : undefined,
-);
-const activeRealmAccent = $derived(activeCategory?.accent ?? "var(--primary)");
-const activeRealmOrderIndex = $derived(
-  activeCategory
-    ? String(categories.findIndex((c) => c.id === activeCategory.id) + 1).padStart(2, "0")
-    : "00",
 );
 const isFiltering = $derived(Boolean(query.trim() || selectedCategory));
 const filteredApps = $derived(
@@ -143,30 +132,6 @@ $effect(() => {
       new CustomEvent("mulverse:store-modal", { detail: sheetOpen }),
     );
   }
-});
-
-function updateCategoryIndicator(): void {
-  if (!categoryInnerEl) return;
-  const activeBtn = categoryInnerEl.querySelector<HTMLButtonElement>(
-    `button[data-cat-id="${selectedCategory}"]`,
-  );
-  if (!activeBtn) {
-    indicatorReady = false;
-    return;
-  }
-  const containerRect = categoryInnerEl.getBoundingClientRect();
-  const btnRect = activeBtn.getBoundingClientRect();
-  const left = btnRect.left - containerRect.left;
-  indicatorStyle = `transform:translate3d(${left}px,0,0);width:${btnRect.width}px;`;
-  indicatorReady = true;
-}
-
-$effect(() => {
-  void selectedCategory;
-  void locale;
-  void tick().then(() => {
-    updateCategoryIndicator();
-  });
 });
 
 $effect(() => {
@@ -222,16 +187,11 @@ onMount(() => {
   const updateLocale = () => {
     locale = getStoreLocale();
   };
-  const onResize = () => updateCategoryIndicator();
 
   window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-  window.addEventListener("resize", onResize, { passive: true });
-  void document.fonts?.ready.then(updateCategoryIndicator);
-  updateCategoryIndicator();
 
   return () => {
     window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-    window.removeEventListener("resize", onResize);
     window.dispatchEvent(
       new CustomEvent("mulverse:store-modal", { detail: false }),
     );
@@ -313,10 +273,6 @@ function resetFilters(): void {
   selectedCategory = "";
   sortKey = "featured";
 }
-
-function formatIndexCount(count: number): string {
-  return String(count).padStart(2, "0");
-}
 </script>
 
 <svelte:head>
@@ -332,66 +288,25 @@ function formatIndexCount(count: number): string {
 	<StoreHeader onBrandClick={resetFilters} />
 
 	<main id="main-content" class="flex-1">
-		<!-- Editorial Access Universe Hero -->
-		<section class="store-container pb-7 pt-8 sm:pb-10 sm:pt-12 lg:pb-12 lg:pt-14">
-			<div class="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-10">
-				<div class="space-y-4 lg:col-span-7">
-					<div class="flex flex-wrap items-center gap-2">
-						<span
-							class="inline-flex items-center gap-2 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-3 py-1 text-xs font-medium text-foreground/90 shadow-[var(--store-specular)]"
-						>
-							<span class="size-1.5 rounded-full bg-primary" aria-hidden="true"></span>
-							<span>{m.store_hero_eyebrow({}, { locale })}</span>
-						</span>
-						<span
-							class="store-nums inline-flex items-center rounded-full border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
-						>
-							{m.store_results_found({ count: formatIndexCount(apps.length) }, { locale })}
-						</span>
-					</div>
+		<!-- Minimalist Centered Editorial Hero with Subtle Geometric Square Grid -->
+		<section class="store-hero-stage pb-8 pt-[calc(var(--store-header-height)+3.25rem)] sm:pb-11 sm:pt-[calc(var(--store-header-height)+4.5rem)] lg:pb-14 lg:pt-[calc(var(--store-header-height)+5.5rem)]">
+			<div class="store-container relative z-[1] flex flex-col items-center text-center">
+				<h1 class="text-[clamp(2.55rem,7.2vw,5.4rem)] font-medium leading-[1.06] tracking-[var(--tracking-display)] text-foreground rtl:tracking-normal">
+					<span class="block">{m.store_heading_line_one({}, { locale })}</span>
+					<span class="block font-bold">
+						{m.store_heading_line_two({}, { locale })}<span class="text-primary">.</span>
+					</span>
+				</h1>
 
-					<h1 class="text-[clamp(2.15rem,6.6vw,4.35rem)] font-medium leading-[1.08] tracking-tight text-foreground rtl:tracking-normal">
-						<span class="block">{m.store_heading_line_one({}, { locale })}</span>
-						<span class="block font-bold">
-							{m.store_heading_line_two({}, { locale })}<span class="text-primary">.</span>
-						</span>
-					</h1>
+				<div class="mt-8 w-full sm:mt-10">
+					<TypewriterSearch
+						bind:value={query}
+						{locale}
+						suggestions={typewriterSuggestions}
+						paused={sheetOpen}
+						onSubmitQuery={submitSearch}
+					/>
 				</div>
-
-				<div class="space-y-4 lg:col-span-5 lg:pb-1.5">
-					<p class="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
-						{m.store_hero_lead({}, { locale })}
-					</p>
-
-					<ul class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-foreground/85">
-						<li class="inline-flex items-center gap-1.5">
-							<Check class="size-3.5 text-[var(--store-verified)]" aria-hidden="true" />
-							<span>{m.store_trust_clarity({}, { locale })}</span>
-						</li>
-						<li class="inline-flex items-center gap-1.5">
-							<Check class="size-3.5 text-[var(--store-verified)]" aria-hidden="true" />
-							<span>{m.store_trust_compare({}, { locale })}</span>
-						</li>
-						<li class="inline-flex items-center gap-1.5">
-							<Check class="size-3.5 text-primary" aria-hidden="true" />
-							<span class="store-nums">
-								{m.store_trust_curated({ count: apps.length, realms: categories.length }, { locale })}
-							</span>
-						</li>
-					</ul>
-				</div>
-			</div>
-
-			<div class="mt-7 sm:mt-9">
-				<TypewriterSearch
-					bind:value={query}
-					{locale}
-					suggestions={typewriterSuggestions}
-					{quickPicks}
-					paused={sheetOpen}
-					onPickApp={openApp}
-					onSubmitQuery={submitSearch}
-				/>
 			</div>
 		</section>
 
@@ -405,164 +320,167 @@ function formatIndexCount(count: number): string {
 			onSelect={openApp}
 		/>
 
-		<!-- Sticky Architectural Mulverse Realms Dock (Bespoke Icons + Sliding Laser Beam, zero colored-dot capsules) -->
-		<div
+		<!-- Creative Mulverse Realms Explorer (Sculpted Duotone Icons — 9-Tile Bento on Desktop, Snap Carousel on Mobile) -->
+		<section
 			id="store-categories"
-			class="sticky top-[var(--store-header-height)] z-30 scroll-mt-[var(--store-header-height)] border-b border-[var(--store-hairline)] bg-[color-mix(in_oklch,var(--store-surface)_92%,transparent)] shadow-[var(--store-specular)] backdrop-blur-md [contain:layout_style]"
+			class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pt-5 sm:pt-7"
+			aria-label={m.store_category_label({}, { locale })}
 		>
-			<div class="store-container flex flex-col gap-2.5 py-2.5 xl:flex-row xl:items-center xl:justify-between xl:gap-4">
-				<nav
-					class="store-rail-fade scrollbar-none -mx-1 min-w-0 overflow-x-auto px-1 py-0.5 xl:overflow-visible"
-					aria-label={m.store_category_label({}, { locale })}
-				>
-					<div
-						bind:this={categoryInnerEl}
-						class="relative inline-flex w-max items-stretch divide-x divide-[var(--store-hairline)] overflow-hidden rounded-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] shadow-[var(--store-specular)] rtl:divide-x-reverse"
+			<nav
+				class="store-rail-fade scrollbar-none -mx-2 overflow-x-auto px-2 pb-1 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0"
+				aria-label={m.store_category_label({}, { locale })}
+			>
+				<div class="flex snap-x snap-mandatory gap-2 sm:gap-2.5 lg:grid lg:grid-cols-9">
+					<!-- All Realms Tile -->
+					<button
+						type="button"
+						data-cat-id=""
+						aria-pressed={selectedCategory === ""}
+						style="--realm-accent: var(--primary)"
+						onclick={(event) => selectCategory("", event)}
+						class={`group/realm relative flex w-[5.5rem] shrink-0 snap-start cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center transition-[background-color,transform] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-[6.25rem] lg:w-auto lg:py-3.5 ${
+							selectedCategory === ""
+								? "bg-[color-mix(in_srgb,var(--primary)_11%,var(--store-surface-elevated))] text-foreground"
+								: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+						}`}
 					>
-						{#if indicatorReady}
-							<span
-								class="pointer-events-none absolute bottom-0 left-0 z-20 h-[2.5px] rounded-full transition-[transform,width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-								style={`${indicatorStyle}background-color:${activeRealmAccent};`}
-								aria-hidden="true"
-							></span>
-						{/if}
-
-						<button
-							type="button"
-							data-cat-id=""
-							aria-pressed={selectedCategory === ""}
-							onclick={(event) => selectCategory("", event)}
-							class={`group/realm relative flex h-9.5 shrink-0 cursor-pointer items-center gap-1.5 px-3 text-xs font-medium transition-colors duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
+						<span class="store-nums absolute end-2.5 top-2 font-mono text-[10px] font-medium opacity-55">
+							{apps.length}
+						</span>
+						<span
+							class={`grid size-11 place-items-center rounded-xl transition-[transform,background-color,color,box-shadow] duration-250 ease-out group-hover/realm:-translate-y-0.5 group-hover/realm:scale-105 ${
 								selectedCategory === ""
-									? "bg-[color-mix(in_srgb,var(--primary)_9%,var(--store-surface-elevated))] text-foreground"
-									: "text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+									? "bg-primary text-primary-foreground shadow-[0_10px_24px_-8px_var(--primary)]"
+									: "bg-[color-mix(in_oklch,var(--primary)_12%,transparent)] text-primary"
 							}`}
 						>
-							<span class={`inline-flex transition-transform duration-200 group-hover/realm:scale-110 ${selectedCategory === "" ? "text-primary" : "text-muted-foreground group-hover/realm:text-foreground"}`}>
-								<CategoryIcon categoryId="" size={14} />
-							</span>
-							<span class="whitespace-nowrap">{m.store_all_categories({}, { locale })}</span>
-							<span class="store-nums font-mono text-[10px] opacity-65">
-								{apps.length}
-							</span>
-						</button>
+							<CategoryIcon categoryId="" size={22} />
+						</span>
+						<span class="w-full truncate text-[11px] font-semibold leading-tight sm:text-xs">
+							{m.store_all_categories({}, { locale })}
+						</span>
+						<span
+							class={`h-[3px] rounded-full bg-primary transition-all duration-250 ${
+								selectedCategory === "" ? "w-6 opacity-100" : "w-0 opacity-0"
+							}`}
+							aria-hidden="true"
+						></span>
+					</button>
 
-						{#each categories as category (category.id)}
-							{@const isSelected = selectedCategory === category.id}
-							{@const count = categoryCounts.get(category.id) ?? 0}
-							<button
-								type="button"
-								data-cat-id={category.id}
-								aria-pressed={isSelected}
-								style={`--realm-accent:${category.accent}`}
-								onclick={(event) => selectCategory(category.id, event)}
-								class={`group/realm relative flex h-9.5 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-xs font-medium transition-colors duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
-									isSelected
-										? "bg-[color-mix(in_srgb,var(--realm-accent)_10%,var(--store-surface-elevated))] text-foreground"
-										: "text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
-								}`}
-							>
-								<span
-									class="inline-flex transition-[color,transform] duration-200 group-hover/realm:scale-110 group-hover/realm:text-[var(--realm-accent)]"
-									style={isSelected ? `color:${category.accent}` : undefined}
-								>
-									<CategoryIcon categoryId={category.id} size={14} />
-								</span>
-								<span class="whitespace-nowrap">{localized(category.name)}</span>
-								<span class="store-nums font-mono text-[10px] opacity-60">
-									{count}
-								</span>
-							</button>
-						{/each}
-					</div>
-				</nav>
-
-				<div class="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--store-hairline)] pt-2 xl:border-t-0 xl:pt-0">
-					<p class="store-nums text-xs font-medium text-muted-foreground" aria-live="polite">
-						{m.store_results_found({ count: filteredApps.length }, { locale })}
-					</p>
-
-					<Select
-						type="single"
-						items={sortItems}
-						value={sortKey}
-						onValueChange={(nextValue) => {
-							if (
-								nextValue === "featured" ||
-								nextValue === "price-asc" ||
-								nextValue === "name"
-							) {
-								sortKey = nextValue;
-							}
-						}}
-					>
-						<SelectTrigger
-							aria-label={m.store_sort_label({}, { locale })}
-							class="!h-9 min-w-[8.75rem] cursor-pointer !rounded-xl border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-3 text-xs font-medium shadow-none"
+					<!-- 8 Specialized Store Realms -->
+					{#each categories as category (category.id)}
+						{@const isSelected = selectedCategory === category.id}
+						{@const count = categoryCounts.get(category.id) ?? 0}
+						<button
+							type="button"
+							data-cat-id={category.id}
+							aria-pressed={isSelected}
+							style={`--realm-accent:${category.accent}`}
+							onclick={(event) => selectCategory(category.id, event)}
+							class={`group/realm relative flex w-[5.5rem] shrink-0 snap-start cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center transition-[background-color,transform] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-[6.25rem] lg:w-auto lg:py-3.5 ${
+								isSelected
+									? "bg-[color-mix(in_srgb,var(--realm-accent)_13%,var(--store-surface-elevated))] text-foreground"
+									: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+							}`}
 						>
-							<SelectValue placeholder={sortLabel}>
-								{sortLabel}
-							</SelectValue>
-						</SelectTrigger>
-						<SelectContent align="end">
-							{#each sortItems as item (item.value)}
-								<SelectItem value={item.value} label={item.label} />
-							{/each}
-						</SelectContent>
-					</Select>
+							<span class="store-nums absolute end-2.5 top-2 font-mono text-[10px] font-medium opacity-55">
+								{count}
+							</span>
+							<span
+								class={`grid size-11 place-items-center rounded-xl transition-[transform,background-color,color,box-shadow] duration-250 ease-out group-hover/realm:-translate-y-0.5 group-hover/realm:scale-105 ${
+									isSelected
+										? "text-white"
+										: ""
+								}`}
+								style={isSelected
+									? `background-color:${category.accent};box-shadow:0 10px 24px -8px ${category.accent};`
+									: `background-color:color-mix(in oklch, ${category.accent} 14%, transparent);color:${category.accent};`}
+							>
+								<CategoryIcon categoryId={category.id} size={22} />
+							</span>
+							<span class="w-full truncate text-[11px] font-semibold leading-tight sm:text-xs">
+								{localized(category.name)}
+							</span>
+							<span
+								class={`h-[3px] rounded-full transition-all duration-250 ${
+									isSelected ? "w-6 opacity-100" : "w-0 opacity-0"
+								}`}
+								style={`background-color:${category.accent};`}
+								aria-hidden="true"
+							></span>
+						</button>
+					{/each}
 				</div>
-			</div>
-		</div>
+			</nav>
+		</section>
 
-		<!-- Main Architectural Catalog Matrix -->
+		<!-- Main Borderless Tonal Catalog Grid -->
 		<section
 			id="store-apps"
-			class="store-container scroll-mt-36 pb-16 pt-6 sm:pt-8"
+			class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pb-12 pt-6 sm:pt-8"
 			aria-label={m.store_heading({}, { locale })}
 		>
-			{#if activeCategory}
-				<div
-					style={`--realm-accent:${activeCategory.accent}`}
-					class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-5 py-4 shadow-[var(--store-specular)]"
-				>
-					<div class="flex items-center gap-3.5">
-						<span
-							class="grid size-10 shrink-0 place-items-center rounded-xl border border-[color-mix(in_oklch,var(--realm-accent)_35%,transparent)] bg-[color-mix(in_oklch,var(--realm-accent)_12%,transparent)]"
-							style={`color:${activeCategory.accent}`}
-						>
-							<CategoryIcon categoryId={activeCategory.id} size={20} />
+			<!-- Clean Editorial Catalog Header + Sort Controls -->
+			<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+				<div class="min-w-0 space-y-0.5">
+					<div class="flex flex-wrap items-center gap-2.5">
+						<h2 class="text-base font-bold tracking-tight text-foreground sm:text-lg">
+							{activeCategory
+								? localized(activeCategory.name)
+								: m.store_nav_apps({}, { locale })}
+						</h2>
+						<span class="store-nums rounded-full bg-[var(--store-surface-elevated)] px-2.5 py-0.5 text-xs font-medium text-muted-foreground" aria-live="polite">
+							{m.store_results_found({ count: filteredApps.length }, { locale })}
 						</span>
-						<div class="space-y-0.5">
-							<div class="flex items-center gap-2">
-								<span class="store-nums font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-									{m.store_realm_badge({ index: activeRealmOrderIndex }, { locale })}
-								</span>
-								<h2 class="text-base font-bold tracking-tight sm:text-lg">
-									{localized(activeCategory.name)}
-								</h2>
-							</div>
-							{#if activeCategory.description}
-								<p class="text-xs text-muted-foreground sm:text-sm">
-									{localized(activeCategory.description)}
-								</p>
-							{/if}
-						</div>
+						{#if activeCategory}
+							<button
+								type="button"
+								class="cursor-pointer rounded-full px-2.5 py-0.5 text-xs font-medium text-primary transition-opacity hover:opacity-75"
+								onclick={() => (selectedCategory = "")}
+							>
+								{m.store_return_all_realms({}, { locale })}
+							</button>
+						{/if}
 					</div>
-					<Button
-						variant="outline"
-						size="sm"
-						class="h-8 cursor-pointer rounded-xl border-[var(--store-hairline-strong)] bg-[var(--store-surface)] px-3.5 text-xs font-medium shadow-none hover:border-foreground/35"
-						onclick={() => (selectedCategory = "")}
-					>
-						{m.store_return_all_realms({}, { locale })} ({apps.length})
-					</Button>
+					{#if activeCategory?.description}
+						<p class="text-xs text-muted-foreground sm:text-sm">
+							{localized(activeCategory.description)}
+						</p>
+					{/if}
 				</div>
-			{/if}
+
+				<Select
+					type="single"
+					items={sortItems}
+					value={sortKey}
+					onValueChange={(nextValue) => {
+						if (
+							nextValue === "featured" ||
+							nextValue === "price-asc" ||
+							nextValue === "name"
+						) {
+							sortKey = nextValue;
+						}
+					}}
+				>
+					<SelectTrigger
+						aria-label={m.store_sort_label({}, { locale })}
+						class="!h-9 min-w-[8.75rem] cursor-pointer !rounded-xl !border-0 bg-[var(--store-surface-elevated)] px-3 text-xs font-medium shadow-none hover:bg-[var(--store-surface-hover)]"
+					>
+						<SelectValue placeholder={sortLabel}>
+							{sortLabel}
+						</SelectValue>
+					</SelectTrigger>
+					<SelectContent align="end">
+						{#each sortItems as item (item.value)}
+							<SelectItem value={item.value} label={item.label} />
+						{/each}
+					</SelectContent>
+				</Select>
+			</div>
 
 			{#if filteredApps.length > 0}
-				<div
-					class="grid grid-cols-1 border-s border-t border-[var(--store-hairline)] shadow-[0_24px_64px_-40px_oklch(0_0_0/0.35)] sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
-				>
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3 2xl:grid-cols-4">
 					{#each visibleApps as app (app.id)}
 						{@const category = categoryLookup.get(app.categoryId)}
 						<AppCard
@@ -576,7 +494,7 @@ function formatIndexCount(count: number): string {
 				</div>
 
 				{#if visibleApps.length < filteredApps.length}
-					<div class="mt-8 flex flex-col items-center gap-3 text-center">
+					<div class="mt-9 flex flex-col items-center gap-3 text-center">
 						<p class="store-nums text-xs text-muted-foreground">
 							{m.store_showing_progress(
 								{ shown: visibleApps.length, total: filteredApps.length },
@@ -585,9 +503,9 @@ function formatIndexCount(count: number): string {
 						</p>
 						<div class="flex flex-wrap items-center justify-center gap-2">
 							<Button
-								variant="outline"
+								variant="secondary"
 								onpointerenter={updateInkOrigin}
-								class="mulverse-ink-pill h-10 cursor-pointer rounded-full border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-6 text-xs font-medium shadow-none"
+								class="mulverse-ink-pill h-10 cursor-pointer rounded-full border-0 bg-[var(--store-surface-elevated)] px-6 text-xs font-medium text-foreground shadow-none"
 								onclick={() => {
 									renderedCount = Math.min(
 										renderedCount + pageSize,
@@ -611,7 +529,7 @@ function formatIndexCount(count: number): string {
 				{/if}
 			{:else}
 				<div
-					class="mx-auto max-w-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-6 py-10 text-center shadow-[var(--store-specular)]"
+					class="mx-auto max-w-xl rounded-2xl bg-[var(--store-surface-elevated)] px-6 py-10 text-center"
 				>
 					<h2 class="text-lg font-semibold text-foreground">
 						{m.store_no_results_title({}, { locale })}
@@ -624,7 +542,7 @@ function formatIndexCount(count: number): string {
 						{#each quickPicks.slice(0, 4) as app (app.id)}
 							<button
 								type="button"
-								class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface)] px-3 text-xs font-medium text-foreground/85 transition-colors hover:border-primary hover:text-foreground"
+								class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--canvas)]/75 px-3 text-xs font-medium text-foreground/85 transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground"
 								onclick={(event) => openApp(app, event.currentTarget)}
 							>
 								<span dir="auto">{localized(app.name)}</span>
@@ -634,8 +552,8 @@ function formatIndexCount(count: number): string {
 
 					<div class="mt-6">
 						<Button
-							variant="outline"
-							class="h-9 cursor-pointer rounded-full border-[var(--store-hairline-strong)] px-5 text-xs font-medium shadow-none"
+							variant="secondary"
+							class="h-9 cursor-pointer rounded-full border-0 px-5 text-xs font-medium shadow-none"
 							onclick={resetFilters}
 						>
 							{m.store_clear_filters({}, { locale })}
@@ -646,7 +564,7 @@ function formatIndexCount(count: number): string {
 
 			{#if starterCatalog.isDemo !== false}
 				<div
-					class="mt-10 flex items-start gap-2.5 border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)]/80 px-4 py-3 text-xs text-muted-foreground sm:items-center"
+					class="mt-10 flex items-start gap-2.5 rounded-2xl bg-[var(--store-surface-subtle)] px-4 py-3 text-xs text-muted-foreground sm:items-center"
 				>
 					<Info class="mt-0.5 size-4 shrink-0 text-primary sm:mt-0" aria-hidden="true" />
 					<p class="leading-5">
@@ -661,7 +579,13 @@ function formatIndexCount(count: number): string {
 		</section>
 	</main>
 
-	<StoreFooter {locale} />
+	<StoreFooter
+		{locale}
+		{apps}
+		showPlayground
+		paused={sheetOpen}
+		onSelectApp={openApp}
+	/>
 </div>
 
 {#if DetailsSheet}

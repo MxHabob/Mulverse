@@ -1,4 +1,8 @@
 <script lang="ts" module>
+import { getLogo } from "@mulverse/catalog";
+import type { App } from "@mulverse/catalog";
+import type { StoreLocale } from "#lib/i18n.js";
+
 const bakedWhitePlateSlugs = new Set(["peacock", "procreate"]);
 
 const monochromeDarkSlugs = new Set([
@@ -177,12 +181,23 @@ function getPreparedLogoUri(
   preparedUriCache.set(key, uri);
   return uri;
 }
+
+export function getPreparedAppLogoUri(
+  app: App,
+  locale: StoreLocale,
+  isDark: boolean,
+): string | null {
+  const logo = getLogo(app.slug, locale);
+  if (!logo) return null;
+  return getPreparedLogoUri(logo.svg, app.slug, app.brand.foreground, isDark);
+}
+
+export function isWhitePlateApp(slug: string): boolean {
+  return bakedWhitePlateSlugs.has(slug);
+}
 </script>
 
 <script lang="ts">
-import { getLogo } from "@mulverse/catalog";
-import type { App } from "@mulverse/catalog";
-import type { StoreLocale } from "#lib/i18n.js";
 import { getStoreIsDark } from "#lib/theme.svelte.js";
 
 type Props = {
@@ -222,13 +237,13 @@ type Props = {
 
 <span
 	data-app-logo={app.slug}
-	class={`grid shrink-0 place-items-center overflow-hidden transition-[border-color,background-color,box-shadow] duration-200 ${
+	class={`grid shrink-0 place-items-center overflow-hidden transition-[background-color] duration-200 ${
 		framed
 			? usesWhitePlate
-				? "rounded-xl border border-[var(--store-logo-plate-border)] bg-white shadow-[var(--store-logo-plate-shadow)]"
-				: "rounded-xl border border-[var(--store-logo-plate-border)] bg-[var(--store-logo-plate)] shadow-[var(--store-logo-plate-shadow)]"
+				? "rounded-xl bg-white"
+				: "rounded-xl bg-[var(--store-logo-plate)]"
 			: usesWhitePlate
-				? "rounded-xl bg-white ring-1 ring-black/10"
+				? "rounded-xl bg-white"
 				: "bg-transparent"
 	}`}
 	style={`width:${size}px;height:${size}px`}

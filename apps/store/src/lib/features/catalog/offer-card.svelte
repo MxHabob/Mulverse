@@ -67,33 +67,33 @@ const isPendingPrice = $derived(
 
 function badgeClasses(badge: string): string {
   if (badge === "vip") {
-    return "border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300";
+    return "bg-amber-500/14 text-amber-700 dark:text-amber-300";
   }
   if (badge === "best-seller") {
-    return "border-primary/35 bg-primary/12 text-primary dark:border-[#7da6ff]/45 dark:bg-[#7da6ff]/14 dark:text-[#9cbdff]";
+    return "bg-primary/14 text-primary dark:bg-[#7da6ff]/16 dark:text-[#9cbdff]";
   }
-  return "border-[var(--store-hairline-strong)] bg-[var(--store-surface-subtle)] text-foreground/85";
+  return "bg-[var(--canvas)]/70 text-foreground/85";
 }
 
 function warrantyClasses(): string {
   if (offer.warranty?.kind === "full") {
-    return "border-[color-mix(in_oklch,var(--store-verified)_35%,transparent)] bg-[color-mix(in_oklch,var(--store-verified)_10%,transparent)] text-[var(--store-verified)]";
+    return "bg-[color-mix(in_oklch,var(--store-verified)_12%,transparent)] text-[var(--store-verified)]";
   }
   if (offer.warranty?.kind === "none") {
-    return "border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] text-muted-foreground";
+    return "bg-[var(--canvas)]/65 text-muted-foreground";
   }
-  return "border-[var(--store-hairline-strong)] bg-[var(--store-surface-subtle)] text-foreground/85";
+  return "bg-[var(--canvas)]/70 text-foreground/85";
 }
 
 function stockClasses(): string {
   if (!stockInfo) return "";
   if (stockInfo.state === "out-of-stock") {
-    return "border-destructive/35 bg-destructive/10 text-destructive";
+    return "bg-destructive/12 text-destructive";
   }
   if (stockInfo.state === "low-stock") {
-    return "border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-300";
+    return "bg-amber-500/14 text-amber-700 dark:text-amber-300";
   }
-  return "border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] text-muted-foreground";
+  return "bg-[var(--canvas)]/65 text-muted-foreground";
 }
 </script>
 
@@ -109,10 +109,10 @@ function stockClasses(): string {
 			onSelect();
 		}
 	}}
-	class={`group relative cursor-pointer overflow-hidden rounded-xl border p-4 text-start transition-[background-color,border-color,box-shadow,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.995] ${
+	class={`group relative cursor-pointer overflow-hidden rounded-2xl p-4 text-start transition-[background-color,box-shadow,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.995] ${
 		selected
-			? "border-primary/70 bg-[color-mix(in_srgb,var(--store-surface-elevated)_92%,var(--primary)_8%)] shadow-[0_14px_34px_-22px_color-mix(in_srgb,var(--primary)_45%,transparent)] ring-1 ring-primary/25"
-			: "border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] hover:border-foreground/30 hover:bg-[var(--store-surface-hover)]"
+			? "bg-[color-mix(in_srgb,var(--store-surface-elevated)_90%,var(--primary)_10%)] ring-1.5 ring-primary/65"
+			: "bg-[var(--store-surface-elevated)] hover:bg-[var(--store-surface-hover)]"
 	} ${!isAvailable ? "opacity-80" : ""}`}
 >
 	<!-- Subtle start accent bar on selected plan -->
@@ -146,21 +146,21 @@ function stockClasses(): string {
 					</span>
 					{#each offer.badges ?? [] as badge (badge)}
 						<span
-							class={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide ${badgeClasses(badge)}`}
+							class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide ${badgeClasses(badge)}`}
 						>
 							{formatStoreOfferBadge(badge, locale)}
 						</span>
 					{/each}
 					{#if showOriginTag && origin === "sample"}
 						<span
-							class="inline-flex items-center rounded-full border border-dashed border-[var(--store-hairline-strong)] px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+							class="inline-flex items-center rounded-full bg-[var(--canvas)]/65 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
 						>
 							{formatOriginBadge(origin, locale)}
 						</span>
 					{/if}
 					{#if !isAvailable}
 						<span
-							class="inline-flex items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-subtle)] px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+							class="inline-flex items-center rounded-full bg-[var(--canvas)]/65 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
 						>
 							{appStatus === "coming-soon" || offer.status === "coming-soon"
 								? m.store_coming_soon({}, { locale })
@@ -217,7 +217,7 @@ function stockClasses(): string {
 		<div class="mt-3 flex flex-wrap items-center gap-1.5 ps-7">
 			{#if formattedWarranty}
 				<span
-					class={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${warrantyClasses()}`}
+					class={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${warrantyClasses()}`}
 				>
 					<BadgeCheck class="size-3 shrink-0" aria-hidden="true" />
 					<span>{formattedWarranty}</span>
@@ -226,7 +226,7 @@ function stockClasses(): string {
 
 			{#if stockInfo}
 				<span
-					class={`store-nums inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${stockClasses()}`}
+					class={`store-nums inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${stockClasses()}`}
 				>
 					{#if stockInfo.state === "low-stock" || stockInfo.state === "out-of-stock"}
 						<CircleAlert class="size-3 shrink-0" aria-hidden="true" />
@@ -241,7 +241,7 @@ function stockClasses(): string {
 
 	<!-- Interactive Bulk / Volume Discount Tiers -->
 	{#if offer.bulkDiscounts && offer.bulkDiscounts.length > 0}
-		<div class="mt-3 border-t border-[var(--store-hairline)] pt-2.5 ps-7">
+		<div class="mt-3 pt-2 ps-7">
 			<div class="mb-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
 				{m.store_bulk_heading({}, { locale })}
 			</div>
@@ -255,10 +255,10 @@ function stockClasses(): string {
 							onSelect();
 							onSelectBulkQuantity?.(tier.minQuantity);
 						}}
-						class={`store-nums inline-flex cursor-pointer items-center rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+						class={`store-nums inline-flex cursor-pointer items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
 							isTierActive
-								? "border-primary/60 bg-primary/14 text-primary dark:border-[#7da6ff]/55 dark:bg-[#7da6ff]/16 dark:text-[#a8c5ff]"
-								: "border-[var(--store-hairline)] bg-[var(--store-surface)] text-foreground/80 hover:border-primary/40 hover:text-foreground"
+								? "bg-primary/16 text-primary dark:bg-[#7da6ff]/18 dark:text-[#a8c5ff]"
+								: "bg-[var(--canvas)]/70 text-foreground/80 hover:bg-[var(--canvas)] hover:text-foreground"
 						}`}
 					>
 						{formatStoreBulkTier(tier, locale)}
