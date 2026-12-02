@@ -413,8 +413,8 @@ function originBadgeClasses(): string {
 					{/if}
 
 					<!-- Quantity & Monumental Total Strip -->
-					<div class="relative z-[1] mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--canvas)]/72 px-4 py-4 sm:px-5">
-						<div class="space-y-2">
+					<div class="relative z-[1] mt-5 space-y-3 rounded-2xl bg-[var(--canvas)]/72 px-4 py-4 sm:px-5">
+						<div class="flex items-center justify-between gap-4">
 							<div class="flex items-center gap-3">
 								<span class="text-xs font-medium text-muted-foreground">
 									{m.checkout_quantity({}, { locale })}
@@ -446,66 +446,66 @@ function originBadgeClasses(): string {
 								</div>
 							</div>
 
-							{#if subscription.bulkDiscounts?.length}
-								<div class="flex flex-wrap items-center gap-1.5">
-									{#each subscription.bulkDiscounts as tier (tier.minQuantity)}
-										{@const activeTier = calculation.quantity >= tier.minQuantity}
-										<button
-											type="button"
-											onclick={() => setTargetQuantity(tier.minQuantity)}
-											class={`store-nums cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-												activeTier
-													? "bg-primary/16 text-primary dark:bg-[#7da6ff]/18 dark:text-[#a8c5ff]"
-													: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:text-foreground"
-											}`}
-										>
-											{formatStoreBulkTier(tier, locale)}
-										</button>
-									{/each}
-								</div>
-							{:else if subscription.creditValue !== undefined && (maxQty === undefined || maxQty >= 10)}
-								<div class="flex items-center gap-1.5">
-									{#each [1, 5, 10] as preset (preset)}
-										<button
-											type="button"
-											onclick={() => setTargetQuantity(preset)}
-											class={`store-nums cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-												calculation.quantity === preset
-													? "bg-primary/16 text-primary"
-													: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:text-foreground"
-											}`}
-										>
-											×{preset}
-										</button>
-									{/each}
-								</div>
-							{/if}
+							<div class="store-nums flex flex-col items-end text-end">
+								<span class="text-[11px] font-medium text-muted-foreground">
+									{m.checkout_price({}, { locale })}
+								</span>
+								<span dir="ltr" class="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+									<bdi>{formatMoney(calculation.total, calculation.currency)}</bdi>
+								</span>
+								{#if calculation.discountAmount > 0}
+									<span class="mt-0.5 text-[11px] font-semibold text-[var(--store-verified)]">
+										<bdi>{formatStoreSavedBadge(
+											formatMoney(calculation.discountAmount, calculation.currency),
+											locale,
+										)}</bdi>
+									</span>
+								{:else if calculation.bonusUnits > 0}
+									<span class="mt-0.5 text-[11px] font-semibold text-primary">
+										<bdi>{m.store_bonus_units_applied({ count: calculation.bonusUnits }, { locale })}</bdi>
+									</span>
+								{:else if calculation.quantity > 1}
+									<span dir="ltr" class="mt-0.5 text-[11px] text-muted-foreground">
+										<bdi>{formatMoney(calculation.unitPrice, calculation.currency)} × {calculation.quantity}</bdi>
+									</span>
+								{/if}
+							</div>
 						</div>
 
-						<div class="store-nums flex flex-col items-end text-end">
-							<span class="text-[11px] font-medium text-muted-foreground">
-								{m.checkout_price({}, { locale })}
-							</span>
-							<span dir="ltr" class="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-								<bdi>{formatMoney(calculation.total, calculation.currency)}</bdi>
-							</span>
-							{#if calculation.discountAmount > 0}
-								<span class="mt-0.5 text-[11px] font-semibold text-[var(--store-verified)]">
-									<bdi>{formatStoreSavedBadge(
-										formatMoney(calculation.discountAmount, calculation.currency),
-										locale,
-									)}</bdi>
-								</span>
-							{:else if calculation.bonusUnits > 0}
-								<span class="mt-0.5 text-[11px] font-semibold text-primary">
-									<bdi>{m.store_bonus_units_applied({ count: calculation.bonusUnits }, { locale })}</bdi>
-								</span>
-							{:else if calculation.quantity > 1}
-								<span dir="ltr" class="mt-0.5 text-[11px] text-muted-foreground">
-									<bdi>{formatMoney(calculation.unitPrice, calculation.currency)} × {calculation.quantity}</bdi>
-								</span>
-							{/if}
-						</div>
+						{#if subscription.bulkDiscounts?.length}
+							<div class="flex flex-wrap items-center gap-1.5">
+								{#each subscription.bulkDiscounts as tier (tier.minQuantity)}
+									{@const activeTier = calculation.quantity >= tier.minQuantity}
+									<button
+										type="button"
+										onclick={() => setTargetQuantity(tier.minQuantity)}
+										class={`store-nums cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+											activeTier
+												? "bg-primary/16 text-primary dark:bg-[#7da6ff]/18 dark:text-[#a8c5ff]"
+												: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:text-foreground"
+										}`}
+									>
+										{formatStoreBulkTier(tier, locale)}
+									</button>
+								{/each}
+							</div>
+						{:else if subscription.creditValue !== undefined && (maxQty === undefined || maxQty >= 10)}
+							<div class="flex items-center gap-1.5">
+								{#each [1, 5, 10] as preset (preset)}
+									<button
+										type="button"
+										onclick={() => setTargetQuantity(preset)}
+										class={`store-nums cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+											calculation.quantity === preset
+												? "bg-primary/16 text-primary"
+												: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:text-foreground"
+										}`}
+									>
+										×{preset}
+									</button>
+								{/each}
+							</div>
+						{/if}
 					</div>
 				</section>
 

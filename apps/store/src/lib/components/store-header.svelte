@@ -76,7 +76,7 @@ onMount(() => {
   };
 
   const updateScroll = (): void => {
-    const nextScrolled = window.scrollY > 18;
+    const nextScrolled = window.scrollY > 20;
     if (nextScrolled !== scrolled) {
       scrolled = nextScrolled;
     }
@@ -178,18 +178,19 @@ onMount(() => {
 	</span>
 {/snippet}
 
+<!-- Exact Mulverse Platform Header (transparent floating bar with soft feathered translucency on scroll) -->
 <header
-	class={`fixed inset-x-0 top-0 z-40 flex h-[var(--store-header-height)] items-center justify-between gap-[clamp(14px,2vw,30px)] border-0 px-[var(--layout-margin)] text-[clamp(13px,1.02vw,16px)] leading-none tracking-[0.02em] text-foreground transition-colors duration-300 [contain:layout_style] ${
-		scrolled
-			? "bg-[color-mix(in_srgb,var(--canvas)_88%,transparent)] backdrop-blur-md"
-			: "bg-transparent"
-	}`}
+	data-scrolled={scrolled ? "true" : "false"}
+	class="store-platform-header fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] border-0 bg-transparent px-[5em] pt-[2.2em] pb-[2em] text-end text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase pointer-events-none min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[1.6em] max-[768px]:gap-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:py-[1.5em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)]"
 >
-	<!-- Original Interactive Mulverse Mascot Lockup (Exact shape, corners, size, expressions & expansion) -->
+	<!-- Soft transparent gradient veil when scrolling so header stays airy & readable without a solid box -->
+	<span class="header-scroll-veil" aria-hidden="true"></span>
+
+	<!-- Original Interactive Mulverse Mascot Lockup -->
 	<Link
 		variant="muted"
 		href="/"
-		class="group relative flex shrink-0 items-center gap-0 text-foreground no-underline hover:text-foreground hover:no-underline [--brand-size:clamp(42px,3.2vw,48px)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[7px]"
+		class="group relative z-[1] flex shrink-0 items-center gap-0 pointer-events-auto text-foreground no-underline hover:text-foreground hover:no-underline [--brand-size:3em] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[7px]"
 		aria-label={m.store_brand_home({}, { locale })}
 		onpointerenter={() => (emphasized = true)}
 		onpointerleave={() => (emphasized = false)}
@@ -199,18 +200,17 @@ onMount(() => {
 	>
 		<span
 			data-expanded={isExpanded ? "true" : undefined}
-			class={`relative flex h-[var(--brand-size)] flex-[0_0_auto] items-center overflow-hidden rounded-[5px] border border-[color-mix(in_srgb,var(--background)_16%,transparent)] bg-foreground [transform:rotate(0deg)] [transition:width_420ms_cubic-bezier(0.2,0.8,0.2,1),transform_240ms_cubic-bezier(0.2,0.8,0.2,1)] ${
+			class={`relative flex h-[var(--brand-size,clamp(44px,4vw,54px))] flex-[0_0_auto] items-center overflow-hidden rounded-[5px] border border-[color-mix(in_srgb,var(--background)_16%,transparent)] bg-foreground [transform:rotate(0deg)] [transition:width_420ms_cubic-bezier(0.2,0.8,0.2,1),transform_240ms_cubic-bezier(0.2,0.8,0.2,1)] ${
 				isExpanded
-					? "w-[232px] max-[768px]:w-[208px]"
-					: "w-[var(--brand-size)]"
+					? "w-[228px] max-[768px]:w-[15em]"
+					: "w-[var(--brand-size,clamp(44px,4vw,54px))]"
 			}`}
 		>
 			<span
 				bind:this={brandFace}
-				class="relative block h-[var(--brand-size)] w-[var(--brand-size)] flex-[0_0_var(--brand-size)] shrink-0 overflow-hidden bg-foreground"
+				class="relative block h-[var(--brand-size,clamp(44px,4vw,54px))] w-[var(--brand-size,clamp(44px,4vw,54px))] flex-[0_0_var(--brand-size,clamp(44px,4vw,54px))] shrink-0 overflow-hidden bg-foreground"
 				aria-hidden="true"
 			>
-				<!-- Start eye -->
 				<span
 					class={`absolute start-[32%] w-[5px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-[top,height,transform] duration-100 ease-out ${
 						isHappy
@@ -220,7 +220,6 @@ onMount(() => {
 								: "mascot-eye-idle top-[31%] h-[7px]"
 					}`}
 				></span>
-				<!-- End eye -->
 				<span
 					class={`absolute end-[32%] w-[5px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-[top,height,transform] duration-100 ease-out ${
 						isHappy || isWink
@@ -230,7 +229,6 @@ onMount(() => {
 								: "mascot-eye-idle top-[31%] h-[7px]"
 					}`}
 				></span>
-				<!-- Mouth -->
 				<span
 					class={isHappy
 						? "absolute top-[58%] start-[calc(50%-7px)] h-[7px] w-[14px] rounded-b-full border-b-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"
@@ -241,9 +239,9 @@ onMount(() => {
 			</span>
 
 			<span
-				class={`relative flex flex-[0_0_auto] items-center gap-[5px] overflow-hidden whitespace-nowrap text-[0.95em] font-semibold tracking-[0.09em] text-background [transition:max-width_360ms_ease,margin-inline-start_360ms_ease,opacity_240ms_ease,transform_300ms_ease] group-hover:ms-[6px] group-hover:max-w-[172px] group-hover:[transform:translateX(0)] group-hover:opacity-100 group-focus-visible:ms-[6px] group-focus-visible:max-w-[172px] group-focus-visible:[transform:translateX(0)] group-focus-visible:opacity-100 ${
+				class={`relative flex flex-[0_0_auto] items-center gap-[5px] overflow-hidden whitespace-nowrap text-[1em] font-semibold tracking-[0.09em] text-background [transition:max-width_360ms_ease,margin-inline-start_360ms_ease,opacity_240ms_ease,transform_300ms_ease] ${
 					isExpanded
-						? "ms-[6px] max-w-[172px] [transform:translateX(0)] opacity-100"
+						? "ms-[6px] max-w-[168px] [transform:translateX(0)] opacity-100 max-[768px]:max-w-[12em]"
 						: "ms-0 max-w-0 [transform:translateX(-5px)] opacity-0 rtl:[transform:translateX(5px)]"
 				}`}
 				aria-hidden="true"
@@ -255,22 +253,22 @@ onMount(() => {
 		</span>
 	</Link>
 
-	<!-- Center Navigation (Matching Mulverse original spacing & 3D flip motion) -->
+	<!-- Center Navigation matching apps/labs exact proportions & 3D flip -->
 	<nav
-		class="flex items-center gap-[clamp(18px,2.2vw,34px)] max-[768px]:gap-[clamp(12px,3vw,18px)]"
+		class="relative z-[1] flex items-center gap-[clamp(14px,2vw,30px)] pointer-events-auto min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:text-[0.8em] max-[768px]:gap-3"
 		aria-label={m.store_nav_label({}, { locale })}
 	>
 		<Link
 			variant="muted"
 			href="/#store-apps"
-			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.06em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline max-[640px]:hidden"
+			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline max-[768px]:hidden"
 		>
 			{@render flipText(m.store_nav_apps({}, { locale }))}
 		</Link>
 		<Link
 			variant="muted"
 			href="/#store-categories"
-			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.06em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline max-[640px]:hidden"
+			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline max-[768px]:hidden"
 		>
 			{@render flipText(m.store_nav_categories({}, { locale }))}
 		</Link>
@@ -280,16 +278,43 @@ onMount(() => {
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label={m.store_nav_open_main_site({}, { locale })}
-			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.06em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline"
+			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline"
 		>
 			{@render flipText(m.store_nav_main_site({}, { locale }))}
 			<span class="inline-block rtl:-scale-x-100" aria-hidden="true">↗</span>
 		</Link>
 	</nav>
 
-	<!-- End Utility Controls (Clear Mulverse-native Language + Eclipse Theme Switchers) -->
-	<div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+	<!-- End Utility Controls matching apps/labs exact EN + W ○ / B ○ -->
+	<div
+		class="relative z-[1] flex shrink-0 items-center gap-[1.125em] pointer-events-auto min-[769px]:max-[1024px]:gap-[0.5em] max-[768px]:gap-[clamp(7px,2vw,12px)]"
+	>
 		<LocaleSwitcher />
 		<ThemeSwitcher />
 	</div>
 </header>
+
+<style>
+	.header-scroll-veil {
+		position: absolute;
+		inset: 0 0 -1.25rem 0;
+		z-index: 0;
+		pointer-events: none;
+		opacity: 0;
+		background: linear-gradient(
+			to bottom,
+			color-mix(in srgb, var(--canvas) 74%, transparent) 0%,
+			color-mix(in srgb, var(--canvas) 36%, transparent) 58%,
+			transparent 100%
+		);
+		backdrop-filter: blur(8px);
+		-webkit-backdrop-filter: blur(8px);
+		mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+		-webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+		transition: opacity 280ms var(--ease-standard);
+	}
+
+	.store-platform-header[data-scrolled="true"] .header-scroll-veil {
+		opacity: 1;
+	}
+</style>
