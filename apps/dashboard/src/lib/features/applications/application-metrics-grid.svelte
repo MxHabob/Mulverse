@@ -4,7 +4,7 @@
   import { Card, CardContent } from '@mulverse/ui/components/ui/card';
   import { Link } from '@mulverse/ui/components/ui/link';
 
-  type MetricResource = 'customers' | 'plans' | 'licenses' | 'keys' | 'releases' | 'trials';
+  type MetricResource = 'customers' | 'plans' | 'entitlements' | 'limits' | 'licenses' | 'keys' | 'releases' | 'trials';
   type Metric = {
     title: string;
     resource: MetricResource;
@@ -22,6 +22,8 @@
   const icons: Record<MetricResource, Component> = {
     customers: Building2,
     plans: ShieldCheck,
+    entitlements: ShieldCheck,
+    limits: ClipboardList,
     licenses: KeyRound,
     keys: KeyRound,
     releases: ClipboardList,

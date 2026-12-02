@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use crate::application::application_keys::{
     ClaimApplicationKeyRequest, ClaimApplicationKeyResponse, GenerateKeyRequest,
-    GeneratedKeyResponse, RevokeKeyRequest, UpdateApplicationKeyRequest,
+    GenerateKeysBatchRequest, GeneratedKeyResponse, RevokeKeyRequest, UpdateApplicationKeyRequest,
 };
 use crate::domain::application_keys::ApplicationKeyView;
 use crate::error::Result;
@@ -52,6 +52,31 @@ pub async fn generate_key(
         .generate_key(application_id, req)
         .await?;
     Ok((StatusCode::CREATED, Json(key_resp)))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/applications/{application_id}/keys/batch",
+    operation_id = "generate_keys_batch",
+    tag = "keys",
+    params(
+        ("application_id" = Uuid, Path, description = "Application ID")
+    ),
+    request_body = GenerateKeysBatchRequest,
+    responses(
+        (status = 201, description = "Batch of application keys generated", body = Vec<GeneratedKeyResponse>)
+    )
+)]
+pub async fn generate_keys_batch(
+    State(state): State<AppState>,
+    Path(application_id): Path<Uuid>,
+    Json(req): Json<GenerateKeysBatchRequest>,
+) -> Result<impl IntoResponse> {
+    let resp = state
+        .application_key_service
+        .generate_keys_batch(application_id, req)
+        .await?;
+    Ok((StatusCode::CREATED, Json(resp)))
 }
 
 #[utoipa::path(

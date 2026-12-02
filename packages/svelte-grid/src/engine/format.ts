@@ -1,9 +1,9 @@
-import type { GridRow, AqarDeskColumnDef } from "../types";
+import type { GridRow, OrbisColumnDef } from "../types";
 import { getCellValue } from "../types";
 
 export function formatCell(
   row: GridRow,
-  col: AqarDeskColumnDef,
+  col: OrbisColumnDef,
   locale = "en",
 ): string {
   const value = getCellValue(row, col);
@@ -19,7 +19,6 @@ export function formatCell(
       return new Intl.NumberFormat(locale, {
         style: "currency",
         currency: col.currency || "USD",
-        maximumFractionDigits: 2,
       }).format(value);
     } catch {
       return value.toFixed(2);
@@ -70,7 +69,7 @@ export function formatCell(
   return String(value);
 }
 
-export function defaultAlign(col: AqarDeskColumnDef): "start" | "center" | "end" {
+export function defaultAlign(col: OrbisColumnDef): "start" | "center" | "end" {
   if (col.align) return col.align;
   switch (col.type) {
     case "number":

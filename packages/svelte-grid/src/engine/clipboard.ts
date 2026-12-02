@@ -1,55 +1,49 @@
 import type {
   BulkCellError,
   BulkResult,
+  CellEditEvent,
   CellRange,
   GridRow,
-  AqarDeskColumnDef,
+  OrbisColumnDef,
 } from "../types";
-import { columnId, getCellValue } from "../types";
+import { columnId, getCellValue, isEditableColumn } from "../types";
 import { normalizeRange } from "./selection";
 import { coerceValue } from "./coerce";
 
-export function parseClipboard(text: string): string[][] {
-  const raw = text
-    .replace(/^\uFEFF/, "")
-    .replace(/\r\n/g, "\n")
-    .replace(/\r/g, "\n");
+export function parseClipboard(text: string, delimiter?: string): string[][] {
+  const raw = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   if (!raw.trim()) return [];
-  const delimiter = raw.includes("\t") ? "\t" : ",";
-  return raw
-    .split("\n")
-    .filter((line, i, arr) => line.length > 0 || i < arr.length - 1)
-    .filter((line) => line.trim() !== "")
-    .map((line) => splitDelimited(line, delimiter));
-}
-
-function splitDelimited(line: string, delimiter: string): string[] {
-  const out: string[] = [];
+  const separator = delimiter ?? (raw.includes("\t") ? "\t" : ",");
+  const rows: string[][] = [];
+  let row: string[] = [];
   let cell = "";
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]!;
-    const next = line[i + 1];
-    if (inQuotes) {
-      if (ch === '"' && next === '"') {
+  let quoted = false;
+  for (let index = 0; index < raw.length; index++) {
+    const char = raw[index]!;
+    if (quoted) {
+      if (char === '"' && raw[index + 1] === '"') {
         cell += '"';
-        i++;
-      } else if (ch === '"') {
-        inQuotes = false;
+        index++;
+      } else if (char === '"') {
+        quoted = false;
       } else {
-        cell += ch;
+        cell += char;
       }
-    } else if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === delimiter) {
-      out.push(cell);
+    } else if (char === '"' && cell === "") {
+      quoted = true;
+    } else if (char === separator || char === "\n") {
+      row.push(cell);
       cell = "";
+      if (char === "\n") {
+        rows.push(row);
+        row = [];
+      }
     } else {
-      cell += ch;
+      cell += char;
     }
   }
-  out.push(cell);
-  return out;
+  if (row.length || cell || !raw.endsWith("\n")) rows.push([...row, cell]);
+  return rows;
 }
 
 export function toTsv(matrix: unknown[][]): string {
@@ -68,7 +62,7 @@ export function toTsv(matrix: unknown[][]): string {
 
 export function extractMatrix(
   rows: GridRow[],
-  columns: AqarDeskColumnDef[],
+  columns: OrbisColumnDef[],
   range: CellRange,
 ): unknown[][] {
   const n = normalizeRange(range);
@@ -86,19 +80,22 @@ export function extractMatrix(
 
 export function applyPaste(args: {
   rows: GridRow[];
-  columns: AqarDeskColumnDef[];
+  columns: OrbisColumnDef[];
   startRow: number;
   startCol: number;
   matrix: string[][];
   createEmptyRow?: () => GridRow;
+  fixedRows?: boolean;
 }): { rows: GridRow[]; result: BulkResult } {
-  const { columns, startRow, startCol, matrix, createEmptyRow } = args;
+  const { columns, startRow, startCol, matrix, createEmptyRow, fixedRows } =
+    args;
   const rows = args.rows.slice();
   const accepted: GridRow[] = [];
   const rejected: BulkResult["rejected"] = [];
 
   for (let r = 0; r < matrix.length; r++) {
     const targetIndex = startRow + r;
+    if (fixedRows && targetIndex >= rows.length) break;
     while (targetIndex >= rows.length) {
       rows.push(createEmptyRow ? createEmptyRow() : {});
     }
@@ -107,9 +104,8 @@ export function applyPaste(args: {
     const errors: BulkCellError[] = [];
     for (let c = 0; c < line.length; c++) {
       const col = columns[startCol + c];
-      if (!col || col.readonly) continue;
+      if (!col || !isEditableColumn(col)) continue;
       const id = columnId(col);
-      if (!id || id.startsWith("__")) continue;
       const raw = line[c] ?? "";
       const coerced = coerceValue(raw, col, next);
       if (!coerced.ok) {
@@ -119,7 +115,7 @@ export function applyPaste(args: {
           value: raw,
           message: coerced.message ?? "Invalid value",
         });
-        next[id] = raw;
+        if (!fixedRows) next[id] = raw;
         continue;
       }
       next[id] = coerced.value as GridRow[string];
@@ -146,7 +142,7 @@ export function applyPaste(args: {
 
 export function fillDown(
   rows: GridRow[],
-  columns: AqarDeskColumnDef[],
+  columns: OrbisColumnDef[],
   range: CellRange,
 ): GridRow[] {
   const n = normalizeRange(range);
@@ -157,8 +153,9 @@ export function fillDown(
     const row = { ...next[r] };
     for (let c = n.startCol; c <= n.endCol && c < columns.length; c++) {
       const col = columns[c]!;
-      if (col.readonly) continue;
-      row[columnId(col)] = getCellValue(source, col);
+      if (!isEditableColumn(col)) continue;
+      const value = coerceValue(getCellValue(source, col), col, row);
+      if (value.ok) row[columnId(col)] = value.value;
     }
     next[r] = row;
   }
@@ -167,7 +164,7 @@ export function fillDown(
 
 export function fillRight(
   rows: GridRow[],
-  columns: AqarDeskColumnDef[],
+  columns: OrbisColumnDef[],
   range: CellRange,
 ): GridRow[] {
   const n = normalizeRange(range);
@@ -179,8 +176,9 @@ export function fillRight(
     const sourceVal = getCellValue(row, sourceCol);
     for (let c = n.startCol + 1; c <= n.endCol && c < columns.length; c++) {
       const col = columns[c]!;
-      if (col.readonly) continue;
-      row[columnId(col)] = sourceVal;
+      if (!isEditableColumn(col)) continue;
+      const value = coerceValue(sourceVal, col, row);
+      if (value.ok) row[columnId(col)] = value.value;
     }
     next[r] = row;
   }
@@ -208,21 +206,88 @@ export function duplicateRows(
   return next;
 }
 
-export function clearRange(
+export interface ClearRangeResult {
+  rows: GridRow[];
+  edits: CellEditEvent[];
+  changedRows: GridRow[];
+}
+
+export function clearRangeDetailed(
   rows: GridRow[],
-  columns: AqarDeskColumnDef[],
+  columns: OrbisColumnDef[],
   range: CellRange,
-): GridRow[] {
+  canClearCell?: (event: CellEditEvent) => boolean,
+): ClearRangeResult {
   const n = normalizeRange(range);
   const next = rows.slice();
+  const edits: CellEditEvent[] = [];
+  const changedRows: GridRow[] = [];
+
   for (let r = n.startRow; r <= n.endRow && r < next.length; r++) {
-    const row = { ...next[r] };
+    const currentRow = next[r]!;
+    const updatedRow: GridRow = { ...currentRow };
+    const existingErrors =
+      currentRow.__errors instanceof Map
+        ? new Map<string, string>(currentRow.__errors)
+        : null;
+    let rowChanged = false;
+
     for (let c = n.startCol; c <= n.endCol && c < columns.length; c++) {
       const col = columns[c]!;
-      if (col.readonly) continue;
-      row[columnId(col)] = null;
+      if (!isEditableColumn(col)) continue;
+      const id = columnId(col);
+      const oldValue = getCellValue(updatedRow, col);
+      const coerced = coerceValue(null, col, updatedRow);
+      if (!coerced.ok) {
+        if (coerced.message) {
+          const nextErrors = existingErrors ?? new Map<string, string>();
+          nextErrors.set(id, coerced.message);
+          updatedRow.__errors = nextErrors;
+          rowChanged = true;
+        }
+        continue;
+      }
+
+      const nextValue = coerced.value === undefined ? null : coerced.value;
+      const evt: CellEditEvent = {
+        row: { ...updatedRow, [id]: nextValue },
+        rowIndex: r,
+        columnId: id,
+        prop: id,
+        oldValue,
+        newValue: nextValue,
+        action: "delete",
+      };
+      if (canClearCell && !canClearCell(evt)) continue;
+
+      const hadError = existingErrors?.delete(id) ?? false;
+      const valueChanged =
+        !(oldValue == null && nextValue == null) &&
+        !Object.is(oldValue, nextValue);
+      if (!valueChanged && !hadError) continue;
+
+      updatedRow[id] = nextValue;
+      rowChanged = true;
+      if (valueChanged) edits.push(evt);
     }
-    next[r] = row;
+
+    if (rowChanged) {
+      if (existingErrors) {
+        if (existingErrors.size > 0) updatedRow.__errors = existingErrors;
+        else delete updatedRow.__errors;
+      }
+      next[r] = updatedRow;
+      changedRows.push(updatedRow);
+    }
   }
-  return next;
+
+  return { rows: next, edits, changedRows };
+}
+
+export function clearRange(
+  rows: GridRow[],
+  columns: OrbisColumnDef[],
+  range: CellRange,
+): GridRow[] {
+  return clearRangeDetailed(rows, columns, range).rows;
 }

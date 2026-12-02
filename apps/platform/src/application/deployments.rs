@@ -102,6 +102,10 @@ impl DeploymentService {
         Ok(deployment)
     }
 
+    pub async fn list_all(&self) -> Result<Vec<ApplicationDeployment>> {
+        self.deployment_repo.list_all().await
+    }
+
     pub async fn list_for_customer(
         &self,
         customer_id: Uuid,

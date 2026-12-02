@@ -52,6 +52,9 @@
     ...(initialValues.license_validity_days !== undefined
       ? { license_validity_days: initialValues.license_validity_days }
       : {}),
+    ...(initialValues.quantity !== undefined
+      ? { quantity: initialValues.quantity }
+      : {}),
     expires_at: initialValues.expires_at ?? '',
   }));
   const form = createForm(() => ({
@@ -176,6 +179,13 @@
             {/snippet}
           </form.Field>
         </div>
+        <form.Field name="quantity">
+          {#snippet children(field)}
+            <FormField label={m.dashboard_key_quantity()} id="key-quantity" error={getFieldError(field.state.meta.errors)}>
+              <Input id="key-quantity" type="number" min="1" max="500" step="1" value={field.state.value ?? 1} oninput={(event) => field.handleChange(event.currentTarget.value ? Number(event.currentTarget.value) : undefined)} onblur={field.handleBlur} />
+            </FormField>
+          {/snippet}
+        </form.Field>
       {:else}
         <form.Field name="expires_at">
           {#snippet children(field)}

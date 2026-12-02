@@ -51,3 +51,24 @@ pub async fn list_activations_by_license(
     let acts = state.activation_service.list_by_license(license_id).await?;
     Ok(Json(acts))
 }
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/activations/{id}/deactivate",
+    operation_id = "deactivate_activation",
+    tag = "activations",
+    params(
+        ("id" = Uuid, Path, description = "Activation ID")
+    ),
+    responses(
+        (status = 200, description = "Activation deactivated", body = Activation),
+        (status = 404, description = "Activation not found")
+    )
+)]
+pub async fn deactivate_activation(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    let act = state.activation_service.deactivate_by_id(id).await?;
+    Ok(Json(act))
+}

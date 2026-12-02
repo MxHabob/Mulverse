@@ -1,5 +1,5 @@
-export { default as FilterBuilder } from "./FilterBuilder.svelte";
-export { default as FilterDialogFrame } from "./FilterDialogFrame.svelte";
+export { default as FilterBuilder } from "./filter-builder.svelte";
+export { default as FilterDialogFrame } from "./filter-dialog-frame.svelte";
 export {
   arabicFilterTranslations,
   defaultFilterTranslations,

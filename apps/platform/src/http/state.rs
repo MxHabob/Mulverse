@@ -39,4 +39,8 @@ pub struct AppState {
     pub storage_service: Arc<dyn StorageService>,
     pub release_api_token: Option<String>,
     pub public_base_url: String,
+    pub google_client_id: Option<String>,
+    pub google_client_secret: Option<String>,
+    pub google_redirect_uri: Option<String>,
+    pub auth_challenge_secret: String,
 }

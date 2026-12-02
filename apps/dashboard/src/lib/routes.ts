@@ -4,9 +4,13 @@ import { m } from '#lib/paraglide/messages.js';
 export type PageResource = DashboardResource | 'app-overview' | 'not-found';
 
 const workspaceRoutes: Record<string, DashboardResource> = {
-  '/': 'applications',
+  '/': 'overview',
   '/applications': 'applications',
-  '/overview': 'applications',
+  '/overview': 'overview',
+  '/deployments': 'deployments',
+  '/integrations': 'integrations',
+  '/roles': 'roles',
+  '/company/roles': 'roles',
   '/team': 'users',
   '/users': 'users',
   '/access/users': 'users',
@@ -31,6 +35,7 @@ const workspaceRoutes: Record<string, DashboardResource> = {
 
 const applicationRoutes: Record<string, DashboardResource> = {
   customers: 'customers',
+  editions: 'editions',
   plans: 'plans',
   entitlements: 'entitlements',
   limits: 'limits',
@@ -61,6 +66,7 @@ export function resolveDashboardTitle(pageResource: PageResource, appName: strin
   const titles: Record<Exclude<PageResource, 'app-overview'>, () => string> = {
     applications: m.dashboard_applications_title,
     customers: m.dashboard_customers,
+    editions: m.dashboard_editions,
     departments: m.dashboard_departments,
     employees: m.dashboard_employees,
     plans: m.dashboard_plans,
@@ -71,6 +77,9 @@ export function resolveDashboardTitle(pageResource: PageResource, appName: strin
     releases: m.dashboard_releases,
     trials: m.dashboard_trials,
     users: m.dashboard_platform_users,
+    roles: m.dashboard_company_roles,
+    deployments: m.dashboard_deployments,
+    integrations: m.dashboard_service_keys,
     audit: m.dashboard_audit_log,
     settings: m.dashboard_settings,
     overview: m.dashboard_overview,

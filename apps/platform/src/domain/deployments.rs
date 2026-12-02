@@ -137,6 +137,7 @@ impl EndpointStatus {
 pub trait DeploymentRepository: Send + Sync {
     async fn create(&self, deployment: &ApplicationDeployment) -> crate::error::Result<()>;
     async fn find_by_id(&self, id: Uuid) -> crate::error::Result<Option<ApplicationDeployment>>;
+    async fn list_all(&self) -> crate::error::Result<Vec<ApplicationDeployment>>;
     async fn list_by_application_customer(
         &self,
         application_customer_id: Uuid,

@@ -147,6 +147,7 @@ pub trait DepartmentRepository: Send + Sync {
         customer_id: Option<Uuid>,
     ) -> crate::error::Result<Vec<Department>>;
     async fn update(&self, dept: &Department) -> crate::error::Result<()>;
+    async fn delete(&self, id: Uuid) -> crate::error::Result<()>;
     async fn set_resources(
         &self,
         department_id: Uuid,
@@ -178,4 +179,5 @@ pub trait EmployeeRepository: Send + Sync {
     async fn list_by_department(&self, dept_id: Uuid) -> crate::error::Result<Vec<Employee>>;
     async fn list_by_manager(&self, manager_id: Uuid) -> crate::error::Result<Vec<Employee>>;
     async fn update(&self, emp: &Employee) -> crate::error::Result<()>;
+    async fn delete(&self, id: Uuid) -> crate::error::Result<()>;
 }

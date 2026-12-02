@@ -29,8 +29,10 @@
     limits: LimitDefinition[];
     onSubmit: (values: UpdateLicenseFormValues) => Promise<void>;
     onSuspend: () => Promise<void>;
+    onReactivate?: () => Promise<void>;
     onRevoke: (reason: string) => Promise<void>;
     onRenew: (validUntil: string) => Promise<void>;
+    onDeactivateActivation?: (activationId: string) => Promise<void>;
     onCancel: () => void;
   };
 
@@ -45,8 +47,10 @@
     limits,
     onSubmit,
     onSuspend,
+    onReactivate,
     onRevoke,
     onRenew,
+    onDeactivateActivation,
     onCancel,
   }: Props = $props();
   let submitError = $state('');
@@ -302,7 +306,20 @@
           <div class="grid gap-1 rounded-md border border-border p-3">
             <div class="flex items-center justify-between gap-3">
               <span class="truncate text-sm font-medium">{activation.machine_label || activation.installation_id}</span>
-              <span class="text-xs text-muted-foreground">{activation.status}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-muted-foreground">{activation.status}</span>
+                {#if activation.status === 'active' && onDeactivateActivation}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    class="h-6 px-2 text-xs text-destructive hover:text-destructive"
+                    onclick={() => void onDeactivateActivation(activation.id)}
+                  >
+                    {m.dashboard_deactivate_activation()}
+                  </Button>
+                {/if}
+              </div>
             </div>
             <p class="m-0 text-xs text-muted-foreground">{activation.platform}{activation.app_version ? ` · ${activation.app_version}` : ''}</p>
             <p class="m-0 text-xs text-muted-foreground">{activation.last_seen_at ? new Date(activation.last_seen_at).toLocaleString() : ''}</p>
@@ -313,6 +330,7 @@
         status={details.license.status}
         validUntil={details.license.valid_until}
         {onSuspend}
+        {onReactivate}
         {onRevoke}
         {onRenew}
       />

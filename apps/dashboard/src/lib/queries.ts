@@ -1,26 +1,47 @@
 import {
   createApplication,
+  attachApplicationToOrg,
   createCompanyDepartment,
   createCompanyEmployee,
+  createCompanyRole,
   createChannel,
   createCustomer,
   createCustomerRole,
+  createEndpoint,
+  createEdition,
   createEntitlement,
   createLimit,
   createLicense,
   createPlan,
   createRelease,
   createUser,
+  deactivateActivation,
   deleteApplication,
+  deleteCompanyDepartment,
+  deleteCompanyEmployee,
+  deleteCompanyRole,
   deleteCustomer,
+  deleteEdition,
+  deleteEntitlement,
+  deleteLimit,
   deletePlan,
   deleteUser,
   deleteRole,
   generateKey,
+  generateKeysBatch,
   getApplicationDashboard,
   getActivePublicKey,
+  getCompanyDepartmentResources,
   getLicenseDetails,
+  getOrganizationOverview,
   getPlan,
+  issueApiKey,
+  listAllDeployments,
+  listApiKeys,
+  listCompanyRoles,
+  listOrgApplications,
+  listEndpoints,
+  listDeployments,
   listEntitlements,
   listEditions,
   listChannels,
@@ -40,6 +61,8 @@ import {
   listLicensesByApplication,
   listLimits,
   listPlans,
+  reactivateLicense,
+  revokeApiKey,
   revokeKey,
   revokeLicense,
   renewLicense,
@@ -58,7 +81,15 @@ import {
   publishRelease,
   withdrawRelease,
   updateApplication,
+  updateCompanyDepartment,
+  updateCompanyDepartmentResources,
+  updateCompanyEmployee,
+  updateCompanyRole,
+  updateCurrentUser,
   updateCustomer,
+  updateDeployment,
+  updateEndpoint,
+  updateEdition,
   updateKey,
   updateLicense,
   updatePlan,
@@ -67,6 +98,7 @@ import {
   updateTrialDeviceStatus,
   updateUser,
   type Application,
+  type ApplicationDeployment,
   type Activation,
   type ApplicationDashboard,
   type ApplicationEdition,
@@ -78,8 +110,13 @@ import {
   type LimitDefinition,
   type ReleaseChannel,
   type AuditEvent,
+  type DeploymentEndpoint,
   type Department,
+  type DepartmentResources,
   type Employee,
+  type GeneratedOrbisApiKey,
+  type OrbisApiKeyInfo,
+  type OrganizationOverview,
   type Customer,
   type License,
   type LicenseDetails,
@@ -95,12 +132,16 @@ import {
   type CreateRoleRequest,
   type UpdateRoleRequest,
   type GenerateKeyRequest,
+  type GenerateKeysBatchRequest,
   type GeneratedKeyResponse,
   type RevokeKeyRequest,
   type RevokeLicenseRequest,
   type RenewLicenseRequest,
   type UpdateApplicationKeyRequest,
   type CreateDepartmentRequest,
+  type CreateCompanyRoleRequest,
+  type CreateDeploymentEndpointRequest,
+  type CreateEditionRequest,
   type CreateEntitlementRequest,
   type CreateLimitRequest,
   type CreateChannelRequest,
@@ -110,6 +151,12 @@ import {
   type CreateReleaseRequest,
   type CreateUserRequest,
   type UpdateApplicationRequest,
+  type UpdateDepartmentRequest,
+  type UpdateDepartmentResourcesRequest,
+  type UpdateDeploymentEndpointRequest,
+  type UpdateDeploymentRequest,
+  type UpdateEditionRequest,
+  type UpdateEmployeeRequest,
   type UpdateLicenseRequest,
   type UpdatePlanRequest,
   type UpdateTrialCustomerRequest,
@@ -125,6 +172,7 @@ export type DashboardResource =
   | 'departments'
   | 'employees'
   | 'plans'
+  | 'editions'
   | 'entitlements'
   | 'limits'
   | 'licenses'
@@ -132,6 +180,9 @@ export type DashboardResource =
   | 'releases'
   | 'trials'
   | 'users'
+  | 'roles'
+  | 'deployments'
+  | 'integrations'
   | 'audit'
   | 'settings'
   | 'overview'
@@ -158,6 +209,11 @@ export const dashboardQueryKeys = {
   instanceResource: (resource: DashboardResource, applicationId: string, instanceId: string) =>
     ['dashboard', 'resource', resource, applicationId, instanceId] as const,
   overview: (applicationId: string) => ['dashboard', 'overview', applicationId] as const,
+  organizationOverview: () => ['dashboard', 'organization-overview'] as const,
+  deployments: () => ['dashboard', 'deployments'] as const,
+  companyRoles: () => ['dashboard', 'company-roles'] as const,
+  departmentResources: (departmentId: string) =>
+    ['dashboard', 'company-departments', departmentId, 'resources'] as const,
   applicationKeyOptions: (applicationId: string) =>
     ['dashboard', 'applications', applicationId, 'key-options'] as const,
   resourceCreateOptions: (resource: DashboardResource, applicationId: string) =>
@@ -263,6 +319,12 @@ async function fetchResource(
         limits_count: plan.limits.length,
       })));
     }
+    case 'editions':
+      if (!applicationId || instanceId) return [];
+      return records(await unwrap<ApplicationEdition[]>(
+        listEditions({ path: { application_id: applicationId } }),
+        'Could not load editions.',
+      ));
     case 'entitlements':
       if (!applicationId || instanceId) return [];
       return records(await unwrap<EntitlementDefinition[]>(
@@ -323,6 +385,17 @@ async function fetchResource(
     case 'overview':
       return fetchResource('applications', applicationId);
     case 'settings':
+    case 'deployments':
+      return records(await unwrap<ApplicationDeployment[]>(
+        listAllDeployments(),
+        'Could not load deployments.',
+      ));
+    case 'roles':
+      return records(await unwrap<Role[]>(
+        listCompanyRoles(),
+        'Could not load company roles.',
+      ));
+    default:
       return [];
   }
 }
@@ -639,6 +712,16 @@ async function generateApplicationKeyRecord(
   );
 }
 
+async function generateApplicationKeysBatchRecord(
+  applicationId: string,
+  input: GenerateKeysBatchRequest,
+): Promise<GeneratedKeyResponse[]> {
+  return unwrap(
+    generateKeysBatch({ path: { application_id: applicationId }, body: input }),
+    'Could not generate application keys.',
+  );
+}
+
 async function updateApplicationKeyRecord(
   id: string,
   input: UpdateApplicationKeyRequest,
@@ -666,6 +749,17 @@ export function generateApplicationKeyMutationOptions(
   return {
     mutationFn: (input: GenerateKeyRequest) =>
       generateApplicationKeyRecord(applicationId, input),
+    onSuccess: () => invalidateApplicationKeys(queryClient, applicationId),
+  };
+}
+
+export function generateApplicationKeysBatchMutationOptions(
+  queryClient: QueryClient,
+  applicationId: string,
+) {
+  return {
+    mutationFn: (input: GenerateKeysBatchRequest) =>
+      generateApplicationKeysBatchRecord(applicationId, input),
     onSuccess: () => invalidateApplicationKeys(queryClient, applicationId),
   };
 }
@@ -847,7 +941,7 @@ async function updateTrialStatusRecord(
 }
 
 async function deleteDashboardRecord(
-  resource: 'applications' | 'customers' | 'plans' | 'users',
+  resource: 'applications' | 'customers' | 'plans' | 'editions' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees',
   id: string,
   applicationId: string,
 ): Promise<void> {
@@ -867,6 +961,26 @@ async function deleteDashboardRecord(
   if (resource === 'plans') {
     const response = await deletePlan({ path: { id } });
     if (response.error) throw new Error(extractErrorMessage(response.error, 'Could not delete plan.'));
+    return;
+  }
+  if (resource === 'editions') {
+    await expectSuccess(deleteEdition({ path: { id } }), 'Could not delete edition.');
+    return;
+  }
+  if (resource === 'entitlements') {
+    await expectSuccess(deleteEntitlement({ path: { id } }), 'Could not delete entitlement.');
+    return;
+  }
+  if (resource === 'limits') {
+    await expectSuccess(deleteLimit({ path: { id } }), 'Could not delete usage limit.');
+    return;
+  }
+  if (resource === 'departments') {
+    await expectSuccess(deleteCompanyDepartment({ path: { id } }), 'Could not delete department.');
+    return;
+  }
+  if (resource === 'employees') {
+    await expectSuccess(deleteCompanyEmployee({ path: { id } }), 'Could not delete employee.');
     return;
   }
   await unwrap(deleteUser({ path: { id } }), 'Could not deactivate user.');
@@ -1207,7 +1321,7 @@ export function updateApplicationMutationOptions(queryClient: QueryClient) {
 
 export function deleteResourceMutationOptions(
   queryClient: QueryClient,
-  resource: 'applications' | 'customers' | 'plans' | 'users',
+  resource: 'applications' | 'customers' | 'plans' | 'editions' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees',
   applicationId: string,
 ) {
   return {
@@ -1232,4 +1346,281 @@ export function updateResourceCellMutationOptions(
 
 export function platformConnectionMutationOptions() {
   return { mutationFn: checkPlatformConnection };
+}
+
+export function organizationOverviewQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.organizationOverview(),
+    queryFn: () =>
+      unwrap<OrganizationOverview>(
+        getOrganizationOverview(),
+        'Could not load organization overview.',
+      ),
+  });
+}
+
+export function deploymentsQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.deployments(),
+    queryFn: () =>
+      unwrap<ApplicationDeployment[]>(
+        listAllDeployments(),
+        'Could not load deployments.',
+      ),
+  });
+}
+
+export function updateDeploymentMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateDeploymentRequest }) =>
+      unwrap<ApplicationDeployment>(
+        updateDeployment({ path: { id }, body: input }),
+        'Could not update deployment.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function companyRolesDataQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.companyRoles(),
+    queryFn: async () => {
+      const [roles, departments, permissions] = await Promise.all([
+        unwrap<Role[]>(listCompanyRoles(), 'Could not load company roles.'),
+        unwrap<Department[]>(listCompanyDepartments(), 'Could not load company departments.'),
+        unwrap<Permission[]>(listPermissions(), 'Could not load permissions.'),
+      ]);
+      return { roles, departments, permissions };
+    },
+  });
+}
+
+export function createCompanyRoleMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (input: CreateCompanyRoleRequest) =>
+      unwrap<Role>(createCompanyRole({ body: input }), 'Could not create company role.'),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateCompanyRoleMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateRoleRequest }) =>
+      unwrap<Role>(updateCompanyRole({ path: { id }, body: input }), 'Could not update company role.'),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function deleteCompanyRoleMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      expectSuccess(deleteCompanyRole({ path: { id } }), 'Could not delete company role.'),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function companyDepartmentResourcesQueryOptions(departmentId: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.departmentResources(departmentId),
+    queryFn: async () => {
+      const [resources, applications, customers] = await Promise.all([
+        unwrap<DepartmentResources>(
+          getCompanyDepartmentResources({ path: { id: departmentId } }),
+          'Could not load department resources.',
+        ),
+        unwrap<Application[]>(listApplications(), 'Could not load applications.'),
+        unwrap<Customer[]>(listCustomers(), 'Could not load customers.'),
+      ]);
+      return { resources, applications, customers };
+    },
+    enabled: Boolean(departmentId),
+  });
+}
+
+export function updateCompanyDepartmentResourcesMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateDepartmentResourcesRequest }) =>
+      unwrap<DepartmentResources>(
+        updateCompanyDepartmentResources({ path: { id }, body: input }),
+        'Could not update department resources.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateCompanyDepartmentMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateDepartmentRequest }) =>
+      unwrap<Department>(
+        updateCompanyDepartment({ path: { id }, body: input }),
+        'Could not update department.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateCompanyEmployeeMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateEmployeeRequest }) =>
+      unwrap<Employee>(
+        updateCompanyEmployee({ path: { id }, body: input }),
+        'Could not update employee.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateCurrentUserMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (input: UpdateUserRequest) =>
+      unwrap<User>(updateCurrentUser({ body: input }), 'Could not update profile.'),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function orgApplicationsQueryOptions(customerId: string) {
+  return queryOptions({
+    queryKey: ['dashboard', 'customers', customerId, 'applications'] as const,
+    queryFn: () =>
+      unwrap<ApplicationCustomer[]>(
+        listOrgApplications({ path: { id: customerId } }),
+        'Could not load customer applications.',
+      ),
+    enabled: Boolean(customerId),
+  });
+}
+
+export function serviceApiKeysQueryOptions(customerId: string, applicationCustomerId: string) {
+  return queryOptions({
+    queryKey: ['dashboard', 'service-keys', customerId, applicationCustomerId] as const,
+    queryFn: () =>
+      unwrap<OrbisApiKeyInfo[]>(
+        listApiKeys({
+          path: { customer_id: customerId, application_customer_id: applicationCustomerId },
+        }),
+        'Could not load service API keys.',
+      ),
+    enabled: Boolean(customerId && applicationCustomerId),
+  });
+}
+
+export function attachApplicationMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({
+      customerId,
+      applicationId,
+      environment,
+    }: {
+      customerId: string;
+      applicationId: string;
+      environment?: string;
+    }) =>
+      unwrap<ApplicationCustomer>(
+        attachApplicationToOrg({
+          path: { id: customerId },
+          body: { application_id: applicationId, environment: environment || null },
+        }),
+        'Could not attach application.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function issueServiceApiKeyMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({
+      customerId,
+      applicationCustomerId,
+    }: {
+      customerId: string;
+      applicationCustomerId: string;
+    }) =>
+      unwrap<GeneratedOrbisApiKey>(
+        issueApiKey({
+          path: { customer_id: customerId, application_customer_id: applicationCustomerId },
+        }),
+        'Could not issue service API key.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function revokeServiceApiKeyMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      expectSuccess(revokeApiKey({ path: { id } }), 'Could not revoke service API key.'),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function reactivateLicenseMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      unwrap<License>(reactivateLicense({ path: { id } }), 'Could not reactivate license.'),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function deactivateActivationMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      unwrap<Activation>(deactivateActivation({ path: { id } }), 'Could not deactivate device.'),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function deploymentEndpointsQueryOptions(deploymentId: string) {
+  return queryOptions({
+    queryKey: ['dashboard', 'deployments', deploymentId, 'endpoints'] as const,
+    queryFn: () =>
+      unwrap<DeploymentEndpoint[]>(
+        listEndpoints({ path: { id: deploymentId } }),
+        'Could not load deployment endpoints.',
+      ),
+    enabled: Boolean(deploymentId),
+  });
+}
+
+export function createDeploymentEndpointMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ deploymentId, input }: { deploymentId: string; input: CreateDeploymentEndpointRequest }) =>
+      unwrap<DeploymentEndpoint>(
+        createEndpoint({ path: { id: deploymentId }, body: input }),
+        'Could not create deployment endpoint.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateDeploymentEndpointMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateDeploymentEndpointRequest }) =>
+      unwrap<DeploymentEndpoint>(
+        updateEndpoint({ path: { id }, body: input }),
+        'Could not update deployment endpoint.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function createEditionMutationOptions(queryClient: QueryClient, applicationId: string) {
+  return {
+    mutationFn: (input: CreateEditionRequest) =>
+      unwrap<ApplicationEdition>(
+        createEdition({ path: { application_id: applicationId }, body: input }),
+        'Could not create edition.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateEditionMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateEditionRequest }) =>
+      unwrap<ApplicationEdition>(
+        updateEdition({ path: { id }, body: input }),
+        'Could not update edition.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
 }

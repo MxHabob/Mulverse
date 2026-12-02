@@ -78,7 +78,7 @@ export interface ColumnValidateResult {
   value?: unknown;
 }
 
-export interface AqarDeskColumnDef {
+export interface OrbisColumnDef {
   id?: string;
   header?: string;
   width?: number;
@@ -116,6 +116,16 @@ export interface AqarDeskColumnDef {
   ) => boolean | string | ColumnValidateResult;
   filterable?: boolean;
   aggregate?: AggregateFn;
+  /** Merged/group header label above this column (e.g. subject name). Consecutive columns with the same group merge. */
+  group?: string;
+  /** Nested merged headers, from outermost to innermost. */
+  groupPath?: readonly string[];
+  /** Visually distinguish calculated columns in a worksheet. */
+  emphasis?: boolean;
+  /** Secondary header label below the main header (e.g. max score / limit row). */
+  subHeader?: string;
+  /** Number of header rows this column's header should span from the top (use to span all header rows for identity columns). */
+  headerRowSpan?: number;
 }
 
 export type AggregateFn =
@@ -150,7 +160,7 @@ export interface GridActionEvent {
 export interface ActionItem {
   id: string;
   icon?: string;
-  label?: string | ((row: GridRow) => string);
+  label?: string;
   variant?:
     | "default"
     | "destructive"
@@ -261,32 +271,48 @@ export interface DataQuery {
   search?: string;
 }
 
-export function columnId(col: AqarDeskColumnDef): string {
+export function columnId(col: OrbisColumnDef): string {
   return String(col.id || col.prop || "");
 }
 
-export function columnHeader(col: AqarDeskColumnDef): string {
+export function columnHeader(col: OrbisColumnDef): string {
   return String(col.header || col.name || columnId(col));
 }
 
-export function columnWidth(col: AqarDeskColumnDef): number {
+export function columnWidth(col: OrbisColumnDef): number {
   return col.width ?? col.size ?? 120;
 }
 
-export function isColumnPinnedLeft(col: AqarDeskColumnDef): boolean {
+export function isColumnPinnedLeft(col: OrbisColumnDef): boolean {
   return col.pin === "left" || col.pin === "colPinStart";
 }
 
-export function isColumnPinnedRight(col: AqarDeskColumnDef): boolean {
+export function isColumnPinnedRight(col: OrbisColumnDef): boolean {
   return col.pin === "right" || col.pin === "colPinEnd";
 }
 
-export function isColumnSortable(col: AqarDeskColumnDef): boolean {
+export function isColumnSortable(col: OrbisColumnDef): boolean {
   if (col.sortable === false || col.sort === false) return false;
-  return col.sort !== undefined || col.sortable === true || !!col.type;
+  return (
+    col.sortable === true || col.sort === true || typeof col.sort === "function"
+  );
 }
 
-export function getCellValue(row: GridRow, col: AqarDeskColumnDef): unknown {
+export function isEditableColumn(col: OrbisColumnDef): boolean {
+  const id = columnId(col);
+  return (
+    Boolean(id) &&
+    !col.readonly &&
+    !id.startsWith("__") &&
+    col.type !== "action" &&
+    col.type !== "computed" &&
+    col.type !== "formula"
+  );
+}
+
+export type AqarDeskColumnDef = OrbisColumnDef;
+
+export function getCellValue(row: GridRow, col: OrbisColumnDef): unknown {
   if (col.accessor) return col.accessor(row);
   return row[columnId(col)];
 }

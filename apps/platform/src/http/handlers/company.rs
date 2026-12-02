@@ -2,15 +2,21 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::application::employees::{
-    CreateDepartmentRequest, CreateEmployeeRequest, UpdateDepartmentResourcesRequest,
+    CreateDepartmentRequest, CreateEmployeeRequest, UpdateDepartmentRequest,
+    UpdateDepartmentResourcesRequest, UpdateEmployeeRequest,
 };
-use crate::application::rbac::CreateRoleRequest;
-use crate::domain::employees::{Department, DepartmentResources, Employee};
+use crate::application::rbac::{CreateRoleRequest, UpdateRoleRequest};
+use crate::domain::applications::ApplicationStatus;
+use crate::domain::audit::AuditEvent;
+use crate::domain::customers::CustomerStatus;
+use crate::domain::deployments::{DeploymentStatus, DeploymentVerificationStatus};
+use crate::domain::employees::{Department, DepartmentResources, Employee, EmploymentStatus};
 use crate::domain::rbac::Role;
+use crate::domain::users::UserStatus;
 use crate::error::{AppError, Result};
 use crate::http::middleware::auth::AuthUser;
 use crate::http::state::AppState;
@@ -216,4 +222,277 @@ pub async fn create_role(
         )
         .await?;
     Ok((StatusCode::CREATED, Json(role)))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/company/departments/{id}",
+    operation_id = "update_company_department",
+    tag = "company",
+    params(("id" = Uuid, Path, description = "Company department ID")),
+    request_body = UpdateDepartmentRequest,
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Updated company department", body = Department))
+)]
+pub async fn update_department(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(request): Json<UpdateDepartmentRequest>,
+) -> Result<Json<Department>> {
+    require_company_admin(&state, &auth).await?;
+    Ok(Json(
+        state
+            .employee_service
+            .update_company_department(id, request)
+            .await?,
+    ))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/company/departments/{id}",
+    operation_id = "delete_company_department",
+    tag = "company",
+    params(("id" = Uuid, Path, description = "Company department ID")),
+    security(("sessionBearer" = [])),
+    responses((status = 204, description = "Company department deleted"))
+)]
+pub async fn delete_department(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    require_company_admin(&state, &auth).await?;
+    state.employee_service.delete_company_department(id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/company/employees/{id}",
+    operation_id = "get_company_employee",
+    tag = "company",
+    params(("id" = Uuid, Path, description = "Company employee ID")),
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Company employee details", body = Employee))
+)]
+pub async fn get_employee(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Employee>> {
+    require_company_admin(&state, &auth).await?;
+    Ok(Json(
+        state.employee_service.get_company_employee(id).await?,
+    ))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/company/employees/{id}",
+    operation_id = "update_company_employee",
+    tag = "company",
+    params(("id" = Uuid, Path, description = "Company employee ID")),
+    request_body = UpdateEmployeeRequest,
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Updated company employee", body = Employee))
+)]
+pub async fn update_employee(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(request): Json<UpdateEmployeeRequest>,
+) -> Result<Json<Employee>> {
+    require_company_admin(&state, &auth).await?;
+    Ok(Json(
+        state
+            .employee_service
+            .update_company_employee(id, request)
+            .await?,
+    ))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/company/employees/{id}",
+    operation_id = "delete_company_employee",
+    tag = "company",
+    params(("id" = Uuid, Path, description = "Company employee ID")),
+    security(("sessionBearer" = [])),
+    responses((status = 204, description = "Company employee deleted"))
+)]
+pub async fn delete_employee(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    require_company_admin(&state, &auth).await?;
+    state.employee_service.delete_company_employee(id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/company/roles/{id}",
+    operation_id = "update_company_role",
+    tag = "company",
+    params(("id" = Uuid, Path, description = "Company role ID")),
+    request_body = UpdateRoleRequest,
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Updated company role", body = Role))
+)]
+pub async fn update_role(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(request): Json<UpdateRoleRequest>,
+) -> Result<Json<Role>> {
+    require_company_admin(&state, &auth).await?;
+    Ok(Json(
+        state.rbac_service.update_company_role(id, request).await?,
+    ))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/company/roles/{id}",
+    operation_id = "delete_company_role",
+    tag = "company",
+    params(("id" = Uuid, Path, description = "Company role ID")),
+    security(("sessionBearer" = [])),
+    responses((status = 204, description = "Company role deleted"))
+)]
+pub async fn delete_role(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    require_company_admin(&state, &auth).await?;
+    state.rbac_service.delete_company_role(id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct OrganizationOverview {
+    pub applications_total: u64,
+    pub applications_active: u64,
+    pub customers_total: u64,
+    pub customers_active: u64,
+    pub licenses_total: u64,
+    pub keys_total: u64,
+    pub releases_total: u64,
+    pub activations_total: u64,
+    pub trials_total: u64,
+    pub trials_active: u64,
+    pub users_total: u64,
+    pub users_active: u64,
+    pub departments_total: u64,
+    pub employees_total: u64,
+    pub employees_active: u64,
+    pub company_roles_total: u64,
+    pub deployments_total: u64,
+    pub deployments_active: u64,
+    pub deployments_pending_verification: u64,
+    pub recent_audit: Vec<AuditEvent>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/organization/overview",
+    operation_id = "get_organization_overview",
+    tag = "company",
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Organization-wide dashboard overview", body = OrganizationOverview))
+)]
+pub async fn get_organization_overview(
+    State(state): State<AppState>,
+) -> Result<Json<OrganizationOverview>> {
+    let (
+        app_dashboards,
+        customers,
+        trials,
+        users,
+        departments,
+        employees,
+        company_roles,
+        deployments,
+        recent_audit,
+    ) = tokio::try_join!(
+        state.application_service.list_application_dashboards(),
+        state.org_service.list_customers(),
+        state.trial_service.list(None),
+        state.user_service.list_users(Some(500), Some(0)),
+        state.employee_service.list_company_departments(),
+        state.employee_service.list_company_employees(),
+        state.rbac_service.list_company_roles(),
+        state.deployment_service.list_all(),
+        state.audit_service.list_recent(Some(10), Some(0)),
+    )?;
+
+    let applications_total = app_dashboards.len() as u64;
+    let applications_active = app_dashboards
+        .iter()
+        .filter(|d| d.application.status == ApplicationStatus::Active)
+        .count() as u64;
+    let licenses_total: u64 = app_dashboards.iter().map(|d| d.metrics.licenses).sum();
+    let keys_total: u64 = app_dashboards.iter().map(|d| d.metrics.keys).sum();
+    let releases_total: u64 = app_dashboards.iter().map(|d| d.metrics.releases).sum();
+    let activations_total: u64 = app_dashboards.iter().map(|d| d.metrics.activations).sum();
+
+    let customers_total = customers.len() as u64;
+    let customers_active = customers
+        .iter()
+        .filter(|c| c.status == CustomerStatus::Active)
+        .count() as u64;
+
+    let trials_total = trials.len() as u64;
+    let trials_active = trials.iter().filter(|t| t.status == "active").count() as u64;
+
+    let users_total = users.len() as u64;
+    let users_active = users
+        .iter()
+        .filter(|u| u.status == UserStatus::Active)
+        .count() as u64;
+
+    let departments_total = departments.len() as u64;
+    let employees_total = employees.len() as u64;
+    let employees_active = employees
+        .iter()
+        .filter(|e| e.employment_status == EmploymentStatus::Active)
+        .count() as u64;
+    let company_roles_total = company_roles.len() as u64;
+
+    let deployments_total = deployments.len() as u64;
+    let deployments_active = deployments
+        .iter()
+        .filter(|d| d.status == DeploymentStatus::Active)
+        .count() as u64;
+    let deployments_pending_verification = deployments
+        .iter()
+        .filter(|d| d.verification_status == DeploymentVerificationStatus::Pending)
+        .count() as u64;
+
+    Ok(Json(OrganizationOverview {
+        applications_total,
+        applications_active,
+        customers_total,
+        customers_active,
+        licenses_total,
+        keys_total,
+        releases_total,
+        activations_total,
+        trials_total,
+        trials_active,
+        users_total,
+        users_active,
+        departments_total,
+        employees_total,
+        employees_active,
+        company_roles_total,
+        deployments_total,
+        deployments_active,
+        deployments_pending_verification,
+        recent_audit,
+    }))
 }

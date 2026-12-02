@@ -405,6 +405,37 @@ impl ActivationService {
         Ok(activation)
     }
 
+    pub async fn deactivate_by_id(&self, activation_id: Uuid) -> Result<Activation> {
+        let mut activation = self
+            .activation_repo
+            .find_by_id(activation_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Activation", activation_id.to_string()))?;
+
+        let now = Utc::now();
+        activation.status = ActivationStatus::Deactivated;
+        activation.deactivated_at = Some(now);
+        activation.updated_at = now;
+
+        self.activation_repo.update(&activation).await?;
+
+        let audit = AuditEvent::new(
+            "LICENSE_DEACTIVATED",
+            "Activation",
+            activation.id.to_string(),
+            "DEACTIVATE",
+        )
+        .with_application(activation.application_id)
+        .with_customer(activation.customer_id)
+        .with_details(format!(
+            "Admin deactivated activation {} for license {}",
+            activation.id, activation.license_id
+        ));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(activation)
+    }
+
     pub async fn verify_or_refresh(
         &self,
         req: VerifyOrRefreshRequest,

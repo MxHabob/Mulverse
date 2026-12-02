@@ -19,6 +19,10 @@ pub struct AppConfig {
     pub release_api_token: Option<String>,
     /// Public HTTPS origin used in Tauri updater download URLs.
     pub public_base_url: String,
+    pub google_client_id: Option<String>,
+    pub google_client_secret: Option<String>,
+    pub google_redirect_uri: Option<String>,
+    pub auth_challenge_secret: String,
 }
 
 impl AppConfig {
@@ -54,6 +58,11 @@ impl AppConfig {
                 .unwrap_or_else(|_| "https://api.mulverse.com".to_string())
                 .trim_end_matches('/')
                 .to_string(),
+            google_client_id: std::env::var("GOOGLE_CLIENT_ID").ok().filter(|v| !v.trim().is_empty()),
+            google_client_secret: std::env::var("GOOGLE_CLIENT_SECRET").ok().filter(|v| !v.trim().is_empty()),
+            google_redirect_uri: std::env::var("GOOGLE_REDIRECT_URI").ok().filter(|v| !v.trim().is_empty()),
+            auth_challenge_secret: std::env::var("MULVERSE_AUTH_CHALLENGE_SECRET")
+                .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string()),
         }
     }
 }

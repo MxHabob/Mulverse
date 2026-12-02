@@ -1,82 +1,31 @@
 <script lang="ts">
-  import { Ban, Pause, RefreshCw } from '@lucide/svelte';
+  import { Ban, Pause, Play, RefreshCw } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-  } from '@mulverse/ui/components/ui/dialog';
-  import { Input } from '@mulverse/ui/components/ui/input';
+  import LicenseLifecycleDialog, {
+    type LicenseLifecycleAction,
+  } from '#lib/features/resources/license-lifecycle-dialog.svelte';
   import { m } from '#lib/paraglide/messages.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import {
-    renewLicenseActionSchema,
-    revokeLicenseActionSchema,
-  } from '#lib/schemas.js';
 
-  type Action = 'suspend' | 'revoke' | 'renew';
   type Props = {
     status: string;
     validUntil?: string | null;
     onSuspend: () => Promise<void>;
+    onReactivate?: () => Promise<void>;
     onRevoke: (reason: string) => Promise<void>;
     onRenew: (validUntil: string) => Promise<void>;
   };
 
-  let { status, validUntil, onSuspend, onRevoke, onRenew }: Props = $props();
+  let { status, validUntil, onSuspend, onReactivate, onRevoke, onRenew }: Props = $props();
   let dialogOpen = $state(false);
-  let action = $state<Action | null>(null);
-  let reason = $state('');
-  let renewedUntil = $state('');
-  let error = $state('');
-  let pending = $state(false);
+  let action = $state<LicenseLifecycleAction | null>(null);
 
-  const actionTitle = $derived(
-    action === 'suspend'
-      ? m.dashboard_license_suspend()
-      : action === 'revoke'
-        ? m.dashboard_license_revoke()
-        : m.dashboard_license_renew(),
-  );
-
-  function openAction(nextAction: Action): void {
+  function openAction(nextAction: LicenseLifecycleAction): void {
     action = nextAction;
-    reason = '';
-    renewedUntil = '';
-    error = '';
     dialogOpen = true;
   }
 
-  async function submitAction(): Promise<void> {
-    if (!action || pending) return;
-    error = '';
-    pending = true;
-    try {
-      if (action === 'suspend') {
-        await onSuspend();
-      } else if (action === 'revoke') {
-        const parsed = revokeLicenseActionSchema.safeParse({ reason });
-        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? m.dashboard_revocation_reason_required());
-        await onRevoke(parsed.data.reason);
-      } else {
-        const parsed = renewLicenseActionSchema.safeParse({ new_valid_until: renewedUntil });
-        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? m.dashboard_renewal_date_invalid());
-        const nextValidUntil = new Date(parsed.data.new_valid_until);
-        if (validUntil && nextValidUntil <= new Date(validUntil)) {
-          throw new Error(m.dashboard_renewal_must_extend());
-        }
-        await onRenew(nextValidUntil.toISOString());
-      }
-      dialogOpen = false;
-      action = null;
-    } catch (cause) {
-      error = cause instanceof Error ? cause.message : m.dashboard_action_failed();
-    } finally {
-      pending = false;
-    }
+  function clearAction(): void {
+    action = null;
   }
 </script>
 
@@ -84,6 +33,10 @@
   {#if status === 'active'}
     <Button type="button" variant="outline" onclick={() => openAction('suspend')}>
       <Pause size={14} />{m.dashboard_license_suspend()}
+    </Button>
+  {:else if status === 'suspended' && onReactivate}
+    <Button type="button" variant="outline" onclick={() => openAction('reactivate')}>
+      <Play size={14} />{m.dashboard_license_reactivate()}
     </Button>
   {/if}
   {#if status !== 'revoked'}
@@ -96,35 +49,13 @@
   {/if}
 </div>
 
-<Dialog bind:open={dialogOpen}>
-  <DialogContent class="max-w-[420px] gap-0 p-5">
-    <DialogHeader class="mb-4">
-      <DialogTitle class="text-base">{actionTitle}</DialogTitle>
-      <DialogDescription class="text-sm">
-        {action === 'suspend'
-          ? m.dashboard_license_suspend_help()
-          : action === 'revoke'
-            ? m.dashboard_license_revoke_help()
-            : m.dashboard_license_renew_help()}
-      </DialogDescription>
-    </DialogHeader>
-    {#if action === 'revoke'}
-      <FormField label={m.dashboard_license_revoke_reason()} id="license-revoke-reason">
-        <Input id="license-revoke-reason" required minlength={3} bind:value={reason} />
-      </FormField>
-    {:else if action === 'renew'}
-      <FormField label={m.dashboard_column_valid_until()} id="license-renew-until">
-        <Input id="license-renew-until" type="datetime-local" required bind:value={renewedUntil} />
-      </FormField>
-    {/if}
-    {#if error}
-      <p class="mt-3 mb-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{error}</p>
-    {/if}
-    <DialogFooter class="mt-5 flex-row justify-end gap-2">
-      <Button type="button" variant="outline" disabled={pending} onclick={() => dialogOpen = false}>{m.dashboard_cancel()}</Button>
-      <Button type="button" variant={action === 'revoke' ? 'destructive' : 'default'} loading={pending} loadingLabel={m.dashboard_license_saving()} onclick={() => void submitAction()}>
-        {actionTitle}
-      </Button>
-    </DialogFooter>
-  </DialogContent>
-</Dialog>
+<LicenseLifecycleDialog
+  bind:open={dialogOpen}
+  {action}
+  {validUntil}
+  {onSuspend}
+  {onReactivate}
+  {onRevoke}
+  {onRenew}
+  onClose={clearAction}
+/>

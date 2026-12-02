@@ -42,6 +42,8 @@
     return [
       { title: m.dashboard_customers(), resource: 'customers' as const },
       { title: m.dashboard_plans(), resource: 'plans' as const },
+      { title: m.dashboard_plan_entitlements(), resource: 'entitlements' as const },
+      { title: m.dashboard_plan_limits(), resource: 'limits' as const },
       { title: m.dashboard_licenses(), resource: 'licenses' as const },
       { title: m.dashboard_application_keys(), resource: 'keys' as const },
       { title: m.dashboard_releases(), resource: 'releases' as const },
@@ -50,7 +52,7 @@
   });
   const metrics = $derived(sections.map((section) => ({
     ...section,
-    count: overviewQuery.data?.metrics[section.resource] ?? null,
+    count: (overviewQuery.data?.metrics as Record<string, number> | undefined)?.[section.resource] ?? null,
   })));
   const applicationPath = $derived(
     `/applications/${encodeURIComponent(applicationId)}${instanceId ? `/instances/${encodeURIComponent(instanceId)}` : ''}`,

@@ -224,6 +224,87 @@ impl EmployeeService {
             .ok_or_else(|| AppError::not_found("Department", id.to_string()))
     }
 
+    pub async fn update_company_department(
+        &self,
+        id: Uuid,
+        req: UpdateDepartmentRequest,
+    ) -> Result<Department> {
+        self.update_department_for_scope(None, id, req).await
+    }
+
+    pub async fn delete_company_department(&self, id: Uuid) -> Result<()> {
+        let dept = self.get_department(id).await?;
+        if dept.customer_id.is_some() {
+            return Err(AppError::not_found("Department", id.to_string()));
+        }
+        self.dept_repo.delete(id).await?;
+        let audit = AuditEvent::new("DEPARTMENT_DELETED", "Department", dept.id.to_string(), "DELETE")
+            .with_details(format!("Deleted department {}", dept.name));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(())
+    }
+
+    pub async fn update_department(
+        &self,
+        customer_id: Uuid,
+        id: Uuid,
+        req: UpdateDepartmentRequest,
+    ) -> Result<Department> {
+        self.update_department_for_scope(Some(customer_id), id, req)
+            .await
+    }
+
+    async fn update_department_for_scope(
+        &self,
+        customer_id: Option<Uuid>,
+        id: Uuid,
+        req: UpdateDepartmentRequest,
+    ) -> Result<Department> {
+        let mut dept = self.get_department(id).await?;
+        if dept.customer_id != customer_id {
+            return Err(AppError::not_found("Department", id.to_string()));
+        }
+        if let Some(name) = req.name {
+            let trimmed = name.trim();
+            if trimmed.is_empty() {
+                return Err(AppError::validation("Department name cannot be empty"));
+            }
+            dept.name = trimmed.to_string();
+        }
+        if let Some(parent_id) = req.parent_department_id {
+            if parent_id == dept.id {
+                return Err(AppError::validation(
+                    "Department cannot be its own parent",
+                ));
+            }
+            let parent = self.get_department(parent_id).await?;
+            if parent.customer_id != customer_id {
+                return Err(AppError::validation(
+                    "Parent department must be in the same company or customer scope",
+                ));
+            }
+            dept.parent_department_id = Some(parent_id);
+        }
+        if req.description.is_some() {
+            dept.description = req.description;
+        }
+        if let Some(status) = req.status {
+            dept.status = status;
+        }
+        dept.updated_at = Utc::now();
+        self.dept_repo.update(&dept).await?;
+
+        let audit = AuditEvent::new("DEPARTMENT_UPDATED", "Department", dept.id.to_string(), "UPDATE")
+            .with_details(format!("Updated department {}", dept.name));
+        let audit = match customer_id {
+            Some(cid) => audit.with_customer(cid),
+            None => audit,
+        };
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(dept)
+    }
+
     // ── Employees ──────────────────────────────────────────────────────────────
 
     pub async fn create_employee(
@@ -359,5 +440,140 @@ impl EmployeeService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Employee", id.to_string()))
+    }
+
+    pub async fn get_company_employee(&self, id: Uuid) -> Result<Employee> {
+        let emp = self.get_employee(id).await?;
+        if emp.customer_id.is_some() {
+            return Err(AppError::not_found("Company employee", id.to_string()));
+        }
+        Ok(emp)
+    }
+
+    pub async fn update_company_employee(
+        &self,
+        id: Uuid,
+        req: UpdateEmployeeRequest,
+    ) -> Result<Employee> {
+        self.update_employee_for_scope(None, id, req).await
+    }
+
+    pub async fn delete_company_employee(&self, id: Uuid) -> Result<()> {
+        let emp = self.get_company_employee(id).await?;
+        self.emp_repo.delete(id).await?;
+        let audit = AuditEvent::new("EMPLOYEE_DELETED", "Employee", emp.id.to_string(), "DELETE")
+            .with_details(format!("Deleted employee {} {}", emp.first_name, emp.last_name));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(())
+    }
+
+    pub async fn update_employee(
+        &self,
+        customer_id: Uuid,
+        id: Uuid,
+        req: UpdateEmployeeRequest,
+    ) -> Result<Employee> {
+        self.update_employee_for_scope(Some(customer_id), id, req)
+            .await
+    }
+
+    async fn update_employee_for_scope(
+        &self,
+        customer_id: Option<Uuid>,
+        id: Uuid,
+        req: UpdateEmployeeRequest,
+    ) -> Result<Employee> {
+        let mut emp = self.get_employee(id).await?;
+        if emp.customer_id != customer_id {
+            return Err(AppError::not_found("Employee", id.to_string()));
+        }
+        if let Some(first_name) = req.first_name {
+            let trimmed = first_name.trim();
+            if trimmed.is_empty() {
+                return Err(AppError::validation("Employee first_name cannot be empty"));
+            }
+            emp.first_name = trimmed.to_string();
+        }
+        if let Some(last_name) = req.last_name {
+            let trimmed = last_name.trim();
+            if trimmed.is_empty() {
+                return Err(AppError::validation("Employee last_name cannot be empty"));
+            }
+            emp.last_name = trimmed.to_string();
+        }
+        if let Some(job_title) = req.job_title {
+            let trimmed = job_title.trim();
+            if trimmed.is_empty() {
+                return Err(AppError::validation("Employee job_title cannot be empty"));
+            }
+            emp.job_title = trimmed.to_string();
+        }
+        if let Some(work_email) = req.work_email {
+            let normalized = work_email.trim().to_lowercase();
+            if normalized.is_empty() || !normalized.contains('@') {
+                return Err(AppError::validation("Invalid work_email"));
+            }
+            if normalized != emp.work_email
+                && self
+                    .emp_repo
+                    .find_by_work_email(customer_id, &normalized)
+                    .await?
+                    .is_some()
+            {
+                return Err(AppError::conflict(format!(
+                    "Employee work email '{normalized}' already exists"
+                )));
+            }
+            emp.work_email = normalized;
+        }
+        if req.work_phone.is_some() {
+            emp.work_phone = req.work_phone;
+        }
+        if req.user_id.is_some() {
+            emp.user_id = req.user_id;
+        }
+        if let Some(dept_id) = req.department_id {
+            let dept = self.get_department(dept_id).await?;
+            if dept.customer_id != customer_id {
+                return Err(AppError::validation(
+                    "Employee department must belong to the same company or customer scope",
+                ));
+            }
+            emp.department_id = Some(dept_id);
+        }
+        if req.manager_id.is_some() {
+            emp.manager_id = req.manager_id;
+        }
+        if let Some(employment_type) = req.employment_type {
+            emp.employment_type = employment_type;
+        }
+        if let Some(employment_status) = req.employment_status {
+            emp.employment_status = employment_status;
+        }
+        if let Some(termination_date) = req.termination_date {
+            if termination_date.trim().is_empty() {
+                emp.termination_date = None;
+            } else {
+                let parsed = NaiveDate::parse_from_str(&termination_date, "%Y-%m-%d").map_err(
+                    |_| AppError::validation("Invalid termination_date format (expected YYYY-MM-DD)"),
+                )?;
+                emp.termination_date = Some(parsed);
+            }
+        }
+        emp.updated_at = Utc::now();
+        self.emp_repo.update(&emp).await?;
+
+        let audit = AuditEvent::new("EMPLOYEE_UPDATED", "Employee", emp.id.to_string(), "UPDATE")
+            .with_details(format!(
+                "Updated employee record for {} {}",
+                emp.first_name, emp.last_name
+            ));
+        let audit = match customer_id {
+            Some(cid) => audit.with_customer(cid),
+            None => audit,
+        };
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(emp)
     }
 }

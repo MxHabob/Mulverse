@@ -258,6 +258,10 @@ async fn main() {
         storage_service,
         release_api_token: config.release_api_token,
         public_base_url: config.public_base_url,
+        google_client_id: config.google_client_id,
+        google_client_secret: config.google_client_secret,
+        google_redirect_uri: config.google_redirect_uri,
+        auth_challenge_secret: config.auth_challenge_secret,
     };
 
     let app = http::routes::build_router(app_state);

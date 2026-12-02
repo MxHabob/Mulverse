@@ -9,14 +9,18 @@ use crate::application::rbac::{
     AssignMemberRoleRequest, CreateRoleRequest, InviteMemberRequest, InviteMemberResponse,
     UpdateRoleRequest,
 };
+use crate::application::users::CreateUserRequest;
 use crate::domain::rbac::{CustomerMembership, Permission, Role};
-use crate::error::Result;
+use crate::error::{AppError, Result};
 use crate::http::state::AppState;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct AcceptInvitationRequest {
     pub token: String,
     pub email: String,
+    pub first_name: Option<String>,
+    pub last_name: Option<String>,
+    pub password: Option<String>,
 }
 
 #[utoipa::path(
@@ -299,7 +303,60 @@ pub async fn accept_invitation(
     State(state): State<AppState>,
     Json(req): Json<AcceptInvitationRequest>,
 ) -> Result<impl IntoResponse> {
-    let user = state.user_service.get_user_by_email(&req.email).await?;
+    let inv = state
+        .rbac_service
+        .validate_invitation(&req.token, &req.email)
+        .await?;
+
+    let user = match state.user_service.find_user_by_email(&inv.email).await? {
+        Some(existing) => existing,
+        None => {
+            let password = req
+                .password
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| value.len() >= 8)
+                .ok_or_else(|| {
+                    AppError::validation(
+                        "A password of at least 8 characters is required to activate your account",
+                    )
+                })?;
+            let fallback_name = inv
+                .email
+                .split('@')
+                .next()
+                .filter(|part| !part.is_empty())
+                .unwrap_or("Member");
+            let first_name = req
+                .first_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .unwrap_or(fallback_name)
+                .to_string();
+            let last_name = req
+                .last_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .unwrap_or("User")
+                .to_string();
+
+            state
+                .user_service
+                .create_user(CreateUserRequest {
+                    email: inv.email.clone(),
+                    password: Some(password.to_string()),
+                    first_name,
+                    last_name,
+                    phone_number: None,
+                    locale: None,
+                    timezone: None,
+                })
+                .await?
+        }
+    };
+
     let member = state
         .rbac_service
         .accept_invitation(&req.token, user.id, &user.email)

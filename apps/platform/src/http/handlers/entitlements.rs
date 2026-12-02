@@ -208,3 +208,24 @@ pub async fn update_limit(
     let limit = state.entitlement_service.update_limit(id, req).await?;
     Ok(Json(limit))
 }
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/limits/{id}",
+    tag = "entitlements",
+    params(
+        ("id" = Uuid, Path, description = "Limit ID")
+    ),
+    responses(
+        (status = 204, description = "Limit deleted"),
+        (status = 404, description = "Limit not found"),
+        (status = 409, description = "Limit is assigned to existing licenses or plans")
+    )
+)]
+pub async fn delete_limit(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    state.entitlement_service.delete_limit(id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}

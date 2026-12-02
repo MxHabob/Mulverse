@@ -33,7 +33,25 @@ pub fn build_router(state: AppState) -> Router {
             get(public::public_download_update_artifact),
         )
         .route("/auth/login", post(users::login_user))
-        .route("/auth/me", get(users::get_current_user))
+        .route("/auth/logout", post(users::logout_user))
+        .route(
+            "/auth/me",
+            get(users::get_current_user).put(users::update_current_user),
+        )
+        .route("/auth/sessions", get(users::list_my_sessions))
+        .route(
+            "/auth/sessions/{id}",
+            axum::routing::delete(users::revoke_my_session),
+        )
+        .route("/auth/mfa/setup", post(users::setup_mfa))
+        .route("/auth/mfa/verify", post(users::verify_mfa_setup))
+        .route("/auth/mfa/disable", post(users::disable_mfa))
+        .route("/auth/mfa/challenge", post(users::verify_mfa_challenge))
+        .route("/auth/oauth/google", get(users::google_oauth_url))
+        .route(
+            "/auth/oauth/google/callback",
+            post(users::google_oauth_callback),
+        )
         .route("/auth/invitations/accept", post(rbac::accept_invitation));
 
     let admin_routes = Router::new()
@@ -47,8 +65,16 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/permissions", get(rbac::list_permissions))
         .route(
+            "/organization/overview",
+            get(company::get_organization_overview),
+        )
+        .route(
             "/company/departments",
             get(company::list_departments).post(company::create_department),
+        )
+        .route(
+            "/company/departments/{id}",
+            put(company::update_department).delete(company::delete_department),
         )
         .route(
             "/company/departments/{id}/resources",
@@ -59,8 +85,18 @@ pub fn build_router(state: AppState) -> Router {
             get(company::list_employees).post(company::create_employee),
         )
         .route(
+            "/company/employees/{id}",
+            get(company::get_employee)
+                .put(company::update_employee)
+                .delete(company::delete_employee),
+        )
+        .route(
             "/company/roles",
             get(company::list_roles).post(company::create_role),
+        )
+        .route(
+            "/company/roles/{id}",
+            put(company::update_role).delete(company::delete_role),
         )
         .route("/trials", get(trials::list_trial_devices))
         .route("/trials/{id}/revoke", post(trials::revoke_trial_device))
@@ -120,6 +156,10 @@ pub fn build_router(state: AppState) -> Router {
             get(application_keys::list_keys_by_application).post(application_keys::generate_key),
         )
         .route(
+            "/applications/{application_id}/keys/batch",
+            post(application_keys::generate_keys_batch),
+        )
+        .route(
             "/applications/{application_id}/channels",
             get(releases::list_channels).post(releases::create_channel),
         )
@@ -152,7 +192,9 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(
             "/limits/{id}",
-            get(entitlements::get_limit).put(entitlements::update_limit),
+            get(entitlements::get_limit)
+                .put(entitlements::update_limit)
+                .delete(entitlements::delete_limit),
         )
         // Keys
         .route(
@@ -184,6 +226,7 @@ pub fn build_router(state: AppState) -> Router {
             get(orbis::list_api_keys).post(orbis::issue_api_key),
         )
         .route("/orbis-api-keys/{id}/revoke", post(orbis::revoke_api_key))
+        .route("/deployments", get(deployments::list_all))
         .route(
             "/deployments/{id}",
             get(deployments::get).put(deployments::update),
@@ -201,12 +244,16 @@ pub fn build_router(state: AppState) -> Router {
             get(employees::list_departments).post(employees::create_department),
         )
         .route(
+            "/customers/{customer_id}/departments/{dept_id}",
+            put(employees::update_department),
+        )
+        .route(
             "/customers/{id}/employees",
             get(employees::list_employees).post(employees::create_employee),
         )
         .route(
             "/customers/{customer_id}/employees/{emp_id}",
-            get(employees::get_employee),
+            get(employees::get_employee).put(employees::update_employee),
         )
         .route(
             "/customers/{id}/roles",
@@ -249,10 +296,15 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/licenses/{id}/revoke", post(licenses::revoke_license))
         .route("/licenses/{id}/suspend", post(licenses::suspend_license))
+        .route("/licenses/{id}/reactivate", post(licenses::reactivate_license))
         .route("/licenses/{id}/renew", post(licenses::renew_license))
         .route(
             "/licenses/{id}/activations",
             get(activations::list_activations_by_license),
+        )
+        .route(
+            "/activations/{id}/deactivate",
+            post(activations::deactivate_activation),
         )
         // Releases
         .route("/releases/{id}", get(releases::get_release))
@@ -272,7 +324,11 @@ pub fn build_router(state: AppState) -> Router {
             "/audit/applications/{application_id}",
             get(audit::list_application_audit),
         )
-        .route("/audit/customers/{customer_id}", get(audit::list_org_audit));
+        .route("/audit/customers/{customer_id}", get(audit::list_org_audit))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::http::middleware::auth::require_admin_auth,
+        ));
 
     let orbis_routes = Router::new()
         .route("/connection", get(orbis::connection))

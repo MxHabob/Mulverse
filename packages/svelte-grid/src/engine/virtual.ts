@@ -10,10 +10,49 @@ export function visibleWindow(
   if (itemSize <= 0 || total <= 0 || viewport < 0) {
     return { start: 0, end: 0, offset: 0, count: 0 };
   }
-  const rawStart = Math.floor(scroll / itemSize);
+  const maxScroll = Math.max(0, total * itemSize - viewport);
+  const rawStart = Math.min(
+    total - 1,
+    Math.floor(Math.max(0, Math.min(scroll, maxScroll)) / itemSize),
+  );
   const visible = Math.ceil(viewport / itemSize) + 1;
   const start = Math.max(0, rawStart - overscan);
   const end = Math.min(total, rawStart + visible + overscan);
+  return {
+    start,
+    end,
+    offset: start * itemSize,
+    count: Math.max(0, end - start),
+  };
+}
+
+/**
+ * Compute a stepped virtual row window with hysteresis so normal scrolling
+ * keeps existing DOM rows mounted across multiple scroll steps while preserving
+ * a full overscan buffer above and below the viewport.
+ */
+export function steppedVisibleWindow(
+  scroll: number,
+  viewport: number,
+  itemSize: number,
+  total: number,
+  overscan = 12,
+  step = 6,
+): VirtualWindow {
+  if (itemSize <= 0 || total <= 0 || viewport < 0) {
+    return { start: 0, end: 0, offset: 0, count: 0 };
+  }
+  const safeOverscan = Math.max(0, Math.floor(overscan));
+  const safeStep = Math.max(1, Math.min(safeOverscan || 1, Math.floor(step)));
+  const maxScroll = Math.max(0, total * itemSize - viewport);
+  const rawStart = Math.min(
+    total - 1,
+    Math.floor(Math.max(0, Math.min(scroll, maxScroll)) / itemSize),
+  );
+  const visible = Math.ceil(viewport / itemSize) + 1;
+  const anchorStart = Math.floor(rawStart / safeStep) * safeStep;
+  const start = Math.max(0, anchorStart - safeOverscan);
+  const end = Math.min(total, anchorStart + visible + safeStep + safeOverscan);
   return {
     start,
     end,
@@ -73,4 +112,61 @@ export function indexFromOffset(
 ): number {
   if (itemSize <= 0 || total <= 0) return 0;
   return Math.min(total - 1, Math.max(0, Math.floor(scroll / itemSize)));
+}
+
+export function scrollForColumn({
+  columnStart,
+  columnWidth,
+  viewportWidth,
+  frozenWidth,
+  scrollLeft,
+  rtl,
+}: {
+  columnStart: number;
+  columnWidth: number;
+  viewportWidth: number;
+  frozenWidth: number;
+  scrollLeft: number;
+  rtl: boolean;
+}): number {
+  const scrolled = Math.abs(scrollLeft);
+  const columnEnd = columnStart + columnWidth;
+  const viewportEnd = scrolled + viewportWidth;
+  if (columnStart >= scrolled + frozenWidth && columnEnd <= viewportEnd)
+    return scrollLeft;
+
+  const next =
+    columnStart < scrolled + frozenWidth ||
+    columnWidth > viewportWidth - frozenWidth
+      ? columnStart - frozenWidth
+      : columnEnd - viewportWidth;
+  return Math.max(0, next) * (rtl ? -1 : 1);
+}
+
+/** Keep the largest leading set of pinned columns that leaves room to scroll. */
+export function countFrozenColumns(
+  widths: readonly number[],
+  viewport: number,
+): number {
+  let remaining = viewport - 96;
+  let count = 0;
+  for (const width of widths) {
+    if (width > remaining) break;
+    remaining -= width;
+    count++;
+  }
+  return count;
+}
+
+/** Scale row overscan with viewport height while preserving a smooth minimum buffer. */
+export function resolveRowOverscan(
+  viewportHeight: number,
+  itemSize: number,
+  minOverscan = 8,
+): number {
+  if (itemSize <= 0 || viewportHeight <= 0) return minOverscan;
+  return Math.min(
+    24,
+    Math.max(minOverscan, Math.ceil(viewportHeight / itemSize)),
+  );
 }

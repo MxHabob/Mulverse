@@ -339,6 +339,7 @@ export const applicationKeyFormSchema = z.object({
   plan_id: z.string(),
   validity_days: z.number().int().min(1, 'Key validity must be at least one day').max(3650, 'Key validity cannot exceed 3650 days').optional(),
   license_validity_days: z.number().int().min(1, 'License validity must be at least one day').max(36500, 'License validity cannot exceed 36500 days').optional(),
+  quantity: z.number().int().min(1, 'Quantity must be at least 1').max(500, 'Cannot generate more than 500 keys at once').optional(),
   expires_at: z.string(),
 }).superRefine((values, context) => {
   if (values.mode === 'create' && values.key_type === 'customer_bound' && !values.issued_to_customer_id) {

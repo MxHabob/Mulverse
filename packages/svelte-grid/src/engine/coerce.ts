@@ -1,11 +1,11 @@
-import type { ColumnValidateResult, GridRow, AqarDeskColumnDef } from "../types";
+import type { ColumnValidateResult, GridRow, OrbisColumnDef } from "../types";
 
 const TRUE_SET = new Set(["true", "1", "yes", "y", "نعم", "صح"]);
 const FALSE_SET = new Set(["false", "0", "no", "n", "لا"]);
 
 export function coerceValue(
   raw: unknown,
-  col: AqarDeskColumnDef,
+  col: OrbisColumnDef,
   row: GridRow = {},
 ): ColumnValidateResult {
   let value = raw;
@@ -17,7 +17,7 @@ export function coerceValue(
       return { ok: false, value: raw, message: result };
     if (typeof result === "object") {
       if (!result.ok) return result;
-      if (result.value !== undefined) value = result.value;
+      if (result.value !== undefined) return result;
     }
   }
 
@@ -80,7 +80,7 @@ export function coerceValue(
   }
 }
 
-function inferType(col: AqarDeskColumnDef): NonNullable<AqarDeskColumnDef["type"]> {
+function inferType(col: OrbisColumnDef): NonNullable<OrbisColumnDef["type"]> {
   const editor = typeof col.editor === "string" ? col.editor : "";
   if (editor === "checkbox") return "boolean";
   if (editor === "number") return "number";

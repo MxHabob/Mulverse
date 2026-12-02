@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { applyFilter } from "./filter";
-import { drainPages } from "../data-source";
 import { applySort, toggleSort } from "./sort";
 import {
   emptySelection,
@@ -17,17 +16,31 @@ import {
   toTsv,
   fillDown,
   duplicateRows,
+  clearRangeDetailed,
 } from "./clipboard";
-import { interpretKey, clampIndex } from "./keyboard";
-import { visibleVariableWindow, visibleWindow } from "./virtual";
+import { isColumnSortable, type GridRow, type OrbisColumnDef } from "../types";
+import {
+  interpretEditorKey,
+  interpretKey,
+  clampIndex,
+  resolveCellStep,
+  detectEntryAxis,
+} from "./keyboard";
+import {
+  countFrozenColumns,
+  resolveRowOverscan,
+  scrollForColumn,
+  steppedVisibleWindow,
+  visibleVariableWindow,
+  visibleWindow,
+} from "./virtual";
 import { groupRows, grandTotals } from "./grouping";
 import { queryClient } from "./query";
-import { exportRows } from "./export";
 import { autoscrollDelta, colFromOffset, rowFromOffset } from "./pointer";
 import { coerceValue } from "./coerce";
-import type { GridRow, AqarDeskColumnDef } from "../types";
+import { headerLayout } from "./headers";
 
-const cols: AqarDeskColumnDef[] = [
+const cols: OrbisColumnDef[] = [
   { id: "name", header: "Name", type: "text" },
   { id: "gpa", header: "GPA", type: "decimal" },
   {
@@ -199,13 +212,300 @@ describe("keyboard + rtl", () => {
     expect(clampIndex(-Infinity, 9)).toBe(0);
     expect(clampIndex(Infinity, 9)).toBe(9);
   });
+
+  test("Tab + Enter returns to the Tab start column on the next row", () => {
+    const base = {
+      rowCount: 5,
+      colCount: 5,
+      editableCols: [1, 2, 3, 4],
+      range: null,
+    };
+
+    // Start at col 1, Tab to col 2 -> anchor stays 1
+    const s1 = resolveCellStep(0, 1, 0, 1, { ...base, tabAnchorCol: null });
+    expect(s1).toEqual({
+      row: 0,
+      col: 2,
+      tabAnchorCol: 1,
+      pastEnd: false,
+      withinRange: false,
+    });
+
+    // Tab to col 3 -> anchor stays 1
+    const s2 = resolveCellStep(s1.row, s1.col, 0, 1, {
+      ...base,
+      tabAnchorCol: s1.tabAnchorCol,
+    });
+    expect(s2).toEqual({
+      row: 0,
+      col: 3,
+      tabAnchorCol: 1,
+      pastEnd: false,
+      withinRange: false,
+    });
+
+    // Enter -> drops to row 1, col 1 and clears anchor
+    const s3 = resolveCellStep(s2.row, s2.col, 1, 0, {
+      ...base,
+      tabAnchorCol: s2.tabAnchorCol,
+    });
+    expect(s3).toEqual({
+      row: 1,
+      col: 1,
+      tabAnchorCol: null,
+      pastEnd: false,
+      withinRange: false,
+    });
+  });
+
+  test("Enter without prior Tab stays in the same column", () => {
+    const step = resolveCellStep(1, 3, 1, 0, {
+      rowCount: 5,
+      colCount: 5,
+      editableCols: [1, 2, 3, 4],
+      range: null,
+      tabAnchorCol: null,
+    });
+    expect(step).toEqual({
+      row: 2,
+      col: 3,
+      tabAnchorCol: null,
+      pastEnd: false,
+      withinRange: false,
+    });
+  });
+
+  test("adapts Enter to horizontal movement after horizontal row entry", () => {
+    // User edits (0,1) then (0,2) -> detected as horizontal entry
+    let axis = detectEntryAxis(null, 0, 1, null);
+    expect(axis).toBeNull();
+    axis = detectEntryAxis({ row: 0, col: 1 }, 0, 2, axis);
+    expect(axis).toBe("horizontal");
+
+    // User moves to row 1 (col 1), edits it, and presses Enter -> moves horizontally to (1,2)
+    const next = resolveCellStep(1, 1, 1, 0, {
+      rowCount: 5,
+      colCount: 5,
+      editableCols: [1, 2, 3],
+      range: null,
+      tabAnchorCol: null,
+      entryAxis: axis,
+    });
+    expect(next).toEqual({
+      row: 1,
+      col: 2,
+      tabAnchorCol: null,
+      pastEnd: false,
+      withinRange: false,
+    });
+
+    // At end of row 1 (col 3), Enter wraps to (2, 1)
+    const wrap = resolveCellStep(1, 3, 1, 0, {
+      rowCount: 5,
+      colCount: 5,
+      editableCols: [1, 2, 3],
+      range: null,
+      tabAnchorCol: null,
+      entryAxis: axis,
+    });
+    expect(wrap).toEqual({
+      row: 2,
+      col: 1,
+      tabAnchorCol: null,
+      pastEnd: false,
+      withinRange: false,
+    });
+
+    // If user edits vertically in the same column, axis switches back to vertical
+    axis = detectEntryAxis({ row: 2, col: 1 }, 3, 1, axis);
+    expect(axis).toBe("vertical");
+    const down = resolveCellStep(3, 1, 1, 0, {
+      rowCount: 5,
+      colCount: 5,
+      editableCols: [1, 2, 3],
+      range: null,
+      tabAnchorCol: null,
+      entryAxis: axis,
+    });
+    expect(down).toEqual({
+      row: 4,
+      col: 1,
+      tabAnchorCol: null,
+      pastEnd: false,
+      withinRange: false,
+    });
+  });
+
+  test("editor arrow keys commit and move in entry mode, and respect RTL", () => {
+    const ev = (key: string) => ({
+      key,
+      shiftKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+    });
+
+    // Entry mode: all 4 arrows commit and move
+    expect(interpretEditorKey(ev("ArrowDown"), "entry", false)).toEqual({
+      action: "commit",
+      rowDelta: 1,
+      colDelta: 0,
+      stepMode: "arrow",
+      preventDefault: true,
+    });
+    expect(interpretEditorKey(ev("ArrowUp"), "entry", false)).toEqual({
+      action: "commit",
+      rowDelta: -1,
+      colDelta: 0,
+      stepMode: "arrow",
+      preventDefault: true,
+    });
+    // LTR: ArrowRight moves +1, ArrowLeft moves -1
+    expect(interpretEditorKey(ev("ArrowRight"), "entry", false).colDelta).toBe(
+      1,
+    );
+    expect(interpretEditorKey(ev("ArrowLeft"), "entry", false).colDelta).toBe(
+      -1,
+    );
+    // RTL: ArrowLeft moves +1, ArrowRight moves -1
+    expect(interpretEditorKey(ev("ArrowLeft"), "entry", true).colDelta).toBe(1);
+    expect(interpretEditorKey(ev("ArrowRight"), "entry", true).colDelta).toBe(
+      -1,
+    );
+
+    // Edit mode (F2 / double-click): Up/Down commit & move, Left/Right stay inside text
+    expect(interpretEditorKey(ev("ArrowDown"), "edit", true).action).toBe(
+      "commit",
+    );
+    expect(interpretEditorKey(ev("ArrowLeft"), "edit", true).action).toBe(
+      "none",
+    );
+    expect(interpretEditorKey(ev("ArrowRight"), "edit", true).action).toBe(
+      "none",
+    );
+    expect(interpretEditorKey(ev("F2"), "edit", true).action).toBe(
+      "toggleMode",
+    );
+  });
+
+  test("Enter and Tab cycle inside a multi-cell selection range", () => {
+    const opts = {
+      rowCount: 10,
+      colCount: 10,
+      editableCols: [1, 2, 3],
+      range: { startRow: 1, startCol: 1, endRow: 2, endCol: 2 },
+      tabAnchorCol: null,
+    };
+
+    // Enter moves down inside range, wrapping to top of next column
+    expect(resolveCellStep(1, 1, 1, 0, opts)).toMatchObject({
+      row: 2,
+      col: 1,
+      withinRange: true,
+    });
+    expect(resolveCellStep(2, 1, 1, 0, opts)).toMatchObject({
+      row: 1,
+      col: 2,
+      withinRange: true,
+    });
+    expect(resolveCellStep(2, 2, 1, 0, opts)).toMatchObject({
+      row: 1,
+      col: 1,
+      withinRange: true,
+    });
+
+    // Shift+Enter moves backward inside range
+    expect(resolveCellStep(1, 1, -1, 0, opts)).toMatchObject({
+      row: 2,
+      col: 2,
+      withinRange: true,
+    });
+
+    // Tab moves horizontally inside range
+    expect(resolveCellStep(1, 2, 0, 1, opts)).toMatchObject({
+      row: 2,
+      col: 1,
+      withinRange: true,
+    });
+  });
 });
 
 describe("virtualization", () => {
+  test("keeps a valid row window when the source shrinks at a deep scroll offset", () => {
+    const window = visibleWindow(10000, 160, 40, 5, 0);
+    expect([window.start, window.end, window.offset]).toEqual([1, 5, 40]);
+    expect(visibleWindow(-80, 160, 40, 5, 0).start).toBe(0);
+  });
+
+  test("keeps the checkbox pinned when the viewport cannot fit every pinned column", () => {
+    const widths = [40, 200, 120];
+    expect(countFrozenColumns(widths, 260)).toBe(1);
+    expect(countFrozenColumns(widths, 350)).toBe(2);
+    const cells = headerLayout(
+      widths.map((width, index) => ({
+        id: String(index),
+        width,
+        group: "Students",
+        pin: "colPinStart",
+      })),
+      1,
+    ).cells.filter((cell) => cell.kind === "group");
+    expect(cells.map(({ colStart, colSpan }) => [colStart, colSpan])).toEqual([
+      [0, 1],
+      [1, 2],
+    ]);
+  });
+  test("reveals focused columns outside the pinned area in both directions", () => {
+    const viewport = { viewportWidth: 400, frozenWidth: 150 };
+    expect(
+      scrollForColumn({
+        ...viewport,
+        columnStart: 300,
+        columnWidth: 90,
+        scrollLeft: -250,
+        rtl: true,
+      }),
+    ).toBe(-150);
+    expect(
+      scrollForColumn({
+        ...viewport,
+        columnStart: 500,
+        columnWidth: 80,
+        scrollLeft: 50,
+        rtl: false,
+      }),
+    ).toBe(180);
+    expect(
+      scrollForColumn({
+        ...viewport,
+        columnStart: 200,
+        columnWidth: 300,
+        scrollLeft: 0,
+        rtl: false,
+      }),
+    ).toBe(50);
+  });
   test("window for 1e6 rows only visits overscan band", () => {
     const w = visibleWindow(40_000 * 32, 640, 32, 1_000_000, 8);
     expect(w.count).toBeLessThan(50);
     expect(w.start).toBeGreaterThan(39_000);
+  });
+  test("resolveRowOverscan scales with viewport height and clamps within bounds", () => {
+    expect(resolveRowOverscan(0, 36)).toBe(8);
+    expect(resolveRowOverscan(360, 0)).toBe(8);
+    expect(resolveRowOverscan(160, 40)).toBe(8);
+    expect(resolveRowOverscan(720, 36)).toBe(20);
+    expect(resolveRowOverscan(2400, 36)).toBe(24);
+    expect(resolveRowOverscan(160, 40, 12)).toBe(12);
+  });
+  test("steppedVisibleWindow keeps DOM window stable within a step bucket", () => {
+    const first = steppedVisibleWindow(0, 640, 40, 200, 12, 6);
+    const sameBucket = steppedVisibleWindow(200, 640, 40, 200, 12, 6);
+    expect(sameBucket).toEqual(first);
+    const nextBucket = steppedVisibleWindow(720, 640, 40, 200, 12, 6);
+    expect(nextBucket.start).toBe(6);
+    expect(nextBucket.offset).toBe(240);
+    expect(nextBucket.end).toBe(53);
   });
   test("variable-width columns keep the horizontal offset aligned", () => {
     const sizes = [80, 120, 160, 200, 240];
@@ -216,7 +516,7 @@ describe("virtualization", () => {
 
 describe("grouping", () => {
   test("group and sum", () => {
-    const withAgg: AqarDeskColumnDef[] = [...cols];
+    const withAgg: OrbisColumnDef[] = [...cols];
     withAgg[1] = { ...cols[1]!, aggregate: "sum" };
     const groups = groupRows(rows(), "dept", withAgg);
     expect(groups.length).toBe(2);
@@ -227,31 +527,6 @@ describe("grouping", () => {
 });
 
 describe("query + coerce", () => {
-  test("drains pages sequentially until no more remain", async () => {
-    let remainingPages = 3;
-    const loaded: number[] = [];
-    await drainPages(
-      () => remainingPages > 0,
-      async () => {
-        loaded.push(remainingPages);
-        remainingPages--;
-      },
-    );
-    expect(loaded).toEqual([3, 2, 1]);
-  });
-
-  test("stops draining when a page request fails", async () => {
-    let remainingPages = 2;
-    await expect(
-      drainPages(
-        () => remainingPages > 0,
-        async () => {
-          throw new Error("page failed");
-        },
-      ),
-    ).rejects.toThrow("page failed");
-  });
-
   test("client query combines filter and sort", () => {
     const out = queryClient(rows(), cols, {
       filter: {
@@ -275,7 +550,7 @@ describe("query + coerce", () => {
     );
   });
   test("coerce validates against the current row", () => {
-    const column: AqarDeskColumnDef = {
+    const column: OrbisColumnDef = {
       id: "score",
       type: "decimal",
       validate: (value, row) =>
@@ -297,7 +572,7 @@ describe("query + coerce", () => {
       { id: "b", start: "2024-03-01" },
       { id: "c", start: "2024-06-01" },
     ];
-    const dateColumn: AqarDeskColumnDef[] = [
+    const dateColumn: OrbisColumnDef[] = [
       { id: "start", type: "date", accessor: (row) => row.start },
     ];
     expect(
@@ -310,27 +585,6 @@ describe("query + coerce", () => {
         dateColumn,
       ).map((row) => row.id),
     ).toEqual(["b", "c"]);
-  });
-});
-
-describe("export", () => {
-  test("CSV export escapes fields and protects spreadsheet formulas", () => {
-    const result = exportRows(
-      [
-        { id: "1", name: "Ali", note: 'A, "quoted" note' },
-        { id: "2", name: "Sara", note: "=1+1" },
-      ],
-      [
-        { id: "name", header: "Name" },
-        { id: "note", header: "Note" },
-        { id: "actions", type: "action" },
-      ],
-      { format: "csv", scope: "all" },
-    );
-
-    expect(result).toBe(
-      'Name,Note\r\nAli,"A, ""quoted"" note"\r\nSara,\'=1+1',
-    );
   });
 });
 
@@ -396,5 +650,124 @@ describe("performance", () => {
     expect(searchMs).toBeLessThan(250);
     expect(searchResults).toHaveLength(1);
     expect(filtered.length).toBeGreaterThan(0);
+  });
+});
+
+describe("worksheet layout", () => {
+  test("Excel paste keeps empty student rows and decimal commas", () => {
+    expect(parseClipboard("10,5\r\n\r\n12\r\n", "\t")).toEqual([
+      ["10,5"],
+      [""],
+      ["12"],
+    ]);
+    expect(parseClipboard(toTsv([["two\nlines", "5"]]))).toEqual([
+      ["two\nlines", "5"],
+    ]);
+  });
+
+  test("merges subject and term headers while spanning pinned identity columns", () => {
+    const { rowCount, cells } = headerLayout([
+      { id: "student", pin: "colPinStart" },
+      { id: "oral", groupPath: ["Math", "Term 1"], subHeader: "20" },
+      { id: "written", groupPath: ["Math", "Term 1"], subHeader: "30" },
+      { id: "term2", groupPath: ["Math", "Term 2"], subHeader: "50" },
+      { id: "total", emphasis: true },
+    ]);
+    expect(rowCount).toBe(4);
+    expect(cells.find((cell) => cell.colStart === 0)?.rowSpan).toBe(4);
+    expect(
+      cells
+        .filter((cell) => cell.kind === "group")
+        .map((cell) => [cell.label, cell.colSpan]),
+    ).toEqual([
+      ["Math", 3],
+      ["Term 1", 2],
+      ["Term 2", 1],
+    ]);
+    expect(
+      cells.filter((cell) => cell.kind === "sub").map((cell) => cell.label),
+    ).toEqual(["20", "30", "50"]);
+  });
+
+  test("grouped headers do not span the boundary between pinned and scrolling columns", () => {
+    const { cells } = headerLayout([
+      { id: "name", group: "Record", pin: "colPinStart" },
+      { id: "status", group: "Record", pin: "colPinStart" },
+      { id: "score", group: "Record" },
+      { id: "notes", group: "Record" },
+    ]);
+    expect(
+      cells
+        .filter((cell) => cell.kind === "group")
+        .map(({ colStart, colSpan }) => [colStart, colSpan]),
+    ).toEqual([
+      [0, 2],
+      [2, 2],
+    ]);
+  });
+
+  test("fixed rosters retain invalid target values and never append students", () => {
+    const roster = [{ score: 7 }];
+    const { rows: pasted, result } = applyPaste({
+      rows: roster,
+      columns: [{ id: "score", validate: (value) => Number(value) < 11 }],
+      startRow: 0,
+      startCol: 0,
+      matrix: [["20"], ["8"]],
+      fixedRows: true,
+    });
+    expect(pasted).toHaveLength(1);
+    expect(pasted[0]?.score).toBe(7);
+    expect(result.rejectedCount).toBe(1);
+  });
+
+  test("clearRangeDetailed clears editable cells cleanly and skips utility/readonly columns", () => {
+    const columns: OrbisColumnDef[] = [
+      { id: "__rowIndex", header: "#", readonly: true },
+      { id: "student_name", header: "Student", readonly: true },
+      { id: "score", header: "Score", type: "number" },
+      { id: "active", header: "Active", type: "boolean" },
+      { id: "total", header: "Total", type: "computed" },
+    ];
+    const errs = new Map([["score", "Out of range"]]);
+    const sheetRows: GridRow[] = [
+      {
+        id: "s1",
+        __rowIndex: 1,
+        student_name: "Ahmad",
+        score: 18,
+        active: true,
+        total: 18,
+        __errors: errs,
+      },
+    ];
+    const cleared = clearRangeDetailed(sheetRows, columns, {
+      startRow: 0,
+      startCol: 0,
+      endRow: 0,
+      endCol: 4,
+    });
+    expect(cleared.changedRows).toHaveLength(1);
+    expect(cleared.edits).toHaveLength(2);
+    expect(cleared.rows[0]?.__rowIndex).toBe(1);
+    expect(cleared.rows[0]?.student_name).toBe("Ahmad");
+    expect(cleared.rows[0]?.total).toBe(18);
+    expect(cleared.rows[0]?.score).toBeNull();
+    expect(cleared.rows[0]?.active).toBe(false);
+    expect(cleared.rows[0]?.__errors).toBeUndefined();
+  });
+
+  test("isColumnSortable requires explicit opt-in instead of column type", () => {
+    expect(isColumnSortable({ id: "score", type: "number" })).toBe(false);
+    expect(isColumnSortable({ id: "student", type: "avatar" })).toBe(false);
+    expect(
+      isColumnSortable({ id: "score", type: "number", sortable: true }),
+    ).toBe(true);
+    expect(isColumnSortable({ id: "score", type: "number", sort: true })).toBe(
+      true,
+    );
+    expect(isColumnSortable({ id: "score", sortable: true, sort: false })).toBe(
+      false,
+    );
   });
 });

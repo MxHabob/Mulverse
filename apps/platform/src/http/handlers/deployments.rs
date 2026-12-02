@@ -15,6 +15,22 @@ use crate::http::state::AppState;
 
 #[utoipa::path(
     get,
+    path = "/api/v1/admin/deployments",
+    operation_id = "list_all_deployments",
+    tag = "deployments",
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "All deployments across the organization", body = Vec<ApplicationDeployment>))
+)]
+pub async fn list_all(
+    auth: AuthUser,
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse> {
+    require_deployment_admin(&state, &auth).await?;
+    Ok(Json(state.deployment_service.list_all().await?))
+}
+
+#[utoipa::path(
+    get,
     path = "/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/deployments",
     tag = "deployments",
     params(

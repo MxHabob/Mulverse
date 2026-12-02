@@ -4,7 +4,9 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use uuid::Uuid;
 
-use crate::application::employees::{CreateDepartmentRequest, CreateEmployeeRequest};
+use crate::application::employees::{
+    CreateDepartmentRequest, CreateEmployeeRequest, UpdateDepartmentRequest, UpdateEmployeeRequest,
+};
 use crate::domain::employees::{Department, Employee};
 use crate::error::Result;
 use crate::http::state::AppState;
@@ -117,5 +119,57 @@ pub async fn get_employee(
     Path((_customer_id, emp_id)): Path<(Uuid, Uuid)>,
 ) -> Result<impl IntoResponse> {
     let emp = state.employee_service.get_employee(emp_id).await?;
+    Ok(Json(emp))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/customers/{customer_id}/departments/{dept_id}",
+    operation_id = "update_customer_department",
+    tag = "employees",
+    params(
+        ("customer_id" = Uuid, Path, description = "Customer ID"),
+        ("dept_id" = Uuid, Path, description = "Department ID")
+    ),
+    request_body = UpdateDepartmentRequest,
+    responses(
+        (status = 200, description = "Department updated", body = Department)
+    )
+)]
+pub async fn update_department(
+    State(state): State<AppState>,
+    Path((customer_id, dept_id)): Path<(Uuid, Uuid)>,
+    Json(req): Json<UpdateDepartmentRequest>,
+) -> Result<impl IntoResponse> {
+    let dept = state
+        .employee_service
+        .update_department(customer_id, dept_id, req)
+        .await?;
+    Ok(Json(dept))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/customers/{customer_id}/employees/{emp_id}",
+    operation_id = "update_customer_employee",
+    tag = "employees",
+    params(
+        ("customer_id" = Uuid, Path, description = "Customer ID"),
+        ("emp_id" = Uuid, Path, description = "Employee ID")
+    ),
+    request_body = UpdateEmployeeRequest,
+    responses(
+        (status = 200, description = "Employee updated", body = Employee)
+    )
+)]
+pub async fn update_employee(
+    State(state): State<AppState>,
+    Path((customer_id, emp_id)): Path<(Uuid, Uuid)>,
+    Json(req): Json<UpdateEmployeeRequest>,
+) -> Result<impl IntoResponse> {
+    let emp = state
+        .employee_service
+        .update_employee(customer_id, emp_id, req)
+        .await?;
     Ok(Json(emp))
 }
