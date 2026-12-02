@@ -4,13 +4,6 @@ import { page } from "$app/state";
 import { getApp, getText, starterCatalog } from "@mulverse/catalog";
 import type { App } from "@mulverse/catalog";
 import { Button } from "@mulverse/ui/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@mulverse/ui/components/ui/select";
 import { Info } from "@mulverse/ui/icons";
 import type { Component } from "svelte";
 import { onMount } from "svelte";
@@ -18,12 +11,14 @@ import {
   filterAndSortStoreApps,
   quickPickSlugs,
   type StoreSortKey,
+  type StoreTypeFilter,
 } from "#lib/catalog-helpers.js";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
-import AppCard from "#lib/features/catalog/app-card.svelte";
-import CategoryDock from "#lib/features/catalog/category-dock.svelte";
-import TypewriterSearch from "#lib/features/catalog/typewriter-search.svelte";
+import IndexCell from "#lib/features/catalog/index-cell.svelte";
+import IndexCommand, {
+  type CatalogViewMode,
+} from "#lib/features/catalog/index-command.svelte";
 import {
   getStoreDirection,
   getStoreLocale,
@@ -76,12 +71,14 @@ const typewriterSuggestions = [
   .map((slug) => getApp(slug))
   .filter((entry): entry is App => entry !== undefined);
 
-const pageSize = 18;
+const pageSize = 20;
 
 let locale = $state<StoreLocale>(getStoreLocale());
 let query = $state("");
 let selectedCategory = $state("");
+let typeFilter = $state<StoreTypeFilter>("all");
 let sortKey = $state<StoreSortKey>("featured");
+let viewMode = $state<CatalogViewMode>("grid");
 let renderedCount = $state(pageSize);
 let selectedSlug = $state<string | undefined>(undefined);
 let sheetOpen = $state(false);
@@ -96,6 +93,7 @@ const selectedApp = $derived(
 const filteredApps = $derived(
   filterAndSortStoreApps(apps, {
     categoryId: selectedCategory || undefined,
+    typeFilter,
     query,
     sort: sortKey,
     locale,
@@ -103,16 +101,13 @@ const filteredApps = $derived(
 );
 const visibleApps = $derived(filteredApps.slice(0, renderedCount));
 
-const sortItems = $derived<Array<{ value: StoreSortKey; label: string }>>([
-  { value: "featured", label: m.store_sort_featured({}, { locale }) },
-  { value: "price-asc", label: m.store_sort_price_asc({}, { locale }) },
-  { value: "name", label: m.store_sort_name({}, { locale }) },
-]);
-
-const sortLabel = $derived(
-  sortItems.find((item) => item.value === sortKey)?.label ??
-    sortItems[0]?.label ??
-    "",
+const useAsymmetricLead = $derived(
+  viewMode === "grid" &&
+    !query.trim() &&
+    !selectedCategory &&
+    typeFilter === "all" &&
+    sortKey === "featured" &&
+    visibleApps.length >= 5,
 );
 
 function localized(value: Parameters<typeof getText>[0]): string {
@@ -134,6 +129,15 @@ function syncFromUrl(searchParams: Pick<URLSearchParams, "get">): void {
     selectedCategory = categoryParam;
   }
 
+  const typeParam = searchParams.get("type")?.trim();
+  if (
+    typeParam === "all" ||
+    typeParam === "subscriptions" ||
+    typeParam === "api"
+  ) {
+    typeFilter = typeParam;
+  }
+
   const queryParam = searchParams.get("q");
   if (queryParam !== null) {
     query = queryParam;
@@ -149,7 +153,7 @@ function syncFromUrl(searchParams: Pick<URLSearchParams, "get">): void {
 }
 
 $effect(() => {
-  const nextFilterKey = `${selectedCategory}::${query.trim()}::${sortKey}`;
+  const nextFilterKey = `${selectedCategory}::${typeFilter}::${query.trim()}::${sortKey}`;
   if (previousFilterKey !== undefined && previousFilterKey !== nextFilterKey) {
     renderedCount = pageSize;
   }
@@ -228,6 +232,12 @@ function openCheckout(
 
 function selectCategory(categoryId: string, event?: MouseEvent): void {
   selectedCategory = categoryId;
+  // Keep Type Filter harmonized with explicit category clicks so users never hit an empty contradiction
+  if (categoryId === "api" && typeFilter === "subscriptions") {
+    typeFilter = "all";
+  } else if (categoryId && categoryId !== "api" && typeFilter === "api") {
+    typeFilter = "all";
+  }
   pulseMascot(360);
   const target = event?.currentTarget;
   if (target instanceof HTMLElement) {
@@ -236,6 +246,15 @@ function selectCategory(categoryId: string, event?: MouseEvent): void {
       inline: "center",
       block: "nearest",
     });
+  }
+}
+
+function selectTypeFilter(nextType: StoreTypeFilter): void {
+  typeFilter = nextType;
+  if (nextType === "api" && selectedCategory && selectedCategory !== "api") {
+    selectedCategory = "";
+  } else if (nextType === "subscriptions" && selectedCategory === "api") {
+    selectedCategory = "";
   }
 }
 
@@ -259,6 +278,7 @@ function updateInkOrigin(event: PointerEvent): void {
 function resetFilters(): void {
   query = "";
   selectedCategory = "";
+  typeFilter = "all";
   sortKey = "featured";
 }
 </script>
@@ -276,83 +296,73 @@ function resetFilters(): void {
 	<StoreHeader />
 
 	<main id="main-content" class="flex-1">
-		<!-- Search Stage -->
-		<section class="store-container pt-[calc(var(--store-header-height)+2.25rem)] pb-4 sm:pt-[calc(var(--store-header-height)+3rem)] sm:pb-6">
-			<TypewriterSearch
-				bind:value={query}
-				{locale}
-				suggestions={typewriterSuggestions}
-				paused={sheetOpen}
-				onSubmitQuery={submitSearch}
-			/>
-		</section>
+		<!-- Search-First Digital Index Command Header -->
+		<IndexCommand
+			bind:query
+			{selectedCategory}
+			{typeFilter}
+			{sortKey}
+			{viewMode}
+			{categories}
+			suggestions={typewriterSuggestions}
+			{locale}
+			paused={sheetOpen}
+			onSelectCategory={selectCategory}
+			onSelectTypeFilter={selectTypeFilter}
+			onSelectSort={(next) => (sortKey = next)}
+			onSelectViewMode={(next) => (viewMode = next)}
+			onResetFilters={resetFilters}
+			onSubmitQuery={submitSearch}
+		/>
 
-		<!-- Full Catalog with Fused Mulverse Realm Index -->
+		<!-- Seamless Architectural Hairline Index Matrix (Grid or Comparison List) -->
 		<section
 			id="store-apps"
-			class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pb-14 pt-2 sm:pt-4"
+			class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pb-16 pt-6 sm:pt-8"
 			aria-label={m.store_nav_apps({}, { locale })}
 		>
-			<CategoryDock
-				{categories}
-				{selectedCategory}
-				{locale}
-				onSelect={selectCategory}
-			>
-				{#snippet sortControl()}
-					<Select
-						type="single"
-						items={sortItems}
-						value={sortKey}
-						onValueChange={(nextValue) => {
-							if (
-								nextValue === "featured" ||
-								nextValue === "price-asc" ||
-								nextValue === "name"
-							) {
-								sortKey = nextValue;
-							}
-						}}
-					>
-						<SelectTrigger
-							aria-label={m.store_sort_label({}, { locale })}
-							class="!h-9 min-w-[8.75rem] cursor-pointer !rounded-xl !border-0 bg-[var(--store-surface-elevated)] px-3 text-xs font-medium shadow-none hover:bg-[var(--store-surface-hover)]"
-						>
-							<SelectValue placeholder={sortLabel}>
-								{sortLabel}
-							</SelectValue>
-						</SelectTrigger>
-						<SelectContent align="end">
-							{#each sortItems as item (item.value)}
-								<SelectItem value={item.value} label={item.label} />
-							{/each}
-						</SelectContent>
-					</Select>
-				{/snippet}
-			</CategoryDock>
-
 			{#if filteredApps.length > 0}
-				{#key selectedCategory}
-					<div class="store-grid-animate grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3 2xl:grid-cols-4">
-						{#each visibleApps as app (app.id)}
-							{@const category = categoryLookup.get(app.categoryId)}
-							<AppCard
-								{app}
-								categoryName={category ? localized(category.name) : app.categoryId}
-								categoryAccent={category?.accent ?? "#4f6ef7"}
-								{locale}
-								onOpen={openApp}
-							/>
-						{/each}
+				{#key `${selectedCategory}::${typeFilter}::${sortKey}::${viewMode}`}
+					<div class="overflow-hidden border-t border-[var(--store-hairline)]">
+						{#if viewMode === "list"}
+							<div class="store-grid-animate flex flex-col">
+								{#each visibleApps as app (app.id)}
+									{@const category = categoryLookup.get(app.categoryId)}
+									<IndexCell
+										{app}
+										categoryName={category ? localized(category.name) : app.categoryId}
+										categoryAccent={category?.accent ?? "#4f6ef7"}
+										{locale}
+										mode="list"
+										onOpen={openApp}
+									/>
+								{/each}
+							</div>
+						{:else}
+							<div class="store-grid-animate -me-px grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6">
+								{#each visibleApps as app, idx (app.id)}
+									{@const category = categoryLookup.get(app.categoryId)}
+									<IndexCell
+										{app}
+										categoryName={category ? localized(category.name) : app.categoryId}
+										categoryAccent={category?.accent ?? "#4f6ef7"}
+										{locale}
+										mode="grid"
+										featured={useAsymmetricLead && idx < 2}
+										onOpen={openApp}
+									/>
+								{/each}
+							</div>
+						{/if}
 					</div>
 				{/key}
 
 				{#if visibleApps.length < filteredApps.length}
-					<div class="mt-9 flex flex-wrap items-center justify-center gap-2 text-center">
+					<div class="mt-10 flex flex-wrap items-center justify-center gap-2.5 text-center">
 						<Button
 							variant="secondary"
 							onpointerenter={updateInkOrigin}
-							class="mulverse-ink-pill h-10 cursor-pointer rounded-full border-0 bg-[var(--store-surface-elevated)] px-6 text-xs font-medium text-foreground shadow-none"
+							class="mulverse-ink-pill h-10 cursor-pointer rounded-full border-0 bg-[var(--store-surface-elevated)] px-7 text-xs font-medium text-foreground shadow-none"
 							onclick={() => {
 								renderedCount = Math.min(
 									renderedCount + pageSize,
@@ -374,9 +384,7 @@ function resetFilters(): void {
 					</div>
 				{/if}
 			{:else}
-				<div
-					class="mx-auto max-w-xl rounded-2xl bg-[var(--store-surface-elevated)] px-6 py-10 text-center"
-				>
+				<div class="mx-auto max-w-xl border-y border-[var(--store-hairline)] px-4 py-12 text-center">
 					<h2 class="text-lg font-semibold text-foreground">
 						{m.store_no_results_title({}, { locale })}
 					</h2>
@@ -384,11 +392,11 @@ function resetFilters(): void {
 						{m.store_no_results_description({}, { locale })}
 					</p>
 
-					<div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+					<div class="mt-6 flex flex-wrap items-center justify-center gap-3">
 						{#each quickPicks.slice(0, 4) as app (app.id)}
 							<button
 								type="button"
-								class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--canvas)]/75 px-3 text-xs font-medium text-foreground/85 transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+								class="cursor-pointer border-b border-[var(--store-hairline-strong)] pb-0.5 text-xs font-medium text-foreground/80 transition-colors hover:border-foreground hover:text-foreground"
 								onclick={(event) => openApp(app, event.currentTarget)}
 							>
 								<span dir="auto">{localized(app.name)}</span>
@@ -396,10 +404,10 @@ function resetFilters(): void {
 						{/each}
 					</div>
 
-					<div class="mt-6">
+					<div class="mt-7">
 						<Button
 							variant="secondary"
-							class="h-9 cursor-pointer rounded-full border-0 px-5 text-xs font-medium shadow-none"
+							class="h-9 cursor-pointer rounded-full border-0 bg-[var(--store-surface-elevated)] px-5 text-xs font-medium shadow-none"
 							onclick={resetFilters}
 						>
 							{m.store_clear_filters({}, { locale })}
@@ -409,10 +417,8 @@ function resetFilters(): void {
 			{/if}
 
 			{#if starterCatalog.isDemo !== false}
-				<div
-					class="mt-10 flex items-start gap-2.5 rounded-2xl bg-[var(--store-surface-subtle)] px-4 py-3 text-xs text-muted-foreground sm:items-center"
-				>
-					<Info class="mt-0.5 size-4 shrink-0 text-primary sm:mt-0" aria-hidden="true" />
+				<div class="mt-12 flex items-start gap-2.5 border-t border-[var(--store-hairline)] pt-5 text-xs text-muted-foreground sm:items-center">
+					<Info class="mt-0.5 size-4 shrink-0 text-foreground/45 sm:mt-0" aria-hidden="true" />
 					<p class="leading-5">
 						<span class="font-semibold text-foreground">
 							{m.store_demo_badge({}, { locale })}:

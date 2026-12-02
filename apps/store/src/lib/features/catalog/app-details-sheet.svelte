@@ -166,8 +166,7 @@ function updateTabIndicator(): void {
   const containerRect = tabsWrapperEl.getBoundingClientRect();
   const btnRect = activeTab.getBoundingClientRect();
   const left = btnRect.left - containerRect.left;
-  const top = btnRect.top - containerRect.top;
-  tabIndicatorStyle = `transform:translate3d(${left}px,${top}px,0);width:${btnRect.width}px;height:${btnRect.height}px;`;
+  tabIndicatorStyle = `transform:translate3d(${left}px,0,0);width:${btnRect.width}px;`;
   tabIndicatorReady = true;
 }
 
@@ -448,13 +447,16 @@ function originBadgeClasses(): string {
 						<aside class="col-span-5 flex min-h-0 flex-col bg-[var(--store-surface-elevated)] text-start">
 							<!-- Scrollable Identity & Terms Showcase -->
 							<div data-lenis-prevent class="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
-								<!-- Luminous Brand Showcase Banner (Transparent Mark, Zero Heavy Box) -->
-								<div class="relative overflow-hidden px-6 pb-5 pt-7">
-									<div
-										class="pointer-events-none absolute inset-0 opacity-65"
-										style={`background: radial-gradient(circle at 22% 24%, color-mix(in oklch, ${appAccent} 14%, transparent), transparent 65%);`}
+								<!-- Architectural Identity Showcase (Transparent Mark + Precision Corner Ticks, Zero Radial Glow) -->
+								<div class="relative overflow-hidden border-b border-[var(--store-hairline)] px-6 pb-5 pt-7">
+									<span
+										class="pointer-events-none absolute start-4 top-4 size-2.5 border-s border-t border-[var(--store-hairline-strong)]"
 										aria-hidden="true"
-									></div>
+									></span>
+									<span
+										class="pointer-events-none absolute end-4 top-4 size-2.5 border-e border-t border-[var(--store-hairline-strong)]"
+										aria-hidden="true"
+									></span>
 
 									<div class="relative z-[1] flex items-center justify-between gap-3">
 										<div bind:this={desktopLogoEl} class="grid place-items-center py-1">
@@ -462,10 +464,15 @@ function originBadgeClasses(): string {
 										</div>
 
 										<div class="flex flex-col items-end gap-1.5">
-											{#if category}
-												<span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--canvas)]/75 px-2.5 py-0.5 text-[11px] font-medium text-foreground/85">
+											{#if isApiCreditApp}
+												<span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[var(--store-api)]">
+													<CategoryIcon categoryId={app.categoryId} size={13} />
+													<span>{m.catalog_api_credits_tag({}, { locale })}</span>
+												</span>
+											{:else if category}
+												<span class="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-foreground/75">
 													<span style={`color:${category.accent}`} class="inline-flex items-center">
-														<CategoryIcon categoryId={category.id} size={12} />
+														<CategoryIcon categoryId={category.id} size={13} />
 													</span>
 													<span>{localized(category.name)}</span>
 												</span>
@@ -661,8 +668,8 @@ function originBadgeClasses(): string {
 
 					<!-- END COLUMN (DESKTOP) / MAIN BODY (MOBILE): Offers, Groups Tabs & API Credit Tiers -->
 					<div class={isMobileViewport ? "flex min-h-0 flex-1 flex-col" : "col-span-7 flex min-h-0 flex-col bg-[var(--store-surface-modal)]"}>
-						<!-- Sticky Offers / Group Tabs Header -->
-						<div class="shrink-0 bg-[var(--store-surface-modal)] px-5 pb-2.5 pt-4 sm:px-6 sm:pt-5">
+						<!-- Sticky Offers / Group Tabs Header (Count-Free Architectural Underline Language) -->
+						<div class="shrink-0 border-b border-[var(--store-hairline)] bg-[var(--store-surface-modal)] px-5 pb-3 pt-4 sm:px-6 sm:pt-5">
 							<div class="flex items-center justify-between gap-3 pe-10 sm:pe-12">
 								<div>
 									<h2 id="store-offers-heading" class="text-sm font-semibold text-foreground sm:text-base">
@@ -676,30 +683,22 @@ function originBadgeClasses(): string {
 										</p>
 									{/if}
 								</div>
-
-								{#if visibleOffers.length > 0}
-									<span class="store-nums shrink-0 text-xs font-medium text-muted-foreground">
-										{isApiCreditApp
-											? m.store_tiers_count({ count: visibleOffers.length }, { locale })
-											: m.store_plans_count({ count: visibleOffers.length }, { locale })}
-									</span>
-								{/if}
 							</div>
 
-							<!-- Group Tabs with Fluid Sliding Indicator -->
+							<!-- Group Tabs with Precision Gliding Underline (Zero counts, zero pill clutter) -->
 							{#if hasMultipleGroups}
 								<div
-									class="scrollbar-none -mx-1 mt-3 overflow-x-auto px-1 pb-0.5"
+									class="scrollbar-none -mx-1 mt-3 overflow-x-auto px-1"
 									role="tablist"
 									aria-label={m.store_offers_heading({}, { locale })}
 								>
 									<div
 										bind:this={tabsWrapperEl}
-										class="relative flex w-max items-center gap-1.5"
+										class="relative flex w-max items-center gap-4 pb-1.5"
 									>
 										{#if tabIndicatorReady}
 											<span
-												class="pointer-events-none absolute left-0 top-0 z-0 rounded-full bg-foreground transition-[transform,width,height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+												class="pointer-events-none absolute bottom-0 left-0 z-0 h-[2px] bg-foreground transition-[transform,width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
 												style={tabIndicatorStyle}
 												aria-hidden="true"
 											></span>
@@ -711,39 +710,31 @@ function originBadgeClasses(): string {
 											data-group-id="all"
 											aria-selected={selectedGroupId === "all"}
 											onclick={() => selectGroup("all")}
-											class={`relative z-[1] inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
+											class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-1 text-xs transition-colors ${
 												selectedGroupId === "all"
-													? tabIndicatorReady
-														? "bg-transparent text-background"
-														: "bg-foreground text-background"
-													: "bg-[var(--store-surface-elevated)] text-foreground/80 hover:text-foreground"
+													? "font-semibold text-foreground"
+													: "font-normal text-foreground/50 hover:text-foreground/85"
 											}`}
 										>
 											<span>{m.store_all_groups({}, { locale })}</span>
-											<span class="store-nums text-[10px] opacity-75">
-												{orderedOffers.length}
-											</span>
 										</button>
 
 										{#each offerGroups as group (group.id)}
-											{@const count = orderedOffers.filter((offer) => offer.groupId === group.id).length}
-											{#if count > 0}
+											{@const hasOffersInGroup = orderedOffers.some((offer) => offer.groupId === group.id)}
+											{#if hasOffersInGroup}
 												<button
 													type="button"
 													role="tab"
 													data-group-id={group.id}
 													aria-selected={selectedGroupId === group.id}
 													onclick={() => selectGroup(group.id)}
-													class={`relative z-[1] inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
+													class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-1 text-xs transition-colors ${
 														selectedGroupId === group.id
-															? tabIndicatorReady
-																? "bg-transparent text-background"
-																: "bg-foreground text-background"
-															: "bg-[var(--store-surface-elevated)] text-foreground/80 hover:text-foreground"
+															? "font-semibold text-foreground"
+															: "font-normal text-foreground/50 hover:text-foreground/85"
 													}`}
 												>
 													<span>{localized(group.label)}</span>
-													<span class="store-nums text-[10px] opacity-75">{count}</span>
 												</button>
 											{/if}
 										{/each}
@@ -779,10 +770,10 @@ function originBadgeClasses(): string {
 											role="radio"
 											aria-checked={isSelected}
 											onclick={() => selectOffer(offer.id)}
-											class={`relative flex cursor-pointer flex-col items-start justify-between gap-2.5 rounded-2xl p-3.5 text-start transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+											class={`relative flex cursor-pointer flex-col items-start justify-between gap-2.5 rounded-xl border p-3.5 text-start transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
 												isSelected
-													? "bg-[color-mix(in_srgb,var(--store-surface-elevated)_90%,var(--primary)_10%)] ring-1.5 ring-primary/65"
-													: "bg-[var(--store-surface-elevated)] hover:bg-[var(--store-surface-hover)]"
+													? "border-[var(--store-api)] bg-[color-mix(in_oklch,var(--store-api)_8%,var(--store-surface-elevated))]"
+													: "border-[var(--store-hairline)] bg-transparent hover:border-[var(--store-hairline-strong)] hover:bg-[var(--store-surface-elevated)]"
 											}`}
 										>
 											<div class="flex w-full items-center justify-between gap-1">
@@ -790,7 +781,7 @@ function originBadgeClasses(): string {
 													{creditText}
 												</span>
 												{#if isSelected}
-													<span class="grid size-4.5 place-items-center rounded-full bg-primary text-primary-foreground">
+													<span class="grid size-4.5 place-items-center rounded-full bg-[var(--store-api)] text-white">
 														<Check class="size-2.5 stroke-[3]" />
 													</span>
 												{/if}

@@ -10,10 +10,12 @@ import type {
   Price,
   Subscription,
   Text,
+  Warranty,
 } from "@mulverse/catalog";
 import type { StoreLocale } from "#lib/i18n.js";
 
 export type StoreSortKey = "featured" | "price-asc" | "name";
+export type StoreTypeFilter = "all" | "subscriptions" | "api";
 
 export type AppCatalogMetrics = {
   startingOffer: Subscription | undefined;
@@ -24,6 +26,7 @@ export type AppCatalogMetrics = {
   creditMin: Price | undefined;
   creditMax: Price | undefined;
   hasBulkDiscounts: boolean;
+  bestWarranty: Warranty | undefined;
   accentColor: string;
 };
 
@@ -121,12 +124,18 @@ function computeAppMetrics(app: App): AppCatalogMetrics {
   let creditMin: Price | undefined;
   let creditMax: Price | undefined;
   let hasBulkDiscounts = false;
+  let bestWarranty: Warranty | undefined;
 
   for (const offer of orderableOffers) {
     const percent = getCompareAtSavingsPercent(offer);
     if (percent > maxSavingsPercent) maxSavingsPercent = percent;
     if (offer.bulkDiscounts && offer.bulkDiscounts.length > 0) {
       hasBulkDiscounts = true;
+    }
+    if (offer.warranty && offer.warranty.kind !== "none") {
+      if (!bestWarranty || offer.warranty.kind === "full") {
+        bestWarranty = offer.warranty;
+      }
     }
     if (offer.creditValue) {
       if (!creditMin || offer.creditValue.amount < creditMin.amount) {
@@ -154,6 +163,7 @@ function computeAppMetrics(app: App): AppCatalogMetrics {
     creditMin,
     creditMax,
     hasBulkDiscounts,
+    bestWarranty,
     accentColor,
   };
 }
@@ -171,6 +181,7 @@ export function filterAndSortStoreApps(
   apps: readonly App[],
   options: {
     categoryId?: string;
+    typeFilter?: StoreTypeFilter;
     query?: string;
     sort?: StoreSortKey;
     locale: StoreLocale;
@@ -182,6 +193,11 @@ export function filterAndSortStoreApps(
 
   const filtered = apps.filter((app) => {
     if (app.status === "draft") return false;
+    if (options.typeFilter && options.typeFilter !== "all") {
+      const isApi = getAppMetrics(app).isApiCategory;
+      if (options.typeFilter === "api" && !isApi) return false;
+      if (options.typeFilter === "subscriptions" && isApi) return false;
+    }
     if (options.categoryId && app.categoryId !== options.categoryId) {
       return false;
     }
