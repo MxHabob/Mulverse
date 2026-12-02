@@ -13,7 +13,7 @@ import { Info } from "@mulverse/ui/icons";
 import { getApp, getText, starterCatalog } from "@mulverse/catalog";
 import type { App } from "@mulverse/catalog";
 import type { Component } from "svelte";
-import { onMount, tick } from "svelte";
+import { onMount } from "svelte";
 import CategoryIcon from "#lib/components/category-icon.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
@@ -83,22 +83,11 @@ let DetailsSheet = $state.raw<DetailsSheetComponent | null>(null);
 let detailsSheetPromise: Promise<DetailsSheetComponent> | undefined;
 let previousFilterKey: string | undefined;
 
-// GPU-composited sliding baseline laser indicator for Realms Dock
-let categoryInnerEl = $state<HTMLDivElement | null>(null);
-let indicatorStyle = $state("");
-let indicatorReady = $state(false);
-
 const selectedApp = $derived(
   selectedSlug ? getApp(selectedSlug) : undefined,
 );
 const activeCategory = $derived(
   selectedCategory ? categoryLookup.get(selectedCategory) : undefined,
-);
-const activeRealmAccent = $derived(activeCategory?.accent ?? "var(--primary)");
-const activeRealmOrderIndex = $derived(
-  activeCategory
-    ? String(categories.findIndex((c) => c.id === activeCategory.id) + 1).padStart(2, "0")
-    : "00",
 );
 const isFiltering = $derived(Boolean(query.trim() || selectedCategory));
 const filteredApps = $derived(
@@ -143,30 +132,6 @@ $effect(() => {
       new CustomEvent("mulverse:store-modal", { detail: sheetOpen }),
     );
   }
-});
-
-function updateCategoryIndicator(): void {
-  if (!categoryInnerEl) return;
-  const activeBtn = categoryInnerEl.querySelector<HTMLButtonElement>(
-    `button[data-cat-id="${selectedCategory}"]`,
-  );
-  if (!activeBtn) {
-    indicatorReady = false;
-    return;
-  }
-  const containerRect = categoryInnerEl.getBoundingClientRect();
-  const btnRect = activeBtn.getBoundingClientRect();
-  const left = btnRect.left - containerRect.left;
-  indicatorStyle = `transform:translate3d(${left}px,0,0);width:${btnRect.width}px;`;
-  indicatorReady = true;
-}
-
-$effect(() => {
-  void selectedCategory;
-  void locale;
-  void tick().then(() => {
-    updateCategoryIndicator();
-  });
 });
 
 $effect(() => {
@@ -222,16 +187,11 @@ onMount(() => {
   const updateLocale = () => {
     locale = getStoreLocale();
   };
-  const onResize = () => updateCategoryIndicator();
 
   window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-  window.addEventListener("resize", onResize, { passive: true });
-  void document.fonts?.ready.then(updateCategoryIndicator);
-  updateCategoryIndicator();
 
   return () => {
     window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-    window.removeEventListener("resize", onResize);
     window.dispatchEvent(
       new CustomEvent("mulverse:store-modal", { detail: false }),
     );
@@ -360,159 +320,164 @@ function resetFilters(): void {
 			onSelect={openApp}
 		/>
 
-		<!-- Sticky Borderless Mulverse Realms Dock (Bespoke Icons + Sliding Laser Beam) -->
-		<div
+		<!-- Creative Mulverse Realms Explorer (Sculpted Duotone Icons — 9-Tile Bento on Desktop, Snap Carousel on Mobile) -->
+		<section
 			id="store-categories"
-			class="sticky top-[var(--store-header-height)] z-30 scroll-mt-[var(--store-header-height)] bg-[color-mix(in_srgb,var(--canvas)_90%,transparent)] backdrop-blur-md [contain:layout_style]"
+			class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pt-5 sm:pt-7"
+			aria-label={m.store_category_label({}, { locale })}
 		>
-			<div class="store-container flex flex-col gap-2.5 py-2.5 xl:flex-row xl:items-center xl:justify-between xl:gap-4">
-				<nav
-					class="store-rail-fade scrollbar-none -mx-1 min-w-0 overflow-x-auto px-1 py-0.5 xl:overflow-visible"
-					aria-label={m.store_category_label({}, { locale })}
-				>
-					<div
-						bind:this={categoryInnerEl}
-						class="relative inline-flex w-max items-stretch overflow-hidden rounded-xl bg-[var(--store-surface-elevated)]"
+			<nav
+				class="store-rail-fade scrollbar-none -mx-2 overflow-x-auto px-2 pb-1 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0"
+				aria-label={m.store_category_label({}, { locale })}
+			>
+				<div class="flex snap-x snap-mandatory gap-2 sm:gap-2.5 lg:grid lg:grid-cols-9">
+					<!-- All Realms Tile -->
+					<button
+						type="button"
+						data-cat-id=""
+						aria-pressed={selectedCategory === ""}
+						style="--realm-accent: var(--primary)"
+						onclick={(event) => selectCategory("", event)}
+						class={`group/realm relative flex w-[5.5rem] shrink-0 snap-start cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center transition-[background-color,transform] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-[6.25rem] lg:w-auto lg:py-3.5 ${
+							selectedCategory === ""
+								? "bg-[color-mix(in_srgb,var(--primary)_11%,var(--store-surface-elevated))] text-foreground"
+								: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+						}`}
 					>
-						{#if indicatorReady}
-							<span
-								class="pointer-events-none absolute bottom-0 left-0 z-20 h-[2.5px] rounded-full transition-[transform,width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-								style={`${indicatorStyle}background-color:${activeRealmAccent};`}
-								aria-hidden="true"
-							></span>
-						{/if}
-
-						<button
-							type="button"
-							data-cat-id=""
-							aria-pressed={selectedCategory === ""}
-							onclick={(event) => selectCategory("", event)}
-							class={`group/realm relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-3 text-xs font-medium transition-colors duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
+						<span class="store-nums absolute end-2.5 top-2 font-mono text-[10px] font-medium opacity-55">
+							{apps.length}
+						</span>
+						<span
+							class={`grid size-11 place-items-center rounded-xl transition-[transform,background-color,color,box-shadow] duration-250 ease-out group-hover/realm:-translate-y-0.5 group-hover/realm:scale-105 ${
 								selectedCategory === ""
-									? "bg-[color-mix(in_srgb,var(--primary)_10%,var(--store-surface-elevated))] text-foreground"
-									: "text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+									? "bg-primary text-primary-foreground shadow-[0_10px_24px_-8px_var(--primary)]"
+									: "bg-[color-mix(in_oklch,var(--primary)_12%,transparent)] text-primary"
 							}`}
 						>
-							<span class={`inline-flex transition-transform duration-200 group-hover/realm:scale-110 ${selectedCategory === "" ? "text-primary" : "text-muted-foreground group-hover/realm:text-foreground"}`}>
-								<CategoryIcon categoryId="" size={14} />
-							</span>
-							<span class="whitespace-nowrap">{m.store_all_categories({}, { locale })}</span>
-							<span class="store-nums font-mono text-[10px] opacity-65">
-								{apps.length}
-							</span>
-						</button>
+							<CategoryIcon categoryId="" size={22} />
+						</span>
+						<span class="w-full truncate text-[11px] font-semibold leading-tight sm:text-xs">
+							{m.store_all_categories({}, { locale })}
+						</span>
+						<span
+							class={`h-[3px] rounded-full bg-primary transition-all duration-250 ${
+								selectedCategory === "" ? "w-6 opacity-100" : "w-0 opacity-0"
+							}`}
+							aria-hidden="true"
+						></span>
+					</button>
 
-						{#each categories as category (category.id)}
-							{@const isSelected = selectedCategory === category.id}
-							{@const count = categoryCounts.get(category.id) ?? 0}
-							<button
-								type="button"
-								data-cat-id={category.id}
-								aria-pressed={isSelected}
-								style={`--realm-accent:${category.accent}`}
-								onclick={(event) => selectCategory(category.id, event)}
-								class={`group/realm relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-xs font-medium transition-colors duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
-									isSelected
-										? "bg-[color-mix(in_srgb,var(--realm-accent)_12%,var(--store-surface-elevated))] text-foreground"
-										: "text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
-								}`}
-							>
-								<span
-									class="inline-flex transition-[color,transform] duration-200 group-hover/realm:scale-110 group-hover/realm:text-[var(--realm-accent)]"
-									style={isSelected ? `color:${category.accent}` : undefined}
-								>
-									<CategoryIcon categoryId={category.id} size={14} />
-								</span>
-								<span class="whitespace-nowrap">{localized(category.name)}</span>
-								<span class="store-nums font-mono text-[10px] opacity-60">
-									{count}
-								</span>
-							</button>
-						{/each}
-					</div>
-				</nav>
-
-				<div class="flex shrink-0 items-center justify-between gap-3 pt-1 xl:pt-0">
-					<p class="store-nums text-xs font-medium text-muted-foreground" aria-live="polite">
-						{m.store_results_found({ count: filteredApps.length }, { locale })}
-					</p>
-
-					<Select
-						type="single"
-						items={sortItems}
-						value={sortKey}
-						onValueChange={(nextValue) => {
-							if (
-								nextValue === "featured" ||
-								nextValue === "price-asc" ||
-								nextValue === "name"
-							) {
-								sortKey = nextValue;
-							}
-						}}
-					>
-						<SelectTrigger
-							aria-label={m.store_sort_label({}, { locale })}
-							class="!h-9 min-w-[8.75rem] cursor-pointer !rounded-xl !border-0 bg-[var(--store-surface-elevated)] px-3 text-xs font-medium shadow-none hover:bg-[var(--store-surface-hover)]"
+					<!-- 8 Specialized Store Realms -->
+					{#each categories as category (category.id)}
+						{@const isSelected = selectedCategory === category.id}
+						{@const count = categoryCounts.get(category.id) ?? 0}
+						<button
+							type="button"
+							data-cat-id={category.id}
+							aria-pressed={isSelected}
+							style={`--realm-accent:${category.accent}`}
+							onclick={(event) => selectCategory(category.id, event)}
+							class={`group/realm relative flex w-[5.5rem] shrink-0 snap-start cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center transition-[background-color,transform] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-[6.25rem] lg:w-auto lg:py-3.5 ${
+								isSelected
+									? "bg-[color-mix(in_srgb,var(--realm-accent)_13%,var(--store-surface-elevated))] text-foreground"
+									: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+							}`}
 						>
-							<SelectValue placeholder={sortLabel}>
-								{sortLabel}
-							</SelectValue>
-						</SelectTrigger>
-						<SelectContent align="end">
-							{#each sortItems as item (item.value)}
-								<SelectItem value={item.value} label={item.label} />
-							{/each}
-						</SelectContent>
-					</Select>
+							<span class="store-nums absolute end-2.5 top-2 font-mono text-[10px] font-medium opacity-55">
+								{count}
+							</span>
+							<span
+								class={`grid size-11 place-items-center rounded-xl transition-[transform,background-color,color,box-shadow] duration-250 ease-out group-hover/realm:-translate-y-0.5 group-hover/realm:scale-105 ${
+									isSelected
+										? "text-white"
+										: ""
+								}`}
+								style={isSelected
+									? `background-color:${category.accent};box-shadow:0 10px 24px -8px ${category.accent};`
+									: `background-color:color-mix(in oklch, ${category.accent} 14%, transparent);color:${category.accent};`}
+							>
+								<CategoryIcon categoryId={category.id} size={22} />
+							</span>
+							<span class="w-full truncate text-[11px] font-semibold leading-tight sm:text-xs">
+								{localized(category.name)}
+							</span>
+							<span
+								class={`h-[3px] rounded-full transition-all duration-250 ${
+									isSelected ? "w-6 opacity-100" : "w-0 opacity-0"
+								}`}
+								style={`background-color:${category.accent};`}
+								aria-hidden="true"
+							></span>
+						</button>
+					{/each}
 				</div>
-			</div>
-		</div>
+			</nav>
+		</section>
 
 		<!-- Main Borderless Tonal Catalog Grid -->
 		<section
 			id="store-apps"
-			class="store-container scroll-mt-36 pb-12 pt-6 sm:pt-8"
+			class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pb-12 pt-6 sm:pt-8"
 			aria-label={m.store_heading({}, { locale })}
 		>
-			{#if activeCategory}
-				<div
-					style={`--realm-accent:${activeCategory.accent}`}
-					class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--store-surface-elevated)] px-5 py-4"
-				>
-					<div class="flex items-center gap-3.5">
-						<span
-							class="grid size-10 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklch,var(--realm-accent)_14%,transparent)]"
-							style={`color:${activeCategory.accent}`}
-						>
-							<CategoryIcon categoryId={activeCategory.id} size={20} />
+			<!-- Clean Editorial Catalog Header + Sort Controls -->
+			<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+				<div class="min-w-0 space-y-0.5">
+					<div class="flex flex-wrap items-center gap-2.5">
+						<h2 class="text-base font-bold tracking-tight text-foreground sm:text-lg">
+							{activeCategory
+								? localized(activeCategory.name)
+								: m.store_nav_apps({}, { locale })}
+						</h2>
+						<span class="store-nums rounded-full bg-[var(--store-surface-elevated)] px-2.5 py-0.5 text-xs font-medium text-muted-foreground" aria-live="polite">
+							{m.store_results_found({ count: filteredApps.length }, { locale })}
 						</span>
-						<div class="space-y-0.5">
-							<div class="flex items-center gap-2">
-								<span class="store-nums font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-									{m.store_realm_badge({ index: activeRealmOrderIndex }, { locale })}
-								</span>
-								<h2 class="text-base font-bold tracking-tight sm:text-lg">
-									{localized(activeCategory.name)}
-								</h2>
-							</div>
-							{#if activeCategory.description}
-								<p class="text-xs text-muted-foreground sm:text-sm">
-									{localized(activeCategory.description)}
-								</p>
-							{/if}
-						</div>
+						{#if activeCategory}
+							<button
+								type="button"
+								class="cursor-pointer rounded-full px-2.5 py-0.5 text-xs font-medium text-primary transition-opacity hover:opacity-75"
+								onclick={() => (selectedCategory = "")}
+							>
+								{m.store_return_all_realms({}, { locale })}
+							</button>
+						{/if}
 					</div>
-					<Button
-						variant="ghost"
-						size="sm"
-						class="h-8 cursor-pointer rounded-full bg-[var(--canvas)]/70 px-3.5 text-xs font-medium text-foreground shadow-none hover:bg-[var(--store-surface-hover)]"
-						onclick={() => (selectedCategory = "")}
-					>
-						{m.store_return_all_realms({}, { locale })} ({apps.length})
-					</Button>
+					{#if activeCategory?.description}
+						<p class="text-xs text-muted-foreground sm:text-sm">
+							{localized(activeCategory.description)}
+						</p>
+					{/if}
 				</div>
-			{/if}
+
+				<Select
+					type="single"
+					items={sortItems}
+					value={sortKey}
+					onValueChange={(nextValue) => {
+						if (
+							nextValue === "featured" ||
+							nextValue === "price-asc" ||
+							nextValue === "name"
+						) {
+							sortKey = nextValue;
+						}
+					}}
+				>
+					<SelectTrigger
+						aria-label={m.store_sort_label({}, { locale })}
+						class="!h-9 min-w-[8.75rem] cursor-pointer !rounded-xl !border-0 bg-[var(--store-surface-elevated)] px-3 text-xs font-medium shadow-none hover:bg-[var(--store-surface-hover)]"
+					>
+						<SelectValue placeholder={sortLabel}>
+							{sortLabel}
+						</SelectValue>
+					</SelectTrigger>
+					<SelectContent align="end">
+						{#each sortItems as item (item.value)}
+							<SelectItem value={item.value} label={item.label} />
+						{/each}
+					</SelectContent>
+				</Select>
+			</div>
 
 			{#if filteredApps.length > 0}
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3 2xl:grid-cols-4">
