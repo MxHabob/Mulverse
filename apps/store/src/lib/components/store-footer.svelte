@@ -39,8 +39,8 @@ const socialLinks: readonly FooterLink[] = [
 ];
 
 const sitemapLinks = $derived<FooterLink[]>([
-  { title: m.store_nav_apps({}, { locale }), href: "/#store-apps" },
-  { title: m.store_nav_categories({}, { locale }), href: "/#store-categories" },
+  { title: m.store_nav_store({}, { locale }), href: "/" },
+  { title: m.store_nav_apps({}, { locale }), href: "/catalog" },
   {
     title: m.store_nav_main_site({}, { locale }),
     href: "https://www.mulverse.com",

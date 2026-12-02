@@ -302,3 +302,27 @@ export const quickPickSlugs = [
   "youtube",
   "spotify",
 ] as const;
+
+/**
+ * Temporary editorial selection of widely used everyday apps & APIs for the Store home.
+ * Intentionally editorial without fabricated usage metrics until live telemetry is connected.
+ */
+export const editorialMostUsedSlugs = [
+  "chatgpt",
+  "codex-astra-api",
+  "claude",
+  "youtube",
+  "spotify",
+  "netflix",
+  "canva",
+  "notion",
+  "gemini",
+] as const;
+
+export function getEditorialMostUsedApps(apps: readonly App[]): App[] {
+  const bySlug = new Map(apps.map((app) => [app.slug, app]));
+  const picked = editorialMostUsedSlugs
+    .map((slug) => bySlug.get(slug))
+    .filter((entry): entry is App => entry !== undefined && entry.status !== "draft");
+  return picked.length ? picked : apps.filter((app) => app.status !== "draft").slice(0, 9);
+}

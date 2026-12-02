@@ -1,4 +1,5 @@
 <script lang="ts">
+import { page } from "$app/state";
 import { prefersReducedMotion } from "@mulverse/ui";
 import { Link } from "@mulverse/ui/components/ui/link";
 import { onMount, tick } from "svelte";
@@ -34,6 +35,8 @@ const isHappy = $derived(
 );
 const isCurious = $derived(!isHappy && mascotMood === "curious");
 const isWink = $derived(!isHappy && mascotMood === "wink");
+const isStoreHome = $derived(page.url.pathname === "/");
+const isCatalogPage = $derived(page.url.pathname.startsWith("/catalog"));
 
 function handleBrandClick(event: MouseEvent): void {
   pulseMascot(650);
@@ -241,22 +244,40 @@ onMount(() => {
 
 	<!-- Center Navigation matching apps/labs exact proportions & 3D flip -->
 	<nav
-		class="relative z-[1] flex items-center gap-[clamp(14px,2vw,30px)] pointer-events-auto min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:text-[0.8em] max-[768px]:gap-3"
+		class="relative z-[1] flex items-center gap-[clamp(14px,2vw,30px)] pointer-events-auto min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:text-[0.8em] max-[768px]:gap-3.5"
 		aria-label={m.store_nav_label({}, { locale })}
 	>
 		<Link
 			variant="muted"
-			href="/#store-apps"
-			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline max-[768px]:hidden"
+			href="/"
+			aria-current={isStoreHome ? "page" : undefined}
+			class={`group/flip relative inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline ${
+				isStoreHome ? "font-semibold" : "font-normal opacity-75"
+			} ${isStoreHome ? "max-[768px]:hidden" : ""}`}
 		>
-			{@render flipText(m.store_nav_apps({}, { locale }))}
+			{@render flipText(m.store_nav_store({}, { locale }))}
+			{#if isStoreHome}
+				<span
+					class="pointer-events-none absolute inset-x-0 -bottom-[5px] mx-auto h-[1.5px] w-3.5 rounded-full bg-foreground max-[768px]:hidden"
+					aria-hidden="true"
+				></span>
+			{/if}
 		</Link>
 		<Link
 			variant="muted"
-			href="/#store-categories"
-			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline max-[768px]:hidden"
+			href="/catalog"
+			aria-current={isCatalogPage ? "page" : undefined}
+			class={`group/flip relative inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline ${
+				isCatalogPage ? "font-semibold" : "font-normal opacity-75"
+			} ${isCatalogPage ? "max-[768px]:hidden" : ""}`}
 		>
-			{@render flipText(m.store_nav_categories({}, { locale }))}
+			{@render flipText(m.store_nav_apps({}, { locale }))}
+			{#if isCatalogPage}
+				<span
+					class="pointer-events-none absolute inset-x-0 -bottom-[5px] mx-auto h-[1.5px] w-3.5 rounded-full bg-foreground max-[768px]:hidden"
+					aria-hidden="true"
+				></span>
+			{/if}
 		</Link>
 		<Link
 			variant="muted"
@@ -264,7 +285,7 @@ onMount(() => {
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label={m.store_nav_open_main_site({}, { locale })}
-			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline"
+			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground opacity-75 no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-100 hover:no-underline"
 		>
 			{@render flipText(m.store_nav_main_site({}, { locale }))}
 			<span class="inline-block rtl:-scale-x-100" aria-hidden="true">↗</span>

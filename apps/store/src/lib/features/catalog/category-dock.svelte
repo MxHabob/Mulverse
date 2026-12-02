@@ -9,9 +9,6 @@ import { m } from "#lib/paraglide/messages.js";
 
 type Props = {
   categories: readonly Category[];
-  categoryCounts: Map<string, number>;
-  totalApps: number;
-  filteredCount: number;
   selectedCategory: string;
   locale: StoreLocale;
   onSelect: (categoryId: string, event?: MouseEvent) => void;
@@ -20,9 +17,6 @@ type Props = {
 
 let {
   categories,
-  categoryCounts,
-  totalApps,
-  filteredCount,
   selectedCategory,
   locale,
   onSelect,
@@ -31,10 +25,8 @@ let {
 
 type RealmStation = {
   id: string;
-  code: string;
   label: string;
   description: string | undefined;
-  count: number;
   accent: string;
   motion: string;
 };
@@ -54,21 +46,17 @@ const motionByCategory: Record<string, string> = {
 const stations = $derived<RealmStation[]>([
   {
     id: "",
-    code: "00",
     label: m.store_all_categories({}, { locale }),
     description: undefined,
-    count: totalApps,
     accent: "var(--primary)",
     motion: "orbit",
   },
-  ...categories.map((category, idx) => ({
+  ...categories.map((category) => ({
     id: category.id,
-    code: String(idx + 1).padStart(2, "0"),
     label: getText(category.name, locale),
     description: category.description
       ? getText(category.description, locale)
       : undefined,
-    count: categoryCounts.get(category.id) ?? 0,
     accent: category.accent,
     motion: motionByCategory[category.id] ?? "orbit",
   })),
@@ -77,8 +65,6 @@ const stations = $derived<RealmStation[]>([
 const activeStation = $derived(
   stations.find((station) => station.id === selectedCategory) ?? stations[0],
 );
-
-const totalRealmsCode = $derived(String(categories.length).padStart(2, "0"));
 
 let railEl = $state<HTMLDivElement | null>(null);
 let cursorBox = $state({ x: 0, width: 0, visible: false });
@@ -197,57 +183,46 @@ onMount(() => {
 });
 </script>
 
-<!-- Mulverse Realm Index — Architecturally Fused with the Catalog Threshold -->
+<!-- Mulverse Realm Index — Architecturally Fused with the Catalog Threshold (Count-Free) -->
 <div
 	id="store-categories"
 	class="realm-index mb-6 scroll-mt-[calc(var(--store-header-height)+1.25rem)] sm:mb-8"
 	style={`--active-realm:${activeStation?.accent ?? "var(--primary)"};`}
 >
-	<!-- Editorial Threshold Header (Typography + Coordinate + Sort Control) -->
+	<!-- Editorial Threshold Header (Typography + Realm Mark + Sort Control) -->
 	<div class="flex flex-wrap items-end justify-between gap-4 pb-4 sm:pb-5">
 		{#key `${activeStation?.id ?? ""}-${locale}`}
-			<div class="realm-stage-enter min-w-0 space-y-1.5">
-				<div class="flex items-center gap-2.5 text-[11px] font-medium tracking-[0.06em] text-muted-foreground">
-					<span class="store-nums font-mono text-foreground/45" dir="ltr">
-						{activeStation?.code ?? "00"} / {totalRealmsCode}
-					</span>
-					<span class="h-px w-5 bg-[var(--store-hairline-strong)]" aria-hidden="true"></span>
-					<span class="realm-accent-ink inline-flex items-center gap-1.5">
+			<div class="realm-stage-enter min-w-0 space-y-1">
+				<div class="flex flex-wrap items-center gap-2.5">
+					<span class="realm-accent-ink inline-flex items-center">
 						<span
 							class="realm-glyph-stage inline-flex"
 							data-motion={activeStation?.motion ?? "orbit"}
 							data-active="true"
 						>
-							<CategoryIcon categoryId={activeStation?.id ?? ""} size={15} />
-						</span>
-						<span class="store-nums font-mono text-[11px] text-muted-foreground" aria-live="polite">
-							{m.store_results_found({ count: filteredCount }, { locale })}
+							<CategoryIcon categoryId={activeStation?.id ?? ""} size={20} />
 						</span>
 					</span>
+					<h1 class="text-[1.45rem] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground rtl:tracking-normal sm:text-[1.85rem]">
+						{selectedCategory === ""
+							? m.store_nav_apps({}, { locale })
+							: activeStation?.label}
+					</h1>
 					{#if selectedCategory !== ""}
-						<span class="text-foreground/20" aria-hidden="true">/</span>
 						<button
 							type="button"
-							class="cursor-pointer text-[11px] font-medium text-muted-foreground underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground/50"
+							class="cursor-pointer text-xs font-medium text-muted-foreground underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground/50"
 							onclick={() => triggerSelect("")}
 						>
 							{m.store_return_all_realms({}, { locale })}
 						</button>
 					{/if}
 				</div>
-
-				<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-					<h2 class="text-[1.45rem] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground rtl:tracking-normal sm:text-[1.85rem]">
-						{selectedCategory === ""
-							? m.store_nav_apps({}, { locale })
-							: activeStation?.label}
-					</h2>
-					{#if activeStation?.description}
-						<p class="text-xs leading-relaxed text-muted-foreground sm:text-[13.5px]">
-							{activeStation.description}
-						</p>
-					{/if}
-				</div>
+				{#if activeStation?.description}
+					<p class="text-xs leading-relaxed text-muted-foreground sm:text-[13.5px]">
+						{activeStation.description}
+					</p>
+				{/if}
 			</div>
 		{/key}
 
@@ -258,7 +233,7 @@ onMount(() => {
 		{/if}
 	</div>
 
-	<!-- Open Geometric Coordinate Rail (No boxes, no segmented container, no solid sliding block) -->
+	<!-- Open Geometric Coordinate Rail (No counts, no numbering, no boxes) -->
 	<nav
 		class="scrollbar-none -mx-1 overflow-x-auto px-1 lg:mx-0 lg:overflow-visible lg:px-0"
 		aria-label={m.store_category_label({}, { locale })}
@@ -300,57 +275,31 @@ onMount(() => {
 					onpointerenter={(event) => handleHoverEnter(station.id, event)}
 					onkeydown={(event) => handleKeydown(event, index)}
 					onclick={(event) => triggerSelect(station.id, event)}
-					class={`realm-station group/realm relative flex shrink-0 snap-center cursor-pointer flex-col items-start gap-1.5 bg-transparent px-1 pb-3 pt-2 text-start select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:px-1.5 ${
+					class={`realm-station group/realm relative flex shrink-0 snap-center cursor-pointer items-center gap-2 bg-transparent px-1 pb-3 pt-2 text-start select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:px-1.5 ${
 						isSelected
 							? "text-foreground"
 							: "text-foreground/55 hover:text-foreground/90"
 					}`}
 				>
-					<!-- Micro Index Coordinate + Count -->
-					<span class="flex items-center gap-1.5 font-mono text-[9.5px] leading-none tracking-[0.04em]" dir="ltr">
+					{#key isSelected ? `pulse-${station.id}-${selectionPulse}` : station.id}
 						<span
-							class={`transition-colors duration-250 ${
+							class={`realm-glyph inline-flex shrink-0 items-center justify-center transition-colors duration-250 ${
 								isSelected
-									? "realm-station-ink font-semibold"
-									: "text-foreground/30 group-hover/realm:text-foreground/55"
+									? "realm-station-ink"
+									: "text-foreground/45 group-hover/realm:text-[var(--realm-soft-ink)]"
 							}`}
+							data-motion={station.motion}
+							data-active={isSelected ? "true" : "false"}
 						>
-							{station.code}
+							<CategoryIcon categoryId={station.id} size={18} />
 						</span>
-						<span class="text-foreground/15" aria-hidden="true">·</span>
-						<span
-							class={`store-nums transition-colors duration-250 ${
-								isSelected
-									? "text-foreground/70"
-									: "text-foreground/30 group-hover/realm:text-foreground/55"
-							}`}
-						>
-							{station.count}
-						</span>
-					</span>
-
-					<!-- Icon + Editorial Typographic Label -->
-					<span class="flex items-center gap-2">
-						{#key isSelected ? `pulse-${station.id}-${selectionPulse}` : station.id}
-							<span
-								class={`realm-glyph inline-flex shrink-0 items-center justify-center transition-colors duration-250 ${
-									isSelected
-										? "realm-station-ink"
-										: "text-foreground/45 group-hover/realm:text-[var(--realm-soft-ink)]"
-								}`}
-								data-motion={station.motion}
-								data-active={isSelected ? "true" : "false"}
-							>
-								<CategoryIcon categoryId={station.id} size={18} />
-							</span>
-						{/key}
-						<span
-							class={`whitespace-nowrap text-[13px] leading-none tracking-[-0.01em] transition-colors duration-200 rtl:tracking-normal sm:text-[13.5px] ${
-								isSelected ? "font-semibold" : "font-normal"
-							}`}
-						>
-							{station.label}
-						</span>
+					{/key}
+					<span
+						class={`whitespace-nowrap text-[13px] leading-none tracking-[-0.01em] transition-colors duration-200 rtl:tracking-normal sm:text-[13.5px] ${
+							isSelected ? "font-semibold" : "font-normal"
+						}`}
+					>
+						{station.label}
 					</span>
 				</button>
 			{/each}
@@ -384,7 +333,6 @@ onMount(() => {
 		color: var(--realm-soft-ink);
 	}
 
-	/* Editorial Realm Stage Reveal */
 	@keyframes realm-stage-in {
 		from {
 			opacity: 0;
@@ -400,7 +348,6 @@ onMount(() => {
 		animation: realm-stage-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
-	/* Geometric Rail Beam & Vertex */
 	.realm-rail-hover {
 		opacity: 0;
 		will-change: transform, width, opacity;
@@ -443,137 +390,66 @@ onMount(() => {
 		transition: background-color 280ms ease;
 	}
 
-	/* Bespoke Domain-Expressive Micro-Motions (played on hover & selection) */
 	@keyframes motion-orbit {
-		0% {
-			transform: rotate(0deg) scale(1);
-		}
-		45% {
-			transform: rotate(-16deg) scale(1.1);
-		}
-		78% {
-			transform: rotate(5deg) scale(1.02);
-		}
-		100% {
-			transform: rotate(0deg) scale(1);
-		}
+		0% { transform: rotate(0deg) scale(1); }
+		45% { transform: rotate(-16deg) scale(1.1); }
+		78% { transform: rotate(5deg) scale(1.02); }
+		100% { transform: rotate(0deg) scale(1); }
 	}
 
 	@keyframes motion-spark {
-		0% {
-			transform: scale(0.86) rotate(-18deg);
-		}
-		50% {
-			transform: scale(1.18) rotate(10deg);
-		}
-		100% {
-			transform: scale(1) rotate(0deg);
-		}
+		0% { transform: scale(0.86) rotate(-18deg); }
+		50% { transform: scale(1.18) rotate(10deg); }
+		100% { transform: scale(1) rotate(0deg); }
 	}
 
 	@keyframes motion-keyturn {
-		0% {
-			transform: rotate(0deg) translateX(0);
-		}
-		42% {
-			transform: rotate(-32deg) translateX(1px);
-		}
-		75% {
-			transform: rotate(8deg);
-		}
-		100% {
-			transform: rotate(0deg);
-		}
+		0% { transform: rotate(0deg) translateX(0); }
+		42% { transform: rotate(-32deg) translateX(1px); }
+		75% { transform: rotate(8deg); }
+		100% { transform: rotate(0deg); }
 	}
 
 	@keyframes motion-clap {
-		0% {
-			transform: rotate(0deg) translateY(0);
-		}
-		38% {
-			transform: rotate(-15deg) translateY(-2px);
-		}
-		68% {
-			transform: rotate(4deg) translateY(0.5px);
-		}
-		100% {
-			transform: rotate(0deg) translateY(0);
-		}
+		0% { transform: rotate(0deg) translateY(0); }
+		38% { transform: rotate(-15deg) translateY(-2px); }
+		68% { transform: rotate(4deg) translateY(0.5px); }
+		100% { transform: rotate(0deg) translateY(0); }
 	}
 
 	@keyframes motion-beat {
-		0% {
-			transform: scale(1);
-		}
-		30% {
-			transform: scale(1.14, 0.92) translateY(-1.5px);
-		}
-		62% {
-			transform: scale(0.95, 1.08) translateY(0.5px);
-		}
-		100% {
-			transform: scale(1);
-		}
+		0% { transform: scale(1); }
+		30% { transform: scale(1.14, 0.92) translateY(-1.5px); }
+		62% { transform: scale(0.95, 1.08) translateY(0.5px); }
+		100% { transform: scale(1); }
 	}
 
 	@keyframes motion-sketch {
-		0% {
-			transform: translate(0, 0) rotate(0deg);
-		}
-		40% {
-			transform: translate(-2px, -2px) rotate(-13deg);
-		}
-		75% {
-			transform: translate(2px, 1px) rotate(6deg);
-		}
-		100% {
-			transform: translate(0, 0) rotate(0deg);
-		}
+		0% { transform: translate(0, 0) rotate(0deg); }
+		40% { transform: translate(-2px, -2px) rotate(-13deg); }
+		75% { transform: translate(2px, 1px) rotate(6deg); }
+		100% { transform: translate(0, 0) rotate(0deg); }
 	}
 
 	@keyframes motion-stack {
-		0% {
-			transform: translateY(0) scaleY(1);
-		}
-		42% {
-			transform: translateY(-3px) scaleY(1.09);
-		}
-		74% {
-			transform: translateY(0.5px) scaleY(0.96);
-		}
-		100% {
-			transform: translateY(0) scaleY(1);
-		}
+		0% { transform: translateY(0) scaleY(1); }
+		42% { transform: translateY(-3px) scaleY(1.09); }
+		74% { transform: translateY(0.5px) scaleY(0.96); }
+		100% { transform: translateY(0) scaleY(1); }
 	}
 
 	@keyframes motion-cap {
-		0% {
-			transform: translateY(0) rotate(0deg);
-		}
-		42% {
-			transform: translateY(-3px) rotate(-9deg);
-		}
-		76% {
-			transform: translateY(0) rotate(4deg);
-		}
-		100% {
-			transform: translateY(0) rotate(0deg);
-		}
+		0% { transform: translateY(0) rotate(0deg); }
+		42% { transform: translateY(-3px) rotate(-9deg); }
+		76% { transform: translateY(0) rotate(4deg); }
+		100% { transform: translateY(0) rotate(0deg); }
 	}
 
 	@keyframes motion-lock {
-		0% {
-			transform: scale(1);
-		}
-		35% {
-			transform: scale(0.88);
-		}
-		70% {
-			transform: scale(1.12);
-		}
-		100% {
-			transform: scale(1);
-		}
+		0% { transform: scale(1); }
+		35% { transform: scale(0.88); }
+		70% { transform: scale(1.12); }
+		100% { transform: scale(1); }
 	}
 
 	.realm-glyph,

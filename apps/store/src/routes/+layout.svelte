@@ -2,6 +2,7 @@
 import { InteractionProvider, Toaster } from "@mulverse/ui";
 import { onMount } from "svelte";
 import FluidField from "#lib/components/graphics/fluid-field.svelte";
+import StoreScrollbar from "#lib/components/store-scrollbar.svelte";
 import {
   getStoreDirection,
   getStoreLocale,
@@ -67,6 +68,7 @@ onMount(() => {
 			{@render children()}
 		</div>
 		<FluidField paused={modalOpen} />
+		<StoreScrollbar paused={modalOpen} />
 		<div class="store-grain" aria-hidden="true"></div>
 	</div>
 	<Toaster />
