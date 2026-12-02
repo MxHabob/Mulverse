@@ -3,7 +3,7 @@
     <img src="logo.png" alt="Mulverse Logo" width="100" height="100" />
   </a>
 
-  <h1>Mulverse Enterprise</h1>
+  <h1>Mulverse</h1>
 
   <p>
     <strong>...</strong><br/>
