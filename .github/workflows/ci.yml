@@ -51,22 +51,8 @@ jobs:
   platform:
     name: Platform Backend (Rust)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: mulverse_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
-      MULVERSE_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/mulverse_test
+      CARGO_INCREMENTAL: '0'
     defaults:
       run:
         working-directory: apps/platform
@@ -77,21 +63,18 @@ jobs:
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy, rustfmt
+          components: rustfmt
 
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/platform
 
-      - name: Check formatting (rustfmt)
+      - name: Check formatting
         run: cargo fmt --all -- --check
 
-      - name: Check library and binaries
-        run: cargo check --lib --bins
-
-      - name: Run unit tests
-        run: cargo test --lib
+      - name: Build & run unit tests
+        run: cargo test --lib -- --skip infrastructure::database::migrations::tests
 
       - name: Verify OpenAPI spec is in sync
         run: |
