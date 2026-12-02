@@ -238,8 +238,13 @@ impl EmployeeService {
             return Err(AppError::not_found("Department", id.to_string()));
         }
         self.dept_repo.delete(id).await?;
-        let audit = AuditEvent::new("DEPARTMENT_DELETED", "Department", dept.id.to_string(), "DELETE")
-            .with_details(format!("Deleted department {}", dept.name));
+        let audit = AuditEvent::new(
+            "DEPARTMENT_DELETED",
+            "Department",
+            dept.id.to_string(),
+            "DELETE",
+        )
+        .with_details(format!("Deleted department {}", dept.name));
         let _ = self.audit_repo.create(&audit).await;
         Ok(())
     }
@@ -273,9 +278,7 @@ impl EmployeeService {
         }
         if let Some(parent_id) = req.parent_department_id {
             if parent_id == dept.id {
-                return Err(AppError::validation(
-                    "Department cannot be its own parent",
-                ));
+                return Err(AppError::validation("Department cannot be its own parent"));
             }
             let parent = self.get_department(parent_id).await?;
             if parent.customer_id != customer_id {
@@ -294,8 +297,13 @@ impl EmployeeService {
         dept.updated_at = Utc::now();
         self.dept_repo.update(&dept).await?;
 
-        let audit = AuditEvent::new("DEPARTMENT_UPDATED", "Department", dept.id.to_string(), "UPDATE")
-            .with_details(format!("Updated department {}", dept.name));
+        let audit = AuditEvent::new(
+            "DEPARTMENT_UPDATED",
+            "Department",
+            dept.id.to_string(),
+            "UPDATE",
+        )
+        .with_details(format!("Updated department {}", dept.name));
         let audit = match customer_id {
             Some(cid) => audit.with_customer(cid),
             None => audit,
@@ -462,7 +470,10 @@ impl EmployeeService {
         let emp = self.get_company_employee(id).await?;
         self.emp_repo.delete(id).await?;
         let audit = AuditEvent::new("EMPLOYEE_DELETED", "Employee", emp.id.to_string(), "DELETE")
-            .with_details(format!("Deleted employee {} {}", emp.first_name, emp.last_name));
+            .with_details(format!(
+                "Deleted employee {} {}",
+                emp.first_name, emp.last_name
+            ));
         let _ = self.audit_repo.create(&audit).await;
         Ok(())
     }
@@ -554,9 +565,12 @@ impl EmployeeService {
             if termination_date.trim().is_empty() {
                 emp.termination_date = None;
             } else {
-                let parsed = NaiveDate::parse_from_str(&termination_date, "%Y-%m-%d").map_err(
-                    |_| AppError::validation("Invalid termination_date format (expected YYYY-MM-DD)"),
-                )?;
+                let parsed =
+                    NaiveDate::parse_from_str(&termination_date, "%Y-%m-%d").map_err(|_| {
+                        AppError::validation(
+                            "Invalid termination_date format (expected YYYY-MM-DD)",
+                        )
+                    })?;
                 emp.termination_date = Some(parsed);
             }
         }

@@ -355,7 +355,9 @@ impl UserService {
             .find_by_email(&normalized_email)
             .await?
             .ok_or_else(|| {
-                AppError::forbidden("No platform account exists for this email. Contact your administrator.")
+                AppError::forbidden(
+                    "No platform account exists for this email. Contact your administrator.",
+                )
             })?;
 
         if user.status != UserStatus::Active {

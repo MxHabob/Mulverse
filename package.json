@@ -22,6 +22,10 @@
     "build:store": "turbo build --filter=@mulverse/store",
     "rename:files": "bun scripts/rename-files.ts",
     "lint": "turbo lint",
+    "format:js": "bun --cwd apps/dashboard biome format --write ../..",
+    "format:rust": "cargo fmt --manifest-path apps/platform/Cargo.toml --all",
+    "format": "bun run format:js && bun run format:rust",
+    "format:check": "bun --cwd apps/dashboard biome format ../.. && cargo fmt --manifest-path apps/platform/Cargo.toml --all -- --check",
     "typecheck": "turbo typecheck",
     "test": "turbo test"
   },

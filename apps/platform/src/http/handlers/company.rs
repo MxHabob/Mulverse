@@ -283,9 +283,7 @@ pub async fn get_employee(
     Path(id): Path<Uuid>,
 ) -> Result<Json<Employee>> {
     require_company_admin(&state, &auth).await?;
-    Ok(Json(
-        state.employee_service.get_company_employee(id).await?,
-    ))
+    Ok(Json(state.employee_service.get_company_employee(id).await?))
 }
 
 #[utoipa::path(

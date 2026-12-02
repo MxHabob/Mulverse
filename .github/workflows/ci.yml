@@ -84,6 +84,9 @@ jobs:
         with:
           workspaces: apps/platform
 
+      - name: Check formatting (rustfmt)
+        run: cargo fmt --all -- --check
+
       - name: Check library and binaries
         run: cargo check --lib --bins
 
