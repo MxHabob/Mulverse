@@ -937,11 +937,9 @@
       readonly={!hasEditableColumns || savingChanges}
       showSearch={false}
       showFilterButton={false}
-      allowRowMutation={false}
       onbeforeedit={() => !savingChanges}
       onrowschange={handleGridRowsChange}
       onaction={handleGridAction}
-      formatCellValue={formatGridCell}
     />
   </Card>
 {/if}

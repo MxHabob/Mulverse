@@ -212,7 +212,7 @@
                 </p>
               </div>
               <span class="shrink-0 text-[10px] text-muted-foreground">
-                {formatDate(event.created_at)}
+                {formatDate(event.timestamp)}
               </span>
             </div>
           {/each}

@@ -288,7 +288,7 @@
                   checked={selectedPermissionIds.includes(perm.id)}
                   onchange={() => togglePermission(perm.id)}
                 />
-                <span class="font-mono text-[11px]">{perm.code}</span>
+                <span class="font-mono text-[11px]">{perm.resource}:{perm.action}</span>
               </label>
             {/each}
           </div>

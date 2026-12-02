@@ -354,10 +354,7 @@
       readonly
       showSearch={false}
       showFilterButton={false}
-      showExportButton={false}
-      allowRowMutation={false}
       onaction={handleGridAction}
-      formatCellValue={formatCell}
     />
   </Card>
 {/if}

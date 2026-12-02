@@ -1,7 +1,7 @@
 <script lang="ts">
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { Download, RefreshCw, Server } from '@lucide/svelte';
-  import { SvelteGrid, type GridActionEvent, type GridColumnDef } from '@mulverse/svelte-grid';
+  import { SvelteGrid, downloadText, exportRows, type GridActionEvent, type GridColumnDef } from '@mulverse/svelte-grid';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardTitle } from '@mulverse/ui/components/ui/card';
   import { getContext } from 'svelte';
@@ -84,7 +84,11 @@
     },
   ]);
 
-  let gridRef = $state<SvelteGrid | undefined>(undefined);
+  function exportCsv(): void {
+    const csv = exportRows(visibleRows as Record<string, unknown>[], columns, { format: 'csv' });
+    downloadText('deployments.csv', csv, 'text/csv;charset=utf-8');
+  }
+
   const loading = $derived(deploymentsQuery.isPending);
   const error = $derived(
     deploymentsQuery.error instanceof Error
@@ -120,7 +124,7 @@
     {m.dashboard_deployments()}
   </h1>
   <div class="flex items-center gap-2">
-    <Button variant="outline" size="sm" onclick={() => gridRef?.exportCsv()} disabled={visibleRows.length === 0}>
+    <Button variant="outline" size="sm" onclick={exportCsv} disabled={visibleRows.length === 0}>
       <Download size={14} />
       {m.dashboard_export_csv()}
     </Button>
@@ -149,8 +153,7 @@
 {:else}
   <div class="overflow-hidden rounded-lg border border-border bg-card">
     <SvelteGrid
-      bind:this={gridRef}
-      rows={visibleRows as Record<string, unknown>[]}
+      source={visibleRows as Record<string, unknown>[]}
       {columns}
       {loading}
       rtl={locale === 'ar'}
