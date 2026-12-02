@@ -4,9 +4,12 @@ import { m } from '#lib/paraglide/messages.js';
 export type PageResource = DashboardResource | 'app-overview' | 'not-found';
 
 const workspaceRoutes: Record<string, DashboardResource> = {
-  '/': 'applications',
+  '/': 'overview',
   '/applications': 'applications',
-  '/overview': 'applications',
+  '/overview': 'overview',
+  '/deployments': 'deployments',
+  '/roles': 'roles',
+  '/company/roles': 'roles',
   '/team': 'users',
   '/users': 'users',
   '/access/users': 'users',
@@ -71,6 +74,8 @@ export function resolveDashboardTitle(pageResource: PageResource, appName: strin
     releases: m.dashboard_releases,
     trials: m.dashboard_trials,
     users: m.dashboard_platform_users,
+    roles: m.dashboard_company_roles,
+    deployments: m.dashboard_deployments,
     audit: m.dashboard_audit_log,
     settings: m.dashboard_settings,
     overview: m.dashboard_overview,

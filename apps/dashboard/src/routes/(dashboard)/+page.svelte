@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ApplicationsPage from '#lib/features/applications/applications-page.svelte';
+  import OrganizationOverviewPage from '#lib/features/organization/organization-overview-page.svelte';
 </script>
 
-<ApplicationsPage />
+<OrganizationOverviewPage />

@@ -647,6 +647,24 @@ export type GeneratedOrbisApiKey = {
     raw_key: string;
 };
 
+export type GoogleOAuthCallbackRequest = {
+    code: string;
+    device_info?: string | null;
+    ip_address?: string | null;
+    redirect_uri?: string | null;
+    state?: string | null;
+    user_agent?: string | null;
+};
+
+export type GoogleOAuthUrlQuery = {
+    redirect_uri?: string | null;
+};
+
+export type GoogleOAuthUrlResponse = {
+    authorize_url?: string | null;
+    configured: boolean;
+};
+
 export type GrantEntitlementInput = {
     entitlement_definition_id: string;
     granted: boolean;
@@ -793,11 +811,30 @@ export type LoginRequest = {
 
 export type LoginResponse = {
     expires_at: string;
+    mfa_challenge_token?: string | null;
+    mfa_required: boolean;
     session_token: string;
     user: User;
 };
 
 export type MembershipStatus = 'active' | 'suspended' | 'invited';
+
+export type MfaChallengeRequest = {
+    challenge_token: string;
+    code: string;
+    device_info?: string | null;
+    ip_address?: string | null;
+    user_agent?: string | null;
+};
+
+export type MfaCodeRequest = {
+    code: string;
+};
+
+export type MfaSetupResponse = {
+    otpauth_uri: string;
+    secret: string;
+};
 
 export type OrbisApiKeyInfo = {
     application_customer_id: string;
@@ -823,6 +860,29 @@ export type OrbisInstitution = {
     name: string;
     name_ar?: string | null;
     slug: string;
+};
+
+export type OrganizationOverview = {
+    activations_total: number;
+    applications_active: number;
+    applications_total: number;
+    company_roles_total: number;
+    customers_active: number;
+    customers_total: number;
+    departments_total: number;
+    deployments_active: number;
+    deployments_pending_verification: number;
+    deployments_total: number;
+    employees_active: number;
+    employees_total: number;
+    keys_total: number;
+    licenses_total: number;
+    recent_audit: Array<AuditEvent>;
+    releases_total: number;
+    trials_active: number;
+    trials_total: number;
+    users_active: number;
+    users_total: number;
 };
 
 export type Permission = {
@@ -1913,6 +1973,27 @@ export type CreateCompanyDepartmentResponses = {
 
 export type CreateCompanyDepartmentResponse = CreateCompanyDepartmentResponses[keyof CreateCompanyDepartmentResponses];
 
+export type UpdateCompanyDepartmentData = {
+    body: UpdateDepartmentRequest;
+    path: {
+        /**
+         * Company department ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/company/departments/{id}';
+};
+
+export type UpdateCompanyDepartmentResponses = {
+    /**
+     * Updated company department
+     */
+    200: Department;
+};
+
+export type UpdateCompanyDepartmentResponse = UpdateCompanyDepartmentResponses[keyof UpdateCompanyDepartmentResponses];
+
 export type GetCompanyDepartmentResourcesData = {
     body?: never;
     path: {
@@ -1987,6 +2068,48 @@ export type CreateCompanyEmployeeResponses = {
 
 export type CreateCompanyEmployeeResponse = CreateCompanyEmployeeResponses[keyof CreateCompanyEmployeeResponses];
 
+export type GetCompanyEmployeeData = {
+    body?: never;
+    path: {
+        /**
+         * Company employee ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/company/employees/{id}';
+};
+
+export type GetCompanyEmployeeResponses = {
+    /**
+     * Company employee details
+     */
+    200: Employee;
+};
+
+export type GetCompanyEmployeeResponse = GetCompanyEmployeeResponses[keyof GetCompanyEmployeeResponses];
+
+export type UpdateCompanyEmployeeData = {
+    body: UpdateEmployeeRequest;
+    path: {
+        /**
+         * Company employee ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/company/employees/{id}';
+};
+
+export type UpdateCompanyEmployeeResponses = {
+    /**
+     * Updated company employee
+     */
+    200: Employee;
+};
+
+export type UpdateCompanyEmployeeResponse = UpdateCompanyEmployeeResponses[keyof UpdateCompanyEmployeeResponses];
+
 export type ListCompanyRolesData = {
     body?: never;
     path?: never;
@@ -2018,6 +2141,48 @@ export type CreateCompanyRoleResponses = {
 };
 
 export type CreateCompanyRoleResponse = CreateCompanyRoleResponses[keyof CreateCompanyRoleResponses];
+
+export type DeleteCompanyRoleData = {
+    body?: never;
+    path: {
+        /**
+         * Company role ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/company/roles/{id}';
+};
+
+export type DeleteCompanyRoleResponses = {
+    /**
+     * Company role deleted
+     */
+    204: void;
+};
+
+export type DeleteCompanyRoleResponse = DeleteCompanyRoleResponses[keyof DeleteCompanyRoleResponses];
+
+export type UpdateCompanyRoleData = {
+    body: UpdateRoleRequest;
+    path: {
+        /**
+         * Company role ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/company/roles/{id}';
+};
+
+export type UpdateCompanyRoleResponses = {
+    /**
+     * Updated company role
+     */
+    200: Role;
+};
+
+export type UpdateCompanyRoleResponse = UpdateCompanyRoleResponses[keyof UpdateCompanyRoleResponses];
 
 export type ListCustomersData = {
     body?: never;
@@ -2158,6 +2323,31 @@ export type IssueApiKeyResponses = {
 
 export type IssueApiKeyResponse = IssueApiKeyResponses[keyof IssueApiKeyResponses];
 
+export type UpdateCustomerDepartmentData = {
+    body: UpdateDepartmentRequest;
+    path: {
+        /**
+         * Customer ID
+         */
+        customer_id: string;
+        /**
+         * Department ID
+         */
+        dept_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{customer_id}/departments/{dept_id}';
+};
+
+export type UpdateCustomerDepartmentResponses = {
+    /**
+     * Department updated
+     */
+    200: Department;
+};
+
+export type UpdateCustomerDepartmentResponse = UpdateCustomerDepartmentResponses[keyof UpdateCustomerDepartmentResponses];
+
 export type GetEmployeeData = {
     body?: never;
     path: {
@@ -2189,6 +2379,31 @@ export type GetEmployeeResponses = {
 };
 
 export type GetEmployeeResponse = GetEmployeeResponses[keyof GetEmployeeResponses];
+
+export type UpdateCustomerEmployeeData = {
+    body: UpdateEmployeeRequest;
+    path: {
+        /**
+         * Customer ID
+         */
+        customer_id: string;
+        /**
+         * Employee ID
+         */
+        emp_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/customers/{customer_id}/employees/{emp_id}';
+};
+
+export type UpdateCustomerEmployeeResponses = {
+    /**
+     * Employee updated
+     */
+    200: Employee;
+};
+
+export type UpdateCustomerEmployeeResponse = UpdateCustomerEmployeeResponses[keyof UpdateCustomerEmployeeResponses];
 
 export type DeleteCustomerData = {
     body?: never;
@@ -2765,6 +2980,22 @@ export type UpdateEndpointResponses = {
 
 export type UpdateEndpointResponse = UpdateEndpointResponses[keyof UpdateEndpointResponses];
 
+export type ListAllDeploymentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/deployments';
+};
+
+export type ListAllDeploymentsResponses = {
+    /**
+     * All deployments across the organization
+     */
+    200: Array<ApplicationDeployment>;
+};
+
+export type ListAllDeploymentsResponse = ListAllDeploymentsResponses[keyof ListAllDeploymentsResponses];
+
 export type GetData = {
     body?: never;
     path: {
@@ -3244,6 +3475,38 @@ export type SuspendLicenseResponses = {
 
 export type SuspendLicenseResponse = SuspendLicenseResponses[keyof SuspendLicenseResponses];
 
+export type DeleteLimitData = {
+    body?: never;
+    path: {
+        /**
+         * Limit ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/limits/{id}';
+};
+
+export type DeleteLimitErrors = {
+    /**
+     * Limit not found
+     */
+    404: unknown;
+    /**
+     * Limit is assigned to existing licenses or plans
+     */
+    409: unknown;
+};
+
+export type DeleteLimitResponses = {
+    /**
+     * Limit deleted
+     */
+    204: void;
+};
+
+export type DeleteLimitResponse = DeleteLimitResponses[keyof DeleteLimitResponses];
+
 export type GetLimitData = {
     body?: never;
     path: {
@@ -3313,6 +3576,22 @@ export type RevokeApiKeyResponses = {
 };
 
 export type RevokeApiKeyResponse = RevokeApiKeyResponses[keyof RevokeApiKeyResponses];
+
+export type GetOrganizationOverviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/organization/overview';
+};
+
+export type GetOrganizationOverviewResponses = {
+    /**
+     * Organization-wide dashboard overview
+     */
+    200: OrganizationOverview;
+};
+
+export type GetOrganizationOverviewResponse = GetOrganizationOverviewResponses[keyof GetOrganizationOverviewResponses];
 
 export type ListPermissionsData = {
     body?: never;
@@ -3952,6 +4231,22 @@ export type LoginUserResponses = {
 
 export type LoginUserResponse = LoginUserResponses[keyof LoginUserResponses];
 
+export type LogoutUserData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/auth/logout';
+};
+
+export type LogoutUserResponses = {
+    /**
+     * Logged out and session revoked
+     */
+    204: void;
+};
+
+export type LogoutUserResponse = LogoutUserResponses[keyof LogoutUserResponses];
+
 export type GetCurrentUserData = {
     body?: never;
     path?: never;
@@ -3974,6 +4269,178 @@ export type GetCurrentUserResponses = {
 };
 
 export type GetCurrentUserResponse = GetCurrentUserResponses[keyof GetCurrentUserResponses];
+
+export type UpdateCurrentUserData = {
+    body: UpdateUserRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/auth/me';
+};
+
+export type UpdateCurrentUserErrors = {
+    /**
+     * Unauthenticated
+     */
+    401: unknown;
+};
+
+export type UpdateCurrentUserResponses = {
+    /**
+     * Updated authenticated user profile
+     */
+    200: User;
+};
+
+export type UpdateCurrentUserResponse = UpdateCurrentUserResponses[keyof UpdateCurrentUserResponses];
+
+export type VerifyMfaChallengeData = {
+    body: MfaChallengeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/auth/mfa/challenge';
+};
+
+export type VerifyMfaChallengeErrors = {
+    /**
+     * Invalid MFA code or challenge token
+     */
+    401: unknown;
+};
+
+export type VerifyMfaChallengeResponses = {
+    /**
+     * MFA challenge verified, session issued
+     */
+    200: LoginResponse;
+};
+
+export type VerifyMfaChallengeResponse = VerifyMfaChallengeResponses[keyof VerifyMfaChallengeResponses];
+
+export type DisableMfaData = {
+    body: MfaCodeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/auth/mfa/disable';
+};
+
+export type DisableMfaResponses = {
+    /**
+     * MFA disabled for current user
+     */
+    200: User;
+};
+
+export type DisableMfaResponse = DisableMfaResponses[keyof DisableMfaResponses];
+
+export type SetupMfaData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/auth/mfa/setup';
+};
+
+export type SetupMfaResponses = {
+    /**
+     * MFA TOTP secret and otpauth URI
+     */
+    200: MfaSetupResponse;
+};
+
+export type SetupMfaResponse = SetupMfaResponses[keyof SetupMfaResponses];
+
+export type VerifyMfaSetupData = {
+    body: MfaCodeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/auth/mfa/verify';
+};
+
+export type VerifyMfaSetupResponses = {
+    /**
+     * MFA enabled for current user
+     */
+    200: User;
+};
+
+export type VerifyMfaSetupResponse = VerifyMfaSetupResponses[keyof VerifyMfaSetupResponses];
+
+export type GoogleOauthUrlData = {
+    body?: never;
+    path?: never;
+    query?: {
+        redirect_uri?: string;
+    };
+    url: '/api/v1/public/auth/oauth/google';
+};
+
+export type GoogleOauthUrlResponses = {
+    /**
+     * Google OAuth authorization URL
+     */
+    200: GoogleOAuthUrlResponse;
+};
+
+export type GoogleOauthUrlResponse = GoogleOauthUrlResponses[keyof GoogleOauthUrlResponses];
+
+export type GoogleOauthCallbackData = {
+    body: GoogleOAuthCallbackRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/auth/oauth/google/callback';
+};
+
+export type GoogleOauthCallbackErrors = {
+    /**
+     * OAuth not configured or invalid code
+     */
+    400: unknown;
+};
+
+export type GoogleOauthCallbackResponses = {
+    /**
+     * Google OAuth login completed
+     */
+    200: LoginResponse;
+};
+
+export type GoogleOauthCallbackResponse = GoogleOauthCallbackResponses[keyof GoogleOauthCallbackResponses];
+
+export type ListMySessionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/auth/sessions';
+};
+
+export type ListMySessionsResponses = {
+    /**
+     * Active user sessions
+     */
+    200: Array<UserSession>;
+};
+
+export type ListMySessionsResponse = ListMySessionsResponses[keyof ListMySessionsResponses];
+
+export type RevokeMySessionData = {
+    body?: never;
+    path: {
+        /**
+         * Session ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/public/auth/sessions/{id}';
+};
+
+export type RevokeMySessionResponses = {
+    /**
+     * Session revoked
+     */
+    204: void;
+};
+
+export type RevokeMySessionResponse = RevokeMySessionResponses[keyof RevokeMySessionResponses];
 
 export type GetActivePublicKeyData = {
     body?: never;

@@ -53,16 +53,14 @@
 
 <main class="relative flex min-h-screen flex-col items-center justify-center bg-background p-[26px]">
   <div class="absolute inset-x-8 top-7 flex items-center justify-between max-[420px]:inset-x-5"><Link class="flex items-center gap-[9px] text-[13px] font-semibold no-underline hover:no-underline" href="/login" variant="secondary"><span class="inline-flex size-[27px] items-center justify-center rounded-md bg-primary text-[13px] font-bold text-primary-foreground">M</span> Mulverse</Link><Button variant="ghost" size="sm" aria-label={copy.language} onclick={toggleLocale}>{locale === 'en' ? 'AR' : 'EN'}</Button></div>
-  <Card class="w-full max-w-[390px] gap-0 p-[29px] shadow-[var(--shadow-sm)] max-[420px]:px-[19px] max-[420px]:py-[23px]">
-    <div class="text-[9px] font-semibold tracking-[0.1em] text-primary">{done ? copy.workspaceAccess : copy.platform}</div>
-    <h1 class="mt-2.5 mb-[5px] text-[21px] font-semibold tracking-[-0.035em] rtl:tracking-normal">{copy.title}</h1>
-    <p class="mt-0 mb-[22px] text-[11px] text-muted-foreground">{copy.description}</p>
+  <Card class="w-full max-w-[380px] gap-0 rounded-xl border-border bg-card p-6 shadow-[var(--shadow-lg)]">
+    <h1 class="m-0 text-base font-semibold tracking-tight">{copy.title}</h1>
+    <p class="mt-1 mb-5 text-xs text-muted-foreground">{copy.description}</p>
     {#if done}
-      <Button class="mt-[10px] w-full" href="/login"><Check size={16} /> {copy.continue}</Button>
+      <Button class="mt-2 w-full" href="/login"><Check size={16} /> {copy.continue}</Button>
     {:else}
       <InvitationAcceptanceForm {token} {email} onSubmit={accept} />
     {/if}
-    <div class="mt-5 border-t border-border pt-[15px] text-center text-[10px] text-muted-foreground"><Link class="font-medium" href="/login">{copy.back}</Link></div>
+    <div class="mt-5 border-t border-border/60 pt-4 text-center text-xs text-muted-foreground"><Link class="font-medium text-foreground" href="/login">{copy.back}</Link></div>
   </Card>
-  <footer class="absolute bottom-5 text-[9px] text-muted-foreground">© {new Date().getFullYear()} Mulverse <span class="px-[5px]">·</span> {copy.footer}</footer>
 </main>

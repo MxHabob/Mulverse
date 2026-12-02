@@ -1,5 +1,6 @@
 @import "@mulverse/ui/styles/app.css";
 @source "./**/*.{svelte,ts,js}";
+@source "../../packages/auth/src/**/*.{svelte,ts,js}";
 @source "../../packages/svelte-grid/src/**/*.{svelte,ts,js}";
 @source "../../packages/ui/src/lib/**/*.{svelte,ts,js}";
 

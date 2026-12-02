@@ -135,4 +135,5 @@ pub trait EntitlementRepository: Send + Sync {
         application_id: Uuid,
     ) -> crate::error::Result<Vec<LimitDefinition>>;
     async fn update_limit(&self, def: &LimitDefinition) -> crate::error::Result<()>;
+    async fn delete_limit(&self, id: Uuid) -> crate::error::Result<()>;
 }

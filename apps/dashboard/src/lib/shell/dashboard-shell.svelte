@@ -6,7 +6,6 @@
   import { Card, CardContent } from '@mulverse/ui/components/ui/card';
   import { Toaster } from '@mulverse/ui/components/ui/toast';
   import CreateEntitySheet from '#lib/features/entities/create-entity-sheet.svelte';
-  import Topbar from '#lib/shell/topbar.svelte';
   import DashboardNavigation from '#lib/shell/dashboard-navigation.svelte';
   import { m } from '#lib/paraglide/messages.js';
   import { DASHBOARD_CONTEXT, type DashboardContext, type DashboardState } from '#lib/core/dashboard-context.js';
@@ -41,7 +40,7 @@
     applications,
     instances,
     instanceLoadError = false,
-    workspacePage,
+    workspacePage: _workspacePage,
     showSearch,
     showCreate,
     createKind,
@@ -59,40 +58,32 @@
     </div>
   </main>
 {:else}
-  <div class="min-h-screen bg-background">
-    <div class="sticky top-0 z-30 bg-background">
-      <Topbar
-        {applications}
-        {applicationId}
-        {instances}
-        {instanceId}
-        {instanceLoadError}
-        rootPage={workspacePage}
-        {showSearch}
-        userName={state.user?.first_name || state.user?.email || m.dashboard_account()}
-        bind:searchQuery={state.searchQuery}
-        syncing={state.syncing}
-        darkTheme={state.darkTheme}
-        locale={state.locale.current}
-        showCreate={showCreate && !workspacePage}
-        onCreate={() => dashboard.openCreate(createKind)}
-        {onApplicationChange}
-        {onInstanceChange}
-        onSync={dashboard.syncPlatform}
-        onTheme={dashboard.toggleTheme}
-        onLocale={dashboard.toggleLocale}
-        onLogout={dashboard.logout}
-      />
-      <DashboardNavigation
-        {activePath}
-        {applicationId}
-        {instanceId}
-        {applicationName}
-        locale={state.locale.current}
-      />
-    </div>
+  <div class="flex min-h-screen bg-background max-[900px]:flex-col">
+    <DashboardNavigation
+      {activePath}
+      {applicationId}
+      {instanceId}
+      {applicationName}
+      {applications}
+      {instances}
+      {instanceLoadError}
+      locale={state.locale.current}
+      userName={state.user?.display_name || state.user?.first_name || state.user?.email || m.dashboard_account()}
+      {showSearch}
+      {showCreate}
+      bind:searchQuery={state.searchQuery}
+      syncing={state.syncing}
+      darkTheme={state.darkTheme}
+      {onApplicationChange}
+      {onInstanceChange}
+      onCreate={() => dashboard.openCreate(createKind)}
+      onSync={dashboard.syncPlatform}
+      onTheme={dashboard.toggleTheme}
+      onLocale={dashboard.toggleLocale}
+      onLogout={dashboard.logout}
+    />
 
-    <main class="mx-auto min-h-[calc(100dvh-104px)] w-full max-w-[1300px] px-6 pb-12 pt-8 max-[811px]:px-4 max-[811px]:pb-8 max-[811px]:pt-6">
+    <main class="mx-auto w-full max-w-[1160px] flex-1 px-8 py-8 max-[811px]:px-4 max-[811px]:py-5">
       {#key activePath}
         <div in:fade={{ duration: 100 }}>
           {@render children()}
@@ -111,7 +102,7 @@
 
   <Toaster />
   {#if state.toastMessage}
-    <Card class={`fixed end-[18px] top-[14px] z-[120] max-w-[min(420px,calc(100vw-28px))] gap-0 border bg-card px-3 py-[10px] text-[11px] leading-[1.4] shadow-[var(--shadow-lg)] ${state.toastKind === 'error' ? 'border-destructive text-destructive' : 'border-border text-foreground'}`} role={state.toastKind === 'error' ? 'alert' : 'status'}>
+    <Card class={`fixed end-[18px] top-[14px] z-[var(--z-index-toast)] max-w-[min(420px,calc(100vw-28px))] gap-0 border bg-card px-3 py-2.5 text-xs leading-snug shadow-[var(--shadow-lg)] ${state.toastKind === 'error' ? 'border-destructive text-destructive' : 'border-border text-foreground'}`} role={state.toastKind === 'error' ? 'alert' : 'status'}>
       <CardContent class="flex items-center gap-[9px] p-0">
         {#if state.toastKind === 'error'}<AlertCircle size={17} />{:else}<CheckCircle2 size={17} />{/if}
         <span>{state.toastMessage}</span>

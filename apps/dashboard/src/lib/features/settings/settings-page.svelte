@@ -1,10 +1,12 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import MfaSecuritySection from '@mulverse/auth/components/mfa-security-section.svelte';
   import { getContext } from 'svelte';
-  import { m } from '#lib/paraglide/messages.js';
+  import { auth } from '#lib/core/auth.js';
   import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
   import ProfileSettingsCard from '#lib/features/settings/profile-settings-card.svelte';
   import WorkspacePreferencesCard from '#lib/features/settings/workspace-preferences-card.svelte';
+  import { m } from '#lib/paraglide/messages.js';
 
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
   const user = $derived(dashboard.state.user);
@@ -17,22 +19,30 @@
 
 <svelte:head><title>{title} · Mulverse</title></svelte:head>
 
-<section class="mb-[26px] flex items-end justify-between gap-5 max-[760px]:mb-5 max-[760px]:items-start">
-  <h1 class="m-0 text-[23px] font-semibold leading-[1.25] tracking-[-0.035em] max-[760px]:text-[21px] rtl:tracking-normal">{title}</h1>
+<section class="mb-6">
+  <h1 class="m-0 text-xl font-semibold tracking-tight">{title}</h1>
 </section>
-<div class="grid grid-cols-2 gap-[14px] max-[760px]:grid-cols-1">
+
+<div class="grid grid-cols-2 gap-5 max-[820px]:grid-cols-1">
   <ProfileSettingsCard
     {user}
     {locale}
     onToggleLocale={dashboard.toggleLocale}
     onLogout={dashboard.logout}
   />
-  <WorkspacePreferencesCard
-    darkTheme={dashboard.state.darkTheme}
-    {locale}
-    syncing={dashboard.state.syncing}
-    currentPage={page.url.pathname}
-    onToggleTheme={dashboard.toggleTheme}
-    onSync={dashboard.syncPlatform}
+  <MfaSecuritySection
+    {auth}
+    {user}
+    onNotify={dashboard.notify}
   />
+  <div class="col-span-2 max-[820px]:col-span-1">
+    <WorkspacePreferencesCard
+      darkTheme={dashboard.state.darkTheme}
+      {locale}
+      syncing={dashboard.state.syncing}
+      currentPage={page.url.pathname}
+      onToggleTheme={dashboard.toggleTheme}
+      onSync={dashboard.syncPlatform}
+    />
+  </div>
 </div>

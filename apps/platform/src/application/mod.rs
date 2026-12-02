@@ -11,5 +11,6 @@ pub mod licenses;
 pub mod orbis_api_keys;
 pub mod rbac;
 pub mod releases;
+pub mod totp;
 pub mod trials;
 pub mod users;

@@ -6,8 +6,8 @@ import {
   type FilterBuilderProps,
   defaultFilterTranslations,
 } from "./types";
-import FilterBuilder from "./FilterBuilder.svelte";
-import FilterRow from "./FilterRow.svelte";
+import FilterBuilder from "./filter-builder.svelte";
+import FilterRow from "./filter-row.svelte";
 import { slide } from "svelte/transition";
 
 let {

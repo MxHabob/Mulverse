@@ -1103,6 +1103,53 @@
         ]
       }
     },
+    "/api/v1/admin/company/departments/{id}": {
+      "put": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "update_company_department",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company department ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDepartmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated company department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Department"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/company/departments/{id}/resources": {
       "get": {
         "tags": [
@@ -1246,6 +1293,88 @@
         ]
       }
     },
+    "/api/v1/admin/company/employees/{id}": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "get_company_employee",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company employee ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Company employee details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Employee"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "update_company_employee",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company employee ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmployeeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated company employee",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Employee"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/company/roles": {
       "get": {
         "tags": [
@@ -1298,6 +1427,81 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/company/roles/{id}": {
+      "put": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "update_company_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company role ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated company role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "delete_company_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company role ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Company role deleted"
           }
         },
         "security": [
@@ -1561,6 +1765,58 @@
         ]
       }
     },
+    "/api/v1/admin/customers/{customer_id}/departments/{dept_id}": {
+      "put": {
+        "tags": [
+          "employees"
+        ],
+        "operationId": "update_customer_department",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "dept_id",
+            "in": "path",
+            "description": "Department ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDepartmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Department updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Department"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/customers/{customer_id}/employees/{emp_id}": {
       "get": {
         "tags": [
@@ -1602,6 +1858,56 @@
           },
           "404": {
             "description": "Employee not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "employees"
+        ],
+        "operationId": "update_customer_employee",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "emp_id",
+            "in": "path",
+            "description": "Employee ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmployeeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Employee updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Employee"
+                }
+              }
+            }
           }
         }
       }
@@ -2518,6 +2824,34 @@
         ]
       }
     },
+    "/api/v1/admin/deployments": {
+      "get": {
+        "tags": [
+          "deployments"
+        ],
+        "operationId": "list_all_deployments",
+        "responses": {
+          "200": {
+            "description": "All deployments across the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationDeployment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/deployments/{id}": {
       "get": {
         "tags": [
@@ -3345,6 +3679,35 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "entitlements"
+        ],
+        "operationId": "delete_limit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Limit ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Limit deleted"
+          },
+          "404": {
+            "description": "Limit not found"
+          },
+          "409": {
+            "description": "Limit is assigned to existing licenses or plans"
+          }
+        }
       }
     },
     "/api/v1/admin/orbis-api-keys/{id}/revoke": {
@@ -3368,6 +3731,31 @@
         "responses": {
           "204": {
             "description": "Orbis API key revoked"
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organization/overview": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "get_organization_overview",
+        "responses": {
+          "200": {
+            "description": "Organization-wide dashboard overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationOverview"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4471,6 +4859,19 @@
         }
       }
     },
+    "/api/v1/public/auth/logout": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "logout_user",
+        "responses": {
+          "204": {
+            "description": "Logged out and session revoked"
+          }
+        }
+      }
+    },
     "/api/v1/public/auth/me": {
       "get": {
         "tags": [
@@ -4490,6 +4891,261 @@
           },
           "401": {
             "description": "Unauthenticated"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "update_current_user",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated authenticated user profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        }
+      }
+    },
+    "/api/v1/public/auth/mfa/challenge": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "verify_mfa_challenge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaChallengeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "MFA challenge verified, session issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid MFA code or challenge token"
+          }
+        }
+      }
+    },
+    "/api/v1/public/auth/mfa/disable": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "disable_mfa",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "MFA disabled for current user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/auth/mfa/setup": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "setup_mfa",
+        "responses": {
+          "200": {
+            "description": "MFA TOTP secret and otpauth URI",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaSetupResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/auth/mfa/verify": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "verify_mfa_setup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "MFA enabled for current user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/auth/oauth/google": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "google_oauth_url",
+        "parameters": [
+          {
+            "name": "redirect_uri",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Google OAuth authorization URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleOAuthUrlResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/auth/oauth/google/callback": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "google_oauth_callback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleOAuthCallbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Google OAuth login completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "OAuth not configured or invalid code"
+          }
+        }
+      }
+    },
+    "/api/v1/public/auth/sessions": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "list_my_sessions",
+        "responses": {
+          "200": {
+            "description": "Active user sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserSession"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/auth/sessions/{id}": {
+      "delete": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "revoke_my_session",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Session ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Session revoked"
           }
         }
       }
@@ -7387,6 +8043,75 @@
           }
         }
       },
+      "GoogleOAuthCallbackRequest": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "device_info": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ip_address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "redirect_uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user_agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "GoogleOAuthUrlQuery": {
+        "type": "object",
+        "properties": {
+          "redirect_uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "GoogleOAuthUrlResponse": {
+        "type": "object",
+        "required": [
+          "configured"
+        ],
+        "properties": {
+          "authorize_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "configured": {
+            "type": "boolean"
+          }
+        }
+      },
       "GrantEntitlementInput": {
         "type": "object",
         "required": [
@@ -7860,11 +8585,21 @@
         "required": [
           "user",
           "session_token",
-          "expires_at"
+          "expires_at",
+          "mfa_required"
         ],
         "properties": {
           "expires_at": {
             "type": "string"
+          },
+          "mfa_challenge_token": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mfa_required": {
+            "type": "boolean"
           },
           "session_token": {
             "type": "string"
@@ -7881,6 +8616,65 @@
           "suspended",
           "invited"
         ]
+      },
+      "MfaChallengeRequest": {
+        "type": "object",
+        "required": [
+          "challenge_token",
+          "code"
+        ],
+        "properties": {
+          "challenge_token": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "device_info": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ip_address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user_agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MfaCodeRequest": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "MfaSetupResponse": {
+        "type": "object",
+        "required": [
+          "secret",
+          "otpauth_uri"
+        ],
+        "properties": {
+          "otpauth_uri": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          }
+        }
       },
       "OrbisApiKeyInfo": {
         "type": "object",
@@ -7987,6 +8781,134 @@
           },
           "slug": {
             "type": "string"
+          }
+        }
+      },
+      "OrganizationOverview": {
+        "type": "object",
+        "required": [
+          "applications_total",
+          "applications_active",
+          "customers_total",
+          "customers_active",
+          "licenses_total",
+          "keys_total",
+          "releases_total",
+          "activations_total",
+          "trials_total",
+          "trials_active",
+          "users_total",
+          "users_active",
+          "departments_total",
+          "employees_total",
+          "employees_active",
+          "company_roles_total",
+          "deployments_total",
+          "deployments_active",
+          "deployments_pending_verification",
+          "recent_audit"
+        ],
+        "properties": {
+          "activations_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "applications_active": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "applications_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "company_roles_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "customers_active": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "customers_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "departments_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "deployments_active": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "deployments_pending_verification": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "deployments_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "employees_active": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "employees_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "keys_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "licenses_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "recent_audit": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            }
+          },
+          "releases_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "trials_active": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "trials_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "users_active": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "users_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           }
         }
       },

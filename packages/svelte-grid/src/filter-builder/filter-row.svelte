@@ -7,9 +7,9 @@ import {
   type FieldDefinition,
   type FilterTranslations,
 } from "./types";
-import FilterFieldPicker from "./FilterFieldPicker.svelte";
-import FilterOperatorPicker from "./FilterOperatorPicker.svelte";
-import FilterValueInput from "./FilterValueInput.svelte";
+import FilterFieldPicker from "./filter-field-picker.svelte";
+import FilterOperatorPicker from "./filter-operator-picker.svelte";
+import FilterValueInput from "./filter-value-input.svelte";
 
 let {
   condition = $bindable(),

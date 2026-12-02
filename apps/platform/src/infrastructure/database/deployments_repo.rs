@@ -55,6 +55,16 @@ impl DeploymentRepository for PgDeploymentRepository {
             .transpose()
     }
 
+    async fn list_all(&self) -> Result<Vec<ApplicationDeployment>> {
+        DeploymentEntity::find()
+            .order_by_desc(DeploymentColumn::CreatedAt)
+            .all(&self.db)
+            .await?
+            .into_iter()
+            .map(DeploymentModel::into_domain)
+            .collect()
+    }
+
     async fn list_by_application_customer(
         &self,
         application_customer_id: Uuid,

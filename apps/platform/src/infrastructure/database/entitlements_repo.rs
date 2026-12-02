@@ -180,6 +180,22 @@ impl EntitlementRepository for PgEntitlementRepository {
         .await?;
         Ok(())
     }
+
+    async fn delete_limit(&self, id: Uuid) -> Result<()> {
+        LimitActiveModel {
+            id: Set(id.to_string()),
+            ..Default::default()
+        }
+        .delete(&self.db)
+        .await
+        .map_err(|error| {
+            crate::error::AppError::delete_conflict(
+                error,
+                "Limit cannot be deleted because it is assigned to one or more licenses or plans.",
+            )
+        })?;
+        Ok(())
+    }
 }
 
 impl EntModel {

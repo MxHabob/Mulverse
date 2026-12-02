@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use uuid::Uuid;
 
+use crate::application::totp;
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::users::{User, UserRepository, UserSession, UserStatus};
 use crate::error::{AppError, Result};
@@ -44,6 +45,44 @@ pub struct LoginResponse {
     pub user: User,
     pub session_token: String,
     pub expires_at: String,
+    pub mfa_required: bool,
+    pub mfa_challenge_token: Option<String>,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct MfaSetupResponse {
+    pub secret: String,
+    pub otpauth_uri: String,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct MfaCodeRequest {
+    pub code: String,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct MfaChallengeRequest {
+    pub challenge_token: String,
+    pub code: String,
+    pub device_info: Option<String>,
+    pub ip_address: Option<String>,
+    pub user_agent: Option<String>,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct GoogleOAuthUrlResponse {
+    pub configured: bool,
+    pub authorize_url: Option<String>,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct GoogleOAuthCallbackRequest {
+    pub code: String,
+    pub state: Option<String>,
+    pub redirect_uri: Option<String>,
+    pub device_info: Option<String>,
+    pub ip_address: Option<String>,
+    pub user_agent: Option<String>,
 }
 
 pub struct UserService {
@@ -117,6 +156,14 @@ impl UserService {
     }
 
     pub async fn login(&self, req: LoginRequest) -> Result<LoginResponse> {
+        self.login_with_mfa(req, "").await
+    }
+
+    pub async fn login_with_mfa(
+        &self,
+        req: LoginRequest,
+        challenge_secret: &str,
+    ) -> Result<LoginResponse> {
         let email = req.email.trim().to_lowercase();
         let user = self
             .user_repo
@@ -135,6 +182,29 @@ impl UserService {
             }
         }
 
+        if user.mfa_enabled && !challenge_secret.is_empty() {
+            let challenge_token =
+                totp::sign_ephemeral_token(challenge_secret, &format!("mfa:{}", user.id), 300);
+            return Ok(LoginResponse {
+                user,
+                session_token: String::new(),
+                expires_at: String::new(),
+                mfa_required: true,
+                mfa_challenge_token: Some(challenge_token),
+            });
+        }
+
+        self.issue_session(user, req.device_info, req.ip_address, req.user_agent)
+            .await
+    }
+
+    async fn issue_session(
+        &self,
+        user: User,
+        device_info: Option<String>,
+        ip_address: Option<String>,
+        user_agent: Option<String>,
+    ) -> Result<LoginResponse> {
         let session_raw_token = format!("sess_{}_{}", Uuid::new_v4(), Uuid::new_v4());
         let token_hash = Self::hash_token(&session_raw_token);
         let now = Utc::now();
@@ -144,9 +214,9 @@ impl UserService {
             id: Uuid::new_v4(),
             user_id: user.id,
             token_hash,
-            device_info: req.device_info,
-            ip_address: req.ip_address.clone(),
-            user_agent: req.user_agent,
+            device_info,
+            ip_address: ip_address.clone(),
+            user_agent,
             is_revoked: false,
             expires_at,
             created_at: now,
@@ -155,17 +225,198 @@ impl UserService {
 
         self.user_repo.create_session(&session).await?;
 
-        // Update user last login
         let mut updated_user = user.clone();
         updated_user.last_login_at = Some(now);
-        updated_user.last_login_ip = req.ip_address;
+        updated_user.last_login_ip = ip_address;
         let _ = self.user_repo.update(&updated_user).await;
 
         Ok(LoginResponse {
             user,
             session_token: session_raw_token,
             expires_at: expires_at.to_rfc3339(),
+            mfa_required: false,
+            mfa_challenge_token: None,
         })
+    }
+
+    pub async fn setup_mfa(&self, user_id: Uuid) -> Result<MfaSetupResponse> {
+        let mut user = self.get_user(user_id).await?;
+        let secret = totp::generate_secret();
+        let otpauth_uri = totp::otpauth_uri("Mulverse", &user.email, &secret);
+        user.mfa_secret = Some(secret.clone());
+        user.updated_at = Utc::now();
+        self.user_repo.update(&user).await?;
+        Ok(MfaSetupResponse {
+            secret,
+            otpauth_uri,
+        })
+    }
+
+    pub async fn verify_and_enable_mfa(&self, user_id: Uuid, code: &str) -> Result<User> {
+        let mut user = self.get_user(user_id).await?;
+        let secret = user
+            .mfa_secret
+            .as_deref()
+            .ok_or_else(|| AppError::validation("MFA setup has not been initiated"))?;
+        if !totp::verify_totp(secret, code) {
+            return Err(AppError::validation("Invalid 2FA verification code"));
+        }
+        user.mfa_enabled = true;
+        user.updated_at = Utc::now();
+        self.user_repo.update(&user).await?;
+
+        let audit = AuditEvent::new("MFA_ENABLED", "User", user.id.to_string(), "UPDATE")
+            .with_details(format!("Enabled 2FA for user {}", user.email));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(user)
+    }
+
+    pub async fn disable_mfa(&self, user_id: Uuid, code: &str) -> Result<User> {
+        let mut user = self.get_user(user_id).await?;
+        if let Some(secret) = user.mfa_secret.as_deref() {
+            if !totp::verify_totp(secret, code) {
+                return Err(AppError::validation("Invalid 2FA verification code"));
+            }
+        }
+        user.mfa_enabled = false;
+        user.mfa_secret = None;
+        user.updated_at = Utc::now();
+        self.user_repo.update(&user).await?;
+
+        let audit = AuditEvent::new("MFA_DISABLED", "User", user.id.to_string(), "UPDATE")
+            .with_details(format!("Disabled 2FA for user {}", user.email));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(user)
+    }
+
+    pub async fn verify_mfa_challenge(
+        &self,
+        req: MfaChallengeRequest,
+        challenge_secret: &str,
+    ) -> Result<LoginResponse> {
+        let payload = totp::verify_ephemeral_token(challenge_secret, &req.challenge_token)
+            .ok_or_else(|| AppError::unauthorized("Invalid or expired MFA challenge"))?;
+        let user_id_str = payload
+            .strip_prefix("mfa:")
+            .ok_or_else(|| AppError::unauthorized("Invalid MFA challenge"))?;
+        let user_id = Uuid::parse_str(user_id_str)
+            .map_err(|_| AppError::unauthorized("Invalid MFA challenge"))?;
+        let user = self.get_user(user_id).await?;
+        if user.status != UserStatus::Active {
+            return Err(AppError::forbidden("User account is not active"));
+        }
+        let secret = user
+            .mfa_secret
+            .as_deref()
+            .ok_or_else(|| AppError::unauthorized("MFA is not configured"))?;
+        if !totp::verify_totp(secret, &req.code) {
+            return Err(AppError::unauthorized("Invalid 2FA verification code"));
+        }
+        self.issue_session(user, req.device_info, req.ip_address, req.user_agent)
+            .await
+    }
+
+    pub async fn logout(&self, raw_token: &str) -> Result<()> {
+        let token_hash = Self::hash_token(raw_token);
+        if let Some(session) = self
+            .user_repo
+            .find_session_by_token_hash(&token_hash)
+            .await?
+        {
+            self.user_repo.revoke_session(session.id).await?;
+        }
+        Ok(())
+    }
+
+    pub async fn list_sessions(&self, user_id: Uuid) -> Result<Vec<UserSession>> {
+        self.user_repo.list_sessions_by_user(user_id).await
+    }
+
+    pub async fn revoke_user_session(&self, user_id: Uuid, session_id: Uuid) -> Result<()> {
+        let sessions = self.user_repo.list_sessions_by_user(user_id).await?;
+        if !sessions.iter().any(|s| s.id == session_id) {
+            return Err(AppError::not_found("UserSession", session_id.to_string()));
+        }
+        self.user_repo.revoke_session(session_id).await
+    }
+
+    pub async fn login_or_register_oauth_user(
+        &self,
+        email: &str,
+        first_name: &str,
+        last_name: &str,
+        avatar_url: Option<String>,
+        challenge_secret: &str,
+        device_info: Option<String>,
+        ip_address: Option<String>,
+        user_agent: Option<String>,
+    ) -> Result<LoginResponse> {
+        let normalized_email = email.trim().to_lowercase();
+        let existing = self.user_repo.find_by_email(&normalized_email).await?;
+        let mut user = match existing {
+            Some(u) => u,
+            None => {
+                let now = Utc::now();
+                let new_user = User {
+                    id: Uuid::new_v4(),
+                    email: normalized_email,
+                    password_hash: None,
+                    first_name: first_name.trim().to_string(),
+                    last_name: last_name.trim().to_string(),
+                    display_name: Some(format!("{} {}", first_name.trim(), last_name.trim()).trim().to_string()),
+                    avatar_url: avatar_url.clone(),
+                    phone_number: None,
+                    status: UserStatus::Active,
+                    email_verified: true,
+                    mfa_enabled: false,
+                    mfa_secret: None,
+                    locale: "en".to_string(),
+                    timezone: "UTC".to_string(),
+                    last_login_at: None,
+                    last_login_ip: None,
+                    created_at: now,
+                    updated_at: now,
+                };
+                self.user_repo.create(&new_user).await?;
+                let audit = AuditEvent::new(
+                    "USER_CREATED_OAUTH",
+                    "User",
+                    new_user.id.to_string(),
+                    "CREATE",
+                )
+                .with_details(format!("Created user via Google OAuth {}", new_user.email));
+                let _ = self.audit_repo.create(&audit).await;
+                new_user
+            }
+        };
+
+        if user.status != UserStatus::Active {
+            return Err(AppError::forbidden("User account is not active"));
+        }
+
+        if !user.email_verified || (avatar_url.is_some() && user.avatar_url != avatar_url) {
+            user.email_verified = true;
+            if avatar_url.is_some() {
+                user.avatar_url = avatar_url;
+            }
+            user.updated_at = Utc::now();
+            let _ = self.user_repo.update(&user).await;
+        }
+
+        if user.mfa_enabled && !challenge_secret.is_empty() {
+            let challenge_token =
+                totp::sign_ephemeral_token(challenge_secret, &format!("mfa:{}", user.id), 300);
+            return Ok(LoginResponse {
+                user,
+                session_token: String::new(),
+                expires_at: String::new(),
+                mfa_required: true,
+                mfa_challenge_token: Some(challenge_token),
+            });
+        }
+
+        self.issue_session(user, device_info, ip_address, user_agent)
+            .await
     }
 
     pub async fn validate_session(&self, raw_token: &str) -> Result<User> {

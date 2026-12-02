@@ -24,6 +24,7 @@ export type {
   GroupNode,
   AqarDeskColumnDef,
   AqarDeskColumnDef as GridColumnDef,
+  OrbisColumnDef,
   PinSide,
   SelectScope,
   SelectionSnapshot,
@@ -40,6 +41,7 @@ export {
   isColumnPinnedLeft,
   isColumnPinnedRight,
   isColumnSortable,
+  isEditableColumn,
 } from "./types";
 
 export {

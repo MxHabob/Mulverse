@@ -81,7 +81,7 @@ export function createDashboardController() {
   }
 
   async function logout(): Promise<void> {
-    clearSession();
+    await clearSession();
     await goto('/login', { replace: true });
   }
 

@@ -25,6 +25,8 @@
     updateTrialStatusMutationOptions,
     updateResourceCellMutationOptions,
     updateCustomerMutationOptions,
+    updateCompanyDepartmentMutationOptions,
+    updateCompanyEmployeeMutationOptions,
     planDetailsQueryOptions,
     suspendLicenseMutationOptions,
     revokeLicenseMutationOptions,
@@ -46,6 +48,16 @@
   import LicenseEditSheet from '#lib/features/resources/license-edit-sheet.svelte';
   import ReleaseArtifactsSheet from '#lib/features/resources/release-artifacts-sheet.svelte';
   import CustomerEditSheet from '#lib/features/resources/customer-edit-sheet.svelte';
+  import DepartmentResourcesSheet from '#lib/features/resources/department-resources-sheet.svelte';
+  import DepartmentEditSheet from '#lib/features/resources/department-edit-sheet.svelte';
+  import EmployeeEditSheet from '#lib/features/resources/employee-edit-sheet.svelte';
+  import type {
+    DepartmentStatus,
+    EmploymentStatus,
+    EmploymentType,
+    UpdateDepartmentRequest,
+    UpdateEmployeeRequest,
+  } from '@mulverse/sdk';
   import type { UpdateCustomerFormValues } from '#lib/schemas.js';
 
   type Column = {
@@ -101,6 +113,18 @@
   const deleteUserMutation = createMutation(() =>
     deleteResourceMutationOptions(queryClient, 'users', applicationId),
   );
+  const deleteEntitlementMutation = createMutation(() =>
+    deleteResourceMutationOptions(queryClient, 'entitlements', applicationId),
+  );
+  const deleteLimitMutation = createMutation(() =>
+    deleteResourceMutationOptions(queryClient, 'limits', applicationId),
+  );
+  const updateDepartmentMutation = createMutation(() =>
+    updateCompanyDepartmentMutationOptions(queryClient),
+  );
+  const updateEmployeeMutation = createMutation(() =>
+    updateCompanyEmployeeMutationOptions(queryClient),
+  );
   const updateTrialCustomerMutation = createMutation(() =>
     updateTrialCustomerMutationOptions(queryClient),
   );
@@ -143,7 +167,11 @@
   let savingChanges = $state(false);
   let createSheetOpen = $state(false);
   let deleteDialogOpen = $state(false);
-  let deleteTarget = $state<{ id: string; name: string; resource: 'customers' | 'plans' | 'users' } | null>(null);
+  let deleteTarget = $state<{
+    id: string;
+    name: string;
+    resource: 'customers' | 'plans' | 'users' | 'entitlements' | 'limits';
+  } | null>(null);
   let deleteError = $state('');
   let trialEditTarget = $state<{ id: string; status: string; customerId: string } | null>(null);
   let trialEditSheetOpen = $state(false);
@@ -153,9 +181,33 @@
   let releaseArtifactsOpen = $state(false);
   let customerEditTarget = $state<{ id: string; name: string; slug: string; status: string } | null>(null);
   let customerEditOpen = $state(false);
+  let departmentResourcesTarget = $state<{ id: string; name: string } | null>(null);
+  let departmentResourcesOpen = $state(false);
+  let departmentEditTarget = $state<{
+    id: string;
+    name: string;
+    description: string;
+    status: DepartmentStatus;
+  } | null>(null);
+  let departmentEditOpen = $state(false);
+  let employeeEditTarget = $state<{
+    id: string;
+    first_name: string;
+    last_name: string;
+    job_title: string;
+    work_email: string;
+    work_phone: string;
+    employment_type: EmploymentType;
+    employment_status: EmploymentStatus;
+  } | null>(null);
+  let employeeEditOpen = $state(false);
   const updateCustomerMutation = createMutation(() => updateCustomerMutationOptions(queryClient));
   const deletePending = $derived(
-    deleteCustomerMutation.isPending || deletePlanMutation.isPending || deleteUserMutation.isPending,
+    deleteCustomerMutation.isPending
+    || deletePlanMutation.isPending
+    || deleteUserMutation.isPending
+    || deleteEntitlementMutation.isPending
+    || deleteLimitMutation.isPending,
   );
   const deletableResource = $derived(getDeletableResource(resource, applicationId));
   const deleteDialogTitle = $derived(
@@ -163,7 +215,11 @@
       ? m.dashboard_deactivate_user_title()
       : deleteTarget?.resource === 'plans'
         ? m.dashboard_delete_plan_title()
-        : m.dashboard_delete_customer_title(),
+        : deleteTarget?.resource === 'entitlements'
+          ? m.dashboard_delete_entitlement_title()
+          : deleteTarget?.resource === 'limits'
+            ? m.dashboard_delete_limit_title()
+            : m.dashboard_delete_customer_title(),
   );
   const deleteDialogDescription = $derived(
     deleteTarget
@@ -257,7 +313,15 @@
     };
   });
 
-  const hasRowActions = $derived(Boolean(deletableResource) || resource === 'trials' || resource === 'licenses' || resource === 'releases' || (resource === 'customers' && !applicationId));
+  const hasRowActions = $derived(
+    Boolean(deletableResource)
+    || resource === 'trials'
+    || resource === 'licenses'
+    || resource === 'releases'
+    || resource === 'departments'
+    || resource === 'employees'
+    || (resource === 'customers' && !applicationId),
+  );
   const gridColumns = $derived<GridColumnDef[]>([
     ...pageCopy.columns.map((column) => ({
       id: column.key,
@@ -340,6 +404,26 @@
             label: m.dashboard_plan_edit(),
             variant: 'ghost' as const,
           }] : []),
+          ...(resource === 'departments' ? [
+            {
+              id: 'resources',
+              icon: 'Layers',
+              label: m.dashboard_assign_resources(),
+              variant: 'ghost' as const,
+            },
+            {
+              id: 'edit',
+              icon: 'Pencil',
+              label: m.dashboard_edit_department(),
+              variant: 'ghost' as const,
+            },
+          ] : []),
+          ...(resource === 'employees' ? [{
+            id: 'edit',
+            icon: 'Pencil',
+            label: m.dashboard_edit_employee(),
+            variant: 'ghost' as const,
+          }] : []),
           ...(deletableResource ? [{
             id: 'delete',
             icon: 'Trash2',
@@ -386,9 +470,11 @@
   function getDeletableResource(
     value: DashboardResource,
     applicationId: string,
-  ): 'customers' | 'plans' | 'users' | undefined {
+  ): 'customers' | 'plans' | 'users' | 'entitlements' | 'limits' | undefined {
     if (value === 'customers' && !applicationId) return 'customers';
     if (value === 'plans' && applicationId) return 'plans';
+    if (value === 'entitlements' && applicationId) return 'entitlements';
+    if (value === 'limits' && applicationId) return 'limits';
     if (value === 'users') return 'users';
     return undefined;
   }
@@ -460,6 +546,37 @@
       createSheetOpen = true;
       return;
     }
+    if (resource === 'departments') {
+      if (event.actionId === 'resources') {
+        departmentResourcesTarget = { id, name: textValue(event.row.name) || id };
+        departmentResourcesOpen = true;
+        return;
+      }
+      if (event.actionId === 'edit') {
+        departmentEditTarget = {
+          id,
+          name: textValue(event.row.name),
+          description: textValue(event.row.description),
+          status: (textValue(event.row.status) as DepartmentStatus) || 'active',
+        };
+        departmentEditOpen = true;
+        return;
+      }
+    }
+    if (resource === 'employees' && event.actionId === 'edit') {
+      employeeEditTarget = {
+        id,
+        first_name: textValue(event.row.first_name),
+        last_name: textValue(event.row.last_name),
+        job_title: textValue(event.row.job_title),
+        work_email: textValue(event.row.work_email),
+        work_phone: textValue(event.row.work_phone),
+        employment_type: (textValue(event.row.employment_type) as EmploymentType) || 'full_time',
+        employment_status: (textValue(event.row.employment_status) as EmploymentStatus) || 'active',
+      };
+      employeeEditOpen = true;
+      return;
+    }
     if (event.actionId !== 'delete' || !deletableResource) return;
     const name = deletableResource === 'users'
       ? [textValue(event.row.first_name), textValue(event.row.last_name)].filter(Boolean).join(' ')
@@ -480,6 +597,8 @@
     try {
       if (deleteTarget.resource === 'customers') await deleteCustomerMutation.mutateAsync(deleteTarget.id);
       else if (deleteTarget.resource === 'plans') await deletePlanMutation.mutateAsync(deleteTarget.id);
+      else if (deleteTarget.resource === 'entitlements') await deleteEntitlementMutation.mutateAsync(deleteTarget.id);
+      else if (deleteTarget.resource === 'limits') await deleteLimitMutation.mutateAsync(deleteTarget.id);
       else await deleteUserMutation.mutateAsync(deleteTarget.id);
       dashboard.notify(
         deleteTarget.resource === 'users' ? m.dashboard_user_deactivated() : m.dashboard_record_deleted(),
@@ -910,5 +1029,57 @@
     onRevoke={revokeLicense}
     onRenew={renewLicense}
     onClose={closeLicenseEditSheet}
+  />
+{/if}
+
+{#if departmentResourcesTarget}
+  <DepartmentResourcesSheet
+    bind:open={departmentResourcesOpen}
+    departmentId={departmentResourcesTarget.id}
+    departmentName={departmentResourcesTarget.name}
+    locale={dashboard.state.locale.current}
+    onSaved={() => dashboard.notify(m.dashboard_department_resources_updated(), 'success')}
+    onClose={() => {
+      departmentResourcesOpen = false;
+      departmentResourcesTarget = null;
+    }}
+  />
+{/if}
+
+{#if departmentEditTarget}
+  <DepartmentEditSheet
+    bind:open={departmentEditOpen}
+    locale={dashboard.state.locale.current}
+    initialValues={{
+      name: departmentEditTarget.name,
+      description: departmentEditTarget.description,
+      status: departmentEditTarget.status,
+    }}
+    onSubmit={async (values: UpdateDepartmentRequest) => {
+      if (!departmentEditTarget) return;
+      await updateDepartmentMutation.mutateAsync({ id: departmentEditTarget.id, input: values });
+      dashboard.notify(m.dashboard_department_updated(), 'success');
+    }}
+    onClose={() => {
+      departmentEditOpen = false;
+      departmentEditTarget = null;
+    }}
+  />
+{/if}
+
+{#if employeeEditTarget}
+  <EmployeeEditSheet
+    bind:open={employeeEditOpen}
+    locale={dashboard.state.locale.current}
+    initialValues={employeeEditTarget}
+    onSubmit={async (values: UpdateEmployeeRequest) => {
+      if (!employeeEditTarget) return;
+      await updateEmployeeMutation.mutateAsync({ id: employeeEditTarget.id, input: values });
+      dashboard.notify(m.dashboard_employee_updated(), 'success');
+    }}
+    onClose={() => {
+      employeeEditOpen = false;
+      employeeEditTarget = null;
+    }}
   />
 {/if}

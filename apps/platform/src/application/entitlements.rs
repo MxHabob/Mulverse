@@ -296,4 +296,21 @@ impl EntitlementService {
 
         Ok(def)
     }
+
+    pub async fn delete_limit(&self, id: Uuid) -> Result<()> {
+        let def = self.get_limit(id).await?;
+        self.entitlement_repo.delete_limit(id).await?;
+
+        let audit = AuditEvent::new(
+            "LIMIT_DEFINITION_DELETED",
+            "LimitDefinition",
+            def.id.to_string(),
+            "DELETE",
+        )
+        .with_application(def.application_id)
+        .with_details(format!("Deleted limit definition {}", def.name));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(())
+    }
 }

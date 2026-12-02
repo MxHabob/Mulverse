@@ -1,0 +1,28 @@
+{
+  "name": "@mulverse/auth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "svelte": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./components/auth-sign-in-card.svelte": {
+      "svelte": "./src/components/auth-sign-in-card.svelte",
+      "default": "./src/components/auth-sign-in-card.svelte"
+    },
+    "./components/mfa-security-section.svelte": {
+      "svelte": "./src/components/mfa-security-section.svelte",
+      "default": "./src/components/mfa-security-section.svelte"
+    }
+  },
+  "dependencies": {
+    "@mulverse/sdk": "workspace:*",
+    "@mulverse/ui": "workspace:*",
+    "@lucide/svelte": "^1.70.0"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  }
+}

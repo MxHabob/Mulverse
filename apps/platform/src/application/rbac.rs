@@ -174,6 +174,67 @@ impl RbacService {
         Ok(())
     }
 
+    pub async fn update_company_role(
+        &self,
+        role_id: Uuid,
+        req: UpdateRoleRequest,
+    ) -> Result<Role> {
+        let mut role = self
+            .rbac_repo
+            .find_role_by_id(role_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Role", role_id.to_string()))?;
+        if role.is_system || role.customer_id.is_some() {
+            return Err(AppError::forbidden(
+                "Only custom company roles can be updated",
+            ));
+        }
+        if let Some(name) = req.name {
+            let name = name.trim();
+            if name.is_empty() {
+                return Err(AppError::validation("Role name cannot be empty"));
+            }
+            role.name = name.to_owned();
+        }
+        if let Some(slug) = req.slug {
+            let slug = slug.trim().to_lowercase();
+            if slug.is_empty() {
+                return Err(AppError::validation("Role slug cannot be empty"));
+            }
+            role.slug = slug;
+        }
+        if let Some(description) = req.description {
+            role.description =
+                (!description.trim().is_empty()).then(|| description.trim().to_owned());
+        }
+        role.updated_at = Utc::now();
+        self.rbac_repo.update_role(&role).await?;
+
+        let audit = AuditEvent::new("ROLE_UPDATED", "Role", role.id.to_string(), "UPDATE")
+            .with_details(format!("Updated company role {}", role.name));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(role)
+    }
+
+    pub async fn delete_company_role(&self, role_id: Uuid) -> Result<()> {
+        let role = self
+            .rbac_repo
+            .find_role_by_id(role_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Role", role_id.to_string()))?;
+        if role.is_system || role.customer_id.is_some() {
+            return Err(AppError::forbidden(
+                "Only custom company roles can be deleted",
+            ));
+        }
+        self.rbac_repo.delete_role(role_id).await?;
+
+        let audit = AuditEvent::new("ROLE_DELETED", "Role", role.id.to_string(), "DELETE")
+            .with_details(format!("Deleted company role {}", role.name));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(())
+    }
+
     pub async fn list_permissions(&self) -> Result<Vec<Permission>> {
         self.rbac_repo.list_permissions().await
     }
