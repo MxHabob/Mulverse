@@ -294,7 +294,7 @@ function resetFilters(): void {
 				<h1 class="text-[clamp(2.55rem,7.2vw,5.4rem)] font-medium leading-[1.06] tracking-[var(--tracking-display)] text-foreground rtl:tracking-normal">
 					<span class="block">{m.store_heading_line_one({}, { locale })}</span>
 					<span class="block font-bold">
-						{m.store_heading_line_two({}, { locale })}<span class="text-primary">.</span>
+						{m.store_heading_line_two({}, { locale })}
 					</span>
 				</h1>
 
