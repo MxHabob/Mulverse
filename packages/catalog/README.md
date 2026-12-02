@@ -1,79 +1,71 @@
 # @mulverse/catalog
 
-Typed, framework-independent data and queries for store apps, subscriptions, and assets.
+Typed, framework-independent data model, builders, pricing calculators, validation, and queries for Mulverse Store apps, subscriptions, and API credit keys.
 
-## Structure
+## Architecture
 
-Each app owns its localized information, subscriptions, and assets. Shared types, validation, formatting, and query logic stay centralized.
+Each canonical app lives in its own folder under `src/apps/<folder>/` with localized info, structured offers/plans, and assets. Shared types, builders, validation, pricing, formatting, and query helpers stay centralized and zero-dependency.
 
 ```text
 src/
 ├── apps/
-│   ├── <slug>/
-│   │   ├── app.ts
-│   │   ├── subscriptions.ts
+│   ├── <folder>/
+│   │   ├── app.ts            # AppInfo, aliases, offerGroups, searchTerms
+│   │   ├── subscriptions.ts  # Offers with price, duration, warranty, stock, bulkDiscounts
 │   │   ├── index.ts
 │   │   └── assets/
-│   │       ├── logo.ts
-│   │       └── images.ts
-│   └── index.ts
+│   └── index.ts              # Canonical app registry (56 deduplicated apps)
 ├── data/
-│   ├── categories.ts
+│   ├── categories.ts         # 8 categories including `api` (API Keys & Credits)
 │   └── catalog.ts
 ├── queries/
-│   └── index.ts
+│   ├── index.ts              # Cached search, alias lookup, filtering
+│   └── index.test.ts
 ├── shared/
-│   ├── assets/
+│   ├── builders.ts           # Ergonomic typed builders (price, duration, warranty, stock, bulk)
+│   ├── pricing.ts            # Stock state, clamping, bulk discount & total calculator
+│   ├── types.ts              # Canonical App, OfferGroup, Subscription, Warranty, Stock, BulkDiscount
+│   ├── validate.ts           # Full structural & commercial invariant checks
 │   ├── currency.ts
-│   ├── format.ts
-│   ├── types.ts
-│   └── validate.ts
+│   └── format.ts
 └── index.ts
 ```
 
-App and subscription details use localized Markdown. Optional attributes and image lists let each app define only the fields it needs. Keep app-specific content in its folder; add shared logic only when more than one app needs it.
+## Canonical Consolidation & Aliases
 
-## Use focused entry points
+Parent brands (`ChatGPT`, `YouTube`, `Claude`, `Adobe`, `Proton`, `Spotify`, `Canva`, `Coursera`, `Notion`) are represented once as canonical apps with optional `offerGroups` inside their details. Legacy slugs (e.g., `chatgpt-plus`, `youtube-music`, `adobe-photoshop`, `openai-api`) are listed in `aliases` and transparently resolved by `getApp()` and `getSubscriptions()`.
 
-```ts
-import { getApps } from "@mulverse/catalog/apps";
-import { getSubscriptions } from "@mulverse/catalog/subscriptions";
-import { getImages, getLogo } from "@mulverse/catalog/assets";
-import { logoSvg } from "@mulverse/catalog/apps/figma/assets/logo";
+## Authoring / Updating an Offer
 
-const apps = getApps({ categoryId: "ai" });
-const plans = getSubscriptions({ appSlug: "chatgpt-plus" });
-const logo = getLogo("chatgpt-plus", "ar");
-const images = getImages("chatgpt-plus");
-```
-
-The root entry point re-exports the same queries and concise types such as `App`, `Subscription`, `Price`, `Duration`, `Markdown`, and `Image`. `getLogo` returns SVG markup and an `<img>`-ready data URI. `getImages` returns `undefined` for an unknown app and an empty array when the app has no images.
-
-Each app has its own `assets/logo.ts`. The current files contain temporary monogram SVG placeholders, not official brand artwork. Replace a placeholder with an approved SVG source when the licensed logo is provided; do not copy artwork into the package without its usage rights.
-
-Example localized Markdown in an app or subscription:
+Use the typed builders from `@mulverse/catalog` (`shared/builders.ts`) so new offers remain compact and type-checked:
 
 ```ts
-details: {
-  format: "markdown",
-  content: {
-    ar: `### كيف يعمل
-يعرض هذا الاشتراك تفاصيل التفعيل والميزات المتاحة.
+import {
+  duration,
+  fullWarranty,
+  limitedStock,
+  percentDiscount,
+  price,
+} from "@mulverse/catalog";
 
-### المميزات الرئيسية
-- مدة التفعيل: شهر واحد
-- دعم عربي وإنجليزي`,
-    en: `### How it works
-This subscription describes its activation and included features.
-
-### Key features
-- One-month activation
-- Arabic and English support`,
-  },
-}
+const offer = {
+  id: "plus-vip-gpay-1m",
+  groupId: "plus",
+  name: { ar: "GPT Plus Gpay — ضمان كامل", en: "GPT Plus Gpay — Full Warranty" },
+  duration: duration(1, "month"),
+  price: price(5, "USD"),
+  warranty: fullWarranty(),
+  stock: limitedStock(168, 10),
+  bulkDiscounts: [percentDiscount(5, 1), percentDiscount(100, 5.2)],
+  badges: ["vip"],
+  status: "active",
+  dataOrigin: "supplier-reference",
+  order: 1,
+};
 ```
 
-The store renders these localized documents with `markdown-it`; raw HTML is disabled so
-catalog content remains safe to render while preserving headings, paragraphs, lists, and links.
+## Validation & Pricing Helpers
 
-The catalog contains 70 fictional demo listings with three sample plans per app. Prices are illustrative SAR values for storefront development only; they are not real offers, and the checkout does not create orders or collect payments. Each listing has a generated SVG preview and a temporary monogram logo. Replace demo content only with approved offer details and licensed brand artwork.
+- `validateCatalog(catalog)` checks slugs, alias collisions, offer group references, currencies, durations, warranties, stock thresholds, quantity bounds, and bulk discount tiers.
+- `calculateOfferTotal(offer, quantity)` computes subtotal, applicable percentage or bonus-unit bulk discount, net total, and delivered quantity.
+- `getStockState(stock)` classifies stock into `in-stock`, `low-stock`, `unlimited`, `available`, `out-of-stock`, or `unknown`.

@@ -1,17 +1,20 @@
 export type Locale = string;
 export type Text = string | Readonly<Partial<Record<Locale, string>>>;
 
+export type CategoryKind = "apps" | "api";
+
 export type Category = {
   id: string;
   name: Text;
   description?: Text;
   accent: string;
+  kind?: CategoryKind;
   order: number;
 };
 
 export type AppStatus = "active" | "coming-soon" | "draft";
 export type SubscriptionStatus = "active" | "coming-soon" | "unavailable";
-export type DurationUnit = "day" | "month" | "year";
+export type DurationUnit = "hour" | "day" | "month" | "year";
 
 export type Duration = {
   value: number;
@@ -22,6 +25,50 @@ export type Price = {
   amount: number;
   currency: string;
 };
+
+export type WarrantyKind = "full" | "limited" | "none";
+
+export type Warranty = {
+  kind: WarrantyKind;
+  duration?: Duration;
+  label?: Text;
+  notes?: Text;
+};
+
+export type Stock =
+  | { kind: "limited"; quantity: number; lowStockThreshold?: number }
+  | { kind: "unlimited" }
+  | { kind: "available" }
+  | { kind: "out-of-stock" };
+
+export type StockState =
+  | "in-stock"
+  | "low-stock"
+  | "unlimited"
+  | "available"
+  | "out-of-stock"
+  | "unknown";
+
+export type BulkDiscount =
+  | { minQuantity: number; type: "percent"; value: number }
+  | { minQuantity: number; type: "bonus-units"; value: number };
+
+export type QuantityConstraints = {
+  min?: number;
+  max?: number;
+  step?: number;
+};
+
+export type OfferGroup = {
+  id: string;
+  label: Text;
+  description?: Text;
+  order: number;
+};
+
+export type OfferBadgeKind = "vip" | "best-seller" | "popular" | "new";
+
+export type DataOrigin = "confirmed" | "reference" | "sample";
 
 export type Markdown = {
   format: "markdown";
@@ -50,9 +97,16 @@ export type Assets = {
 export type Subscription = {
   id: string;
   name: Text;
+  groupId?: string;
   duration?: Duration;
   price?: Price;
   compareAtPrice?: Price;
+  creditValue?: Price;
+  warranty?: Warranty;
+  stock?: Stock;
+  quantity?: QuantityConstraints;
+  bulkDiscounts?: readonly BulkDiscount[];
+  badges?: readonly OfferBadgeKind[];
   description?: Text;
   details?: Markdown;
   terms?: Markdown;
@@ -61,6 +115,7 @@ export type Subscription = {
   features?: readonly Text[];
   status: SubscriptionStatus;
   featured?: boolean;
+  dataOrigin?: DataOrigin;
   order: number;
 };
 
@@ -73,11 +128,13 @@ export type Brand = {
 export type App = {
   id: string;
   slug: string;
+  aliases?: readonly string[];
   name: Text;
   description: Text;
   categoryId: string;
   status: AppStatus;
   brand: Brand;
+  offerGroups?: readonly OfferGroup[];
   details?: Markdown;
   attributes?: readonly Attribute[];
   assets?: Assets;
@@ -106,12 +163,26 @@ export type AppFilters = {
 export type SubscriptionFilters = {
   appSlug?: string;
   status?: SubscriptionStatus;
+  groupId?: string;
 };
 
 export type SubscriptionWithApp = Subscription & {
   appId: string;
   appSlug: string;
   appName: Text;
+};
+
+export type OfferCalculation = {
+  quantity: number;
+  currency: string;
+  unitPrice: number;
+  effectiveUnitPrice: number;
+  subtotal: number;
+  discountAmount: number;
+  total: number;
+  bonusUnits: number;
+  appliedBulkDiscount?: BulkDiscount;
+  compareAtSavingsPercent: number;
 };
 
 export type Issue = {

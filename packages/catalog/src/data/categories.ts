@@ -9,7 +9,19 @@ export const categories: readonly Category[] = [
       en: "Smart tools to help you get more done.",
     },
     accent: "#b7a3ff",
+    kind: "apps",
     order: 1,
+  },
+  {
+    id: "api",
+    name: { ar: "مفاتيح وأرصدة API", en: "API Keys & Credits" },
+    description: {
+      ar: "مفاتيح وأرصدة برمجية للمطورين وفرق العمل بمدد وضمانات واضحة.",
+      en: "Developer API keys and credit balances with clear validity and warranty.",
+    },
+    accent: "#2eb8d6",
+    kind: "api",
+    order: 2,
   },
   {
     id: "entertainment",
@@ -19,7 +31,8 @@ export const categories: readonly Category[] = [
       en: "Your favorite platforms for films and entertainment.",
     },
     accent: "#ff7288",
-    order: 2,
+    kind: "apps",
+    order: 3,
   },
   {
     id: "music",
@@ -29,7 +42,8 @@ export const categories: readonly Category[] = [
       en: "Music and podcasts without limits.",
     },
     accent: "#62e6b5",
-    order: 3,
+    kind: "apps",
+    order: 4,
   },
   {
     id: "design",
@@ -39,7 +53,8 @@ export const categories: readonly Category[] = [
       en: "More room for your creative ideas.",
     },
     accent: "#ffb86b",
-    order: 4,
+    kind: "apps",
+    order: 5,
   },
   {
     id: "productivity",
@@ -49,7 +64,8 @@ export const categories: readonly Category[] = [
       en: "Tools to organize your work and save time.",
     },
     accent: "#70c7ff",
-    order: 5,
+    kind: "apps",
+    order: 6,
   },
   {
     id: "learning",
@@ -59,7 +75,8 @@ export const categories: readonly Category[] = [
       en: "Learn new skills every day.",
     },
     accent: "#f48de0",
-    order: 6,
+    kind: "apps",
+    order: 7,
   },
   {
     id: "security",
@@ -69,6 +86,7 @@ export const categories: readonly Category[] = [
       en: "Protection and privacy wherever you are.",
     },
     accent: "#8fa4ff",
-    order: 7,
+    kind: "apps",
+    order: 8,
   },
 ];

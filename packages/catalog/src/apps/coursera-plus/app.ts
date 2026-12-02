@@ -1,11 +1,12 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "coursera-plus",
-  slug: "coursera-plus",
+  id: "coursera",
+  slug: "coursera",
+  aliases: ["coursera-plus"],
   name: {
-    ar: "Coursera Plus",
-    en: "Coursera Plus",
+    ar: "Coursera",
+    en: "Coursera",
   },
   description: {
     ar: "دورات ومسارات تعليمية لتطوير مهاراتك.",

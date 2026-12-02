@@ -1,259 +1,276 @@
+import {
+  availableStock,
+  bonusUnitsDiscount,
+  duration,
+  fullWarranty,
+  limitedStock,
+  limitedWarranty,
+  noWarranty,
+  percentDiscount,
+  price,
+  unlimitedStock,
+} from "../../shared/builders.js";
 import type { Subscription } from "../../shared/types.js";
 
 export const subscriptions: readonly Subscription[] = [
   {
-    id: "monthly",
+    id: "plus-vip-gpay-1m",
+    groupId: "plus",
     name: {
-      ar: "شهري",
-      en: "Monthly",
+      ar: "GPT Plus Gpay",
+      en: "GPT Plus Gpay",
     },
     description: {
-      ar: "باقة تجريبية للاختبار فقط.",
-      en: "A fictional demo plan for testing only.",
+      ar: "اشتراك ChatGPT Plus لمدة شهر بضمان كامل وخصومات كميات تصاعدية.",
+      en: "1-month ChatGPT Plus via Gpay with full-term warranty and tiered percentage discounts.",
     },
-    duration: {
-      value: 1,
-      unit: "month",
-    },
-    price: {
-      amount: 22,
-      currency: "SAR",
-    },
-    compareAtPrice: {
-      amount: 26,
-      currency: "SAR",
-    },
-    details: {
-      format: "markdown",
-      content: {
-        ar: "### شهري\nمدة الباقة: شهر واحد.\n\n- حدود استخدام أعلى\n- مساحات عمل محفوظة\n\n**سعر تجريبي غير حقيقي.**",
-        en: "### Monthly\nDuration: 1 month.\n\n- Higher usage limits\n- Saved workspaces\n\n**Fictional demo price.**",
+    duration: duration(1, "month"),
+    price: price(5, "USD"),
+    warranty: fullWarranty({
+      ar: "ضمان كامل طوال مدة الاشتراك (شهر واحد).",
+      en: "Full warranty throughout the 1-month subscription term.",
+    }),
+    stock: limitedStock(168, 10),
+    quantity: { min: 1 },
+    bulkDiscounts: [
+      percentDiscount(5, 1),
+      percentDiscount(12, 1.6),
+      percentDiscount(25, 2),
+      percentDiscount(50, 3.6),
+      percentDiscount(100, 5.2),
+    ],
+    badges: ["vip"],
+    features: [
+      { ar: "ضمان كامل طوال مدة الشهر", en: "Full 1-month warranty coverage" },
+      {
+        ar: "خصم كميات متدرج من 5 إلى 100+ قطعة (حتى 5.2%)",
+        en: "Tiered bulk savings from 5 to 100+ units (up to 5.2% off)",
       },
-    },
+    ],
     terms: {
       format: "markdown",
       content: {
-        ar: "بيانات تجريبية للعرض والتطوير فقط؛ لا تمثل سعرًا أو اشتراكًا حقيقيًا.",
-        en: "Demo data for display and development only; this is not a real price or subscription.",
+        ar: "يشمل العرض ضمانًا كاملًا لمدة شهر واحد. تُطبّق خصومات الجملة تلقائيًا عند طلب 5 قطع فأكثر.",
+        en: "Includes full warranty for the 1-month term. Bulk percentage discounts apply automatically starting at 5 units.",
       },
     },
-    attributes: [
-      {
-        id: "billing-period",
-        label: {
-          ar: "مدة الفوترة",
-          en: "Billing period",
-        },
-        value: {
-          ar: "شهر واحد",
-          en: "1 month",
-        },
-      },
-      {
-        id: "currency",
-        label: {
-          ar: "العملة",
-          en: "Currency",
-        },
-        value: {
-          ar: "ريال سعودي",
-          en: "Saudi riyal",
-        },
-      },
-      {
-        id: "data-mode",
-        label: {
-          ar: "نوع البيانات",
-          en: "Data mode",
-        },
-        value: {
-          ar: "تجريبية",
-          en: "Demo",
-        },
-      },
-    ],
-    features: [
-      {
-        ar: "حدود استخدام أعلى",
-        en: "Higher usage limits",
-      },
-      {
-        ar: "مساحات عمل محفوظة",
-        en: "Saved workspaces",
-      },
-    ],
     status: "active",
-    featured: false,
+    dataOrigin: "reference",
+    featured: true,
     order: 1,
   },
   {
-    id: "quarterly",
+    id: "plus-bestseller-20d-1m",
+    groupId: "plus",
     name: {
-      ar: "كل 3 أشهر",
-      en: "Quarterly",
+      ar: "GPT Plus (ضمان 20 يومًا)",
+      en: "GPT Plus (20-Day Warranty)",
     },
     description: {
-      ar: "باقة تجريبية للاختبار فقط.",
-      en: "A fictional demo plan for testing only.",
+      ar: "الأكثر مبيعًا: اشتراك شهر واحد مع ضمان 20 يومًا ووحدات مجانية للطلبات بالجملة.",
+      en: "Best-selling 1-month plan with 20-day warranty and free bonus units on bulk quantities.",
     },
-    duration: {
-      value: 3,
-      unit: "month",
-    },
-    price: {
-      amount: 59,
-      currency: "SAR",
-    },
-    compareAtPrice: {
-      amount: 66,
-      currency: "SAR",
-    },
-    details: {
-      format: "markdown",
-      content: {
-        ar: "### كل 3 أشهر\nمدة الباقة: 3 أشهر.\n\n- حدود استخدام أعلى\n- مساحات عمل محفوظة\n\n**سعر تجريبي غير حقيقي.**",
-        en: "### Quarterly\nDuration: 3 months.\n\n- Higher usage limits\n- Saved workspaces\n\n**Fictional demo price.**",
+    duration: duration(1, "month"),
+    price: price(4.54, "USD"),
+    warranty: limitedWarranty(20, "day"),
+    stock: limitedStock(150, 10),
+    quantity: { min: 1 },
+    bulkDiscounts: [
+      bonusUnitsDiscount(20, 2),
+      bonusUnitsDiscount(50, 5),
+      bonusUnitsDiscount(100, 10),
+    ],
+    badges: ["best-seller"],
+    features: [
+      { ar: "ضمان لمدة 20 يومًا", en: "20-day warranty coverage" },
+      {
+        ar: "وحدات إضافية مجانية: اطلب 20+ (+2)، 50+ (+5)، 100+ (+10)",
+        en: "Bonus units: buy 20+ (+2), 50+ (+5), or 100+ (+10)",
       },
-    },
+    ],
     terms: {
       format: "markdown",
       content: {
-        ar: "بيانات تجريبية للعرض والتطوير فقط؛ لا تمثل سعرًا أو اشتراكًا حقيقيًا.",
-        en: "Demo data for display and development only; this is not a real price or subscription.",
+        ar: "ضمان لمدة 20 يومًا من تاريخ التفعيل. تضاف الوحدات المجانية عند بلوغ حد الكمية المؤهل.",
+        en: "20-day warranty from activation. Bonus units are awarded when reaching qualifying bulk tiers.",
       },
     },
-    attributes: [
-      {
-        id: "billing-period",
-        label: {
-          ar: "مدة الفوترة",
-          en: "Billing period",
-        },
-        value: {
-          ar: "3 أشهر",
-          en: "3 months",
-        },
-      },
-      {
-        id: "currency",
-        label: {
-          ar: "العملة",
-          en: "Currency",
-        },
-        value: {
-          ar: "ريال سعودي",
-          en: "Saudi riyal",
-        },
-      },
-      {
-        id: "data-mode",
-        label: {
-          ar: "نوع البيانات",
-          en: "Data mode",
-        },
-        value: {
-          ar: "تجريبية",
-          en: "Demo",
-        },
-      },
-    ],
-    features: [
-      {
-        ar: "حدود استخدام أعلى",
-        en: "Higher usage limits",
-      },
-      {
-        ar: "مساحات عمل محفوظة",
-        en: "Saved workspaces",
-      },
-    ],
     status: "active",
-    featured: true,
+    dataOrigin: "reference",
+    featured: false,
     order: 2,
   },
   {
-    id: "annual",
+    id: "plus-bestseller-1d-1m",
+    groupId: "plus",
     name: {
-      ar: "سنوي",
-      en: "Annual",
+      ar: "GPT Plus (ضمان يوم واحد)",
+      en: "GPT Plus (1-Day Warranty)",
     },
     description: {
-      ar: "باقة تجريبية للاختبار فقط.",
-      en: "A fictional demo plan for testing only.",
+      ar: "خيار اقتصادي لاشتراك شهر واحد مع ضمان يوم واحد عند التفعيل.",
+      en: "Budget-friendly 1-month ChatGPT Plus option with a 1-day activation warranty.",
     },
-    duration: {
-      value: 1,
-      unit: "year",
-    },
-    price: {
-      amount: 209,
-      currency: "SAR",
-    },
-    compareAtPrice: {
-      amount: 264,
-      currency: "SAR",
-    },
-    details: {
-      format: "markdown",
-      content: {
-        ar: "### سنوي\nمدة الباقة: سنة واحدة.\n\n- حدود استخدام أعلى\n- مساحات عمل محفوظة\n\n**سعر تجريبي غير حقيقي.**",
-        en: "### Annual\nDuration: 1 year.\n\n- Higher usage limits\n- Saved workspaces\n\n**Fictional demo price.**",
-      },
-    },
-    terms: {
-      format: "markdown",
-      content: {
-        ar: "بيانات تجريبية للعرض والتطوير فقط؛ لا تمثل سعرًا أو اشتراكًا حقيقيًا.",
-        en: "Demo data for display and development only; this is not a real price or subscription.",
-      },
-    },
-    attributes: [
-      {
-        id: "billing-period",
-        label: {
-          ar: "مدة الفوترة",
-          en: "Billing period",
-        },
-        value: {
-          ar: "سنة واحدة",
-          en: "1 year",
-        },
-      },
-      {
-        id: "currency",
-        label: {
-          ar: "العملة",
-          en: "Currency",
-        },
-        value: {
-          ar: "ريال سعودي",
-          en: "Saudi riyal",
-        },
-      },
-      {
-        id: "data-mode",
-        label: {
-          ar: "نوع البيانات",
-          en: "Data mode",
-        },
-        value: {
-          ar: "تجريبية",
-          en: "Demo",
-        },
-      },
-    ],
+    duration: duration(1, "month"),
+    price: price(3.62, "USD"),
+    warranty: limitedWarranty(1, "day"),
+    stock: availableStock(),
+    quantity: { min: 1 },
+    badges: ["best-seller"],
     features: [
-      {
-        ar: "حدود استخدام أعلى",
-        en: "Higher usage limits",
-      },
-      {
-        ar: "مساحات عمل محفوظة",
-        en: "Saved workspaces",
-      },
+      { ar: "أقل تكلفة ضمن فئة Plus", en: "Lowest entry price in the Plus tier" },
+      { ar: "ضمان لمدة يوم واحد", en: "1-day warranty coverage" },
     ],
     status: "active",
+    dataOrigin: "reference",
     featured: false,
     order: 3,
+  },
+  {
+    id: "business-slot-24h-1m",
+    groupId: "business",
+    name: {
+      ar: "ChatGPT Business Slot",
+      en: "ChatGPT Business Slot",
+    },
+    description: {
+      ar: "مقعد ضمن مساحة عمل Business لمدة شهر بتوفر مستمر وضمان 24 ساعة.",
+      en: "1-month ChatGPT Business workspace slot with unlimited availability and 24h warranty.",
+    },
+    duration: duration(1, "month"),
+    price: price(12.82, "USD"),
+    warranty: limitedWarranty(24, "hour"),
+    stock: unlimitedStock(),
+    quantity: { min: 1 },
+    features: [
+      { ar: "مخزون مفتوح متاح باستمرار", en: "Unlimited ongoing availability" },
+      { ar: "ضمان لمدة 24 ساعة", en: "24-hour warranty coverage" },
+    ],
+    status: "active",
+    dataOrigin: "reference",
+    featured: false,
+    order: 4,
+  },
+  {
+    id: "business-renewal-1m",
+    groupId: "business",
+    name: {
+      ar: "ChatGPT Business Renewal",
+      en: "ChatGPT Business Renewal",
+    },
+    description: {
+      ar: "تجديد مقعد Business لمدة شهر واحد بضمان كامل (السعر والمخزون قيد التأكيد).",
+      en: "1-month ChatGPT Business slot renewal with full warranty (price & stock pending confirmation).",
+    },
+    duration: duration(1, "month"),
+    warranty: fullWarranty(),
+    status: "coming-soon",
+    dataOrigin: "reference",
+    featured: false,
+    order: 5,
+  },
+  {
+    id: "business-extended-2m",
+    groupId: "business",
+    name: {
+      ar: "ChatGPT Business Extended",
+      en: "ChatGPT Business Extended",
+    },
+    description: {
+      ar: "تمديد مقعد Business لمدة شهرين بضمان كامل (السعر والمخزون قيد التأكيد).",
+      en: "2-month ChatGPT Business slot extension with full warranty (price & stock pending confirmation).",
+    },
+    duration: duration(2, "month"),
+    warranty: fullWarranty(),
+    status: "coming-soon",
+    dataOrigin: "reference",
+    featured: false,
+    order: 6,
+  },
+  {
+    id: "pro-100-1m",
+    groupId: "pro",
+    name: {
+      ar: "ChatGPT Pro $100",
+      en: "ChatGPT Pro $100",
+    },
+    description: {
+      ar: "فئة ChatGPT Pro $100 لمدة شهر واحد مع ضمان 7 أيام.",
+      en: "1-month ChatGPT Pro $100 tier with 7-day warranty coverage.",
+    },
+    duration: duration(1, "month"),
+    price: price(72.32, "USD"),
+    warranty: limitedWarranty(7, "day"),
+    stock: availableStock(),
+    quantity: { min: 1 },
+    features: [
+      { ar: "قدرات Pro المتقدمة لمدة شهر", en: "Advanced Pro tier access for 1 month" },
+      { ar: "ضمان لمدة 7 أيام", en: "7-day warranty coverage" },
+    ],
+    status: "active",
+    dataOrigin: "reference",
+    featured: false,
+    order: 7,
+  },
+  {
+    id: "pro-200-1m",
+    groupId: "pro",
+    name: {
+      ar: "ChatGPT Pro $200",
+      en: "ChatGPT Pro $200",
+    },
+    description: {
+      ar: "أعلى فئة ChatGPT Pro $200 لمدة شهر واحد مع ضمان 3 أيام ومخزون محدود.",
+      en: "Top-tier ChatGPT Pro $200 plan for 1 month with 3-day warranty and limited stock.",
+    },
+    duration: duration(1, "month"),
+    price: price(118.02, "USD"),
+    warranty: limitedWarranty(3, "day"),
+    stock: limitedStock(2, 5),
+    quantity: { min: 1, max: 2 },
+    features: [
+      { ar: "أعلى حدود استخدام ضمن فئة Pro $200", en: "Highest usage limits on Pro $200" },
+      { ar: "ضمان لمدة 3 أيام", en: "3-day warranty coverage" },
+    ],
+    status: "active",
+    dataOrigin: "reference",
+    featured: false,
+    order: 8,
+  },
+  {
+    id: "googlemail-free-trial-1m",
+    groupId: "other",
+    name: {
+      ar: "ChatGPT GoogleMail Trial",
+      en: "ChatGPT GoogleMail Free Trial",
+    },
+    description: {
+      ar: "عرض تجريبي لمدة شهر بدون ضمان (السعر والمخزون قيد التأكيد).",
+      en: "1-month GoogleMail trial offer without warranty (price & stock pending confirmation).",
+    },
+    duration: duration(1, "month"),
+    warranty: noWarranty(),
+    status: "coming-soon",
+    dataOrigin: "reference",
+    featured: false,
+    order: 9,
+  },
+  {
+    id: "cdk-otp-number-30d",
+    groupId: "other",
+    name: {
+      ar: "Rent OTP Codex/GPT Number [CDK]",
+      en: "[CDK] Rent OTP Codex/GPT Number",
+    },
+    description: {
+      ar: "استئجار رقم تحقق OTP لخدمات Codex وChatGPT لمدة 30 يومًا بضمان 24 ساعة (قيد التأكيد).",
+      en: "30-day OTP verification number rental for Codex/GPT with 24-hour warranty (pending confirmation).",
+    },
+    duration: duration(30, "day"),
+    warranty: limitedWarranty(24, "hour"),
+    status: "coming-soon",
+    dataOrigin: "reference",
+    featured: false,
+    order: 10,
   },
 ];

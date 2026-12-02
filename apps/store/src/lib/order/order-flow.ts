@@ -1,0 +1,240 @@
+import { getText, isOfferOrderable } from "@mulverse/catalog";
+import type {
+  App,
+  DataOrigin,
+  OfferCalculation,
+  Subscription,
+} from "@mulverse/catalog";
+import {
+  formatStoreDuration,
+  formatStorePrice,
+  formatStoreWarranty,
+  resolveOfferDataOrigin,
+} from "#lib/catalog-format.js";
+import {
+  isPaymentMethodConfigured,
+  normalizeWhatsappPhone,
+  type LocalTransferMethod,
+  type StoreOrderConfig,
+} from "#lib/config/order-config.js";
+import type { StoreLocale } from "#lib/i18n.js";
+import { m } from "#lib/paraglide/messages.js";
+
+export type OrderBlockReason =
+  | "missing-selection"
+  | "offer-unavailable"
+  | "offer-not-confirmed"
+  | "whatsapp-unconfigured"
+  | "payment-method-unconfigured";
+
+export type OrderEligibility = {
+  isSelectionValid: boolean;
+  isOfferAvailable: boolean;
+  isOfferConfirmed: boolean;
+  offerOrigin: DataOrigin;
+  isWhatsappConfigured: boolean;
+  isMethodConfigured: boolean;
+  /** Strictly true only when an authentic commercial order & local transfer can proceed. */
+  canSubmitFinancialOrder: boolean;
+  blockReasons: readonly OrderBlockReason[];
+};
+
+export function evaluateOrderEligibility(params: {
+  app: App | undefined;
+  offer: Subscription | undefined;
+  method: LocalTransferMethod | undefined;
+  config: StoreOrderConfig;
+}): OrderEligibility {
+  const { app, offer, method, config } = params;
+  const blockReasons: OrderBlockReason[] = [];
+
+  if (!app || !offer) {
+    blockReasons.push("missing-selection");
+    return {
+      isSelectionValid: false,
+      isOfferAvailable: false,
+      isOfferConfirmed: false,
+      offerOrigin: "sample",
+      isWhatsappConfigured: Boolean(
+        normalizeWhatsappPhone(config.whatsapp.phoneE164),
+      ),
+      isMethodConfigured: isPaymentMethodConfigured(method),
+      canSubmitFinancialOrder: false,
+      blockReasons,
+    };
+  }
+
+  const offerOrigin = resolveOfferDataOrigin(offer);
+  const isOfferAvailable = isOfferOrderable(app, offer);
+  const isOfferConfirmed = offerOrigin === "confirmed";
+  const isWhatsappConfigured = Boolean(
+    normalizeWhatsappPhone(config.whatsapp.phoneE164),
+  );
+  const isMethodConfigured = isPaymentMethodConfigured(method);
+
+  if (!isOfferAvailable) blockReasons.push("offer-unavailable");
+  if (!isOfferConfirmed) blockReasons.push("offer-not-confirmed");
+  if (!isWhatsappConfigured) blockReasons.push("whatsapp-unconfigured");
+  if (!isMethodConfigured) blockReasons.push("payment-method-unconfigured");
+
+  return {
+    isSelectionValid: true,
+    isOfferAvailable,
+    isOfferConfirmed,
+    offerOrigin,
+    isWhatsappConfigured,
+    isMethodConfigured,
+    canSubmitFinancialOrder: blockReasons.length === 0,
+    blockReasons,
+  };
+}
+
+export function buildWhatsappOrderUrl(
+  phoneE164: string | null | undefined,
+  message: string,
+): string | null {
+  const digits = normalizeWhatsappPhone(phoneE164);
+  if (!digits) return null;
+  const trimmed = message.trim();
+  if (!trimmed) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(trimmed)}`;
+}
+
+export function formatOrderSummaryMessage(params: {
+  app: App;
+  offer: Subscription;
+  calculation: OfferCalculation;
+  method: LocalTransferMethod | undefined;
+  accountHandle?: string;
+  note?: string;
+  locale: StoreLocale;
+  config: StoreOrderConfig;
+}): string {
+  const {
+    app,
+    offer,
+    calculation,
+    method,
+    accountHandle = "",
+    note = "",
+    locale,
+    config,
+  } = params;
+
+  const origin = resolveOfferDataOrigin(offer);
+  const isConfirmed = origin === "confirmed";
+  const brandName = getText(config.whatsapp.businessName, locale);
+  const appName = getText(app.name, locale);
+  const offerName = getText(offer.name, locale);
+  const durationText = formatStoreDuration(offer.duration, locale);
+  const warrantyText = formatStoreWarranty(offer.warranty, locale);
+  const methodName = method ? getText(method.name, locale) : undefined;
+  const unitPriceText = formatStorePrice(
+    { amount: calculation.unitPrice, currency: calculation.currency },
+    locale,
+  );
+  const totalText = formatStorePrice(
+    { amount: calculation.total, currency: calculation.currency },
+    locale,
+  );
+  const discountText =
+    calculation.discountAmount > 0
+      ? formatStorePrice(
+          { amount: calculation.discountAmount, currency: calculation.currency },
+          locale,
+        )
+      : undefined;
+
+  if (locale === "ar") {
+    const lines: string[] = [
+      isConfirmed
+        ? `طلب جديد — ${brandName}`
+        : `استفسار معاينة (غير مؤكد تجاريًا) — ${brandName}`,
+      `────────────────────`,
+      `• التطبيق: ${appName}`,
+      `• الباقة: ${offerName}`,
+    ];
+    if (durationText) lines.push(`• المدة: ${durationText}`);
+    if (warrantyText) lines.push(`• الضمان: ${warrantyText}`);
+    lines.push(`• الكمية: ${calculation.quantity}`);
+    if (calculation.bonusUnits > 0) {
+      lines.push(`• وحدات إضافية مجانية: +${calculation.bonusUnits}`);
+    }
+    if (unitPriceText) lines.push(`• سعر الوحدة: ${unitPriceText}`);
+    if (discountText) lines.push(`• خصم الكميات: -${discountText}`);
+    if (totalText) lines.push(`• الإجمالي: ${totalText}`);
+    if (methodName) lines.push(`• وسيلة التحويل: ${methodName}`);
+    if (accountHandle.trim()) {
+      lines.push(`• حساب / بريد التفعيل: ${accountHandle.trim()}`);
+    }
+    if (note.trim()) {
+      lines.push(`• ملاحظة: ${note.trim()}`);
+    }
+    lines.push(`────────────────────`);
+    if (isConfirmed) {
+      lines.push(
+        "سأرفق سند التحويل يدويًا في هذه المحادثة لتأكيد الطلب واستلام التفعيل.",
+      );
+    } else {
+      lines.push(
+        "ملاحظة: هذا النص للمعاينة والاستفسار فقط حتى اعتماد التسعير الرسمي وبيانات التحويل.",
+      );
+    }
+    return lines.join("\n");
+  }
+
+  const lines: string[] = [
+    isConfirmed
+      ? `New Order — ${brandName}`
+      : `Preview Inquiry (Unconfirmed Offer) — ${brandName}`,
+    `────────────────────`,
+    `• App: ${appName}`,
+    `• Plan: ${offerName}`,
+  ];
+  if (durationText) lines.push(`• Duration: ${durationText}`);
+  if (warrantyText) lines.push(`• Warranty: ${warrantyText}`);
+  lines.push(`• Quantity: ${calculation.quantity}`);
+  if (calculation.bonusUnits > 0) {
+    lines.push(`• Bonus units: +${calculation.bonusUnits}`);
+  }
+  if (unitPriceText) lines.push(`• Unit price: ${unitPriceText}`);
+  if (discountText) lines.push(`• Bulk savings: -${discountText}`);
+  if (totalText) lines.push(`• Total: ${totalText}`);
+  if (methodName) lines.push(`• Transfer method: ${methodName}`);
+  if (accountHandle.trim()) {
+    lines.push(`• Activation handle/email: ${accountHandle.trim()}`);
+  }
+  if (note.trim()) {
+    lines.push(`• Note: ${note.trim()}`);
+  }
+  lines.push(`────────────────────`);
+  if (isConfirmed) {
+    lines.push(
+      "I will attach the transfer receipt manually in this chat to complete verification.",
+    );
+  } else {
+    lines.push(
+      "Note: Generated from preview/reference data pending confirmed commercial pricing and transfer accounts.",
+    );
+  }
+  return lines.join("\n");
+}
+
+export function formatEligibilityReason(
+  reason: OrderBlockReason,
+  locale: StoreLocale,
+): string {
+  if (reason === "missing-selection") {
+    return m.checkout_offer_missing({}, { locale });
+  }
+  if (reason === "offer-unavailable") {
+    return m.checkout_block_offer_unavailable({}, { locale });
+  }
+  if (reason === "offer-not-confirmed") {
+    return m.checkout_block_offer_unconfirmed({}, { locale });
+  }
+  if (reason === "whatsapp-unconfigured") {
+    return m.checkout_block_whatsapp_unconfigured({}, { locale });
+  }
+  return m.checkout_block_payment_unconfigured({}, { locale });
+}

@@ -19,6 +19,8 @@ import type {
 
 export { validateCatalog };
 
+const searchCache = new WeakMap<App, string>();
+
 export function getText(value: Text, locale: Locale = "ar"): string {
   if (typeof value === "string") return value;
   return value[locale] ?? Object.values(value).find(Boolean) ?? "";
@@ -42,9 +44,15 @@ function normalize(value: string): string {
 }
 
 function searchableText(app: App): string {
+  const cached = searchCache.get(app);
+  if (cached !== undefined) return cached;
+
   const values = [
+    app.slug,
+    ...(app.aliases ?? []),
     ...textVariants(app.name),
     ...textVariants(app.description),
+    ...(app.offerGroups ?? []).flatMap((group) => textVariants(group.label)),
     ...(app.details ? textVariants(app.details.content) : []),
     ...(app.attributes ?? []).flatMap((attribute) => [
       ...textVariants(attribute.label),
@@ -52,6 +60,9 @@ function searchableText(app: App): string {
     ]),
     ...app.subscriptions.flatMap((subscription) => [
       ...textVariants(subscription.name),
+      ...(subscription.creditValue
+        ? [`$${subscription.creditValue.amount}`, String(subscription.creditValue.amount)]
+        : []),
       ...(subscription.description
         ? textVariants(subscription.description)
         : []),
@@ -66,7 +77,9 @@ function searchableText(app: App): string {
     ]),
     ...app.searchTerms,
   ];
-  return normalize(values.join(" "));
+  const normalized = normalize(values.join(" "));
+  searchCache.set(app, normalized);
+  return normalized;
 }
 
 export function filterApps(
@@ -105,10 +118,15 @@ export function getApps(
 }
 
 export function getApp(
-  slug: string,
+  slugOrAlias: string,
   catalog: Catalog = defaultCatalog,
 ): App | undefined {
-  return catalog.apps.find((app) => app.slug === slug);
+  return catalog.apps.find(
+    (app) =>
+      app.slug === slugOrAlias ||
+      app.id === slugOrAlias ||
+      app.aliases?.includes(slugOrAlias),
+  );
 }
 
 function withApp(app: App, subscription: Subscription): SubscriptionWithApp {
@@ -127,9 +145,19 @@ export function getSubscriptions(
   return catalog.apps.flatMap((app) =>
     app.subscriptions
       .filter((subscription) => {
-        if (filters.appSlug && app.slug !== filters.appSlug) return false;
-        if (filters.status && subscription.status !== filters.status)
+        if (
+          filters.appSlug &&
+          app.slug !== filters.appSlug &&
+          !app.aliases?.includes(filters.appSlug)
+        ) {
           return false;
+        }
+        if (filters.status && subscription.status !== filters.status) {
+          return false;
+        }
+        if (filters.groupId && subscription.groupId !== filters.groupId) {
+          return false;
+        }
         return true;
       })
       .map((subscription) => withApp(app, subscription)),

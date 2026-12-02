@@ -4,8 +4,8 @@ export const appInfo: AppInfo = {
   id: "notion",
   slug: "notion",
   name: {
-    ar: "Notion Plus",
-    en: "Notion Plus",
+    ar: "Notion",
+    en: "Notion",
   },
   description: {
     ar: "مكان واحد لتنظيم ملاحظاتك ومشاريعك.",

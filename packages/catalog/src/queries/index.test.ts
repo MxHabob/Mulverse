@@ -1,54 +1,108 @@
 import { describe, expect, it } from "vitest";
 import { starterCatalog } from "../data/catalog.js";
 import {
+  calculateOfferTotal,
+  clampOrderQuantity,
   createLogoSvg,
   filterApps,
   formatDuration,
   formatPrice,
   getApp,
   getAppAssets,
+  getApplicableBulkDiscount,
+  getCompareAtSavingsPercent,
   getImages,
   getLogo,
+  getStockState,
   getSubscription,
   getSubscriptions,
+  isOfferInStock,
+  isOfferOrderable,
   validateCatalog,
 } from "../index.js";
 
-describe("apps", () => {
-  it("provides a complete 61-app demo catalog with priced plans", () => {
+describe("catalog structure & canonical apps", () => {
+  it("provides 56 canonical apps across 8 categories including API Keys & Credits", () => {
     expect(starterCatalog.isDemo).toBe(true);
-    expect(starterCatalog.apps).toHaveLength(61);
-    expect(new Set(starterCatalog.apps.map((app) => app.order)).size).toBe(61);
-    expect(starterCatalog.categories.map((category) => category.id)).not.toContain(
-      "gaming",
+    expect(starterCatalog.categories).toHaveLength(8);
+    expect(starterCatalog.categories.map((category) => category.id)).toContain(
+      "api",
     );
     expect(
-      starterCatalog.apps.some((app) => app.categoryId === "gaming"),
-    ).toBe(false);
-    for (const app of starterCatalog.apps) {
-      expect(app.details?.format).toBe("markdown");
-      expect(app.assets?.images).toHaveLength(1);
-      expect(app.subscriptions).toHaveLength(3);
-      expect(new Set(app.subscriptions.map((plan) => plan.id)).size).toBe(3);
-      for (const subscription of app.subscriptions) {
-        expect(subscription.price?.currency).toBe("SAR");
-        expect(subscription.compareAtPrice?.amount).toBeGreaterThan(
-          subscription.price?.amount ?? 0,
-        );
-        expect(subscription.details?.format).toBe("markdown");
-        expect(subscription.terms?.format).toBe("markdown");
-      }
-    }
+      starterCatalog.categories.find((category) => category.id === "api")?.kind,
+    ).toBe("api");
+    expect(starterCatalog.apps).toHaveLength(56);
+    expect(new Set(starterCatalog.apps.map((app) => app.order)).size).toBe(56);
     expect(validateCatalog(starterCatalog)).toEqual([]);
   });
 
-  it("filters by category and searches Arabic and English content", () => {
+  it("consolidates parent apps and resolves legacy aliases", () => {
+    expect(getApp("chatgpt")?.id).toBe("chatgpt");
+    expect(getApp("chatgpt-plus")?.id).toBe("chatgpt");
+    expect(getApp("youtube-music")?.id).toBe("youtube");
+    expect(getApp("youtube-kids")?.id).toBe("youtube");
+    expect(getApp("adobe-photoshop")?.id).toBe("adobe");
+    expect(getApp("proton-mail")?.id).toBe("proton");
+    expect(getApp("claude-pro")?.id).toBe("claude");
+    expect(getApp("openai-api")?.id).toBe("codex-astra-api");
+    expect(getApp("claude-api")?.id).toBe("anthropic-api");
+  });
+
+  it("includes confirmed HitMeow offers for ChatGPT and Codex Astra API without inventing missing prices", () => {
+    const chatgpt = getApp("chatgpt");
+    expect(chatgpt?.subscriptions).toHaveLength(10);
+    expect(chatgpt?.offerGroups?.map((g) => g.id)).toEqual([
+      "plus",
+      "business",
+      "pro",
+      "other",
+    ]);
+
+    const vipPlus = getSubscription("chatgpt", "plus-vip-gpay-1m");
+    expect(vipPlus?.price).toEqual({ amount: 5, currency: "USD" });
+    expect(vipPlus?.stock).toEqual({
+      kind: "limited",
+      quantity: 168,
+      lowStockThreshold: 10,
+    });
+    expect(vipPlus?.bulkDiscounts).toHaveLength(5);
+
+    const renewal = getSubscription("chatgpt", "business-renewal-1m");
+    expect(renewal?.status).toBe("coming-soon");
+    expect(renewal?.price).toBeUndefined();
+
+    const codexApi = getApp("codex-astra-api");
+    expect(codexApi?.categoryId).toBe("api");
+    expect(codexApi?.subscriptions).toHaveLength(8);
+    expect(codexApi?.subscriptions.map((s) => s.creditValue?.amount)).toEqual([
+      10, 30, 50, 100, 200, 300, 500, 1000,
+    ]);
+    expect(getSubscription("codex-astra-api", "credit-500")?.stock).toEqual({
+      kind: "available",
+    });
+    expect(getSubscription("codex-astra-api", "credit-1000")?.stock).toEqual({
+      kind: "available",
+    });
+
+    const anthropicApi = getApp("anthropic-api");
+    expect(anthropicApi?.categoryId).toBe("api");
+    expect(anthropicApi?.status).toBe("coming-soon");
+    expect(anthropicApi?.subscriptions).toHaveLength(0);
+  });
+
+  it("filters by category and searches Arabic, English, alias, and credit terms", () => {
     expect(
       filterApps(starterCatalog.apps, {
         categoryId: "ai",
         query: "شات جي بي تي",
       }).map((app) => app.id),
-    ).toEqual(["chatgpt-plus"]);
+    ).toEqual(["chatgpt"]);
+    expect(
+      filterApps(starterCatalog.apps, {
+        categoryId: "api",
+        query: "1000",
+      }).map((app) => app.id),
+    ).toEqual(["codex-astra-api"]);
     expect(
       filterApps(starterCatalog.apps, { query: "Spotify" }).map(
         (app) => app.id,
@@ -57,7 +111,7 @@ describe("apps", () => {
   });
 
   it("excludes drafts unless requested", () => {
-    const app = getApp("claude-pro");
+    const app = getApp("claude");
     if (!app) throw new Error("Expected starter app is missing.");
 
     const apps = [app, { ...app, id: "draft-app", status: "draft" as const }];
@@ -66,40 +120,62 @@ describe("apps", () => {
   });
 });
 
-describe("subscriptions", () => {
-  it("returns subscriptions with their app context", () => {
-    const app = getApp("spotify");
-    if (!app) throw new Error("Expected starter app is missing.");
-
-    const subscription = {
-      id: "monthly",
-      name: { ar: "شهر واحد", en: "One month" },
-      duration: { value: 1, unit: "month" as const },
-      price: { amount: 25, currency: "SAR" },
-      status: "active" as const,
-      order: 1,
-    };
-    const catalog = {
-      ...starterCatalog,
-      apps: [
-        { ...app, status: "active" as const, subscriptions: [subscription] },
-      ],
-    };
-
-    expect(getSubscriptions({ appSlug: "spotify" }, catalog)).toEqual([
-      {
-        ...subscription,
-        appId: app.id,
-        appSlug: app.slug,
-        appName: app.name,
-      },
-    ]);
-    expect(getSubscription("spotify", "monthly", catalog)?.price).toEqual({
-      amount: 25,
-      currency: "SAR",
+describe("subscriptions & pricing calculations", () => {
+  it("queries subscriptions by alias and groupId", () => {
+    const plusOffers = getSubscriptions({
+      appSlug: "chatgpt-plus",
+      groupId: "plus",
     });
-    expect(getSubscription("spotify", "missing", catalog)).toBeUndefined();
-    expect(getSubscriptions()).toHaveLength(183);
+    expect(plusOffers).toHaveLength(3);
+    expect(plusOffers.every((offer) => offer.appSlug === "chatgpt")).toBe(true);
+    expect(getSubscription("chatgpt-plus", "plus-vip-gpay-1m")?.price).toEqual({
+      amount: 5,
+      currency: "USD",
+    });
+    expect(getSubscription("spotify", "missing")).toBeUndefined();
+  });
+
+  it("calculates percentage bulk discounts and bonus-unit bulk tiers accurately", () => {
+    const chatgpt = getApp("chatgpt");
+    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
+    const bonusOffer = getSubscription("chatgpt", "plus-bestseller-20d-1m");
+    const lowStockOffer = getSubscription("chatgpt", "pro-200-1m");
+    const unpricedOffer = getSubscription("chatgpt", "business-renewal-1m");
+    const youtubeMonthly = getSubscription("youtube", "monthly");
+    if (
+      !chatgpt ||
+      !vipOffer ||
+      !bonusOffer ||
+      !lowStockOffer ||
+      !unpricedOffer ||
+      !youtubeMonthly
+    ) {
+      throw new Error("Expected offers are missing.");
+    }
+
+    expect(getApplicableBulkDiscount(vipOffer.bulkDiscounts, 4)).toBeUndefined();
+    expect(getApplicableBulkDiscount(vipOffer.bulkDiscounts, 5)?.value).toBe(1);
+    expect(getApplicableBulkDiscount(vipOffer.bulkDiscounts, 100)?.value).toBe(
+      5.2,
+    );
+
+    const calc100 = calculateOfferTotal(vipOffer, 100);
+    expect(calc100?.subtotal).toBe(500);
+    expect(calc100?.discountAmount).toBe(26);
+    expect(calc100?.total).toBe(474);
+    expect(calc100?.bonusUnits).toBe(0);
+
+    const calcBonus = calculateOfferTotal(bonusOffer, 20);
+    expect(calcBonus?.subtotal).toBe(90.8);
+    expect(calcBonus?.total).toBe(90.8);
+    expect(calcBonus?.bonusUnits).toBe(2);
+
+    expect(getStockState(lowStockOffer)).toBe("low-stock");
+    expect(clampOrderQuantity(lowStockOffer, 10)).toBe(2);
+    expect(isOfferInStock(lowStockOffer)).toBe(true);
+    expect(isOfferOrderable(chatgpt, lowStockOffer)).toBe(true);
+    expect(isOfferOrderable(chatgpt, unpricedOffer)).toBe(false);
+    expect(getCompareAtSavingsPercent(youtubeMonthly)).toBe(17);
   });
 });
 
@@ -129,14 +205,17 @@ describe("assets", () => {
 });
 
 describe("formatting", () => {
-  it("formats prices and durations with localized unit labels", () => {
+  it("formats prices and durations including hour units", () => {
     expect(formatPrice({ amount: 25, currency: "SAR" }, "en")).toContain("25");
+    expect(formatPrice({ amount: 4.54, currency: "USD" }, "en")).toContain(
+      "4.54",
+    );
     expect(
       formatPrice({ amount: 25, currency: "not-a-code" }, "en"),
     ).toBeUndefined();
     expect(
-      formatDuration({ value: 2, unit: "month" }, "en", (unit) => `${unit}s`),
-    ).toBe("2 months");
+      formatDuration({ value: 24, unit: "hour" }, "en", (unit) => `${unit}s`),
+    ).toBe("24 hours");
     expect(
       formatDuration({ value: 0, unit: "month" }, "en", () => "months"),
     ).toBeUndefined();
@@ -148,8 +227,8 @@ describe("validation", () => {
     expect(validateCatalog(starterCatalog)).toEqual([]);
   });
 
-  it("reports invalid references, terms, and assets", () => {
-    const app = getApp("chatgpt-plus");
+  it("reports invalid references, aliases, warranties, stock, and bulk discounts", () => {
+    const app = getApp("chatgpt");
     if (!app) throw new Error("Expected starter app is missing.");
 
     const invalidCatalog = {
@@ -159,6 +238,11 @@ describe("validation", () => {
           ...app,
           status: "active" as const,
           categoryId: "missing-category",
+          aliases: ["", "chatgpt"],
+          offerGroups: [
+            { id: "dup", label: "A", order: 1 },
+            { id: "dup", label: "B", order: 2 },
+          ],
           assets: {
             logoSvg: "<div>not svg</div>",
             images: [
@@ -169,9 +253,16 @@ describe("validation", () => {
           subscriptions: [
             {
               id: "monthly",
+              groupId: "unknown-group",
               name: "One month",
               duration: { value: 0, unit: "month" as const },
               price: { amount: -1, currency: "sar" },
+              warranty: { kind: "limited" as const },
+              stock: { kind: "limited" as const, quantity: -2 },
+              quantity: { min: 0, max: 0 },
+              bulkDiscounts: [
+                { minQuantity: 1, type: "percent" as const, value: 120 },
+              ],
               status: "active" as const,
               order: 1,
             },
@@ -185,6 +276,10 @@ describe("validation", () => {
     ).toEqual(
       new Set([
         "unknown-category",
+        "empty-app-alias",
+        "duplicate-app-alias",
+        "duplicate-offer-group-id",
+        "unknown-offer-group",
         "invalid-logo-svg",
         "duplicate-image-id",
         "empty-image-src",
@@ -192,6 +287,12 @@ describe("validation", () => {
         "invalid-price",
         "invalid-currency",
         "invalid-duration",
+        "limited-warranty-missing-duration",
+        "invalid-stock-quantity",
+        "invalid-quantity-min",
+        "invalid-quantity-max",
+        "invalid-bulk-discount-min",
+        "invalid-bulk-discount-percent",
       ]),
     );
   });

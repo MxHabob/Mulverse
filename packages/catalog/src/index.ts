@@ -3,6 +3,30 @@ export { catalog, starterCatalog } from "./data/catalog.js";
 export { formatDuration, formatPrice } from "./shared/format.js";
 export { isValidCurrencyCode } from "./shared/currency.js";
 export { createLogoSvg } from "./shared/assets/create-logo.js";
+export {
+  calculateOfferTotal,
+  clampOrderQuantity,
+  getApplicableBulkDiscount,
+  getCompareAtSavingsPercent,
+  getMaxOrderQuantity,
+  getMinOrderQuantity,
+  getStockState,
+  isOfferInStock,
+  isOfferOrderable,
+} from "./shared/pricing.js";
+export {
+  availableStock,
+  bonusUnitsDiscount,
+  duration,
+  fullWarranty,
+  limitedStock,
+  limitedWarranty,
+  noWarranty,
+  outOfStock,
+  percentDiscount,
+  price,
+  unlimitedStock,
+} from "./shared/builders.js";
 export type {
   App,
   AppAssets,
@@ -12,8 +36,11 @@ export type {
   Assets,
   Attribute,
   Brand,
+  BulkDiscount,
   Catalog,
   Category,
+  CategoryKind,
+  DataOrigin,
   Duration,
   DurationUnit,
   Image,
@@ -21,10 +48,18 @@ export type {
   Locale,
   Logo,
   Markdown,
+  OfferBadgeKind,
+  OfferCalculation,
+  OfferGroup,
   Price,
+  QuantityConstraints,
+  Stock,
+  StockState,
   Subscription,
   SubscriptionFilters,
   SubscriptionStatus,
   SubscriptionWithApp,
   Text,
+  Warranty,
+  WarrantyKind,
 } from "./shared/types.js";

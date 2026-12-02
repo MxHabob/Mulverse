@@ -4,8 +4,8 @@ export const appInfo: AppInfo = {
   id: "spotify",
   slug: "spotify",
   name: {
-    ar: "Spotify Premium",
-    en: "Spotify Premium",
+    ar: "Spotify",
+    en: "Spotify",
   },
   description: {
     ar: "موسيقى وبودكاستك المفضلان دون إعلانات.",

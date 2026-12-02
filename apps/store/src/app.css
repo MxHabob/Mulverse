@@ -3,99 +3,530 @@
 
 :root {
   color-scheme: light;
+  --font-sans: "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+
+  /* Mulverse Store — Luminous Editorial Light Palette (Isolated to apps/store) */
+  --store-surface: oklch(0.988 0.003 264);
+  --store-surface-elevated: oklch(1 0 0);
+  --store-surface-subtle: oklch(0.962 0.005 264);
+  --store-surface-hover: oklch(0.978 0.006 264);
+  --store-hairline: oklch(0.14 0.01 264 / 9%);
+  --store-hairline-strong: oklch(0.14 0.01 264 / 18%);
+  --store-grid-line: oklch(0.14 0.01 264 / 4.2%);
+  --store-verified: oklch(0.49 0.15 156);
+  --store-verified-soft: oklch(0.49 0.15 156 / 10%);
+  --store-signal: oklch(0.64 0.155 72);
+  --store-signal-soft: oklch(0.64 0.155 72 / 12%);
+  --store-api: oklch(0.53 0.135 215);
+  --store-api-soft: oklch(0.53 0.135 215 / 11%);
+  --store-logo-plate: oklch(1 0 0);
+  --store-logo-plate-border: oklch(0.14 0.01 264 / 10%);
+  --store-logo-plate-shadow:
+    0 1px 2px oklch(0.14 0.01 264 / 6%),
+    0 6px 16px -8px oklch(0.14 0.01 264 / 10%);
+  --store-specular: inset 0 1px 0 oklch(1 0 0 / 80%);
+  --store-header-height: 4rem;
 }
 
+:root[dir="rtl"] {
+  --font-sans: "IBM Plex Sans Arabic", "Inter Variable", system-ui, -apple-system, sans-serif;
+  --leading-copy: 1.68;
+  --leading-heading: 1.2;
+}
+
+/* Reimagined Dark Mode — Layered Sculptural Obsidian-Graphite Studio */
 :root.dark {
   color-scheme: dark;
+  --background: oklch(0.125 0.012 264);
+  --foreground: oklch(0.965 0.004 264);
+  --card: oklch(0.165 0.013 264);
+  --card-foreground: oklch(0.965 0.004 264);
+  --popover: oklch(0.165 0.013 264);
+  --popover-foreground: oklch(0.965 0.004 264);
+  --secondary: oklch(0.215 0.014 264);
+  --muted: oklch(0.205 0.013 264);
+  --muted-foreground: oklch(0.73 0.012 264);
+  --border: oklch(1 0 0 / 13%);
+  --input: oklch(1 0 0 / 16%);
+
+  --store-surface: oklch(0.125 0.012 264);
+  --store-surface-elevated: oklch(0.168 0.013 264);
+  --store-surface-subtle: oklch(0.148 0.012 264);
+  --store-surface-hover: oklch(0.198 0.015 264);
+  --store-hairline: oklch(1 0 0 / 10%);
+  --store-hairline-strong: oklch(1 0 0 / 18%);
+  --store-grid-line: oklch(0.86 0.02 264 / 5.5%);
+  --store-verified: oklch(0.76 0.145 156);
+  --store-verified-soft: oklch(0.76 0.145 156 / 15%);
+  --store-signal: oklch(0.82 0.135 75);
+  --store-signal-soft: oklch(0.82 0.135 75 / 15%);
+  --store-api: oklch(0.77 0.125 215);
+  --store-api-soft: oklch(0.77 0.125 215 / 15%);
+  --store-logo-plate: oklch(0.218 0.014 264);
+  --store-logo-plate-border: oklch(1 0 0 / 14%);
+  --store-logo-plate-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 10%),
+    0 10px 24px -12px oklch(0 0 0 / 65%);
+  --store-specular: inset 0 1px 0 oklch(1 0 0 / 7%);
 }
 
 html {
-  scroll-behavior: auto;
-  scrollbar-width: none;
+  background-color: var(--store-surface);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
   min-width: 20rem;
-  min-height: 100vh;
-  scrollbar-width: none;
+  min-height: 100dvh;
+  background-color: var(--store-surface);
+  color: var(--foreground);
+  font-family: var(--font-sans);
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-  display: none;
+::selection {
+  background: var(--selection);
+  color: var(--foreground);
 }
 
-.lenis.lenis-smooth {
-  scroll-behavior: auto;
+.store-shell {
+  position: relative;
+  min-height: 100dvh;
+  isolation: isolate;
 }
 
-.lenis.lenis-smooth [data-lenis-prevent] {
-  overscroll-behavior: contain;
-}
-
-.store-background-layer {
+/* Layered Studio Atmosphere — Crisp in Light, Sculptural & Luminous in Dark (0 WebGL) */
+.store-backdrop {
   position: fixed;
-  z-index: var(--z-index-background);
+  z-index: 0;
   inset: 0;
-  overflow: hidden;
   pointer-events: none;
+  overflow: hidden;
+  background-color: var(--store-surface);
 }
 
-.store-background-layer::before {
-  position: fixed;
-  z-index: var(--z-index-noise);
-  top: 0;
-  inset-inline-start: 0;
-  width: calc(100% + 20rem);
-  height: calc(100% + 20rem);
-  background-image: url("/other/noise.png");
+.store-backdrop::before {
+  position: absolute;
+  inset: 0;
   content: "";
-  opacity: 0.65;
+  background-image:
+    linear-gradient(to right, var(--store-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--store-grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 90% 72% at 50% 0%, #000 12%, transparent 84%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 72% at 50% 0%, #000 12%, transparent 84%);
+}
+
+.store-backdrop::after {
+  position: absolute;
+  inset: -14% -12% auto;
+  height: min(72vh, 42rem);
+  content: "";
+  background:
+    radial-gradient(
+      ellipse 56% 64% at 50% 0%,
+      color-mix(in oklch, var(--brand-primary) 10%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 36% 48% at 86% 12%,
+      color-mix(in oklch, var(--store-api) 7%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 30% 42% at 14% 18%,
+      color-mix(in oklch, var(--brand-primary) 5%, transparent),
+      transparent 72%
+    );
+}
+
+:root.dark .store-backdrop::after {
+  background:
+    radial-gradient(
+      ellipse 60% 70% at 50% -4%,
+      oklch(0.55 0.235 264 / 24%),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 42% 52% at 84% 12%,
+      oklch(0.68 0.14 215 / 14%),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 36% 48% at 14% 20%,
+      oklch(0.62 0.16 285 / 12%),
+      transparent 72%
+    );
+}
+
+/* Whisper-light studio grain — static inline SVG, no GPU blend-mode readback */
+.store-grain {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
   pointer-events: none;
-  animation: noise 1s steps(2) infinite;
+  opacity: 0.024;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+}
+
+:root.dark .store-grain {
+  opacity: 0.032;
+}
+
+/* Pointer-responsive ambient aura — GPU-composited translate3d disc (zero fullscreen repaint) */
+.store-pointer-aura {
+  position: fixed;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: 560px;
+  height: 560px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+  contain: strict;
+  transition: opacity 380ms ease;
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in oklch, var(--brand-primary) 8%, transparent),
+    transparent 68%
+  );
+}
+
+:root.dark .store-pointer-aura {
+  background: radial-gradient(
+    circle at 50% 50%,
+    oklch(0.62 0.22 264 / 14%),
+    transparent 68%
+  );
+}
+
+.store-pointer-aura[data-active="true"] {
+  opacity: 1;
 }
 
 .store-content {
   position: relative;
-  z-index: var(--z-index-content);
-  min-height: 100vh;
+  z-index: 1;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
-.store-effects-layer {
-  position: fixed;
-  z-index: var(--z-index-page);
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
+.store-container {
+  width: 100%;
+  max-width: min(86rem, calc(100% - 2rem));
+  margin-inline: auto;
+}
+
+@media (min-width: 640px) {
+  .store-container {
+    max-width: min(86rem, calc(100% - 3rem));
+  }
+}
+
+@media (min-width: 1024px) {
+  .store-container {
+    max-width: min(86rem, calc(100% - 5rem));
+  }
 }
 
 .store-page-main {
   width: 100%;
-  max-width: var(--layout-width);
+  max-width: min(86rem, calc(100% - 2rem));
   margin-inline: auto;
-  padding-top: clamp(7.5rem, 9vw, 9rem);
-  padding-bottom: calc(var(--layout-column-gap) * 2);
+  padding-top: 2.5rem;
+  padding-bottom: 4rem;
 }
 
-@keyframes noise {
-  0% {
-    transform: translate(0, 0);
+@media (min-width: 640px) {
+  .store-page-main {
+    max-width: min(86rem, calc(100% - 3rem));
+    padding-top: 3.5rem;
+  }
+}
+
+/* Skip link matching apps/web */
+.store-skip-link {
+  position: fixed;
+  z-index: var(--z-index-accessibility);
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  transform: translateY(-200%);
+  border-radius: var(--radius-full);
+  background: var(--foreground);
+  color: var(--background);
+  padding: 0.625rem 1.125rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.store-skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* Tabular commercial numbers */
+.store-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Mulverse Mascot natural periodic blink */
+@keyframes mascot-blink {
+  0%, 92%, 100% {
+    transform: translate(var(--look-x, 0px), var(--look-y, 0px)) scaleY(1);
+  }
+  95%, 97% {
+    transform: translate(var(--look-x, 0px), var(--look-y, 0px)) scaleY(0.18);
+  }
+}
+
+.mascot-eye-idle {
+  animation: mascot-blink 5.4s ease-in-out infinite;
+}
+
+[data-tab-hidden="true"] .mascot-eye-idle,
+[data-tab-hidden="true"] .store-caret,
+[data-tab-hidden="true"] .store-orbit-track,
+[data-modal-open="true"] .mascot-eye-idle,
+[data-modal-open="true"] .store-caret,
+[data-modal-open="true"] .store-orbit-track {
+  animation-play-state: paused !important;
+}
+
+[data-modal-open="true"] .store-pointer-aura {
+  opacity: 0 !important;
+}
+
+/* Crisp balanced overlay scrim without heavy full-screen backdrop blur */
+.store-modal-scrim {
+  background-color: oklch(0.12 0.015 264 / 36%);
+}
+
+:root.dark .store-modal-scrim {
+  background-color: oklch(0.03 0.01 264 / 64%);
+}
+
+/* Mulverse ink-fill pill button (lightweight CSS echo of apps/web btn-posnawr) */
+.mulverse-ink-pill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.mulverse-ink-pill::before {
+  position: absolute;
+  z-index: -1;
+  top: var(--ink-y, 50%);
+  left: var(--ink-x, 50%);
+  width: 0;
+  height: 0;
+  border-radius: 9999px;
+  background: var(--brand-primary);
+  content: "";
+  transform: translate(-50%, -50%);
+  transition:
+    width 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 460ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mulverse-ink-pill:hover::before,
+.mulverse-ink-pill:focus-visible::before {
+  width: 240%;
+  height: 520%;
+}
+
+.mulverse-ink-pill:hover,
+.mulverse-ink-pill:focus-visible {
+  color: var(--brand-foreground);
+  border-color: var(--brand-primary);
+}
+
+/* Typewriter blinking caret */
+@keyframes store-caret-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.store-caret {
+  animation: store-caret-blink 1s steps(1, end) infinite;
+}
+
+/* Card pointer spotlight surface — GPU-composited translate3d disc (zero background repaint) */
+.store-card-spotlight {
+  position: relative;
+  background-color: var(--store-surface-elevated);
+  box-shadow: var(--store-specular);
+  contain: layout style paint;
+}
+
+.store-spotlight-disc {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 300px;
+  height: 300px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in oklch, var(--app-accent, var(--brand-primary)) 13%, transparent),
+    transparent 70%
+  );
+}
+
+:root.dark .store-spotlight-disc {
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in oklch, var(--app-accent, var(--brand-primary)) 22%, transparent),
+    transparent 70%
+  );
+}
+
+.store-card-spotlight:hover .store-spotlight-disc,
+.store-card-spotlight:focus-visible .store-spotlight-disc {
+  opacity: 1;
+}
+
+/* Smooth entrance for filtered card switches */
+@keyframes store-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.store-grid-animate {
+  animation: store-card-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Dual Opposing Logo Orbits (Pure CSS GPU translate3d) */
+@keyframes store-orbit-forward {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.store-orbit-mask {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 7%,
+    #000 93%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 7%,
+    #000 93%,
+    transparent 100%
+  );
+}
+
+.store-orbit-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: store-orbit-forward var(--orbit-duration, 44s) linear infinite;
+}
+
+.store-orbit-track[data-direction="reverse"] {
+  animation-direction: reverse;
+}
+
+.store-orbit-row:hover .store-orbit-track,
+.store-orbit-row:focus-within .store-orbit-track,
+[data-orbit-paused="true"] .store-orbit-track {
+  animation-play-state: paused;
+}
+
+/* Horizontal fade mask for mobile category rail */
+.store-rail-fade {
+  mask-image: linear-gradient(
+    var(--inline-gradient),
+    #000 0%,
+    #000 90%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    var(--inline-gradient),
+    #000 0%,
+    #000 90%,
+    transparent 100%
+  );
+}
+
+@media (min-width: 1024px) {
+  .store-rail-fade {
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+}
+
+/* Content visibility optimization for large catalog grids */
+.store-card-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 108px;
+}
+
+@media (min-width: 640px) {
+  .store-card-item {
+    contain-intrinsic-size: auto 238px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 
-  25% {
-    transform: translate(-2%, 1%);
+  .mascot-eye-idle,
+  .store-caret,
+  .store-grid-animate {
+    animation: none;
   }
 
-  50% {
-    transform: translate(1%, -2%);
+  .store-pointer-aura {
+    display: none;
   }
 
-  75% {
-    transform: translate(-1%, 2%);
+  .mulverse-ink-pill::before {
+    transition: none;
   }
 
-  100% {
-    transform: translate(0, 0);
+  .store-orbit-row {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .store-orbit-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .store-orbit-track {
+    animation: none;
+    transform: none;
+  }
+
+  .store-orbit-duplicate {
+    display: none;
   }
 }

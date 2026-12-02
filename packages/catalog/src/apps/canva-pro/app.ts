@@ -1,11 +1,12 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "canva-pro",
-  slug: "canva-pro",
+  id: "canva",
+  slug: "canva",
+  aliases: ["canva-pro"],
   name: {
-    ar: "Canva Pro",
-    en: "Canva Pro",
+    ar: "Canva",
+    en: "Canva",
   },
   description: {
     ar: "أدوات تصميم سهلة لمشاريعك وأفكارك.",

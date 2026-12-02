@@ -1,56 +1,89 @@
 <script lang="ts">
-import Lenis from "lenis";
-import { InteractionProvider } from "@mulverse/ui/interactions";
+import { InteractionProvider, prefersReducedMotion, Toaster } from "@mulverse/ui";
 import { onMount } from "svelte";
-import Background from "#lib/components/graphics/background.svelte";
-import FluidField from "#lib/components/graphics/fluid-field.svelte";
 import { m } from "#lib/paraglide/messages.js";
+import { initStoreTheme } from "#lib/theme.svelte.js";
 import "../app.css";
 import type { LayoutProps } from "./$types";
 import {
+  getStoreDirection,
   getStoreLocale,
   STORE_LOCALE_CHANGE_EVENT,
   type StoreLocale,
 } from "#lib/i18n.js";
 
 let { children }: LayoutProps = $props();
-let isDark = $state(false);
 let locale = $state<StoreLocale>(getStoreLocale());
+let auraEl = $state<HTMLDivElement | null>(null);
+let auraActive = $state(false);
+let tabHidden = $state(false);
+let modalOpen = $state(false);
 
 onMount(() => {
-  const root = document.documentElement;
-  const updateLocale = () => {
+  const stopTheme = initStoreTheme();
+  const syncDocumentLocale = () => {
     locale = getStoreLocale();
+    document.documentElement.lang = locale;
+    document.documentElement.dir = getStoreDirection(locale);
   };
-  window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-  const syncTheme = () => {
-    isDark = root.classList.contains("dark");
+  syncDocumentLocale();
+  window.addEventListener(STORE_LOCALE_CHANGE_EVENT, syncDocumentLocale);
+
+  const onModalChange = (event: Event) => {
+    const customEvent = event as CustomEvent<boolean>;
+    modalOpen = Boolean(customEvent.detail);
+    if (modalOpen) auraActive = false;
   };
-  const themeObserver = new MutationObserver(syncTheme);
-  themeObserver.observe(root, { attributes: true, attributeFilter: ["class"] });
-  syncTheme();
+  window.addEventListener("mulverse:store-modal", onModalChange);
 
-  const lenis = new Lenis({
-    allowNestedScroll: true,
-    lerp: 0.12,
-    smoothWheel: true,
-    syncTouch: true,
-    syncTouchLerp: 0.12,
-    touchMultiplier: 1,
-  });
-  let animationFrame = 0;
+  const onVisibilityChange = () => {
+    tabHidden = document.hidden;
+    if (document.hidden) auraActive = false;
+  };
+  tabHidden = document.hidden;
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
-  function raf(time: number): void {
-    lenis.raf(time);
-    animationFrame = window.requestAnimationFrame(raf);
-  }
+  let frame = 0;
+  let pointerX = 0;
+  let pointerY = 0;
 
-  animationFrame = window.requestAnimationFrame(raf);
+  const onPointerMove = (event: PointerEvent): void => {
+    if (
+      event.pointerType !== "mouse" ||
+      document.hidden ||
+      modalOpen ||
+      prefersReducedMotion() ||
+      !auraEl
+    ) {
+      return;
+    }
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    if (!auraActive) auraActive = true;
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (auraEl) {
+        auraEl.style.transform = `translate3d(${pointerX - 280}px, ${pointerY - 280}px, 0)`;
+      }
+    });
+  };
+
+  const onPointerLeave = (): void => {
+    auraActive = false;
+  };
+
+  window.addEventListener("pointermove", onPointerMove, { passive: true });
+  document.documentElement.addEventListener("pointerleave", onPointerLeave);
+
   return () => {
-    window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-    themeObserver.disconnect();
-    window.cancelAnimationFrame(animationFrame);
-    lenis.destroy();
+    stopTheme();
+    window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, syncDocumentLocale);
+    window.removeEventListener("mulverse:store-modal", onModalChange);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("pointermove", onPointerMove);
+    document.documentElement.removeEventListener("pointerleave", onPointerLeave);
+    if (frame) cancelAnimationFrame(frame);
   };
 });
 </script>
@@ -61,15 +94,25 @@ onMount(() => {
 </svelte:head>
 
 <InteractionProvider>
-	{#if isDark}
-		<div class="store-background-layer" aria-hidden="true">
-			<Background />
+	<div
+		class="store-shell"
+		data-tab-hidden={tabHidden ? "true" : undefined}
+		data-modal-open={modalOpen ? "true" : undefined}
+	>
+		<a class="store-skip-link" href="#main-content">
+			{m.skip_to_content({}, { locale })}
+		</a>
+		<div class="store-backdrop" aria-hidden="true"></div>
+		<div class="store-grain" aria-hidden="true"></div>
+		<div
+			bind:this={auraEl}
+			class="store-pointer-aura"
+			data-active={auraActive}
+			aria-hidden="true"
+		></div>
+		<div class="store-content">
+			{@render children()}
 		</div>
-		<div class="store-effects-layer">
-			<FluidField />
-		</div>
-	{/if}
-	<div class="store-content">
-		{@render children()}
 	</div>
+	<Toaster />
 </InteractionProvider>
