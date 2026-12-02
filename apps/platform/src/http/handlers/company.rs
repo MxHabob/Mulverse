@@ -250,6 +250,25 @@ pub async fn update_department(
 }
 
 #[utoipa::path(
+    delete,
+    path = "/api/v1/admin/company/departments/{id}",
+    operation_id = "delete_company_department",
+    tag = "company",
+    params(("id" = Uuid, Path, description = "Company department ID")),
+    security(("sessionBearer" = [])),
+    responses((status = 204, description = "Company department deleted"))
+)]
+pub async fn delete_department(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    require_company_admin(&state, &auth).await?;
+    state.employee_service.delete_company_department(id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
     get,
     path = "/api/v1/admin/company/employees/{id}",
     operation_id = "get_company_employee",
@@ -292,6 +311,25 @@ pub async fn update_employee(
             .update_company_employee(id, request)
             .await?,
     ))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/company/employees/{id}",
+    operation_id = "delete_company_employee",
+    tag = "company",
+    params(("id" = Uuid, Path, description = "Company employee ID")),
+    security(("sessionBearer" = [])),
+    responses((status = 204, description = "Company employee deleted"))
+)]
+pub async fn delete_employee(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    require_company_admin(&state, &auth).await?;
+    state.employee_service.delete_company_employee(id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[utoipa::path(

@@ -119,6 +119,12 @@
   const deleteLimitMutation = createMutation(() =>
     deleteResourceMutationOptions(queryClient, 'limits', applicationId),
   );
+  const deleteDepartmentMutation = createMutation(() =>
+    deleteResourceMutationOptions(queryClient, 'departments', applicationId),
+  );
+  const deleteEmployeeMutation = createMutation(() =>
+    deleteResourceMutationOptions(queryClient, 'employees', applicationId),
+  );
   const updateDepartmentMutation = createMutation(() =>
     updateCompanyDepartmentMutationOptions(queryClient),
   );
@@ -170,7 +176,7 @@
   let deleteTarget = $state<{
     id: string;
     name: string;
-    resource: 'customers' | 'plans' | 'users' | 'entitlements' | 'limits';
+    resource: 'customers' | 'plans' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees';
   } | null>(null);
   let deleteError = $state('');
   let trialEditTarget = $state<{ id: string; status: string; customerId: string } | null>(null);
@@ -207,7 +213,9 @@
     || deletePlanMutation.isPending
     || deleteUserMutation.isPending
     || deleteEntitlementMutation.isPending
-    || deleteLimitMutation.isPending,
+    || deleteLimitMutation.isPending
+    || deleteDepartmentMutation.isPending
+    || deleteEmployeeMutation.isPending,
   );
   const deletableResource = $derived(getDeletableResource(resource, applicationId));
   const deleteDialogTitle = $derived(
@@ -349,7 +357,7 @@
       id: 'actions',
       prop: 'actions',
       header: m.dashboard_column_action(),
-      pin: 'right',
+      pin: 'right' as const,
       width: 130,
       type: 'action' as const,
       readonly: true,
@@ -471,11 +479,13 @@
   function getDeletableResource(
     value: DashboardResource,
     applicationId: string,
-  ): 'customers' | 'plans' | 'users' | 'entitlements' | 'limits' | undefined {
+  ): 'customers' | 'plans' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees' | undefined {
     if (value === 'customers' && !applicationId) return 'customers';
     if (value === 'plans' && applicationId) return 'plans';
     if (value === 'entitlements' && applicationId) return 'entitlements';
     if (value === 'limits' && applicationId) return 'limits';
+    if (value === 'departments') return 'departments';
+    if (value === 'employees') return 'employees';
     if (value === 'users') return 'users';
     return undefined;
   }
@@ -600,6 +610,8 @@
       else if (deleteTarget.resource === 'plans') await deletePlanMutation.mutateAsync(deleteTarget.id);
       else if (deleteTarget.resource === 'entitlements') await deleteEntitlementMutation.mutateAsync(deleteTarget.id);
       else if (deleteTarget.resource === 'limits') await deleteLimitMutation.mutateAsync(deleteTarget.id);
+      else if (deleteTarget.resource === 'departments') await deleteDepartmentMutation.mutateAsync(deleteTarget.id);
+      else if (deleteTarget.resource === 'employees') await deleteEmployeeMutation.mutateAsync(deleteTarget.id);
       else await deleteUserMutation.mutateAsync(deleteTarget.id);
       dashboard.notify(
         deleteTarget.resource === 'users' ? m.dashboard_user_deactivated() : m.dashboard_record_deleted(),

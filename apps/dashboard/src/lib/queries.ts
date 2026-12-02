@@ -14,6 +14,8 @@ import {
   createRelease,
   createUser,
   deleteApplication,
+  deleteCompanyDepartment,
+  deleteCompanyEmployee,
   deleteCompanyRole,
   deleteCustomer,
   deleteEntitlement,
@@ -895,7 +897,7 @@ async function updateTrialStatusRecord(
 }
 
 async function deleteDashboardRecord(
-  resource: 'applications' | 'customers' | 'plans' | 'users' | 'entitlements' | 'limits',
+  resource: 'applications' | 'customers' | 'plans' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees',
   id: string,
   applicationId: string,
 ): Promise<void> {
@@ -923,6 +925,14 @@ async function deleteDashboardRecord(
   }
   if (resource === 'limits') {
     await expectSuccess(deleteLimit({ path: { id } }), 'Could not delete usage limit.');
+    return;
+  }
+  if (resource === 'departments') {
+    await expectSuccess(deleteCompanyDepartment({ path: { id } }), 'Could not delete department.');
+    return;
+  }
+  if (resource === 'employees') {
+    await expectSuccess(deleteCompanyEmployee({ path: { id } }), 'Could not delete employee.');
     return;
   }
   await unwrap(deleteUser({ path: { id } }), 'Could not deactivate user.');
@@ -1263,7 +1273,7 @@ export function updateApplicationMutationOptions(queryClient: QueryClient) {
 
 export function deleteResourceMutationOptions(
   queryClient: QueryClient,
-  resource: 'applications' | 'customers' | 'plans' | 'users' | 'entitlements' | 'limits',
+  resource: 'applications' | 'customers' | 'plans' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees',
   applicationId: string,
 ) {
   return {

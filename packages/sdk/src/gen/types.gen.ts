@@ -1973,6 +1973,27 @@ export type CreateCompanyDepartmentResponses = {
 
 export type CreateCompanyDepartmentResponse = CreateCompanyDepartmentResponses[keyof CreateCompanyDepartmentResponses];
 
+export type DeleteCompanyDepartmentData = {
+    body?: never;
+    path: {
+        /**
+         * Company department ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/company/departments/{id}';
+};
+
+export type DeleteCompanyDepartmentResponses = {
+    /**
+     * Company department deleted
+     */
+    204: void;
+};
+
+export type DeleteCompanyDepartmentResponse = DeleteCompanyDepartmentResponses[keyof DeleteCompanyDepartmentResponses];
+
 export type UpdateCompanyDepartmentData = {
     body: UpdateDepartmentRequest;
     path: {
@@ -2067,6 +2088,27 @@ export type CreateCompanyEmployeeResponses = {
 };
 
 export type CreateCompanyEmployeeResponse = CreateCompanyEmployeeResponses[keyof CreateCompanyEmployeeResponses];
+
+export type DeleteCompanyEmployeeData = {
+    body?: never;
+    path: {
+        /**
+         * Company employee ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/company/employees/{id}';
+};
+
+export type DeleteCompanyEmployeeResponses = {
+    /**
+     * Company employee deleted
+     */
+    204: void;
+};
+
+export type DeleteCompanyEmployeeResponse = DeleteCompanyEmployeeResponses[keyof DeleteCompanyEmployeeResponses];
 
 export type GetCompanyEmployeeData = {
     body?: never;

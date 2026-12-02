@@ -1148,6 +1148,34 @@
             "sessionBearer": []
           }
         ]
+      },
+      "delete": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "delete_company_department",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company department ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Company department deleted"
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/company/departments/{id}/resources": {
@@ -1366,6 +1394,34 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "delete_company_employee",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company employee ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Company employee deleted"
           }
         },
         "security": [

@@ -232,6 +232,18 @@ impl EmployeeService {
         self.update_department_for_scope(None, id, req).await
     }
 
+    pub async fn delete_company_department(&self, id: Uuid) -> Result<()> {
+        let dept = self.get_department(id).await?;
+        if dept.customer_id.is_some() {
+            return Err(AppError::not_found("Department", id.to_string()));
+        }
+        self.dept_repo.delete(id).await?;
+        let audit = AuditEvent::new("DEPARTMENT_DELETED", "Department", dept.id.to_string(), "DELETE")
+            .with_details(format!("Deleted department {}", dept.name));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(())
+    }
+
     pub async fn update_department(
         &self,
         customer_id: Uuid,
@@ -444,6 +456,15 @@ impl EmployeeService {
         req: UpdateEmployeeRequest,
     ) -> Result<Employee> {
         self.update_employee_for_scope(None, id, req).await
+    }
+
+    pub async fn delete_company_employee(&self, id: Uuid) -> Result<()> {
+        let emp = self.get_company_employee(id).await?;
+        self.emp_repo.delete(id).await?;
+        let audit = AuditEvent::new("EMPLOYEE_DELETED", "Employee", emp.id.to_string(), "DELETE")
+            .with_details(format!("Deleted employee {} {}", emp.first_name, emp.last_name));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(())
     }
 
     pub async fn update_employee(

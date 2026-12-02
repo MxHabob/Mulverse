@@ -164,6 +164,22 @@ impl DepartmentRepository for PgDepartmentRepository {
         Ok(())
     }
 
+    async fn delete(&self, id: Uuid) -> Result<()> {
+        departments::ActiveModel {
+            id: Set(id.to_string()),
+            ..Default::default()
+        }
+        .delete(&self.db)
+        .await
+        .map_err(|error| {
+            crate::error::AppError::delete_conflict(
+                error,
+                "Department cannot be deleted because employees or roles are still assigned to it.",
+            )
+        })?;
+        Ok(())
+    }
+
     async fn set_resources(
         &self,
         department_id: Uuid,
@@ -392,6 +408,22 @@ impl EmployeeRepository for PgEmployeeRepository {
         }
         .update(&self.db)
         .await?;
+        Ok(())
+    }
+
+    async fn delete(&self, id: Uuid) -> Result<()> {
+        employees::ActiveModel {
+            id: Set(id.to_string()),
+            ..Default::default()
+        }
+        .delete(&self.db)
+        .await
+        .map_err(|error| {
+            crate::error::AppError::delete_conflict(
+                error,
+                "Employee cannot be deleted because it is referenced by other records.",
+            )
+        })?;
         Ok(())
     }
 }

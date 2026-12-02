@@ -71,7 +71,7 @@
       id: 'actions',
       prop: 'actions',
       header: m.dashboard_column_action(),
-      pin: 'right',
+      pin: 'right' as const,
       width: 120,
       type: 'action',
       readonly: true,

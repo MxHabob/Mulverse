@@ -74,7 +74,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(
             "/company/departments/{id}",
-            put(company::update_department),
+            put(company::update_department).delete(company::delete_department),
         )
         .route(
             "/company/departments/{id}/resources",
@@ -86,7 +86,9 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(
             "/company/employees/{id}",
-            get(company::get_employee).put(company::update_employee),
+            get(company::get_employee)
+                .put(company::update_employee)
+                .delete(company::delete_employee),
         )
         .route(
             "/company/roles",
