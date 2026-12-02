@@ -6,6 +6,7 @@
   --font-sans: "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
 
   /* Mulverse Store — Unified Pure Parent Canvas & Tonal Surfaces (Isolated to apps/store) */
+  --effect-fluid-color: var(--brand-foreground);
   --store-surface: var(--canvas);
   --store-surface-elevated: oklch(0.968 0 0);
   --store-surface-subtle: var(--muted);
@@ -130,38 +131,6 @@ body {
   }
 }
 
-/* Whisper-subtle pointer aura — GPU-composited translate3d disc */
-.store-pointer-aura {
-  position: fixed;
-  z-index: 0;
-  top: 0;
-  left: 0;
-  width: 520px;
-  height: 520px;
-  pointer-events: none;
-  opacity: 0;
-  will-change: transform;
-  contain: strict;
-  transition: opacity 360ms ease;
-  background: radial-gradient(
-    circle at 50% 50%,
-    color-mix(in oklch, var(--brand-primary) 5.5%, transparent),
-    transparent 68%
-  );
-}
-
-:root.dark .store-pointer-aura {
-  background: radial-gradient(
-    circle at 50% 50%,
-    oklch(0.58 0.18 264 / 9%),
-    transparent 68%
-  );
-}
-
-.store-pointer-aura[data-active="true"] {
-  opacity: 1;
-}
-
 .store-content {
   position: relative;
   z-index: 1;
@@ -265,10 +234,6 @@ body {
   animation-play-state: paused !important;
 }
 
-[data-modal-open="true"] .store-pointer-aura {
-  opacity: 0 !important;
-}
-
 /* Crisp balanced overlay scrim without heavy full-screen backdrop blur */
 .store-modal-scrim {
   background-color: oklch(0 0 0 / 42%);
@@ -327,41 +292,11 @@ body {
   animation: store-caret-blink 1s steps(1, end) infinite;
 }
 
-/* Borderless tonal card spotlight — GPU-composited translate3d disc */
-.store-card-spotlight {
+/* Borderless tonal card surface */
+.store-card-surface {
   position: relative;
   background-color: var(--store-surface-elevated);
   contain: layout style paint;
-}
-
-.store-spotlight-disc {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 280px;
-  height: 280px;
-  pointer-events: none;
-  opacity: 0;
-  will-change: transform;
-  transition: opacity 220ms ease;
-  background: radial-gradient(
-    circle at 50% 50%,
-    color-mix(in oklch, var(--app-accent, var(--brand-primary)) 11%, transparent),
-    transparent 70%
-  );
-}
-
-:root.dark .store-spotlight-disc {
-  background: radial-gradient(
-    circle at 50% 50%,
-    color-mix(in oklch, var(--app-accent, var(--brand-primary)) 18%, transparent),
-    transparent 70%
-  );
-}
-
-.store-card-spotlight:hover .store-spotlight-disc,
-.store-card-spotlight:focus-visible .store-spotlight-disc {
-  opacity: 1;
 }
 
 /* Smooth entrance for filtered card switches */

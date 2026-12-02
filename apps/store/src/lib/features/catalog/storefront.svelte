@@ -14,7 +14,7 @@ import { getApp, getText, starterCatalog } from "@mulverse/catalog";
 import type { App } from "@mulverse/catalog";
 import type { Component } from "svelte";
 import { onMount } from "svelte";
-import CategoryIcon from "#lib/components/category-icon.svelte";
+import CategoryDock from "#lib/features/catalog/category-dock.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
 import {
@@ -320,99 +320,15 @@ function resetFilters(): void {
 			onSelect={openApp}
 		/>
 
-		<!-- Creative Mulverse Realms Explorer (Sculpted Duotone Icons — 9-Tile Bento on Desktop, Snap Carousel on Mobile) -->
-		<section
-			id="store-categories"
-			class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pt-5 sm:pt-7"
-			aria-label={m.store_category_label({}, { locale })}
-		>
-			<nav
-				class="store-rail-fade scrollbar-none -mx-2 overflow-x-auto px-2 pb-1 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0"
-				aria-label={m.store_category_label({}, { locale })}
-			>
-				<div class="flex snap-x snap-mandatory gap-2 sm:gap-2.5 lg:grid lg:grid-cols-9">
-					<!-- All Realms Tile -->
-					<button
-						type="button"
-						data-cat-id=""
-						aria-pressed={selectedCategory === ""}
-						style="--realm-accent: var(--primary)"
-						onclick={(event) => selectCategory("", event)}
-						class={`group/realm relative flex w-[6.6rem] shrink-0 snap-start cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center transition-[background-color,transform] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-[7.25rem] lg:w-auto lg:py-3.5 ${
-							selectedCategory === ""
-								? "bg-[color-mix(in_srgb,var(--primary)_11%,var(--store-surface-elevated))] text-foreground"
-								: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
-						}`}
-					>
-						<span class="store-nums absolute end-2.5 top-2 font-mono text-[10px] font-medium opacity-55">
-							{apps.length}
-						</span>
-						<span
-							class={`grid size-11 place-items-center rounded-xl transition-[transform,background-color,color,box-shadow] duration-250 ease-out group-hover/realm:-translate-y-0.5 group-hover/realm:scale-105 ${
-								selectedCategory === ""
-									? "bg-primary text-primary-foreground shadow-[0_10px_24px_-8px_var(--primary)]"
-									: "bg-[color-mix(in_oklch,var(--primary)_12%,transparent)] text-primary"
-							}`}
-						>
-							<CategoryIcon categoryId="" size={22} />
-						</span>
-						<span class="flex min-h-[2rem] w-full items-center justify-center text-[11px] font-semibold leading-[1.25] sm:text-xs lg:block lg:min-h-0 lg:truncate">
-							{m.store_all_categories({}, { locale })}
-						</span>
-						<span
-							class={`h-[3px] rounded-full bg-primary transition-all duration-250 ${
-								selectedCategory === "" ? "w-6 opacity-100" : "w-0 opacity-0"
-							}`}
-							aria-hidden="true"
-						></span>
-					</button>
-
-					<!-- 8 Specialized Store Realms -->
-					{#each categories as category (category.id)}
-						{@const isSelected = selectedCategory === category.id}
-						{@const count = categoryCounts.get(category.id) ?? 0}
-						<button
-							type="button"
-							data-cat-id={category.id}
-							aria-pressed={isSelected}
-							style={`--realm-accent:${category.accent}`}
-							onclick={(event) => selectCategory(category.id, event)}
-							class={`group/realm relative flex w-[6.6rem] shrink-0 snap-start cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center transition-[background-color,transform] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-[7.25rem] lg:w-auto lg:py-3.5 ${
-								isSelected
-									? "bg-[color-mix(in_srgb,var(--realm-accent)_13%,var(--store-surface-elevated))] text-foreground"
-									: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
-							}`}
-						>
-							<span class="store-nums absolute end-2.5 top-2 font-mono text-[10px] font-medium opacity-55">
-								{count}
-							</span>
-							<span
-								class={`grid size-11 place-items-center rounded-xl transition-[transform,background-color,color,box-shadow] duration-250 ease-out group-hover/realm:-translate-y-0.5 group-hover/realm:scale-105 ${
-									isSelected
-										? "text-white"
-										: ""
-								}`}
-								style={isSelected
-									? `background-color:${category.accent};box-shadow:0 10px 24px -8px ${category.accent};`
-									: `background-color:color-mix(in oklch, ${category.accent} 14%, transparent);color:${category.accent};`}
-							>
-								<CategoryIcon categoryId={category.id} size={22} />
-							</span>
-							<span class="flex min-h-[2rem] w-full items-center justify-center text-[11px] font-semibold leading-[1.25] sm:text-xs lg:block lg:min-h-0 lg:truncate">
-								{localized(category.name)}
-							</span>
-							<span
-								class={`h-[3px] rounded-full transition-all duration-250 ${
-									isSelected ? "w-6 opacity-100" : "w-0 opacity-0"
-								}`}
-								style={`background-color:${category.accent};`}
-								aria-hidden="true"
-							></span>
-						</button>
-					{/each}
-				</div>
-			</nav>
-		</section>
+		<!-- Mulverse Kinetic Architectural Category Dock -->
+		<CategoryDock
+			{categories}
+			{categoryCounts}
+			totalApps={apps.length}
+			{selectedCategory}
+			{locale}
+			onSelect={selectCategory}
+		/>
 
 		<!-- Main Borderless Tonal Catalog Grid -->
 		<section

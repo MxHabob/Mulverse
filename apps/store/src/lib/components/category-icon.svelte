@@ -1,4 +1,6 @@
 <script lang="ts">
+// Icons sourced from Phosphor Icons (Duotone weight) — MIT License
+// https://phosphoricons.com / https://github.com/phosphor-icons/core
 type Props = {
   categoryId: string;
   size?: number;
@@ -11,208 +13,98 @@ let { categoryId, size = 18, class: className = "" }: Props = $props();
 <svg
 	width={size}
 	height={size}
-	viewBox="0 0 24 24"
-	fill="none"
+	viewBox="0 0 256 256"
+	fill="currentColor"
 	xmlns="http://www.w3.org/2000/svg"
 	class={className}
 	aria-hidden="true"
 >
 	{#if categoryId === "" || categoryId === "all"}
-		<!-- All Realms: Sculpted 4-node Mulverse constellation grid -->
-		<rect x="3" y="3" width="7.75" height="7.75" rx="2.4" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.75" />
-		<rect x="3" y="13.25" width="7.75" height="7.75" rx="2.4" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.75" />
-		<rect x="13.25" y="13.25" width="7.75" height="7.75" rx="2.4" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.75" />
+		<!-- Phosphor: planet-duotone -->
 		<path
-			d="M17.125 2.75L18.45 5.8L21.5 7.125L18.45 8.45L17.125 11.5L15.8 8.45L12.75 7.125L15.8 5.8L17.125 2.75Z"
-			fill="currentColor"
+			d="M216 128a88 88 0 1 1-88-88a88 88 0 0 1 88 88"
+			opacity="0.22"
+		/>
+		<path
+			d="M245.11 60.68c-7.65-13.19-27.84-16.16-58.5-8.66A95.93 95.93 0 0 0 32 128a98 98 0 0 0 .78 12.31C5.09 169 5.49 186 10.9 195.32C16 204.16 26.64 208 40.64 208a124 124 0 0 0 28.79-4A95.93 95.93 0 0 0 224 128a97 97 0 0 0-.77-12.25c12.5-13 20.82-25.35 23.65-35.92c1.95-7.32 1.36-13.76-1.77-19.15M128 48a80.11 80.11 0 0 1 78 62.2c-17.06 16.06-40.15 32.53-62.07 45.13c-27.55 15.81-51.45 25.67-70.51 31.07A79.94 79.94 0 0 1 128 48M24.74 187.29c-1.46-2.51-.65-7.24 2.22-13a79 79 0 0 1 10.29-15.05a96 96 0 0 0 18 31.32c-17.25 2.9-28.01 1.05-30.51-3.27M128 208a79.45 79.45 0 0 1-38.56-9.94a370 370 0 0 0 62.43-28.86c21.58-12.39 40.68-25.82 56.07-39.08A80.07 80.07 0 0 1 128 208M231.42 75.69c-1.7 6.31-6.19 13.53-12.63 21.13a95.7 95.7 0 0 0-18-31.35c14.21-2.35 27.37-2.17 30.5 3.24c.9 1.57.95 3.92.13 6.98"
 		/>
 	{:else if categoryId === "ai"}
-		<!-- AI: Expressive multi-facet neural spark cluster -->
+		<!-- Phosphor: sparkle-duotone -->
 		<path
-			d="M10.5 2.5C10.95 6.85 13.65 9.55 18 10C13.65 10.45 10.95 13.15 10.5 17.5C10.05 13.15 7.35 10.45 3 10C7.35 9.55 10.05 6.85 10.5 2.5Z"
-			fill="currentColor"
-			fill-opacity="0.24"
-			stroke="currentColor"
-			stroke-width="1.75"
-			stroke-linejoin="round"
+			d="m194.82 151.43l-55.09 20.3l-20.3 55.09a7.92 7.92 0 0 1-14.86 0l-20.3-55.09l-55.09-20.3a7.92 7.92 0 0 1 0-14.86l55.09-20.3l20.3-55.09a7.92 7.92 0 0 1 14.86 0l20.3 55.09l55.09 20.3a7.92 7.92 0 0 1 0 14.86"
+			opacity="0.22"
 		/>
 		<path
-			d="M18.2 14.2C18.45 16.05 19.55 17.15 21.4 17.4C19.55 17.65 18.45 18.75 18.2 20.6C17.95 18.75 16.85 17.65 15 17.4C16.85 17.15 17.95 16.05 18.2 14.2Z"
-			fill="currentColor"
+			d="M197.58 129.06L146 110l-19-51.62a15.92 15.92 0 0 0-29.88 0L78 110l-51.62 19a15.92 15.92 0 0 0 0 29.88L78 178l19 51.62a15.92 15.92 0 0 0 29.88 0L146 178l51.62-19a15.92 15.92 0 0 0 0-29.88ZM137 164.22a8 8 0 0 0-4.74 4.74L112 223.85L91.78 169a8 8 0 0 0-4.78-4.78L32.15 144L87 123.78a8 8 0 0 0 4.78-4.78L112 64.15L132.22 119a8 8 0 0 0 4.74 4.74L191.85 144ZM144 40a8 8 0 0 1 8-8h16V16a8 8 0 0 1 16 0v16h16a8 8 0 0 1 0 16h-16v16a8 8 0 0 1-16 0V48h-16a8 8 0 0 1-8-8m104 48a8 8 0 0 1-8 8h-8v8a8 8 0 0 1-16 0v-8h-8a8 8 0 0 1 0-16h8v-8a8 8 0 0 1 16 0v8h8a8 8 0 0 1 8 8"
 		/>
-		<circle cx="17.8" cy="5.5" r="1.35" fill="currentColor" />
 	{:else if categoryId === "api"}
-		<!-- API Keys & Credits: Sculpted access key + terminal brackets -->
-		<circle
-			cx="8.25"
-			cy="12"
-			r="4.5"
-			fill="currentColor"
-			fill-opacity="0.22"
-			stroke="currentColor"
-			stroke-width="1.8"
-		/>
-		<circle cx="8.25" cy="12" r="1.45" fill="currentColor" />
+		<!-- Phosphor: key-duotone -->
 		<path
-			d="M12.75 12H21M18 12V15.25M20.75 12V14.25"
-			stroke="currentColor"
-			stroke-width="1.9"
-			stroke-linecap="round"
-			stroke-linejoin="round"
+			d="M232 98.36c-1.27 38.56-33.33 69.64-71.91 69.64a71.7 71.7 0 0 1-26.92-5.17L120 176H96v24H72v24H40a8 8 0 0 1-8-8v-28.69a8 8 0 0 1 2.34-5.65l58.83-58.83A71.7 71.7 0 0 1 88 95.91c0-38.58 31.08-70.64 69.64-71.87A72 72 0 0 1 232 98.36"
+			opacity="0.22"
 		/>
 		<path
-			d="M15.5 6.25L17.25 4.5M19.5 6.25L17.75 4.5"
-			stroke="currentColor"
-			stroke-width="1.5"
-			stroke-linecap="round"
-			opacity="0.65"
+			d="M216.57 39.43a80 80 0 0 0-132.66 81.35L28.69 176A15.86 15.86 0 0 0 24 187.31V216a16 16 0 0 0 16 16h32a8 8 0 0 0 8-8v-16h16a8 8 0 0 0 8-8v-16h16a8 8 0 0 0 5.66-2.34l9.56-9.57A79.7 79.7 0 0 0 160 176h.1a80 80 0 0 0 56.47-136.57M224 98.1c-1.09 34.09-29.75 61.86-63.89 61.9H160a63.7 63.7 0 0 1-23.65-4.51a8 8 0 0 0-8.84 1.68L116.69 168H96a8 8 0 0 0-8 8v16H72a8 8 0 0 0-8 8v16H40v-28.69l58.83-58.82a8 8 0 0 0 1.68-8.84A63.7 63.7 0 0 1 96 95.92c0-34.14 27.81-62.8 61.9-63.89A64 64 0 0 1 224 98.1M192 76a12 12 0 1 1-12-12a12 12 0 0 1 12 12"
 		/>
 	{:else if categoryId === "entertainment"}
-		<!-- Entertainment: Sculpted cinema display with bold play core -->
-		<rect
-			x="2.5"
-			y="4.25"
-			width="19"
-			height="15.5"
-			rx="3.75"
-			fill="currentColor"
-			fill-opacity="0.18"
-			stroke="currentColor"
-			stroke-width="1.75"
+		<!-- Phosphor: film-slate-duotone -->
+		<path
+			d="m67.71 64.59l47.79 27.6L40.43 112l-8.16-30a7.76 7.76 0 0 1 5.58-9.52Zm132.13-26.83a7.9 7.9 0 0 0-9.66-5.49l-63.57 16.78l47.79 27.59l33.6-8.87Z"
+			opacity="0.22"
 		/>
 		<path
-			d="M10.25 9.1C10.25 8.55 10.85 8.22 11.32 8.5L15.75 11.4C16.18 11.68 16.18 12.32 15.75 12.6L11.32 15.5C10.85 15.78 10.25 15.45 10.25 14.9V9.1Z"
-			fill="currentColor"
+			d="M216 104H102.09L210 75.51a8 8 0 0 0 5.68-9.84l-8.16-30a15.93 15.93 0 0 0-19.42-11.13L35.81 64.74a15.75 15.75 0 0 0-9.7 7.4a15.5 15.5 0 0 0-1.55 12L32 111.56V200a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16v-88a8 8 0 0 0-8-8m-23.84-64l6 22.07l-22.62 6l-28.12-16.24Zm-66.69 17.6l28.12 16.24l-36.94 9.75l-28.12-16.22Zm-79.4 44.62l-6-22.08l26.5-7L94.69 89.4ZM208 200H48v-80h160z"
 		/>
 	{:else if categoryId === "music"}
-		<!-- Music: Sculpted studio headphones with plush duotone earcups -->
+		<!-- Phosphor: headphones-duotone -->
 		<path
-			d="M4 13.5V12A8 8 0 0 1 20 12V13.5"
-			stroke="currentColor"
-			stroke-width="1.85"
-			stroke-linecap="round"
-		/>
-		<rect
-			x="2.75"
-			y="12.75"
-			width="4.25"
-			height="7.5"
-			rx="2.1"
-			fill="currentColor"
-			fill-opacity="0.28"
-			stroke="currentColor"
-			stroke-width="1.75"
-		/>
-		<rect
-			x="17"
-			y="12.75"
-			width="4.25"
-			height="7.5"
-			rx="2.1"
-			fill="currentColor"
-			fill-opacity="0.28"
-			stroke="currentColor"
-			stroke-width="1.75"
+			d="M80 144v40a16 16 0 0 1-16 16H48a16 16 0 0 1-16-16v-56h32a16 16 0 0 1 16 16m112-16a16 16 0 0 0-16 16v40a16 16 0 0 0 16 16h16a16 16 0 0 0 16-16v-56Z"
+			opacity="0.22"
 		/>
 		<path
-			d="M10 15.75V18.25M12 14.25V19.75M14 15.75V18.25"
-			stroke="currentColor"
-			stroke-width="1.7"
-			stroke-linecap="round"
+			d="M201.89 54.66A104.08 104.08 0 0 0 24 128v56a24 24 0 0 0 24 24h16a24 24 0 0 0 24-24v-40a24 24 0 0 0-24-24H40.36A88 88 0 0 1 128 40h.67a87.71 87.71 0 0 1 87 80H192a24 24 0 0 0-24 24v40a24 24 0 0 0 24 24h16a24 24 0 0 0 24-24v-56a103.4 103.4 0 0 0-30.11-73.34M64 136a8 8 0 0 1 8 8v40a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8v-48Zm152 48a8 8 0 0 1-8 8h-16a8 8 0 0 1-8-8v-40a8 8 0 0 1 8-8h24Z"
 		/>
 	{:else if categoryId === "design"}
-		<!-- Design & Creativity: Sculpted designer pen nib with ink channel -->
+		<!-- Phosphor: pen-nib-duotone -->
 		<path
-			d="M12 2.75L19.25 10.5L16 17.75H8L4.75 10.5L12 2.75Z"
-			fill="currentColor"
-			fill-opacity="0.2"
-			stroke="currentColor"
-			stroke-width="1.75"
-			stroke-linejoin="round"
+			d="M128 48L68.32 70.38a8 8 0 0 0-5.08 6.17L40 216l139.45-23.24a8 8 0 0 0 6.17-5.08L208 128Zm-4 104a20 20 0 1 1 20-20a20 20 0 0 1-20 20"
+			opacity="0.22"
 		/>
 		<path
-			d="M12 2.75V10.75"
-			stroke="currentColor"
-			stroke-width="1.7"
-			stroke-linecap="round"
-		/>
-		<circle cx="12" cy="12" r="1.7" fill="currentColor" />
-		<rect
-			x="7.25"
-			y="17.75"
-			width="9.5"
-			height="3.25"
-			rx="1.2"
-			fill="currentColor"
+			d="M248 92.68a15.86 15.86 0 0 0-4.69-11.31l-68.68-68.69a16 16 0 0 0-22.63 0l-28.43 28.43l-58 21.77a16.06 16.06 0 0 0-10.22 12.35L32.11 214.68A8 8 0 0 0 40 224a8.4 8.4 0 0 0 1.32-.11l139.44-23.24a16 16 0 0 0 12.35-10.17l21.77-58L243.31 104A15.87 15.87 0 0 0 248 92.68m-69.87 92.19L63.32 204l47.37-47.37a28 28 0 1 0-11.32-11.32L52 192.7L71.13 77.86L126 57.29L198.7 130ZM112 132a12 12 0 1 1 12 12a12 12 0 0 1-12-12m96-15.32L139.31 48l24-24L232 92.68Z"
 		/>
 	{:else if categoryId === "productivity"}
-		<!-- Productivity: Sculpted layered isometric stack with energy accent -->
+		<!-- Phosphor: stack-duotone -->
+		<path d="m224 80l-96 56l-96-56l96-56Z" opacity="0.22" />
 		<path
-			d="M12 3.25L20.75 8L12 12.75L3.25 8L12 3.25Z"
-			fill="currentColor"
-			fill-opacity="0.26"
-			stroke="currentColor"
-			stroke-width="1.75"
-			stroke-linejoin="round"
-		/>
-		<path
-			d="M3.75 12.4L12 16.85L20.25 12.4"
-			stroke="currentColor"
-			stroke-width="1.8"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-		/>
-		<path
-			d="M3.75 16.4L12 20.85L20.25 16.4"
-			stroke="currentColor"
-			stroke-width="1.8"
-			stroke-linecap="round"
-			stroke-linejoin="round"
+			d="M230.91 172a8 8 0 0 1-2.91 10.91l-96 56a8 8 0 0 1-8.06 0l-96-56A8 8 0 0 1 36 169.09l92 53.65l92-53.65a8 8 0 0 1 10.91 2.91M220 121.09l-92 53.65l-92-53.65a8 8 0 0 0-8 13.82l96 56a8 8 0 0 0 8.06 0l96-56a8 8 0 1 0-8.06-13.82M24 80a8 8 0 0 1 4-6.91l96-56a8 8 0 0 1 8.06 0l96 56a8 8 0 0 1 0 13.82l-96 56a8 8 0 0 1-8.06 0l-96-56A8 8 0 0 1 24 80m23.88 0L128 126.74L208.12 80L128 33.26Z"
 		/>
 	{:else if categoryId === "learning"}
-		<!-- Learning: Sculpted academic mortarboard cap with tassel -->
+		<!-- Phosphor: graduation-cap-duotone -->
 		<path
-			d="M12 4L21.5 9L12 14L2.5 9L12 4Z"
-			fill="currentColor"
-			fill-opacity="0.24"
-			stroke="currentColor"
-			stroke-width="1.75"
-			stroke-linejoin="round"
+			d="M216 113.07v53.22a8 8 0 0 1-2 5.31c-11.3 12.59-38.9 36.4-86 36.4s-74.68-23.81-86-36.4a8 8 0 0 1-2-5.31v-53.22L128 160Z"
+			opacity="0.22"
 		/>
 		<path
-			d="M6.25 11.2V16.1C6.25 17.55 8.85 19.25 12 19.25C15.15 19.25 17.75 17.55 17.75 16.1V11.2"
-			fill="currentColor"
-			fill-opacity="0.14"
-			stroke="currentColor"
-			stroke-width="1.75"
-			stroke-linecap="round"
-			stroke-linejoin="round"
+			d="m251.76 88.94l-120-64a8 8 0 0 0-7.52 0l-120 64a8 8 0 0 0 0 14.12L32 117.87v48.42a15.9 15.9 0 0 0 4.06 10.65C49.16 191.53 78.51 216 128 216a130 130 0 0 0 48-8.76V240a8 8 0 0 0 16 0v-40.49a115.6 115.6 0 0 0 27.94-22.57a15.9 15.9 0 0 0 4.06-10.65v-48.42l27.76-14.81a8 8 0 0 0 0-14.12M128 200c-43.27 0-68.72-21.14-80-33.71V126.4l76.24 40.66a8 8 0 0 0 7.52 0L176 143.47v46.34c-12.6 5.88-28.48 10.19-48 10.19m80-33.75a97.8 97.8 0 0 1-16 14.25v-45.57l16-8.53Zm-20-47.31l-.22-.13l-56-29.87a8 8 0 0 0-7.52 14.12L171 128l-43 22.93L25 96l103-54.93L231 96Z"
 		/>
-		<path
-			d="M21.25 9.25V15.25"
-			stroke="currentColor"
-			stroke-width="1.75"
-			stroke-linecap="round"
-		/>
-		<circle cx="21.25" cy="16" r="1.25" fill="currentColor" />
 	{:else if categoryId === "security"}
-		<!-- Security & Privacy: Sculpted vault shield with verified keyhole -->
+		<!-- Phosphor: shield-check-duotone -->
 		<path
-			d="M12 2.75L19.5 5.8V11.4C19.5 16.15 16.35 19.85 12 21.45C7.65 19.85 4.5 16.15 4.5 11.4V5.8L12 2.75Z"
-			fill="currentColor"
-			fill-opacity="0.2"
-			stroke="currentColor"
-			stroke-width="1.75"
-			stroke-linejoin="round"
+			d="M216 56v56c0 96-88 120-88 120s-88-24-88-120V56a8 8 0 0 1 8-8h160a8 8 0 0 1 8 8"
+			opacity="0.22"
 		/>
-		<circle cx="12" cy="10.75" r="2.1" fill="currentColor" />
 		<path
-			d="M12 12.5V15.5"
-			stroke="currentColor"
-			stroke-width="2"
-			stroke-linecap="round"
+			d="M208 40H48a16 16 0 0 0-16 16v56c0 52.72 25.52 84.67 46.93 102.19c23.06 18.86 46 25.26 47 25.53a8 8 0 0 0 4.2 0c1-.27 23.91-6.67 47-25.53C198.48 196.67 224 164.72 224 112V56a16 16 0 0 0-16-16m0 72c0 37.07-13.66 67.16-40.6 89.42a129.3 129.3 0 0 1-39.4 22.2a128.3 128.3 0 0 1-38.92-21.81C61.82 179.51 48 149.3 48 112V56h160ZM82.34 141.66a8 8 0 0 1 11.32-11.32L112 148.69l50.34-50.35a8 8 0 0 1 11.32 11.32l-56 56a8 8 0 0 1-11.32 0Z"
 		/>
 	{:else}
-		<circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.75" />
+		<!-- Phosphor: squares-four-duotone fallback -->
+		<path
+			d="M112 56v48a8 8 0 0 1-8 8H56a8 8 0 0 1-8-8V56a8 8 0 0 1 8-8h48a8 8 0 0 1 8 8m88-8h-48a8 8 0 0 0-8 8v48a8 8 0 0 0 8 8h48a8 8 0 0 0 8-8V56a8 8 0 0 0-8-8m-96 96H56a8 8 0 0 0-8 8v48a8 8 0 0 0 8 8h48a8 8 0 0 0 8-8v-48a8 8 0 0 0-8-8m96 0h-48a8 8 0 0 0-8 8v48a8 8 0 0 0 8 8h48a8 8 0 0 0 8-8v-48a8 8 0 0 0-8-8"
+			opacity="0.22"
+		/>
+		<path
+			d="M200 136h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16m0 64h-48v-48h48zM104 40H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m0 64H56V56h48zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m0 64h-48V56h48zm-96 32H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16m0 64H56v-48h48z"
+		/>
 	{/if}
 </svg>
