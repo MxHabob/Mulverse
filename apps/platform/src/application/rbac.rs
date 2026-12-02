@@ -174,11 +174,7 @@ impl RbacService {
         Ok(())
     }
 
-    pub async fn update_company_role(
-        &self,
-        role_id: Uuid,
-        req: UpdateRoleRequest,
-    ) -> Result<Role> {
+    pub async fn update_company_role(&self, role_id: Uuid, req: UpdateRoleRequest) -> Result<Role> {
         let mut role = self
             .rbac_repo
             .find_role_by_id(role_id)

@@ -470,7 +470,9 @@ pub async fn google_oauth_callback(
         .map_err(|e| AppError::internal(format!("Invalid Google userinfo response: {e}")))?;
 
     if info.email_verified != Some(true) {
-        return Err(AppError::unauthorized("Google account email is not verified"));
+        return Err(AppError::unauthorized(
+            "Google account email is not verified",
+        ));
     }
 
     let resp = state

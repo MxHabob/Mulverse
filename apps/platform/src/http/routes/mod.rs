@@ -296,7 +296,10 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/licenses/{id}/revoke", post(licenses::revoke_license))
         .route("/licenses/{id}/suspend", post(licenses::suspend_license))
-        .route("/licenses/{id}/reactivate", post(licenses::reactivate_license))
+        .route(
+            "/licenses/{id}/reactivate",
+            post(licenses::reactivate_license),
+        )
         .route("/licenses/{id}/renew", post(licenses::renew_license))
         .route(
             "/licenses/{id}/activations",

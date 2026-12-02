@@ -21,10 +21,7 @@ use crate::http::state::AppState;
     security(("sessionBearer" = [])),
     responses((status = 200, description = "All deployments across the organization", body = Vec<ApplicationDeployment>))
 )]
-pub async fn list_all(
-    auth: AuthUser,
-    State(state): State<AppState>,
-) -> Result<impl IntoResponse> {
+pub async fn list_all(auth: AuthUser, State(state): State<AppState>) -> Result<impl IntoResponse> {
     require_deployment_admin(&state, &auth).await?;
     Ok(Json(state.deployment_service.list_all().await?))
 }
