@@ -338,7 +338,7 @@ function resetFilters(): void {
 						aria-pressed={selectedCategory === ""}
 						style="--realm-accent: var(--primary)"
 						onclick={(event) => selectCategory("", event)}
-						class={`group/realm relative flex w-[5.5rem] shrink-0 snap-start cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center transition-[background-color,transform] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-[6.25rem] lg:w-auto lg:py-3.5 ${
+						class={`group/realm relative flex w-[6.6rem] shrink-0 snap-start cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center transition-[background-color,transform] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-[7.25rem] lg:w-auto lg:py-3.5 ${
 							selectedCategory === ""
 								? "bg-[color-mix(in_srgb,var(--primary)_11%,var(--store-surface-elevated))] text-foreground"
 								: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
@@ -356,7 +356,7 @@ function resetFilters(): void {
 						>
 							<CategoryIcon categoryId="" size={22} />
 						</span>
-						<span class="w-full truncate text-[11px] font-semibold leading-tight sm:text-xs">
+						<span class="flex min-h-[2rem] w-full items-center justify-center text-[11px] font-semibold leading-[1.25] sm:text-xs lg:block lg:min-h-0 lg:truncate">
 							{m.store_all_categories({}, { locale })}
 						</span>
 						<span
@@ -377,7 +377,7 @@ function resetFilters(): void {
 							aria-pressed={isSelected}
 							style={`--realm-accent:${category.accent}`}
 							onclick={(event) => selectCategory(category.id, event)}
-							class={`group/realm relative flex w-[5.5rem] shrink-0 snap-start cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center transition-[background-color,transform] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-[6.25rem] lg:w-auto lg:py-3.5 ${
+							class={`group/realm relative flex w-[6.6rem] shrink-0 snap-start cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center transition-[background-color,transform] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-[7.25rem] lg:w-auto lg:py-3.5 ${
 								isSelected
 									? "bg-[color-mix(in_srgb,var(--realm-accent)_13%,var(--store-surface-elevated))] text-foreground"
 									: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
@@ -398,7 +398,7 @@ function resetFilters(): void {
 							>
 								<CategoryIcon categoryId={category.id} size={22} />
 							</span>
-							<span class="w-full truncate text-[11px] font-semibold leading-tight sm:text-xs">
+							<span class="flex min-h-[2rem] w-full items-center justify-center text-[11px] font-semibold leading-[1.25] sm:text-xs lg:block lg:min-h-0 lg:truncate">
 								{localized(category.name)}
 							</span>
 							<span

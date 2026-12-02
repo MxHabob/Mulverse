@@ -24,7 +24,6 @@ let { onBrandClick }: Props = $props();
 let locale = $state<StoreLocale>(getStoreLocale());
 let emphasized = $state(false);
 let touchExpanded = $state(false);
-let scrolled = $state(false);
 let brandFace = $state<HTMLSpanElement | null>(null);
 let touchTimer = 0;
 
@@ -75,15 +74,7 @@ onMount(() => {
     void tick().then(measureFace);
   };
 
-  const updateScroll = (): void => {
-    const nextScrolled = window.scrollY > 20;
-    if (nextScrolled !== scrolled) {
-      scrolled = nextScrolled;
-    }
-  };
-
   measureFace();
-  updateScroll();
 
   let pointerFrame = 0;
   let lookX = 0;
@@ -135,7 +126,6 @@ onMount(() => {
     capture: true,
     passive: true,
   });
-  window.addEventListener("scroll", updateScroll, { passive: true });
   window.addEventListener("resize", measureFace, { passive: true });
   document.documentElement.addEventListener("pointerleave", resetBrandPointer);
   document.addEventListener("click", reactToClick, true);
@@ -143,7 +133,6 @@ onMount(() => {
 
   return () => {
     window.removeEventListener("pointermove", trackBrandPointer, true);
-    window.removeEventListener("scroll", updateScroll);
     window.removeEventListener("resize", measureFace);
     document.documentElement.removeEventListener(
       "pointerleave",
@@ -178,13 +167,10 @@ onMount(() => {
 	</span>
 {/snippet}
 
-<!-- Exact Mulverse Platform Header (transparent floating bar with soft feathered translucency on scroll) -->
+<!-- Exact Mulverse Platform Header (pure floating items with zero backdrop or blur) -->
 <header
-	data-scrolled={scrolled ? "true" : "false"}
-	class="store-platform-header fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] border-0 bg-transparent px-[5em] pt-[2.2em] pb-[2em] text-end text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase pointer-events-none min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[1.6em] max-[768px]:gap-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:py-[1.5em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)]"
+	class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] border-0 bg-transparent px-[5em] pt-[2.2em] pb-[2em] text-end text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase pointer-events-none min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[1.6em] max-[768px]:gap-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:py-[1.5em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)]"
 >
-	<!-- Soft transparent gradient veil when scrolling so header stays airy & readable without a solid box -->
-	<span class="header-scroll-veil" aria-hidden="true"></span>
 
 	<!-- Original Interactive Mulverse Mascot Lockup -->
 	<Link
@@ -285,7 +271,7 @@ onMount(() => {
 		</Link>
 	</nav>
 
-	<!-- End Utility Controls matching apps/labs exact EN + W ○ / B ○ -->
+	<!-- End Utility Controls: EN/AR + Animated Eclipse Theme Icon -->
 	<div
 		class="relative z-[1] flex shrink-0 items-center gap-[1.125em] pointer-events-auto min-[769px]:max-[1024px]:gap-[0.5em] max-[768px]:gap-[clamp(7px,2vw,12px)]"
 	>
@@ -293,28 +279,3 @@ onMount(() => {
 		<ThemeSwitcher />
 	</div>
 </header>
-
-<style>
-	.header-scroll-veil {
-		position: absolute;
-		inset: 0 0 -1.25rem 0;
-		z-index: 0;
-		pointer-events: none;
-		opacity: 0;
-		background: linear-gradient(
-			to bottom,
-			color-mix(in srgb, var(--canvas) 74%, transparent) 0%,
-			color-mix(in srgb, var(--canvas) 36%, transparent) 58%,
-			transparent 100%
-		);
-		backdrop-filter: blur(8px);
-		-webkit-backdrop-filter: blur(8px);
-		mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
-		-webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
-		transition: opacity 280ms var(--ease-standard);
-	}
-
-	.store-platform-header[data-scrolled="true"] .header-scroll-veil {
-		opacity: 1;
-	}
-</style>
