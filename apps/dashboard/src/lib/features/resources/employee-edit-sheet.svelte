@@ -11,9 +11,8 @@
   } from '@mulverse/ui/components/ui/select';
   import {
     Sheet,
-    SheetClose,
     SheetContent,
-    SheetDescription,
+    SheetFooter,
     SheetHeader,
     SheetTitle,
   } from '@mulverse/ui/components/ui/sheet';
@@ -37,7 +36,7 @@
     onClose: () => void;
   };
 
-  let { open = $bindable(false), locale, initialValues, onSubmit, onClose }: Props = $props();
+  let { open = $bindable(false), locale: _locale, initialValues, onSubmit, onClose }: Props = $props();
 
   let firstName = $state('');
   let lastName = $state('');
@@ -99,81 +98,78 @@
 </script>
 
 <Sheet bind:open onOpenChange={(next) => !next && onClose()}>
-  <SheetContent side={locale === 'ar' ? 'left' : 'right'} class="w-full max-w-[420px] p-0">
-    <SheetHeader class="flex flex-row items-start justify-between border-b border-border px-5 py-4">
-      <div>
-        <SheetTitle class="text-sm font-semibold">{m.dashboard_edit_employee()}</SheetTitle>
-        <SheetDescription class="mt-1 text-xs text-muted-foreground">
-          {m.dashboard_employees_intro()}
-        </SheetDescription>
-      </div>
-      <SheetClose class="rounded-md p-1 text-muted-foreground hover:bg-muted">
-        <X size={16} />
-      </SheetClose>
+  <SheetContent side="end" class="flex max-w-xl flex-col gap-0 p-0" showCloseButton={false}>
+    <SheetHeader class="shrink-0 flex-row items-center justify-between border-b border-border px-4 py-3">
+      <SheetTitle class="text-base font-semibold">{m.dashboard_edit_employee()}</SheetTitle>
+      <Button variant="ghost" size="icon" aria-label={m.dashboard_cancel()} onclick={onClose}>
+        <X size={15} />
+      </Button>
     </SheetHeader>
 
-    <form class="flex flex-col gap-4 p-5" onsubmit={submit}>
-      <div class="grid grid-cols-2 gap-3">
-        <div class="flex flex-col gap-1.5">
-          <Label for="emp-first">{m.dashboard_first_name()}</Label>
-          <Input id="emp-first" bind:value={firstName} required />
+    <form class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>
+      <div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 scrollbar-none">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1.5">
+            <Label for="emp-first">{m.dashboard_first_name()}</Label>
+            <Input id="emp-first" bind:value={firstName} required />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <Label for="emp-last">{m.dashboard_last_name()}</Label>
+            <Input id="emp-last" bind:value={lastName} required />
+          </div>
         </div>
         <div class="flex flex-col gap-1.5">
-          <Label for="emp-last">{m.dashboard_last_name()}</Label>
-          <Input id="emp-last" bind:value={lastName} required />
-        </div>
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="emp-title">{m.dashboard_job_title()}</Label>
-        <Input id="emp-title" bind:value={jobTitle} required />
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="emp-email">Email</Label>
-        <Input id="emp-email" type="email" bind:value={workEmail} required />
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="emp-phone">{m.dashboard_work_phone()}</Label>
-        <Input id="emp-phone" bind:value={workPhone} />
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div class="flex flex-col gap-1.5">
-          <Label>{m.dashboard_employment_type()}</Label>
-          <Select type="single" bind:value={employmentType} items={typeItems}>
-            <SelectTrigger class="w-full">
-              {typeItems.find((item) => item.value === employmentType)?.label ?? employmentType}
-            </SelectTrigger>
-            <SelectContent>
-              {#each typeItems as item (item.value)}
-                <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
-              {/each}
-            </SelectContent>
-          </Select>
+          <Label for="emp-title">{m.dashboard_job_title()}</Label>
+          <Input id="emp-title" bind:value={jobTitle} required />
         </div>
         <div class="flex flex-col gap-1.5">
-          <Label>{m.dashboard_employment_status()}</Label>
-          <Select type="single" bind:value={employmentStatus} items={statusItems}>
-            <SelectTrigger class="w-full">
-              {statusItems.find((item) => item.value === employmentStatus)?.label ?? employmentStatus}
-            </SelectTrigger>
-            <SelectContent>
-              {#each statusItems as item (item.value)}
-                <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
-              {/each}
-            </SelectContent>
-          </Select>
+          <Label for="emp-email">Email</Label>
+          <Input id="emp-email" type="email" bind:value={workEmail} required />
         </div>
+        <div class="flex flex-col gap-1.5">
+          <Label for="emp-phone">{m.dashboard_work_phone()}</Label>
+          <Input id="emp-phone" bind:value={workPhone} />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1.5">
+            <Label>{m.dashboard_employment_type()}</Label>
+            <Select type="single" bind:value={employmentType} items={typeItems}>
+              <SelectTrigger class="w-full">
+                {typeItems.find((item) => item.value === employmentType)?.label ?? employmentType}
+              </SelectTrigger>
+              <SelectContent>
+                {#each typeItems as item (item.value)}
+                  <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+                {/each}
+              </SelectContent>
+            </Select>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <Label>{m.dashboard_employment_status()}</Label>
+            <Select type="single" bind:value={employmentStatus} items={statusItems}>
+              <SelectTrigger class="w-full">
+                {statusItems.find((item) => item.value === employmentStatus)?.label ?? employmentStatus}
+              </SelectTrigger>
+              <SelectContent>
+                {#each statusItems as item (item.value)}
+                  <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+                {/each}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        {#if formError}
+          <p class="m-0 text-xs text-destructive" role="alert">{formError}</p>
+        {/if}
       </div>
-      {#if formError}
-        <p class="m-0 text-xs text-destructive" role="alert">{formError}</p>
-      {/if}
-      <div class="mt-2 flex justify-end gap-2">
+      <SheetFooter class="shrink-0 flex-row justify-end gap-2 border-t border-border px-4 py-3">
         <Button type="button" variant="outline" size="sm" onclick={onClose}>
           {m.dashboard_cancel()}
         </Button>
         <Button type="submit" size="sm" loading={pending}>
           {m.dashboard_save_changes()}
         </Button>
-      </div>
+      </SheetFooter>
     </form>
   </SheetContent>
 </Sheet>

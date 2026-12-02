@@ -700,5 +700,11 @@
 	"dashboard_employment_type": "Employment type",
 	"dashboard_work_phone": "Work phone",
 	"dashboard_role_slug": "Role slug",
-	"dashboard_permissions": "Permissions"
+	"dashboard_permissions": "Permissions",
+	"dashboard_service_keys": "Service Keys",
+	"dashboard_issue_service_key": "Issue Service Key",
+	"dashboard_revoke_service_key": "Revoke Key",
+	"dashboard_attach_application": "Attach Application",
+	"dashboard_service_key_created": "Service key issued. Copy it now — it will not be shown again.",
+	"dashboard_service_key_revoked": "Service key revoked."
 }

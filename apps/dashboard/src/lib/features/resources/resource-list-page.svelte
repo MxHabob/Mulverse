@@ -327,7 +327,7 @@
       id: column.key,
       prop: column.key,
       header: column.label,
-      width: column.id ? 170 : column.person ? 190 : column.date ? 150 : 135,
+      width: column.id ? 170 : column.person ? 190 : column.date ? 150 : column.status ? 145 : 135,
       type: column.status ? 'badge' as const
         : column.date ? 'date' as const
           : column.key === 'display_order' ? 'integer' as const
@@ -349,7 +349,8 @@
       id: 'actions',
       prop: 'actions',
       header: m.dashboard_column_action(),
-      width: 120,
+      pin: 'right',
+      width: 130,
       type: 'action' as const,
       readonly: true,
       sortable: false,
@@ -931,7 +932,8 @@
       columns={gridColumns}
       source={visibleRows}
       rowIdKey="id"
-      height="min(64vh, calc(100dvh - 300px), 620px)"
+      height="min(74vh, calc(100dvh - 180px), 780px)"
+      autoFit={true}
       toolbar={false}
       rtl={dashboard.state.locale.current === 'ar'}
       readonly={!hasEditableColumns || savingChanges}

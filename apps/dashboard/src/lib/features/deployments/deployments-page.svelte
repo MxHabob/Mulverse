@@ -71,6 +71,7 @@
       id: 'actions',
       prop: 'actions',
       header: m.dashboard_column_action(),
+      pin: 'right',
       width: 120,
       type: 'action',
       readonly: true,
@@ -159,6 +160,8 @@
       source={visibleRows as Record<string, unknown>[]}
       {columns}
       {loading}
+      height="min(74vh, calc(100dvh - 180px), 780px)"
+      autoFit={true}
       rtl={locale === 'ar'}
       onaction={handleAction}
     />

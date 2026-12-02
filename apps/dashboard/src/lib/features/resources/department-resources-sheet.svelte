@@ -5,9 +5,9 @@
   import { Label } from '@mulverse/ui/components/ui/label';
   import {
     Sheet,
-    SheetClose,
     SheetContent,
     SheetDescription,
+    SheetFooter,
     SheetHeader,
     SheetTitle,
   } from '@mulverse/ui/components/ui/sheet';
@@ -31,7 +31,7 @@
     open = $bindable(false),
     departmentId,
     departmentName,
-    locale,
+    locale: _locale,
     onClose,
     onSaved,
   }: Props = $props();
@@ -87,66 +87,68 @@
 </script>
 
 <Sheet bind:open onOpenChange={(next) => !next && onClose()}>
-  <SheetContent side={locale === 'ar' ? 'left' : 'right'} class="w-full max-w-[440px] p-0">
-    <SheetHeader class="flex flex-row items-start justify-between border-b border-border px-5 py-4">
+  <SheetContent side="end" class="flex max-w-xl flex-col gap-0 p-0" showCloseButton={false}>
+    <SheetHeader class="shrink-0 flex-row items-center justify-between border-b border-border px-4 py-3">
       <div>
-        <SheetTitle class="text-sm font-semibold">{m.dashboard_department_resources_title()}</SheetTitle>
-        <SheetDescription class="mt-1 text-xs text-muted-foreground">{departmentName}</SheetDescription>
+        <SheetTitle class="text-base font-semibold">{m.dashboard_department_resources_title()}</SheetTitle>
+        <SheetDescription class="mt-0.5 text-xs text-muted-foreground">{departmentName}</SheetDescription>
       </div>
-      <SheetClose class="rounded-md p-1 text-muted-foreground hover:bg-muted">
-        <X size={16} />
-      </SheetClose>
+      <Button variant="ghost" size="icon" aria-label={m.dashboard_cancel()} onclick={onClose}>
+        <X size={15} />
+      </Button>
     </SheetHeader>
 
-    <form class="flex flex-col gap-4 p-5" onsubmit={submit}>
-      {#if resourcesQuery.isPending}
-        <div class="h-32 animate-pulse rounded-md bg-muted"></div>
-      {:else if resourcesQuery.data}
-        <div class="flex flex-col gap-2">
-          <Label>{m.dashboard_applications_title()}</Label>
-          <div class="max-h-44 space-y-1.5 overflow-y-auto rounded-md border border-border p-2.5">
-            {#each resourcesQuery.data.applications as app (app.id)}
-              <label class="flex cursor-pointer items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={selectedAppIds.includes(app.id)}
-                  onchange={() => toggleApp(app.id)}
-                />
-                <span>{app.name}</span>
-              </label>
-            {/each}
+    <form class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>
+      <div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 scrollbar-none">
+        {#if resourcesQuery.isPending}
+          <div class="h-32 animate-pulse rounded-md bg-muted"></div>
+        {:else if resourcesQuery.data}
+          <div class="flex flex-col gap-2">
+            <Label>{m.dashboard_applications_title()}</Label>
+            <div class="max-h-52 space-y-1.5 overflow-y-auto rounded-md border border-border p-3">
+              {#each resourcesQuery.data.applications as app (app.id)}
+                <label class="flex cursor-pointer items-center gap-2.5 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={selectedAppIds.includes(app.id)}
+                    onchange={() => toggleApp(app.id)}
+                  />
+                  <span>{app.name}</span>
+                </label>
+              {/each}
+            </div>
           </div>
-        </div>
 
-        <div class="flex flex-col gap-2">
-          <Label>{m.dashboard_customers()}</Label>
-          <div class="max-h-44 space-y-1.5 overflow-y-auto rounded-md border border-border p-2.5">
-            {#each resourcesQuery.data.customers as cust (cust.id)}
-              <label class="flex cursor-pointer items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={selectedCustomerIds.includes(cust.id)}
-                  onchange={() => toggleCustomer(cust.id)}
-                />
-                <span>{cust.name}</span>
-              </label>
-            {/each}
+          <div class="flex flex-col gap-2">
+            <Label>{m.dashboard_customers()}</Label>
+            <div class="max-h-64 space-y-1.5 overflow-y-auto rounded-md border border-border p-3">
+              {#each resourcesQuery.data.customers as cust (cust.id)}
+                <label class="flex cursor-pointer items-center gap-2.5 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={selectedCustomerIds.includes(cust.id)}
+                    onchange={() => toggleCustomer(cust.id)}
+                  />
+                  <span>{cust.name}</span>
+                </label>
+              {/each}
+            </div>
           </div>
-        </div>
-      {/if}
+        {/if}
 
-      {#if formError}
-        <p class="m-0 text-xs text-destructive" role="alert">{formError}</p>
-      {/if}
+        {#if formError}
+          <p class="m-0 text-xs text-destructive" role="alert">{formError}</p>
+        {/if}
+      </div>
 
-      <div class="mt-2 flex justify-end gap-2">
+      <SheetFooter class="shrink-0 flex-row justify-end gap-2 border-t border-border px-4 py-3">
         <Button type="button" variant="outline" size="sm" onclick={onClose}>
           {m.dashboard_cancel()}
         </Button>
         <Button type="submit" size="sm" loading={updateMutation.isPending}>
           {m.dashboard_save_changes()}
         </Button>
-      </div>
+      </SheetFooter>
     </form>
   </SheetContent>
 </Sheet>

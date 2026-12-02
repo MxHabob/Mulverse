@@ -80,12 +80,13 @@
       },
       { id: 'created_at', prop: 'created_at', header: m.dashboard_column_created(), width: 160, type: 'date', readonly: true },
       { id: 'expires_at', prop: 'expires_at', header: m.dashboard_key_expires(), width: 160, type: 'date', readonly: true },
-      { id: 'status', prop: 'status', header: m.dashboard_column_status(), width: 130, type: 'badge', readonly: true },
+      { id: 'status', prop: 'status', header: m.dashboard_column_status(), width: 145, type: 'badge', readonly: true },
       {
         id: 'actions',
         type: 'action',
         header: '',
-        width: 92,
+        pin: 'right',
+        width: 100,
         meta: {
           items: [
             {
@@ -348,7 +349,8 @@
       columns={gridColumns}
       source={filteredRows}
       rowIdKey="id"
-      height="min(64vh, calc(100dvh - 300px), 620px)"
+      height="min(74vh, calc(100dvh - 180px), 780px)"
+      autoFit={true}
       toolbar={false}
       rtl={dashboard.state.locale.current === 'ar'}
       readonly

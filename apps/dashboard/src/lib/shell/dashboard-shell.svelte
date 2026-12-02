@@ -83,7 +83,7 @@
       onLogout={dashboard.logout}
     />
 
-    <main class="mx-auto w-full max-w-[1160px] flex-1 px-8 py-8 max-[811px]:px-4 max-[811px]:py-5">
+    <main class="mx-auto w-full max-w-[1440px] flex-1 px-6 py-6 max-[811px]:px-4 max-[811px]:py-4">
       {#key activePath}
         <div in:fade={{ duration: 100 }}>
           {@render children()}

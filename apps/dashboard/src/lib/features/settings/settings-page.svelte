@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import MfaSecuritySection from '@mulverse/auth/components/mfa-security-section.svelte';
+  import MfaSecuritySection from '#lib/features/settings/mfa-security-section.svelte';
   import { getContext } from 'svelte';
   import { auth } from '#lib/core/auth.js';
   import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';

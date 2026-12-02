@@ -14,9 +14,8 @@
   } from '@mulverse/ui/components/ui/select';
   import {
     Sheet,
-    SheetClose,
     SheetContent,
-    SheetDescription,
+    SheetFooter,
     SheetHeader,
     SheetTitle,
   } from '@mulverse/ui/components/ui/sheet';
@@ -237,67 +236,64 @@
 {/if}
 
 <Sheet bind:open={sheetOpen}>
-  <SheetContent side={dashboard.state.locale.current === 'ar' ? 'left' : 'right'} class="w-full max-w-[420px] p-0">
-    <SheetHeader class="flex flex-row items-start justify-between border-b border-border px-5 py-4">
-      <div>
-        <SheetTitle class="text-sm font-semibold">
-          {sheetMode === 'edit' ? m.dashboard_edit_company_role() : m.dashboard_create_company_role()}
-        </SheetTitle>
-        <SheetDescription class="mt-1 text-xs text-muted-foreground">
-          {m.dashboard_company_roles_intro()}
-        </SheetDescription>
-      </div>
-      <SheetClose class="rounded-md p-1 text-muted-foreground hover:bg-muted">
-        <X size={16} />
-      </SheetClose>
+  <SheetContent side="end" class="flex max-w-xl flex-col gap-0 p-0" showCloseButton={false}>
+    <SheetHeader class="shrink-0 flex-row items-center justify-between border-b border-border px-4 py-3">
+      <SheetTitle class="text-base font-semibold">
+        {sheetMode === 'edit' ? m.dashboard_edit_company_role() : m.dashboard_create_company_role()}
+      </SheetTitle>
+      <Button variant="ghost" size="icon" aria-label={m.dashboard_cancel()} onclick={() => sheetOpen = false}>
+        <X size={15} />
+      </Button>
     </SheetHeader>
-    <form class="flex flex-col gap-4 p-5" onsubmit={saveRole}>
-      {#if sheetMode === 'create'}
-        <div class="flex flex-col gap-1.5">
-          <Label>{m.dashboard_department()}</Label>
-          <Select type="single" bind:value={departmentId} items={departmentItems}>
-            <SelectTrigger class="w-full">{selectedDepartmentLabel}</SelectTrigger>
-            <SelectContent>
-              {#each departments as dept (dept.id)}
-                <SelectItem value={dept.id} label={dept.name}>{dept.name}</SelectItem>
-              {/each}
-            </SelectContent>
-          </Select>
-        </div>
-      {/if}
-      <div class="flex flex-col gap-1.5">
-        <Label for="role-name">{m.dashboard_column_name()}</Label>
-        <Input id="role-name" bind:value={name} required />
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="role-slug">{m.dashboard_role_slug()}</Label>
-        <Input id="role-slug" bind:value={slug} required />
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="role-desc">{m.dashboard_column_description()}</Label>
-        <Input id="role-desc" bind:value={description} />
-      </div>
-      {#if sheetMode === 'create' && permissions.length > 0}
-        <div class="flex flex-col gap-2">
-          <Label>{m.dashboard_permissions()}</Label>
-          <div class="max-h-44 space-y-1.5 overflow-y-auto rounded-md border border-border p-2.5">
-            {#each permissions as perm (perm.id)}
-              <label class="flex cursor-pointer items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={selectedPermissionIds.includes(perm.id)}
-                  onchange={() => togglePermission(perm.id)}
-                />
-                <span class="font-mono text-[11px]">{perm.resource}:{perm.action}</span>
-              </label>
-            {/each}
+    <form class="flex min-h-0 flex-1 flex-col" onsubmit={saveRole}>
+      <div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 scrollbar-none">
+        {#if sheetMode === 'create'}
+          <div class="flex flex-col gap-1.5">
+            <Label>{m.dashboard_department()}</Label>
+            <Select type="single" bind:value={departmentId} items={departmentItems}>
+              <SelectTrigger class="w-full">{selectedDepartmentLabel}</SelectTrigger>
+              <SelectContent>
+                {#each departments as dept (dept.id)}
+                  <SelectItem value={dept.id} label={dept.name}>{dept.name}</SelectItem>
+                {/each}
+              </SelectContent>
+            </Select>
           </div>
+        {/if}
+        <div class="flex flex-col gap-1.5">
+          <Label for="role-name">{m.dashboard_column_name()}</Label>
+          <Input id="role-name" bind:value={name} required />
         </div>
-      {/if}
-      {#if formError}
-        <p class="m-0 text-xs text-destructive" role="alert">{formError}</p>
-      {/if}
-      <div class="mt-2 flex justify-end gap-2">
+        <div class="flex flex-col gap-1.5">
+          <Label for="role-slug">{m.dashboard_role_slug()}</Label>
+          <Input id="role-slug" bind:value={slug} required />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <Label for="role-desc">{m.dashboard_column_description()}</Label>
+          <Input id="role-desc" bind:value={description} />
+        </div>
+        {#if sheetMode === 'create' && permissions.length > 0}
+          <div class="flex flex-col gap-2">
+            <Label>{m.dashboard_permissions()}</Label>
+            <div class="max-h-56 space-y-1.5 overflow-y-auto rounded-md border border-border p-3">
+              {#each permissions as perm (perm.id)}
+                <label class="flex cursor-pointer items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={selectedPermissionIds.includes(perm.id)}
+                    onchange={() => togglePermission(perm.id)}
+                  />
+                  <span class="font-mono text-[11px]">{perm.resource}:{perm.action}</span>
+                </label>
+              {/each}
+            </div>
+          </div>
+        {/if}
+        {#if formError}
+          <p class="m-0 text-xs text-destructive" role="alert">{formError}</p>
+        {/if}
+      </div>
+      <SheetFooter class="shrink-0 flex-row justify-end gap-2 border-t border-border px-4 py-3">
         <Button type="button" variant="outline" size="sm" onclick={() => sheetOpen = false}>
           {m.dashboard_cancel()}
         </Button>
@@ -308,7 +304,7 @@
         >
           {m.dashboard_save_changes()}
         </Button>
-      </div>
+      </SheetFooter>
     </form>
   </SheetContent>
 </Sheet>

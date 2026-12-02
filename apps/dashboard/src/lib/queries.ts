@@ -1,5 +1,6 @@
 import {
   createApplication,
+  attachApplicationToOrg,
   createCompanyDepartment,
   createCompanyEmployee,
   createCompanyRole,
@@ -27,8 +28,11 @@ import {
   getLicenseDetails,
   getOrganizationOverview,
   getPlan,
+  issueApiKey,
   listAllDeployments,
+  listApiKeys,
   listCompanyRoles,
+  listOrgApplications,
   listEntitlements,
   listEditions,
   listChannels,
@@ -48,6 +52,7 @@ import {
   listLicensesByApplication,
   listLimits,
   listPlans,
+  revokeApiKey,
   revokeKey,
   revokeLicense,
   renewLicense,
@@ -96,6 +101,8 @@ import {
   type Department,
   type DepartmentResources,
   type Employee,
+  type GeneratedOrbisApiKey,
+  type OrbisApiKeyInfo,
   type OrganizationOverview,
   type Customer,
   type License,
@@ -156,6 +163,7 @@ export type DashboardResource =
   | 'users'
   | 'roles'
   | 'deployments'
+  | 'integrations'
   | 'audit'
   | 'settings'
   | 'overview'
@@ -1408,6 +1416,81 @@ export function updateCurrentUserMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: (input: UpdateUserRequest) =>
       unwrap<User>(updateCurrentUser({ body: input }), 'Could not update profile.'),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function orgApplicationsQueryOptions(customerId: string) {
+  return queryOptions({
+    queryKey: ['dashboard', 'customers', customerId, 'applications'] as const,
+    queryFn: () =>
+      unwrap<ApplicationCustomer[]>(
+        listOrgApplications({ path: { id: customerId } }),
+        'Could not load customer applications.',
+      ),
+    enabled: Boolean(customerId),
+  });
+}
+
+export function serviceApiKeysQueryOptions(customerId: string, applicationCustomerId: string) {
+  return queryOptions({
+    queryKey: ['dashboard', 'service-keys', customerId, applicationCustomerId] as const,
+    queryFn: () =>
+      unwrap<OrbisApiKeyInfo[]>(
+        listApiKeys({
+          path: { customer_id: customerId, application_customer_id: applicationCustomerId },
+        }),
+        'Could not load service API keys.',
+      ),
+    enabled: Boolean(customerId && applicationCustomerId),
+  });
+}
+
+export function attachApplicationMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({
+      customerId,
+      applicationId,
+      environment,
+    }: {
+      customerId: string;
+      applicationId: string;
+      environment?: string;
+    }) =>
+      unwrap<ApplicationCustomer>(
+        attachApplicationToOrg({
+          path: { id: customerId },
+          body: { application_id: applicationId, environment: environment || null },
+        }),
+        'Could not attach application.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function issueServiceApiKeyMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({
+      customerId,
+      applicationCustomerId,
+    }: {
+      customerId: string;
+      applicationCustomerId: string;
+    }) =>
+      unwrap<GeneratedOrbisApiKey>(
+        issueApiKey({
+          path: { customer_id: customerId, application_customer_id: applicationCustomerId },
+        }),
+        'Could not issue service API key.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function revokeServiceApiKeyMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      expectSuccess(revokeApiKey({ path: { id } }), 'Could not revoke service API key.'),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }

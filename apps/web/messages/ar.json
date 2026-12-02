@@ -700,5 +700,11 @@
 	"dashboard_employment_type": "نوع التوظيف",
 	"dashboard_work_phone": "هاتف العمل",
 	"dashboard_role_slug": "المعرف المختصر للدور",
-	"dashboard_permissions": "الصلاحيات"
+	"dashboard_permissions": "الصلاحيات",
+	"dashboard_service_keys": "مفاتيح ربط الخدمة",
+	"dashboard_issue_service_key": "إصدار مفتاح خدمة",
+	"dashboard_revoke_service_key": "إلغاء المفتاح",
+	"dashboard_attach_application": "ربط تطبيق",
+	"dashboard_service_key_created": "تم إصدار مفتاح الخدمة. انسخه الآن فلن يظهر مرة أخرى.",
+	"dashboard_service_key_revoked": "تم إلغاء مفتاح الخدمة."
 }

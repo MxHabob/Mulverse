@@ -72,6 +72,7 @@
           { href: '/applications', label: m.dashboard_applications_title(), resource: 'applications' },
           { href: '/customers', label: m.dashboard_customers(), resource: 'customers' },
           { href: '/deployments', label: m.dashboard_deployments(), resource: 'deployments' },
+          { href: '/integrations', label: m.dashboard_service_keys(), resource: 'integrations' },
         ],
       },
       {
