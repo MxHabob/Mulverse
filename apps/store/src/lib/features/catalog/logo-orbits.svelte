@@ -102,19 +102,14 @@ function handleLeave(): void {
 		aria-hidden={duplicate ? "true" : undefined}
 		aria-label={duplicate ? undefined : `${m.store_open_details({}, { locale })} ${name}`}
 		style={`--orbit-accent:${metrics.accentColor}`}
-		class="group relative grid size-14 shrink-0 cursor-pointer place-items-center rounded-xl bg-[var(--store-surface-elevated)] transition-[transform,background-color] duration-200 ease-out hover:z-10 hover:-translate-y-1 hover:scale-105 hover:bg-[var(--store-surface-hover)] active:scale-95 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-[3.85rem]"
+		class="orbit-logo-btn group relative grid size-14 shrink-0 cursor-pointer place-items-center rounded-xl bg-transparent transition-[transform,opacity] duration-250 ease-out hover:z-10 hover:-translate-y-1.5 hover:scale-[1.14] active:scale-95 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-[3.85rem]"
 		onpointerenter={() => handleEnter(app)}
 		onpointerleave={handleLeave}
 		onfocus={() => handleEnter(app)}
 		onblur={handleLeave}
 		onclick={(event) => onSelect(app, event.currentTarget)}
 	>
-		<span
-			class="pointer-events-none absolute inset-0 rounded-xl opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-			style="background: radial-gradient(circle at 50% 50%, color-mix(in oklch, var(--orbit-accent) 14%, transparent), transparent 72%);"
-			aria-hidden="true"
-		></span>
-		<span class="relative z-[1] grid place-items-center">
+		<span class="orbit-logo-glyph relative z-[1] grid place-items-center transition-[filter] duration-250 ease-out">
 			<AppLogo {app} {locale} size={44} framed={false} decorative />
 		</span>
 	</button>
@@ -193,3 +188,28 @@ function handleLeave(): void {
 		{/if}
 	</div>
 </section>
+
+<style>
+	.orbit-logo-btn:hover .orbit-logo-glyph,
+	.orbit-logo-btn:focus-visible .orbit-logo-glyph {
+		filter: drop-shadow(
+			0 8px 14px color-mix(in oklch, var(--orbit-accent, var(--primary)) 30%, transparent)
+		);
+	}
+
+	:global(.store-orbit-row:has(.orbit-logo-btn:hover)) .orbit-logo-btn:not(:hover) {
+		opacity: 0.45;
+		transform: scale(0.95);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.orbit-logo-btn,
+		.orbit-logo-glyph {
+			transition: none !important;
+		}
+
+		:global(.store-orbit-row:has(.orbit-logo-btn:hover)) .orbit-logo-btn:not(:hover) {
+			transform: none;
+		}
+	}
+</style>
