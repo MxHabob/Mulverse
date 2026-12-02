@@ -174,7 +174,7 @@ function clearSearch(): void {
 
 <div bind:this={rootEl} class="w-full max-w-2xl">
 	<div
-		class="group relative flex h-13 items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] shadow-[var(--store-specular),0_14px_34px_-22px_oklch(0.12_0.03_264/0.35)] transition-[border-color,box-shadow,background-color] duration-200 hover:border-foreground/30 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20 sm:h-14"
+		class="group relative flex h-13 items-center rounded-2xl bg-[var(--store-surface-elevated)] transition-[box-shadow,background-color] duration-200 hover:bg-[var(--store-surface-hover)] focus-within:bg-[var(--store-surface-elevated)] focus-within:ring-2 focus-within:ring-ring sm:h-14"
 	>
 		<label class="sr-only" for="catalog-search">
 			{m.store_search_label({}, { locale })}
@@ -245,7 +245,7 @@ function clearSearch(): void {
 				</Button>
 			{:else}
 				<kbd
-					class="hidden items-center justify-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-subtle)] px-2.5 py-1 font-sans text-[11px] font-medium text-muted-foreground sm:inline-flex"
+					class="hidden items-center justify-center rounded-lg bg-[var(--canvas)]/70 px-2.5 py-1 font-sans text-[11px] font-medium text-muted-foreground sm:inline-flex"
 					title={m.store_search_shortcut({}, { locale })}
 				>
 					/
@@ -256,7 +256,7 @@ function clearSearch(): void {
 
 	{#if quickPicks.length > 0 && !value}
 		<div
-			class="scrollbar-none -mx-1 mt-3 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:gap-2 sm:overflow-visible"
+			class="scrollbar-none -mx-1 mt-3.5 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:gap-2 sm:overflow-visible"
 		>
 			<span class="shrink-0 text-xs text-muted-foreground">
 				{m.store_search_quick_label({}, { locale })}:
@@ -264,7 +264,7 @@ function clearSearch(): void {
 			{#each quickPicks as app (app.id)}
 				<button
 					type="button"
-					class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)]/90 px-2.5 text-xs font-medium text-foreground/85 shadow-[var(--store-specular)] transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:border-primary/50 hover:text-foreground active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+					class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--store-surface-elevated)] px-3 text-xs font-medium text-foreground/85 transition-[background-color,color,transform] duration-150 hover:-translate-y-px hover:bg-[var(--store-surface-hover)] hover:text-foreground active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 					onclick={(event) => {
 						if (onPickApp) {
 							onPickApp(app, event.currentTarget);

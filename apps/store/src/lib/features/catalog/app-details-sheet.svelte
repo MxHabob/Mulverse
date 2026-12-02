@@ -357,12 +357,12 @@ function originNoticeText(): string {
 
 function originBadgeClasses(): string {
   if (appDataOrigin === "confirmed") {
-    return "border-[color-mix(in_oklch,var(--store-verified)_40%,transparent)] bg-[color-mix(in_oklch,var(--store-verified)_12%,transparent)] text-[var(--store-verified)]";
+    return "bg-[color-mix(in_oklch,var(--store-verified)_14%,transparent)] text-[var(--store-verified)]";
   }
   if (appDataOrigin === "reference") {
-    return "border-primary/35 bg-primary/10 text-primary dark:border-[#7da6ff]/40 dark:bg-[#7da6ff]/12 dark:text-[#a8c5ff]";
+    return "bg-primary/12 text-primary dark:bg-[#7da6ff]/14 dark:text-[#a8c5ff]";
   }
-  return "border-dashed border-[var(--store-hairline-strong)] bg-[var(--store-surface-subtle)] text-muted-foreground";
+  return "bg-[var(--store-surface-subtle)] text-muted-foreground";
 }
 </script>
 
@@ -386,13 +386,13 @@ function originBadgeClasses(): string {
 				<div
 					bind:this={panelEl}
 					class={isMobileViewport
-						? "pointer-events-auto relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-b-0 border-[var(--store-hairline-strong)] bg-[var(--store-surface)] text-foreground shadow-[0_-20px_60px_-20px_oklch(0_0_0/0.45)]"
-						: "pointer-events-auto relative grid h-[min(86dvh,45.5rem)] max-h-[88dvh] w-[min(94vw,60rem)] grid-cols-12 overflow-hidden rounded-2xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface)] text-foreground shadow-[0_32px_96px_-28px_oklch(0_0_0/0.45)]"}
+						? "pointer-events-auto relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-[var(--store-surface-modal)] text-foreground shadow-[0_-24px_64px_-20px_oklch(0_0_0/0.5)]"
+						: "pointer-events-auto relative grid h-[min(86dvh,45.5rem)] max-h-[88dvh] w-[min(94vw,60rem)] grid-cols-12 overflow-hidden rounded-3xl bg-[var(--store-surface-modal)] text-foreground shadow-[0_32px_96px_-28px_oklch(0_0_0/0.55)]"}
 				>
 					<!-- Desktop Close Button -->
 					{#if !isMobileViewport}
 						<DialogPrimitive.Close
-							class="absolute end-4 top-4 z-30 grid size-9 cursor-pointer place-items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] text-muted-foreground transition-colors hover:border-foreground/35 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+							class="absolute end-4 top-4 z-30 grid size-9 cursor-pointer place-items-center rounded-full bg-[var(--store-surface-elevated)] text-muted-foreground transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 							aria-label={m.store_close_details({}, { locale })}
 						>
 							<X class="size-4" />
@@ -401,9 +401,9 @@ function originBadgeClasses(): string {
 
 					<!-- MOBILE HEADER (Bottom Sheet) -->
 					{#if isMobileViewport}
-						<header class="shrink-0 border-b border-[var(--store-hairline)] bg-[var(--store-surface-elevated)] px-5 pb-3.5 pt-2.5 text-start">
+						<header class="shrink-0 bg-[var(--store-surface-elevated)] px-5 pb-3.5 pt-2.5 text-start">
 							<span
-								class="mx-auto mb-3 block h-1 w-10 rounded-full bg-[var(--store-hairline-strong)]"
+								class="mx-auto mb-3 block h-1 w-10 rounded-full bg-foreground/20"
 								aria-hidden="true"
 							></span>
 							<div class="flex items-start justify-between gap-3">
@@ -420,7 +420,7 @@ function originBadgeClasses(): string {
 												<span dir="auto">{localized(app.name)}</span>
 											</DialogPrimitive.Title>
 											{#if category}
-												<span class="inline-flex items-center gap-1 rounded-md border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+												<span class="inline-flex items-center gap-1 rounded-full bg-[var(--canvas)]/70 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
 													<span style={`color:${category.accent}`} class="inline-flex items-center">
 														<CategoryIcon categoryId={category.id} size={11} />
 													</span>
@@ -434,7 +434,7 @@ function originBadgeClasses(): string {
 									</div>
 								</div>
 								<DialogPrimitive.Close
-									class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface)] text-muted-foreground transition-colors hover:text-foreground"
+									class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--canvas)]/70 text-muted-foreground transition-colors hover:text-foreground"
 									aria-label={m.store_close_details({}, { locale })}
 								>
 									<X class="size-4" />
@@ -445,14 +445,14 @@ function originBadgeClasses(): string {
 
 					<!-- DESKTOP START COLUMN: Identity Showcase + Details + Pinned Calculator Dock -->
 					{#if !isMobileViewport}
-						<aside class="col-span-5 flex min-h-0 flex-col border-e border-[var(--store-hairline)] bg-[var(--store-surface-elevated)] text-start">
+						<aside class="col-span-5 flex min-h-0 flex-col bg-[var(--store-surface-elevated)] text-start">
 							<!-- Scrollable Identity & Terms Showcase -->
 							<div data-lenis-prevent class="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
 								<!-- Luminous Brand Showcase Banner (Transparent Mark, Zero Heavy Box) -->
-								<div class="relative overflow-hidden border-b border-[var(--store-hairline)] px-6 pb-6 pt-7">
+								<div class="relative overflow-hidden px-6 pb-5 pt-7">
 									<div
-										class="pointer-events-none absolute inset-0 opacity-70"
-										style={`background: radial-gradient(circle at 22% 24%, color-mix(in oklch, ${appAccent} 16%, transparent), transparent 65%);`}
+										class="pointer-events-none absolute inset-0 opacity-65"
+										style={`background: radial-gradient(circle at 22% 24%, color-mix(in oklch, ${appAccent} 14%, transparent), transparent 65%);`}
 										aria-hidden="true"
 									></div>
 
@@ -463,14 +463,14 @@ function originBadgeClasses(): string {
 
 										<div class="flex flex-col items-end gap-1.5">
 											{#if category}
-												<span class="inline-flex items-center gap-1.5 rounded-md border border-[var(--store-hairline)] bg-[var(--store-surface)]/85 px-2.5 py-0.5 text-[11px] font-medium text-foreground/85">
+												<span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--canvas)]/75 px-2.5 py-0.5 text-[11px] font-medium text-foreground/85">
 													<span style={`color:${category.accent}`} class="inline-flex items-center">
 														<CategoryIcon categoryId={category.id} size={12} />
 													</span>
 													<span>{localized(category.name)}</span>
 												</span>
 											{/if}
-											<span class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${originBadgeClasses()}`}>
+											<span class={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${originBadgeClasses()}`}>
 												{formatOriginBadge(appDataOrigin, locale)}
 											</span>
 										</div>
@@ -487,11 +487,11 @@ function originBadgeClasses(): string {
 								</div>
 
 								<!-- Features / Specs / Markdown Details in Start Column -->
-								<div class="space-y-4 p-6">
+								<div class="space-y-4 px-6 pb-6 pt-1">
 									{#if visibleAttributes.length}
 										<dl class={`grid gap-2.5 ${visibleAttributes.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
 											{#each visibleAttributes as attr (attr.id)}
-												<div class="rounded-xl border border-[var(--store-hairline)] bg-[var(--store-surface)] px-3.5 py-2.5">
+												<div class="rounded-xl bg-[var(--canvas)]/65 px-3.5 py-2.5">
 													<dt class="text-[10px] font-medium text-muted-foreground">
 														{localized(attr.label)}
 													</dt>
@@ -504,7 +504,7 @@ function originBadgeClasses(): string {
 									{/if}
 
 									{#if app.details || selectedOffer?.terms || selectedOffer?.features?.length}
-										<Accordion type="single" value="details" class="overflow-hidden rounded-xl border border-[var(--store-hairline)] bg-[var(--store-surface)]">
+										<Accordion type="single" value="details" class="overflow-hidden rounded-xl bg-[var(--canvas)]/65">
 											<AccordionItem value="details" class="border-b-0">
 												<AccordionTrigger class="px-4 py-3 text-xs font-semibold text-foreground hover:no-underline focus-visible:ring-inset">
 													{m.store_terms_heading({}, { locale })}
@@ -521,12 +521,12 @@ function originBadgeClasses(): string {
 														</ul>
 													{/if}
 													{#if selectedOffer?.terms}
-														<div class="border-t border-[var(--store-hairline)] pt-2.5">
+														<div class="pt-1.5">
 															<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
 														</div>
 													{/if}
 													{#if app.details}
-														<div class="border-t border-[var(--store-hairline)] pt-2.5">
+														<div class="pt-1.5">
 															<MarkdownContent content={app.details} {locale} hideFirstHeading />
 														</div>
 													{/if}
@@ -536,7 +536,7 @@ function originBadgeClasses(): string {
 									{/if}
 
 									<!-- Transparent Origin Separation Notice -->
-									<div class="flex items-start gap-2 rounded-xl border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-3.5 py-2.5 text-[11px] leading-5 text-muted-foreground">
+									<div class="flex items-start gap-2 rounded-xl bg-[var(--canvas)]/55 px-3.5 py-2.5 text-[11px] leading-5 text-muted-foreground">
 										<Info class="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
 										<p>{originNoticeText()}</p>
 									</div>
@@ -544,7 +544,7 @@ function originBadgeClasses(): string {
 							</div>
 
 							<!-- Pinned Desktop Interactive Summary & Quantity Dock -->
-							<footer class="shrink-0 space-y-3 border-t border-[var(--store-hairline)] bg-[var(--store-surface)] px-6 py-4">
+							<footer class="shrink-0 space-y-3 bg-[var(--store-surface-modal)] px-6 py-4">
 								{#if selectedOffer && calculation && canOrderSelected}
 									<div class="flex items-center justify-between gap-2 text-xs">
 										<div class="min-w-0">
@@ -567,7 +567,7 @@ function originBadgeClasses(): string {
 									<div class="flex items-center justify-between gap-3 pt-0.5">
 										<!-- Quantity Stepper + Quick API Presets -->
 										<div class="flex items-center gap-2">
-											<div class="inline-flex items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] p-0.5">
+											<div class="inline-flex items-center rounded-full bg-[var(--store-surface-elevated)] p-0.5">
 												<button
 													type="button"
 													disabled={quantity <= minQty}
@@ -599,10 +599,10 @@ function originBadgeClasses(): string {
 														<button
 															type="button"
 															onclick={() => setPresetQuantity(preset)}
-															class={`store-nums cursor-pointer rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+															class={`store-nums cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
 																calculation.quantity === preset
-																	? "border-primary/60 bg-primary/14 text-primary"
-																	: "border-[var(--store-hairline)] text-muted-foreground hover:text-foreground"
+																	? "bg-primary/16 text-primary"
+																	: "bg-[var(--store-surface-elevated)] text-muted-foreground hover:text-foreground"
 															}`}
 														>
 															×{preset}
@@ -660,9 +660,9 @@ function originBadgeClasses(): string {
 					{/if}
 
 					<!-- END COLUMN (DESKTOP) / MAIN BODY (MOBILE): Offers, Groups Tabs & API Credit Tiers -->
-					<div class={isMobileViewport ? "flex min-h-0 flex-1 flex-col" : "col-span-7 flex min-h-0 flex-col bg-[var(--store-surface)]"}>
+					<div class={isMobileViewport ? "flex min-h-0 flex-1 flex-col" : "col-span-7 flex min-h-0 flex-col bg-[var(--store-surface-modal)]"}>
 						<!-- Sticky Offers / Group Tabs Header -->
-						<div class="shrink-0 border-b border-[var(--store-hairline)] bg-[var(--store-surface)] px-5 py-3.5 sm:px-6">
+						<div class="shrink-0 bg-[var(--store-surface-modal)] px-5 pb-2.5 pt-4 sm:px-6 sm:pt-5">
 							<div class="flex items-center justify-between gap-3 pe-10 sm:pe-12">
 								<div>
 									<h2 id="store-offers-heading" class="text-sm font-semibold text-foreground sm:text-base">
@@ -711,12 +711,12 @@ function originBadgeClasses(): string {
 											data-group-id="all"
 											aria-selected={selectedGroupId === "all"}
 											onclick={() => selectGroup("all")}
-											class={`relative z-[1] inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors ${
+											class={`relative z-[1] inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
 												selectedGroupId === "all"
 													? tabIndicatorReady
-														? "border-transparent bg-transparent text-background"
-														: "border-foreground bg-foreground text-background"
-													: "border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] text-foreground/80 hover:text-foreground"
+														? "bg-transparent text-background"
+														: "bg-foreground text-background"
+													: "bg-[var(--store-surface-elevated)] text-foreground/80 hover:text-foreground"
 											}`}
 										>
 											<span>{m.store_all_groups({}, { locale })}</span>
@@ -734,12 +734,12 @@ function originBadgeClasses(): string {
 													data-group-id={group.id}
 													aria-selected={selectedGroupId === group.id}
 													onclick={() => selectGroup(group.id)}
-													class={`relative z-[1] inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors ${
+													class={`relative z-[1] inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
 														selectedGroupId === group.id
 															? tabIndicatorReady
-																? "border-transparent bg-transparent text-background"
-																: "border-foreground bg-foreground text-background"
-															: "border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] text-foreground/80 hover:text-foreground"
+																? "bg-transparent text-background"
+																: "bg-foreground text-background"
+															: "bg-[var(--store-surface-elevated)] text-foreground/80 hover:text-foreground"
 													}`}
 												>
 													<span>{localized(group.label)}</span>
@@ -755,7 +755,7 @@ function originBadgeClasses(): string {
 						<!-- Scrollable Offers / API Credit Grid -->
 						<div
 							data-lenis-prevent
-							class="scrollbar-none min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain px-5 py-4 sm:px-6 sm:py-5"
+							class="scrollbar-none min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain px-5 py-3 sm:px-6 sm:py-4"
 						>
 							{#if isMobileViewport && activeGroupMeta?.description}
 								<p class="text-xs leading-5 text-muted-foreground">
@@ -779,10 +779,10 @@ function originBadgeClasses(): string {
 											role="radio"
 											aria-checked={isSelected}
 											onclick={() => selectOffer(offer.id)}
-											class={`relative flex cursor-pointer flex-col items-start justify-between gap-2.5 rounded-xl border p-3.5 text-start transition-[border-color,background-color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+											class={`relative flex cursor-pointer flex-col items-start justify-between gap-2.5 rounded-2xl p-3.5 text-start transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
 												isSelected
-													? "border-primary/75 bg-[color-mix(in_srgb,var(--store-surface-elevated)_91%,var(--primary)_9%)] ring-1 ring-primary/30"
-													: "border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] hover:border-foreground/30 hover:bg-[var(--store-surface-hover)]"
+													? "bg-[color-mix(in_srgb,var(--store-surface-elevated)_90%,var(--primary)_10%)] ring-1.5 ring-primary/65"
+													: "bg-[var(--store-surface-elevated)] hover:bg-[var(--store-surface-hover)]"
 											}`}
 										>
 											<div class="flex w-full items-center justify-between gap-1">
@@ -796,7 +796,7 @@ function originBadgeClasses(): string {
 												{/if}
 											</div>
 
-											<div class="w-full space-y-0.5 border-t border-[var(--store-hairline)] pt-2">
+											<div class="w-full space-y-0.5 pt-1">
 												<div dir="ltr" class="store-nums text-xs font-semibold text-foreground">
 													<bdi>{priceText ?? m.store_price_pending({}, { locale })}</bdi>
 												</div>
@@ -814,7 +814,7 @@ function originBadgeClasses(): string {
 									{@const warranty = formatStoreWarranty(selectedOffer.warranty, locale)}
 									{@const stock = formatStoreStock(selectedOffer, locale)}
 									{@const dur = formatStoreDuration(selectedOffer.duration, locale)}
-									<div class="space-y-3 rounded-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] p-4">
+									<div class="space-y-3 rounded-2xl bg-[var(--store-surface-elevated)] p-4">
 										<div class="flex items-start justify-between gap-3">
 											<div class="space-y-1">
 												<p class="text-sm font-semibold text-foreground">
@@ -827,7 +827,7 @@ function originBadgeClasses(): string {
 												{/if}
 											</div>
 											{#if dur}
-												<span class="shrink-0 rounded-full border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+												<span class="shrink-0 rounded-full bg-[var(--canvas)]/70 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
 													{dur}
 												</span>
 											{/if}
@@ -835,13 +835,13 @@ function originBadgeClasses(): string {
 
 										<div class="flex flex-wrap items-center gap-1.5">
 											{#if warranty}
-												<span class="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_oklch,var(--store-verified)_35%,transparent)] bg-[color-mix(in_oklch,var(--store-verified)_10%,transparent)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--store-verified)]">
+												<span class="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklch,var(--store-verified)_12%,transparent)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--store-verified)]">
 													<BadgeCheck class="size-3" aria-hidden="true" />
 													<span>{warranty}</span>
 												</span>
 											{/if}
 											{#if stock}
-												<span class="store-nums inline-flex items-center gap-1 rounded-full border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+												<span class="store-nums inline-flex items-center gap-1 rounded-full bg-[var(--canvas)]/70 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
 													{#if stock.state === "low-stock" || stock.state === "out-of-stock"}
 														<CircleAlert class="size-3" aria-hidden="true" />
 													{:else}
@@ -854,7 +854,7 @@ function originBadgeClasses(): string {
 									</div>
 								{/if}
 							{:else if visibleOffers.length > 0}
-								<div role="radiogroup" aria-labelledby="store-offers-heading" class="space-y-3">
+								<div role="radiogroup" aria-labelledby="store-offers-heading" class="space-y-2.5">
 									{#each visibleOffers as offer (offer.id)}
 										<OfferCard
 											{offer}
@@ -868,7 +868,7 @@ function originBadgeClasses(): string {
 									{/each}
 								</div>
 							{:else}
-								<div class="rounded-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] p-6 text-center">
+								<div class="rounded-2xl bg-[var(--store-surface-elevated)] p-6 text-center">
 									<p class="text-sm font-semibold text-foreground">
 										{m.store_coming_soon({}, { locale })}
 									</p>
@@ -881,7 +881,7 @@ function originBadgeClasses(): string {
 							<!-- Mobile-only Accordion & Origin Notice inside scroll body -->
 							{#if isMobileViewport}
 								{#if app.details || selectedOffer?.terms || selectedOffer?.features?.length}
-									<Accordion type="single" class="overflow-hidden rounded-xl border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)]">
+									<Accordion type="single" class="overflow-hidden rounded-2xl bg-[var(--store-surface-elevated)]">
 										<AccordionItem value="details" class="border-b-0">
 											<AccordionTrigger class="px-4 py-3 text-xs font-semibold text-foreground hover:no-underline focus-visible:ring-inset">
 												{m.store_terms_heading({}, { locale })}
@@ -898,12 +898,12 @@ function originBadgeClasses(): string {
 													</ul>
 												{/if}
 												{#if selectedOffer?.terms}
-													<div class="border-t border-[var(--store-hairline)] pt-2.5">
+													<div class="pt-1.5">
 														<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
 													</div>
 												{/if}
 												{#if app.details}
-													<div class="border-t border-[var(--store-hairline)] pt-2.5">
+													<div class="pt-1.5">
 														<MarkdownContent content={app.details} {locale} hideFirstHeading />
 													</div>
 												{/if}
@@ -912,7 +912,7 @@ function originBadgeClasses(): string {
 									</Accordion>
 								{/if}
 
-								<div class="flex items-start gap-2 rounded-xl border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-3.5 py-2.5 text-[11px] leading-5 text-muted-foreground">
+								<div class="flex items-start gap-2 rounded-2xl bg-[var(--store-surface-elevated)] px-3.5 py-2.5 text-[11px] leading-5 text-muted-foreground">
 									<Info class="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
 									<p>{originNoticeText()}</p>
 								</div>
@@ -922,14 +922,14 @@ function originBadgeClasses(): string {
 
 					<!-- MOBILE STICKY FOOTER (Bottom Sheet) -->
 					{#if isMobileViewport}
-						<footer class="shrink-0 space-y-3 border-t border-[var(--store-hairline)] bg-[var(--store-surface-elevated)] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5">
+						<footer class="shrink-0 space-y-3 bg-[var(--store-surface-elevated)] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5">
 							{#if selectedOffer && calculation && canOrderSelected}
 								<div class="flex items-center justify-between gap-3">
 									<div class="flex items-center gap-2">
 										<span class="text-xs font-medium text-muted-foreground">
 											{m.store_quantity_label({}, { locale })}
 										</span>
-										<div class="inline-flex items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface)] p-0.5">
+										<div class="inline-flex items-center rounded-full bg-[var(--canvas)]/75 p-0.5">
 											<button
 												type="button"
 												disabled={quantity <= minQty}

@@ -1,7 +1,5 @@
 <script lang="ts">
 import { prefersReducedMotion } from "@mulverse/ui";
-import { ArrowUpRight } from "@mulverse/ui/icons";
-import { Button } from "@mulverse/ui/components/ui/button";
 import { Link } from "@mulverse/ui/components/ui/link";
 import { onMount, tick } from "svelte";
 import LocaleSwitcher from "#lib/components/locale-switcher.svelte";
@@ -24,29 +22,22 @@ type Props = {
 
 let { onBrandClick }: Props = $props();
 let locale = $state<StoreLocale>(getStoreLocale());
-let hovered = $state(false);
+let emphasized = $state(false);
 let touchExpanded = $state(false);
-let faceEl = $state<HTMLSpanElement | null>(null);
+let scrolled = $state(false);
+let brandFace = $state<HTMLSpanElement | null>(null);
 let touchTimer = 0;
 
 const mascotMood = $derived(getMascotMood());
-const isExpanded = $derived(hovered || touchExpanded);
+const isExpanded = $derived(emphasized || touchExpanded);
 const isHappy = $derived(
-  hovered || touchExpanded || mascotMood === "happy",
+  emphasized || touchExpanded || mascotMood === "happy",
 );
 const isCurious = $derived(!isHappy && mascotMood === "curious");
 const isWink = $derived(!isHappy && mascotMood === "wink");
 
-function updateInkOrigin(event: PointerEvent): void {
-  const target = event.currentTarget;
-  if (!(target instanceof HTMLElement)) return;
-  const bounds = target.getBoundingClientRect();
-  target.style.setProperty("--ink-x", `${event.clientX - bounds.left}px`);
-  target.style.setProperty("--ink-y", `${event.clientY - bounds.top}px`);
-}
-
 function handleBrandClick(event: MouseEvent): void {
-  pulseMascot(800);
+  pulseMascot(650);
   if (window.matchMedia("(hover: none)").matches) {
     touchExpanded = true;
     window.clearTimeout(touchTimer);
@@ -67,12 +58,16 @@ function handleBrandClick(event: MouseEvent): void {
 onMount(() => {
   let faceCenterX = 0;
   let faceCenterY = 0;
+  let faceHalfW = 24;
+  let faceHalfH = 24;
 
   const measureFace = (): void => {
-    if (!faceEl) return;
-    const bounds = faceEl.getBoundingClientRect();
-    faceCenterX = bounds.left + bounds.width / 2;
-    faceCenterY = bounds.top + bounds.height / 2;
+    if (!brandFace) return;
+    const bounds = brandFace.getBoundingClientRect();
+    faceHalfW = Math.max(1, bounds.width / 2);
+    faceHalfH = Math.max(1, bounds.height / 2);
+    faceCenterX = bounds.left + faceHalfW;
+    faceCenterY = bounds.top + faceHalfH;
   };
 
   const updateLocale = () => {
@@ -80,84 +75,101 @@ onMount(() => {
     void tick().then(measureFace);
   };
 
-  measureFace();
+  const updateScroll = (): void => {
+    const nextScrolled = window.scrollY > 18;
+    if (nextScrolled !== scrolled) {
+      scrolled = nextScrolled;
+    }
+  };
 
-  let frame = 0;
+  measureFace();
+  updateScroll();
+
+  let pointerFrame = 0;
   let lookX = 0;
   let lookY = 0;
 
-  const trackPointer = (event: PointerEvent): void => {
+  const trackBrandPointer = (event: PointerEvent): void => {
     if (
-      event.pointerType !== "mouse" ||
+      event.pointerType === "touch" ||
       document.hidden ||
       prefersReducedMotion() ||
-      !faceEl
+      !brandFace
     ) {
       return;
     }
 
-    const dx = (event.clientX - faceCenterX) / 240;
-    const dy = (event.clientY - faceCenterY) / 240;
+    const horizontalOffset = (event.clientX - faceCenterX) / (faceHalfW * 7);
+    const verticalOffset = (event.clientY - faceCenterY) / (faceHalfH * 7);
 
-    lookX = Math.max(-3.2, Math.min(3.2, dx * 3.2));
-    lookY = Math.max(-2.6, Math.min(2.8, dy * 2.8));
+    lookX = Math.max(-2.5, Math.min(2.5, horizontalOffset * 2.5));
+    lookY = Math.max(-2.5, Math.min(2.5, verticalOffset * 2.5));
 
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      faceEl?.style.setProperty("--look-x", `${lookX}px`);
-      faceEl?.style.setProperty("--look-y", `${lookY}px`);
+    if (pointerFrame) return;
+    pointerFrame = requestAnimationFrame(() => {
+      pointerFrame = 0;
+      brandFace?.style.setProperty("--look-x", `${lookX}px`);
+      brandFace?.style.setProperty("--look-y", `${lookY}px`);
     });
   };
 
-  const resetPointer = (): void => {
+  const resetBrandPointer = (): void => {
+    if (pointerFrame) {
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = 0;
+    }
     lookX = 0;
     lookY = 0;
-    faceEl?.style.setProperty("--look-x", "0px");
-    faceEl?.style.setProperty("--look-y", "0px");
+    brandFace?.style.setProperty("--look-x", "0px");
+    brandFace?.style.setProperty("--look-y", "0px");
   };
 
-  const onAnyClick = (event: MouseEvent): void => {
+  const reactToClick = (event: MouseEvent): void => {
     const target = event.target as HTMLElement | null;
     if (target?.closest("button, a")) {
-      pulseMascot(520);
+      pulseMascot(650);
     }
   };
 
-  window.addEventListener("pointermove", trackPointer, {
+  window.addEventListener("pointermove", trackBrandPointer, {
     capture: true,
     passive: true,
   });
+  window.addEventListener("scroll", updateScroll, { passive: true });
   window.addEventListener("resize", measureFace, { passive: true });
-  document.documentElement.addEventListener("pointerleave", resetPointer);
-  document.addEventListener("click", onAnyClick, true);
+  document.documentElement.addEventListener("pointerleave", resetBrandPointer);
+  document.addEventListener("click", reactToClick, true);
   window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
 
   return () => {
-    window.removeEventListener("pointermove", trackPointer, true);
+    window.removeEventListener("pointermove", trackBrandPointer, true);
+    window.removeEventListener("scroll", updateScroll);
     window.removeEventListener("resize", measureFace);
-    document.documentElement.removeEventListener("pointerleave", resetPointer);
-    document.removeEventListener("click", onAnyClick, true);
+    document.documentElement.removeEventListener(
+      "pointerleave",
+      resetBrandPointer,
+    );
+    document.removeEventListener("click", reactToClick, true);
     window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-    if (frame) cancelAnimationFrame(frame);
+    if (pointerFrame) cancelAnimationFrame(pointerFrame);
     window.clearTimeout(touchTimer);
     clearMascotReaction();
   };
 });
 </script>
 
-{#snippet flipLabel(text: string)}
-	<span class="inline-flex items-center overflow-hidden align-middle [perspective:500px]">
+{#snippet flipText(text: string)}
+	<span class="inline-flex items-center overflow-hidden px-[0.14em] py-[0.22em] -mx-[0.14em] -my-[0.22em] align-middle [perspective:600px]">
 		<span
-			class="relative inline-grid [transform-style:preserve-3d] transition-transform duration-300 ease-out group-hover/flip:[transform:rotateX(90deg)] group-focus-visible/flip:[transform:rotateX(90deg)] motion-reduce:transition-none motion-reduce:group-hover/flip:transform-none"
+			class="relative inline-grid leading-[1.25] [transform-style:preserve-3d] transition-transform duration-[450ms] [transition-timing-function:cubic-bezier(0.4,0,0.1,1)] group-hover/flip:[transform:rotateX(90deg)] group-focus-visible/flip:[transform:rotateX(90deg)] motion-reduce:transition-none motion-reduce:group-hover/flip:transform-none"
 		>
 			<span
-				class="col-start-1 row-start-1 inline-flex items-center whitespace-nowrap [backface-visibility:hidden] transition-[transform,opacity] duration-300 group-hover/flip:-translate-y-full group-hover/flip:opacity-0 motion-reduce:transition-none motion-reduce:group-hover/flip:translate-y-0 motion-reduce:group-hover/flip:opacity-100"
+				class="col-start-1 row-start-1 inline-flex items-center whitespace-nowrap [backface-visibility:hidden] [transition:transform_450ms_cubic-bezier(0.4,0,0.1,1),opacity_450ms_cubic-bezier(0.4,0,0.1,1)] group-hover/flip:[transform:translateY(-100%)] group-hover/flip:opacity-0 group-focus-visible/flip:[transform:translateY(-100%)] group-focus-visible/flip:opacity-0 motion-reduce:transition-none motion-reduce:group-hover/flip:transform-none motion-reduce:group-hover/flip:opacity-100"
 			>
 				{text}
 			</span>
 			<span
-				class="col-start-1 row-start-1 inline-flex origin-bottom items-center whitespace-nowrap [backface-visibility:hidden] [transform:rotateX(-90deg)_translateY(50%)] opacity-0 transition-[transform,opacity] duration-300 group-hover/flip:opacity-100 motion-reduce:hidden"
+				class="col-start-1 row-start-1 inline-flex origin-bottom items-center whitespace-nowrap [backface-visibility:hidden] [transform:rotateX(-90deg)_translateY(50%)] opacity-0 [transition:transform_450ms_cubic-bezier(0.4,0,0.1,1),opacity_450ms_cubic-bezier(0.4,0,0.1,1)] group-hover/flip:opacity-100 group-focus-visible/flip:opacity-100 motion-reduce:hidden"
 				aria-hidden="true"
 			>
 				{text}
@@ -167,117 +179,117 @@ onMount(() => {
 {/snippet}
 
 <header
-	class="sticky top-0 z-40 h-[var(--store-header-height)] w-full border-b border-[var(--store-hairline)] bg-[color-mix(in_oklch,var(--store-surface)_84%,transparent)] shadow-[var(--store-specular)] backdrop-blur-md [contain:layout_style]"
+	class={`fixed inset-x-0 top-0 z-40 flex h-[var(--store-header-height)] items-center justify-between gap-[clamp(14px,2vw,30px)] border-0 px-[var(--layout-margin)] text-[clamp(13px,1.02vw,16px)] leading-none tracking-[0.02em] text-foreground transition-colors duration-300 [contain:layout_style] ${
+		scrolled
+			? "bg-[color-mix(in_srgb,var(--canvas)_88%,transparent)] backdrop-blur-md"
+			: "bg-transparent"
+	}`}
 >
-	<div class="store-container flex h-full items-center justify-between gap-3">
-		<!-- Restored & Elevated Interactive Mulverse Mascot Lockup -->
-		<Link
-			variant="muted"
-			href="/"
-			class="group relative inline-flex shrink-0 items-center text-foreground no-underline hover:text-foreground hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-			aria-label={m.store_brand_home({}, { locale })}
-			onpointerenter={() => (hovered = true)}
-			onpointerleave={() => (hovered = false)}
-			onfocus={() => (hovered = true)}
-			onblur={() => (hovered = false)}
-			onclick={handleBrandClick}
+	<!-- Original Interactive Mulverse Mascot Lockup (Exact shape, corners, size, expressions & expansion) -->
+	<Link
+		variant="muted"
+		href="/"
+		class="group relative flex shrink-0 items-center gap-0 text-foreground no-underline hover:text-foreground hover:no-underline [--brand-size:clamp(42px,3.2vw,48px)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[7px]"
+		aria-label={m.store_brand_home({}, { locale })}
+		onpointerenter={() => (emphasized = true)}
+		onpointerleave={() => (emphasized = false)}
+		onfocus={() => (emphasized = true)}
+		onblur={() => (emphasized = false)}
+		onclick={handleBrandClick}
+	>
+		<span
+			data-expanded={isExpanded ? "true" : undefined}
+			class={`relative flex h-[var(--brand-size)] flex-[0_0_auto] items-center overflow-hidden rounded-[5px] border border-[color-mix(in_srgb,var(--background)_16%,transparent)] bg-foreground [transform:rotate(0deg)] [transition:width_420ms_cubic-bezier(0.2,0.8,0.2,1),transform_240ms_cubic-bezier(0.2,0.8,0.2,1)] ${
+				isExpanded
+					? "w-[232px] max-[768px]:w-[208px]"
+					: "w-[var(--brand-size)]"
+			}`}
 		>
 			<span
-				data-expanded={touchExpanded ? "true" : undefined}
-				class="relative flex h-10 w-10 items-center overflow-hidden border border-[var(--store-hairline-strong)] bg-foreground text-background shadow-[0_6px_18px_-10px_oklch(0_0_0/0.45)] transition-[width,box-shadow,transform] duration-[380ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:w-[13.5rem] group-focus-visible:w-[13.5rem] data-[expanded=true]:w-[13.5rem] active:scale-95 sm:h-11 sm:w-11 sm:group-hover:w-[14.75rem] sm:group-focus-visible:w-[14.75rem] sm:data-[expanded=true]:w-[14.75rem]"
+				bind:this={brandFace}
+				class="relative block h-[var(--brand-size)] w-[var(--brand-size)] flex-[0_0_var(--brand-size)] shrink-0 overflow-hidden bg-foreground"
+				aria-hidden="true"
 			>
-				<!-- Living Mascot Square Face -->
+				<!-- Start eye -->
 				<span
-					bind:this={faceEl}
-					class="relative block size-10 shrink-0 overflow-hidden bg-foreground sm:size-11"
-					aria-hidden="true"
-				>
-					<!-- Left eye -->
-					<span
-						class={`absolute left-[29%] w-[5px] rounded-full bg-background transition-[top,height,transform,border-radius] duration-150 ease-out ${
-							isHappy
-								? "top-[35%] h-[2.5px] [transform:translate(var(--look-x,0px),var(--look-y,0px))_rotate(-8deg)]"
-								: isCurious
-									? "top-[36%] h-[8px] [transform:translate(var(--look-x,0px),calc(var(--look-y,0px)+2px))]"
-									: "mascot-eye-idle top-[30%] h-[7px] [transform:translate(var(--look-x,0px),var(--look-y,0px))] group-hover:top-[35%] group-hover:h-[2.5px]"
-						}`}
-					></span>
-
-					<!-- Right eye -->
-					<span
-						class={`absolute right-[29%] w-[5px] rounded-full bg-background transition-[top,height,transform,border-radius] duration-150 ease-out ${
-							isHappy || isWink
-								? "top-[35%] h-[2.5px] [transform:translate(var(--look-x,0px),var(--look-y,0px))_rotate(8deg)]"
-								: isCurious
-									? "top-[36%] h-[8px] [transform:translate(var(--look-x,0px),calc(var(--look-y,0px)+2px))]"
-									: "mascot-eye-idle top-[30%] h-[7px] [transform:translate(var(--look-x,0px),var(--look-y,0px))] group-hover:top-[35%] group-hover:h-[2.5px]"
-						}`}
-					></span>
-
-					<!-- Expressive mouth -->
-					<span
-						class={`absolute left-1/2 -translate-x-1/2 bg-transparent transition-all duration-200 ease-out ${
-							isHappy
-								? "top-[57%] h-[7px] w-[14px] rounded-b-full border-b-2 border-background"
-								: isCurious
-									? "top-[60%] h-[7px] w-[7px] rounded-full border-2 border-primary"
-									: "top-[57%] h-[8.5px] w-[8.5px] rounded-full border-2 border-background group-hover:h-[7px] group-hover:w-[14px] group-hover:rounded-none group-hover:rounded-b-full group-hover:border-0 group-hover:border-b-2"
-						}`}
-					></span>
-				</span>
-
-				<!-- Expanding MULVERSE : STORE Nameplate (RTL/LTR-safe) -->
-				<span
-					class={`flex items-center overflow-hidden whitespace-nowrap pe-3.5 text-[11px] font-bold tracking-[0.12em] text-background transition-[opacity,transform] duration-250 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 sm:text-xs ${
-						isExpanded
-							? "translate-x-0 opacity-100"
-							: "translate-x-1 opacity-0 rtl:-translate-x-1"
+					class={`absolute start-[32%] w-[5px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-[top,height,transform] duration-100 ease-out ${
+						isHappy
+							? "top-[34%] h-[2px]"
+							: isCurious
+								? "top-[30%] h-[8px]"
+								: "mascot-eye-idle top-[31%] h-[7px]"
 					}`}
-					dir="ltr"
-					aria-hidden="true"
-				>
-					<span>MULVERSE</span>
-					<span class="mx-1.5 text-primary">:</span>
-					<span class="font-semibold opacity-80">STORE</span>
+				></span>
+				<!-- End eye -->
+				<span
+					class={`absolute end-[32%] w-[5px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-[top,height,transform] duration-100 ease-out ${
+						isHappy || isWink
+							? "top-[34%] h-[2px]"
+							: isCurious
+								? "top-[30%] h-[8px]"
+								: "mascot-eye-idle top-[31%] h-[7px]"
+					}`}
+				></span>
+				<!-- Mouth -->
+				<span
+					class={isHappy
+						? "absolute top-[58%] start-[calc(50%-7px)] h-[7px] w-[14px] rounded-b-full border-b-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"
+						: isCurious
+							? "absolute top-[59%] start-[calc(50%-4px)] h-[8px] w-[8px] rounded-full border-2 border-primary bg-transparent transition-all duration-[220ms] ease-[ease]"
+							: "absolute top-[58%] start-[calc(50%-4.5px)] h-[9px] w-[9px] rounded-full border-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"}
+				></span>
+			</span>
+
+			<span
+				class={`relative flex flex-[0_0_auto] items-center gap-[5px] overflow-hidden whitespace-nowrap text-[0.95em] font-semibold tracking-[0.09em] text-background [transition:max-width_360ms_ease,margin-inline-start_360ms_ease,opacity_240ms_ease,transform_300ms_ease] group-hover:ms-[6px] group-hover:max-w-[172px] group-hover:[transform:translateX(0)] group-hover:opacity-100 group-focus-visible:ms-[6px] group-focus-visible:max-w-[172px] group-focus-visible:[transform:translateX(0)] group-focus-visible:opacity-100 ${
+					isExpanded
+						? "ms-[6px] max-w-[172px] [transform:translateX(0)] opacity-100"
+						: "ms-0 max-w-0 [transform:translateX(-5px)] opacity-0 rtl:[transform:translateX(5px)]"
+				}`}
+				aria-hidden="true"
+			>
+				<span class="inline-flex flex-[0_0_auto] items-center gap-[5px] [direction:ltr]">
+					MULVERSE<span class="font-normal text-muted-foreground">:</span>STORE
 				</span>
 			</span>
-		</Link>
+		</span>
+	</Link>
 
-		<nav
-			class="hidden items-center gap-1 md:flex"
-			aria-label={m.store_nav_label({}, { locale })}
+	<!-- Center Navigation (Matching Mulverse original spacing & 3D flip motion) -->
+	<nav
+		class="flex items-center gap-[clamp(18px,2.2vw,34px)] max-[768px]:gap-[clamp(12px,3vw,18px)]"
+		aria-label={m.store_nav_label({}, { locale })}
+	>
+		<Link
+			variant="muted"
+			href="/#store-apps"
+			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.06em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline max-[640px]:hidden"
 		>
-			<Link
-				variant="muted"
-				href="#store-apps"
-				class="group/flip rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground no-underline transition-colors hover:bg-muted/70 hover:text-foreground hover:no-underline"
-			>
-				{@render flipLabel(m.store_nav_apps({}, { locale }))}
-			</Link>
-			<Link
-				variant="muted"
-				href="#store-categories"
-				class="group/flip rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground no-underline transition-colors hover:bg-muted/70 hover:text-foreground hover:no-underline"
-			>
-				{@render flipLabel(m.store_nav_categories({}, { locale }))}
-			</Link>
-		</nav>
+			{@render flipText(m.store_nav_apps({}, { locale }))}
+		</Link>
+		<Link
+			variant="muted"
+			href="/#store-categories"
+			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.06em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline max-[640px]:hidden"
+		>
+			{@render flipText(m.store_nav_categories({}, { locale }))}
+		</Link>
+		<Link
+			variant="muted"
+			href="https://www.mulverse.com"
+			target="_blank"
+			rel="noopener noreferrer"
+			aria-label={m.store_nav_open_main_site({}, { locale })}
+			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.06em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline"
+		>
+			{@render flipText(m.store_nav_main_site({}, { locale }))}
+			<span class="inline-block rtl:-scale-x-100" aria-hidden="true">↗</span>
+		</Link>
+	</nav>
 
-		<div class="flex shrink-0 items-center gap-2">
-			<LocaleSwitcher />
-			<ThemeSwitcher />
-			<Button
-				href="https://mulverse.com"
-				target="_blank"
-				rel="noopener noreferrer"
-				size="sm"
-				onpointerenter={updateInkOrigin}
-				class="mulverse-ink-pill hidden h-9 rounded-full border border-foreground bg-foreground px-4 text-xs font-medium text-background shadow-none sm:inline-flex"
-				aria-label={m.store_nav_open_main_site({}, { locale })}
-			>
-				<span>{m.store_nav_main_site({}, { locale })}</span>
-				<ArrowUpRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
-			</Button>
-		</div>
+	<!-- End Utility Controls (EN / AR + W ○ / B ○ matching Mulverse original) -->
+	<div class="flex shrink-0 items-center gap-[clamp(14px,1.4vw,22px)] max-[640px]:gap-3">
+		<LocaleSwitcher />
+		<ThemeSwitcher />
 	</div>
 </header>

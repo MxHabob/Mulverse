@@ -280,12 +280,12 @@ function formatMoney(amount: number, currency: string): string {
 
 function originBadgeClasses(): string {
   if (eligibility.isOfferConfirmed) {
-    return "border-[color-mix(in_oklch,var(--store-verified)_40%,transparent)] bg-[color-mix(in_oklch,var(--store-verified)_12%,transparent)] text-[var(--store-verified)]";
+    return "bg-[color-mix(in_oklch,var(--store-verified)_14%,transparent)] text-[var(--store-verified)]";
   }
   if (eligibility.offerOrigin === "reference") {
-    return "border-primary/35 bg-primary/10 text-primary dark:border-[#7da6ff]/40 dark:bg-[#7da6ff]/12 dark:text-[#a8c5ff]";
+    return "bg-primary/12 text-primary dark:bg-[#7da6ff]/14 dark:text-[#a8c5ff]";
   }
-  return "border-dashed border-[var(--store-hairline-strong)] bg-[var(--store-surface-subtle)] text-muted-foreground";
+  return "bg-[var(--canvas)]/70 text-muted-foreground";
 }
 </script>
 
@@ -306,9 +306,9 @@ function originBadgeClasses(): string {
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<div class="flex flex-wrap items-center gap-2">
 					<Button
-						variant="outline"
+						variant="secondary"
 						size="sm"
-						class="h-9 cursor-pointer rounded-full border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-4 text-xs font-medium shadow-none"
+						class="h-9 cursor-pointer rounded-full border-0 bg-[var(--store-surface-elevated)] px-4 text-xs font-medium text-foreground shadow-none hover:bg-[var(--store-surface-hover)]"
 						onclick={() => goto("/")}
 					>
 						<ArrowRight class="me-1.5 size-3.5 rotate-180 rtl:rotate-0" aria-hidden="true" />
@@ -329,18 +329,18 @@ function originBadgeClasses(): string {
 
 				{#if subscriptionIsOrderable}
 					<ol class="hidden items-center gap-2 text-xs font-medium sm:flex">
-						<li class="inline-flex items-center gap-1.5 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-3 py-1 text-foreground">
+						<li class="inline-flex items-center gap-1.5 rounded-full bg-[var(--store-surface-elevated)] px-3 py-1 text-foreground">
 							<span class="grid size-4 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">1</span>
 							<span>{m.checkout_step_plan({}, { locale })}</span>
 						</li>
 						<span class="text-muted-foreground/45" aria-hidden="true">→</span>
-						<li class="inline-flex items-center gap-1.5 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-3 py-1 text-foreground">
+						<li class="inline-flex items-center gap-1.5 rounded-full bg-[var(--store-surface-elevated)] px-3 py-1 text-foreground">
 							<span class="grid size-4 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">2</span>
 							<span>{m.checkout_step_transfer({}, { locale })}</span>
 						</li>
 						<span class="text-muted-foreground/45" aria-hidden="true">→</span>
-						<li class="inline-flex items-center gap-1.5 rounded-full border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-3 py-1 text-muted-foreground">
-							<span class="grid size-4 place-items-center rounded-full border border-[var(--store-hairline-strong)] text-[10px] font-bold">3</span>
+						<li class="inline-flex items-center gap-1.5 rounded-full bg-[var(--store-surface-subtle)] px-3 py-1 text-muted-foreground">
+							<span class="grid size-4 place-items-center rounded-full bg-[var(--canvas)]/70 text-[10px] font-bold">3</span>
 							<span>{m.checkout_step_whatsapp({}, { locale })}</span>
 						</li>
 					</ol>
@@ -348,8 +348,8 @@ function originBadgeClasses(): string {
 			</div>
 
 			<!-- Editorial Hero Heading -->
-			<header class="space-y-2.5 border-b border-[var(--store-hairline)] pb-6">
-				<span class="inline-flex items-center gap-2 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-3 py-1 text-xs font-medium text-foreground/90">
+			<header class="space-y-2.5 pb-2">
+				<span class="inline-flex items-center gap-2 rounded-full bg-[var(--store-surface-elevated)] px-3 py-1 text-xs font-medium text-foreground/90">
 					<span class="size-1.5 rounded-full bg-primary" aria-hidden="true"></span>
 					<span>{m.checkout_eyebrow({}, { locale })}</span>
 				</span>
@@ -364,11 +364,11 @@ function originBadgeClasses(): string {
 			{#if app && subscription && subscriptionIsOrderable && calculation}
 				<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
 					<!-- START COLUMN: Plan / Quantity Adjuster + Wallet Transfer + Activation Notes -->
-					<div class="space-y-6 lg:col-span-7">
+					<div class="space-y-5 lg:col-span-7">
 						<!-- 1. Selected App, Plan Switcher & Quantity Builder -->
 						<section
 							style={`--checkout-accent:${appAccent}`}
-							class="relative overflow-hidden rounded-2xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] p-5 shadow-[var(--store-specular)] sm:p-6"
+							class="relative overflow-hidden rounded-2xl bg-[var(--store-surface-elevated)] p-5 sm:p-6"
 						>
 							<div
 								class="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-55"
@@ -385,7 +385,7 @@ function originBadgeClasses(): string {
 												{localized(app.name)}
 											</h2>
 											{#if category}
-												<span class="inline-flex items-center gap-1.5 rounded-md border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+												<span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--canvas)]/70 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
 													<span style={`color:${category.accent}`} class="inline-flex items-center">
 														<CategoryIcon categoryId={category.id} size={12} />
 													</span>
@@ -399,14 +399,14 @@ function originBadgeClasses(): string {
 									</div>
 								</div>
 
-								<span class={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${originBadgeClasses()}`}>
+								<span class={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${originBadgeClasses()}`}>
 									{formatOriginBadge(eligibility.offerOrigin, locale)}
 								</span>
 							</div>
 
 							<!-- Quick inline plan switcher for offers within same app -->
 							{#if orderableOffers.length > 1}
-								<div class="relative z-[1] mt-5 border-t border-[var(--store-hairline)] pt-4">
+								<div class="relative z-[1] mt-5 pt-2">
 									<div class="mb-2 flex items-center justify-between gap-2">
 										<span class="text-xs font-semibold text-foreground">
 											{m.checkout_plan_selector_heading({}, { locale })}
@@ -425,10 +425,10 @@ function originBadgeClasses(): string {
 												type="button"
 												aria-pressed={isSelected}
 												onclick={() => switchOffer(candidate.id)}
-												class={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors ${
+												class={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 text-xs font-medium transition-colors ${
 													isSelected
-														? "border-primary/70 bg-primary/12 text-foreground ring-1 ring-primary/25"
-														: "border-[var(--store-hairline)] bg-[var(--store-surface)] text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+														? "bg-primary/14 text-foreground ring-1 ring-primary/50"
+														: "bg-[var(--canvas)]/70 text-muted-foreground hover:bg-[var(--canvas)] hover:text-foreground"
 												}`}
 											>
 												<span dir="auto" class="max-w-[11rem] truncate">
@@ -446,12 +446,12 @@ function originBadgeClasses(): string {
 							{/if}
 
 							<!-- Live Quantity & Bulk Tiers Controls -->
-							<div class="relative z-[1] mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--store-hairline)] pt-4">
+							<div class="relative z-[1] mt-5 flex flex-wrap items-center justify-between gap-4 pt-2">
 								<div class="flex items-center gap-3">
 									<span class="text-xs font-semibold text-foreground">
 										{m.checkout_quantity({}, { locale })}
 									</span>
-									<div class="inline-flex items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface)] p-0.5">
+									<div class="inline-flex items-center rounded-full bg-[var(--canvas)]/75 p-0.5">
 										<button
 											type="button"
 											disabled={quantityState <= minQty}
@@ -485,10 +485,10 @@ function originBadgeClasses(): string {
 											<button
 												type="button"
 												onclick={() => setTargetQuantity(tier.minQuantity)}
-												class={`store-nums cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+												class={`store-nums cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
 													activeTier
-														? "border-primary/60 bg-primary/14 text-primary dark:border-[#7da6ff]/55 dark:bg-[#7da6ff]/16 dark:text-[#a8c5ff]"
-														: "border-[var(--store-hairline)] bg-[var(--store-surface)] text-muted-foreground hover:border-primary/40 hover:text-foreground"
+														? "bg-primary/16 text-primary dark:bg-[#7da6ff]/18 dark:text-[#a8c5ff]"
+														: "bg-[var(--canvas)]/70 text-muted-foreground hover:bg-[var(--canvas)] hover:text-foreground"
 												}`}
 											>
 												{formatStoreBulkTier(tier, locale)}
@@ -501,10 +501,10 @@ function originBadgeClasses(): string {
 											<button
 												type="button"
 												onclick={() => setTargetQuantity(preset)}
-												class={`store-nums cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+												class={`store-nums cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
 													calculation.quantity === preset
-														? "border-primary/60 bg-primary/14 text-primary"
-														: "border-[var(--store-hairline)] bg-[var(--store-surface)] text-muted-foreground hover:text-foreground"
+														? "bg-primary/16 text-primary"
+														: "bg-[var(--canvas)]/70 text-muted-foreground hover:text-foreground"
 												}`}
 											>
 												×{preset}
@@ -516,7 +516,7 @@ function originBadgeClasses(): string {
 						</section>
 
 						<!-- 2. Local Transfer Methods (Jeeb / Jawali) -->
-						<section class="rounded-2xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] p-5 shadow-[var(--store-specular)] sm:p-6">
+						<section class="rounded-2xl bg-[var(--store-surface-elevated)] p-5 sm:p-6">
 							<div class="space-y-1">
 								<h2 class="text-base font-bold text-foreground sm:text-lg">
 									{m.checkout_wallet_heading({}, { locale })}
@@ -535,10 +535,10 @@ function originBadgeClasses(): string {
 										role="radio"
 										aria-checked={isSelected}
 										onclick={() => selectMethod(method.id)}
-										class={`group relative flex cursor-pointer items-start gap-3.5 rounded-xl border p-4 text-start transition-[border-color,background-color,box-shadow,transform] duration-150 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+										class={`group relative flex cursor-pointer items-start gap-3.5 rounded-2xl p-4 text-start transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
 											isSelected
-												? "border-primary/70 bg-[color-mix(in_srgb,var(--store-surface-elevated)_92%,var(--primary)_8%)] ring-1 ring-primary/25"
-												: "border-[var(--store-hairline-strong)] bg-[var(--store-surface)] hover:border-foreground/30 hover:bg-[var(--store-surface-hover)]"
+												? "bg-[color-mix(in_srgb,var(--canvas)_85%,var(--primary)_15%)] ring-1.5 ring-primary/65"
+												: "bg-[var(--canvas)]/65 hover:bg-[var(--canvas)]/90"
 										}`}
 									>
 										<WalletMark methodId={method.id} size={40} />
@@ -557,10 +557,10 @@ function originBadgeClasses(): string {
 												{localized(method.shortDescription)}
 											</p>
 											<span
-												class={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+												class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
 													isConfigured
-														? "border-[color-mix(in_oklch,var(--store-verified)_35%,transparent)] bg-[color-mix(in_oklch,var(--store-verified)_10%,transparent)] text-[var(--store-verified)]"
-														: "border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] text-muted-foreground"
+														? "bg-[color-mix(in_oklch,var(--store-verified)_12%,transparent)] text-[var(--store-verified)]"
+														: "bg-[var(--store-surface-elevated)] text-muted-foreground"
 												}`}
 											>
 												{isConfigured
@@ -574,12 +574,12 @@ function originBadgeClasses(): string {
 
 							<!-- Selected Wallet Transfer Details + Copy Buttons + Manual Receipt Instructions -->
 							{#if selectedMethod}
-								<div class="mt-5 space-y-4 rounded-xl border border-[var(--store-hairline)] bg-[var(--store-surface)] p-4 sm:p-5">
+								<div class="mt-5 space-y-4 rounded-2xl bg-[var(--canvas)]/60 p-4 sm:p-5">
 									<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
 										{#each selectedMethod.fields as field (field.id)}
 											{@const hasValue = Boolean(field.value?.trim())}
 											{@const copyId = `${selectedMethod.id}-${field.id}`}
-											<div class="flex flex-col justify-between gap-2 rounded-xl border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)] p-3">
+											<div class="flex flex-col justify-between gap-2 rounded-xl bg-[var(--store-surface-elevated)] p-3">
 												<div class="space-y-1">
 													<span class="block text-[10px] font-medium text-muted-foreground">
 														{localized(field.label)}
@@ -608,7 +608,7 @@ function originBadgeClasses(): string {
 																);
 															}
 														}}
-														class="inline-flex h-7 w-fit cursor-pointer items-center gap-1 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface)] px-2.5 text-[10px] font-semibold text-foreground transition-colors hover:border-foreground/35 disabled:cursor-not-allowed disabled:opacity-40"
+														class="inline-flex h-7 w-fit cursor-pointer items-center gap-1 rounded-full bg-[var(--canvas)]/75 px-2.5 text-[10px] font-semibold text-foreground transition-colors hover:bg-[var(--store-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
 													>
 														{#if copiedKey === copyId}
 															<Check class="size-3 text-[var(--store-verified)]" aria-hidden="true" />
@@ -626,14 +626,14 @@ function originBadgeClasses(): string {
 										{/each}
 									</div>
 
-									<div class="space-y-2 border-t border-[var(--store-hairline)] pt-3.5">
+									<div class="space-y-2 pt-2">
 										<h3 class="text-xs font-semibold text-foreground">
 											{m.checkout_transfer_steps_heading({}, { locale })}
 										</h3>
 										<ol class="space-y-1.5 text-xs leading-5 text-muted-foreground">
 											{#each selectedMethod.instructions[locale] as stepText, index}
 												<li class="flex items-start gap-2">
-													<span class="store-nums mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] text-[10px] font-semibold text-foreground">
+													<span class="store-nums mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-[var(--store-surface-elevated)] text-[10px] font-semibold text-foreground">
 														{index + 1}
 													</span>
 													<span>{stepText}</span>
@@ -646,7 +646,7 @@ function originBadgeClasses(): string {
 						</section>
 
 						<!-- 3. Optional Activation Target & Note -->
-						<section class="rounded-2xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] p-5 shadow-[var(--store-specular)] sm:p-6">
+						<section class="rounded-2xl bg-[var(--store-surface-elevated)] p-5 sm:p-6">
 							<h2 class="text-base font-bold text-foreground sm:text-lg">
 								{m.checkout_optional_details_heading({}, { locale })}
 							</h2>
@@ -660,7 +660,7 @@ function originBadgeClasses(): string {
 										id="checkout-account-handle"
 										bind:value={accountHandle}
 										placeholder={m.checkout_account_placeholder({}, { locale })}
-										class="h-10 rounded-xl border-[var(--store-hairline-strong)] bg-[var(--store-surface)] text-sm shadow-none"
+										class="h-11 rounded-xl border-0 bg-[var(--canvas)]/75 text-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
 									/>
 								</div>
 
@@ -673,7 +673,7 @@ function originBadgeClasses(): string {
 										bind:value={customerNote}
 										rows={2}
 										placeholder={m.checkout_note_placeholder({}, { locale })}
-										class="min-h-[4.25rem] rounded-xl border-[var(--store-hairline-strong)] bg-[var(--store-surface)] text-sm shadow-none"
+										class="min-h-[4.25rem] rounded-xl border-0 bg-[var(--canvas)]/75 text-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
 									/>
 								</div>
 							</div>
@@ -683,8 +683,8 @@ function originBadgeClasses(): string {
 					<!-- END COLUMN: Sticky Order Receipt, Readiness Checklist & WhatsApp Dispatcher -->
 					<aside class="space-y-5 lg:sticky lg:top-[calc(var(--store-header-height)+1.25rem)] lg:col-span-5">
 						<!-- Commercial Receipt Summary -->
-						<section class="overflow-hidden rounded-2xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] shadow-[var(--store-specular)]">
-							<div class="border-b border-[var(--store-hairline)] px-5 py-4 sm:px-6">
+						<section class="overflow-hidden rounded-2xl bg-[var(--store-surface-elevated)]">
+							<div class="px-5 pt-5 sm:px-6">
 								<h2 class="text-sm font-bold text-foreground sm:text-base">
 									{m.checkout_summary_heading({}, { locale })}
 								</h2>
@@ -749,7 +749,7 @@ function originBadgeClasses(): string {
 									{/if}
 								</dl>
 
-								<div class="flex items-baseline justify-between gap-3 border-t border-[var(--store-hairline)] pt-4">
+								<div class="flex items-baseline justify-between gap-3 rounded-xl bg-[var(--canvas)]/65 px-4 py-3.5">
 									<span class="text-sm font-semibold text-foreground">
 										{m.checkout_price({}, { locale })}
 									</span>
@@ -761,7 +761,7 @@ function originBadgeClasses(): string {
 						</section>
 
 						<!-- Live WhatsApp Composer & Gated Action -->
-						<section class="overflow-hidden rounded-2xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] p-5 shadow-[var(--store-specular)] sm:p-6">
+						<section class="overflow-hidden rounded-2xl bg-[var(--store-surface-elevated)] p-5 sm:p-6">
 							<div class="flex items-center justify-between gap-2">
 								<h2 class="text-sm font-bold text-foreground">
 									{m.checkout_whatsapp_preview_heading({}, { locale })}
@@ -774,7 +774,7 @@ function originBadgeClasses(): string {
 											whatsappMessage,
 											m.checkout_whatsapp_copied_toast({}, { locale }),
 										)}
-									class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface)] px-3 text-xs font-semibold text-foreground transition-colors hover:border-foreground/35"
+									class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--canvas)]/75 px-3 text-xs font-semibold text-foreground transition-colors hover:bg-[var(--store-surface-hover)]"
 								>
 									{#if copiedKey === "wa-message"}
 										<Check class="size-3.5 text-[var(--store-verified)]" aria-hidden="true" />
@@ -789,7 +789,7 @@ function originBadgeClasses(): string {
 								</button>
 							</div>
 
-							<pre class="mt-3 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl border border-[var(--store-hairline)] bg-[var(--store-surface)] p-3.5 font-sans text-xs leading-6 text-foreground/90">{whatsappMessage}</pre>
+							<pre class="mt-3 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl bg-[var(--canvas)]/70 p-3.5 font-sans text-xs leading-6 text-foreground/90">{whatsappMessage}</pre>
 
 							<div class="mt-4 space-y-3">
 								{#if eligibility.canSubmitFinancialOrder && whatsappLaunchUrl}
@@ -812,14 +812,14 @@ function originBadgeClasses(): string {
 									</Button>
 								{/if}
 
-								<div class="flex items-start gap-2 rounded-xl border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-3.5 py-2.5 text-[11px] leading-5 text-muted-foreground">
+								<div class="flex items-start gap-2 rounded-xl bg-[var(--canvas)]/60 px-3.5 py-2.5 text-[11px] leading-5 text-muted-foreground">
 									<Info class="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
 									<p>{m.checkout_receipt_reminder({}, { locale })}</p>
 								</div>
 							</div>
 
 							<!-- Transparent Commercial Readiness Checklist -->
-							<div class="mt-4 space-y-2.5 border-t border-[var(--store-hairline)] pt-4">
+							<div class="mt-4 space-y-2.5 pt-3">
 								<h3 class="text-xs font-semibold text-foreground">
 									{m.checkout_checklist_heading({}, { locale })}
 								</h3>
@@ -857,7 +857,7 @@ function originBadgeClasses(): string {
 					</aside>
 				</div>
 			{:else}
-				<div class="mx-auto max-w-xl rounded-2xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] p-6 text-center shadow-[var(--store-specular)] sm:p-8">
+				<div class="mx-auto max-w-xl rounded-2xl bg-[var(--store-surface-elevated)] p-6 text-center sm:p-8">
 					<h2 class="text-lg font-bold text-foreground">
 						{m.checkout_offer_missing({}, { locale })}
 					</h2>

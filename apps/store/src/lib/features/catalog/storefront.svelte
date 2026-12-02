@@ -333,24 +333,24 @@ function formatIndexCount(count: number): string {
 
 	<main id="main-content" class="flex-1">
 		<!-- Editorial Access Universe Hero -->
-		<section class="store-container pb-7 pt-8 sm:pb-10 sm:pt-12 lg:pb-12 lg:pt-14">
+		<section class="store-container pb-7 pt-[calc(var(--store-header-height)+1.75rem)] sm:pb-10 sm:pt-[calc(var(--store-header-height)+2.5rem)] lg:pb-12 lg:pt-[calc(var(--store-header-height)+3rem)]">
 			<div class="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-10">
 				<div class="space-y-4 lg:col-span-7">
-					<div class="flex flex-wrap items-center gap-2">
+					<div class="flex flex-wrap items-center gap-2.5">
 						<span
-							class="inline-flex items-center gap-2 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-3 py-1 text-xs font-medium text-foreground/90 shadow-[var(--store-specular)]"
+							class="inline-flex items-center gap-2 rounded-full bg-[var(--store-surface-elevated)] px-3 py-1 text-xs font-medium text-foreground/90"
 						>
 							<span class="size-1.5 rounded-full bg-primary" aria-hidden="true"></span>
 							<span>{m.store_hero_eyebrow({}, { locale })}</span>
 						</span>
 						<span
-							class="store-nums inline-flex items-center rounded-full border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)] px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+							class="store-nums inline-flex items-center rounded-full bg-[var(--store-surface-subtle)] px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
 						>
 							{m.store_results_found({ count: formatIndexCount(apps.length) }, { locale })}
 						</span>
 					</div>
 
-					<h1 class="text-[clamp(2.15rem,6.6vw,4.35rem)] font-medium leading-[1.08] tracking-tight text-foreground rtl:tracking-normal">
+					<h1 class="text-[clamp(2.25rem,6.4vw,4.5rem)] font-medium leading-[1.06] tracking-[var(--tracking-heading)] text-foreground rtl:tracking-normal">
 						<span class="block">{m.store_heading_line_one({}, { locale })}</span>
 						<span class="block font-bold">
 							{m.store_heading_line_two({}, { locale })}<span class="text-primary">.</span>
@@ -405,10 +405,10 @@ function formatIndexCount(count: number): string {
 			onSelect={openApp}
 		/>
 
-		<!-- Sticky Architectural Mulverse Realms Dock (Bespoke Icons + Sliding Laser Beam, zero colored-dot capsules) -->
+		<!-- Sticky Borderless Mulverse Realms Dock (Bespoke Icons + Sliding Laser Beam) -->
 		<div
 			id="store-categories"
-			class="sticky top-[var(--store-header-height)] z-30 scroll-mt-[var(--store-header-height)] border-b border-[var(--store-hairline)] bg-[color-mix(in_oklch,var(--store-surface)_92%,transparent)] shadow-[var(--store-specular)] backdrop-blur-md [contain:layout_style]"
+			class="sticky top-[var(--store-header-height)] z-30 scroll-mt-[var(--store-header-height)] bg-[color-mix(in_srgb,var(--canvas)_90%,transparent)] backdrop-blur-md [contain:layout_style]"
 		>
 			<div class="store-container flex flex-col gap-2.5 py-2.5 xl:flex-row xl:items-center xl:justify-between xl:gap-4">
 				<nav
@@ -417,7 +417,7 @@ function formatIndexCount(count: number): string {
 				>
 					<div
 						bind:this={categoryInnerEl}
-						class="relative inline-flex w-max items-stretch divide-x divide-[var(--store-hairline)] overflow-hidden rounded-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] shadow-[var(--store-specular)] rtl:divide-x-reverse"
+						class="relative inline-flex w-max items-stretch overflow-hidden rounded-xl bg-[var(--store-surface-elevated)]"
 					>
 						{#if indicatorReady}
 							<span
@@ -432,9 +432,9 @@ function formatIndexCount(count: number): string {
 							data-cat-id=""
 							aria-pressed={selectedCategory === ""}
 							onclick={(event) => selectCategory("", event)}
-							class={`group/realm relative flex h-9.5 shrink-0 cursor-pointer items-center gap-1.5 px-3 text-xs font-medium transition-colors duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
+							class={`group/realm relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-3 text-xs font-medium transition-colors duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
 								selectedCategory === ""
-									? "bg-[color-mix(in_srgb,var(--primary)_9%,var(--store-surface-elevated))] text-foreground"
+									? "bg-[color-mix(in_srgb,var(--primary)_10%,var(--store-surface-elevated))] text-foreground"
 									: "text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
 							}`}
 						>
@@ -456,9 +456,9 @@ function formatIndexCount(count: number): string {
 								aria-pressed={isSelected}
 								style={`--realm-accent:${category.accent}`}
 								onclick={(event) => selectCategory(category.id, event)}
-								class={`group/realm relative flex h-9.5 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-xs font-medium transition-colors duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
+								class={`group/realm relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-xs font-medium transition-colors duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
 									isSelected
-										? "bg-[color-mix(in_srgb,var(--realm-accent)_10%,var(--store-surface-elevated))] text-foreground"
+										? "bg-[color-mix(in_srgb,var(--realm-accent)_12%,var(--store-surface-elevated))] text-foreground"
 										: "text-muted-foreground hover:bg-[var(--store-surface-hover)] hover:text-foreground"
 								}`}
 							>
@@ -477,7 +477,7 @@ function formatIndexCount(count: number): string {
 					</div>
 				</nav>
 
-				<div class="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--store-hairline)] pt-2 xl:border-t-0 xl:pt-0">
+				<div class="flex shrink-0 items-center justify-between gap-3 pt-1 xl:pt-0">
 					<p class="store-nums text-xs font-medium text-muted-foreground" aria-live="polite">
 						{m.store_results_found({ count: filteredApps.length }, { locale })}
 					</p>
@@ -498,7 +498,7 @@ function formatIndexCount(count: number): string {
 					>
 						<SelectTrigger
 							aria-label={m.store_sort_label({}, { locale })}
-							class="!h-9 min-w-[8.75rem] cursor-pointer !rounded-xl border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-3 text-xs font-medium shadow-none"
+							class="!h-9 min-w-[8.75rem] cursor-pointer !rounded-xl !border-0 bg-[var(--store-surface-elevated)] px-3 text-xs font-medium shadow-none hover:bg-[var(--store-surface-hover)]"
 						>
 							<SelectValue placeholder={sortLabel}>
 								{sortLabel}
@@ -514,20 +514,20 @@ function formatIndexCount(count: number): string {
 			</div>
 		</div>
 
-		<!-- Main Architectural Catalog Matrix -->
+		<!-- Main Borderless Tonal Catalog Grid -->
 		<section
 			id="store-apps"
-			class="store-container scroll-mt-36 pb-16 pt-6 sm:pt-8"
+			class="store-container scroll-mt-36 pb-12 pt-6 sm:pt-8"
 			aria-label={m.store_heading({}, { locale })}
 		>
 			{#if activeCategory}
 				<div
 					style={`--realm-accent:${activeCategory.accent}`}
-					class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-5 py-4 shadow-[var(--store-specular)]"
+					class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--store-surface-elevated)] px-5 py-4"
 				>
 					<div class="flex items-center gap-3.5">
 						<span
-							class="grid size-10 shrink-0 place-items-center rounded-xl border border-[color-mix(in_oklch,var(--realm-accent)_35%,transparent)] bg-[color-mix(in_oklch,var(--realm-accent)_12%,transparent)]"
+							class="grid size-10 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklch,var(--realm-accent)_14%,transparent)]"
 							style={`color:${activeCategory.accent}`}
 						>
 							<CategoryIcon categoryId={activeCategory.id} size={20} />
@@ -549,9 +549,9 @@ function formatIndexCount(count: number): string {
 						</div>
 					</div>
 					<Button
-						variant="outline"
+						variant="ghost"
 						size="sm"
-						class="h-8 cursor-pointer rounded-xl border-[var(--store-hairline-strong)] bg-[var(--store-surface)] px-3.5 text-xs font-medium shadow-none hover:border-foreground/35"
+						class="h-8 cursor-pointer rounded-full bg-[var(--canvas)]/70 px-3.5 text-xs font-medium text-foreground shadow-none hover:bg-[var(--store-surface-hover)]"
 						onclick={() => (selectedCategory = "")}
 					>
 						{m.store_return_all_realms({}, { locale })} ({apps.length})
@@ -560,9 +560,7 @@ function formatIndexCount(count: number): string {
 			{/if}
 
 			{#if filteredApps.length > 0}
-				<div
-					class="grid grid-cols-1 border-s border-t border-[var(--store-hairline)] shadow-[0_24px_64px_-40px_oklch(0_0_0/0.35)] sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
-				>
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3 2xl:grid-cols-4">
 					{#each visibleApps as app (app.id)}
 						{@const category = categoryLookup.get(app.categoryId)}
 						<AppCard
@@ -576,7 +574,7 @@ function formatIndexCount(count: number): string {
 				</div>
 
 				{#if visibleApps.length < filteredApps.length}
-					<div class="mt-8 flex flex-col items-center gap-3 text-center">
+					<div class="mt-9 flex flex-col items-center gap-3 text-center">
 						<p class="store-nums text-xs text-muted-foreground">
 							{m.store_showing_progress(
 								{ shown: visibleApps.length, total: filteredApps.length },
@@ -585,9 +583,9 @@ function formatIndexCount(count: number): string {
 						</p>
 						<div class="flex flex-wrap items-center justify-center gap-2">
 							<Button
-								variant="outline"
+								variant="secondary"
 								onpointerenter={updateInkOrigin}
-								class="mulverse-ink-pill h-10 cursor-pointer rounded-full border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-6 text-xs font-medium shadow-none"
+								class="mulverse-ink-pill h-10 cursor-pointer rounded-full border-0 bg-[var(--store-surface-elevated)] px-6 text-xs font-medium text-foreground shadow-none"
 								onclick={() => {
 									renderedCount = Math.min(
 										renderedCount + pageSize,
@@ -611,7 +609,7 @@ function formatIndexCount(count: number): string {
 				{/if}
 			{:else}
 				<div
-					class="mx-auto max-w-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-6 py-10 text-center shadow-[var(--store-specular)]"
+					class="mx-auto max-w-xl rounded-2xl bg-[var(--store-surface-elevated)] px-6 py-10 text-center"
 				>
 					<h2 class="text-lg font-semibold text-foreground">
 						{m.store_no_results_title({}, { locale })}
@@ -624,7 +622,7 @@ function formatIndexCount(count: number): string {
 						{#each quickPicks.slice(0, 4) as app (app.id)}
 							<button
 								type="button"
-								class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface)] px-3 text-xs font-medium text-foreground/85 transition-colors hover:border-primary hover:text-foreground"
+								class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--canvas)]/75 px-3 text-xs font-medium text-foreground/85 transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground"
 								onclick={(event) => openApp(app, event.currentTarget)}
 							>
 								<span dir="auto">{localized(app.name)}</span>
@@ -634,8 +632,8 @@ function formatIndexCount(count: number): string {
 
 					<div class="mt-6">
 						<Button
-							variant="outline"
-							class="h-9 cursor-pointer rounded-full border-[var(--store-hairline-strong)] px-5 text-xs font-medium shadow-none"
+							variant="secondary"
+							class="h-9 cursor-pointer rounded-full border-0 px-5 text-xs font-medium shadow-none"
 							onclick={resetFilters}
 						>
 							{m.store_clear_filters({}, { locale })}
@@ -646,7 +644,7 @@ function formatIndexCount(count: number): string {
 
 			{#if starterCatalog.isDemo !== false}
 				<div
-					class="mt-10 flex items-start gap-2.5 border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)]/80 px-4 py-3 text-xs text-muted-foreground sm:items-center"
+					class="mt-10 flex items-start gap-2.5 rounded-2xl bg-[var(--store-surface-subtle)] px-4 py-3 text-xs text-muted-foreground sm:items-center"
 				>
 					<Info class="mt-0.5 size-4 shrink-0 text-primary sm:mt-0" aria-hidden="true" />
 					<p class="leading-5">
@@ -661,7 +659,13 @@ function formatIndexCount(count: number): string {
 		</section>
 	</main>
 
-	<StoreFooter {locale} />
+	<StoreFooter
+		{locale}
+		{apps}
+		showPlayground
+		paused={sheetOpen}
+		onSelectApp={openApp}
+	/>
 </div>
 
 {#if DetailsSheet}

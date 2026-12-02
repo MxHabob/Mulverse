@@ -33,11 +33,10 @@ onMount(() => {
 </script>
 
 <Button
-	variant="outline"
-	size="sm"
-	class="h-9 min-w-[4.5rem] cursor-pointer rounded-full border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-3.5 text-xs font-medium text-foreground shadow-none hover:border-foreground/35 hover:bg-muted/70"
+	variant="ghost"
+	class="inline-flex h-auto min-h-0 cursor-pointer items-center justify-center !border-0 !bg-transparent px-0 py-[6px] text-[clamp(14px,1.08vw,17px)] font-medium leading-none tracking-[0.02em] text-foreground shadow-none transition-opacity duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
 	aria-label={m.locale_switch_label({ language: targetLabel }, { locale })}
 	onclick={toggleLocale}
 >
-	{targetLabel}
+	{targetLocale.toUpperCase()}
 </Button>
