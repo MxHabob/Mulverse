@@ -1,6 +1,7 @@
 <script lang="ts">
   import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
   import { InteractionProvider } from '@mulverse/ui/interactions';
+  import { uiPreferences } from '#lib/core/ui-preferences.svelte.js';
   import { m } from '#lib/paraglide/messages.js';
   import type { LayoutProps } from './$types';
   import '../index.css';
@@ -22,7 +23,10 @@
   <meta name="application-name" content={m.dashboard_application_name()} />
 </svelte:head>
 
-<InteractionProvider>
+<InteractionProvider
+  soundEnabled={uiPreferences.soundEnabled}
+  soundVolume={uiPreferences.soundVolume}
+>
   <QueryClientProvider client={queryClient}>
     {@render children()}
   </QueryClientProvider>

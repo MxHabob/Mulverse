@@ -5,6 +5,7 @@
   import { Input } from '@mulverse/ui/components/ui/input';
   import { Label } from '@mulverse/ui/components/ui/label';
   import { Link } from '@mulverse/ui/components/ui/link';
+  import { Logo } from '@mulverse/ui/components/ui/logo';
   import { auth } from '#lib/core/auth.js';
   import type { DashboardLocale } from '#lib/core/dashboard-context.js';
   import { m } from '#lib/paraglide/messages.js';
@@ -117,9 +118,8 @@
   <div class="w-full max-w-[400px] overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-lg)]">
     <div class="px-8 pt-8 pb-7">
       <div class="mb-6 flex flex-col items-center text-center">
-        <div class="mb-4 flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
-          <span class="grid size-7 place-items-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">M</span>
-          <span>Mulverse</span>
+        <div class="mb-4 flex items-center justify-center">
+          <Logo size="md" />
         </div>
         <h1 class="m-0 text-lg font-semibold tracking-tight text-foreground">
           {challengeToken ? 'Two-factor verification' : copy.title}

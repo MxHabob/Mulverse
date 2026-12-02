@@ -12,6 +12,7 @@
   } from '@mulverse/ui/components/ui/dropdown-menu';
   import { Input } from '@mulverse/ui/components/ui/input';
   import { Link } from '@mulverse/ui/components/ui/link';
+  import { Logo } from '@mulverse/ui/components/ui/logo';
   import {
     Select,
     SelectContent,
@@ -144,9 +145,8 @@
 <aside class="sticky top-0 flex h-screen w-[244px] shrink-0 flex-col justify-between gap-3 border-e border-border/60 bg-background px-3 py-4 max-[900px]:hidden">
   <div class="flex min-h-0 flex-1 flex-col gap-4">
     <div class="flex items-center justify-between gap-2 px-2">
-      <Link href="/" class="flex items-center gap-2.5 text-sm font-semibold text-foreground no-underline hover:no-underline">
-        <span class="grid size-6 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground">M</span>
-        <span>Mulverse</span>
+      <Link href="/" class="flex items-center gap-2 text-sm font-semibold text-foreground no-underline hover:no-underline">
+        <Logo size="sm" />
       </Link>
       {#if showCreate}
         <Button variant="ghost" size="icon-xs" aria-label={m.dashboard_create()} title={m.dashboard_create()} onclick={onCreate}>
@@ -298,8 +298,7 @@
 <div class="hidden border-b border-border/60 bg-background max-[900px]:block">
   <div class="flex h-12 items-center justify-between gap-2 px-4">
     <Link href="/" class="flex items-center gap-2 text-sm font-semibold text-foreground no-underline hover:no-underline">
-      <span class="grid size-6 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground">M</span>
-      <span>Mulverse</span>
+      <Logo size="sm" />
     </Link>
     <div class="flex items-center gap-2">
       {#if showCreate}
