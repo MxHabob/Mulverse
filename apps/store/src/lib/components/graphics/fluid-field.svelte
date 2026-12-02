@@ -191,6 +191,11 @@
 	type DoubleTarget = { read: Target; write: Target; swap: () => void };
 	type Splat = { mouseX: number; mouseY: number; velocityX: number; velocityY: number };
 
+	type Props = {
+		paused?: boolean;
+	};
+
+	let { paused = false }: Props = $props();
 	let host: HTMLDivElement;
 
 	onMount(() => {
@@ -238,10 +243,6 @@
 		const radius = isMobile ? 0.11 : 0.14;
 		const pointerEvents: Splat[] = [];
 		const previousPointer = new Vector2();
-		const pointerTarget = document.getElementById('main-content');
-		if (!pointerTarget) {
-			throw new Error('Fluid field requires the #main-content pointer target.');
-		}
 		const geometry = new PlaneGeometry(2, 2);
 		let hasMoved = false;
 		let lastPointerAt = 0;
@@ -374,9 +375,11 @@
 			renderTarget.swap();
 		};
 		const onPointerMove = (event: PointerEvent): void => {
+			if (event.pointerType === 'touch' || document.hidden || paused) return;
 			const clientX = event.clientX || 0;
 			const clientY = event.clientY || 0;
 			const bounds = host.getBoundingClientRect();
+			if (!bounds.width || !bounds.height) return;
 			const deltaX = clientX - previousPointer.x;
 			const deltaY = clientY - previousPointer.y;
 			if (!hasMoved) {
@@ -485,16 +488,30 @@
 			}
 		};
 
+		const syncThemeColors = (): void => {
+			const nextFluidRgb = readCssColor('--effect-fluid-color');
+			const nextBgRgb = readCssColor('--effect-fluid-background');
+			uniforms.uPostColor.value.setRGB(nextFluidRgb.x, nextFluidRgb.y, nextFluidRgb.z);
+			uniforms.uBackgroundColor.value.setRGB(nextBgRgb.x, nextBgRgb.y, nextBgRgb.z);
+		};
+
+		const themeObserver = new MutationObserver(syncThemeColors);
+		themeObserver.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ['class']
+		});
+
 		const resizeObserver = new ResizeObserver(resize);
 		resizeObserver.observe(host);
-		pointerTarget.addEventListener('pointermove', onPointerMove, { passive: true });
+		window.addEventListener('pointermove', onPointerMove, { passive: true });
 		document.addEventListener('visibilitychange', onVisibilityChange);
 		resize();
 
 		disposeScene = () => {
 			if (frame) cancelAnimationFrame(frame);
+			themeObserver.disconnect();
 			resizeObserver.disconnect();
-			pointerTarget.removeEventListener('pointermove', onPointerMove);
+			window.removeEventListener('pointermove', onPointerMove);
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 			geometry.dispose();
 			for (const material of Object.values(materials)) material.dispose();
@@ -520,17 +537,21 @@
 	});
 </script>
 
-<div class="fluid-field" bind:this={host} aria-hidden="true"></div>
+<div class="fluid-field" data-paused={paused ? 'true' : undefined} bind:this={host} aria-hidden="true"></div>
 
 <style>
 	.fluid-field {
-		position: absolute;
+		position: fixed;
 		z-index: var(--z-index-fluid);
 		inset: 0;
 		overflow: hidden;
 		pointer-events: none;
 		mix-blend-mode: difference;
+		transition: opacity 200ms ease;
+	}
 
+	.fluid-field[data-paused='true'] {
+		opacity: 0;
 	}
 
 	.fluid-field :global(canvas) {

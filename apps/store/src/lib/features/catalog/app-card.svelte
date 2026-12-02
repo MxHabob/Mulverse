@@ -1,10 +1,8 @@
 <script lang="ts">
-import { prefersReducedMotion } from "@mulverse/ui";
 import { ArrowRight } from "@mulverse/ui/icons";
 import { Badge } from "@mulverse/ui/components/ui/badge";
 import { getText } from "@mulverse/catalog";
 import type { App } from "@mulverse/catalog";
-import { onDestroy } from "svelte";
 import {
   formatOriginBadge,
   formatStoreCreditAmount,
@@ -53,75 +51,15 @@ const offersCountText = $derived.by(() => {
     ? m.store_tiers_count({ count: metrics.activeOfferCount }, { locale })
     : m.store_plans_count({ count: metrics.activeOfferCount }, { locale });
 });
-
-let spotlightEl = $state<HTMLSpanElement | null>(null);
-let cachedRect: DOMRect | null = null;
-let pointerFrame = 0;
-let pendingX = 0;
-let pendingY = 0;
-
-function handlePointerEnter(event: PointerEvent): void {
-  if (event.pointerType !== "mouse" || prefersReducedMotion()) return;
-  const target = event.currentTarget;
-  if (!(target instanceof HTMLElement)) return;
-  cachedRect = target.getBoundingClientRect();
-  pendingX = event.clientX - cachedRect.left;
-  pendingY = event.clientY - cachedRect.top;
-  if (spotlightEl) {
-    spotlightEl.style.transform = `translate3d(${pendingX - 150}px, ${pendingY - 150}px, 0)`;
-  }
-}
-
-function handlePointerMove(event: PointerEvent): void {
-  if (event.pointerType !== "mouse" || prefersReducedMotion() || !spotlightEl) {
-    return;
-  }
-  if (!cachedRect) {
-    const target = event.currentTarget;
-    if (!(target instanceof HTMLElement)) return;
-    cachedRect = target.getBoundingClientRect();
-  }
-  pendingX = event.clientX - cachedRect.left;
-  pendingY = event.clientY - cachedRect.top;
-  if (pointerFrame) return;
-  pointerFrame = requestAnimationFrame(() => {
-    pointerFrame = 0;
-    if (spotlightEl) {
-      spotlightEl.style.transform = `translate3d(${pendingX - 150}px, ${pendingY - 150}px, 0)`;
-    }
-  });
-}
-
-function handlePointerLeave(): void {
-  cachedRect = null;
-  if (pointerFrame) {
-    cancelAnimationFrame(pointerFrame);
-    pointerFrame = 0;
-  }
-}
-
-onDestroy(() => {
-  if (pointerFrame) cancelAnimationFrame(pointerFrame);
-});
 </script>
 
 <button
 	type="button"
 	style={`--app-accent:${metrics.accentColor};--cat-accent:${categoryAccent}`}
-	onpointerenter={handlePointerEnter}
-	onpointermove={handlePointerMove}
-	onpointerleave={handlePointerLeave}
-	class="store-card-item store-card-spotlight group relative flex w-full cursor-pointer flex-row items-center gap-3.5 overflow-hidden rounded-2xl px-4 py-3.5 text-start outline-none transition-[background-color,transform] duration-200 hover:bg-[var(--store-surface-hover)] active:scale-[0.992] focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:min-h-[14.5rem] sm:flex-col sm:items-stretch sm:justify-between sm:gap-4 sm:p-5 sm:hover:-translate-y-0.5 sm:active:scale-100"
+	class="store-card-item store-card-surface group relative flex w-full cursor-pointer flex-row items-center gap-3.5 overflow-hidden rounded-2xl px-4 py-3.5 text-start outline-none transition-[background-color,transform] duration-200 hover:bg-[var(--store-surface-hover)] active:scale-[0.992] focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:min-h-[14.5rem] sm:flex-col sm:items-stretch sm:justify-between sm:gap-4 sm:p-5 sm:hover:-translate-y-0.5 sm:active:scale-100"
 	aria-label={`${m.store_open_details({}, { locale })} ${appName}`}
 	onclick={(event) => onOpen(app, event.currentTarget)}
 >
-	<!-- GPU-composited pointer spotlight disc (translate3d only, zero repaint) -->
-	<span
-		bind:this={spotlightEl}
-		class="store-spotlight-disc"
-		aria-hidden="true"
-	></span>
-
 	<!-- Top illuminating hairline beam in app's authentic color -->
 	<span
 		class="pointer-events-none absolute inset-x-0 top-0 z-[2] h-[2px] origin-left scale-x-0 bg-[var(--app-accent)] transition-transform duration-300 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100 rtl:origin-right"
