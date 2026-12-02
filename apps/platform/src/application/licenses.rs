@@ -709,6 +709,39 @@ impl LicenseService {
         Ok(license)
     }
 
+    pub async fn reactivate_license(&self, id: Uuid) -> Result<License> {
+        let mut license = self
+            .license_repo
+            .find_by_id(id)
+            .await?
+            .ok_or_else(|| AppError::not_found("License", id.to_string()))?;
+
+        if license.status != LicenseStatus::Suspended {
+            return Err(AppError::conflict(
+                "Only a suspended license can be reactivated",
+            ));
+        }
+        let now = Utc::now();
+        license.status = LicenseStatus::Active;
+        license.suspended_at = None;
+        license.updated_at = now;
+
+        self.license_repo.update(&license).await?;
+
+        let audit = AuditEvent::new(
+            "LICENSE_REACTIVATED",
+            "License",
+            license.id.to_string(),
+            "REACTIVATE",
+        )
+        .with_application(license.application_id)
+        .with_customer(license.customer_id)
+        .with_details("License reactivated");
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(license)
+    }
+
     pub async fn renew_license(&self, id: Uuid, req: RenewLicenseRequest) -> Result<License> {
         let mut license = self
             .license_repo

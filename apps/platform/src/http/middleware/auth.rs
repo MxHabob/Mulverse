@@ -1,10 +1,36 @@
-use axum::extract::FromRequestParts;
+use axum::extract::{FromRequestParts, Request, State};
 use axum::http::request::Parts;
+use axum::middleware::Next;
+use axum::response::Response;
 use subtle::ConstantTimeEq;
 
 use crate::domain::users::User;
 use crate::error::AppError;
 use crate::http::state::AppState;
+
+/// Middleware enforcing valid active user session on all `/api/v1/admin/*` routes.
+pub async fn require_admin_auth(
+    State(state): State<AppState>,
+    req: Request,
+    next: Next,
+) -> Result<Response, AppError> {
+    let token = req
+        .headers()
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .map(str::trim)
+        .unwrap_or_default();
+
+    if token.is_empty() {
+        return Err(AppError::unauthorized(
+            "Missing or invalid authorization token",
+        ));
+    }
+
+    state.user_service.validate_session(token).await?;
+    Ok(next.run(req).await)
+}
 
 /// Bearer-token authentication for automated release operations.
 #[derive(Debug, Clone, Copy)]

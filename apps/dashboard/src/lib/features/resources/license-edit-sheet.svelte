@@ -26,8 +26,10 @@
     limits: LimitDefinition[];
     onSubmit: (values: UpdateLicenseFormValues) => Promise<void>;
     onSuspend: () => Promise<void>;
+    onReactivate?: () => Promise<void>;
     onRevoke: (reason: string) => Promise<void>;
     onRenew: (validUntil: string) => Promise<void>;
+    onDeactivateActivation?: (activationId: string) => Promise<void>;
     onClose: () => void;
   };
 
@@ -40,8 +42,10 @@
     limits,
     onSubmit,
     onSuspend,
+    onReactivate,
     onRevoke,
     onRenew,
+    onDeactivateActivation,
     onClose,
   }: Props = $props();
   const detailsQuery = createQuery(() => licenseDetailsQueryOptions(licenseId));
@@ -80,8 +84,10 @@
           {limits}
           {onSubmit}
           {onSuspend}
+          {onReactivate}
           {onRevoke}
           {onRenew}
+          {onDeactivateActivation}
           onCancel={onClose}
         />
       {/if}

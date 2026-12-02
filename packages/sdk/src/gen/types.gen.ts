@@ -631,6 +631,15 @@ export type GenerateKeyRequest = {
     validity_days?: number | null;
 };
 
+export type GenerateKeysBatchRequest = {
+    edition_id?: string | null;
+    issued_to_customer_id?: string | null;
+    license_validity_days?: number | null;
+    plan_id?: string | null;
+    quantity: number;
+    validity_days?: number | null;
+};
+
 export type GeneratedKeyResponse = {
     application_key: ApplicationKeyView;
     /**
@@ -1330,6 +1339,34 @@ export type VerifyOrRefreshRequest = {
     license_id: string;
 };
 
+export type DeactivateActivationData = {
+    body?: never;
+    path: {
+        /**
+         * Activation ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/activations/{id}/deactivate';
+};
+
+export type DeactivateActivationErrors = {
+    /**
+     * Activation not found
+     */
+    404: unknown;
+};
+
+export type DeactivateActivationResponses = {
+    /**
+     * Activation deactivated
+     */
+    200: Activation;
+};
+
+export type DeactivateActivationResponse = DeactivateActivationResponses[keyof DeactivateActivationResponses];
+
 export type ListApplicationsData = {
     body?: never;
     path?: never;
@@ -1580,6 +1617,27 @@ export type GenerateKeyResponses = {
 };
 
 export type GenerateKeyResponse = GenerateKeyResponses[keyof GenerateKeyResponses];
+
+export type GenerateKeysBatchData = {
+    body: GenerateKeysBatchRequest;
+    path: {
+        /**
+         * Application ID
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/applications/{application_id}/keys/batch';
+};
+
+export type GenerateKeysBatchResponses = {
+    /**
+     * Batch of application keys generated
+     */
+    201: Array<GeneratedKeyResponse>;
+};
+
+export type GenerateKeysBatchResponse = GenerateKeysBatchResponses[keyof GenerateKeysBatchResponses];
 
 export type ListLicensesByApplicationData = {
     body?: never;
@@ -3453,6 +3511,27 @@ export type ListActivationsByLicenseResponses = {
 };
 
 export type ListActivationsByLicenseResponse = ListActivationsByLicenseResponses[keyof ListActivationsByLicenseResponses];
+
+export type ReactivateLicenseData = {
+    body?: never;
+    path: {
+        /**
+         * License ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/licenses/{id}/reactivate';
+};
+
+export type ReactivateLicenseResponses = {
+    /**
+     * License reactivated
+     */
+    200: License;
+};
+
+export type ReactivateLicenseResponse = ReactivateLicenseResponses[keyof ReactivateLicenseResponses];
 
 export type RenewLicenseData = {
     body: RenewLicenseRequest;

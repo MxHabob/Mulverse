@@ -480,9 +480,13 @@
 	"dashboard_generate_key": "إنشاء المفتاح",
 	"dashboard_generating_key": "جارٍ إنشاء المفتاح",
 	"dashboard_key_created": "تم إنشاء المفتاح",
+	"dashboard_keys_created": "تم إنشاء {count} مفاتيح",
 	"dashboard_key_created_once": "انسخ المفتاح الآن؛ لن تتمكن من عرضه مرة أخرى.",
 	"dashboard_copy_key": "نسخ المفتاح",
+	"dashboard_copy_all_keys": "نسخ كل المفاتيح",
+	"dashboard_download_excel_template": "تحميل قالب Excel",
 	"dashboard_key_copied": "تم نسخ المفتاح.",
+	"dashboard_key_quantity": "الكمية (عدد المفاتيح)",
 	"dashboard_key_type": "نوع المفتاح",
 	"dashboard_redeemable_key": "قابل للاسترداد",
 	"dashboard_customer_bound_key": "مرتبط بعميل",
@@ -706,5 +710,11 @@
 	"dashboard_revoke_service_key": "إلغاء المفتاح",
 	"dashboard_attach_application": "ربط تطبيق",
 	"dashboard_service_key_created": "تم إصدار مفتاح الخدمة. انسخه الآن فلن يظهر مرة أخرى.",
-	"dashboard_service_key_revoked": "تم إلغاء مفتاح الخدمة."
+	"dashboard_service_key_revoked": "تم إلغاء مفتاح الخدمة.",
+	"dashboard_editions": "النسخ",
+	"dashboard_license_reactivate": "إعادة تفعيل",
+	"dashboard_license_reactivate_help": "استعادة هذا الترخيص المعلق إلى الحالة النشطة.",
+	"dashboard_license_reactivated": "تمت إعادة تفعيل الترخيص.",
+	"dashboard_deactivate_activation": "إلغاء التفعيل",
+	"dashboard_activation_deactivated": "تم إلغاء تفعيل الجهاز."
 }

@@ -9,6 +9,41 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/admin/activations/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "activations"
+        ],
+        "operationId": "deactivate_activation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Activation ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Activation deactivated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Activation"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Activation not found"
+          }
+        }
+      }
+    },
     "/api/v1/admin/applications": {
       "get": {
         "tags": [
@@ -427,6 +462,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GeneratedKeyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/applications/{application_id}/keys/batch": {
+      "post": {
+        "tags": [
+          "keys"
+        ],
+        "operationId": "generate_keys_batch",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "description": "Application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateKeysBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Batch of application keys generated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GeneratedKeyResponse"
+                  }
                 }
               }
             }
@@ -3539,6 +3619,38 @@
                   "items": {
                     "$ref": "#/components/schemas/Activation"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/licenses/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "licenses"
+        ],
+        "operationId": "reactivate_license",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "License ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "License reactivated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/License"
                 }
               }
             }
@@ -8042,6 +8154,54 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "validity_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "GenerateKeysBatchRequest": {
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "properties": {
+          "edition_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "issued_to_customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "license_validity_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "plan_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           },
           "validity_days": {
             "type": [

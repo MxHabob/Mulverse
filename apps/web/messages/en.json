@@ -480,9 +480,13 @@
 	"dashboard_generate_key": "Generate key",
 	"dashboard_generating_key": "Generating key",
 	"dashboard_key_created": "Key created",
+	"dashboard_keys_created": "{count} keys created",
 	"dashboard_key_created_once": "Copy this key now. It cannot be viewed again.",
 	"dashboard_copy_key": "Copy key",
+	"dashboard_copy_all_keys": "Copy all keys",
+	"dashboard_download_excel_template": "Download Excel template",
 	"dashboard_key_copied": "Key copied to clipboard.",
+	"dashboard_key_quantity": "Quantity (batch size)",
 	"dashboard_key_type": "Key type",
 	"dashboard_redeemable_key": "Redeemable",
 	"dashboard_customer_bound_key": "Customer-bound",
@@ -706,5 +710,11 @@
 	"dashboard_revoke_service_key": "Revoke Key",
 	"dashboard_attach_application": "Attach Application",
 	"dashboard_service_key_created": "Service key issued. Copy it now — it will not be shown again.",
-	"dashboard_service_key_revoked": "Service key revoked."
+	"dashboard_service_key_revoked": "Service key revoked.",
+	"dashboard_editions": "Editions",
+	"dashboard_license_reactivate": "Reactivate",
+	"dashboard_license_reactivate_help": "Restore this suspended license back to active status.",
+	"dashboard_license_reactivated": "License reactivated.",
+	"dashboard_deactivate_activation": "Deactivate",
+	"dashboard_activation_deactivated": "Device activation deactivated."
 }

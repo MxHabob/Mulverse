@@ -156,6 +156,10 @@ pub fn build_router(state: AppState) -> Router {
             get(application_keys::list_keys_by_application).post(application_keys::generate_key),
         )
         .route(
+            "/applications/{application_id}/keys/batch",
+            post(application_keys::generate_keys_batch),
+        )
+        .route(
             "/applications/{application_id}/channels",
             get(releases::list_channels).post(releases::create_channel),
         )
@@ -292,10 +296,15 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/licenses/{id}/revoke", post(licenses::revoke_license))
         .route("/licenses/{id}/suspend", post(licenses::suspend_license))
+        .route("/licenses/{id}/reactivate", post(licenses::reactivate_license))
         .route("/licenses/{id}/renew", post(licenses::renew_license))
         .route(
             "/licenses/{id}/activations",
             get(activations::list_activations_by_license),
+        )
+        .route(
+            "/activations/{id}/deactivate",
+            post(activations::deactivate_activation),
         )
         // Releases
         .route("/releases/{id}", get(releases::get_release))
@@ -315,7 +324,11 @@ pub fn build_router(state: AppState) -> Router {
             "/audit/applications/{application_id}",
             get(audit::list_application_audit),
         )
-        .route("/audit/customers/{customer_id}", get(audit::list_org_audit));
+        .route("/audit/customers/{customer_id}", get(audit::list_org_audit))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::http::middleware::auth::require_admin_auth,
+        ));
 
     let orbis_routes = Router::new()
         .route("/connection", get(orbis::connection))

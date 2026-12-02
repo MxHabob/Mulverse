@@ -5,15 +5,6 @@
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardContent, CardTitle } from '@mulverse/ui/components/ui/card';
   import {
-    Dialog,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-  } from '@mulverse/ui/components/ui/dialog';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import {
     Select,
     SelectContent,
     SelectItem,
@@ -21,6 +12,7 @@
   } from '@mulverse/ui/components/ui/select';
   import { getContext } from 'svelte';
   import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
+  import AttachApplicationDialog from '#lib/features/integrations/attach-application-dialog.svelte';
   import { m } from '#lib/paraglide/messages.js';
   import {
     applicationsQueryOptions,
@@ -48,9 +40,6 @@
   let copiedKey = $state(false);
 
   let attachOpen = $state(false);
-  let attachAppId = $state('');
-  let attachEnv = $state('production');
-  let attachError = $state('');
 
   $effect(() => {
     if (!selectedCustomerId && customers.length > 0) {
@@ -121,22 +110,15 @@
     }
   }
 
-  async function attachApp(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (!selectedCustomerId || !attachAppId) return;
-    attachError = '';
-    try {
-      const created = await attachMutation.mutateAsync({
-        customerId: selectedCustomerId,
-        applicationId: attachAppId,
-        environment: attachEnv.trim() || undefined,
-      });
-      selectedAppCustomerId = created.id;
-      attachOpen = false;
-      dashboard.notify(m.dashboard_resource_created({ resource: m.dashboard_application() }), 'success');
-    } catch (err) {
-      attachError = err instanceof Error ? err.message : m.dashboard_action_failed();
-    }
+  async function attachApp(applicationId: string, environment?: string): Promise<void> {
+    if (!selectedCustomerId) return;
+    const created = await attachMutation.mutateAsync({
+      customerId: selectedCustomerId,
+      applicationId,
+      environment,
+    });
+    selectedAppCustomerId = created.id;
+    dashboard.notify(m.dashboard_resource_created({ resource: m.dashboard_application() }), 'success');
   }
 
   async function copyRawKey(): Promise<void> {
@@ -304,40 +286,9 @@
   </Card>
 {/if}
 
-<Dialog bind:open={attachOpen}>
-  <DialogContent class="max-w-[400px]">
-    <DialogHeader>
-      <DialogTitle>{m.dashboard_attach_application()}</DialogTitle>
-    </DialogHeader>
-    <form class="space-y-4" onsubmit={attachApp}>
-      <div class="space-y-1.5">
-        <Label>{m.dashboard_application()}</Label>
-        <Select type="single" bind:value={attachAppId} items={appItems}>
-          <SelectTrigger class="w-full">
-            {appItems.find((a) => a.value === attachAppId)?.label ?? m.dashboard_select_application()}
-          </SelectTrigger>
-          <SelectContent>
-            {#each appItems as item (item.value)}
-              <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
-            {/each}
-          </SelectContent>
-        </Select>
-      </div>
-      <div class="space-y-1.5">
-        <Label for="attach-env">{m.dashboard_environment()}</Label>
-        <Input id="attach-env" bind:value={attachEnv} placeholder="production" />
-      </div>
-      {#if attachError}
-        <p class="m-0 text-xs text-destructive" role="alert">{attachError}</p>
-      {/if}
-      <DialogFooter>
-        <Button type="button" variant="outline" size="sm" onclick={() => (attachOpen = false)}>
-          {m.dashboard_cancel()}
-        </Button>
-        <Button type="submit" size="sm" loading={attachMutation.isPending}>
-          {m.dashboard_attach_application()}
-        </Button>
-      </DialogFooter>
-    </form>
-  </DialogContent>
-</Dialog>
+<AttachApplicationDialog
+  bind:open={attachOpen}
+  applications={appItems}
+  pending={attachMutation.isPending}
+  onAttach={attachApp}
+/>

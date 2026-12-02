@@ -7,23 +7,28 @@ import {
   createChannel,
   createCustomer,
   createCustomerRole,
+  createEndpoint,
+  createEdition,
   createEntitlement,
   createLimit,
   createLicense,
   createPlan,
   createRelease,
   createUser,
+  deactivateActivation,
   deleteApplication,
   deleteCompanyDepartment,
   deleteCompanyEmployee,
   deleteCompanyRole,
   deleteCustomer,
+  deleteEdition,
   deleteEntitlement,
   deleteLimit,
   deletePlan,
   deleteUser,
   deleteRole,
   generateKey,
+  generateKeysBatch,
   getApplicationDashboard,
   getActivePublicKey,
   getCompanyDepartmentResources,
@@ -35,6 +40,8 @@ import {
   listApiKeys,
   listCompanyRoles,
   listOrgApplications,
+  listEndpoints,
+  listDeployments,
   listEntitlements,
   listEditions,
   listChannels,
@@ -54,6 +61,7 @@ import {
   listLicensesByApplication,
   listLimits,
   listPlans,
+  reactivateLicense,
   revokeApiKey,
   revokeKey,
   revokeLicense,
@@ -80,6 +88,8 @@ import {
   updateCurrentUser,
   updateCustomer,
   updateDeployment,
+  updateEndpoint,
+  updateEdition,
   updateKey,
   updateLicense,
   updatePlan,
@@ -100,6 +110,7 @@ import {
   type LimitDefinition,
   type ReleaseChannel,
   type AuditEvent,
+  type DeploymentEndpoint,
   type Department,
   type DepartmentResources,
   type Employee,
@@ -121,6 +132,7 @@ import {
   type CreateRoleRequest,
   type UpdateRoleRequest,
   type GenerateKeyRequest,
+  type GenerateKeysBatchRequest,
   type GeneratedKeyResponse,
   type RevokeKeyRequest,
   type RevokeLicenseRequest,
@@ -128,6 +140,8 @@ import {
   type UpdateApplicationKeyRequest,
   type CreateDepartmentRequest,
   type CreateCompanyRoleRequest,
+  type CreateDeploymentEndpointRequest,
+  type CreateEditionRequest,
   type CreateEntitlementRequest,
   type CreateLimitRequest,
   type CreateChannelRequest,
@@ -139,7 +153,9 @@ import {
   type UpdateApplicationRequest,
   type UpdateDepartmentRequest,
   type UpdateDepartmentResourcesRequest,
+  type UpdateDeploymentEndpointRequest,
   type UpdateDeploymentRequest,
+  type UpdateEditionRequest,
   type UpdateEmployeeRequest,
   type UpdateLicenseRequest,
   type UpdatePlanRequest,
@@ -156,6 +172,7 @@ export type DashboardResource =
   | 'departments'
   | 'employees'
   | 'plans'
+  | 'editions'
   | 'entitlements'
   | 'limits'
   | 'licenses'
@@ -302,6 +319,12 @@ async function fetchResource(
         limits_count: plan.limits.length,
       })));
     }
+    case 'editions':
+      if (!applicationId || instanceId) return [];
+      return records(await unwrap<ApplicationEdition[]>(
+        listEditions({ path: { application_id: applicationId } }),
+        'Could not load editions.',
+      ));
     case 'entitlements':
       if (!applicationId || instanceId) return [];
       return records(await unwrap<EntitlementDefinition[]>(
@@ -689,6 +712,16 @@ async function generateApplicationKeyRecord(
   );
 }
 
+async function generateApplicationKeysBatchRecord(
+  applicationId: string,
+  input: GenerateKeysBatchRequest,
+): Promise<GeneratedKeyResponse[]> {
+  return unwrap(
+    generateKeysBatch({ path: { application_id: applicationId }, body: input }),
+    'Could not generate application keys.',
+  );
+}
+
 async function updateApplicationKeyRecord(
   id: string,
   input: UpdateApplicationKeyRequest,
@@ -716,6 +749,17 @@ export function generateApplicationKeyMutationOptions(
   return {
     mutationFn: (input: GenerateKeyRequest) =>
       generateApplicationKeyRecord(applicationId, input),
+    onSuccess: () => invalidateApplicationKeys(queryClient, applicationId),
+  };
+}
+
+export function generateApplicationKeysBatchMutationOptions(
+  queryClient: QueryClient,
+  applicationId: string,
+) {
+  return {
+    mutationFn: (input: GenerateKeysBatchRequest) =>
+      generateApplicationKeysBatchRecord(applicationId, input),
     onSuccess: () => invalidateApplicationKeys(queryClient, applicationId),
   };
 }
@@ -897,7 +941,7 @@ async function updateTrialStatusRecord(
 }
 
 async function deleteDashboardRecord(
-  resource: 'applications' | 'customers' | 'plans' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees',
+  resource: 'applications' | 'customers' | 'plans' | 'editions' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees',
   id: string,
   applicationId: string,
 ): Promise<void> {
@@ -917,6 +961,10 @@ async function deleteDashboardRecord(
   if (resource === 'plans') {
     const response = await deletePlan({ path: { id } });
     if (response.error) throw new Error(extractErrorMessage(response.error, 'Could not delete plan.'));
+    return;
+  }
+  if (resource === 'editions') {
+    await expectSuccess(deleteEdition({ path: { id } }), 'Could not delete edition.');
     return;
   }
   if (resource === 'entitlements') {
@@ -1273,7 +1321,7 @@ export function updateApplicationMutationOptions(queryClient: QueryClient) {
 
 export function deleteResourceMutationOptions(
   queryClient: QueryClient,
-  resource: 'applications' | 'customers' | 'plans' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees',
+  resource: 'applications' | 'customers' | 'plans' | 'editions' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees',
   applicationId: string,
 ) {
   return {
@@ -1501,6 +1549,78 @@ export function revokeServiceApiKeyMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: (id: string) =>
       expectSuccess(revokeApiKey({ path: { id } }), 'Could not revoke service API key.'),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function reactivateLicenseMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      unwrap<License>(reactivateLicense({ path: { id } }), 'Could not reactivate license.'),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function deactivateActivationMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      unwrap<Activation>(deactivateActivation({ path: { id } }), 'Could not deactivate device.'),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function deploymentEndpointsQueryOptions(deploymentId: string) {
+  return queryOptions({
+    queryKey: ['dashboard', 'deployments', deploymentId, 'endpoints'] as const,
+    queryFn: () =>
+      unwrap<DeploymentEndpoint[]>(
+        listEndpoints({ path: { id: deploymentId } }),
+        'Could not load deployment endpoints.',
+      ),
+    enabled: Boolean(deploymentId),
+  });
+}
+
+export function createDeploymentEndpointMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ deploymentId, input }: { deploymentId: string; input: CreateDeploymentEndpointRequest }) =>
+      unwrap<DeploymentEndpoint>(
+        createEndpoint({ path: { id: deploymentId }, body: input }),
+        'Could not create deployment endpoint.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateDeploymentEndpointMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateDeploymentEndpointRequest }) =>
+      unwrap<DeploymentEndpoint>(
+        updateEndpoint({ path: { id }, body: input }),
+        'Could not update deployment endpoint.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function createEditionMutationOptions(queryClient: QueryClient, applicationId: string) {
+  return {
+    mutationFn: (input: CreateEditionRequest) =>
+      unwrap<ApplicationEdition>(
+        createEdition({ path: { application_id: applicationId }, body: input }),
+        'Could not create edition.',
+      ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateEditionMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateEditionRequest }) =>
+      unwrap<ApplicationEdition>(
+        updateEdition({ path: { id }, body: input }),
+        'Could not update edition.',
+      ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }

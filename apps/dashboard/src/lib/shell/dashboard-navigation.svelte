@@ -1,6 +1,15 @@
 <script lang="ts">
-  import { ArrowLeft, Languages, LogOut, Moon, Plus, RefreshCw, Search, Sun } from '@lucide/svelte';
+  import { goto } from '$app/navigation';
+  import { ArrowLeft, ChevronsUpDown, Languages, LogOut, Moon, Plus, RefreshCw, Search, Settings, Sun } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
+  import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+  } from '@mulverse/ui/components/ui/dropdown-menu';
   import { Input } from '@mulverse/ui/components/ui/input';
   import { Link } from '@mulverse/ui/components/ui/link';
   import {
@@ -97,6 +106,7 @@
     return [
       { href: base, label: m.dashboard_overview(), resource: 'app-overview' },
       { href: `${base}/customers`, label: m.dashboard_customers(), resource: 'customers' },
+      { href: `${appPath}/editions`, label: m.dashboard_editions(), resource: 'editions' },
       { href: `${appPath}/plans`, label: m.dashboard_plans(), resource: 'plans' },
       { href: `${appPath}/entitlements`, label: m.dashboard_plan_entitlements(), resource: 'entitlements' },
       { href: `${appPath}/limits`, label: m.dashboard_plan_limits(), resource: 'limits' },
@@ -131,7 +141,7 @@
   }
 </script>
 
-<aside class="sticky top-0 flex h-screen w-[236px] shrink-0 flex-col justify-between gap-4 border-e border-border/60 bg-background px-3 py-5 max-[900px]:hidden">
+<aside class="sticky top-0 flex h-screen w-[244px] shrink-0 flex-col justify-between gap-3 border-e border-border/60 bg-background px-3 py-4 max-[900px]:hidden">
   <div class="flex min-h-0 flex-1 flex-col gap-4">
     <div class="flex items-center justify-between gap-2 px-2">
       <Link href="/" class="flex items-center gap-2.5 text-sm font-semibold text-foreground no-underline hover:no-underline">
@@ -158,7 +168,7 @@
     {/if}
 
     {#if !applicationId}
-      <nav class="flex flex-1 flex-col gap-5 overflow-y-auto" aria-label={m.dashboard_workspace()}>
+      <nav class="flex flex-1 flex-col gap-5 overflow-y-auto scrollbar-none" aria-label={m.dashboard_workspace()}>
         {#each workspaceGroups as group (group.label)}
           <div class="flex flex-col gap-0.5">
             <div class="px-2.5 pb-1 text-[11px] font-medium text-muted-foreground">{group.label}</div>
@@ -220,7 +230,7 @@
         {/if}
       </div>
 
-      <nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto" aria-label={applicationName}>
+      <nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto scrollbar-none" aria-label={applicationName}>
         {#each applicationItems as item (item.href)}
           {@const active = isApplicationItemActive(item.resource)}
           <Link
@@ -235,31 +245,52 @@
     {/if}
   </div>
 
-  <!-- Sidebar User & Utility Footer -->
-  <div class="flex flex-col gap-2 border-t border-border/60 pt-3">
-    <div class="flex items-center justify-between gap-1 px-1">
-      <Link href="/settings" class="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-xs font-medium text-foreground no-underline hover:bg-muted/50 hover:no-underline">
-        <span class="grid size-6 shrink-0 place-items-center rounded-full border border-border bg-muted text-[10px] font-semibold">
-          {userName.slice(0, 1).toUpperCase()}
+  <!-- Sidebar User Menu Footer -->
+  <div class="border-t border-border/60 pt-2.5">
+    <DropdownMenu>
+      <DropdownMenuTrigger class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-start text-xs font-medium text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span class="flex min-w-0 items-center gap-2.5">
+          <span class="grid size-7 shrink-0 place-items-center rounded-full border border-border bg-primary/10 text-[11px] font-semibold text-primary">
+            {userName.slice(0, 1).toUpperCase()}
+          </span>
+          <span class="truncate font-medium">{userName}</span>
         </span>
-        <span class="truncate">{userName}</span>
-      </Link>
-      <Button variant="ghost" size="icon-xs" aria-label={m.dashboard_sign_out()} title={m.dashboard_sign_out()} onclick={onLogout}>
-        <LogOut size={14} />
-      </Button>
-    </div>
-    <div class="flex items-center justify-between gap-1 px-1">
-      <Button variant="ghost" size="icon-xs" aria-label={m.dashboard_sync_platform_data()} title={m.dashboard_sync_platform_data()} loading={syncing} onclick={onSync}>
-        <RefreshCw size={13} />
-      </Button>
-      <Button variant="ghost" size="icon-xs" aria-label={darkTheme ? m.dashboard_switch_to_light() : m.dashboard_switch_to_dark()} onclick={onTheme}>
-        {#if darkTheme}<Sun size={13} />{:else}<Moon size={13} />{/if}
-      </Button>
-      <Button variant="ghost" size="sm" class="h-6 px-2 text-[10px] font-semibold" onclick={onLocale}>
-        <Languages size={12} />
-        {locale === 'en' ? 'AR' : 'EN'}
-      </Button>
-    </div>
+        <ChevronsUpDown size={14} class="shrink-0 text-muted-foreground" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" class="w-56">
+        <DropdownMenuLabel class="flex items-center gap-2.5 px-2 py-2">
+          <span class="grid size-7 shrink-0 place-items-center rounded-full border border-border bg-primary/10 text-[11px] font-semibold text-primary">
+            {userName.slice(0, 1).toUpperCase()}
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="m-0 truncate text-xs font-semibold text-foreground">{userName}</p>
+            <p class="m-0 truncate text-[11px] font-normal text-muted-foreground">{m.dashboard_workspace()}</p>
+          </div>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void goto('/settings')}>
+          <Settings size={14} />
+          <span>{m.dashboard_settings()}</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onTheme}>
+          {#if darkTheme}<Sun size={14} />{:else}<Moon size={14} />{/if}
+          <span>{darkTheme ? m.dashboard_switch_to_light() : m.dashboard_switch_to_dark()}</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onLocale}>
+          <Languages size={14} />
+          <span>{locale === 'en' ? 'العربية (AR)' : 'English (EN)'}</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={syncing} onSelect={onSync}>
+          <RefreshCw size={14} class={syncing ? 'animate-spin' : ''} />
+          <span>{m.dashboard_sync_platform_data()}</span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={onLogout}>
+          <LogOut size={14} />
+          <span>{m.dashboard_sign_out()}</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   </div>
 </aside>
 
@@ -270,19 +301,40 @@
       <span class="grid size-6 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground">M</span>
       <span>Mulverse</span>
     </Link>
-    <div class="flex items-center gap-1">
+    <div class="flex items-center gap-2">
       {#if showCreate}
         <Button size="sm" onclick={onCreate}><Plus size={14} />{m.dashboard_create()}</Button>
       {/if}
-      <Button variant="ghost" size="icon-xs" onclick={onTheme}>
-        {#if darkTheme}<Sun size={14} />{:else}<Moon size={14} />{/if}
-      </Button>
-      <Button variant="ghost" size="sm" class="px-2 text-[10px] font-semibold" onclick={onLocale}>
-        {locale === 'en' ? 'AR' : 'EN'}
-      </Button>
-      <Button variant="ghost" size="icon-xs" aria-label={m.dashboard_sign_out()} onclick={onLogout}>
-        <LogOut size={14} />
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger class="grid size-8 place-items-center rounded-full border border-border bg-primary/10 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={userName}>
+          {userName.slice(0, 1).toUpperCase()}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" class="w-56">
+          <DropdownMenuLabel class="px-2 py-1.5 text-xs font-semibold">{userName}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => void goto('/settings')}>
+            <Settings size={14} />
+            <span>{m.dashboard_settings()}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onTheme}>
+            {#if darkTheme}<Sun size={14} />{:else}<Moon size={14} />{/if}
+            <span>{darkTheme ? m.dashboard_switch_to_light() : m.dashboard_switch_to_dark()}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onLocale}>
+            <Languages size={14} />
+            <span>{locale === 'en' ? 'العربية (AR)' : 'English (EN)'}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={syncing} onSelect={onSync}>
+            <RefreshCw size={14} class={syncing ? 'animate-spin' : ''} />
+            <span>{m.dashboard_sync_platform_data()}</span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={onLogout}>
+            <LogOut size={14} />
+            <span>{m.dashboard_sign_out()}</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   </div>
   <nav class="scrollbar-hidden flex h-10 items-stretch gap-4 overflow-x-auto px-4" aria-label={m.dashboard_workspace()}>

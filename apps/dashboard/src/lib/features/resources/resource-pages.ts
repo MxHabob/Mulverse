@@ -28,6 +28,18 @@ export const applicationResourcePages = {
       { key: 'status', label: 'Status', status: true },
     ],
   },
+  editions: {
+    resource: 'editions',
+    title: 'Editions',
+    description: 'Product editions available for this application.',
+    columns: [
+      { key: 'name', label: 'Name' },
+      { key: 'stable_key', label: 'Identifier' },
+      { key: 'description', label: 'Description' },
+      { key: 'status', label: 'Status', status: true },
+      { key: 'created_at', label: 'Created', date: true },
+    ],
+  },
   plans: {
     resource: 'plans',
     title: 'Plans',

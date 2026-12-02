@@ -1,8 +1,9 @@
 <script lang="ts">
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { CircleAlert, Copy, Download, KeyRound, Plus, RefreshCw, X } from '@lucide/svelte';
+  import { CircleAlert, Download, KeyRound, Plus, RefreshCw } from '@lucide/svelte';
+  import type { GeneratedKeyResponse } from '@mulverse/sdk';
   import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardTitle } from '@mulverse/ui/components/ui/card';
+  import { Card, CardTitle } from '@mulverse/ui/components/ui/card';
   import { SvelteGrid, type GridActionEvent, type GridColumnDef } from '@mulverse/svelte-grid';
   import { getContext } from 'svelte';
   import { m } from '#lib/paraglide/messages.js';
@@ -14,6 +15,7 @@
     applicationKeyOptionsQueryOptions,
     applicationKeysQueryOptions,
     generateApplicationKeyMutationOptions,
+    generateApplicationKeysBatchMutationOptions,
     resourceQueryOptions,
     revokeApplicationKeyMutationOptions,
     updateApplicationKeyMutationOptions,
@@ -21,6 +23,7 @@
   } from '#lib/queries.js';
   import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
   import ApplicationKeySheet from '#lib/features/application-keys/application-key-sheet.svelte';
+  import GeneratedKeysDialog from '#lib/features/application-keys/generated-keys-dialog.svelte';
   import RevokeApplicationKeyDialog from '#lib/features/application-keys/revoke-application-key-dialog.svelte';
 
   type Props = {
@@ -45,6 +48,9 @@
   }));
   const generateMutation = createMutation(() =>
     generateApplicationKeyMutationOptions(queryClient, applicationId),
+  );
+  const generateBatchMutation = createMutation(() =>
+    generateApplicationKeysBatchMutationOptions(queryClient, applicationId),
   );
   const updateMutation = createMutation(() =>
     updateApplicationKeyMutationOptions(queryClient, applicationId),
@@ -133,7 +139,8 @@
     edition_id: plan.edition_id,
   })));
   let initialFormValues = $state<Partial<ApplicationKeyFormValues>>({});
-  let generatedKey = $state('');
+  let generatedKeys = $state<GeneratedKeyResponse[]>([]);
+  let generatedDialogOpen = $state(false);
   let revokeTarget = $state<DashboardRecord | null>(null);
   let revokeDialogOpen = $state(false);
 
@@ -203,7 +210,8 @@
 
   async function submitKey(values: ApplicationKeyFormValues): Promise<void> {
     if (values.mode === 'create') {
-      const result = await generateMutation.mutateAsync({
+      const quantity = values.quantity ?? 1;
+      const baseInput = {
         edition_id: values.edition_id || undefined,
         plan_id: values.plan_id || undefined,
         issued_to_customer_id: values.key_type === 'customer_bound'
@@ -211,8 +219,17 @@
           : undefined,
         validity_days: values.validity_days,
         license_validity_days: values.license_validity_days,
-      });
-      generatedKey = result.raw_key;
+      };
+      if (quantity > 1) {
+        generatedKeys = await generateBatchMutation.mutateAsync({
+          ...baseInput,
+          quantity,
+        });
+      } else {
+        const result = await generateMutation.mutateAsync(baseInput);
+        generatedKeys = [result];
+      }
+      generatedDialogOpen = true;
       return;
     }
 
@@ -246,13 +263,9 @@
     revokeTarget = null;
   }
 
-  async function copyKey(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(generatedKey);
-      dashboard.notify(m.dashboard_key_copied(), 'success');
-    } catch (reason) {
-      dashboard.notify(reason instanceof Error ? reason.message : m.dashboard_copy_key(), 'error');
-    }
+  function closeGeneratedDialog(): void {
+    generatedDialogOpen = false;
+    generatedKeys = [];
   }
 
   async function refresh(): Promise<void> {
@@ -295,20 +308,13 @@
   </div>
 </section>
 
-{#if generatedKey}
-  <Card class="mb-4 gap-3 border-primary/30 bg-primary/5 p-4">
-    <CardContent class="flex flex-wrap items-center gap-3 p-0">
-      <KeyRound class="shrink-0 text-primary" size={18} />
-      <div class="min-w-0 flex-1">
-        <CardTitle class="text-sm">{m.dashboard_key_created()}</CardTitle>
-        <p class="mt-1 mb-0 text-xs text-muted-foreground">{m.dashboard_key_created_once()}</p>
-        <code class="mt-2 block break-all rounded border border-border bg-background px-3 py-2 font-mono text-sm">{generatedKey}</code>
-      </div>
-      <Button variant="outline" size="sm" onclick={copyKey}><Copy size={14} />{m.dashboard_copy_key()}</Button>
-      <Button variant="ghost" size="icon" aria-label={m.dashboard_close_dialog()} onclick={() => (generatedKey = '')}><X size={15} /></Button>
-    </CardContent>
-  </Card>
-{/if}
+<GeneratedKeysDialog
+  bind:open={generatedDialogOpen}
+  keys={generatedKeys}
+  locale={dashboard.state.locale.current}
+  onNotify={dashboard.notify}
+  onClose={closeGeneratedDialog}
+/>
 
 <ApplicationKeySheet
   bind:open={showForm}

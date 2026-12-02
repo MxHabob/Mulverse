@@ -340,11 +340,9 @@ impl UserService {
         self.user_repo.revoke_session(session_id).await
     }
 
-    pub async fn login_or_register_oauth_user(
+    pub async fn login_oauth_user(
         &self,
         email: &str,
-        first_name: &str,
-        last_name: &str,
         avatar_url: Option<String>,
         challenge_secret: &str,
         device_info: Option<String>,
@@ -352,43 +350,13 @@ impl UserService {
         user_agent: Option<String>,
     ) -> Result<LoginResponse> {
         let normalized_email = email.trim().to_lowercase();
-        let existing = self.user_repo.find_by_email(&normalized_email).await?;
-        let mut user = match existing {
-            Some(u) => u,
-            None => {
-                let now = Utc::now();
-                let new_user = User {
-                    id: Uuid::new_v4(),
-                    email: normalized_email,
-                    password_hash: None,
-                    first_name: first_name.trim().to_string(),
-                    last_name: last_name.trim().to_string(),
-                    display_name: Some(format!("{} {}", first_name.trim(), last_name.trim()).trim().to_string()),
-                    avatar_url: avatar_url.clone(),
-                    phone_number: None,
-                    status: UserStatus::Active,
-                    email_verified: true,
-                    mfa_enabled: false,
-                    mfa_secret: None,
-                    locale: "en".to_string(),
-                    timezone: "UTC".to_string(),
-                    last_login_at: None,
-                    last_login_ip: None,
-                    created_at: now,
-                    updated_at: now,
-                };
-                self.user_repo.create(&new_user).await?;
-                let audit = AuditEvent::new(
-                    "USER_CREATED_OAUTH",
-                    "User",
-                    new_user.id.to_string(),
-                    "CREATE",
-                )
-                .with_details(format!("Created user via Google OAuth {}", new_user.email));
-                let _ = self.audit_repo.create(&audit).await;
-                new_user
-            }
-        };
+        let mut user = self
+            .user_repo
+            .find_by_email(&normalized_email)
+            .await?
+            .ok_or_else(|| {
+                AppError::forbidden("No platform account exists for this email. Contact your administrator.")
+            })?;
 
         if user.status != UserStatus::Active {
             return Err(AppError::forbidden("User account is not active"));
@@ -436,6 +404,10 @@ impl UserService {
             .find_by_id(session.user_id)
             .await?
             .ok_or_else(|| AppError::unauthorized("User not found"))?;
+
+        if user.status != UserStatus::Active {
+            return Err(AppError::forbidden("User account is not active"));
+        }
 
         let _ = self.user_repo.update_session_activity(session.id).await;
 

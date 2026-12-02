@@ -397,9 +397,7 @@ struct GoogleTokenResponse {
 #[derive(Debug, Deserialize)]
 struct GoogleUserInfo {
     email: String,
-    given_name: Option<String>,
-    family_name: Option<String>,
-    name: Option<String>,
+    email_verified: Option<bool>,
     picture: Option<String>,
 }
 
@@ -471,18 +469,14 @@ pub async fn google_oauth_callback(
         .await
         .map_err(|e| AppError::internal(format!("Invalid Google userinfo response: {e}")))?;
 
-    let first_name = info
-        .given_name
-        .or_else(|| info.name.as_deref().and_then(|n| n.split_whitespace().next().map(str::to_string)))
-        .unwrap_or_else(|| "User".to_string());
-    let last_name = info.family_name.unwrap_or_default();
+    if info.email_verified != Some(true) {
+        return Err(AppError::unauthorized("Google account email is not verified"));
+    }
 
     let resp = state
         .user_service
-        .login_or_register_oauth_user(
+        .login_oauth_user(
             &info.email,
-            &first_name,
-            &last_name,
             info.picture,
             &state.auth_challenge_secret,
             req.device_info,

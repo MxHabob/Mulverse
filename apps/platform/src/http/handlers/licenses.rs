@@ -113,6 +113,26 @@ pub async fn suspend_license(
 
 #[utoipa::path(
     post,
+    path = "/api/v1/admin/licenses/{id}/reactivate",
+    operation_id = "reactivate_license",
+    tag = "licenses",
+    params(
+        ("id" = Uuid, Path, description = "License ID")
+    ),
+    responses(
+        (status = 200, description = "License reactivated", body = License)
+    )
+)]
+pub async fn reactivate_license(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    let license = state.license_service.reactivate_license(id).await?;
+    Ok(Json(license))
+}
+
+#[utoipa::path(
+    post,
     path = "/api/v1/admin/licenses/{id}/renew",
     tag = "licenses",
     params(

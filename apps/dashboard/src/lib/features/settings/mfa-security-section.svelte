@@ -1,22 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Copy, Check, ShieldCheck } from '@lucide/svelte';
+  import { ShieldCheck } from '@lucide/svelte';
   import type { MulverseAuth } from '@mulverse/auth';
   import type { MfaSetupResponse, User, UserSession } from '@mulverse/sdk';
   import { Badge } from '@mulverse/ui/components/ui/badge';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-  } from '@mulverse/ui/components/ui/dialog';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { generateQrSvgPath } from '#lib/shared/qr-code.js';
+  import MfaDisableDialog from '#lib/features/settings/mfa-disable-dialog.svelte';
+  import MfaSetupDialog from '#lib/features/settings/mfa-setup-dialog.svelte';
 
   type Props = {
     auth: MulverseAuth;
@@ -29,14 +20,9 @@
   let setupData = $state<MfaSetupResponse | null>(null);
   let setupDialogOpen = $state(false);
   let disableDialogOpen = $state(false);
-  let code = $state('');
-  let copiedSecret = $state(false);
   let mfaPending = $state(false);
-  let dialogError = $state('');
   let sessions = $state<UserSession[]>([]);
   let sessionsLoading = $state(true);
-
-  const qrSvg = $derived(setupData ? generateQrSvgPath(setupData.otpauth_uri) : null);
 
   async function loadSessions(): Promise<void> {
     sessionsLoading = true;
@@ -55,11 +41,8 @@
 
   async function beginMfaSetup(): Promise<void> {
     mfaPending = true;
-    dialogError = '';
     try {
       setupData = await auth.setupMfa();
-      code = '';
-      copiedSecret = false;
       setupDialogOpen = true;
     } catch (err) {
       onNotify?.(err instanceof Error ? err.message : 'Could not start 2FA setup.', 'error');
@@ -68,48 +51,15 @@
     }
   }
 
-  async function copySecret(): Promise<void> {
-    if (!setupData) return;
-    try {
-      await navigator.clipboard.writeText(setupData.secret);
-      copiedSecret = true;
-      setTimeout(() => (copiedSecret = false), 2000);
-    } catch {
-      onNotify?.('Could not copy secret.', 'error');
-    }
+  async function confirmMfaEnable(verificationCode: string): Promise<void> {
+    await auth.verifyMfaSetup(verificationCode);
+    setupData = null;
+    onNotify?.('Two-factor authentication enabled.', 'success');
   }
 
-  async function confirmMfaEnable(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    dialogError = '';
-    mfaPending = true;
-    try {
-      await auth.verifyMfaSetup(code);
-      setupDialogOpen = false;
-      setupData = null;
-      code = '';
-      onNotify?.('Two-factor authentication enabled.', 'success');
-    } catch (err) {
-      dialogError = err instanceof Error ? err.message : 'Invalid verification code.';
-    } finally {
-      mfaPending = false;
-    }
-  }
-
-  async function handleDisableMfa(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    dialogError = '';
-    mfaPending = true;
-    try {
-      await auth.disableMfa(code);
-      disableDialogOpen = false;
-      code = '';
-      onNotify?.('Two-factor authentication disabled.', 'success');
-    } catch (err) {
-      dialogError = err instanceof Error ? err.message : 'Invalid verification code.';
-    } finally {
-      mfaPending = false;
-    }
+  async function handleDisableMfa(verificationCode: string): Promise<void> {
+    await auth.disableMfa(verificationCode);
+    onNotify?.('Two-factor authentication disabled.', 'success');
   }
 
   async function handleRevokeSession(id: string): Promise<void> {
@@ -184,108 +134,14 @@
   </CardContent>
 </Card>
 
-<Dialog bind:open={setupDialogOpen}>
-  <DialogContent class="max-w-[400px]">
-    <DialogHeader>
-      <DialogTitle>Set up two-factor authentication</DialogTitle>
-      <DialogDescription>
-        Scan this QR code with your authenticator app (Google Authenticator, Authy, 1Password), then enter the 6-digit code below.
-      </DialogDescription>
-    </DialogHeader>
+<MfaSetupDialog
+  bind:open={setupDialogOpen}
+  {setupData}
+  onVerify={confirmMfaEnable}
+  {onNotify}
+  onClose={() => {
+    setupData = null;
+  }}
+/>
 
-    {#if setupData && qrSvg}
-      <form class="space-y-4" onsubmit={confirmMfaEnable}>
-        <div class="flex justify-center">
-          <div class="rounded-xl border border-border bg-white p-3">
-            <svg
-              width="176"
-              height="176"
-              viewBox={`0 0 ${qrSvg.size} ${qrSvg.size}`}
-              shape-rendering="crispEdges"
-              aria-label="2FA QR Code"
-            >
-              <rect width={qrSvg.size} height={qrSvg.size} fill="#ffffff" />
-              <path d={qrSvg.path} fill="#000000" />
-            </svg>
-          </div>
-        </div>
-
-        <div class="space-y-1.5">
-          <Label class="text-[11px] text-muted-foreground">Or enter this key manually</Label>
-          <div class="flex items-center gap-2">
-            <code class="flex-1 truncate rounded-md border border-border bg-muted/50 px-2.5 py-1.5 font-mono text-xs select-all">
-              {setupData.secret}
-            </code>
-            <Button type="button" variant="outline" size="icon-sm" aria-label="Copy secret" onclick={copySecret}>
-              {#if copiedSecret}<Check size={14} />{:else}<Copy size={14} />{/if}
-            </Button>
-          </div>
-        </div>
-
-        <div class="space-y-1.5">
-          <Label for="verify-mfa-code" class="text-xs font-medium">6-digit verification code</Label>
-          <Input
-            id="verify-mfa-code"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            maxlength={6}
-            placeholder="000000"
-            class="h-10 text-center font-mono text-base tracking-[0.25em]"
-            bind:value={code}
-            required
-          />
-        </div>
-
-        {#if dialogError}
-          <p class="m-0 text-xs text-destructive" role="alert">{dialogError}</p>
-        {/if}
-
-        <DialogFooter>
-          <Button type="button" variant="outline" size="sm" onclick={() => setupDialogOpen = false}>
-            Cancel
-          </Button>
-          <Button type="submit" size="sm" loading={mfaPending}>
-            Enable 2FA
-          </Button>
-        </DialogFooter>
-      </form>
-    {/if}
-  </DialogContent>
-</Dialog>
-
-<Dialog bind:open={disableDialogOpen}>
-  <DialogContent class="max-w-[380px]">
-    <DialogHeader>
-      <DialogTitle>Disable two-factor authentication</DialogTitle>
-      <DialogDescription>
-        Enter the current 6-digit code from your authenticator app to confirm disabling 2FA.
-      </DialogDescription>
-    </DialogHeader>
-    <form class="space-y-4" onsubmit={handleDisableMfa}>
-      <div class="space-y-1.5">
-        <Label for="disable-mfa-code" class="text-xs font-medium">Authentication code</Label>
-        <Input
-          id="disable-mfa-code"
-          inputmode="numeric"
-          autocomplete="one-time-code"
-          maxlength={6}
-          placeholder="000000"
-          class="h-10 text-center font-mono text-base tracking-[0.25em]"
-          bind:value={code}
-          required
-        />
-      </div>
-      {#if dialogError}
-        <p class="m-0 text-xs text-destructive" role="alert">{dialogError}</p>
-      {/if}
-      <DialogFooter>
-        <Button type="button" variant="outline" size="sm" onclick={() => disableDialogOpen = false}>
-          Cancel
-        </Button>
-        <Button type="submit" variant="destructive" size="sm" loading={mfaPending}>
-          Disable 2FA
-        </Button>
-      </DialogFooter>
-    </form>
-  </DialogContent>
-</Dialog>
+<MfaDisableDialog bind:open={disableDialogOpen} onDisable={handleDisableMfa} />

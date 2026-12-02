@@ -35,6 +35,7 @@ const workspaceRoutes: Record<string, DashboardResource> = {
 
 const applicationRoutes: Record<string, DashboardResource> = {
   customers: 'customers',
+  editions: 'editions',
   plans: 'plans',
   entitlements: 'entitlements',
   limits: 'limits',
@@ -65,6 +66,7 @@ export function resolveDashboardTitle(pageResource: PageResource, appName: strin
   const titles: Record<Exclude<PageResource, 'app-overview'>, () => string> = {
     applications: m.dashboard_applications_title,
     customers: m.dashboard_customers,
+    editions: m.dashboard_editions,
     departments: m.dashboard_departments,
     employees: m.dashboard_employees,
     plans: m.dashboard_plans,

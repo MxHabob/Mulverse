@@ -56,16 +56,14 @@ impl CustomerService {
         if name.is_empty() {
             return Err(AppError::validation("Customer name cannot be empty"));
         }
-        let slug = req.slug.trim().to_lowercase();
+        let mut slug = req.slug.trim().to_lowercase();
         if slug.is_empty() {
             return Err(AppError::validation("Customer slug cannot be empty"));
         }
 
-        if let Some(existing) = self.org_repo.find_by_slug(&slug).await? {
-            return Err(AppError::conflict(format!(
-                "Customer with slug '{slug}' already exists (ID: {})",
-                existing.id
-            )));
+        if self.org_repo.find_by_slug(&slug).await?.is_some() {
+            let suffix = &Uuid::new_v4().to_string()[..6];
+            slug = format!("{slug}-{suffix}");
         }
 
         let now = Utc::now();

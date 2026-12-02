@@ -24,6 +24,16 @@ pub struct GenerateKeyRequest {
     pub license_validity_days: Option<i64>,
 }
 
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct GenerateKeysBatchRequest {
+    pub edition_id: Option<Uuid>,
+    pub plan_id: Option<Uuid>,
+    pub issued_to_customer_id: Option<Uuid>,
+    pub validity_days: Option<i64>,
+    pub license_validity_days: Option<i64>,
+    pub quantity: u32,
+}
+
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct GeneratedKeyResponse {
     pub application_key: ApplicationKeyView,
@@ -258,6 +268,30 @@ impl ApplicationKeyService {
             application_key: ApplicationKeyView::from(application_key),
             raw_key,
         })
+    }
+
+    pub async fn generate_keys_batch(
+        &self,
+        application_id: Uuid,
+        req: GenerateKeysBatchRequest,
+    ) -> Result<Vec<GeneratedKeyResponse>> {
+        if req.quantity == 0 || req.quantity > 500 {
+            return Err(AppError::validation(
+                "Batch key quantity must be between 1 and 500",
+            ));
+        }
+        let mut results = Vec::with_capacity(req.quantity as usize);
+        for _ in 0..req.quantity {
+            let single = GenerateKeyRequest {
+                edition_id: req.edition_id,
+                plan_id: req.plan_id,
+                issued_to_customer_id: req.issued_to_customer_id,
+                validity_days: req.validity_days,
+                license_validity_days: req.license_validity_days,
+            };
+            results.push(self.generate_key(application_id, single).await?);
+        }
+        Ok(results)
     }
 
     pub async fn claim_key(

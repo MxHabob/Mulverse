@@ -12,6 +12,7 @@
     deploymentsQueryOptions,
     updateDeploymentMutationOptions,
   } from '#lib/queries.js';
+  import DeploymentEndpointsSheet from '#lib/features/deployments/deployment-endpoints-sheet.svelte';
 
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
   const queryClient = useQueryClient();
@@ -78,6 +79,7 @@
       sortable: false,
       meta: {
         items: [
+          { id: 'endpoints', icon: 'Globe', label: m.dashboard_endpoints(), variant: 'ghost' as const },
           { id: 'activate', icon: 'CheckCircle2', label: m.dashboard_active(), variant: 'ghost' as const },
           { id: 'suspend', icon: 'Ban', label: m.dashboard_suspended(), variant: 'destructive' as const },
         ],
@@ -102,9 +104,17 @@
         : '',
   );
 
+  let endpointsTarget = $state<{ id: string; name: string } | null>(null);
+  let endpointsOpen = $state(false);
+
   async function handleAction(event: GridActionEvent): Promise<void> {
     const id = String(event.row.id ?? '');
     if (!id) return;
+    if (event.actionId === 'endpoints') {
+      endpointsTarget = { id, name: String(event.row.name ?? id) };
+      endpointsOpen = true;
+      return;
+    }
     const nextStatus = event.actionId === 'suspend' ? 'suspended' : 'active';
     try {
       await updateDeploymentMutation.mutateAsync({ id, input: { status: nextStatus } });
@@ -166,4 +176,17 @@
       onaction={handleAction}
     />
   </div>
+{/if}
+
+{#if endpointsTarget}
+  <DeploymentEndpointsSheet
+    bind:open={endpointsOpen}
+    deploymentId={endpointsTarget.id}
+    deploymentName={endpointsTarget.name}
+    onNotify={dashboard.notify}
+    onClose={() => {
+      endpointsOpen = false;
+      endpointsTarget = null;
+    }}
+  />
 {/if}
