@@ -73,7 +73,7 @@ export function createSoundSystem(options: SoundOptions = {}) {
 		const oscillator = context.createOscillator();
 		const gain = context.createGain();
 		const startAt = context.currentTime;
-		const peak = volume * 0.30 * (profile.gain ?? 1);
+		const peak = volume * 0.35 * (profile.gain ?? 1);
 
 		oscillator.type = profile.waveform;
 		oscillator.frequency.setValueAtTime(profile.frequency, startAt);
