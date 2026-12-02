@@ -200,31 +200,31 @@ onMount(() => {
 		<section
 			class="footer-newsletter footer-reveal-item"
 			style="--reveal-delay: 145ms"
-			aria-labelledby="store-footer-updates-title"
+			aria-labelledby="footer-newsletter-title"
 		>
-			<h2 id="store-footer-updates-title">
+			<h2 id="footer-newsletter-title">
 				{m.store_footer_updates_title({}, { locale })}
 			</h2>
 			<form
 				class="newsletter-form"
-				aria-labelledby="store-footer-updates-title"
+				aria-labelledby="footer-newsletter-title"
 				onsubmit={submitUpdates}
 			>
 				<Input
-					class="store-newsletter-input"
-					id="store-footer-updates-email"
+					class="newsletter-input"
+					id="footer-newsletter-email"
 					name="email"
 					type="email"
 					dir="ltr"
 					autocomplete="email"
 					placeholder={m.store_footer_updates_placeholder({}, { locale })}
 					aria-label={m.store_footer_updates_email_aria({}, { locale })}
-					aria-describedby="store-footer-updates-status"
+					aria-describedby="footer-newsletter-status"
 					required
 					oninput={clearUpdatesStatus}
 				/>
 				<Button
-					class="store-newsletter-submit"
+					class="newsletter-submit"
 					variant="ghost"
 					size="icon"
 					type="submit"
@@ -236,7 +236,7 @@ onMount(() => {
 				</Button>
 			</form>
 			<p
-				id="store-footer-updates-status"
+				id="footer-newsletter-status"
 				class="newsletter-status"
 				role="status"
 				aria-live="polite"
@@ -480,12 +480,12 @@ onMount(() => {
 	}
 
 	.footer-newsletter h2 {
-		max-width: 14ch;
+		max-width: 12ch;
 		margin: 0;
 		font-size: var(--text-heading);
 		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-heading);
-		line-height: var(--leading-heading);
+		line-height: 1.15;
 	}
 
 	.newsletter-form {
@@ -506,8 +506,9 @@ onMount(() => {
 		box-shadow: 0 0 0 2px var(--ring);
 	}
 
-	.newsletter-form :global(.store-newsletter-input) {
+	.newsletter-form :global(.newsletter-input) {
 		width: 100%;
+		height: auto;
 		min-width: 0;
 		border: 0;
 		border-radius: 0;
@@ -521,20 +522,20 @@ onMount(() => {
 		text-align: start;
 	}
 
-	:global(html[dir="rtl"]) .newsletter-form :global(.store-newsletter-input) {
+	:global(html[dir="rtl"]) .newsletter-form :global(.newsletter-input) {
 		text-align: end;
 	}
 
-	.newsletter-form :global(.store-newsletter-input:focus-visible) {
+	.newsletter-form :global(.newsletter-input:focus-visible) {
 		box-shadow: none;
 	}
 
-	.newsletter-form :global(.store-newsletter-input::placeholder) {
+	.newsletter-form :global(.newsletter-input::placeholder) {
 		color: var(--muted-foreground);
 		opacity: 0.65;
 	}
 
-	.newsletter-form :global(.store-newsletter-submit) {
+	.newsletter-form :global(.newsletter-submit) {
 		display: grid;
 		width: clamp(2.5rem, 3vw, 3rem);
 		height: auto;
@@ -552,12 +553,12 @@ onMount(() => {
 			transform var(--duration-normal) var(--ease-standard);
 	}
 
-	.newsletter-form :global(.store-newsletter-submit:hover) {
+	.newsletter-form :global(.newsletter-submit:hover) {
 		background: color-mix(in srgb, var(--foreground) 8%, transparent);
 		transform: translateX(calc(var(--inline-direction) * 0.15em));
 	}
 
-	.newsletter-form :global(.store-newsletter-submit svg) {
+	.newsletter-form :global(.newsletter-submit svg) {
 		width: 1.4em;
 		height: 1.4em;
 		flex: 0 0 auto;
@@ -570,7 +571,7 @@ onMount(() => {
 	}
 
 	.newsletter-status {
-		margin: calc(var(--layout-column-gap) * -0.75) 0 0;
+		margin: calc(var(--layout-column-gap) * -1.5) 0 0;
 		color: var(--muted-foreground);
 		font-size: var(--text-body);
 		line-height: var(--leading-copy);
@@ -749,20 +750,21 @@ onMount(() => {
 		}
 
 		.footer-newsletter h2 {
-			max-width: 15ch;
+			max-width: 13ch;
 			font-size: var(--text-heading);
 		}
 
 		.newsletter-form {
 			min-height: 3.75rem;
 			padding-inline: 1rem;
+			border-radius: var(--radius);
 		}
 
-		.newsletter-form :global(.store-newsletter-input) {
-			font-size: var(--text-body);
+		.newsletter-form :global(.newsletter-input) {
+			font-size: var(--text-lead);
 		}
 
-		.newsletter-form :global(.store-newsletter-submit) {
+		.newsletter-form :global(.newsletter-submit) {
 			width: 2.5rem;
 		}
 

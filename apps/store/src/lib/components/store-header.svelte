@@ -287,8 +287,8 @@ onMount(() => {
 		</Link>
 	</nav>
 
-	<!-- End Utility Controls (EN / AR + W ○ / B ○ matching Mulverse original) -->
-	<div class="flex shrink-0 items-center gap-[clamp(14px,1.4vw,22px)] max-[640px]:gap-3">
+	<!-- End Utility Controls (Clear Mulverse-native Language + Eclipse Theme Switchers) -->
+	<div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
 		<LocaleSwitcher />
 		<ThemeSwitcher />
 	</div>

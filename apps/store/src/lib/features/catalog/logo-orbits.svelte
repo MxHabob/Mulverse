@@ -128,29 +128,26 @@ function handleLeave(): void {
 	class={`relative bg-transparent [contain:layout_style] ${
 		collapsed
 			? "pointer-events-none h-0 overflow-hidden py-0 opacity-0 [content-visibility:hidden]"
-			: "py-4 sm:py-5"
+			: "pb-5 pt-2 sm:pb-6 sm:pt-3"
 	}`}
 	aria-label={m.store_orbits_label({}, { locale })}
 >
-	<!-- Live Interactive Readout Bar (Desktop/Tablet) -->
-	<div class="store-container mb-3 hidden h-6 items-center justify-between text-xs sm:flex">
-		<div class="flex items-center gap-2 text-muted-foreground">
-			<span class="size-1.5 rounded-full bg-primary/80" aria-hidden="true"></span>
-			{#if previewApp}
-				<span class="font-semibold text-foreground" dir="auto">
-					{getText(previewApp.name, locale)}
+	{#if previewApp}
+		<div
+			class="pointer-events-none absolute -top-2 left-1/2 z-20 hidden -translate-x-1/2 -translate-y-full items-center gap-2 rounded-full bg-[var(--store-surface-elevated)]/95 px-3 py-1 text-xs backdrop-blur-sm sm:inline-flex"
+			aria-live="polite"
+		>
+			<span class="font-semibold text-foreground" dir="auto">
+				{getText(previewApp.name, locale)}
+			</span>
+			{#if previewPrice}
+				<span class="text-muted-foreground/60">·</span>
+				<span class="store-nums text-muted-foreground">
+					{m.store_starts_from({}, { locale })} {previewPrice}
 				</span>
-				{#if previewPrice}
-					<span class="text-muted-foreground/60">·</span>
-					<span class="store-nums text-muted-foreground">
-						{m.store_starts_from({}, { locale })} {previewPrice}
-					</span>
-				{/if}
-			{:else}
-				<span>{m.store_orbits_hint({}, { locale })}</span>
 			{/if}
 		</div>
-	</div>
+	{/if}
 
 	<div class="store-orbit-mask space-y-2.5 sm:space-y-3" dir="ltr">
 		<div class="store-orbit-row overflow-hidden py-1">

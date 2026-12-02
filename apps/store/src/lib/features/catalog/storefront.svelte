@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@mulverse/ui/components/ui/select";
-import { Check, Info } from "@mulverse/ui/icons";
+import { Info } from "@mulverse/ui/icons";
 import { getApp, getText, starterCatalog } from "@mulverse/catalog";
 import type { App } from "@mulverse/catalog";
 import type { Component } from "svelte";
@@ -313,10 +313,6 @@ function resetFilters(): void {
   selectedCategory = "";
   sortKey = "featured";
 }
-
-function formatIndexCount(count: number): string {
-  return String(count).padStart(2, "0");
-}
 </script>
 
 <svelte:head>
@@ -332,66 +328,25 @@ function formatIndexCount(count: number): string {
 	<StoreHeader onBrandClick={resetFilters} />
 
 	<main id="main-content" class="flex-1">
-		<!-- Editorial Access Universe Hero -->
-		<section class="store-container pb-7 pt-[calc(var(--store-header-height)+1.75rem)] sm:pb-10 sm:pt-[calc(var(--store-header-height)+2.5rem)] lg:pb-12 lg:pt-[calc(var(--store-header-height)+3rem)]">
-			<div class="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-10">
-				<div class="space-y-4 lg:col-span-7">
-					<div class="flex flex-wrap items-center gap-2.5">
-						<span
-							class="inline-flex items-center gap-2 rounded-full bg-[var(--store-surface-elevated)] px-3 py-1 text-xs font-medium text-foreground/90"
-						>
-							<span class="size-1.5 rounded-full bg-primary" aria-hidden="true"></span>
-							<span>{m.store_hero_eyebrow({}, { locale })}</span>
-						</span>
-						<span
-							class="store-nums inline-flex items-center rounded-full bg-[var(--store-surface-subtle)] px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
-						>
-							{m.store_results_found({ count: formatIndexCount(apps.length) }, { locale })}
-						</span>
-					</div>
+		<!-- Minimalist Centered Editorial Hero with Subtle Geometric Square Grid -->
+		<section class="store-hero-stage pb-8 pt-[calc(var(--store-header-height)+3.25rem)] sm:pb-11 sm:pt-[calc(var(--store-header-height)+4.5rem)] lg:pb-14 lg:pt-[calc(var(--store-header-height)+5.5rem)]">
+			<div class="store-container relative z-[1] flex flex-col items-center text-center">
+				<h1 class="text-[clamp(2.55rem,7.2vw,5.4rem)] font-medium leading-[1.06] tracking-[var(--tracking-display)] text-foreground rtl:tracking-normal">
+					<span class="block">{m.store_heading_line_one({}, { locale })}</span>
+					<span class="block font-bold">
+						{m.store_heading_line_two({}, { locale })}<span class="text-primary">.</span>
+					</span>
+				</h1>
 
-					<h1 class="text-[clamp(2.25rem,6.4vw,4.5rem)] font-medium leading-[1.06] tracking-[var(--tracking-heading)] text-foreground rtl:tracking-normal">
-						<span class="block">{m.store_heading_line_one({}, { locale })}</span>
-						<span class="block font-bold">
-							{m.store_heading_line_two({}, { locale })}<span class="text-primary">.</span>
-						</span>
-					</h1>
+				<div class="mt-8 w-full sm:mt-10">
+					<TypewriterSearch
+						bind:value={query}
+						{locale}
+						suggestions={typewriterSuggestions}
+						paused={sheetOpen}
+						onSubmitQuery={submitSearch}
+					/>
 				</div>
-
-				<div class="space-y-4 lg:col-span-5 lg:pb-1.5">
-					<p class="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
-						{m.store_hero_lead({}, { locale })}
-					</p>
-
-					<ul class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-foreground/85">
-						<li class="inline-flex items-center gap-1.5">
-							<Check class="size-3.5 text-[var(--store-verified)]" aria-hidden="true" />
-							<span>{m.store_trust_clarity({}, { locale })}</span>
-						</li>
-						<li class="inline-flex items-center gap-1.5">
-							<Check class="size-3.5 text-[var(--store-verified)]" aria-hidden="true" />
-							<span>{m.store_trust_compare({}, { locale })}</span>
-						</li>
-						<li class="inline-flex items-center gap-1.5">
-							<Check class="size-3.5 text-primary" aria-hidden="true" />
-							<span class="store-nums">
-								{m.store_trust_curated({ count: apps.length, realms: categories.length }, { locale })}
-							</span>
-						</li>
-					</ul>
-				</div>
-			</div>
-
-			<div class="mt-7 sm:mt-9">
-				<TypewriterSearch
-					bind:value={query}
-					{locale}
-					suggestions={typewriterSuggestions}
-					{quickPicks}
-					paused={sheetOpen}
-					onPickApp={openApp}
-					onSubmitQuery={submitSearch}
-				/>
 			</div>
 		</section>
 
