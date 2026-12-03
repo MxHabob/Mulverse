@@ -4,28 +4,21 @@ export const appInfo: AppInfo = {
   id: "duolingo",
   slug: "duolingo",
   name: {
-    ar: "دولينجو",
-    en: "Duolingo",
+    "ar": "Duolingo",
+    "en": "Duolingo"
   },
   description: {
-    ar: "تعلم لغات بتمارين قصيرة وتجربة مشجعة.",
-    en: "Language learning with short, engaging lessons.",
+    "ar": "تعلّم اللغات يوميًا بلا إعلانات مع مزايا Super وMax.",
+    "en": "Ad-free daily language learning with Super and Max features."
   },
   categoryId: "learning",
   status: "active",
   brand: {
-    monogram: "D",
-    background: "#101828",
-    foreground: "#58CC02",
+    "monogram": "DL",
+    "background": "#163308",
+    "foreground": "#58CC02"
   },
-  details: {
-    format: "markdown",
-    content: {
-      ar: "### دولينجو\nتعلم لغات بتمارين قصيرة وتجربة مشجعة.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
-      en: "### Duolingo\nLanguage learning with short, engaging lessons.\n\nA globally recognized service available for subscription.",
-    },
-  },
-  searchTerms: ["Duolingo", "دولينجو", "duolingo"],
-  featured: true,
-  order: 61,
+  searchTerms: ["duolingo","دولينجو","لغات","تعلّم"],
+  featured: false,
+  order: 57,
 };

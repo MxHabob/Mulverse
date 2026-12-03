@@ -15,6 +15,7 @@
 		"i18n:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --emit-ts-declarations",
 		"check": "bun run i18n:compile && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "biome lint --diagnostic-level=error --no-errors-on-unmatched --files-ignore-unknown=true .",
+		"test": "bun test src/lib/order/order-flow.test.ts src/lib/server/store-mode.test.ts",
 		"typecheck": "bun run check"
 	},
 	"dependencies": {

@@ -2,7 +2,6 @@ import {
   getCompareAtSavingsPercent,
   getText,
   isOfferOrderable,
-  starterCatalog,
 } from "@mulverse/catalog";
 import type {
   App,
@@ -10,10 +9,12 @@ import type {
   Price,
   Subscription,
   Text,
+  Warranty,
 } from "@mulverse/catalog";
 import type { StoreLocale } from "#lib/i18n.js";
 
 export type StoreSortKey = "featured" | "price-asc" | "name";
+export type StoreTypeFilter = "all" | "subscriptions" | "api";
 
 export type AppCatalogMetrics = {
   startingOffer: Subscription | undefined;
@@ -24,6 +25,7 @@ export type AppCatalogMetrics = {
   creditMin: Price | undefined;
   creditMax: Price | undefined;
   hasBulkDiscounts: boolean;
+  bestWarranty: Warranty | undefined;
   accentColor: string;
 };
 
@@ -44,15 +46,17 @@ export function normalizeQuery(value: string): string {
     .trim();
 }
 
-const categoryMap = new Map<string, Category>(
-  starterCatalog.categories.map((category) => [category.id, category]),
-);
+const searchCache = new WeakMap<App, string>();
+const metricsCache = new WeakMap<
+  App,
+  { preview?: AppCatalogMetrics; commercial?: AppCatalogMetrics }
+>();
 
-const searchIndex = new Map<string, string>();
-const metricsCache = new Map<string, AppCatalogMetrics>();
-
-function buildSearchHaystack(app: App): string {
-  const category = categoryMap.get(app.categoryId);
+function buildSearchHaystack(
+  app: App,
+  categoryMap?: ReadonlyMap<string, Category>,
+): string {
+  const category = categoryMap?.get(app.categoryId);
   const values = [
     app.slug,
     ...(app.aliases ?? []),
@@ -100,9 +104,19 @@ function isVeryDarkHex(hex: string): boolean {
   return luminance < 0.14;
 }
 
-function computeAppMetrics(app: App): AppCatalogMetrics {
-  const orderableOffers = app.subscriptions.filter((offer) =>
-    isOfferOrderable(app, offer),
+function computeAppMetrics(
+  app: App,
+  options: {
+    categories?: readonly Category[];
+    includeSampleOffers?: boolean;
+  } = {},
+): AppCatalogMetrics {
+  const includeSample = options.includeSampleOffers ?? false;
+  const orderableOffers = app.subscriptions.filter(
+    (offer) =>
+      isOfferOrderable(app, offer) &&
+      (offer.dataOrigin === "confirmed" ||
+        (includeSample && offer.dataOrigin === "sample")),
   );
 
   let startingOffer: Subscription | undefined;
@@ -121,12 +135,28 @@ function computeAppMetrics(app: App): AppCatalogMetrics {
   let creditMin: Price | undefined;
   let creditMax: Price | undefined;
   let hasBulkDiscounts = false;
+  let bestWarranty: Warranty | undefined;
 
   for (const offer of orderableOffers) {
+    if (offer.dataOrigin !== "confirmed") continue;
     const percent = getCompareAtSavingsPercent(offer);
     if (percent > maxSavingsPercent) maxSavingsPercent = percent;
     if (offer.bulkDiscounts && offer.bulkDiscounts.length > 0) {
       hasBulkDiscounts = true;
+    }
+  }
+
+  for (const offer of app.subscriptions) {
+    if (offer.status === "unavailable") continue;
+    if (
+      offer.dataOrigin === "confirmed" &&
+      offer.status === "active" &&
+      offer.warranty &&
+      offer.warranty.kind !== "none"
+    ) {
+      if (!bestWarranty || offer.warranty.kind === "full") {
+        bestWarranty = offer.warranty;
+      }
     }
     if (offer.creditValue) {
       if (!creditMin || offer.creditValue.amount < creditMin.amount) {
@@ -138,7 +168,7 @@ function computeAppMetrics(app: App): AppCatalogMetrics {
     }
   }
 
-  const category = categoryMap.get(app.categoryId);
+  const category = options.categories?.find((c) => c.id === app.categoryId);
   const categoryAccent = category?.accent ?? "#4f6ef7";
   const accentColor =
     app.brand.foreground && !isVeryDarkHex(app.brand.foreground)
@@ -154,39 +184,83 @@ function computeAppMetrics(app: App): AppCatalogMetrics {
     creditMin,
     creditMax,
     hasBulkDiscounts,
+    bestWarranty,
     accentColor,
   };
 }
 
-for (const app of starterCatalog.apps) {
-  searchIndex.set(app.id, buildSearchHaystack(app));
-  metricsCache.set(app.id, computeAppMetrics(app));
+export function getAppMetrics(
+  app: App,
+  options: {
+    categories?: readonly Category[];
+    includeSampleOffers?: boolean;
+  } = {},
+): AppCatalogMetrics {
+  const modeKey = options.includeSampleOffers ? "preview" : "commercial";
+  let bucket = metricsCache.get(app);
+  if (!bucket) {
+    bucket = {};
+    metricsCache.set(app, bucket);
+  }
+  const cached = bucket[modeKey];
+  if (cached) return cached;
+  const computed = computeAppMetrics(app, options);
+  bucket[modeKey] = computed;
+  return computed;
 }
 
-export function getAppMetrics(app: App): AppCatalogMetrics {
-  return metricsCache.get(app.id) ?? computeAppMetrics(app);
+export function findStoreApp(
+  apps: readonly App[],
+  slugOrId: string,
+): App | undefined {
+  const needle = slugOrId.trim().toLowerCase();
+  if (!needle) return undefined;
+  return apps.find(
+    (app) =>
+      app.slug.toLowerCase() === needle ||
+      app.id.toLowerCase() === needle ||
+      app.aliases?.some((alias) => alias.toLowerCase() === needle),
+  );
 }
 
 export function filterAndSortStoreApps(
   apps: readonly App[],
   options: {
+    categories?: readonly Category[];
     categoryId?: string;
+    typeFilter?: StoreTypeFilter;
     query?: string;
     sort?: StoreSortKey;
     locale: StoreLocale;
+    includeSampleOffers?: boolean;
   },
 ): App[] {
+  const categoryMap = options.categories
+    ? new Map(options.categories.map((category) => [category.id, category]))
+    : undefined;
   const terms = normalizeQuery(options.query ?? "")
     .split(/\s+/)
     .filter(Boolean);
 
   const filtered = apps.filter((app) => {
     if (app.status === "draft") return false;
+    if (options.typeFilter && options.typeFilter !== "all") {
+      const isApi = getAppMetrics(app, {
+        categories: options.categories,
+        includeSampleOffers: options.includeSampleOffers,
+      }).isApiCategory;
+      if (options.typeFilter === "api" && !isApi) return false;
+      if (options.typeFilter === "subscriptions" && isApi) return false;
+    }
     if (options.categoryId && app.categoryId !== options.categoryId) {
       return false;
     }
     if (!terms.length) return true;
-    const haystack = searchIndex.get(app.id) ?? buildSearchHaystack(app);
+    let haystack = searchCache.get(app);
+    if (!haystack) {
+      haystack = buildSearchHaystack(app, categoryMap);
+      searchCache.set(app, haystack);
+    }
     return terms.every((term) => haystack.includes(term));
   });
 
@@ -194,11 +268,15 @@ export function filterAndSortStoreApps(
   return filtered.toSorted((left, right) => {
     if (sortKey === "price-asc") {
       const leftPrice =
-        getAppMetrics(left).startingOffer?.price?.amount ??
-        Number.POSITIVE_INFINITY;
+        getAppMetrics(left, {
+          categories: options.categories,
+          includeSampleOffers: options.includeSampleOffers,
+        }).startingOffer?.price?.amount ?? Number.POSITIVE_INFINITY;
       const rightPrice =
-        getAppMetrics(right).startingOffer?.price?.amount ??
-        Number.POSITIVE_INFINITY;
+        getAppMetrics(right, {
+          categories: options.categories,
+          includeSampleOffers: options.includeSampleOffers,
+        }).startingOffer?.price?.amount ?? Number.POSITIVE_INFINITY;
       if (leftPrice !== rightPrice) return leftPrice - rightPrice;
     } else if (sortKey === "name") {
       const nameDiff = getText(left.name, options.locale).localeCompare(
@@ -222,58 +300,58 @@ export function getCategoryCounts(apps: readonly App[]): Map<string, number> {
 
 const curatedOrbitSlugsRow1 = [
   "chatgpt",
-  "codex-astra-api",
+  "api-gpt",
   "claude",
+  "gemini",
+  "grok",
+  "elevenlabs",
+  "deepseek-api",
+  "qwen-api",
+  "cursor",
   "spotify",
   "figma",
   "youtube",
   "notion",
   "netflix",
   "canva",
-  "gemini",
-  "github-copilot",
   "adobe",
+  "capcut",
   "nordvpn",
   "perplexity",
-  "disney-plus",
-  "anthropic-api",
-  "hugging-face",
-  "prime-video",
-  "apple-tv",
-  "soundcloud",
-  "blender",
-  "trello",
-  "asana",
-  "udemy",
-  "bitwarden",
+  "discord",
+  "telegram",
+  "microsoft-365",
+  "windows",
+  "veo3",
+  "suno",
 ] as const;
 
 const curatedOrbitSlugsRow2 = [
-  "midjourney",
-  "apple-music",
+  "lovable",
+  "manus",
+  "kimi",
+  "kling",
+  "runway",
+  "heygen",
+  "minimax",
+  "n8n",
+  "replit",
+  "railway",
+  "gamma",
+  "freepik",
+  "autodesk",
+  "dreamina",
   "duolingo",
-  "microsoft-365",
-  "slack",
+  "quizlet",
+  "scribd",
   "proton",
-  "crunchyroll",
-  "google-one",
-  "1password",
-  "dropbox",
-  "coursera",
-  "elevenlabs",
-  "capcut",
-  "hulu",
-  "paramount-plus",
-  "tidal",
-  "deezer",
-  "sketch",
-  "google-keep",
-  "evernote",
-  "skillshare",
-  "khan-academy",
+  "surfshark",
   "expressvpn",
-  "dashlane",
-  "peacock",
+  "crunchyroll",
+  "zoom",
+  "linkedin",
+  "gmail",
+  "outlook",
 ] as const;
 
 export function getOrbitRows(apps: readonly App[]): {
@@ -297,8 +375,34 @@ export function getOrbitRows(apps: readonly App[]): {
 
 export const quickPickSlugs = [
   "chatgpt",
-  "codex-astra-api",
   "claude",
-  "youtube",
-  "spotify",
+  "gemini",
+  "cursor",
+  "api-gpt",
 ] as const;
+
+export const editorialMostUsedSlugs = [
+  "chatgpt",
+  "claude",
+  "gemini",
+  "cursor",
+  "api-gpt",
+  "canva",
+  "netflix",
+  "youtube",
+  "capcut",
+] as const;
+
+export function getEditorialMostUsedApps(apps: readonly App[]): App[] {
+  const bySlugOrAlias = new Map<string, App>();
+  for (const app of apps) {
+    bySlugOrAlias.set(app.slug, app);
+    for (const alias of app.aliases ?? []) {
+      bySlugOrAlias.set(alias, app);
+    }
+  }
+  const picked = editorialMostUsedSlugs
+    .map((slug) => bySlugOrAlias.get(slug))
+    .filter((entry): entry is App => entry !== undefined && entry.status !== "draft");
+  return picked.length ? picked : apps.filter((app) => app.status !== "draft").slice(0, 9);
+}

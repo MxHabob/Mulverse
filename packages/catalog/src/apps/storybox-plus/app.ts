@@ -4,28 +4,21 @@ export const appInfo: AppInfo = {
   id: "crunchyroll",
   slug: "crunchyroll",
   name: {
-    ar: "كرانشي رول",
-    en: "Crunchyroll",
+    "ar": "Crunchyroll",
+    "en": "Crunchyroll"
   },
   description: {
-    ar: "أحدث حلقات الأنمي والمسلسلات اليابانية.",
-    en: "Anime, Japanese series, and episode releases.",
+    "ar": "أكبر مكتبة أنمي مترجمة بجودة عالية فور صدورها.",
+    "en": "World's largest streaming library of simulcast anime."
   },
   categoryId: "entertainment",
   status: "active",
   brand: {
-    monogram: "C",
-    background: "#101828",
-    foreground: "#F47521",
+    "monogram": "CR",
+    "background": "#3b1e0a",
+    "foreground": "#FF5E00"
   },
-  details: {
-    format: "markdown",
-    content: {
-      ar: "### كرانشي رول\nأحدث حلقات الأنمي والمسلسلات اليابانية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
-      en: "### Crunchyroll\nAnime, Japanese series, and episode releases.\n\nA globally recognized service available for subscription.",
-    },
-  },
-  searchTerms: ["Crunchyroll", "كرانشي رول", "crunchyroll"],
-  featured: true,
-  order: 28,
+  searchTerms: ["crunchyroll","كرانشي رول","أنمي","ترفيه"],
+  featured: false,
+  order: 40,
 };

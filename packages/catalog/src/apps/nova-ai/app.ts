@@ -3,29 +3,23 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "gemini",
   slug: "gemini",
+  aliases: ["google-gemini"],
   name: {
-    ar: "جيميناي",
-    en: "Google Gemini",
+    "ar": "Gemini",
+    "en": "Gemini"
   },
   description: {
-    ar: "مساعد جوجل الذكي للكتابة والبحث والأفكار اليومية.",
-    en: "Gemini is Google’s AI assistant for writing, research, and everyday ideas.",
+    "ar": "منصة الذكاء الاصطناعي من Google للبحث والإنتاجية والوسائط المتعددة.",
+    "en": "Google's multimodal AI suite for research, writing, and productivity."
   },
   categoryId: "ai",
   status: "active",
   brand: {
-    monogram: "GG",
-    background: "#101828",
-    foreground: "#4285F4",
+    "monogram": "GM",
+    "background": "#14243e",
+    "foreground": "#4285F4"
   },
-  details: {
-    format: "markdown",
-    content: {
-      ar: "### جيميناي\nمساعد جوجل الذكي للكتابة والبحث والأفكار اليومية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
-      en: "### Google Gemini\nGemini is Google’s AI assistant for writing, research, and everyday ideas.\n\nA globally recognized service available for subscription.",
-    },
-  },
-  searchTerms: ["Google Gemini", "جيميناي", "gemini"],
+  searchTerms: ["gemini","google gemini","google ai","جيميني","جوجل"],
   featured: true,
-  order: 18,
+  order: 4,
 };

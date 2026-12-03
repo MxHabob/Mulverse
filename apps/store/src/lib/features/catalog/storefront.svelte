@@ -1,30 +1,17 @@
 <script lang="ts">
 import { afterNavigate, goto } from "$app/navigation";
 import { page } from "$app/state";
-import { Button } from "@mulverse/ui/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@mulverse/ui/components/ui/select";
-import { Info } from "@mulverse/ui/icons";
-import { getApp, getText, starterCatalog } from "@mulverse/catalog";
-import type { App } from "@mulverse/catalog";
+import type { App, Category } from "@mulverse/catalog";
 import type { Component } from "svelte";
 import { onMount } from "svelte";
-import CategoryDock from "#lib/features/catalog/category-dock.svelte";
+import {
+  findStoreApp,
+  getEditorialMostUsedApps,
+  getOrbitRows,
+} from "#lib/catalog-helpers.js";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
-import {
-  filterAndSortStoreApps,
-  getCategoryCounts,
-  getOrbitRows,
-  quickPickSlugs,
-  type StoreSortKey,
-} from "#lib/catalog-helpers.js";
-import AppCard from "#lib/features/catalog/app-card.svelte";
+import EditorialShowcase from "#lib/features/catalog/editorial-showcase.svelte";
 import LogoOrbits from "#lib/features/catalog/logo-orbits.svelte";
 import TypewriterSearch from "#lib/features/catalog/typewriter-search.svelte";
 import {
@@ -33,7 +20,6 @@ import {
   STORE_LOCALE_CHANGE_EVENT,
   type StoreLocale,
 } from "#lib/i18n.js";
-import { pulseMascot } from "#lib/mascot.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 
 type ModalOriginSnapshot = {
@@ -41,146 +27,98 @@ type ModalOriginSnapshot = {
   logoRect: { left: number; top: number; width: number; height: number } | null;
 };
 
-type DetailsSheetComponent = Component<{
-  app: App | undefined;
-  locale: StoreLocale;
-  open?: boolean;
-  originSnapshot?: ModalOriginSnapshot | null;
-  onRequestOffer: (app: App, subscriptionId: string, quantity: number) => void;
-}>;
+type DetailsSheetComponent = Component<
+  {
+    app: App | undefined;
+    categories?: readonly Category[];
+    isPreviewMode?: boolean;
+    locale: StoreLocale;
+    open?: boolean;
+    originSnapshot?: ModalOriginSnapshot | null;
+    onRequestOffer: (
+      app: App,
+      subscriptionId: string,
+      quantity: number,
+    ) => void;
+  },
+  Record<string, never>,
+  "open"
+>;
 
-const categories = [...starterCatalog.categories].sort(
-  (left, right) => left.order - right.order,
+const apps = $derived(
+  ((page.data.apps as readonly App[] | undefined) ?? []).filter(
+    (app) => app.status !== "draft",
+  ),
 );
-const categoryLookup = new Map(
-  categories.map((category) => [category.id, category]),
+const categories = $derived(
+  (page.data.categories as readonly Category[] | undefined) ?? [],
 );
-const apps = starterCatalog.apps;
-const categoryCounts = getCategoryCounts(apps);
-const orbitRows = getOrbitRows(apps);
-const quickPicks = quickPickSlugs
-  .map((slug) => getApp(slug))
-  .filter((entry): entry is App => entry !== undefined);
-const typewriterSuggestions = orbitRows.primary.slice(0, 8);
-const pageSize = 18;
-
-function resolveCanonicalSlug(slugOrAlias: string | null): string | null {
-  if (!slugOrAlias) return null;
-  return getApp(slugOrAlias)?.slug ?? null;
-}
-
-const initialSlug = resolveCanonicalSlug(page.url.searchParams.get("app"));
+const isPreviewMode = $derived(Boolean(page.data.isPreviewMode));
+const orbitRows = $derived(getOrbitRows(apps));
+const mostUsedApps = $derived(getEditorialMostUsedApps(apps));
+const typewriterSuggestions = $derived(
+  [
+    "chatgpt",
+    "claude",
+    "gemini",
+    "cursor",
+    "api-gpt",
+    "canva",
+    "netflix",
+    "youtube",
+    "capcut",
+  ]
+    .map((slug) => findStoreApp(apps, slug))
+    .filter((entry): entry is App => entry !== undefined),
+);
 
 let locale = $state<StoreLocale>(getStoreLocale());
-let query = $state("");
-let selectedCategory = $state("");
-let sortKey = $state<StoreSortKey>("featured");
-let renderedCount = $state(pageSize);
-let selectedSlug = $state(initialSlug);
-let sheetOpen = $state(initialSlug !== null);
+let heroQuery = $state("");
+let selectedSlug = $state<string | undefined>(undefined);
+let sheetOpen = $state(false);
 let originSnapshot = $state<ModalOriginSnapshot | null>(null);
-let DetailsSheet = $state.raw<DetailsSheetComponent | null>(null);
-let detailsSheetPromise: Promise<DetailsSheetComponent> | undefined;
-let previousFilterKey: string | undefined;
+let DetailsSheet = $state<DetailsSheetComponent | null>(null);
+let detailsSheetPromise: Promise<void> | null = null;
 
 const selectedApp = $derived(
-  selectedSlug ? getApp(selectedSlug) : undefined,
-);
-const isFiltering = $derived(Boolean(query.trim() || selectedCategory));
-const filteredApps = $derived(
-  filterAndSortStoreApps(apps, {
-    categoryId: selectedCategory || undefined,
-    query,
-    sort: sortKey,
-    locale,
-  }),
-);
-const visibleApps = $derived(filteredApps.slice(0, renderedCount));
-
-const sortItems = $derived([
-  { value: "featured", label: m.store_sort_featured({}, { locale }) },
-  { value: "price-asc", label: m.store_sort_price_asc({}, { locale }) },
-  { value: "name", label: m.store_sort_name({}, { locale }) },
-]);
-
-const sortLabel = $derived(
-  sortItems.find((item) => item.value === sortKey)?.label ??
-    m.store_sort_featured({}, { locale }),
+  selectedSlug ? findStoreApp(apps, selectedSlug) : undefined,
 );
 
 function ensureDetailsSheetLoaded(): void {
-  if (DetailsSheet) return;
-  if (!detailsSheetPromise) {
-    detailsSheetPromise = import(
-      "#lib/features/catalog/app-details-sheet.svelte"
-    ).then((module) => {
-      DetailsSheet = module.default;
-      return module.default;
-    });
-  }
-}
-
-$effect(() => {
-  if (sheetOpen) {
-    ensureDetailsSheetLoaded();
-  }
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent("mulverse:store-modal", { detail: sheetOpen }),
-    );
-  }
-});
-
-$effect(() => {
-  const filterKey = `${selectedCategory}\u0000${query}\u0000${sortKey}`;
-  if (filterKey !== previousFilterKey) {
-    previousFilterKey = filterKey;
-    renderedCount = pageSize;
-  }
-});
-
-function localized(value: Parameters<typeof getText>[0]): string {
-  return getText(value, locale);
-}
-
-function clearAppFromUrl(): void {
-  if (!page.url.searchParams.has("app")) return;
-  const url = new URL(page.url.href);
-  url.searchParams.delete("app");
-  void goto(`${url.pathname}${url.search}${url.hash}`, {
-    reset: false,
-    replace: true,
+  if (DetailsSheet || detailsSheetPromise) return;
+  detailsSheetPromise = import(
+    "#lib/features/catalog/app-details-sheet.svelte"
+  ).then((module) => {
+    DetailsSheet = module.default;
   });
 }
 
-$effect(() => {
-  const slug = selectedSlug;
-  if (sheetOpen && slug && getApp(slug)) {
-    if (page.url.searchParams.get("app") !== slug) {
-      const url = new URL(page.url.href);
-      url.searchParams.set("app", slug);
-      void goto(`${url.pathname}${url.search}${url.hash}`, {
-        reset: false,
-      });
-    }
-    return;
+function syncFromUrl(searchParams: Pick<URLSearchParams, "get">): void {
+  const appSlug = searchParams.get("app")?.trim();
+  if (appSlug && findStoreApp(apps, appSlug)) {
+    originSnapshot = null;
+    ensureDetailsSheetLoaded();
+    selectedSlug = appSlug;
+    sheetOpen = true;
   }
+}
 
+$effect(() => {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent("mulverse:store-modal", { detail: sheetOpen }),
+  );
   if (!sheetOpen) {
     originSnapshot = null;
-    clearAppFromUrl();
   }
 });
 
-afterNavigate(() => {
-  const canonical = resolveCanonicalSlug(page.url.searchParams.get("app"));
-  if (canonical !== selectedSlug) {
-    selectedSlug = canonical;
-    sheetOpen = canonical !== null;
-  }
+afterNavigate(({ to }) => {
+  if (to?.url) syncFromUrl(to.url.searchParams);
 });
 
 onMount(() => {
+  syncFromUrl(page.url.searchParams);
   const updateLocale = () => {
     locale = getStoreLocale();
   };
@@ -235,46 +173,20 @@ function openCheckout(
   void goto(`${url.pathname}${url.search}`);
 }
 
-function selectCategory(categoryId: string, event?: MouseEvent): void {
-  selectedCategory = categoryId;
-  pulseMascot(360);
-  const target = event?.currentTarget;
-  if (target instanceof HTMLElement) {
-    target.scrollIntoView({
-      behavior: "smooth",
-      inline: "center",
-      block: "nearest",
-    });
-  }
-}
-
-function submitSearch(originEl?: HTMLElement | null): void {
-  if (filteredApps.length === 1) {
-    openApp(filteredApps[0], originEl);
-    return;
-  }
-  const grid = document.getElementById("store-apps");
-  grid?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function updateInkOrigin(event: PointerEvent): void {
-  const target = event.currentTarget;
-  if (!(target instanceof HTMLElement)) return;
-  const bounds = target.getBoundingClientRect();
-  target.style.setProperty("--ink-x", `${event.clientX - bounds.left}px`);
-  target.style.setProperty("--ink-y", `${event.clientY - bounds.top}px`);
-}
-
-function resetFilters(): void {
-  query = "";
-  selectedCategory = "";
-  sortKey = "featured";
+function submitHeroSearch(): void {
+  const trimmed = heroQuery.trim();
+  if (!trimmed) return;
+  const url = new URL("/catalog", page.url.href);
+  url.searchParams.set("q", trimmed);
+  void goto(`${url.pathname}${url.search}`);
 }
 </script>
 
 <svelte:head>
 	<title>{m.store_title({}, { locale })}</title>
 	<meta name="description" content={m.store_description({}, { locale })} />
+	<meta property="og:title" content={m.store_title({}, { locale })} />
+	<meta property="og:description" content={m.store_description({}, { locale })} />
 </svelte:head>
 
 <div
@@ -282,10 +194,10 @@ function resetFilters(): void {
 	lang={locale}
 	dir={getStoreDirection(locale)}
 >
-	<StoreHeader onBrandClick={resetFilters} />
+	<StoreHeader />
 
 	<main id="main-content" class="flex-1">
-		<!-- Minimalist Centered Editorial Hero with Subtle Geometric Square Grid -->
+		<!-- Minimalist Centered Editorial Hero -->
 		<section class="store-hero-stage pb-8 pt-[calc(var(--store-header-height)+3.25rem)] sm:pb-11 sm:pt-[calc(var(--store-header-height)+4.5rem)] lg:pb-14 lg:pt-[calc(var(--store-header-height)+5.5rem)]">
 			<div class="store-container relative z-[1] flex flex-col items-center text-center">
 				<h1 class="text-[clamp(2.55rem,7.2vw,5.4rem)] font-medium leading-[1.06] tracking-[var(--tracking-display)] text-foreground rtl:tracking-normal">
@@ -295,192 +207,62 @@ function resetFilters(): void {
 					</span>
 				</h1>
 
-				<div class="mt-8 w-full sm:mt-10">
+				<form
+					class="mt-8 w-full sm:mt-10"
+					onsubmit={(event) => {
+						event.preventDefault();
+						submitHeroSearch();
+					}}
+				>
 					<TypewriterSearch
-						bind:value={query}
+						bind:value={heroQuery}
 						{locale}
 						suggestions={typewriterSuggestions}
 						paused={sheetOpen}
-						onSubmitQuery={submitSearch}
+						onSubmitQuery={submitHeroSearch}
 					/>
-				</div>
+				</form>
 			</div>
 		</section>
 
-		<!-- Interactive Dual Opposing Icon Constellation Orbits (pauses cleanly when filtering or modal open) -->
+		<!-- Interactive Dual Opposing Transparent Logo Orbits -->
 		<LogoOrbits
 			primaryRow={orbitRows.primary}
 			secondaryRow={orbitRows.secondary}
+			{categories}
+			{isPreviewMode}
 			{locale}
-			collapsed={isFiltering}
 			paused={sheetOpen}
 			onSelect={openApp}
 		/>
 
-		<!-- Main Borderless Tonal Catalog Grid with Architecturally Fused Mulverse Realm Index -->
-		<section
-			id="store-apps"
-			class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pb-12 pt-5 sm:pt-7"
-			aria-label={m.store_heading({}, { locale })}
-		>
-			<CategoryDock
-				{categories}
-				{categoryCounts}
-				totalApps={apps.length}
-				filteredCount={filteredApps.length}
-				{selectedCategory}
-				{locale}
-				onSelect={selectCategory}
-			>
-				{#snippet sortControl()}
-					<Select
-						type="single"
-						items={sortItems}
-						value={sortKey}
-						onValueChange={(nextValue) => {
-							if (
-								nextValue === "featured" ||
-								nextValue === "price-asc" ||
-								nextValue === "name"
-							) {
-								sortKey = nextValue;
-							}
-						}}
-					>
-						<SelectTrigger
-							aria-label={m.store_sort_label({}, { locale })}
-							class="!h-9 min-w-[8.75rem] cursor-pointer !rounded-xl !border-0 bg-[var(--store-surface-elevated)] px-3 text-xs font-medium shadow-none hover:bg-[var(--store-surface-hover)]"
-						>
-							<SelectValue placeholder={sortLabel}>
-								{sortLabel}
-							</SelectValue>
-						</SelectTrigger>
-						<SelectContent align="end">
-							{#each sortItems as item (item.value)}
-								<SelectItem value={item.value} label={item.label} />
-							{/each}
-						</SelectContent>
-					</Select>
-				{/snippet}
-			</CategoryDock>
-
-			{#if filteredApps.length > 0}
-				{#key selectedCategory}
-					<div class="store-grid-animate grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3 2xl:grid-cols-4">
-						{#each visibleApps as app (app.id)}
-							{@const category = categoryLookup.get(app.categoryId)}
-							<AppCard
-								{app}
-								categoryName={category ? localized(category.name) : app.categoryId}
-								categoryAccent={category?.accent ?? "#4f6ef7"}
-								{locale}
-								onOpen={openApp}
-							/>
-						{/each}
-					</div>
-				{/key}
-
-				{#if visibleApps.length < filteredApps.length}
-					<div class="mt-9 flex flex-col items-center gap-3 text-center">
-						<p class="store-nums text-xs text-muted-foreground">
-							{m.store_showing_progress(
-								{ shown: visibleApps.length, total: filteredApps.length },
-								{ locale },
-							)}
-						</p>
-						<div class="flex flex-wrap items-center justify-center gap-2">
-							<Button
-								variant="secondary"
-								onpointerenter={updateInkOrigin}
-								class="mulverse-ink-pill h-10 cursor-pointer rounded-full border-0 bg-[var(--store-surface-elevated)] px-6 text-xs font-medium text-foreground shadow-none"
-								onclick={() => {
-									renderedCount = Math.min(
-										renderedCount + pageSize,
-										filteredApps.length,
-									);
-								}}
-							>
-								{m.store_load_more({}, { locale })}
-							</Button>
-							<Button
-								variant="ghost"
-								class="h-10 cursor-pointer rounded-full px-4 text-xs font-medium text-muted-foreground hover:text-foreground"
-								onclick={() => {
-									renderedCount = filteredApps.length;
-								}}
-							>
-								{m.store_show_all({}, { locale })} ({filteredApps.length})
-							</Button>
-						</div>
-					</div>
-				{/if}
-			{:else}
-				<div
-					class="mx-auto max-w-xl rounded-2xl bg-[var(--store-surface-elevated)] px-6 py-10 text-center"
-				>
-					<h2 class="text-lg font-semibold text-foreground">
-						{m.store_no_results_title({}, { locale })}
-					</h2>
-					<p class="mt-2 text-sm text-muted-foreground">
-						{m.store_no_results_description({}, { locale })}
-					</p>
-
-					<div class="mt-5 flex flex-wrap items-center justify-center gap-2">
-						{#each quickPicks.slice(0, 4) as app (app.id)}
-							<button
-								type="button"
-								class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--canvas)]/75 px-3 text-xs font-medium text-foreground/85 transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground"
-								onclick={(event) => openApp(app, event.currentTarget)}
-							>
-								<span dir="auto">{localized(app.name)}</span>
-							</button>
-						{/each}
-					</div>
-
-					<div class="mt-6">
-						<Button
-							variant="secondary"
-							class="h-9 cursor-pointer rounded-full border-0 px-5 text-xs font-medium shadow-none"
-							onclick={resetFilters}
-						>
-							{m.store_clear_filters({}, { locale })}
-						</Button>
-					</div>
-				</div>
-			{/if}
-
-			{#if starterCatalog.isDemo !== false}
-				<div
-					class="mt-10 flex items-start gap-2.5 rounded-2xl bg-[var(--store-surface-subtle)] px-4 py-3 text-xs text-muted-foreground sm:items-center"
-				>
-					<Info class="mt-0.5 size-4 shrink-0 text-primary sm:mt-0" aria-hidden="true" />
-					<p class="leading-5">
-						<span class="font-semibold text-foreground">
-							{m.store_demo_badge({}, { locale })}:
-						</span>
-						{" "}
-						{m.store_demo_notice({}, { locale })}
-					</p>
-				</div>
-			{/if}
-		</section>
+		<!-- Editorial Discovery Folio + Architectural Portal to /catalog -->
+		<EditorialShowcase
+			apps={mostUsedApps}
+			{categories}
+			{isPreviewMode}
+			{locale}
+			onSelectApp={openApp}
+		/>
 	</main>
 
 	<StoreFooter
 		{locale}
 		{apps}
-		showPlayground
+		showPlayground={true}
 		paused={sheetOpen}
 		onSelectApp={openApp}
 	/>
-</div>
 
-{#if DetailsSheet}
-	<DetailsSheet
-		bind:open={sheetOpen}
-		app={selectedApp}
-		{locale}
-		{originSnapshot}
-		onRequestOffer={openCheckout}
-	/>
-{/if}
+	{#if DetailsSheet}
+		<DetailsSheet
+			app={selectedApp}
+			{categories}
+			{isPreviewMode}
+			{locale}
+			bind:open={sheetOpen}
+			{originSnapshot}
+			onRequestOffer={openCheckout}
+		/>
+	{/if}
+</div>

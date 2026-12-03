@@ -30,6 +30,8 @@ export function isOfferOrderable(app: App, subscription: Subscription): boolean 
     app.status === "active" &&
     subscription.status === "active" &&
     subscription.price !== undefined &&
+    Number.isFinite(subscription.price.amount) &&
+    subscription.price.amount > 0 &&
     isOfferInStock(subscription)
   );
 }
@@ -59,12 +61,16 @@ export function clampOrderQuantity(
 ): number {
   const min = getMinOrderQuantity(subscription);
   const max = getMaxOrderQuantity(subscription);
+  const step = subscription.quantity?.step;
   const safe = Number.isFinite(requested) ? Math.floor(requested) : min;
-  const atLeastMin = Math.max(min, safe);
-  if (max !== undefined && max >= min) {
-    return Math.min(max, atLeastMin);
+  let bounded = Math.max(min, safe);
+  if (step && Number.isInteger(step) && step > 1) {
+    bounded = min + Math.floor((bounded - min) / step) * step;
   }
-  return atLeastMin;
+  if (max !== undefined && max >= min) {
+    return Math.min(max, bounded);
+  }
+  return bounded;
 }
 
 export function getApplicableBulkDiscount(

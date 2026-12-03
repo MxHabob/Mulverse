@@ -43,6 +43,7 @@ export type {
   DataOrigin,
   Duration,
   DurationUnit,
+  FulfillmentPolicy,
   Image,
   Issue,
   Locale,

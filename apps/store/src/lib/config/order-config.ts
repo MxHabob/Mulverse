@@ -3,7 +3,6 @@ import type { Text } from "@mulverse/catalog";
 export type TransferField = {
   id: string;
   label: Text;
-  /** Keep `null` until the verified commercial account details are approved. */
   value: string | null;
   copyable?: boolean;
   dir?: "ltr" | "rtl" | "auto";
@@ -16,8 +15,11 @@ export type LocalTransferMethod = {
   shortDescription: Text;
   accent: string;
   enabled: boolean;
-  /** Manual fields shown to the customer (account name, wallet number, currency). */
-  fields: readonly TransferField[];
+  /** Approved wallet/account number; sufficient on its own for transfer readiness. */
+  accountNumber: string | null;
+  accountLabel: Text;
+  /** Optional extra display fields; never required for transfer readiness. */
+  fields?: readonly TransferField[];
   instructions: {
     ar: readonly string[];
     en: readonly string[];
@@ -26,73 +28,56 @@ export type LocalTransferMethod = {
 
 export type StoreOrderConfig = {
   whatsapp: {
-    /** International E.164 digits without `+`, e.g. `"9677XXXXXXXX"`. Keep `null` until configured. */
+    /** International E.164 digits without `+`, e.g. `"967773871345"`. */
     phoneE164: string | null;
     businessName: Text;
   };
   paymentMethods: readonly LocalTransferMethod[];
 };
 
+const SHARED_WALLET_ACCOUNT = "773871345";
+
 /**
- * Central extensible local-transfer & WhatsApp configuration for Mulverse Store.
- * Add new local wallets/banks to `paymentMethods` or populate `phoneE164` and `fields[].value`
- * once official merchant account numbers and commercial pricing are confirmed.
+ * Central local-transfer & WhatsApp configuration for Mulverse Order Desk.
+ * Each enabled wallet requires only its approved account number (`accountNumber`).
  */
 export const defaultStoreOrderConfig: StoreOrderConfig = {
   whatsapp: {
-    phoneE164: null,
+    phoneE164: "967773871345",
     businessName: {
-      ar: "متجر مولفيرس",
-      en: "Mulverse Store",
+      ar: "مكتب طلبات مولفيرس",
+      en: "Mulverse Order Desk",
     },
   },
   paymentMethods: [
     {
       id: "jeeb",
-      code: "JEEB",
+      code: "JAIB",
       name: {
         ar: "محفظة جيب",
-        en: "Jeeb Wallet",
+        en: "Jaib Wallet",
       },
       shortDescription: {
-        ar: "تحويل فوري عبر تطبيق جيب مع إرفاق السند يدويًا في واتساب.",
-        en: "Instant local transfer via Jeeb Wallet with manual receipt attachment on WhatsApp.",
+        ar: "تحويل محلي عبر محفظة جيب مع معاينة سند التحويل محليًا وإرفاقه عبر واتساب.",
+        en: "Local transfer via Jaib Wallet with local receipt preview and WhatsApp attachment.",
       },
-      accent: "#0ea5a4",
+      accent: "#E4122C",
       enabled: true,
-      fields: [
-        {
-          id: "account-name",
-          label: { ar: "اسم المستفيد", en: "Beneficiary name" },
-          value: null,
-          copyable: true,
-          dir: "auto",
-        },
-        {
-          id: "wallet-number",
-          label: { ar: "رقم محفظة جيب / الحساب", en: "Jeeb wallet / account" },
-          value: null,
-          copyable: true,
-          dir: "ltr",
-        },
-        {
-          id: "accepted-currency",
-          label: { ar: "العملة المعتمدة للتحويل", en: "Settlement currency" },
-          value: null,
-          copyable: false,
-          dir: "auto",
-        },
-      ],
+      accountNumber: SHARED_WALLET_ACCOUNT,
+      accountLabel: {
+        ar: "رقم محفظة جيب",
+        en: "Jaib wallet number",
+      },
       instructions: {
         ar: [
-          "انسخ رقم حساب جيب المعتمد وحوّل الإجمالي الظاهر في الملخص.",
-          "احفظ صورة سند أو إشعار التحويل الصادر من التطبيق.",
-          "أرسل رسالة الطلب إلى واتساب المتجر وأرفق سند التحويل يدويًا لإتمام التفعيل.",
+          "انسخ رقم محفظة جيب (773871345) وحوّل الإجمالي المعتمد للطلب.",
+          "اختر صورة سند التحويل لمعاينتها محليًا والتأكد من وضوحها.",
+          "أرسل الطلب عبر واتساب أو شارك السند عبر النظام، وأرفق الصورة يدويًا داخل المحادثة للمراجعة.",
         ],
         en: [
-          "Copy the official Jeeb account details and transfer the exact order total.",
-          "Save a screenshot or PDF of your transfer receipt.",
-          "Send the pre-filled order message on WhatsApp and attach the receipt manually.",
+          "Copy the official Jaib wallet number (773871345) and transfer the confirmed order total.",
+          "Select your transfer receipt image to preview it locally.",
+          "Send the order on WhatsApp (or via Web Share) and attach the receipt image manually for team verification.",
         ],
       },
     },
@@ -104,44 +89,26 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
         en: "Jawali Wallet",
       },
       shortDescription: {
-        ar: "تحويل محلي عبر محفظة جوالي وإرسال السند يدويًا عبر واتساب.",
-        en: "Local wallet transfer via Jawali with manual receipt sharing on WhatsApp.",
+        ar: "تحويل محلي عبر محفظة جوالي مع معاينة سند التحويل محليًا وإرفاقه عبر واتساب.",
+        en: "Local transfer via Jawali Wallet with local receipt preview and WhatsApp attachment.",
       },
-      accent: "#6366f1",
+      accent: "#F39000",
       enabled: true,
-      fields: [
-        {
-          id: "account-name",
-          label: { ar: "اسم المستفيد", en: "Beneficiary name" },
-          value: null,
-          copyable: true,
-          dir: "auto",
-        },
-        {
-          id: "wallet-number",
-          label: { ar: "رقم محفظة جوالي / الحساب", en: "Jawali wallet / account" },
-          value: null,
-          copyable: true,
-          dir: "ltr",
-        },
-        {
-          id: "accepted-currency",
-          label: { ar: "العملة المعتمدة للتحويل", en: "Settlement currency" },
-          value: null,
-          copyable: false,
-          dir: "auto",
-        },
-      ],
+      accountNumber: SHARED_WALLET_ACCOUNT,
+      accountLabel: {
+        ar: "رقم محفظة جوالي",
+        en: "Jawali wallet number",
+      },
       instructions: {
         ar: [
-          "انسخ بيانات محفظة جوالي المعتمدة وحوّل قيمة الطلب.",
-          "التقط صورة واضحة لسند أو مرجع التحويل.",
-          "افتح محادثة واتساب عبر الزر أدناه وأرفق سند التحويل يدويًا.",
+          "انسخ رقم محفظة جوالي (773871345) وحوّل قيمة الطلب المعتمدة.",
+          "اختر صورة سند أو إشعار التحويل لمعاينتها محليًا.",
+          "افتح واتساب لإرسال الطلب وأرفق صورة السند يدويًا داخل المحادثة.",
         ],
         en: [
-          "Copy the official Jawali wallet details and transfer the order amount.",
-          "Capture a clear screenshot of the completed transfer receipt.",
-          "Open the WhatsApp order message below and attach your receipt manually.",
+          "Copy the official Jawali wallet number (773871345) and transfer the confirmed order amount.",
+          "Select a clear screenshot of your transfer receipt to preview locally.",
+          "Open WhatsApp to send your order and attach the receipt image manually.",
         ],
       },
     },
@@ -156,11 +123,28 @@ export function normalizeWhatsappPhone(
   return digits.length >= 8 ? digits : null;
 }
 
+export function formatWhatsappDisplay(
+  raw: string | null | undefined,
+): string | null {
+  const digits = normalizeWhatsappPhone(raw);
+  return digits ? `+${digits}` : null;
+}
+
+export function getWalletNumber(
+  method: LocalTransferMethod | undefined,
+): string | null {
+  if (!method || !method.enabled) return null;
+  const direct = method.accountNumber?.trim();
+  if (direct) return direct;
+  const legacyField = method.fields?.find(
+    (field) => field.id === "wallet-number",
+  );
+  const legacyValue = legacyField?.value?.trim();
+  return legacyValue ? legacyValue : null;
+}
+
 export function isPaymentMethodConfigured(
   method: LocalTransferMethod | undefined,
 ): boolean {
-  if (!method || !method.enabled) return false;
-  return method.fields.some(
-    (field) => field.id === "wallet-number" && Boolean(field.value?.trim()),
-  );
+  return Boolean(getWalletNumber(method));
 }

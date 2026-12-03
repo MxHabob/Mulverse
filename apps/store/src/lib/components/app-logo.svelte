@@ -1,78 +1,150 @@
 <script lang="ts" module>
-import { getLogo } from "@mulverse/catalog";
+import { getLogo, getText } from "@mulverse/catalog";
 import type { App } from "@mulverse/catalog";
 import type { StoreLocale } from "#lib/i18n.js";
+import { getInternalLogoCss } from "./logo-animations.js";
 
-const bakedWhitePlateSlugs = new Set(["peacock", "procreate"]);
+const bakedWhitePlateSlugs = new Set<string>();
 
 const monochromeDarkSlugs = new Set([
+  "apple",
   "apple-tv",
+  "api-gpt",
+  "autodesk",
+  "capcut",
+  "chatgpt",
+  "chatgpt-plus",
   "codex-astra-api",
-  "github-copilot",
+  "cursor",
   "elevenlabs",
+  "genspark",
+  "grok",
+  "manus",
   "notion",
   "openai",
-  "tidal",
-  "midjourney",
+  "openart",
+  "railway",
+  "runway",
+  "wispr-flow",
 ]);
 
 const denseSquareSlugs = new Set([
   "adobe",
-  "adobe-photoshop",
-  "adobe-illustrator",
-  "adobe-creative-cloud",
   "microsoft-365",
-  "paramount-plus",
-  "amazon-music",
-  "babbel",
-  "brilliant",
-  "peacock",
-  "procreate",
+  "windows",
+  "xingtu",
 ]);
 
 const lightColorOverrides: Record<string, string> = {
-  chatgpt: "#10A37F",
-  "chatgpt-plus": "#10A37F",
-  "codex-astra-api": "#0E7490",
-  skillshare: "#00A859",
-  "hugging-face": "#D97706",
-  sketch: "#D97706",
-  "google-keep": "#D97706",
-  openai: "#111216",
-  notion: "#111216",
-  "apple-tv": "#111216",
-  tidal: "#111216",
+  chatgpt: "#111216",
+  "chatgpt-plus": "#111216",
+  "api-gpt": "#111216",
+  "codex-astra-api": "#111216",
+  higgsfield: "#65A30D",
+  apple: "#111216",
+  autodesk: "#111216",
+  capcut: "#111216",
+  cursor: "#111216",
   elevenlabs: "#111216",
-  "github-copilot": "#1B1F24",
-  midjourney: "#1A222D",
+  genspark: "#111216",
+  grok: "#111216",
+  manus: "#111216",
+  notion: "#111216",
+  openai: "#111216",
+  openart: "#111216",
+  railway: "#111216",
+  runway: "#111216",
+  "wispr-flow": "#111216",
 };
 
 const darkColorOverrides: Record<string, string> = {
-  chatgpt: "#34D399",
-  "chatgpt-plus": "#34D399",
-  "codex-astra-api": "#56D4EF",
-  openai: "#F5F7FC",
-  notion: "#F5F7FC",
-  "apple-tv": "#F5F7FC",
-  tidal: "#F5F7FC",
+  chatgpt: "#F5F7FC",
+  "chatgpt-plus": "#F5F7FC",
+  "api-gpt": "#F5F7FC",
+  "codex-astra-api": "#F5F7FC",
+  higgsfield: "#C4F600",
+  apple: "#F5F7FC",
+  autodesk: "#F5F7FC",
+  capcut: "#F5F7FC",
+  cursor: "#F5F7FC",
   elevenlabs: "#F5F7FC",
-  "github-copilot": "#F5F7FC",
-  midjourney: "#F5F7FC",
-  dashlane: "#5EEAD4",
+  genspark: "#F5F7FC",
+  grok: "#F5F7FC",
+  manus: "#F5F7FC",
+  notion: "#F5F7FC",
+  openai: "#F5F7FC",
+  openart: "#F5F7FC",
+  railway: "#F5F7FC",
+  runway: "#F5F7FC",
+  "wispr-flow": "#F5F7FC",
 };
 
 const preparedUriCache = new Map<string, string>();
 const scaleCache = new Map<string, number>();
 
+const visibilityCallbacks = new WeakMap<Element, (visible: boolean) => void>();
+let sharedVisibilityObserver: IntersectionObserver | null = null;
+const tabVisibilityListeners = new Set<(visible: boolean) => void>();
+let tabVisibilityBound = false;
+
+function observeLogoVisibility(
+  el: Element,
+  callback: (visible: boolean) => void,
+): () => void {
+  if (typeof IntersectionObserver === "undefined") {
+    callback(true);
+    return () => {};
+  }
+  if (!sharedVisibilityObserver) {
+    sharedVisibilityObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          visibilityCallbacks.get(entry.target)?.(entry.isIntersecting);
+        }
+      },
+      { rootMargin: "64px 0px", threshold: 0.01 },
+    );
+  }
+  visibilityCallbacks.set(el, callback);
+  sharedVisibilityObserver.observe(el);
+  return () => {
+    visibilityCallbacks.delete(el);
+    sharedVisibilityObserver?.unobserve(el);
+  };
+}
+
+function observeTabVisibility(callback: (visible: boolean) => void): () => void {
+  if (typeof document === "undefined") {
+    callback(true);
+    return () => {};
+  }
+  if (!tabVisibilityBound) {
+    tabVisibilityBound = true;
+    document.addEventListener("visibilitychange", () => {
+      const visible = !document.hidden;
+      for (const listener of tabVisibilityListeners) {
+        listener(visible);
+      }
+    });
+  }
+  callback(!document.hidden);
+  tabVisibilityListeners.add(callback);
+  return () => {
+    tabVisibilityListeners.delete(callback);
+  };
+}
+
 function isBlackish(value: string): boolean {
-  return /^(?:black|#000|#000000|#1a222d|#24292f|#412991)$/i.test(value.trim());
+  return /^(?:black|#000|#000000|#010101|#111216|#1a222d|#24292f|#412991)$/i.test(
+    value.trim(),
+  );
 }
 
 function getOpticalScale(slug: string, svg: string): number {
   const cached = scaleCache.get(slug);
   if (cached !== undefined) return cached;
 
-  let scale = 68;
+  let scale = 78;
   const vbMatch = svg.match(/viewBox=["']([^"']+)["']/i);
   if (vbMatch) {
     const parts = vbMatch[1]
@@ -82,21 +154,55 @@ function getOpticalScale(slug: string, svg: string): number {
     if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
       const aspect = parts[2] / parts[3];
       if (aspect >= 2.2) {
-        scale = 92;
+        scale = 98;
       } else if (aspect >= 1.45) {
-        scale = 88;
+        scale = 94;
       } else if (denseSquareSlugs.has(slug)) {
-        scale = 72;
+        scale = 82;
       } else {
-        scale = 68;
+        scale = 78;
       }
     }
   } else if (denseSquareSlugs.has(slug)) {
-    scale = 72;
+    scale = 82;
   }
 
   scaleCache.set(slug, scale);
   return scale;
+}
+
+/**
+ * Expands the SVG viewBox by a consistent 14% safe margin on every side so
+ * rotating, scaling, or bouncing internal paths NEVER clip against the <img> box.
+ * Preserves the exact original coordinate space for gradients and clipPaths.
+ */
+function padSvgViewBox(svg: string): string {
+  return svg.replace(
+    /\bviewBox=(["'])([^"']+)\1/i,
+    (full, quote, raw: string) => {
+      const parts = raw
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+      if (
+        parts.length !== 4 ||
+        parts.some((n) => !Number.isFinite(n)) ||
+        parts[2] <= 0 ||
+        parts[3] <= 0
+      ) {
+        return full;
+      }
+      const [minX, minY, width, height] = parts;
+      const pad = Math.max(width, height) * 0.14;
+      const next = [
+        +(minX - pad).toFixed(2),
+        +(minY - pad).toFixed(2),
+        +(width + pad * 2).toFixed(2),
+        +(height + pad * 2).toFixed(2),
+      ].join(" ");
+      return `viewBox=${quote}${next}${quote}`;
+    },
+  );
 }
 
 function prepareSvgMarkup(
@@ -105,9 +211,27 @@ function prepareSvgMarkup(
   brandForeground: string,
   isDark: boolean,
 ): string {
-  // Disney+ crisp white official dark-mode script
-  if (appSlug === "disney-plus" && isDark) {
-    return svg.replace(/#01147B/gi, "#F5F7FC");
+  // Multi-tone logos with dark primary paths that need crisp inversion in dark mode
+  if (
+    isDark &&
+    (appSlug === "tiktok" || appSlug === "kimi" || appSlug === "wink")
+  ) {
+    return svg
+      .replace(
+        /\bfill=(["'])(#000|#000000|#010101|#111216)\1/gi,
+        "fill=$1#F5F7FC$1",
+      )
+      .replace(
+        /\bstroke=(["'])(#000|#000000|#010101|#111216)\1/gi,
+        "stroke=$1#F5F7FC$1",
+      );
+  }
+
+  // Cursor isometric cube uses a white center arrow in light mode; invert arrow to deep ink on dark mode
+  if (appSlug === "cursor" && isDark) {
+    return svg
+      .replace(/\bfill=(["'])#111216\1/gi, "fill=$1#F5F7FC$1")
+      .replace(/\bfill=(["'])#FFFFFF\1/gi, "fill=$1#0B0D12$1");
   }
 
   const override = isDark
@@ -115,16 +239,29 @@ function prepareSvgMarkup(
     : lightColorOverrides[appSlug];
 
   if (override) {
-    const hasRootFill = /<svg\b[^>]*\bfill=/i.test(svg);
+    let next = svg;
+    const hasCustomStroke =
+      /\bstroke=(["'])(?:black|#000|#000000|#111216|#84CC16)\1/i.test(next);
+    if (hasCustomStroke) {
+      next = next.replace(
+        /\bstroke=(["'])(.*?)\1/gi,
+        (attribute, quote, stroke) =>
+          isBlackish(stroke) || /^#84cc16$/i.test(stroke.trim())
+            ? `stroke=${quote}${override}${quote}`
+            : attribute,
+      );
+    }
+
+    const hasRootFill = /<svg\b[^>]*\bfill=/i.test(next);
     if (hasRootFill) {
-      return svg.replace(
+      return next.replace(
         /\bfill=(["'])(.*?)\1/gi,
         (attribute, quote, fill) =>
           isBlackish(fill) ? `fill=${quote}${override}${quote}` : attribute,
       );
     }
 
-    const fills = [...svg.matchAll(/\bfill=(["'])(.*?)\1/gi)].map(
+    const fills = [...next.matchAll(/\bfill=(["'])(.*?)\1/gi)].map(
       (match) => match[2],
     );
     const visibleFills = fills.filter(
@@ -132,15 +269,18 @@ function prepareSvgMarkup(
         fill.toLowerCase() !== "none" && !fill.toLowerCase().startsWith("url("),
     );
     if (visibleFills.length === 0) {
-      return svg.replace(/<svg\b/i, `<svg fill="${override}"`);
+      return hasCustomStroke
+        ? next
+        : next.replace(/<svg\b/i, `<svg fill="${override}"`);
     }
     if (visibleFills.every(isBlackish)) {
-      return svg.replace(
+      return next.replace(
         /\bfill=(["'])(.*?)\1/gi,
         (attribute, quote, fill) =>
           isBlackish(fill) ? `fill=${quote}${override}${quote}` : attribute,
       );
     }
+    return next;
   }
 
   const fills = [...svg.matchAll(/\bfill=(["'])(.*?)\1/gi)].map(
@@ -166,17 +306,31 @@ function prepareSvgMarkup(
   return svg;
 }
 
+function injectInternalAnimation(svg: string, appSlug: string): string {
+  const css = getInternalLogoCss(appSlug).replace(/\s+/g, " ").trim();
+  const withOverflow = /\boverflow=/i.test(svg)
+    ? svg
+    : svg.replace(/<svg\b/i, '<svg overflow="visible"');
+  return withOverflow.replace(/(<svg\b[^>]*>)/i, `$1<style>${css}</style>`);
+}
+
 function getPreparedLogoUri(
   svg: string,
   appSlug: string,
   brandForeground: string,
   isDark: boolean,
+  animated: boolean,
+  padded = true,
 ): string {
-  const key = `${appSlug}:${isDark ? "d" : "l"}`;
+  const key = `${appSlug}:${isDark ? "d" : "l"}:${animated ? "a" : "s"}:${padded ? "p" : "r"}`;
   const cached = preparedUriCache.get(key);
   if (cached) return cached;
 
-  const markup = prepareSvgMarkup(svg, appSlug, brandForeground, isDark);
+  const themedMarkup = prepareSvgMarkup(svg, appSlug, brandForeground, isDark);
+  const sizedMarkup = padded ? padSvgViewBox(themedMarkup) : themedMarkup;
+  const markup = animated
+    ? injectInternalAnimation(sizedMarkup, appSlug)
+    : sizedMarkup;
   const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
   preparedUriCache.set(key, uri);
   return uri;
@@ -189,7 +343,14 @@ export function getPreparedAppLogoUri(
 ): string | null {
   const logo = getLogo(app.slug, locale);
   if (!logo) return null;
-  return getPreparedLogoUri(logo.svg, app.slug, app.brand.foreground, isDark);
+  return getPreparedLogoUri(
+    logo.svg,
+    app.slug,
+    app.brand.foreground,
+    isDark,
+    false,
+    false,
+  );
 }
 
 export function isWhitePlateApp(slug: string): boolean {
@@ -207,37 +368,74 @@ type Props = {
   className?: string;
   decorative?: boolean;
   framed?: boolean;
+  animated?: boolean;
 };
 
-  let {
-    app,
-    locale,
-    size = 48,
-    className = "",
-    decorative = false,
-    framed = false,
-  }: Props = $props();
+let {
+  app,
+  locale,
+  size = 48,
+  className = "",
+  decorative = false,
+  framed = false,
+  animated = true,
+}: Props = $props();
 
-  const isDark = $derived(getStoreIsDark());
-  const logo = $derived.by(() => {
-    const value = getLogo(app.slug, locale);
-    if (!value) throw new Error(`Missing logo for app "${app.slug}".`);
-    return value;
+const isDark = $derived(getStoreIsDark());
+const svgMarkup = $derived.by(() => {
+  const inlineSvg = app.assets?.logoSvg;
+  if (inlineSvg) return inlineSvg;
+  const fallback = getLogo(app.slug, locale);
+  if (!fallback) throw new Error(`Missing logo for app "${app.slug}".`);
+  return fallback.svg;
+});
+const logoAlt = $derived(decorative ? "" : getText(app.name, locale));
+const usesWhitePlate = $derived(bakedWhitePlateSlugs.has(app.slug));
+const opticalScale = $derived.by(() => {
+  const base = getOpticalScale(app.slug, svgMarkup);
+  if (framed || usesWhitePlate) return base;
+  return Math.min(100, base + 18);
+});
+
+let stageEl = $state<HTMLSpanElement | null>(null);
+let isInView = $state(false);
+let isTabVisible = $state(true);
+
+const wantsAnimation = $derived(animated && size >= 24);
+
+$effect(() => {
+  if (!wantsAnimation || !stageEl) {
+    isInView = false;
+    return;
+  }
+  const stopIntersect = observeLogoVisibility(stageEl, (visible) => {
+    isInView = visible;
   });
-  const usesWhitePlate = $derived(bakedWhitePlateSlugs.has(app.slug));
-  const opticalScale = $derived.by(() => {
-    const base = getOpticalScale(app.slug, logo.svg);
-    if (framed || usesWhitePlate) return base;
-    return Math.min(96, base + 14);
+  const stopTab = observeTabVisibility((visible) => {
+    isTabVisible = visible;
   });
-  const logoDataUri = $derived(
-    getPreparedLogoUri(logo.svg, app.slug, app.brand.foreground, isDark),
-  );
+  return () => {
+    stopIntersect();
+    stopTab();
+  };
+});
+
+const shouldAnimate = $derived(wantsAnimation && isInView && isTabVisible);
+const logoDataUri = $derived(
+  getPreparedLogoUri(
+    svgMarkup,
+    app.slug,
+    app.brand.foreground,
+    isDark,
+    shouldAnimate,
+  ),
+);
 </script>
 
 <span
+	bind:this={stageEl}
 	data-app-logo={app.slug}
-	class={`grid shrink-0 place-items-center overflow-hidden transition-[background-color] duration-200 ${
+	class={`grid shrink-0 place-items-center transition-[background-color] duration-200 ${
 		framed
 			? usesWhitePlate
 				? "rounded-xl bg-white"
@@ -246,13 +444,13 @@ type Props = {
 				? "rounded-xl bg-white"
 				: "bg-transparent"
 	}`}
-	style={`width:${size}px;height:${size}px`}
+	style={`width:${size}px;height:${size}px;`}
 >
 	<img
 		src={logoDataUri}
-		alt={decorative ? "" : logo.alt}
+		alt={logoAlt}
 		style={`width:${opticalScale}%;height:${opticalScale}%`}
-		class={`object-contain ${className}`}
+		class={`object-contain select-none ${className}`}
 		width={size}
 		height={size}
 		decoding="async"

@@ -33,6 +33,7 @@ let reducedMotion = $state(false);
 let inViewport = $state(true);
 let tabHidden = $state(false);
 let typedName = $state("");
+let isCaretSolid = $state(false);
 let activeSuggestionIndex = $state(0);
 let charIndex = 0;
 let deleting = false;
@@ -45,6 +46,31 @@ const currentSuggestion = $derived(
     ? suggestions[activeSuggestionIndex % suggestions.length]
     : undefined,
 );
+const currentWordIsRtl = $derived(
+  /[\u0600-\u06FF]/.test(
+    suggestionNames[activeSuggestionIndex % Math.max(1, suggestionNames.length)] ??
+      "",
+  ),
+);
+
+function getHumanTypeDelay(word: string, nextIndex: number): number {
+  const prevChar = nextIndex > 0 ? word[nextIndex - 1] : "";
+  const nextChar = word[nextIndex] ?? "";
+  if (nextIndex === 0) return 105;
+  if (prevChar === " ") return 138;
+  const isShiftTransition =
+    /[A-Z]/.test(nextChar) && prevChar !== "" && /[a-z]/.test(prevChar);
+  if (isShiftTransition) return 114;
+  const rhythm = ((nextChar.charCodeAt(0) * 17 + nextIndex * 29) % 34) - 10;
+  return Math.max(52, 74 + rhythm);
+}
+
+function getHumanDeleteDelay(remaining: number, total: number): number {
+  const deletedSoFar = total - remaining;
+  if (deletedSoFar <= 1) return 104;
+  if (deletedSoFar === 2) return 60;
+  return 34;
+}
 
 const showTypewriter = $derived(
   !value && !isFocused && !reducedMotion && suggestionNames.length > 0,
@@ -131,27 +157,37 @@ $effect(() => {
     const currentWord = names[activeSuggestionIndex % names.length] ?? "";
 
     if (!deleting) {
+      isCaretSolid = true;
       charIndex = Math.min(currentWord.length, charIndex + 1);
       typedName = currentWord.slice(0, charIndex);
 
       if (charIndex >= currentWord.length) {
         deleting = true;
-        timer = window.setTimeout(step, 1650);
+        isCaretSolid = false;
+        timer = window.setTimeout(step, 1850);
       } else {
-        timer = window.setTimeout(step, 68);
+        timer = window.setTimeout(
+          step,
+          getHumanTypeDelay(currentWord, charIndex),
+        );
       }
       return;
     }
 
+    isCaretSolid = true;
     charIndex = Math.max(0, charIndex - 1);
     typedName = currentWord.slice(0, charIndex);
 
     if (charIndex === 0) {
       deleting = false;
+      isCaretSolid = false;
       activeSuggestionIndex = (activeSuggestionIndex + 1) % names.length;
-      timer = window.setTimeout(step, 320);
+      timer = window.setTimeout(step, 380);
     } else {
-      timer = window.setTimeout(step, 38);
+      timer = window.setTimeout(
+        step,
+        getHumanDeleteDelay(charIndex, currentWord.length),
+      );
     }
   };
 
@@ -177,7 +213,7 @@ function clearSearch(): void {
 		</label>
 
 		<Search
-			class="pointer-events-none ms-5 size-5 shrink-0 text-muted-foreground transition-colors group-focus-within:text-primary sm:ms-6"
+			class="pointer-events-none ms-5 size-5 shrink-0 text-muted-foreground transition-colors group-focus-within:text-foreground sm:ms-6"
 			aria-hidden="true"
 		/>
 
@@ -197,14 +233,17 @@ function clearSearch(): void {
 					if (event.key === "Enter" && value.trim()) {
 						event.preventDefault();
 						onSubmitQuery?.(rootEl);
+					} else if (event.key === "Escape") {
+						if (value) value = "";
+						else inputEl?.blur();
 					}
 				}}
-				class="h-full w-full min-w-0 bg-transparent px-3.5 text-base text-foreground outline-none placeholder:text-muted-foreground/80 sm:px-4 sm:text-lg [&::-webkit-search-cancel-button]:hidden"
+				class="h-full w-full min-w-0 bg-transparent px-3.5 text-base font-medium text-foreground outline-none placeholder:font-normal placeholder:text-foreground/48 sm:px-4 sm:text-lg [&::-webkit-search-cancel-button]:hidden"
 			/>
 
 			{#if showTypewriter}
 				<span
-					class="pointer-events-none absolute inset-x-3.5 flex items-center gap-2.5 overflow-hidden whitespace-nowrap text-base text-muted-foreground/85 transition-opacity duration-150 group-focus-within:opacity-0 sm:inset-x-4 sm:text-lg"
+					class="pointer-events-none absolute inset-x-3.5 flex items-center gap-2.5 overflow-hidden whitespace-nowrap text-base text-foreground/58 transition-opacity duration-150 group-focus-within:opacity-0 sm:inset-x-4 sm:text-lg"
 					aria-hidden="true"
 				>
 					<span>{m.store_search_prefix({}, { locale })}</span>
@@ -219,11 +258,18 @@ function clearSearch(): void {
 							/>
 						</span>
 					{/if}
-					<span class="font-medium text-foreground/90" dir="auto">{typedName}</span>
 					<span
-						class="store-caret inline-block h-5 w-[2px] bg-primary"
-						style={shouldAnimateTypewriter ? undefined : "animation-play-state:paused"}
-					></span>
+						dir={currentWordIsRtl ? "rtl" : "ltr"}
+						class="inline-flex items-center gap-[2px]"
+					>
+						<span class="font-semibold text-foreground">{typedName}</span>
+						<span
+							class={`inline-block h-5 w-[1.75px] bg-foreground ${
+								isCaretSolid ? "opacity-100" : "store-caret"
+							}`}
+							style={shouldAnimateTypewriter ? undefined : "animation-play-state:paused"}
+						></span>
+					</span>
 				</span>
 			{/if}
 		</div>
@@ -241,7 +287,7 @@ function clearSearch(): void {
 				</Button>
 			{:else}
 				<kbd
-					class="hidden items-center justify-center rounded-lg bg-[var(--canvas)]/75 px-2.5 py-1 font-sans text-xs font-medium text-muted-foreground sm:inline-flex"
+					class="hidden items-center justify-center rounded-lg border border-[var(--store-hairline-strong)] bg-[var(--canvas)]/85 px-2.5 py-1 font-mono text-xs font-medium text-foreground/65 sm:inline-flex"
 					title={m.store_search_shortcut({}, { locale })}
 				>
 					/

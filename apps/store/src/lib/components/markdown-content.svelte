@@ -1,17 +1,5 @@
-<script lang="ts">
+<script lang="ts" module>
 import MarkdownIt from "markdown-it";
-import { getText } from "@mulverse/catalog";
-import type { Markdown } from "@mulverse/catalog";
-import type { StoreLocale } from "#lib/i18n.js";
-
-type Props = {
-  content: Markdown;
-  locale: StoreLocale;
-  className?: string;
-  hideFirstHeading?: boolean;
-};
-
-let { content, locale, className = "", hideFirstHeading = false }: Props = $props();
 
 const markdown = new MarkdownIt({
   html: false,
@@ -26,6 +14,21 @@ function stripFirstHeading(value: string): string {
   if (!/^#{1,6}\s+/.test(firstLine)) return value;
   return newlineIndex === -1 ? "" : trimmedValue.slice(newlineIndex + 1).trimStart();
 }
+</script>
+
+<script lang="ts">
+import { getText } from "@mulverse/catalog";
+import type { Markdown } from "@mulverse/catalog";
+import type { StoreLocale } from "#lib/i18n.js";
+
+type Props = {
+  content: Markdown;
+  locale: StoreLocale;
+  className?: string;
+  hideFirstHeading?: boolean;
+};
+
+let { content, locale, className = "", hideFirstHeading = false }: Props = $props();
 
 const rendered = $derived.by(() => {
   const value = getText(content.content, locale);

@@ -87,9 +87,20 @@ export function formatStorePrice(
   price: Price | undefined,
   locale: Locale,
 ): string | undefined {
-  if (!price) return undefined;
+  if (!price || !Number.isFinite(price.amount) || price.amount < 0) {
+    return undefined;
+  }
+  const code = price.currency.toUpperCase();
+  const isWhole = Number.isInteger(price.amount);
+  if (code === "YER") {
+    const formatted = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: isWhole ? 0 : 2,
+      maximumFractionDigits: isWhole ? 0 : 2,
+    }).format(price.amount);
+    return locale === "ar" ? `${formatted} ر.ي` : `${formatted} YER`;
+  }
   // In Arabic interfaces, standard `$5.00` formatting reads much cleaner than `$US 5.00`
-  if (price.currency === "USD") {
+  if (code === "USD") {
     try {
       return new Intl.NumberFormat("en-US", {
         style: "currency",

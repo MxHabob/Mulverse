@@ -6,6 +6,7 @@
 	"sideEffects": false,
 	"exports": {
 		".": "./src/index.ts",
+		"./preview": "./src/testing/preview-catalog.ts",
 		"./apps": "./src/queries/index.ts",
 		"./apps/*/assets/logo": "./src/apps/*/assets/logo.ts",
 		"./apps/*": "./src/apps/*/index.ts",

@@ -6,8 +6,11 @@ import {
   getSubscription,
   starterCatalog,
 } from "@mulverse/catalog";
+import { createLocalPreviewCatalog } from "@mulverse/catalog/preview";
 import {
   defaultStoreOrderConfig,
+  formatWhatsappDisplay,
+  getWalletNumber,
   isPaymentMethodConfigured,
   normalizeWhatsappPhone,
   type StoreOrderConfig,
@@ -15,15 +18,23 @@ import {
 import {
   buildWhatsappOrderUrl,
   evaluateOrderEligibility,
+  formatOrderInquiryMessage,
   formatOrderSummaryMessage,
+  formatReceiptFileSize,
+  formatTransferDetailsText,
+  validateReceiptImageFile,
 } from "./order-flow.js";
 
-describe("default store order configuration safety", () => {
-  it("contains zero fabricated phone numbers or wallet account identifiers", () => {
-    assert.equal(defaultStoreOrderConfig.whatsapp.phoneE164, null);
+describe("default store order configuration", () => {
+  it("configures official WhatsApp, Jaib (773871345), and Jawali (773871345) requiring only the account number", () => {
+    assert.equal(defaultStoreOrderConfig.whatsapp.phoneE164, "967773871345");
     assert.equal(
       normalizeWhatsappPhone(defaultStoreOrderConfig.whatsapp.phoneE164),
-      null,
+      "967773871345",
+    );
+    assert.equal(
+      formatWhatsappDisplay(defaultStoreOrderConfig.whatsapp.phoneE164),
+      "+967773871345",
     );
 
     assert.deepEqual(
@@ -32,146 +43,367 @@ describe("default store order configuration safety", () => {
     );
 
     for (const method of defaultStoreOrderConfig.paymentMethods) {
-      assert.equal(isPaymentMethodConfigured(method), false);
-      for (const field of method.fields) {
-        assert.equal(field.value, null);
-      }
+      assert.equal(isPaymentMethodConfigured(method), true);
+      assert.equal(getWalletNumber(method), "773871345");
+      assert.equal(method.accountNumber, "773871345");
+      assert.equal(method.fields, undefined);
     }
   });
 });
 
-describe("order eligibility gatekeeping", () => {
-  it("blocks financial orders for reference and sample offers even if payment config were set", () => {
-    const chatgpt = getApp("chatgpt");
-    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
-    const netflix = getApp("netflix");
-    const netflixMonthly = getSubscription("netflix", "monthly");
-    if (!chatgpt || !vipOffer || !netflix || !netflixMonthly) {
-      throw new Error("Expected test catalog entries are missing.");
-    }
-
-    const fullyConfigured: StoreOrderConfig = {
-      whatsapp: {
-        phoneE164: "967700000000",
-        businessName: { ar: "متجر مولفيرس", en: "Mulverse Store" },
-      },
-      paymentMethods: defaultStoreOrderConfig.paymentMethods.map((method) => ({
-        ...method,
-        fields: method.fields.map((f) => ({
-          ...f,
-          value: "configured-value",
-        })),
-      })),
-    };
-
-    const refEligibility = evaluateOrderEligibility({
-      app: chatgpt,
-      offer: vipOffer,
-      method: fullyConfigured.paymentMethods[0],
-      config: fullyConfigured,
-    });
-    assert.equal(refEligibility.isOfferAvailable, true);
-    assert.equal(refEligibility.isOfferConfirmed, false);
-    assert.equal(refEligibility.offerOrigin, "reference");
-    assert.equal(refEligibility.canSubmitFinancialOrder, false);
-    assert.deepEqual(refEligibility.blockReasons, ["offer-not-confirmed"]);
-
-    const sampleEligibility = evaluateOrderEligibility({
-      app: netflix,
-      offer: netflixMonthly,
-      method: fullyConfigured.paymentMethods[0],
-      config: fullyConfigured,
-    });
-    assert.equal(sampleEligibility.offerOrigin, "sample");
-    assert.equal(sampleEligibility.canSubmitFinancialOrder, false);
-    assert.deepEqual(sampleEligibility.blockReasons, ["offer-not-confirmed"]);
-  });
-
-  it("requires confirmed commercial offer AND configured WhatsApp AND configured wallet method", () => {
-    const baseApp = starterCatalog.apps[0];
-    const confirmedOffer = {
-      ...baseApp.subscriptions[0],
-      status: "active" as const,
-      dataOrigin: "confirmed" as const,
-    };
-    const activeApp = {
-      ...baseApp,
-      status: "active" as const,
-      subscriptions: [confirmedOffer],
-    };
-
-    const blocked = evaluateOrderEligibility({
-      app: activeApp,
-      offer: confirmedOffer,
-      method: defaultStoreOrderConfig.paymentMethods[0],
-      config: defaultStoreOrderConfig,
-    });
-    assert.equal(blocked.isOfferConfirmed, true);
-    assert.equal(blocked.canSubmitFinancialOrder, false);
-    assert.deepEqual(blocked.blockReasons, [
-      "whatsapp-unconfigured",
-      "payment-method-unconfigured",
-    ]);
-
-    const configured: StoreOrderConfig = {
-      whatsapp: {
-        phoneE164: "+967 777 000 000",
-        businessName: { ar: "متجر مولفيرس", en: "Mulverse Store" },
-      },
-      paymentMethods: defaultStoreOrderConfig.paymentMethods.map((method) => ({
-        ...method,
-        fields: method.fields.map((f) => ({
-          ...f,
-          value: "ACCT-001",
-        })),
-      })),
-    };
-    const allowed = evaluateOrderEligibility({
-      app: activeApp,
-      offer: confirmedOffer,
-      method: configured.paymentMethods[1],
-      config: configured,
-    });
-    assert.equal(allowed.canSubmitFinancialOrder, true);
-    assert.deepEqual(allowed.blockReasons, []);
-  });
-});
-
-describe("WhatsApp URL and bilingual summary composer", () => {
-  it("formats order details with bulk savings, selected wallet, receipt reminder, and safe URL", () => {
+describe("order eligibility gatekeeping & distinct failure states", () => {
+  it("distinguishes unconfirmed price, out-of-stock, and incomplete transfer details", () => {
     const chatgpt = getApp("chatgpt");
     const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
     if (!chatgpt || !vipOffer) {
       throw new Error("Expected ChatGPT fixtures are missing.");
     }
-    const calc = calculateOfferTotal(vipOffer, 5);
+
+    // 1. Unpriced reference offer (coming-soon) -> inactive & unconfirmed price, NOT out-of-stock
+    const unpricedEligibility = evaluateOrderEligibility({
+      app: chatgpt,
+      offer: vipOffer,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
+    });
+    assert.equal(unpricedEligibility.isInStock, true);
+    assert.equal(unpricedEligibility.isOfferConfirmed, false);
+    assert.equal(unpricedEligibility.canSubmitFinancialOrder, false);
+    assert.equal(unpricedEligibility.canInquireOnWhatsapp, true);
+    assert.deepEqual(unpricedEligibility.blockReasons, [
+      "offer-unavailable",
+      "offer-not-confirmed",
+    ]);
+
+    // Active unpriced offer -> solely blocked by unconfirmed price
+    const activeUnpricedEligibility = evaluateOrderEligibility({
+      app: chatgpt,
+      offer: { ...vipOffer, status: "active" as const },
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
+    });
+    assert.deepEqual(activeUnpricedEligibility.blockReasons, [
+      "offer-not-confirmed",
+    ]);
+
+    // 2. Priced reference offer -> still blocked by offer-not-confirmed
+    const refPricedOffer = {
+      ...vipOffer,
+      status: "active" as const,
+      price: { amount: 8, currency: "USD" },
+    };
+    const refEligibility = evaluateOrderEligibility({
+      app: chatgpt,
+      offer: refPricedOffer,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
+    });
+    assert.equal(refEligibility.isOfferAvailable, true);
+    assert.equal(refEligibility.isOfferConfirmed, false);
+    assert.equal(refEligibility.canSubmitFinancialOrder, false);
+    assert.deepEqual(refEligibility.blockReasons, ["offer-not-confirmed"]);
+
+    // 3. Confirmed offer that is out of stock -> blocked specifically by out-of-stock
+    const confirmedOutOfStock = {
+      ...vipOffer,
+      status: "active" as const,
+      price: { amount: 8, currency: "USD" },
+      dataOrigin: "confirmed" as const,
+      stock: { kind: "out-of-stock" as const },
+    };
+    const stockEligibility = evaluateOrderEligibility({
+      app: chatgpt,
+      offer: confirmedOutOfStock,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
+    });
+    assert.equal(stockEligibility.isInStock, false);
+    assert.equal(stockEligibility.isOfferConfirmed, true);
+    assert.equal(stockEligibility.canSubmitFinancialOrder, false);
+    assert.deepEqual(stockEligibility.blockReasons, ["out-of-stock"]);
+
+    // 4. Confirmed & in-stock offer with incomplete wallet details -> blocked by payment-method-unconfigured
+    const confirmedOffer = {
+      ...vipOffer,
+      status: "active" as const,
+      price: { amount: 8, currency: "USD" },
+      dataOrigin: "confirmed" as const,
+    };
+    const incompleteConfig: StoreOrderConfig = {
+      whatsapp: defaultStoreOrderConfig.whatsapp,
+      paymentMethods: defaultStoreOrderConfig.paymentMethods.map((method) => ({
+        ...method,
+        accountNumber: null,
+        fields: undefined,
+      })),
+    };
+    const blockedByWallet = evaluateOrderEligibility({
+      app: chatgpt,
+      offer: confirmedOffer,
+      method: incompleteConfig.paymentMethods[0],
+      config: incompleteConfig,
+    });
+    assert.equal(blockedByWallet.isOfferConfirmed, true);
+    assert.equal(blockedByWallet.isMethodConfigured, false);
+    assert.equal(blockedByWallet.canSubmitFinancialOrder, false);
+    assert.deepEqual(blockedByWallet.blockReasons, [
+      "payment-method-unconfigured",
+    ]);
+
+    // 5. Confirmed, in-stock, default config -> ready for financial order
+    const allowed = evaluateOrderEligibility({
+      app: chatgpt,
+      offer: confirmedOffer,
+      method: defaultStoreOrderConfig.paymentMethods[1],
+      config: defaultStoreOrderConfig,
+    });
+    assert.equal(allowed.canSubmitFinancialOrder, true);
+    assert.equal(allowed.canInquireOnWhatsapp, true);
+    assert.deepEqual(allowed.blockReasons, []);
+  });
+});
+
+describe("WhatsApp URL, order summary, and transfer details", () => {
+  it("formats confirmed order message with product, plan, duration, quantity, total, wallet, and confirmed warranty only", () => {
+    const chatgpt = getApp("chatgpt");
+    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
+    if (!chatgpt || !vipOffer) {
+      throw new Error("Expected ChatGPT fixtures are missing.");
+    }
+    const unconfirmedOffer = {
+      ...vipOffer,
+      status: "active" as const,
+      price: { amount: 8, currency: "USD" },
+    };
+    const confirmedOffer = {
+      ...unconfirmedOffer,
+      dataOrigin: "confirmed" as const,
+      bulkDiscounts: [{ minQuantity: 5, type: "percent" as const, value: 1 }],
+    };
+    const calc = calculateOfferTotal(confirmedOffer, 5);
     if (!calc) {
       throw new Error("Expected calculation for quantity 5.");
     }
     const jawali = defaultStoreOrderConfig.paymentMethods[1];
 
+    // Unconfirmed offers must NOT emit unconfirmed warranty in summary
+    const unconfirmedMessage = formatOrderSummaryMessage({
+      app: chatgpt,
+      offer: unconfirmedOffer,
+      calculation: calc,
+      method: jawali,
+      locale: "ar",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(!unconfirmedMessage.includes("الضمان"));
+    assert.ok(!unconfirmedMessage.includes("MV-"));
+    assert.ok(unconfirmedMessage.includes("غير مؤكد تجاريًا"));
+
+    // Confirmed offers include all required fields and non-confirmation disclaimer
     const arMessage = formatOrderSummaryMessage({
       app: chatgpt,
-      offer: vipOffer,
+      offer: confirmedOffer,
       calculation: calc,
       method: jawali,
       accountHandle: "user@example.com",
       note: "تفعيل سريع",
+      hasReceiptImage: true,
       locale: "ar",
       config: defaultStoreOrderConfig,
     });
 
+    assert.ok(!arMessage.includes("MV-"));
     assert.ok(arMessage.includes("ChatGPT"));
     assert.ok(arMessage.includes("GPT Plus Gpay"));
+    assert.ok(arMessage.includes("شهر واحد"));
     assert.ok(arMessage.includes("5"));
-    assert.ok(arMessage.includes("$24.75"));
+    assert.ok(arMessage.includes("$39.60"));
+    assert.ok(arMessage.includes("USD"));
     assert.ok(arMessage.includes("محفظة جوالي"));
+    assert.ok(arMessage.includes("773871345"));
+    assert.ok(arMessage.includes("الضمان"));
     assert.ok(arMessage.includes("user@example.com"));
-    assert.ok(arMessage.includes("غير مؤكد تجاريًا"));
+    assert.ok(arMessage.includes("لا يُعد تأكيدًا للدفع"));
+
+    const enMessage = formatOrderSummaryMessage({
+      app: chatgpt,
+      offer: confirmedOffer,
+      calculation: calc,
+      method: jawali,
+      locale: "en",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(!enMessage.includes("MV-"));
+    assert.ok(enMessage.includes("Mulverse Order Desk"));
+    assert.ok(enMessage.includes("USD"));
+    assert.ok(enMessage.includes("Jawali Wallet"));
+    assert.ok(enMessage.includes("does not confirm payment"));
+
+    const inquiryMsg = formatOrderInquiryMessage({
+      app: chatgpt,
+      offer: confirmedOffer,
+      quantity: 5,
+      method: jawali,
+      locale: "ar",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(!inquiryMsg.includes("MV-"));
+    assert.ok(inquiryMsg.includes("استفسار ومساعدة"));
+
+    const transferBlock = formatTransferDetailsText({
+      method: jawali,
+      calculation: calc,
+      isOfferConfirmed: true,
+      locale: "ar",
+    });
+    assert.ok(!transferBlock?.includes("MV-"));
+    assert.ok(transferBlock?.includes("773871345"));
+    assert.ok(transferBlock?.includes("$39.60"));
 
     assert.equal(buildWhatsappOrderUrl(null, arMessage), null);
-    const waUrl = buildWhatsappOrderUrl("+967 712 345 678", arMessage);
-    assert.ok(waUrl?.startsWith("https://wa.me/967712345678?text="));
+    const waUrl = buildWhatsappOrderUrl(
+      defaultStoreOrderConfig.whatsapp.phoneE164,
+      arMessage,
+    );
+    assert.ok(waUrl?.startsWith("https://wa.me/967773871345?text="));
   });
 });
 
+describe("receipt image validation helpers", () => {
+  it("validates local receipt images without server dependencies", () => {
+    assert.deepEqual(
+      validateReceiptImageFile({
+        name: "receipt.png",
+        type: "image/png",
+        size: 120_000,
+      }),
+      { valid: true },
+    );
+    assert.deepEqual(
+      validateReceiptImageFile({
+        name: "doc.pdf",
+        type: "application/pdf",
+        size: 120_000,
+      }),
+      { valid: false, reason: "invalid-type" },
+    );
+    assert.deepEqual(
+      validateReceiptImageFile({
+        name: "vector.svg",
+        type: "image/svg+xml",
+        size: 12_000,
+      }),
+      { valid: false, reason: "invalid-type" },
+    );
+    assert.deepEqual(
+      validateReceiptImageFile({
+        name: "huge.jpg",
+        type: "image/jpeg",
+        size: 12 * 1024 * 1024,
+      }),
+      { valid: false, reason: "file-too-large" },
+    );
+    assert.equal(formatReceiptFileSize(2048, "en"), "2 KB");
+    assert.equal(formatReceiptFileSize(2048, "ar"), "2 ك.ب");
+  });
+});
+
+describe("YER local preview catalog & isolation gatekeeping", () => {
+  it("keeps preview sample YER offers strictly blocked unless allowSampleOrders is enabled", () => {
+    const previewCatalog = createLocalPreviewCatalog(starterCatalog);
+    assert.equal(previewCatalog.apps.length, 64);
+
+    const previewChatgpt = previewCatalog.apps.find((entry) => entry.slug === "chatgpt");
+    const previewOffer = previewChatgpt?.subscriptions[0];
+    if (!previewChatgpt || !previewOffer) {
+      throw new Error("Expected ChatGPT preview offer is missing.");
+    }
+
+    assert.equal(previewOffer.dataOrigin, "sample");
+    assert.equal(previewOffer.price?.currency, "YER");
+
+    const prodEligibility = evaluateOrderEligibility({
+      app: previewChatgpt,
+      offer: previewOffer,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
+    });
+    assert.equal(prodEligibility.isOfferConfirmed, false);
+    assert.equal(prodEligibility.canSubmitFinancialOrder, false);
+    assert.deepEqual(prodEligibility.blockReasons, ["offer-not-confirmed"]);
+
+    const previewEligibility = evaluateOrderEligibility({
+      app: previewChatgpt,
+      offer: previewOffer,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
+      allowSampleOrders: true,
+    });
+    assert.equal(previewEligibility.isOfferConfirmed, false);
+    assert.equal(previewEligibility.canSubmitFinancialOrder, true);
+    assert.deepEqual(previewEligibility.blockReasons, []);
+
+    const calc = calculateOfferTotal(previewOffer, 2);
+    if (!calc) {
+      throw new Error("Expected YER preview calculation.");
+    }
+    assert.equal(calc.currency, "YER");
+    assert.equal(calc.discountAmount, 0);
+
+    const prodTransferText = formatTransferDetailsText({
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      calculation: calc,
+      isOfferConfirmed: prodEligibility.isOfferConfirmed,
+      locale: "ar",
+    });
+    assert.ok(prodTransferText?.includes("السعر قيد التأكيد"));
+    assert.ok(!prodTransferText?.includes("YER"));
+
+    const previewTransferText = formatTransferDetailsText({
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      calculation: calc,
+      isOfferConfirmed: previewEligibility.isOfferConfirmed,
+      allowSampleOrders: true,
+      locale: "ar",
+    });
+    assert.ok(previewTransferText?.includes("YER"));
+    assert.ok(previewTransferText?.includes("773871345"));
+
+    const arSummary = formatOrderSummaryMessage({
+      app: previewChatgpt,
+      offer: previewOffer,
+      calculation: calc,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      allowSampleOrders: true,
+      locale: "ar",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(arSummary.includes("طلب جديد"));
+    assert.ok(!arSummary.includes("MV-"));
+    assert.ok(arSummary.includes("YER"));
+    assert.ok(arSummary.includes("773871345"));
+    assert.ok(!arSummary.includes("الضمان"));
+
+    const enTransferText = formatTransferDetailsText({
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      calculation: calc,
+      isOfferConfirmed: previewEligibility.isOfferConfirmed,
+      allowSampleOrders: true,
+      locale: "en",
+    });
+    assert.ok(enTransferText?.includes("YER"));
+    assert.ok(!enTransferText?.includes("YER (YER)"));
+
+    const enSummary = formatOrderSummaryMessage({
+      app: previewChatgpt,
+      offer: previewOffer,
+      calculation: calc,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      allowSampleOrders: true,
+      locale: "en",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(enSummary.includes("YER"));
+    assert.ok(!enSummary.includes("YER (YER)"));
+  });
+});

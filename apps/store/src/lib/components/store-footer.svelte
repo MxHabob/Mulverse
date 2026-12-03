@@ -1,9 +1,10 @@
 <script lang="ts">
+import { page } from "$app/state";
 import { Button, Input, Link, prefersReducedMotion } from "@mulverse/ui";
-import { starterCatalog } from "@mulverse/catalog";
 import type { App } from "@mulverse/catalog";
 import { onMount } from "svelte";
 import BouncingLogos from "#lib/features/catalog/bouncing-logos.svelte";
+import { getStorePolicyLinks } from "#lib/content/store-policies.js";
 import type { StoreLocale } from "#lib/i18n.js";
 import { pulseMascot } from "#lib/mascot.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -24,7 +25,7 @@ type FooterLink = {
 
 let {
   locale,
-  apps = starterCatalog.apps,
+  apps = (page.data.apps as readonly App[] | undefined) ?? [],
   showPlayground = false,
   paused = false,
   onSelectApp,
@@ -39,8 +40,8 @@ const socialLinks: readonly FooterLink[] = [
 ];
 
 const sitemapLinks = $derived<FooterLink[]>([
-  { title: m.store_nav_apps({}, { locale }), href: "/#store-apps" },
-  { title: m.store_nav_categories({}, { locale }), href: "/#store-categories" },
+  { title: m.store_nav_store({}, { locale }), href: "/" },
+  { title: m.store_nav_apps({}, { locale }), href: "/catalog" },
   {
     title: m.store_nav_main_site({}, { locale }),
     href: "https://www.mulverse.com",
@@ -52,12 +53,22 @@ const sitemapLinks = $derived<FooterLink[]>([
     external: true,
   },
 ]);
+const policyLinks = $derived(getStorePolicyLinks(locale));
 
-let newsletterStatus = $state<"idle" | "unavailable">("idle");
 let footerRevealed = $state(false);
 let preFooterRevealed = $state(false);
+let newsletterStatus = $state<"idle" | "unavailable">("idle");
 let siteFooterEl = $state<HTMLElement | null>(null);
 let preFooterEl = $state<HTMLElement | null>(null);
+
+function submitNewsletter(event: SubmitEvent): void {
+  event.preventDefault();
+  newsletterStatus = "unavailable";
+}
+
+function clearNewsletterStatus(): void {
+  newsletterStatus = "idle";
+}
 
 function scrollToTop(): void {
   pulseMascot(520);
@@ -65,17 +76,6 @@ function scrollToTop(): void {
     top: 0,
     behavior: prefersReducedMotion() ? "auto" : "smooth",
   });
-}
-
-function submitUpdates(event: SubmitEvent): void {
-  event.preventDefault();
-  newsletterStatus = "unavailable";
-}
-
-function clearUpdatesStatus(): void {
-  if (newsletterStatus !== "idle") {
-    newsletterStatus = "idle";
-  }
 }
 
 onMount(() => {
@@ -141,19 +141,33 @@ onMount(() => {
 			<p class="footer-company-name">Mulverse</p>
 			<p>{m.store_footer_category({}, { locale })}</p>
 			<p>{m.store_footer_tagline({}, { locale })}</p>
-			<nav class="footer-sitemap" aria-label={m.store_footer_sitemap({}, { locale })}>
-				{#each sitemapLinks as link (link.href)}
-					<Link
-						class="store-footer-link"
-						variant="secondary"
-						href={link.href}
-						target={link.external ? "_blank" : undefined}
-						rel={link.external ? "noopener noreferrer" : undefined}
-					>
-						{link.title}
-					</Link>
-				{/each}
-			</nav>
+			<div class="footer-nav-columns">
+				<nav class="footer-sitemap" aria-label={m.store_footer_sitemap({}, { locale })}>
+					{#each sitemapLinks as link (link.href)}
+						<Link
+							class="store-footer-link"
+							variant="secondary"
+							href={link.href}
+							target={link.external ? "_blank" : undefined}
+							rel={link.external ? "noopener noreferrer" : undefined}
+						>
+							{link.title}
+						</Link>
+					{/each}
+				</nav>
+
+				<nav class="footer-sitemap" aria-label={m.store_footer_policies({}, { locale })}>
+					{#each policyLinks as link (link.href)}
+						<Link
+							class="store-footer-link"
+							variant="secondary"
+							href={link.href}
+						>
+							{link.title}
+						</Link>
+					{/each}
+				</nav>
+			</div>
 		</div>
 
 		<div class="footer-contacts footer-reveal-item" style="--reveal-delay: 75ms">
@@ -199,29 +213,29 @@ onMount(() => {
 
 		<section
 			class="footer-newsletter footer-reveal-item"
-			style="--reveal-delay: 145ms"
-			aria-labelledby="footer-newsletter-title"
+			style="--reveal-delay: 140ms"
+			aria-labelledby="store-footer-newsletter-title"
 		>
-			<h2 id="footer-newsletter-title">
+			<h2 id="store-footer-newsletter-title">
 				{m.store_footer_updates_title({}, { locale })}
 			</h2>
 			<form
 				class="newsletter-form"
-				aria-labelledby="footer-newsletter-title"
-				onsubmit={submitUpdates}
+				aria-labelledby="store-footer-newsletter-title"
+				onsubmit={submitNewsletter}
 			>
 				<Input
 					class="newsletter-input"
-					id="footer-newsletter-email"
+					id="store-footer-newsletter-email"
 					name="email"
 					type="email"
 					dir="ltr"
 					autocomplete="email"
 					placeholder={m.store_footer_updates_placeholder({}, { locale })}
 					aria-label={m.store_footer_updates_email_aria({}, { locale })}
-					aria-describedby="footer-newsletter-status"
+					aria-describedby="store-footer-newsletter-status"
 					required
-					oninput={clearUpdatesStatus}
+					oninput={clearNewsletterStatus}
 				/>
 				<Button
 					class="newsletter-submit"
@@ -236,7 +250,7 @@ onMount(() => {
 				</Button>
 			</form>
 			<p
-				id="footer-newsletter-status"
+				id="store-footer-newsletter-status"
 				class="newsletter-status"
 				role="status"
 				aria-live="polite"
@@ -289,7 +303,7 @@ onMount(() => {
 	.store-prefooter {
 		position: relative;
 		width: 100%;
-		min-height: clamp(28rem, 74svh, 46rem);
+		min-height: clamp(28rem, 72svh, 44rem);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -297,22 +311,24 @@ onMount(() => {
 		overflow: hidden;
 		margin: 0;
 		padding: clamp(3rem, 7vw, 5rem) var(--layout-margin);
+		border-top: 1px solid var(--store-hairline);
 		background: var(--canvas);
 		color: var(--foreground);
 	}
 
 	.store-prefooter-copy {
 		position: relative;
-		z-index: 0;
+		z-index: 2;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: clamp(1.25rem, 3vw, 2.75rem);
+		gap: clamp(1rem, 2.5vw, 2rem);
 		pointer-events: none;
 		text-align: center;
 		opacity: 0;
 		transform: translate3d(0, 18px, 0);
+		text-shadow: 0 2px 24px color-mix(in oklch, var(--canvas) 92%, transparent);
 		transition:
 			opacity 620ms var(--ease-emphasized),
 			transform 620ms var(--ease-emphasized);
@@ -344,6 +360,7 @@ onMount(() => {
 		margin-top: auto;
 		width: 100%;
 		overflow: hidden;
+		border-top: 1px solid var(--store-hairline);
 		background: var(--canvas);
 		color: var(--foreground);
 	}
@@ -399,12 +416,18 @@ onMount(() => {
 		font-weight: var(--font-weight-semibold);
 	}
 
+	.footer-nav-columns {
+		display: flex;
+		flex-wrap: wrap;
+		gap: clamp(1.25rem, 2.25vw, 2.5rem);
+		margin-block-start: calc(var(--layout-column-gap) * 1.5);
+	}
+
 	.footer-sitemap {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: calc(var(--layout-column-gap) * 0.4);
-		margin-block-start: calc(var(--layout-column-gap) * 1.5);
 	}
 
 	.footer-contacts {
@@ -485,7 +508,7 @@ onMount(() => {
 		font-size: var(--text-heading);
 		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-heading);
-		line-height: 1.15;
+		line-height: var(--leading-heading);
 	}
 
 	.newsletter-form {
@@ -715,9 +738,13 @@ onMount(() => {
 			font-size: var(--text-body);
 		}
 
+		.footer-nav-columns {
+			gap: clamp(1.25rem, 5vw, 2rem);
+			margin-block-start: calc(var(--layout-column-gap) * 1.25);
+		}
+
 		.footer-sitemap {
 			gap: calc(var(--layout-column-gap) * 0.45);
-			margin-block-start: calc(var(--layout-column-gap) * 1.25);
 		}
 
 		.footer-contacts {

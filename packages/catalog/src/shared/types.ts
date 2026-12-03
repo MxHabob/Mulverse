@@ -70,6 +70,12 @@ export type OfferBadgeKind = "vip" | "best-seller" | "popular" | "new";
 
 export type DataOrigin = "confirmed" | "reference" | "sample";
 
+export type FulfillmentPolicy = {
+  activation?: Text;
+  delivery?: Text;
+  compensation?: Text;
+};
+
 export type Markdown = {
   format: "markdown";
   content: Text;
@@ -113,6 +119,7 @@ export type Subscription = {
   attributes?: readonly Attribute[];
   assets?: Assets;
   features?: readonly Text[];
+  fulfillment?: FulfillmentPolicy;
   status: SubscriptionStatus;
   featured?: boolean;
   dataOrigin?: DataOrigin;
