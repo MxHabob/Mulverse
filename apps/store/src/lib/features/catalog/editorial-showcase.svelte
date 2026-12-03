@@ -168,30 +168,29 @@ function updateInkOrigin(event: PointerEvent): void {
 							</div>
 
 							<div class="min-w-0 flex-1">
-								<div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-									<span
-										dir="auto"
-										class="roster-title truncate text-[16px] font-semibold tracking-[-0.015em] text-foreground transition-transform duration-250 ease-out rtl:tracking-normal sm:text-[1.22rem]"
-									>
-										{localized(app.name)}
-									</span>
-									{#if category}
-										<span class="hidden items-center gap-1.5 text-[12.5px] font-medium text-foreground/55 transition-colors duration-200 group-hover/row:text-foreground/78 group-data-[focused=true]/row:text-foreground/78 sm:inline-flex">
-											<span class="inline-flex shrink-0 text-foreground/48 transition-colors duration-200 group-hover/row:text-foreground group-data-[focused=true]/row:text-foreground">
-												<AtlasGlyph categoryId={app.categoryId} size={13} />
-											</span>
-											<span>{localized(category.name)}</span>
-										</span>
-									{/if}
-								</div>
+								<span
+									dir="auto"
+									class="roster-title block truncate text-[16px] font-semibold tracking-[-0.015em] text-foreground transition-transform duration-250 ease-out rtl:tracking-normal sm:text-[1.22rem]"
+								>
+									{localized(app.name)}
+								</span>
 								<p class="mt-0.5 line-clamp-1 text-[13px] text-foreground/66 lg:hidden">
 									{localized(app.description)}
 								</p>
 							</div>
 						</div>
 
-						<!-- End Price + Kinetic Launch Cue -->
-						<div class="flex shrink-0 items-center gap-3 sm:gap-4">
+						<!-- End Aligned Realm Coordinate + Price + Kinetic Launch Cue -->
+						<div class="flex shrink-0 items-center gap-3.5 sm:gap-5">
+							{#if category}
+								<span class="hidden items-center gap-1.5 text-[12.5px] font-medium text-foreground/44 transition-colors duration-200 group-hover/row:text-foreground/76 group-data-[focused=true]/row:text-foreground/76 sm:inline-flex">
+									<span class="inline-flex shrink-0 text-foreground/38 transition-colors duration-200 group-hover/row:text-foreground group-data-[focused=true]/row:text-foreground">
+										<AtlasGlyph categoryId={app.categoryId} size={13} />
+									</span>
+									<span>{localized(category.name)}</span>
+								</span>
+							{/if}
+
 							{#if price}
 								<div class="store-nums flex flex-col items-end whitespace-nowrap">
 									<span dir="ltr" class="text-[15px] font-semibold tracking-[-0.015em] text-foreground sm:text-[16px]">
@@ -206,7 +205,7 @@ function updateInkOrigin(event: PointerEvent): void {
 							{/if}
 
 							<span
-								class="roster-arrow-cue grid size-8 place-items-center rounded-full"
+								class="roster-arrow-cue grid size-8 place-items-center"
 								aria-hidden="true"
 							>
 								<ArrowRight

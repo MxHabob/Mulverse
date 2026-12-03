@@ -106,9 +106,16 @@ let isSearchHovered = $state(false);
 let reducedMotion = $state(false);
 let tabHidden = $state(false);
 let typedName = $state("");
+let isCaretSolid = $state(false);
 let activeSuggestionIndex = $state(0);
 let charIndex = 0;
 let deleting = false;
+
+// Smooth damped specular edge tracker (auto-stops RAF on settle)
+let sheenTargetX = 0;
+let sheenCurrentX = 0;
+let sheenFrame = 0;
+let sheenInitialized = false;
 
 const suggestionNames = $derived(
   suggestions.map((app) => getText(app.name, locale)),
@@ -118,6 +125,12 @@ const currentSuggestion = $derived(
     ? suggestions[activeSuggestionIndex % suggestions.length]
     : undefined,
 );
+const currentWordIsRtl = $derived(
+  /[\u0600-\u06FF]/.test(
+    suggestionNames[activeSuggestionIndex % Math.max(1, suggestionNames.length)] ??
+      "",
+  ),
+);
 const showTypewriter = $derived(
   !query && !isFocused && !reducedMotion && suggestionNames.length > 0,
 );
@@ -125,6 +138,25 @@ const shouldAnimateTypewriter = $derived(
   showTypewriter && !tabHidden && !paused,
 );
 const isSearchActive = $derived(isFocused || query.trim().length > 0);
+
+function getHumanTypeDelay(word: string, nextIndex: number): number {
+  const prevChar = nextIndex > 0 ? word[nextIndex - 1] : "";
+  const nextChar = word[nextIndex] ?? "";
+  if (nextIndex === 0) return 105;
+  if (prevChar === " ") return 138;
+  const isShiftTransition =
+    /[A-Z]/.test(nextChar) && prevChar !== "" && /[a-z]/.test(prevChar);
+  if (isShiftTransition) return 114;
+  const rhythm = ((nextChar.charCodeAt(0) * 17 + nextIndex * 29) % 34) - 10;
+  return Math.max(52, 74 + rhythm);
+}
+
+function getHumanDeleteDelay(remaining: number, total: number): number {
+  const deletedSoFar = total - remaining;
+  if (deletedSoFar <= 1) return 104;
+  if (deletedSoFar === 2) return 60;
+  return 34;
+}
 
 // Realm geometric coordinate rail state
 let railEl = $state<HTMLDivElement | null>(null);
@@ -183,16 +215,41 @@ function syncAllTracks(): void {
   syncTypePill();
 }
 
+function tickSheen(): void {
+  sheenFrame = 0;
+  if (!searchWrapEl) return;
+  const delta = sheenTargetX - sheenCurrentX;
+  if (Math.abs(delta) < 0.35) {
+    sheenCurrentX = sheenTargetX;
+    searchWrapEl.style.setProperty("--sx", `${sheenCurrentX.toFixed(1)}px`);
+    return;
+  }
+  sheenCurrentX += delta * 0.18;
+  searchWrapEl.style.setProperty("--sx", `${sheenCurrentX.toFixed(1)}px`);
+  sheenFrame = requestAnimationFrame(tickSheen);
+}
+
 function handleSearchPointerMove(event: PointerEvent): void {
-  if (event.pointerType !== "mouse" || !searchWrapEl) return;
+  if (event.pointerType !== "mouse" || !searchWrapEl || reducedMotion) return;
   const rect = searchWrapEl.getBoundingClientRect();
-  const x = event.clientX - rect.left;
-  searchWrapEl.style.setProperty("--sx", `${x}px`);
+  sheenTargetX = event.clientX - rect.left;
+  if (!sheenInitialized) {
+    sheenCurrentX = sheenTargetX;
+    sheenInitialized = true;
+    searchWrapEl.style.setProperty("--sx", `${sheenCurrentX.toFixed(1)}px`);
+  } else if (!sheenFrame) {
+    sheenFrame = requestAnimationFrame(tickSheen);
+  }
   isSearchHovered = true;
 }
 
 function handleSearchPointerLeave(): void {
   isSearchHovered = false;
+  sheenInitialized = false;
+  if (sheenFrame) {
+    cancelAnimationFrame(sheenFrame);
+    sheenFrame = 0;
+  }
 }
 
 function handleHoverEnter(categoryId: string, event: PointerEvent): void {
@@ -276,6 +333,7 @@ $effect(() => {
   if (!shouldAnimateTypewriter || names.length === 0) {
     if (!showTypewriter) {
       typedName = "";
+      isCaretSolid = false;
       charIndex = 0;
       deleting = false;
     }
@@ -289,29 +347,36 @@ $effect(() => {
     if (!active) return;
     const target = names[activeSuggestionIndex % names.length] ?? "";
     if (!deleting) {
+      isCaretSolid = true;
       charIndex = Math.min(target.length, charIndex + 1);
       typedName = target.slice(0, charIndex);
       if (charIndex >= target.length) {
         deleting = true;
-        timer = window.setTimeout(step, 1600);
+        isCaretSolid = false;
+        timer = window.setTimeout(step, 1850);
       } else {
-        timer = window.setTimeout(step, 70);
+        timer = window.setTimeout(step, getHumanTypeDelay(target, charIndex));
       }
       return;
     }
 
+    isCaretSolid = true;
     charIndex = Math.max(0, charIndex - 1);
     typedName = target.slice(0, charIndex);
     if (charIndex === 0) {
       deleting = false;
+      isCaretSolid = false;
       activeSuggestionIndex = (activeSuggestionIndex + 1) % names.length;
-      timer = window.setTimeout(step, 300);
+      timer = window.setTimeout(step, 380);
     } else {
-      timer = window.setTimeout(step, 36);
+      timer = window.setTimeout(
+        step,
+        getHumanDeleteDelay(charIndex, target.length),
+      );
     }
   };
 
-  timer = window.setTimeout(step, 240);
+  timer = window.setTimeout(step, 260);
   return () => {
     active = false;
     window.clearTimeout(timer);
@@ -395,6 +460,7 @@ onMount(() => {
     window.removeEventListener("keydown", handleGlobalKeydown);
     cancelAnimationFrame(frame1);
     if (frame2) cancelAnimationFrame(frame2);
+    if (sheenFrame) cancelAnimationFrame(sheenFrame);
     resizeObserver.disconnect();
   };
 });
@@ -439,7 +505,7 @@ onMount(() => {
 			type="button"
 			tabindex="-1"
 			onclick={() => inputEl?.focus()}
-			class="atlas-lens-trigger relative me-3.5 grid size-9 shrink-0 cursor-text place-items-center text-foreground/58 transition-colors duration-250 sm:me-5 sm:size-11"
+			class="atlas-lens-trigger relative me-3 grid size-9 shrink-0 cursor-text place-items-center text-foreground/58 transition-colors duration-250 sm:me-4 sm:size-11"
 			aria-hidden="true"
 		>
 			<svg
@@ -448,7 +514,7 @@ onMount(() => {
 				fill="none"
 				stroke="currentColor"
 			>
-				<!-- Outer Compass Reticle Ring (rotates 45deg on focus) -->
+				<!-- Outer Compass Reticle Ring (rotates smoothly on hover/focus) -->
 				<g class="atlas-lens-ring">
 					<circle cx="12.5" cy="12.5" r="9.8" stroke-width="1" stroke-dasharray="3.2 4.2" opacity="0.45" />
 					<line x1="12.5" y1="0.8" x2="12.5" y2="3.2" stroke-width="1.2" stroke-linecap="round" opacity="0.65" />
@@ -461,9 +527,6 @@ onMount(() => {
 				<path class="atlas-lens-stem" d="M17.1 17.1L23.5 23.5" stroke-width="1.8" stroke-linecap="round" />
 			</svg>
 		</button>
-
-		<!-- Vertical Hairline Tick Separating Optical Lens from Input Field -->
-		<span class="me-3.5 hidden h-6 w-px shrink-0 bg-[var(--store-hairline-strong)] sm:me-5 sm:inline-block" aria-hidden="true"></span>
 
 		<!-- Input & Living Specimen Typewriter Stage -->
 		<div class="relative flex min-w-0 flex-1 items-center">
@@ -503,26 +566,37 @@ onMount(() => {
 					<span class="font-normal">
 						{m.store_search_prefix({}, { locale })}
 					</span>
-					{#if currentSuggestion && typedName.length > 0}
-						<span class="atlas-specimen-frame relative inline-flex shrink-0 items-center justify-center px-1.5 py-0.5">
-							<span class="atlas-micro-brace atlas-micro-brace-s" aria-hidden="true"></span>
-							<AppLogo
-								app={currentSuggestion}
-								{locale}
-								size={30}
-								framed={false}
-								decorative
-							/>
-							<span class="atlas-micro-brace atlas-micro-brace-e" aria-hidden="true"></span>
-						</span>
+					{#if currentSuggestion}
+						{#key currentSuggestion.slug}
+							<span
+								class={`atlas-specimen-logo inline-flex shrink-0 items-center justify-center transition-opacity duration-200 ${
+									typedName.length > 0 ? "opacity-100" : "opacity-0"
+								}`}
+							>
+								<AppLogo
+									app={currentSuggestion}
+									{locale}
+									size={30}
+									framed={false}
+									decorative
+								/>
+							</span>
+						{/key}
 					{/if}
-					<span class="font-semibold tracking-[-0.025em] text-foreground rtl:tracking-normal" dir="auto">{typedName}</span>
+					<!-- Word + Live Walking Cursor grouped in the word's natural script direction -->
 					<span
-						class="atlas-serif-caret relative inline-block h-6 w-[1.5px] bg-foreground sm:h-8"
-						style={shouldAnimateTypewriter
-							? undefined
-							: "animation-play-state:paused"}
-					></span>
+						dir={currentWordIsRtl ? "rtl" : "ltr"}
+						class="inline-flex items-center gap-[2px]"
+					>
+						<span class="font-semibold tracking-[-0.025em] text-foreground rtl:tracking-normal">{typedName}</span>
+						<span
+							data-solid={isCaretSolid ? "true" : "false"}
+							class="atlas-serif-caret relative inline-block h-6 w-[1.75px] bg-foreground sm:h-8"
+							style={shouldAnimateTypewriter
+								? undefined
+								: "animation-play-state:paused"}
+						></span>
+					</span>
 				</span>
 			{/if}
 		</div>
@@ -902,34 +976,12 @@ onMount(() => {
 		transform: translate(0.6px, 0.6px);
 	}
 
-	/* Specimen Typewriter Micro-Brackets around Live AppLogo */
-	.atlas-specimen-frame {
-		animation: specimen-frame-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+	/* Smooth Transparent Logo Entry (Zero brackets or plates) */
+	.atlas-specimen-logo {
+		animation: specimen-logo-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
-	.atlas-micro-brace {
-		position: absolute;
-		top: 3px;
-		bottom: 3px;
-		width: 4px;
-		border-color: color-mix(in oklch, var(--foreground) 28%, transparent);
-	}
-
-	.atlas-micro-brace-s {
-		inset-inline-start: 0;
-		border-inline-start: 1px solid;
-		border-top: 1px solid;
-		border-bottom: 1px solid;
-	}
-
-	.atlas-micro-brace-e {
-		inset-inline-end: 0;
-		border-inline-end: 1px solid;
-		border-top: 1px solid;
-		border-bottom: 1px solid;
-	}
-
-	@keyframes specimen-frame-in {
+	@keyframes specimen-logo-in {
 		from {
 			opacity: 0;
 			transform: scale(0.86);
@@ -940,28 +992,26 @@ onMount(() => {
 		}
 	}
 
-	/* Precision Serif Caret */
+	/* Human-Like Precision Caret: Solid while typing/deleting, smooth blink at rest */
 	.atlas-serif-caret {
-		animation: store-caret-blink 1s steps(1, end) infinite;
+		animation: atlas-caret-pulse 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 	}
 
-	.atlas-serif-caret::before,
-	.atlas-serif-caret::after {
-		position: absolute;
-		left: 50%;
-		width: 5px;
-		height: 1px;
-		background-color: var(--foreground);
-		content: "";
-		transform: translateX(-50%);
+	.atlas-serif-caret[data-solid="true"] {
+		animation: none;
+		opacity: 1;
 	}
 
-	.atlas-serif-caret::before {
-		top: 0;
-	}
-
-	.atlas-serif-caret::after {
-		bottom: 0;
+	@keyframes atlas-caret-pulse {
+		0%, 45% {
+			opacity: 1;
+		}
+		55%, 95% {
+			opacity: 0.08;
+		}
+		100% {
+			opacity: 1;
+		}
 	}
 
 	/* Expanding Caliper Focus Beam */
@@ -1115,7 +1165,7 @@ onMount(() => {
 		.atlas-lens-ring,
 		.atlas-lens-core,
 		.atlas-lens-stem,
-		.atlas-specimen-frame,
+		.atlas-specimen-logo,
 		.atlas-serif-caret,
 		.atlas-search-beam,
 		.atlas-realm-hover,

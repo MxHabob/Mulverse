@@ -33,6 +33,7 @@ let reducedMotion = $state(false);
 let inViewport = $state(true);
 let tabHidden = $state(false);
 let typedName = $state("");
+let isCaretSolid = $state(false);
 let activeSuggestionIndex = $state(0);
 let charIndex = 0;
 let deleting = false;
@@ -45,6 +46,31 @@ const currentSuggestion = $derived(
     ? suggestions[activeSuggestionIndex % suggestions.length]
     : undefined,
 );
+const currentWordIsRtl = $derived(
+  /[\u0600-\u06FF]/.test(
+    suggestionNames[activeSuggestionIndex % Math.max(1, suggestionNames.length)] ??
+      "",
+  ),
+);
+
+function getHumanTypeDelay(word: string, nextIndex: number): number {
+  const prevChar = nextIndex > 0 ? word[nextIndex - 1] : "";
+  const nextChar = word[nextIndex] ?? "";
+  if (nextIndex === 0) return 105;
+  if (prevChar === " ") return 138;
+  const isShiftTransition =
+    /[A-Z]/.test(nextChar) && prevChar !== "" && /[a-z]/.test(prevChar);
+  if (isShiftTransition) return 114;
+  const rhythm = ((nextChar.charCodeAt(0) * 17 + nextIndex * 29) % 34) - 10;
+  return Math.max(52, 74 + rhythm);
+}
+
+function getHumanDeleteDelay(remaining: number, total: number): number {
+  const deletedSoFar = total - remaining;
+  if (deletedSoFar <= 1) return 104;
+  if (deletedSoFar === 2) return 60;
+  return 34;
+}
 
 const showTypewriter = $derived(
   !value && !isFocused && !reducedMotion && suggestionNames.length > 0,
@@ -131,27 +157,37 @@ $effect(() => {
     const currentWord = names[activeSuggestionIndex % names.length] ?? "";
 
     if (!deleting) {
+      isCaretSolid = true;
       charIndex = Math.min(currentWord.length, charIndex + 1);
       typedName = currentWord.slice(0, charIndex);
 
       if (charIndex >= currentWord.length) {
         deleting = true;
-        timer = window.setTimeout(step, 1650);
+        isCaretSolid = false;
+        timer = window.setTimeout(step, 1850);
       } else {
-        timer = window.setTimeout(step, 68);
+        timer = window.setTimeout(
+          step,
+          getHumanTypeDelay(currentWord, charIndex),
+        );
       }
       return;
     }
 
+    isCaretSolid = true;
     charIndex = Math.max(0, charIndex - 1);
     typedName = currentWord.slice(0, charIndex);
 
     if (charIndex === 0) {
       deleting = false;
+      isCaretSolid = false;
       activeSuggestionIndex = (activeSuggestionIndex + 1) % names.length;
-      timer = window.setTimeout(step, 320);
+      timer = window.setTimeout(step, 380);
     } else {
-      timer = window.setTimeout(step, 38);
+      timer = window.setTimeout(
+        step,
+        getHumanDeleteDelay(charIndex, currentWord.length),
+      );
     }
   };
 
@@ -222,11 +258,18 @@ function clearSearch(): void {
 							/>
 						</span>
 					{/if}
-					<span class="font-semibold text-foreground" dir="auto">{typedName}</span>
 					<span
-						class="store-caret inline-block h-5 w-[1.5px] bg-foreground"
-						style={shouldAnimateTypewriter ? undefined : "animation-play-state:paused"}
-					></span>
+						dir={currentWordIsRtl ? "rtl" : "ltr"}
+						class="inline-flex items-center gap-[2px]"
+					>
+						<span class="font-semibold text-foreground">{typedName}</span>
+						<span
+							class={`inline-block h-5 w-[1.75px] bg-foreground ${
+								isCaretSolid ? "opacity-100" : "store-caret"
+							}`}
+							style={shouldAnimateTypewriter ? undefined : "animation-play-state:paused"}
+						></span>
+					</span>
 				</span>
 			{/if}
 		</div>
