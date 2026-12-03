@@ -1,2 +1,2 @@
 // Verified local brand SVG asset for ElevenLabs.
-export const logoSvg = "<svg role=\"img\" aria-label=\"ElevenLabs\" fill=\"#111216\" fill-rule=\"evenodd\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><title>ElevenLabs</title><path d=\"M5 0h5v24H5V0zM14 0h5v24h-5V0z\"></path></svg>";
+export const logoSvg = "<svg role=\"img\" aria-label=\"ElevenLabs\" fill=\"#111216\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><title>ElevenLabs</title><rect class=\"el-b1\" x=\"5\" y=\"1\" width=\"5\" height=\"22\" rx=\"1\"/><rect class=\"el-b2\" x=\"14\" y=\"1\" width=\"5\" height=\"22\" rx=\"1\"/></svg>";
