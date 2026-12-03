@@ -144,7 +144,7 @@ function getOpticalScale(slug: string, svg: string): number {
   const cached = scaleCache.get(slug);
   if (cached !== undefined) return cached;
 
-  let scale = 68;
+  let scale = 78;
   const vbMatch = svg.match(/viewBox=["']([^"']+)["']/i);
   if (vbMatch) {
     const parts = vbMatch[1]
@@ -154,21 +154,55 @@ function getOpticalScale(slug: string, svg: string): number {
     if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
       const aspect = parts[2] / parts[3];
       if (aspect >= 2.2) {
-        scale = 92;
+        scale = 98;
       } else if (aspect >= 1.45) {
-        scale = 88;
+        scale = 94;
       } else if (denseSquareSlugs.has(slug)) {
-        scale = 72;
+        scale = 82;
       } else {
-        scale = 68;
+        scale = 78;
       }
     }
   } else if (denseSquareSlugs.has(slug)) {
-    scale = 72;
+    scale = 82;
   }
 
   scaleCache.set(slug, scale);
   return scale;
+}
+
+/**
+ * Expands the SVG viewBox by a consistent 14% safe margin on every side so
+ * rotating, scaling, or bouncing internal paths NEVER clip against the <img> box.
+ * Preserves the exact original coordinate space for gradients and clipPaths.
+ */
+function padSvgViewBox(svg: string): string {
+  return svg.replace(
+    /\bviewBox=(["'])([^"']+)\1/i,
+    (full, quote, raw: string) => {
+      const parts = raw
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+      if (
+        parts.length !== 4 ||
+        parts.some((n) => !Number.isFinite(n)) ||
+        parts[2] <= 0 ||
+        parts[3] <= 0
+      ) {
+        return full;
+      }
+      const [minX, minY, width, height] = parts;
+      const pad = Math.max(width, height) * 0.14;
+      const next = [
+        +(minX - pad).toFixed(2),
+        +(minY - pad).toFixed(2),
+        +(width + pad * 2).toFixed(2),
+        +(height + pad * 2).toFixed(2),
+      ].join(" ");
+      return `viewBox=${quote}${next}${quote}`;
+    },
+  );
 }
 
 function prepareSvgMarkup(
@@ -286,15 +320,17 @@ function getPreparedLogoUri(
   brandForeground: string,
   isDark: boolean,
   animated: boolean,
+  padded = true,
 ): string {
-  const key = `${appSlug}:${isDark ? "d" : "l"}:${animated ? "a" : "s"}`;
+  const key = `${appSlug}:${isDark ? "d" : "l"}:${animated ? "a" : "s"}:${padded ? "p" : "r"}`;
   const cached = preparedUriCache.get(key);
   if (cached) return cached;
 
-  const baseMarkup = prepareSvgMarkup(svg, appSlug, brandForeground, isDark);
+  const themedMarkup = prepareSvgMarkup(svg, appSlug, brandForeground, isDark);
+  const sizedMarkup = padded ? padSvgViewBox(themedMarkup) : themedMarkup;
   const markup = animated
-    ? injectInternalAnimation(baseMarkup, appSlug)
-    : baseMarkup;
+    ? injectInternalAnimation(sizedMarkup, appSlug)
+    : sizedMarkup;
   const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
   preparedUriCache.set(key, uri);
   return uri;
@@ -312,6 +348,7 @@ export function getPreparedAppLogoUri(
     app.slug,
     app.brand.foreground,
     isDark,
+    false,
     false,
   );
 }
@@ -354,7 +391,7 @@ const usesWhitePlate = $derived(bakedWhitePlateSlugs.has(app.slug));
 const opticalScale = $derived.by(() => {
   const base = getOpticalScale(app.slug, logo.svg);
   if (framed || usesWhitePlate) return base;
-  return Math.min(96, base + 14);
+  return Math.min(100, base + 18);
 });
 
 let stageEl = $state<HTMLSpanElement | null>(null);

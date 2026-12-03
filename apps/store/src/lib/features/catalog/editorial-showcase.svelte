@@ -219,7 +219,7 @@ function updateInkOrigin(event: PointerEvent): void {
 			</div>
 		</div>
 
-		<!-- End Column (Desktop): Sticky Living Specimen Plinth (Mirrors Product Portal grammar) -->
+		<!-- End Column (Desktop): Sticky Transparent Architectural Gallery Stage (Zero filled box or color wash) -->
 		{#if activeApp && activeMetrics}
 			<aside
 				class="hidden lg:sticky lg:top-[calc(var(--store-header-height)+2rem)] lg:col-span-5 lg:block"
@@ -227,21 +227,15 @@ function updateInkOrigin(event: PointerEvent): void {
 			>
 				<div
 					bind:this={plinthEl}
-					class="specimen-plinth relative overflow-hidden border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] p-8 xl:p-9"
+					class="specimen-stage relative border-t border-[var(--store-hairline-strong)] bg-transparent pt-6 pb-2"
 				>
-					<!-- Calibrated Top Horizon Beam (Pure Monochrome Hairline) -->
-					<span class="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-foreground/80" aria-hidden="true"></span>
-
-					<!-- Precision Corner Registration Marks -->
-					<span class="specimen-tick specimen-tick-tl" aria-hidden="true"></span>
-					<span class="specimen-tick specimen-tick-tr" aria-hidden="true"></span>
-					<span class="specimen-tick specimen-tick-bl" aria-hidden="true"></span>
-					<span class="specimen-tick specimen-tick-br" aria-hidden="true"></span>
+					<!-- Short Architectural Keystroke Index Bar on Top Rule -->
+					<span class="pointer-events-none absolute start-0 -top-px h-[2px] w-12 bg-foreground" aria-hidden="true"></span>
 
 					{#key `${activeApp.id}-${locale}`}
 						<div class="specimen-enter relative z-[1] flex flex-col">
 							<!-- Realm & Origin Line -->
-							<div class="flex items-center justify-between gap-2 text-[12.5px] font-medium text-foreground/68">
+							<div class="flex items-center justify-between gap-2 text-[12.5px] font-medium text-foreground/62">
 								{#if activeCategory}
 									<span class="inline-flex items-center gap-1.5">
 										<span class="inline-flex text-foreground">
@@ -252,39 +246,56 @@ function updateInkOrigin(event: PointerEvent): void {
 								{/if}
 
 								{#if activeOrigin === "reference"}
-									<span class="font-mono text-[11px] font-medium text-foreground/55">
+									<span class="font-mono text-[11px] font-medium text-foreground/50">
 										{activeOriginBadge}
 									</span>
 								{/if}
 							</div>
 
-							<!-- Hero Transparent Specimen Mark (Original colorful logo on pure matte plinth) -->
-							<div class="my-8 flex items-center justify-center py-3">
-								<AppLogo
-									app={activeApp}
-									{locale}
-									size={82}
-									framed={false}
-									decorative
-								/>
+							<!-- Hero Transparent Specimen Mark Floating inside Precision Monochrome Reticle -->
+							<div class="relative my-8 flex items-center justify-center py-6">
+								<!-- Pure Geometric Hairline Crosshair Reticle (Zero fill, transparent backdrop) -->
+								<svg
+									class="specimen-reticle pointer-events-none absolute size-44 text-foreground"
+									viewBox="0 0 180 180"
+									fill="none"
+									aria-hidden="true"
+								>
+									<circle cx="90" cy="90" r="82" stroke="currentColor" stroke-opacity="0.09" stroke-width="1" stroke-dasharray="3 5" />
+									<circle cx="90" cy="90" r="56" stroke="currentColor" stroke-opacity="0.12" stroke-width="1" />
+									<line x1="90" y1="0" x2="90" y2="16" stroke="currentColor" stroke-opacity="0.22" stroke-width="1" />
+									<line x1="90" y1="164" x2="90" y2="180" stroke="currentColor" stroke-opacity="0.22" stroke-width="1" />
+									<line x1="0" y1="90" x2="16" y2="90" stroke="currentColor" stroke-opacity="0.22" stroke-width="1" />
+									<line x1="164" y1="90" x2="180" y2="90" stroke="currentColor" stroke-opacity="0.22" stroke-width="1" />
+								</svg>
+
+								<div class="relative z-[1]">
+									<AppLogo
+										app={activeApp}
+										{locale}
+										size={84}
+										framed={false}
+										decorative
+									/>
+								</div>
 							</div>
 
 							<!-- Editorial Identity -->
 							<div class="space-y-2">
 								<h3
 									dir="auto"
-									class="text-[1.6rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal xl:text-[1.8rem]"
+									class="text-[1.65rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal xl:text-[1.85rem]"
 								>
 									{localized(activeApp.name)}
 								</h3>
-								<p class="text-[14px] leading-[1.65] text-foreground/70">
+								<p class="text-[14px] leading-[1.68] text-foreground/68">
 									{localized(activeApp.description)}
 								</p>
 							</div>
 
 							<!-- Authentic Plan / Tier Specs (Pure open typography, zero boxes) -->
 							{#if activePreviewLabels.length > 0}
-								<div class="mt-5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] font-medium text-foreground/65">
+								<div class="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] font-medium text-foreground/60">
 									{#each activePreviewLabels as label, index (label)}
 										{#if index > 0}
 											<span class="text-foreground/22" aria-hidden="true">·</span>
@@ -428,41 +439,20 @@ function updateInkOrigin(event: PointerEvent): void {
 		color: var(--foreground);
 	}
 
-	/* Specimen Plinth — Pure Monochrome Architectural Framing */
-	.specimen-tick {
-		position: absolute;
-		width: 9px;
-		height: 9px;
-		pointer-events: none;
-		border-color: color-mix(in oklch, var(--foreground) 28%, transparent);
+	/* Precision Reticle Reveal on Product Switch */
+	@keyframes reticle-in {
+		from {
+			opacity: 0;
+			transform: scale(0.92) rotate(-14deg);
+		}
+		to {
+			opacity: 1;
+			transform: scale(1) rotate(0deg);
+		}
 	}
 
-	.specimen-tick-tl {
-		top: 14px;
-		left: 14px;
-		border-top: 1px solid;
-		border-left: 1px solid;
-	}
-
-	.specimen-tick-tr {
-		top: 14px;
-		right: 14px;
-		border-top: 1px solid;
-		border-right: 1px solid;
-	}
-
-	.specimen-tick-bl {
-		bottom: 14px;
-		left: 14px;
-		border-bottom: 1px solid;
-		border-left: 1px solid;
-	}
-
-	.specimen-tick-br {
-		bottom: 14px;
-		right: 14px;
-		border-bottom: 1px solid;
-		border-right: 1px solid;
+	.specimen-reticle {
+		animation: reticle-in 420ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	@keyframes specimen-reveal {
@@ -484,6 +474,7 @@ function updateInkOrigin(event: PointerEvent): void {
 		.roster-rail-mark,
 		.roster-title,
 		.roster-arrow-cue,
+		.specimen-reticle,
 		.specimen-enter,
 		.portal-door-icon {
 			animation: none !important;

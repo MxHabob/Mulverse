@@ -6,19 +6,18 @@
   --font-sans: "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
 
   /* Mulverse Store — Pure Monochrome Architectural Surfaces (Isolated to apps/store) */
-  --canvas: #fafafb;
-  --background: #fafafb;
+  --canvas: #ffffff;
+  --background: #ffffff;
   --effect-fluid-color: var(--brand-foreground);
   --store-surface: var(--canvas);
-  --store-surface-elevated: #f3f3f5;
-  --store-surface-subtle: #ededf0;
-  --store-surface-hover: #e7e7ec;
-  --store-surface-modal: #fcfcfd;
+  --store-surface-elevated: #f6f6f8;
+  --store-surface-subtle: #f0f0f3;
+  --store-surface-hover: #e9e9ee;
+  --store-surface-modal: #ffffff;
   --store-hairline: oklch(0.08 0 0 / 8.5%);
   --store-hairline-strong: oklch(0.08 0 0 / 16%);
-  --store-grid-line: oklch(0.08 0 0 / 5%);
-  --store-dot-line: oklch(0.08 0 0 / 17%);
-  --store-major-line: oklch(0.08 0 0 / 4.2%);
+  --store-grid-line: oklch(0.08 0 0 / 4.5%);
+  --store-dot-line: oklch(0.08 0 0 / 11.5%);
   --store-verified: oklch(0.45 0.11 156);
   --store-verified-soft: transparent;
   --store-signal: oklch(0.55 0.1 72);
@@ -50,8 +49,7 @@
   --store-hairline: oklch(1 0 0 / 8.5%);
   --store-hairline-strong: oklch(1 0 0 / 16.5%);
   --store-grid-line: oklch(1 0 0 / 4%);
-  --store-dot-line: oklch(1 0 0 / 12%);
-  --store-major-line: oklch(1 0 0 / 3.2%);
+  --store-dot-line: oklch(1 0 0 / 9%);
   --store-verified: oklch(0.75 0.11 156);
   --store-verified-soft: transparent;
   --store-signal: oklch(0.8 0.1 75);
@@ -98,28 +96,24 @@ body {
   background-color: var(--canvas);
 }
 
-/* Dual-Scale Architectural Pinpoint Drafting Matrix (Crisp depth on both gallery-white light and matte obsidian dark) */
+/* Delicate Pinpoint Dot Field (Subtle tactile depth in both light & dark modes, zero heavy grid lines) */
 .store-shell::before {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   content: "";
-  background-image:
-    radial-gradient(
-      circle at 1px 1px,
-      var(--store-dot-line) 1px,
-      transparent 0
-    ),
-    linear-gradient(to right, var(--store-major-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--store-major-line) 1px, transparent 1px);
-  background-size: 28px 28px, 112px 112px, 112px 112px;
-  background-position: -1px -1px, 0 0, 0 0;
-  opacity: 0.92;
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    var(--store-dot-line) 1px,
+    transparent 0
+  );
+  background-size: 36px 36px;
+  opacity: 0.72;
 }
 
 :root.dark .store-shell::before {
-  opacity: 0.72;
+  opacity: 0.62;
 }
 
 /* Ultra-fine Matte Micro-Texture (No heavy fuzz or distracting grain over pure black) */
