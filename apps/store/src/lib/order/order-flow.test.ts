@@ -7,6 +7,8 @@ import {
 } from "@mulverse/catalog";
 import {
   defaultStoreOrderConfig,
+  formatWhatsappDisplay,
+  getWalletNumber,
   isPaymentMethodConfigured,
   normalizeWhatsappPhone,
   type StoreOrderConfig,
@@ -14,15 +16,24 @@ import {
 import {
   buildWhatsappOrderUrl,
   evaluateOrderEligibility,
+  formatOrderInquiryMessage,
   formatOrderSummaryMessage,
+  formatReceiptFileSize,
+  formatTransferDetailsText,
+  generateOrderReference,
+  validateReceiptImageFile,
 } from "./order-flow.js";
 
-describe("default store order configuration safety", () => {
-  it("configures official WhatsApp inquiry desk while keeping wallet account numbers unfabricated", () => {
+describe("default store order configuration", () => {
+  it("configures official WhatsApp, Jaib (773871345), and Jawali (773871345) without assuming beneficiary or settlement currency", () => {
     assert.equal(defaultStoreOrderConfig.whatsapp.phoneE164, "967773871345");
     assert.equal(
       normalizeWhatsappPhone(defaultStoreOrderConfig.whatsapp.phoneE164),
       "967773871345",
+    );
+    assert.equal(
+      formatWhatsappDisplay(defaultStoreOrderConfig.whatsapp.phoneE164),
+      "+967773871345",
     );
 
     assert.deepEqual(
@@ -31,64 +42,52 @@ describe("default store order configuration safety", () => {
     );
 
     for (const method of defaultStoreOrderConfig.paymentMethods) {
-      assert.equal(isPaymentMethodConfigured(method), false);
-      for (const field of method.fields) {
-        assert.equal(field.value, null);
-      }
+      assert.equal(isPaymentMethodConfigured(method), true);
+      assert.equal(getWalletNumber(method), "773871345");
+      const accountName = method.fields.find((f) => f.id === "account-name");
+      const currency = method.fields.find((f) => f.id === "accepted-currency");
+      assert.equal(accountName?.value, null);
+      assert.equal(currency?.value, null);
     }
   });
 });
 
-describe("order eligibility gatekeeping", () => {
-  it("blocks financial transfer for unpriced or reference offers even when payment config is set", () => {
+describe("order eligibility gatekeeping & distinct failure states", () => {
+  it("distinguishes unconfirmed price, out-of-stock, and incomplete transfer details", () => {
     const chatgpt = getApp("chatgpt");
     const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
     if (!chatgpt || !vipOffer) {
       throw new Error("Expected ChatGPT fixtures are missing.");
     }
 
-    const fullyConfigured: StoreOrderConfig = {
-      whatsapp: {
-        phoneE164: "967773871345",
-        businessName: {
-          ar: "مكتب طلبات مولفيرس",
-          en: "Mulverse Order Desk",
-        },
-      },
-      paymentMethods: defaultStoreOrderConfig.paymentMethods.map((method) => ({
-        ...method,
-        fields: method.fields.map((f) => ({
-          ...f,
-          value: "configured-value",
-        })),
-      })),
-    };
-
-    // Unpriced reference offer (supplier cost separated) stays non-orderable for financial transfer, while allowing honest WhatsApp inquiry
+    // 1. Unpriced reference offer (coming-soon) -> inactive & unconfirmed price, NOT out-of-stock
     const unpricedEligibility = evaluateOrderEligibility({
       app: chatgpt,
       offer: vipOffer,
-      method: fullyConfigured.paymentMethods[0],
-      config: fullyConfigured,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
     });
-    assert.equal(unpricedEligibility.isOfferAvailable, false);
+    assert.equal(unpricedEligibility.isInStock, true);
     assert.equal(unpricedEligibility.isOfferConfirmed, false);
     assert.equal(unpricedEligibility.canSubmitFinancialOrder, false);
     assert.equal(unpricedEligibility.canInquireOnWhatsapp, true);
+    assert.deepEqual(unpricedEligibility.blockReasons, [
+      "offer-unavailable",
+      "offer-not-confirmed",
+    ]);
 
-    const inquiryMsg = formatOrderSummaryMessage({
+    // Active unpriced offer -> solely blocked by unconfirmed price
+    const activeUnpricedEligibility = evaluateOrderEligibility({
       app: chatgpt,
-      offer: vipOffer,
-      quantity: 2,
-      method: fullyConfigured.paymentMethods[0],
-      locale: "ar",
-      config: fullyConfigured,
+      offer: { ...vipOffer, status: "active" as const },
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
     });
-    assert.ok(inquiryMsg.includes("ChatGPT"));
-    assert.ok(inquiryMsg.includes("قيد التأكيد"));
-    assert.ok(inquiryMsg.includes("2"));
+    assert.deepEqual(activeUnpricedEligibility.blockReasons, [
+      "offer-not-confirmed",
+    ]);
 
-    // Even if a retail USD price is temporarily set while dataOrigin is still "reference", transfer remains blocked
+    // 2. Priced reference offer -> still blocked by offer-not-confirmed
     const refPricedOffer = {
       ...vipOffer,
       status: "active" as const,
@@ -97,65 +96,66 @@ describe("order eligibility gatekeeping", () => {
     const refEligibility = evaluateOrderEligibility({
       app: chatgpt,
       offer: refPricedOffer,
-      method: fullyConfigured.paymentMethods[0],
-      config: fullyConfigured,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
     });
     assert.equal(refEligibility.isOfferAvailable, true);
     assert.equal(refEligibility.isOfferConfirmed, false);
     assert.equal(refEligibility.canSubmitFinancialOrder, false);
-    assert.equal(refEligibility.canInquireOnWhatsapp, true);
     assert.deepEqual(refEligibility.blockReasons, ["offer-not-confirmed"]);
-  });
 
-  it("requires confirmed commercial USD offer AND configured WhatsApp AND configured wallet method", () => {
-    const chatgpt = getApp("chatgpt");
-    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
-    if (!chatgpt || !vipOffer) {
-      throw new Error("Expected ChatGPT fixtures are missing.");
-    }
+    // 3. Confirmed offer that is out of stock -> blocked specifically by out-of-stock
+    const confirmedOutOfStock = {
+      ...vipOffer,
+      status: "active" as const,
+      price: { amount: 8, currency: "USD" },
+      dataOrigin: "confirmed" as const,
+      stock: { kind: "out-of-stock" as const },
+    };
+    const stockEligibility = evaluateOrderEligibility({
+      app: chatgpt,
+      offer: confirmedOutOfStock,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
+    });
+    assert.equal(stockEligibility.isInStock, false);
+    assert.equal(stockEligibility.isOfferConfirmed, true);
+    assert.equal(stockEligibility.canSubmitFinancialOrder, false);
+    assert.deepEqual(stockEligibility.blockReasons, ["out-of-stock"]);
 
+    // 4. Confirmed & in-stock offer with incomplete wallet details -> blocked by payment-method-unconfigured
     const confirmedOffer = {
       ...vipOffer,
       status: "active" as const,
       price: { amount: 8, currency: "USD" },
       dataOrigin: "confirmed" as const,
     };
-
+    const incompleteConfig: StoreOrderConfig = {
+      whatsapp: defaultStoreOrderConfig.whatsapp,
+      paymentMethods: defaultStoreOrderConfig.paymentMethods.map((method) => ({
+        ...method,
+        fields: method.fields.map((f) => ({ ...f, value: null })),
+      })),
+    };
     const blockedByWallet = evaluateOrderEligibility({
       app: chatgpt,
       offer: confirmedOffer,
-      method: defaultStoreOrderConfig.paymentMethods[0],
-      config: defaultStoreOrderConfig,
+      method: incompleteConfig.paymentMethods[0],
+      config: incompleteConfig,
     });
     assert.equal(blockedByWallet.isOfferConfirmed, true);
-    assert.equal(blockedByWallet.isWhatsappConfigured, true);
+    assert.equal(blockedByWallet.isMethodConfigured, false);
     assert.equal(blockedByWallet.canSubmitFinancialOrder, false);
-    assert.equal(blockedByWallet.canInquireOnWhatsapp, true);
     assert.deepEqual(blockedByWallet.blockReasons, [
       "payment-method-unconfigured",
     ]);
 
-    const configured: StoreOrderConfig = {
-      whatsapp: {
-        phoneE164: "+967 773 871 345",
-        businessName: {
-          ar: "مكتب طلبات مولفيرس",
-          en: "Mulverse Order Desk",
-        },
-      },
-      paymentMethods: defaultStoreOrderConfig.paymentMethods.map((method) => ({
-        ...method,
-        fields: method.fields.map((f) => ({
-          ...f,
-          value: "ACCT-001",
-        })),
-      })),
-    };
+    // 5. Confirmed, in-stock, default config -> ready for financial order
     const allowed = evaluateOrderEligibility({
       app: chatgpt,
       offer: confirmedOffer,
-      method: configured.paymentMethods[1],
-      config: configured,
+      method: defaultStoreOrderConfig.paymentMethods[1],
+      config: defaultStoreOrderConfig,
     });
     assert.equal(allowed.canSubmitFinancialOrder, true);
     assert.equal(allowed.canInquireOnWhatsapp, true);
@@ -163,35 +163,57 @@ describe("order eligibility gatekeeping", () => {
   });
 });
 
-describe("WhatsApp URL and bilingual summary composer", () => {
-  it("formats order details with product, plan, duration, quantity, total, USD currency, wallet, and safe URL", () => {
+describe("WhatsApp URL, order summary, and transfer details", () => {
+  it("formats confirmed order message with reference, product, plan, duration, quantity, total, currency, wallet, and confirmed warranty only", () => {
     const chatgpt = getApp("chatgpt");
     const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
     if (!chatgpt || !vipOffer) {
       throw new Error("Expected ChatGPT fixtures are missing.");
     }
-    const retailOffer = {
+    const unconfirmedOffer = {
       ...vipOffer,
       status: "active" as const,
       price: { amount: 8, currency: "USD" },
     };
-    const calc = calculateOfferTotal(retailOffer, 5);
+    const confirmedOffer = {
+      ...unconfirmedOffer,
+      dataOrigin: "confirmed" as const,
+    };
+    const calc = calculateOfferTotal(confirmedOffer, 5);
     if (!calc) {
       throw new Error("Expected calculation for quantity 5.");
     }
     const jawali = defaultStoreOrderConfig.paymentMethods[1];
 
-    const arMessage = formatOrderSummaryMessage({
+    // Unconfirmed offers must NOT emit unconfirmed warranty in summary
+    const unconfirmedMessage = formatOrderSummaryMessage({
+      orderReference: "MV-TEST99",
       app: chatgpt,
-      offer: retailOffer,
+      offer: unconfirmedOffer,
+      calculation: calc,
+      method: jawali,
+      locale: "ar",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(!unconfirmedMessage.includes("الضمان"));
+    assert.ok(unconfirmedMessage.includes("MV-TEST99"));
+    assert.ok(unconfirmedMessage.includes("غير مؤكد تجاريًا"));
+
+    // Confirmed offers include all required fields and non-confirmation disclaimer
+    const arMessage = formatOrderSummaryMessage({
+      orderReference: "MV-8K4P2M",
+      app: chatgpt,
+      offer: confirmedOffer,
       calculation: calc,
       method: jawali,
       accountHandle: "user@example.com",
       note: "تفعيل سريع",
+      hasReceiptImage: true,
       locale: "ar",
       config: defaultStoreOrderConfig,
     });
 
+    assert.ok(arMessage.includes("MV-8K4P2M"));
     assert.ok(arMessage.includes("ChatGPT"));
     assert.ok(arMessage.includes("GPT Plus Gpay"));
     assert.ok(arMessage.includes("شهر واحد"));
@@ -199,20 +221,48 @@ describe("WhatsApp URL and bilingual summary composer", () => {
     assert.ok(arMessage.includes("$39.60"));
     assert.ok(arMessage.includes("USD"));
     assert.ok(arMessage.includes("محفظة جوالي"));
+    assert.ok(arMessage.includes("773871345"));
+    assert.ok(arMessage.includes("الضمان"));
     assert.ok(arMessage.includes("user@example.com"));
-    assert.ok(arMessage.includes("غير مؤكد تجاريًا"));
+    assert.ok(arMessage.includes("لا يُعد تأكيدًا للدفع"));
 
     const enMessage = formatOrderSummaryMessage({
+      orderReference: "MV-8K4P2M",
       app: chatgpt,
-      offer: retailOffer,
+      offer: confirmedOffer,
       calculation: calc,
       method: jawali,
       locale: "en",
       config: defaultStoreOrderConfig,
     });
+    assert.ok(enMessage.includes("MV-8K4P2M"));
     assert.ok(enMessage.includes("Mulverse Order Desk"));
     assert.ok(enMessage.includes("USD"));
     assert.ok(enMessage.includes("Jawali Wallet"));
+    assert.ok(enMessage.includes("does not confirm payment"));
+
+    const inquiryMsg = formatOrderInquiryMessage({
+      orderReference: "MV-8K4P2M",
+      app: chatgpt,
+      offer: confirmedOffer,
+      quantity: 5,
+      method: jawali,
+      locale: "ar",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(inquiryMsg.includes("MV-8K4P2M"));
+    assert.ok(inquiryMsg.includes("استفسار ومساعدة"));
+
+    const transferBlock = formatTransferDetailsText({
+      orderReference: "MV-8K4P2M",
+      method: jawali,
+      calculation: calc,
+      isOfferConfirmed: true,
+      locale: "ar",
+    });
+    assert.ok(transferBlock?.includes("MV-8K4P2M"));
+    assert.ok(transferBlock?.includes("773871345"));
+    assert.ok(transferBlock?.includes("$39.60"));
 
     assert.equal(buildWhatsappOrderUrl(null, arMessage), null);
     const waUrl = buildWhatsappOrderUrl(
@@ -220,5 +270,39 @@ describe("WhatsApp URL and bilingual summary composer", () => {
       arMessage,
     );
     assert.ok(waUrl?.startsWith("https://wa.me/967773871345?text="));
+  });
+});
+
+describe("order reference & receipt image helpers", () => {
+  it("generates unambiguous MV-XXXXXX references and validates local receipt images", () => {
+    const ref = generateOrderReference();
+    assert.match(ref, /^MV-[A-HJ-NP-Z2-9]{6}$/);
+
+    assert.deepEqual(
+      validateReceiptImageFile({
+        name: "receipt.png",
+        type: "image/png",
+        size: 120_000,
+      }),
+      { valid: true },
+    );
+    assert.deepEqual(
+      validateReceiptImageFile({
+        name: "doc.pdf",
+        type: "application/pdf",
+        size: 120_000,
+      }),
+      { valid: false, reason: "invalid-type" },
+    );
+    assert.deepEqual(
+      validateReceiptImageFile({
+        name: "huge.jpg",
+        type: "image/jpeg",
+        size: 12 * 1024 * 1024,
+      }),
+      { valid: false, reason: "file-too-large" },
+    );
+    assert.equal(formatReceiptFileSize(2048, "en"), "2 KB");
+    assert.equal(formatReceiptFileSize(2048, "ar"), "2 ك.ب");
   });
 });
