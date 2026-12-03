@@ -142,7 +142,6 @@ function updateInkOrigin(event: PointerEvent): void {
 			<div class="border-t border-[var(--store-hairline)]">
 				{#each apps as app (app.id)}
 					{@const isFocused = activeApp?.id === app.id}
-					{@const category = categoryLookup.get(app.categoryId)}
 					{@const metrics = getAppMetrics(app)}
 					{@const price = formatStorePrice(metrics.startingOffer?.price, locale)}
 					{@const duration = formatStoreDuration(metrics.startingOffer?.duration, locale)}
@@ -167,12 +166,11 @@ function updateInkOrigin(event: PointerEvent): void {
 								<AppLogo {app} {locale} size={42} framed={false} decorative />
 							</div>
 
-							<div class="min-w-0 flex-1">
+							<div class="min-w-0 flex-1 text-start">
 								<span
-									dir="auto"
 									class="roster-title block truncate text-[16px] font-semibold tracking-[-0.015em] text-foreground transition-transform duration-250 ease-out rtl:tracking-normal sm:text-[1.22rem]"
 								>
-									{localized(app.name)}
+									<bdi dir="auto">{localized(app.name)}</bdi>
 								</span>
 								<p class="mt-0.5 line-clamp-1 text-[13px] text-foreground/66 lg:hidden">
 									{localized(app.description)}
@@ -180,17 +178,8 @@ function updateInkOrigin(event: PointerEvent): void {
 							</div>
 						</div>
 
-						<!-- End Aligned Realm Coordinate + Price + Kinetic Launch Cue -->
-						<div class="flex shrink-0 items-center gap-3.5 sm:gap-5">
-							{#if category}
-								<span class="hidden items-center gap-1.5 text-[12.5px] font-medium text-foreground/44 transition-colors duration-200 group-hover/row:text-foreground/76 group-data-[focused=true]/row:text-foreground/76 sm:inline-flex">
-									<span class="inline-flex shrink-0 text-foreground/38 transition-colors duration-200 group-hover/row:text-foreground group-data-[focused=true]/row:text-foreground">
-										<AtlasGlyph categoryId={app.categoryId} size={13} />
-									</span>
-									<span>{localized(category.name)}</span>
-								</span>
-							{/if}
-
+						<!-- End Price + Kinetic Launch Cue -->
+						<div class="flex shrink-0 items-center gap-3 sm:gap-4">
 							{#if price}
 								<div class="store-nums flex flex-col items-end whitespace-nowrap">
 									<span dir="ltr" class="text-[15px] font-semibold tracking-[-0.015em] text-foreground sm:text-[16px]">
@@ -280,12 +269,11 @@ function updateInkOrigin(event: PointerEvent): void {
 							</div>
 
 							<!-- Editorial Identity -->
-							<div class="space-y-2">
+							<div class="space-y-2 text-start">
 								<h3
-									dir="auto"
 									class="text-[1.65rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal xl:text-[1.85rem]"
 								>
-									{localized(activeApp.name)}
+									<bdi dir="auto">{localized(activeApp.name)}</bdi>
 								</h3>
 								<p class="text-[14px] leading-[1.68] text-foreground/68">
 									{localized(activeApp.description)}
