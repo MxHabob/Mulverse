@@ -19,6 +19,7 @@
     type StoreTypeFilter,
   } from "#lib/catalog-helpers.js";
   import AppLogo from "#lib/components/app-logo.svelte";
+  import CatalogUnavailableNotice from "#lib/components/catalog-unavailable-notice.svelte";
   import StoreFooter from "#lib/components/store-footer.svelte";
   import StoreHeader from "#lib/components/store-header.svelte";
   import IndexCell from "#lib/features/catalog/index-cell.svelte";
@@ -71,6 +72,9 @@
     (page.data.categories as readonly Category[] | undefined) ?? [],
   );
   const isPreviewMode = $derived(Boolean(page.data.isPreviewMode));
+  const isCatalogUnavailable = $derived(
+    Boolean(page.data.isCatalogUnavailable) && apps.length === 0,
+  );
   const categoryLookup = $derived(
     new Map(categories.map((category) => [category.id, category])),
   );
@@ -476,6 +480,8 @@
             </Button>
           </div>
         {/if}
+      {:else if isCatalogUnavailable}
+        <CatalogUnavailableNotice {locale} />
       {:else}
         <div
           class="mx-auto max-w-2xl border-y border-[var(--store-hairline)] px-4 py-14 text-center"

@@ -9,6 +9,7 @@ export const load: LayoutServerLoad = async ({ url, request, cookies }) => {
     catalog,
     isPreviewMode,
     allowSampleOrders,
+    isCatalogUnavailable,
     visitorCurrency,
     visitorCountry,
   } = await resolveActiveStoreCatalog({
@@ -23,6 +24,7 @@ export const load: LayoutServerLoad = async ({ url, request, cookies }) => {
     categories: catalog.categories,
     isPreviewMode,
     allowSampleOrders,
+    isCatalogUnavailable,
     visitorCurrency,
     visitorCountry,
     siteOrigin,
