@@ -189,4 +189,53 @@ describe("canboso integration", () => {
       currency: "USD",
     });
   });
+
+  it("maps Canboso Swagger Product schema (availability, promotions, VND, x-buyer-key)", async () => {
+    let capturedUrl = "";
+    let capturedBuyerKey = "";
+    const mockFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      capturedUrl = String(input);
+      const headers = new Headers(init?.headers);
+      capturedBuyerKey = headers.get("x-buyer-key") ?? "";
+      return new Response(
+        JSON.stringify({
+          success: true,
+          lang: "en",
+          walletCurrency: "USD",
+          products: [
+            {
+              productId: "64f0c0f2b90c2b4c5a123456",
+              name: "ChatGPT Plus",
+              productType: "account",
+              price: { amount: 10, currency: "USD" },
+              availability: { available: 60, sold: 40 },
+              promotions: [
+                { type: "bulk_discount", minQty: 3, percent: 10 },
+              ],
+              purchaseRequirements: {},
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }) as unknown as typeof fetch;
+
+    const catalog = await getCachedCanbosoCatalog(defaultStorePricingConfig, {
+      apiKey: "tgb_swagger_key",
+      fetchFn: mockFetch,
+    });
+
+    expect(capturedUrl).toContain("/api/v2/telegram-buyer/products?key=tgb_swagger_key");
+    expect(capturedBuyerKey).toBe("tgb_swagger_key");
+
+    const chatgpt = catalog.apps.find((a) => a.slug === "chatgpt");
+    expect(chatgpt).toBeDefined();
+    expect(chatgpt?.subscriptions[0]?.stock).toEqual({
+      kind: "limited",
+      quantity: 60,
+    });
+    expect(chatgpt?.subscriptions[0]?.bulkDiscounts).toEqual([
+      { minQuantity: 3, type: "percent", value: 10 },
+    ]);
+  });
 });

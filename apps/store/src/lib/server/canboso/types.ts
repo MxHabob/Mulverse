@@ -1,7 +1,17 @@
+export type CanbosoPromotion = {
+  type?: string;
+  minQty?: number;
+  percent?: number;
+  bonusQty?: number;
+  unitPrice?: number;
+  unitUsdPrice?: number;
+};
+
 export type CanbosoRawProduct = {
   id?: string | number;
   _id?: string | number;
   productId?: string | number;
+  productType?: string;
   sku?: string;
   slug?: string;
   name?: string | { ar?: string; en?: string };
@@ -15,6 +25,9 @@ export type CanbosoRawProduct = {
   cost?: number | string;
   amount?: number | string;
   currency?: string;
+  availability?: { available?: number | null; sold?: number };
+  promotions?: CanbosoPromotion[];
+  purchaseRequirements?: Record<string, unknown>;
   stock?: number | boolean | string;
   inStock?: boolean;
   available?: boolean;

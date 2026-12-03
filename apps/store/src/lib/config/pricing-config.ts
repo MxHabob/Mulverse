@@ -39,6 +39,10 @@ export const defaultStorePricingConfig: StorePricingConfig = {
     USD_YER: 535,
     USD_SAR: 3.75,
     USD_AED: 3.67,
+    VND_USD: 1 / 25400,
+    VND_YER: 535 / 25400,
+    VND_SAR: 3.75 / 25400,
+    VND_AED: 3.67 / 25400,
   },
   defaultMarkup: {
     kind: "percent",
@@ -80,7 +84,7 @@ export const defaultStorePricingConfig: StorePricingConfig = {
   canboso: {
     freshTtlMs: 60_000,
     staleTtlMs: 15 * 60_000,
-    timeoutMs: 4_000,
+    timeoutMs: 8_000,
     defaultSupplierCurrency: "USD",
   },
 };
