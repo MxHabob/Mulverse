@@ -137,6 +137,7 @@ export async function resolveActiveStoreCatalog(
   catalog: Catalog;
   isPreviewMode: boolean;
   allowSampleOrders: boolean;
+  isCatalogUnavailable: boolean;
   visitorCurrency: string;
   visitorCountry?: string;
 }> {
@@ -154,15 +155,17 @@ export async function resolveActiveStoreCatalog(
         catalog,
         isPreviewMode: false,
         allowSampleOrders: false,
+        isCatalogUnavailable: false,
         visitorCurrency: pricingConfig.displayCurrency,
         visitorCountry: pricingConfig.visitorCountry,
       };
     } catch (error) {
       console.error("[store] Failed to load live Canboso catalog:", error);
       return {
-        catalog: brandOnlyCatalog,
+        catalog: { categories: brandCategories, apps: [], isDemo: false },
         isPreviewMode: false,
         allowSampleOrders: false,
+        isCatalogUnavailable: true,
         visitorCurrency: pricingConfig.displayCurrency,
         visitorCountry: pricingConfig.visitorCountry,
       };
@@ -172,6 +175,7 @@ export async function resolveActiveStoreCatalog(
   const fallback = getActiveStoreCatalog(options);
   return {
     ...fallback,
+    isCatalogUnavailable: false,
     visitorCurrency: pricingConfig.displayCurrency,
     visitorCountry: pricingConfig.visitorCountry,
   };

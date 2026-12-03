@@ -9,6 +9,7 @@ import {
   getEditorialMostUsedApps,
   getOrbitRows,
 } from "#lib/catalog-helpers.js";
+import CatalogUnavailableNotice from "#lib/components/catalog-unavailable-notice.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
 import EditorialShowcase from "#lib/features/catalog/editorial-showcase.svelte";
@@ -54,6 +55,9 @@ const categories = $derived(
   (page.data.categories as readonly Category[] | undefined) ?? [],
 );
 const isPreviewMode = $derived(Boolean(page.data.isPreviewMode));
+const isCatalogUnavailable = $derived(
+  Boolean(page.data.isCatalogUnavailable) && apps.length === 0,
+);
 const orbitRows = $derived(getOrbitRows(apps));
 const mostUsedApps = $derived(getEditorialMostUsedApps(apps));
 const typewriterSuggestions = $derived(
@@ -225,25 +229,29 @@ function submitHeroSearch(): void {
 			</div>
 		</section>
 
-		<!-- Interactive Dual Opposing Transparent Logo Orbits -->
-		<LogoOrbits
-			primaryRow={orbitRows.primary}
-			secondaryRow={orbitRows.secondary}
-			{categories}
-			{isPreviewMode}
-			{locale}
-			paused={sheetOpen}
-			onSelect={openApp}
-		/>
+		{#if isCatalogUnavailable}
+			<CatalogUnavailableNotice {locale} />
+		{:else}
+			<!-- Interactive Dual Opposing Transparent Logo Orbits -->
+			<LogoOrbits
+				primaryRow={orbitRows.primary}
+				secondaryRow={orbitRows.secondary}
+				{categories}
+				{isPreviewMode}
+				{locale}
+				paused={sheetOpen}
+				onSelect={openApp}
+			/>
 
-		<!-- Editorial Discovery Folio + Architectural Portal to /catalog -->
-		<EditorialShowcase
-			apps={mostUsedApps}
-			{categories}
-			{isPreviewMode}
-			{locale}
-			onSelectApp={openApp}
-		/>
+			<!-- Editorial Discovery Folio + Architectural Portal to /catalog -->
+			<EditorialShowcase
+				apps={mostUsedApps}
+				{categories}
+				{isPreviewMode}
+				{locale}
+				onSelectApp={openApp}
+			/>
+		{/if}
 	</main>
 
 	<StoreFooter
