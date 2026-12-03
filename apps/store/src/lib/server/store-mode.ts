@@ -160,7 +160,7 @@ export async function resolveActiveStoreCatalog(
     } catch (error) {
       console.error("[store] Failed to load live Canboso catalog:", error);
       return {
-        catalog: { categories: brandCategories, apps: [], isDemo: false },
+        catalog: brandOnlyCatalog,
         isPreviewMode: false,
         allowSampleOrders: false,
         visitorCurrency: pricingConfig.displayCurrency,

@@ -1,6 +1,7 @@
 import {
   calculateSellPrice,
   type App,
+  type BulkDiscount,
   type Catalog,
   type Duration,
   type DurationUnit,
@@ -82,6 +83,17 @@ function resolveStock(raw: CanbosoRawProduct): Stock {
   if (raw.inStock === false || raw.available === false) {
     return { kind: "out-of-stock" };
   }
+  if (raw.availability && typeof raw.availability === "object") {
+    const avail = raw.availability.available;
+    if (avail === null || avail === undefined) {
+      return { kind: "available" };
+    }
+    if (typeof avail === "number" && Number.isFinite(avail)) {
+      return avail > 0
+        ? { kind: "limited", quantity: Math.floor(avail) }
+        : { kind: "out-of-stock" };
+    }
+  }
   if (typeof raw.stock === "boolean") {
     return raw.stock ? { kind: "available" } : { kind: "out-of-stock" };
   }
@@ -100,6 +112,33 @@ function resolveStock(raw: CanbosoRawProduct): Stock {
       : { kind: "out-of-stock" };
   }
   return { kind: "available" };
+}
+
+function resolveBulkDiscounts(
+  raw: CanbosoRawProduct,
+): readonly BulkDiscount[] | undefined {
+  if (!Array.isArray(raw.promotions) || raw.promotions.length === 0) {
+    return undefined;
+  }
+  const tiers: BulkDiscount[] = [];
+  for (const promo of raw.promotions) {
+    const minQuantity =
+      typeof promo.minQty === "number" && Number.isFinite(promo.minQty) && promo.minQty >= 2
+        ? Math.floor(promo.minQty)
+        : undefined;
+    if (!minQuantity) continue;
+
+    if (typeof promo.percent === "number" && Number.isFinite(promo.percent) && promo.percent > 0) {
+      tiers.push({ minQuantity, type: "percent", value: promo.percent });
+    } else if (
+      typeof promo.bonusQty === "number" &&
+      Number.isFinite(promo.bonusQty) &&
+      promo.bonusQty > 0
+    ) {
+      tiers.push({ minQuantity, type: "bonus-units", value: Math.floor(promo.bonusQty) });
+    }
+  }
+  return tiers.length > 0 ? tiers : undefined;
 }
 
 function resolveDuration(raw: CanbosoRawProduct): Duration | undefined {
@@ -239,6 +278,7 @@ export function mapCanbosoProductsToCatalog(
     }
 
     const stock = resolveStock(raw);
+    const bulkDiscounts = resolveBulkDiscounts(raw);
     const subscription: Subscription = {
       id: productId,
       name: displayName,
@@ -248,6 +288,7 @@ export function mapCanbosoProductsToCatalog(
       duration: resolveDuration(raw),
       price: priced.sellPrice,
       stock,
+      bulkDiscounts,
       quantity: {
         min:
           typeof raw.minQuantity === "number" && raw.minQuantity >= 1

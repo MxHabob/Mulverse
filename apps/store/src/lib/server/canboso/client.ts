@@ -57,8 +57,7 @@ function buildHeaders(apiKey: string): HeadersInit {
   return {
     Accept: "application/json",
     "Content-Type": "application/json",
-    Authorization: `Bearer ${apiKey}`,
-    "x-api-key": apiKey,
+    "x-buyer-key": apiKey,
   };
 }
 
@@ -71,9 +70,9 @@ export async function fetchCanbosoProducts(
   }
 
   const endpoint = "/api/v2/telegram-buyer/products";
-  const url = `${creds.baseUrl}${endpoint}`;
+  const url = `${creds.baseUrl}${endpoint}?key=${encodeURIComponent(creds.apiKey)}`;
   const fetchImpl = options.fetchFn ?? fetch;
-  const timeoutMs = options.timeoutMs ?? 4_000;
+  const timeoutMs = options.timeoutMs ?? 8_000;
 
   const response = await fetchImpl(url, {
     method: "GET",
@@ -103,9 +102,9 @@ export async function purchaseCanbosoProduct(
   }
 
   const endpoint = "/api/v2/telegram-buyer/purchase";
-  const url = `${creds.baseUrl}${endpoint}`;
+  const url = `${creds.baseUrl}${endpoint}?key=${encodeURIComponent(creds.apiKey)}`;
   const fetchImpl = options.fetchFn ?? fetch;
-  const timeoutMs = options.timeoutMs ?? 8_000;
+  const timeoutMs = options.timeoutMs ?? 10_000;
 
   const response = await fetchImpl(url, {
     method: "POST",
