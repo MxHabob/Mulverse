@@ -1,4 +1,3 @@
-import { catalog as defaultCatalog } from "../data/catalog.js";
 import { createLogoSvg } from "../shared/assets/create-logo.js";
 import { isSvgMarkup, svgToDataUri } from "../shared/assets/svg.js";
 import { validateCatalog } from "../shared/validate.js";
@@ -18,6 +17,8 @@ import type {
 } from "../shared/types.js";
 
 export { validateCatalog };
+
+const defaultCatalog: Catalog = { categories: [], apps: [] };
 
 const searchCache = new WeakMap<App, string>();
 

@@ -1,12 +1,20 @@
 import {
-  getActiveStoreCatalog,
   getStoreSiteOrigin,
+  resolveActiveStoreCatalog,
 } from "#lib/server/store-mode.js";
 import type { LayoutServerLoad } from "./$types";
 
-export const load: LayoutServerLoad = ({ url }) => {
-  const { catalog, isPreviewMode, allowSampleOrders } = getActiveStoreCatalog({
+export const load: LayoutServerLoad = async ({ url, request, cookies }) => {
+  const {
+    catalog,
+    isPreviewMode,
+    allowSampleOrders,
+    visitorCurrency,
+    visitorCountry,
+  } = await resolveActiveStoreCatalog({
     hostname: url.hostname,
+    headers: request.headers,
+    preferredCurrency: cookies.get("mulverse_currency"),
   });
   const siteOrigin = getStoreSiteOrigin(url.origin);
 
@@ -15,6 +23,8 @@ export const load: LayoutServerLoad = ({ url }) => {
     categories: catalog.categories,
     isPreviewMode,
     allowSampleOrders,
+    visitorCurrency,
+    visitorCountry,
     siteOrigin,
   };
 };
