@@ -542,12 +542,17 @@
 <style>
 	.fluid-field {
 		position: fixed;
-		z-index: var(--z-index-fluid);
+		z-index: 0;
 		inset: 0;
 		overflow: hidden;
 		pointer-events: none;
+		opacity: 0.45;
 		mix-blend-mode: difference;
 		transition: opacity 200ms ease;
+	}
+
+	:global(.dark) .fluid-field {
+		opacity: 0.36;
 	}
 
 	.fluid-field[data-paused='true'] {

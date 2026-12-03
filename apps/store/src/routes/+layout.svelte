@@ -1,4 +1,5 @@
 <script lang="ts">
+import { page } from "$app/state";
 import { InteractionProvider, Toaster } from "@mulverse/ui";
 import { onMount } from "svelte";
 import FluidField from "#lib/components/graphics/fluid-field.svelte";
@@ -18,6 +19,7 @@ let { children }: LayoutProps = $props();
 let locale = $state<StoreLocale>(getStoreLocale());
 let tabHidden = $state(false);
 let modalOpen = $state(false);
+const isCheckoutRoute = $derived(page.url.pathname.startsWith("/checkout"));
 
 onMount(() => {
   const stopTheme = initStoreTheme();
@@ -67,9 +69,13 @@ onMount(() => {
 		<div class="store-content">
 			{@render children()}
 		</div>
-		<FluidField paused={modalOpen} />
+		{#if !isCheckoutRoute}
+			<FluidField paused={modalOpen} />
+		{/if}
 		<StoreScrollbar paused={modalOpen} />
-		<div class="store-grain" aria-hidden="true"></div>
+		{#if !isCheckoutRoute}
+			<div class="store-grain" aria-hidden="true"></div>
+		{/if}
 	</div>
 	<Toaster />
 </InteractionProvider>

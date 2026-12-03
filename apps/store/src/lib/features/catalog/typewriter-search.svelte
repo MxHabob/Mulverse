@@ -197,14 +197,17 @@ function clearSearch(): void {
 					if (event.key === "Enter" && value.trim()) {
 						event.preventDefault();
 						onSubmitQuery?.(rootEl);
+					} else if (event.key === "Escape") {
+						if (value) value = "";
+						else inputEl?.blur();
 					}
 				}}
-				class="h-full w-full min-w-0 bg-transparent px-3.5 text-base text-foreground outline-none placeholder:text-muted-foreground/80 sm:px-4 sm:text-lg [&::-webkit-search-cancel-button]:hidden"
+				class="h-full w-full min-w-0 bg-transparent px-3.5 text-base font-medium text-foreground outline-none placeholder:font-normal placeholder:text-foreground/48 sm:px-4 sm:text-lg [&::-webkit-search-cancel-button]:hidden"
 			/>
 
 			{#if showTypewriter}
 				<span
-					class="pointer-events-none absolute inset-x-3.5 flex items-center gap-2.5 overflow-hidden whitespace-nowrap text-base text-muted-foreground/85 transition-opacity duration-150 group-focus-within:opacity-0 sm:inset-x-4 sm:text-lg"
+					class="pointer-events-none absolute inset-x-3.5 flex items-center gap-2.5 overflow-hidden whitespace-nowrap text-base text-foreground/58 transition-opacity duration-150 group-focus-within:opacity-0 sm:inset-x-4 sm:text-lg"
 					aria-hidden="true"
 				>
 					<span>{m.store_search_prefix({}, { locale })}</span>
@@ -219,7 +222,7 @@ function clearSearch(): void {
 							/>
 						</span>
 					{/if}
-					<span class="font-medium text-foreground/90" dir="auto">{typedName}</span>
+					<span class="font-semibold text-foreground" dir="auto">{typedName}</span>
 					<span
 						class="store-caret inline-block h-5 w-[2px] bg-primary"
 						style={shouldAnimateTypewriter ? undefined : "animation-play-state:paused"}
@@ -241,7 +244,7 @@ function clearSearch(): void {
 				</Button>
 			{:else}
 				<kbd
-					class="hidden items-center justify-center rounded-lg bg-[var(--canvas)]/75 px-2.5 py-1 font-sans text-xs font-medium text-muted-foreground sm:inline-flex"
+					class="hidden items-center justify-center rounded-lg border border-[var(--store-hairline-strong)] bg-[var(--canvas)]/85 px-2.5 py-1 font-mono text-xs font-medium text-foreground/65 sm:inline-flex"
 					title={m.store_search_shortcut({}, { locale })}
 				>
 					/

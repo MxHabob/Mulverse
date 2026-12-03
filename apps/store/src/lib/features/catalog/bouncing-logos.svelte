@@ -175,10 +175,10 @@ onMount(() => {
     ctx.clearRect(0, 0, bakeSize, bakeSize);
     ctx.save();
     ctx.shadowColor = themeDarkFlag
-      ? "rgba(0, 0, 0, 0.55)"
-      : "rgba(0, 0, 0, 0.16)";
-    ctx.shadowBlur = lowPower ? 8 : 14;
-    ctx.shadowOffsetY = lowPower ? 4 : 7;
+      ? "rgba(0, 0, 0, 0.36)"
+      : "rgba(0, 0, 0, 0.09)";
+    ctx.shadowBlur = lowPower ? 6 : 10;
+    ctx.shadowOffsetY = lowPower ? 3 : 5;
 
     const whitePlate = isWhitePlateApp(app.slug);
     if (whitePlate) {
@@ -264,11 +264,11 @@ onMount(() => {
 
   const spawnVolley = (count: number, originX?: number): void => {
     if (disposed || !width || !height) return;
-    const maxSprites = lowPower ? 9 : 16;
+    const maxSprites = lowPower ? 8 : 14;
     const isNarrow = width < 700;
     const baseSize = Math.max(
-      52,
-      Math.min(92, width * (isNarrow ? 0.145 : 0.068)),
+      48,
+      Math.min(78, width * (isNarrow ? 0.135 : 0.058)),
     );
 
     for (let i = 0; i < count; i += 1) {
@@ -372,7 +372,7 @@ onMount(() => {
 
     if (hit && onSelectApp) {
       pulseMascot(480);
-      onSelectApp(hit.app, canvasEl);
+      onSelectApp(hit.app, null);
       return;
     }
 
@@ -401,16 +401,16 @@ onMount(() => {
     const gravity = isNarrow ? 740 : 820;
 
     spawnTimer += delta;
-    const spawnInterval = lowPower ? 3.0 : 2.15;
+    const spawnInterval = lowPower ? 3.2 : 2.35;
     if (!hasInitialBurst && width > 0 && height > 0) {
       hasInitialBurst = true;
-      spawnVolley(lowPower ? 4 : 6);
+      spawnVolley(lowPower ? 4 : 5);
       spawnTimer = 0;
     } else if (spawnTimer >= spawnInterval) {
       spawnTimer = 0;
       const count = lowPower
         ? Math.floor(Math.random() * 2) + 2
-        : Math.floor(Math.random() * 3) + 2;
+        : Math.floor(Math.random() * 2) + 2;
       spawnVolley(count);
     }
 
@@ -520,15 +520,15 @@ onMount(() => {
 
 {#if reducedMotion}
 	<!-- Accessible static fallback constellation for prefers-reduced-motion -->
-	<div class="relative z-[1] mx-auto mt-10 flex max-w-4xl flex-wrap items-center justify-center gap-3 px-4">
+	<div class="relative z-[2] mx-auto mt-10 flex max-w-4xl flex-wrap items-center justify-center gap-4 px-4">
 		{#each staticShowcaseApps as app (app.id)}
 			<button
 				type="button"
-				class="grid size-14 cursor-pointer place-items-center rounded-2xl bg-[var(--store-surface-elevated)] transition-colors hover:bg-[var(--store-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-16"
+				class="grid size-13 cursor-pointer place-items-center rounded-xl transition-transform duration-200 hover:-translate-y-0.5 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-15"
 				aria-label={`${m.store_open_details({}, { locale })} ${getText(app.name, locale)}`}
 				onclick={(event) => onSelectApp?.(app, event.currentTarget)}
 			>
-				<AppLogo {app} {locale} size={42} framed={false} decorative />
+				<AppLogo {app} {locale} size={46} framed={false} decorative />
 			</button>
 		{/each}
 	</div>
@@ -543,9 +543,10 @@ onMount(() => {
 
 	{#if hoveredApp}
 		<div
-			class="pointer-events-none absolute bottom-6 left-1/2 z-[2] -translate-x-1/2 rounded-full bg-[var(--store-surface-elevated)]/95 px-3.5 py-1.5 text-xs font-medium text-foreground backdrop-blur-sm"
+			class="pointer-events-none absolute bottom-6 left-1/2 z-[3] inline-flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--store-hairline-strong)] bg-[color-mix(in_oklch,var(--canvas)_90%,transparent)] px-3.5 py-1.5 text-[13px] font-medium text-foreground backdrop-blur-md"
 			aria-live="polite"
 		>
+			<AppLogo app={hoveredApp} {locale} size={18} framed={false} decorative />
 			<span dir="auto">{getText(hoveredApp.name, locale)}</span>
 		</div>
 	{/if}

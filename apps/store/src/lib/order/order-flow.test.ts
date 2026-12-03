@@ -19,11 +19,11 @@ import {
 } from "./order-flow.js";
 
 describe("default store order configuration safety", () => {
-  it("contains zero fabricated phone numbers or wallet account identifiers", () => {
-    assert.equal(defaultStoreOrderConfig.whatsapp.phoneE164, null);
+  it("configures official WhatsApp inquiry desk while keeping wallet account numbers unfabricated", () => {
+    assert.equal(defaultStoreOrderConfig.whatsapp.phoneE164, "967773871345");
     assert.equal(
       normalizeWhatsappPhone(defaultStoreOrderConfig.whatsapp.phoneE164),
-      null,
+      "967773871345",
     );
 
     assert.deepEqual(
@@ -41,7 +41,7 @@ describe("default store order configuration safety", () => {
 });
 
 describe("order eligibility gatekeeping", () => {
-  it("blocks financial orders for reference and sample offers even if payment config were set", () => {
+  it("blocks financial transfer for reference and sample offers while allowing WhatsApp inquiry", () => {
     const chatgpt = getApp("chatgpt");
     const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
     const netflix = getApp("netflix");
@@ -52,8 +52,11 @@ describe("order eligibility gatekeeping", () => {
 
     const fullyConfigured: StoreOrderConfig = {
       whatsapp: {
-        phoneE164: "967700000000",
-        businessName: { ar: "متجر مولفيرس", en: "Mulverse Store" },
+        phoneE164: "967773871345",
+        businessName: {
+          ar: "مكتب طلبات مولفيرس",
+          en: "Mulverse Order Desk",
+        },
       },
       paymentMethods: defaultStoreOrderConfig.paymentMethods.map((method) => ({
         ...method,
@@ -74,6 +77,7 @@ describe("order eligibility gatekeeping", () => {
     assert.equal(refEligibility.isOfferConfirmed, false);
     assert.equal(refEligibility.offerOrigin, "reference");
     assert.equal(refEligibility.canSubmitFinancialOrder, false);
+    assert.equal(refEligibility.canInquireOnWhatsapp, true);
     assert.deepEqual(refEligibility.blockReasons, ["offer-not-confirmed"]);
 
     const sampleEligibility = evaluateOrderEligibility({
@@ -84,6 +88,7 @@ describe("order eligibility gatekeeping", () => {
     });
     assert.equal(sampleEligibility.offerOrigin, "sample");
     assert.equal(sampleEligibility.canSubmitFinancialOrder, false);
+    assert.equal(sampleEligibility.canInquireOnWhatsapp, true);
     assert.deepEqual(sampleEligibility.blockReasons, ["offer-not-confirmed"]);
   });
 
@@ -100,23 +105,27 @@ describe("order eligibility gatekeeping", () => {
       subscriptions: [confirmedOffer],
     };
 
-    const blocked = evaluateOrderEligibility({
+    const blockedByWallet = evaluateOrderEligibility({
       app: activeApp,
       offer: confirmedOffer,
       method: defaultStoreOrderConfig.paymentMethods[0],
       config: defaultStoreOrderConfig,
     });
-    assert.equal(blocked.isOfferConfirmed, true);
-    assert.equal(blocked.canSubmitFinancialOrder, false);
-    assert.deepEqual(blocked.blockReasons, [
-      "whatsapp-unconfigured",
+    assert.equal(blockedByWallet.isOfferConfirmed, true);
+    assert.equal(blockedByWallet.isWhatsappConfigured, true);
+    assert.equal(blockedByWallet.canSubmitFinancialOrder, false);
+    assert.equal(blockedByWallet.canInquireOnWhatsapp, true);
+    assert.deepEqual(blockedByWallet.blockReasons, [
       "payment-method-unconfigured",
     ]);
 
     const configured: StoreOrderConfig = {
       whatsapp: {
-        phoneE164: "+967 777 000 000",
-        businessName: { ar: "متجر مولفيرس", en: "Mulverse Store" },
+        phoneE164: "+967 773 871 345",
+        businessName: {
+          ar: "مكتب طلبات مولفيرس",
+          en: "Mulverse Order Desk",
+        },
       },
       paymentMethods: defaultStoreOrderConfig.paymentMethods.map((method) => ({
         ...method,
@@ -133,12 +142,13 @@ describe("order eligibility gatekeeping", () => {
       config: configured,
     });
     assert.equal(allowed.canSubmitFinancialOrder, true);
+    assert.equal(allowed.canInquireOnWhatsapp, true);
     assert.deepEqual(allowed.blockReasons, []);
   });
 });
 
 describe("WhatsApp URL and bilingual summary composer", () => {
-  it("formats order details with bulk savings, selected wallet, receipt reminder, and safe URL", () => {
+  it("formats order details with product, plan, duration, quantity, total, currency, wallet, and safe URL", () => {
     const chatgpt = getApp("chatgpt");
     const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
     if (!chatgpt || !vipOffer) {
@@ -163,15 +173,31 @@ describe("WhatsApp URL and bilingual summary composer", () => {
 
     assert.ok(arMessage.includes("ChatGPT"));
     assert.ok(arMessage.includes("GPT Plus Gpay"));
+    assert.ok(arMessage.includes("شهر واحد"));
     assert.ok(arMessage.includes("5"));
     assert.ok(arMessage.includes("$24.75"));
+    assert.ok(arMessage.includes("USD"));
     assert.ok(arMessage.includes("محفظة جوالي"));
     assert.ok(arMessage.includes("user@example.com"));
     assert.ok(arMessage.includes("غير مؤكد تجاريًا"));
 
+    const enMessage = formatOrderSummaryMessage({
+      app: chatgpt,
+      offer: vipOffer,
+      calculation: calc,
+      method: jawali,
+      locale: "en",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(enMessage.includes("Mulverse Order Desk"));
+    assert.ok(enMessage.includes("USD"));
+    assert.ok(enMessage.includes("Jawali Wallet"));
+
     assert.equal(buildWhatsappOrderUrl(null, arMessage), null);
-    const waUrl = buildWhatsappOrderUrl("+967 712 345 678", arMessage);
-    assert.ok(waUrl?.startsWith("https://wa.me/967712345678?text="));
+    const waUrl = buildWhatsappOrderUrl(
+      defaultStoreOrderConfig.whatsapp.phoneE164,
+      arMessage,
+    );
+    assert.ok(waUrl?.startsWith("https://wa.me/967773871345?text="));
   });
 });
-

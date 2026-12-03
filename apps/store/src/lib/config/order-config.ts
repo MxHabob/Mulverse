@@ -26,7 +26,7 @@ export type LocalTransferMethod = {
 
 export type StoreOrderConfig = {
   whatsapp: {
-    /** International E.164 digits without `+`, e.g. `"9677XXXXXXXX"`. Keep `null` until configured. */
+    /** International E.164 digits without `+`, e.g. `"967773871345"`. */
     phoneE164: string | null;
     businessName: Text;
   };
@@ -34,31 +34,30 @@ export type StoreOrderConfig = {
 };
 
 /**
- * Central extensible local-transfer & WhatsApp configuration for Mulverse Store.
- * Add new local wallets/banks to `paymentMethods` or populate `phoneE164` and `fields[].value`
- * once official merchant account numbers and commercial pricing are confirmed.
+ * Central extensible local-transfer & WhatsApp configuration for Mulverse Order Desk.
+ * Populate `fields[].value` only once official merchant wallet account details are approved.
  */
 export const defaultStoreOrderConfig: StoreOrderConfig = {
   whatsapp: {
-    phoneE164: null,
+    phoneE164: "967773871345",
     businessName: {
-      ar: "متجر مولفيرس",
-      en: "Mulverse Store",
+      ar: "مكتب طلبات مولفيرس",
+      en: "Mulverse Order Desk",
     },
   },
   paymentMethods: [
     {
       id: "jeeb",
-      code: "JEEB",
+      code: "JAIB",
       name: {
         ar: "محفظة جيب",
-        en: "Jeeb Wallet",
+        en: "Jaib Wallet",
       },
       shortDescription: {
         ar: "تحويل فوري عبر تطبيق جيب مع إرفاق السند يدويًا في واتساب.",
-        en: "Instant local transfer via Jeeb Wallet with manual receipt attachment on WhatsApp.",
+        en: "Instant local transfer via Jaib Wallet with manual receipt attachment on WhatsApp.",
       },
-      accent: "#0ea5a4",
+      accent: "#E4122C",
       enabled: true,
       fields: [
         {
@@ -70,7 +69,7 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
         },
         {
           id: "wallet-number",
-          label: { ar: "رقم محفظة جيب / الحساب", en: "Jeeb wallet / account" },
+          label: { ar: "رقم محفظة جيب / الحساب", en: "Jaib wallet / account" },
           value: null,
           copyable: true,
           dir: "ltr",
@@ -87,12 +86,12 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
         ar: [
           "انسخ رقم حساب جيب المعتمد وحوّل الإجمالي الظاهر في الملخص.",
           "احفظ صورة سند أو إشعار التحويل الصادر من التطبيق.",
-          "أرسل رسالة الطلب إلى واتساب المتجر وأرفق سند التحويل يدويًا لإتمام التفعيل.",
+          "افتح محادثة واتساب وأرفق سند التحويل يدويًا لمراجعة الفريق وتفعيل الطلب.",
         ],
         en: [
-          "Copy the official Jeeb account details and transfer the exact order total.",
+          "Copy the official Jaib account details and transfer the exact order total.",
           "Save a screenshot or PDF of your transfer receipt.",
-          "Send the pre-filled order message on WhatsApp and attach the receipt manually.",
+          "Open WhatsApp and attach your transfer receipt manually for verification.",
         ],
       },
     },
@@ -107,7 +106,7 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
         ar: "تحويل محلي عبر محفظة جوالي وإرسال السند يدويًا عبر واتساب.",
         en: "Local wallet transfer via Jawali with manual receipt sharing on WhatsApp.",
       },
-      accent: "#6366f1",
+      accent: "#F39000",
       enabled: true,
       fields: [
         {
@@ -136,12 +135,12 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
         ar: [
           "انسخ بيانات محفظة جوالي المعتمدة وحوّل قيمة الطلب.",
           "التقط صورة واضحة لسند أو مرجع التحويل.",
-          "افتح محادثة واتساب عبر الزر أدناه وأرفق سند التحويل يدويًا.",
+          "افتح محادثة واتساب عبر الزر المخصص وأرفق سند التحويل يدويًا.",
         ],
         en: [
           "Copy the official Jawali wallet details and transfer the order amount.",
           "Capture a clear screenshot of the completed transfer receipt.",
-          "Open the WhatsApp order message below and attach your receipt manually.",
+          "Open WhatsApp using the button below and attach your receipt manually.",
         ],
       },
     },

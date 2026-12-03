@@ -1,43 +1,77 @@
+<script lang="ts" module>
+import { Logo as getJaibLogoSvg } from "@mulverse/catalog/apps/jaib/assets/logo";
+import jawaliLogoRaw from "#lib/assets/jawali-logo.svg?raw";
+
+function toDataUri(svg: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+// Clean official Jaib SVG from @mulverse/catalog (remove fixed utility class so it scales cleanly)
+const cleanJaibSvg = getJaibLogoSvg().replace(/\sclass="[^"]*"/i, "");
+const jaibUri = toDataUri(cleanJaibSvg);
+
+// Official Jawali SVG from jawali.com.ye (adapt deep indigo #322173 to crisp white in dark mode while keeping amber #f39000/#fac600)
+const jawaliLightUri = toDataUri(jawaliLogoRaw);
+const jawaliDarkUri = toDataUri(
+  jawaliLogoRaw.replace(/#322173/gi, "#F5F7FC"),
+);
+</script>
+
 <script lang="ts">
+import { getStoreIsDark } from "#lib/theme.svelte.js";
+
 type Props = {
   methodId: string;
   size?: number;
+  class?: string;
 };
 
-let { methodId, size = 36 }: Props = $props();
+let { methodId, size = 34, class: className = "" }: Props = $props();
+
+const isDark = $derived(getStoreIsDark());
+const logoSpec = $derived.by(() => {
+  if (methodId === "jeeb" || methodId === "jaib") {
+    return {
+      src: jaibUri,
+      width: Math.round(size * 2.4),
+      height: size,
+      alt: "Jaib",
+    };
+  }
+  if (methodId === "jawali") {
+    return {
+      src: isDark ? jawaliDarkUri : jawaliLightUri,
+      width: Math.round(size * 1.19),
+      height: size,
+      alt: "Jawali",
+    };
+  }
+  return null;
+});
 </script>
 
-{#if methodId === "jeeb"}
+{#if logoSpec}
 	<span
-		class="grid shrink-0 place-items-center rounded-xl border border-teal-500/30 bg-teal-500/12 text-teal-600 dark:text-teal-300"
-		style={`width:${size}px;height:${size}px`}
+		class={`inline-flex shrink-0 items-center justify-center ${className}`}
+		style={`height:${logoSpec.height}px;`}
 		aria-hidden="true"
 	>
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-4.5">
-			<rect x="2.75" y="5.25" width="18.5" height="13.5" rx="3" />
-			<path d="M2.75 9.75h18.5" />
-			<circle cx="16.5" cy="14" r="1.25" fill="currentColor" stroke="none" />
-		</svg>
-	</span>
-{:else if methodId === "jawali"}
-	<span
-		class="grid shrink-0 place-items-center rounded-xl border border-indigo-500/30 bg-indigo-500/12 text-indigo-600 dark:text-indigo-300"
-		style={`width:${size}px;height:${size}px`}
-		aria-hidden="true"
-	>
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-4.5">
-			<rect x="6.5" y="2.75" width="11" height="18.5" rx="2.5" />
-			<path d="M10.5 17.75h3" />
-			<path d="M10 8.75h4M10 11.75h2.5" />
-		</svg>
+		<img
+			src={logoSpec.src}
+			alt=""
+			width={logoSpec.width}
+			height={logoSpec.height}
+			class="h-full w-auto max-w-none object-contain select-none"
+			decoding="async"
+		/>
 	</span>
 {:else}
 	<span
-		class="grid shrink-0 place-items-center rounded-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-subtle)] text-foreground"
+		class={`grid shrink-0 place-items-center text-foreground ${className}`}
 		style={`width:${size}px;height:${size}px`}
 		aria-hidden="true"
 	>
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-4.5">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-5">
 			<circle cx="12" cy="12" r="8.5" />
 			<path d="M12 7.5v9M9 10.5h6" />
 		</svg>

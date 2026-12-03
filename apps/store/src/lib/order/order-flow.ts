@@ -36,6 +36,8 @@ export type OrderEligibility = {
   isMethodConfigured: boolean;
   /** Strictly true only when an authentic commercial order & local transfer can proceed. */
   canSubmitFinancialOrder: boolean;
+  /** True when the customer can open a non-binding WhatsApp inquiry about the selected item. */
+  canInquireOnWhatsapp: boolean;
   blockReasons: readonly OrderBlockReason[];
 };
 
@@ -47,6 +49,10 @@ export function evaluateOrderEligibility(params: {
 }): OrderEligibility {
   const { app, offer, method, config } = params;
   const blockReasons: OrderBlockReason[] = [];
+  const isWhatsappConfigured = Boolean(
+    normalizeWhatsappPhone(config.whatsapp.phoneE164),
+  );
+  const isMethodConfigured = isPaymentMethodConfigured(method);
 
   if (!app || !offer) {
     blockReasons.push("missing-selection");
@@ -55,11 +61,10 @@ export function evaluateOrderEligibility(params: {
       isOfferAvailable: false,
       isOfferConfirmed: false,
       offerOrigin: "sample",
-      isWhatsappConfigured: Boolean(
-        normalizeWhatsappPhone(config.whatsapp.phoneE164),
-      ),
-      isMethodConfigured: isPaymentMethodConfigured(method),
+      isWhatsappConfigured,
+      isMethodConfigured,
       canSubmitFinancialOrder: false,
+      canInquireOnWhatsapp: false,
       blockReasons,
     };
   }
@@ -67,10 +72,6 @@ export function evaluateOrderEligibility(params: {
   const offerOrigin = resolveOfferDataOrigin(offer);
   const isOfferAvailable = isOfferOrderable(app, offer);
   const isOfferConfirmed = offerOrigin === "confirmed";
-  const isWhatsappConfigured = Boolean(
-    normalizeWhatsappPhone(config.whatsapp.phoneE164),
-  );
-  const isMethodConfigured = isPaymentMethodConfigured(method);
 
   if (!isOfferAvailable) blockReasons.push("offer-unavailable");
   if (!isOfferConfirmed) blockReasons.push("offer-not-confirmed");
@@ -85,6 +86,7 @@ export function evaluateOrderEligibility(params: {
     isWhatsappConfigured,
     isMethodConfigured,
     canSubmitFinancialOrder: blockReasons.length === 0,
+    canInquireOnWhatsapp: isOfferAvailable && isWhatsappConfigured,
     blockReasons,
   };
 }
@@ -123,12 +125,15 @@ export function formatOrderSummaryMessage(params: {
 
   const origin = resolveOfferDataOrigin(offer);
   const isConfirmed = origin === "confirmed";
+  const isMethodReady = isPaymentMethodConfigured(method);
+  const isTransferOrder = isConfirmed && isMethodReady;
   const brandName = getText(config.whatsapp.businessName, locale);
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
   const durationText = formatStoreDuration(offer.duration, locale);
   const warrantyText = formatStoreWarranty(offer.warranty, locale);
   const methodName = method ? getText(method.name, locale) : undefined;
+  const currencyCode = calculation.currency.toUpperCase();
   const unitPriceText = formatStorePrice(
     { amount: calculation.unitPrice, currency: calculation.currency },
     locale,
@@ -147,11 +152,11 @@ export function formatOrderSummaryMessage(params: {
 
   if (locale === "ar") {
     const lines: string[] = [
-      isConfirmed
+      isTransferOrder
         ? `طلب جديد — ${brandName}`
-        : `استفسار معاينة (غير مؤكد تجاريًا) — ${brandName}`,
+        : `استفسار طلب — ${brandName}`,
       `────────────────────`,
-      `• التطبيق: ${appName}`,
+      `• المنتج: ${appName}`,
       `• الباقة: ${offerName}`,
     ];
     if (durationText) lines.push(`• المدة: ${durationText}`);
@@ -162,7 +167,8 @@ export function formatOrderSummaryMessage(params: {
     }
     if (unitPriceText) lines.push(`• سعر الوحدة: ${unitPriceText}`);
     if (discountText) lines.push(`• خصم الكميات: -${discountText}`);
-    if (totalText) lines.push(`• الإجمالي: ${totalText}`);
+    if (totalText) lines.push(`• الإجمالي: ${totalText} (${currencyCode})`);
+    lines.push(`• العملة: ${currencyCode}`);
     if (methodName) lines.push(`• وسيلة التحويل: ${methodName}`);
     if (accountHandle.trim()) {
       lines.push(`• حساب / بريد التفعيل: ${accountHandle.trim()}`);
@@ -171,24 +177,24 @@ export function formatOrderSummaryMessage(params: {
       lines.push(`• ملاحظة: ${note.trim()}`);
     }
     lines.push(`────────────────────`);
-    if (isConfirmed) {
+    if (isTransferOrder) {
       lines.push(
-        "سأرفق سند التحويل يدويًا في هذه المحادثة لتأكيد الطلب واستلام التفعيل.",
+        "سأرفق سند التحويل يدويًا في هذه المحادثة لمراجعة الطلب وتأكيد التفعيل.",
       );
     } else {
       lines.push(
-        "ملاحظة: هذا النص للمعاينة والاستفسار فقط حتى اعتماد التسعير الرسمي وبيانات التحويل.",
+        "استفسار فقط (غير مؤكد تجاريًا) — يرجى تأكيد السعر النهائي وبيانات التحويل قبل أي تحويل مالي.",
       );
     }
     return lines.join("\n");
   }
 
   const lines: string[] = [
-    isConfirmed
+    isTransferOrder
       ? `New Order — ${brandName}`
-      : `Preview Inquiry (Unconfirmed Offer) — ${brandName}`,
+      : `Order Inquiry — ${brandName}`,
     `────────────────────`,
-    `• App: ${appName}`,
+    `• Product: ${appName}`,
     `• Plan: ${offerName}`,
   ];
   if (durationText) lines.push(`• Duration: ${durationText}`);
@@ -199,7 +205,8 @@ export function formatOrderSummaryMessage(params: {
   }
   if (unitPriceText) lines.push(`• Unit price: ${unitPriceText}`);
   if (discountText) lines.push(`• Bulk savings: -${discountText}`);
-  if (totalText) lines.push(`• Total: ${totalText}`);
+  if (totalText) lines.push(`• Total: ${totalText} (${currencyCode})`);
+  lines.push(`• Currency: ${currencyCode}`);
   if (methodName) lines.push(`• Transfer method: ${methodName}`);
   if (accountHandle.trim()) {
     lines.push(`• Activation handle/email: ${accountHandle.trim()}`);
@@ -208,13 +215,13 @@ export function formatOrderSummaryMessage(params: {
     lines.push(`• Note: ${note.trim()}`);
   }
   lines.push(`────────────────────`);
-  if (isConfirmed) {
+  if (isTransferOrder) {
     lines.push(
-      "I will attach the transfer receipt manually in this chat to complete verification.",
+      "I will attach the transfer receipt manually in this chat for team verification and activation.",
     );
   } else {
     lines.push(
-      "Note: Generated from preview/reference data pending confirmed commercial pricing and transfer accounts.",
+      "Inquiry only (unconfirmed offer) — please confirm final pricing and transfer details before any transfer.",
     );
   }
   return lines.join("\n");

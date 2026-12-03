@@ -289,7 +289,7 @@ onMount(() => {
 	.store-prefooter {
 		position: relative;
 		width: 100%;
-		min-height: clamp(28rem, 74svh, 46rem);
+		min-height: clamp(28rem, 72svh, 44rem);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -297,22 +297,24 @@ onMount(() => {
 		overflow: hidden;
 		margin: 0;
 		padding: clamp(3rem, 7vw, 5rem) var(--layout-margin);
+		border-top: 1px solid var(--store-hairline);
 		background: var(--canvas);
 		color: var(--foreground);
 	}
 
 	.store-prefooter-copy {
 		position: relative;
-		z-index: 0;
+		z-index: 2;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: clamp(1.25rem, 3vw, 2.75rem);
+		gap: clamp(1rem, 2.5vw, 2rem);
 		pointer-events: none;
 		text-align: center;
 		opacity: 0;
 		transform: translate3d(0, 18px, 0);
+		text-shadow: 0 2px 24px color-mix(in oklch, var(--canvas) 92%, transparent);
 		transition:
 			opacity 620ms var(--ease-emphasized),
 			transform 620ms var(--ease-emphasized);
@@ -344,6 +346,7 @@ onMount(() => {
 		margin-top: auto;
 		width: 100%;
 		overflow: hidden;
+		border-top: 1px solid var(--store-hairline);
 		background: var(--canvas);
 		color: var(--foreground);
 	}

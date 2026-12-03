@@ -119,13 +119,13 @@ body {
   pointer-events: none;
   background-image: url("/other/noise.png");
   background-repeat: repeat;
-  opacity: 0.58;
+  opacity: 0.34;
   will-change: transform;
   animation: store-noise 1s steps(2) infinite;
 }
 
 :root.dark .store-grain {
-  opacity: 0.24;
+  opacity: 0.2;
 }
 
 @media (max-width: 811px) {
