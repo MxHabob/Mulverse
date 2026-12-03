@@ -235,7 +235,7 @@ onMount(() => {
 					class={isHappy
 						? "absolute top-[58%] start-[calc(50%-7px)] h-[7px] w-[14px] rounded-b-full border-b-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"
 						: isCurious
-							? "absolute top-[59%] start-[calc(50%-4px)] h-[8px] w-[8px] rounded-full border-2 border-primary bg-transparent transition-all duration-[220ms] ease-[ease]"
+							? "absolute top-[59%] start-[calc(50%-4px)] h-[8px] w-[8px] rounded-full border-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"
 							: "absolute top-[58%] start-[calc(50%-4.5px)] h-[9px] w-[9px] rounded-full border-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"}
 				></span>
 			</span>
