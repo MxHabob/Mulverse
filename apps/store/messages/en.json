@@ -165,7 +165,7 @@
   "store_footer_updates_placeholder": "Your email",
   "store_footer_updates_email_aria": "Your email address",
   "store_footer_updates_submit_aria": "Submit newsletter email",
-  "store_footer_updates_unavailable": "Newsletter sign-up is not connected yet. Please check back soon.",
+  "store_footer_updates_unavailable": "Newsletter sign-up is not connected to a server yet; reach us anytime at hello@mulverse.com.",
   "store_footer_rights": "All Rights Reserved",
   "store_footer_lab_link": "R&D: labs.mulverse.com",
   "store_footer_built_by": "Built by Mulverse",

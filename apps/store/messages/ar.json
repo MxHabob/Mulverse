@@ -165,7 +165,7 @@
   "store_footer_updates_placeholder": "بريدك الإلكتروني",
   "store_footer_updates_email_aria": "عنوان بريدك الإلكتروني",
   "store_footer_updates_submit_aria": "إرسال بريد الاشتراك",
-  "store_footer_updates_unavailable": "الاشتراك في النشرة البريدية غير مفعّل بعد. نرجو العودة قريبًا.",
+  "store_footer_updates_unavailable": "الاشتراك في النشرة البريدية غير مربوط بالخادم حاليًا؛ يمكنك مراسلتنا عبر hello@mulverse.com.",
   "store_footer_rights": "جميع الحقوق محفوظة",
   "store_footer_lab_link": "البحث والتطوير: labs.mulverse.com",
   "store_footer_built_by": "صُنع في Mulverse",
