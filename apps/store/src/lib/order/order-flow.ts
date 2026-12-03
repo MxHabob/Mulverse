@@ -86,7 +86,7 @@ export function evaluateOrderEligibility(params: {
     isWhatsappConfigured,
     isMethodConfigured,
     canSubmitFinancialOrder: blockReasons.length === 0,
-    canInquireOnWhatsapp: isOfferAvailable && isWhatsappConfigured,
+    canInquireOnWhatsapp: isWhatsappConfigured,
     blockReasons,
   };
 }
@@ -105,7 +105,8 @@ export function buildWhatsappOrderUrl(
 export function formatOrderSummaryMessage(params: {
   app: App;
   offer: Subscription;
-  calculation: OfferCalculation;
+  calculation?: OfferCalculation;
+  quantity?: number;
   method: LocalTransferMethod | undefined;
   accountHandle?: string;
   note?: string;
@@ -116,6 +117,7 @@ export function formatOrderSummaryMessage(params: {
     app,
     offer,
     calculation,
+    quantity = calculation?.quantity ?? 1,
     method,
     accountHandle = "",
     note = "",
@@ -126,29 +128,34 @@ export function formatOrderSummaryMessage(params: {
   const origin = resolveOfferDataOrigin(offer);
   const isConfirmed = origin === "confirmed";
   const isMethodReady = isPaymentMethodConfigured(method);
-  const isTransferOrder = isConfirmed && isMethodReady;
+  const isTransferOrder = Boolean(calculation) && isConfirmed && isMethodReady;
   const brandName = getText(config.whatsapp.businessName, locale);
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
   const durationText = formatStoreDuration(offer.duration, locale);
   const warrantyText = formatStoreWarranty(offer.warranty, locale);
   const methodName = method ? getText(method.name, locale) : undefined;
-  const currencyCode = calculation.currency.toUpperCase();
-  const unitPriceText = formatStorePrice(
-    { amount: calculation.unitPrice, currency: calculation.currency },
-    locale,
-  );
-  const totalText = formatStorePrice(
-    { amount: calculation.total, currency: calculation.currency },
-    locale,
-  );
+  const currencyCode = (calculation?.currency ?? "USD").toUpperCase();
+  const unitPriceText = calculation
+    ? formatStorePrice(
+        { amount: calculation.unitPrice, currency: calculation.currency },
+        locale,
+      )
+    : undefined;
+  const totalText = calculation
+    ? formatStorePrice(
+        { amount: calculation.total, currency: calculation.currency },
+        locale,
+      )
+    : undefined;
   const discountText =
-    calculation.discountAmount > 0
+    calculation && calculation.discountAmount > 0
       ? formatStorePrice(
           { amount: calculation.discountAmount, currency: calculation.currency },
           locale,
         )
       : undefined;
+  const resolvedQuantity = calculation?.quantity ?? Math.max(1, quantity);
 
   if (locale === "ar") {
     const lines: string[] = [
@@ -161,13 +168,17 @@ export function formatOrderSummaryMessage(params: {
     ];
     if (durationText) lines.push(`• المدة: ${durationText}`);
     if (warrantyText) lines.push(`• الضمان: ${warrantyText}`);
-    lines.push(`• الكمية: ${calculation.quantity}`);
-    if (calculation.bonusUnits > 0) {
+    lines.push(`• الكمية: ${resolvedQuantity}`);
+    if (calculation && calculation.bonusUnits > 0) {
       lines.push(`• وحدات إضافية مجانية: +${calculation.bonusUnits}`);
     }
     if (unitPriceText) lines.push(`• سعر الوحدة: ${unitPriceText}`);
     if (discountText) lines.push(`• خصم الكميات: -${discountText}`);
-    if (totalText) lines.push(`• الإجمالي: ${totalText} (${currencyCode})`);
+    if (totalText) {
+      lines.push(`• الإجمالي: ${totalText} (${currencyCode})`);
+    } else {
+      lines.push(`• السعر: قيد التأكيد (${currencyCode})`);
+    }
     lines.push(`• العملة: ${currencyCode}`);
     if (methodName) lines.push(`• وسيلة التحويل: ${methodName}`);
     if (accountHandle.trim()) {
@@ -199,13 +210,17 @@ export function formatOrderSummaryMessage(params: {
   ];
   if (durationText) lines.push(`• Duration: ${durationText}`);
   if (warrantyText) lines.push(`• Warranty: ${warrantyText}`);
-  lines.push(`• Quantity: ${calculation.quantity}`);
-  if (calculation.bonusUnits > 0) {
+  lines.push(`• Quantity: ${resolvedQuantity}`);
+  if (calculation && calculation.bonusUnits > 0) {
     lines.push(`• Bonus units: +${calculation.bonusUnits}`);
   }
   if (unitPriceText) lines.push(`• Unit price: ${unitPriceText}`);
   if (discountText) lines.push(`• Bulk savings: -${discountText}`);
-  if (totalText) lines.push(`• Total: ${totalText} (${currencyCode})`);
+  if (totalText) {
+    lines.push(`• Total: ${totalText} (${currencyCode})`);
+  } else {
+    lines.push(`• Price: Pending confirmation (${currencyCode})`);
+  }
   lines.push(`• Currency: ${currencyCode}`);
   if (methodName) lines.push(`• Transfer method: ${methodName}`);
   if (accountHandle.trim()) {

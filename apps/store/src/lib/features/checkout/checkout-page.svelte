@@ -93,14 +93,14 @@ const urlMethodId = $derived.by(() => {
 });
 
 const app = $derived(appSlug ? getApp(appSlug) : undefined);
-const orderableOffers = $derived(
-  (app?.subscriptions ?? [])
-    .filter((offer) => app && isOfferOrderable(app, offer))
-    .toSorted((left, right) => left.order - right.order),
+const orderedOffers = $derived(
+  (app?.subscriptions ?? []).toSorted((left, right) => left.order - right.order),
 );
-const activeOfferId = $derived(selectedOfferOverride ?? urlOfferId);
+const activeOfferId = $derived(
+  selectedOfferOverride ?? urlOfferId ?? orderedOffers[0]?.id,
+);
 const subscription = $derived(
-  app?.subscriptions.find((entry) => entry.id === activeOfferId),
+  orderedOffers.find((entry) => entry.id === activeOfferId) ?? orderedOffers[0],
 );
 const subscriptionIsOrderable = $derived(
   Boolean(app && subscription && isOfferOrderable(app, subscription)),
@@ -155,11 +155,12 @@ const formattedDuration = $derived(
   formatStoreDuration(subscription?.duration, locale),
 );
 const whatsappMessage = $derived(
-  app && subscription && calculation
+  app && subscription
     ? formatOrderSummaryMessage({
         app,
         offer: subscription,
         calculation,
+        quantity: quantityState,
         method: selectedMethod,
         accountHandle,
         note: customerNote,
@@ -298,7 +299,7 @@ function originStatusClasses(): string {
 </svelte:head>
 
 <div
-	class="order-desk flex min-h-dvh flex-col bg-[var(--canvas)] text-foreground"
+	class="order-desk flex min-h-dvh flex-col bg-transparent text-foreground"
 	lang={locale}
 	dir={getStoreDirection(locale)}
 >
@@ -343,7 +344,7 @@ function originStatusClasses(): string {
 				{/if}
 			</header>
 
-			{#if app && subscription && subscriptionIsOrderable && calculation}
+			{#if app && subscription}
 				<!-- 2. Two-Wing Architectural Order Desk Grid -->
 				<div class="mt-7 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
 					<!-- START WING (7 cols): Product Configuration · Quantity · Local Transfer Wallets · Optional Notes -->
@@ -390,10 +391,10 @@ function originStatusClasses(): string {
 							</div>
 
 							<!-- Inline Plan Switcher (compact, zero clutter) -->
-							{#if orderableOffers.length > 1}
+							{#if orderedOffers.length > 1}
 								<div class="border-t border-[var(--store-hairline)] pt-4">
 									<div class="scrollbar-none -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
-										{#each orderableOffers as candidate (candidate.id)}
+										{#each orderedOffers as candidate (candidate.id)}
 											{@const isSelected = candidate.id === subscription.id}
 											{@const creditLabel = formatStoreCreditAmount(candidate.creditValue, locale)}
 											{@const priceLabel = formatStorePrice(candidate.price, locale)}
@@ -401,10 +402,10 @@ function originStatusClasses(): string {
 												type="button"
 												aria-pressed={isSelected}
 												onclick={() => switchOffer(candidate.id)}
-												class={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+												class={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
 													isSelected
-														? "bg-foreground text-background font-semibold"
-														: "bg-[var(--store-surface-subtle)] text-foreground/72 hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+														? "border-foreground bg-foreground text-background font-semibold"
+														: "border-[var(--store-hairline)] bg-transparent text-foreground/72 hover:border-[var(--store-hairline-strong)] hover:text-foreground"
 												}`}
 											>
 												<span dir="auto" class="max-w-[12rem] truncate">
@@ -440,7 +441,7 @@ function originStatusClasses(): string {
 											</button>
 
 											<div class="relative grid h-8 min-w-[2.75rem] place-items-center overflow-hidden">
-												{#key calculation.quantity}
+												{#key calculation?.quantity ?? quantityState}
 													<span
 														class="store-nums col-start-1 row-start-1 text-[15px] font-bold text-foreground"
 														in:fly={{
@@ -449,7 +450,7 @@ function originStatusClasses(): string {
 															easing: cubicOut,
 														}}
 													>
-														{calculation.quantity}
+														{calculation?.quantity ?? quantityState}
 													</span>
 												{/key}
 											</div>
@@ -470,9 +471,15 @@ function originStatusClasses(): string {
 
 									<div class="store-nums flex items-center gap-2 text-[13.5px] text-foreground/70">
 										<span>{m.store_unit_price_label({}, { locale })}:</span>
-										<span dir="ltr" class="font-semibold text-foreground">
-											<bdi>{formatMoney(calculation.unitPrice, calculation.currency)}</bdi>
-										</span>
+										{#if calculation}
+											<span dir="ltr" class="font-semibold text-foreground">
+												<bdi>{formatMoney(calculation.unitPrice, calculation.currency)}</bdi>
+											</span>
+										{:else}
+											<span class="font-medium text-foreground/62">
+												{m.store_price_pending({}, { locale })}
+											</span>
+										{/if}
 									</div>
 								</div>
 
@@ -482,7 +489,7 @@ function originStatusClasses(): string {
 											{m.store_bulk_heading({}, { locale })}:
 										</span>
 										{#each subscription.bulkDiscounts as tier (tier.minQuantity)}
-											{@const activeTier = calculation.quantity >= tier.minQuantity}
+											{@const activeTier = (calculation?.quantity ?? quantityState) >= tier.minQuantity}
 											<button
 												type="button"
 												onclick={() => setTargetQuantity(tier.minQuantity)}
@@ -503,7 +510,7 @@ function originStatusClasses(): string {
 												type="button"
 												onclick={() => setTargetQuantity(preset)}
 												class={`store-nums cursor-pointer border px-3 py-1 text-[12px] font-semibold transition-colors ${
-													calculation.quantity === preset
+													(calculation?.quantity ?? quantityState) === preset
 														? "border-foreground bg-transparent text-foreground"
 														: "border-[var(--store-hairline)] bg-transparent text-foreground/62 hover:border-[var(--store-hairline-strong)] hover:text-foreground"
 												}`}
@@ -725,8 +732,8 @@ function originStatusClasses(): string {
 								<div class="flex items-center justify-between gap-4 py-3">
 									<dt class="text-foreground/60">{m.checkout_quantity({}, { locale })}</dt>
 									<dd class="store-nums flex items-center gap-2 font-semibold text-foreground">
-										<span>{calculation.quantity}</span>
-										{#if calculation.bonusUnits > 0}
+										<span>{calculation?.quantity ?? quantityState}</span>
+										{#if calculation && calculation.bonusUnits > 0}
 											<span class="desk-ink-text text-[12px]">
 												({m.store_bonus_units_applied({ count: calculation.bonusUnits }, { locale })})
 											</span>
@@ -734,7 +741,7 @@ function originStatusClasses(): string {
 									</dd>
 								</div>
 
-								{#if calculation.discountAmount > 0}
+								{#if calculation && calculation.discountAmount > 0}
 									<div class="flex items-center justify-between gap-4 py-3">
 										<dt class="text-foreground/60">{m.store_bulk_heading({}, { locale })}</dt>
 										<dd class="store-nums font-semibold text-[var(--store-verified)]">
@@ -764,24 +771,30 @@ function originStatusClasses(): string {
 										{m.checkout_price({}, { locale })}
 									</span>
 									<span class="mt-0.5 inline-block font-mono text-[11.5px] font-semibold tracking-wide text-foreground/55 uppercase">
-										{m.checkout_currency_label({}, { locale })}: {calculation.currency}
+										{m.checkout_currency_label({}, { locale })}: {calculation?.currency ?? "USD"}
 									</span>
 								</div>
 
 								<div class="relative overflow-hidden text-end">
-									{#key calculation.total}
-										<div
-											dir="ltr"
-											class="store-nums text-[1.9rem] font-bold leading-none tracking-[-0.03em] text-foreground sm:text-[2.1rem]"
-											in:fly={{
-												y: reducedMotion ? 0 : qtyDirection * 8,
-												duration: reducedMotion ? 0 : 190,
-												easing: cubicOut,
-											}}
-										>
-											<bdi>{formatMoney(calculation.total, calculation.currency)}</bdi>
+									{#if calculation}
+										{#key calculation.total}
+											<div
+												dir="ltr"
+												class="store-nums text-[1.9rem] font-bold leading-none tracking-[-0.03em] text-foreground sm:text-[2.1rem]"
+												in:fly={{
+													y: reducedMotion ? 0 : qtyDirection * 8,
+													duration: reducedMotion ? 0 : 190,
+													easing: cubicOut,
+												}}
+											>
+												<bdi>{formatMoney(calculation.total, calculation.currency)}</bdi>
+											</div>
+										{/key}
+									{:else}
+										<div class="text-[15px] font-semibold text-foreground/72">
+											{m.store_price_pending({}, { locale })}
 										</div>
-									{/key}
+									{/if}
 								</div>
 							</div>
 

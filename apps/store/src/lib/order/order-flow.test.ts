@@ -64,7 +64,7 @@ describe("order eligibility gatekeeping", () => {
       })),
     };
 
-    // Unpriced reference offer (supplier cost separated) stays non-orderable
+    // Unpriced reference offer (supplier cost separated) stays non-orderable for financial transfer, while allowing honest WhatsApp inquiry
     const unpricedEligibility = evaluateOrderEligibility({
       app: chatgpt,
       offer: vipOffer,
@@ -74,6 +74,19 @@ describe("order eligibility gatekeeping", () => {
     assert.equal(unpricedEligibility.isOfferAvailable, false);
     assert.equal(unpricedEligibility.isOfferConfirmed, false);
     assert.equal(unpricedEligibility.canSubmitFinancialOrder, false);
+    assert.equal(unpricedEligibility.canInquireOnWhatsapp, true);
+
+    const inquiryMsg = formatOrderSummaryMessage({
+      app: chatgpt,
+      offer: vipOffer,
+      quantity: 2,
+      method: fullyConfigured.paymentMethods[0],
+      locale: "ar",
+      config: fullyConfigured,
+    });
+    assert.ok(inquiryMsg.includes("ChatGPT"));
+    assert.ok(inquiryMsg.includes("قيد التأكيد"));
+    assert.ok(inquiryMsg.includes("2"));
 
     // Even if a retail USD price is temporarily set while dataOrigin is still "reference", transfer remains blocked
     const refPricedOffer = {

@@ -1169,7 +1169,7 @@ function originLabelClasses(): string {
 
 						<!-- PINNED COMMERCIAL COMMAND DOCK (Desktop End Wing Footer & Mobile Sticky Footer) -->
 						<footer class="shrink-0 space-y-3.5 border-t border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-7 sm:py-5">
-							{#if selectedOffer && calculation && canOrderSelected}
+							{#if selectedOffer}
 								<div class="flex flex-wrap items-center justify-between gap-3">
 									<!-- Quantity Stepper + Quick API Presets -->
 									<div class="flex items-center gap-2.5">
@@ -1184,7 +1184,7 @@ function originLabelClasses(): string {
 												<Minus class="size-3.5" />
 											</button>
 											<span class="store-nums min-w-[2.4rem] text-center text-[13.5px] font-semibold text-foreground">
-												{calculation.quantity}
+												{calculation?.quantity ?? quantity}
 											</span>
 											<button
 												type="button"
@@ -1206,7 +1206,7 @@ function originLabelClasses(): string {
 														type="button"
 														onclick={() => setPresetQuantity(preset)}
 														class={`store-nums cursor-pointer border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
-															calculation.quantity === preset
+															(calculation?.quantity ?? quantity) === preset
 																? "border-foreground bg-transparent text-foreground"
 																: "border-[var(--store-hairline)] bg-transparent text-foreground/58 hover:border-[var(--store-hairline-strong)] hover:text-foreground"
 														}`}
@@ -1218,56 +1218,58 @@ function originLabelClasses(): string {
 										{/if}
 									</div>
 
-									<!-- Live Calculated Total + Active Savings / Bonus -->
+									<!-- Live Calculated Total or Transparent Pending Status -->
 									<div class="store-nums flex shrink-0 flex-col items-end text-end">
-										<span class="whitespace-nowrap text-[11.5px] font-medium text-foreground/58">
-											{m.store_total_label({}, { locale })}
-										</span>
-										<div class="flex items-baseline justify-end gap-2">
-											{#if calculation.discountAmount > 0}
-												<span class="whitespace-nowrap text-[12px] font-semibold text-[var(--store-verified)]">
-													<bdi>{formatStoreSavedBadge(
-														formatMoney(calculation.discountAmount, calculation.currency),
-														locale,
-													)}</bdi>
-												</span>
-											{:else if calculation.bonusUnits > 0}
-												<span class="portal-ink-text whitespace-nowrap text-[12px] font-semibold">
-													<bdi>{m.store_bonus_units_applied({ count: calculation.bonusUnits }, { locale })}</bdi>
-												</span>
-											{/if}
-											<span dir="ltr" class="text-[1.4rem] font-bold leading-none tracking-[-0.025em] text-foreground sm:text-[1.5rem]">
-												<bdi>{formatMoney(calculation.total, calculation.currency)}</bdi>
+										{#if calculation && canOrderSelected}
+											<span class="whitespace-nowrap text-[11.5px] font-medium text-foreground/58">
+												{m.store_total_label({}, { locale })}
 											</span>
-										</div>
+											<div class="flex items-baseline justify-end gap-2">
+												{#if calculation.discountAmount > 0}
+													<span class="whitespace-nowrap text-[12px] font-semibold text-[var(--store-verified)]">
+														<bdi>{formatStoreSavedBadge(
+															formatMoney(calculation.discountAmount, calculation.currency),
+															locale,
+														)}</bdi>
+													</span>
+												{:else if calculation.bonusUnits > 0}
+													<span class="portal-ink-text whitespace-nowrap text-[12px] font-semibold">
+														<bdi>{m.store_bonus_units_applied({ count: calculation.bonusUnits }, { locale })}</bdi>
+													</span>
+												{/if}
+												<span dir="ltr" class="text-[1.4rem] font-bold leading-none tracking-[-0.025em] text-foreground sm:text-[1.5rem]">
+													<bdi>{formatMoney(calculation.total, calculation.currency)}</bdi>
+												</span>
+											</div>
+										{:else}
+											<span class="text-[12.5px] font-medium text-foreground/62">
+												{m.store_price_pending({}, { locale })}
+											</span>
+										{/if}
 									</div>
 								</div>
 							{/if}
 
 							<Button
-								onpointerenter={canOrderSelected ? updateInkOrigin : undefined}
+								onpointerenter={selectedOffer ? updateInkOrigin : undefined}
 								class={`group h-12 w-full cursor-pointer rounded-full text-[14.5px] font-semibold shadow-none ${
-									canOrderSelected ? "mulverse-ink-pill" : ""
+									selectedOffer ? "mulverse-ink-pill" : ""
 								}`}
-								disabled={!canOrderSelected || !selectedOffer}
+								disabled={!selectedOffer}
 								onclick={() => {
-									if (selectedOffer && canOrderSelected) {
+									if (selectedOffer) {
 										pulseMascot(360);
-										onRequestOffer(app, selectedOffer.id, calculation?.quantity ?? 1);
+										onRequestOffer(app, selectedOffer.id, calculation?.quantity ?? quantity);
 									}
 								}}
 							>
 								<span class="inline-flex items-center justify-center gap-2">
 									<span>
-										{#if canOrderSelected}
-											{m.store_request_offer({}, { locale })}
-										{:else if selectedOffer?.status === "coming-soon" || app.status === "coming-soon"}
-											{m.store_price_pending({}, { locale })}
-										{:else}
-											{m.store_offer_unavailable({}, { locale })}
-										{/if}
+										{selectedOffer
+											? m.store_request_offer({}, { locale })
+											: m.store_offer_unavailable({}, { locale })}
 									</span>
-									{#if canOrderSelected}
+									{#if selectedOffer}
 										<ArrowRight
 											class="size-4 transition-transform duration-220 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
 											aria-hidden="true"
