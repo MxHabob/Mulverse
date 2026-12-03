@@ -4,6 +4,7 @@ import { starterCatalog } from "@mulverse/catalog";
 import type { App } from "@mulverse/catalog";
 import { onMount } from "svelte";
 import BouncingLogos from "#lib/features/catalog/bouncing-logos.svelte";
+import { getStorePolicyLinks } from "#lib/content/store-policies.js";
 import type { StoreLocale } from "#lib/i18n.js";
 import { pulseMascot } from "#lib/mascot.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -52,6 +53,7 @@ const sitemapLinks = $derived<FooterLink[]>([
     external: true,
   },
 ]);
+const policyLinks = $derived(getStorePolicyLinks(locale));
 
 let newsletterStatus = $state<"idle" | "unavailable">("idle");
 let footerRevealed = $state(false);
@@ -141,19 +143,33 @@ onMount(() => {
 			<p class="footer-company-name">Mulverse</p>
 			<p>{m.store_footer_category({}, { locale })}</p>
 			<p>{m.store_footer_tagline({}, { locale })}</p>
-			<nav class="footer-sitemap" aria-label={m.store_footer_sitemap({}, { locale })}>
-				{#each sitemapLinks as link (link.href)}
-					<Link
-						class="store-footer-link"
-						variant="secondary"
-						href={link.href}
-						target={link.external ? "_blank" : undefined}
-						rel={link.external ? "noopener noreferrer" : undefined}
-					>
-						{link.title}
-					</Link>
-				{/each}
-			</nav>
+			<div class="footer-nav-columns">
+				<nav class="footer-sitemap" aria-label={m.store_footer_sitemap({}, { locale })}>
+					{#each sitemapLinks as link (link.href)}
+						<Link
+							class="store-footer-link"
+							variant="secondary"
+							href={link.href}
+							target={link.external ? "_blank" : undefined}
+							rel={link.external ? "noopener noreferrer" : undefined}
+						>
+							{link.title}
+						</Link>
+					{/each}
+				</nav>
+
+				<nav class="footer-sitemap" aria-label={m.store_footer_policies({}, { locale })}>
+					{#each policyLinks as link (link.href)}
+						<Link
+							class="store-footer-link"
+							variant="secondary"
+							href={link.href}
+						>
+							{link.title}
+						</Link>
+					{/each}
+				</nav>
+			</div>
 		</div>
 
 		<div class="footer-contacts footer-reveal-item" style="--reveal-delay: 75ms">
@@ -402,12 +418,18 @@ onMount(() => {
 		font-weight: var(--font-weight-semibold);
 	}
 
+	.footer-nav-columns {
+		display: flex;
+		flex-wrap: wrap;
+		gap: clamp(1.5rem, 3vw, 2.75rem);
+		margin-block-start: calc(var(--layout-column-gap) * 1.5);
+	}
+
 	.footer-sitemap {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: calc(var(--layout-column-gap) * 0.4);
-		margin-block-start: calc(var(--layout-column-gap) * 1.5);
 	}
 
 	.footer-contacts {
@@ -718,9 +740,13 @@ onMount(() => {
 			font-size: var(--text-body);
 		}
 
+		.footer-nav-columns {
+			gap: clamp(1.25rem, 5vw, 2rem);
+			margin-block-start: calc(var(--layout-column-gap) * 1.25);
+		}
+
 		.footer-sitemap {
 			gap: calc(var(--layout-column-gap) * 0.45);
-			margin-block-start: calc(var(--layout-column-gap) * 1.25);
 		}
 
 		.footer-contacts {

@@ -45,15 +45,25 @@ const offerName = $derived(getText(offer.name, locale));
 const offerDescription = $derived(
   offer.description ? getText(offer.description, locale) : undefined,
 );
-const formattedPrice = $derived(formatStorePrice(offer.price, locale));
+const origin = $derived(resolveOfferDataOrigin(offer));
+const isConfirmed = $derived(origin === "confirmed");
+const formattedPrice = $derived(
+  isConfirmed ? formatStorePrice(offer.price, locale) : undefined,
+);
 const formattedCompareAt = $derived(
-  formatStorePrice(offer.compareAtPrice, locale),
+  isConfirmed ? formatStorePrice(offer.compareAtPrice, locale) : undefined,
 );
 const formattedDuration = $derived(formatStoreDuration(offer.duration, locale));
-const formattedWarranty = $derived(formatStoreWarranty(offer.warranty, locale));
+const formattedWarranty = $derived(
+  isConfirmed ? formatStoreWarranty(offer.warranty, locale) : undefined,
+);
 const stockInfo = $derived(formatStoreStock(offer, locale));
-const origin = $derived(resolveOfferDataOrigin(offer));
-const savingsPercent = $derived(getCompareAtSavingsPercent(offer));
+const savingsPercent = $derived(
+  isConfirmed ? getCompareAtSavingsPercent(offer) : 0,
+);
+const visibleBulkDiscounts = $derived(
+  isConfirmed && formattedPrice !== undefined ? (offer.bulkDiscounts ?? []) : [],
+);
 const inStock = $derived(isOfferInStock(offer));
 const isAvailable = $derived(
   appStatus === "active" &&
@@ -126,7 +136,7 @@ function badgeClasses(badge: string): string {
 							{formatStoreOfferBadge(badge, locale)}
 						</span>
 					{/each}
-					{#if showOriginTag && origin === "sample"}
+					{#if showOriginTag && !isConfirmed}
 						<span class="text-[11.5px] font-medium text-foreground/55">
 							· {formatOriginBadge(origin, locale)}
 						</span>
@@ -230,13 +240,13 @@ function badgeClasses(badge: string): string {
 		</div>
 	</div>
 
-	<!-- Interactive Bulk / Volume Discount Tiers -->
-	{#if offer.bulkDiscounts && offer.bulkDiscounts.length > 0}
+	<!-- Interactive Bulk / Volume Discount Tiers (Confirmed offers only) -->
+	{#if visibleBulkDiscounts.length > 0}
 		<div class="mt-3 flex flex-wrap items-center gap-1.5 ps-7.5">
 			<span class="me-1 text-[11.5px] font-medium text-foreground/55">
 				{m.store_bulk_heading({}, { locale })}:
 			</span>
-			{#each offer.bulkDiscounts as tier (tier.minQuantity)}
+			{#each visibleBulkDiscounts as tier (tier.minQuantity)}
 				{@const isTierActive = selected && activeQuantity >= tier.minQuantity}
 				<button
 					type="button"

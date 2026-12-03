@@ -59,7 +59,7 @@ const offer = {
   bulkDiscounts: [percentDiscount(5, 1), percentDiscount(100, 5.2)],
   badges: ["vip"],
   status: "active",
-  dataOrigin: "supplier-reference",
+  dataOrigin: "reference",
   order: 1,
 };
 ```

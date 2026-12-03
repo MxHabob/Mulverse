@@ -21,8 +21,8 @@ import {
   validateCatalog,
 } from "../index.js";
 
-describe("catalog structure & canonical HitMeow apps", () => {
-  it("provides 64 canonical HitMeow apps across 8 categories with USD-only policy", () => {
+describe("catalog structure & public commercial separation", () => {
+  it("provides 64 canonical apps across 8 categories with USD-only policy and zero internal supplier data", () => {
     expect(starterCatalog.categories).toHaveLength(8);
     expect(starterCatalog.categories.map((category) => category.id)).toContain(
       "api",
@@ -34,18 +34,18 @@ describe("catalog structure & canonical HitMeow apps", () => {
     expect(new Set(starterCatalog.apps.map((app) => app.order)).size).toBe(64);
     expect(validateCatalog(starterCatalog)).toEqual([]);
 
-    // Enforce USD-only across every customer price, credit value, and internal supplier cost
+    // Enforce USD-only across every customer price/credit value and ensure no supplier internals leak
     for (const app of starterCatalog.apps) {
       for (const sub of app.subscriptions) {
         if (sub.price) expect(sub.price.currency).toBe("USD");
         if (sub.compareAtPrice) expect(sub.compareAtPrice.currency).toBe("USD");
         if (sub.creditValue) expect(sub.creditValue.currency).toBe("USD");
-        if (sub.supplier?.cost) expect(sub.supplier.cost.currency).toBe("USD");
+        expect("supplier" in sub).toBe(false);
       }
     }
   });
 
-  it("excludes non-HitMeow legacy apps and resolves aliases cleanly", () => {
+  it("excludes legacy non-catalog apps and resolves aliases cleanly", () => {
     expect(getApp("disney-plus")).toBeUndefined();
     expect(getApp("peacock")).toBeUndefined();
     expect(getApp("coursera")).toBeUndefined();
@@ -66,7 +66,7 @@ describe("catalog structure & canonical HitMeow apps", () => {
     expect(getApp("qwen")?.id).toBe("qwen-api");
   });
 
-  it("separates HitMeow supplier cost from customer retail price and excludes OTP/trial offers", () => {
+  it("keeps unapproved offers non-orderable and excludes OTP/trial offers", () => {
     const chatgpt = getApp("chatgpt");
     expect(chatgpt?.offerGroups?.map((g) => g.id)).toEqual([
       "plus",
@@ -82,13 +82,11 @@ describe("catalog structure & canonical HitMeow apps", () => {
     const vipPlus = getSubscription("chatgpt", "plus-vip-gpay-1m");
     expect(vipPlus?.status).toBe("coming-soon");
     expect(vipPlus?.price).toBeUndefined();
-    expect(vipPlus?.supplier?.cost).toEqual({ amount: 5, currency: "USD" });
     expect(vipPlus?.stock).toEqual({
       kind: "limited",
       quantity: 113,
       lowStockThreshold: 10,
     });
-    expect(vipPlus?.bulkDiscounts).toHaveLength(5);
 
     const apiGpt = getApp("api-gpt");
     expect(apiGpt?.categoryId).toBe("api");
@@ -99,15 +97,9 @@ describe("catalog structure & canonical HitMeow apps", () => {
     expect(apiGpt?.subscriptions.every((s) => s.price === undefined)).toBe(
       true,
     );
-    expect(apiGpt?.subscriptions.every((s) => s.supplier?.cost !== undefined)).toBe(
-      true,
-    );
 
     const elevenlabs = getApp("elevenlabs");
     expect(elevenlabs?.subscriptions).toHaveLength(3);
-    expect(
-      elevenlabs?.subscriptions.map((s) => s.supplier?.cost?.amount),
-    ).toEqual([1.84, 4.57, 9.59]);
     expect(elevenlabs?.subscriptions.every((s) => s.price === undefined)).toBe(
       true,
     );
@@ -176,17 +168,24 @@ describe("subscriptions & pricing calculations", () => {
       throw new Error("Expected offers are missing.");
     }
 
-    // Simulate merchant-approved USD retail prices (strictly separate from supplier.cost)
+    // Simulate merchant-approved USD retail prices and retail volume tiers
     const pricedVip = {
       ...vipOffer,
       status: "active" as const,
       price: { amount: 8, currency: "USD" },
       compareAtPrice: { amount: 10, currency: "USD" },
+      bulkDiscounts: [
+        { minQuantity: 5, type: "percent" as const, value: 1 },
+        { minQuantity: 100, type: "percent" as const, value: 5.2 },
+      ],
     };
     const pricedBonus = {
       ...bonusOffer,
       status: "active" as const,
       price: { amount: 6.5, currency: "USD" },
+      bulkDiscounts: [
+        { minQuantity: 20, type: "bonus-units" as const, value: 2 },
+      ],
     };
     const pricedLowStock = {
       ...lowStockOffer,
@@ -269,7 +268,7 @@ describe("validation", () => {
     expect(validateCatalog(starterCatalog)).toEqual([]);
   });
 
-  it("reports invalid references, aliases, warranties, stock, supplier costs, and bulk discounts", () => {
+  it("reports invalid references, aliases, warranties, stock, and bulk discounts", () => {
     const app = getApp("chatgpt");
     if (!app) throw new Error("Expected starter app is missing.");
 

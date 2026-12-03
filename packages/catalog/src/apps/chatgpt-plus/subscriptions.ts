@@ -1,31 +1,27 @@
 import {
   availableStock,
-  bonusUnitsDiscount,
   duration,
   fullWarranty,
   limitedStock,
   limitedWarranty,
   noWarranty,
-  percentDiscount,
-  price,
   unlimitedStock,
 } from "../../shared/builders.js";
 import type { Subscription } from "../../shared/types.js";
 
 /**
- * Commercial ChatGPT offers structured from the HitMeow reference catalog.
- * - Unauthorized shared-login, OTP rental, and free-trial items are excluded.
- * - Supplier costs remain strictly internal inside `supplier.cost` (USD only).
- * - Customer-facing `price` stays undefined and `status: "coming-soon"` until retail pricing is approved.
+ * Public ChatGPT subscription catalog entries (reference listings).
+ * - Internal supplier costs, providers, and wholesale tiers are excluded from the public catalog.
+ * - Customer-facing `price` stays undefined and `status: "coming-soon"` until retail pricing is confirmed.
  */
 export const subscriptions: readonly Subscription[] = [
   {
     id: "plus-vip-gpay-1m",
     groupId: "plus",
-    name: { ar: "GPT Plus Gpay (ضمان كامل)", en: "GPT Plus Gpay (Full Warranty)" },
+    name: { ar: "GPT Plus Gpay", en: "GPT Plus Gpay" },
     description: {
-      ar: "اشتراك ChatGPT Plus لمدة شهر واحد مع ضمان كامل وخصومات كميات متدرجة.",
-      en: "1-month ChatGPT Plus via Gpay with full warranty and tiered bulk discounts.",
+      ar: "باقة ChatGPT Plus لمدة شهر واحد (السعر والشروط قيد الاعتماد التجاري).",
+      en: "1-month ChatGPT Plus plan (retail pricing and terms pending commercial confirmation).",
     },
     duration: duration(1, "month"),
     warranty: fullWarranty({
@@ -34,36 +30,16 @@ export const subscriptions: readonly Subscription[] = [
     }),
     stock: limitedStock(113, 10),
     quantity: { min: 1 },
-    bulkDiscounts: [
-      percentDiscount(5, 1),
-      percentDiscount(12, 1.6),
-      percentDiscount(25, 2),
-      percentDiscount(50, 3.6),
-      percentDiscount(100, 5.2),
-    ],
     badges: ["vip"],
-    features: [
-      { ar: "ضمان كامل طوال مدة الشهر", en: "Full 1-month warranty coverage" },
-      { ar: "خصومات كميات تصاعدية من 5 حتى 100+ قطعة", en: "Tiered volume discounts from 5 to 100+ units" },
-    ],
     fulfillment: {
-      activation: { ar: "يُفعّل وفق التعليمات المعتمدة عند تأكيد الطلب.", en: "Activated per verified fulfillment instructions upon order confirmation." },
-      delivery: { ar: "تسليم رقمي عبر مكتب طلبات مولفيرس بعد مراجعة السند.", en: "Digital fulfillment via Mulverse Order Desk after receipt verification." },
-      compensation: { ar: "تعويض وفق شروط الضمان الكامل طوال مدة الشهر.", en: "Covered under full 1-month warranty replacement policy." },
-    },
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "VIP GPT Plus Gpay 1 month full warranty",
-      cost: price(5, "USD"),
-      stockCount: 113,
-      bulkDiscounts: [
-        percentDiscount(5, 1),
-        percentDiscount(12, 1.6),
-        percentDiscount(25, 2),
-        percentDiscount(50, 3.6),
-        percentDiscount(100, 5.2),
-      ],
-      warrantySummary: "Full 1-month warranty",
+      activation: {
+        ar: "يُفعّل وفق التعليمات المعتمدة عند تأكيد الطلب.",
+        en: "Activated per verified fulfillment instructions upon order confirmation.",
+      },
+      delivery: {
+        ar: "تسليم رقمي عبر مكتب طلبات مولفيرس بعد مراجعة السند.",
+        en: "Digital fulfillment via Mulverse Order Desk after receipt verification.",
+      },
     },
     status: "coming-soon",
     dataOrigin: "reference",
@@ -73,36 +49,16 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "plus-bestseller-20d-1m",
     groupId: "plus",
-    name: { ar: "GPT Plus (ضمان 20 يومًا)", en: "GPT Plus (20-Day Warranty)" },
+    name: { ar: "GPT Plus — فئة 20 يومًا", en: "GPT Plus — 20-Day Tier" },
     description: {
-      ar: "اشتراك ChatGPT Plus لمدة شهر واحد مع ضمان 20 يومًا وهدايا كميات.",
-      en: "1-month ChatGPT Plus plan with 20-day warranty and bonus bulk units.",
+      ar: "خيار ChatGPT Plus لمدة شهر واحد (السعر والشروط قيد الاعتماد التجاري).",
+      en: "1-month ChatGPT Plus option (retail pricing and terms pending confirmation).",
     },
     duration: duration(1, "month"),
     warranty: limitedWarranty(20, "day"),
     stock: availableStock(),
     quantity: { min: 1 },
-    bulkDiscounts: [
-      bonusUnitsDiscount(20, 2),
-      bonusUnitsDiscount(50, 5),
-      bonusUnitsDiscount(100, 10),
-    ],
     badges: ["best-seller"],
-    features: [
-      { ar: "ضمان لمدة 20 يومًا", en: "20-day warranty coverage" },
-      { ar: "وحدات إضافية مجانية لطلبات الكميات (20+، 50+، 100+)", en: "Free bonus units on bulk orders (20+, 50+, 100+)" },
-    ],
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "Best Seller GPT Plus 1 month warranty 20 Days",
-      cost: price(4.14, "USD"),
-      bulkDiscounts: [
-        bonusUnitsDiscount(20, 2),
-        bonusUnitsDiscount(50, 5),
-        bonusUnitsDiscount(100, 10),
-      ],
-      warrantySummary: "20-day warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -111,22 +67,16 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "plus-bestseller-1d-1m",
     groupId: "plus",
-    name: { ar: "GPT Plus (ضمان يوم واحد)", en: "GPT Plus (1-Day Warranty)" },
+    name: { ar: "GPT Plus — فئة التفعيل الاقتصادي", en: "GPT Plus — Economy Tier" },
     description: {
-      ar: "خيار اقتصادي لاشتراك ChatGPT Plus لمدة شهر واحد مع ضمان يوم واحد.",
-      en: "Economy 1-month ChatGPT Plus option with 1-day activation warranty.",
+      ar: "خيار اقتصادي لاشتراك ChatGPT Plus لمدة شهر واحد (السعر والشروط قيد الاعتماد).",
+      en: "Economy 1-month ChatGPT Plus option (pricing and terms pending confirmation).",
     },
     duration: duration(1, "month"),
     warranty: limitedWarranty(1, "day"),
     stock: availableStock(),
     quantity: { min: 1 },
     badges: ["best-seller"],
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "Best Seller GPT Plus 1 month warranty 1 Day",
-      cost: price(3.62, "USD"),
-      warrantySummary: "1-day warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -135,18 +85,16 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "plus-official-upgrade-1m",
     groupId: "plus",
-    name: { ar: "ترقية ChatGPT Plus الرسمية (شهر)", en: "Official ChatGPT Plus Upgrade (1 Month)" },
+    name: {
+      ar: "ترقية ChatGPT Plus الرسمية (شهر)",
+      en: "Official ChatGPT Plus Upgrade (1 Month)",
+    },
     description: {
-      ar: "ترقية رسمية لاشتراك ChatGPT Plus لمدة شهر واحد مع ضمان كامل.",
-      en: "Official 1-month ChatGPT Plus upgrade with full warranty.",
+      ar: "ترقية رسمية لاشتراك ChatGPT Plus لمدة شهر واحد (السعر والشروط قيد الاعتماد).",
+      en: "Official 1-month ChatGPT Plus upgrade (pricing and terms pending confirmation).",
     },
     duration: duration(1, "month"),
     warranty: fullWarranty(),
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "Upgrade ChatGPT Plus officially for 1 month with full warranty",
-      warrantySummary: "Full 1-month warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -157,19 +105,12 @@ export const subscriptions: readonly Subscription[] = [
     groupId: "plus",
     name: { ar: "كود ChatGPT Go (3 أشهر)", en: "ChatGPT Go Code (3 Months)" },
     description: {
-      ar: "كود تفعيل ChatGPT Go لمدة 3 أشهر مع ضمان 24 ساعة.",
-      en: "3-month ChatGPT Go redemption code with 24-hour warranty.",
+      ar: "كود تفعيل ChatGPT Go لمدة 3 أشهر (السعر والشروط قيد الاعتماد).",
+      en: "3-month ChatGPT Go redemption code (pricing and terms pending confirmation).",
     },
     duration: duration(3, "month"),
     warranty: limitedWarranty(24, "hour"),
     stock: limitedStock(6, 5),
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "Code Chatgpt Go 3 months warranty 24H",
-      cost: price(5.3, "USD"),
-      stockCount: 6,
-      warrantySummary: "24-hour warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -178,21 +119,17 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "business-slot-24h-1m",
     groupId: "business",
-    name: { ar: "ChatGPT Business Slot (شهر)", en: "ChatGPT Business Slot (1 Month)" },
+    name: {
+      ar: "ChatGPT Business Slot (شهر)",
+      en: "ChatGPT Business Slot (1 Month)",
+    },
     description: {
-      ar: "مقعد عمل ChatGPT Business لمدة شهر واحد بضمان 24 ساعة وتوفر مستمر.",
-      en: "1-month ChatGPT Business workspace slot with 24-hour warranty.",
+      ar: "مقعد عمل ChatGPT Business لمدة شهر واحد (السعر والشروط قيد الاعتماد).",
+      en: "1-month ChatGPT Business workspace slot (pricing and terms pending confirmation).",
     },
     duration: duration(1, "month"),
     warranty: limitedWarranty(24, "hour"),
     stock: unlimitedStock(),
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "ChatGPT Business Slot 1 month warranty 24h",
-      cost: price(12.82, "USD"),
-      stockCount: "unlimited",
-      warrantySummary: "24-hour warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -201,18 +138,16 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "business-renewal-1m",
     groupId: "business",
-    name: { ar: "تجديد ChatGPT Business (شهر)", en: "ChatGPT Business Renewal (1 Month)" },
+    name: {
+      ar: "تجديد ChatGPT Business (شهر)",
+      en: "ChatGPT Business Renewal (1 Month)",
+    },
     description: {
-      ar: "تجديد مقعد Business لمدة شهر واحد بضمان كامل.",
-      en: "1-month ChatGPT Business slot renewal with full warranty.",
+      ar: "تجديد مقعد Business لمدة شهر واحد (السعر والشروط قيد الاعتماد).",
+      en: "1-month ChatGPT Business slot renewal (pricing and terms pending confirmation).",
     },
     duration: duration(1, "month"),
     warranty: fullWarranty(),
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "Slot Chatgpt Business Renewal for 1 month full warranty",
-      warrantySummary: "Full 1-month warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -221,18 +156,16 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "business-extended-2m",
     groupId: "business",
-    name: { ar: "تمديد ChatGPT Business (شهران)", en: "ChatGPT Business Extended (2 Months)" },
+    name: {
+      ar: "تمديد ChatGPT Business (شهران)",
+      en: "ChatGPT Business Extended (2 Months)",
+    },
     description: {
-      ar: "تمديد مقعد Business لمدة شهرين بضمان كامل.",
-      en: "2-month ChatGPT Business slot extension with full warranty.",
+      ar: "تمديد مقعد Business لمدة شهرين (السعر والشروط قيد الاعتماد).",
+      en: "2-month ChatGPT Business slot extension (pricing and terms pending confirmation).",
     },
     duration: duration(2, "month"),
     warranty: fullWarranty(),
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "Slot Chatgpt Business Extended for 2 months full warranty",
-      warrantySummary: "Full 2-month warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -241,20 +174,14 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "pro-100-7d-1m",
     groupId: "pro",
-    name: { ar: "ChatGPT Pro $100 (ضمان 7 أيام)", en: "ChatGPT Pro $100 (7-Day Warranty)" },
+    name: { ar: "ChatGPT Pro $100 — الفئة الأولى", en: "ChatGPT Pro $100 — Tier A" },
     description: {
-      ar: "فئة ChatGPT Pro $100 لمدة شهر واحد مع ضمان 7 أيام.",
-      en: "1-month ChatGPT Pro $100 tier with 7-day warranty.",
+      ar: "فئة ChatGPT Pro $100 لمدة شهر واحد (السعر والشروط قيد الاعتماد).",
+      en: "1-month ChatGPT Pro $100 tier (pricing and terms pending confirmation).",
     },
     duration: duration(1, "month"),
     warranty: limitedWarranty(7, "day"),
     stock: availableStock(),
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "CHATGPT PRO $100 1 MONTH (7-day warranty)",
-      cost: price(72.32, "USD"),
-      warrantySummary: "7-day warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -263,21 +190,14 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "pro-100-3d-1m",
     groupId: "pro",
-    name: { ar: "ChatGPT Pro $100 (ضمان 3 أيام)", en: "ChatGPT Pro $100 (3-Day Warranty)" },
+    name: { ar: "ChatGPT Pro $100 — الفئة الثانية", en: "ChatGPT Pro $100 — Tier B" },
     description: {
-      ar: "فئة ChatGPT Pro $100 لمدة شهر واحد مع ضمان 3 أيام.",
-      en: "1-month ChatGPT Pro $100 tier with 3-day warranty.",
+      ar: "فئة ChatGPT Pro $100 لمدة شهر واحد (السعر والشروط قيد الاعتماد).",
+      en: "1-month ChatGPT Pro $100 tier (pricing and terms pending confirmation).",
     },
     duration: duration(1, "month"),
     warranty: limitedWarranty(3, "day"),
     stock: limitedStock(2, 5),
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "CHATGPT PRO $100 1 MONTH (3D warranty)",
-      cost: price(64.7, "USD"),
-      stockCount: 2,
-      warrantySummary: "3-day warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -286,21 +206,14 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "pro-100-nw-1m",
     groupId: "pro",
-    name: { ar: "ChatGPT Pro $100 (بدون ضمان)", en: "ChatGPT Pro $100 (No Warranty)" },
+    name: { ar: "ChatGPT Pro $100 — فئة أساسية", en: "ChatGPT Pro $100 — Standard" },
     description: {
-      ar: "فئة ChatGPT Pro $100 لمدة شهر واحد بدون ضمان.",
-      en: "1-month ChatGPT Pro $100 tier without warranty.",
+      ar: "فئة ChatGPT Pro $100 لمدة شهر واحد (السعر والشروط قيد الاعتماد).",
+      en: "1-month ChatGPT Pro $100 tier (pricing and terms pending confirmation).",
     },
     duration: duration(1, "month"),
     warranty: noWarranty(),
     stock: limitedStock(5, 5),
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "CHATGPT PRO $100 1 MONTH (no warranty)",
-      cost: price(60.9, "USD"),
-      stockCount: 5,
-      warrantySummary: "No warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -309,20 +222,14 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "pro-200-7d-1m",
     groupId: "pro",
-    name: { ar: "ChatGPT Pro $200 (ضمان 7 أيام)", en: "ChatGPT Pro $200 (7-Day Warranty)" },
+    name: { ar: "ChatGPT Pro $200 — الفئة الأولى", en: "ChatGPT Pro $200 — Tier A" },
     description: {
-      ar: "فئة ChatGPT Pro $200 لمدة شهر واحد مع ضمان 7 أيام.",
-      en: "1-month ChatGPT Pro $200 tier with 7-day warranty.",
+      ar: "فئة ChatGPT Pro $200 لمدة شهر واحد (السعر والشروط قيد الاعتماد).",
+      en: "1-month ChatGPT Pro $200 tier (pricing and terms pending confirmation).",
     },
     duration: duration(1, "month"),
     warranty: limitedWarranty(7, "day"),
     stock: availableStock(),
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "CHATGPT PRO $200 1 MONTH (7-day warranty)",
-      cost: price(121.83, "USD"),
-      warrantySummary: "7-day warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -331,21 +238,14 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "pro-200-3d-1m",
     groupId: "pro",
-    name: { ar: "ChatGPT Pro $200 (ضمان 3 أيام)", en: "ChatGPT Pro $200 (3-Day Warranty)" },
+    name: { ar: "ChatGPT Pro $200 — الفئة الثانية", en: "ChatGPT Pro $200 — Tier B" },
     description: {
-      ar: "فئة ChatGPT Pro $200 لمدة شهر واحد مع ضمان 3 أيام.",
-      en: "1-month ChatGPT Pro $200 tier with 3-day warranty.",
+      ar: "فئة ChatGPT Pro $200 لمدة شهر واحد (السعر والشروط قيد الاعتماد).",
+      en: "1-month ChatGPT Pro $200 tier (pricing and terms pending confirmation).",
     },
     duration: duration(1, "month"),
     warranty: limitedWarranty(3, "day"),
     stock: limitedStock(3, 5),
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "CHATGPT PRO $200 1 MONTH (3D warranty)",
-      cost: price(118.02, "USD"),
-      stockCount: 3,
-      warrantySummary: "3-day warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,
@@ -354,20 +254,14 @@ export const subscriptions: readonly Subscription[] = [
   {
     id: "pro-500-nw-1m",
     groupId: "pro",
-    name: { ar: "ChatGPT Pro 500 (بدون ضمان)", en: "ChatGPT Pro 500 (No Warranty)" },
+    name: { ar: "ChatGPT Pro 500 — فئة أساسية", en: "ChatGPT Pro 500 — Standard" },
     description: {
-      ar: "فئة ChatGPT Pro 500 لمدة شهر واحد بدون ضمان.",
-      en: "1-month ChatGPT Pro 500 tier without warranty.",
+      ar: "فئة ChatGPT Pro 500 لمدة شهر واحد (السعر والشروط قيد الاعتماد).",
+      en: "1-month ChatGPT Pro 500 tier (pricing and terms pending confirmation).",
     },
     duration: duration(1, "month"),
     warranty: noWarranty(),
     stock: availableStock(),
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "CHATGPT PRO 500 1 month without warranty",
-      cost: price(129.44, "USD"),
-      warrantySummary: "No warranty",
-    },
     status: "coming-soon",
     dataOrigin: "reference",
     featured: false,

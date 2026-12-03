@@ -43,6 +43,7 @@ import {
   formatStoreStock,
   formatStoreWarranty,
   resolveAppDataOrigin,
+  resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import MarkdownContent from "#lib/components/markdown-content.svelte";
@@ -137,8 +138,14 @@ const useComparisonColumns = $derived(
 const selectedOffer = $derived(
   orderedOffers.find((offer) => offer.id === selectedOfferId),
 );
+const isSelectedConfirmed = $derived(
+  selectedOffer ? resolveOfferDataOrigin(selectedOffer) === "confirmed" : false,
+);
 const canOrderSelected = $derived(
   Boolean(app && selectedOffer && isOfferOrderable(app, selectedOffer)),
+);
+const isSelectedInStock = $derived(
+  selectedOffer ? isOfferInStock(selectedOffer) : false,
 );
 const minQty = $derived(
   selectedOffer ? getMinOrderQuantity(selectedOffer) : 1,
@@ -147,7 +154,7 @@ const maxQty = $derived(
   selectedOffer ? getMaxOrderQuantity(selectedOffer) : undefined,
 );
 const calculation = $derived(
-  selectedOffer && canOrderSelected
+  selectedOffer && canOrderSelected && isSelectedConfirmed
     ? calculateOfferTotal(selectedOffer, quantity)
     : undefined,
 );
@@ -157,7 +164,9 @@ const activeGroupMeta = $derived(
     : undefined,
 );
 const selectedWarrantyText = $derived(
-  formatStoreWarranty(selectedOffer?.warranty, locale),
+  isSelectedConfirmed
+    ? formatStoreWarranty(selectedOffer?.warranty, locale)
+    : undefined,
 );
 const selectedDurationText = $derived(
   formatStoreDuration(selectedOffer?.duration, locale),
@@ -710,7 +719,7 @@ function originLabelClasses(): string {
 																		{#if selectedOffer.fulfillment.delivery}
 																			<li>{localized(selectedOffer.fulfillment.delivery)}</li>
 																		{/if}
-																		{#if selectedOffer.fulfillment.compensation}
+																		{#if isSelectedConfirmed && selectedOffer.fulfillment.compensation}
 																			<li>{localized(selectedOffer.fulfillment.compensation)}</li>
 																		{/if}
 																	</ul>
@@ -736,9 +745,19 @@ function originLabelClasses(): string {
 								{/if}
 
 								<!-- Quiet Transparent Origin Notice -->
-								<div class="mx-7 mb-7 flex items-start gap-2 border-t border-[var(--store-hairline)] pt-4 text-[12px] leading-[1.6] text-foreground/60">
-									<Info class="mt-0.5 size-3.75 shrink-0 text-foreground/50" aria-hidden="true" />
-									<p>{originNoticeText()}</p>
+								<div class="mx-7 mb-7 space-y-2 border-t border-[var(--store-hairline)] pt-4 text-[12px] leading-[1.6] text-foreground/60">
+									<div class="flex items-start gap-2">
+										<Info class="mt-0.5 size-3.75 shrink-0 text-foreground/50" aria-hidden="true" />
+										<p>{originNoticeText()}</p>
+									</div>
+									<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
+										<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+											{m.store_policy_how_to_order({}, { locale })}
+										</a>
+										<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+											{m.store_policy_warranty({}, { locale })}
+										</a>
+									</div>
 								</div>
 							</div>
 						</aside>
@@ -836,8 +855,9 @@ function originLabelClasses(): string {
 									>
 										{#each visibleOffers as offer (offer.id)}
 											{@const isSelected = selectedOffer?.id === offer.id}
+											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
 											{@const creditText = formatStoreCreditAmount(offer.creditValue, locale)}
-											{@const priceText = formatStorePrice(offer.price, locale)}
+											{@const priceText = isConfirmedOffer ? formatStorePrice(offer.price, locale) : undefined}
 											{@const stock = formatStoreStock(offer, locale)}
 											<button
 												type="button"
@@ -934,11 +954,12 @@ function originLabelClasses(): string {
 									>
 										{#each visibleOffers as offer (offer.id)}
 											{@const isSelected = selectedOffer?.id === offer.id}
-											{@const formattedPrice = formatStorePrice(offer.price, locale)}
-											{@const formattedCompareAt = formatStorePrice(offer.compareAtPrice, locale)}
+											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
+											{@const formattedPrice = isConfirmedOffer ? formatStorePrice(offer.price, locale) : undefined}
+											{@const formattedCompareAt = isConfirmedOffer ? formatStorePrice(offer.compareAtPrice, locale) : undefined}
 											{@const formattedDuration = formatStoreDuration(offer.duration, locale)}
-											{@const formattedWarranty = formatStoreWarranty(offer.warranty, locale)}
-											{@const savings = getCompareAtSavingsPercent(offer)}
+											{@const formattedWarranty = isConfirmedOffer ? formatStoreWarranty(offer.warranty, locale) : undefined}
+											{@const savings = isConfirmedOffer ? getCompareAtSavingsPercent(offer) : 0}
 											{@const inStock = isOfferInStock(offer)}
 											{@const isAvailable = app.status === "active" && offer.status === "active" && formattedPrice !== undefined && inStock}
 											<button
@@ -1137,7 +1158,7 @@ function originLabelClasses(): string {
 																{#if selectedOffer.fulfillment.delivery}
 																	<li>{localized(selectedOffer.fulfillment.delivery)}</li>
 																{/if}
-																{#if selectedOffer.fulfillment.compensation}
+																{#if isSelectedConfirmed && selectedOffer.fulfillment.compensation}
 																	<li>{localized(selectedOffer.fulfillment.compensation)}</li>
 																{/if}
 															</ul>
@@ -1158,9 +1179,19 @@ function originLabelClasses(): string {
 											</Accordion>
 										{/if}
 
-										<div class="flex items-start gap-2 border-t border-[var(--store-hairline)] pt-3 text-[12px] leading-[1.55] text-foreground/60">
-											<Info class="mt-0.5 size-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
-											<p>{originNoticeText()}</p>
+										<div class="space-y-2 border-t border-[var(--store-hairline)] pt-3 text-[12px] leading-[1.55] text-foreground/60">
+											<div class="flex items-start gap-2">
+												<Info class="mt-0.5 size-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
+												<p>{originNoticeText()}</p>
+											</div>
+											<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
+												<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+													{m.store_policy_how_to_order({}, { locale })}
+												</a>
+												<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+													{m.store_policy_warranty({}, { locale })}
+												</a>
+											</div>
 										</div>
 									</div>
 								{/key}
@@ -1176,7 +1207,7 @@ function originLabelClasses(): string {
 										<div class="inline-flex items-center rounded-full bg-[var(--store-surface-subtle)] p-1">
 											<button
 												type="button"
-												disabled={quantity <= minQty}
+												disabled={!isSelectedInStock || quantity <= minQty}
 												onclick={() => adjustQuantity(-1)}
 												aria-label={m.store_quantity_decrease({}, { locale })}
 												class="grid size-8 cursor-pointer place-items-center rounded-full text-foreground transition-colors hover:bg-[var(--store-surface-hover)] disabled:cursor-not-allowed disabled:opacity-35"
@@ -1188,7 +1219,7 @@ function originLabelClasses(): string {
 											</span>
 											<button
 												type="button"
-												disabled={maxQty !== undefined && quantity >= maxQty}
+												disabled={!isSelectedInStock || (maxQty !== undefined && quantity >= maxQty)}
 												onclick={() => adjustQuantity(1)}
 												aria-label={m.store_quantity_increase({}, { locale })}
 												class="grid size-8 cursor-pointer place-items-center rounded-full text-foreground transition-colors hover:bg-[var(--store-surface-hover)] disabled:cursor-not-allowed disabled:opacity-35"
@@ -1204,8 +1235,9 @@ function originLabelClasses(): string {
 												{#each [1, 5, 10] as preset (preset)}
 													<button
 														type="button"
+														disabled={!isSelectedInStock}
 														onclick={() => setPresetQuantity(preset)}
-														class={`store-nums cursor-pointer border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+														class={`store-nums cursor-pointer border px-2.5 py-1 text-[11.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
 															(calculation?.quantity ?? quantity) === preset
 																? "border-foreground bg-transparent text-foreground"
 																: "border-[var(--store-hairline)] bg-transparent text-foreground/58 hover:border-[var(--store-hairline-strong)] hover:text-foreground"

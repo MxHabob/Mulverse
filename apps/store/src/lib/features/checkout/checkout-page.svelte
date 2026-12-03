@@ -42,11 +42,13 @@ import {
   formatStorePrice,
   formatStoreSavedBadge,
   formatStoreWarranty,
+  resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
 import WalletMark from "#lib/components/wallet-mark.svelte";
+import { getStorePolicyLinks } from "#lib/content/store-policies.js";
 import {
   defaultStoreOrderConfig,
   formatWhatsappDisplay,
@@ -78,6 +80,7 @@ const enabledMethods = config.paymentMethods.filter((method) => method.enabled);
 const whatsappDisplayPhone = formatWhatsappDisplay(config.whatsapp.phoneE164);
 
 let locale = $state<StoreLocale>(getStoreLocale());
+const policyLinks = $derived(getStorePolicyLinks(locale));
 let reducedMotion = $state(false);
 let selectedOfferOverride = $state<string | null>(null);
 let quantityOverride = $state<number | null>(null);
@@ -169,7 +172,9 @@ const maxQty = $derived(
   subscription ? getMaxOrderQuantity(subscription) : undefined,
 );
 const calculation = $derived(
-  subscription && subscriptionIsOrderable
+  subscription &&
+    subscriptionIsOrderable &&
+    resolveOfferDataOrigin(subscription) === "confirmed"
     ? calculateOfferTotal(subscription, quantityState)
     : undefined,
 );
@@ -643,7 +648,7 @@ function originStatusClasses(): string {
 									</div>
 								</div>
 
-								{#if subscription.bulkDiscounts?.length}
+								{#if eligibility.isOfferConfirmed && subscription.bulkDiscounts?.length}
 									<div class="mt-3.5 flex flex-wrap items-center gap-1.5">
 										<span class="me-1 text-[12px] font-medium text-foreground/55">
 											{m.store_bulk_heading({}, { locale })}:
@@ -1354,6 +1359,21 @@ function originStatusClasses(): string {
 									</AccordionItem>
 								</Accordion>
 							</div>
+
+							<!-- Store Policies & Ordering Guide Links -->
+							<nav
+								aria-label={m.store_footer_policies({}, { locale })}
+								class="mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-[var(--store-hairline)] pt-3.5 text-[11.5px] font-medium text-foreground/60"
+							>
+								{#each policyLinks as link (link.slug)}
+									<a
+										href={link.href}
+										class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground/60"
+									>
+										{link.title}
+									</a>
+								{/each}
+							</nav>
 						</div>
 					</aside>
 				</div>

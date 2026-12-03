@@ -9,7 +9,6 @@ import type { Subscription } from "../../shared/types.js";
 
 function createApiCreditTier(config: {
   credit: number;
-  supplierCostUsd: number;
   stockCount?: number;
   featured?: boolean;
   order: number;
@@ -23,8 +22,8 @@ function createApiCreditTier(config: {
       en: `${formattedCredit} Credit — API GPT`,
     },
     description: {
-      ar: `مفتاح API برصيد ${formattedCredit} صالح لمدة شهر واحد مع ضمان كامل (السعر التجاري قيد الاعتماد).`,
-      en: `API key loaded with ${formattedCredit} credit, valid for 1 month with full warranty (retail price pending).`,
+      ar: `مفتاح API برصيد ${formattedCredit} لمدة شهر واحد (السعر والشروط قيد الاعتماد التجاري).`,
+      en: `API key loaded with ${formattedCredit} credit for 1 month (retail pricing and terms pending confirmation).`,
     },
     creditValue: price(config.credit, "USD"),
     duration: duration(1, "month"),
@@ -38,19 +37,16 @@ function createApiCreditTier(config: {
         : availableStock(),
     quantity: { min: 1 },
     features: [
-      { ar: `قيمة الرصيد البرمجي: ${formattedCredit}`, en: `API credit balance: ${formattedCredit}` },
-      { ar: "صالح لمدة شهر واحد بضمان كامل", en: "1-month validity with full warranty" },
+      {
+        ar: `قيمة الرصيد البرمجي: ${formattedCredit}`,
+        en: `API credit balance: ${formattedCredit}`,
+      },
     ],
     fulfillment: {
-      delivery: { ar: "تسليم مفتاح API عبر مكتب طلبات مولفيرس بعد تأكيد الطلب.", en: "API key delivered via Mulverse Order Desk upon confirmation." },
-      compensation: { ar: "ضمان كامل طوال صلاحية المفتاح لمدة شهر واحد.", en: "Full replacement warranty during the 1-month validity period." },
-    },
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: `API GPT ${formattedCredit} Credit`,
-      cost: price(config.supplierCostUsd, "USD"),
-      stockCount: config.stockCount,
-      warrantySummary: "Full 1-month warranty",
+      delivery: {
+        ar: "تسليم مفتاح API عبر مكتب طلبات مولفيرس بعد تأكيد الطلب.",
+        en: "API key delivered via Mulverse Order Desk upon confirmation.",
+      },
     },
     status: "coming-soon",
     dataOrigin: "reference",
@@ -60,12 +56,12 @@ function createApiCreditTier(config: {
 }
 
 export const subscriptions: readonly Subscription[] = [
-  createApiCreditTier({ credit: 10, supplierCostUsd: 1.11, stockCount: 96, order: 1 }),
-  createApiCreditTier({ credit: 30, supplierCostUsd: 1.49, stockCount: 96, order: 2 }),
-  createApiCreditTier({ credit: 50, supplierCostUsd: 2.63, stockCount: 100, order: 3 }),
-  createApiCreditTier({ credit: 100, supplierCostUsd: 4.53, stockCount: 99, featured: true, order: 4 }),
-  createApiCreditTier({ credit: 200, supplierCostUsd: 8.72, stockCount: 100, order: 5 }),
-  createApiCreditTier({ credit: 300, supplierCostUsd: 15.05, stockCount: 99, order: 6 }),
-  createApiCreditTier({ credit: 500, supplierCostUsd: 22.81, order: 7 }),
-  createApiCreditTier({ credit: 1000, supplierCostUsd: 34.23, order: 8 }),
+  createApiCreditTier({ credit: 10, stockCount: 96, order: 1 }),
+  createApiCreditTier({ credit: 30, stockCount: 96, order: 2 }),
+  createApiCreditTier({ credit: 50, stockCount: 100, order: 3 }),
+  createApiCreditTier({ credit: 100, stockCount: 99, featured: true, order: 4 }),
+  createApiCreditTier({ credit: 200, stockCount: 100, order: 5 }),
+  createApiCreditTier({ credit: 300, stockCount: 99, order: 6 }),
+  createApiCreditTier({ credit: 500, order: 7 }),
+  createApiCreditTier({ credit: 1000, order: 8 }),
 ];

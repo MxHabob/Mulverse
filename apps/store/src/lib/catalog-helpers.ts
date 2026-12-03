@@ -104,8 +104,9 @@ function isVeryDarkHex(hex: string): boolean {
 }
 
 function computeAppMetrics(app: App): AppCatalogMetrics {
-  const orderableOffers = app.subscriptions.filter((offer) =>
-    isOfferOrderable(app, offer),
+  const orderableOffers = app.subscriptions.filter(
+    (offer) =>
+      offer.dataOrigin === "confirmed" && isOfferOrderable(app, offer),
   );
 
   let startingOffer: Subscription | undefined;
@@ -127,6 +128,7 @@ function computeAppMetrics(app: App): AppCatalogMetrics {
   let bestWarranty: Warranty | undefined;
 
   for (const offer of orderableOffers) {
+    if (offer.dataOrigin !== "confirmed") continue;
     const percent = getCompareAtSavingsPercent(offer);
     if (percent > maxSavingsPercent) maxSavingsPercent = percent;
     if (offer.bulkDiscounts && offer.bulkDiscounts.length > 0) {
@@ -136,7 +138,12 @@ function computeAppMetrics(app: App): AppCatalogMetrics {
 
   for (const offer of app.subscriptions) {
     if (offer.status === "unavailable") continue;
-    if (offer.warranty && offer.warranty.kind !== "none") {
+    if (
+      offer.dataOrigin === "confirmed" &&
+      offer.status === "active" &&
+      offer.warranty &&
+      offer.warranty.kind !== "none"
+    ) {
       if (!bestWarranty || offer.warranty.kind === "full") {
         bestWarranty = offer.warranty;
       }

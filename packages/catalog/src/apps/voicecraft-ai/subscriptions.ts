@@ -1,9 +1,9 @@
-import { limitedStock, price } from "../../shared/builders.js";
+import { limitedStock } from "../../shared/builders.js";
 import type { Subscription } from "../../shared/types.js";
 
 /**
- * Documented ElevenLabs Redeem Credit offers from the HitMeow reference catalog.
- * Supplier costs are stored strictly internally inside `supplier.cost` (USD).
+ * Public ElevenLabs Redeem Credit reference listings.
+ * Retail USD pricing remains pending until commercially approved.
  */
 export const subscriptions: readonly Subscription[] = [
   {
@@ -19,17 +19,20 @@ export const subscriptions: readonly Subscription[] = [
     stock: limitedStock(3149, 25),
     quantity: { min: 1 },
     features: [
-      { ar: "كود استرداد مباشر بقيمة 131K رصيد صوتي", en: "Direct redeem code for 131K voice credits" },
+      {
+        ar: "كود استرداد مباشر بقيمة 131K رصيد صوتي",
+        en: "Direct redeem code for 131K voice credits",
+      },
     ],
     fulfillment: {
-      activation: { ar: "تفعيل عبر استرداد الكود على حسابك.", en: "Activated via direct credit redemption on your account." },
-      delivery: { ar: "تسليم الكود عبر مكتب طلبات مولفيرس بعد اعتماد الطلب.", en: "Delivered via Mulverse Order Desk once confirmed." },
-    },
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "ElevenLabs Redeem 131K Credit",
-      cost: price(1.84, "USD"),
-      stockCount: 3149,
+      activation: {
+        ar: "تفعيل عبر استرداد الكود على حسابك.",
+        en: "Activated via direct credit redemption on your account.",
+      },
+      delivery: {
+        ar: "تسليم الكود عبر مكتب طلبات مولفيرس بعد اعتماد الطلب.",
+        en: "Delivered via Mulverse Order Desk once confirmed.",
+      },
     },
     status: "coming-soon",
     dataOrigin: "reference",
@@ -49,17 +52,20 @@ export const subscriptions: readonly Subscription[] = [
     stock: limitedStock(869, 25),
     quantity: { min: 1 },
     features: [
-      { ar: "كود استرداد مباشر بقيمة 300K رصيد صوتي", en: "Direct redeem code for 300K voice credits" },
+      {
+        ar: "كود استرداد مباشر بقيمة 300K رصيد صوتي",
+        en: "Direct redeem code for 300K voice credits",
+      },
     ],
     fulfillment: {
-      activation: { ar: "تفعيل عبر استرداد الكود على حسابك.", en: "Activated via direct credit redemption on your account." },
-      delivery: { ar: "تسليم الكود عبر مكتب طلبات مولفيرس بعد اعتماد الطلب.", en: "Delivered via Mulverse Order Desk once confirmed." },
-    },
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "ElevenLabs Redeem 300K Credit",
-      cost: price(4.57, "USD"),
-      stockCount: 869,
+      activation: {
+        ar: "تفعيل عبر استرداد الكود على حسابك.",
+        en: "Activated via direct credit redemption on your account.",
+      },
+      delivery: {
+        ar: "تسليم الكود عبر مكتب طلبات مولفيرس بعد اعتماد الطلب.",
+        en: "Delivered via Mulverse Order Desk once confirmed.",
+      },
     },
     status: "coming-soon",
     dataOrigin: "reference",
@@ -79,17 +85,20 @@ export const subscriptions: readonly Subscription[] = [
     stock: limitedStock(750, 25),
     quantity: { min: 1 },
     features: [
-      { ar: "كود استرداد مباشر بقيمة 1M رصيد صوتي", en: "Direct redeem code for 1M voice credits" },
+      {
+        ar: "كود استرداد مباشر بقيمة 1M رصيد صوتي",
+        en: "Direct redeem code for 1M voice credits",
+      },
     ],
     fulfillment: {
-      activation: { ar: "تفعيل عبر استرداد الكود على حسابك.", en: "Activated via direct credit redemption on your account." },
-      delivery: { ar: "تسليم الكود عبر مكتب طلبات مولفيرس بعد اعتماد الطلب.", en: "Delivered via Mulverse Order Desk once confirmed." },
-    },
-    supplier: {
-      provider: "hitmeow",
-      rawTitle: "ElevenLabs Redeem 1M Credit",
-      cost: price(9.59, "USD"),
-      stockCount: 750,
+      activation: {
+        ar: "تفعيل عبر استرداد الكود على حسابك.",
+        en: "Activated via direct credit redemption on your account.",
+      },
+      delivery: {
+        ar: "تسليم الكود عبر مكتب طلبات مولفيرس بعد اعتماد الطلب.",
+        en: "Delivered via Mulverse Order Desk once confirmed.",
+      },
     },
     status: "coming-soon",
     dataOrigin: "reference",

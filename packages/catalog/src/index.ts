@@ -60,7 +60,6 @@ export type {
   SubscriptionFilters,
   SubscriptionStatus,
   SubscriptionWithApp,
-  SupplierOfferMeta,
   Text,
   Warranty,
   WarrantyKind,

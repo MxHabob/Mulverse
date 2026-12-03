@@ -178,6 +178,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     const confirmedOffer = {
       ...unconfirmedOffer,
       dataOrigin: "confirmed" as const,
+      bulkDiscounts: [{ minQuantity: 5, type: "percent" as const, value: 1 }],
     };
     const calc = calculateOfferTotal(confirmedOffer, 5);
     if (!calc) {

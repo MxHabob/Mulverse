@@ -65,9 +65,9 @@ import { app as appHmaVpn } from "./hma-vpn/index.js";
 import { app as appGpmLogin } from "./gpm-login/index.js";
 
 /**
- * Canonical Mulverse Store commercial catalog (64 verified products from the HitMeow reference roster).
+ * Canonical Mulverse Store public catalog (64 curated products).
  * Legacy non-catalog folders remain untouched on disk where needed (e.g. jaib wallet logo),
- * while only active commercial catalog products are exported here.
+ * while only public commercial catalog products are exported here.
  */
 export const apps: readonly App[] = [
   appChatgpt,
