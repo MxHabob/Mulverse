@@ -1,11 +1,11 @@
 <script lang="ts">
 import { afterNavigate, goto } from "$app/navigation";
 import { page } from "$app/state";
-import { getApp, starterCatalog } from "@mulverse/catalog";
-import type { App } from "@mulverse/catalog";
+import type { App, Category } from "@mulverse/catalog";
 import type { Component } from "svelte";
 import { onMount } from "svelte";
 import {
+  findStoreApp,
   getEditorialMostUsedApps,
   getOrbitRows,
 } from "#lib/catalog-helpers.js";
@@ -30,6 +30,8 @@ type ModalOriginSnapshot = {
 type DetailsSheetComponent = Component<
   {
     app: App | undefined;
+    categories?: readonly Category[];
+    isPreviewMode?: boolean;
     locale: StoreLocale;
     open?: boolean;
     originSnapshot?: ModalOriginSnapshot | null;
@@ -43,23 +45,32 @@ type DetailsSheetComponent = Component<
   "open"
 >;
 
-const apps = starterCatalog.apps.filter((app) => app.status !== "draft");
-const categories = starterCatalog.categories;
-const orbitRows = getOrbitRows(apps);
-const mostUsedApps = getEditorialMostUsedApps(apps);
-const typewriterSuggestions = [
-  "chatgpt",
-  "codex-astra-api",
-  "claude",
-  "youtube",
-  "spotify",
-  "netflix",
-  "canva",
-  "adobe",
-  "nordvpn",
-]
-  .map((slug) => getApp(slug))
-  .filter((entry): entry is App => entry !== undefined);
+const apps = $derived(
+  ((page.data.apps as readonly App[] | undefined) ?? []).filter(
+    (app) => app.status !== "draft",
+  ),
+);
+const categories = $derived(
+  (page.data.categories as readonly Category[] | undefined) ?? [],
+);
+const isPreviewMode = $derived(Boolean(page.data.isPreviewMode));
+const orbitRows = $derived(getOrbitRows(apps));
+const mostUsedApps = $derived(getEditorialMostUsedApps(apps));
+const typewriterSuggestions = $derived(
+  [
+    "chatgpt",
+    "claude",
+    "gemini",
+    "cursor",
+    "api-gpt",
+    "canva",
+    "netflix",
+    "youtube",
+    "capcut",
+  ]
+    .map((slug) => findStoreApp(apps, slug))
+    .filter((entry): entry is App => entry !== undefined),
+);
 
 let locale = $state<StoreLocale>(getStoreLocale());
 let heroQuery = $state("");
@@ -70,7 +81,7 @@ let DetailsSheet = $state<DetailsSheetComponent | null>(null);
 let detailsSheetPromise: Promise<void> | null = null;
 
 const selectedApp = $derived(
-  selectedSlug ? getApp(selectedSlug) : undefined,
+  selectedSlug ? findStoreApp(apps, selectedSlug) : undefined,
 );
 
 function ensureDetailsSheetLoaded(): void {
@@ -84,7 +95,7 @@ function ensureDetailsSheetLoaded(): void {
 
 function syncFromUrl(searchParams: Pick<URLSearchParams, "get">): void {
   const appSlug = searchParams.get("app")?.trim();
-  if (appSlug && getApp(appSlug)) {
+  if (appSlug && findStoreApp(apps, appSlug)) {
     originSnapshot = null;
     ensureDetailsSheetLoaded();
     selectedSlug = appSlug;
@@ -174,6 +185,8 @@ function submitHeroSearch(): void {
 <svelte:head>
 	<title>{m.store_title({}, { locale })}</title>
 	<meta name="description" content={m.store_description({}, { locale })} />
+	<meta property="og:title" content={m.store_title({}, { locale })} />
+	<meta property="og:description" content={m.store_description({}, { locale })} />
 </svelte:head>
 
 <div
@@ -216,6 +229,8 @@ function submitHeroSearch(): void {
 		<LogoOrbits
 			primaryRow={orbitRows.primary}
 			secondaryRow={orbitRows.secondary}
+			{categories}
+			{isPreviewMode}
 			{locale}
 			paused={sheetOpen}
 			onSelect={openApp}
@@ -225,6 +240,7 @@ function submitHeroSearch(): void {
 		<EditorialShowcase
 			apps={mostUsedApps}
 			{categories}
+			{isPreviewMode}
 			{locale}
 			onSelectApp={openApp}
 		/>
@@ -241,6 +257,8 @@ function submitHeroSearch(): void {
 	{#if DetailsSheet}
 		<DetailsSheet
 			app={selectedApp}
+			{categories}
+			{isPreviewMode}
 			{locale}
 			bind:open={sheetOpen}
 			{originSnapshot}

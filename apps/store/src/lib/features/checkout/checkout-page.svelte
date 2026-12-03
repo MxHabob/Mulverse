@@ -1,10 +1,10 @@
 <script lang="ts">
 import { afterNavigate, goto, replaceState } from "$app/navigation";
 import { page } from "$app/state";
+import type { App } from "@mulverse/catalog";
 import {
   calculateOfferTotal,
   clampOrderQuantity,
-  getApp,
   getMaxOrderQuantity,
   getMinOrderQuantity,
   getText,
@@ -44,6 +44,7 @@ import {
   formatStoreWarranty,
   resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
+import { findStoreApp } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
@@ -113,7 +114,9 @@ const urlMethodId = $derived.by(() => {
   return enabledMethods[0]?.id ?? "jeeb";
 });
 
-const app = $derived(appSlug ? getApp(appSlug) : undefined);
+const apps = $derived((page.data.apps as readonly App[] | undefined) ?? []);
+const isPreviewMode = $derived(Boolean(page.data.isPreviewMode));
+const app = $derived(appSlug ? findStoreApp(apps, appSlug) : undefined);
 const orderedOffers = $derived(
   (app?.subscriptions ?? []).toSorted((left, right) => left.order - right.order),
 );
@@ -174,7 +177,8 @@ const maxQty = $derived(
 const calculation = $derived(
   subscription &&
     subscriptionIsOrderable &&
-    resolveOfferDataOrigin(subscription) === "confirmed"
+    (resolveOfferDataOrigin(subscription) === "confirmed" ||
+      (isPreviewMode && resolveOfferDataOrigin(subscription) === "sample"))
     ? calculateOfferTotal(subscription, quantityState)
     : undefined,
 );
@@ -187,7 +191,15 @@ const eligibility = $derived(
     offer: subscription,
     method: selectedMethod,
     config,
+    allowSampleOrders: isPreviewMode,
   }),
+);
+const hasOrderablePrice = $derived(
+  Boolean(
+    calculation &&
+      (eligibility.isOfferConfirmed ||
+        (isPreviewMode && eligibility.offerOrigin === "sample")),
+  ),
 );
 const primaryBlockReasonKey = $derived(eligibility.blockReasons[0]);
 const primaryBlockTitle = $derived(
@@ -210,6 +222,7 @@ const transferDetailsText = $derived(
     method: selectedMethod,
     calculation,
     isOfferConfirmed: eligibility.isOfferConfirmed,
+    allowSampleOrders: isPreviewMode,
     locale,
   }),
 );
@@ -225,6 +238,7 @@ const whatsappMessage = $derived(
         accountHandle,
         note: customerNote,
         hasReceiptImage: Boolean(receiptFile),
+        allowSampleOrders: isPreviewMode,
         locale,
         config,
       })
@@ -448,6 +462,10 @@ function formatMoney(amount: number, currency: string): string {
   );
 }
 
+function formatCopyAmount(amount: number): string {
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+}
+
 function originStatusClasses(): string {
   if (eligibility.isOfferConfirmed) {
     return "text-[var(--store-verified)]";
@@ -461,6 +479,9 @@ function originStatusClasses(): string {
 
 <svelte:head>
 	<title>{m.checkout_desk_brand({}, { locale })} — {m.store_title({}, { locale })}</title>
+	<meta name="description" content={m.store_description({}, { locale })} />
+	<meta property="og:title" content={`${m.checkout_desk_brand({}, { locale })} — ${m.store_title({}, { locale })}`} />
+	<meta property="og:description" content={m.store_description({}, { locale })} />
 </svelte:head>
 
 <div
@@ -526,9 +547,11 @@ function originStatusClasses(): string {
 											<h1 class="truncate text-[1.45rem] font-bold tracking-[-0.025em] text-foreground rtl:tracking-normal sm:text-[1.75rem]" dir="auto">
 												{localized(app.name)}
 											</h1>
-											<span class={`text-[12px] font-semibold ${originStatusClasses()}`}>
-												{formatOriginBadge(eligibility.offerOrigin, locale)}
-											</span>
+											{#if !isPreviewMode}
+												<span class={`text-[12px] font-semibold ${originStatusClasses()}`}>
+													{formatOriginBadge(eligibility.offerOrigin, locale)}
+												</span>
+											{/if}
 										</div>
 
 										<p class="mt-0.5 text-[15px] font-medium text-foreground/82" dir="auto">
@@ -562,7 +585,14 @@ function originStatusClasses(): string {
 										{#each orderedOffers as candidate (candidate.id)}
 											{@const isSelected = candidate.id === subscription.id}
 											{@const creditLabel = formatStoreCreditAmount(candidate.creditValue, locale)}
-											{@const priceLabel = formatStorePrice(candidate.price, locale)}
+											{@const candidateOrigin = resolveOfferDataOrigin(candidate)}
+											{@const showCandidatePrice =
+												candidate.price !== undefined &&
+												(candidateOrigin === "confirmed" ||
+													(isPreviewMode && candidateOrigin === "sample"))}
+											{@const priceLabel = showCandidatePrice
+												? formatStorePrice(candidate.price, locale)
+												: undefined}
 											<button
 												type="button"
 												aria-pressed={isSelected}
@@ -648,7 +678,7 @@ function originStatusClasses(): string {
 									</div>
 								</div>
 
-								{#if eligibility.isOfferConfirmed && subscription.bulkDiscounts?.length}
+								{#if hasOrderablePrice && subscription.bulkDiscounts?.length}
 									<div class="mt-3.5 flex flex-wrap items-center gap-1.5">
 										<span class="me-1 text-[12px] font-medium text-foreground/55">
 											{m.store_bulk_heading({}, { locale })}:
@@ -847,7 +877,7 @@ function originStatusClasses(): string {
 														{/if}
 													{/each}
 
-													{#if calculation && eligibility.isOfferConfirmed}
+													{#if calculation && hasOrderablePrice}
 														{@const formattedTotal = formatMoney(calculation.total, calculation.currency)}
 														<div class="flex items-center justify-between gap-2.5 px-4 py-3.5">
 															<div class="min-w-0">
@@ -863,7 +893,7 @@ function originStatusClasses(): string {
 																onclick={() =>
 																	void copyText(
 																		"transfer-amount",
-																		calculation.total.toFixed(2),
+																		formatCopyAmount(calculation.total),
 																		m.checkout_amount_copied_toast({ amount: formattedTotal }, { locale }),
 																	)}
 																class="inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--store-surface-subtle)] px-2.5 text-[11.5px] font-semibold text-foreground transition-colors hover:bg-[var(--store-surface-hover)]"
@@ -893,7 +923,7 @@ function originStatusClasses(): string {
 												{#if transferDetailsText}
 													<div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--store-hairline)] px-4 py-2.5">
 														<p class="text-[12px] text-foreground/60">
-															{eligibility.isOfferConfirmed
+															{hasOrderablePrice
 																? localized(selectedMethod.shortDescription)
 																: m.checkout_transfer_unconfirmed_note({}, { locale })}
 														</p>
@@ -1216,13 +1246,13 @@ function originStatusClasses(): string {
 												<bdi>{formattedTotal}</bdi>
 											</div>
 										{/key}
-										{#if eligibility.isOfferConfirmed}
+										{#if hasOrderablePrice}
 											<button
 												type="button"
 												onclick={() =>
 													void copyText(
 														"ledger-amount",
-														calculation.total.toFixed(2),
+														formatCopyAmount(calculation.total),
 														m.checkout_amount_copied_toast({ amount: formattedTotal }, { locale }),
 													)}
 												class="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-[11.5px] font-semibold text-foreground/65 underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground"

@@ -2,7 +2,7 @@
 import { ArrowRight } from "@mulverse/ui/icons";
 import { Badge } from "@mulverse/ui/components/ui/badge";
 import { getText } from "@mulverse/catalog";
-import type { App } from "@mulverse/catalog";
+import type { App, Category } from "@mulverse/catalog";
 import {
   formatOriginBadge,
   formatStoreCreditAmount,
@@ -20,15 +20,27 @@ type Props = {
   app: App;
   categoryName: string;
   categoryAccent: string;
+  categories?: readonly Category[];
+  isPreviewMode?: boolean;
   locale: StoreLocale;
   onOpen: (app: App, originEl?: HTMLElement | null) => void;
 };
 
-let { app, categoryName, categoryAccent, locale, onOpen }: Props = $props();
+let {
+  app,
+  categoryName,
+  categoryAccent,
+  categories,
+  isPreviewMode = false,
+  locale,
+  onOpen,
+}: Props = $props();
 
 const appName = $derived(getText(app.name, locale));
 const appDescription = $derived(getText(app.description, locale));
-const metrics = $derived(getAppMetrics(app));
+const metrics = $derived(
+  getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode }),
+);
 const startingPrice = $derived(
   formatStorePrice(metrics.startingOffer?.price, locale),
 );
@@ -153,7 +165,7 @@ const offersCountText = $derived.by(() => {
 					<span class="text-[10px] font-medium text-muted-foreground sm:text-[11px]">
 						{m.store_starts_from({}, { locale })}
 					</span>
-					{#if dataOrigin === "reference"}
+					{#if !isPreviewMode && dataOrigin === "reference"}
 						<span class="hidden rounded-full bg-primary/10 px-1.5 py-px text-[9px] font-medium text-primary sm:inline-block">
 							{originBadgeText}
 						</span>

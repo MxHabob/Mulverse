@@ -1,8 +1,8 @@
 <script lang="ts">
   import { afterNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { getApp, getText, starterCatalog } from "@mulverse/catalog";
-  import type { App } from "@mulverse/catalog";
+  import { getText } from "@mulverse/catalog";
+  import type { App, Category } from "@mulverse/catalog";
   import { observeReducedMotion } from "@mulverse/ui";
   import { Button } from "@mulverse/ui/components/ui/button";
   import { Info } from "@mulverse/ui/icons";
@@ -13,6 +13,7 @@
   import { fly } from "svelte/transition";
   import {
     filterAndSortStoreApps,
+    findStoreApp,
     quickPickSlugs,
     type StoreSortKey,
     type StoreTypeFilter,
@@ -46,6 +47,8 @@
   type DetailsSheetComponent = Component<
     {
       app: App | undefined;
+      categories?: readonly Category[];
+      isPreviewMode?: boolean;
       locale: StoreLocale;
       open?: boolean;
       originSnapshot?: ModalOriginSnapshot | null;
@@ -59,27 +62,38 @@
     "open"
   >;
 
-  const apps = starterCatalog.apps.filter((app) => app.status !== "draft");
-  const categories = starterCatalog.categories;
-  const categoryLookup = new Map(
-    categories.map((category) => [category.id, category]),
+  const apps = $derived(
+    ((page.data.apps as readonly App[] | undefined) ?? []).filter(
+      (app) => app.status !== "draft",
+    ),
   );
-  const quickPicks = quickPickSlugs
-    .map((slug) => getApp(slug))
-    .filter((entry): entry is App => entry !== undefined);
-  const typewriterSuggestions = [
-    "chatgpt",
-    "codex-astra-api",
-    "claude",
-    "youtube",
-    "spotify",
-    "netflix",
-    "canva",
-    "adobe",
-    "nordvpn",
-  ]
-    .map((slug) => getApp(slug))
-    .filter((entry): entry is App => entry !== undefined);
+  const categories = $derived(
+    (page.data.categories as readonly Category[] | undefined) ?? [],
+  );
+  const isPreviewMode = $derived(Boolean(page.data.isPreviewMode));
+  const categoryLookup = $derived(
+    new Map(categories.map((category) => [category.id, category])),
+  );
+  const quickPicks = $derived(
+    quickPickSlugs
+      .map((slug) => findStoreApp(apps, slug))
+      .filter((entry): entry is App => entry !== undefined),
+  );
+  const typewriterSuggestions = $derived(
+    [
+      "chatgpt",
+      "claude",
+      "gemini",
+      "cursor",
+      "api-gpt",
+      "canva",
+      "netflix",
+      "youtube",
+      "capcut",
+    ]
+      .map((slug) => findStoreApp(apps, slug))
+      .filter((entry): entry is App => entry !== undefined),
+  );
 
   const pageSize = 20;
 
@@ -98,14 +112,18 @@
   let detailsSheetPromise: Promise<void> | null = null;
   let previousFilterKey: string | undefined;
 
-  const selectedApp = $derived(selectedSlug ? getApp(selectedSlug) : undefined);
+  const selectedApp = $derived(
+    selectedSlug ? findStoreApp(apps, selectedSlug) : undefined,
+  );
   const filteredApps = $derived(
     filterAndSortStoreApps(apps, {
+      categories,
       categoryId: selectedCategory || undefined,
       typeFilter,
       query,
       sort: sortKey,
       locale,
+      includeSampleOffers: isPreviewMode,
     }),
   );
   const visibleApps = $derived(filteredApps.slice(0, renderedCount));
@@ -158,7 +176,7 @@
     }
 
     const appSlug = searchParams.get("app")?.trim();
-    if (appSlug && getApp(appSlug)) {
+    if (appSlug && findStoreApp(apps, appSlug)) {
       originSnapshot = null;
       ensureDetailsSheetLoaded();
       selectedSlug = appSlug;
@@ -307,6 +325,8 @@
 <svelte:head>
   <title>{m.catalog_title({}, { locale })}</title>
   <meta name="description" content={m.catalog_description({}, { locale })} />
+  <meta property="og:title" content={m.catalog_title({}, { locale })} />
+  <meta property="og:description" content={m.catalog_description({}, { locale })} />
 </svelte:head>
 
 <div
@@ -365,6 +385,8 @@
                         ? localized(category.name)
                         : app.categoryId}
                       categoryAccent={category?.accent ?? "#4f6ef7"}
+                      {categories}
+                      {isPreviewMode}
                       {locale}
                       mode="list"
                       onOpen={openApp}
@@ -398,6 +420,8 @@
                         ? localized(category.name)
                         : app.categoryId}
                       categoryAccent={category?.accent ?? "#4f6ef7"}
+                      {categories}
+                      {isPreviewMode}
                       {locale}
                       mode="grid"
                       featured={isLead}
@@ -475,7 +499,7 @@
         </div>
       {/if}
 
-      {#if starterCatalog.isDemo !== false}
+      {#if !isPreviewMode && apps.every((app) => app.subscriptions.every((s) => s.dataOrigin !== "confirmed"))}
         <div
           class="mt-12 flex items-start gap-2.5 border-t border-[var(--store-hairline)] pt-5 text-[13px] text-foreground/65 sm:items-center"
         >
@@ -506,6 +530,8 @@
   {#if DetailsSheet}
     <DetailsSheet
       app={selectedApp}
+      {categories}
+      {isPreviewMode}
       {locale}
       bind:open={sheetOpen}
       {originSnapshot}

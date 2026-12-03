@@ -96,7 +96,7 @@ export function getStorePolicyDocument(
         sections: [
           {
             title: "طبيعة الكتالوج والأسعار",
-            body: "المنتجات والباقات المعروضة كقائمة مرجعية أو معاينة هي بيانات تعريفية غير ملزمة تجاريًا ولا تمثل عرض بيع نهائيًا حتى تُعتمد أسعارها وتوفرها وشروطها رسميًا.",
+            body: "المنتجات والباقات المعروضة تخضع لتأكيد السعر والتوفر وشروط الباقة المعتمدة قبل إتمام الطلب، ولا تمثل العروض غير المعتمدة تجاريًا عرض بيع نهائيًا حتى تُعتمد رسميًا.",
           },
           {
             title: "عدم اعتبار فتح واتساب تأكيدًا للدفع",
@@ -127,8 +127,8 @@ export function getStorePolicyDocument(
             body: "يسري الضمان أو الاستبدال فقط على الطلبات المكتملة لعروض تحمل تسعيرًا وحالة تجارية معتمدة، وضمن المدة والشروط المذكورة بوضوح في تلك الباقة وقت تأكيد الطلب.",
           },
           {
-            title: "العروض المرجعية وغير المعتمدة",
-            body: "الباقات المعروضة كمرجع مبدئي أو قيد التأكيد لا تعرض ضمانًا مفعّلًا ولا يترتب عليها أي التزام ضمان أو تعويض قبل اعتمادها التجاري الصريح وتأكيد الطلب عبر الفريق.",
+            title: "العروض غير المعتمدة",
+            body: "الباقات التي لا تحمل حالة اعتماد تجاري أو ضمانًا منصوصًا عليه صراحةً لا تعرض ضمانًا مفعّلًا ولا يترتب عليها أي التزام ضمان أو تعويض قبل اعتمادها الصريح وتأكيد الطلب عبر الفريق.",
           },
           {
             title: "آلية طلب المراجعة أو الاستبدال",
@@ -156,7 +156,7 @@ export function getStorePolicyDocument(
       sections: [
         {
           title: "1. اختيار المنتج والباقة",
-          body: "تصفح الكتالوج واختر التطبيق والباقة المناسبة. راقب شارة الحالة لمعرفة إن كانت الباقة معتمدة تجاريًا أم معروضة كقائمة مرجعية أو نافدة المخزون.",
+          body: "تصفح الكتالوج واختر التطبيق والباقة المناسبة، وراجع السعر بالريال اليمني (YER) وتوفر المخزون وشروط الباقة قبل المتابعة.",
         },
         {
           title: "2. مراجعة الكمية والمحفظة في Mulverse Order Desk",
@@ -216,7 +216,7 @@ export function getStorePolicyDocument(
       sections: [
         {
           title: "Catalog Listings & Confirmation",
-          body: "Items displayed as reference or preview listings are informational only and do not constitute a binding commercial offer until pricing, stock availability, and terms are officially confirmed.",
+          body: "Catalog products and plans are subject to confirmed pricing, availability, and approved plan terms before fulfillment; unconfirmed listings do not constitute a binding commercial offer until officially confirmed.",
         },
         {
           title: "Opening WhatsApp Is Not Payment Confirmation",
@@ -247,8 +247,8 @@ export function getStorePolicyDocument(
           body: "Warranty or replacement terms apply solely to completed orders for commercially confirmed offers, strictly within the duration and scope stated on that specific plan at order confirmation.",
         },
         {
-          title: "Reference & Unconfirmed Listings",
-          body: "Plans shown as reference or pending confirmation do not carry an active warranty or replacement guarantee until commercially approved prior to transfer.",
+          title: "Unconfirmed Listings",
+          body: "Listings without confirmed commercial status and an explicitly stated warranty do not carry any implied warranty or replacement guarantee prior to official approval.",
         },
         {
           title: "Requesting a Review",
@@ -276,7 +276,7 @@ export function getStorePolicyDocument(
     sections: [
       {
         title: "1. Choose a Product & Plan",
-        body: "Browse the catalog to select an app and plan, and check whether its commercial pricing and stock are confirmed or listed as reference/out of stock.",
+        body: "Browse the catalog to select an app and plan, and review its YER pricing, stock availability, and plan details before proceeding.",
       },
       {
         title: "2. Review Quantity & Wallet in Order Desk",

@@ -20,11 +20,18 @@ import { m } from "#lib/paraglide/messages.js";
 type Props = {
   apps: readonly App[];
   categories: readonly Category[];
+  isPreviewMode?: boolean;
   locale: StoreLocale;
   onSelectApp: (app: App, originEl?: HTMLElement | null) => void;
 };
 
-let { apps, categories, locale, onSelectApp }: Props = $props();
+let {
+  apps,
+  categories,
+  isPreviewMode = false,
+  locale,
+  onSelectApp,
+}: Props = $props();
 
 const categoryLookup = $derived(
   new Map(categories.map((category) => [category.id, category])),
@@ -40,7 +47,12 @@ const activeCategory = $derived(
   activeApp ? categoryLookup.get(activeApp.categoryId) : undefined,
 );
 const activeMetrics = $derived(
-  activeApp ? getAppMetrics(activeApp) : undefined,
+  activeApp
+    ? getAppMetrics(activeApp, {
+        categories,
+        includeSampleOffers: isPreviewMode,
+      })
+    : undefined,
 );
 const activePrice = $derived(
   formatStorePrice(activeMetrics?.startingOffer?.price, locale),
@@ -142,7 +154,7 @@ function updateInkOrigin(event: PointerEvent): void {
 			<div class="border-t border-[var(--store-hairline)]">
 				{#each apps as app (app.id)}
 					{@const isFocused = activeApp?.id === app.id}
-					{@const metrics = getAppMetrics(app)}
+					{@const metrics = getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode })}
 					{@const price = formatStorePrice(metrics.startingOffer?.price, locale)}
 					{@const duration = formatStoreDuration(metrics.startingOffer?.duration, locale)}
 					<button
@@ -233,7 +245,7 @@ function updateInkOrigin(event: PointerEvent): void {
 									</span>
 								{/if}
 
-								{#if activeOrigin === "reference"}
+								{#if !isPreviewMode && activeOrigin === "reference"}
 									<span class="font-mono text-[11px] font-medium text-foreground/50">
 										{activeOriginBadge}
 									</span>

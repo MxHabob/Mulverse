@@ -1,6 +1,6 @@
 <script lang="ts">
-import { Button, Input, Link, prefersReducedMotion } from "@mulverse/ui";
-import { starterCatalog } from "@mulverse/catalog";
+import { page } from "$app/state";
+import { Button, Link, prefersReducedMotion } from "@mulverse/ui";
 import type { App } from "@mulverse/catalog";
 import { onMount } from "svelte";
 import BouncingLogos from "#lib/features/catalog/bouncing-logos.svelte";
@@ -25,7 +25,7 @@ type FooterLink = {
 
 let {
   locale,
-  apps = starterCatalog.apps,
+  apps = (page.data.apps as readonly App[] | undefined) ?? [],
   showPlayground = false,
   paused = false,
   onSelectApp,
@@ -55,7 +55,6 @@ const sitemapLinks = $derived<FooterLink[]>([
 ]);
 const policyLinks = $derived(getStorePolicyLinks(locale));
 
-let newsletterStatus = $state<"idle" | "unavailable">("idle");
 let footerRevealed = $state(false);
 let preFooterRevealed = $state(false);
 let siteFooterEl = $state<HTMLElement | null>(null);
@@ -67,17 +66,6 @@ function scrollToTop(): void {
     top: 0,
     behavior: prefersReducedMotion() ? "auto" : "smooth",
   });
-}
-
-function submitUpdates(event: SubmitEvent): void {
-  event.preventDefault();
-  newsletterStatus = "unavailable";
-}
-
-function clearUpdatesStatus(): void {
-  if (newsletterStatus !== "idle") {
-    newsletterStatus = "idle";
-  }
 }
 
 onMount(() => {
@@ -213,56 +201,6 @@ onMount(() => {
 			</div>
 		</div>
 
-		<section
-			class="footer-newsletter footer-reveal-item"
-			style="--reveal-delay: 145ms"
-			aria-labelledby="footer-newsletter-title"
-		>
-			<h2 id="footer-newsletter-title">
-				{m.store_footer_updates_title({}, { locale })}
-			</h2>
-			<form
-				class="newsletter-form"
-				aria-labelledby="footer-newsletter-title"
-				onsubmit={submitUpdates}
-			>
-				<Input
-					class="newsletter-input"
-					id="footer-newsletter-email"
-					name="email"
-					type="email"
-					dir="ltr"
-					autocomplete="email"
-					placeholder={m.store_footer_updates_placeholder({}, { locale })}
-					aria-label={m.store_footer_updates_email_aria({}, { locale })}
-					aria-describedby="footer-newsletter-status"
-					required
-					oninput={clearUpdatesStatus}
-				/>
-				<Button
-					class="newsletter-submit"
-					variant="ghost"
-					size="icon"
-					type="submit"
-					aria-label={m.store_footer_updates_submit_aria({}, { locale })}
-				>
-					<svg viewBox="0 0 24 24" aria-hidden="true">
-						<path d="M4.5 12h15m-6-6 6 6-6 6" />
-					</svg>
-				</Button>
-			</form>
-			<p
-				id="footer-newsletter-status"
-				class="newsletter-status"
-				role="status"
-				aria-live="polite"
-			>
-				{newsletterStatus === "unavailable"
-					? m.store_footer_updates_unavailable({}, { locale })
-					: ""}
-			</p>
-		</section>
-
 		<div class="footer-bottom footer-reveal-item" style="--reveal-delay: 200ms">
 			<p class="footer-meta copyright">
 				<span dir="ltr">© {year} Mulverse</span>
@@ -396,14 +334,13 @@ onMount(() => {
 	.footer-company,
 	.footer-contacts,
 	.footer-contact-groups,
-	.footer-socials,
-	.footer-newsletter {
+	.footer-socials {
 		display: flex;
 		flex-direction: column;
 	}
 
 	.footer-company {
-		grid-column: 1 / 5;
+		grid-column: 1 / 8;
 		gap: 0.35em;
 		font-size: var(--text-body);
 		font-weight: var(--font-weight-medium);
@@ -433,7 +370,7 @@ onMount(() => {
 	}
 
 	.footer-contacts {
-		grid-column: 5 / 9;
+		grid-column: 9 / 17;
 	}
 
 	.footer-socials {
@@ -492,118 +429,6 @@ onMount(() => {
 		color: var(--muted-foreground);
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
-	}
-
-	.footer-newsletter {
-		grid-column: 9 / 17;
-		align-self: start;
-		gap: clamp(1.5rem, 3vw, 2.5rem);
-		padding: 0;
-		border-radius: 0;
-		background: transparent;
-		box-shadow: none;
-	}
-
-	.footer-newsletter h2 {
-		max-width: 12ch;
-		margin: 0;
-		font-size: var(--text-heading);
-		font-weight: var(--font-weight-regular);
-		letter-spacing: var(--tracking-heading);
-		line-height: 1.15;
-	}
-
-	.newsletter-form {
-		display: flex;
-		width: 100%;
-		min-height: clamp(3.75rem, 4.5vw, 5.25rem);
-		align-items: center;
-		gap: var(--layout-column-gap);
-		padding-inline: clamp(1rem, 1.5vw, 1.5rem);
-		border-radius: calc(var(--radius) * 1.5);
-		background: var(--secondary);
-		transition:
-			background-color var(--duration-normal) var(--ease-standard),
-			box-shadow var(--duration-normal) var(--ease-standard);
-	}
-
-	.newsletter-form:focus-within {
-		box-shadow: 0 0 0 2px var(--ring);
-	}
-
-	.newsletter-form :global(.newsletter-input) {
-		width: 100%;
-		height: auto;
-		min-width: 0;
-		border: 0;
-		border-radius: 0;
-		outline: 0;
-		background: transparent;
-		color: var(--foreground);
-		font: inherit;
-		font-size: var(--text-body);
-		padding: 0;
-		box-shadow: none;
-		text-align: start;
-	}
-
-	:global(html[dir="rtl"]) .newsletter-form :global(.newsletter-input) {
-		text-align: end;
-	}
-
-	.newsletter-form :global(.newsletter-input:focus-visible) {
-		box-shadow: none;
-	}
-
-	.newsletter-form :global(.newsletter-input::placeholder) {
-		color: var(--muted-foreground);
-		opacity: 0.65;
-	}
-
-	.newsletter-form :global(.newsletter-submit) {
-		display: grid;
-		width: clamp(2.5rem, 3vw, 3rem);
-		height: auto;
-		min-height: 0;
-		aspect-ratio: 1;
-		flex: 0 0 auto;
-		place-items: center;
-		border: 0;
-		border-radius: 50%;
-		padding: 0;
-		background: transparent;
-		color: var(--foreground);
-		transition:
-			background-color var(--duration-normal) var(--ease-standard),
-			transform var(--duration-normal) var(--ease-standard);
-	}
-
-	.newsletter-form :global(.newsletter-submit:hover) {
-		background: color-mix(in srgb, var(--foreground) 8%, transparent);
-		transform: translateX(calc(var(--inline-direction) * 0.15em));
-	}
-
-	.newsletter-form :global(.newsletter-submit svg) {
-		width: 1.4em;
-		height: 1.4em;
-		flex: 0 0 auto;
-		fill: none;
-		stroke: currentColor;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-		stroke-width: 1.6;
-		transform: scaleX(var(--inline-direction));
-	}
-
-	.newsletter-status {
-		margin: calc(var(--layout-column-gap) * -1.5) 0 0;
-		color: var(--muted-foreground);
-		font-size: var(--text-body);
-		line-height: var(--leading-copy);
-	}
-
-	.newsletter-status:empty {
-		display: none;
 	}
 
 	.footer-bottom {
@@ -770,31 +595,6 @@ onMount(() => {
 
 		.footer-meta {
 			font-size: var(--text-body);
-		}
-
-		.footer-newsletter {
-			grid-column: 1 / 7;
-			gap: clamp(1.25rem, 5vw, 2rem);
-			margin-block-start: clamp(2.5rem, 10vw, 4rem);
-		}
-
-		.footer-newsletter h2 {
-			max-width: 13ch;
-			font-size: var(--text-heading);
-		}
-
-		.newsletter-form {
-			min-height: 3.75rem;
-			padding-inline: 1rem;
-			border-radius: var(--radius);
-		}
-
-		.newsletter-form :global(.newsletter-input) {
-			font-size: var(--text-lead);
-		}
-
-		.newsletter-form :global(.newsletter-submit) {
-			width: 2.5rem;
 		}
 
 		.footer-bottom {

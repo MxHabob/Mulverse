@@ -1,6 +1,6 @@
 <script lang="ts">
 import { getText } from "@mulverse/catalog";
-import type { App } from "@mulverse/catalog";
+import type { App, Category } from "@mulverse/catalog";
 import { onMount } from "svelte";
 import { formatStorePrice } from "#lib/catalog-format.js";
 import { getAppMetrics } from "#lib/catalog-helpers.js";
@@ -12,6 +12,8 @@ import { m } from "#lib/paraglide/messages.js";
 type Props = {
   primaryRow: readonly App[];
   secondaryRow: readonly App[];
+  categories?: readonly Category[];
+  isPreviewMode?: boolean;
   locale: StoreLocale;
   collapsed?: boolean;
   paused?: boolean;
@@ -21,6 +23,8 @@ type Props = {
 let {
   primaryRow,
   secondaryRow,
+  categories,
+  isPreviewMode = false,
   locale,
   collapsed = false,
   paused = false,
@@ -42,7 +46,12 @@ const activeSecondaryRow = $derived(
 const isPaused = $derived(collapsed || paused || !inViewport || tabHidden);
 
 const previewMetrics = $derived(
-  previewApp ? getAppMetrics(previewApp) : undefined,
+  previewApp
+    ? getAppMetrics(previewApp, {
+        categories,
+        includeSampleOffers: isPreviewMode,
+      })
+    : undefined,
 );
 const previewPrice = $derived(
   previewMetrics?.startingOffer?.price
@@ -95,7 +104,7 @@ function handleLeave(): void {
 
 {#snippet orbitTile(app: App, duplicate: boolean)}
 	{@const name = getText(app.name, locale)}
-	{@const metrics = getAppMetrics(app)}
+	{@const metrics = getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode })}
 	<button
 		type="button"
 		tabindex={duplicate ? -1 : 0}

@@ -22,6 +22,7 @@ import { m } from "#lib/paraglide/messages.js";
 type Props = {
   appStatus: AppStatus;
   offer: Subscription;
+  isPreviewMode?: boolean;
   locale: StoreLocale;
   selected: boolean;
   activeQuantity?: number;
@@ -33,6 +34,7 @@ type Props = {
 let {
   appStatus,
   offer,
+  isPreviewMode = false,
   locale,
   selected,
   activeQuantity = 1,
@@ -47,8 +49,11 @@ const offerDescription = $derived(
 );
 const origin = $derived(resolveOfferDataOrigin(offer));
 const isConfirmed = $derived(origin === "confirmed");
+const showOfferPrice = $derived(
+  isConfirmed || (isPreviewMode && origin === "sample"),
+);
 const formattedPrice = $derived(
-  isConfirmed ? formatStorePrice(offer.price, locale) : undefined,
+  showOfferPrice ? formatStorePrice(offer.price, locale) : undefined,
 );
 const formattedCompareAt = $derived(
   isConfirmed ? formatStorePrice(offer.compareAtPrice, locale) : undefined,
@@ -136,7 +141,7 @@ function badgeClasses(badge: string): string {
 							{formatStoreOfferBadge(badge, locale)}
 						</span>
 					{/each}
-					{#if showOriginTag && !isConfirmed}
+					{#if !isPreviewMode && showOriginTag && !isConfirmed}
 						<span class="text-[11.5px] font-medium text-foreground/55">
 							· {formatOriginBadge(origin, locale)}
 						</span>

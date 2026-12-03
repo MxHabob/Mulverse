@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { App } from "@mulverse/catalog";
+import type { App, Category } from "@mulverse/catalog";
 import { getText } from "@mulverse/catalog";
 import { ArrowRight, BadgeCheck } from "@mulverse/ui/icons";
 import {
@@ -20,6 +20,8 @@ type Props = {
   app: App;
   categoryName: string;
   categoryAccent: string;
+  categories?: readonly Category[];
+  isPreviewMode?: boolean;
   locale: StoreLocale;
   featured?: boolean;
   mode?: "grid" | "list";
@@ -30,6 +32,8 @@ let {
   app,
   categoryName,
   categoryAccent,
+  categories,
+  isPreviewMode = false,
   locale,
   featured = false,
   mode = "grid",
@@ -38,7 +42,9 @@ let {
 
 const appName = $derived(getText(app.name, locale));
 const appDescription = $derived(getText(app.description, locale));
-const metrics = $derived(getAppMetrics(app));
+const metrics = $derived(
+  getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode }),
+);
 const startingPrice = $derived(
   formatStorePrice(metrics.startingOffer?.price, locale),
 );
@@ -196,7 +202,7 @@ const variantPreview = $derived.by(() => {
 							</span>
 						{/if}
 					</div>
-					{#if dataOrigin === "reference"}
+					{#if !isPreviewMode && dataOrigin === "reference"}
 						<span
 							class="mt-0.5 hidden font-mono text-[11px] text-foreground/55 sm:inline"
 						>
@@ -454,7 +460,7 @@ const variantPreview = $derived.by(() => {
 						<span class="text-[11.5px] font-medium text-foreground/58">
 							{m.store_starts_from({}, { locale })}
 						</span>
-						{#if dataOrigin === "reference"}
+						{#if !isPreviewMode && dataOrigin === "reference"}
 							<span class="hidden font-mono text-[11px] font-medium text-foreground/55 sm:inline">
 								· {originBadgeText}
 							</span>

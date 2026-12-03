@@ -8,9 +8,8 @@ import {
   getText,
   isOfferInStock,
   isOfferOrderable,
-  starterCatalog,
 } from "@mulverse/catalog";
-import type { App } from "@mulverse/catalog";
+import type { App, Category } from "@mulverse/catalog";
 import { observeReducedMotion, prefersReducedMotion } from "@mulverse/ui";
 import {
   Accordion,
@@ -60,6 +59,8 @@ export type ModalOriginSnapshot = {
 
 type Props = {
   app: App | undefined;
+  categories?: readonly Category[];
+  isPreviewMode?: boolean;
   locale: StoreLocale;
   open?: boolean;
   originSnapshot?: ModalOriginSnapshot | null;
@@ -68,6 +69,8 @@ type Props = {
 
 let {
   app,
+  categories = [],
+  isPreviewMode = false,
   locale,
   open = $bindable(false),
   originSnapshot = null,
@@ -107,9 +110,7 @@ onMount(() => {
 });
 
 const category = $derived(
-  app
-    ? starterCatalog.categories.find((entry) => entry.id === app.categoryId)
-    : undefined,
+  app ? categories.find((entry) => entry.id === app.categoryId) : undefined,
 );
 const orderedOffers = $derived(
   (app?.subscriptions ?? []).toSorted((left, right) => left.order - right.order),
@@ -141,6 +142,12 @@ const selectedOffer = $derived(
 const isSelectedConfirmed = $derived(
   selectedOffer ? resolveOfferDataOrigin(selectedOffer) === "confirmed" : false,
 );
+const isSelectedDisplayablePrice = $derived(
+  selectedOffer
+    ? isSelectedConfirmed ||
+        (isPreviewMode && resolveOfferDataOrigin(selectedOffer) === "sample")
+    : false,
+);
 const canOrderSelected = $derived(
   Boolean(app && selectedOffer && isOfferOrderable(app, selectedOffer)),
 );
@@ -154,7 +161,7 @@ const maxQty = $derived(
   selectedOffer ? getMaxOrderQuantity(selectedOffer) : undefined,
 );
 const calculation = $derived(
-  selectedOffer && canOrderSelected && isSelectedConfirmed
+  selectedOffer && canOrderSelected && isSelectedDisplayablePrice
     ? calculateOfferTotal(selectedOffer, quantity)
     : undefined,
 );
@@ -513,9 +520,11 @@ function originLabelClasses(): string {
 												</span>
 												<span class="text-foreground/22" aria-hidden="true">·</span>
 											{/if}
-											<span class={`font-medium ${originLabelClasses()}`}>
-												{formatOriginBadge(appDataOrigin, locale)}
-											</span>
+											{#if !isPreviewMode}
+												<span class={`font-medium ${originLabelClasses()}`}>
+													{formatOriginBadge(appDataOrigin, locale)}
+												</span>
+											{/if}
 										</div>
 									</div>
 								</div>
@@ -567,9 +576,11 @@ function originLabelClasses(): string {
 													<span>{localized(category.name)}</span>
 												</span>
 											{/if}
-											<span class={`text-[11.5px] font-medium ${originLabelClasses()}`}>
-												{formatOriginBadge(appDataOrigin, locale)}
-											</span>
+											{#if !isPreviewMode}
+												<span class={`text-[11.5px] font-medium ${originLabelClasses()}`}>
+													{formatOriginBadge(appDataOrigin, locale)}
+												</span>
+											{/if}
 										</div>
 									</div>
 
@@ -745,20 +756,22 @@ function originLabelClasses(): string {
 								{/if}
 
 								<!-- Quiet Transparent Origin Notice -->
-								<div class="mx-7 mb-7 space-y-2 border-t border-[var(--store-hairline)] pt-4 text-[12px] leading-[1.6] text-foreground/60">
-									<div class="flex items-start gap-2">
-										<Info class="mt-0.5 size-3.75 shrink-0 text-foreground/50" aria-hidden="true" />
-										<p>{originNoticeText()}</p>
+								{#if !isPreviewMode}
+									<div class="mx-7 mb-7 space-y-2 border-t border-[var(--store-hairline)] pt-4 text-[12px] leading-[1.6] text-foreground/60">
+										<div class="flex items-start gap-2">
+											<Info class="mt-0.5 size-3.75 shrink-0 text-foreground/50" aria-hidden="true" />
+											<p>{originNoticeText()}</p>
+										</div>
+										<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
+											<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+												{m.store_policy_how_to_order({}, { locale })}
+											</a>
+											<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+												{m.store_policy_warranty({}, { locale })}
+											</a>
+										</div>
 									</div>
-									<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
-										<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-											{m.store_policy_how_to_order({}, { locale })}
-										</a>
-										<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-											{m.store_policy_warranty({}, { locale })}
-										</a>
-									</div>
-								</div>
+								{/if}
 							</div>
 						</aside>
 					{/if}
@@ -856,8 +869,9 @@ function originLabelClasses(): string {
 										{#each visibleOffers as offer (offer.id)}
 											{@const isSelected = selectedOffer?.id === offer.id}
 											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
+											{@const showTilePrice = isConfirmedOffer || (isPreviewMode && resolveOfferDataOrigin(offer) === "sample")}
 											{@const creditText = formatStoreCreditAmount(offer.creditValue, locale)}
-											{@const priceText = isConfirmedOffer ? formatStorePrice(offer.price, locale) : undefined}
+											{@const priceText = showTilePrice ? formatStorePrice(offer.price, locale) : undefined}
 											{@const stock = formatStoreStock(offer, locale)}
 											<button
 												type="button"
@@ -955,7 +969,8 @@ function originLabelClasses(): string {
 										{#each visibleOffers as offer (offer.id)}
 											{@const isSelected = selectedOffer?.id === offer.id}
 											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
-											{@const formattedPrice = isConfirmedOffer ? formatStorePrice(offer.price, locale) : undefined}
+											{@const showColPrice = isConfirmedOffer || (isPreviewMode && resolveOfferDataOrigin(offer) === "sample")}
+											{@const formattedPrice = showColPrice ? formatStorePrice(offer.price, locale) : undefined}
 											{@const formattedCompareAt = isConfirmedOffer ? formatStorePrice(offer.compareAtPrice, locale) : undefined}
 											{@const formattedDuration = formatStoreDuration(offer.duration, locale)}
 											{@const formattedWarranty = isConfirmedOffer ? formatStoreWarranty(offer.warranty, locale) : undefined}
@@ -1063,6 +1078,7 @@ function originLabelClasses(): string {
 										<OfferCard
 											{offer}
 											appStatus={app.status}
+											{isPreviewMode}
 											{locale}
 											selected={selectedOffer?.id === offer.id}
 											activeQuantity={selectedOffer?.id === offer.id ? quantity : 1}
@@ -1179,20 +1195,22 @@ function originLabelClasses(): string {
 											</Accordion>
 										{/if}
 
-										<div class="space-y-2 border-t border-[var(--store-hairline)] pt-3 text-[12px] leading-[1.55] text-foreground/60">
-											<div class="flex items-start gap-2">
-												<Info class="mt-0.5 size-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
-												<p>{originNoticeText()}</p>
+										{#if !isPreviewMode}
+											<div class="space-y-2 border-t border-[var(--store-hairline)] pt-3 text-[12px] leading-[1.55] text-foreground/60">
+												<div class="flex items-start gap-2">
+													<Info class="mt-0.5 size-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
+													<p>{originNoticeText()}</p>
+												</div>
+												<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
+													<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+														{m.store_policy_how_to_order({}, { locale })}
+													</a>
+													<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+														{m.store_policy_warranty({}, { locale })}
+													</a>
+												</div>
 											</div>
-											<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
-												<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-													{m.store_policy_how_to_order({}, { locale })}
-												</a>
-												<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-													{m.store_policy_warranty({}, { locale })}
-												</a>
-											</div>
-										</div>
+										{/if}
 									</div>
 								{/key}
 							{/if}

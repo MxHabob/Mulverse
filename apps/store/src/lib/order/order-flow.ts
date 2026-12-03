@@ -109,8 +109,9 @@ export function evaluateOrderEligibility(params: {
   offer: Subscription | undefined;
   method: LocalTransferMethod | undefined;
   config: StoreOrderConfig;
+  allowSampleOrders?: boolean;
 }): OrderEligibility {
-  const { app, offer, method, config } = params;
+  const { app, offer, method, config, allowSampleOrders = false } = params;
   const blockReasons: OrderBlockReason[] = [];
   const isWhatsappConfigured = Boolean(
     normalizeWhatsappPhone(config.whatsapp.phoneE164),
@@ -141,13 +142,16 @@ export function evaluateOrderEligibility(params: {
   const isPriceDefined = offer.price !== undefined;
   const isOfferAvailable = isOfferOrderable(app, offer);
   const isOfferConfirmed = offerOrigin === "confirmed" && isPriceDefined;
+  const isOfferOrderEligible =
+    isOfferConfirmed ||
+    (allowSampleOrders && offerOrigin === "sample" && isPriceDefined);
 
   if (!isInStock) {
     blockReasons.push("out-of-stock");
   } else if (!isOfferActive) {
     blockReasons.push("offer-unavailable");
   }
-  if (!isOfferConfirmed) blockReasons.push("offer-not-confirmed");
+  if (!isOfferOrderEligible) blockReasons.push("offer-not-confirmed");
   if (!isWhatsappConfigured) blockReasons.push("whatsapp-unconfigured");
   if (!isMethodConfigured) blockReasons.push("payment-method-unconfigured");
 
@@ -183,16 +187,25 @@ export function formatTransferDetailsText(params: {
   method: LocalTransferMethod | undefined;
   calculation?: OfferCalculation;
   isOfferConfirmed: boolean;
+  allowSampleOrders?: boolean;
   locale: StoreLocale;
 }): string | null {
-  const { orderReference, method, calculation, isOfferConfirmed, locale } =
-    params;
+  const {
+    orderReference,
+    method,
+    calculation,
+    isOfferConfirmed,
+    allowSampleOrders = false,
+    locale,
+  } = params;
   const walletNumber = getWalletNumber(method);
   if (!method || !walletNumber) return null;
 
   const methodName = getText(method.name, locale);
+  const canShowAmount =
+    Boolean(calculation) && (isOfferConfirmed || allowSampleOrders);
   const amountLine =
-    isOfferConfirmed && calculation
+    canShowAmount && calculation
       ? `${formatStorePrice(
           { amount: calculation.total, currency: calculation.currency },
           locale,
@@ -228,6 +241,7 @@ export function formatOrderSummaryMessage(params: {
   accountHandle?: string;
   note?: string;
   hasReceiptImage?: boolean;
+  allowSampleOrders?: boolean;
   locale: StoreLocale;
   config: StoreOrderConfig;
 }): string {
@@ -241,17 +255,21 @@ export function formatOrderSummaryMessage(params: {
     accountHandle = "",
     note = "",
     hasReceiptImage = false,
+    allowSampleOrders = false,
     locale,
     config,
   } = params;
 
   const origin = resolveOfferDataOrigin(offer);
   const isConfirmed = origin === "confirmed" && offer.price !== undefined;
+  const isOrderEligibleOrigin =
+    isConfirmed ||
+    (allowSampleOrders && origin === "sample" && offer.price !== undefined);
   const isInStock = isOfferInStock(offer);
   const isMethodReady = isPaymentMethodConfigured(method);
   const isTransferOrder =
     Boolean(calculation) &&
-    isConfirmed &&
+    isOrderEligibleOrigin &&
     isInStock &&
     app.status === "active" &&
     offer.status === "active" &&

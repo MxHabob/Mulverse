@@ -4,7 +4,9 @@ import {
   calculateOfferTotal,
   getApp,
   getSubscription,
+  starterCatalog,
 } from "@mulverse/catalog";
+import { createLocalPreviewCatalog } from "@mulverse/catalog/preview";
 import {
   defaultStoreOrderConfig,
   formatWhatsappDisplay,
@@ -304,5 +306,85 @@ describe("order reference & receipt image helpers", () => {
     );
     assert.equal(formatReceiptFileSize(2048, "en"), "2 KB");
     assert.equal(formatReceiptFileSize(2048, "ar"), "2 ك.ب");
+  });
+});
+
+describe("YER local preview catalog & isolation gatekeeping", () => {
+  it("keeps preview sample YER offers strictly blocked unless allowSampleOrders is enabled", () => {
+    const previewCatalog = createLocalPreviewCatalog(starterCatalog);
+    assert.equal(previewCatalog.apps.length, 64);
+
+    const previewChatgpt = previewCatalog.apps.find((entry) => entry.slug === "chatgpt");
+    const previewOffer = previewChatgpt?.subscriptions[0];
+    if (!previewChatgpt || !previewOffer) {
+      throw new Error("Expected ChatGPT preview offer is missing.");
+    }
+
+    assert.equal(previewOffer.dataOrigin, "sample");
+    assert.equal(previewOffer.price?.currency, "YER");
+
+    const prodEligibility = evaluateOrderEligibility({
+      app: previewChatgpt,
+      offer: previewOffer,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
+    });
+    assert.equal(prodEligibility.isOfferConfirmed, false);
+    assert.equal(prodEligibility.canSubmitFinancialOrder, false);
+    assert.deepEqual(prodEligibility.blockReasons, ["offer-not-confirmed"]);
+
+    const previewEligibility = evaluateOrderEligibility({
+      app: previewChatgpt,
+      offer: previewOffer,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      config: defaultStoreOrderConfig,
+      allowSampleOrders: true,
+    });
+    assert.equal(previewEligibility.isOfferConfirmed, false);
+    assert.equal(previewEligibility.canSubmitFinancialOrder, true);
+    assert.deepEqual(previewEligibility.blockReasons, []);
+
+    const calc = calculateOfferTotal(previewOffer, 2);
+    if (!calc) {
+      throw new Error("Expected YER preview calculation.");
+    }
+    assert.equal(calc.currency, "YER");
+    assert.equal(calc.discountAmount, 0);
+
+    const prodTransferText = formatTransferDetailsText({
+      orderReference: "MV-TEST01",
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      calculation: calc,
+      isOfferConfirmed: prodEligibility.isOfferConfirmed,
+      locale: "ar",
+    });
+    assert.ok(prodTransferText?.includes("السعر قيد التأكيد"));
+    assert.ok(!prodTransferText?.includes("YER"));
+
+    const previewTransferText = formatTransferDetailsText({
+      orderReference: "MV-TEST01",
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      calculation: calc,
+      isOfferConfirmed: previewEligibility.isOfferConfirmed,
+      allowSampleOrders: true,
+      locale: "ar",
+    });
+    assert.ok(previewTransferText?.includes("YER"));
+    assert.ok(previewTransferText?.includes("773871345"));
+
+    const arSummary = formatOrderSummaryMessage({
+      orderReference: "MV-TEST01",
+      app: previewChatgpt,
+      offer: previewOffer,
+      calculation: calc,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      allowSampleOrders: true,
+      locale: "ar",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(arSummary.includes("طلب جديد"));
+    assert.ok(arSummary.includes("YER"));
+    assert.ok(arSummary.includes("773871345"));
+    assert.ok(!arSummary.includes("الضمان"));
   });
 });

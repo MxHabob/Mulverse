@@ -5,6 +5,10 @@ import { onMount } from "svelte";
 import FluidField from "#lib/components/graphics/fluid-field.svelte";
 import StoreScrollbar from "#lib/components/store-scrollbar.svelte";
 import {
+  buildCanonicalUrl,
+  STORE_OG_IMAGE_PATH,
+} from "#lib/config/site-config.js";
+import {
   getStoreDirection,
   getStoreLocale,
   STORE_LOCALE_CHANGE_EVENT,
@@ -15,11 +19,23 @@ import { initStoreTheme } from "#lib/theme.svelte.js";
 import "../app.css";
 import type { LayoutProps } from "./$types";
 
-let { children }: LayoutProps = $props();
+let { children, data }: LayoutProps = $props();
 let locale = $state<StoreLocale>(getStoreLocale());
 let tabHidden = $state(false);
 let modalOpen = $state(false);
 const isCheckoutRoute = $derived(page.url.pathname.startsWith("/checkout"));
+const isPreviewMode = $derived(data.isPreviewMode);
+const canonicalUrl = $derived(
+  buildCanonicalUrl(data.siteOrigin, page.url.pathname),
+);
+const ogImageUrl = $derived(
+  buildCanonicalUrl(data.siteOrigin, STORE_OG_IMAGE_PATH),
+);
+const robotsContent = $derived(
+  isPreviewMode || isCheckoutRoute
+    ? "noindex, nofollow, noarchive"
+    : "index, follow",
+);
 
 onMount(() => {
   const stopTheme = initStoreTheme();
@@ -53,8 +69,15 @@ onMount(() => {
 </script>
 
 <svelte:head>
-	<title>{m.store_title({}, { locale })}</title>
-	<meta name="description" content={m.store_description({}, { locale })} />
+	<meta name="robots" content={robotsContent} />
+	<link rel="canonical" href={canonicalUrl} />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content={m.store_title({}, { locale })} />
+	<meta property="og:url" content={canonicalUrl} />
+	<meta property="og:image" content={ogImageUrl} />
+	<meta property="og:locale" content={locale === "ar" ? "ar_YE" : "en_US"} />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:image" content={ogImageUrl} />
 </svelte:head>
 
 <InteractionProvider>

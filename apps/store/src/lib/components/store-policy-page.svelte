@@ -41,6 +41,8 @@ onMount(() => {
 <svelte:head>
 	<title>{doc.title} — {m.store_title({}, { locale })}</title>
 	<meta name="description" content={doc.lead} />
+	<meta property="og:title" content={`${doc.title} — ${m.store_title({}, { locale })}`} />
+	<meta property="og:description" content={doc.lead} />
 </svelte:head>
 
 <div

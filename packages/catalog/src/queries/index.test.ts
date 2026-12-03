@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { starterCatalog } from "../data/catalog.js";
+import { createLocalPreviewCatalog } from "../testing/preview-catalog.js";
 import {
   calculateOfferTotal,
   clampOrderQuantity,
@@ -105,6 +106,35 @@ describe("catalog structure & public commercial separation", () => {
     );
 
     // No unapproved offer can be ordered before retail USD pricing is confirmed
+    for (const app of starterCatalog.apps) {
+      for (const sub of app.subscriptions) {
+        expect(isOfferOrderable(app, sub)).toBe(false);
+      }
+    }
+  });
+
+  it("generates isolated YER preview catalog for all 64 apps without promos, discounts, warranties, or confirmed status", () => {
+    const preview = createLocalPreviewCatalog(starterCatalog);
+    expect(preview.apps).toHaveLength(64);
+    expect(validateCatalog(preview)).toEqual([]);
+
+    for (const app of preview.apps) {
+      expect(app.status).toBe("active");
+      expect(app.subscriptions.length).toBeGreaterThan(0);
+      for (const sub of app.subscriptions) {
+        expect(sub.status).toBe("active");
+        expect(sub.dataOrigin).toBe("sample");
+        expect(sub.price?.currency).toBe("YER");
+        expect(sub.price?.amount).toBeGreaterThan(0);
+        expect(sub.compareAtPrice).toBeUndefined();
+        expect(sub.bulkDiscounts).toBeUndefined();
+        expect(sub.warranty).toBeUndefined();
+        expect("supplier" in sub).toBe(false);
+        expect(isOfferOrderable(app, sub)).toBe(true);
+      }
+    }
+
+    // Commercial starterCatalog remains strictly untouched
     for (const app of starterCatalog.apps) {
       for (const sub of app.subscriptions) {
         expect(isOfferOrderable(app, sub)).toBe(false);
