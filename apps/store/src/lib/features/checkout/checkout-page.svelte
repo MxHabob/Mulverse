@@ -367,7 +367,7 @@ function originStatusClasses(): string {
 							<div class="flex items-start justify-between gap-4">
 								<div class="flex min-w-0 items-center gap-4 sm:gap-5">
 									<div class="shrink-0">
-										<AppLogo {app} {locale} size={52} framed={false} decorative />
+										<AppLogo {app} {locale} size={52} framed={false} animated={false} decorative />
 									</div>
 									<div class="min-w-0">
 										<div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
