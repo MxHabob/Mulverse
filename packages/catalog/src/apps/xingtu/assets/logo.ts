@@ -1,0 +1,2 @@
+// Verified local brand SVG asset for Xingtu.
+export const logoSvg = "<svg role=\"img\" aria-label=\"Xingtu\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><defs><radialGradient id=\"xt-g\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#D9FF3F\"/><stop offset=\"68%\" stop-color=\"#9BE800\"/><stop offset=\"100%\" stop-color=\"#1A2E05\"/></radialGradient></defs><circle cx=\"12\" cy=\"12\" r=\"9.5\" fill=\"#111216\"/><circle cx=\"12\" cy=\"12\" r=\"6.8\" fill=\"url(#xt-g)\"/></svg>";

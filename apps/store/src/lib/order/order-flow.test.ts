@@ -4,7 +4,6 @@ import {
   calculateOfferTotal,
   getApp,
   getSubscription,
-  starterCatalog,
 } from "@mulverse/catalog";
 import {
   defaultStoreOrderConfig,
@@ -41,13 +40,11 @@ describe("default store order configuration safety", () => {
 });
 
 describe("order eligibility gatekeeping", () => {
-  it("blocks financial transfer for reference and sample offers while allowing WhatsApp inquiry", () => {
+  it("blocks financial transfer for unpriced or reference offers even when payment config is set", () => {
     const chatgpt = getApp("chatgpt");
     const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
-    const netflix = getApp("netflix");
-    const netflixMonthly = getSubscription("netflix", "monthly");
-    if (!chatgpt || !vipOffer || !netflix || !netflixMonthly) {
-      throw new Error("Expected test catalog entries are missing.");
+    if (!chatgpt || !vipOffer) {
+      throw new Error("Expected ChatGPT fixtures are missing.");
     }
 
     const fullyConfigured: StoreOrderConfig = {
@@ -67,46 +64,52 @@ describe("order eligibility gatekeeping", () => {
       })),
     };
 
-    const refEligibility = evaluateOrderEligibility({
+    // Unpriced reference offer (supplier cost separated) stays non-orderable
+    const unpricedEligibility = evaluateOrderEligibility({
       app: chatgpt,
       offer: vipOffer,
       method: fullyConfigured.paymentMethods[0],
       config: fullyConfigured,
     });
-    assert.equal(refEligibility.isOfferAvailable, true);
-    assert.equal(refEligibility.isOfferConfirmed, false);
-    assert.equal(refEligibility.offerOrigin, "reference");
-    assert.equal(refEligibility.canSubmitFinancialOrder, false);
-    assert.equal(refEligibility.canInquireOnWhatsapp, true);
-    assert.deepEqual(refEligibility.blockReasons, ["offer-not-confirmed"]);
+    assert.equal(unpricedEligibility.isOfferAvailable, false);
+    assert.equal(unpricedEligibility.isOfferConfirmed, false);
+    assert.equal(unpricedEligibility.canSubmitFinancialOrder, false);
 
-    const sampleEligibility = evaluateOrderEligibility({
-      app: netflix,
-      offer: netflixMonthly,
+    // Even if a retail USD price is temporarily set while dataOrigin is still "reference", transfer remains blocked
+    const refPricedOffer = {
+      ...vipOffer,
+      status: "active" as const,
+      price: { amount: 8, currency: "USD" },
+    };
+    const refEligibility = evaluateOrderEligibility({
+      app: chatgpt,
+      offer: refPricedOffer,
       method: fullyConfigured.paymentMethods[0],
       config: fullyConfigured,
     });
-    assert.equal(sampleEligibility.offerOrigin, "sample");
-    assert.equal(sampleEligibility.canSubmitFinancialOrder, false);
-    assert.equal(sampleEligibility.canInquireOnWhatsapp, true);
-    assert.deepEqual(sampleEligibility.blockReasons, ["offer-not-confirmed"]);
+    assert.equal(refEligibility.isOfferAvailable, true);
+    assert.equal(refEligibility.isOfferConfirmed, false);
+    assert.equal(refEligibility.canSubmitFinancialOrder, false);
+    assert.equal(refEligibility.canInquireOnWhatsapp, true);
+    assert.deepEqual(refEligibility.blockReasons, ["offer-not-confirmed"]);
   });
 
-  it("requires confirmed commercial offer AND configured WhatsApp AND configured wallet method", () => {
-    const baseApp = starterCatalog.apps[0];
+  it("requires confirmed commercial USD offer AND configured WhatsApp AND configured wallet method", () => {
+    const chatgpt = getApp("chatgpt");
+    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
+    if (!chatgpt || !vipOffer) {
+      throw new Error("Expected ChatGPT fixtures are missing.");
+    }
+
     const confirmedOffer = {
-      ...baseApp.subscriptions[0],
+      ...vipOffer,
       status: "active" as const,
+      price: { amount: 8, currency: "USD" },
       dataOrigin: "confirmed" as const,
-    };
-    const activeApp = {
-      ...baseApp,
-      status: "active" as const,
-      subscriptions: [confirmedOffer],
     };
 
     const blockedByWallet = evaluateOrderEligibility({
-      app: activeApp,
+      app: chatgpt,
       offer: confirmedOffer,
       method: defaultStoreOrderConfig.paymentMethods[0],
       config: defaultStoreOrderConfig,
@@ -136,7 +139,7 @@ describe("order eligibility gatekeeping", () => {
       })),
     };
     const allowed = evaluateOrderEligibility({
-      app: activeApp,
+      app: chatgpt,
       offer: confirmedOffer,
       method: configured.paymentMethods[1],
       config: configured,
@@ -148,13 +151,18 @@ describe("order eligibility gatekeeping", () => {
 });
 
 describe("WhatsApp URL and bilingual summary composer", () => {
-  it("formats order details with product, plan, duration, quantity, total, currency, wallet, and safe URL", () => {
+  it("formats order details with product, plan, duration, quantity, total, USD currency, wallet, and safe URL", () => {
     const chatgpt = getApp("chatgpt");
     const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
     if (!chatgpt || !vipOffer) {
       throw new Error("Expected ChatGPT fixtures are missing.");
     }
-    const calc = calculateOfferTotal(vipOffer, 5);
+    const retailOffer = {
+      ...vipOffer,
+      status: "active" as const,
+      price: { amount: 8, currency: "USD" },
+    };
+    const calc = calculateOfferTotal(retailOffer, 5);
     if (!calc) {
       throw new Error("Expected calculation for quantity 5.");
     }
@@ -162,7 +170,7 @@ describe("WhatsApp URL and bilingual summary composer", () => {
 
     const arMessage = formatOrderSummaryMessage({
       app: chatgpt,
-      offer: vipOffer,
+      offer: retailOffer,
       calculation: calc,
       method: jawali,
       accountHandle: "user@example.com",
@@ -175,7 +183,7 @@ describe("WhatsApp URL and bilingual summary composer", () => {
     assert.ok(arMessage.includes("GPT Plus Gpay"));
     assert.ok(arMessage.includes("شهر واحد"));
     assert.ok(arMessage.includes("5"));
-    assert.ok(arMessage.includes("$24.75"));
+    assert.ok(arMessage.includes("$39.60"));
     assert.ok(arMessage.includes("USD"));
     assert.ok(arMessage.includes("محفظة جوالي"));
     assert.ok(arMessage.includes("user@example.com"));
@@ -183,7 +191,7 @@ describe("WhatsApp URL and bilingual summary composer", () => {
 
     const enMessage = formatOrderSummaryMessage({
       app: chatgpt,
-      offer: vipOffer,
+      offer: retailOffer,
       calculation: calc,
       method: jawali,
       locale: "en",

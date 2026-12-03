@@ -189,7 +189,12 @@ const visibleAttributes = $derived.by(() => {
   });
 });
 const hasTermsOrDetails = $derived(
-  Boolean(selectedOffer?.terms || selectedOffer?.details || app?.details),
+  Boolean(
+    selectedOffer?.terms ||
+      selectedOffer?.details ||
+      selectedOffer?.fulfillment ||
+      app?.details,
+  ),
 );
 
 function updateTabIndicator(): void {
@@ -705,6 +710,19 @@ function originLabelClasses(): string {
 																{m.store_terms_heading({}, { locale })}
 															</AccordionTrigger>
 															<AccordionContent class="space-y-3 pb-3 text-[13px] leading-[1.65] text-foreground/70">
+																{#if selectedOffer.fulfillment}
+																	<ul class="space-y-1.5 text-foreground/82">
+																		{#if selectedOffer.fulfillment.activation}
+																			<li>{localized(selectedOffer.fulfillment.activation)}</li>
+																		{/if}
+																		{#if selectedOffer.fulfillment.delivery}
+																			<li>{localized(selectedOffer.fulfillment.delivery)}</li>
+																		{/if}
+																		{#if selectedOffer.fulfillment.compensation}
+																			<li>{localized(selectedOffer.fulfillment.compensation)}</li>
+																		{/if}
+																	</ul>
+																{/if}
 																{#if selectedOffer.terms}
 																	<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
 																{/if}
@@ -1119,6 +1137,19 @@ function originLabelClasses(): string {
 														{m.store_terms_heading({}, { locale })}
 													</AccordionTrigger>
 													<AccordionContent class="space-y-3 pb-3 text-[13px] leading-[1.6] text-foreground/70">
+														{#if selectedOffer.fulfillment}
+															<ul class="space-y-1.5 text-foreground/82">
+																{#if selectedOffer.fulfillment.activation}
+																	<li>{localized(selectedOffer.fulfillment.activation)}</li>
+																{/if}
+																{#if selectedOffer.fulfillment.delivery}
+																	<li>{localized(selectedOffer.fulfillment.delivery)}</li>
+																{/if}
+																{#if selectedOffer.fulfillment.compensation}
+																	<li>{localized(selectedOffer.fulfillment.compensation)}</li>
+																{/if}
+															</ul>
+														{/if}
 														{#if selectedOffer.terms}
 															<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
 														{/if}

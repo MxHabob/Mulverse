@@ -5,27 +5,27 @@ export const appInfo: AppInfo = {
   slug: "chatgpt",
   aliases: ["chatgpt-plus"],
   name: {
-    ar: "ChatGPT",
-    en: "ChatGPT",
+    "ar": "ChatGPT",
+    "en": "ChatGPT"
   },
   description: {
-    ar: "باقات Plus وBusiness وPro من OpenAI للكتابة والبرمجة والبحث في مكان واحد.",
-    en: "OpenAI's Plus, Business, and Pro plans for writing, coding, and research in one place.",
+    "ar": "باقات Plus وBusiness وPro من OpenAI للكتابة والبرمجة والبحث.",
+    "en": "OpenAI Plus, Business, and Pro plans for writing, coding, and research."
   },
   categoryId: "ai",
   status: "active",
   brand: {
-    monogram: "AI",
-    background: "#132c26",
-    foreground: "#a4f5d6",
+    "monogram": "CG",
+    "background": "#132c26",
+    "foreground": "#10A37F"
   },
   offerGroups: [
     {
       id: "plus",
       label: { ar: "Plus", en: "Plus" },
       description: {
-        ar: "باقات ChatGPT Plus الشهرية بخيارات ضمان متعددة وخصومات كميات.",
-        en: "Monthly ChatGPT Plus options with flexible warranty coverage and bulk tiers.",
+        ar: "باقات ChatGPT Plus الشهرية وخيارات الترقية الرسمية.",
+        en: "Monthly ChatGPT Plus options and official upgrade tiers.",
       },
       order: 1,
     },
@@ -33,7 +33,7 @@ export const appInfo: AppInfo = {
       id: "business",
       label: { ar: "Business", en: "Business" },
       description: {
-        ar: "مقاعد Business وتمديدات شهرية وشهرين لفرق العمل.",
+        ar: "مقاعد Business وتمديدات شهر وشهرين لفرق العمل.",
         en: "Business workspace slots and 1-month / 2-month renewal options.",
       },
       order: 2,
@@ -47,46 +47,8 @@ export const appInfo: AppInfo = {
       },
       order: 3,
     },
-    {
-      id: "other",
-      label: { ar: "خيارات إضافية", en: "Extras & Utilities" },
-      description: {
-        ar: "خيارات تجريبية وأرقام تحقق OTP مخصصة لـ Codex وChatGPT.",
-        en: "Trial access and dedicated OTP verification numbers for Codex & ChatGPT.",
-      },
-      order: 4,
-    },
   ],
-  details: {
-    format: "markdown",
-    content: {
-      ar: "### ChatGPT\nجميع فئات **ChatGPT** مجتمعة تحت بطاقة واحدة: اختر من فئة **Plus** أو **Business** أو **Pro** أو الخيارات الإضافية، مع توضيح مدة الاشتراك والضمان والمخزون وخصومات الجملة لكل عرض.\n\n- العروض المسعّرة تعكس قائمة المرجع المعتمدة بعملة الدولار الأمريكي.\n- العروض التي تحمل وسم «قيد التأكيد» بانتظار اعتماد السعر والمخزون النهائي.",
-      en: "### ChatGPT\nEvery **ChatGPT** tier consolidated under one app: compare **Plus**, **Business**, **Pro**, and extra utility options with transparent duration, warranty, stock status, and volume discounts.\n\n- Priced offers reflect the verified USD reference listing.\n- Offers marked pending confirmation await final pricing and stock verification.",
-    },
-  },
-  attributes: [
-    {
-      id: "category",
-      label: { ar: "الفئة", en: "Category" },
-      value: { ar: "الذكاء الاصطناعي", en: "AI" },
-    },
-    {
-      id: "plans",
-      label: { ar: "الفئات المتاحة", en: "Plan tiers" },
-      value: { ar: "Plus · Business · Pro", en: "Plus · Business · Pro" },
-    },
-  ],
-  searchTerms: [
-    "chatgpt",
-    "chatgpt plus",
-    "gpt plus",
-    "chatgpt pro",
-    "chatgpt business",
-    "openai",
-    "codex",
-    "شات جي بي تي",
-    "ذكاء اصطناعي",
-  ],
+  searchTerms: ["chatgpt","gpt","openai","plus","pro","business","شات جي بي تي","ذكاء اصطناعي"],
   featured: true,
-  order: 2,
+  order: 1,
 };

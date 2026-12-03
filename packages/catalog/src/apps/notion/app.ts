@@ -4,63 +4,21 @@ export const appInfo: AppInfo = {
   id: "notion",
   slug: "notion",
   name: {
-    ar: "Notion",
-    en: "Notion",
+    "ar": "Notion",
+    "en": "Notion"
   },
   description: {
-    ar: "مكان واحد لتنظيم ملاحظاتك ومشاريعك.",
-    en: "One place to organize your notes and projects.",
+    "ar": "مساحة عمل موحّدة للملاحظات والمشاريع وقواعد المعرفة.",
+    "en": "All-in-one workspace for docs, projects, wikis, and AI notes."
   },
   categoryId: "productivity",
   status: "active",
   brand: {
-    monogram: "N",
-    background: "#292b30",
-    foreground: "#f1f0eb",
+    "monogram": "NT",
+    "background": "#111216",
+    "foreground": "#111216"
   },
-  details: {
-    format: "markdown",
-    content: {
-      ar: "### Notion Plus\nمكان واحد لتنظيم ملاحظاتك ومشاريعك.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### Notion Plus\nOne place to organize your notes and projects.\n\nFictional demo listing with sample data for storefront testing.",
-    },
-  },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الإنتاجية",
-        en: "Productivity",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["نوشن", "notion", "تنظيم"],
-  featured: false,
-  order: 13,
+  searchTerms: ["notion","نوشن","إنتاجية","ملاحظات"],
+  featured: true,
+  order: 16,
 };

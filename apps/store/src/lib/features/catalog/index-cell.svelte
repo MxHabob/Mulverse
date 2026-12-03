@@ -207,10 +207,10 @@ const effectiveAccent = $derived(
 						</span>
 					{/if}
 				{:else}
-					<span class="text-[13px] font-medium text-foreground/62">
+					<span class="text-[12.5px] font-medium text-foreground/60">
 						{app.status === "coming-soon"
 							? m.store_coming_soon({}, { locale })
-							: m.store_unavailable({}, { locale })}
+							: m.store_price_pending({}, { locale })}
 					</span>
 				{/if}
 			</div>
@@ -498,10 +498,10 @@ const effectiveAccent = $derived(
 						{/if}
 					</div>
 				{:else}
-					<span class="text-[13px] font-medium text-foreground/62">
+					<span class="text-[12.5px] font-medium text-foreground/60">
 						{app.status === "coming-soon"
 							? m.store_coming_soon({}, { locale })
-							: m.store_unavailable({}, { locale })}
+							: m.store_price_pending({}, { locale })}
 					</span>
 				{/if}
 			</div>

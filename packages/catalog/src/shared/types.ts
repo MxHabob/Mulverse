@@ -70,6 +70,24 @@ export type OfferBadgeKind = "vip" | "best-seller" | "popular" | "new";
 
 export type DataOrigin = "confirmed" | "reference" | "sample";
 
+export type SupplierOfferMeta = {
+  provider: string;
+  sku?: string;
+  rawTitle?: string;
+  /** Internal supplier cost in USD. Never displayed to storefront customers. */
+  cost?: Price;
+  stockCount?: number | "unlimited";
+  bulkDiscounts?: readonly BulkDiscount[];
+  warrantySummary?: string;
+  notes?: Text;
+};
+
+export type FulfillmentPolicy = {
+  activation?: Text;
+  delivery?: Text;
+  compensation?: Text;
+};
+
 export type Markdown = {
   format: "markdown";
   content: Text;
@@ -113,6 +131,9 @@ export type Subscription = {
   attributes?: readonly Attribute[];
   assets?: Assets;
   features?: readonly Text[];
+  fulfillment?: FulfillmentPolicy;
+  /** Internal supplier metadata separated from commercial selling price. */
+  supplier?: SupplierOfferMeta;
   status: SubscriptionStatus;
   featured?: boolean;
   dataOrigin?: DataOrigin;

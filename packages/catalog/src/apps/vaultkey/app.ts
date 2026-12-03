@@ -3,29 +3,23 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "expressvpn",
   slug: "expressvpn",
+  aliases: ["express"],
   name: {
-    ar: "ExpressVPN",
-    en: "ExpressVPN",
+    "ar": "ExpressVPN",
+    "en": "ExpressVPN"
   },
   description: {
-    ar: "تشفير اتصالاتك والوصول إلى الإنترنت بخصوصية.",
-    en: "Encrypted internet access and VPN privacy.",
+    "ar": "شبكة VPN فائقة السرعة ومستقرة لحماية اتصالك في كل مكان.",
+    "en": "High-speed, ultra-reliable VPN for private browsing anywhere."
   },
   categoryId: "security",
   status: "active",
   brand: {
-    monogram: "E",
-    background: "#101828",
-    foreground: "#DA3940",
+    "monogram": "EV",
+    "background": "#3b1417",
+    "foreground": "#DA3940"
   },
-  details: {
-    format: "markdown",
-    content: {
-      ar: "### ExpressVPN\nتشفير اتصالاتك والوصول إلى الإنترنت بخصوصية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
-      en: "### ExpressVPN\nEncrypted internet access and VPN privacy.\n\nA globally recognized service available for subscription.",
-    },
-  },
-  searchTerms: ["ExpressVPN", "ExpressVPN", "expressvpn"],
-  featured: true,
-  order: 65,
+  searchTerms: ["expressvpn","express","vpn","إكسبريس في بي ان","أمان"],
+  featured: false,
+  order: 60,
 };

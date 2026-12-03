@@ -7,9 +7,9 @@ import {
 } from "../../shared/builders.js";
 import type { Subscription } from "../../shared/types.js";
 
-function createCodexCreditTier(config: {
+function createApiCreditTier(config: {
   credit: number;
-  amount: number;
+  supplierCostUsd: number;
   stockCount?: number;
   featured?: boolean;
   order: number;
@@ -19,16 +19,15 @@ function createCodexCreditTier(config: {
     id: `credit-${config.credit}`,
     groupId: "credit",
     name: {
-      ar: `رصيد ${formattedCredit} — Codex Astra API`,
-      en: `${formattedCredit} Credit — Codex Astra API`,
+      ar: `رصيد ${formattedCredit} — API GPT`,
+      en: `${formattedCredit} Credit — API GPT`,
     },
     description: {
-      ar: `مفتاح API برصيد ${formattedCredit} صالح لمدة شهر واحد مع ضمان كامل.`,
-      en: `API key loaded with ${formattedCredit} credit, valid for 1 month with full warranty.`,
+      ar: `مفتاح API برصيد ${formattedCredit} صالح لمدة شهر واحد مع ضمان كامل (السعر التجاري قيد الاعتماد).`,
+      en: `API key loaded with ${formattedCredit} credit, valid for 1 month with full warranty (retail price pending).`,
     },
     creditValue: price(config.credit, "USD"),
     duration: duration(1, "month"),
-    price: price(config.amount, "USD"),
     warranty: fullWarranty({
       ar: "ضمان كامل طوال مدة الشهر.",
       en: "Full warranty for the entire 1-month validity.",
@@ -39,16 +38,21 @@ function createCodexCreditTier(config: {
         : availableStock(),
     quantity: { min: 1 },
     features: [
-      {
-        ar: `قيمة الرصيد البرمجي: ${formattedCredit}`,
-        en: `API credit balance: ${formattedCredit}`,
-      },
-      {
-        ar: "صالح لمدة شهر واحد بضمان كامل",
-        en: "1-month validity with full warranty",
-      },
+      { ar: `قيمة الرصيد البرمجي: ${formattedCredit}`, en: `API credit balance: ${formattedCredit}` },
+      { ar: "صالح لمدة شهر واحد بضمان كامل", en: "1-month validity with full warranty" },
     ],
-    status: "active",
+    fulfillment: {
+      delivery: { ar: "تسليم مفتاح API عبر مكتب طلبات مولفيرس بعد تأكيد الطلب.", en: "API key delivered via Mulverse Order Desk upon confirmation." },
+      compensation: { ar: "ضمان كامل طوال صلاحية المفتاح لمدة شهر واحد.", en: "Full replacement warranty during the 1-month validity period." },
+    },
+    supplier: {
+      provider: "hitmeow",
+      rawTitle: `API GPT ${formattedCredit} Credit`,
+      cost: price(config.supplierCostUsd, "USD"),
+      stockCount: config.stockCount,
+      warrantySummary: "Full 1-month warranty",
+    },
+    status: "coming-soon",
     dataOrigin: "reference",
     featured: config.featured ?? false,
     order: config.order,
@@ -56,33 +60,12 @@ function createCodexCreditTier(config: {
 }
 
 export const subscriptions: readonly Subscription[] = [
-  createCodexCreditTier({ credit: 10, amount: 1.11, stockCount: 96, order: 1 }),
-  createCodexCreditTier({ credit: 30, amount: 1.49, stockCount: 96, order: 2 }),
-  createCodexCreditTier({
-    credit: 50,
-    amount: 2.63,
-    stockCount: 100,
-    order: 3,
-  }),
-  createCodexCreditTier({
-    credit: 100,
-    amount: 4.53,
-    stockCount: 99,
-    featured: true,
-    order: 4,
-  }),
-  createCodexCreditTier({
-    credit: 200,
-    amount: 8.72,
-    stockCount: 100,
-    order: 5,
-  }),
-  createCodexCreditTier({
-    credit: 300,
-    amount: 15.05,
-    stockCount: 99,
-    order: 6,
-  }),
-  createCodexCreditTier({ credit: 500, amount: 22.81, order: 7 }),
-  createCodexCreditTier({ credit: 1000, amount: 34.23, order: 8 }),
+  createApiCreditTier({ credit: 10, supplierCostUsd: 1.11, stockCount: 96, order: 1 }),
+  createApiCreditTier({ credit: 30, supplierCostUsd: 1.49, stockCount: 96, order: 2 }),
+  createApiCreditTier({ credit: 50, supplierCostUsd: 2.63, stockCount: 100, order: 3 }),
+  createApiCreditTier({ credit: 100, supplierCostUsd: 4.53, stockCount: 99, featured: true, order: 4 }),
+  createApiCreditTier({ credit: 200, supplierCostUsd: 8.72, stockCount: 100, order: 5 }),
+  createApiCreditTier({ credit: 300, supplierCostUsd: 15.05, stockCount: 99, order: 6 }),
+  createApiCreditTier({ credit: 500, supplierCostUsd: 22.81, order: 7 }),
+  createApiCreditTier({ credit: 1000, supplierCostUsd: 34.23, order: 8 }),
 ];

@@ -1,0 +1,2 @@
+// Verified local brand SVG asset for Higgsfield.
+export const logoSvg = "<svg role=\"img\" aria-label=\"Higgsfield\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"5.5\" fill=\"#C4F600\"/><path d=\"M7.2 16.8C7.2 11 9.5 7.2 11.4 7.2c1.2 0 .9 3.6.3 5.2 1.7-2.2 3.6-4.4 5.1-4.4 1.3 0 1 3.4.2 5.9-.5 1.5-.3 2.5.7 2.5\" stroke=\"#111216\" stroke-width=\"2.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";

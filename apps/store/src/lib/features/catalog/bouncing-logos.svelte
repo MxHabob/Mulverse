@@ -45,9 +45,9 @@ const flagshipOrder = [
   "spotify",
   "figma",
   "canva",
-  "codex-astra-api",
+  "api-gpt",
   "adobe",
-  "disney-plus",
+  "gemini",
   "notion",
   "cursor",
 ];

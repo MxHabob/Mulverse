@@ -1,0 +1,2 @@
+// Verified local brand SVG asset for Meitu.
+export const logoSvg = "<svg role=\"img\" aria-label=\"Meitu\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"5.5\" fill=\"#E91E63\"/><path d=\"M6.4 16.5V8.3c0-.7.8-1.1 1.4-.7L12 11l4.2-3.4c.6-.4 1.4 0 1.4.7v8.2\" stroke=\"#ffffff\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";

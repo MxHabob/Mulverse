@@ -167,6 +167,22 @@ export function validateCatalog(catalog: Catalog): Issue[] {
         );
       }
 
+      if (subscription.supplier?.cost) {
+        validatePrice(
+          subscription.supplier.cost,
+          `${path}.supplier.cost`,
+          issues,
+        );
+      }
+
+      if (subscription.supplier?.bulkDiscounts) {
+        validateBulkDiscounts(
+          subscription.supplier.bulkDiscounts,
+          `${path}.supplier.bulkDiscounts`,
+          issues,
+        );
+      }
+
       if (subscription.status === "active" && !subscription.price) {
         issues.push({
           code: "active-subscription-missing-price",

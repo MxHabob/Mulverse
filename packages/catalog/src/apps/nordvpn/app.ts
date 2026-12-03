@@ -4,63 +4,21 @@ export const appInfo: AppInfo = {
   id: "nordvpn",
   slug: "nordvpn",
   name: {
-    ar: "NordVPN",
-    en: "NordVPN",
+    "ar": "NordVPN",
+    "en": "NordVPN"
   },
   description: {
-    ar: "أدوات تساعد على حماية اتصالك وخصوصيتك.",
-    en: "Tools to help protect your connection and privacy.",
+    "ar": "اتصال مشفّر وسريع لحماية خصوصيتك وأمانك على الإنترنت.",
+    "en": "Fast encrypted VPN for online security and privacy."
   },
   categoryId: "security",
   status: "active",
   brand: {
-    monogram: "N",
-    background: "#1b2d42",
-    foreground: "#87c9ff",
+    "monogram": "NV",
+    "background": "#13244b",
+    "foreground": "#4687FF"
   },
-  details: {
-    format: "markdown",
-    content: {
-      ar: "### NordVPN\nأدوات تساعد على حماية اتصالك وخصوصيتك.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### NordVPN\nTools to help protect your connection and privacy.\n\nFictional demo listing with sample data for storefront testing.",
-    },
-  },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الأمان والخصوصية",
-        en: "Security & Privacy",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["نورد في بي ان", "nord vpn", "خصوصية", "حماية"],
-  featured: false,
-  order: 5,
+  searchTerms: ["nordvpn","nord","vpn","نورد في بي ان","أمان"],
+  featured: true,
+  order: 19,
 };

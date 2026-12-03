@@ -1,258 +1,98 @@
+import { limitedStock, price } from "../../shared/builders.js";
 import type { Subscription } from "../../shared/types.js";
 
+/**
+ * Documented ElevenLabs Redeem Credit offers from the HitMeow reference catalog.
+ * Supplier costs are stored strictly internally inside `supplier.cost` (USD).
+ */
 export const subscriptions: readonly Subscription[] = [
   {
-    id: "monthly",
+    id: "redeem-131k",
     name: {
-      ar: "شهري",
-      en: "Monthly",
+      ar: "رصيد ElevenLabs 131K (كود استرداد)",
+      en: "ElevenLabs Redeem 131K Credit",
     },
     description: {
-      ar: "باقة تجريبية للاختبار فقط.",
-      en: "A fictional demo plan for testing only.",
+      ar: "كود استرداد رصيد 131K لتوليد الصوت والدبلجة عبر ElevenLabs (السعر التجاري قيد الاعتماد).",
+      en: "Redeemable 131K credit code for ElevenLabs voice generation (retail price pending).",
     },
-    duration: {
-      value: 1,
-      unit: "month",
-    },
-    price: {
-      amount: 29,
-      currency: "SAR",
-    },
-    compareAtPrice: {
-      amount: 35,
-      currency: "SAR",
-    },
-    details: {
-      format: "markdown",
-      content: {
-        ar: "### شهري\nمدة الباقة: شهر واحد.\n\n- حدود استخدام أعلى\n- مساحات عمل محفوظة\n\n**سعر تجريبي غير حقيقي.**",
-        en: "### Monthly\nDuration: 1 month.\n\n- Higher usage limits\n- Saved workspaces\n\n**Fictional demo price.**",
-      },
-    },
-    terms: {
-      format: "markdown",
-      content: {
-        ar: "بيانات تجريبية للعرض والتطوير فقط؛ لا تمثل سعرًا أو اشتراكًا حقيقيًا.",
-        en: "Demo data for display and development only; this is not a real price or subscription.",
-      },
-    },
-    attributes: [
-      {
-        id: "billing-period",
-        label: {
-          ar: "مدة الفوترة",
-          en: "Billing period",
-        },
-        value: {
-          ar: "شهر واحد",
-          en: "1 month",
-        },
-      },
-      {
-        id: "currency",
-        label: {
-          ar: "العملة",
-          en: "Currency",
-        },
-        value: {
-          ar: "ريال سعودي",
-          en: "Saudi riyal",
-        },
-      },
-      {
-        id: "data-mode",
-        label: {
-          ar: "نوع البيانات",
-          en: "Data mode",
-        },
-        value: {
-          ar: "تجريبية",
-          en: "Demo",
-        },
-      },
-    ],
+    stock: limitedStock(3149, 25),
+    quantity: { min: 1 },
     features: [
-      {
-        ar: "حدود استخدام أعلى",
-        en: "Higher usage limits",
-      },
-      {
-        ar: "مساحات عمل محفوظة",
-        en: "Saved workspaces",
-      },
+      { ar: "كود استرداد مباشر بقيمة 131K رصيد صوتي", en: "Direct redeem code for 131K voice credits" },
     ],
-    status: "active",
+    fulfillment: {
+      activation: { ar: "تفعيل عبر استرداد الكود على حسابك.", en: "Activated via direct credit redemption on your account." },
+      delivery: { ar: "تسليم الكود عبر مكتب طلبات مولفيرس بعد اعتماد الطلب.", en: "Delivered via Mulverse Order Desk once confirmed." },
+    },
+    supplier: {
+      provider: "hitmeow",
+      rawTitle: "ElevenLabs Redeem 131K Credit",
+      cost: price(1.84, "USD"),
+      stockCount: 3149,
+    },
+    status: "coming-soon",
+    dataOrigin: "reference",
     featured: false,
     order: 1,
   },
   {
-    id: "quarterly",
+    id: "redeem-300k",
     name: {
-      ar: "كل 3 أشهر",
-      en: "Quarterly",
+      ar: "رصيد ElevenLabs 300K (كود استرداد)",
+      en: "ElevenLabs Redeem 300K Credit",
     },
     description: {
-      ar: "باقة تجريبية للاختبار فقط.",
-      en: "A fictional demo plan for testing only.",
+      ar: "كود استرداد رصيد 300K لتوليد الصوت والدبلجة عبر ElevenLabs (السعر التجاري قيد الاعتماد).",
+      en: "Redeemable 300K credit code for ElevenLabs voice generation (retail price pending).",
     },
-    duration: {
-      value: 3,
-      unit: "month",
-    },
-    price: {
-      amount: 78,
-      currency: "SAR",
-    },
-    compareAtPrice: {
-      amount: 87,
-      currency: "SAR",
-    },
-    details: {
-      format: "markdown",
-      content: {
-        ar: "### كل 3 أشهر\nمدة الباقة: 3 أشهر.\n\n- حدود استخدام أعلى\n- مساحات عمل محفوظة\n\n**سعر تجريبي غير حقيقي.**",
-        en: "### Quarterly\nDuration: 3 months.\n\n- Higher usage limits\n- Saved workspaces\n\n**Fictional demo price.**",
-      },
-    },
-    terms: {
-      format: "markdown",
-      content: {
-        ar: "بيانات تجريبية للعرض والتطوير فقط؛ لا تمثل سعرًا أو اشتراكًا حقيقيًا.",
-        en: "Demo data for display and development only; this is not a real price or subscription.",
-      },
-    },
-    attributes: [
-      {
-        id: "billing-period",
-        label: {
-          ar: "مدة الفوترة",
-          en: "Billing period",
-        },
-        value: {
-          ar: "3 أشهر",
-          en: "3 months",
-        },
-      },
-      {
-        id: "currency",
-        label: {
-          ar: "العملة",
-          en: "Currency",
-        },
-        value: {
-          ar: "ريال سعودي",
-          en: "Saudi riyal",
-        },
-      },
-      {
-        id: "data-mode",
-        label: {
-          ar: "نوع البيانات",
-          en: "Data mode",
-        },
-        value: {
-          ar: "تجريبية",
-          en: "Demo",
-        },
-      },
-    ],
+    stock: limitedStock(869, 25),
+    quantity: { min: 1 },
     features: [
-      {
-        ar: "حدود استخدام أعلى",
-        en: "Higher usage limits",
-      },
-      {
-        ar: "مساحات عمل محفوظة",
-        en: "Saved workspaces",
-      },
+      { ar: "كود استرداد مباشر بقيمة 300K رصيد صوتي", en: "Direct redeem code for 300K voice credits" },
     ],
-    status: "active",
+    fulfillment: {
+      activation: { ar: "تفعيل عبر استرداد الكود على حسابك.", en: "Activated via direct credit redemption on your account." },
+      delivery: { ar: "تسليم الكود عبر مكتب طلبات مولفيرس بعد اعتماد الطلب.", en: "Delivered via Mulverse Order Desk once confirmed." },
+    },
+    supplier: {
+      provider: "hitmeow",
+      rawTitle: "ElevenLabs Redeem 300K Credit",
+      cost: price(4.57, "USD"),
+      stockCount: 869,
+    },
+    status: "coming-soon",
+    dataOrigin: "reference",
     featured: true,
     order: 2,
   },
   {
-    id: "annual",
+    id: "redeem-1m",
     name: {
-      ar: "سنوي",
-      en: "Annual",
+      ar: "رصيد ElevenLabs 1M (كود استرداد)",
+      en: "ElevenLabs Redeem 1M Credit",
     },
     description: {
-      ar: "باقة تجريبية للاختبار فقط.",
-      en: "A fictional demo plan for testing only.",
+      ar: "كود استرداد رصيد مليون (1M) للاستخدام المكثف في ElevenLabs (السعر التجاري قيد الاعتماد).",
+      en: "Redeemable 1M credit code for high-volume ElevenLabs production (retail price pending).",
     },
-    duration: {
-      value: 1,
-      unit: "year",
-    },
-    price: {
-      amount: 276,
-      currency: "SAR",
-    },
-    compareAtPrice: {
-      amount: 348,
-      currency: "SAR",
-    },
-    details: {
-      format: "markdown",
-      content: {
-        ar: "### سنوي\nمدة الباقة: سنة واحدة.\n\n- حدود استخدام أعلى\n- مساحات عمل محفوظة\n\n**سعر تجريبي غير حقيقي.**",
-        en: "### Annual\nDuration: 1 year.\n\n- Higher usage limits\n- Saved workspaces\n\n**Fictional demo price.**",
-      },
-    },
-    terms: {
-      format: "markdown",
-      content: {
-        ar: "بيانات تجريبية للعرض والتطوير فقط؛ لا تمثل سعرًا أو اشتراكًا حقيقيًا.",
-        en: "Demo data for display and development only; this is not a real price or subscription.",
-      },
-    },
-    attributes: [
-      {
-        id: "billing-period",
-        label: {
-          ar: "مدة الفوترة",
-          en: "Billing period",
-        },
-        value: {
-          ar: "سنة واحدة",
-          en: "1 year",
-        },
-      },
-      {
-        id: "currency",
-        label: {
-          ar: "العملة",
-          en: "Currency",
-        },
-        value: {
-          ar: "ريال سعودي",
-          en: "Saudi riyal",
-        },
-      },
-      {
-        id: "data-mode",
-        label: {
-          ar: "نوع البيانات",
-          en: "Data mode",
-        },
-        value: {
-          ar: "تجريبية",
-          en: "Demo",
-        },
-      },
-    ],
+    stock: limitedStock(750, 25),
+    quantity: { min: 1 },
     features: [
-      {
-        ar: "حدود استخدام أعلى",
-        en: "Higher usage limits",
-      },
-      {
-        ar: "مساحات عمل محفوظة",
-        en: "Saved workspaces",
-      },
+      { ar: "كود استرداد مباشر بقيمة 1M رصيد صوتي", en: "Direct redeem code for 1M voice credits" },
     ],
-    status: "active",
+    fulfillment: {
+      activation: { ar: "تفعيل عبر استرداد الكود على حسابك.", en: "Activated via direct credit redemption on your account." },
+      delivery: { ar: "تسليم الكود عبر مكتب طلبات مولفيرس بعد اعتماد الطلب.", en: "Delivered via Mulverse Order Desk once confirmed." },
+    },
+    supplier: {
+      provider: "hitmeow",
+      rawTitle: "ElevenLabs Redeem 1M Credit",
+      cost: price(9.59, "USD"),
+      stockCount: 750,
+    },
+    status: "coming-soon",
+    dataOrigin: "reference",
     featured: false,
     order: 3,
   },

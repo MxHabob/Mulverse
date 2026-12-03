@@ -1,31 +1,25 @@
 import type { AppInfo } from "../../shared/types.js";
 
 export const appInfo: AppInfo = {
-  id: "apple-tv",
-  slug: "apple-tv",
+  id: "apple",
+  slug: "apple",
+  aliases: ["apple-tv"],
   name: {
-    ar: "Apple TV",
-    en: "Apple TV",
+    "ar": "Apple",
+    "en": "Apple"
   },
   description: {
-    ar: "أفلام ومسلسلات أصلية ومحتوى سينمائي مميز.",
-    en: "Original films and series with premium cinematic content.",
+    "ar": "خدمات واشتراكات منظومة Apple الرقمية والترفيهية.",
+    "en": "Apple digital services, media, and subscription access."
   },
   categoryId: "entertainment",
   status: "active",
   brand: {
-    monogram: "AT",
-    background: "#101828",
-    foreground: "#000000",
+    "monogram": "AP",
+    "background": "#111216",
+    "foreground": "#111216"
   },
-  details: {
-    format: "markdown",
-    content: {
-      ar: "### Apple TV\nأفلام ومسلسلات أصلية ومحتوى سينمائي مميز.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
-      en: "### Apple TV\nOriginal films and series with premium cinematic content.\n\nA globally recognized service available for subscription.",
-    },
-  },
-  searchTerms: ["Apple TV", "Apple TV", "apple-tv"],
-  featured: true,
-  order: 32,
+  searchTerms: ["apple","apple tv","apple one","أبل","ابل"],
+  featured: false,
+  order: 41,
 };

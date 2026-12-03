@@ -3,69 +3,86 @@ import { getLogo } from "@mulverse/catalog";
 import type { App } from "@mulverse/catalog";
 import type { StoreLocale } from "#lib/i18n.js";
 
-const bakedWhitePlateSlugs = new Set(["peacock", "procreate"]);
+const bakedWhitePlateSlugs = new Set<string>();
 
 const monochromeDarkSlugs = new Set([
+  "apple",
   "apple-tv",
+  "api-gpt",
+  "autodesk",
+  "capcut",
   "codex-astra-api",
-  "github-copilot",
+  "cursor",
   "elevenlabs",
+  "genspark",
+  "grok",
+  "manus",
   "notion",
   "openai",
-  "tidal",
-  "midjourney",
+  "openart",
+  "railway",
+  "runway",
+  "wispr-flow",
 ]);
 
 const denseSquareSlugs = new Set([
   "adobe",
-  "adobe-photoshop",
-  "adobe-illustrator",
-  "adobe-creative-cloud",
+  "higgsfield",
+  "meitu",
   "microsoft-365",
-  "paramount-plus",
-  "amazon-music",
-  "babbel",
-  "brilliant",
-  "peacock",
-  "procreate",
+  "windows",
+  "xingtu",
 ]);
 
 const lightColorOverrides: Record<string, string> = {
   chatgpt: "#10A37F",
   "chatgpt-plus": "#10A37F",
+  "api-gpt": "#0E7490",
   "codex-astra-api": "#0E7490",
-  skillshare: "#00A859",
-  "hugging-face": "#D97706",
-  sketch: "#D97706",
-  "google-keep": "#D97706",
-  openai: "#111216",
-  notion: "#111216",
-  "apple-tv": "#111216",
-  tidal: "#111216",
+  apple: "#111216",
+  autodesk: "#111216",
+  capcut: "#111216",
+  cursor: "#111216",
   elevenlabs: "#111216",
-  "github-copilot": "#1B1F24",
-  midjourney: "#1A222D",
+  genspark: "#111216",
+  grok: "#111216",
+  manus: "#111216",
+  notion: "#111216",
+  openai: "#111216",
+  openart: "#111216",
+  railway: "#111216",
+  runway: "#111216",
+  "wispr-flow": "#111216",
 };
 
 const darkColorOverrides: Record<string, string> = {
   chatgpt: "#34D399",
   "chatgpt-plus": "#34D399",
+  "api-gpt": "#56D4EF",
   "codex-astra-api": "#56D4EF",
-  openai: "#F5F7FC",
-  notion: "#F5F7FC",
-  "apple-tv": "#F5F7FC",
-  tidal: "#F5F7FC",
+  apple: "#F5F7FC",
+  autodesk: "#F5F7FC",
+  capcut: "#F5F7FC",
+  cursor: "#F5F7FC",
   elevenlabs: "#F5F7FC",
-  "github-copilot": "#F5F7FC",
-  midjourney: "#F5F7FC",
-  dashlane: "#5EEAD4",
+  genspark: "#F5F7FC",
+  grok: "#F5F7FC",
+  manus: "#F5F7FC",
+  notion: "#F5F7FC",
+  openai: "#F5F7FC",
+  openart: "#F5F7FC",
+  railway: "#F5F7FC",
+  runway: "#F5F7FC",
+  "wispr-flow": "#F5F7FC",
 };
 
 const preparedUriCache = new Map<string, string>();
 const scaleCache = new Map<string, number>();
 
 function isBlackish(value: string): boolean {
-  return /^(?:black|#000|#000000|#1a222d|#24292f|#412991)$/i.test(value.trim());
+  return /^(?:black|#000|#000000|#010101|#111216|#1a222d|#24292f|#412991)$/i.test(
+    value.trim(),
+  );
 }
 
 function getOpticalScale(slug: string, svg: string): number {
@@ -105,9 +122,11 @@ function prepareSvgMarkup(
   brandForeground: string,
   isDark: boolean,
 ): string {
-  // Disney+ crisp white official dark-mode script
-  if (appSlug === "disney-plus" && isDark) {
-    return svg.replace(/#01147B/gi, "#F5F7FC");
+  // Multi-tone logos with dark primary paths that need crisp inversion in dark mode
+  if (isDark && (appSlug === "tiktok" || appSlug === "kimi" || appSlug === "wink")) {
+    return svg
+      .replace(/\bfill=(["'])(#000|#000000|#010101|#111216)\1/gi, 'fill=$1#F5F7FC$1')
+      .replace(/\bstroke=(["'])(#000|#000000|#010101|#111216)\1/gi, 'stroke=$1#F5F7FC$1');
   }
 
   const override = isDark
@@ -115,16 +134,26 @@ function prepareSvgMarkup(
     : lightColorOverrides[appSlug];
 
   if (override) {
-    const hasRootFill = /<svg\b[^>]*\bfill=/i.test(svg);
+    let next = svg;
+    const hasBlackStroke = /\bstroke=(["'])(?:black|#000|#000000|#111216)\1/i.test(next);
+    if (hasBlackStroke) {
+      next = next.replace(
+        /\bstroke=(["'])(.*?)\1/gi,
+        (attribute, quote, stroke) =>
+          isBlackish(stroke) ? `stroke=${quote}${override}${quote}` : attribute,
+      );
+    }
+
+    const hasRootFill = /<svg\b[^>]*\bfill=/i.test(next);
     if (hasRootFill) {
-      return svg.replace(
+      return next.replace(
         /\bfill=(["'])(.*?)\1/gi,
         (attribute, quote, fill) =>
           isBlackish(fill) ? `fill=${quote}${override}${quote}` : attribute,
       );
     }
 
-    const fills = [...svg.matchAll(/\bfill=(["'])(.*?)\1/gi)].map(
+    const fills = [...next.matchAll(/\bfill=(["'])(.*?)\1/gi)].map(
       (match) => match[2],
     );
     const visibleFills = fills.filter(
@@ -132,15 +161,18 @@ function prepareSvgMarkup(
         fill.toLowerCase() !== "none" && !fill.toLowerCase().startsWith("url("),
     );
     if (visibleFills.length === 0) {
-      return svg.replace(/<svg\b/i, `<svg fill="${override}"`);
+      return hasBlackStroke
+        ? next
+        : next.replace(/<svg\b/i, `<svg fill="${override}"`);
     }
     if (visibleFills.every(isBlackish)) {
-      return svg.replace(
+      return next.replace(
         /\bfill=(["'])(.*?)\1/gi,
         (attribute, quote, fill) =>
           isBlackish(fill) ? `fill=${quote}${override}${quote}` : attribute,
       );
     }
+    return next;
   }
 
   const fills = [...svg.matchAll(/\bfill=(["'])(.*?)\1/gi)].map(

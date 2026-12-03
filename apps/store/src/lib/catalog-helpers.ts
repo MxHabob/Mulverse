@@ -132,6 +132,10 @@ function computeAppMetrics(app: App): AppCatalogMetrics {
     if (offer.bulkDiscounts && offer.bulkDiscounts.length > 0) {
       hasBulkDiscounts = true;
     }
+  }
+
+  for (const offer of app.subscriptions) {
+    if (offer.status === "unavailable") continue;
     if (offer.warranty && offer.warranty.kind !== "none") {
       if (!bestWarranty || offer.warranty.kind === "full") {
         bestWarranty = offer.warranty;
@@ -238,58 +242,58 @@ export function getCategoryCounts(apps: readonly App[]): Map<string, number> {
 
 const curatedOrbitSlugsRow1 = [
   "chatgpt",
-  "codex-astra-api",
+  "api-gpt",
   "claude",
+  "gemini",
+  "grok",
+  "elevenlabs",
+  "deepseek-api",
+  "qwen-api",
+  "cursor",
   "spotify",
   "figma",
   "youtube",
   "notion",
   "netflix",
   "canva",
-  "gemini",
-  "github-copilot",
   "adobe",
+  "capcut",
   "nordvpn",
   "perplexity",
-  "disney-plus",
-  "anthropic-api",
-  "hugging-face",
-  "prime-video",
-  "apple-tv",
-  "soundcloud",
-  "blender",
-  "trello",
-  "asana",
-  "udemy",
-  "bitwarden",
+  "discord",
+  "telegram",
+  "microsoft-365",
+  "windows",
+  "veo3",
+  "suno",
 ] as const;
 
 const curatedOrbitSlugsRow2 = [
-  "midjourney",
-  "apple-music",
+  "lovable",
+  "manus",
+  "kimi",
+  "kling",
+  "runway",
+  "heygen",
+  "minimax",
+  "n8n",
+  "replit",
+  "railway",
+  "gamma",
+  "freepik",
+  "autodesk",
+  "dreamina",
   "duolingo",
-  "microsoft-365",
-  "slack",
+  "quizlet",
+  "scribd",
   "proton",
-  "crunchyroll",
-  "google-one",
-  "1password",
-  "dropbox",
-  "coursera",
-  "elevenlabs",
-  "capcut",
-  "hulu",
-  "paramount-plus",
-  "tidal",
-  "deezer",
-  "sketch",
-  "google-keep",
-  "evernote",
-  "skillshare",
-  "khan-academy",
+  "surfshark",
   "expressvpn",
-  "dashlane",
-  "peacock",
+  "crunchyroll",
+  "zoom",
+  "linkedin",
+  "gmail",
+  "outlook",
 ] as const;
 
 export function getOrbitRows(apps: readonly App[]): {
@@ -336,9 +340,15 @@ export const editorialMostUsedSlugs = [
 ] as const;
 
 export function getEditorialMostUsedApps(apps: readonly App[]): App[] {
-  const bySlug = new Map(apps.map((app) => [app.slug, app]));
+  const bySlugOrAlias = new Map<string, App>();
+  for (const app of apps) {
+    bySlugOrAlias.set(app.slug, app);
+    for (const alias of app.aliases ?? []) {
+      bySlugOrAlias.set(alias, app);
+    }
+  }
   const picked = editorialMostUsedSlugs
-    .map((slug) => bySlug.get(slug))
+    .map((slug) => bySlugOrAlias.get(slug))
     .filter((entry): entry is App => entry !== undefined && entry.status !== "draft");
   return picked.length ? picked : apps.filter((app) => app.status !== "draft").slice(0, 9);
 }

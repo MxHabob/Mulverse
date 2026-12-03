@@ -4,28 +4,21 @@ export const appInfo: AppInfo = {
   id: "elevenlabs",
   slug: "elevenlabs",
   name: {
-    ar: "ElevenLabs",
-    en: "ElevenLabs",
+    "ar": "ElevenLabs",
+    "en": "ElevenLabs"
   },
   description: {
-    ar: "توليد صوتي ونطق طبيعي ومقاطع صوتية واقعية.",
-    en: "Natural voice generation and realistic speech for media.",
+    "ar": "توليد الصوت الواقعي والدبلجة واستنساخ الأصوات باحترافية عالية.",
+    "en": "Realistic AI voice generation, dubbing, and audio synthesis credits."
   },
   categoryId: "ai",
   status: "active",
   brand: {
-    monogram: "E",
-    background: "#101828",
-    foreground: "#000000",
+    "monogram": "11",
+    "background": "#111216",
+    "foreground": "#111216"
   },
-  details: {
-    format: "markdown",
-    content: {
-      ar: "### ElevenLabs\nتوليد صوتي ونطق طبيعي ومقاطع صوتية واقعية.\n\nخدمة عالمية حقيقية ومشهورة متاحة للاشتراك.",
-      en: "### ElevenLabs\nNatural voice generation and realistic speech for media.\n\nA globally recognized service available for subscription.",
-    },
-  },
-  searchTerms: ["ElevenLabs", "ElevenLabs", "elevenlabs"],
+  searchTerms: ["elevenlabs","eleven labs","voice","tts","صوت","دبلجة","اليفن لابز"],
   featured: true,
-  order: 24,
+  order: 5,
 };
