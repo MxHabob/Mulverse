@@ -22,7 +22,6 @@ import {
   formatOrderSummaryMessage,
   formatReceiptFileSize,
   formatTransferDetailsText,
-  generateOrderReference,
   validateReceiptImageFile,
 } from "./order-flow.js";
 
@@ -165,7 +164,7 @@ describe("order eligibility gatekeeping & distinct failure states", () => {
 });
 
 describe("WhatsApp URL, order summary, and transfer details", () => {
-  it("formats confirmed order message with reference, product, plan, duration, quantity, total, currency, wallet, and confirmed warranty only", () => {
+  it("formats confirmed order message with product, plan, duration, quantity, total, wallet, and confirmed warranty only", () => {
     const chatgpt = getApp("chatgpt");
     const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
     if (!chatgpt || !vipOffer) {
@@ -189,7 +188,6 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
 
     // Unconfirmed offers must NOT emit unconfirmed warranty in summary
     const unconfirmedMessage = formatOrderSummaryMessage({
-      orderReference: "MV-TEST99",
       app: chatgpt,
       offer: unconfirmedOffer,
       calculation: calc,
@@ -198,12 +196,11 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(!unconfirmedMessage.includes("الضمان"));
-    assert.ok(unconfirmedMessage.includes("MV-TEST99"));
+    assert.ok(!unconfirmedMessage.includes("MV-"));
     assert.ok(unconfirmedMessage.includes("غير مؤكد تجاريًا"));
 
     // Confirmed offers include all required fields and non-confirmation disclaimer
     const arMessage = formatOrderSummaryMessage({
-      orderReference: "MV-8K4P2M",
       app: chatgpt,
       offer: confirmedOffer,
       calculation: calc,
@@ -215,7 +212,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
 
-    assert.ok(arMessage.includes("MV-8K4P2M"));
+    assert.ok(!arMessage.includes("MV-"));
     assert.ok(arMessage.includes("ChatGPT"));
     assert.ok(arMessage.includes("GPT Plus Gpay"));
     assert.ok(arMessage.includes("شهر واحد"));
@@ -229,7 +226,6 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(arMessage.includes("لا يُعد تأكيدًا للدفع"));
 
     const enMessage = formatOrderSummaryMessage({
-      orderReference: "MV-8K4P2M",
       app: chatgpt,
       offer: confirmedOffer,
       calculation: calc,
@@ -237,14 +233,13 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       locale: "en",
       config: defaultStoreOrderConfig,
     });
-    assert.ok(enMessage.includes("MV-8K4P2M"));
+    assert.ok(!enMessage.includes("MV-"));
     assert.ok(enMessage.includes("Mulverse Order Desk"));
     assert.ok(enMessage.includes("USD"));
     assert.ok(enMessage.includes("Jawali Wallet"));
     assert.ok(enMessage.includes("does not confirm payment"));
 
     const inquiryMsg = formatOrderInquiryMessage({
-      orderReference: "MV-8K4P2M",
       app: chatgpt,
       offer: confirmedOffer,
       quantity: 5,
@@ -252,17 +247,16 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       locale: "ar",
       config: defaultStoreOrderConfig,
     });
-    assert.ok(inquiryMsg.includes("MV-8K4P2M"));
+    assert.ok(!inquiryMsg.includes("MV-"));
     assert.ok(inquiryMsg.includes("استفسار ومساعدة"));
 
     const transferBlock = formatTransferDetailsText({
-      orderReference: "MV-8K4P2M",
       method: jawali,
       calculation: calc,
       isOfferConfirmed: true,
       locale: "ar",
     });
-    assert.ok(transferBlock?.includes("MV-8K4P2M"));
+    assert.ok(!transferBlock?.includes("MV-"));
     assert.ok(transferBlock?.includes("773871345"));
     assert.ok(transferBlock?.includes("$39.60"));
 
@@ -275,11 +269,8 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
   });
 });
 
-describe("order reference & receipt image helpers", () => {
-  it("generates unambiguous MV-XXXXXX references and validates local receipt images", () => {
-    const ref = generateOrderReference();
-    assert.match(ref, /^MV-[A-HJ-NP-Z2-9]{6}$/);
-
+describe("receipt image validation helpers", () => {
+  it("validates local receipt images without server dependencies", () => {
     assert.deepEqual(
       validateReceiptImageFile({
         name: "receipt.png",
@@ -352,7 +343,6 @@ describe("YER local preview catalog & isolation gatekeeping", () => {
     assert.equal(calc.discountAmount, 0);
 
     const prodTransferText = formatTransferDetailsText({
-      orderReference: "MV-TEST01",
       method: defaultStoreOrderConfig.paymentMethods[0],
       calculation: calc,
       isOfferConfirmed: prodEligibility.isOfferConfirmed,
@@ -362,7 +352,6 @@ describe("YER local preview catalog & isolation gatekeeping", () => {
     assert.ok(!prodTransferText?.includes("YER"));
 
     const previewTransferText = formatTransferDetailsText({
-      orderReference: "MV-TEST01",
       method: defaultStoreOrderConfig.paymentMethods[0],
       calculation: calc,
       isOfferConfirmed: previewEligibility.isOfferConfirmed,
@@ -373,7 +362,6 @@ describe("YER local preview catalog & isolation gatekeeping", () => {
     assert.ok(previewTransferText?.includes("773871345"));
 
     const arSummary = formatOrderSummaryMessage({
-      orderReference: "MV-TEST01",
       app: previewChatgpt,
       offer: previewOffer,
       calculation: calc,
@@ -383,6 +371,7 @@ describe("YER local preview catalog & isolation gatekeeping", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(arSummary.includes("طلب جديد"));
+    assert.ok(!arSummary.includes("MV-"));
     assert.ok(arSummary.includes("YER"));
     assert.ok(arSummary.includes("773871345"));
     assert.ok(!arSummary.includes("الضمان"));

@@ -49,10 +49,8 @@ import AppLogo from "#lib/components/app-logo.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
 import WalletMark from "#lib/components/wallet-mark.svelte";
-import { getStorePolicyLinks } from "#lib/content/store-policies.js";
 import {
   defaultStoreOrderConfig,
-  formatWhatsappDisplay,
   getWalletNumber,
   isPaymentMethodConfigured,
 } from "#lib/config/order-config.js";
@@ -71,17 +69,14 @@ import {
   formatOrderSummaryMessage,
   formatReceiptFileSize,
   formatTransferDetailsText,
-  generateOrderReference,
   validateReceiptImageFile,
 } from "#lib/order/order-flow.js";
 import { m } from "#lib/paraglide/messages.js";
 
 const config = defaultStoreOrderConfig;
 const enabledMethods = config.paymentMethods.filter((method) => method.enabled);
-const whatsappDisplayPhone = formatWhatsappDisplay(config.whatsapp.phoneE164);
 
 let locale = $state<StoreLocale>(getStoreLocale());
-const policyLinks = $derived(getStorePolicyLinks(locale));
 let reducedMotion = $state(false);
 let selectedOfferOverride = $state<string | null>(null);
 let quantityOverride = $state<number | null>(null);
@@ -92,7 +87,6 @@ let customerNote = $state("");
 let copiedKey = $state<string | null>(null);
 let copyResetTimer = 0;
 
-let orderReference = $state("");
 let receiptFile = $state<File | null>(null);
 let receiptPreviewUrl = $state<string | null>(null);
 let receiptError = $state<string | null>(null);
@@ -144,30 +138,10 @@ const quantityState = $derived.by(() => {
   return subscription ? clampOrderQuantity(subscription, desired) : desired;
 });
 
-function resolveSessionOrderReference(
-  slug: string | null,
-  offerId: string | undefined,
-): string {
-  if (!slug || !offerId) return "";
-  const storageKey = `mulverse:order-ref:${slug}:${offerId}`;
-  try {
-    const existing = window.sessionStorage.getItem(storageKey);
-    if (existing?.trim()) return existing.trim();
-    const created = generateOrderReference();
-    window.sessionStorage.setItem(storageKey, created);
-    return created;
-  } catch {
-    return generateOrderReference();
-  }
-}
-
 afterNavigate(() => {
   selectedOfferOverride = null;
   quantityOverride = null;
   methodOverride = null;
-  if (typeof window !== "undefined") {
-    orderReference = resolveSessionOrderReference(appSlug, activeOfferId);
-  }
 });
 
 const minQty = $derived(subscription ? getMinOrderQuantity(subscription) : 1);
@@ -216,9 +190,15 @@ const formattedWarranty = $derived(
 const formattedDuration = $derived(
   formatStoreDuration(subscription?.duration, locale),
 );
+const showSeparateDuration = $derived(
+  Boolean(
+    formattedDuration &&
+      subscription &&
+      !localized(subscription.name).includes(formattedDuration),
+  ),
+);
 const transferDetailsText = $derived(
   formatTransferDetailsText({
-    orderReference,
     method: selectedMethod,
     calculation,
     isOfferConfirmed: eligibility.isOfferConfirmed,
@@ -229,7 +209,6 @@ const transferDetailsText = $derived(
 const whatsappMessage = $derived(
   app && subscription
     ? formatOrderSummaryMessage({
-        orderReference,
         app,
         offer: subscription,
         calculation,
@@ -247,7 +226,6 @@ const whatsappMessage = $derived(
 const whatsappInquiryMessage = $derived(
   app && subscription
     ? formatOrderInquiryMessage({
-        orderReference,
         app,
         offer: subscription,
         quantity: quantityState,
@@ -266,12 +244,7 @@ const whatsappOrderUrl = $derived(
 );
 const whatsappInquiryUrl = $derived(
   eligibility.canInquireOnWhatsapp
-    ? buildWhatsappOrderUrl(
-        config.whatsapp.phoneE164,
-        eligibility.canSubmitFinancialOrder
-          ? whatsappInquiryMessage
-          : whatsappMessage,
-      )
+    ? buildWhatsappOrderUrl(config.whatsapp.phoneE164, whatsappInquiryMessage)
     : null,
 );
 const canShareReceiptFiles = $derived.by(() => {
@@ -284,7 +257,10 @@ const canShareReceiptFiles = $derived.by(() => {
     return false;
   }
   try {
-    return navigator.canShare({ files: [receiptFile] });
+    return (
+      navigator.canShare({ files: [receiptFile], text: whatsappMessage }) ||
+      navigator.canShare({ files: [receiptFile] })
+    );
   } catch {
     return false;
   }
@@ -292,7 +268,6 @@ const canShareReceiptFiles = $derived.by(() => {
 
 onMount(() => {
   isMounted = true;
-  orderReference = resolveSessionOrderReference(appSlug, activeOfferId);
   const updateLocale = () => {
     locale = getStoreLocale();
   };
@@ -380,13 +355,11 @@ function removeReceiptFile(): void {
 }
 
 async function shareReceiptAndOrder(): Promise<void> {
-  if (!receiptFile || !canShareReceiptFiles) return;
+  if (!receiptFile || !canShareReceiptFiles || !app) return;
   try {
     await navigator.share({
       files: [receiptFile],
-      title: orderReference
-        ? `${m.checkout_desk_brand({}, { locale })} · ${orderReference}`
-        : m.checkout_desk_brand({}, { locale }),
+      title: `${localized(app.name)} — ${m.store_brand({}, { locale })}`,
       text: whatsappMessage,
     });
   } catch (error) {
@@ -404,9 +377,6 @@ function switchOffer(offerId: string): void {
   const clamped = clampOrderQuantity(target, quantityState);
   qtyDirection = 1;
   quantityOverride = clamped;
-  if (typeof window !== "undefined") {
-    orderReference = resolveSessionOrderReference(appSlug, offerId);
-  }
   syncUrlQuery(offerId, clamped);
 }
 
@@ -462,6 +432,25 @@ function formatMoney(amount: number, currency: string): string {
   );
 }
 
+function formatTotalParts(
+  amount: number,
+  currency: string,
+): { numberText: string; unitText: string | null } {
+  if (currency.trim().toUpperCase() === "YER") {
+    return {
+      numberText: new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      }).format(amount),
+      unitText: locale === "ar" ? "ر.ي" : "YER",
+    };
+  }
+  return {
+    numberText: formatMoney(amount, currency),
+    unitText: null,
+  };
+}
+
 function formatCopyAmount(amount: number): string {
   return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
 }
@@ -498,10 +487,10 @@ function originStatusClasses(): string {
 				<div class="flex flex-wrap items-center gap-3 sm:gap-4">
 					<button
 						type="button"
-						class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--store-surface-elevated)] px-3.5 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-[var(--store-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+						class="desk-glass-pill inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 						onclick={() => goto("/catalog")}
 					>
-						<ArrowRight class="size-3.5 rotate-180 rtl:rotate-0" aria-hidden="true" />
+						<ArrowRight class="size-3.5 bg-transparent rotate-180 rtl:rotate-0" aria-hidden="true" />
 						<span>{m.store_nav_apps({}, { locale })}</span>
 					</button>
 
@@ -518,16 +507,6 @@ function originStatusClasses(): string {
 						{/if}
 					</div>
 				</div>
-
-				{#if app}
-					<button
-						type="button"
-						class="cursor-pointer text-[13px] font-medium text-foreground/65 underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-						onclick={() => goto(`/catalog?app=${encodeURIComponent(app.slug)}`)}
-					>
-						{m.checkout_change_plan({}, { locale })}
-					</button>
-				{/if}
 			</header>
 
 			{#if app && subscription}
@@ -558,17 +537,17 @@ function originStatusClasses(): string {
 											{localized(subscription.name)}
 										</p>
 
-										{#if formattedDuration || formattedWarranty}
+										{#if showSeparateDuration || formattedWarranty}
 											<div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-foreground/65">
-												{#if formattedDuration}
+												{#if showSeparateDuration}
 													<span class="font-medium">{formattedDuration}</span>
 												{/if}
-												{#if formattedDuration && formattedWarranty}
+												{#if showSeparateDuration && formattedWarranty}
 													<span class="text-foreground/22" aria-hidden="true">·</span>
 												{/if}
 												{#if formattedWarranty}
 													<span class="inline-flex items-center gap-1 font-medium text-[var(--store-verified)]">
-														<BadgeCheck class="size-3.75 shrink-0" aria-hidden="true" />
+														<BadgeCheck class="size-3.75 shrink-0 bg-transparent" aria-hidden="true" />
 														<span>{formattedWarranty}</span>
 													</span>
 												{/if}
@@ -597,10 +576,10 @@ function originStatusClasses(): string {
 												type="button"
 												aria-pressed={isSelected}
 												onclick={() => switchOffer(candidate.id)}
-												class={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+												class={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-[13px] font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
 													isSelected
-														? "border-foreground bg-foreground text-background font-semibold"
-														: "border-[var(--store-hairline)] bg-transparent text-foreground/72 hover:border-[var(--store-hairline-strong)] hover:text-foreground"
+														? "border-foreground bg-foreground text-background font-semibold shadow-sm"
+														: "desk-glass-chip text-foreground/78 hover:text-foreground"
 												}`}
 											>
 												<span dir="auto" class="max-w-[12rem] truncate">
@@ -624,15 +603,15 @@ function originStatusClasses(): string {
 										<span class="text-[13.5px] font-semibold text-foreground">
 											{m.checkout_quantity({}, { locale })}
 										</span>
-										<div class="inline-flex items-center rounded-full bg-[var(--store-surface-subtle)] p-1">
+										<div class="desk-glass-pill inline-flex items-center rounded-full p-1">
 											<button
 												type="button"
 												disabled={!eligibility.isInStock || quantityState <= minQty}
 												onclick={() => adjustQuantity(-1)}
 												aria-label={m.store_quantity_decrease({}, { locale })}
-												class="grid size-8.5 cursor-pointer place-items-center rounded-full text-foreground transition-colors hover:bg-[var(--store-surface-hover)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+												class="grid size-8.5 cursor-pointer place-items-center rounded-full bg-transparent text-foreground transition-colors hover:bg-foreground/[0.08] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
 											>
-												<Minus class="size-3.5" />
+												<Minus class="size-3.5 bg-transparent" />
 											</button>
 
 											<div class="relative grid h-8 min-w-[2.75rem] place-items-center overflow-hidden">
@@ -655,9 +634,9 @@ function originStatusClasses(): string {
 												disabled={!eligibility.isInStock || (maxQty !== undefined && quantityState >= maxQty)}
 												onclick={() => adjustQuantity(1)}
 												aria-label={m.store_quantity_increase({}, { locale })}
-												class="grid size-8.5 cursor-pointer place-items-center rounded-full text-foreground transition-colors hover:bg-[var(--store-surface-hover)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+												class="grid size-8.5 cursor-pointer place-items-center rounded-full bg-transparent text-foreground transition-colors hover:bg-foreground/[0.08] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
 											>
-												<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="size-3.5" aria-hidden="true">
+												<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="size-3.5 bg-transparent" aria-hidden="true">
 													<path d="M8 3.25v9.5M3.25 8h9.5" />
 												</svg>
 											</button>
@@ -731,7 +710,7 @@ function originStatusClasses(): string {
 							<div
 								role="radiogroup"
 								aria-label={m.checkout_wallet_heading({}, { locale })}
-								class="grid grid-cols-1 overflow-hidden border-t border-s border-[var(--store-hairline)] sm:grid-cols-2"
+								class="desk-glass-panel grid grid-cols-1 overflow-hidden rounded-2xl sm:grid-cols-2 sm:divide-x sm:divide-[var(--store-hairline)] sm:rtl:divide-x-reverse"
 							>
 								{#each enabledMethods as method (method.id)}
 									{@const isSelected = selectedMethod?.id === method.id}
@@ -743,7 +722,7 @@ function originStatusClasses(): string {
 										data-selected={isSelected ? "true" : "false"}
 										style={`--wallet-accent:${method.accent};`}
 										onclick={() => selectMethod(method.id)}
-										class="desk-wallet-tile group relative flex cursor-pointer flex-col justify-between gap-4 border-b border-e border-[var(--store-hairline)] p-5 text-start outline-none transition-[background-color] duration-220 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+										class="desk-wallet-tile group relative flex cursor-pointer flex-col justify-between gap-4 border-b border-[var(--store-hairline)] p-5 text-start outline-none transition-[background-color] duration-220 last:border-b-0 sm:border-b-0 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
 									>
 										<!-- Precision Top Wallet Brand Beam -->
 										<span
@@ -806,7 +785,7 @@ function originStatusClasses(): string {
 											{@const extraFields = (selectedMethod.fields ?? []).filter(
 												(field) => field.id !== "wallet-number" && Boolean(field.value?.trim()),
 											)}
-											<div class="border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)]">
+											<div class="desk-glass-panel overflow-hidden rounded-2xl">
 												<div class="grid grid-cols-1 divide-y divide-[var(--store-hairline)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
 													{#if walletNumber}
 														{@const copyId = `${selectedMethod.id}-wallet-number`}
@@ -827,10 +806,10 @@ function originStatusClasses(): string {
 																		walletNumber,
 																		m.checkout_copied_toast({ label: localized(selectedMethod.accountLabel) }, { locale }),
 																	)}
-																class="inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--store-surface-subtle)] px-2.5 text-[11.5px] font-semibold text-foreground transition-colors hover:bg-[var(--store-surface-hover)]"
+																class="desk-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-[11.5px] font-semibold text-foreground"
 															>
 																{#if copiedKey === copyId}
-																	<Check class="size-3 text-[var(--store-verified)]" aria-hidden="true" />
+																	<Check class="size-3 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
 																	<span>{m.checkout_copied_action({}, { locale })}</span>
 																{:else}
 																	<span>{m.checkout_copy_action({}, { locale })}</span>
@@ -863,10 +842,10 @@ function originStatusClasses(): string {
 																				);
 																			}
 																		}}
-																		class="inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--store-surface-subtle)] px-2.5 text-[11.5px] font-semibold text-foreground transition-colors hover:bg-[var(--store-surface-hover)]"
+																		class="desk-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-[11.5px] font-semibold text-foreground"
 																	>
 																		{#if copiedKey === copyId}
-																			<Check class="size-3 text-[var(--store-verified)]" aria-hidden="true" />
+																			<Check class="size-3 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
 																			<span>{m.checkout_copied_action({}, { locale })}</span>
 																		{:else}
 																			<span>{m.checkout_copy_action({}, { locale })}</span>
@@ -884,8 +863,8 @@ function originStatusClasses(): string {
 																<span class="block text-[11.5px] font-medium text-foreground/55">
 																	{m.checkout_price({}, { locale })}
 																</span>
-																<p class="store-nums mt-0.5 truncate text-[14px] font-bold text-foreground" dir="ltr">
-																	{formattedTotal} ({calculation.currency.toUpperCase()})
+																<p class="store-nums mt-0.5 truncate text-[14px] font-bold text-foreground">
+																	<bdi>{formattedTotal}</bdi> <span class="text-[11.5px] font-semibold text-foreground/58 uppercase">({calculation.currency.toUpperCase()})</span>
 																</p>
 															</div>
 															<button
@@ -896,10 +875,10 @@ function originStatusClasses(): string {
 																		formatCopyAmount(calculation.total),
 																		m.checkout_amount_copied_toast({ amount: formattedTotal }, { locale }),
 																	)}
-																class="inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--store-surface-subtle)] px-2.5 text-[11.5px] font-semibold text-foreground transition-colors hover:bg-[var(--store-surface-hover)]"
+																class="desk-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-[11.5px] font-semibold text-foreground"
 															>
 																{#if copiedKey === "transfer-amount"}
-																	<Check class="size-3 text-[var(--store-verified)]" aria-hidden="true" />
+																	<Check class="size-3 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
 																	<span>{m.checkout_copied_action({}, { locale })}</span>
 																{:else}
 																	<span>{m.checkout_copy_amount_action({}, { locale })}</span>
@@ -921,7 +900,7 @@ function originStatusClasses(): string {
 												</div>
 
 												{#if transferDetailsText}
-													<div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--store-hairline)] px-4 py-2.5">
+													<div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--store-hairline)] px-4 py-3">
 														<p class="text-[12px] text-foreground/60">
 															{hasOrderablePrice
 																? localized(selectedMethod.shortDescription)
@@ -938,10 +917,10 @@ function originStatusClasses(): string {
 																	);
 																}
 															}}
-															class="inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--canvas)] px-3 text-[11.5px] font-semibold text-foreground transition-colors hover:bg-[var(--store-surface-hover)]"
+															class="desk-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11.5px] font-semibold text-foreground"
 														>
 															{#if copiedKey === "transfer-details"}
-																<Check class="size-3 text-[var(--store-verified)]" aria-hidden="true" />
+																<Check class="size-3 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
 																<span>{m.checkout_copied_action({}, { locale })}</span>
 															{:else}
 																<span>{m.checkout_copy_transfer_details({}, { locale })}</span>
@@ -961,7 +940,7 @@ function originStatusClasses(): string {
 							{/if}
 						</section>
 
-						<!-- C. Local Receipt Image Picker & Preview (Client-only — Zero Upload) -->
+						<!-- C. Mandatory Local Receipt Image Picker & Preview (Client-only — Zero Upload) -->
 						<section class="space-y-3">
 							<div class="flex flex-wrap items-center justify-between gap-2">
 								<div>
@@ -973,9 +952,13 @@ function originStatusClasses(): string {
 									</p>
 								</div>
 								{#if receiptFile}
-									<span class="inline-flex items-center gap-1 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--store-verified)]">
-										<Check class="size-3" aria-hidden="true" />
+									<span class="desk-glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold text-[var(--store-verified)]">
+										<Check class="size-3 bg-transparent" aria-hidden="true" />
 										<span>{m.checkout_receipt_ready_badge({}, { locale })}</span>
+									</span>
+								{:else}
+									<span class="desk-glass-pill inline-flex items-center rounded-full px-2.5 py-1 text-[11.5px] font-medium text-foreground/70">
+										{m.checkout_receipt_required_badge({}, { locale })}
 									</span>
 								{/if}
 							</div>
@@ -990,8 +973,8 @@ function originStatusClasses(): string {
 							/>
 
 							{#if receiptFile && receiptPreviewUrl}
-								<div class="border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] p-4">
-									<div class="overflow-hidden border border-[var(--store-hairline)] bg-[var(--canvas)]">
+								<div class="desk-glass-panel rounded-2xl p-4">
+									<div class="overflow-hidden rounded-xl border border-[var(--store-hairline)] bg-transparent">
 										<img
 											src={receiptPreviewUrl}
 											alt={m.checkout_receipt_preview_alt({}, { locale })}
@@ -999,7 +982,7 @@ function originStatusClasses(): string {
 										/>
 									</div>
 
-									<div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+									<div class="mt-3.5 flex flex-wrap items-center justify-between gap-3">
 										<div class="min-w-0">
 											<p class="truncate text-[13px] font-semibold text-foreground" dir="auto">
 												{receiptFile.name}
@@ -1013,7 +996,7 @@ function originStatusClasses(): string {
 											<button
 												type="button"
 												onclick={() => receiptInputEl?.click()}
-												class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--canvas)] px-3 text-[12px] font-semibold text-foreground transition-colors hover:bg-[var(--store-surface-hover)]"
+												class="desk-glass-pill inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold text-foreground"
 											>
 												<span>{m.checkout_receipt_replace_cta({}, { locale })}</span>
 											</button>
@@ -1021,9 +1004,9 @@ function originStatusClasses(): string {
 											<button
 												type="button"
 												onclick={removeReceiptFile}
-												class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-[var(--store-surface-subtle)] px-3 text-[12px] font-semibold text-foreground/80 transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+												class="desk-glass-pill inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[12px] font-semibold text-foreground/80 hover:text-foreground"
 											>
-												<X class="size-3.5" aria-hidden="true" />
+												<X class="size-3.5 bg-transparent" aria-hidden="true" />
 												<span>{m.checkout_receipt_remove_cta({}, { locale })}</span>
 											</button>
 										</div>
@@ -1032,20 +1015,6 @@ function originStatusClasses(): string {
 									{#if !eligibility.canSubmitFinancialOrder}
 										<p class="mt-3 border-t border-[var(--store-hairline)] pt-2.5 text-[12px] leading-relaxed text-foreground/62">
 											{m.checkout_receipt_unconfirmed_hint({}, { locale })}
-										</p>
-									{:else if canShareReceiptFiles}
-										<div class="mt-3 border-t border-[var(--store-hairline)] pt-3">
-											<button
-												type="button"
-												onclick={() => void shareReceiptAndOrder()}
-												class="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--canvas)] px-4 text-[12.5px] font-semibold text-foreground transition-colors hover:bg-[var(--store-surface-hover)]"
-											>
-												<span>{m.checkout_receipt_share_cta({}, { locale })}</span>
-											</button>
-										</div>
-									{:else}
-										<p class="mt-3 border-t border-[var(--store-hairline)] pt-2.5 text-[12px] leading-relaxed text-foreground/62">
-											{m.checkout_receipt_share_unsupported_note({}, { locale })}
 										</p>
 									{/if}
 								</div>
@@ -1061,13 +1030,17 @@ function originStatusClasses(): string {
 										isDraggingReceipt = false;
 									}}
 									ondrop={handleReceiptDrop}
-									class={`flex w-full cursor-pointer flex-col items-center justify-center gap-2 border border-dashed px-4 py-6 text-center transition-colors ${
+									class={`desk-glass-panel flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border-dashed px-5 py-7 text-center transition-all duration-200 ${
 										isDraggingReceipt
-											? "border-foreground bg-[var(--store-surface-elevated)]"
-											: "border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)]/60 hover:border-foreground/50 hover:bg-[var(--store-surface-elevated)]"
+											? "border-foreground/55 scale-[1.005]"
+											: "hover:border-foreground/35"
 									}`}
 								>
-									<span class="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--store-surface-subtle)] px-4 text-[13px] font-semibold text-foreground">
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-6 bg-transparent text-foreground/65" aria-hidden="true">
+										<path d="M12 16V4m0 0-4 4m4-4 4 4" />
+										<path d="M4 16.5v1.75A1.75 1.75 0 0 0 5.75 20h12.5A1.75 1.75 0 0 0 20 18.25V16.5" />
+									</svg>
+									<span class="desk-glass-pill inline-flex h-9 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-foreground">
 										{m.checkout_receipt_select_cta({}, { locale })}
 									</span>
 									<span class="text-[12px] text-foreground/58">
@@ -1084,11 +1057,11 @@ function originStatusClasses(): string {
 							{/if}
 						</section>
 
-						<!-- C. Optional Activation Account & Note (Clean inline disclosure) -->
-						<section>
-							<Accordion type="single" class="border-y border-[var(--store-hairline)]">
+						<!-- D. Optional Activation Account & Note (Frosted disclosure) -->
+						<section class="desk-glass-panel rounded-2xl px-4">
+							<Accordion type="single">
 								<AccordionItem value="optional-note" class="border-b-0">
-									<AccordionTrigger class="py-4 text-[14px] font-semibold text-foreground hover:no-underline">
+									<AccordionTrigger class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline">
 										{m.checkout_optional_details_heading({}, { locale })}
 									</AccordionTrigger>
 									<AccordionContent class="grid grid-cols-1 gap-4 pb-5 sm:grid-cols-2">
@@ -1100,7 +1073,7 @@ function originStatusClasses(): string {
 												id="checkout-account-handle"
 												bind:value={accountHandle}
 												placeholder={m.checkout_account_placeholder({}, { locale })}
-												class="h-11 rounded-xl border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] text-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
+												class="h-11 rounded-xl border-[var(--store-hairline-strong)] bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
 											/>
 										</div>
 
@@ -1113,7 +1086,7 @@ function originStatusClasses(): string {
 												bind:value={customerNote}
 												rows={1}
 												placeholder={m.checkout_note_placeholder({}, { locale })}
-												class="min-h-11 rounded-xl border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] text-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
+												class="min-h-11 rounded-xl border-[var(--store-hairline-strong)] bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
 											/>
 										</div>
 									</AccordionContent>
@@ -1122,80 +1095,65 @@ function originStatusClasses(): string {
 						</section>
 					</div>
 
-					<!-- END WING (5 cols, sticky): Live Financial Summary Ledger & WhatsApp Dispatch Console -->
+					<!-- END WING (5 cols, sticky): Sculptural Frosted-Glass Summary Card & Action Console -->
 					<aside class="lg:sticky lg:top-[calc(var(--store-header-height)+1.5rem)] lg:col-span-5">
-						<div class="desk-ledger relative overflow-hidden border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)] p-6 sm:p-7">
-							<!-- Top Calibrated Horizon Rule -->
-							<span class="desk-ledger-beam pointer-events-none absolute inset-x-0 top-0 h-[2.5px]" aria-hidden="true"></span>
+						<div class="desk-glass-ledger relative overflow-hidden rounded-[1.75rem] p-6 sm:p-7">
+							<!-- Subtle Glass Specular Top Edge Sheen -->
+							<span class="desk-glass-sheen pointer-events-none absolute inset-x-0 top-0 h-28" aria-hidden="true"></span>
 
-							<div class="flex flex-wrap items-center justify-between gap-2">
-								<h2 class="text-[15px] font-semibold tracking-[-0.01em] text-foreground rtl:tracking-normal">
-									{m.checkout_summary_heading({}, { locale })}
-								</h2>
-								{#if orderReference}
-									<button
-										type="button"
-										onclick={() =>
-											void copyText(
-												"order-ref",
-												orderReference,
-												m.checkout_copied_toast(
-													{ label: m.checkout_order_ref_label({}, { locale }) },
-													{ locale },
-												),
-											)}
-										class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--store-hairline-strong)] bg-[var(--canvas)] px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wide text-foreground/80 transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground"
-										title={m.checkout_copy_action({}, { locale })}
-									>
-										<span>{m.checkout_order_ref_label({}, { locale })}:</span>
-										<span dir="ltr">{orderReference}</span>
-										{#if copiedKey === "order-ref"}
-											<Check class="size-3 text-[var(--store-verified)]" aria-hidden="true" />
+							<!-- Balanced Product + Plan Identity Strip (Pure Transparent Logo) -->
+							<div class="relative flex items-center gap-3.5 border-b border-[var(--store-hairline)] pb-4">
+								<div class="shrink-0 bg-transparent">
+									<AppLogo {app} {locale} size={42} framed={false} animated={false} decorative />
+								</div>
+								<div class="min-w-0 flex-1">
+									<div class="flex items-center justify-between gap-2">
+										<p class="truncate text-[15px] font-bold tracking-[-0.015em] text-foreground rtl:tracking-normal" dir="auto">
+											{localized(app.name)}
+										</p>
+										{#if showSeparateDuration}
+											<span class="desk-glass-pill shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground/70">
+												{formattedDuration}
+											</span>
 										{/if}
-									</button>
-								{/if}
+									</div>
+									<p class="mt-0.5 truncate text-[13px] font-medium text-foreground/72" dir="auto">
+										{localized(subscription.name)}
+									</p>
+								</div>
 							</div>
 
-							<!-- Structured Ledger Rows -->
-							<dl class="mt-4 divide-y divide-[var(--store-hairline)] text-[13.5px]">
-								<div class="flex items-center justify-between gap-4 py-3">
-									<dt class="text-foreground/60">{m.store_plan_label({}, { locale })}</dt>
-									<dd class="truncate text-end font-semibold text-foreground" dir="auto">
-										{localized(subscription.name)}
-									</dd>
-								</div>
-
-								{#if formattedDuration}
-									<div class="flex items-center justify-between gap-4 py-3">
-										<dt class="text-foreground/60">{m.checkout_duration({}, { locale })}</dt>
-										<dd class="font-medium text-foreground">{formattedDuration}</dd>
-									</div>
-								{/if}
-
+							<!-- Concise Summary Rows -->
+							<dl class="relative mt-1 divide-y divide-[var(--store-hairline)] text-[13.5px]">
 								{#if formattedWarranty}
-									<div class="flex items-center justify-between gap-4 py-3">
+									<div class="flex items-center justify-between gap-4 py-3.5">
 										<dt class="text-foreground/60">{m.checkout_warranty({}, { locale })}</dt>
 										<dd class="inline-flex items-center gap-1 font-medium text-[var(--store-verified)]">
-											<BadgeCheck class="size-3.5 shrink-0" aria-hidden="true" />
+											<BadgeCheck class="size-3.5 shrink-0 bg-transparent" aria-hidden="true" />
 											<span>{formattedWarranty}</span>
 										</dd>
 									</div>
 								{/if}
 
-								<div class="flex items-center justify-between gap-4 py-3">
+								<div class="flex items-center justify-between gap-4 py-3.5">
 									<dt class="text-foreground/60">{m.checkout_quantity({}, { locale })}</dt>
 									<dd class="store-nums flex items-center gap-2 font-semibold text-foreground">
-										<span>{calculation?.quantity ?? quantityState}</span>
+										<span>×{calculation?.quantity ?? quantityState}</span>
+										{#if calculation && calculation.quantity > 1}
+											<span class="text-[12px] font-normal text-foreground/58">
+												(<bdi>{formatMoney(calculation.unitPrice, calculation.currency)}</bdi>)
+											</span>
+										{/if}
 										{#if calculation && calculation.bonusUnits > 0}
 											<span class="desk-ink-text text-[12px]">
-												({m.store_bonus_units_applied({ count: calculation.bonusUnits }, { locale })})
+												+{calculation.bonusUnits}
 											</span>
 										{/if}
 									</dd>
 								</div>
 
 								{#if calculation && calculation.discountAmount > 0}
-									<div class="flex items-center justify-between gap-4 py-3">
+									<div class="flex items-center justify-between gap-4 py-3.5">
 										<dt class="text-foreground/60">{m.store_bulk_heading({}, { locale })}</dt>
 										<dd class="store-nums font-semibold text-[var(--store-verified)]">
 											<bdi>{formatStoreSavedBadge(
@@ -1207,64 +1165,51 @@ function originStatusClasses(): string {
 								{/if}
 
 								{#if selectedMethod}
-									<div class="flex items-center justify-between gap-4 py-3">
+									<div class="flex items-center justify-between gap-4 py-3.5">
 										<dt class="text-foreground/60">{m.checkout_step_transfer({}, { locale })}</dt>
 										<dd class="inline-flex items-center gap-2 font-semibold text-foreground">
-											<WalletMark methodId={selectedMethod.id} size={18} />
+											<WalletMark methodId={selectedMethod.id} size={18} class="bg-transparent" />
 											<span>{localized(selectedMethod.name)}</span>
 										</dd>
 									</div>
 								{/if}
 							</dl>
 
-							<!-- Monumental Animated Total + Currency -->
-							<div class="mt-4 flex items-end justify-between gap-4 border-t border-[var(--store-hairline-strong)] pt-4">
+							<!-- Monumental Final Total + Currency -->
+							<div class="relative mt-2 flex items-end justify-between gap-4 border-t border-[var(--store-hairline-strong)] pt-4">
 								<div>
-									<span class="block text-[12px] font-medium text-foreground/60">
+									<span class="block text-[13px] font-semibold text-foreground/78">
 										{m.checkout_price({}, { locale })}
 									</span>
 									{#if displayCurrency}
-										<span class="mt-0.5 inline-block font-mono text-[11.5px] font-semibold tracking-wide text-foreground/55 uppercase">
-											{m.checkout_currency_label({}, { locale })}: {displayCurrency}
+										<span class="mt-0.5 inline-block font-mono text-[11px] font-semibold tracking-wide text-foreground/52 uppercase">
+											{displayCurrency}
 										</span>
 									{/if}
 								</div>
 
 								<div class="relative overflow-hidden text-end">
 									{#if calculation}
-										{@const formattedTotal = formatMoney(calculation.total, calculation.currency)}
+										{@const totalParts = formatTotalParts(calculation.total, calculation.currency)}
 										{#key calculation.total}
 											<div
-												dir="ltr"
-												class="store-nums text-[1.9rem] font-bold leading-none tracking-[-0.03em] text-foreground sm:text-[2.1rem]"
+												class="flex items-baseline gap-1.5 font-bold leading-none text-foreground"
 												in:fly={{
 													y: reducedMotion ? 0 : qtyDirection * 8,
 													duration: reducedMotion ? 0 : 190,
 													easing: cubicOut,
 												}}
 											>
-												<bdi>{formattedTotal}</bdi>
+												<span dir="ltr" class="store-nums text-[2rem] tracking-[-0.03em] sm:text-[2.25rem]">
+													{totalParts.numberText}
+												</span>
+												{#if totalParts.unitText}
+													<span class="text-[0.95rem] font-semibold text-foreground/72">
+														{totalParts.unitText}
+													</span>
+												{/if}
 											</div>
 										{/key}
-										{#if hasOrderablePrice}
-											<button
-												type="button"
-												onclick={() =>
-													void copyText(
-														"ledger-amount",
-														formatCopyAmount(calculation.total),
-														m.checkout_amount_copied_toast({ amount: formattedTotal }, { locale }),
-													)}
-												class="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-[11.5px] font-semibold text-foreground/65 underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground"
-											>
-												{#if copiedKey === "ledger-amount"}
-													<Check class="size-3 text-[var(--store-verified)]" aria-hidden="true" />
-													<span>{m.checkout_copied_action({}, { locale })}</span>
-												{:else}
-													<span>{m.checkout_copy_amount_action({}, { locale })}</span>
-												{/if}
-											</button>
-										{/if}
 									{:else}
 										<div class="text-[15px] font-semibold text-foreground/72">
 											{m.store_price_pending({}, { locale })}
@@ -1273,57 +1218,71 @@ function originStatusClasses(): string {
 								</div>
 							</div>
 
-							<!-- WhatsApp Dispatch Console (Primary Order CTA + Secondary Support/Inquiry + Copy Details) -->
-							<div class="mt-6 space-y-2.5">
+							<!-- Dispatch Console: Primary Submit (Requires Receipt) + Independent Inquiry + Copy Details -->
+							<div class="relative mt-6 space-y-2.5">
 								{#if eligibility.canSubmitFinancialOrder && whatsappOrderUrl}
-									<Button
-										href={whatsappOrderUrl}
-										target="_blank"
-										rel="noopener noreferrer"
-										class="desk-wa-cta group h-12 w-full cursor-pointer rounded-full text-[14.5px] font-semibold shadow-none"
-									>
-										<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0" aria-hidden="true">
-											<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
-										</svg>
-										<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
-										<ArrowUpRight class="ms-1.5 size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
-									</Button>
+									{#if receiptFile}
+										{#if canShareReceiptFiles}
+											<Button
+												type="button"
+												onclick={() => void shareReceiptAndOrder()}
+												class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground"
+											>
+												<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
+													<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
+												</svg>
+												<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
+												<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
+											</Button>
 
-									{#if receiptFile && canShareReceiptFiles}
-										<Button
+											<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
+												{m.checkout_receipt_share_ready_note({}, { locale })}
+												{" "}
+												<a
+													href={whatsappOrderUrl}
+													target="_blank"
+													rel="noopener noreferrer"
+													class="font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
+												>
+													{m.checkout_whatsapp_direct_link({}, { locale })}
+												</a>
+											</p>
+										{:else}
+											<Button
+												href={whatsappOrderUrl}
+												target="_blank"
+												rel="noopener noreferrer"
+												class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground"
+											>
+												<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
+													<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
+												</svg>
+												<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
+												<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
+											</Button>
+
+											<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
+												{m.checkout_receipt_manual_attach_note({}, { locale })}
+											</p>
+										{/if}
+									{:else}
+										<button
 											type="button"
-											variant="outline"
-											onclick={() => void shareReceiptAndOrder()}
-											class="h-10.5 w-full cursor-pointer rounded-full border-[var(--store-hairline-strong)] bg-[var(--canvas)] text-[13px] font-semibold shadow-none hover:bg-[var(--store-surface-hover)]"
+											disabled
+											aria-disabled="true"
+											class="desk-glass-pill inline-flex h-12 w-full cursor-not-allowed items-center justify-center rounded-full px-5 text-[14px] font-semibold text-foreground/42 opacity-85"
 										>
-											<span>{m.checkout_receipt_share_cta({}, { locale })}</span>
-										</Button>
-									{/if}
+											<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
+										</button>
 
-									{#if whatsappInquiryUrl}
-										<Button
-											href={whatsappInquiryUrl}
-											target="_blank"
-											rel="noopener noreferrer"
-											variant="outline"
-											class="h-10.5 w-full cursor-pointer rounded-full border-[var(--store-hairline-strong)] bg-transparent text-[13px] font-medium text-foreground/85 shadow-none hover:bg-[var(--store-surface-hover)] hover:text-foreground"
-										>
-											<span>{m.checkout_whatsapp_support_cta({}, { locale })}</span>
-											{#if whatsappDisplayPhone}
-												<span dir="ltr" class="ms-1.5 font-mono text-[11.5px] opacity-65">{whatsappDisplayPhone}</span>
-											{/if}
-										</Button>
+										<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
+											{m.checkout_receipt_missing_hint({}, { locale })}
+										</p>
 									{/if}
-
-									<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
-										{receiptFile
-											? `${m.checkout_receipt_manual_attach_note({}, { locale })} ${m.checkout_not_payment_confirmation({}, { locale })}`
-											: m.checkout_receipt_reminder({}, { locale })}
-									</p>
 								{:else}
 									<!-- Honest Direct-Transfer Blocked Status (Distinct reasons: Stock vs Unconfirmed Price vs Incomplete Transfer Details) -->
-									<div class="flex items-start gap-2.5 border border-[var(--store-hairline-strong)] bg-[var(--canvas)] px-3.5 py-3 text-[12.5px] leading-[1.55] text-foreground/74">
-										<CircleAlert class="mt-0.5 size-4 shrink-0 text-[var(--store-signal)]" aria-hidden="true" />
+									<div class="flex items-start gap-2.5 rounded-xl border border-[var(--store-hairline-strong)] bg-transparent px-3.5 py-3 text-[12.5px] leading-[1.55] text-foreground/74 backdrop-blur-sm">
+										<CircleAlert class="mt-0.5 size-4 shrink-0 bg-transparent text-[var(--store-signal)]" aria-hidden="true" />
 										<div class="space-y-1">
 											<p class="font-semibold text-foreground">
 												{primaryBlockTitle ?? m.checkout_whatsapp_send_blocked_cta({}, { locale })}
@@ -1336,38 +1295,33 @@ function originStatusClasses(): string {
 										</div>
 									</div>
 
-									<!-- Primary Financial CTA stays explicitly disabled when blocked -->
-									<Button
+									<button
 										type="button"
 										disabled
 										aria-disabled="true"
-										class="h-11 w-full cursor-not-allowed rounded-full text-[13.5px] font-semibold opacity-55 shadow-none"
+										class="desk-glass-pill inline-flex h-11 w-full cursor-not-allowed items-center justify-center rounded-full px-5 text-[13.5px] font-semibold text-foreground/42 opacity-85"
 									>
 										<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
-									</Button>
-
-									<!-- Secondary Inquiry & Support Action on WhatsApp -->
-									{#if whatsappInquiryUrl}
-										<Button
-											href={whatsappInquiryUrl}
-											target="_blank"
-											rel="noopener noreferrer"
-											class="desk-wa-cta group h-12 w-full cursor-pointer rounded-full text-[14.5px] font-semibold shadow-none"
-										>
-											<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0" aria-hidden="true">
-												<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
-											</svg>
-											<span>{m.checkout_whatsapp_support_cta({}, { locale })}</span>
-											<ArrowUpRight class="ms-1.5 size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
-										</Button>
-									{/if}
-
-									<p class="pt-0.5 text-[12px] leading-[1.55] text-foreground/60">
-										{m.checkout_not_payment_confirmation({}, { locale })}
-									</p>
+									</button>
 								{/if}
 
-								<!-- Direct Copy Summary Utility -->
+								<!-- Independent Secondary Inquiry & Support CTA (No receipt required, transparent glass & icons) -->
+								{#if whatsappInquiryUrl}
+									<Button
+										href={whatsappInquiryUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+										variant="outline"
+										class={eligibility.canSubmitFinancialOrder
+											? "desk-glass-pill h-10.5 w-full cursor-pointer rounded-full bg-transparent text-[13px] font-medium text-foreground/88 shadow-none hover:text-foreground"
+											: "mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14.5px] font-semibold text-background shadow-none hover:bg-foreground"}
+									>
+										<span>{m.checkout_whatsapp_support_cta({}, { locale })}</span>
+										<ArrowUpRight class="ms-1.5 size-3.5 bg-transparent rtl:-scale-x-100" aria-hidden="true" />
+									</Button>
+								{/if}
+
+								<!-- Direct Copy Order Summary Utility -->
 								<button
 									type="button"
 									onclick={() =>
@@ -1376,13 +1330,13 @@ function originStatusClasses(): string {
 											whatsappMessage,
 											m.checkout_whatsapp_copied_toast({}, { locale }),
 										)}
-									class="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--store-hairline-strong)] bg-transparent px-4 text-[13px] font-medium text-foreground/80 transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+									class="desk-glass-pill inline-flex h-10.5 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-transparent px-4 text-[13px] font-medium text-foreground/82 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
 								>
 									{#if copiedKey === "wa-message"}
-										<Check class="size-3.75 text-[var(--store-verified)]" aria-hidden="true" />
+										<Check class="size-3.75 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
 										<span>{m.checkout_copied_action({}, { locale })}</span>
 									{:else}
-										<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-3.75" aria-hidden="true">
+										<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-3.75 bg-transparent" aria-hidden="true">
 											<rect x="5.25" y="5.25" width="8" height="8" rx="1.5" />
 											<path d="M10.75 5.25V3.75a1.5 1.5 0 0 0-1.5-1.5h-5.5a1.5 1.5 0 0 0-1.5 1.5v5.5a1.5 1.5 0 0 0 1.5 1.5h1.5" />
 										</svg>
@@ -1390,53 +1344,6 @@ function originStatusClasses(): string {
 									{/if}
 								</button>
 							</div>
-
-							<!-- Compact Message Preview & Readiness Disclosure -->
-							<div class="mt-5 border-t border-[var(--store-hairline)] pt-1">
-								<Accordion type="single" class="w-full">
-									<AccordionItem value="message-preview" class="border-b-0">
-										<AccordionTrigger class="py-3 text-[12.5px] font-semibold text-foreground/75 hover:text-foreground hover:no-underline">
-											{m.checkout_whatsapp_preview_heading({}, { locale })}
-										</AccordionTrigger>
-										<AccordionContent class="space-y-4 pb-2 text-[12.5px]">
-											<pre class="whitespace-pre-wrap border border-[var(--store-hairline)] bg-[var(--canvas)] p-3.5 font-sans text-[12.5px] leading-[1.65] text-foreground/85">{whatsappMessage}</pre>
-
-											{#if selectedMethod}
-												<div class="space-y-1.5">
-													<h3 class="font-semibold text-foreground">
-														{m.checkout_transfer_steps_heading({}, { locale })}
-													</h3>
-													<ol class="space-y-1.5 leading-relaxed text-foreground/68">
-														{#each selectedMethod.instructions[locale] as stepText, index}
-															<li class="flex items-start gap-2">
-																<span class="store-nums font-mono text-[11px] font-semibold text-foreground/50">
-																	{index + 1}.
-																</span>
-																<span>{stepText}</span>
-															</li>
-														{/each}
-													</ol>
-												</div>
-											{/if}
-										</AccordionContent>
-									</AccordionItem>
-								</Accordion>
-							</div>
-
-							<!-- Store Policies & Ordering Guide Links -->
-							<nav
-								aria-label={m.store_footer_policies({}, { locale })}
-								class="mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-[var(--store-hairline)] pt-3.5 text-[11.5px] font-medium text-foreground/60"
-							>
-								{#each policyLinks as link (link.slug)}
-									<a
-										href={link.href}
-										class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground/60"
-									>
-										{link.title}
-									</a>
-								{/each}
-							</nav>
 						</div>
 					</aside>
 				</div>
@@ -1469,21 +1376,97 @@ function originStatusClasses(): string {
 		color: var(--foreground);
 	}
 
-	.desk-ledger-beam {
-		background-color: var(--foreground);
+	/* Frosted-Glass Surfaces (Adaptive Light & Deep Dark Monochrome Depth) */
+	.desk-glass-panel {
+		background-color: color-mix(in oklch, var(--canvas) 72%, transparent);
+		border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
+		backdrop-filter: blur(18px) saturate(155%);
+		-webkit-backdrop-filter: blur(18px) saturate(155%);
+		box-shadow:
+			inset 0 1px 0 color-mix(in oklch, #ffffff 65%, transparent),
+			0 12px 30px -18px color-mix(in oklch, #000000 10%, transparent);
 	}
 
-	/* Wallet Selector Precision Motion (Pure Monochrome Framing around Real Jaib & Jawali Marks) */
+	:global(.dark) .desk-glass-panel {
+		background-color: color-mix(in oklch, #0c0c10 74%, transparent);
+		border-color: oklch(1 0 0 / 12%);
+		box-shadow:
+			inset 0 1px 0 oklch(1 0 0 / 10%),
+			0 16px 36px -18px oklch(0 0 0 / 55%);
+	}
+
+	.desk-glass-ledger {
+		background-color: color-mix(in oklch, var(--canvas) 68%, transparent);
+		border: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent);
+		backdrop-filter: blur(26px) saturate(175%);
+		-webkit-backdrop-filter: blur(26px) saturate(175%);
+		box-shadow:
+			inset 0 1px 0 color-mix(in oklch, #ffffff 80%, transparent),
+			0 24px 52px -20px color-mix(in oklch, #000000 14%, transparent);
+	}
+
+	:global(.dark) .desk-glass-ledger {
+		background-color: color-mix(in oklch, #0a0a0e 74%, transparent);
+		border-color: oklch(1 0 0 / 14%);
+		box-shadow:
+			inset 0 1px 0 oklch(1 0 0 / 13%),
+			0 28px 56px -18px oklch(0 0 0 / 68%);
+	}
+
+	.desk-glass-sheen {
+		background: radial-gradient(
+			ellipse 90% 60% at 50% 0%,
+			color-mix(in oklch, #ffffff 55%, transparent) 0%,
+			transparent 75%
+		);
+	}
+
+	:global(.dark) .desk-glass-sheen {
+		background: radial-gradient(
+			ellipse 90% 60% at 50% 0%,
+			oklch(1 0 0 / 8%) 0%,
+			transparent 75%
+		);
+	}
+
+	.desk-glass-pill {
+		background-color: color-mix(in oklch, var(--foreground) 4.5%, transparent);
+		border: 1px solid color-mix(in oklch, var(--foreground) 13%, transparent);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+		transition:
+			background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+			border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.desk-glass-pill:hover:not(:disabled) {
+		background-color: color-mix(in oklch, var(--foreground) 8%, transparent);
+		border-color: color-mix(in oklch, var(--foreground) 24%, transparent);
+	}
+
+	.desk-glass-chip {
+		background-color: color-mix(in oklch, var(--canvas) 55%, transparent);
+		border-color: color-mix(in oklch, var(--foreground) 12%, transparent);
+		backdrop-filter: blur(10px);
+		-webkit-backdrop-filter: blur(10px);
+	}
+
+	.desk-glass-chip:hover {
+		background-color: color-mix(in oklch, var(--foreground) 5%, transparent);
+		border-color: color-mix(in oklch, var(--foreground) 22%, transparent);
+	}
+
+	/* Wallet Selector Precision Motion (Transparent Glass Framing around Real Jaib & Jawali Marks) */
 	.desk-wallet-tile {
 		background-color: transparent;
 	}
 
 	.desk-wallet-tile:hover {
-		background-color: color-mix(in oklch, var(--foreground) 2.5%, transparent);
+		background-color: color-mix(in oklch, var(--foreground) 3%, transparent);
 	}
 
 	.desk-wallet-tile[data-selected="true"] {
-		background-color: color-mix(in oklch, var(--foreground) 4%, transparent);
+		background-color: color-mix(in oklch, var(--foreground) 5%, transparent);
 	}
 
 	.desk-wallet-beam {
@@ -1519,7 +1502,8 @@ function originStatusClasses(): string {
 	@media (prefers-reduced-motion: reduce) {
 		.desk-wallet-tile,
 		.desk-wallet-beam,
-		.desk-wallet-logo {
+		.desk-wallet-logo,
+		.desk-glass-pill {
 			transition: none !important;
 			transform: none !important;
 		}

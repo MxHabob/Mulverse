@@ -72,11 +72,7 @@ export function getStorePolicyDocument(
           },
           {
             title: "التخزين المحلي في المتصفح",
-            body: "يستخدم المتجر تخزين المتصفح المحلي فقط لحفظ تفضيلات الواجهة الأساسية:",
-            points: [
-              "اختيار اللغة (العربية أو الإنجليزية) والمظهر (الفاتح أو الداكن).",
-              "مرجع الطلب المؤقت للجلسة (MV-XXXXXX) في sessionStorage لتوحيد المرجع أثناء تجهيز طلبك.",
-            ],
+            body: "يستخدم المتجر تخزين المتصفح المحلي فقط لحفظ تفضيلات الواجهة الأساسية (اختيار اللغة العربية أو الإنجليزية والمظهر الفاتح أو الداكن).",
           },
           {
             title: "قنوات التواصل الخارجية",
@@ -134,8 +130,8 @@ export function getStorePolicyDocument(
             title: "آلية طلب المراجعة أو الاستبدال",
             body: "عند وجود خلل في تفعيل أو استمرار خدمة ضمن نطاق ضمان مؤكد، يرجى التواصل مع مكتب الطلبات عبر واتساب (+967773871345) مع تزويدنا بالبيانات التالية:",
             points: [
-              "مرجع الطلب (MV-XXXXXX) وصورة سند التحويل المعتمدة.",
-              "اسم المنتج والباقة وحساب التفعيل المعني.",
+              "تفاصيل الطلب (المنتج والباقة والكمية) وصورة سند التحويل المعتمدة.",
+              "حساب التفعيل المعني.",
               "وصف مختصر للمشكلة أو لقطة شاشة توضح الحالة للمراجعة.",
             ],
           },
@@ -167,8 +163,8 @@ export function getStorePolicyDocument(
           body: "بعد إتمام التحويل للطلبات المؤكدة، يمكنك اختيار صورة سند التحويل في صفحة الطلب لمعاينتها محليًا والتأكد من وضوح البيانات قبل الإرسال.",
         },
         {
-          title: "4. الإرسال عبر واتساب وإرفاق السند يدويًا",
-          body: "اضغط «إرسال الطلب عبر واتساب» (أو «مشاركة السند وتفاصيل الطلب» على الأجهزة الداعمة لـ Web Share)، ثم أرفق صورة السند يدويًا داخل المحادثة مع مرجع الطلب. يبدأ التنفيذ فقط بعد مراجعة الفريق وتأكيد الاستلام.",
+          title: "4. الإرسال عبر واتساب وإرفاق السند",
+          body: "أرفق صورة سند التحويل في صفحة الطلب لتفعيل زر «إرسال الطلب والسند عبر واتساب» (عبر المشاركة المباشرة عند الدعم أو بالإرفاق اليدوي داخل المحادثة). يبدأ التنفيذ فقط بعد مراجعة الفريق وتأكيد الاستلام.",
         },
       ],
     };
@@ -192,11 +188,7 @@ export function getStorePolicyDocument(
         },
         {
           title: "Browser Local Storage",
-          body: "Browser storage is used strictly for essential interface preferences:",
-          points: [
-            "Language preference (Arabic or English) and appearance theme (light or dark).",
-            "A temporary session order reference (MV-XXXXXX) in sessionStorage while preparing your request.",
-          ],
+          body: "Browser storage is used strictly for essential interface preferences (language preference in Arabic or English and light/dark appearance theme).",
         },
         {
           title: "External Messaging Channel",
@@ -254,8 +246,8 @@ export function getStorePolicyDocument(
           title: "Requesting a Review",
           body: "If an issue occurs within an eligible confirmed warranty period, contact Mulverse Order Desk on WhatsApp (+967773871345) with:",
           points: [
-            "Your order reference (MV-XXXXXX) and verified transfer receipt.",
-            "The product, plan, and target activation account.",
+            "Your order details (product, plan, quantity) and verified transfer receipt.",
+            "The target activation account.",
             "A brief description or screenshot of the issue for team review.",
           ],
         },
@@ -287,8 +279,8 @@ export function getStorePolicyDocument(
         body: "For confirmed orders, complete the transfer in your wallet app, then select your receipt image in Order Desk to preview and check clarity locally.",
       },
       {
-        title: "4. Send via WhatsApp & Attach Receipt Manually",
-        body: "Use Send Order on WhatsApp (or Web Share on supported devices) and attach the receipt image manually in chat with your order reference. Fulfillment begins only after team verification.",
+        title: "4. Send via WhatsApp & Attach Receipt",
+        body: "Attach your receipt image in Order Desk to enable Send order & receipt via WhatsApp (shared together via Web Share where supported, or attached manually in chat). Fulfillment begins only after team verification.",
       },
     ],
   };

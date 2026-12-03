@@ -46,30 +46,8 @@ export type OrderEligibility = {
   blockReasons: readonly OrderBlockReason[];
 };
 
-const ORDER_REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|gif|heic|heif|avif)$/i;
-
-export function generateOrderReference(): string {
-  const length = 6;
-  let code = "";
-  if (
-    typeof globalThis.crypto !== "undefined" &&
-    typeof globalThis.crypto.getRandomValues === "function"
-  ) {
-    const bytes = new Uint8Array(length);
-    globalThis.crypto.getRandomValues(bytes);
-    for (const byte of bytes) {
-      code += ORDER_REF_ALPHABET[byte % ORDER_REF_ALPHABET.length];
-    }
-  } else {
-    for (let index = 0; index < length; index += 1) {
-      const randomIndex = Math.floor(Math.random() * ORDER_REF_ALPHABET.length);
-      code += ORDER_REF_ALPHABET[randomIndex];
-    }
-  }
-  return `MV-${code}`;
-}
 
 export function validateReceiptImageFile(file: {
   type: string;
@@ -183,7 +161,6 @@ export function buildWhatsappOrderUrl(
 }
 
 export function formatTransferDetailsText(params: {
-  orderReference?: string;
   method: LocalTransferMethod | undefined;
   calculation?: OfferCalculation;
   isOfferConfirmed: boolean;
@@ -191,7 +168,6 @@ export function formatTransferDetailsText(params: {
   locale: StoreLocale;
 }): string | null {
   const {
-    orderReference,
     method,
     calculation,
     isOfferConfirmed,
@@ -213,26 +189,21 @@ export function formatTransferDetailsText(params: {
       : m.store_price_pending({}, { locale });
 
   if (locale === "ar") {
-    const lines = [
-      orderReference?.trim() ? `مرجع الطلب: ${orderReference.trim()}` : null,
+    return [
       `المحفظة: ${methodName}`,
       `رقم المحفظة: ${walletNumber}`,
       `المبلغ: ${amountLine}`,
-    ].filter((line): line is string => Boolean(line));
-    return lines.join("\n");
+    ].join("\n");
   }
 
-  const lines = [
-    orderReference?.trim() ? `Order ref: ${orderReference.trim()}` : null,
+  return [
     `Wallet: ${methodName}`,
     `Wallet number: ${walletNumber}`,
     `Amount: ${amountLine}`,
-  ].filter((line): line is string => Boolean(line));
-  return lines.join("\n");
+  ].join("\n");
 }
 
 export function formatOrderSummaryMessage(params: {
-  orderReference?: string;
   app: App;
   offer: Subscription;
   calculation?: OfferCalculation;
@@ -246,7 +217,6 @@ export function formatOrderSummaryMessage(params: {
   config: StoreOrderConfig;
 }): string {
   const {
-    orderReference,
     app,
     offer,
     calculation,
@@ -316,9 +286,6 @@ export function formatOrderSummaryMessage(params: {
         : `استفسار طلب — ${brandName}`,
       `────────────────────`,
     ];
-    if (orderReference?.trim()) {
-      lines.push(`• مرجع الطلب: ${orderReference.trim()}`);
-    }
     lines.push(`• المنتج: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
     if (durationText) lines.push(`• المدة: ${durationText}`);
@@ -327,22 +294,20 @@ export function formatOrderSummaryMessage(params: {
     if (calculation && calculation.bonusUnits > 0) {
       lines.push(`• وحدات إضافية مجانية: +${calculation.bonusUnits}`);
     }
-    if (unitPriceText) lines.push(`• سعر الوحدة: ${unitPriceText}`);
+    if (unitPriceText && resolvedQuantity > 1) {
+      lines.push(`• سعر الوحدة: ${unitPriceText}`);
+    }
     if (discountText) lines.push(`• خصم الكميات: -${discountText}`);
     if (totalText && currencyCode) {
       lines.push(`• الإجمالي: ${totalText} (${currencyCode})`);
-      lines.push(`• العملة: ${currencyCode}`);
     } else {
       lines.push(`• الإجمالي: قيد التأكيد`);
-      lines.push(
-        `• العملة: ${currencyCode ?? "قيد التأكيد"}`,
-      );
     }
     if (methodName) {
       lines.push(
         walletNumber && isTransferOrder
-          ? `• المحفظة المختارة: ${methodName} (${walletNumber})`
-          : `• المحفظة المختارة: ${methodName}`,
+          ? `• المحفظة: ${methodName} (${walletNumber})`
+          : `• المحفظة: ${methodName}`,
       );
     }
     if (accountHandle.trim()) {
@@ -355,8 +320,8 @@ export function formatOrderSummaryMessage(params: {
     if (isTransferOrder) {
       lines.push(
         hasReceiptImage
-          ? "تم تجهيز صورة سند التحويل محليًا وسأرفقها في هذه المحادثة — فتح واتساب لا يُعد تأكيدًا للدفع حتى مراجعة الفريق."
-          : "سأرفق صورة سند التحويل يدويًا في هذه المحادثة — فتح واتساب لا يُعد تأكيدًا للدفع حتى مراجعة الفريق.",
+          ? "تم اختيار صورة سند التحويل للمراجعة — الإرسال عبر واتساب لا يُعد تأكيدًا للدفع حتى التحقق اليدوي من الفريق."
+          : "يُرجى إرفاق صورة سند التحويل في هذه المحادثة — فتح واتساب لا يُعد تأكيدًا للدفع حتى مراجعة الفريق.",
       );
     } else if (!isInStock) {
       lines.push(
@@ -374,9 +339,6 @@ export function formatOrderSummaryMessage(params: {
     isTransferOrder ? `New Order — ${brandName}` : `Order Inquiry — ${brandName}`,
     `────────────────────`,
   ];
-  if (orderReference?.trim()) {
-    lines.push(`• Order ref: ${orderReference.trim()}`);
-  }
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
@@ -385,20 +347,20 @@ export function formatOrderSummaryMessage(params: {
   if (calculation && calculation.bonusUnits > 0) {
     lines.push(`• Bonus units: +${calculation.bonusUnits}`);
   }
-  if (unitPriceText) lines.push(`• Unit price: ${unitPriceText}`);
+  if (unitPriceText && resolvedQuantity > 1) {
+    lines.push(`• Unit price: ${unitPriceText}`);
+  }
   if (discountText) lines.push(`• Bulk savings: -${discountText}`);
   if (totalText && currencyCode) {
     lines.push(`• Total: ${totalText} (${currencyCode})`);
-    lines.push(`• Currency: ${currencyCode}`);
   } else {
     lines.push(`• Total: Pending confirmation`);
-    lines.push(`• Currency: ${currencyCode ?? "Pending confirmation"}`);
   }
   if (methodName) {
     lines.push(
       walletNumber && isTransferOrder
-        ? `• Selected wallet: ${methodName} (${walletNumber})`
-        : `• Selected wallet: ${methodName}`,
+        ? `• Wallet: ${methodName} (${walletNumber})`
+        : `• Wallet: ${methodName}`,
     );
   }
   if (accountHandle.trim()) {
@@ -411,8 +373,8 @@ export function formatOrderSummaryMessage(params: {
   if (isTransferOrder) {
     lines.push(
       hasReceiptImage
-        ? "Transfer receipt image is ready locally and will be attached in this chat — opening WhatsApp does not confirm payment until verified by our team."
-        : "I will attach the transfer receipt manually in this chat — opening WhatsApp does not confirm payment until verified by our team.",
+        ? "Receipt image selected for verification — sending on WhatsApp does not confirm payment until reviewed by our team."
+        : "Please attach the transfer receipt image in this chat — opening WhatsApp does not confirm payment until verified by our team.",
     );
   } else if (!isInStock) {
     lines.push(
@@ -427,7 +389,6 @@ export function formatOrderSummaryMessage(params: {
 }
 
 export function formatOrderInquiryMessage(params: {
-  orderReference?: string;
   app: App;
   offer: Subscription;
   quantity?: number;
@@ -438,7 +399,6 @@ export function formatOrderInquiryMessage(params: {
   config: StoreOrderConfig;
 }): string {
   const {
-    orderReference,
     app,
     offer,
     quantity = 1,
@@ -460,9 +420,6 @@ export function formatOrderInquiryMessage(params: {
       `استفسار ومساعدة — ${brandName}`,
       `────────────────────`,
     ];
-    if (orderReference?.trim()) {
-      lines.push(`• مرجع الطلب: ${orderReference.trim()}`);
-    }
     lines.push(`• المنتج: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
     if (durationText) lines.push(`• المدة: ${durationText}`);
@@ -485,9 +442,6 @@ export function formatOrderInquiryMessage(params: {
     `Inquiry & Support — ${brandName}`,
     `────────────────────`,
   ];
-  if (orderReference?.trim()) {
-    lines.push(`• Order ref: ${orderReference.trim()}`);
-  }
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
