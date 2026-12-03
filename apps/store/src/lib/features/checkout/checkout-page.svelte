@@ -773,12 +773,45 @@ function originStatusClasses(): string {
 									>
 										{#if selectedMethodConfigured}
 											{@const walletNumber = getWalletNumber(selectedMethod)}
+											{@const extraFields = (selectedMethod.fields ?? []).filter(
+												(field) => field.id !== "wallet-number" && Boolean(field.value?.trim()),
+											)}
 											<div class="border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)]">
 												<div class="grid grid-cols-1 divide-y divide-[var(--store-hairline)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
-													{#each selectedMethod.fields as field (field.id)}
-														{@const hasValue = Boolean(field.value?.trim())}
+													{#if walletNumber}
+														{@const copyId = `${selectedMethod.id}-wallet-number`}
+														<div class="flex items-center justify-between gap-2.5 px-4 py-3.5">
+															<div class="min-w-0">
+																<span class="block text-[11.5px] font-medium text-foreground/55">
+																	{localized(selectedMethod.accountLabel)}
+																</span>
+																<p class="store-nums mt-0.5 truncate text-[14px] font-bold text-foreground" dir="ltr">
+																	{walletNumber}
+																</p>
+															</div>
+															<button
+																type="button"
+																onclick={() =>
+																	void copyText(
+																		copyId,
+																		walletNumber,
+																		m.checkout_copied_toast({ label: localized(selectedMethod.accountLabel) }, { locale }),
+																	)}
+																class="inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--store-surface-subtle)] px-2.5 text-[11.5px] font-semibold text-foreground transition-colors hover:bg-[var(--store-surface-hover)]"
+															>
+																{#if copiedKey === copyId}
+																	<Check class="size-3 text-[var(--store-verified)]" aria-hidden="true" />
+																	<span>{m.checkout_copied_action({}, { locale })}</span>
+																{:else}
+																	<span>{m.checkout_copy_action({}, { locale })}</span>
+																{/if}
+															</button>
+														</div>
+													{/if}
+
+													{#each extraFields as field (field.id)}
 														{@const copyId = `${selectedMethod.id}-${field.id}`}
-														{#if hasValue && field.value}
+														{#if field.value}
 															<div class="flex items-center justify-between gap-2.5 px-4 py-3.5">
 																<div class="min-w-0">
 																	<span class="block text-[11.5px] font-medium text-foreground/55">

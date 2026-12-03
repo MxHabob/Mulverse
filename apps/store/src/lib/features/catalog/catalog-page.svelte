@@ -317,6 +317,7 @@
   <StoreHeader />
 
   <main id="main-content" class="flex-1">
+    <h1 class="sr-only">{m.catalog_title({}, { locale })}</h1>
     <!-- Open Architectural Atlas Command Deck -->
     <IndexCommand
       bind:query

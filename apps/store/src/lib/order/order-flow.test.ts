@@ -25,7 +25,7 @@ import {
 } from "./order-flow.js";
 
 describe("default store order configuration", () => {
-  it("configures official WhatsApp, Jaib (773871345), and Jawali (773871345) without assuming beneficiary or settlement currency", () => {
+  it("configures official WhatsApp, Jaib (773871345), and Jawali (773871345) requiring only the account number", () => {
     assert.equal(defaultStoreOrderConfig.whatsapp.phoneE164, "967773871345");
     assert.equal(
       normalizeWhatsappPhone(defaultStoreOrderConfig.whatsapp.phoneE164),
@@ -44,10 +44,8 @@ describe("default store order configuration", () => {
     for (const method of defaultStoreOrderConfig.paymentMethods) {
       assert.equal(isPaymentMethodConfigured(method), true);
       assert.equal(getWalletNumber(method), "773871345");
-      const accountName = method.fields.find((f) => f.id === "account-name");
-      const currency = method.fields.find((f) => f.id === "accepted-currency");
-      assert.equal(accountName?.value, null);
-      assert.equal(currency?.value, null);
+      assert.equal(method.accountNumber, "773871345");
+      assert.equal(method.fields, undefined);
     }
   });
 });
@@ -134,7 +132,8 @@ describe("order eligibility gatekeeping & distinct failure states", () => {
       whatsapp: defaultStoreOrderConfig.whatsapp,
       paymentMethods: defaultStoreOrderConfig.paymentMethods.map((method) => ({
         ...method,
-        fields: method.fields.map((f) => ({ ...f, value: null })),
+        accountNumber: null,
+        fields: undefined,
       })),
     };
     const blockedByWallet = evaluateOrderEligibility({

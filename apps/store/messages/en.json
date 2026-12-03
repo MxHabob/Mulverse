@@ -250,7 +250,7 @@
   "checkout_block_offer_unavailable": "This product or plan is currently unavailable for direct ordering.",
   "checkout_block_offer_unconfirmed": "This listing uses reference or unconfirmed pricing — inquire on WhatsApp to confirm final pricing before any transfer.",
   "checkout_block_whatsapp_unconfigured": "The store's WhatsApp order number is incomplete in central settings.",
-  "checkout_block_payment_unconfigured": "Transfer details for the selected wallet are incomplete in central settings.",
+  "checkout_block_payment_unconfigured": "The account number for the selected wallet is not configured in central settings.",
   "checkout_duration": "Duration",
   "checkout_price": "Estimated total",
   "checkout_warranty": "Warranty",

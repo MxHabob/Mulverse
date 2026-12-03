@@ -250,7 +250,7 @@
   "checkout_block_offer_unavailable": "الباقة أو التطبيق غير متاح للطلب المباشر حاليًا.",
   "checkout_block_offer_unconfirmed": "هذا العرض معروض بسعر مرجعي أو قيد التأكيد ولم يُعتمد تجاريًا بعد — استفسر عبر واتساب لتأكيد السعر النهائي قبل التحويل.",
   "checkout_block_whatsapp_unconfigured": "رقم واتساب الطلبات والدعم غير مكتمل في الإعدادات المركزية.",
-  "checkout_block_payment_unconfigured": "بيانات التحويل للمحفظة المختارة غير مكتملة في الإعدادات المركزية.",
+  "checkout_block_payment_unconfigured": "رقم حساب المحفظة المختارة غير مضبوط في الإعدادات المركزية.",
   "checkout_duration": "المدة",
   "checkout_price": "الإجمالي التقديري",
   "checkout_warranty": "الضمان",

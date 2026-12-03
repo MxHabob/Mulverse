@@ -3,7 +3,6 @@ import type { Text } from "@mulverse/catalog";
 export type TransferField = {
   id: string;
   label: Text;
-  /** Keep `null` until the verified commercial account details are approved. */
   value: string | null;
   copyable?: boolean;
   dir?: "ltr" | "rtl" | "auto";
@@ -16,8 +15,11 @@ export type LocalTransferMethod = {
   shortDescription: Text;
   accent: string;
   enabled: boolean;
-  /** Manual fields shown to the customer (account name, wallet number, currency). */
-  fields: readonly TransferField[];
+  /** Approved wallet/account number; sufficient on its own for transfer readiness. */
+  accountNumber: string | null;
+  accountLabel: Text;
+  /** Optional extra display fields; never required for transfer readiness. */
+  fields?: readonly TransferField[];
   instructions: {
     ar: readonly string[];
     en: readonly string[];
@@ -33,10 +35,11 @@ export type StoreOrderConfig = {
   paymentMethods: readonly LocalTransferMethod[];
 };
 
+const SHARED_WALLET_ACCOUNT = "773871345";
+
 /**
- * Central extensible local-transfer & WhatsApp configuration for Mulverse Order Desk.
- * Only verified official wallet numbers and the WhatsApp order desk are populated;
- * beneficiary name and transfer currency remain `null` until explicitly approved.
+ * Central local-transfer & WhatsApp configuration for Mulverse Order Desk.
+ * Each enabled wallet requires only its approved account number (`accountNumber`).
  */
 export const defaultStoreOrderConfig: StoreOrderConfig = {
   whatsapp: {
@@ -60,29 +63,11 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
       },
       accent: "#E4122C",
       enabled: true,
-      fields: [
-        {
-          id: "account-name",
-          label: { ar: "اسم المستفيد", en: "Beneficiary name" },
-          value: null,
-          copyable: true,
-          dir: "auto",
-        },
-        {
-          id: "wallet-number",
-          label: { ar: "رقم محفظة جيب", en: "Jaib wallet number" },
-          value: "773871345",
-          copyable: true,
-          dir: "ltr",
-        },
-        {
-          id: "accepted-currency",
-          label: { ar: "العملة المعتمدة للتحويل", en: "Settlement currency" },
-          value: null,
-          copyable: false,
-          dir: "auto",
-        },
-      ],
+      accountNumber: SHARED_WALLET_ACCOUNT,
+      accountLabel: {
+        ar: "رقم محفظة جيب",
+        en: "Jaib wallet number",
+      },
       instructions: {
         ar: [
           "انسخ رقم محفظة جيب (773871345) وحوّل الإجمالي المعتمد للطلب.",
@@ -109,29 +94,11 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
       },
       accent: "#F39000",
       enabled: true,
-      fields: [
-        {
-          id: "account-name",
-          label: { ar: "اسم المستفيد", en: "Beneficiary name" },
-          value: null,
-          copyable: true,
-          dir: "auto",
-        },
-        {
-          id: "wallet-number",
-          label: { ar: "رقم محفظة جوالي", en: "Jawali wallet number" },
-          value: "773871345",
-          copyable: true,
-          dir: "ltr",
-        },
-        {
-          id: "accepted-currency",
-          label: { ar: "العملة المعتمدة للتحويل", en: "Settlement currency" },
-          value: null,
-          copyable: false,
-          dir: "auto",
-        },
-      ],
+      accountNumber: SHARED_WALLET_ACCOUNT,
+      accountLabel: {
+        ar: "رقم محفظة جوالي",
+        en: "Jawali wallet number",
+      },
       instructions: {
         ar: [
           "انسخ رقم محفظة جوالي (773871345) وحوّل قيمة الطلب المعتمدة.",
@@ -167,9 +134,13 @@ export function getWalletNumber(
   method: LocalTransferMethod | undefined,
 ): string | null {
   if (!method || !method.enabled) return null;
-  const walletField = method.fields.find((field) => field.id === "wallet-number");
-  const value = walletField?.value?.trim();
-  return value ? value : null;
+  const direct = method.accountNumber?.trim();
+  if (direct) return direct;
+  const legacyField = method.fields?.find(
+    (field) => field.id === "wallet-number",
+  );
+  const legacyValue = legacyField?.value?.trim();
+  return legacyValue ? legacyValue : null;
 }
 
 export function isPaymentMethodConfigured(
