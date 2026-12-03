@@ -25,7 +25,6 @@ let { onBrandClick }: Props = $props();
 let locale = $state<StoreLocale>(getStoreLocale());
 let emphasized = $state(false);
 let touchExpanded = $state(false);
-let isScrolled = $state(false);
 let brandFace = $state<HTMLSpanElement | null>(null);
 let touchTimer = 0;
 
@@ -126,12 +125,6 @@ onMount(() => {
     }
   };
 
-  const syncScrolled = (): void => {
-    isScrolled = window.scrollY > 18;
-  };
-  syncScrolled();
-
-  window.addEventListener("scroll", syncScrolled, { passive: true });
   window.addEventListener("pointermove", trackBrandPointer, {
     capture: true,
     passive: true,
@@ -142,7 +135,6 @@ onMount(() => {
   window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
 
   return () => {
-    window.removeEventListener("scroll", syncScrolled);
     window.removeEventListener("pointermove", trackBrandPointer, true);
     window.removeEventListener("resize", measureFace);
     document.documentElement.removeEventListener(
@@ -178,14 +170,9 @@ onMount(() => {
 	</span>
 {/snippet}
 
-<!-- Mulverse Platform Header (pure floating at top, calm translucent curtain on scroll to prevent text overlap) -->
+<!-- Mulverse Platform Header (Pure transparent floating navigation — zero background bar, border, or blur) -->
 <header
-	data-scrolled={isScrolled ? "true" : "false"}
-	class={`fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] px-[5em] text-end text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase transition-[background-color,border-color,padding,backdrop-filter] duration-250 min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:px-[2em] max-[768px]:gap-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)] ${
-		isScrolled
-			? "pointer-events-auto border-b border-[var(--store-hairline)] bg-[color-mix(in_oklch,var(--canvas)_84%,transparent)] py-[1.15em] backdrop-blur-md min-[769px]:max-[1024px]:py-[1.05em] max-[768px]:py-[1em]"
-			: "pointer-events-none border-b border-transparent bg-transparent pt-[2.2em] pb-[2em] min-[769px]:max-[1024px]:py-[1.6em] max-[768px]:py-[1.5em]"
-	}`}
+	class="pointer-events-none fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] bg-transparent px-[5em] pb-[2em] pt-[2.2em] text-end text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[1.6em] max-[768px]:gap-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:py-[1.5em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)]"
 >
 
 	<!-- Original Interactive Mulverse Mascot Lockup -->
