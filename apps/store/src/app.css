@@ -225,9 +225,11 @@ body {
 
 [data-tab-hidden="true"] .mascot-eye-idle,
 [data-tab-hidden="true"] .store-caret,
+[data-tab-hidden="true"] .atlas-serif-caret,
 [data-tab-hidden="true"] .store-orbit-track,
 [data-modal-open="true"] .mascot-eye-idle,
 [data-modal-open="true"] .store-caret,
+[data-modal-open="true"] .atlas-serif-caret,
 [data-modal-open="true"] .store-orbit-track {
   animation-play-state: paused !important;
 }
