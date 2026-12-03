@@ -1,5 +1,5 @@
 <script lang="ts" module>
-import { getLogo } from "@mulverse/catalog";
+import { getLogo, getText } from "@mulverse/catalog";
 import type { App } from "@mulverse/catalog";
 import type { StoreLocale } from "#lib/i18n.js";
 import { getInternalLogoCss } from "./logo-animations.js";
@@ -382,14 +382,17 @@ let {
 }: Props = $props();
 
 const isDark = $derived(getStoreIsDark());
-const logo = $derived.by(() => {
-  const value = getLogo(app.slug, locale);
-  if (!value) throw new Error(`Missing logo for app "${app.slug}".`);
-  return value;
+const svgMarkup = $derived.by(() => {
+  const inlineSvg = app.assets?.logoSvg;
+  if (inlineSvg) return inlineSvg;
+  const fallback = getLogo(app.slug, locale);
+  if (!fallback) throw new Error(`Missing logo for app "${app.slug}".`);
+  return fallback.svg;
 });
+const logoAlt = $derived(decorative ? "" : getText(app.name, locale));
 const usesWhitePlate = $derived(bakedWhitePlateSlugs.has(app.slug));
 const opticalScale = $derived.by(() => {
-  const base = getOpticalScale(app.slug, logo.svg);
+  const base = getOpticalScale(app.slug, svgMarkup);
   if (framed || usesWhitePlate) return base;
   return Math.min(100, base + 18);
 });
@@ -420,7 +423,7 @@ $effect(() => {
 const shouldAnimate = $derived(wantsAnimation && isInView && isTabVisible);
 const logoDataUri = $derived(
   getPreparedLogoUri(
-    logo.svg,
+    svgMarkup,
     app.slug,
     app.brand.foreground,
     isDark,
@@ -445,7 +448,7 @@ const logoDataUri = $derived(
 >
 	<img
 		src={logoDataUri}
-		alt={decorative ? "" : logo.alt}
+		alt={logoAlt}
 		style={`width:${opticalScale}%;height:${opticalScale}%`}
 		class={`object-contain select-none ${className}`}
 		width={size}

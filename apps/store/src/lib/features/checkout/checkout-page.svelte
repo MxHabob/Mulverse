@@ -110,6 +110,7 @@ const urlMethodId = $derived.by(() => {
 
 const apps = $derived((page.data.apps as readonly App[] | undefined) ?? []);
 const isPreviewMode = $derived(Boolean(page.data.isPreviewMode));
+const allowSampleOrders = $derived(Boolean(page.data.allowSampleOrders));
 const app = $derived(appSlug ? findStoreApp(apps, appSlug) : undefined);
 const orderedOffers = $derived(
   (app?.subscriptions ?? []).toSorted((left, right) => left.order - right.order),
@@ -138,10 +139,17 @@ const quantityState = $derived.by(() => {
   return subscription ? clampOrderQuantity(subscription, desired) : desired;
 });
 
-afterNavigate(() => {
+let lastNavigatedAppSlug: string | null = null;
+
+afterNavigate(({ to }) => {
   selectedOfferOverride = null;
   quantityOverride = null;
   methodOverride = null;
+  const nextSlug = to?.url.searchParams.get("app") ?? null;
+  if (lastNavigatedAppSlug !== null && nextSlug !== lastNavigatedAppSlug) {
+    removeReceiptFile();
+  }
+  lastNavigatedAppSlug = nextSlug;
 });
 
 const minQty = $derived(subscription ? getMinOrderQuantity(subscription) : 1);
@@ -165,14 +173,14 @@ const eligibility = $derived(
     offer: subscription,
     method: selectedMethod,
     config,
-    allowSampleOrders: isPreviewMode,
+    allowSampleOrders,
   }),
 );
 const hasOrderablePrice = $derived(
   Boolean(
     calculation &&
       (eligibility.isOfferConfirmed ||
-        (isPreviewMode && eligibility.offerOrigin === "sample")),
+        (allowSampleOrders && eligibility.offerOrigin === "sample")),
   ),
 );
 const primaryBlockReasonKey = $derived(eligibility.blockReasons[0]);
@@ -202,7 +210,7 @@ const transferDetailsText = $derived(
     method: selectedMethod,
     calculation,
     isOfferConfirmed: eligibility.isOfferConfirmed,
-    allowSampleOrders: isPreviewMode,
+    allowSampleOrders,
     locale,
   }),
 );
@@ -217,7 +225,7 @@ const whatsappMessage = $derived(
         accountHandle,
         note: customerNote,
         hasReceiptImage: Boolean(receiptFile),
-        allowSampleOrders: isPreviewMode,
+        allowSampleOrders,
         locale,
         config,
       })
@@ -354,6 +362,16 @@ function removeReceiptFile(): void {
   }
 }
 
+function handleReceiptImageError(): void {
+  revokeReceiptPreview();
+  receiptFile = null;
+  receiptError = m.checkout_receipt_invalid_type({}, { locale });
+  if (receiptInputEl) {
+    receiptInputEl.value = "";
+  }
+  toast.error(receiptError);
+}
+
 async function shareReceiptAndOrder(): Promise<void> {
   if (!receiptFile || !canShareReceiptFiles || !app) return;
   try {
@@ -418,7 +436,7 @@ async function copyText(
       if (copiedKey === key) copiedKey = null;
     }, 2000);
   } catch {
-    toast.error(successMessage);
+    toast.error(m.checkout_copy_failed({}, { locale }));
   }
 }
 
@@ -858,13 +876,17 @@ function originStatusClasses(): string {
 
 													{#if calculation && hasOrderablePrice}
 														{@const formattedTotal = formatMoney(calculation.total, calculation.currency)}
+														{@const upperCurrency = calculation.currency.toUpperCase()}
 														<div class="flex items-center justify-between gap-2.5 px-4 py-3.5">
 															<div class="min-w-0">
 																<span class="block text-[11.5px] font-medium text-foreground/55">
 																	{m.checkout_price({}, { locale })}
 																</span>
 																<p class="store-nums mt-0.5 truncate text-[14px] font-bold text-foreground">
-																	<bdi>{formattedTotal}</bdi> <span class="text-[11.5px] font-semibold text-foreground/58 uppercase">({calculation.currency.toUpperCase()})</span>
+																	<bdi>{formattedTotal}</bdi>
+																	{#if !formattedTotal.toUpperCase().includes(upperCurrency)}
+																		{" "}<span class="text-[11.5px] font-semibold text-foreground/58 uppercase">({upperCurrency})</span>
+																	{/if}
 																</p>
 															</div>
 															<button
@@ -966,7 +988,7 @@ function originStatusClasses(): string {
 							<input
 								bind:this={receiptInputEl}
 								type="file"
-								accept="image/*"
+								accept="image/png,image/jpeg,image/webp,image/gif,image/heic,image/heif,image/avif"
 								class="sr-only"
 								aria-label={m.checkout_receipt_select_cta({}, { locale })}
 								onchange={handleReceiptInputChange}
@@ -979,6 +1001,7 @@ function originStatusClasses(): string {
 											src={receiptPreviewUrl}
 											alt={m.checkout_receipt_preview_alt({}, { locale })}
 											class="max-h-56 w-full object-contain"
+											onerror={handleReceiptImageError}
 										/>
 									</div>
 
@@ -1072,6 +1095,7 @@ function originStatusClasses(): string {
 											<Input
 												id="checkout-account-handle"
 												bind:value={accountHandle}
+												maxlength={160}
 												placeholder={m.checkout_account_placeholder({}, { locale })}
 												class="h-11 rounded-xl border-[var(--store-hairline-strong)] bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
 											/>
@@ -1085,6 +1109,7 @@ function originStatusClasses(): string {
 												id="checkout-customer-note"
 												bind:value={customerNote}
 												rows={1}
+												maxlength={500}
 												placeholder={m.checkout_note_placeholder({}, { locale })}
 												class="min-h-11 rounded-xl border-[var(--store-hairline-strong)] bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
 											/>

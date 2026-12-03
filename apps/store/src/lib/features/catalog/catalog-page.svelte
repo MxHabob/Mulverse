@@ -155,10 +155,15 @@
     });
   }
 
-  function syncFromUrl(searchParams: Pick<URLSearchParams, "get">): void {
+  function syncFromUrl(
+    searchParams: Pick<URLSearchParams, "get">,
+    resetMissing = false,
+  ): void {
     const categoryParam = searchParams.get("category")?.trim();
     if (categoryParam && categoryLookup.has(categoryParam)) {
       selectedCategory = categoryParam;
+    } else if (resetMissing) {
+      selectedCategory = "";
     }
 
     const typeParam = searchParams.get("type")?.trim();
@@ -168,11 +173,15 @@
       typeParam === "api"
     ) {
       typeFilter = typeParam;
+    } else if (resetMissing) {
+      typeFilter = "all";
     }
 
     const queryParam = searchParams.get("q");
     if (queryParam !== null) {
       query = queryParam;
+    } else if (resetMissing) {
+      query = "";
     }
 
     const appSlug = searchParams.get("app")?.trim();
@@ -205,8 +214,13 @@
     }
   });
 
-  afterNavigate(({ to }) => {
-    if (to?.url) syncFromUrl(to.url.searchParams);
+  afterNavigate(({ from, to, type }) => {
+    if (!to?.url) return;
+    const isRouteLinkReset =
+      type === "link" &&
+      from?.url.pathname === "/catalog" &&
+      to.url.pathname === "/catalog";
+    syncFromUrl(to.url.searchParams, isRouteLinkReset);
   });
 
   onMount(() => {

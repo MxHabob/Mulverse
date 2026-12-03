@@ -89,10 +89,9 @@ $effect(() => {
 
 $effect(() => {
   const nextDark = isDark;
-  const nextLocale = locale;
-  if (nextDark !== themeDarkFlag || nextLocale !== currentLocaleFlag) {
+  currentLocaleFlag = locale;
+  if (nextDark !== themeDarkFlag) {
     themeDarkFlag = nextDark;
-    currentLocaleFlag = nextLocale;
     resetCacheSignal?.();
   }
 });

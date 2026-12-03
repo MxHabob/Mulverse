@@ -152,7 +152,7 @@ export function getStorePolicyDocument(
       sections: [
         {
           title: "1. اختيار المنتج والباقة",
-          body: "تصفح الكتالوج واختر التطبيق والباقة المناسبة، وراجع السعر بالريال اليمني (YER) وتوفر المخزون وشروط الباقة قبل المتابعة.",
+          body: "تصفح الكتالوج واختر التطبيق والباقة المناسبة، وراجع السعر المعروض وتوفر المخزون وشروط الباقة قبل المتابعة.",
         },
         {
           title: "2. مراجعة الكمية والمحفظة في Mulverse Order Desk",
@@ -268,7 +268,7 @@ export function getStorePolicyDocument(
     sections: [
       {
         title: "1. Choose a Product & Plan",
-        body: "Browse the catalog to select an app and plan, and review its YER pricing, stock availability, and plan details before proceeding.",
+        body: "Browse the catalog to select an app and plan, and review its listed price, stock availability, and plan details before proceeding.",
       },
       {
         title: "2. Review Quantity & Wallet in Order Desk",

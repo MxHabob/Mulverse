@@ -47,6 +47,16 @@ export type OrderEligibility = {
 };
 
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
+const ALLOWED_RASTER_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+  "image/heic",
+  "image/heif",
+  "image/avif",
+]);
 const ALLOWED_IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|gif|heic|heif|avif)$/i;
 
 export function validateReceiptImageFile(file: {
@@ -56,13 +66,18 @@ export function validateReceiptImageFile(file: {
 }):
   | { valid: true }
   | { valid: false; reason: "invalid-type" | "file-too-large" } {
-  const isImageMime = file.type.toLowerCase().startsWith("image/");
+  const mime = file.type.trim().toLowerCase();
+  const isAllowedMime = mime !== "" && ALLOWED_RASTER_MIME_TYPES.has(mime);
   const hasImageExtension =
-    file.type === "" && ALLOWED_IMAGE_EXTENSIONS.test(file.name);
-  if (!isImageMime && !hasImageExtension) {
+    mime === "" && ALLOWED_IMAGE_EXTENSIONS.test(file.name);
+  if (!isAllowedMime && !hasImageExtension) {
     return { valid: false, reason: "invalid-type" };
   }
-  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > MAX_RECEIPT_BYTES) {
+  if (
+    !Number.isFinite(file.size) ||
+    file.size <= 0 ||
+    file.size > MAX_RECEIPT_BYTES
+  ) {
     return { valid: false, reason: "file-too-large" };
   }
   return { valid: true };
@@ -160,6 +175,15 @@ export function buildWhatsappOrderUrl(
   return `https://wa.me/${digits}?text=${encodeURIComponent(trimmed)}`;
 }
 
+function formatTotalWithCurrencyCode(
+  totalText: string,
+  currencyCode: string,
+): string {
+  return totalText.toUpperCase().includes(currencyCode)
+    ? totalText
+    : `${totalText} (${currencyCode})`;
+}
+
 export function formatTransferDetailsText(params: {
   method: LocalTransferMethod | undefined;
   calculation?: OfferCalculation;
@@ -180,12 +204,19 @@ export function formatTransferDetailsText(params: {
   const methodName = getText(method.name, locale);
   const canShowAmount =
     Boolean(calculation) && (isOfferConfirmed || allowSampleOrders);
-  const amountLine =
+  const formattedAmount =
     canShowAmount && calculation
-      ? `${formatStorePrice(
+      ? formatStorePrice(
           { amount: calculation.total, currency: calculation.currency },
           locale,
-        )} (${calculation.currency.toUpperCase()})`
+        )
+      : undefined;
+  const amountLine =
+    formattedAmount && calculation
+      ? formatTotalWithCurrencyCode(
+          formattedAmount,
+          calculation.currency.toUpperCase(),
+        )
       : m.store_price_pending({}, { locale });
 
   if (locale === "ar") {
@@ -299,7 +330,9 @@ export function formatOrderSummaryMessage(params: {
     }
     if (discountText) lines.push(`• خصم الكميات: -${discountText}`);
     if (totalText && currencyCode) {
-      lines.push(`• الإجمالي: ${totalText} (${currencyCode})`);
+      lines.push(
+        `• الإجمالي: ${formatTotalWithCurrencyCode(totalText, currencyCode)}`,
+      );
     } else {
       lines.push(`• الإجمالي: قيد التأكيد`);
     }
@@ -352,7 +385,9 @@ export function formatOrderSummaryMessage(params: {
   }
   if (discountText) lines.push(`• Bulk savings: -${discountText}`);
   if (totalText && currencyCode) {
-    lines.push(`• Total: ${totalText} (${currencyCode})`);
+    lines.push(
+      `• Total: ${formatTotalWithCurrencyCode(totalText, currencyCode)}`,
+    );
   } else {
     lines.push(`• Total: Pending confirmation`);
   }

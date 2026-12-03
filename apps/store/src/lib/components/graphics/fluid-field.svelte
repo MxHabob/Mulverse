@@ -200,9 +200,19 @@
 
 	onMount(() => {
 		if (prefersReducedMotion()) return;
+		const navConnection = (
+			navigator as Navigator & { connection?: { saveData?: boolean } }
+		).connection;
+		const isTouchOnly =
+			window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+		if (isTouchOnly || navConnection?.saveData) return;
+
 		let disposed = false;
+		let started = false;
 		let disposeScene = (): void => {};
-		const initialize = async (): Promise<void> => {
+		const initialize = async (firstEvent?: PointerEvent): Promise<void> => {
+			if (disposed || started || prefersReducedMotion()) return;
+			started = true;
 			const {
 				Camera,
 				Color,
@@ -308,16 +318,17 @@
 		const pressureTarget = doubleTarget(simulationResolution, simulationResolution, RedFormat, LinearFilter);
 		const divergence = target(simulationResolution, simulationResolution, RedFormat, LinearFilter);
 		const curl = target(simulationResolution, simulationResolution, RedFormat, LinearFilter);
+		const placeholderTexture = new Texture();
 		const simulationScene = new Scene();
 		const simulationCamera = new Camera();
 		const uniforms = {
-			uVelocity: new Uniform(new Texture()),
-			uSource: new Uniform(new Texture()),
-			uTarget: new Uniform(new Texture()),
-			uPressure: new Uniform(new Texture()),
-			uDivergence: new Uniform(new Texture()),
-			uCurl: new Uniform(new Texture()),
-			uTexture: new Uniform(new Texture()),
+			uVelocity: new Uniform(placeholderTexture),
+			uSource: new Uniform(placeholderTexture),
+			uTarget: new Uniform(placeholderTexture),
+			uPressure: new Uniform(placeholderTexture),
+			uDivergence: new Uniform(placeholderTexture),
+			uCurl: new Uniform(placeholderTexture),
+			uTexture: new Uniform(placeholderTexture),
 			tFluid: new Uniform(density.read.texture),
 			texelSize: new Uniform(new Vector2()),
 			uColor: new Uniform(new Vector3()),
@@ -506,6 +517,9 @@
 		window.addEventListener('pointermove', onPointerMove, { passive: true });
 		document.addEventListener('visibilitychange', onVisibilityChange);
 		resize();
+		if (firstEvent) {
+			onPointerMove(firstEvent);
+		}
 
 		disposeScene = () => {
 			if (frame) cancelAnimationFrame(frame);
@@ -514,6 +528,7 @@
 			window.removeEventListener('pointermove', onPointerMove);
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 			geometry.dispose();
+			placeholderTexture.dispose();
 			for (const material of Object.values(materials)) material.dispose();
 			density.read.dispose();
 			density.write.dispose();
@@ -527,11 +542,17 @@
 			renderer.domElement.remove();
 		};
 		};
-		void initialize().catch((error: unknown) => {
-			if (!disposed) console.error('[FluidField] Unable to initialize the WebGL scene.', error);
-		});
+		const onFirstPointerMove = (event: PointerEvent): void => {
+			if (event.pointerType === 'touch' || document.hidden || paused) return;
+			window.removeEventListener('pointermove', onFirstPointerMove);
+			void initialize(event).catch((error: unknown) => {
+				if (!disposed) console.error('[FluidField] Unable to initialize the WebGL scene.', error);
+			});
+		};
+		window.addEventListener('pointermove', onFirstPointerMove, { passive: true });
 		return () => {
 			disposed = true;
+			window.removeEventListener('pointermove', onFirstPointerMove);
 			disposeScene();
 		};
 	});

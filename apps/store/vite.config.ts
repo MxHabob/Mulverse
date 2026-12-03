@@ -16,7 +16,7 @@ function storeDynamicRobotsPlugin(): Plugin {
     enforce: "post",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        if (req.url === "/robots.txt") {
+        if ((req.url ?? "").split("?")[0] === "/robots.txt") {
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/plain; charset=utf-8");
           res.end("User-agent: *\nDisallow: /\n");

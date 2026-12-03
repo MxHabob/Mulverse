@@ -289,6 +289,14 @@ describe("receipt image validation helpers", () => {
     );
     assert.deepEqual(
       validateReceiptImageFile({
+        name: "vector.svg",
+        type: "image/svg+xml",
+        size: 12_000,
+      }),
+      { valid: false, reason: "invalid-type" },
+    );
+    assert.deepEqual(
+      validateReceiptImageFile({
         name: "huge.jpg",
         type: "image/jpeg",
         size: 12 * 1024 * 1024,
@@ -375,5 +383,27 @@ describe("YER local preview catalog & isolation gatekeeping", () => {
     assert.ok(arSummary.includes("YER"));
     assert.ok(arSummary.includes("773871345"));
     assert.ok(!arSummary.includes("الضمان"));
+
+    const enTransferText = formatTransferDetailsText({
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      calculation: calc,
+      isOfferConfirmed: previewEligibility.isOfferConfirmed,
+      allowSampleOrders: true,
+      locale: "en",
+    });
+    assert.ok(enTransferText?.includes("YER"));
+    assert.ok(!enTransferText?.includes("YER (YER)"));
+
+    const enSummary = formatOrderSummaryMessage({
+      app: previewChatgpt,
+      offer: previewOffer,
+      calculation: calc,
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      allowSampleOrders: true,
+      locale: "en",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(enSummary.includes("YER"));
+    assert.ok(!enSummary.includes("YER (YER)"));
   });
 });
