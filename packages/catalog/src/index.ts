@@ -1,8 +1,27 @@
 export * from "./queries/index.js";
-export { catalog, starterCatalog } from "./data/catalog.js";
+export {
+  brandAssets,
+  brandCategories,
+  findBrandAsset,
+  type BrandAsset,
+} from "./data/brand-registry.js";
 export { formatDuration, formatPrice } from "./shared/format.js";
 export { isValidCurrencyCode } from "./shared/currency.js";
 export { createLogoSvg } from "./shared/assets/create-logo.js";
+export {
+  calculateSellPrice,
+  resolveExchangeRate,
+  roundToStep,
+  type CategoryPricingOverride,
+  type MarkupRule,
+  type PricingContext,
+  type PricingPolicyConfig,
+  type PricingTier,
+  type ProductPricingOverride,
+  type RoundingMode,
+  type RoundingRule,
+  type SellPriceResult,
+} from "./shared/fx-pricing.js";
 export {
   calculateOfferTotal,
   clampOrderQuantity,

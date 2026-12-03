@@ -1,7 +1,23 @@
 import type { Catalog } from "@mulverse/catalog";
-import { starterCatalog } from "@mulverse/catalog";
-import { createLocalPreviewCatalog } from "@mulverse/catalog/preview";
+import { brandAssets, brandCategories } from "@mulverse/catalog/brands";
+import { resolveStorePricingConfig } from "#lib/config/pricing-config.js";
 import { STORE_CANONICAL_ORIGIN } from "#lib/config/site-config.js";
+import { getCachedCanbosoCatalog } from "./canboso/cache.js";
+import { resolveCanbosoCredentials } from "./canboso/client.js";
+
+/**
+ * Brand-only catalog (verified logos & brand metadata with zero static subscriptions).
+ * Used when no live API key is configured or as an empty fallback.
+ */
+const brandOnlyCatalog: Catalog = {
+  categories: brandCategories,
+  apps: brandAssets.map((brand) => ({
+    ...brand,
+    assets: { logoSvg: brand.logoSvg },
+    subscriptions: [],
+  })),
+  isDemo: false,
+};
 
 export type StoreRuntimeEnv = Record<string, string | undefined>;
 
@@ -9,6 +25,8 @@ export type StoreModeOptions = {
   hostname?: string;
   env?: StoreRuntimeEnv;
   isDev?: boolean;
+  headers?: Pick<Headers, "get">;
+  preferredCurrency?: string;
 };
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -77,7 +95,7 @@ export function getActiveStoreCatalog(options: StoreModeOptions = {}): {
 
   if (isCommercialProductionEnvironment(env)) {
     return {
-      catalog: starterCatalog,
+      catalog: brandOnlyCatalog,
       isPreviewMode: false,
       allowSampleOrders: false,
     };
@@ -86,24 +104,75 @@ export function getActiveStoreCatalog(options: StoreModeOptions = {}): {
   const publicEnv = isPublicEnvironment(options);
   if (!publicEnv && env.MULVERSE_STORE_MODE !== "commercial") {
     return {
-      catalog: createLocalPreviewCatalog(starterCatalog),
+      catalog: brandOnlyCatalog,
       isPreviewMode: true,
       allowSampleOrders: env.MULVERSE_ALLOW_SAMPLE_ORDERS !== "false",
     };
   }
 
-  // Optional non-production visual preview (e.g. staging) NEVER enables sample order sales by default.
   if (env.MULVERSE_STORE_MODE === "preview") {
     return {
-      catalog: createLocalPreviewCatalog(starterCatalog),
+      catalog: brandOnlyCatalog,
       isPreviewMode: true,
       allowSampleOrders: false,
     };
   }
 
   return {
-    catalog: starterCatalog,
+    catalog: brandOnlyCatalog,
     isPreviewMode: false,
     allowSampleOrders: false,
+  };
+}
+
+/**
+ * Async store catalog resolver:
+ * Uses the live Canboso API + SWR cache whenever `CANBOSO_API_KEY` is configured
+ * (unless `MULVERSE_STORE_MODE === "preview"`), reusing verified brand logos from
+ * `@mulverse/catalog/brands` without loading static subscription data.
+ */
+export async function resolveActiveStoreCatalog(
+  options: StoreModeOptions = {},
+): Promise<{
+  catalog: Catalog;
+  isPreviewMode: boolean;
+  allowSampleOrders: boolean;
+  visitorCurrency: string;
+  visitorCountry?: string;
+}> {
+  const env = options.env ?? process.env;
+  const pricingConfig = resolveStorePricingConfig(env, {
+    headers: options.headers,
+    preferredCurrency: options.preferredCurrency,
+  });
+  const creds = resolveCanbosoCredentials({ env });
+
+  if (creds && env.MULVERSE_STORE_MODE !== "preview") {
+    try {
+      const catalog = await getCachedCanbosoCatalog(pricingConfig, { env });
+      return {
+        catalog,
+        isPreviewMode: false,
+        allowSampleOrders: false,
+        visitorCurrency: pricingConfig.displayCurrency,
+        visitorCountry: pricingConfig.visitorCountry,
+      };
+    } catch (error) {
+      console.error("[store] Failed to load live Canboso catalog:", error);
+      return {
+        catalog: { categories: brandCategories, apps: [], isDemo: false },
+        isPreviewMode: false,
+        allowSampleOrders: false,
+        visitorCurrency: pricingConfig.displayCurrency,
+        visitorCountry: pricingConfig.visitorCountry,
+      };
+    }
+  }
+
+  const fallback = getActiveStoreCatalog(options);
+  return {
+    ...fallback,
+    visitorCurrency: pricingConfig.displayCurrency,
+    visitorCountry: pricingConfig.visitorCountry,
   };
 }

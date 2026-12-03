@@ -4,9 +4,10 @@ import {
   calculateOfferTotal,
   getApp,
   getSubscription,
-  starterCatalog,
+  type App,
+  type Catalog,
+  type Subscription,
 } from "@mulverse/catalog";
-import { createLocalPreviewCatalog } from "@mulverse/catalog/preview";
 import {
   defaultStoreOrderConfig,
   formatWhatsappDisplay,
@@ -51,10 +52,47 @@ describe("default store order configuration", () => {
   });
 });
 
+const testConfirmedOffer: Subscription = {
+  id: "plus-vip-gpay-1m",
+  name: { ar: "ChatGPT Plus — شهر واحد", en: "ChatGPT Plus — 1 Month" },
+  duration: { value: 1, unit: "month" },
+  price: { amount: 20, currency: "USD" },
+  stock: { kind: "available" },
+  warranty: { kind: "full" },
+  status: "active",
+  dataOrigin: "confirmed",
+  order: 1,
+};
+
+const testSampleYerOffer: Subscription = {
+  ...testConfirmedOffer,
+  id: "plus-sample-yer-1m",
+  price: { amount: 11500, currency: "YER" },
+  dataOrigin: "sample",
+};
+
+const testChatgptApp: App = {
+  id: "chatgpt",
+  slug: "chatgpt",
+  name: { ar: "ChatGPT", en: "ChatGPT" },
+  description: { ar: "مساعد ذكي", en: "AI Assistant" },
+  categoryId: "ai",
+  status: "active",
+  brand: { monogram: "GP", background: "#111", foreground: "#fff" },
+  searchTerms: ["chatgpt"],
+  subscriptions: [testConfirmedOffer],
+  order: 1,
+};
+
+const testCatalog: Catalog = {
+  categories: [],
+  apps: [testChatgptApp],
+};
+
 describe("order eligibility gatekeeping & distinct failure states", () => {
   it("distinguishes unconfirmed price, out-of-stock, and incomplete transfer details", () => {
-    const chatgpt = getApp("chatgpt");
-    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
+    const chatgpt = getApp("chatgpt", testCatalog);
+    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m", testCatalog);
     if (!chatgpt || !vipOffer) {
       throw new Error("Expected ChatGPT fixtures are missing.");
     }
@@ -165,8 +203,8 @@ describe("order eligibility gatekeeping & distinct failure states", () => {
 
 describe("WhatsApp URL, order summary, and transfer details", () => {
   it("formats confirmed order message with product, plan, duration, quantity, total, wallet, and confirmed warranty only", () => {
-    const chatgpt = getApp("chatgpt");
-    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m");
+    const chatgpt = getApp("chatgpt", testCatalog);
+    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m", testCatalog);
     if (!chatgpt || !vipOffer) {
       throw new Error("Expected ChatGPT fixtures are missing.");
     }
@@ -310,14 +348,11 @@ describe("receipt image validation helpers", () => {
 
 describe("YER local preview catalog & isolation gatekeeping", () => {
   it("keeps preview sample YER offers strictly blocked unless allowSampleOrders is enabled", () => {
-    const previewCatalog = createLocalPreviewCatalog(starterCatalog);
-    assert.equal(previewCatalog.apps.length, 64);
-
-    const previewChatgpt = previewCatalog.apps.find((entry) => entry.slug === "chatgpt");
-    const previewOffer = previewChatgpt?.subscriptions[0];
-    if (!previewChatgpt || !previewOffer) {
-      throw new Error("Expected ChatGPT preview offer is missing.");
-    }
+    const previewChatgpt: App = {
+      ...testChatgptApp,
+      subscriptions: [testSampleYerOffer],
+    };
+    const previewOffer = previewChatgpt.subscriptions[0];
 
     assert.equal(previewOffer.dataOrigin, "sample");
     assert.equal(previewOffer.price?.currency, "YER");
