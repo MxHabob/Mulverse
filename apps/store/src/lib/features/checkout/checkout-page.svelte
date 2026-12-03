@@ -9,7 +9,6 @@ import {
   getMinOrderQuantity,
   getText,
   isOfferOrderable,
-  starterCatalog,
 } from "@mulverse/catalog";
 import { observeReducedMotion, toast } from "@mulverse/ui";
 import {
@@ -43,7 +42,6 @@ import {
   formatStoreSavedBadge,
   formatStoreWarranty,
 } from "#lib/catalog-format.js";
-import { getAppMetrics } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
@@ -95,17 +93,6 @@ const urlMethodId = $derived.by(() => {
 });
 
 const app = $derived(appSlug ? getApp(appSlug) : undefined);
-const category = $derived(
-  app
-    ? starterCatalog.categories.find((entry) => entry.id === app.categoryId)
-    : undefined,
-);
-const appMetrics = $derived(app ? getAppMetrics(app) : undefined);
-const appAccent = $derived(
-  appMetrics?.isApiCategory
-    ? "var(--store-api)"
-    : (appMetrics?.accentColor ?? category?.accent ?? "#4f6ef7"),
-);
 const orderableOffers = $derived(
   (app?.subscriptions ?? [])
     .filter((offer) => app && isOfferOrderable(app, offer))
@@ -312,7 +299,6 @@ function originStatusClasses(): string {
 
 <div
 	class="order-desk flex min-h-dvh flex-col bg-[var(--canvas)] text-foreground"
-	style={`--desk-accent:${appAccent};`}
 	lang={locale}
 	dir={getStoreDirection(locale)}
 >
@@ -500,10 +486,10 @@ function originStatusClasses(): string {
 											<button
 												type="button"
 												onclick={() => setTargetQuantity(tier.minQuantity)}
-												class={`store-nums cursor-pointer rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
+												class={`store-nums cursor-pointer border px-2.5 py-1 text-[12px] font-medium transition-colors ${
 													activeTier
-														? "desk-active-chip font-semibold"
-														: "bg-[var(--store-surface-subtle)] text-foreground/72 hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+														? "border-foreground bg-transparent font-semibold text-foreground"
+														: "border-[var(--store-hairline)] bg-transparent text-foreground/65 hover:border-[var(--store-hairline-strong)] hover:text-foreground"
 												}`}
 											>
 												{formatStoreBulkTier(tier, locale)}
@@ -516,10 +502,10 @@ function originStatusClasses(): string {
 											<button
 												type="button"
 												onclick={() => setTargetQuantity(preset)}
-												class={`store-nums cursor-pointer rounded-md px-3 py-1 text-[12px] font-semibold transition-colors ${
+												class={`store-nums cursor-pointer border px-3 py-1 text-[12px] font-semibold transition-colors ${
 													calculation.quantity === preset
-														? "bg-[var(--store-api-soft)] text-[var(--store-api)]"
-														: "bg-[var(--store-surface-subtle)] text-foreground/70 hover:text-foreground"
+														? "border-foreground bg-transparent text-foreground"
+														: "border-[var(--store-hairline)] bg-transparent text-foreground/62 hover:border-[var(--store-hairline-strong)] hover:text-foreground"
 												}`}
 											>
 												×{preset}
@@ -936,51 +922,29 @@ function originStatusClasses(): string {
 </div>
 
 <style>
-	.order-desk {
-		--desk-ink: color-mix(in oklch, var(--desk-accent, var(--primary)) 64%, var(--foreground));
-		--desk-tint: color-mix(in oklch, var(--desk-accent, var(--primary)) 12%, var(--store-surface-elevated));
-	}
-
-	:global(.dark) .order-desk {
-		--desk-ink: color-mix(in oklch, var(--desk-accent, var(--primary)) 78%, white);
-		--desk-tint: color-mix(in oklch, var(--desk-accent, var(--primary)) 18%, var(--store-surface-elevated));
-	}
-
 	.desk-ink-text {
-		color: var(--desk-ink);
-	}
-
-	.desk-active-chip {
-		background-color: var(--desk-tint);
-		color: var(--desk-ink);
+		color: var(--foreground);
 	}
 
 	.desk-ledger-beam {
-		background-color: var(--desk-ink);
+		background-color: var(--foreground);
 	}
 
-	/* Wallet Selector Precision Motion */
+	/* Wallet Selector Precision Motion (Pure Monochrome Framing around Real Jaib & Jawali Marks) */
 	.desk-wallet-tile {
-		--wallet-ink: color-mix(in oklch, var(--wallet-accent, var(--primary)) 72%, var(--foreground));
-		--wallet-wash: color-mix(in oklch, var(--wallet-accent, var(--primary)) 5%, var(--canvas));
-		background-color: var(--canvas);
-	}
-
-	:global(.dark) .desk-wallet-tile {
-		--wallet-ink: color-mix(in oklch, var(--wallet-accent, var(--primary)) 82%, white);
-		--wallet-wash: color-mix(in oklch, var(--wallet-accent, var(--primary)) 9%, var(--canvas));
+		background-color: transparent;
 	}
 
 	.desk-wallet-tile:hover {
-		background-color: color-mix(in oklch, var(--foreground) 2.5%, var(--canvas));
+		background-color: color-mix(in oklch, var(--foreground) 2.5%, transparent);
 	}
 
 	.desk-wallet-tile[data-selected="true"] {
-		background-color: var(--wallet-wash);
+		background-color: color-mix(in oklch, var(--foreground) 4%, transparent);
 	}
 
 	.desk-wallet-beam {
-		background-color: var(--wallet-accent, var(--primary));
+		background-color: var(--foreground);
 		transform-origin: left center;
 		transform: scaleX(0);
 		transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -1004,9 +968,9 @@ function originStatusClasses(): string {
 	}
 
 	.desk-wallet-check {
-		border-color: var(--wallet-accent, var(--primary));
-		background-color: var(--wallet-accent, var(--primary));
-		color: white;
+		border-color: var(--foreground);
+		background-color: var(--foreground);
+		color: var(--canvas);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

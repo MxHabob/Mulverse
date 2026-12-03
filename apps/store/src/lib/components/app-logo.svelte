@@ -82,6 +82,58 @@ const darkColorOverrides: Record<string, string> = {
 const preparedUriCache = new Map<string, string>();
 const scaleCache = new Map<string, number>();
 
+const visibilityCallbacks = new WeakMap<Element, (visible: boolean) => void>();
+let sharedVisibilityObserver: IntersectionObserver | null = null;
+const tabVisibilityListeners = new Set<(visible: boolean) => void>();
+let tabVisibilityBound = false;
+
+function observeLogoVisibility(
+  el: Element,
+  callback: (visible: boolean) => void,
+): () => void {
+  if (typeof IntersectionObserver === "undefined") {
+    callback(true);
+    return () => {};
+  }
+  if (!sharedVisibilityObserver) {
+    sharedVisibilityObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          visibilityCallbacks.get(entry.target)?.(entry.isIntersecting);
+        }
+      },
+      { rootMargin: "64px 0px", threshold: 0.01 },
+    );
+  }
+  visibilityCallbacks.set(el, callback);
+  sharedVisibilityObserver.observe(el);
+  return () => {
+    visibilityCallbacks.delete(el);
+    sharedVisibilityObserver?.unobserve(el);
+  };
+}
+
+function observeTabVisibility(callback: (visible: boolean) => void): () => void {
+  if (typeof document === "undefined") {
+    callback(true);
+    return () => {};
+  }
+  if (!tabVisibilityBound) {
+    tabVisibilityBound = true;
+    document.addEventListener("visibilitychange", () => {
+      const visible = !document.hidden;
+      for (const listener of tabVisibilityListeners) {
+        listener(visible);
+      }
+    });
+  }
+  callback(!document.hidden);
+  tabVisibilityListeners.add(callback);
+  return () => {
+    tabVisibilityListeners.delete(callback);
+  };
+}
+
 function isBlackish(value: string): boolean {
   return /^(?:black|#000|#000000|#010101|#111216|#1a222d|#24292f|#412991)$/i.test(
     value.trim(),
@@ -304,7 +356,31 @@ const opticalScale = $derived.by(() => {
   if (framed || usesWhitePlate) return base;
   return Math.min(96, base + 14);
 });
-const shouldAnimate = $derived(animated && size >= 24);
+
+let stageEl = $state<HTMLSpanElement | null>(null);
+let isInView = $state(false);
+let isTabVisible = $state(true);
+
+const wantsAnimation = $derived(animated && size >= 24);
+
+$effect(() => {
+  if (!wantsAnimation || !stageEl) {
+    isInView = false;
+    return;
+  }
+  const stopIntersect = observeLogoVisibility(stageEl, (visible) => {
+    isInView = visible;
+  });
+  const stopTab = observeTabVisibility((visible) => {
+    isTabVisible = visible;
+  });
+  return () => {
+    stopIntersect();
+    stopTab();
+  };
+});
+
+const shouldAnimate = $derived(wantsAnimation && isInView && isTabVisible);
 const logoDataUri = $derived(
   getPreparedLogoUri(
     logo.svg,
@@ -317,6 +393,7 @@ const logoDataUri = $derived(
 </script>
 
 <span
+	bind:this={stageEl}
 	data-app-logo={app.slug}
 	class={`grid shrink-0 place-items-center transition-[background-color] duration-200 ${
 		framed

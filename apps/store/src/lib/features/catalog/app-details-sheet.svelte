@@ -44,7 +44,6 @@ import {
   formatStoreWarranty,
   resolveAppDataOrigin,
 } from "#lib/catalog-format.js";
-import { getAppMetrics } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import MarkdownContent from "#lib/components/markdown-content.svelte";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
@@ -111,18 +110,12 @@ const category = $derived(
     ? starterCatalog.categories.find((entry) => entry.id === app.categoryId)
     : undefined,
 );
-const metrics = $derived(app ? getAppMetrics(app) : undefined);
 const orderedOffers = $derived(
   (app?.subscriptions ?? []).toSorted((left, right) => left.order - right.order),
 );
 const isApiCreditApp = $derived(
   orderedOffers.length > 0 &&
     orderedOffers.every((offer) => offer.creditValue !== undefined),
-);
-const appAccent = $derived(
-  isApiCreditApp
-    ? "var(--store-api)"
-    : (metrics?.accentColor ?? category?.accent ?? "#4f6ef7"),
 );
 const appDataOrigin = $derived(app ? resolveAppDataOrigin(app) : "sample");
 const offerGroups = $derived(
@@ -446,7 +439,6 @@ function originLabelClasses(): string {
 		<DialogPrimitive.Content
 			data-slot="store-dialog-content"
 			dir={getStoreDirection(locale)}
-			style={`--portal-accent:${appAccent};`}
 			class={isMobileViewport
 				? "portal-root fixed inset-x-0 bottom-0 z-[var(--z-index-modal)] flex max-h-[94dvh] w-full flex-col outline-none"
 				: "portal-root fixed inset-0 z-[var(--z-index-modal)] flex items-center justify-center p-4 outline-none pointer-events-none sm:p-6"}
@@ -456,13 +448,13 @@ function originLabelClasses(): string {
 					bind:this={panelEl}
 					data-api={isApiCreditApp ? "true" : "false"}
 					class={isMobileViewport
-						? "portal-shell pointer-events-auto relative flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] bg-[var(--store-surface-modal)] text-foreground shadow-[0_-24px_64px_-20px_oklch(0_0_0/0.48)]"
-						: "portal-shell pointer-events-auto relative grid h-[min(88dvh,47rem)] max-h-[88dvh] w-[min(95vw,66rem)] grid-cols-12 overflow-hidden rounded-[1.75rem] border border-[var(--store-hairline)] bg-[var(--store-surface-modal)] text-foreground shadow-[0_36px_96px_-28px_oklch(0_0_0/0.48)]"}
+						? "portal-shell pointer-events-auto relative flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] border-t border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] text-foreground shadow-[0_-24px_64px_-20px_oklch(0_0_0/0.6)]"
+						: "portal-shell pointer-events-auto relative grid h-[min(88dvh,47rem)] max-h-[88dvh] w-[min(95vw,66rem)] grid-cols-12 overflow-hidden rounded-[1.75rem] border border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] text-foreground shadow-[0_36px_96px_-28px_oklch(0_0_0/0.6)]"}
 				>
-					<!-- Architectural Top Horizon Beam in Product's Calibrated Brand Ink -->
+					<!-- Architectural Top Horizon Beam (Pure Monochrome Hairline) -->
 					<span
 						bind:this={horizonBeamEl}
-						class="portal-horizon-beam pointer-events-none absolute inset-x-0 top-0 z-30 h-[2.5px]"
+						class="portal-horizon-beam pointer-events-none absolute inset-x-0 top-0 z-30 h-[1.5px]"
 						aria-hidden="true"
 					></span>
 
@@ -497,8 +489,8 @@ function originLabelClasses(): string {
 												<span dir="auto">{localized(app.name)}</span>
 											</DialogPrimitive.Title>
 											{#if isApiCreditApp}
-												<span class="font-mono text-[11px] font-semibold text-[var(--store-api)]">
-													{m.store_api_badge({}, { locale })}
+												<span class="font-mono text-[11px] font-semibold text-foreground/62">
+													· {m.store_api_badge({}, { locale })}
 												</span>
 											{/if}
 										</div>
@@ -554,7 +546,7 @@ function originLabelClasses(): string {
 
 										<div class="flex flex-col items-end gap-1 pt-1 text-end">
 											{#if isApiCreditApp}
-												<span class="inline-flex items-center gap-1.5 font-mono text-[12px] font-semibold text-[var(--store-api)]">
+												<span class="inline-flex items-center gap-1.5 font-mono text-[12px] font-semibold text-foreground/78">
 													<AtlasGlyph categoryId={app.categoryId} size={14} />
 													<span>{m.catalog_api_credits_tag({}, { locale })}</span>
 												</span>
@@ -604,7 +596,7 @@ function originLabelClasses(): string {
 													</h3>
 												</div>
 												{#if selectedCreditText}
-													<span dir="ltr" class="store-nums shrink-0 font-mono text-[15px] font-bold text-[var(--store-api)]">
+													<span dir="ltr" class="store-nums shrink-0 font-mono text-[15px] font-bold text-foreground">
 														{selectedCreditText}
 													</span>
 												{/if}
@@ -867,7 +859,7 @@ function originLabelClasses(): string {
 													<span
 														class={`grid size-4.5 shrink-0 place-items-center rounded-full transition-all duration-180 ${
 															isSelected
-																? "scale-100 bg-[var(--store-api)] text-white"
+																? "scale-100 bg-foreground text-background"
 																: "scale-75 opacity-0"
 														}`}
 														aria-hidden="true"
@@ -903,7 +895,7 @@ function originLabelClasses(): string {
 											>
 												<div class="min-w-0 flex-1 space-y-1">
 													<div class="flex flex-wrap items-center gap-2">
-														<span class="font-mono text-[12px] font-semibold text-[var(--store-api)]">
+														<span class="font-mono text-[12px] font-semibold text-foreground/78">
 															{m.catalog_api_credits_tag({}, { locale })}
 														</span>
 														{#if selectedDurationText}
@@ -991,9 +983,9 @@ function originLabelClasses(): string {
 													</div>
 
 													{#if offer.badges?.length}
-														<div class="flex flex-wrap gap-1.5">
+														<div class="flex flex-wrap gap-2">
 															{#each offer.badges as badge (badge)}
-																<span class="rounded-md bg-[var(--portal-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--portal-ink)]">
+																<span class="border border-[var(--store-hairline-strong)] bg-transparent px-2 py-0.5 text-[11px] font-medium text-foreground/78">
 																	{formatStoreOfferBadge(badge, locale)}
 																</span>
 															{/each}
@@ -1208,15 +1200,15 @@ function originLabelClasses(): string {
 										</div>
 
 										{#if isApiCreditApp && (maxQty === undefined || maxQty >= 10)}
-											<div class="flex items-center gap-1">
+											<div class="flex items-center gap-1.5">
 												{#each [1, 5, 10] as preset (preset)}
 													<button
 														type="button"
 														onclick={() => setPresetQuantity(preset)}
-														class={`store-nums cursor-pointer rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+														class={`store-nums cursor-pointer border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
 															calculation.quantity === preset
-																? "bg-[var(--store-api-soft)] text-[var(--store-api)]"
-																: "bg-[var(--store-surface-subtle)] text-foreground/68 hover:text-foreground"
+																? "border-foreground bg-transparent text-foreground"
+																: "border-[var(--store-hairline)] bg-transparent text-foreground/58 hover:border-[var(--store-hairline-strong)] hover:text-foreground"
 														}`}
 													>
 														×{preset}
@@ -1293,29 +1285,10 @@ function originLabelClasses(): string {
 
 <style>
 	.portal-root {
-		--portal-ink: color-mix(in oklch, var(--portal-accent, var(--primary)) 64%, var(--foreground));
-		--portal-wash: color-mix(in oklch, var(--portal-accent, var(--primary)) 5%, var(--store-surface-modal));
-		--portal-tint: color-mix(in oklch, var(--portal-accent, var(--primary)) 12%, var(--store-surface-elevated));
-		--portal-side-bg: color-mix(in oklch, var(--portal-accent, var(--primary)) 3.5%, var(--store-surface-elevated));
-	}
-
-	:global(.dark) .portal-root {
-		--portal-ink: color-mix(in oklch, var(--portal-accent, var(--primary)) 78%, white);
-		--portal-wash: color-mix(in oklch, var(--portal-accent, var(--primary)) 9%, var(--store-surface-modal));
-		--portal-tint: color-mix(in oklch, var(--portal-accent, var(--primary)) 18%, var(--store-surface-elevated));
-		--portal-side-bg: color-mix(in oklch, var(--portal-accent, var(--primary)) 6%, var(--store-surface-elevated));
-	}
-
-	.portal-shell[data-api="true"] {
-		--portal-ink: var(--store-api);
-		--portal-wash: color-mix(in oklch, var(--store-api) 5.5%, var(--store-surface-modal));
-		--portal-tint: var(--store-api-soft);
-		--portal-side-bg: color-mix(in oklch, var(--store-api) 4%, var(--store-surface-elevated));
-	}
-
-	:global(.dark) .portal-shell[data-api="true"] {
-		--portal-wash: color-mix(in oklch, var(--store-api) 9.5%, var(--store-surface-modal));
-		--portal-side-bg: color-mix(in oklch, var(--store-api) 7%, var(--store-surface-elevated));
+		--portal-ink: var(--foreground);
+		--portal-wash: color-mix(in oklch, var(--foreground) 3.5%, transparent);
+		--portal-tint: transparent;
+		--portal-side-bg: var(--store-surface-elevated);
 	}
 
 	.portal-identity-surface {
@@ -1323,7 +1296,7 @@ function originLabelClasses(): string {
 	}
 
 	.portal-horizon-beam {
-		background-color: var(--portal-ink);
+		background-color: var(--foreground);
 		transform-origin: left center;
 	}
 
@@ -1332,15 +1305,15 @@ function originLabelClasses(): string {
 	}
 
 	.portal-reg-mark {
-		border-color: color-mix(in oklch, var(--portal-ink) 40%, transparent);
+		border-color: color-mix(in oklch, var(--foreground) 28%, transparent);
 	}
 
 	.portal-ink-text {
-		color: var(--portal-ink);
+		color: var(--foreground);
 	}
 
 	.portal-tab-beam {
-		background-color: var(--portal-ink);
+		background-color: var(--foreground);
 	}
 
 	/* API Credit Matrix Tile & Side-by-Side Duration Column */
@@ -1360,7 +1333,7 @@ function originLabelClasses(): string {
 	}
 
 	.portal-tile-beam {
-		background-color: var(--portal-ink);
+		background-color: var(--foreground);
 		transform-origin: left center;
 		transform: scaleX(0);
 		transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);

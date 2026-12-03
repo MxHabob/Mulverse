@@ -66,13 +66,10 @@ const isPendingPrice = $derived(
 );
 
 function badgeClasses(badge: string): string {
-  if (badge === "vip") {
-    return "bg-amber-500/12 text-amber-700 dark:text-amber-300";
+  if (badge === "vip" || badge === "best-seller") {
+    return "border border-[var(--store-hairline-strong)] bg-transparent text-foreground/85";
   }
-  if (badge === "best-seller") {
-    return "bg-[var(--portal-tint,color-mix(in_oklch,var(--primary)_14%,transparent))] text-[var(--portal-ink,var(--primary))]";
-  }
-  return "bg-[var(--store-surface-subtle)] text-foreground/80";
+  return "border border-[var(--store-hairline)] bg-transparent text-foreground/68";
 }
 </script>
 
@@ -124,7 +121,7 @@ function badgeClasses(badge: string): string {
 					</span>
 					{#each offer.badges ?? [] as badge (badge)}
 						<span
-							class={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-none ${badgeClasses(badge)}`}
+							class={`inline-flex items-center px-1.5 py-0.5 text-[11px] font-medium leading-none ${badgeClasses(badge)}`}
 						>
 							{formatStoreOfferBadge(badge, locale)}
 						</span>
@@ -135,8 +132,8 @@ function badgeClasses(badge: string): string {
 						</span>
 					{/if}
 					{#if !isAvailable}
-						<span class="rounded-md bg-[var(--store-surface-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-foreground/65">
-							{appStatus === "coming-soon" || offer.status === "coming-soon"
+						<span class="text-[11.5px] font-medium text-foreground/55">
+							· {appStatus === "coming-soon" || offer.status === "coming-soon"
 								? m.store_coming_soon({}, { locale })
 								: !inStock
 									? m.store_stock_out({}, { locale })
@@ -248,10 +245,10 @@ function badgeClasses(badge: string): string {
 						onSelect();
 						onSelectBulkQuantity?.(tier.minQuantity);
 					}}
-					class={`store-nums inline-flex cursor-pointer items-center rounded-md px-2 py-1 text-[11.5px] font-medium transition-colors ${
+					class={`store-nums inline-flex cursor-pointer items-center border px-2 py-0.5 text-[11.5px] font-medium transition-colors ${
 						isTierActive
-							? "bg-[var(--portal-tint,color-mix(in_oklch,var(--primary)_16%,transparent))] font-semibold text-[var(--portal-ink,var(--primary))]"
-							: "bg-[var(--store-surface-subtle)] text-foreground/74 hover:bg-[var(--store-surface-hover)] hover:text-foreground"
+							? "border-foreground bg-transparent font-semibold text-foreground"
+							: "border-[var(--store-hairline)] bg-transparent text-foreground/65 hover:border-[var(--store-hairline-strong)] hover:text-foreground"
 					}`}
 				>
 					{formatStoreBulkTier(tier, locale)}
@@ -271,11 +268,11 @@ function badgeClasses(badge: string): string {
 	}
 
 	.portal-plan-row[data-selected="true"] {
-		background-color: var(--portal-wash, color-mix(in oklch, var(--primary) 5%, transparent));
+		background-color: color-mix(in oklch, var(--foreground) 3.5%, transparent);
 	}
 
 	.portal-row-beam {
-		background-color: var(--portal-ink, var(--primary));
+		background-color: var(--foreground);
 		transform-origin: top center;
 		transform: scaleY(0);
 		transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);

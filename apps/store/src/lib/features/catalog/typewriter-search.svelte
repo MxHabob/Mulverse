@@ -177,7 +177,7 @@ function clearSearch(): void {
 		</label>
 
 		<Search
-			class="pointer-events-none ms-5 size-5 shrink-0 text-muted-foreground transition-colors group-focus-within:text-primary sm:ms-6"
+			class="pointer-events-none ms-5 size-5 shrink-0 text-muted-foreground transition-colors group-focus-within:text-foreground sm:ms-6"
 			aria-hidden="true"
 		/>
 
@@ -224,7 +224,7 @@ function clearSearch(): void {
 					{/if}
 					<span class="font-semibold text-foreground" dir="auto">{typedName}</span>
 					<span
-						class="store-caret inline-block h-5 w-[2px] bg-primary"
+						class="store-caret inline-block h-5 w-[1.5px] bg-foreground"
 						style={shouldAnimateTypewriter ? undefined : "animation-play-state:paused"}
 					></span>
 				</span>

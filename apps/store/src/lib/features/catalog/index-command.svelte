@@ -409,7 +409,6 @@ $effect(() => {
 <header
 	id="store-categories"
 	class="atlas-command store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pt-[calc(var(--store-header-height)+2.25rem)] pb-3 sm:pt-[calc(var(--store-header-height)+3rem)]"
-	style={`--active-realm:${activeStation?.accent ?? "var(--primary)"};`}
 >
 	<!-- 1. Open Monumental Search Command Stage -->
 	<div
@@ -419,7 +418,7 @@ $effect(() => {
 	>
 		<!-- Precision Caliper Focus Beam (expands cleanly from inline-start edge) -->
 		<span
-			class="atlas-search-beam pointer-events-none absolute inset-x-0 -bottom-px h-[2px]"
+			class="atlas-search-beam pointer-events-none absolute inset-x-0 -bottom-px h-[1.5px] bg-foreground"
 			aria-hidden="true"
 		></span>
 
@@ -428,10 +427,10 @@ $effect(() => {
 		</label>
 
 		<span
-			class="atlas-search-icon pointer-events-none inline-flex shrink-0 items-center justify-center text-foreground/60 transition-colors duration-250"
+			class="atlas-search-icon pointer-events-none inline-flex shrink-0 items-center justify-center text-foreground/55 transition-colors duration-250"
 			aria-hidden="true"
 		>
-			<Search class="size-5.5 sm:size-6.5" strokeWidth={1.85} />
+			<Search class="size-5.5 sm:size-6.5" strokeWidth={1.75} />
 		</span>
 
 		<div class="relative flex min-w-0 flex-1 items-center">
@@ -484,7 +483,7 @@ $effect(() => {
 					{/if}
 					<span class="font-semibold text-foreground" dir="auto">{typedName}</span>
 					<span
-						class="store-caret inline-block h-6 w-[2px] rounded-full bg-[var(--active-ink)] sm:h-8"
+						class="store-caret inline-block h-6 w-[1.5px] bg-foreground sm:h-8"
 						style={shouldAnimateTypewriter
 							? undefined
 							: "animation-play-state:paused"}
@@ -497,7 +496,7 @@ $effect(() => {
 			{#if query}
 				<button
 					type="button"
-					class="grid size-9.5 cursor-pointer place-items-center rounded-full bg-[var(--store-surface-elevated)] text-foreground/75 transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+					class="grid size-9 cursor-pointer place-items-center text-foreground/60 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
 					aria-label={m.store_search_clear({}, { locale })}
 					onclick={clearSearch}
 				>
@@ -505,7 +504,7 @@ $effect(() => {
 				</button>
 			{:else}
 				<kbd
-					class="hidden items-center justify-center rounded-md border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] px-2.5 py-1 font-mono text-xs font-medium text-foreground/65 sm:inline-flex"
+					class="hidden items-center justify-center border border-[var(--store-hairline-strong)] bg-transparent px-2 py-0.5 font-mono text-[11px] font-medium text-foreground/55 sm:inline-flex"
 					title={m.store_search_shortcut({}, { locale })}
 				>
 					/
@@ -514,7 +513,7 @@ $effect(() => {
 		</div>
 	</div>
 
-	<!-- 2. Open Horizontal Living Realm Rail -->
+	<!-- 2. Open Horizontal Living Realm Rail (Pure icon + typography + precision geometric beam) -->
 	<nav
 		class="scrollbar-none store-rail-fade -mx-1 mt-4 overflow-x-auto px-1 sm:mt-5 lg:mx-0 lg:overflow-visible lg:px-0"
 		aria-label={m.store_category_label({}, { locale })}
@@ -525,18 +524,9 @@ $effect(() => {
 			onpointerleave={handleRailLeave}
 			class="relative flex w-max min-w-full snap-x snap-mandatory items-center justify-between gap-2 border-b border-[var(--store-hairline)] pb-2.5 pt-0.5 sm:gap-2.5 lg:w-full lg:gap-1"
 		>
-			<!-- Subtle Active Realm Tonal Plate -->
-			<span
-				class="atlas-realm-plate pointer-events-none absolute top-0.5 bottom-2.5 left-0 rounded-lg"
-				data-visible={cursorBox.visible ? "true" : "false"}
-				data-glide={animateTracks ? "true" : "false"}
-				style={`transform:translate3d(${cursorBox.x}px,0,0);width:${cursorBox.width}px;`}
-				aria-hidden="true"
-			></span>
-
 			<!-- Pointer Hover Tracker Line -->
 			<span
-				class="atlas-realm-hover pointer-events-none absolute -bottom-px left-0 h-[1.5px] bg-foreground/30"
+				class="atlas-realm-hover pointer-events-none absolute -bottom-px left-0 h-[1px] bg-foreground/35"
 				data-visible={hoverBox.visible ? "true" : "false"}
 				style={`transform:translate3d(${hoverBox.x}px,0,0);width:${hoverBox.width}px;`}
 				aria-hidden="true"
@@ -544,7 +534,7 @@ $effect(() => {
 
 			<!-- Gliding Active Realm Precision Drafting Beam -->
 			<span
-				class="atlas-realm-beam pointer-events-none absolute -bottom-px left-0 h-[2px]"
+				class="atlas-realm-beam pointer-events-none absolute -bottom-px left-0 h-[1.5px] bg-foreground"
 				data-visible={cursorBox.visible ? "true" : "false"}
 				data-glide={animateTracks ? "true" : "false"}
 				style={`transform:translate3d(${cursorBox.x}px,0,0);width:${cursorBox.width}px;`}
@@ -560,28 +550,27 @@ $effect(() => {
 					data-cat-id={station.id}
 					data-active={isSelected ? "true" : "false"}
 					aria-pressed={isSelected}
-					style={`--realm-accent:${station.accent};`}
 					onpointerenter={(event) =>
 						handleHoverEnter(station.id, event)}
 					onkeydown={(event) => handleRealmKeydown(event, index)}
 					onclick={(event) => triggerCategory(station.id, event)}
-					class={`atlas-realm-btn group/realm relative z-[1] flex shrink-0 snap-center cursor-pointer items-center gap-2 rounded-lg bg-transparent px-3 py-2 text-start select-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:px-2.5 xl:px-3.5 ${
+					class={`atlas-realm-btn group/realm relative z-[1] flex shrink-0 snap-center cursor-pointer items-center gap-2 bg-transparent px-2.5 py-2 text-start select-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:px-2 xl:px-3 ${
 						isSelected
 							? "text-foreground"
-							: "text-foreground/68 hover:text-foreground"
+							: "text-foreground/58 hover:text-foreground"
 					}`}
 				>
 					{#key isSelected ? `pulse-${station.id}-${selectionPulse}` : station.id}
 						<span
 							class={`inline-flex shrink-0 items-center justify-center transition-colors duration-250 ${
 								isSelected
-									? "atlas-realm-ink"
-									: "text-foreground/55 group-hover/realm:text-[var(--realm-ink)]"
+									? "text-foreground"
+									: "text-foreground/48 group-hover/realm:text-foreground"
 							}`}
 						>
 							<AtlasGlyph
 								categoryId={station.id}
-								size={19}
+								size={18}
 								active={isSelected}
 							/>
 						</span>
@@ -605,27 +594,27 @@ $effect(() => {
 	>
 		<div class="overflow-hidden">
 			{#if activeStation.description}
-				<p class="pt-3.5 text-[14px] leading-relaxed text-foreground/70 sm:text-[14.5px]">
-					<span class="me-2 inline-block size-1.5 rounded-full bg-[var(--active-ink)] align-middle" aria-hidden="true"></span>
+				<p class="pt-3.5 text-[14px] leading-relaxed text-foreground/68 sm:text-[14.5px]">
+					<span class="me-2 inline-block size-1.5 rotate-45 bg-foreground/75 align-middle" aria-hidden="true"></span>
 					{activeStation.description}
 				</p>
 			{/if}
 		</div>
 	</div>
 
-	<!-- 3. Precision Control Band: Sort · Type Scope · View Density · Reset -->
+	<!-- 3. Precision Architectural Control Band: Sort · Type Scope · View Density · Reset (Zero colored/filled pill boxes) -->
 	<div
 		class="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 sm:mt-5"
 	>
-		<!-- Start: Kinetic Gliding Sort Control -->
+		<!-- Start: Kinetic Hairline Sort Control -->
 		<div
 			bind:this={sortTrackEl}
-			class="relative inline-flex items-center gap-0.5 rounded-full bg-[var(--store-surface-subtle)] p-1"
+			class="relative inline-flex items-center gap-4 border-b border-[var(--store-hairline)] pb-1.5"
 			role="group"
 			aria-label={m.store_sort_label({}, { locale })}
 		>
 			<span
-				class="atlas-control-pill pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-[var(--canvas)] shadow-[0_1px_2px_oklch(0_0_0/6%)] dark:bg-[var(--store-surface-hover)] dark:shadow-none"
+				class="atlas-control-line pointer-events-none absolute -bottom-px left-0 h-[1.5px] bg-foreground"
 				data-visible={sortPill.visible ? "true" : "false"}
 				data-glide={animateTracks ? "true" : "false"}
 				style={`transform:translate3d(${sortPill.x}px,0,0);width:${sortPill.width}px;`}
@@ -639,10 +628,10 @@ $effect(() => {
 					data-sort-key={item.value}
 					aria-pressed={isCurrentSort}
 					onclick={() => triggerSort(item.value)}
-					class={`relative z-[1] cursor-pointer rounded-full bg-transparent px-3.5 py-1.5 text-[13px] leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-[13.5px] ${
+					class={`relative z-[1] cursor-pointer bg-transparent px-0.5 py-1 text-[13px] leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:text-[13.5px] ${
 						isCurrentSort
 							? "font-semibold text-foreground"
-							: "font-medium text-foreground/62 hover:text-foreground"
+							: "font-medium text-foreground/54 hover:text-foreground"
 					}`}
 				>
 					{item.label}
@@ -651,20 +640,16 @@ $effect(() => {
 		</div>
 
 		<!-- End: Product Format Scope + Density Switcher + Reset -->
-		<div class="flex flex-wrap items-center gap-3 sm:gap-4">
-			<!-- Type Scope (All · Subscriptions · API Credits) -->
+		<div class="flex flex-wrap items-center gap-4 sm:gap-5">
+			<!-- Type Scope (All · Subscriptions · API Credits — Pure monochrome hairline selection) -->
 			<div
 				bind:this={typeTrackEl}
-				class="relative inline-flex items-center gap-0.5 rounded-full bg-[var(--store-surface-subtle)] p-1"
+				class="relative inline-flex items-center gap-4 border-b border-[var(--store-hairline)] pb-1.5"
 				role="group"
 				aria-label={m.catalog_type_filter_label({}, { locale })}
 			>
 				<span
-					class={`atlas-control-pill pointer-events-none absolute top-1 bottom-1 left-0 rounded-full ${
-						typeFilter === "api"
-							? "bg-[var(--store-api-soft)]"
-							: "bg-[var(--canvas)] shadow-[0_1px_2px_oklch(0_0_0/6%)] dark:bg-[var(--store-surface-hover)] dark:shadow-none"
-					}`}
+					class="atlas-control-line pointer-events-none absolute -bottom-px left-0 h-[1.5px] bg-foreground"
 					data-visible={typePill.visible ? "true" : "false"}
 					data-glide={animateTracks ? "true" : "false"}
 					style={`transform:translate3d(${typePill.x}px,0,0);width:${typePill.width}px;`}
@@ -678,12 +663,10 @@ $effect(() => {
 						data-type-key={item.value}
 						aria-pressed={isCurrentType}
 						onclick={() => triggerType(item.value)}
-						class={`relative z-[1] cursor-pointer rounded-full bg-transparent px-3 py-1.5 text-[13px] leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-[13.5px] ${
+						class={`relative z-[1] cursor-pointer bg-transparent px-0.5 py-1 text-[13px] leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:text-[13.5px] ${
 							isCurrentType
-								? item.value === "api"
-									? "font-semibold text-[var(--store-api)]"
-									: "font-semibold text-foreground"
-								: "font-medium text-foreground/62 hover:text-foreground"
+								? "font-semibold text-foreground"
+								: "font-medium text-foreground/54 hover:text-foreground"
 						}`}
 					>
 						{item.label}
@@ -691,26 +674,29 @@ $effect(() => {
 				{/each}
 			</div>
 
-			<!-- Desktop Grid / Comparison List Switcher -->
-			<div class="hidden items-center gap-0.5 rounded-full bg-[var(--store-surface-subtle)] p-1 sm:inline-flex">
+			<!-- Desktop Grid / Comparison List Switcher (Pure open monochrome icons) -->
+			<div class="hidden items-center gap-1 border-b border-[var(--store-hairline)] pb-1 sm:inline-flex">
 				<button
 					type="button"
 					aria-pressed={viewMode === "grid"}
 					aria-label={m.catalog_view_grid({}, { locale })}
 					title={m.catalog_view_grid({}, { locale })}
 					onclick={() => onSelectViewMode("grid")}
-					class={`grid size-8 cursor-pointer place-items-center rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
+					class={`relative grid size-7.5 cursor-pointer place-items-center transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
 						viewMode === "grid"
-							? "bg-[var(--canvas)] text-foreground shadow-[0_1px_2px_oklch(0_0_0/6%)] dark:bg-[var(--store-surface-hover)] dark:shadow-none"
-							: "text-foreground/52 hover:text-foreground"
+							? "text-foreground"
+							: "text-foreground/42 hover:text-foreground"
 					}`}
 				>
-					<svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true">
-						<rect x="2" y="2" width="5" height="5" rx="1" />
-						<rect x="9" y="2" width="5" height="5" rx="1" />
-						<rect x="2" y="9" width="5" height="5" rx="1" />
-						<rect x="9" y="9" width="5" height="5" rx="1" />
+					<svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+						<rect x="2" y="2" width="5" height="5" rx="0.5" />
+						<rect x="9" y="2" width="5" height="5" rx="0.5" />
+						<rect x="2" y="9" width="5" height="5" rx="0.5" />
+						<rect x="9" y="9" width="5" height="5" rx="0.5" />
 					</svg>
+					{#if viewMode === "grid"}
+						<span class="pointer-events-none absolute inset-x-1 -bottom-[5px] h-[1.5px] bg-foreground" aria-hidden="true"></span>
+					{/if}
 				</button>
 				<button
 					type="button"
@@ -718,17 +704,20 @@ $effect(() => {
 					aria-label={m.catalog_view_list({}, { locale })}
 					title={m.catalog_view_list({}, { locale })}
 					onclick={() => onSelectViewMode("list")}
-					class={`grid size-8 cursor-pointer place-items-center rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
+					class={`relative grid size-7.5 cursor-pointer place-items-center transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
 						viewMode === "list"
-							? "bg-[var(--canvas)] text-foreground shadow-[0_1px_2px_oklch(0_0_0/6%)] dark:bg-[var(--store-surface-hover)] dark:shadow-none"
-							: "text-foreground/52 hover:text-foreground"
+							? "text-foreground"
+							: "text-foreground/42 hover:text-foreground"
 					}`}
 				>
-					<svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+					<svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true">
 						<line x1="2.5" y1="4" x2="13.5" y2="4" />
 						<line x1="2.5" y1="8" x2="13.5" y2="8" />
 						<line x1="2.5" y1="12" x2="13.5" y2="12" />
 					</svg>
+					{#if viewMode === "list"}
+						<span class="pointer-events-none absolute inset-x-1 -bottom-[5px] h-[1.5px] bg-foreground" aria-hidden="true"></span>
+					{/if}
 				</button>
 			</div>
 
@@ -739,13 +728,13 @@ $effect(() => {
 						pulseMascot(240);
 						onResetFilters();
 					}}
-					class="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-foreground/72 transition-colors hover:bg-[var(--store-surface-elevated)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+					class="inline-flex cursor-pointer items-center gap-1.5 bg-transparent px-1 py-1 text-[13px] font-medium text-foreground/60 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
 				>
 					<svg class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 						<path d="M3 7.5A5 5 0 1 1 4.4 11" />
 						<path d="M3 4.2V7.5H6.3" />
 					</svg>
-					<span>{m.store_clear_filters({}, { locale })}</span>
+					<span class="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground/75">{m.store_clear_filters({}, { locale })}</span>
 				</button>
 			{/if}
 		</div>
@@ -754,36 +743,14 @@ $effect(() => {
 
 <style>
 	.atlas-command {
-		--active-ink: color-mix(in oklch, var(--active-realm, var(--primary)) 64%, var(--foreground));
-		--active-wash: color-mix(in oklch, var(--active-realm, var(--primary)) 9%, var(--store-surface-elevated));
 		contain: layout style;
-	}
-
-	:global(.dark) .atlas-command {
-		--active-ink: color-mix(in oklch, var(--active-realm, var(--primary)) 76%, white);
-		--active-wash: color-mix(in oklch, var(--active-realm, var(--primary)) 14%, var(--store-surface-elevated));
-	}
-
-	.atlas-realm-btn {
-		--realm-ink: color-mix(in oklch, var(--realm-accent, var(--primary)) 64%, var(--foreground));
-	}
-
-	:global(.dark) .atlas-realm-btn {
-		--realm-ink: color-mix(in oklch, var(--realm-accent, var(--primary)) 76%, white);
-	}
-
-	.atlas-realm-ink {
-		color: var(--realm-ink);
 	}
 
 	/* Search Caliper Focus Beam */
 	.atlas-search-beam {
-		background-color: var(--active-ink);
 		transform-origin: left center;
 		transform: scaleX(0);
-		transition:
-			transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
-			background-color 280ms ease;
+		transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	:global([dir="rtl"]) .atlas-search-beam {
@@ -795,28 +762,10 @@ $effect(() => {
 	}
 
 	.atlas-search-stage[data-active="true"] .atlas-search-icon {
-		color: var(--active-ink);
+		color: var(--foreground);
 	}
 
-	/* Gliding Realm Plate + Beam */
-	.atlas-realm-plate {
-		opacity: 0;
-		background-color: var(--active-wash);
-		will-change: transform, width;
-	}
-
-	.atlas-realm-plate[data-visible="true"] {
-		opacity: 1;
-	}
-
-	.atlas-realm-plate[data-glide="true"] {
-		transition:
-			transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
-			width 380ms cubic-bezier(0.22, 1, 0.36, 1),
-			background-color 260ms ease,
-			opacity 180ms ease;
-	}
-
+	/* Gliding Architectural Realm Beam & Hover Tracker */
 	.atlas-realm-hover {
 		opacity: 0;
 		will-change: transform, width, opacity;
@@ -832,7 +781,6 @@ $effect(() => {
 
 	.atlas-realm-beam {
 		opacity: 0;
-		background-color: var(--active-ink);
 		will-change: transform, width;
 	}
 
@@ -842,9 +790,8 @@ $effect(() => {
 
 	.atlas-realm-beam[data-glide="true"] {
 		transition:
-			transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
-			width 400ms cubic-bezier(0.22, 1, 0.36, 1),
-			background-color 280ms ease,
+			transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+			width 380ms cubic-bezier(0.22, 1, 0.36, 1),
 			opacity 180ms ease;
 	}
 
@@ -852,11 +799,10 @@ $effect(() => {
 		position: absolute;
 		top: 50%;
 		left: 50%;
-		width: 5px;
-		height: 5px;
-		background-color: var(--active-ink);
+		width: 4.5px;
+		height: 4.5px;
+		background-color: var(--foreground);
 		transform: translate(-50%, -50%) rotate(45deg);
-		transition: background-color 280ms ease;
 	}
 
 	/* Active Realm Editorial Whisper */
@@ -870,32 +816,30 @@ $effect(() => {
 		opacity: 1;
 	}
 
-	/* Kinetic Control Pills (Sort & Type) */
-	.atlas-control-pill {
+	/* Kinetic Hairline Control Lines (Sort & Type) */
+	.atlas-control-line {
 		opacity: 0;
 		will-change: transform, width;
 	}
 
-	.atlas-control-pill[data-visible="true"] {
+	.atlas-control-line[data-visible="true"] {
 		opacity: 1;
 	}
 
-	.atlas-control-pill[data-glide="true"] {
+	.atlas-control-line[data-glide="true"] {
 		transition:
 			transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
 			width 300ms cubic-bezier(0.22, 1, 0.36, 1),
-			background-color 220ms ease,
 			opacity 150ms ease;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.atlas-search-beam,
-		.atlas-realm-plate,
 		.atlas-realm-hover,
 		.atlas-realm-beam,
 		.atlas-realm-vertex,
 		.atlas-realm-whisper,
-		.atlas-control-pill {
+		.atlas-control-line {
 			animation: none !important;
 			transition: none !important;
 		}

@@ -42,11 +42,6 @@ const activeCategory = $derived(
 const activeMetrics = $derived(
   activeApp ? getAppMetrics(activeApp) : undefined,
 );
-const activeAccent = $derived(
-  activeMetrics?.isApiCategory
-    ? "var(--store-api)"
-    : (activeMetrics?.accentColor ?? activeCategory?.accent ?? "#4f6ef7"),
-);
 const activePrice = $derived(
   formatStorePrice(activeMetrics?.startingOffer?.price, locale),
 );
@@ -149,14 +144,11 @@ function updateInkOrigin(event: PointerEvent): void {
 					{@const isFocused = activeApp?.id === app.id}
 					{@const category = categoryLookup.get(app.categoryId)}
 					{@const metrics = getAppMetrics(app)}
-					{@const rowAccent = metrics.isApiCategory ? "var(--store-api)" : metrics.accentColor}
 					{@const price = formatStorePrice(metrics.startingOffer?.price, locale)}
 					{@const duration = formatStoreDuration(metrics.startingOffer?.duration, locale)}
-					{@const categoryAccent = category?.accent ?? "var(--primary)"}
 					<button
 						type="button"
 						data-focused={isFocused ? "true" : "false"}
-						style={`--item-accent:${rowAccent};--cat-accent:${categoryAccent};`}
 						onpointerenter={() => previewApp(app)}
 						onfocus={() => previewApp(app)}
 						onclick={(event) => onSelectApp(app, event.currentTarget)}
@@ -164,7 +156,7 @@ function updateInkOrigin(event: PointerEvent): void {
 					>
 						<!-- Architectural Leading Drafting Beam -->
 						<span
-							class="roster-rail-mark pointer-events-none absolute inset-y-0 start-0 w-[2.5px]"
+							class="roster-rail-mark pointer-events-none absolute inset-y-0 start-0 w-[2px]"
 							aria-hidden="true"
 						></span>
 
@@ -184,15 +176,15 @@ function updateInkOrigin(event: PointerEvent): void {
 										{localized(app.name)}
 									</span>
 									{#if category}
-										<span class="hidden items-center gap-1.5 text-[12.5px] font-medium text-foreground/62 sm:inline-flex">
-											<span class="roster-cat-icon inline-flex shrink-0">
+										<span class="hidden items-center gap-1.5 text-[12.5px] font-medium text-foreground/55 transition-colors duration-200 group-hover/row:text-foreground/78 group-data-[focused=true]/row:text-foreground/78 sm:inline-flex">
+											<span class="inline-flex shrink-0 text-foreground/48 transition-colors duration-200 group-hover/row:text-foreground group-data-[focused=true]/row:text-foreground">
 												<AtlasGlyph categoryId={app.categoryId} size={13} />
 											</span>
 											<span>{localized(category.name)}</span>
 										</span>
 									{/if}
 								</div>
-								<p class="mt-0.5 line-clamp-1 text-[13px] text-foreground/68 lg:hidden">
+								<p class="mt-0.5 line-clamp-1 text-[13px] text-foreground/66 lg:hidden">
 									{localized(app.description)}
 								</p>
 							</div>
@@ -235,11 +227,10 @@ function updateInkOrigin(event: PointerEvent): void {
 			>
 				<div
 					bind:this={plinthEl}
-					class="specimen-plinth relative overflow-hidden border border-[var(--store-hairline)] p-8 xl:p-9"
-					style={`--specimen-accent:${activeAccent};`}
+					class="specimen-plinth relative overflow-hidden border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)] p-8 xl:p-9"
 				>
-					<!-- Calibrated Top Horizon Beam -->
-					<span class="specimen-horizon pointer-events-none absolute inset-x-0 top-0 h-[2.5px]" aria-hidden="true"></span>
+					<!-- Calibrated Top Horizon Beam (Pure Monochrome Hairline) -->
+					<span class="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-foreground/80" aria-hidden="true"></span>
 
 					<!-- Precision Corner Registration Marks -->
 					<span class="specimen-tick specimen-tick-tl" aria-hidden="true"></span>
@@ -250,10 +241,10 @@ function updateInkOrigin(event: PointerEvent): void {
 					{#key `${activeApp.id}-${locale}`}
 						<div class="specimen-enter relative z-[1] flex flex-col">
 							<!-- Realm & Origin Line -->
-							<div class="flex items-center justify-between gap-2 text-[12.5px] font-medium text-foreground/72">
+							<div class="flex items-center justify-between gap-2 text-[12.5px] font-medium text-foreground/68">
 								{#if activeCategory}
 									<span class="inline-flex items-center gap-1.5">
-										<span class="specimen-accent-ink inline-flex">
+										<span class="inline-flex text-foreground">
 											<AtlasGlyph categoryId={activeApp.categoryId} size={15} active />
 										</span>
 										<span>{localized(activeCategory.name)}</span>
@@ -261,13 +252,13 @@ function updateInkOrigin(event: PointerEvent): void {
 								{/if}
 
 								{#if activeOrigin === "reference"}
-									<span class="font-mono text-[11px] font-medium text-foreground/58">
+									<span class="font-mono text-[11px] font-medium text-foreground/55">
 										{activeOriginBadge}
 									</span>
 								{/if}
 							</div>
 
-							<!-- Hero Transparent Specimen Mark (Shared-element launch anchor to Product Portal) -->
+							<!-- Hero Transparent Specimen Mark (Original colorful logo on pure matte plinth) -->
 							<div class="my-8 flex items-center justify-center py-3">
 								<AppLogo
 									app={activeApp}
@@ -286,21 +277,19 @@ function updateInkOrigin(event: PointerEvent): void {
 								>
 									{localized(activeApp.name)}
 								</h3>
-								<p class="text-[14px] leading-[1.65] text-foreground/72">
+								<p class="text-[14px] leading-[1.65] text-foreground/70">
 									{localized(activeApp.description)}
 								</p>
 							</div>
 
-							<!-- Authentic Plan / Tier Tokens (Real catalog options only) -->
+							<!-- Authentic Plan / Tier Specs (Pure open typography, zero boxes) -->
 							{#if activePreviewLabels.length > 0}
-								<div class="mt-5 flex flex-wrap items-center gap-1.5">
-									{#each activePreviewLabels as label (label)}
-										<span
-											dir="auto"
-											class="rounded-md bg-[var(--store-surface-subtle)] px-2.5 py-1 text-[12px] font-medium text-foreground/80"
-										>
-											{label}
-										</span>
+								<div class="mt-5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] font-medium text-foreground/65">
+									{#each activePreviewLabels as label, index (label)}
+										{#if index > 0}
+											<span class="text-foreground/22" aria-hidden="true">·</span>
+										{/if}
+										<span dir="auto">{label}</span>
 									{/each}
 								</div>
 							{/if}
@@ -354,7 +343,7 @@ function updateInkOrigin(event: PointerEvent): void {
 	</div>
 
 	<!-- Architectural Catalog Portal Threshold -->
-	<div class="mt-14 rounded-[24px] bg-[var(--store-surface-elevated)] px-6 py-9 sm:mt-20 sm:px-10 sm:py-12">
+	<div class="mt-14 rounded-[24px] border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)] px-6 py-9 sm:mt-20 sm:px-10 sm:py-12">
 		<div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
 			<div class="max-w-xl space-y-2.5">
 				<h2 class="text-[clamp(1.6rem,3.4vw,2.65rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground rtl:tracking-normal">
@@ -379,16 +368,15 @@ function updateInkOrigin(event: PointerEvent): void {
 			</a>
 		</div>
 
-		<!-- Direct Open Realm Doors into /catalog?category=... (Zero counts, zero numbering) -->
+		<!-- Direct Open Realm Doors into /catalog?category=... (Pure monochrome icon + typography) -->
 		<div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-[var(--store-hairline)] pt-6">
 			{#each categories as category (category.id)}
 				<a
 					href={`/catalog?category=${encodeURIComponent(category.id)}`}
 					onclick={() => pulseMascot(280)}
-					style={`--door-accent:${category.accent};`}
-					class="portal-door group/door inline-flex items-center gap-1.5 text-xs font-medium text-foreground/65 no-underline transition-colors duration-200 hover:text-foreground sm:text-[13px]"
+					class="portal-door group/door inline-flex items-center gap-1.5 text-xs font-medium text-foreground/60 no-underline transition-colors duration-200 hover:text-foreground sm:text-[13px]"
 				>
-					<span class="portal-door-icon inline-flex transition-transform duration-200 group-hover/door:-translate-y-0.5">
+					<span class="portal-door-icon inline-flex text-foreground/50 transition-all duration-200 group-hover/door:-translate-y-0.5 group-hover/door:text-foreground">
 						<AtlasGlyph categoryId={category.id} size={15} />
 					</span>
 					<span>{localized(category.name)}</span>
@@ -400,27 +388,16 @@ function updateInkOrigin(event: PointerEvent): void {
 
 <style>
 	.roster-row {
-		--row-ink: color-mix(in oklch, var(--item-accent, var(--primary)) 64%, var(--foreground));
-		--row-wash: color-mix(in oklch, var(--item-accent, var(--primary)) 4%, var(--canvas));
-		--row-tint: color-mix(in oklch, var(--item-accent, var(--primary)) 14%, var(--store-surface-elevated));
-		--cat-ink: color-mix(in oklch, var(--cat-accent, var(--primary)) 64%, var(--foreground));
 		background-color: transparent;
-	}
-
-	:global(.dark) .roster-row {
-		--row-ink: color-mix(in oklch, var(--item-accent, var(--primary)) 78%, white);
-		--row-wash: color-mix(in oklch, var(--item-accent, var(--primary)) 7.5%, var(--canvas));
-		--row-tint: color-mix(in oklch, var(--item-accent, var(--primary)) 20%, var(--store-surface-elevated));
-		--cat-ink: color-mix(in oklch, var(--cat-accent, var(--primary)) 76%, white);
 	}
 
 	.roster-row[data-focused="true"],
 	.roster-row:hover {
-		background-color: var(--row-wash);
+		background-color: color-mix(in oklch, var(--foreground) 2.8%, transparent);
 	}
 
 	.roster-rail-mark {
-		background-color: var(--row-ink);
+		background-color: var(--foreground);
 		transform-origin: top center;
 		transform: scaleY(0);
 		transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -441,80 +418,51 @@ function updateInkOrigin(event: PointerEvent): void {
 		transform: translateX(-4px);
 	}
 
-	.roster-cat-icon {
-		color: var(--cat-ink);
-	}
-
 	.roster-arrow-cue {
-		color: color-mix(in oklch, var(--foreground) 50%, transparent);
-		transition:
-			background-color 220ms ease,
-			color 220ms ease;
+		color: color-mix(in oklch, var(--foreground) 44%, transparent);
+		transition: color 220ms ease;
 	}
 
 	.roster-row[data-focused="true"] .roster-arrow-cue,
 	.roster-row:hover .roster-arrow-cue {
-		background-color: var(--row-tint);
-		color: var(--row-ink);
+		color: var(--foreground);
 	}
 
-	/* Specimen Plinth */
-	.specimen-plinth {
-		--specimen-ink: color-mix(in oklch, var(--specimen-accent, var(--primary)) 64%, var(--foreground));
-		--specimen-bg: color-mix(in oklch, var(--specimen-accent, var(--primary)) 3.5%, var(--store-surface-elevated));
-		background-color: var(--specimen-bg);
-		transition: background-color 280ms ease;
-	}
-
-	:global(.dark) .specimen-plinth {
-		--specimen-ink: color-mix(in oklch, var(--specimen-accent, var(--primary)) 78%, white);
-		--specimen-bg: color-mix(in oklch, var(--specimen-accent, var(--primary)) 6.5%, var(--store-surface-elevated));
-	}
-
-	.specimen-horizon {
-		background-color: var(--specimen-ink);
-		transition: background-color 260ms ease;
-	}
-
-	.specimen-accent-ink {
-		color: var(--specimen-ink);
-	}
-
+	/* Specimen Plinth — Pure Monochrome Architectural Framing */
 	.specimen-tick {
 		position: absolute;
-		width: 10px;
-		height: 10px;
+		width: 9px;
+		height: 9px;
 		pointer-events: none;
-		border-color: color-mix(in oklch, var(--specimen-ink) 38%, transparent);
-		transition: border-color 260ms ease;
+		border-color: color-mix(in oklch, var(--foreground) 28%, transparent);
 	}
 
 	.specimen-tick-tl {
 		top: 14px;
 		left: 14px;
-		border-top: 1.5px solid;
-		border-left: 1.5px solid;
+		border-top: 1px solid;
+		border-left: 1px solid;
 	}
 
 	.specimen-tick-tr {
 		top: 14px;
 		right: 14px;
-		border-top: 1.5px solid;
-		border-right: 1.5px solid;
+		border-top: 1px solid;
+		border-right: 1px solid;
 	}
 
 	.specimen-tick-bl {
 		bottom: 14px;
 		left: 14px;
-		border-bottom: 1.5px solid;
-		border-left: 1.5px solid;
+		border-bottom: 1px solid;
+		border-left: 1px solid;
 	}
 
 	.specimen-tick-br {
 		bottom: 14px;
 		right: 14px;
-		border-bottom: 1.5px solid;
-		border-right: 1.5px solid;
+		border-bottom: 1px solid;
+		border-right: 1px solid;
 	}
 
 	@keyframes specimen-reveal {
@@ -530,18 +478,6 @@ function updateInkOrigin(event: PointerEvent): void {
 
 	.specimen-enter {
 		animation: specimen-reveal 240ms cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	.portal-door {
-		--door-soft-ink: color-mix(in oklch, var(--door-accent, var(--primary)) 72%, var(--foreground));
-	}
-
-	:global(.dark) .portal-door {
-		--door-soft-ink: color-mix(in oklch, var(--door-accent, var(--primary)) 68%, white);
-	}
-
-	.portal-door:hover .portal-door-icon {
-		color: var(--door-soft-ink);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

@@ -80,26 +80,22 @@ const variantPreview = $derived.by(() => {
   }
   return labels;
 });
-
-const effectiveAccent = $derived(
-  metrics.isApiCategory ? "var(--store-api)" : metrics.accentColor,
-);
 </script>
 
 {#if mode === "list"}
-	<!-- Architectural Atlas Comparison Ledger Row -->
+	<!-- Architectural Atlas Comparison Ledger Row (Pure Monochrome Geometry) -->
 	<button
 		type="button"
 		data-api={metrics.isApiCategory ? "true" : "false"}
 		data-realm={app.categoryId}
-		style={`--cell-accent:${effectiveAccent};--cat-accent:${categoryAccent};`}
+		data-accent={categoryAccent}
 		onclick={(event) => onOpen(app, event.currentTarget)}
 		aria-label={`${m.store_open_details({}, { locale })} ${appName}`}
 		class="atlas-specimen atlas-list-row group/cell relative flex w-full cursor-pointer items-center justify-between gap-4 border-b border-[var(--store-hairline)] px-3 py-4.5 text-start outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid sm:grid-cols-12 sm:items-center sm:gap-5 sm:px-5 sm:py-5"
 	>
-		<!-- Vertical Brand Drafting Beam -->
+		<!-- Vertical Architectural Drafting Beam -->
 		<span
-			class="atlas-beam-vertical pointer-events-none absolute inset-y-0 start-0 z-[2] w-[2.5px]"
+			class="atlas-beam-vertical pointer-events-none absolute inset-y-0 start-0 z-[2] w-[2px]"
 			aria-hidden="true"
 		></span>
 
@@ -118,14 +114,14 @@ const effectiveAccent = $derived(
 					</h2>
 					{#if metrics.isApiCategory}
 						<span
-							class="shrink-0 rounded-md bg-[var(--store-api-soft)] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tracking-[0.04em] text-[var(--store-api)] uppercase"
+							class="shrink-0 font-mono text-[10.5px] font-semibold tracking-[0.06em] text-foreground/58 uppercase"
 						>
-							{m.store_api_badge({}, { locale })}
+							· {m.store_api_badge({}, { locale })}
 						</span>
 					{/if}
 					{#if isNonActive}
 						<span
-							class="shrink-0 text-[12px] font-medium text-foreground/60"
+							class="shrink-0 text-[12px] font-medium text-foreground/55"
 						>
 							{app.status === "coming-soon"
 								? m.store_coming_soon({}, { locale })
@@ -133,44 +129,45 @@ const effectiveAccent = $derived(
 						</span>
 					{/if}
 				</div>
-				<p class="mt-1 line-clamp-1 text-[13.5px] text-foreground/68">
+				<p class="mt-1 line-clamp-1 text-[13.5px] text-foreground/66">
 					{appDescription}
 				</p>
 			</div>
 		</div>
 
 		<!-- Realm + Structured Plan Tokens / API Credit Spectrum -->
-		<div class="hidden min-w-0 flex-col gap-2 sm:col-span-4 sm:flex">
-			<div class="flex items-center gap-2 text-[12.5px] font-medium text-foreground/72">
-				<span class="atlas-cat-ink inline-flex shrink-0">
+		<div class="hidden min-w-0 flex-col gap-1.5 sm:col-span-4 sm:flex">
+			<div class="flex items-center gap-2 text-[12.5px] font-medium text-foreground/64">
+				<span class="inline-flex shrink-0 text-foreground/55 transition-colors duration-200 group-hover/cell:text-foreground">
 					<AtlasGlyph categoryId={app.categoryId} size={14} />
 				</span>
 				<span class="truncate">{categoryName}</span>
 				{#if warrantyLabel}
-					<span class="text-foreground/25" aria-hidden="true">·</span>
+					<span class="text-foreground/22" aria-hidden="true">·</span>
 					<span
-						class="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-[var(--store-verified)]"
+						class="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-foreground/72"
 					>
-						<BadgeCheck class="size-3.5" aria-hidden="true" />
+						<BadgeCheck class="size-3.5 text-[var(--store-verified)]" aria-hidden="true" />
 						<span>{warrantyLabel}</span>
 					</span>
 				{/if}
 			</div>
 
 			{#if creditRangeLabel}
-				<div class="flex items-center gap-2 font-mono text-[12px] font-medium text-foreground/85">
-					<span class="rounded-md bg-[var(--store-api-soft)] px-2 py-0.5 text-[var(--store-api)]">
+				<div class="flex items-center gap-2 font-mono text-[12px] font-medium text-foreground/78">
+					<span class="text-foreground/55">
 						{m.catalog_api_credits_tag({}, { locale })}
 					</span>
+					<span class="text-foreground/22" aria-hidden="true">·</span>
 					<span dir="ltr" class="store-nums">{creditRangeLabel}</span>
 				</div>
 			{:else if variantPreview.length > 0}
-				<div class="flex flex-wrap items-center gap-1.5">
-					{#each variantPreview as tier (tier)}
-						<span
-							dir="auto"
-							class="atlas-tier-token rounded-md px-2 py-0.5 text-[12px] font-medium text-foreground/75"
-						>
+				<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-medium text-foreground/60">
+					{#each variantPreview as tier, index (tier)}
+						{#if index > 0}
+							<span class="text-foreground/22" aria-hidden="true">·</span>
+						{/if}
+						<span dir="auto" class="transition-colors duration-200 group-hover/cell:text-foreground/85">
 							{tier}
 						</span>
 					{/each}
@@ -226,13 +223,12 @@ const effectiveAccent = $derived(
 		</div>
 	</button>
 {:else}
-	<!-- Mulverse Living Digital Atlas Specimen Cell -->
+	<!-- Mulverse Living Digital Atlas Specimen Cell (Pure Monochrome Geometry) -->
 	<button
 		type="button"
 		data-api={metrics.isApiCategory ? "true" : "false"}
 		data-realm={app.categoryId}
 		data-featured={featured ? "true" : "false"}
-		style={`--cell-accent:${effectiveAccent};--cat-accent:${categoryAccent};`}
 		onclick={(event) => onOpen(app, event.currentTarget)}
 		aria-label={`${m.store_open_details({}, { locale })} ${appName}`}
 		class={`atlas-specimen group/cell relative flex h-full w-full cursor-pointer flex-row items-center justify-between gap-4 border-b border-[var(--store-hairline)] px-2 py-4.5 text-start outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:flex-col sm:items-stretch sm:justify-between sm:gap-0 sm:border-e ${
@@ -243,7 +239,7 @@ const effectiveAccent = $derived(
 	>
 		<!-- Precision Architectural Top Drafting Beam -->
 		<span
-			class="atlas-beam-top pointer-events-none absolute inset-x-0 top-0 z-[2] h-[2px]"
+			class="atlas-beam-top pointer-events-none absolute inset-x-0 top-0 z-[2] h-[1.5px]"
 			aria-hidden="true"
 		></span>
 
@@ -254,7 +250,7 @@ const effectiveAccent = $derived(
 		></span>
 
 		{#if featured}
-			<!-- LEAD SPECIMEN COMPOSITION: Balanced horizontal header (eliminates wasted side whitespace) -->
+			<!-- LEAD SPECIMEN COMPOSITION -->
 			<div class="relative z-[1] flex min-w-0 flex-1 items-center gap-3.5 sm:flex-col sm:items-stretch sm:gap-4">
 				<!-- Identity Header Row -->
 				<div class="flex min-w-0 flex-1 items-center gap-3.5 sm:w-full sm:flex-none sm:items-start sm:justify-between sm:gap-4">
@@ -270,26 +266,21 @@ const effectiveAccent = $derived(
 						</div>
 
 						<div class="min-w-0 flex-1">
-							<!-- Desktop Realm Coordinate above/beside title -->
+							<!-- Desktop Realm Coordinate above title (Pure icon + text, zero colored box) -->
 							<div class="mb-1 hidden items-center gap-2 sm:flex">
-								{#if metrics.isApiCategory}
-									<span
-										class="inline-flex items-center gap-1.5 rounded-md bg-[var(--store-api-soft)] px-2 py-0.5 font-mono text-[11.5px] font-semibold tracking-[0.03em] text-[var(--store-api)]"
-									>
-										<AtlasGlyph categoryId={app.categoryId} size={13} />
-										<span>{m.catalog_api_credits_tag({}, { locale })}</span>
+								<span class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-foreground/62 transition-colors duration-200 group-hover/cell:text-foreground">
+									<span class="inline-flex shrink-0 text-foreground/52 transition-colors duration-200 group-hover/cell:text-foreground">
+										<AtlasGlyph categoryId={app.categoryId} size={14} />
 									</span>
-								{:else}
-									<span class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-foreground/70 transition-colors duration-200 group-hover/cell:text-foreground">
-										<span class="atlas-cat-ink inline-flex shrink-0">
-											<AtlasGlyph categoryId={app.categoryId} size={14} />
-										</span>
-										<span class="truncate">{categoryName}</span>
+									<span class="truncate">
+										{metrics.isApiCategory
+											? m.catalog_api_credits_tag({}, { locale })
+											: categoryName}
 									</span>
-								{/if}
+								</span>
 								{#if isNonActive}
-									<span class="text-foreground/25" aria-hidden="true">·</span>
-									<span class="text-[12px] font-medium text-foreground/65">
+									<span class="text-foreground/22" aria-hidden="true">·</span>
+									<span class="text-[12px] font-medium text-foreground/55">
 										{app.status === "coming-soon"
 											? m.store_coming_soon({}, { locale })
 											: m.store_unavailable({}, { locale })}
@@ -307,7 +298,7 @@ const effectiveAccent = $derived(
 								{#if creditRangeLabel}
 									<span
 										dir="ltr"
-										class="store-nums hidden rounded-md bg-[var(--store-api-soft)] px-2 py-0.5 font-mono text-[12px] font-semibold text-[var(--store-api)] sm:inline-flex"
+										class="store-nums hidden font-mono text-[12px] font-medium text-foreground/62 sm:inline-flex"
 									>
 										{creditRangeLabel}
 									</span>
@@ -315,24 +306,21 @@ const effectiveAccent = $derived(
 							</div>
 
 							<!-- Mobile compact description & meta -->
-							<p class="mt-0.5 line-clamp-1 text-[13px] text-foreground/70 sm:hidden">
+							<p class="mt-0.5 line-clamp-1 text-[13px] text-foreground/68 sm:hidden">
 								{appDescription}
 							</p>
-							<div class="mt-1 flex items-center gap-1.5 text-[12px] text-foreground/65 sm:hidden">
-								{#if metrics.isApiCategory}
-									<span class="inline-flex items-center gap-1 font-mono text-[11.5px] font-semibold text-[var(--store-api)]">
-										<AtlasGlyph categoryId={app.categoryId} size={12} />
-										<span>{creditRangeLabel ?? m.catalog_api_credits_tag({}, { locale })}</span>
-									</span>
-								{:else}
-									<span class="atlas-cat-ink inline-flex shrink-0">
-										<AtlasGlyph categoryId={app.categoryId} size={12} />
-									</span>
-									<span class="truncate">{categoryName}</span>
-								{/if}
+							<div class="mt-1 flex items-center gap-1.5 text-[12px] text-foreground/60 sm:hidden">
+								<span class="inline-flex shrink-0 text-foreground/52">
+									<AtlasGlyph categoryId={app.categoryId} size={12} />
+								</span>
+								<span class="truncate">
+									{metrics.isApiCategory
+										? (creditRangeLabel ?? m.catalog_api_credits_tag({}, { locale }))
+										: categoryName}
+								</span>
 								{#if warrantyLabel}
-									<span class="text-foreground/25" aria-hidden="true">·</span>
-									<span class="truncate font-medium text-[var(--store-verified)]">
+									<span class="text-foreground/22" aria-hidden="true">·</span>
+									<span class="truncate font-medium text-foreground/72">
 										{warrantyLabel}
 									</span>
 								{/if}
@@ -343,17 +331,17 @@ const effectiveAccent = $derived(
 
 				<!-- Desktop Editorial Description & Plan Architecture Tokens -->
 				<div class="hidden flex-col gap-3 sm:flex">
-					<p class="line-clamp-2 max-w-[52ch] text-[14.5px] leading-[1.65] text-foreground/74">
+					<p class="line-clamp-2 max-w-[52ch] text-[14.5px] leading-[1.65] text-foreground/70">
 						{appDescription}
 					</p>
 
 					{#if variantPreview.length > 0}
-						<div class="flex flex-wrap items-center gap-1.5">
-							{#each variantPreview as tier (tier)}
-								<span
-									dir="auto"
-									class="atlas-tier-token rounded-md px-2.5 py-1 text-[12px] font-medium text-foreground/78"
-								>
+						<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] font-medium text-foreground/58">
+							{#each variantPreview as tier, index (tier)}
+								{#if index > 0}
+									<span class="text-foreground/22" aria-hidden="true">·</span>
+								{/if}
+								<span dir="auto" class="transition-colors duration-200 group-hover/cell:text-foreground/85">
 									{tier}
 								</span>
 							{/each}
@@ -378,28 +366,23 @@ const effectiveAccent = $derived(
 
 					<div class="hidden min-w-0 items-center gap-1.5 sm:flex">
 						{#if isNonActive}
-							<span class="text-[12px] font-medium text-foreground/65">
+							<span class="text-[12px] font-medium text-foreground/55">
 								{app.status === "coming-soon"
 									? m.store_coming_soon({}, { locale })
 									: m.store_unavailable({}, { locale })}
 							</span>
-							<span class="text-foreground/25" aria-hidden="true">·</span>
+							<span class="text-foreground/22" aria-hidden="true">·</span>
 						{/if}
-						{#if metrics.isApiCategory}
-							<span
-								class="inline-flex items-center gap-1.5 rounded-md bg-[var(--store-api-soft)] px-2 py-0.5 font-mono text-[11.5px] font-semibold tracking-[0.03em] text-[var(--store-api)]"
-							>
-								<AtlasGlyph categoryId={app.categoryId} size={13} />
-								<span>{m.catalog_api_credits_tag({}, { locale })}</span>
+						<span class="inline-flex max-w-[12rem] items-center gap-1.5 text-[12.5px] font-medium text-foreground/60 transition-colors duration-200 group-hover/cell:text-foreground">
+							<span class="inline-flex shrink-0 text-foreground/50 transition-colors duration-200 group-hover/cell:text-foreground">
+								<AtlasGlyph categoryId={app.categoryId} size={14} />
 							</span>
-						{:else}
-							<span class="inline-flex max-w-[12rem] items-center gap-1.5 text-[12.5px] font-medium text-foreground/68 transition-colors duration-200 group-hover/cell:text-foreground">
-								<span class="atlas-cat-ink inline-flex shrink-0">
-									<AtlasGlyph categoryId={app.categoryId} size={14} />
-								</span>
-								<span class="truncate">{categoryName}</span>
+							<span class="truncate">
+								{metrics.isApiCategory
+									? m.catalog_api_credits_tag({}, { locale })
+									: categoryName}
 							</span>
-						{/if}
+						</span>
 					</div>
 				</div>
 
@@ -415,25 +398,25 @@ const effectiveAccent = $derived(
 						{#if creditRangeLabel}
 							<span
 								dir="ltr"
-								class="store-nums hidden rounded-md bg-[var(--store-api-soft)] px-1.5 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--store-api)] sm:inline-flex"
+								class="store-nums hidden font-mono text-[11.5px] font-medium text-foreground/58 sm:inline-flex"
 							>
 								{creditRangeLabel}
 							</span>
 						{/if}
 					</div>
 
-					<p class="mt-1 line-clamp-1 text-[13px] leading-[1.6] text-foreground/72 sm:mt-1.5 sm:line-clamp-2 sm:text-[13.75px]">
+					<p class="mt-1 line-clamp-1 text-[13px] leading-[1.6] text-foreground/68 sm:mt-1.5 sm:line-clamp-2 sm:text-[13.75px]">
 						{appDescription}
 					</p>
 
-					<!-- Desktop Structured Plan / Duration Tokens -->
+					<!-- Desktop Structured Plan / Duration Tokens (Pure open typography, zero boxes) -->
 					{#if variantPreview.length > 0}
-						<div class="mt-3 hidden flex-wrap items-center gap-1.5 sm:flex">
-							{#each variantPreview as tier (tier)}
-								<span
-									dir="auto"
-									class="atlas-tier-token rounded-md px-2 py-0.5 text-[12px] font-medium text-foreground/76"
-								>
+						<div class="mt-3 hidden flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-medium text-foreground/56 sm:flex">
+							{#each variantPreview as tier, index (tier)}
+								{#if index > 0}
+									<span class="text-foreground/22" aria-hidden="true">·</span>
+								{/if}
+								<span dir="auto" class="transition-colors duration-200 group-hover/cell:text-foreground/85">
 									{tier}
 								</span>
 							{/each}
@@ -441,21 +424,18 @@ const effectiveAccent = $derived(
 					{/if}
 
 					<!-- Mobile Compact Meta -->
-					<div class="mt-1 flex items-center gap-1.5 text-[12px] text-foreground/65 sm:hidden">
-						{#if metrics.isApiCategory}
-							<span class="inline-flex items-center gap-1 font-mono text-[11.5px] font-semibold text-[var(--store-api)]">
-								<AtlasGlyph categoryId={app.categoryId} size={12} />
-								<span>{creditRangeLabel ?? m.catalog_api_credits_tag({}, { locale })}</span>
-							</span>
-						{:else}
-							<span class="atlas-cat-ink inline-flex shrink-0">
-								<AtlasGlyph categoryId={app.categoryId} size={12} />
-							</span>
-							<span class="truncate">{categoryName}</span>
-						{/if}
+					<div class="mt-1 flex items-center gap-1.5 text-[12px] text-foreground/60 sm:hidden">
+						<span class="inline-flex shrink-0 text-foreground/50">
+							<AtlasGlyph categoryId={app.categoryId} size={12} />
+						</span>
+						<span class="truncate">
+							{metrics.isApiCategory
+								? (creditRangeLabel ?? m.catalog_api_credits_tag({}, { locale }))
+								: categoryName}
+						</span>
 						{#if warrantyLabel}
-							<span class="text-foreground/25" aria-hidden="true">·</span>
-							<span class="truncate font-medium text-[var(--store-verified)]">
+							<span class="text-foreground/22" aria-hidden="true">·</span>
+							<span class="truncate font-medium text-foreground/72">
 								{warrantyLabel}
 							</span>
 						{/if}
@@ -528,41 +508,16 @@ const effectiveAccent = $derived(
 
 <style>
 	.atlas-specimen {
-		--cell-ink: color-mix(in oklch, var(--cell-accent, var(--primary)) 62%, var(--foreground));
-		--cell-plate-hover: color-mix(in oklch, var(--cell-accent, var(--primary)) 18%, var(--store-surface-elevated));
-		--cell-wash: color-mix(in oklch, var(--cell-accent, var(--primary)) 4.5%, var(--canvas));
-		--cat-ink: color-mix(in oklch, var(--cat-accent, var(--primary)) 64%, var(--foreground));
-		background-color: var(--canvas);
+		background-color: transparent;
 		transition:
 			background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
 			opacity 240ms ease;
 		contain: layout style;
 	}
 
-	:global(.dark) .atlas-specimen {
-		--cell-ink: color-mix(in oklch, var(--cell-accent, var(--primary)) 78%, white);
-		--cell-plate-hover: color-mix(in oklch, var(--cell-accent, var(--primary)) 24%, var(--store-surface-elevated));
-		--cell-wash: color-mix(in oklch, var(--cell-accent, var(--primary)) 8%, var(--canvas));
-		--cat-ink: color-mix(in oklch, var(--cat-accent, var(--primary)) 76%, white);
-	}
-
-	.atlas-specimen[data-api="true"] {
-		--cell-ink: var(--store-api);
-		--cell-plate-hover: color-mix(in oklch, var(--store-api) 19%, var(--store-surface-elevated));
-		--cell-wash: color-mix(in oklch, var(--store-api) 4.5%, var(--canvas));
-	}
-
-	:global(.dark) .atlas-specimen[data-api="true"] {
-		--cell-wash: color-mix(in oklch, var(--store-api) 8%, var(--canvas));
-	}
-
 	.atlas-specimen:hover,
 	.atlas-specimen:focus-visible {
-		background-color: var(--cell-wash);
-	}
-
-	.atlas-cat-ink {
-		color: var(--cat-ink);
+		background-color: color-mix(in oklch, var(--foreground) 2.5%, transparent);
 	}
 
 	/* Transparent Brand Logo with Realm-Tuned Micro-Physics */
@@ -600,21 +555,9 @@ const effectiveAccent = $derived(
 		transform: scale(1.08);
 	}
 
-	/* Tier / Plan Architectural Tokens */
-	.atlas-tier-token {
-		background-color: var(--store-surface-subtle);
-		transition: background-color 200ms ease, color 200ms ease;
-	}
-
-	.atlas-specimen:hover .atlas-tier-token,
-	.atlas-specimen:focus-visible .atlas-tier-token {
-		background-color: color-mix(in oklch, var(--cell-accent, var(--primary)) 11%, var(--store-surface-elevated));
-		color: var(--foreground);
-	}
-
-	/* Architectural Top Drafting Beam */
+	/* Architectural Top Drafting Beam (Pure Monochrome Ink) */
 	.atlas-beam-top {
-		background-color: var(--cell-ink);
+		background-color: var(--foreground);
 		transform-origin: left center;
 		transform: scaleX(0);
 		transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -631,7 +574,7 @@ const effectiveAccent = $derived(
 
 	/* Vertical Drafting Beam for List Mode */
 	.atlas-beam-vertical {
-		background-color: var(--cell-ink);
+		background-color: var(--foreground);
 		transform-origin: top center;
 		transform: scaleY(0);
 		transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -644,8 +587,8 @@ const effectiveAccent = $derived(
 
 	/* Corner Registration Bracket */
 	.atlas-corner-mark {
-		border-top: 1.5px solid var(--cell-ink);
-		border-inline-end: 1.5px solid var(--cell-ink);
+		border-top: 1px solid color-mix(in oklch, var(--foreground) 55%, transparent);
+		border-inline-end: 1px solid color-mix(in oklch, var(--foreground) 55%, transparent);
 		opacity: 0;
 		transform: scale(0.55);
 		transition:
@@ -655,7 +598,7 @@ const effectiveAccent = $derived(
 
 	.atlas-specimen:hover .atlas-corner-mark,
 	.atlas-specimen:focus-visible .atlas-corner-mark {
-		opacity: 0.78;
+		opacity: 1;
 		transform: scale(1);
 	}
 
@@ -674,20 +617,18 @@ const effectiveAccent = $derived(
 		transform: translateX(-3px);
 	}
 
-	/* Kinetic Brand Launch Cue */
+	/* Kinetic Launch Cue (Pure Monochrome) */
 	.atlas-launch-cue {
-		color: color-mix(in oklch, var(--foreground) 55%, transparent);
+		color: color-mix(in oklch, var(--foreground) 48%, transparent);
 		background-color: transparent;
 		transition:
-			background-color 240ms ease,
 			color 240ms ease,
 			transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	.atlas-specimen:hover .atlas-launch-cue,
 	.atlas-specimen:focus-visible .atlas-launch-cue {
-		background-color: var(--cell-plate-hover);
-		color: var(--cell-ink);
+		color: var(--foreground);
 	}
 
 	.atlas-launch-arrow {
@@ -696,18 +637,17 @@ const effectiveAccent = $derived(
 
 	.atlas-specimen:hover .atlas-launch-arrow,
 	.atlas-specimen:focus-visible .atlas-launch-arrow {
-		transform: translateX(2px);
+		transform: translateX(3px);
 	}
 
 	:global([dir="rtl"]) .atlas-specimen:hover .atlas-launch-arrow,
 	:global([dir="rtl"]) .atlas-specimen:focus-visible .atlas-launch-arrow {
-		transform: rotate(180deg) translateX(2px);
+		transform: rotate(180deg) translateX(3px);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.atlas-specimen,
 		.atlas-logo,
-		.atlas-tier-token,
 		.atlas-beam-top,
 		.atlas-beam-vertical,
 		.atlas-corner-mark,
