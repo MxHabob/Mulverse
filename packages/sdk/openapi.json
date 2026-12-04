@@ -4677,15 +4677,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "User deactivated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                }
-              }
-            }
+          "204": {
+            "description": "User deleted"
           },
           "404": {
             "description": "User not found"
@@ -7068,10 +7061,7 @@
         "type": "object",
         "required": [
           "employee_number",
-          "first_name",
-          "last_name",
           "job_title",
-          "work_email",
           "employment_type",
           "hire_date"
         ],
@@ -7090,7 +7080,10 @@
             "$ref": "#/components/schemas/EmploymentType"
           },
           "first_name": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "hire_date": {
             "type": "string"
@@ -7099,7 +7092,10 @@
             "type": "string"
           },
           "last_name": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "manager_id": {
             "type": [
@@ -7116,7 +7112,10 @@
             "format": "uuid"
           },
           "work_email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "work_phone": {
             "type": [
@@ -10560,6 +10559,12 @@
               "null"
             ]
           },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "first_name": {
             "type": [
               "string",
@@ -10573,6 +10578,12 @@
             ]
           },
           "locale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "password": {
             "type": [
               "string",
               "null"

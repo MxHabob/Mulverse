@@ -2,15 +2,15 @@
 @source "./**/*.{svelte,ts,js}";
 
 :root {
-  color-scheme: dark;
+  color-scheme: only dark;
 }
 
 .dark {
-  color-scheme: dark;
+  color-scheme: only dark;
 }
 
 .light {
-  color-scheme: light;
+  color-scheme: only light;
 }
 
 html,

@@ -4,15 +4,15 @@
 @source "../../packages/ui/src/lib/**/*.{svelte,ts,js}";
 
 :root {
-  color-scheme: light;
+  color-scheme: only light;
 }
 
 .dark {
-  color-scheme: dark;
+  color-scheme: only dark;
 }
 
 .light {
-  color-scheme: light;
+  color-scheme: only light;
 }
 
 html,

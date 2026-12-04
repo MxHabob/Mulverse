@@ -86,6 +86,7 @@ pub trait UserRepository: Send + Sync {
     async fn find_by_email(&self, email: &str) -> crate::error::Result<Option<User>>;
     async fn list_all(&self, limit: i64, offset: i64) -> crate::error::Result<Vec<User>>;
     async fn update(&self, user: &User) -> crate::error::Result<()>;
+    async fn delete(&self, id: Uuid) -> crate::error::Result<()>;
 
     // Sessions
     async fn create_session(&self, session: &UserSession) -> crate::error::Result<()>;

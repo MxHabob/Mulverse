@@ -245,7 +245,7 @@
   }
 
   function handleGridAction(event: GridActionEvent): void {
-    if (event.actionId === 'edit') startEdit(event.row);
+    if (event.actionId === 'edit' || event.actionId === 'dblclick') startEdit(event.row);
     if (event.actionId === 'revoke') {
       revokeTarget = event.row;
       revokeDialogOpen = true;

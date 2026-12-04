@@ -535,6 +535,7 @@ export function applicationKeyOptionsQueryOptions(applicationId: string) {
 
 export type ResourceCreateOptions = {
   departments: Department[];
+  users: User[];
   customers: Customer[];
   keys: ApplicationKeyView[];
   editions: ApplicationEdition[];
@@ -555,6 +556,7 @@ export function resourceCreateOptionsQueryOptions(
     queryFn: async (): Promise<ResourceCreateOptions> => {
       const empty: ResourceCreateOptions = {
         departments: [],
+        users: [],
         customers: [],
         keys: [],
         editions: [],
@@ -564,12 +566,27 @@ export function resourceCreateOptionsQueryOptions(
         channels: [],
       };
       if (resource === 'employees') {
-        return {
-          ...empty,
-          departments: await unwrap<Department[]>(
+        const [departments, users, employees] = await Promise.all([
+          unwrap<Department[]>(
             listCompanyDepartments({}),
             'Could not load departments.',
           ),
+          unwrap<User[]>(
+            listUsers({ query: { limit: 500, offset: 0 } }),
+            'Could not load platform users.',
+          ),
+          unwrap<Employee[]>(
+            listCompanyEmployees({}),
+            'Could not load employees.',
+          ),
+        ]);
+        const linkedUserIds = new Set(
+          employees.map((employee) => employee.user_id).filter((id): id is string => Boolean(id)),
+        );
+        return {
+          ...empty,
+          departments,
+          users: users.filter((user) => user.status !== 'deactivated' && !linkedUserIds.has(user.id)),
         };
       }
 
@@ -983,7 +1000,7 @@ async function deleteDashboardRecord(
     await expectSuccess(deleteCompanyEmployee({ path: { id } }), 'Could not delete employee.');
     return;
   }
-  await unwrap(deleteUser({ path: { id } }), 'Could not deactivate user.');
+  await expectSuccess(deleteUser({ path: { id } }), 'Could not delete user.');
 }
 
 async function updateResourceCell(
@@ -1466,6 +1483,14 @@ export function updateCompanyEmployeeMutationOptions(queryClient: QueryClient) {
         updateCompanyEmployee({ path: { id }, body: input }),
         'Could not update employee.',
       ),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function updateUserMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({ id, input }: { id: string; input: UpdateUserRequest }) =>
+      updateUserRecord(id, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
