@@ -160,7 +160,9 @@ async function copyRawKey(): Promise<void> {
   if (!issuedRawKey) return;
   await navigator.clipboard.writeText(issuedRawKey);
   copiedKey = true;
-  setTimeout(() => (copiedKey = false), 2000);
+  setTimeout(() => {
+    copiedKey = false;
+  }, 2000);
 }
 
 function formatDate(value: string): string {
