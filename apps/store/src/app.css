@@ -2,7 +2,7 @@
 @source "./**/*.{svelte,ts,js}";
 
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   --font-sans: "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
 
   /* Mulverse Store — Pure Monochrome Architectural Surfaces (Isolated to apps/store) */
@@ -38,7 +38,7 @@
 
 /* Deep Uniform Matte Black Dark Mode — Zero Gray Gradients, Pure Architectural Depth */
 :root.dark {
-  color-scheme: dark;
+  color-scheme: only dark;
   --canvas: #040405;
   --background: #040405;
   --store-surface: #040405;

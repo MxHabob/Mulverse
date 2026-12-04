@@ -110,11 +110,12 @@
   async function handleAction(event: GridActionEvent): Promise<void> {
     const id = String(event.row.id ?? '');
     if (!id) return;
-    if (event.actionId === 'endpoints') {
+    if (event.actionId === 'endpoints' || event.actionId === 'dblclick') {
       endpointsTarget = { id, name: String(event.row.name ?? id) };
       endpointsOpen = true;
       return;
     }
+    if (event.actionId !== 'suspend' && event.actionId !== 'activate') return;
     const nextStatus = event.actionId === 'suspend' ? 'suspended' : 'active';
     try {
       await updateDeploymentMutation.mutateAsync({ id, input: { status: nextStatus } });

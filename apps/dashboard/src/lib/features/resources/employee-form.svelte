@@ -17,9 +17,11 @@
   } from '#lib/schemas.js';
 
   type Option = { value: string; label: string };
+  type UserOption = { value: string; label: string; email: string };
   type Props = {
     mode?: 'create' | 'edit';
     departments?: Option[];
+    users?: UserOption[];
     initialValues?: {
       first_name: string;
       last_name: string;
@@ -37,6 +39,7 @@
   let {
     mode = 'create',
     departments = [],
+    users = [],
     initialValues,
     onSubmit,
     onUpdate,
@@ -80,15 +83,15 @@
   ];
 
   const defaultValues: CreateEmployeeFormInput = {
+    user_id: '',
     employee_number: '',
-    first_name: '',
-    last_name: '',
     work_email: '',
     job_title: '',
     hire_date: new Date().toISOString().slice(0, 10),
     employment_type: 'full_time',
     department_id: '',
   };
+  let lastAutoEmail = '';
   const form = createForm(() => ({
     defaultValues,
     validators: { onSubmit: createEmployeeSchema },
@@ -102,6 +105,15 @@
       }
     },
   }));
+
+  function handleUserChange(userId: string): void {
+    const selectedUser = users.find((item) => item.value === userId);
+    const currentEmail = form.getFieldValue('work_email').trim();
+    if (selectedUser && (!currentEmail || currentEmail === lastAutoEmail)) {
+      form.setFieldValue('work_email', selectedUser.email);
+      lastAutoEmail = selectedUser.email;
+    }
+  }
 
   function employmentTypeLabel(value: string): string {
     switch (value) {
@@ -213,22 +225,26 @@
   <form id="employee-form" class="flex min-h-0 flex-1 flex-col" onsubmit={submitCreate}>
     <div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 scrollbar-none">
       {#if submitError}<p class="m-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{submitError}</p>{/if}
-      <div class="grid gap-4 sm:grid-cols-2">
-        <form.Field name="first_name">
-          {#snippet children(field)}
-            <FormField label={m.dashboard_first_name()} id="employee-first-name" error={getFieldError(field.state.meta.errors)}>
-              <Input id="employee-first-name" required autofocus value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
-            </FormField>
-          {/snippet}
-        </form.Field>
-        <form.Field name="last_name">
-          {#snippet children(field)}
-            <FormField label={m.dashboard_last_name()} id="employee-last-name" error={getFieldError(field.state.meta.errors)}>
-              <Input id="employee-last-name" required value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
-            </FormField>
-          {/snippet}
-        </form.Field>
-      </div>
+      <form.Field name="user_id">
+        {#snippet children(field)}
+          <FormField label={m.dashboard_platform_user()} id="employee-user" error={getFieldError(field.state.meta.errors)} description={users.length === 0 ? m.dashboard_no_available_users() : undefined}>
+            <Select type="single" value={field.state.value} items={users} disabled={users.length === 0} onValueChange={(value) => {
+              const nextValue = value ?? '';
+              field.handleChange(nextValue);
+              handleUserChange(nextValue);
+            }}>
+              <SelectTrigger id="employee-user" class="w-full">
+                <span>{users.find((item) => item.value === field.state.value)?.label ?? m.dashboard_select_platform_user()}</span>
+              </SelectTrigger>
+              <SelectContent>
+                {#each users as item (item.value)}
+                  <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+                {/each}
+              </SelectContent>
+            </Select>
+          </FormField>
+        {/snippet}
+      </form.Field>
       <div class="grid gap-4 sm:grid-cols-2">
         <form.Field name="employee_number">
           {#snippet children(field)}

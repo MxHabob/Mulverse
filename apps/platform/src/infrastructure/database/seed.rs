@@ -37,7 +37,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
 
     insert_if_missing::<entities::customers::Entity>(
         entities::customers::ActiveModel {
-            id: Set(customer_seed_id),
+            id: Set(customer_seed_id.clone()),
             name: Set("Mulverse Technologies Inc.".to_owned()),
             slug: Set("mulverse-technologies".to_owned()),
             profile_json: Set(None),
@@ -49,10 +49,15 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     )
     .await?;
 
-    let customer_id = entities::customers::Entity::find()
+    let customer = match entities::customers::Entity::find()
         .filter(entities::customers::Column::Slug.eq("mulverse-technologies"))
         .one(db)
         .await?
+    {
+        Some(customer) => Some(customer),
+        None => entities::customers::Entity::find_by_id(&customer_seed_id).one(db).await?,
+    };
+    let customer_id = customer
         .ok_or_else(|| {
             sea_orm::DbErr::RecordNotFound(
                 "Seeded customer mulverse-technologies was not found".to_owned(),
@@ -62,7 +67,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
 
     insert_if_missing::<entities::applications::Entity>(
         entities::applications::ActiveModel {
-            id: Set(application_seed_id),
+            id: Set(application_seed_id.clone()),
             stable_key: Set("ORBIS".to_owned()),
             name: Set("Orbis".to_owned()),
             slug: Set("orbis".to_owned()),
@@ -76,10 +81,15 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     )
     .await?;
 
-    let application_id = entities::applications::Entity::find()
+    let application = match entities::applications::Entity::find()
         .filter(entities::applications::Column::StableKey.eq("ORBIS"))
         .one(db)
         .await?
+    {
+        Some(application) => Some(application),
+        None => entities::applications::Entity::find_by_id(&application_seed_id).one(db).await?,
+    };
+    let application_id = application
         .ok_or_else(|| {
             sea_orm::DbErr::RecordNotFound("Seeded application ORBIS was not found".to_owned())
         })?
@@ -103,7 +113,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
 
     insert_if_missing::<entities::users::Entity>(
         entities::users::ActiveModel {
-            id: Set(user_seed_id),
+            id: Set(user_seed_id.clone()),
             email: Set("admin@mulverse.com".to_owned()),
             password_hash: Set(None),
             first_name: Set("Root".to_owned()),
@@ -126,10 +136,15 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     )
     .await?;
 
-    let user_id = entities::users::Entity::find()
+    let user = match entities::users::Entity::find()
         .filter(entities::users::Column::Email.eq("admin@mulverse.com"))
         .one(db)
         .await?
+    {
+        Some(user) => Some(user),
+        None => entities::users::Entity::find_by_id(&user_seed_id).one(db).await?,
+    };
+    let user_id = user
         .ok_or_else(|| {
             sea_orm::DbErr::RecordNotFound(
                 "Seeded administrator admin@mulverse.com was not found".to_owned(),

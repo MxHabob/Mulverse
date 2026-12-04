@@ -27,6 +27,7 @@
     updateCustomerMutationOptions,
     updateCompanyDepartmentMutationOptions,
     updateCompanyEmployeeMutationOptions,
+    updateUserMutationOptions,
     planDetailsQueryOptions,
     reactivateLicenseMutationOptions,
     suspendLicenseMutationOptions,
@@ -55,6 +56,7 @@
   import DepartmentResourcesSheet from '#lib/features/resources/department-resources-sheet.svelte';
   import DepartmentEditSheet from '#lib/features/resources/department-edit-sheet.svelte';
   import EmployeeEditSheet from '#lib/features/resources/employee-edit-sheet.svelte';
+  import UserEditSheet from '#lib/features/resources/user-edit-sheet.svelte';
   import EditionSheet from '#lib/features/resources/edition-sheet.svelte';
   import type {
     CatalogItemStatus,
@@ -65,6 +67,8 @@
     UpdateDepartmentRequest,
     UpdateEditionRequest,
     UpdateEmployeeRequest,
+    UpdateUserRequest,
+    UserStatus,
   } from '@mulverse/sdk';
   import type { UpdateCustomerFormValues } from '#lib/schemas.js';
 
@@ -146,6 +150,7 @@
   const updateEmployeeMutation = createMutation(() =>
     updateCompanyEmployeeMutationOptions(queryClient),
   );
+  const updateUserMutation = createMutation(() => updateUserMutationOptions(queryClient));
   const updateTrialCustomerMutation = createMutation(() =>
     updateTrialCustomerMutationOptions(queryClient),
   );
@@ -226,6 +231,17 @@
     employment_status: EmploymentStatus;
   } | null>(null);
   let employeeEditOpen = $state(false);
+  let userEditTarget = $state<{
+    id: string;
+    email: string;
+    first_name: string;
+    last_name: string;
+    phone_number: string;
+    status: UserStatus;
+    timezone: string;
+    locale: string;
+  } | null>(null);
+  let userEditOpen = $state(false);
   let editionSheetOpen = $state(false);
   let editionSheetMode = $state<'create' | 'edit'>('create');
   let editionEditTarget = $state<{
@@ -249,7 +265,7 @@
   const deletableResource = $derived(getDeletableResource(resource, applicationId));
   const deleteDialogTitle = $derived(
     deleteTarget?.resource === 'users'
-      ? m.dashboard_deactivate_user_title()
+      ? m.dashboard_delete_user_title()
       : deleteTarget?.resource === 'plans'
         ? m.dashboard_delete_plan_title()
         : deleteTarget?.resource === 'entitlements'
@@ -261,12 +277,12 @@
   const deleteDialogDescription = $derived(
     deleteTarget
       ? deleteTarget.resource === 'users'
-        ? m.dashboard_deactivate_user_description({ name: deleteTarget.name })
+        ? m.dashboard_delete_user_description({ name: deleteTarget.name })
         : m.dashboard_delete_related_description({ name: deleteTarget.name })
       : '',
   );
   const deleteConfirmLabel = $derived(
-    deleteTarget?.resource === 'users' ? m.dashboard_deactivate_user() : m.dashboard_delete(),
+    deleteTarget?.resource === 'users' ? m.dashboard_delete_user() : m.dashboard_delete(),
   );
 
   const visibleRows = $derived(rows.filter((row) => {
@@ -390,7 +406,7 @@
       prop: 'actions',
       header: m.dashboard_column_action(),
       pin: 'right' as const,
-      width: 130,
+      width: resource === 'users' || resource === 'releases' ? 168 : 130,
       type: 'action' as const,
       readonly: true,
       sortable: false,
@@ -420,12 +436,14 @@
               icon: 'Upload',
               label: m.dashboard_publish_release(),
               variant: 'ghost' as const,
+              visible: (row: DashboardRecord) => textValue(row.status) === 'draft',
             },
             {
               id: 'withdraw',
               icon: 'Ban',
               label: m.dashboard_withdraw_release(),
               variant: 'destructive' as const,
+              visible: (row: DashboardRecord) => textValue(row.status) === 'published',
             },
           ] : []),
           ...(resource === 'customers' && !applicationId ? [{
@@ -471,11 +489,35 @@
             label: m.dashboard_edit_employee(),
             variant: 'ghost' as const,
           }] : []),
+          ...(resource === 'users' ? [
+            {
+              id: 'edit',
+              icon: 'Pencil',
+              label: m.dashboard_edit_user(),
+              variant: 'ghost' as const,
+            },
+            {
+              id: 'activate',
+              icon: 'CheckCircle',
+              label: m.dashboard_activate_user(),
+              variant: 'ghost' as const,
+              visible: (row: DashboardRecord) => textValue(row.status) !== 'active',
+            },
+            {
+              id: 'suspend',
+              icon: 'ShieldAlert',
+              label: m.dashboard_suspend_user(),
+              variant: 'ghost' as const,
+              visible: (row: DashboardRecord) => textValue(row.status) === 'active',
+              disabled: (row: DashboardRecord) => textValue(row.id) === dashboard.state.user?.id,
+            },
+          ] : []),
           ...(deletableResource ? [{
             id: 'delete',
             icon: 'Trash2',
-            label: deletableResource === 'users' ? m.dashboard_deactivate_user() : m.dashboard_delete(),
+            label: deletableResource === 'users' ? m.dashboard_delete_user() : m.dashboard_delete(),
             variant: 'destructive' as const,
+            visible: (row: DashboardRecord) => deletableResource !== 'users' || textValue(row.id) !== dashboard.state.user?.id,
           }] : []),
         ],
       },
@@ -487,7 +529,6 @@
     if (resource === 'customers') {
       return !applicationId && (field === 'name' || field === 'slug' || field === 'status');
     }
-    if (resource === 'users') return field === 'first_name' || field === 'status';
     return resource === 'plans' && (field === 'name' || field === 'display_order' || field === 'status');
   }
 
@@ -535,11 +576,15 @@
       dashboard.notify(m.dashboard_cannot_act_without_id(), 'error');
       return;
     }
+    const isDblClick = event.actionId === 'dblclick';
+    const isInlineCell = isDblClick && isEditableField(resource, applicationId, event.prop ?? '');
+    if (isInlineCell) return;
+
     if (resource === 'customers' && !applicationId && event.actionId === 'access') {
       void goto(`/customers/${encodeURIComponent(id)}/access`);
       return;
     }
-    if (resource === 'customers' && !applicationId && event.actionId === 'edit') {
+    if (resource === 'customers' && !applicationId && (event.actionId === 'edit' || isDblClick)) {
       customerEditTarget = {
         id,
         name: textValue(event.row.name),
@@ -550,11 +595,12 @@
       return;
     }
     if (resource === 'releases') {
-      if (event.actionId === 'artifacts') {
+      if (event.actionId === 'artifacts' || isDblClick) {
         releaseArtifactsTarget = { id, version: textValue(event.row.version) };
         releaseArtifactsOpen = true;
         return;
       }
+      if (event.actionId !== 'publish' && event.actionId !== 'withdraw') return;
       const status = textValue(event.row.status);
       void (async () => {
         try {
@@ -576,7 +622,7 @@
       })();
       return;
     }
-    if (resource === 'trials' && event.actionId === 'edit') {
+    if (resource === 'trials' && (event.actionId === 'edit' || isDblClick)) {
       trialEditTarget = {
         id,
         status: textValue(event.row.status),
@@ -585,18 +631,18 @@
       trialEditSheetOpen = true;
       return;
     }
-    if (resource === 'licenses' && event.actionId === 'edit') {
+    if (resource === 'licenses' && (event.actionId === 'edit' || isDblClick)) {
       licenseEditTarget = { id };
       licenseEditSheetOpen = true;
       return;
     }
-    if (resource === 'plans' && event.actionId === 'edit') {
+    if (resource === 'plans' && (event.actionId === 'edit' || isDblClick)) {
       planEditTarget = { id };
       planSheetMode = 'edit';
       createSheetOpen = true;
       return;
     }
-    if (resource === 'editions' && event.actionId === 'edit') {
+    if (resource === 'editions' && (event.actionId === 'edit' || isDblClick)) {
       editionEditTarget = {
         id,
         name: textValue(event.row.name),
@@ -614,7 +660,7 @@
         departmentResourcesOpen = true;
         return;
       }
-      if (event.actionId === 'edit') {
+      if (event.actionId === 'edit' || isDblClick) {
         departmentEditTarget = {
           id,
           name: textValue(event.row.name),
@@ -625,7 +671,7 @@
         return;
       }
     }
-    if (resource === 'employees' && event.actionId === 'edit') {
+    if (resource === 'employees' && (event.actionId === 'edit' || isDblClick)) {
       employeeEditTarget = {
         id,
         first_name: textValue(event.row.first_name),
@@ -638,6 +684,42 @@
       };
       employeeEditOpen = true;
       return;
+    }
+    if (resource === 'users') {
+      if (event.actionId === 'edit' || isDblClick) {
+        userEditTarget = {
+          id,
+          email: textValue(event.row.email),
+          first_name: textValue(event.row.first_name),
+          last_name: textValue(event.row.last_name),
+          phone_number: textValue(event.row.phone_number),
+          status: (textValue(event.row.status) as UserStatus) || 'active',
+          timezone: textValue(event.row.timezone) || 'UTC',
+          locale: textValue(event.row.locale) || 'en-US',
+        };
+        userEditOpen = true;
+        return;
+      }
+      if (event.actionId === 'activate' || event.actionId === 'suspend') {
+        const nextStatus: UserStatus = event.actionId === 'activate' ? 'active' : 'suspended';
+        void (async () => {
+          try {
+            await updateUserMutation.mutateAsync({ id, input: { status: nextStatus } });
+            dashboard.notify(
+              nextStatus === 'active'
+                ? m.dashboard_user_activated()
+                : m.dashboard_user_suspended(),
+              'success',
+            );
+          } catch (reason) {
+            dashboard.notify(
+              reason instanceof Error ? reason.message : m.dashboard_action_failed(),
+              'error',
+            );
+          }
+        })();
+        return;
+      }
     }
     if (event.actionId !== 'delete' || !deletableResource) return;
     const name = deletableResource === 'users'
@@ -666,7 +748,7 @@
       else if (deleteTarget.resource === 'employees') await deleteEmployeeMutation.mutateAsync(deleteTarget.id);
       else await deleteUserMutation.mutateAsync(deleteTarget.id);
       dashboard.notify(
-        deleteTarget.resource === 'users' ? m.dashboard_user_deactivated() : m.dashboard_record_deleted(),
+        deleteTarget.resource === 'users' ? m.dashboard_user_deleted() : m.dashboard_record_deleted(),
         'success',
       );
       deleteDialogOpen = false;
@@ -766,6 +848,7 @@
   function emptyCreateOptions(): ResourceCreateOptions {
     return {
       departments: [],
+      users: [],
       customers: [],
       keys: [],
       editions: [],
@@ -1179,6 +1262,23 @@
     onClose={() => {
       employeeEditOpen = false;
       employeeEditTarget = null;
+    }}
+  />
+{/if}
+
+{#if userEditTarget}
+  <UserEditSheet
+    bind:open={userEditOpen}
+    locale={dashboard.state.locale.current}
+    initialValues={userEditTarget}
+    onSubmit={async (values: UpdateUserRequest) => {
+      if (!userEditTarget) return;
+      await updateUserMutation.mutateAsync({ id: userEditTarget.id, input: values });
+      dashboard.notify(m.dashboard_user_updated(), 'success');
+    }}
+    onClose={() => {
+      userEditOpen = false;
+      userEditTarget = null;
     }}
   />
 {/if}

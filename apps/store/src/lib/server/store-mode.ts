@@ -141,7 +141,6 @@ export async function resolveActiveStoreCatalog(
   isPreviewMode: boolean;
   allowSampleOrders: boolean;
   isCatalogUnavailable: boolean;
-  snapshotVersion?: number;
   visitorCurrency: string;
   visitorCountry?: string;
 }> {
@@ -151,21 +150,24 @@ export async function resolveActiveStoreCatalog(
     preferredCurrency: options.preferredCurrency,
   });
 
-  const apiBaseUrl = env.MULVERSE_PLATFORM_API_URL?.trim();
-  if (apiBaseUrl) {
-    const published = await fetchPublishedPlatformCatalog({
-      apiBaseUrl,
-      fetchImpl: options.fetchImpl,
-      bypassCache: options.bypassCatalogCache,
-    });
-
-    if (published.status === "published") {
+  if (creds && env.MULVERSE_STORE_MODE !== "preview") {
+    try {
+      const catalog = await getCachedCanbosoCatalog(pricingConfig, { env });
       return {
-        catalog: published.catalog,
+        catalog,
         isPreviewMode: false,
         allowSampleOrders: false,
         isCatalogUnavailable: false,
-        snapshotVersion: published.snapshotVersion,
+        visitorCurrency: pricingConfig.displayCurrency,
+        visitorCountry: pricingConfig.visitorCountry,
+      };
+    } catch (error) {
+      console.error("[store] Failed to load live Canboso catalog:", error);
+      return {
+        catalog: { categories: brandCategories, apps: [], isDemo: false },
+        isPreviewMode: false,
+        allowSampleOrders: false,
+        isCatalogUnavailable: true,
         visitorCurrency: pricingConfig.displayCurrency,
         visitorCountry: pricingConfig.visitorCountry,
       };
@@ -183,10 +185,8 @@ export async function resolveActiveStoreCatalog(
   }
 
   return {
-    catalog: { categories: brandCategories, apps: [], isDemo: false },
-    isPreviewMode: false,
-    allowSampleOrders: false,
-    isCatalogUnavailable: true,
+    ...fallback,
+    isCatalogUnavailable: false,
     visitorCurrency: pricingConfig.displayCurrency,
     visitorCountry: pricingConfig.visitorCountry,
   };

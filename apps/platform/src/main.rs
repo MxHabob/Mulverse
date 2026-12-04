@@ -175,6 +175,7 @@ async fn main() {
             dept_repo.clone(),
             employee_repo.clone(),
             org_repo.clone(),
+            user_repo.clone(),
             audit_repo.clone(),
         ),
     );

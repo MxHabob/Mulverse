@@ -574,13 +574,13 @@ export type CreateEmployeeRequest = {
     department_id?: string | null;
     employee_number: string;
     employment_type: EmploymentType;
-    first_name: string;
+    first_name?: string | null;
     hire_date: string;
     job_title: string;
-    last_name: string;
+    last_name?: string | null;
     manager_id?: string | null;
     user_id?: string | null;
-    work_email: string;
+    work_email?: string | null;
     work_phone?: string | null;
 };
 
@@ -2125,9 +2125,11 @@ export type UpdateTrialStatusRequest = {
 export type UpdateUserRequest = {
     avatar_url?: string | null;
     display_name?: string | null;
+    email?: string | null;
     first_name?: string | null;
     last_name?: string | null;
     locale?: string | null;
+    password?: string | null;
     phone_number?: string | null;
     status?: null | UserStatus;
     timezone?: string | null;
@@ -6194,9 +6196,9 @@ export type DeleteUserErrors = {
 
 export type DeleteUserResponses = {
     /**
-     * User deactivated
+     * User deleted
      */
-    200: User;
+    204: void;
 };
 
 export type DeleteUserResponse = DeleteUserResponses[keyof DeleteUserResponses];

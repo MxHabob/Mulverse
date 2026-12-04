@@ -480,6 +480,10 @@ async fn run_schema_migrations(db: &DatabaseConnection) -> Result<(), sea_orm::D
                  ON employees (employee_number) WHERE customer_id IS NULL;
              CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_company_email
                  ON employees (work_email) WHERE customer_id IS NULL;
+             CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_company_user
+                 ON employees (user_id) WHERE customer_id IS NULL AND user_id IS NOT NULL;
+             CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_customer_user
+                 ON employees (customer_id, user_id) WHERE customer_id IS NOT NULL AND user_id IS NOT NULL;
              CREATE INDEX IF NOT EXISTS idx_department_resources_resource
                  ON department_resources (resource_type, resource_id);
              DO $$ BEGIN

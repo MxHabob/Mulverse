@@ -95,7 +95,16 @@
       {:else if resource === 'departments'}
         <DepartmentForm onSubmit={(values) => onSubmit({ resource, values })} onCancel={onClose} />
       {:else if resource === 'employees'}
-        <EmployeeForm departments={options.departments.map((item) => ({ value: item.id, label: item.name }))} onSubmit={(values) => onSubmit({ resource, values })} onCancel={onClose} />
+        <EmployeeForm
+          departments={options.departments.map((item) => ({ value: item.id, label: item.name }))}
+          users={options.users.map((item) => ({
+            value: item.id,
+            label: `${[item.first_name, item.last_name].filter(Boolean).join(' ') || item.email} (${item.email})`,
+            email: item.email,
+          }))}
+          onSubmit={(values) => onSubmit({ resource, values })}
+          onCancel={onClose}
+        />
       {:else if resource === 'users'}
         <UserForm onSubmit={(values) => onSubmit({ resource, values })} onCancel={onClose} />
       {:else if resource === 'plans'}

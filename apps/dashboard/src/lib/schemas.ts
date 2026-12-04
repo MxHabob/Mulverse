@@ -307,6 +307,23 @@ export const createUserSchema = z.object({
 export type CreateUserFormValues = z.infer<typeof createUserSchema>;
 export type CreateUserFormInput = z.input<typeof createUserSchema>;
 
+export const updateUserSchema = z.object({
+  email: z.string().email('Valid email address is required'),
+  first_name: z.string().trim().min(1, 'First name is required'),
+  last_name: z.string().trim().min(1, 'Last name is required'),
+  phone_number: z.string().trim().optional(),
+  password: z.string()
+    .optional()
+    .refine((value) => !value || value.length >= 8, 'Password must be at least 8 characters')
+    .transform((value) => value || undefined),
+  status: z.enum(['active', 'invited', 'suspended', 'deactivated'] as const),
+  timezone: z.string().default('UTC'),
+  locale: z.string().default('en-US'),
+});
+
+export type UpdateUserFormValues = z.infer<typeof updateUserSchema>;
+export type UpdateUserFormInput = z.input<typeof updateUserSchema>;
+
 export const createDepartmentSchema = z.object({
   name: z.string().trim().min(2, 'Department name must be at least 2 characters'),
   code: z.string().trim().min(2, 'Department code must be at least 2 characters'),
@@ -317,9 +334,8 @@ export type CreateDepartmentFormValues = z.infer<typeof createDepartmentSchema>;
 export type CreateDepartmentFormInput = z.input<typeof createDepartmentSchema>;
 
 export const createEmployeeSchema = z.object({
+  user_id: z.string().min(1, 'Platform user is required'),
   employee_number: z.string().trim().min(1, 'Employee number is required'),
-  first_name: z.string().trim().min(1, 'First name is required'),
-  last_name: z.string().trim().min(1, 'Last name is required'),
   work_email: z.string().email('Valid work email is required'),
   job_title: z.string().trim().min(1, 'Job title is required'),
   hire_date: z.string().min(1, 'Hire date is required'),

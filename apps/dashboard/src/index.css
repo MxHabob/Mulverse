@@ -4,94 +4,15 @@
 @source "../../packages/ui/src/lib/**/*.{svelte,ts,js}";
 
 :root {
-  color-scheme: light;
-  --font-sans: "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
-
-  /* Mulverse Store Architectural Monochrome Surfaces + Adaptive Frosted Glass */
-  --canvas: #ffffff;
-  --background: #ffffff;
-  --effect-fluid-color: var(--brand-foreground);
-  --dash-surface: var(--canvas);
-  --dash-surface-elevated: #f6f6f8;
-  --dash-surface-subtle: #f0f0f3;
-  --dash-surface-hover: #e9e9ee;
-  --dash-surface-modal: #ffffff;
-  --dash-hairline: oklch(0.08 0 0 / 8.5%);
-  --dash-hairline-strong: oklch(0.08 0 0 / 16%);
-  --dash-dot-line: oklch(0.08 0 0 / 11.5%);
-  --store-verified: oklch(0.45 0.11 156);
-  --store-signal: oklch(0.55 0.1 72);
-
-  /* Monochrome Ink Controls matching apps/store */
-  --primary: var(--brand-text);
-  --primary-foreground: #ffffff;
-  --card: color-mix(in oklch, #ffffff 74%, transparent);
-  --card-foreground: var(--brand-text);
-  --popover: color-mix(in oklch, #ffffff 88%, transparent);
-  --popover-foreground: var(--brand-text);
-  --secondary: #f2f2f5;
-  --secondary-foreground: var(--brand-text);
-  --muted: #f2f2f6;
-  --muted-foreground: oklch(0.45 0 0);
-  --accent: oklch(0.08 0 0 / 6%);
-  --accent-foreground: var(--brand-text);
-  --border: oklch(0.08 0 0 / 10%);
-  --input: oklch(0.08 0 0 / 13%);
-  --ring: oklch(0.08 0 0 / 32%);
-
-  /* Architectural Smooth Glass Radii */
-  --radius: 0.75rem;
-  --radius-xs: 0.375rem;
-  --radius-sm: 0.5rem;
-  --radius-md: 0.625rem;
-  --radius-lg: 0.875rem;
-  --radius-xl: 1.125rem;
-  --radius-2xl: 1.375rem;
-  --radius-control: 0.625rem;
+  color-scheme: only light;
 }
 
-:root[dir="rtl"] {
-  --font-sans: "IBM Plex Sans Arabic", "Inter Variable", system-ui, -apple-system, sans-serif;
-  --leading-copy: 1.65;
-  --leading-heading: 1.18;
-}
-
-/* Deep Uniform Matte Black Dark Mode — Identical to apps/store */
-:root.dark {
-  color-scheme: dark;
-  --canvas: #040405;
-  --background: #040405;
-  --effect-fluid-color: var(--brand-foreground);
-  --dash-surface: #040405;
-  --dash-surface-elevated: #08080a;
-  --dash-surface-subtle: #0c0c0f;
-  --dash-surface-hover: #121216;
-  --dash-surface-modal: #060608;
-  --dash-hairline: oklch(1 0 0 / 8.5%);
-  --dash-hairline-strong: oklch(1 0 0 / 16.5%);
-  --dash-dot-line: oklch(1 0 0 / 9%);
-  --store-verified: oklch(0.75 0.11 156);
-  --store-signal: oklch(0.8 0.1 75);
-
-  --primary: #ffffff;
-  --primary-foreground: #040405;
-  --card: color-mix(in oklch, #0a0a0e 74%, transparent);
-  --card-foreground: #ffffff;
-  --popover: color-mix(in oklch, #0a0a0e 86%, transparent);
-  --popover-foreground: #ffffff;
-  --secondary: #101014;
-  --secondary-foreground: #ffffff;
-  --muted: #111116;
-  --muted-foreground: oklch(0.72 0 0);
-  --accent: oklch(1 0 0 / 7%);
-  --accent-foreground: #ffffff;
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 14.5%);
-  --ring: oklch(1 0 0 / 34%);
+.dark {
+  color-scheme: only dark;
 }
 
 .light {
-  color-scheme: light;
+  color-scheme: only light;
 }
 
 html,

@@ -84,9 +84,12 @@ let selectedOfferId = $state<string | undefined>();
 let quantity = $state<number>(1);
 
 let panelEl = $state<HTMLDivElement | null>(null);
-let horizonBeamEl = $state<HTMLSpanElement | null>(null);
 let desktopLogoEl = $state<HTMLDivElement | null>(null);
 let mobileLogoEl = $state<HTMLDivElement | null>(null);
+let dragOffsetY = $state(0);
+let isDraggingDrawer = $state(false);
+let dragStartY = 0;
+let dragStartTime = 0;
 
 let tabsWrapperEl = $state<HTMLDivElement | null>(null);
 let tabIndicatorStyle = $state("");
@@ -268,6 +271,8 @@ $effect(() => {
     const easeOutExpo = "cubic-bezier(0.16, 1, 0.3, 1)";
 
     if (isMobileViewport) {
+      dragOffsetY = 0;
+      isDraggingDrawer = false;
       panelEl.animate(
         [
           { transform: "translate3d(0, 56px, 0)", opacity: 0.18 },
@@ -313,20 +318,6 @@ $effect(() => {
         {
           duration: 280,
           easing: easeOutExpo,
-        },
-      );
-    }
-
-    // Horizon Architectural Drafting Beam Sweep
-    if (horizonBeamEl) {
-      horizonBeamEl.animate(
-        [
-          { transform: "scaleX(0)", opacity: 0.4 },
-          { transform: "scaleX(1)", opacity: 1 },
-        ],
-        {
-          duration: 460,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
         },
       );
     }
@@ -442,6 +433,38 @@ function originLabelClasses(): string {
   }
   return "text-foreground/58";
 }
+function handleDrawerTouchStart(event: TouchEvent): void {
+  if (!isMobileViewport || event.touches.length !== 1) return;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest("button, a, input, select, textarea")) return;
+  dragStartY = event.touches[0].clientY;
+  dragStartTime = performance.now();
+  isDraggingDrawer = true;
+}
+
+function handleDrawerTouchMove(event: TouchEvent): void {
+  if (!isDraggingDrawer || !isMobileViewport || event.touches.length !== 1) return;
+  const deltaY = event.touches[0].clientY - dragStartY;
+  if (deltaY > 0) {
+    event.preventDefault();
+    dragOffsetY = deltaY;
+  } else {
+    dragOffsetY = 0;
+  }
+}
+
+function handleDrawerTouchEnd(): void {
+  if (!isDraggingDrawer) return;
+  isDraggingDrawer = false;
+  const elapsed = Math.max(1, performance.now() - dragStartTime);
+  const velocity = dragOffsetY / elapsed;
+  if (dragOffsetY > 96 || (dragOffsetY > 28 && velocity > 0.45)) {
+    dragOffsetY = 0;
+    open = false;
+  } else {
+    dragOffsetY = 0;
+  }
+}
 </script>
 
 <DialogPrimitive.Root bind:open>
@@ -463,17 +486,15 @@ function originLabelClasses(): string {
 				<div
 					bind:this={panelEl}
 					data-api={isApiCreditApp ? "true" : "false"}
+					style={isMobileViewport && (isDraggingDrawer || dragOffsetY > 0)
+						? `transform: translate3d(0, ${dragOffsetY}px, 0); transition: ${isDraggingDrawer ? "none" : "transform 240ms cubic-bezier(0.16, 1, 0.3, 1)"};`
+						: isMobileViewport
+							? "transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);"
+							: undefined}
 					class={isMobileViewport
-						? "portal-shell pointer-events-auto relative flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] border-t border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] text-foreground shadow-[0_-24px_64px_-20px_oklch(0_0_0/0.6)]"
+						? "portal-shell pointer-events-auto relative flex max-h-[94dvh] w-full flex-col overflow-hidden overscroll-contain rounded-t-[1.75rem] border-t border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] pb-[env(safe-area-inset-bottom)] text-foreground shadow-[0_-24px_64px_-20px_oklch(0_0_0/0.6)]"
 						: "portal-shell pointer-events-auto relative grid h-[min(88dvh,47rem)] max-h-[88dvh] w-[min(95vw,66rem)] grid-cols-12 overflow-hidden rounded-[1.75rem] border border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] text-foreground shadow-[0_36px_96px_-28px_oklch(0_0_0/0.6)]"}
 				>
-					<!-- Architectural Top Horizon Beam (Pure Monochrome Hairline) -->
-					<span
-						bind:this={horizonBeamEl}
-						class="portal-horizon-beam pointer-events-none absolute inset-x-0 top-0 z-30 h-[1.5px]"
-						aria-hidden="true"
-					></span>
-
 					<!-- Desktop Close Button -->
 					{#if !isMobileViewport}
 						<DialogPrimitive.Close
@@ -486,9 +507,15 @@ function originLabelClasses(): string {
 
 					<!-- MOBILE HEADER: Compact Transparent Logo + Identity -->
 					{#if isMobileViewport}
-						<header class="portal-identity-surface shrink-0 border-b border-[var(--store-hairline)] px-5 pb-4 pt-3 text-start">
+						<header
+							class="portal-identity-surface shrink-0 touch-none select-none border-b border-[var(--store-hairline)] px-5 pb-4 pt-3 text-start"
+							ontouchstart={handleDrawerTouchStart}
+							ontouchmove={handleDrawerTouchMove}
+							ontouchend={handleDrawerTouchEnd}
+							ontouchcancel={handleDrawerTouchEnd}
+						>
 							<span
-								class="mx-auto mb-3 block h-1 w-10 rounded-full bg-foreground/20"
+								class="mx-auto mb-3 block h-1.5 w-12 rounded-full bg-foreground/28"
 								aria-hidden="true"
 							></span>
 							<div class="flex items-start justify-between gap-3">
@@ -529,7 +556,7 @@ function originLabelClasses(): string {
 									</div>
 								</div>
 								<DialogPrimitive.Close
-									class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--store-surface-elevated)] text-foreground/68 transition-colors hover:text-foreground"
+									class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-subtle)] text-foreground/80 transition-all hover:bg-[var(--store-surface-hover)] hover:text-foreground active:scale-95"
 									aria-label={m.store_close_details({}, { locale })}
 								>
 									<X class="size-4.5" />
@@ -1345,15 +1372,6 @@ function originLabelClasses(): string {
 
 	.portal-identity-surface {
 		background-color: var(--portal-side-bg);
-	}
-
-	.portal-horizon-beam {
-		background-color: var(--foreground);
-		transform-origin: left center;
-	}
-
-	:global([dir="rtl"]) .portal-horizon-beam {
-		transform-origin: right center;
 	}
 
 	.portal-reg-mark {
