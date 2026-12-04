@@ -3,7 +3,6 @@ pub mod application_keys;
 pub mod applications;
 pub mod audit;
 pub mod catalog;
-pub mod commerce;
 pub mod company;
 pub mod customers;
 pub mod deployments;

@@ -4,7 +4,6 @@
   import { acceptInvitation } from '@mulverse/sdk';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Link } from '@mulverse/ui/components/ui/link';
-  import MulverseBrand from '#lib/components/mulverse-brand.svelte';
   import { extractErrorMessage } from '#lib/api.js';
   import type { DashboardLocale } from '#lib/core/dashboard-context.js';
   import InvitationAcceptanceForm, {
@@ -55,10 +54,7 @@
 <main class="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8">
   <div class="w-full max-w-[420px] overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-lg)]">
     <div class="px-7 pt-7 pb-6">
-      <div class="mb-5 flex flex-col items-center text-center">
-        <div class="mb-4 flex items-center justify-center">
-          <MulverseBrand variant="full" size="sm" priority />
-        </div>
+      <div class="mb-5 text-center">
         <h1 class="m-0 text-lg font-semibold tracking-tight text-foreground">{copy.title}</h1>
         <p class="mt-1 mb-0 text-xs text-muted-foreground">{copy.description}</p>
       </div>

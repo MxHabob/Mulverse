@@ -2,7 +2,8 @@ import type { Catalog } from "@mulverse/catalog";
 import { brandAssets, brandCategories } from "@mulverse/catalog/brands";
 import { resolveStorePricingConfig } from "#lib/config/pricing-config.js";
 import { STORE_CANONICAL_ORIGIN } from "#lib/config/site-config.js";
-import { fetchPublishedPlatformCatalog } from "#lib/server/platform-catalog.js";
+import { getCachedCanbosoCatalog } from "./canboso/cache.js";
+import { resolveCanbosoCredentials } from "./canboso/client.js";
 
 /**
  * Brand-only catalog (verified logos & brand metadata with zero static subscriptions).
@@ -26,8 +27,6 @@ export type StoreModeOptions = {
   isDev?: boolean;
   headers?: Pick<Headers, "get">;
   preferredCurrency?: string;
-  fetchImpl?: typeof fetch;
-  bypassCatalogCache?: boolean;
 };
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -128,11 +127,9 @@ export function getActiveStoreCatalog(options: StoreModeOptions = {}): {
 
 /**
  * Async store catalog resolver:
- * Fetches ONLY explicitly approved published catalog snapshots from
- * `GET ${MULVERSE_PLATFORM_API_URL}/api/v1/public/store/catalog`.
- * Unapproved drafts and raw live supplier feeds are never exposed to customers.
- * Public/commercial storefronts fail closed to `isCatalogUnavailable: true`
- * whenever no approved snapshot is published or the Platform API is unreachable.
+ * Uses the live Canboso API + SWR cache whenever `CANBOSO_API_KEY` is configured
+ * (unless `MULVERSE_STORE_MODE === "preview"`), reusing verified brand logos from
+ * `@mulverse/catalog/brands` without loading static subscription data.
  */
 export async function resolveActiveStoreCatalog(
   options: StoreModeOptions = {},
@@ -149,6 +146,7 @@ export async function resolveActiveStoreCatalog(
     headers: options.headers,
     preferredCurrency: options.preferredCurrency,
   });
+  const creds = resolveCanbosoCredentials({ env });
 
   if (creds && env.MULVERSE_STORE_MODE !== "preview") {
     try {
@@ -175,15 +173,6 @@ export async function resolveActiveStoreCatalog(
   }
 
   const fallback = getActiveStoreCatalog(options);
-  if (fallback.isPreviewMode) {
-    return {
-      ...fallback,
-      isCatalogUnavailable: false,
-      visitorCurrency: pricingConfig.displayCurrency,
-      visitorCountry: pricingConfig.visitorCountry,
-    };
-  }
-
   return {
     ...fallback,
     isCatalogUnavailable: false,
