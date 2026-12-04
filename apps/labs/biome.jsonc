@@ -11,8 +11,12 @@
     "includes": [
       "**/*.{ts,js,tsx,jsx,css,json,jsonc,md,mdx,gql,graphql}",
       "!**/.react-router",
+      "!**/.svelte-kit",
+      "!**/.vercel",
+      "!**/dist",
       "!**/public",
-      "!**/node_modules"
+      "!**/node_modules",
+      "!**/src/lib/paraglide"
     ]
   },
   "assist": {
