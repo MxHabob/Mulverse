@@ -51,7 +51,9 @@ $effect(() => {
 });
 
 onMount(() => {
-  const timer = window.setTimeout(() => (minTimeElapsed = true), 1500);
+  const timer = window.setTimeout(() => {
+    minTimeElapsed = true;
+  }, 1500);
   return () => window.clearTimeout(timer);
 });
 </script>

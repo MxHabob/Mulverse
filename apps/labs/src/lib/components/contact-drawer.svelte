@@ -149,7 +149,9 @@ $effect(() => {
 
 onMount(() => {
   window.addEventListener("keydown", handleKeydown, true);
-  const timer = window.setInterval(() => (time = new Date()), 1000);
+  const timer = window.setInterval(() => {
+    time = new Date();
+  }, 1000);
   return () => {
     window.removeEventListener("keydown", handleKeydown, true);
     window.clearInterval(timer);
