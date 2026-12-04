@@ -64,6 +64,37 @@
         "vite": "^8.3.0",
       },
     },
+    "apps/mulverse-commerce": {
+      "name": "@mulverse/commerce",
+      "version": "1.0.0",
+      "dependencies": {
+        "@lucide/svelte": "^1.70.0",
+        "@mulverse/auth": "workspace:*",
+        "@mulverse/catalog": "workspace:*",
+        "@mulverse/sdk": "workspace:*",
+        "@mulverse/svelte-grid": "workspace:*",
+        "@mulverse/ui": "workspace:*",
+        "@sveltejs/kit": "^3.0.0",
+        "@tanstack/svelte-form": "^1.33.5",
+        "@tanstack/svelte-query": "^6.4.5",
+        "svelte": "^5.57.2",
+        "three": "^0.187.0",
+        "zod": "^3.24.2",
+      },
+      "devDependencies": {
+        "@biomejs/biome": "2.3.8",
+        "@inlang/paraglide-js": "^2.18.2",
+        "@sveltejs/adapter-vercel": "^7.0.5",
+        "@sveltejs/vite-plugin-svelte": "^7.2.0",
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/node": "^22.0.0",
+        "@types/three": "^0.187.0",
+        "svelte-check": "^4.7.8",
+        "tailwindcss": "^4",
+        "typescript": "^5.7.0",
+        "vite": "^8.3.0",
+      },
+    },
     "apps/store": {
       "name": "@mulverse/store",
       "version": "1.0.0",
@@ -368,6 +399,8 @@
     "@mulverse/auth": ["@mulverse/auth@workspace:packages/auth"],
 
     "@mulverse/catalog": ["@mulverse/catalog@workspace:packages/catalog"],
+
+    "@mulverse/commerce": ["@mulverse/commerce@workspace:apps/mulverse-commerce"],
 
     "@mulverse/content": ["@mulverse/content@workspace:content"],
 
@@ -1068,6 +1101,8 @@
     "@img/sharp-wasm32/@emnapi/runtime": ["@emnapi/runtime@1.11.3", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA=="],
 
     "@mapbox/node-pre-gyp/consola": ["consola@3.4.2", "", {}, "sha512-5IKcdX0nnYavi6G7TtOhwkYzyjfJlatbjMjuLSfE2kYT5pMDOilZ4OvMhi637CcDICTmz3wARPoyhqyX1Y+XvA=="],
+
+    "@mulverse/commerce/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "@mulverse/dashboard/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 

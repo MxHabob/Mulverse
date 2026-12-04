@@ -536,7 +536,7 @@ impl UserService {
                         "Password must be at least 8 characters",
                     ));
                 }
-                user.password_hash = Some(Self::hash_password(trimmed));
+                user.password_hash = Some(Self::hash_password(trimmed)?);
             }
         }
         if let Some(first_name) = req.first_name {
@@ -638,6 +638,10 @@ mod tests {
             if let Some(slot) = guard.iter_mut().find(|u| u.id == user.id) {
                 *slot = user.clone();
             }
+            Ok(())
+        }
+        async fn delete(&self, id: Uuid) -> Result<()> {
+            self.users.lock().unwrap().retain(|u| u.id != id);
             Ok(())
         }
         async fn create_session(&self, session: &UserSession) -> Result<()> {
@@ -754,5 +758,58 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(stored.password_hash.unwrap().starts_with("$argon2id$"));
+    }
+
+    #[tokio::test]
+    async fn mfa_challenge_flow_and_session_validation_work() {
+        let user_id = Uuid::new_v4();
+        let mut user = base_user(Some(UserService::hash_password("MfaStrongPass!2026").unwrap()));
+        user.id = user_id;
+        let repo = Arc::new(InMemoryUserRepo::new(vec![user]));
+        let svc = UserService::new(repo.clone(), Arc::new(InMemoryAuditRepo::new()));
+
+        let setup = svc.setup_mfa(user_id).await.unwrap();
+        let code = totp::current_totp_code_for_test(&setup.secret);
+        let enabled_user = svc.verify_and_enable_mfa(user_id, &code).await.unwrap();
+        assert!(enabled_user.mfa_enabled);
+
+        let challenge_secret = "test-mfa-challenge-secret";
+        let login_res = svc
+            .login_with_mfa(
+                LoginRequest {
+                    email: "admin@mulverse.com".to_string(),
+                    password: Some("MfaStrongPass!2026".to_string()),
+                    device_info: Some("Mulverse Commerce".to_string()),
+                    ip_address: None,
+                    user_agent: None,
+                },
+                challenge_secret,
+            )
+            .await
+            .unwrap();
+        assert!(login_res.mfa_required);
+        assert!(login_res.session_token.is_empty());
+        let challenge_token = login_res.mfa_challenge_token.unwrap();
+
+        let code2 = totp::current_totp_code_for_test(&setup.secret);
+        let verified = svc
+            .verify_mfa_challenge(
+                MfaChallengeRequest {
+                    challenge_token,
+                    code: code2,
+                    device_info: Some("Mulverse Commerce".to_string()),
+                    ip_address: None,
+                    user_agent: None,
+                },
+                challenge_secret,
+            )
+            .await
+            .unwrap();
+        assert!(!verified.mfa_required);
+        assert!(!verified.session_token.is_empty());
+
+        let validated_user = svc.validate_session(&verified.session_token).await.unwrap();
+        assert_eq!(validated_user.id, user_id);
+        assert!(validated_user.mfa_enabled);
     }
 }

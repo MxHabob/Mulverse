@@ -362,14 +362,6 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
         ),
     ];
 
-    entities::role_permissions::Entity::delete_many()
-        .filter(
-            entities::role_permissions::Column::RoleId
-                .is_in([role_id.clone(), company_role_id.clone()]),
-        )
-        .exec(db)
-        .await?;
-
     for (id, resource, action, description) in permissions {
         entities::permissions::Entity::insert(entities::permissions::ActiveModel {
             id: Set(id.to_owned()),

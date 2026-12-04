@@ -90,6 +90,8 @@ impl AppConfig {
                 vec![
                     "http://127.0.0.1:3000".to_string(),
                     "http://localhost:3000".to_string(),
+                    "http://127.0.0.1:3001".to_string(),
+                    "http://localhost:3001".to_string(),
                     "http://127.0.0.1:5173".to_string(),
                     "http://localhost:5173".to_string(),
                     "http://127.0.0.1:4173".to_string(),

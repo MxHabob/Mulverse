@@ -1127,6 +1127,65 @@ mod tests {
             1
         );
 
+        // Verify re-running seed::run is strictly additive: preserves custom role_permissions,
+        // existing Argon2id password_hash, MFA settings, and active sessions.
+        let custom_perm_id = uuid::Uuid::new_v4().to_string();
+        entities::permissions::ActiveModel {
+            id: Set(custom_perm_id.clone()),
+            resource: Set("commerce_custom".to_owned()),
+            action: Set("audit".to_owned()),
+            scope: Set("platform".to_owned()),
+            description: Set(Some("Custom test permission".to_owned())),
+            created_at: Set(chrono::Utc::now().to_rfc3339()),
+        }
+        .insert(&db)
+        .await
+        .expect("Insert custom test permission");
+        entities::role_permissions::ActiveModel {
+            role_id: Set(company_role.id.clone()),
+            permission_id: Set(custom_perm_id.clone()),
+        }
+        .insert(&db)
+        .await
+        .expect("Assign custom test permission to company role");
+
+        use sea_orm::IntoActiveModel as _;
+        let mut admin_model = entities::users::Entity::find_by_id(admin_id.to_string())
+            .one(&db)
+            .await
+            .expect("Load seeded admin user")
+            .expect("Seeded admin user exists")
+            .into_active_model();
+        let existing_hash = crate::application::users::UserService::hash_password("PreserveMe!2026")
+            .expect("Hash admin password");
+        admin_model.password_hash = Set(Some(existing_hash.clone()));
+        admin_model.mfa_enabled = Set(true);
+        admin_model.mfa_secret = Set(Some("JBSWY3DPEHPK3PXP".to_owned()));
+        admin_model.update(&db).await.expect("Persist admin password and MFA");
+
+        crate::infrastructure::database::seed::run(&db)
+            .await
+            .expect("Re-running seed::run must be non-destructive");
+
+        let preserved_custom = entities::role_permissions::Entity::find()
+            .filter(entities::role_permissions::Column::RoleId.eq(&company_role.id))
+            .filter(entities::role_permissions::Column::PermissionId.eq(&custom_perm_id))
+            .one(&db)
+            .await
+            .expect("Query custom role permission after re-seed");
+        assert!(
+            preserved_custom.is_some(),
+            "seed::run must preserve existing/custom role_permissions instead of deleting them"
+        );
+        let preserved_admin = entities::users::Entity::find_by_id(admin_id.to_string())
+            .one(&db)
+            .await
+            .expect("Reload admin after re-seed")
+            .expect("Admin exists after re-seed");
+        assert_eq!(preserved_admin.password_hash.as_deref(), Some(existing_hash.as_str()));
+        assert!(preserved_admin.mfa_enabled);
+        assert_eq!(preserved_admin.mfa_secret.as_deref(), Some("JBSWY3DPEHPK3PXP"));
+
         drop(db);
         admin_db
             .execute(Statement::from_string(

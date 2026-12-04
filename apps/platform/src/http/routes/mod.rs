@@ -19,6 +19,8 @@ pub fn build_router(state: AppState) -> Router {
             .allow_origin([
                 HeaderValue::from_static("http://127.0.0.1:3000"),
                 HeaderValue::from_static("http://localhost:3000"),
+                HeaderValue::from_static("http://127.0.0.1:3001"),
+                HeaderValue::from_static("http://localhost:3001"),
             ])
             .allow_methods(Any)
             .allow_headers(Any)

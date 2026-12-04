@@ -340,6 +340,10 @@ mod tests {
             self.users.lock().unwrap().insert(user.id, user.clone());
             Ok(())
         }
+        async fn delete(&self, id: Uuid) -> Result<()> {
+            self.users.lock().unwrap().remove(&id);
+            Ok(())
+        }
         async fn create_session(&self, s: &UserSession) -> Result<()> {
             self.sessions
                 .lock()
