@@ -4,6 +4,7 @@ import {
   getActiveStoreCatalog,
   isCommercialProductionEnvironment,
   isPublicEnvironment,
+  resolveActiveStoreCatalog,
 } from "./store-mode.js";
 
 describe("store environment & preview isolation", () => {
@@ -83,5 +84,22 @@ describe("store environment & preview isolation", () => {
     });
     assert.equal(localDevOptOut.isPreviewMode, true);
     assert.equal(localDevOptOut.allowSampleOrders, false);
+  });
+
+  it("never serves unapproved live supplier feeds to public visitors during transition", async () => {
+    const resolved = await resolveActiveStoreCatalog({
+      hostname: "store.mulverse.com",
+      env: {
+        VERCEL: "1",
+        VERCEL_ENV: "production",
+        NODE_ENV: "production",
+        CANBOSO_API_KEY: "tgb_transition_test_key",
+      },
+      isDev: false,
+    });
+    assert.equal(resolved.isPreviewMode, false);
+    assert.equal(resolved.allowSampleOrders, false);
+    assert.equal(resolved.isCatalogUnavailable, true);
+    assert.equal(resolved.catalog.apps.length, 0);
   });
 });

@@ -35,7 +35,20 @@
     return resolveDashboardTitle(resource, applicationName);
   });
   const workspacePage = $derived(!applicationId);
-  const showSearch = $derived(!['applications', 'app-overview', 'settings', 'not-found'].includes(resource));
+  const showSearch = $derived(
+    ![
+      'applications',
+      'app-overview',
+      'settings',
+      'not-found',
+      'commerce',
+      'commerce-supplier',
+      'commerce-compare',
+      'commerce-catalog',
+      'commerce-pricing',
+      'commerce-publish',
+    ].includes(resource),
+  );
   const showCreate = $derived(resource === 'applications' || (resource === 'customers' && !applicationId));
   const createKind = $derived(resource === 'customers' ? 'customers' : 'applications');
 

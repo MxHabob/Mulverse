@@ -1,12 +1,15 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { Box, Plus } from '@lucide/svelte';
+  import { ArrowRight, Box, Layers, Plus } from '@lucide/svelte';
+  import { Badge } from '@mulverse/ui/components/ui/badge';
   import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardTitle } from '@mulverse/ui/components/ui/card';
+  import { Card, CardContent, CardTitle } from '@mulverse/ui/components/ui/card';
   import { m } from '#lib/paraglide/messages.js';
   import { getContext } from 'svelte';
   import { applicationDashboardsQueryOptions } from '#lib/queries.js';
   import { deleteResourceMutationOptions, updateApplicationMutationOptions } from '#lib/queries.js';
+  import { commerceOverviewQueryOptions } from '#lib/commerce-queries.js';
   import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
   import ApplicationCard from '#lib/features/applications/application-card.svelte';
   import type { Application } from '@mulverse/sdk';
@@ -39,7 +42,10 @@
     };
   });
   const applicationsQuery = createQuery(() => applicationDashboardsQueryOptions());
+  const commerceOverviewQuery = createQuery(() => commerceOverviewQueryOptions());
   const applications = $derived(applicationsQuery.data ?? []);
+  const commerceOverview = $derived(commerceOverviewQuery.data);
+  const locale = $derived(dashboard.state.locale.current);
   const loading = $derived(applicationsQuery.isPending);
   const error = $derived(
     applicationsQuery.error instanceof Error
@@ -102,10 +108,53 @@
   <meta name="description" content={copy.intro} />
 </svelte:head>
 
-<section class="mb-9 flex items-center justify-between gap-4 max-[811px]:mb-6 max-[811px]:flex-wrap">
-  <h1 class="m-0 text-2xl font-semibold leading-tight tracking-[-0.035em] rtl:tracking-normal">{copy.title}</h1>
+<section class="mb-6 flex items-center justify-between gap-4 max-[811px]:mb-5 max-[811px]:flex-wrap">
+  <div class="grid gap-1">
+    <h1 class="m-0 text-2xl font-semibold leading-tight tracking-[-0.035em] rtl:tracking-normal">{copy.title}</h1>
+    <p class="m-0 text-xs text-muted-foreground">
+      {locale === 'ar'
+        ? 'إدارة تطبيقات البرمجيات المرخّصة (مثل Orbis): الإصدارات، الخطط، مفاتيح الترخيص، التفعيلات، والتحديثات.'
+        : 'Manages Mulverse licensed software platforms (e.g., Orbis): editions, plans, license keys, device activations, trials, and releases.'}
+    </p>
+  </div>
   <Button onclick={() => dashboard.openCreate('applications')}><Plus size={15} />{copy.createApplication}</Button>
 </section>
+
+<!-- Architectural Distinction Banner: Licensed Software Applications vs Storefront Commerce Catalog -->
+<Card class="mb-6 border-border/70 bg-muted/20">
+  <CardContent class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
+    <div class="flex min-w-0 items-start gap-2.5">
+      <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-background text-primary">
+        <Layers size={15} />
+      </span>
+      <div class="grid min-w-0 gap-0.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <strong class="font-semibold text-foreground">
+            {locale === 'ar'
+              ? 'منتجات المتجر الرقمي وعروض الموردين تُدار في وحدة التجارة (Commerce Console)'
+              : 'Mulverse Storefront Products & Supplier Offers live in Commerce Console'}
+          </strong>
+          {#if commerceOverview}
+            <Badge variant="outline" class="font-mono text-[10.5px]">
+              {locale === 'ar'
+                ? `${commerceOverview.total_products} منتج متجر · ${commerceOverview.total_offers} عرض مورد`
+                : `${commerceOverview.total_products} Store Products · ${commerceOverview.total_offers} Supplier Offers`}
+            </Badge>
+          {/if}
+        </div>
+        <p class="m-0 text-muted-foreground">
+          {locale === 'ar'
+            ? 'هذه الصفحة مخصصة لأنظمة وبرامج مولفرس المرخّصة (مثل Orbis). لإدارة كتالوج المتجر (ChatGPT، Spotify، Canva وغيرها) وباقاتها والموردين والتسعير والنشر، انتقل إلى كتالوج مولفرس.'
+            : 'This Applications module is intentionally dedicated to licensed software platforms (like Orbis). To manage consumer storefront brands (ChatGPT, Spotify, Canva, etc.), packages, suppliers, pricing, and storefront publishing, open Mulverse Catalog.'}
+        </p>
+      </div>
+    </div>
+    <Button size="sm" variant="outline" onclick={() => void goto('/commerce/catalog')}>
+      <span>{locale === 'ar' ? 'فتح كتالوج المتجر' : 'Open Mulverse Catalog'}</span>
+      <ArrowRight size={13} class="rtl:rotate-180" />
+    </Button>
+  </CardContent>
+</Card>
 
 {#if loading}
   <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,288px))] gap-3.5 max-[600px]:grid-cols-1" aria-label={copy.loading}>

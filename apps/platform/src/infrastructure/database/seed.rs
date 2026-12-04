@@ -327,6 +327,24 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
             "manage",
             "Manage company departments, employees, and role assignments",
         ),
+        (
+            "10000000-0000-0000-0000-000000000012",
+            "commerce",
+            "read",
+            "View Commerce Console, supplier health, and pricing configuration",
+        ),
+        (
+            "10000000-0000-0000-0000-000000000013",
+            "commerce",
+            "write",
+            "Manage Commerce supplier accounts, secrets, pricing rules, and catalog matching",
+        ),
+        (
+            "10000000-0000-0000-0000-000000000014",
+            "commerce",
+            "publish",
+            "Approve, publish, and roll back public store catalog snapshots",
+        ),
     ];
 
     entities::role_permissions::Entity::delete_many()
@@ -342,7 +360,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
             id: Set(id.to_owned()),
             resource: Set(resource.to_owned()),
             action: Set(action.to_owned()),
-            scope: Set(if resource == "company" {
+            scope: Set(if matches!(resource, "company" | "commerce") {
                 "platform".to_owned()
             } else {
                 "customer".to_owned()

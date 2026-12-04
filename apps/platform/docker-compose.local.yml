@@ -1,0 +1,24 @@
+# Local-only PostgreSQL instance for Mulverse Platform & Commerce Console.
+# Bound strictly to 127.0.0.1 so the database is never exposed externally.
+# Set POSTGRES_PASSWORD inside `apps/platform/.env` (gitignored).
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mulverse-local-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: ${MULVERSE_PG_USER:-postgres}
+      POSTGRES_PASSWORD: ${MULVERSE_PG_PASSWORD:?Set MULVERSE_PG_PASSWORD in apps/platform/.env}
+      POSTGRES_DB: ${MULVERSE_PG_DB:-mulverse}
+    volumes:
+      - mulverse_local_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${MULVERSE_PG_USER:-postgres} -d ${MULVERSE_PG_DB:-mulverse}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mulverse_local_pgdata:
