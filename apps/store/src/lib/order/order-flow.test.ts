@@ -64,6 +64,16 @@ const testConfirmedOffer: Subscription = {
   order: 1,
 };
 
+const testUnpricedReferenceOffer: Subscription = {
+  ...testConfirmedOffer,
+  id: "plus-ref-coming-soon-1m",
+  name: { ar: "GPT Plus Gpay", en: "GPT Plus Gpay" },
+  price: undefined,
+  status: "coming-soon",
+  dataOrigin: "reference",
+  order: 2,
+};
+
 const testSampleYerOffer: Subscription = {
   ...testConfirmedOffer,
   id: "plus-sample-yer-1m",
@@ -80,7 +90,7 @@ const testChatgptApp: App = {
   status: "active",
   brand: { monogram: "GP", background: "#111", foreground: "#fff" },
   searchTerms: ["chatgpt"],
-  subscriptions: [testConfirmedOffer],
+  subscriptions: [testConfirmedOffer, testUnpricedReferenceOffer],
   order: 1,
 };
 
@@ -94,7 +104,7 @@ describe("order eligibility gatekeeping & distinct failure states", () => {
     const chatgpt = getApp("chatgpt", testCatalog);
     const vipOffer = getSubscription(
       "chatgpt",
-      "plus-vip-gpay-1m",
+      "plus-ref-coming-soon-1m",
       testCatalog,
     );
     if (!chatgpt || !vipOffer) {
@@ -210,7 +220,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     const chatgpt = getApp("chatgpt", testCatalog);
     const vipOffer = getSubscription(
       "chatgpt",
-      "plus-vip-gpay-1m",
+      "plus-ref-coming-soon-1m",
       testCatalog,
     );
     if (!chatgpt || !vipOffer) {
