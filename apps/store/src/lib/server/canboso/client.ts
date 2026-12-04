@@ -1,5 +1,7 @@
 import type {
   CanbosoProductsResponse,
+  CanbosoPurchaseRequest,
+  CanbosoPurchaseResponse,
   CanbosoRawProduct,
 } from "./types.js";
 
@@ -54,14 +56,11 @@ export function extractCanbosoProducts(
 function buildHeaders(apiKey: string): HeadersInit {
   return {
     Accept: "application/json",
+    "Content-Type": "application/json",
     "x-buyer-key": apiKey,
   };
 }
 
-/**
- * Strictly read-only Canboso products fetch.
- * Sends credentials exclusively via the `x-buyer-key` header (never in URL query strings).
- */
 export async function fetchCanbosoProducts(
   options: CanbosoClientOptions = {},
 ): Promise<CanbosoRawProduct[]> {
@@ -71,7 +70,7 @@ export async function fetchCanbosoProducts(
   }
 
   const endpoint = "/api/v2/telegram-buyer/products";
-  const url = `${creds.baseUrl}${endpoint}`;
+  const url = `${creds.baseUrl}${endpoint}?key=${encodeURIComponent(creds.apiKey)}`;
   const fetchImpl = options.fetchFn ?? fetch;
   const timeoutMs = options.timeoutMs ?? 8_000;
 
@@ -91,4 +90,36 @@ export async function fetchCanbosoProducts(
 
   const json = (await response.json()) as CanbosoProductsResponse;
   return extractCanbosoProducts(json);
+}
+
+export async function purchaseCanbosoProduct(
+  request: CanbosoPurchaseRequest,
+  options: CanbosoClientOptions = {},
+): Promise<CanbosoPurchaseResponse> {
+  const creds = resolveCanbosoCredentials(options);
+  if (!creds) {
+    throw new Error("CANBOSO_API_KEY is not configured.");
+  }
+
+  const endpoint = "/api/v2/telegram-buyer/purchase";
+  const url = `${creds.baseUrl}${endpoint}?key=${encodeURIComponent(creds.apiKey)}`;
+  const fetchImpl = options.fetchFn ?? fetch;
+  const timeoutMs = options.timeoutMs ?? 10_000;
+
+  const response = await fetchImpl(url, {
+    method: "POST",
+    headers: buildHeaders(creds.apiKey),
+    body: JSON.stringify(request),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+
+  if (!response.ok) {
+    throw new CanbosoApiError(
+      `Canboso purchase request failed with status ${response.status}`,
+      response.status,
+      endpoint,
+    );
+  }
+
+  return (await response.json()) as CanbosoPurchaseResponse;
 }

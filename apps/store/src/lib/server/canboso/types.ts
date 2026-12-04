@@ -52,3 +52,19 @@ export type CanbosoProductsResponse =
       products?: CanbosoRawProduct[];
       items?: CanbosoRawProduct[];
     };
+
+export type CanbosoPurchaseRequest = {
+  productId: string;
+  quantity: number;
+  [key: string]: unknown;
+};
+
+export type CanbosoPurchaseResponse = {
+  success?: boolean;
+  orderId?: string;
+  id?: string;
+  status?: string;
+  data?: unknown;
+  message?: string;
+  [key: string]: unknown;
+};

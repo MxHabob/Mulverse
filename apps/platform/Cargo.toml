@@ -28,17 +28,13 @@ uuid = { version = "1", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 
 # Cryptography — no custom crypto, industry-standard algorithms only
-aes-gcm = "0.10"
-argon2 = { version = "0.5", features = ["std"] }
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 rand = "0.8"
 blake3 = "1"
 sha2 = "0.10"
 base64 = "0.22"
 subtle = "2"
-zeroize = "1"
 url = "2"
-rust_decimal = { version = "1", features = ["serde"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 
 # Error handling
@@ -57,4 +53,3 @@ utoipa-swagger-ui = { version = "9", features = ["axum"] }
 
 [dev-dependencies]
 tokio-test = "0.4"
-tower = { version = "0.5", features = ["util"] }

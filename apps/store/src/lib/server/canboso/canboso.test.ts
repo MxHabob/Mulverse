@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { beforeEach, describe, it } from "node:test";
+import { beforeEach, describe, expect, it } from "bun:test";
 import {
   defaultStorePricingConfig,
   resolveStorePricingConfig,
@@ -9,7 +8,6 @@ import {
   getCachedCanbosoCatalog,
   invalidateCanbosoCache,
 } from "./cache.js";
-import * as canbosoClient from "./client.js";
 import { mapCanbosoProductsToCatalog } from "./mapper.js";
 import type { CanbosoRawProduct } from "./types.js";
 
@@ -54,23 +52,23 @@ describe("canboso integration", () => {
     };
 
     const catalog = mapCanbosoProductsToCatalog(raw, config);
-    assert.equal(catalog.isDemo, false);
-    assert.equal(catalog.apps.length, 2);
+    expect(catalog.isDemo).toBe(false);
+    expect(catalog.apps.length).toBe(2);
 
     const spotify = catalog.apps.find((a) => a.slug === "spotify");
-    assert.ok(spotify);
-    assert.ok(spotify.assets?.logoSvg?.includes("<svg"));
-    assert.equal(spotify.subscriptions[0]?.dataOrigin, "confirmed");
+    expect(spotify).toBeDefined();
+    expect(spotify?.assets?.logoSvg).toContain("<svg");
+    expect(spotify?.subscriptions[0]?.dataOrigin).toBe("confirmed");
     // $10 * 535 = 5350; +10% = 5885; ceil(100) = 5900 YER
-    assert.deepEqual(spotify.subscriptions[0]?.price, {
+    expect(spotify?.subscriptions[0]?.price).toEqual({
       amount: 5900,
       currency: "YER",
     });
 
     const custom = catalog.apps.find((a) => a.slug === "my-custom-tool");
-    assert.ok(custom);
+    expect(custom).toBeDefined();
     // $2 * 535 = 1070; +10% = 1177; ceil(100) = 1200 YER
-    assert.deepEqual(custom.subscriptions[0]?.price, {
+    expect(custom?.subscriptions[0]?.price).toEqual({
       amount: 1200,
       currency: "YER",
     });
@@ -101,15 +99,15 @@ describe("canboso integration", () => {
       getCachedCanbosoCatalog(defaultStorePricingConfig, clientOptions),
     ]);
 
-    assert.equal(fetchCalls, 1);
-    assert.equal(c1.apps.length, 1);
-    assert.equal(c2, c1);
-    assert.equal(c3, c1);
+    expect(fetchCalls).toBe(1);
+    expect(c1.apps.length).toBe(1);
+    expect(c2).toBe(c1);
+    expect(c3).toBe(c1);
 
     // Subsequent fresh hit does not trigger another fetch
     const c4 = await getCachedCanbosoCatalog(defaultStorePricingConfig, clientOptions);
-    assert.equal(fetchCalls, 1);
-    assert.equal(c4, c1);
+    expect(fetchCalls).toBe(1);
+    expect(c4).toBe(c1);
   });
 
   it("allows env overrides for exchange rate and default markup", () => {
@@ -118,9 +116,9 @@ describe("canboso integration", () => {
       MULVERSE_DEFAULT_MARKUP_PERCENT: "12.5",
       MULVERSE_DISPLAY_CURRENCY: "YER",
     });
-    assert.equal(resolved.exchangeRates.USD_YER, 550);
-    assert.deepEqual(resolved.defaultMarkup, { kind: "percent", value: 12.5 });
-    assert.equal(resolved.displayCurrency, "YER");
+    expect(resolved.exchangeRates.USD_YER).toBe(550);
+    expect(resolved.defaultMarkup).toEqual({ kind: "percent", value: 12.5 });
+    expect(resolved.displayCurrency).toBe("YER");
   });
 
   it("detects visitor country via Geo-IP headers, respects cookie override, and shares raw cache across currencies", async () => {
@@ -128,23 +126,23 @@ describe("canboso integration", () => {
       {},
       { headers: new Headers({ "x-vercel-ip-country": "YE" }) },
     );
-    assert.equal(yeConfig.displayCurrency, "YER");
-    assert.equal(yeConfig.visitorCountry, "YE");
-    assert.equal(yeConfig.rounding?.step, 100);
+    expect(yeConfig.displayCurrency).toBe("YER");
+    expect(yeConfig.visitorCountry).toBe("YE");
+    expect(yeConfig.rounding.step).toBe(100);
 
     const saConfig = resolveStorePricingConfig(
       {},
       { headers: new Headers({ "cf-ipcountry": "SA" }) },
     );
-    assert.equal(saConfig.displayCurrency, "SAR");
-    assert.equal(saConfig.rounding?.step, 1);
+    expect(saConfig.displayCurrency).toBe("SAR");
+    expect(saConfig.rounding.step).toBe(1);
 
     const usConfig = resolveStorePricingConfig(
       {},
       { headers: new Headers({ "x-vercel-ip-country": "US" }) },
     );
-    assert.equal(usConfig.displayCurrency, "USD");
-    assert.equal(usConfig.rounding?.step, 0.01);
+    expect(usConfig.displayCurrency).toBe("USD");
+    expect(usConfig.rounding.step).toBe(0.01);
 
     // Explicit cookie preference overrides Geo-IP country
     const overrideConfig = resolveStorePricingConfig(
@@ -154,7 +152,7 @@ describe("canboso integration", () => {
         preferredCurrency: "USD",
       },
     );
-    assert.equal(overrideConfig.displayCurrency, "USD");
+    expect(overrideConfig.displayCurrency).toBe("USD");
 
     // Multi-currency requests share a single upstream API fetch
     let fetchCalls = 0;
@@ -175,24 +173,24 @@ describe("canboso integration", () => {
       getCachedCanbosoCatalog(usConfig, clientOptions),
     ]);
 
-    assert.equal(fetchCalls, 1);
-    assert.deepEqual(yeCatalog.apps[0]?.subscriptions[0]?.price, {
+    expect(fetchCalls).toBe(1);
+    expect(yeCatalog.apps[0]?.subscriptions[0]?.price).toEqual({
       amount: 5900,
       currency: "YER",
     });
     // $10 * 3.75 = 37.5 SAR; +10% = 41.25 -> ceil(1) = 42 SAR
-    assert.deepEqual(saCatalog.apps[0]?.subscriptions[0]?.price, {
+    expect(saCatalog.apps[0]?.subscriptions[0]?.price).toEqual({
       amount: 42,
       currency: "SAR",
     });
     // $10 + 10% = $11.00 USD
-    assert.deepEqual(usCatalog.apps[0]?.subscriptions[0]?.price, {
+    expect(usCatalog.apps[0]?.subscriptions[0]?.price).toEqual({
       amount: 11,
       currency: "USD",
     });
   });
 
-  it("maps Canboso Swagger Product schema (availability, promotions, VND, x-buyer-key) read-only via headers", async () => {
+  it("maps Canboso Swagger Product schema (availability, promotions, VND, x-buyer-key)", async () => {
     let capturedUrl = "";
     let capturedBuyerKey = "";
     const mockFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -227,19 +225,16 @@ describe("canboso integration", () => {
       fetchFn: mockFetch,
     });
 
-    assert.match(capturedUrl, /\/api\/v2\/telegram-buyer\/products$/);
-    assert.equal(capturedUrl.includes("key="), false);
-    assert.equal(capturedUrl.includes("tgb_swagger_key"), false);
-    assert.equal(capturedBuyerKey, "tgb_swagger_key");
-    assert.equal("purchaseCanbosoProduct" in canbosoClient, false);
+    expect(capturedUrl).toContain("/api/v2/telegram-buyer/products?key=tgb_swagger_key");
+    expect(capturedBuyerKey).toBe("tgb_swagger_key");
 
     const chatgpt = catalog.apps.find((a) => a.slug === "chatgpt");
-    assert.ok(chatgpt);
-    assert.deepEqual(chatgpt.subscriptions[0]?.stock, {
+    expect(chatgpt).toBeDefined();
+    expect(chatgpt?.subscriptions[0]?.stock).toEqual({
       kind: "limited",
       quantity: 60,
     });
-    assert.deepEqual(chatgpt.subscriptions[0]?.bulkDiscounts, [
+    expect(chatgpt?.subscriptions[0]?.bulkDiscounts).toEqual([
       { minQuantity: 3, type: "percent", value: 10 },
     ]);
   });

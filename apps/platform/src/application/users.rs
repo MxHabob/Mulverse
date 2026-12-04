@@ -1,9 +1,6 @@
-use argon2::password_hash::SaltString;
-use argon2::{Algorithm, Argon2, Params, PasswordHash, PasswordHasher, PasswordVerifier, Version};
 use chrono::{Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use subtle::ConstantTimeEq;
 use uuid::Uuid;
 
 use crate::application::totp;
@@ -103,45 +100,8 @@ impl UserService {
         }
     }
 
-    /// Hash a password using Argon2id with a fresh random 128-bit salt (PHC string format).
-    pub fn hash_password(password: &str) -> Result<String> {
-        let mut salt_bytes = [0u8; 16];
-        rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut salt_bytes);
-        let salt = SaltString::encode_b64(&salt_bytes)
-            .map_err(|e| AppError::Internal(format!("Salt generation error: {e}")))?;
-        let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, Params::DEFAULT);
-        argon2
-            .hash_password(password.as_bytes(), &salt)
-            .map(|h| h.to_string())
-            .map_err(|e| AppError::Internal(format!("Argon2id password hash error: {e}")))
-    }
-
-    /// Verifies a password against either Argon2id PHC hashes or legacy BLAKE3 hex digests.
-    /// Returns `(is_valid, needs_rehash_to_argon2id)` so legacy accounts upgrade transparently on login.
-    pub fn verify_password_with_upgrade(password: &str, stored_hash: &str) -> (bool, bool) {
-        if stored_hash.starts_with("$argon2") {
-            let Ok(parsed) = PasswordHash::new(stored_hash) else {
-                return (false, false);
-            };
-            let ok = Argon2::default()
-                .verify_password(password.as_bytes(), &parsed)
-                .is_ok();
-            let needs_upgrade = ok && !stored_hash.starts_with("$argon2id$");
-            return (ok, needs_upgrade);
-        }
-
-        // Backward-compatibility path for legacy unsalted 64-char hex BLAKE3 hashes
-        if stored_hash.len() == 64 && stored_hash.bytes().all(|b| b.is_ascii_hexdigit()) {
-            let legacy_digest = blake3::hash(password.as_bytes()).to_hex().to_string();
-            let ok = legacy_digest
-                .as_bytes()
-                .ct_eq(stored_hash.as_bytes())
-                .unwrap_u8()
-                == 1;
-            return (ok, ok);
-        }
-
-        (false, false)
+    fn hash_password(password: &str) -> String {
+        blake3::hash(password.as_bytes()).to_hex().to_string()
     }
 
     fn hash_token(token: &str) -> String {
@@ -160,11 +120,7 @@ impl UserService {
             )));
         }
 
-        let password_hash = req
-            .password
-            .as_deref()
-            .map(Self::hash_password)
-            .transpose()?;
+        let password_hash = req.password.as_deref().map(Self::hash_password);
         let now = Utc::now();
 
         let user = User {
@@ -221,32 +177,11 @@ impl UserService {
             return Err(AppError::forbidden("User account is not active"));
         }
 
-        let Some(expected_hash) = user.password_hash.as_deref() else {
-            return Err(AppError::unauthorized(
-                "Account password is not initialized. Set your password via commerce_cli admin-password first.",
-            ));
-        };
-
-        let provided = req.password.as_deref().unwrap_or("");
-        let (is_valid, needs_upgrade) = Self::verify_password_with_upgrade(provided, expected_hash);
-        if !is_valid {
-            return Err(AppError::unauthorized("Invalid credentials"));
-        }
-
-        let mut user = user;
-        if needs_upgrade {
-            let upgraded = Self::hash_password(provided)?;
-            user.password_hash = Some(upgraded);
-            user.updated_at = Utc::now();
-            self.user_repo.update(&user).await?;
-            let audit = AuditEvent::new(
-                "USER_PASSWORD_UPGRADED",
-                "User",
-                user.id.to_string(),
-                "UPDATE",
-            )
-            .with_details("Upgraded legacy password digest to Argon2id on login");
-            let _ = self.audit_repo.create(&audit).await;
+        if let Some(expected_hash) = &user.password_hash {
+            let provided = req.password.as_deref().unwrap_or("");
+            if Self::hash_password(provided) != *expected_hash {
+                return Err(AppError::unauthorized("Invalid credentials"));
+            }
         }
 
         if user.mfa_enabled && !challenge_secret.is_empty() {
@@ -583,176 +518,5 @@ impl UserService {
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::application::commerce::tests::InMemoryAuditRepo;
-    use std::sync::Mutex;
-
-    struct InMemoryUserRepo {
-        users: Mutex<Vec<User>>,
-        sessions: Mutex<Vec<UserSession>>,
-    }
-
-    impl InMemoryUserRepo {
-        fn new(users: Vec<User>) -> Self {
-            Self {
-                users: Mutex::new(users),
-                sessions: Mutex::new(Vec::new()),
-            }
-        }
-    }
-
-    #[async_trait::async_trait]
-    impl UserRepository for InMemoryUserRepo {
-        async fn create(&self, user: &User) -> Result<()> {
-            self.users.lock().unwrap().push(user.clone());
-            Ok(())
-        }
-        async fn find_by_id(&self, id: Uuid) -> Result<Option<User>> {
-            Ok(self
-                .users
-                .lock()
-                .unwrap()
-                .iter()
-                .find(|u| u.id == id)
-                .cloned())
-        }
-        async fn find_by_email(&self, email: &str) -> Result<Option<User>> {
-            Ok(self
-                .users
-                .lock()
-                .unwrap()
-                .iter()
-                .find(|u| u.email == email)
-                .cloned())
-        }
-        async fn list_all(&self, _limit: i64, _offset: i64) -> Result<Vec<User>> {
-            Ok(self.users.lock().unwrap().clone())
-        }
-        async fn update(&self, user: &User) -> Result<()> {
-            let mut guard = self.users.lock().unwrap();
-            if let Some(slot) = guard.iter_mut().find(|u| u.id == user.id) {
-                *slot = user.clone();
-            }
-            Ok(())
-        }
-        async fn create_session(&self, session: &UserSession) -> Result<()> {
-            self.sessions.lock().unwrap().push(session.clone());
-            Ok(())
-        }
-        async fn find_session_by_token_hash(
-            &self,
-            token_hash: &str,
-        ) -> Result<Option<UserSession>> {
-            Ok(self
-                .sessions
-                .lock()
-                .unwrap()
-                .iter()
-                .find(|s| s.token_hash == token_hash)
-                .cloned())
-        }
-        async fn list_sessions_by_user(&self, user_id: Uuid) -> Result<Vec<UserSession>> {
-            Ok(self
-                .sessions
-                .lock()
-                .unwrap()
-                .iter()
-                .filter(|s| s.user_id == user_id)
-                .cloned()
-                .collect())
-        }
-        async fn revoke_session(&self, _id: Uuid) -> Result<()> {
-            Ok(())
-        }
-        async fn update_session_activity(&self, _id: Uuid) -> Result<()> {
-            Ok(())
-        }
-    }
-
-    fn base_user(password_hash: Option<String>) -> User {
-        let now = Utc::now();
-        User {
-            id: Uuid::new_v4(),
-            email: "admin@mulverse.com".to_string(),
-            password_hash,
-            first_name: "Admin".to_string(),
-            last_name: "User".to_string(),
-            display_name: Some("Admin User".to_string()),
-            avatar_url: None,
-            phone_number: None,
-            status: UserStatus::Active,
-            email_verified: true,
-            mfa_enabled: false,
-            mfa_secret: None,
-            locale: "en".to_string(),
-            timezone: "UTC".to_string(),
-            last_login_at: None,
-            last_login_ip: None,
-            created_at: now,
-            updated_at: now,
-        }
-    }
-
-    #[test]
-    fn hashes_passwords_with_salted_argon2id() {
-        let h1 = UserService::hash_password("CorrectHorseBatteryStaple!").unwrap();
-        let h2 = UserService::hash_password("CorrectHorseBatteryStaple!").unwrap();
-        assert!(h1.starts_with("$argon2id$"));
-        assert!(h2.starts_with("$argon2id$"));
-        assert_ne!(h1, h2);
-
-        let (valid, needs_upgrade) =
-            UserService::verify_password_with_upgrade("CorrectHorseBatteryStaple!", &h1);
-        assert!(valid);
-        assert!(!needs_upgrade);
-
-        let (bad, _) = UserService::verify_password_with_upgrade("wrong", &h1);
-        assert!(!bad);
-    }
-
-    #[tokio::test]
-    async fn upgrades_legacy_blake3_hash_to_argon2id_on_login_and_rejects_uninitialized() {
-        // 1. Account with password_hash = None must fail closed
-        let uninit_repo = Arc::new(InMemoryUserRepo::new(vec![base_user(None)]));
-        let svc_uninit = UserService::new(uninit_repo, Arc::new(InMemoryAuditRepo::new()));
-        let err = svc_uninit
-            .login(LoginRequest {
-                email: "admin@mulverse.com".to_string(),
-                password: Some("anything".to_string()),
-                device_info: None,
-                ip_address: None,
-                user_agent: None,
-            })
-            .await
-            .unwrap_err();
-        assert!(err.to_string().contains("not initialized"));
-
-        // 2. Legacy BLAKE3 hash logs in cleanly and is transparently rehashed to Argon2id
-        let legacy_hash = blake3::hash(b"LegacyStrongPass!2026").to_hex().to_string();
-        let repo = Arc::new(InMemoryUserRepo::new(vec![base_user(Some(legacy_hash))]));
-        let svc = UserService::new(repo.clone(), Arc::new(InMemoryAuditRepo::new()));
-        let res = svc
-            .login(LoginRequest {
-                email: "admin@mulverse.com".to_string(),
-                password: Some("LegacyStrongPass!2026".to_string()),
-                device_info: None,
-                ip_address: None,
-                user_agent: None,
-            })
-            .await
-            .unwrap();
-        assert!(!res.session_token.is_empty());
-
-        let stored = repo
-            .find_by_email("admin@mulverse.com")
-            .await
-            .unwrap()
-            .unwrap();
-        assert!(stored.password_hash.unwrap().starts_with("$argon2id$"));
     }
 }

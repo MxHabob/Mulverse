@@ -7,16 +7,11 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     sveltekit({
-      files: {
-        assets: 'public',
-      },
       adapter: adapter(),
     }),
   ],
   server: {
-    host: '127.0.0.1',
     port: 3000,
-    strictPort: true,
     proxy: {
       '/api': {
         target: 'http://localhost:8080',
@@ -27,8 +22,5 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
-  },
-  ssr: {
-    noExternal: ['@mulverse/sdk', '@mulverse/auth', '@mulverse/catalog', '@mulverse/ui'],
   },
 });

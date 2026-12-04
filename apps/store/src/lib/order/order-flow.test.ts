@@ -52,21 +52,21 @@ describe("default store order configuration", () => {
   });
 });
 
-const testReferenceOffer: Subscription = {
+const testConfirmedOffer: Subscription = {
   id: "plus-vip-gpay-1m",
-  name: { ar: "GPT Plus Gpay", en: "GPT Plus Gpay" },
+  name: { ar: "ChatGPT Plus — شهر واحد", en: "ChatGPT Plus — 1 Month" },
   duration: { value: 1, unit: "month" },
+  price: { amount: 20, currency: "USD" },
   stock: { kind: "available" },
   warranty: { kind: "full" },
-  status: "coming-soon",
-  dataOrigin: "reference",
+  status: "active",
+  dataOrigin: "confirmed",
   order: 1,
 };
 
 const testSampleYerOffer: Subscription = {
-  ...testReferenceOffer,
+  ...testConfirmedOffer,
   id: "plus-sample-yer-1m",
-  status: "active",
   price: { amount: 11500, currency: "YER" },
   dataOrigin: "sample",
 };
@@ -80,7 +80,7 @@ const testChatgptApp: App = {
   status: "active",
   brand: { monogram: "GP", background: "#111", foreground: "#fff" },
   searchTerms: ["chatgpt"],
-  subscriptions: [testReferenceOffer],
+  subscriptions: [testConfirmedOffer],
   order: 1,
 };
 

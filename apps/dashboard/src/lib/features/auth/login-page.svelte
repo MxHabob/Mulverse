@@ -1,20 +1,17 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
-  import { Moon, Sun } from '@lucide/svelte';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Input } from '@mulverse/ui/components/ui/input';
   import { Label } from '@mulverse/ui/components/ui/label';
   import { Link } from '@mulverse/ui/components/ui/link';
-  import MulverseBrand from '#lib/components/mulverse-brand.svelte';
+  import { Logo } from '@mulverse/ui/components/ui/logo';
   import { auth } from '#lib/core/auth.js';
-  import { syncFaviconTheme } from '#lib/core/brand-favicon.js';
   import type { DashboardLocale } from '#lib/core/dashboard-context.js';
   import { m } from '#lib/paraglide/messages.js';
   import { getLocale, getTextDirection, setLocale } from '#lib/paraglide/runtime.js';
 
   let locale = $state(getLocale() as DashboardLocale);
-  let darkTheme = $state(false);
   let email = $state('');
   let password = $state('');
   let mfaCode = $state('');
@@ -48,17 +45,7 @@
     document.documentElement.dir = getTextDirection(locale);
   }
 
-  function toggleTheme(): void {
-    darkTheme = !darkTheme;
-    document.documentElement.classList.toggle('dark', darkTheme);
-    document.documentElement.classList.toggle('light', !darkTheme);
-    localStorage.setItem('mulverse-dashboard-theme', darkTheme ? 'dark' : 'light');
-    syncFaviconTheme(darkTheme);
-  }
-
   onMount(async () => {
-    darkTheme = document.documentElement.classList.contains('dark');
-    syncFaviconTheme(darkTheme);
     const currentUrl = new URL(window.location.href);
     const code = currentUrl.searchParams.get('code');
     const state = currentUrl.searchParams.get('state');
@@ -127,23 +114,18 @@
   <title>{copy.title} · Mulverse</title>
 </svelte:head>
 
-<main class="flex min-h-screen flex-col items-center justify-center bg-transparent px-4 py-8">
-  <div class="dash-glass-ledger relative w-full max-w-[420px] overflow-hidden rounded-[1.75rem]">
-    <span class="dash-glass-sheen pointer-events-none absolute inset-x-0 top-0 h-28" aria-hidden="true"></span>
-    <div class="relative px-8 pt-8 pb-7">
+<main class="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8">
+  <div class="w-full max-w-[400px] overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-lg)]">
+    <div class="px-8 pt-8 pb-7">
       <div class="mb-6 flex flex-col items-center text-center">
         <div class="mb-4 flex items-center justify-center">
-          <MulverseBrand variant="full" size="md" priority />
+          <Logo size="md" />
         </div>
         <h1 class="m-0 text-lg font-semibold tracking-tight text-foreground">
-          {challengeToken
-            ? (locale === 'ar' ? 'التحقق الثنائي' : 'Two-factor verification')
-            : copy.title}
+          {challengeToken ? 'Two-factor verification' : copy.title}
         </h1>
         <p class="mt-1 mb-0 text-xs text-muted-foreground">
-          {challengeToken
-            ? (locale === 'ar' ? 'أدخل الرمز المكون من 6 أرقام من تطبيق المصادقة' : 'Enter the 6-digit code from your authenticator app')
-            : copy.subtitle}
+          {challengeToken ? 'Enter the 6-digit code from your authenticator app' : copy.subtitle}
         </p>
       </div>
 
@@ -233,35 +215,24 @@
               required
             />
           </div>
-          <Button type="submit" class="mulverse-ink-pill mt-1 h-10 w-full rounded-full border border-foreground bg-foreground text-background hover:bg-foreground" loading={pending} loadingLabel={copy.signingIn}>
+          <Button type="submit" class="mt-1 h-9 w-full" loading={pending} loadingLabel={copy.signingIn}>
             {copy.continueLabel}
           </Button>
         </form>
       {/if}
     </div>
 
-    <div class="border-t border-[var(--dash-hairline)] bg-foreground/[0.025] px-8 py-3.5 text-center text-xs text-muted-foreground">
+    <div class="border-t border-border bg-muted/30 px-8 py-3.5 text-center text-xs text-muted-foreground">
       <span>{copy.haveInvitation}</span>
-      <Link class="ms-1 font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground" href="/accept-invitation">
+      <Link class="ms-1 font-medium text-primary hover:underline" href="/accept-invitation">
         {copy.acceptInvitation}
       </Link>
     </div>
-    <div class="flex items-center justify-between border-t border-[var(--dash-hairline)] bg-foreground/[0.02] px-8 py-2.5 text-[11px] text-muted-foreground">
+    <div class="flex items-center justify-between border-t border-border/60 bg-muted/20 px-8 py-2.5 text-[11px] text-muted-foreground">
       <span>{copy.footer}</span>
-      <div class="flex items-center gap-1.5">
-        <button
-          type="button"
-          class="dash-glass-pill inline-flex size-7 items-center justify-center rounded-full text-foreground"
-          aria-label={darkTheme ? m.dashboard_switch_to_light() : m.dashboard_switch_to_dark()}
-          title={darkTheme ? m.dashboard_switch_to_light() : m.dashboard_switch_to_dark()}
-          onclick={toggleTheme}
-        >
-          {#if darkTheme}<Sun size={12.5} />{:else}<Moon size={12.5} />{/if}
-        </button>
-        <button type="button" class="dash-glass-pill rounded-full px-3 py-1 font-medium text-foreground" onclick={toggleLocale}>
-          {locale === 'en' ? 'العربية' : 'English'}
-        </button>
-      </div>
+      <button type="button" class="font-medium text-foreground hover:underline" onclick={toggleLocale}>
+        {locale === 'en' ? 'العربية' : 'English'}
+      </button>
     </div>
   </div>
 </main>
