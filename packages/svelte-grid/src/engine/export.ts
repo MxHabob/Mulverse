@@ -54,9 +54,7 @@ export function exportRows(
     ...subset.map((row) => cols.map((col) => getCellValue(row, col))),
   ];
   return options.format === "csv"
-    ? matrix
-        .map((row) => row.map(toCsvCell).join(","))
-        .join("\r\n")
+    ? matrix.map((row) => row.map(toCsvCell).join(",")).join("\r\n")
     : toTsv(matrix);
 }
 

@@ -1,26 +1,33 @@
 <script lang="ts">
-  import { createMutation, useQueryClient } from '@tanstack/svelte-query';
-  import { X } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { createChannelMutationOptions } from '#lib/queries.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import type { CreateChannelFormValues } from '#lib/schemas.js';
-  import ChannelForm from '#lib/features/resources/channel-form.svelte';
+import { createMutation, useQueryClient } from "@tanstack/svelte-query";
+import { X } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { createChannelMutationOptions } from "#lib/queries.js";
+import { m } from "#lib/paraglide/messages.js";
+import type { CreateChannelFormValues } from "#lib/schemas.js";
+import ChannelForm from "#lib/features/resources/channel-form.svelte";
 
-  type Props = {
-    open?: boolean;
-    applicationId: string;
-    onClose: () => void;
-  };
+type Props = {
+  open?: boolean;
+  applicationId: string;
+  onClose: () => void;
+};
 
-  let { open = $bindable(false), applicationId, onClose }: Props = $props();
-  const queryClient = useQueryClient();
-  const createMutationStore = createMutation(() => createChannelMutationOptions(queryClient, applicationId));
+let { open = $bindable(false), applicationId, onClose }: Props = $props();
+const queryClient = useQueryClient();
+const createMutationStore = createMutation(() =>
+  createChannelMutationOptions(queryClient, applicationId),
+);
 
-  async function createChannel(values: CreateChannelFormValues): Promise<void> {
-    await createMutationStore.mutateAsync(values);
-  }
+async function createChannel(values: CreateChannelFormValues): Promise<void> {
+  await createMutationStore.mutateAsync(values);
+}
 </script>
 
 <Sheet bind:open>

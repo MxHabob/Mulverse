@@ -1,74 +1,87 @@
 <script lang="ts">
-  import { createMutation, useQueryClient } from '@tanstack/svelte-query';
-  import { Pencil } from '@lucide/svelte';
-  import type { User } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { getContext } from 'svelte';
-  import { updateSessionUser } from '#lib/core/auth.js';
-  import { DASHBOARD_CONTEXT, type DashboardContext, type DashboardLocale } from '#lib/core/dashboard-context.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import { updateCurrentUserMutationOptions } from '#lib/queries.js';
+import { createMutation, useQueryClient } from "@tanstack/svelte-query";
+import { Pencil } from "@lucide/svelte";
+import type { User } from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@mulverse/ui/components/ui/card";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import { getContext } from "svelte";
+import { updateSessionUser } from "#lib/core/auth.js";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+  type DashboardLocale,
+} from "#lib/core/dashboard-context.js";
+import { m } from "#lib/paraglide/messages.js";
+import { updateCurrentUserMutationOptions } from "#lib/queries.js";
 
-  type Props = {
-    user: User | null;
-    locale: DashboardLocale;
-    onToggleLocale: () => void;
-    onLogout: () => void;
+type Props = {
+  user: User | null;
+  locale: DashboardLocale;
+  onToggleLocale: () => void;
+  onLogout: () => void;
+};
+
+let { user, locale, onToggleLocale, onLogout }: Props = $props();
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const queryClient = useQueryClient();
+const updateProfileMutation = createMutation(() =>
+  updateCurrentUserMutationOptions(queryClient),
+);
+
+let editing = $state(false);
+let firstName = $state("");
+let lastName = $state("");
+let displayName = $state("");
+let formError = $state("");
+
+function startEdit(): void {
+  firstName = user?.first_name ?? "";
+  lastName = user?.last_name ?? "";
+  displayName = user?.display_name ?? "";
+  formError = "";
+  editing = true;
+}
+
+async function saveProfile(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  formError = "";
+  try {
+    const updated = await updateProfileMutation.mutateAsync({
+      first_name: firstName.trim() || null,
+      last_name: lastName.trim() || null,
+      display_name: displayName.trim() || null,
+    });
+    updateSessionUser(updated);
+    editing = false;
+    dashboard.notify(m.dashboard_profile_updated(), "success");
+  } catch (reason) {
+    formError =
+      reason instanceof Error ? reason.message : m.dashboard_action_failed();
+  }
+}
+
+const copy = $derived.by(() => {
+  locale;
+  return {
+    personalProfile: m.dashboard_personal_profile(),
+    workspaceMember: m.dashboard_workspace_member(),
+    emailUnavailable: m.dashboard_email_unavailable(),
+    accountId: m.dashboard_account_id(),
+    language: m.dashboard_locale(),
+    session: m.dashboard_session(),
+    signOut: m.dashboard_sign_out(),
+    selectedLanguage:
+      locale === "en" ? m.language_english() : m.language_arabic(),
+    nextLanguage: locale === "en" ? m.language_arabic() : m.language_english(),
   };
-
-  let { user, locale, onToggleLocale, onLogout }: Props = $props();
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const queryClient = useQueryClient();
-  const updateProfileMutation = createMutation(() => updateCurrentUserMutationOptions(queryClient));
-
-  let editing = $state(false);
-  let firstName = $state('');
-  let lastName = $state('');
-  let displayName = $state('');
-  let formError = $state('');
-
-  function startEdit(): void {
-    firstName = user?.first_name ?? '';
-    lastName = user?.last_name ?? '';
-    displayName = user?.display_name ?? '';
-    formError = '';
-    editing = true;
-  }
-
-  async function saveProfile(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    formError = '';
-    try {
-      const updated = await updateProfileMutation.mutateAsync({
-        first_name: firstName.trim() || null,
-        last_name: lastName.trim() || null,
-        display_name: displayName.trim() || null,
-      });
-      updateSessionUser(updated);
-      editing = false;
-      dashboard.notify(m.dashboard_profile_updated(), 'success');
-    } catch (reason) {
-      formError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-    }
-  }
-
-  const copy = $derived.by(() => {
-    locale;
-    return {
-      personalProfile: m.dashboard_personal_profile(),
-      workspaceMember: m.dashboard_workspace_member(),
-      emailUnavailable: m.dashboard_email_unavailable(),
-      accountId: m.dashboard_account_id(),
-      language: m.dashboard_locale(),
-      session: m.dashboard_session(),
-      signOut: m.dashboard_sign_out(),
-      selectedLanguage: locale === 'en' ? m.language_english() : m.language_arabic(),
-      nextLanguage: locale === 'en' ? m.language_arabic() : m.language_english(),
-    };
-  });
+});
 </script>
 
 <Card class="gap-0 overflow-hidden rounded-lg border-border bg-card">

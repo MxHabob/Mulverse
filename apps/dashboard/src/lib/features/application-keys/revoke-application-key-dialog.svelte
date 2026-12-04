@@ -1,22 +1,22 @@
 <script lang="ts">
-  import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-  } from '@mulverse/ui/components/ui/dialog';
-  import { m } from '#lib/paraglide/messages.js';
-  import RevokeApplicationKeyForm from '#lib/features/application-keys/revoke-application-key-form.svelte';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@mulverse/ui/components/ui/dialog";
+import { m } from "#lib/paraglide/messages.js";
+import RevokeApplicationKeyForm from "#lib/features/application-keys/revoke-application-key-form.svelte";
 
-  type Props = {
-    open?: boolean;
-    pending: boolean;
-    onSubmit: (reason: string) => Promise<void>;
-    onClose: () => void;
-  };
+type Props = {
+  open?: boolean;
+  pending: boolean;
+  onSubmit: (reason: string) => Promise<void>;
+  onClose: () => void;
+};
 
-  let { open = $bindable(false), pending, onSubmit, onClose }: Props = $props();
+let { open = $bindable(false), pending, onSubmit, onClose }: Props = $props();
 </script>
 
 <Dialog bind:open>

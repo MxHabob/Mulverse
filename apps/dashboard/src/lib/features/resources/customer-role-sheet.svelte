@@ -1,23 +1,35 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import type { Permission } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { m } from '#lib/paraglide/messages.js';
-  import type { CreateCustomerRoleFormValues } from '#lib/schemas.js';
-  import type { Role } from '@mulverse/sdk';
-  import CustomerRoleForm from '#lib/features/resources/customer-role-form.svelte';
+import { X } from "@lucide/svelte";
+import type { Permission } from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { m } from "#lib/paraglide/messages.js";
+import type { CreateCustomerRoleFormValues } from "#lib/schemas.js";
+import type { Role } from "@mulverse/sdk";
+import CustomerRoleForm from "#lib/features/resources/customer-role-form.svelte";
 
-  type Props = {
-    open?: boolean;
-    mode?: 'create' | 'edit';
-    role?: Role;
-    permissions: Permission[];
-    onSubmit: (values: CreateCustomerRoleFormValues) => Promise<void>;
-    onClose: () => void;
-  };
+type Props = {
+  open?: boolean;
+  mode?: "create" | "edit";
+  role?: Role;
+  permissions: Permission[];
+  onSubmit: (values: CreateCustomerRoleFormValues) => Promise<void>;
+  onClose: () => void;
+};
 
-  let { open = $bindable(false), mode = 'create', role, permissions, onSubmit, onClose }: Props = $props();
+let {
+  open = $bindable(false),
+  mode = "create",
+  role,
+  permissions,
+  onSubmit,
+  onClose,
+}: Props = $props();
 </script>
 
 <Sheet bind:open>

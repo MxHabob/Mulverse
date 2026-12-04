@@ -1,143 +1,181 @@
 <script lang="ts">
-  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { Check, Copy, KeyRound, Link2, Plus, RefreshCw, Trash2, X } from '@lucide/svelte';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardTitle } from '@mulverse/ui/components/ui/card';
-  import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-  } from '@mulverse/ui/components/ui/select';
-  import { getContext } from 'svelte';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import AttachApplicationDialog from '#lib/features/integrations/attach-application-dialog.svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import {
-    applicationsQueryOptions,
-    attachApplicationMutationOptions,
-    issueServiceApiKeyMutationOptions,
-    orgApplicationsQueryOptions,
-    resourceQueryOptions,
-    revokeServiceApiKeyMutationOptions,
-    serviceApiKeysQueryOptions,
-  } from '#lib/queries.js';
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
+import {
+  Check,
+  Copy,
+  KeyRound,
+  Link2,
+  Plus,
+  RefreshCw,
+  Trash2,
+  X,
+} from "@lucide/svelte";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Card, CardContent, CardTitle } from "@mulverse/ui/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { getContext } from "svelte";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import AttachApplicationDialog from "#lib/features/integrations/attach-application-dialog.svelte";
+import { m } from "#lib/paraglide/messages.js";
+import {
+  applicationsQueryOptions,
+  attachApplicationMutationOptions,
+  issueServiceApiKeyMutationOptions,
+  orgApplicationsQueryOptions,
+  resourceQueryOptions,
+  revokeServiceApiKeyMutationOptions,
+  serviceApiKeysQueryOptions,
+} from "#lib/queries.js";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const queryClient = useQueryClient();
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const queryClient = useQueryClient();
 
-  const customersQuery = createQuery(() => resourceQueryOptions('customers', ''));
-  const applicationsQuery = createQuery(() => applicationsQueryOptions());
+const customersQuery = createQuery(() => resourceQueryOptions("customers", ""));
+const applicationsQuery = createQuery(() => applicationsQueryOptions());
 
-  const customers = $derived(customersQuery.data ?? []);
-  const applications = $derived(applicationsQuery.data ?? []);
-  const appsById = $derived(new Map(applications.map((a) => [String(a.id), String(a.name)])));
+const customers = $derived(customersQuery.data ?? []);
+const applications = $derived(applicationsQuery.data ?? []);
+const appsById = $derived(
+  new Map(applications.map((a) => [String(a.id), String(a.name)])),
+);
 
-  let selectedCustomerId = $state('');
-  let selectedAppCustomerId = $state('');
-  let issuedRawKey = $state('');
-  let copiedKey = $state(false);
+let selectedCustomerId = $state("");
+let selectedAppCustomerId = $state("");
+let issuedRawKey = $state("");
+let copiedKey = $state(false);
 
-  let attachOpen = $state(false);
+let attachOpen = $state(false);
 
-  $effect(() => {
-    if (!selectedCustomerId && customers.length > 0) {
-      selectedCustomerId = String(customers[0]!.id);
-    }
-  });
-
-  const orgAppsQuery = createQuery(() => orgApplicationsQueryOptions(selectedCustomerId));
-  const orgApps = $derived(orgAppsQuery.data ?? []);
-
-  $effect(() => {
-    if (orgApps.length > 0 && !orgApps.some((a) => a.id === selectedAppCustomerId)) {
-      selectedAppCustomerId = orgApps[0]!.id;
-    } else if (orgApps.length === 0) {
-      selectedAppCustomerId = '';
-    }
-  });
-
-  const keysQuery = createQuery(() =>
-    serviceApiKeysQueryOptions(selectedCustomerId, selectedAppCustomerId),
-  );
-  const keys = $derived(keysQuery.data ?? []);
-
-  const attachMutation = createMutation(() => attachApplicationMutationOptions(queryClient));
-  const issueKeyMutation = createMutation(() => issueServiceApiKeyMutationOptions(queryClient));
-  const revokeKeyMutation = createMutation(() => revokeServiceApiKeyMutationOptions(queryClient));
-
-  const customerItems = $derived(
-    customers.map((c) => ({ value: String(c.id), label: String(c.name) })),
-  );
-  const orgAppItems = $derived(
-    orgApps.map((link) => ({
-      value: link.id,
-      label: `${appsById.get(link.application_id) ?? link.application_id}${link.environment ? ` · ${link.environment}` : ''}`,
-    })),
-  );
-  const appItems = $derived(
-    applications.map((a) => ({ value: String(a.id), label: String(a.name) })),
-  );
-
-  async function issueKey(): Promise<void> {
-    if (!selectedCustomerId || !selectedAppCustomerId) return;
-    try {
-      const res = await issueKeyMutation.mutateAsync({
-        customerId: selectedCustomerId,
-        applicationCustomerId: selectedAppCustomerId,
-      });
-      issuedRawKey = res.raw_key;
-      copiedKey = false;
-      dashboard.notify(m.dashboard_service_key_created(), 'success');
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : m.dashboard_action_failed(),
-        'error',
-      );
-    }
+$effect(() => {
+  if (!selectedCustomerId && customers.length > 0) {
+    selectedCustomerId = String(customers[0]!.id);
   }
+});
 
-  async function revokeKey(id: string): Promise<void> {
-    try {
-      await revokeKeyMutation.mutateAsync(id);
-      dashboard.notify(m.dashboard_service_key_revoked(), 'success');
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : m.dashboard_action_failed(),
-        'error',
-      );
-    }
+const orgAppsQuery = createQuery(() =>
+  orgApplicationsQueryOptions(selectedCustomerId),
+);
+const orgApps = $derived(orgAppsQuery.data ?? []);
+
+$effect(() => {
+  if (
+    orgApps.length > 0 &&
+    !orgApps.some((a) => a.id === selectedAppCustomerId)
+  ) {
+    selectedAppCustomerId = orgApps[0]!.id;
+  } else if (orgApps.length === 0) {
+    selectedAppCustomerId = "";
   }
+});
 
-  async function attachApp(applicationId: string, environment?: string): Promise<void> {
-    if (!selectedCustomerId) return;
-    const created = await attachMutation.mutateAsync({
+const keysQuery = createQuery(() =>
+  serviceApiKeysQueryOptions(selectedCustomerId, selectedAppCustomerId),
+);
+const keys = $derived(keysQuery.data ?? []);
+
+const attachMutation = createMutation(() =>
+  attachApplicationMutationOptions(queryClient),
+);
+const issueKeyMutation = createMutation(() =>
+  issueServiceApiKeyMutationOptions(queryClient),
+);
+const revokeKeyMutation = createMutation(() =>
+  revokeServiceApiKeyMutationOptions(queryClient),
+);
+
+const customerItems = $derived(
+  customers.map((c) => ({ value: String(c.id), label: String(c.name) })),
+);
+const orgAppItems = $derived(
+  orgApps.map((link) => ({
+    value: link.id,
+    label: `${appsById.get(link.application_id) ?? link.application_id}${link.environment ? ` · ${link.environment}` : ""}`,
+  })),
+);
+const appItems = $derived(
+  applications.map((a) => ({ value: String(a.id), label: String(a.name) })),
+);
+
+async function issueKey(): Promise<void> {
+  if (!selectedCustomerId || !selectedAppCustomerId) return;
+  try {
+    const res = await issueKeyMutation.mutateAsync({
       customerId: selectedCustomerId,
-      applicationId,
-      environment,
+      applicationCustomerId: selectedAppCustomerId,
     });
-    selectedAppCustomerId = created.id;
-    dashboard.notify(m.dashboard_resource_created({ resource: m.dashboard_application() }), 'success');
+    issuedRawKey = res.raw_key;
+    copiedKey = false;
+    dashboard.notify(m.dashboard_service_key_created(), "success");
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error ? err.message : m.dashboard_action_failed(),
+      "error",
+    );
   }
+}
 
-  async function copyRawKey(): Promise<void> {
-    if (!issuedRawKey) return;
-    await navigator.clipboard.writeText(issuedRawKey);
-    copiedKey = true;
-    setTimeout(() => (copiedKey = false), 2000);
+async function revokeKey(id: string): Promise<void> {
+  try {
+    await revokeKeyMutation.mutateAsync(id);
+    dashboard.notify(m.dashboard_service_key_revoked(), "success");
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error ? err.message : m.dashboard_action_failed(),
+      "error",
+    );
   }
+}
 
-  function formatDate(value: string): string {
-    try {
-      return new Intl.DateTimeFormat(dashboard.state.locale.current === 'ar' ? 'ar' : 'en', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }).format(new Date(value));
-    } catch {
-      return value;
-    }
+async function attachApp(
+  applicationId: string,
+  environment?: string,
+): Promise<void> {
+  if (!selectedCustomerId) return;
+  const created = await attachMutation.mutateAsync({
+    customerId: selectedCustomerId,
+    applicationId,
+    environment,
+  });
+  selectedAppCustomerId = created.id;
+  dashboard.notify(
+    m.dashboard_resource_created({ resource: m.dashboard_application() }),
+    "success",
+  );
+}
+
+async function copyRawKey(): Promise<void> {
+  if (!issuedRawKey) return;
+  await navigator.clipboard.writeText(issuedRawKey);
+  copiedKey = true;
+  setTimeout(() => (copiedKey = false), 2000);
+}
+
+function formatDate(value: string): string {
+  try {
+    return new Intl.DateTimeFormat(
+      dashboard.state.locale.current === "ar" ? "ar" : "en",
+      {
+        dateStyle: "medium",
+        timeStyle: "short",
+      },
+    ).format(new Date(value));
+  } catch {
+    return value;
   }
+}
 </script>
 
 <svelte:head>

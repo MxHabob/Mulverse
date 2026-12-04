@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
-	import { Check as CheckIcon } from '../../../icons/index.js';
-	import { cn, type WithoutChild } from "../../../utils.js";
+import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
+import { Check as CheckIcon } from "../../../icons/index.js";
+import { cn, type WithoutChild } from "../../../utils.js";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		children: childrenProp,
-		closeOnSelect = false,
-		...restProps
-	}: WithoutChild<DropdownMenuPrimitive.RadioItemProps> = $props();
+let {
+  ref = $bindable(null),
+  class: className,
+  children: childrenProp,
+  closeOnSelect = false,
+  ...restProps
+}: WithoutChild<DropdownMenuPrimitive.RadioItemProps> = $props();
 </script>
 
 <DropdownMenuPrimitive.RadioItem

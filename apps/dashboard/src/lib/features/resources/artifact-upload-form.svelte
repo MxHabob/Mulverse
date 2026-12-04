@@ -1,53 +1,57 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
-  import { Textarea } from '@mulverse/ui/components/ui/textarea';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getFieldError } from '#lib/shared/form-errors.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import {
-    artifactUploadSchema,
-    type ArtifactUploadFormInput,
-    type ArtifactUploadFormValues,
-  } from '#lib/schemas.js';
+import { createForm } from "@tanstack/svelte-form";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
+import { Textarea } from "@mulverse/ui/components/ui/textarea";
+import { m } from "#lib/paraglide/messages.js";
+import { getFieldError } from "#lib/shared/form-errors.js";
+import FormField from "#lib/shared/components/form-field.svelte";
+import {
+  artifactUploadSchema,
+  type ArtifactUploadFormInput,
+  type ArtifactUploadFormValues,
+} from "#lib/schemas.js";
 
-  type Props = {
-    loading: boolean;
-    onSubmit: (file: File, values: ArtifactUploadFormValues) => Promise<void>;
-  };
+type Props = {
+  loading: boolean;
+  onSubmit: (file: File, values: ArtifactUploadFormValues) => Promise<void>;
+};
 
-  let { loading, onSubmit }: Props = $props();
-  let file = $state<File | null>(null);
-  let submitError = $state('');
-  const defaultValues: ArtifactUploadFormInput = {
-    platform: 'windows',
-    architecture: 'x86_64',
-    signature: '',
-  };
-  const form = createForm(() => ({
-    defaultValues,
-    validators: { onSubmit: artifactUploadSchema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        if (!file) throw new Error(m.dashboard_release_file_required());
-        if (file.size === 0) throw new Error(m.dashboard_release_file_empty());
-        if (file.size > 2 * 1024 * 1024 * 1024) throw new Error(m.dashboard_release_file_too_large());
-        await onSubmit(file, artifactUploadSchema.parse(value));
-        file = null;
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_release_upload_failed();
-      }
-    },
-  }));
+let { loading, onSubmit }: Props = $props();
+let file = $state<File | null>(null);
+let submitError = $state("");
+const defaultValues: ArtifactUploadFormInput = {
+  platform: "windows",
+  architecture: "x86_64",
+  signature: "",
+};
+const form = createForm(() => ({
+  defaultValues,
+  validators: { onSubmit: artifactUploadSchema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
+    try {
+      if (!file) throw new Error(m.dashboard_release_file_required());
+      if (file.size === 0) throw new Error(m.dashboard_release_file_empty());
+      if (file.size > 2 * 1024 * 1024 * 1024)
+        throw new Error(m.dashboard_release_file_too_large());
+      await onSubmit(file, artifactUploadSchema.parse(value));
+      file = null;
+    } catch (reason) {
+      submitError =
+        reason instanceof Error
+          ? reason.message
+          : m.dashboard_release_upload_failed();
+    }
+  },
+}));
 
-  function submit(event: SubmitEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    void form.handleSubmit();
-  }
+function submit(event: SubmitEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  void form.handleSubmit();
+}
 </script>
 
 <form class="flex flex-col gap-0 border-t border-border" onsubmit={submit}>

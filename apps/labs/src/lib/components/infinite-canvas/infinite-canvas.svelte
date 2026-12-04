@@ -1,49 +1,55 @@
 <script lang="ts">
-  import { Canvas } from "@threlte/core";
-  import * as THREE from "three";
-  import { onMount } from "svelte";
-  import { m } from "#lib/paraglide/messages.js";
-  import { getContext } from "svelte";
-  import { LABS_CONTEXT, type LabsContext, type LabsTheme } from "#lib/labs-context";
-  import InfiniteCanvasScene from "./scene.svelte";
-  import type { MediaItem } from "./types";
+import { Canvas } from "@threlte/core";
+import * as THREE from "three";
+import { onMount } from "svelte";
+import { m } from "#lib/paraglide/messages.js";
+import { getContext } from "svelte";
+import {
+  LABS_CONTEXT,
+  type LabsContext,
+  type LabsTheme,
+} from "#lib/labs-context";
+import InfiniteCanvasScene from "./scene.svelte";
+import type { MediaItem } from "./types";
 
-  type Props = {
-    media: MediaItem[];
-    theme: LabsTheme;
-    onTextureProgress?: (progress: number) => void;
-    showControls?: boolean;
+type Props = {
+  media: MediaItem[];
+  theme: LabsTheme;
+  onTextureProgress?: (progress: number) => void;
+  showControls?: boolean;
+};
+
+let { media, theme, onTextureProgress, showControls = false }: Props = $props();
+const labs = getContext<LabsContext>(LABS_CONTEXT);
+let isTouchDevice = $state(false);
+let dpr = $state(1);
+const controls = $derived.by(() => {
+  labs.locale.current;
+  return {
+    drag: m.lab_drag(),
+    explore: m.lab_explore(),
+    move: m.lab_move(),
+    vertical: m.lab_vertical(),
+    scroll: m.lab_scroll(),
+    pinch: m.lab_pinch(),
+    zoom: m.lab_zoom(),
+  };
+});
+
+onMount(() => {
+  const pointer = window.matchMedia("(pointer: coarse)");
+  const updateDevice = () => {
+    isTouchDevice =
+      "ontouchstart" in window ||
+      navigator.maxTouchPoints > 0 ||
+      pointer.matches;
+    dpr = Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.5);
   };
 
-  let { media, theme, onTextureProgress, showControls = false }: Props = $props();
-  const labs = getContext<LabsContext>(LABS_CONTEXT);
-  let isTouchDevice = $state(false);
-  let dpr = $state(1);
-  const controls = $derived.by(() => {
-    labs.locale.current;
-    return {
-      drag: m.lab_drag(),
-      explore: m.lab_explore(),
-      move: m.lab_move(),
-      vertical: m.lab_vertical(),
-      scroll: m.lab_scroll(),
-      pinch: m.lab_pinch(),
-      zoom: m.lab_zoom(),
-    };
-  });
-
-  onMount(() => {
-    const pointer = window.matchMedia("(pointer: coarse)");
-    const updateDevice = () => {
-      isTouchDevice =
-        "ontouchstart" in window || navigator.maxTouchPoints > 0 || pointer.matches;
-      dpr = Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.5);
-    };
-
-    updateDevice();
-    pointer.addEventListener("change", updateDevice);
-    return () => pointer.removeEventListener("change", updateDevice);
-  });
+  updateDevice();
+  pointer.addEventListener("change", updateDevice);
+  return () => pointer.removeEventListener("change", updateDevice);
+});
 </script>
 
 <div

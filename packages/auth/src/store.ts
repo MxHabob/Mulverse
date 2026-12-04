@@ -1,4 +1,4 @@
-import { writable, get, type Readable } from 'svelte/store';
+import { writable, get, type Readable } from "svelte/store";
 import {
   client,
   disableMfa,
@@ -18,7 +18,7 @@ import {
   type UpdateUserRequest,
   type User,
   type UserSession,
-} from '@mulverse/sdk';
+} from "@mulverse/sdk";
 
 export type AuthState = {
   user: User | null;
@@ -27,8 +27,8 @@ export type AuthState = {
 };
 
 export type AuthLoginResult =
-  | { status: 'authenticated'; user: User; token: string; expiresAt: string }
-  | { status: 'mfa_required'; challengeToken: string; user: User };
+  | { status: "authenticated"; user: User; token: string; expiresAt: string }
+  | { status: "mfa_required"; challengeToken: string; user: User };
 
 export type AuthStoreOptions = {
   storageKey?: string;
@@ -36,20 +36,25 @@ export type AuthStoreOptions = {
   onError?: (err: unknown) => string;
 };
 
-const DEFAULT_STORAGE_KEY = 'mulverse_auth_store';
+const DEFAULT_STORAGE_KEY = "mulverse_auth_store";
 
-function defaultExtractError(err: unknown, fallback = 'Authentication request failed.'): string {
+function defaultExtractError(
+  err: unknown,
+  fallback = "Authentication request failed.",
+): string {
   if (!err) return fallback;
-  if (typeof err === 'string') return err;
+  if (typeof err === "string") return err;
   if (err instanceof Error) return err.message;
-  if (typeof err === 'object') {
+  if (typeof err === "object") {
     const rec = err as Record<string, unknown>;
-    if (rec.error && typeof rec.error === 'object' && rec.error !== null) {
+    if (rec.error && typeof rec.error === "object" && rec.error !== null) {
       const nested = rec.error as Record<string, unknown>;
-      if (typeof nested.message === 'string' && nested.message.trim()) return nested.message;
+      if (typeof nested.message === "string" && nested.message.trim())
+        return nested.message;
     }
-    if (typeof rec.error === 'string' && rec.error.trim()) return rec.error;
-    if (typeof rec.message === 'string' && rec.message.trim()) return rec.message;
+    if (typeof rec.error === "string" && rec.error.trim()) return rec.error;
+    if (typeof rec.message === "string" && rec.message.trim())
+      return rec.message;
   }
   return fallback;
 }
@@ -60,9 +65,18 @@ export interface MulverseAuth extends Readable<AuthState> {
   updateUser: (user: User) => void;
   clearSession: () => void;
   login: (email: string, password: string) => Promise<AuthLoginResult>;
-  verifyMfaChallenge: (challengeToken: string, code: string) => Promise<AuthLoginResult>;
-  getGoogleOAuthUrl: (redirectUri?: string) => Promise<{ configured: boolean; authorizeUrl: string | null }>;
-  completeGoogleOAuth: (code: string, state?: string | null, redirectUri?: string) => Promise<AuthLoginResult>;
+  verifyMfaChallenge: (
+    challengeToken: string,
+    code: string,
+  ) => Promise<AuthLoginResult>;
+  getGoogleOAuthUrl: (
+    redirectUri?: string,
+  ) => Promise<{ configured: boolean; authorizeUrl: string | null }>;
+  completeGoogleOAuth: (
+    code: string,
+    state?: string | null,
+    redirectUri?: string,
+  ) => Promise<AuthLoginResult>;
   logout: () => Promise<void>;
   setupMfa: () => Promise<MfaSetupResponse>;
   verifyMfaSetup: (code: string) => Promise<User>;
@@ -76,21 +90,26 @@ export function createAuthStore(options: AuthStoreOptions = {}): MulverseAuth {
   const storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY;
   const extract = options.onError ?? defaultExtractError;
   if (options.baseUrl) {
-    client.setConfig({ baseUrl: options.baseUrl.replace(/\/+$/, '') });
+    client.setConfig({ baseUrl: options.baseUrl.replace(/\/+$/, "") });
   }
 
   const store = writable<AuthState>({ user: null, token: null, ready: false });
 
   function persist(user: User, token: string): void {
-    if (typeof localStorage === 'undefined') return;
+    if (typeof localStorage === "undefined") return;
     localStorage.setItem(
       storageKey,
-      JSON.stringify({ state: { user, token, isAuthenticated: true }, version: 0 }),
+      JSON.stringify({
+        state: { user, token, isAuthenticated: true },
+        version: 0,
+      }),
     );
   }
 
   function applyToken(token: string | null): void {
-    client.setConfig({ headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    client.setConfig({
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
   }
 
   function setSession(user: User, token: string): void {
@@ -108,13 +127,13 @@ export function createAuthStore(options: AuthStoreOptions = {}): MulverseAuth {
   function clearSession(): void {
     applyToken(null);
     store.set({ user: null, token: null, ready: true });
-    if (typeof localStorage !== 'undefined') {
+    if (typeof localStorage !== "undefined") {
       localStorage.removeItem(storageKey);
     }
   }
 
   async function restore(validateRemote = true): Promise<void> {
-    if (typeof localStorage === 'undefined') {
+    if (typeof localStorage === "undefined") {
       store.set({ user: null, token: null, ready: true });
       return;
     }
@@ -125,11 +144,16 @@ export function createAuthStore(options: AuthStoreOptions = {}): MulverseAuth {
     }
     try {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const inner = (typeof parsed.state === 'object' && parsed.state !== null
-        ? parsed.state
-        : parsed) as Record<string, unknown>;
-      const token = typeof inner.token === 'string' ? inner.token : null;
-      const user = typeof inner.user === 'object' && inner.user !== null ? (inner.user as User) : null;
+      const inner = (
+        typeof parsed.state === "object" && parsed.state !== null
+          ? parsed.state
+          : parsed
+      ) as Record<string, unknown>;
+      const token = typeof inner.token === "string" ? inner.token : null;
+      const user =
+        typeof inner.user === "object" && inner.user !== null
+          ? (inner.user as User)
+          : null;
       if (!token) {
         clearSession();
         return;
@@ -153,27 +177,33 @@ export function createAuthStore(options: AuthStoreOptions = {}): MulverseAuth {
   function handleLoginResponse(data: LoginResponse): AuthLoginResult {
     if (data.mfa_required && data.mfa_challenge_token) {
       return {
-        status: 'mfa_required',
+        status: "mfa_required",
         challengeToken: data.mfa_challenge_token,
         user: data.user,
       };
     }
     setSession(data.user, data.session_token);
     return {
-      status: 'authenticated',
+      status: "authenticated",
       user: data.user,
       token: data.session_token,
       expiresAt: data.expires_at,
     };
   }
 
-  async function login(email: string, password: string): Promise<AuthLoginResult> {
+  async function login(
+    email: string,
+    password: string,
+  ): Promise<AuthLoginResult> {
     const res = await loginUser({ body: { email, password } });
     if (res.error || !res.data) throw new Error(extract(res.error));
     return handleLoginResponse(res.data);
   }
 
-  async function verifyChallenge(challengeToken: string, code: string): Promise<AuthLoginResult> {
+  async function verifyChallenge(
+    challengeToken: string,
+    code: string,
+  ): Promise<AuthLoginResult> {
     const res = await verifyMfaChallenge({
       body: { challenge_token: challengeToken, code: code.trim() },
     });
@@ -185,7 +215,8 @@ export function createAuthStore(options: AuthStoreOptions = {}): MulverseAuth {
     const res = await googleOauthUrl({
       query: redirectUri ? { redirect_uri: redirectUri } : undefined,
     });
-    if (res.error || !res.data) return { configured: false, authorizeUrl: null };
+    if (res.error || !res.data)
+      return { configured: false, authorizeUrl: null };
     return {
       configured: res.data.configured,
       authorizeUrl: res.data.authorize_url ?? null,

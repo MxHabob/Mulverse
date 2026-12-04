@@ -1,69 +1,73 @@
 <script lang="ts">
-  import { getContext } from "svelte";
-  import Footer from "#lib/components/footer.svelte";
-  import NewsletterPopup from "#lib/components/newsletter-popup.svelte";
-  import { m } from "#lib/paraglide/messages.js";
-  import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
+import { getContext } from "svelte";
+import Footer from "#lib/components/footer.svelte";
+import NewsletterPopup from "#lib/components/newsletter-popup.svelte";
+import { m } from "#lib/paraglide/messages.js";
+import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
 
-  const labs = getContext<LabsContext>(LABS_CONTEXT);
-  let aboutScroller: HTMLElement | undefined;
-  let newsletterVisible = $state(false);
-  let newsletterDismissed = false;
-  let activeFocus = $state(0);
+const labs = getContext<LabsContext>(LABS_CONTEXT);
+let aboutScroller: HTMLElement | undefined;
+let newsletterVisible = $state(false);
+let newsletterDismissed = false;
+let activeFocus = $state(0);
 
-  const title = $derived.by(() => {
-    labs.locale.current;
-    return [m.about_title_line_one(), m.about_title_line_two()];
-  });
-  const labels = $derived.by(() => {
-    labs.locale.current;
-    return {
-      pageTitle: m.about_page_title({ company: "Mulverse Labs" }),
-      heroEyebrow: m.lab_about_hero_eyebrow(),
-      heroDescription: m.lab_about_hero_description(),
-      statement: m.lab_about_statement(),
-      sectionEyebrow: m.lab_about_section_eyebrow(),
-      focusEyebrow: m.lab_about_focus_eyebrow(),
-      focusTitle: m.lab_about_focus_title(),
-      sectionLabel: m.lab_section_label(),
-      processTitle: m.lab_about_process_title(),
-    };
-  });
-  const focusItems = $derived.by(() => {
-    labs.locale.current;
-    return [
-      {
-        title: m.lab_playground(),
-        description: m.lab_about_focus_playground(),
-      },
-      {
-        title: m.lab_research_collection(),
-        description: m.lab_about_focus_research(),
-      },
-      {
-        title: m.lab_experiments(),
-        description: m.lab_about_focus_experiments(),
-      },
-    ];
-  });
-  const questions = $derived.by(() => {
-    labs.locale.current;
-    return [
-      { question: m.lab_about_question_one(), answer: m.lab_about_answer_one() },
-      { question: m.lab_about_question_two(), answer: m.lab_about_answer_two() },
-      { question: m.lab_about_question_three(), answer: m.lab_about_answer_three() },
-    ];
-  });
-  const activeFocusTitle = $derived(focusItems[activeFocus]?.title ?? "");
+const title = $derived.by(() => {
+  labs.locale.current;
+  return [m.about_title_line_one(), m.about_title_line_two()];
+});
+const labels = $derived.by(() => {
+  labs.locale.current;
+  return {
+    pageTitle: m.about_page_title({ company: "Mulverse Labs" }),
+    heroEyebrow: m.lab_about_hero_eyebrow(),
+    heroDescription: m.lab_about_hero_description(),
+    statement: m.lab_about_statement(),
+    sectionEyebrow: m.lab_about_section_eyebrow(),
+    focusEyebrow: m.lab_about_focus_eyebrow(),
+    focusTitle: m.lab_about_focus_title(),
+    sectionLabel: m.lab_section_label(),
+    processTitle: m.lab_about_process_title(),
+  };
+});
+const focusItems = $derived.by(() => {
+  labs.locale.current;
+  return [
+    {
+      title: m.lab_playground(),
+      description: m.lab_about_focus_playground(),
+    },
+    {
+      title: m.lab_research_collection(),
+      description: m.lab_about_focus_research(),
+    },
+    {
+      title: m.lab_experiments(),
+      description: m.lab_about_focus_experiments(),
+    },
+  ];
+});
+const questions = $derived.by(() => {
+  labs.locale.current;
+  return [
+    { question: m.lab_about_question_one(), answer: m.lab_about_answer_one() },
+    { question: m.lab_about_question_two(), answer: m.lab_about_answer_two() },
+    {
+      question: m.lab_about_question_three(),
+      answer: m.lab_about_answer_three(),
+    },
+  ];
+});
+const activeFocusTitle = $derived(focusItems[activeFocus]?.title ?? "");
 
-  function handleScroll(): void {
-    newsletterVisible = (aboutScroller?.scrollTop ?? 0) > 160 && !newsletterDismissed;
-  }
+function handleScroll(): void {
+  newsletterVisible =
+    (aboutScroller?.scrollTop ?? 0) > 160 && !newsletterDismissed;
+}
 
-  function dismissNewsletter(): void {
-    newsletterDismissed = true;
-    newsletterVisible = false;
-  }
+function dismissNewsletter(): void {
+  newsletterDismissed = true;
+  newsletterVisible = false;
+}
 </script>
 
 <svelte:head>

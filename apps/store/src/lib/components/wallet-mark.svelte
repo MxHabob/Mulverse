@@ -12,9 +12,7 @@ const jaibUri = toDataUri(cleanJaibSvg);
 
 // Official Jawali SVG from jawali.com.ye (adapt deep indigo #322173 to crisp white in dark mode while keeping amber #f39000/#fac600)
 const jawaliLightUri = toDataUri(jawaliLogoRaw);
-const jawaliDarkUri = toDataUri(
-  jawaliLogoRaw.replace(/#322173/gi, "#F5F7FC"),
-);
+const jawaliDarkUri = toDataUri(jawaliLogoRaw.replace(/#322173/gi, "#F5F7FC"));
 </script>
 
 <script lang="ts">

@@ -1,162 +1,199 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
-  import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
-  import { Textarea } from '@mulverse/ui/components/ui/textarea';
-  import type { EntitlementDefinition, LimitDefinition } from '@mulverse/sdk';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getFieldError } from '#lib/shared/form-errors.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import {
-    createPlanSchema,
-    type CreatePlanFormInput,
-    type CreatePlanFormValues,
-  } from '#lib/schemas.js';
+import { createForm } from "@tanstack/svelte-form";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
+import { Textarea } from "@mulverse/ui/components/ui/textarea";
+import type { EntitlementDefinition, LimitDefinition } from "@mulverse/sdk";
+import { m } from "#lib/paraglide/messages.js";
+import { getFieldError } from "#lib/shared/form-errors.js";
+import FormField from "#lib/shared/components/form-field.svelte";
+import {
+  createPlanSchema,
+  type CreatePlanFormInput,
+  type CreatePlanFormValues,
+} from "#lib/schemas.js";
 
-  type Option = { value: string; label: string };
-  type Props = {
-    mode?: 'create' | 'edit';
-    editions: Option[];
-    entitlements: EntitlementDefinition[];
-    limits: LimitDefinition[];
-    initialValues?: CreatePlanFormInput;
-    onSubmit: (values: CreatePlanFormValues) => Promise<void>;
-    onCancel: () => void;
-  };
+type Option = { value: string; label: string };
+type Props = {
+  mode?: "create" | "edit";
+  editions: Option[];
+  entitlements: EntitlementDefinition[];
+  limits: LimitDefinition[];
+  initialValues?: CreatePlanFormInput;
+  onSubmit: (values: CreatePlanFormValues) => Promise<void>;
+  onCancel: () => void;
+};
 
-  let {
-    mode = 'create',
-    editions,
-    entitlements,
-    limits,
-    initialValues,
-    onSubmit,
-    onCancel,
-  }: Props = $props();
-  let submitError = $state('');
-  const defaultValues = $derived(initialValues ?? {
-    edition_id: '',
-    name: '',
-    stable_key: '',
-    description: '',
+let {
+  mode = "create",
+  editions,
+  entitlements,
+  limits,
+  initialValues,
+  onSubmit,
+  onCancel,
+}: Props = $props();
+let submitError = $state("");
+const defaultValues = $derived(
+  initialValues ?? {
+    edition_id: "",
+    name: "",
+    stable_key: "",
+    description: "",
     display_order: 0,
     entitlements: [],
     limits: [],
-  });
-  const form = createForm(() => ({
-    defaultValues,
-    validators: { onSubmit: createPlanSchema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        const parsed = createPlanSchema.parse(value);
-        const missingTier = entitlements.find((definition) =>
-          definition.entitlement_type === 'tier'
-          && parsed.entitlements.some((grant) =>
-            grant.entitlement_definition_id === definition.id
-            && grant.granted
-            && !grant.value?.trim(),
+  },
+);
+const form = createForm(() => ({
+  defaultValues,
+  validators: { onSubmit: createPlanSchema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
+    try {
+      const parsed = createPlanSchema.parse(value);
+      const missingTier = entitlements.find(
+        (definition) =>
+          definition.entitlement_type === "tier" &&
+          parsed.entitlements.some(
+            (grant) =>
+              grant.entitlement_definition_id === definition.id &&
+              grant.granted &&
+              !grant.value?.trim(),
           ),
-        );
-        if (missingTier) throw new Error(m.dashboard_tier_value_required());
-        await onSubmit(parsed);
-        onCancel();
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-      }
-    },
-  }));
-
-  function submit(event: SubmitEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    void form.handleSubmit();
-  }
-
-  function updateName(value: string, handleChange: (value: string) => void): void {
-    handleChange(value);
-    if (mode === 'edit') return;
-    const stableKey = value.trim().replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^_+|_+$/g, '').toUpperCase();
-    form.setFieldValue('stable_key', stableKey);
-  }
-
-  function entitlementState(id: string): string {
-    const grant = form.state.values.entitlements.find((item) => item.entitlement_definition_id === id);
-    return grant ? grant.granted ? 'granted' : 'denied' : 'unconfigured';
-  }
-
-  function setEntitlementState(id: string, state: string): void {
-    const existing = form.state.values.entitlements.find((item) => item.entitlement_definition_id === id);
-    const next = form.state.values.entitlements.filter((item) => item.entitlement_definition_id !== id);
-    if (state === 'granted' || state === 'denied') {
-      next.push({
-        entitlement_definition_id: id,
-        granted: state === 'granted',
-        value: state === 'granted' ? existing?.value : undefined,
-      });
+      );
+      if (missingTier) throw new Error(m.dashboard_tier_value_required());
+      await onSubmit(parsed);
+      onCancel();
+    } catch (reason) {
+      submitError =
+        reason instanceof Error ? reason.message : m.dashboard_action_failed();
     }
-    form.setFieldValue('entitlements', next);
-  }
+  },
+}));
 
-  function entitlementValue(id: string): string {
-    return form.state.values.entitlements.find((item) => item.entitlement_definition_id === id)?.value ?? '';
-  }
+function submit(event: SubmitEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  void form.handleSubmit();
+}
 
-  function updateEntitlementValue(id: string, value: string): void {
-    form.setFieldValue(
-      'entitlements',
-      form.state.values.entitlements.map((item) =>
-        item.entitlement_definition_id === id ? { ...item, value } : item,
-      ),
-    );
-  }
+function updateName(
+  value: string,
+  handleChange: (value: string) => void,
+): void {
+  handleChange(value);
+  if (mode === "edit") return;
+  const stableKey = value
+    .trim()
+    .replace(/[^A-Za-z0-9_.-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .toUpperCase();
+  form.setFieldValue("stable_key", stableKey);
+}
 
-  function limitState(id: string): string {
-    const limit = form.state.values.limits.find((item) => item.limit_definition_id === id);
-    return !limit ? 'unconfigured' : limit.max_value === null ? 'unlimited' : 'limited';
-  }
+function entitlementState(id: string): string {
+  const grant = form.state.values.entitlements.find(
+    (item) => item.entitlement_definition_id === id,
+  );
+  return grant ? (grant.granted ? "granted" : "denied") : "unconfigured";
+}
 
-  function setLimitState(id: string, state: string): void {
-    const existing = form.state.values.limits.find((item) => item.limit_definition_id === id);
-    const next = form.state.values.limits.filter((item) => item.limit_definition_id !== id);
-    if (state === 'unlimited') {
-      next.push({ limit_definition_id: id, max_value: null });
-    } else if (state === 'limited') {
-      next.push({
-        limit_definition_id: id,
-        max_value: existing?.max_value ?? 0,
-      });
-    }
-    form.setFieldValue('limits', next);
+function setEntitlementState(id: string, state: string): void {
+  const existing = form.state.values.entitlements.find(
+    (item) => item.entitlement_definition_id === id,
+  );
+  const next = form.state.values.entitlements.filter(
+    (item) => item.entitlement_definition_id !== id,
+  );
+  if (state === "granted" || state === "denied") {
+    next.push({
+      entitlement_definition_id: id,
+      granted: state === "granted",
+      value: state === "granted" ? existing?.value : undefined,
+    });
   }
+  form.setFieldValue("entitlements", next);
+}
 
-  function updateLimitValue(id: string, value: string): void {
-    const nextValue = Number(value);
-    const next = form.state.values.limits.map((item) =>
-      item.limit_definition_id === id
-        ? { ...item, max_value: Number.isFinite(nextValue) ? nextValue : 0 }
-        : item,
-    );
-    form.setFieldValue('limits', next);
-  }
+function entitlementValue(id: string): string {
+  return (
+    form.state.values.entitlements.find(
+      (item) => item.entitlement_definition_id === id,
+    )?.value ?? ""
+  );
+}
 
-  function entitlementStateOptions(): Option[] {
-    return [
-      { value: 'unconfigured', label: m.dashboard_plan_not_configured() },
-      { value: 'granted', label: m.dashboard_plan_granted() },
-      { value: 'denied', label: m.dashboard_plan_denied() },
-    ];
-  }
+function updateEntitlementValue(id: string, value: string): void {
+  form.setFieldValue(
+    "entitlements",
+    form.state.values.entitlements.map((item) =>
+      item.entitlement_definition_id === id ? { ...item, value } : item,
+    ),
+  );
+}
 
-  function limitStateOptions(): Option[] {
-    return [
-      { value: 'unconfigured', label: m.dashboard_plan_not_configured() },
-      { value: 'unlimited', label: m.dashboard_plan_unlimited() },
-      { value: 'limited', label: m.dashboard_plan_limited() },
-    ];
+function limitState(id: string): string {
+  const limit = form.state.values.limits.find(
+    (item) => item.limit_definition_id === id,
+  );
+  return !limit
+    ? "unconfigured"
+    : limit.max_value === null
+      ? "unlimited"
+      : "limited";
+}
+
+function setLimitState(id: string, state: string): void {
+  const existing = form.state.values.limits.find(
+    (item) => item.limit_definition_id === id,
+  );
+  const next = form.state.values.limits.filter(
+    (item) => item.limit_definition_id !== id,
+  );
+  if (state === "unlimited") {
+    next.push({ limit_definition_id: id, max_value: null });
+  } else if (state === "limited") {
+    next.push({
+      limit_definition_id: id,
+      max_value: existing?.max_value ?? 0,
+    });
   }
+  form.setFieldValue("limits", next);
+}
+
+function updateLimitValue(id: string, value: string): void {
+  const nextValue = Number(value);
+  const next = form.state.values.limits.map((item) =>
+    item.limit_definition_id === id
+      ? { ...item, max_value: Number.isFinite(nextValue) ? nextValue : 0 }
+      : item,
+  );
+  form.setFieldValue("limits", next);
+}
+
+function entitlementStateOptions(): Option[] {
+  return [
+    { value: "unconfigured", label: m.dashboard_plan_not_configured() },
+    { value: "granted", label: m.dashboard_plan_granted() },
+    { value: "denied", label: m.dashboard_plan_denied() },
+  ];
+}
+
+function limitStateOptions(): Option[] {
+  return [
+    { value: "unconfigured", label: m.dashboard_plan_not_configured() },
+    { value: "unlimited", label: m.dashboard_plan_unlimited() },
+    { value: "limited", label: m.dashboard_plan_limited() },
+  ];
+}
 </script>
 
 <form id="plan-form" class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>

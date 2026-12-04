@@ -148,9 +148,18 @@ impl UserRepository for PgUserRepository {
         .await?;
 
         employees::Entity::update_many()
-            .col_expr(employees::Column::FirstName, Expr::value(u.first_name.clone()))
-            .col_expr(employees::Column::LastName, Expr::value(u.last_name.clone()))
-            .col_expr(employees::Column::UpdatedAt, Expr::value(u.updated_at.to_rfc3339()))
+            .col_expr(
+                employees::Column::FirstName,
+                Expr::value(u.first_name.clone()),
+            )
+            .col_expr(
+                employees::Column::LastName,
+                Expr::value(u.last_name.clone()),
+            )
+            .col_expr(
+                employees::Column::UpdatedAt,
+                Expr::value(u.updated_at.to_rfc3339()),
+            )
             .filter(employees::Column::UserId.eq(u.id.to_string()))
             .exec(&self.db)
             .await?;

@@ -1,38 +1,42 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import type { CatalogItemStatus, CreateEditionRequest, UpdateEditionRequest } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-  } from '@mulverse/ui/components/ui/sheet';
-  import EditionForm from '#lib/features/resources/edition-form.svelte';
-  import { m } from '#lib/paraglide/messages.js';
+import { X } from "@lucide/svelte";
+import type {
+  CatalogItemStatus,
+  CreateEditionRequest,
+  UpdateEditionRequest,
+} from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import EditionForm from "#lib/features/resources/edition-form.svelte";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    open: boolean;
-    mode: 'create' | 'edit';
-    initialValues?: {
-      name: string;
-      stable_key: string;
-      description: string;
-      status: CatalogItemStatus;
-    };
-    onCreate: (values: CreateEditionRequest) => Promise<void>;
-    onUpdate: (values: UpdateEditionRequest) => Promise<void>;
-    onClose: () => void;
+type Props = {
+  open: boolean;
+  mode: "create" | "edit";
+  initialValues?: {
+    name: string;
+    stable_key: string;
+    description: string;
+    status: CatalogItemStatus;
   };
+  onCreate: (values: CreateEditionRequest) => Promise<void>;
+  onUpdate: (values: UpdateEditionRequest) => Promise<void>;
+  onClose: () => void;
+};
 
-  let {
-    open = $bindable(false),
-    mode,
-    initialValues,
-    onCreate,
-    onUpdate,
-    onClose,
-  }: Props = $props();
+let {
+  open = $bindable(false),
+  mode,
+  initialValues,
+  onCreate,
+  onUpdate,
+  onClose,
+}: Props = $props();
 </script>
 
 <Sheet bind:open onOpenChange={(next) => !next && onClose()}>

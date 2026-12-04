@@ -1,60 +1,69 @@
 <script lang="ts">
-  import { createQuery } from '@tanstack/svelte-query';
-  import { X } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { m } from '#lib/paraglide/messages.js';
-  import type {
-    ApplicationEdition,
-    ApplicationPlan,
-    EntitlementDefinition,
-    LimitDefinition,
-  } from '@mulverse/sdk';
-  import {
-    licenseActivationsQueryOptions,
-    licenseDetailsQueryOptions,
-  } from '#lib/queries.js';
-  import type { UpdateLicenseFormValues } from '#lib/schemas.js';
-  import LicenseEditForm from '#lib/features/resources/license-edit-form.svelte';
+import { createQuery } from "@tanstack/svelte-query";
+import { X } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { m } from "#lib/paraglide/messages.js";
+import type {
+  ApplicationEdition,
+  ApplicationPlan,
+  EntitlementDefinition,
+  LimitDefinition,
+} from "@mulverse/sdk";
+import {
+  licenseActivationsQueryOptions,
+  licenseDetailsQueryOptions,
+} from "#lib/queries.js";
+import type { UpdateLicenseFormValues } from "#lib/schemas.js";
+import LicenseEditForm from "#lib/features/resources/license-edit-form.svelte";
 
-  type Props = {
-    open?: boolean;
-    licenseId: string;
-    editions: ApplicationEdition[];
-    plans: ApplicationPlan[];
-    entitlements: EntitlementDefinition[];
-    limits: LimitDefinition[];
-    onSubmit: (values: UpdateLicenseFormValues) => Promise<void>;
-    onSuspend: () => Promise<void>;
-    onReactivate?: () => Promise<void>;
-    onRevoke: (reason: string) => Promise<void>;
-    onRenew: (validUntil: string) => Promise<void>;
-    onDeactivateActivation?: (activationId: string) => Promise<void>;
-    onClose: () => void;
-  };
+type Props = {
+  open?: boolean;
+  licenseId: string;
+  editions: ApplicationEdition[];
+  plans: ApplicationPlan[];
+  entitlements: EntitlementDefinition[];
+  limits: LimitDefinition[];
+  onSubmit: (values: UpdateLicenseFormValues) => Promise<void>;
+  onSuspend: () => Promise<void>;
+  onReactivate?: () => Promise<void>;
+  onRevoke: (reason: string) => Promise<void>;
+  onRenew: (validUntil: string) => Promise<void>;
+  onDeactivateActivation?: (activationId: string) => Promise<void>;
+  onClose: () => void;
+};
 
-  let {
-    open = $bindable(false),
-    licenseId,
-    editions,
-    plans,
-    entitlements,
-    limits,
-    onSubmit,
-    onSuspend,
-    onReactivate,
-    onRevoke,
-    onRenew,
-    onDeactivateActivation,
-    onClose,
-  }: Props = $props();
-  const detailsQuery = createQuery(() => licenseDetailsQueryOptions(licenseId));
-  const activationsQuery = createQuery(() => licenseActivationsQueryOptions(licenseId));
-  const error = $derived(
-    detailsQuery.error instanceof Error
-      ? detailsQuery.error.message
-      : detailsQuery.isError ? m.dashboard_action_failed() : '',
-  );
+let {
+  open = $bindable(false),
+  licenseId,
+  editions,
+  plans,
+  entitlements,
+  limits,
+  onSubmit,
+  onSuspend,
+  onReactivate,
+  onRevoke,
+  onRenew,
+  onDeactivateActivation,
+  onClose,
+}: Props = $props();
+const detailsQuery = createQuery(() => licenseDetailsQueryOptions(licenseId));
+const activationsQuery = createQuery(() =>
+  licenseActivationsQueryOptions(licenseId),
+);
+const error = $derived(
+  detailsQuery.error instanceof Error
+    ? detailsQuery.error.message
+    : detailsQuery.isError
+      ? m.dashboard_action_failed()
+      : "",
+);
 </script>
 
 <Sheet bind:open>

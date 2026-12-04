@@ -92,7 +92,11 @@ const testCatalog: Catalog = {
 describe("order eligibility gatekeeping & distinct failure states", () => {
   it("distinguishes unconfirmed price, out-of-stock, and incomplete transfer details", () => {
     const chatgpt = getApp("chatgpt", testCatalog);
-    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m", testCatalog);
+    const vipOffer = getSubscription(
+      "chatgpt",
+      "plus-vip-gpay-1m",
+      testCatalog,
+    );
     if (!chatgpt || !vipOffer) {
       throw new Error("Expected ChatGPT fixtures are missing.");
     }
@@ -204,7 +208,11 @@ describe("order eligibility gatekeeping & distinct failure states", () => {
 describe("WhatsApp URL, order summary, and transfer details", () => {
   it("formats confirmed order message with product, plan, duration, quantity, total, wallet, and confirmed warranty only", () => {
     const chatgpt = getApp("chatgpt", testCatalog);
-    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m", testCatalog);
+    const vipOffer = getSubscription(
+      "chatgpt",
+      "plus-vip-gpay-1m",
+      testCatalog,
+    );
     if (!chatgpt || !vipOffer) {
       throw new Error("Expected ChatGPT fixtures are missing.");
     }

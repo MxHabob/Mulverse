@@ -1,21 +1,21 @@
 <script lang="ts" module>
-	import { tv, type VariantProps } from 'tailwind-variants';
+import { tv, type VariantProps } from "tailwind-variants";
 
-	export const linkVariants = tv({
-		base: 'inline-flex items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 motion-safe:transition-colors motion-safe:duration-[var(--duration-fast)] motion-safe:ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-		variants: {
-			variant: {
-				default: 'text-primary hover:text-primary/80 hover:underline',
-				secondary: 'text-foreground hover:text-primary hover:underline',
-				muted: 'text-muted-foreground hover:text-foreground hover:underline'
-			}
-		},
-		defaultVariants: {
-			variant: 'default'
-		}
-	});
+export const linkVariants = tv({
+  base: "inline-flex items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 motion-safe:transition-colors motion-safe:duration-[var(--duration-fast)] motion-safe:ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  variants: {
+    variant: {
+      default: "text-primary hover:text-primary/80 hover:underline",
+      secondary: "text-foreground hover:text-primary hover:underline",
+      muted: "text-muted-foreground hover:text-foreground hover:underline",
+    },
+  },
+  defaultVariants: {
+    variant: "default",
+  },
+});
 
-	export type LinkVariant = VariantProps<typeof linkVariants>['variant'];
+export type LinkVariant = VariantProps<typeof linkVariants>["variant"];
 </script>
 
 <script lang="ts">

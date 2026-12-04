@@ -1,178 +1,190 @@
 <script lang="ts">
-	import { page } from '$app/state';
-	import { onDestroy } from 'svelte';
-	import { mulverse } from '@mulverse/content/company';
-	import { Button, Link, prefersReducedMotion } from '@mulverse/ui';
-	import type Lenis from 'lenis';
-	import { gsap } from '#lib/motion/gsap.js';
-	import { m } from '#lib/paraglide/messages.js';
-	import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
-	import CtaButton from './cta-button.svelte';
-	import AudioToggle from './audio-toggle.svelte';
+import { page } from "$app/state";
+import { onDestroy } from "svelte";
+import { mulverse } from "@mulverse/content/company";
+import { Button, Link, prefersReducedMotion } from "@mulverse/ui";
+import type Lenis from "lenis";
+import { gsap } from "#lib/motion/gsap.js";
+import { m } from "#lib/paraglide/messages.js";
+import { getLocale, setLocale } from "#lib/paraglide/runtime.js";
+import CtaButton from "./cta-button.svelte";
+import AudioToggle from "./audio-toggle.svelte";
 
-	type MenuLink = {
-		title: string;
-		href?: string;
-	};
+type MenuLink = {
+  title: string;
+  href?: string;
+};
 
-	type Props = {
-		open: boolean;
-		ready: boolean;
-		stage: HTMLElement | null;
-		lenis: Lenis | null;
-		siteAudioEnabled: boolean;
-		onToggle: (open: boolean) => void;
-		onToggleAudio: (enabled: boolean) => void;
-		onContact: () => void;
-	};
+type Props = {
+  open: boolean;
+  ready: boolean;
+  stage: HTMLElement | null;
+  lenis: Lenis | null;
+  siteAudioEnabled: boolean;
+  onToggle: (open: boolean) => void;
+  onToggleAudio: (enabled: boolean) => void;
+  onContact: () => void;
+};
 
-	let {
-		open,
-		ready,
-		stage,
-		lenis,
-		siteAudioEnabled,
-		onToggle,
-		onToggleAudio,
-		onContact
-	}: Props = $props();
+let {
+  open,
+  ready,
+  stage,
+  lenis,
+  siteAudioEnabled,
+  onToggle,
+  onToggleAudio,
+  onContact,
+}: Props = $props();
 
-	const sitemapLinks: MenuLink[] = [
-		{ title: m.nav_home(), href: '/' },
-		{ title: m.nav_about(), href: '/about' },
-		{ title: m.nav_projects(), href: '/p' },
-		{ title: m.nav_contact() }
-	];
+const sitemapLinks: MenuLink[] = [
+  { title: m.nav_home(), href: "/" },
+  { title: m.nav_about(), href: "/about" },
+  { title: m.nav_projects(), href: "/p" },
+  { title: m.nav_contact() },
+];
 
-	const socialLinks: MenuLink[] = mulverse.socialLinks
-		.filter((link) => link.name !== 'Website')
-		.map((link) => ({ title: link.name, href: link.url }));
-	const communityLink = mulverse.socialLinks.find((link) => link.name === 'Discord');
-	const labUrl = 'https://labs.mulverse.com/';
-	let currentLocale = $state(getLocale());
-	const targetLocale = $derived(currentLocale === 'en' ? 'ar' : 'en');
-	const targetLanguageName = $derived(
-		targetLocale === 'ar' ? m.language_arabic() : m.language_english()
-	);
+const socialLinks: MenuLink[] = mulverse.socialLinks
+  .filter((link) => link.name !== "Website")
+  .map((link) => ({ title: link.name, href: link.url }));
+const communityLink = mulverse.socialLinks.find(
+  (link) => link.name === "Discord",
+);
+const labUrl = "https://labs.mulverse.com/";
+let currentLocale = $state(getLocale());
+const targetLocale = $derived(currentLocale === "en" ? "ar" : "en");
+const targetLanguageName = $derived(
+  targetLocale === "ar" ? m.language_arabic() : m.language_english(),
+);
 
-	let menu = $state<HTMLElement | null>(null);
-	let header = $state<HTMLElement | null>(null);
-	let timeline: gsap.core.Timeline | undefined;
-	let isDark = $state(false);
+let menu = $state<HTMLElement | null>(null);
+let header = $state<HTMLElement | null>(null);
+let timeline: gsap.core.Timeline | undefined;
+let isDark = $state(false);
 
-	function openMenu(): void {
-		if (!ready) return;
-		onToggle(true);
-		lenis?.stop();
-	}
+function openMenu(): void {
+  if (!ready) return;
+  onToggle(true);
+  lenis?.stop();
+}
 
-	function closeMenu(): void {
-		onToggle(false);
-		lenis?.start();
-	}
+function closeMenu(): void {
+  onToggle(false);
+  lenis?.start();
+}
 
-	function switchLanguage(): void {
-		setLocale(targetLocale);
-		currentLocale = targetLocale;
-	}
+function switchLanguage(): void {
+  setLocale(targetLocale);
+  currentLocale = targetLocale;
+}
 
-	function toggleTheme(): void {
-		const root = document.documentElement;
-		isDark = root.classList.toggle('dark');
-		document
-			.querySelector('meta[name="theme-color"]')
-			?.setAttribute('content', isDark ? '#1b1a1e' : '#f5f4f6');
-	}
+function toggleTheme(): void {
+  const root = document.documentElement;
+  isDark = root.classList.toggle("dark");
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", isDark ? "#1b1a1e" : "#f5f4f6");
+}
 
-	function goToBottom(): void {
-		onToggle(false);
-		onContact();
-	}
+function goToBottom(): void {
+  onToggle(false);
+  onContact();
+}
 
-	function goToTop(): void {
-		if (page.url.pathname !== '/') return;
-		if (!lenis) {
-			document.getElementById('top')?.scrollIntoView({
-				behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-				block: 'start'
-			});
-			return;
-		}
-		lenis?.scrollTo(0, {
-			duration: 1.5,
-			force: true,
-			easing: (value: number) => Math.min(1, 1.001 - Math.pow(2, -10 * value)),
-			onComplete: () => lenis?.start()
-		});
-	}
+function goToTop(): void {
+  if (page.url.pathname !== "/") return;
+  if (!lenis) {
+    document.getElementById("top")?.scrollIntoView({
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      block: "start",
+    });
+    return;
+  }
+  lenis?.scrollTo(0, {
+    duration: 1.5,
+    force: true,
+    easing: (value: number) => Math.min(1, 1.001 - Math.pow(2, -10 * value)),
+    onComplete: () => lenis?.start(),
+  });
+}
 
-	function handleContactKeydown(event: KeyboardEvent): void {
-		if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
-			goToBottom();
-		}
-	}
+function handleContactKeydown(event: KeyboardEvent): void {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    goToBottom();
+  }
+}
 
-	function isActiveLink(link: MenuLink): boolean {
-		if (!link.href) return false;
-		if (link.href === '/p') {
-			return page.url.pathname === link.href || page.url.pathname.startsWith(`${link.href}/`);
-		}
-		return page.url.pathname === link.href;
-	}
+function isActiveLink(link: MenuLink): boolean {
+  if (!link.href) return false;
+  if (link.href === "/p") {
+    return (
+      page.url.pathname === link.href ||
+      page.url.pathname.startsWith(`${link.href}/`)
+    );
+  }
+  return page.url.pathname === link.href;
+}
 
-	$effect(() => {
-		if (!menu || !header || !stage || !ready) return;
+$effect(() => {
+  if (!menu || !header || !stage || !ready) return;
 
-		if (!timeline) {
-			const menuItems = menu.querySelectorAll<HTMLElement>(
-				'.menu-list, .menu-list-item, .menu-appearance'
-			);
-			const fluidCanvas = document.getElementById('fluidCanvas');
-			const scrollbar = document.getElementById('scrollbar');
-			const isMobile = window.matchMedia('(max-width: 811px)').matches;
-			const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
+  if (!timeline) {
+    const menuItems = menu.querySelectorAll<HTMLElement>(
+      ".menu-list, .menu-list-item, .menu-appearance",
+    );
+    const fluidCanvas = document.getElementById("fluidCanvas");
+    const scrollbar = document.getElementById("scrollbar");
+    const isMobile = window.matchMedia("(max-width: 811px)").matches;
+    const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
 
-			gsap.set(menu, { pointerEvents: 'none', autoAlpha: 0 });
-			gsap.set(menuItems, { xPercent: -inlineDirection * 100 });
-			timeline = gsap
-				.timeline({ paused: true, defaults: { duration: 0.92, ease: 'expo.inOut' } })
-				.to(menu, { autoAlpha: 1, stagger: 0.01, pointerEvents: 'auto' }, 0)
-				.to(fluidCanvas, { duration: 0, opacity: 0 }, 0)
-				.to(menuItems, { xPercent: 0, stagger: 0.016, pointerEvents: 'auto' }, 0)
-				.to(
-					'main',
-					{
-						borderRadius: '1.3888888889vw',
-						border: '2px solid var(--canvas)',
-						scale: 0.9,
-						pointerEvents: 'none',
-						x: `${-inlineDirection * 40}vw`
-					},
-					0
-				)
-				.to(stage, { opacity: isMobile ? 0.05 : 0.3, height: '90svh' }, 0)
-				.to(scrollbar, { opacity: 0, x: `${-inlineDirection * 45}vw`, scale: 0.9 }, 0)
-				.to(
-					header,
-					{
-						autoAlpha: 0,
-						x: `${-inlineDirection * 100}vw`,
-						top: isMobile ? '6vw' : '3vw',
-						scale: 0.9,
-						overwrite: true
-					},
-					0
-				);
-		}
+    gsap.set(menu, { pointerEvents: "none", autoAlpha: 0 });
+    gsap.set(menuItems, { xPercent: -inlineDirection * 100 });
+    timeline = gsap
+      .timeline({
+        paused: true,
+        defaults: { duration: 0.92, ease: "expo.inOut" },
+      })
+      .to(menu, { autoAlpha: 1, stagger: 0.01, pointerEvents: "auto" }, 0)
+      .to(fluidCanvas, { duration: 0, opacity: 0 }, 0)
+      .to(menuItems, { xPercent: 0, stagger: 0.016, pointerEvents: "auto" }, 0)
+      .to(
+        "main",
+        {
+          borderRadius: "1.3888888889vw",
+          border: "2px solid var(--canvas)",
+          scale: 0.9,
+          pointerEvents: "none",
+          x: `${-inlineDirection * 40}vw`,
+        },
+        0,
+      )
+      .to(stage, { opacity: isMobile ? 0.05 : 0.3, height: "90svh" }, 0)
+      .to(
+        scrollbar,
+        { opacity: 0, x: `${-inlineDirection * 45}vw`, scale: 0.9 },
+        0,
+      )
+      .to(
+        header,
+        {
+          autoAlpha: 0,
+          x: `${-inlineDirection * 100}vw`,
+          top: isMobile ? "6vw" : "3vw",
+          scale: 0.9,
+          overwrite: true,
+        },
+        0,
+      );
+  }
 
-		if (prefersReducedMotion()) {
-			timeline.progress(open ? 1 : 0).pause();
-		} else if (open) timeline.play();
-		else if (timeline.isActive() || timeline.progress() > 0) timeline.reverse();
-	});
+  if (prefersReducedMotion()) {
+    timeline.progress(open ? 1 : 0).pause();
+  } else if (open) timeline.play();
+  else if (timeline.isActive() || timeline.progress() > 0) timeline.reverse();
+});
 
-	onDestroy(() => timeline?.kill());
+onDestroy(() => timeline?.kill());
 </script>
 
 <nav bind:this={menu} class="menu" id="menu">

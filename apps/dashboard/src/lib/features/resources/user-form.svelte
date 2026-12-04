@@ -1,137 +1,153 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import type { UpdateUserRequest, UserStatus } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
-  import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
-  import { untrack } from 'svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getFieldError } from '#lib/shared/form-errors.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import {
-    createUserSchema,
-    updateUserSchema,
-    type CreateUserFormInput,
-    type CreateUserFormValues,
-  } from '#lib/schemas.js';
+import { createForm } from "@tanstack/svelte-form";
+import type { UpdateUserRequest, UserStatus } from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
+import { untrack } from "svelte";
+import { m } from "#lib/paraglide/messages.js";
+import { getFieldError } from "#lib/shared/form-errors.js";
+import FormField from "#lib/shared/components/form-field.svelte";
+import {
+  createUserSchema,
+  updateUserSchema,
+  type CreateUserFormInput,
+  type CreateUserFormValues,
+} from "#lib/schemas.js";
 
-  type Props = {
-    mode?: 'create' | 'edit';
-    initialValues?: {
-      email: string;
-      first_name: string;
-      last_name: string;
-      phone_number: string;
-      status: UserStatus;
-      timezone: string;
-      locale: string;
-    };
-    onSubmit?: (values: CreateUserFormValues) => Promise<void>;
-    onUpdate?: (values: UpdateUserRequest) => Promise<void>;
-    onCancel: () => void;
+type Props = {
+  mode?: "create" | "edit";
+  initialValues?: {
+    email: string;
+    first_name: string;
+    last_name: string;
+    phone_number: string;
+    status: UserStatus;
+    timezone: string;
+    locale: string;
   };
+  onSubmit?: (values: CreateUserFormValues) => Promise<void>;
+  onUpdate?: (values: UpdateUserRequest) => Promise<void>;
+  onCancel: () => void;
+};
 
-  let { mode = 'create', initialValues, onSubmit, onUpdate, onCancel }: Props = $props();
-  let submitError = $state('');
+let {
+  mode = "create",
+  initialValues,
+  onSubmit,
+  onUpdate,
+  onCancel,
+}: Props = $props();
+let submitError = $state("");
 
-  let editEmail = $state(untrack(() => initialValues?.email ?? ''));
-  let editFirstName = $state(untrack(() => initialValues?.first_name ?? ''));
-  let editLastName = $state(untrack(() => initialValues?.last_name ?? ''));
-  let editPhoneNumber = $state(untrack(() => initialValues?.phone_number ?? ''));
-  let editPassword = $state('');
-  let editStatus = $state<UserStatus>(untrack(() => initialValues?.status ?? 'active'));
-  let editTimezone = $state(untrack(() => initialValues?.timezone || 'UTC'));
-  let editLocale = $state(untrack(() => initialValues?.locale || 'en-US'));
-  let editPending = $state(false);
+let editEmail = $state(untrack(() => initialValues?.email ?? ""));
+let editFirstName = $state(untrack(() => initialValues?.first_name ?? ""));
+let editLastName = $state(untrack(() => initialValues?.last_name ?? ""));
+let editPhoneNumber = $state(untrack(() => initialValues?.phone_number ?? ""));
+let editPassword = $state("");
+let editStatus = $state<UserStatus>(
+  untrack(() => initialValues?.status ?? "active"),
+);
+let editTimezone = $state(untrack(() => initialValues?.timezone || "UTC"));
+let editLocale = $state(untrack(() => initialValues?.locale || "en-US"));
+let editPending = $state(false);
 
-  $effect(() => {
-    if (mode === 'edit' && initialValues) {
-      editEmail = initialValues.email;
-      editFirstName = initialValues.first_name;
-      editLastName = initialValues.last_name;
-      editPhoneNumber = initialValues.phone_number;
-      editPassword = '';
-      editStatus = initialValues.status;
-      editTimezone = initialValues.timezone || 'UTC';
-      editLocale = initialValues.locale || 'en-US';
-      submitError = '';
-    }
-  });
-
-  const statusItems = $derived([
-    { value: 'active', label: m.dashboard_active() },
-    { value: 'invited', label: m.dashboard_invited() },
-    { value: 'suspended', label: m.dashboard_suspended() },
-    { value: 'deactivated', label: m.dashboard_deactivated() },
-  ]);
-
-  const defaultValues: CreateUserFormInput = {
-    email: '',
-    first_name: '',
-    last_name: '',
-    password: '',
-    timezone: 'UTC',
-    locale: 'en-US',
-  };
-  const form = createForm(() => ({
-    defaultValues,
-    validators: { onSubmit: createUserSchema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        await onSubmit?.(createUserSchema.parse(value));
-        onCancel();
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-      }
-    },
-  }));
-
-  function submitCreate(event: SubmitEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    void form.handleSubmit();
+$effect(() => {
+  if (mode === "edit" && initialValues) {
+    editEmail = initialValues.email;
+    editFirstName = initialValues.first_name;
+    editLastName = initialValues.last_name;
+    editPhoneNumber = initialValues.phone_number;
+    editPassword = "";
+    editStatus = initialValues.status;
+    editTimezone = initialValues.timezone || "UTC";
+    editLocale = initialValues.locale || "en-US";
+    submitError = "";
   }
+});
 
-  async function submitEdit(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (editPending) return;
-    submitError = '';
-    const parsed = updateUserSchema.safeParse({
-      email: editEmail,
-      first_name: editFirstName,
-      last_name: editLastName,
-      phone_number: editPhoneNumber,
-      password: editPassword,
-      status: editStatus,
-      timezone: editTimezone,
-      locale: editLocale,
-    });
-    if (!parsed.success) {
-      submitError = parsed.error.issues[0]?.message ?? m.dashboard_action_failed();
-      return;
-    }
-    editPending = true;
+const statusItems = $derived([
+  { value: "active", label: m.dashboard_active() },
+  { value: "invited", label: m.dashboard_invited() },
+  { value: "suspended", label: m.dashboard_suspended() },
+  { value: "deactivated", label: m.dashboard_deactivated() },
+]);
+
+const defaultValues: CreateUserFormInput = {
+  email: "",
+  first_name: "",
+  last_name: "",
+  password: "",
+  timezone: "UTC",
+  locale: "en-US",
+};
+const form = createForm(() => ({
+  defaultValues,
+  validators: { onSubmit: createUserSchema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
     try {
-      await onUpdate?.({
-        email: parsed.data.email,
-        first_name: parsed.data.first_name,
-        last_name: parsed.data.last_name,
-        phone_number: parsed.data.phone_number || null,
-        password: parsed.data.password,
-        status: parsed.data.status,
-        timezone: parsed.data.timezone,
-        locale: parsed.data.locale,
-      });
+      await onSubmit?.(createUserSchema.parse(value));
       onCancel();
     } catch (reason) {
-      submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-    } finally {
-      editPending = false;
+      submitError =
+        reason instanceof Error ? reason.message : m.dashboard_action_failed();
     }
+  },
+}));
+
+function submitCreate(event: SubmitEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  void form.handleSubmit();
+}
+
+async function submitEdit(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  if (editPending) return;
+  submitError = "";
+  const parsed = updateUserSchema.safeParse({
+    email: editEmail,
+    first_name: editFirstName,
+    last_name: editLastName,
+    phone_number: editPhoneNumber,
+    password: editPassword,
+    status: editStatus,
+    timezone: editTimezone,
+    locale: editLocale,
+  });
+  if (!parsed.success) {
+    submitError =
+      parsed.error.issues[0]?.message ?? m.dashboard_action_failed();
+    return;
   }
+  editPending = true;
+  try {
+    await onUpdate?.({
+      email: parsed.data.email,
+      first_name: parsed.data.first_name,
+      last_name: parsed.data.last_name,
+      phone_number: parsed.data.phone_number || null,
+      password: parsed.data.password,
+      status: parsed.data.status,
+      timezone: parsed.data.timezone,
+      locale: parsed.data.locale,
+    });
+    onCancel();
+  } catch (reason) {
+    submitError =
+      reason instanceof Error ? reason.message : m.dashboard_action_failed();
+  } finally {
+    editPending = false;
+  }
+}
 </script>
 
 {#if mode === 'edit'}

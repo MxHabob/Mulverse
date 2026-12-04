@@ -1,65 +1,85 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
-  import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
-  import { Textarea } from '@mulverse/ui/components/ui/textarea';
-  import { untrack } from 'svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getFieldError } from '#lib/shared/form-errors.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import { updateApplicationSchema, type UpdateApplicationFormValues } from '#lib/schemas.js';
+import { createForm } from "@tanstack/svelte-form";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
+import { Textarea } from "@mulverse/ui/components/ui/textarea";
+import { untrack } from "svelte";
+import { m } from "#lib/paraglide/messages.js";
+import { getFieldError } from "#lib/shared/form-errors.js";
+import FormField from "#lib/shared/components/form-field.svelte";
+import {
+  updateApplicationSchema,
+  type UpdateApplicationFormValues,
+} from "#lib/schemas.js";
 
-  type Props = {
-    initialValues: UpdateApplicationFormValues;
-    onSubmit: (values: UpdateApplicationFormValues) => Promise<void>;
-    onCancel: () => void;
-  };
+type Props = {
+  initialValues: UpdateApplicationFormValues;
+  onSubmit: (values: UpdateApplicationFormValues) => Promise<void>;
+  onCancel: () => void;
+};
 
-  let { initialValues, onSubmit, onCancel }: Props = $props();
-  let submitError = $state('');
-  const defaultValues = untrack(() => ({ ...initialValues }));
-  const form = createForm(() => ({
-    defaultValues,
-    validators: { onSubmit: updateApplicationSchema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        await onSubmit(updateApplicationSchema.parse(value));
-        onCancel();
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-      }
-    },
-  }));
-
-  function submit(event: SubmitEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    void form.handleSubmit();
-  }
-
-  function applicationTypeLabel(value: string): string {
-    switch (value) {
-      case 'desktop_application': return m.dashboard_desktop_application();
-      case 'web_application': return m.dashboard_web_application();
-      case 'saa_s': return 'SaaS';
-      case 'api': return 'API';
-      case 'service': return m.dashboard_service();
-      case 'library': return m.dashboard_library();
-      default: return m.dashboard_status_unknown();
+let { initialValues, onSubmit, onCancel }: Props = $props();
+let submitError = $state("");
+const defaultValues = untrack(() => ({ ...initialValues }));
+const form = createForm(() => ({
+  defaultValues,
+  validators: { onSubmit: updateApplicationSchema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
+    try {
+      await onSubmit(updateApplicationSchema.parse(value));
+      onCancel();
+    } catch (reason) {
+      submitError =
+        reason instanceof Error ? reason.message : m.dashboard_action_failed();
     }
-  }
+  },
+}));
 
-  function applicationStatusLabel(value: string): string {
-    switch (value) {
-      case 'active': return m.dashboard_active();
-      case 'disabled': return m.dashboard_disabled();
-      case 'archived': return m.dashboard_archived();
-      default: return m.dashboard_status_unknown();
-    }
+function submit(event: SubmitEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  void form.handleSubmit();
+}
+
+function applicationTypeLabel(value: string): string {
+  switch (value) {
+    case "desktop_application":
+      return m.dashboard_desktop_application();
+    case "web_application":
+      return m.dashboard_web_application();
+    case "saa_s":
+      return "SaaS";
+    case "api":
+      return "API";
+    case "service":
+      return m.dashboard_service();
+    case "library":
+      return m.dashboard_library();
+    default:
+      return m.dashboard_status_unknown();
   }
+}
+
+function applicationStatusLabel(value: string): string {
+  switch (value) {
+    case "active":
+      return m.dashboard_active();
+    case "disabled":
+      return m.dashboard_disabled();
+    case "archived":
+      return m.dashboard_archived();
+    default:
+      return m.dashboard_status_unknown();
+  }
+}
 </script>
 
 <form id="edit-application-form" class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>

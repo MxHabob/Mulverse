@@ -1,21 +1,32 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { m } from '#lib/paraglide/messages.js';
-  import type { InviteMemberFormValues } from '#lib/schemas.js';
-  import CustomerInviteForm from '#lib/features/resources/customer-invite-form.svelte';
+import { X } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { m } from "#lib/paraglide/messages.js";
+import type { InviteMemberFormValues } from "#lib/schemas.js";
+import CustomerInviteForm from "#lib/features/resources/customer-invite-form.svelte";
 
-  type Option = { value: string; label: string };
-  type Props = {
-    open?: boolean;
-    roles: Option[];
-    invitedBy: string;
-    onSubmit: (values: InviteMemberFormValues) => Promise<void>;
-    onClose: () => void;
-  };
+type Option = { value: string; label: string };
+type Props = {
+  open?: boolean;
+  roles: Option[];
+  invitedBy: string;
+  onSubmit: (values: InviteMemberFormValues) => Promise<void>;
+  onClose: () => void;
+};
 
-  let { open = $bindable(false), roles, invitedBy, onSubmit, onClose }: Props = $props();
+let {
+  open = $bindable(false),
+  roles,
+  invitedBy,
+  onSubmit,
+  onClose,
+}: Props = $props();
 </script>
 
 <Sheet bind:open>

@@ -1,53 +1,67 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import { X } from '@lucide/svelte';
-  import type { Role } from '@mulverse/sdk';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getFieldError } from '#lib/shared/form-errors.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import { assignMemberRoleSchema, type AssignMemberRoleFormValues } from '#lib/schemas.js';
+import { createForm } from "@tanstack/svelte-form";
+import { X } from "@lucide/svelte";
+import type { Role } from "@mulverse/sdk";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { m } from "#lib/paraglide/messages.js";
+import { getFieldError } from "#lib/shared/form-errors.js";
+import FormField from "#lib/shared/components/form-field.svelte";
+import {
+  assignMemberRoleSchema,
+  type AssignMemberRoleFormValues,
+} from "#lib/schemas.js";
 
-  type Props = {
-    roles: Role[];
-    assignedRoles: Role[];
-    pending: boolean;
-    onAssign: (roleId: string) => Promise<void>;
-    onRemove: (roleId: string) => Promise<void>;
-  };
+type Props = {
+  roles: Role[];
+  assignedRoles: Role[];
+  pending: boolean;
+  onAssign: (roleId: string) => Promise<void>;
+  onRemove: (roleId: string) => Promise<void>;
+};
 
-  let { roles, assignedRoles, pending, onAssign, onRemove }: Props = $props();
-  let submitError = $state('');
-  const form = createForm(() => ({
-    defaultValues: { role_id: '' },
-    validators: { onSubmit: assignMemberRoleSchema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        await onAssign(assignMemberRoleSchema.parse(value).role_id);
-        form.reset();
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_member_role_update_failed();
-      }
-    },
-  }));
-
-  function submit(event: SubmitEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    void form.handleSubmit();
-  }
-
-  async function removeRole(roleId: string): Promise<void> {
-    submitError = '';
+let { roles, assignedRoles, pending, onAssign, onRemove }: Props = $props();
+let submitError = $state("");
+const form = createForm(() => ({
+  defaultValues: { role_id: "" },
+  validators: { onSubmit: assignMemberRoleSchema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
     try {
-      await onRemove(roleId);
+      await onAssign(assignMemberRoleSchema.parse(value).role_id);
+      form.reset();
     } catch (reason) {
-      submitError = reason instanceof Error ? reason.message : m.dashboard_member_role_update_failed();
+      submitError =
+        reason instanceof Error
+          ? reason.message
+          : m.dashboard_member_role_update_failed();
     }
+  },
+}));
+
+function submit(event: SubmitEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  void form.handleSubmit();
+}
+
+async function removeRole(roleId: string): Promise<void> {
+  submitError = "";
+  try {
+    await onRemove(roleId);
+  } catch (reason) {
+    submitError =
+      reason instanceof Error
+        ? reason.message
+        : m.dashboard_member_role_update_failed();
   }
+}
 </script>
 
 <section class="grid gap-3">

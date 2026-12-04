@@ -4,10 +4,7 @@ import {
   resolveStorePricingConfig,
   type StorePricingConfig,
 } from "#lib/config/pricing-config.js";
-import {
-  getCachedCanbosoCatalog,
-  invalidateCanbosoCache,
-} from "./cache.js";
+import { getCachedCanbosoCatalog, invalidateCanbosoCache } from "./cache.js";
 import { mapCanbosoProductsToCatalog } from "./mapper.js";
 import type { CanbosoRawProduct } from "./types.js";
 
@@ -80,9 +77,7 @@ describe("canboso integration", () => {
       fetchCalls += 1;
       return new Response(
         JSON.stringify({
-          data: [
-            { id: "p1", name: "Spotify 1M", price: 5, currency: "USD" },
-          ],
+          data: [{ id: "p1", name: "Spotify 1M", price: 5, currency: "USD" }],
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
@@ -105,7 +100,10 @@ describe("canboso integration", () => {
     expect(c3).toBe(c1);
 
     // Subsequent fresh hit does not trigger another fetch
-    const c4 = await getCachedCanbosoCatalog(defaultStorePricingConfig, clientOptions);
+    const c4 = await getCachedCanbosoCatalog(
+      defaultStorePricingConfig,
+      clientOptions,
+    );
     expect(fetchCalls).toBe(1);
     expect(c4).toBe(c1);
   });
@@ -209,9 +207,7 @@ describe("canboso integration", () => {
               productType: "account",
               price: { amount: 10, currency: "USD" },
               availability: { available: 60, sold: 40 },
-              promotions: [
-                { type: "bulk_discount", minQty: 3, percent: 10 },
-              ],
+              promotions: [{ type: "bulk_discount", minQty: 3, percent: 10 }],
               purchaseRequirements: {},
             },
           ],
@@ -225,7 +221,9 @@ describe("canboso integration", () => {
       fetchFn: mockFetch,
     });
 
-    expect(capturedUrl).toContain("/api/v2/telegram-buyer/products?key=tgb_swagger_key");
+    expect(capturedUrl).toContain(
+      "/api/v2/telegram-buyer/products?key=tgb_swagger_key",
+    );
     expect(capturedBuyerKey).toBe("tgb_swagger_key");
 
     const chatgpt = catalog.apps.find((a) => a.slug === "chatgpt");

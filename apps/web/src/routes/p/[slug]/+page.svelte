@@ -1,106 +1,140 @@
 <script lang="ts">
-	import SeoHead from '#lib/components/seo-head.svelte';
-	import CtaButton from '#lib/components/portfolio/cta-button.svelte';
-	import { products, type ProductContent, type ProductId, type ProductPlatform } from '@mulverse/content/products';
-	import { m } from '#lib/paraglide/messages.js';
-	import type { PageProps } from './$types';
+import SeoHead from "#lib/components/seo-head.svelte";
+import CtaButton from "#lib/components/portfolio/cta-button.svelte";
+import {
+  products,
+  type ProductContent,
+  type ProductId,
+  type ProductPlatform,
+} from "@mulverse/content/products";
+import { m } from "#lib/paraglide/messages.js";
+import type { PageProps } from "./$types";
 
-	let { data }: PageProps = $props();
-	let { project } = $derived(data);
-	let productLegalLinks = $derived.by(() => {
-		const links: { href: string; label: string }[] = [];
-		if (project.legalLinks?.terms) {
-			links.push({ href: project.legalLinks.terms, label: m.product_terms() });
-		}
-		if (project.legalLinks?.privacy) {
-			links.push({ href: project.legalLinks.privacy, label: m.product_privacy() });
-		}
-		return links;
-	});
-	type ProductCopy = {
-		category: () => string;
-		summary: () => string;
-		description: readonly [() => string, () => string];
-		linkLabels: (() => string)[];
-		mediaAlt?: (() => string)[];
-	};
-	const productCopy: Record<ProductId, ProductCopy> = {
-		authen: {
-			category: () => m.authen_category(),
-			summary: () => m.authen_summary(),
-			description: [() => m.authen_description_one(), () => m.authen_description_two()],
-			linkLabels: [() => m.authen_website_link(), () => m.authen_app_link()],
-			mediaAlt: [() => m.authen_website_alt(), () => m.authen_app_alt()]
-		},
-		'aqar-desk': {
-			category: () => m.aqar_desk_category(),
-			summary: () => m.aqar_desk_summary(),
-			description: [() => m.aqar_desk_description_one(), () => m.aqar_desk_description_two()],
-			linkLabels: [],
-			mediaAlt: [() => m.aqar_desk_website_alt()]
-		},
-		orbis: {
-			category: () => m.orbis_category(),
-			summary: () => m.orbis_summary(),
-			description: [() => m.orbis_description_one(), () => m.orbis_description_two()],
-			linkLabels: [],
-			mediaAlt: [() => m.orbis_ecosystem_alt()]
-		},
-		pharsy: {
-			category: () => m.pharsy_category(),
-			summary: () => m.pharsy_summary(),
-			description: [() => m.pharsy_description_one(), () => m.pharsy_description_two()],
-			linkLabels: []
-		},
-		safar: {
-			category: () => m.safar_category(),
-			summary: () => m.safar_summary(),
-			description: [() => m.safar_description_one(), () => m.safar_description_two()],
-			linkLabels: []
-		},
-		painfx: {
-			category: () => m.painfx_category(),
-			summary: () => m.painfx_summary(),
-			description: [() => m.painfx_description_one(), () => m.painfx_description_two()],
-			linkLabels: []
-		}
-	};
-	const platformLabels: Record<ProductPlatform, () => string> = {
-		Web: () => m.platform_web(),
-		Desktop: () => m.platform_desktop(),
-		Mobile: () => m.platform_mobile()
-	};
-	let localizedProject = $derived.by(() => {
-		const copy = productCopy[project.id];
-		const links =
-			project.links?.map((link, index) => {
-				const label = copy.linkLabels[index];
-				if (!label) throw new Error(`Missing localized link label for product "${project.id}".`);
-				return { ...link, label: label() };
-			}) ?? (project.liveLink ? [{ href: project.liveLink, label: m.visit_product() }] : []);
+let { data }: PageProps = $props();
+let { project } = $derived(data);
+let productLegalLinks = $derived.by(() => {
+  const links: { href: string; label: string }[] = [];
+  if (project.legalLinks?.terms) {
+    links.push({ href: project.legalLinks.terms, label: m.product_terms() });
+  }
+  if (project.legalLinks?.privacy) {
+    links.push({
+      href: project.legalLinks.privacy,
+      label: m.product_privacy(),
+    });
+  }
+  return links;
+});
+type ProductCopy = {
+  category: () => string;
+  summary: () => string;
+  description: readonly [() => string, () => string];
+  linkLabels: (() => string)[];
+  mediaAlt?: (() => string)[];
+};
+const productCopy: Record<ProductId, ProductCopy> = {
+  authen: {
+    category: () => m.authen_category(),
+    summary: () => m.authen_summary(),
+    description: [
+      () => m.authen_description_one(),
+      () => m.authen_description_two(),
+    ],
+    linkLabels: [() => m.authen_website_link(), () => m.authen_app_link()],
+    mediaAlt: [() => m.authen_website_alt(), () => m.authen_app_alt()],
+  },
+  "aqar-desk": {
+    category: () => m.aqar_desk_category(),
+    summary: () => m.aqar_desk_summary(),
+    description: [
+      () => m.aqar_desk_description_one(),
+      () => m.aqar_desk_description_two(),
+    ],
+    linkLabels: [],
+    mediaAlt: [() => m.aqar_desk_website_alt()],
+  },
+  orbis: {
+    category: () => m.orbis_category(),
+    summary: () => m.orbis_summary(),
+    description: [
+      () => m.orbis_description_one(),
+      () => m.orbis_description_two(),
+    ],
+    linkLabels: [],
+    mediaAlt: [() => m.orbis_ecosystem_alt()],
+  },
+  pharsy: {
+    category: () => m.pharsy_category(),
+    summary: () => m.pharsy_summary(),
+    description: [
+      () => m.pharsy_description_one(),
+      () => m.pharsy_description_two(),
+    ],
+    linkLabels: [],
+  },
+  safar: {
+    category: () => m.safar_category(),
+    summary: () => m.safar_summary(),
+    description: [
+      () => m.safar_description_one(),
+      () => m.safar_description_two(),
+    ],
+    linkLabels: [],
+  },
+  painfx: {
+    category: () => m.painfx_category(),
+    summary: () => m.painfx_summary(),
+    description: [
+      () => m.painfx_description_one(),
+      () => m.painfx_description_two(),
+    ],
+    linkLabels: [],
+  },
+};
+const platformLabels: Record<ProductPlatform, () => string> = {
+  Web: () => m.platform_web(),
+  Desktop: () => m.platform_desktop(),
+  Mobile: () => m.platform_mobile(),
+};
+let localizedProject = $derived.by(() => {
+  const copy = productCopy[project.id];
+  const links =
+    project.links?.map((link, index) => {
+      const label = copy.linkLabels[index];
+      if (!label)
+        throw new Error(
+          `Missing localized link label for product "${project.id}".`,
+        );
+      return { ...link, label: label() };
+    }) ??
+    (project.liveLink
+      ? [{ href: project.liveLink, label: m.visit_product() }]
+      : []);
 
-		return {
-			...project,
-			category: copy.category(),
-			summary: copy.summary(),
-			description: copy.description.map((translate) => translate()),
-			links,
-			media: project.media.map((item, index) => ({
-				...item,
-				alt:
-					item.alt ??
-					copy.mediaAlt?.[index]?.() ??
-					(item.type === 'video'
-						? m.product_video_alt({ product: project.title, number: index + 1 })
-						: m.product_image_alt({ product: project.title, number: index + 1 }))
-			}))
-		} satisfies ProductContent;
-	});
-	let projectLinks = $derived(localizedProject.links ?? []);
-	let nextProduct = $derived(
-		products[(products.findIndex((item) => item.id === project.id) + 1) % products.length]
-	);
-	let nextProductCategory = $derived(productCopy[nextProduct.id].category());
+  return {
+    ...project,
+    category: copy.category(),
+    summary: copy.summary(),
+    description: copy.description.map((translate) => translate()),
+    links,
+    media: project.media.map((item, index) => ({
+      ...item,
+      alt:
+        item.alt ??
+        copy.mediaAlt?.[index]?.() ??
+        (item.type === "video"
+          ? m.product_video_alt({ product: project.title, number: index + 1 })
+          : m.product_image_alt({ product: project.title, number: index + 1 })),
+    })),
+  } satisfies ProductContent;
+});
+let projectLinks = $derived(localizedProject.links ?? []);
+let nextProduct = $derived(
+  products[
+    (products.findIndex((item) => item.id === project.id) + 1) % products.length
+  ],
+);
+let nextProductCategory = $derived(productCopy[nextProduct.id].category());
 </script>
 
 <SeoHead

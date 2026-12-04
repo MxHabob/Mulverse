@@ -31,16 +31,22 @@ describe("@mulverse/sdk", () => {
     let capturedMethod = "";
     let capturedAuth = "";
 
-    const mockFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const mockFetch = async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
       const req = input instanceof Request ? input : new Request(input, init);
       capturedUrl = req.url;
       capturedMethod = req.method;
       capturedAuth = req.headers.get("authorization") ?? "";
 
-      return new Response(JSON.stringify([{ id: "app_1", stable_key: "ORBIS" }]), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify([{ id: "app_1", stable_key: "ORBIS" }]),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     };
 
     client.setConfig({
@@ -53,17 +59,23 @@ describe("@mulverse/sdk", () => {
 
     const result = await listApplications();
 
-    expect(capturedUrl).toBe("https://api.mulverse.com/api/v1/admin/applications");
+    expect(capturedUrl).toBe(
+      "https://api.mulverse.com/api/v1/admin/applications",
+    );
     expect(capturedMethod).toBe("GET");
     expect(capturedAuth).toBe("Bearer jwt_token_12345");
     expect(result.error).toBeUndefined();
-    expect(result.data).toEqual([{ id: "app_1", stable_key: "ORBIS" } as never]);
+    expect(result.data).toEqual([
+      { id: "app_1", stable_key: "ORBIS" } as never,
+    ]);
   });
 
   it("returns error payload on non-2xx responses and throws when throwOnError is true", async () => {
     const mockFetch = async (): Promise<Response> => {
       return new Response(
-        JSON.stringify({ error: { code: "CONFLICT", message: "Activation limit reached" } }),
+        JSON.stringify({
+          error: { code: "CONFLICT", message: "Activation limit reached" },
+        }),
         {
           status: 409,
           headers: { "Content-Type": "application/json" },

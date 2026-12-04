@@ -1,1 +1,1 @@
-export { default as Logo, type LogoSize } from './logo.svelte';
+export { default as Logo, type LogoSize } from "./logo.svelte";

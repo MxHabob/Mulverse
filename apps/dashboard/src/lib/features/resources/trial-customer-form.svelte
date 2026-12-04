@@ -1,34 +1,40 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
-  import { m } from '#lib/paraglide/messages.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import { z } from 'zod';
+import { createForm } from "@tanstack/svelte-form";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { m } from "#lib/paraglide/messages.js";
+import FormField from "#lib/shared/components/form-field.svelte";
+import { z } from "zod";
 
-  const schema = z.object({ customer_id: z.string() });
-  type Option = { value: string; label: string };
-  type Props = {
-    customerId: string;
-    customers: Option[];
-    onSubmit: (customerId: string) => Promise<void>;
-  };
+const schema = z.object({ customer_id: z.string() });
+type Option = { value: string; label: string };
+type Props = {
+  customerId: string;
+  customers: Option[];
+  onSubmit: (customerId: string) => Promise<void>;
+};
 
-  let { customerId, customers, onSubmit }: Props = $props();
-  let submitError = $state('');
-  const form = createForm(() => ({
-    defaultValues: { customer_id: customerId || 'none' },
-    validators: { onSubmit: schema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        const parsed = schema.parse(value);
-        await onSubmit(parsed.customer_id === 'none' ? '' : parsed.customer_id);
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-      }
-    },
-  }));
+let { customerId, customers, onSubmit }: Props = $props();
+let submitError = $state("");
+const form = createForm(() => ({
+  defaultValues: { customer_id: customerId || "none" },
+  validators: { onSubmit: schema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
+    try {
+      const parsed = schema.parse(value);
+      await onSubmit(parsed.customer_id === "none" ? "" : parsed.customer_id);
+    } catch (reason) {
+      submitError =
+        reason instanceof Error ? reason.message : m.dashboard_action_failed();
+    }
+  },
+}));
 </script>
 
 <form class="grid gap-3" onsubmit={(event) => {

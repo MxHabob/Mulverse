@@ -1,100 +1,122 @@
 <script lang="ts">
-  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { Box, Plus } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getContext } from 'svelte';
-  import { applicationDashboardsQueryOptions } from '#lib/queries.js';
-  import { deleteResourceMutationOptions, updateApplicationMutationOptions } from '#lib/queries.js';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import ApplicationCard from '#lib/features/applications/application-card.svelte';
-  import type { Application } from '@mulverse/sdk';
-  import type { UpdateApplicationFormValues } from '#lib/schemas.js';
-  import ApplicationEditSheet from '#lib/features/applications/application-edit-sheet.svelte';
-  import ResourceDeleteDialog from '#lib/features/resources/resource-delete-dialog.svelte';
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
+import { Box, Plus } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Card, CardTitle } from "@mulverse/ui/components/ui/card";
+import { m } from "#lib/paraglide/messages.js";
+import { getContext } from "svelte";
+import { applicationDashboardsQueryOptions } from "#lib/queries.js";
+import {
+  deleteResourceMutationOptions,
+  updateApplicationMutationOptions,
+} from "#lib/queries.js";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import ApplicationCard from "#lib/features/applications/application-card.svelte";
+import type { Application } from "@mulverse/sdk";
+import type { UpdateApplicationFormValues } from "#lib/schemas.js";
+import ApplicationEditSheet from "#lib/features/applications/application-edit-sheet.svelte";
+import ResourceDeleteDialog from "#lib/features/resources/resource-delete-dialog.svelte";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const queryClient = useQueryClient();
-  const updateApplicationMutation = createMutation(() => updateApplicationMutationOptions(queryClient));
-  const deleteApplicationMutation = createMutation(() =>
-    deleteResourceMutationOptions(queryClient, 'applications', ''),
-  );
-  const copy = $derived.by(() => {
-    dashboard.state.locale.current;
-    return {
-      title: m.dashboard_applications_title(),
-      intro: m.dashboard_applications_intro(),
-      createApplication: m.dashboard_create_application(),
-      loading: m.dashboard_loading_applications(),
-      noApplications: m.dashboard_no_applications_yet(),
-      createFirstApplication: m.dashboard_create_first_application(),
-      tryAgain: m.dashboard_try_again(),
-      couldNotLoad: m.dashboard_could_not_load_applications(),
-      active: m.dashboard_active(),
-      updated: m.dashboard_updated(),
-      customers: m.dashboard_customers(),
-      plans: m.dashboard_plans(),
-      licenses: m.dashboard_licenses(),
-    };
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const queryClient = useQueryClient();
+const updateApplicationMutation = createMutation(() =>
+  updateApplicationMutationOptions(queryClient),
+);
+const deleteApplicationMutation = createMutation(() =>
+  deleteResourceMutationOptions(queryClient, "applications", ""),
+);
+const copy = $derived.by(() => {
+  dashboard.state.locale.current;
+  return {
+    title: m.dashboard_applications_title(),
+    intro: m.dashboard_applications_intro(),
+    createApplication: m.dashboard_create_application(),
+    loading: m.dashboard_loading_applications(),
+    noApplications: m.dashboard_no_applications_yet(),
+    createFirstApplication: m.dashboard_create_first_application(),
+    tryAgain: m.dashboard_try_again(),
+    couldNotLoad: m.dashboard_could_not_load_applications(),
+    active: m.dashboard_active(),
+    updated: m.dashboard_updated(),
+    customers: m.dashboard_customers(),
+    plans: m.dashboard_plans(),
+    licenses: m.dashboard_licenses(),
+  };
+});
+const applicationsQuery = createQuery(() =>
+  applicationDashboardsQueryOptions(),
+);
+const applications = $derived(applicationsQuery.data ?? []);
+const loading = $derived(applicationsQuery.isPending);
+const error = $derived(
+  applicationsQuery.error instanceof Error
+    ? applicationsQuery.error.message
+    : applicationsQuery.isError
+      ? copy.couldNotLoad
+      : "",
+);
+const cardLabels = $derived({
+  active: copy.active,
+  updated: copy.updated,
+  customers: copy.customers,
+  plans: copy.plans,
+  licenses: copy.licenses,
+});
+let editTarget = $state<Application | null>(null);
+let editSheetOpen = $state(false);
+let deleteTarget = $state<Application | null>(null);
+let deleteDialogOpen = $state(false);
+let deleteError = $state("");
+
+async function load(): Promise<void> {
+  await applicationsQuery.refetch();
+}
+
+function editApplication(application: Application): void {
+  editTarget = application;
+  editSheetOpen = true;
+}
+
+function confirmDeleteApplication(application: Application): void {
+  deleteTarget = application;
+  deleteError = "";
+  deleteDialogOpen = true;
+}
+
+async function saveApplication(
+  values: UpdateApplicationFormValues,
+): Promise<void> {
+  if (!editTarget) throw new Error(m.dashboard_edit_application_selected());
+  await updateApplicationMutation.mutateAsync({
+    id: editTarget.id,
+    input: values,
   });
-  const applicationsQuery = createQuery(() => applicationDashboardsQueryOptions());
-  const applications = $derived(applicationsQuery.data ?? []);
-  const loading = $derived(applicationsQuery.isPending);
-  const error = $derived(
-    applicationsQuery.error instanceof Error
-      ? applicationsQuery.error.message
-      : applicationsQuery.isError ? copy.couldNotLoad : '',
-  );
-  const cardLabels = $derived({
-    active: copy.active,
-    updated: copy.updated,
-    customers: copy.customers,
-    plans: copy.plans,
-    licenses: copy.licenses,
-  });
-  let editTarget = $state<Application | null>(null);
-  let editSheetOpen = $state(false);
-  let deleteTarget = $state<Application | null>(null);
-  let deleteDialogOpen = $state(false);
-  let deleteError = $state('');
+  dashboard.notify(m.dashboard_application_updated(), "success");
+  editSheetOpen = false;
+  editTarget = null;
+}
 
-  async function load(): Promise<void> {
-    await applicationsQuery.refetch();
+async function deleteApplication(): Promise<void> {
+  if (!deleteTarget) return;
+  deleteError = "";
+  try {
+    await deleteApplicationMutation.mutateAsync(deleteTarget.id);
+    dashboard.notify(m.dashboard_application_deleted(), "success");
+    deleteDialogOpen = false;
+    deleteTarget = null;
+    await load();
+  } catch (reason) {
+    deleteError =
+      reason instanceof Error ? reason.message : m.dashboard_action_failed();
   }
-
-  function editApplication(application: Application): void {
-    editTarget = application;
-    editSheetOpen = true;
-  }
-
-  function confirmDeleteApplication(application: Application): void {
-    deleteTarget = application;
-    deleteError = '';
-    deleteDialogOpen = true;
-  }
-
-  async function saveApplication(values: UpdateApplicationFormValues): Promise<void> {
-    if (!editTarget) throw new Error(m.dashboard_edit_application_selected());
-    await updateApplicationMutation.mutateAsync({ id: editTarget.id, input: values });
-    dashboard.notify(m.dashboard_application_updated(), 'success');
-    editSheetOpen = false;
-    editTarget = null;
-  }
-
-  async function deleteApplication(): Promise<void> {
-    if (!deleteTarget) return;
-    deleteError = '';
-    try {
-      await deleteApplicationMutation.mutateAsync(deleteTarget.id);
-      dashboard.notify(m.dashboard_application_deleted(), 'success');
-      deleteDialogOpen = false;
-      deleteTarget = null;
-      await load();
-    } catch (reason) {
-      deleteError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-    }
-  }
+}
 </script>
 
 <svelte:head>

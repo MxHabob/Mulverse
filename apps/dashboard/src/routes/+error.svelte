@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { page } from '$app/state';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card } from '@mulverse/ui/components/ui/card';
-  import { m } from '#lib/paraglide/messages.js';
-  import type { ErrorProps } from './$types';
+import { page } from "$app/state";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Card } from "@mulverse/ui/components/ui/card";
+import { m } from "#lib/paraglide/messages.js";
+import type { ErrorProps } from "./$types";
 
-  let { error }: ErrorProps = $props();
+let { error }: ErrorProps = $props();
 </script>
 
 <svelte:head>

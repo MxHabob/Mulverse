@@ -1,35 +1,40 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { m } from '#lib/paraglide/messages.js';
-  import TrialCustomerForm from '#lib/features/resources/trial-customer-form.svelte';
-  import TrialStatusForm from '#lib/features/resources/trial-status-form.svelte';
+import { X } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { m } from "#lib/paraglide/messages.js";
+import TrialCustomerForm from "#lib/features/resources/trial-customer-form.svelte";
+import TrialStatusForm from "#lib/features/resources/trial-status-form.svelte";
 
-  type Option = { value: string; label: string };
-  type Props = {
-    open?: boolean;
-    status: string;
-    customerId: string;
-    customers: Option[];
-    customersLoading: boolean;
-    customersError: string;
-    onUpdateStatus: (status: 'active' | 'revoked') => Promise<void>;
-    onUpdateCustomer: (customerId: string) => Promise<void>;
-    onClose: () => void;
-  };
+type Option = { value: string; label: string };
+type Props = {
+  open?: boolean;
+  status: string;
+  customerId: string;
+  customers: Option[];
+  customersLoading: boolean;
+  customersError: string;
+  onUpdateStatus: (status: "active" | "revoked") => Promise<void>;
+  onUpdateCustomer: (customerId: string) => Promise<void>;
+  onClose: () => void;
+};
 
-  let {
-    open = $bindable(false),
-    status,
-    customerId,
-    customers,
-    customersLoading,
-    customersError,
-    onUpdateStatus,
-    onUpdateCustomer,
-    onClose,
-  }: Props = $props();
+let {
+  open = $bindable(false),
+  status,
+  customerId,
+  customers,
+  customersLoading,
+  customersError,
+  onUpdateStatus,
+  onUpdateCustomer,
+  onClose,
+}: Props = $props();
 </script>
 
 <Sheet bind:open>

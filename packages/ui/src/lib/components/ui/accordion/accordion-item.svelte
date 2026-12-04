@@ -1,9 +1,12 @@
 <script lang="ts">
-	import { Accordion as AccordionPrimitive } from '../../../primitives/index.js';
-	import { cn } from '../../../utils.js';
+import { Accordion as AccordionPrimitive } from "../../../primitives/index.js";
+import { cn } from "../../../utils.js";
 
-	let { ref = $bindable(null), class: className, ...restProps }: AccordionPrimitive.ItemProps =
-		$props();
+let {
+  ref = $bindable(null),
+  class: className,
+  ...restProps
+}: AccordionPrimitive.ItemProps = $props();
 </script>
 
 <AccordionPrimitive.Item

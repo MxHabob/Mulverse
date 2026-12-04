@@ -11,9 +11,7 @@
   "paths": {
     "/api/v1/admin/activations/{id}/deactivate": {
       "post": {
-        "tags": [
-          "activations"
-        ],
+        "tags": ["activations"],
         "operationId": "deactivate_activation",
         "parameters": [
           {
@@ -46,9 +44,7 @@
     },
     "/api/v1/admin/applications": {
       "get": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "list_applications",
         "responses": {
           "200": {
@@ -67,9 +63,7 @@
         }
       },
       "post": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "create_application",
         "requestBody": {
           "content": {
@@ -100,9 +94,7 @@
     },
     "/api/v1/admin/applications/dashboard": {
       "get": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "list_application_dashboards",
         "responses": {
           "200": {
@@ -123,9 +115,7 @@
     },
     "/api/v1/admin/applications/{application_id}/channels": {
       "get": {
-        "tags": [
-          "releases"
-        ],
+        "tags": ["releases"],
         "operationId": "list_channels",
         "parameters": [
           {
@@ -161,9 +151,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "releases"
-        ],
+        "tags": ["releases"],
         "operationId": "create_channel",
         "parameters": [
           {
@@ -208,9 +196,7 @@
     },
     "/api/v1/admin/applications/{application_id}/customers": {
       "get": {
-        "tags": [
-          "customers"
-        ],
+        "tags": ["customers"],
         "operationId": "list_application_customers",
         "parameters": [
           {
@@ -246,9 +232,7 @@
     },
     "/api/v1/admin/applications/{application_id}/editions": {
       "get": {
-        "tags": [
-          "catalog"
-        ],
+        "tags": ["catalog"],
         "operationId": "list_editions",
         "parameters": [
           {
@@ -279,9 +263,7 @@
         }
       },
       "post": {
-        "tags": [
-          "catalog"
-        ],
+        "tags": ["catalog"],
         "operationId": "create_edition",
         "parameters": [
           {
@@ -321,9 +303,7 @@
     },
     "/api/v1/admin/applications/{application_id}/entitlements": {
       "get": {
-        "tags": [
-          "entitlements"
-        ],
+        "tags": ["entitlements"],
         "operationId": "list_entitlements",
         "parameters": [
           {
@@ -354,9 +334,7 @@
         }
       },
       "post": {
-        "tags": [
-          "entitlements"
-        ],
+        "tags": ["entitlements"],
         "operationId": "create_entitlement",
         "parameters": [
           {
@@ -396,9 +374,7 @@
     },
     "/api/v1/admin/applications/{application_id}/keys": {
       "get": {
-        "tags": [
-          "keys"
-        ],
+        "tags": ["keys"],
         "operationId": "list_keys_by_application",
         "parameters": [
           {
@@ -429,9 +405,7 @@
         }
       },
       "post": {
-        "tags": [
-          "keys"
-        ],
+        "tags": ["keys"],
         "operationId": "generate_key",
         "parameters": [
           {
@@ -471,9 +445,7 @@
     },
     "/api/v1/admin/applications/{application_id}/keys/batch": {
       "post": {
-        "tags": [
-          "keys"
-        ],
+        "tags": ["keys"],
         "operationId": "generate_keys_batch",
         "parameters": [
           {
@@ -516,9 +488,7 @@
     },
     "/api/v1/admin/applications/{application_id}/licenses": {
       "get": {
-        "tags": [
-          "licenses"
-        ],
+        "tags": ["licenses"],
         "operationId": "list_licenses_by_application",
         "parameters": [
           {
@@ -551,9 +521,7 @@
     },
     "/api/v1/admin/applications/{application_id}/limits": {
       "get": {
-        "tags": [
-          "entitlements"
-        ],
+        "tags": ["entitlements"],
         "operationId": "list_limits",
         "parameters": [
           {
@@ -584,9 +552,7 @@
         }
       },
       "post": {
-        "tags": [
-          "entitlements"
-        ],
+        "tags": ["entitlements"],
         "operationId": "create_limit",
         "parameters": [
           {
@@ -626,9 +592,7 @@
     },
     "/api/v1/admin/applications/{application_id}/plans": {
       "get": {
-        "tags": [
-          "catalog"
-        ],
+        "tags": ["catalog"],
         "operationId": "list_plans",
         "parameters": [
           {
@@ -659,9 +623,7 @@
         }
       },
       "post": {
-        "tags": [
-          "catalog"
-        ],
+        "tags": ["catalog"],
         "operationId": "create_plan",
         "parameters": [
           {
@@ -701,9 +663,7 @@
     },
     "/api/v1/admin/applications/{application_id}/releases": {
       "get": {
-        "tags": [
-          "releases"
-        ],
+        "tags": ["releases"],
         "operationId": "list_releases",
         "parameters": [
           {
@@ -739,9 +699,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "releases"
-        ],
+        "tags": ["releases"],
         "operationId": "create_release",
         "parameters": [
           {
@@ -786,9 +744,7 @@
     },
     "/api/v1/admin/applications/{id}": {
       "get": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "get_application",
         "parameters": [
           {
@@ -819,9 +775,7 @@
         }
       },
       "put": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "update_application",
         "parameters": [
           {
@@ -862,9 +816,7 @@
         }
       },
       "delete": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "delete_application",
         "parameters": [
           {
@@ -893,9 +845,7 @@
     },
     "/api/v1/admin/applications/{id}/dashboard": {
       "get": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "get_application_dashboard",
         "parameters": [
           {
@@ -937,9 +887,7 @@
     },
     "/api/v1/admin/applications/{id}/instances": {
       "get": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "list_application_instances",
         "parameters": [
           {
@@ -975,9 +923,7 @@
     },
     "/api/v1/admin/audit": {
       "get": {
-        "tags": [
-          "audit"
-        ],
+        "tags": ["audit"],
         "operationId": "list_recent_audit",
         "parameters": [
           {
@@ -1018,9 +964,7 @@
     },
     "/api/v1/admin/audit/applications/{application_id}": {
       "get": {
-        "tags": [
-          "audit"
-        ],
+        "tags": ["audit"],
         "operationId": "list_application_audit",
         "parameters": [
           {
@@ -1071,9 +1015,7 @@
     },
     "/api/v1/admin/audit/customers/{customer_id}": {
       "get": {
-        "tags": [
-          "audit"
-        ],
+        "tags": ["audit"],
         "operationId": "list_org_audit",
         "parameters": [
           {
@@ -1124,9 +1066,7 @@
     },
     "/api/v1/admin/company/departments": {
       "get": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "list_company_departments",
         "responses": {
           "200": {
@@ -1150,9 +1090,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "create_company_department",
         "requestBody": {
           "content": {
@@ -1185,9 +1123,7 @@
     },
     "/api/v1/admin/company/departments/{id}": {
       "put": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "update_company_department",
         "parameters": [
           {
@@ -1230,9 +1166,7 @@
         ]
       },
       "delete": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "delete_company_department",
         "parameters": [
           {
@@ -1260,9 +1194,7 @@
     },
     "/api/v1/admin/company/departments/{id}/resources": {
       "get": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "get_company_department_resources",
         "parameters": [
           {
@@ -1295,9 +1227,7 @@
         ]
       },
       "put": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "update_company_department_resources",
         "parameters": [
           {
@@ -1342,9 +1272,7 @@
     },
     "/api/v1/admin/company/employees": {
       "get": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "list_company_employees",
         "responses": {
           "200": {
@@ -1368,9 +1296,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "create_company_employee",
         "requestBody": {
           "content": {
@@ -1403,9 +1329,7 @@
     },
     "/api/v1/admin/company/employees/{id}": {
       "get": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "get_company_employee",
         "parameters": [
           {
@@ -1438,9 +1362,7 @@
         ]
       },
       "put": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "update_company_employee",
         "parameters": [
           {
@@ -1483,9 +1405,7 @@
         ]
       },
       "delete": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "delete_company_employee",
         "parameters": [
           {
@@ -1513,9 +1433,7 @@
     },
     "/api/v1/admin/company/roles": {
       "get": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "list_company_roles",
         "responses": {
           "200": {
@@ -1539,9 +1457,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "create_company_role",
         "requestBody": {
           "content": {
@@ -1574,9 +1490,7 @@
     },
     "/api/v1/admin/company/roles/{id}": {
       "put": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "update_company_role",
         "parameters": [
           {
@@ -1619,9 +1533,7 @@
         ]
       },
       "delete": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "delete_company_role",
         "parameters": [
           {
@@ -1649,9 +1561,7 @@
     },
     "/api/v1/admin/customers": {
       "get": {
-        "tags": [
-          "customers"
-        ],
+        "tags": ["customers"],
         "operationId": "list_customers",
         "responses": {
           "200": {
@@ -1670,9 +1580,7 @@
         }
       },
       "post": {
-        "tags": [
-          "customers"
-        ],
+        "tags": ["customers"],
         "operationId": "create_customer",
         "requestBody": {
           "content": {
@@ -1703,9 +1611,7 @@
     },
     "/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/deployments": {
       "get": {
-        "tags": [
-          "deployments"
-        ],
+        "tags": ["deployments"],
         "operationId": "list_for_customer",
         "parameters": [
           {
@@ -1751,9 +1657,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "deployments"
-        ],
+        "tags": ["deployments"],
         "operationId": "create",
         "parameters": [
           {
@@ -1808,9 +1712,7 @@
     },
     "/api/v1/admin/customers/{customer_id}/applications/{application_customer_id}/orbis-api-keys": {
       "get": {
-        "tags": [
-          "deployments"
-        ],
+        "tags": ["deployments"],
         "operationId": "list_api_keys",
         "parameters": [
           {
@@ -1856,9 +1758,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "deployments"
-        ],
+        "tags": ["deployments"],
         "operationId": "issue_api_key",
         "parameters": [
           {
@@ -1903,9 +1803,7 @@
     },
     "/api/v1/admin/customers/{customer_id}/departments/{dept_id}": {
       "put": {
-        "tags": [
-          "employees"
-        ],
+        "tags": ["employees"],
         "operationId": "update_customer_department",
         "parameters": [
           {
@@ -1955,9 +1853,7 @@
     },
     "/api/v1/admin/customers/{customer_id}/employees/{emp_id}": {
       "get": {
-        "tags": [
-          "employees"
-        ],
+        "tags": ["employees"],
         "operationId": "get_employee",
         "parameters": [
           {
@@ -1998,9 +1894,7 @@
         }
       },
       "put": {
-        "tags": [
-          "employees"
-        ],
+        "tags": ["employees"],
         "operationId": "update_customer_employee",
         "parameters": [
           {
@@ -2050,9 +1944,7 @@
     },
     "/api/v1/admin/customers/{id}": {
       "get": {
-        "tags": [
-          "customers"
-        ],
+        "tags": ["customers"],
         "operationId": "get_customer",
         "parameters": [
           {
@@ -2083,9 +1975,7 @@
         }
       },
       "put": {
-        "tags": [
-          "customers"
-        ],
+        "tags": ["customers"],
         "operationId": "update_customer",
         "parameters": [
           {
@@ -2129,9 +2019,7 @@
         }
       },
       "delete": {
-        "tags": [
-          "customers"
-        ],
+        "tags": ["customers"],
         "operationId": "delete_customer",
         "parameters": [
           {
@@ -2164,9 +2052,7 @@
     },
     "/api/v1/admin/customers/{id}/applications": {
       "get": {
-        "tags": [
-          "customers"
-        ],
+        "tags": ["customers"],
         "operationId": "list_org_applications",
         "parameters": [
           {
@@ -2197,9 +2083,7 @@
         }
       },
       "post": {
-        "tags": [
-          "customers"
-        ],
+        "tags": ["customers"],
         "operationId": "attach_application_to_org",
         "parameters": [
           {
@@ -2239,9 +2123,7 @@
     },
     "/api/v1/admin/customers/{id}/departments": {
       "get": {
-        "tags": [
-          "employees"
-        ],
+        "tags": ["employees"],
         "operationId": "list_customer_departments",
         "parameters": [
           {
@@ -2272,9 +2154,7 @@
         }
       },
       "post": {
-        "tags": [
-          "employees"
-        ],
+        "tags": ["employees"],
         "operationId": "create_customer_department",
         "parameters": [
           {
@@ -2314,9 +2194,7 @@
     },
     "/api/v1/admin/customers/{id}/employees": {
       "get": {
-        "tags": [
-          "employees"
-        ],
+        "tags": ["employees"],
         "operationId": "list_customer_employees",
         "parameters": [
           {
@@ -2347,9 +2225,7 @@
         }
       },
       "post": {
-        "tags": [
-          "employees"
-        ],
+        "tags": ["employees"],
         "operationId": "create_customer_employee",
         "parameters": [
           {
@@ -2389,9 +2265,7 @@
     },
     "/api/v1/admin/customers/{id}/invitations": {
       "get": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "list_invitations",
         "parameters": [
           {
@@ -2422,9 +2296,7 @@
         }
       },
       "post": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "invite_member",
         "parameters": [
           {
@@ -2464,9 +2336,7 @@
     },
     "/api/v1/admin/customers/{id}/invitations/{invitation_id}/revoke": {
       "post": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "revoke_invitation",
         "parameters": [
           {
@@ -2505,9 +2375,7 @@
     },
     "/api/v1/admin/customers/{id}/keys": {
       "get": {
-        "tags": [
-          "keys"
-        ],
+        "tags": ["keys"],
         "operationId": "list_keys_by_customer",
         "parameters": [
           {
@@ -2540,9 +2408,7 @@
     },
     "/api/v1/admin/customers/{id}/licenses": {
       "get": {
-        "tags": [
-          "licenses"
-        ],
+        "tags": ["licenses"],
         "operationId": "list_licenses_by_customer",
         "parameters": [
           {
@@ -2575,9 +2441,7 @@
     },
     "/api/v1/admin/customers/{id}/members": {
       "get": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "list_members",
         "parameters": [
           {
@@ -2610,9 +2474,7 @@
     },
     "/api/v1/admin/customers/{id}/members/{membership_id}/roles": {
       "get": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "list_member_roles",
         "parameters": [
           {
@@ -2656,9 +2518,7 @@
         }
       },
       "post": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "assign_member_role",
         "parameters": [
           {
@@ -2704,9 +2564,7 @@
     },
     "/api/v1/admin/customers/{id}/members/{membership_id}/roles/{role_id}": {
       "delete": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "remove_member_role",
         "parameters": [
           {
@@ -2752,9 +2610,7 @@
     },
     "/api/v1/admin/customers/{id}/roles": {
       "get": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "list_customer_roles",
         "parameters": [
           {
@@ -2785,9 +2641,7 @@
         }
       },
       "post": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "create_customer_role",
         "parameters": [
           {
@@ -2827,9 +2681,7 @@
     },
     "/api/v1/admin/customers/{id}/roles/{role_id}": {
       "put": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "update_role",
         "parameters": [
           {
@@ -2877,9 +2729,7 @@
         }
       },
       "delete": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "delete_role",
         "parameters": [
           {
@@ -2915,9 +2765,7 @@
     },
     "/api/v1/admin/deployment-endpoints/{id}": {
       "put": {
-        "tags": [
-          "deployments"
-        ],
+        "tags": ["deployments"],
         "operationId": "update_endpoint",
         "parameters": [
           {
@@ -2962,9 +2810,7 @@
     },
     "/api/v1/admin/deployments": {
       "get": {
-        "tags": [
-          "deployments"
-        ],
+        "tags": ["deployments"],
         "operationId": "list_all_deployments",
         "responses": {
           "200": {
@@ -2990,9 +2836,7 @@
     },
     "/api/v1/admin/deployments/{id}": {
       "get": {
-        "tags": [
-          "deployments"
-        ],
+        "tags": ["deployments"],
         "operationId": "get",
         "parameters": [
           {
@@ -3025,9 +2869,7 @@
         ]
       },
       "put": {
-        "tags": [
-          "deployments"
-        ],
+        "tags": ["deployments"],
         "operationId": "update",
         "parameters": [
           {
@@ -3072,9 +2914,7 @@
     },
     "/api/v1/admin/deployments/{id}/endpoints": {
       "get": {
-        "tags": [
-          "deployments"
-        ],
+        "tags": ["deployments"],
         "operationId": "list_endpoints",
         "parameters": [
           {
@@ -3110,9 +2950,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "deployments"
-        ],
+        "tags": ["deployments"],
         "operationId": "create_endpoint",
         "parameters": [
           {
@@ -3157,9 +2995,7 @@
     },
     "/api/v1/admin/editions/{id}": {
       "get": {
-        "tags": [
-          "catalog"
-        ],
+        "tags": ["catalog"],
         "operationId": "get_edition",
         "parameters": [
           {
@@ -3190,9 +3026,7 @@
         }
       },
       "put": {
-        "tags": [
-          "catalog"
-        ],
+        "tags": ["catalog"],
         "operationId": "update_edition",
         "parameters": [
           {
@@ -3230,9 +3064,7 @@
         }
       },
       "delete": {
-        "tags": [
-          "catalog"
-        ],
+        "tags": ["catalog"],
         "operationId": "delete_edition",
         "parameters": [
           {
@@ -3261,9 +3093,7 @@
     },
     "/api/v1/admin/entitlements/{id}": {
       "get": {
-        "tags": [
-          "entitlements"
-        ],
+        "tags": ["entitlements"],
         "operationId": "get_entitlement",
         "parameters": [
           {
@@ -3294,9 +3124,7 @@
         }
       },
       "put": {
-        "tags": [
-          "entitlements"
-        ],
+        "tags": ["entitlements"],
         "operationId": "update_entitlement",
         "parameters": [
           {
@@ -3334,9 +3162,7 @@
         }
       },
       "delete": {
-        "tags": [
-          "entitlements"
-        ],
+        "tags": ["entitlements"],
         "operationId": "delete_entitlement",
         "parameters": [
           {
@@ -3365,9 +3191,7 @@
     },
     "/api/v1/admin/keys/{id}": {
       "get": {
-        "tags": [
-          "keys"
-        ],
+        "tags": ["keys"],
         "operationId": "get_key",
         "parameters": [
           {
@@ -3398,9 +3222,7 @@
         }
       },
       "put": {
-        "tags": [
-          "keys"
-        ],
+        "tags": ["keys"],
         "operationId": "update_key",
         "parameters": [
           {
@@ -3443,9 +3265,7 @@
     },
     "/api/v1/admin/keys/{id}/revoke": {
       "post": {
-        "tags": [
-          "keys"
-        ],
+        "tags": ["keys"],
         "operationId": "revoke_key",
         "parameters": [
           {
@@ -3485,9 +3305,7 @@
     },
     "/api/v1/admin/licenses": {
       "post": {
-        "tags": [
-          "licenses"
-        ],
+        "tags": ["licenses"],
         "operationId": "create_license",
         "requestBody": {
           "content": {
@@ -3515,9 +3333,7 @@
     },
     "/api/v1/admin/licenses/{id}": {
       "get": {
-        "tags": [
-          "licenses"
-        ],
+        "tags": ["licenses"],
         "operationId": "get_license_details",
         "parameters": [
           {
@@ -3548,9 +3364,7 @@
         }
       },
       "put": {
-        "tags": [
-          "licenses"
-        ],
+        "tags": ["licenses"],
         "operationId": "update_license",
         "parameters": [
           {
@@ -3593,9 +3407,7 @@
     },
     "/api/v1/admin/licenses/{id}/activations": {
       "get": {
-        "tags": [
-          "activations"
-        ],
+        "tags": ["activations"],
         "operationId": "list_activations_by_license",
         "parameters": [
           {
@@ -3628,9 +3440,7 @@
     },
     "/api/v1/admin/licenses/{id}/reactivate": {
       "post": {
-        "tags": [
-          "licenses"
-        ],
+        "tags": ["licenses"],
         "operationId": "reactivate_license",
         "parameters": [
           {
@@ -3660,9 +3470,7 @@
     },
     "/api/v1/admin/licenses/{id}/renew": {
       "post": {
-        "tags": [
-          "licenses"
-        ],
+        "tags": ["licenses"],
         "operationId": "renew_license",
         "parameters": [
           {
@@ -3702,9 +3510,7 @@
     },
     "/api/v1/admin/licenses/{id}/revoke": {
       "post": {
-        "tags": [
-          "licenses"
-        ],
+        "tags": ["licenses"],
         "operationId": "revoke_license",
         "parameters": [
           {
@@ -3744,9 +3550,7 @@
     },
     "/api/v1/admin/licenses/{id}/suspend": {
       "post": {
-        "tags": [
-          "licenses"
-        ],
+        "tags": ["licenses"],
         "operationId": "suspend_license",
         "parameters": [
           {
@@ -3776,9 +3580,7 @@
     },
     "/api/v1/admin/limits/{id}": {
       "get": {
-        "tags": [
-          "entitlements"
-        ],
+        "tags": ["entitlements"],
         "operationId": "get_limit",
         "parameters": [
           {
@@ -3809,9 +3611,7 @@
         }
       },
       "put": {
-        "tags": [
-          "entitlements"
-        ],
+        "tags": ["entitlements"],
         "operationId": "update_limit",
         "parameters": [
           {
@@ -3849,9 +3649,7 @@
         }
       },
       "delete": {
-        "tags": [
-          "entitlements"
-        ],
+        "tags": ["entitlements"],
         "operationId": "delete_limit",
         "parameters": [
           {
@@ -3880,9 +3678,7 @@
     },
     "/api/v1/admin/orbis-api-keys/{id}/revoke": {
       "post": {
-        "tags": [
-          "deployments"
-        ],
+        "tags": ["deployments"],
         "operationId": "revoke_api_key",
         "parameters": [
           {
@@ -3910,9 +3706,7 @@
     },
     "/api/v1/admin/organization/overview": {
       "get": {
-        "tags": [
-          "company"
-        ],
+        "tags": ["company"],
         "operationId": "get_organization_overview",
         "responses": {
           "200": {
@@ -3935,9 +3729,7 @@
     },
     "/api/v1/admin/permissions": {
       "get": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "list_permissions",
         "responses": {
           "200": {
@@ -3958,9 +3750,7 @@
     },
     "/api/v1/admin/plans/{id}": {
       "get": {
-        "tags": [
-          "catalog"
-        ],
+        "tags": ["catalog"],
         "operationId": "get_plan",
         "parameters": [
           {
@@ -3991,9 +3781,7 @@
         }
       },
       "put": {
-        "tags": [
-          "catalog"
-        ],
+        "tags": ["catalog"],
         "operationId": "update_plan",
         "parameters": [
           {
@@ -4031,9 +3819,7 @@
         }
       },
       "delete": {
-        "tags": [
-          "catalog"
-        ],
+        "tags": ["catalog"],
         "operationId": "delete_plan",
         "parameters": [
           {
@@ -4062,9 +3848,7 @@
     },
     "/api/v1/admin/releases/{id}": {
       "get": {
-        "tags": [
-          "releases"
-        ],
+        "tags": ["releases"],
         "operationId": "get_release",
         "parameters": [
           {
@@ -4102,9 +3886,7 @@
     },
     "/api/v1/admin/releases/{id}/artifacts": {
       "get": {
-        "tags": [
-          "releases"
-        ],
+        "tags": ["releases"],
         "operationId": "list_artifacts",
         "parameters": [
           {
@@ -4140,9 +3922,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "releases"
-        ],
+        "tags": ["releases"],
         "operationId": "add_artifact",
         "parameters": [
           {
@@ -4187,9 +3967,7 @@
     },
     "/api/v1/admin/releases/{id}/artifacts/{platform}/{architecture}": {
       "put": {
-        "tags": [
-          "releases"
-        ],
+        "tags": ["releases"],
         "operationId": "upload_artifact",
         "parameters": [
           {
@@ -4235,10 +4013,7 @@
             "description": "Optional expected SHA-256",
             "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": ["string", "null"]
             }
           },
           {
@@ -4292,9 +4067,7 @@
     },
     "/api/v1/admin/releases/{id}/publish": {
       "post": {
-        "tags": [
-          "releases"
-        ],
+        "tags": ["releases"],
         "operationId": "publish_release",
         "parameters": [
           {
@@ -4329,9 +4102,7 @@
     },
     "/api/v1/admin/releases/{id}/withdraw": {
       "post": {
-        "tags": [
-          "releases"
-        ],
+        "tags": ["releases"],
         "operationId": "withdraw_release",
         "parameters": [
           {
@@ -4366,9 +4137,7 @@
     },
     "/api/v1/admin/trials": {
       "get": {
-        "tags": [
-          "trials"
-        ],
+        "tags": ["trials"],
         "operationId": "list_trial_devices",
         "parameters": [
           {
@@ -4397,9 +4166,7 @@
     },
     "/api/v1/admin/trials/{id}/customer": {
       "put": {
-        "tags": [
-          "trials"
-        ],
+        "tags": ["trials"],
         "operationId": "update_trial_device_customer",
         "parameters": [
           {
@@ -4439,9 +4206,7 @@
     },
     "/api/v1/admin/trials/{id}/revoke": {
       "post": {
-        "tags": [
-          "trials"
-        ],
+        "tags": ["trials"],
         "operationId": "revoke_trial_device",
         "parameters": [
           {
@@ -4471,9 +4236,7 @@
     },
     "/api/v1/admin/trials/{id}/status": {
       "put": {
-        "tags": [
-          "trials"
-        ],
+        "tags": ["trials"],
         "operationId": "update_trial_device_status",
         "parameters": [
           {
@@ -4513,9 +4276,7 @@
     },
     "/api/v1/admin/users": {
       "get": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "list_users",
         "parameters": [
           {
@@ -4554,9 +4315,7 @@
         }
       },
       "post": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "create_user",
         "requestBody": {
           "content": {
@@ -4587,9 +4346,7 @@
     },
     "/api/v1/admin/users/{id}": {
       "get": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "get_user",
         "parameters": [
           {
@@ -4620,9 +4377,7 @@
         }
       },
       "put": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "update_user",
         "parameters": [
           {
@@ -4660,9 +4415,7 @@
         }
       },
       "delete": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "delete_user",
         "parameters": [
           {
@@ -4688,9 +4441,7 @@
     },
     "/api/v1/orbis/connection": {
       "get": {
-        "tags": [
-          "Orbis customer management"
-        ],
+        "tags": ["Orbis customer management"],
         "operationId": "connection",
         "responses": {
           "200": {
@@ -4713,9 +4464,7 @@
     },
     "/api/v1/orbis/deployment-endpoints/{id}": {
       "put": {
-        "tags": [
-          "Orbis customer management"
-        ],
+        "tags": ["Orbis customer management"],
         "operationId": "orbis_update_deployment_endpoint",
         "parameters": [
           {
@@ -4760,9 +4509,7 @@
     },
     "/api/v1/orbis/deployments": {
       "get": {
-        "tags": [
-          "Orbis customer management"
-        ],
+        "tags": ["Orbis customer management"],
         "operationId": "list_deployments",
         "responses": {
           "200": {
@@ -4786,9 +4533,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "Orbis customer management"
-        ],
+        "tags": ["Orbis customer management"],
         "operationId": "create_deployment",
         "requestBody": {
           "content": {
@@ -4821,9 +4566,7 @@
     },
     "/api/v1/orbis/deployments/{id}": {
       "put": {
-        "tags": [
-          "Orbis customer management"
-        ],
+        "tags": ["Orbis customer management"],
         "operationId": "update_deployment",
         "parameters": [
           {
@@ -4868,9 +4611,7 @@
     },
     "/api/v1/orbis/deployments/{id}/endpoints": {
       "get": {
-        "tags": [
-          "Orbis customer management"
-        ],
+        "tags": ["Orbis customer management"],
         "operationId": "orbis_list_deployment_endpoints",
         "parameters": [
           {
@@ -4906,9 +4647,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "Orbis customer management"
-        ],
+        "tags": ["Orbis customer management"],
         "operationId": "orbis_create_deployment_endpoint",
         "parameters": [
           {
@@ -4953,9 +4692,7 @@
     },
     "/api/v1/public/auth/invitations/accept": {
       "post": {
-        "tags": [
-          "rbac"
-        ],
+        "tags": ["rbac"],
         "operationId": "accept_invitation",
         "requestBody": {
           "content": {
@@ -4989,9 +4726,7 @@
     },
     "/api/v1/public/auth/login": {
       "post": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "login_user",
         "requestBody": {
           "content": {
@@ -5022,9 +4757,7 @@
     },
     "/api/v1/public/auth/logout": {
       "post": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "logout_user",
         "responses": {
           "204": {
@@ -5035,9 +4768,7 @@
     },
     "/api/v1/public/auth/me": {
       "get": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "get_current_user",
         "responses": {
           "200": {
@@ -5056,9 +4787,7 @@
         }
       },
       "put": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "update_current_user",
         "requestBody": {
           "content": {
@@ -5089,9 +4818,7 @@
     },
     "/api/v1/public/auth/mfa/challenge": {
       "post": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "verify_mfa_challenge",
         "requestBody": {
           "content": {
@@ -5122,9 +4849,7 @@
     },
     "/api/v1/public/auth/mfa/disable": {
       "post": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "disable_mfa",
         "requestBody": {
           "content": {
@@ -5152,9 +4877,7 @@
     },
     "/api/v1/public/auth/mfa/setup": {
       "post": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "setup_mfa",
         "responses": {
           "200": {
@@ -5172,9 +4895,7 @@
     },
     "/api/v1/public/auth/mfa/verify": {
       "post": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "verify_mfa_setup",
         "requestBody": {
           "content": {
@@ -5202,9 +4923,7 @@
     },
     "/api/v1/public/auth/oauth/google": {
       "get": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "google_oauth_url",
         "parameters": [
           {
@@ -5232,9 +4951,7 @@
     },
     "/api/v1/public/auth/oauth/google/callback": {
       "post": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "google_oauth_callback",
         "requestBody": {
           "content": {
@@ -5265,9 +4982,7 @@
     },
     "/api/v1/public/auth/sessions": {
       "get": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "list_my_sessions",
         "responses": {
           "200": {
@@ -5288,9 +5003,7 @@
     },
     "/api/v1/public/auth/sessions/{id}": {
       "delete": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "revoke_my_session",
         "parameters": [
           {
@@ -5313,9 +5026,7 @@
     },
     "/api/v1/public/keys/active": {
       "get": {
-        "tags": [
-          "public"
-        ],
+        "tags": ["public"],
         "operationId": "get_active_public_key",
         "responses": {
           "200": {
@@ -5333,9 +5044,7 @@
     },
     "/api/v1/public/keys/claim": {
       "post": {
-        "tags": [
-          "public"
-        ],
+        "tags": ["public"],
         "operationId": "claim_key",
         "requestBody": {
           "content": {
@@ -5369,9 +5078,7 @@
     },
     "/api/v1/public/licenses/activate": {
       "post": {
-        "tags": [
-          "public"
-        ],
+        "tags": ["public"],
         "operationId": "public_activate",
         "requestBody": {
           "content": {
@@ -5411,9 +5118,7 @@
     },
     "/api/v1/public/licenses/deactivate": {
       "post": {
-        "tags": [
-          "public"
-        ],
+        "tags": ["public"],
         "operationId": "public_deactivate",
         "requestBody": {
           "content": {
@@ -5441,9 +5146,7 @@
     },
     "/api/v1/public/licenses/refresh": {
       "post": {
-        "tags": [
-          "public"
-        ],
+        "tags": ["public"],
         "operationId": "public_refresh",
         "requestBody": {
           "content": {
@@ -5471,9 +5174,7 @@
     },
     "/api/v1/public/orbis-institutions": {
       "get": {
-        "tags": [
-          "Orbis Mobile"
-        ],
+        "tags": ["Orbis Mobile"],
         "operationId": "search_orbis_institutions",
         "parameters": [
           {
@@ -5505,9 +5206,7 @@
     },
     "/api/v1/public/trials/challenge": {
       "post": {
-        "tags": [
-          "public"
-        ],
+        "tags": ["public"],
         "operationId": "create_trial_challenge",
         "responses": {
           "200": {
@@ -5525,9 +5224,7 @@
     },
     "/api/v1/public/trials/refresh": {
       "post": {
-        "tags": [
-          "public"
-        ],
+        "tags": ["public"],
         "operationId": "refresh_trial",
         "requestBody": {
           "content": {
@@ -5558,9 +5255,7 @@
     },
     "/api/v1/public/trials/register": {
       "post": {
-        "tags": [
-          "public"
-        ],
+        "tags": ["public"],
         "operationId": "register_trial",
         "requestBody": {
           "content": {
@@ -5594,9 +5289,7 @@
     },
     "/api/v1/public/updates/artifacts/{id}/download": {
       "get": {
-        "tags": [
-          "public"
-        ],
+        "tags": ["public"],
         "operationId": "public_download_update_artifact",
         "parameters": [
           {
@@ -5625,9 +5318,7 @@
     },
     "/api/v1/public/updates/check": {
       "get": {
-        "tags": [
-          "public"
-        ],
+        "tags": ["public"],
         "operationId": "public_check_updates",
         "parameters": [
           {
@@ -5643,10 +5334,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": ["string", "null"]
             }
           },
           {
@@ -5690,9 +5378,7 @@
     },
     "/api/v1/public/updates/tauri": {
       "get": {
-        "tags": [
-          "public"
-        ],
+        "tags": ["public"],
         "operationId": "public_check_tauri_updates",
         "parameters": [
           {
@@ -5708,10 +5394,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": ["string", "null"]
             }
           },
           {
@@ -5761,31 +5444,19 @@
     "schemas": {
       "AcceptInvitationRequest": {
         "type": "object",
-        "required": [
-          "token",
-          "email"
-        ],
+        "required": ["token", "email"],
         "properties": {
           "email": {
             "type": "string"
           },
           "first_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "last_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "password": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "token": {
             "type": "string"
@@ -5802,10 +5473,7 @@
         ],
         "properties": {
           "app_version": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "application_key": {
             "type": "string",
@@ -5820,10 +5488,7 @@
             "description": "Unique application installation ID generated on the client machine"
           },
           "machine_label": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "platform": {
             "type": "string"
@@ -5851,10 +5516,7 @@
             "format": "date-time"
           },
           "app_version": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "application_id": {
             "type": "string",
@@ -5869,10 +5531,7 @@
             "format": "uuid"
           },
           "deactivated_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "id": {
@@ -5884,10 +5543,7 @@
             "description": "Unique identifier per installation, generated by the application application.\nThis is NOT a MAC address or CPU ID — it is an application-level identity."
           },
           "last_seen_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "license_id": {
@@ -5895,20 +5551,14 @@
             "format": "uuid"
           },
           "machine_label": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Human-readable label for the machine/installation."
           },
           "platform": {
             "type": "string"
           },
           "revoked_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "status": {
@@ -5922,10 +5572,7 @@
       },
       "ActivationResponse": {
         "type": "object",
-        "required": [
-          "activation",
-          "signed_entitlement"
-        ],
+        "required": ["activation", "signed_entitlement"],
         "properties": {
           "activation": {
             "$ref": "#/components/schemas/Activation"
@@ -5937,11 +5584,7 @@
       },
       "ActivationStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "deactivated",
-          "revoked"
-        ]
+        "enum": ["active", "deactivated", "revoked"]
       },
       "Application": {
         "type": "object",
@@ -5965,10 +5608,7 @@
             "format": "date-time"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "id": {
             "type": "string",
@@ -6018,10 +5658,7 @@
             "format": "uuid"
           },
           "environment": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Deployment context: applicationion, staging, development, etc."
           },
           "id": {
@@ -6039,18 +5676,11 @@
       },
       "ApplicationCustomerStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "suspended",
-          "terminated"
-        ]
+        "enum": ["active", "suspended", "terminated"]
       },
       "ApplicationDashboard": {
         "type": "object",
-        "required": [
-          "application",
-          "metrics"
-        ],
+        "required": ["application", "metrics"],
         "properties": {
           "application": {
             "$ref": "#/components/schemas/Application"
@@ -6126,10 +5756,7 @@
             "format": "date-time"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "display_order": {
             "type": "integer",
@@ -6157,12 +5784,7 @@
       },
       "ApplicationInstanceSummary": {
         "type": "object",
-        "required": [
-          "id",
-          "customer_id",
-          "customer_name",
-          "status"
-        ],
+        "required": ["id", "customer_id", "customer_name", "status"],
         "properties": {
           "customer_id": {
             "type": "string",
@@ -6172,10 +5794,7 @@
             "type": "string"
           },
           "environment": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "id": {
             "type": "string",
@@ -6201,10 +5820,7 @@
         ],
         "properties": {
           "activated_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "application_id": {
@@ -6216,17 +5832,11 @@
             "format": "date-time"
           },
           "edition_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "expires_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "generated_at": {
@@ -6238,17 +5848,11 @@
             "format": "uuid"
           },
           "issued_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "issued_to_customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "key_hash": {
@@ -6263,38 +5867,23 @@
             "$ref": "#/components/schemas/ApplicationKeyType"
           },
           "license_validity_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64",
             "description": "License term in days after redemption; None means perpetual."
           },
           "plan_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "revocation_reason": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "revoked_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "revoked_by": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "$ref": "#/components/schemas/ApplicationKeyStatus"
@@ -6314,10 +5903,7 @@
       },
       "ApplicationKeyType": {
         "type": "string",
-        "enum": [
-          "customer_bound",
-          "redeemable"
-        ]
+        "enum": ["customer_bound", "redeemable"]
       },
       "ApplicationKeyView": {
         "type": "object",
@@ -6332,10 +5918,7 @@
         ],
         "properties": {
           "activated_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "application_id": {
@@ -6347,29 +5930,17 @@
             "format": "date-time"
           },
           "customer_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "edition_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "edition_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "expires_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "generated_at": {
@@ -6381,17 +5952,11 @@
             "format": "uuid"
           },
           "issued_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "issued_to_customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "key_prefix": {
@@ -6401,43 +5966,25 @@
             "$ref": "#/components/schemas/ApplicationKeyType"
           },
           "license_validity_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           },
           "plan_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "plan_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "revocation_reason": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "revoked_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "revoked_by": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "$ref": "#/components/schemas/ApplicationKeyStatus"
@@ -6525,10 +6072,7 @@
             "format": "date-time"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "display_order": {
             "type": "integer",
@@ -6572,11 +6116,7 @@
       },
       "ApplicationStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "disabled",
-          "archived"
-        ]
+        "enum": ["active", "disabled", "archived"]
       },
       "ApplicationType": {
         "type": "string",
@@ -6591,17 +6131,11 @@
       },
       "ArtifactStatus": {
         "type": "string",
-        "enum": [
-          "pending",
-          "available",
-          "withdrawn"
-        ]
+        "enum": ["pending", "available", "withdrawn"]
       },
       "AssignMemberRoleRequest": {
         "type": "object",
-        "required": [
-          "role_id"
-        ],
+        "required": ["role_id"],
         "properties": {
           "role_id": {
             "type": "string",
@@ -6611,19 +6145,14 @@
       },
       "AttachApplicationRequest": {
         "type": "object",
-        "required": [
-          "application_id"
-        ],
+        "required": ["application_id"],
         "properties": {
           "application_id": {
             "type": "string",
             "format": "uuid"
           },
           "environment": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
@@ -6643,36 +6172,21 @@
             "type": "string"
           },
           "actor_id": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "actor_type": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "application_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "details": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Structured details as JSON. Used sparingly for event-specific context."
           },
           "event_type": {
@@ -6683,10 +6197,7 @@
             "format": "uuid"
           },
           "ip_address": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "resource_id": {
             "type": "string"
@@ -6704,35 +6215,22 @@
         "type": "object",
         "properties": {
           "limit": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           },
           "offset": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           }
         }
       },
       "CatalogItemStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "deprecated",
-          "disabled"
-        ]
+        "enum": ["active", "deprecated", "disabled"]
       },
       "ChannelStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "disabled"
-        ]
+        "enum": ["active", "disabled"]
       },
       "CheckUpdateRequest": {
         "type": "object",
@@ -6750,10 +6248,7 @@
             "type": "string"
           },
           "channel": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "current_version": {
             "type": "string"
@@ -6793,10 +6288,7 @@
       },
       "ClaimApplicationKeyResponse": {
         "type": "object",
-        "required": [
-          "customer_id",
-          "license_id"
-        ],
+        "required": ["customer_id", "license_id"],
         "properties": {
           "customer_id": {
             "type": "string",
@@ -6807,31 +6299,20 @@
             "format": "uuid"
           },
           "valid_until": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           }
         }
       },
       "CreateApplicationRequest": {
         "type": "object",
-        "required": [
-          "stable_key",
-          "name",
-          "slug",
-          "application_type"
-        ],
+        "required": ["stable_key", "name", "slug", "application_type"],
         "properties": {
           "application_type": {
             "$ref": "#/components/schemas/ApplicationType"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
             "type": "string"
@@ -6872,10 +6353,7 @@
             "type": "string"
           },
           "signature": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "storage_path": {
             "type": "string"
@@ -6884,22 +6362,13 @@
       },
       "CreateChannelRequest": {
         "type": "object",
-        "required": [
-          "stable_key",
-          "name"
-        ],
+        "required": ["stable_key", "name"],
         "properties": {
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "display_order": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           },
           "name": {
@@ -6912,30 +6381,20 @@
       },
       "CreateCompanyRoleRequest": {
         "type": "object",
-        "required": [
-          "department_id",
-          "name",
-          "slug"
-        ],
+        "required": ["department_id", "name", "slug"],
         "properties": {
           "department_id": {
             "type": "string",
             "format": "uuid"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
             "type": "string"
           },
           "permission_ids": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": ["array", "null"],
             "items": {
               "type": "string",
               "format": "uuid"
@@ -6948,10 +6407,7 @@
       },
       "CreateCustomerRequest": {
         "type": "object",
-        "required": [
-          "name",
-          "slug"
-        ],
+        "required": ["name", "slug"],
         "properties": {
           "name": {
             "type": "string"
@@ -6973,38 +6429,26 @@
       },
       "CreateDepartmentRequest": {
         "type": "object",
-        "required": [
-          "name",
-          "code"
-        ],
+        "required": ["name", "code"],
         "properties": {
           "code": {
             "type": "string"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
             "type": "string"
           },
           "parent_department_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           }
         }
       },
       "CreateDeploymentEndpointRequest": {
         "type": "object",
-        "required": [
-          "url",
-          "network_scope"
-        ],
+        "required": ["url", "network_scope"],
         "properties": {
           "network_scope": {
             "$ref": "#/components/schemas/EndpointNetworkScope"
@@ -7016,10 +6460,7 @@
       },
       "CreateDeploymentRequest": {
         "type": "object",
-        "required": [
-          "name",
-          "environment"
-        ],
+        "required": ["name", "environment"],
         "properties": {
           "environment": {
             "type": "string"
@@ -7031,22 +6472,13 @@
       },
       "CreateEditionRequest": {
         "type": "object",
-        "required": [
-          "stable_key",
-          "name"
-        ],
+        "required": ["stable_key", "name"],
         "properties": {
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "display_order": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           },
           "name": {
@@ -7067,10 +6499,7 @@
         ],
         "properties": {
           "department_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "employee_number": {
@@ -7080,10 +6509,7 @@
             "$ref": "#/components/schemas/EmploymentType"
           },
           "first_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "hire_date": {
             "type": "string"
@@ -7092,52 +6518,30 @@
             "type": "string"
           },
           "last_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "manager_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "user_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "work_email": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "work_phone": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "CreateEntitlementRequest": {
         "type": "object",
-        "required": [
-          "stable_key",
-          "name",
-          "entitlement_type"
-        ],
+        "required": ["stable_key", "name", "entitlement_type"],
         "properties": {
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "entitlement_type": {
             "$ref": "#/components/schemas/EntitlementType"
@@ -7152,11 +6556,7 @@
       },
       "CreateLicenseRequest": {
         "type": "object",
-        "required": [
-          "application_id",
-          "customer_id",
-          "application_key_id"
-        ],
+        "required": ["application_id", "customer_id", "application_key_id"],
         "properties": {
           "application_id": {
             "type": "string",
@@ -7171,97 +6571,58 @@
             "format": "uuid"
           },
           "edition_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "entitlements": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": ["array", "null"],
             "items": {
               "$ref": "#/components/schemas/GrantEntitlementInput"
             }
           },
           "limits": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": ["array", "null"],
             "items": {
               "$ref": "#/components/schemas/GrantLimitInput"
             }
           },
           "max_version": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "min_version": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "offline_allowed": {
-            "type": [
-              "boolean",
-              "null"
-            ]
+            "type": ["boolean", "null"]
           },
           "offline_grace_period_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           },
           "plan_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "valid_from": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "valid_until": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "verification_interval_hours": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           }
         }
       },
       "CreateLimitRequest": {
         "type": "object",
-        "required": [
-          "stable_key",
-          "name"
-        ],
+        "required": ["stable_key", "name"],
         "properties": {
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
             "type": "string"
@@ -7270,32 +6631,19 @@
             "type": "string"
           },
           "unit": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "CreatePlanRequest": {
         "type": "object",
-        "required": [
-          "edition_id",
-          "stable_key",
-          "name"
-        ],
+        "required": ["edition_id", "stable_key", "name"],
         "properties": {
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "display_order": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           },
           "edition_id": {
@@ -7324,26 +6672,17 @@
       },
       "CreateReleaseRequest": {
         "type": "object",
-        "required": [
-          "channel_id",
-          "version"
-        ],
+        "required": ["channel_id", "version"],
         "properties": {
           "channel_id": {
             "type": "string",
             "format": "uuid"
           },
           "min_upgrade_version": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "release_notes": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "version": {
             "type": "string"
@@ -7352,39 +6691,24 @@
       },
       "CreateRoleRequest": {
         "type": "object",
-        "required": [
-          "name",
-          "slug"
-        ],
+        "required": ["name", "slug"],
         "properties": {
           "application_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "department_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
             "type": "string"
           },
           "permission_ids": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": ["array", "null"],
             "items": {
               "type": "string",
               "format": "uuid"
@@ -7397,11 +6721,7 @@
       },
       "CreateUserRequest": {
         "type": "object",
-        "required": [
-          "email",
-          "first_name",
-          "last_name"
-        ],
+        "required": ["email", "first_name", "last_name"],
         "properties": {
           "email": {
             "type": "string"
@@ -7413,28 +6733,16 @@
             "type": "string"
           },
           "locale": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "password": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "phone_number": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "timezone": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
@@ -7497,10 +6805,7 @@
         ],
         "properties": {
           "accepted_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "created_at": {
@@ -7556,10 +6861,7 @@
             "format": "uuid"
           },
           "employee_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "id": {
@@ -7567,10 +6869,7 @@
             "format": "uuid"
           },
           "invited_by": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "joined_at": {
@@ -7592,85 +6891,49 @@
       },
       "CustomerProfile": {
         "type": "object",
-        "required": [
-          "institution_type"
-        ],
+        "required": ["institution_type"],
         "properties": {
           "city": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "country_code": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "country_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "customer_size": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "educational_track": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "institution_type": {
             "type": "string"
           },
           "latitude": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "format": "double"
           },
           "longitude": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "format": "double"
           },
           "name_ar": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "region_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "CustomerStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "suspended",
-          "terminated"
-        ]
+        "enum": ["active", "suspended", "terminated"]
       },
       "DeactivateRequest": {
         "type": "object",
-        "required": [
-          "license_id",
-          "installation_id"
-        ],
+        "required": ["license_id", "installation_id"],
         "properties": {
           "installation_id": {
             "type": "string"
@@ -7683,11 +6946,7 @@
       },
       "DefinitionStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "deprecated",
-          "disabled"
-        ]
+        "enum": ["active", "deprecated", "disabled"]
       },
       "Department": {
         "type": "object",
@@ -7708,17 +6967,11 @@
             "format": "date-time"
           },
           "customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "id": {
             "type": "string",
@@ -7728,10 +6981,7 @@
             "type": "string"
           },
           "parent_department_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "status": {
@@ -7745,11 +6995,7 @@
       },
       "DepartmentResources": {
         "type": "object",
-        "required": [
-          "department_id",
-          "application_ids",
-          "customer_ids"
-        ],
+        "required": ["department_id", "application_ids", "customer_ids"],
         "properties": {
           "application_ids": {
             "type": "array",
@@ -7773,10 +7019,7 @@
       },
       "DepartmentStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "disabled"
-        ]
+        "enum": ["active", "disabled"]
       },
       "DeploymentEndpoint": {
         "type": "object",
@@ -7819,19 +7062,11 @@
       },
       "DeploymentStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "suspended",
-          "revoked"
-        ]
+        "enum": ["active", "suspended", "revoked"]
       },
       "DeploymentVerificationStatus": {
         "type": "string",
-        "enum": [
-          "pending",
-          "verified",
-          "failed"
-        ]
+        "enum": ["pending", "verified", "failed"]
       },
       "Employee": {
         "type": "object",
@@ -7854,17 +7089,11 @@
             "format": "date-time"
           },
           "customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "department_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "employee_number": {
@@ -7894,17 +7123,11 @@
             "type": "string"
           },
           "manager_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "termination_date": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date"
           },
           "updated_at": {
@@ -7912,56 +7135,32 @@
             "format": "date-time"
           },
           "user_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "work_email": {
             "type": "string"
           },
           "work_phone": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "EmploymentStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "on_leave",
-          "probation",
-          "terminated"
-        ]
+        "enum": ["active", "on_leave", "probation", "terminated"]
       },
       "EmploymentType": {
         "type": "string",
-        "enum": [
-          "full_time",
-          "part_time",
-          "contractor",
-          "intern"
-        ]
+        "enum": ["full_time", "part_time", "contractor", "intern"]
       },
       "EndpointNetworkScope": {
         "type": "string",
-        "enum": [
-          "public",
-          "local_network"
-        ]
+        "enum": ["public", "local_network"]
       },
       "EndpointStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "pending",
-          "disabled",
-          "revoked"
-        ]
+        "enum": ["active", "pending", "disabled", "revoked"]
       },
       "EntitlementDefinition": {
         "type": "object",
@@ -7986,10 +7185,7 @@
             "format": "date-time"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "entitlement_type": {
             "$ref": "#/components/schemas/EntitlementType"
@@ -8016,10 +7212,7 @@
       },
       "EntitlementGrant": {
         "type": "object",
-        "required": [
-          "key",
-          "granted"
-        ],
+        "required": ["key", "granted"],
         "properties": {
           "granted": {
             "type": "boolean"
@@ -8028,10 +7221,7 @@
             "type": "string"
           },
           "value": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
@@ -8065,10 +7255,7 @@
             "type": "string"
           },
           "edition_key": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "entitlements": {
             "type": "array",
@@ -8096,123 +7283,76 @@
             "type": "boolean"
           },
           "offline_grace_period_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           },
           "plan_key": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "plan_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "valid_from": {
             "type": "string",
             "format": "date-time"
           },
           "valid_until": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "verification_interval_hours": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           }
         }
       },
       "EntitlementType": {
         "type": "string",
-        "enum": [
-          "boolean",
-          "tier"
-        ]
+        "enum": ["boolean", "tier"]
       },
       "GenerateKeyRequest": {
         "type": "object",
         "properties": {
           "edition_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "issued_to_customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "license_validity_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           },
           "plan_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "validity_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           }
         }
       },
       "GenerateKeysBatchRequest": {
         "type": "object",
-        "required": [
-          "quantity"
-        ],
+        "required": ["quantity"],
         "properties": {
           "edition_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "issued_to_customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "license_validity_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           },
           "plan_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "quantity": {
@@ -8221,20 +7361,14 @@
             "minimum": 0
           },
           "validity_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           }
         }
       },
       "GeneratedKeyResponse": {
         "type": "object",
-        "required": [
-          "application_key",
-          "raw_key"
-        ],
+        "required": ["application_key", "raw_key"],
         "properties": {
           "application_key": {
             "$ref": "#/components/schemas/ApplicationKeyView"
@@ -8278,42 +7412,25 @@
       },
       "GoogleOAuthCallbackRequest": {
         "type": "object",
-        "required": [
-          "code"
-        ],
+        "required": ["code"],
         "properties": {
           "code": {
             "type": "string"
           },
           "device_info": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "ip_address": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "redirect_uri": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "state": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "user_agent": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
@@ -8321,24 +7438,16 @@
         "type": "object",
         "properties": {
           "redirect_uri": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "GoogleOAuthUrlResponse": {
         "type": "object",
-        "required": [
-          "configured"
-        ],
+        "required": ["configured"],
         "properties": {
           "authorize_url": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "configured": {
             "type": "boolean"
@@ -8347,10 +7456,7 @@
       },
       "GrantEntitlementInput": {
         "type": "object",
-        "required": [
-          "entitlement_definition_id",
-          "granted"
-        ],
+        "required": ["entitlement_definition_id", "granted"],
         "properties": {
           "entitlement_definition_id": {
             "type": "string",
@@ -8360,28 +7466,20 @@
             "type": "boolean"
           },
           "value": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "GrantLimitInput": {
         "type": "object",
-        "required": [
-          "limit_definition_id"
-        ],
+        "required": ["limit_definition_id"],
         "properties": {
           "limit_definition_id": {
             "type": "string",
             "format": "uuid"
           },
           "max_value": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           }
         }
@@ -8390,29 +7488,17 @@
         "type": "object",
         "properties": {
           "search": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "InvitationStatus": {
         "type": "string",
-        "enum": [
-          "pending",
-          "accepted",
-          "expired",
-          "revoked"
-        ]
+        "enum": ["pending", "accepted", "expired", "revoked"]
       },
       "InviteMemberRequest": {
         "type": "object",
-        "required": [
-          "email",
-          "role_id",
-          "invited_by"
-        ],
+        "required": ["email", "role_id", "invited_by"],
         "properties": {
           "email": {
             "type": "string"
@@ -8429,10 +7515,7 @@
       },
       "InviteMemberResponse": {
         "type": "object",
-        "required": [
-          "invitation",
-          "raw_invite_token"
-        ],
+        "required": ["invitation", "raw_invite_token"],
         "properties": {
           "invitation": {
             "$ref": "#/components/schemas/CustomerInvitation"
@@ -8468,10 +7551,7 @@
             "format": "uuid"
           },
           "application_key_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "created_at": {
@@ -8483,10 +7563,7 @@
             "format": "uuid"
           },
           "edition_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "id": {
@@ -8498,66 +7575,42 @@
             "format": "date-time"
           },
           "max_version": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Maximum version this license supports (e.g. \"2.x\" or None for unlimited)."
           },
           "min_version": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Minimum version required."
           },
           "offline_allowed": {
             "type": "boolean"
           },
           "offline_grace_period_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           },
           "plan_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "renewal_state": {
             "$ref": "#/components/schemas/RenewalState"
           },
           "revocation_reason": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "revoked_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "revoked_by": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "$ref": "#/components/schemas/LicenseStatus"
           },
           "suspended_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "updated_at": {
@@ -8569,17 +7622,11 @@
             "format": "date-time"
           },
           "valid_until": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "verification_interval_hours": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           }
         }
@@ -8650,10 +7697,7 @@
             "format": "uuid"
           },
           "value": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
@@ -8689,22 +7733,14 @@
             "description": "The limit definition's stable_key, denormalized for the signed document."
           },
           "max_value": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           }
         }
       },
       "LicenseStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "suspended",
-          "revoked",
-          "expired"
-        ]
+        "enum": ["active", "suspended", "revoked", "expired"]
       },
       "LimitDefinition": {
         "type": "object",
@@ -8728,10 +7764,7 @@
             "format": "date-time"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "id": {
             "type": "string",
@@ -8748,10 +7781,7 @@
             "$ref": "#/components/schemas/DefinitionStatus"
           },
           "unit": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Unit of measurement. Example: \"users\", \"GB\", \"devices\"."
           },
           "updated_at": {
@@ -8762,74 +7792,47 @@
       },
       "LimitGrant": {
         "type": "object",
-        "required": [
-          "key"
-        ],
+        "required": ["key"],
         "properties": {
           "key": {
             "type": "string"
           },
           "max_value": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           }
         }
       },
       "LoginRequest": {
         "type": "object",
-        "required": [
-          "email"
-        ],
+        "required": ["email"],
         "properties": {
           "device_info": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "email": {
             "type": "string"
           },
           "ip_address": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "password": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "user_agent": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "LoginResponse": {
         "type": "object",
-        "required": [
-          "user",
-          "session_token",
-          "expires_at",
-          "mfa_required"
-        ],
+        "required": ["user", "session_token", "expires_at", "mfa_required"],
         "properties": {
           "expires_at": {
             "type": "string"
           },
           "mfa_challenge_token": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "mfa_required": {
             "type": "boolean"
@@ -8844,18 +7847,11 @@
       },
       "MembershipStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "suspended",
-          "invited"
-        ]
+        "enum": ["active", "suspended", "invited"]
       },
       "MfaChallengeRequest": {
         "type": "object",
-        "required": [
-          "challenge_token",
-          "code"
-        ],
+        "required": ["challenge_token", "code"],
         "properties": {
           "challenge_token": {
             "type": "string"
@@ -8864,30 +7860,19 @@
             "type": "string"
           },
           "device_info": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "ip_address": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "user_agent": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "MfaCodeRequest": {
         "type": "object",
-        "required": [
-          "code"
-        ],
+        "required": ["code"],
         "properties": {
           "code": {
             "type": "string"
@@ -8896,10 +7881,7 @@
       },
       "MfaSetupResponse": {
         "type": "object",
-        "required": [
-          "secret",
-          "otpauth_uri"
-        ],
+        "required": ["secret", "otpauth_uri"],
         "properties": {
           "otpauth_uri": {
             "type": "string"
@@ -8935,21 +7917,14 @@
             "format": "uuid"
           },
           "revoked_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           }
         }
       },
       "OrbisConnection": {
         "type": "object",
-        "required": [
-          "connected",
-          "customer_id",
-          "application_customer_id"
-        ],
+        "required": ["connected", "customer_id", "application_customer_id"],
         "properties": {
           "application_customer_id": {
             "type": "string",
@@ -8990,27 +7965,18 @@
             "type": "string"
           },
           "latitude": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "format": "double"
           },
           "longitude": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "format": "double"
           },
           "name": {
             "type": "string"
           },
           "name_ar": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "slug": {
             "type": "string"
@@ -9147,13 +8113,7 @@
       },
       "Permission": {
         "type": "object",
-        "required": [
-          "id",
-          "resource",
-          "action",
-          "scope",
-          "created_at"
-        ],
+        "required": ["id", "resource", "action", "scope", "created_at"],
         "properties": {
           "action": {
             "type": "string"
@@ -9163,10 +8123,7 @@
             "format": "date-time"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "id": {
             "type": "string",
@@ -9182,10 +8139,7 @@
       },
       "PlanEntitlement": {
         "type": "object",
-        "required": [
-          "entitlement_definition_id",
-          "granted"
-        ],
+        "required": ["entitlement_definition_id", "granted"],
         "properties": {
           "entitlement_definition_id": {
             "type": "string",
@@ -9195,39 +8149,27 @@
             "type": "boolean"
           },
           "value": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "PlanLimit": {
         "type": "object",
-        "required": [
-          "limit_definition_id"
-        ],
+        "required": ["limit_definition_id"],
         "properties": {
           "limit_definition_id": {
             "type": "string",
             "format": "uuid"
           },
           "max_value": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           }
         }
       },
       "PublicKeyResponse": {
         "type": "object",
-        "required": [
-          "kid",
-          "algorithm",
-          "public_key_b64"
-        ],
+        "required": ["kid", "algorithm", "public_key_b64"],
         "properties": {
           "algorithm": {
             "type": "string"
@@ -9263,19 +8205,13 @@
             "format": "int64"
           },
           "signature": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "PublicUpdateCheckResponse": {
         "type": "object",
-        "required": [
-          "update_available",
-          "current_version"
-        ],
+        "required": ["update_available", "current_version"],
         "properties": {
           "artifact": {
             "oneOf": [
@@ -9291,28 +8227,16 @@
             "type": "string"
           },
           "latest_version": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "min_upgrade_version": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "published_at": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "release_notes": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "update_available": {
             "type": "boolean"
@@ -9420,10 +8344,7 @@
             "type": "string"
           },
           "machine_label": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "platform": {
             "type": "string"
@@ -9462,24 +8383,15 @@
             "format": "uuid"
           },
           "min_upgrade_version": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Minimum version required to upgrade from."
           },
           "published_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "release_notes": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "$ref": "#/components/schemas/ReleaseStatus"
@@ -9501,16 +8413,10 @@
             "format": "int32"
           },
           "version_pre": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "withdrawn_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           }
         }
@@ -9563,10 +8469,7 @@
             "format": "uuid"
           },
           "signature": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Tauri updater signature used to authenticate the artifact."
           },
           "status": {
@@ -9600,10 +8503,7 @@
             "format": "date-time"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "display_order": {
             "type": "integer",
@@ -9627,17 +8527,11 @@
       },
       "ReleaseStatus": {
         "type": "string",
-        "enum": [
-          "draft",
-          "published",
-          "withdrawn"
-        ]
+        "enum": ["draft", "published", "withdrawn"]
       },
       "RenewLicenseRequest": {
         "type": "object",
-        "required": [
-          "new_valid_until"
-        ],
+        "required": ["new_valid_until"],
         "properties": {
           "new_valid_until": {
             "type": "string",
@@ -9647,44 +8541,29 @@
       },
       "RenewalState": {
         "type": "string",
-        "enum": [
-          "none",
-          "pending",
-          "renewed",
-          "lapsed"
-        ]
+        "enum": ["none", "pending", "renewed", "lapsed"]
       },
       "RevokeKeyRequest": {
         "type": "object",
-        "required": [
-          "reason"
-        ],
+        "required": ["reason"],
         "properties": {
           "reason": {
             "type": "string"
           },
           "revoked_by": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "RevokeLicenseRequest": {
         "type": "object",
-        "required": [
-          "reason"
-        ],
+        "required": ["reason"],
         "properties": {
           "reason": {
             "type": "string"
           },
           "revoked_by": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
@@ -9700,10 +8579,7 @@
         ],
         "properties": {
           "application_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "created_at": {
@@ -9711,24 +8587,15 @@
             "format": "date-time"
           },
           "customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "department_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "id": {
             "type": "string",
@@ -9752,13 +8619,7 @@
       "SignedEntitlement": {
         "type": "object",
         "description": "A signed entitlement document that can be verified offline by a application.\nThis is the artifact delivered to the application runtime.",
-        "required": [
-          "v",
-          "kid",
-          "alg",
-          "payload",
-          "sig"
-        ],
+        "required": ["v", "kid", "alg", "payload", "sig"],
         "properties": {
           "alg": {
             "type": "string",
@@ -9821,10 +8682,7 @@
             "description": "Base64-encoded public key bytes."
           },
           "rotated_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "status": {
@@ -9834,31 +8692,17 @@
       },
       "SigningKeyStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "rotated",
-          "revoked"
-        ]
+        "enum": ["active", "rotated", "revoked"]
       },
       "TauriUpdateManifest": {
         "type": "object",
-        "required": [
-          "version",
-          "url",
-          "signature"
-        ],
+        "required": ["version", "url", "signature"],
         "properties": {
           "notes": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "pub_date": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "signature": {
             "type": "string"
@@ -9873,11 +8717,7 @@
       },
       "TrialChallengeDto": {
         "type": "object",
-        "required": [
-          "challenge_id",
-          "challenge",
-          "expires_at"
-        ],
+        "required": ["challenge_id", "challenge", "expires_at"],
         "properties": {
           "challenge": {
             "type": "string"
@@ -9910,17 +8750,11 @@
             "type": "string"
           },
           "application_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "device_id": {
@@ -9938,19 +8772,13 @@
             "format": "date-time"
           },
           "machine_label": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "platform": {
             "type": "string"
           },
           "revoked_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "status": {
@@ -9968,9 +8796,7 @@
       },
       "TrialDevicesResponse": {
         "type": "object",
-        "required": [
-          "devices"
-        ],
+        "required": ["devices"],
         "properties": {
           "devices": {
             "type": "array",
@@ -9982,10 +8808,7 @@
       },
       "TrialRegistrationResponse": {
         "type": "object",
-        "required": [
-          "trial",
-          "signed_entitlement"
-        ],
+        "required": ["trial", "signed_entitlement"],
         "properties": {
           "signed_entitlement": {
             "$ref": "#/components/schemas/SignedEntitlement"
@@ -9999,17 +8822,11 @@
         "type": "object",
         "properties": {
           "expires_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "issued_to_customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           }
         }
@@ -10028,16 +8845,10 @@
             ]
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "oneOf": [
@@ -10055,10 +8866,7 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "profile": {
             "oneOf": [
@@ -10071,10 +8879,7 @@
             ]
           },
           "slug": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "oneOf": [
@@ -10092,22 +8897,13 @@
         "type": "object",
         "properties": {
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "parent_department_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "status": {
@@ -10124,10 +8920,7 @@
       },
       "UpdateDepartmentResourcesRequest": {
         "type": "object",
-        "required": [
-          "application_ids",
-          "customer_ids"
-        ],
+        "required": ["application_ids", "customer_ids"],
         "properties": {
           "application_ids": {
             "type": "array",
@@ -10159,10 +8952,7 @@
             ]
           },
           "url": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
@@ -10170,16 +8960,10 @@
         "type": "object",
         "properties": {
           "environment": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "oneOf": [
@@ -10197,23 +8981,14 @@
         "type": "object",
         "properties": {
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "display_order": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           },
           "name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "oneOf": [
@@ -10231,10 +9006,7 @@
         "type": "object",
         "properties": {
           "department_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "employment_status": {
@@ -10258,54 +9030,30 @@
             ]
           },
           "first_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "job_title": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "last_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "manager_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "termination_date": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "user_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "work_email": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "work_phone": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
@@ -10313,16 +9061,10 @@
         "type": "object",
         "properties": {
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "oneOf": [
@@ -10338,18 +9080,10 @@
       },
       "UpdateLicenseRequest": {
         "type": "object",
-        "required": [
-          "valid_from",
-          "offline_allowed",
-          "entitlements",
-          "limits"
-        ],
+        "required": ["valid_from", "offline_allowed", "entitlements", "limits"],
         "properties": {
           "edition_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "entitlements": {
@@ -10365,32 +9099,20 @@
             }
           },
           "max_version": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "min_version": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "offline_allowed": {
             "type": "boolean"
           },
           "offline_grace_period_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           },
           "plan_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "valid_from": {
@@ -10398,17 +9120,11 @@
             "format": "date-time"
           },
           "valid_until": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "verification_interval_hours": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           }
         }
@@ -10417,16 +9133,10 @@
         "type": "object",
         "properties": {
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "oneOf": [
@@ -10439,10 +9149,7 @@
             ]
           },
           "unit": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
@@ -10450,41 +9157,26 @@
         "type": "object",
         "properties": {
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "display_order": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int32"
           },
           "entitlements": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": ["array", "null"],
             "items": {
               "$ref": "#/components/schemas/PlanEntitlement"
             }
           },
           "limits": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": ["array", "null"],
             "items": {
               "$ref": "#/components/schemas/PlanLimit"
             }
           },
           "name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "oneOf": [
@@ -10502,22 +9194,13 @@
         "type": "object",
         "properties": {
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "slug": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
@@ -10525,19 +9208,14 @@
         "type": "object",
         "properties": {
           "customer_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           }
         }
       },
       "UpdateTrialStatusRequest": {
         "type": "object",
-        "required": [
-          "status"
-        ],
+        "required": ["status"],
         "properties": {
           "status": {
             "type": "string"
@@ -10548,52 +9226,28 @@
         "type": "object",
         "properties": {
           "avatar_url": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "display_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "email": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "first_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "last_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "locale": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "password": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "phone_number": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "oneOf": [
@@ -10606,10 +9260,7 @@
             ]
           },
           "timezone": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
@@ -10631,20 +9282,14 @@
         ],
         "properties": {
           "avatar_url": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "created_at": {
             "type": "string",
             "format": "date-time"
           },
           "display_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "email": {
             "type": "string"
@@ -10660,17 +9305,11 @@
             "format": "uuid"
           },
           "last_login_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "last_login_ip": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "last_name": {
             "type": "string"
@@ -10682,10 +9321,7 @@
             "type": "boolean"
           },
           "phone_number": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "$ref": "#/components/schemas/UserStatus"
@@ -10703,17 +9339,11 @@
         "type": "object",
         "properties": {
           "limit": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           },
           "offset": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64"
           }
         }
@@ -10735,10 +9365,7 @@
             "format": "date-time"
           },
           "device_info": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "expires_at": {
             "type": "string",
@@ -10749,10 +9376,7 @@
             "format": "uuid"
           },
           "ip_address": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "is_revoked": {
             "type": "boolean"
@@ -10762,10 +9386,7 @@
             "format": "date-time"
           },
           "user_agent": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "user_id": {
             "type": "string",
@@ -10775,25 +9396,14 @@
       },
       "UserStatus": {
         "type": "string",
-        "enum": [
-          "active",
-          "invited",
-          "suspended",
-          "deactivated"
-        ]
+        "enum": ["active", "invited", "suspended", "deactivated"]
       },
       "VerifyOrRefreshRequest": {
         "type": "object",
-        "required": [
-          "license_id",
-          "installation_id"
-        ],
+        "required": ["license_id", "installation_id"],
         "properties": {
           "app_version": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "installation_id": {
             "type": "string"

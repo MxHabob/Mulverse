@@ -1,142 +1,160 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { fly } from 'svelte/transition';
-	import { teamMembers } from '@mulverse/content/people';
-	import { prefersReducedMotion } from '@mulverse/ui';
-	import { m } from '#lib/paraglide/messages.js';
-	import { getLocale } from '#lib/paraglide/runtime.js';
-	import MagneticNavigationButton from './magnetic-navigation-button.svelte';
-	import TextEncoder from './text-encoder.svelte';
+import { onMount } from "svelte";
+import { fly } from "svelte/transition";
+import { teamMembers } from "@mulverse/content/people";
+import { prefersReducedMotion } from "@mulverse/ui";
+import { m } from "#lib/paraglide/messages.js";
+import { getLocale } from "#lib/paraglide/runtime.js";
+import MagneticNavigationButton from "./magnetic-navigation-button.svelte";
+import TextEncoder from "./text-encoder.svelte";
 
-	let { isActive = true }: { isActive?: boolean } = $props();
+let { isActive = true }: { isActive?: boolean } = $props();
 
-	const rotationDuration = 3000;
-	const progressTicks = Array.from({ length: 12 }, (_, index) => index);
-	const memberNumberFormat = new Intl.NumberFormat(getLocale(), { minimumIntegerDigits: 2 });
-	const indexNumberFormat = new Intl.NumberFormat(getLocale(), { minimumIntegerDigits: 3 });
-	let inlineDirection = $state<-1 | 1>(1);
-	let activeIndex = $state(0);
-	let pointerInside = $state(false);
-	let hasFocus = $state(false);
-	let slideDirection = $state<1 | -1>(1);
-	let hasMounted = $state(false);
-	let swipeOrigin: { x: number; y: number } | null = null;
-	let suppressNavigationClick = false;
-	let stage = $state<HTMLDivElement | null>(null);
-	let rotationRemaining = rotationDuration;
-	let rotationStartedAt = 0;
-	let rotationTimer: number | undefined;
+const rotationDuration = 3000;
+const progressTicks = Array.from({ length: 12 }, (_, index) => index);
+const memberNumberFormat = new Intl.NumberFormat(getLocale(), {
+  minimumIntegerDigits: 2,
+});
+const indexNumberFormat = new Intl.NumberFormat(getLocale(), {
+  minimumIntegerDigits: 3,
+});
+let inlineDirection = $state<-1 | 1>(1);
+let activeIndex = $state(0);
+let pointerInside = $state(false);
+let hasFocus = $state(false);
+let slideDirection = $state<1 | -1>(1);
+let hasMounted = $state(false);
+let swipeOrigin: { x: number; y: number } | null = null;
+let suppressNavigationClick = false;
+let stage = $state<HTMLDivElement | null>(null);
+let rotationRemaining = rotationDuration;
+let rotationStartedAt = 0;
+let rotationTimer: number | undefined;
 
-	const activeMember = $derived.by(() => {
-		const member = teamMembers[activeIndex];
-		if (!member) throw new Error(`Missing team member at index ${activeIndex}.`);
-		return member;
-	});
-	const activeMemberName = $derived(
-		activeMember.placeholder
-			? m.team_member_number({ number: memberNumberFormat.format(activeIndex) })
-			: activeMember.name
-	);
-	const activeMemberRole = $derived(
-		activeMember.placeholder ? m.team_role_pending() : m.team_role_founder()
-	);
+const activeMember = $derived.by(() => {
+  const member = teamMembers[activeIndex];
+  if (!member) throw new Error(`Missing team member at index ${activeIndex}.`);
+  return member;
+});
+const activeMemberName = $derived(
+  activeMember.placeholder
+    ? m.team_member_number({ number: memberNumberFormat.format(activeIndex) })
+    : activeMember.name,
+);
+const activeMemberRole = $derived(
+  activeMember.placeholder ? m.team_role_pending() : m.team_role_founder(),
+);
 
-	const memberMark = $derived(
-		activeMember.placeholder
-			? memberNumberFormat.format(activeIndex)
-			: activeMember.name
-					.split(' ')
-					.map((part) => part[0])
-					.slice(0, 2)
-					.join('')
-	);
-	const activeTick = $derived(
-		Math.round((activeIndex / Math.max(teamMembers.length - 1, 1)) * (progressTicks.length - 1))
-	);
+const memberMark = $derived(
+  activeMember.placeholder
+    ? memberNumberFormat.format(activeIndex)
+    : activeMember.name
+        .split(" ")
+        .map((part) => part[0])
+        .slice(0, 2)
+        .join(""),
+);
+const activeTick = $derived(
+  Math.round(
+    (activeIndex / Math.max(teamMembers.length - 1, 1)) *
+      (progressTicks.length - 1),
+  ),
+);
 
-	function selectMember(direction: 1 | -1): void {
-		clearRotationTimer(false);
-		rotationRemaining = rotationDuration;
-		slideDirection = direction;
-		activeIndex = (activeIndex + direction + teamMembers.length) % teamMembers.length;
-		syncRotation();
-	}
+function selectMember(direction: 1 | -1): void {
+  clearRotationTimer(false);
+  rotationRemaining = rotationDuration;
+  slideDirection = direction;
+  activeIndex =
+    (activeIndex + direction + teamMembers.length) % teamMembers.length;
+  syncRotation();
+}
 
-	function clearRotationTimer(preserveProgress: boolean): void {
-		if (rotationTimer === undefined) return;
-		window.clearTimeout(rotationTimer);
-		if (preserveProgress) {
-			rotationRemaining = Math.max(0, rotationRemaining - (performance.now() - rotationStartedAt));
-		}
-		rotationTimer = undefined;
-	}
+function clearRotationTimer(preserveProgress: boolean): void {
+  if (rotationTimer === undefined) return;
+  window.clearTimeout(rotationTimer);
+  if (preserveProgress) {
+    rotationRemaining = Math.max(
+      0,
+      rotationRemaining - (performance.now() - rotationStartedAt),
+    );
+  }
+  rotationTimer = undefined;
+}
 
-	function scheduleRotation(): void {
-		if (!isActive || prefersReducedMotion() || pointerInside || hasFocus || rotationTimer !== undefined) {
-			return;
-		}
-		rotationStartedAt = performance.now();
-		rotationTimer = window.setTimeout(() => {
-			rotationTimer = undefined;
-			rotationRemaining = rotationDuration;
-			selectMember(1);
-		}, rotationRemaining);
-	}
+function scheduleRotation(): void {
+  if (
+    !isActive ||
+    prefersReducedMotion() ||
+    pointerInside ||
+    hasFocus ||
+    rotationTimer !== undefined
+  ) {
+    return;
+  }
+  rotationStartedAt = performance.now();
+  rotationTimer = window.setTimeout(() => {
+    rotationTimer = undefined;
+    rotationRemaining = rotationDuration;
+    selectMember(1);
+  }, rotationRemaining);
+}
 
-	function syncRotation(): void {
-		if (pointerInside || hasFocus) {
-			clearRotationTimer(true);
-			return;
-		}
-		scheduleRotation();
-	}
+function syncRotation(): void {
+  if (pointerInside || hasFocus) {
+    clearRotationTimer(true);
+    return;
+  }
+  scheduleRotation();
+}
 
-	function startSwipe(event: PointerEvent): void {
-		if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
-		swipeOrigin = { x: event.clientX, y: event.clientY };
-	}
+function startSwipe(event: PointerEvent): void {
+  if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+  swipeOrigin = { x: event.clientX, y: event.clientY };
+}
 
-	function finishSwipe(event: PointerEvent): void {
-		if (!swipeOrigin) return;
+function finishSwipe(event: PointerEvent): void {
+  if (!swipeOrigin) return;
 
-		const deltaX = event.clientX - swipeOrigin.x;
-		const deltaY = event.clientY - swipeOrigin.y;
-		swipeOrigin = null;
-		if (Math.abs(deltaX) < 48 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.2) return;
+  const deltaX = event.clientX - swipeOrigin.x;
+  const deltaY = event.clientY - swipeOrigin.y;
+  swipeOrigin = null;
+  if (Math.abs(deltaX) < 48 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.2)
+    return;
 
-		suppressNavigationClick = true;
-		window.setTimeout(() => {
-			suppressNavigationClick = false;
-		}, 350);
-		selectMember(deltaX * inlineDirection < 0 ? 1 : -1);
-	}
+  suppressNavigationClick = true;
+  window.setTimeout(() => {
+    suppressNavigationClick = false;
+  }, 350);
+  selectMember(deltaX * inlineDirection < 0 ? 1 : -1);
+}
 
-	function cancelSwipe(): void {
-		swipeOrigin = null;
-	}
+function cancelSwipe(): void {
+  swipeOrigin = null;
+}
 
-	function navigateFromButton(direction: 1 | -1): void {
-		if (suppressNavigationClick) {
-			suppressNavigationClick = false;
-			return;
-		}
-		selectMember(direction);
-	}
+function navigateFromButton(direction: 1 | -1): void {
+  if (suppressNavigationClick) {
+    suppressNavigationClick = false;
+    return;
+  }
+  selectMember(direction);
+}
 
-	onMount(() => {
-		inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
-		hasMounted = true;
-		syncRotation();
+onMount(() => {
+  inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
+  hasMounted = true;
+  syncRotation();
 
-		return () => {
-			clearRotationTimer(false);
-		};
-	});
+  return () => {
+    clearRotationTimer(false);
+  };
+});
 
-	$effect(() => {
-		if (isActive) syncRotation();
-		else clearRotationTimer(true);
-	});
+$effect(() => {
+  if (isActive) syncRotation();
+  else clearRotationTimer(true);
+});
 </script>
 
 <section

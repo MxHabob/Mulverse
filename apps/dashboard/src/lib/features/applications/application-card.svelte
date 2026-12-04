@@ -1,43 +1,49 @@
 <script lang="ts">
-  import { ArrowUpRight, Box, Pencil, Trash2 } from '@lucide/svelte';
-  import type { Application, ApplicationDashboard } from '@mulverse/sdk';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Link } from '@mulverse/ui/components/ui/link';
-  import { m } from '#lib/paraglide/messages.js';
-  import { translateStatus } from '#lib/localization.js';
-  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
+import { ArrowUpRight, Box, Pencil, Trash2 } from "@lucide/svelte";
+import type { Application, ApplicationDashboard } from "@mulverse/sdk";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@mulverse/ui/components/ui/card";
+import { Link } from "@mulverse/ui/components/ui/link";
+import { m } from "#lib/paraglide/messages.js";
+import { translateStatus } from "#lib/localization.js";
+import type { DashboardLocale } from "#lib/core/dashboard-context.js";
 
-  type Props = {
-    summary: ApplicationDashboard;
-    locale: DashboardLocale;
-    labels: {
-      active: string;
-      updated: string;
-      customers: string;
-      plans: string;
-      licenses: string;
-    };
-    onEdit: (application: Application) => void;
-    onDelete: (application: Application) => void;
+type Props = {
+  summary: ApplicationDashboard;
+  locale: DashboardLocale;
+  labels: {
+    active: string;
+    updated: string;
+    customers: string;
+    plans: string;
+    licenses: string;
   };
+  onEdit: (application: Application) => void;
+  onDelete: (application: Application) => void;
+};
 
-  let { summary, locale, labels, onEdit, onDelete }: Props = $props();
-  const application = $derived(summary.application);
-  const metrics = $derived([
-    { label: labels.customers, value: summary.metrics.customers },
-    { label: labels.plans, value: summary.metrics.plans },
-    { label: labels.licenses, value: summary.metrics.licenses },
-  ]);
-  const status = $derived(translateStatus(application.status, locale));
+let { summary, locale, labels, onEdit, onDelete }: Props = $props();
+const application = $derived(summary.application);
+const metrics = $derived([
+  { label: labels.customers, value: summary.metrics.customers },
+  { label: labels.plans, value: summary.metrics.plans },
+  { label: labels.licenses, value: summary.metrics.licenses },
+]);
+const status = $derived(translateStatus(application.status, locale));
 
-  function formatUpdatedAt(value: string): string {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '';
-    const dateLocale = locale === 'ar' ? 'ar' : 'en';
-    return `${labels.updated} ${date.toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' })}`;
-  }
+function formatUpdatedAt(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const dateLocale = locale === "ar" ? "ar" : "en";
+  return `${labels.updated} ${date.toLocaleDateString(dateLocale, { month: "short", day: "numeric", year: "numeric" })}`;
+}
 </script>
 
 <div class="relative">

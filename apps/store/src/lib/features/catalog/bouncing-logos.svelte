@@ -161,7 +161,11 @@ onMount(() => {
   let hasInitialBurst = false;
   let previousPointer: { x: number; y: number; time: number } | undefined;
 
-  const bakeOffscreen = (app: App, image: HTMLImageElement, target: BakedSprite): void => {
+  const bakeOffscreen = (
+    app: App,
+    image: HTMLImageElement,
+    target: BakedSprite,
+  ): void => {
     const bakeSize = lowPower ? 112 : 148;
     const pad = Math.round(bakeSize * 0.16);
     const inner = bakeSize - pad * 2;
@@ -381,7 +385,11 @@ onMount(() => {
   };
 
   const canRun = (): boolean =>
-    !disposed && visible && !document.hidden && !externalPaused && !reducedMotion;
+    !disposed &&
+    visible &&
+    !document.hidden &&
+    !externalPaused &&
+    !reducedMotion;
 
   const stop = (): void => {
     if (frame) {

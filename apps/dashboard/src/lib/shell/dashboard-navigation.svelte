@@ -1,145 +1,231 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { ArrowLeft, ChevronsUpDown, Languages, LogOut, Moon, Plus, RefreshCw, Search, Settings, Sun } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-  } from '@mulverse/ui/components/ui/dropdown-menu';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Link } from '@mulverse/ui/components/ui/link';
-  import { Logo } from '@mulverse/ui/components/ui/logo';
-  import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-  } from '@mulverse/ui/components/ui/select';
-  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import type { ApplicationInstance, DashboardRecord } from '#lib/queries.js';
-  import { resolveDashboardResource } from '#lib/routes.js';
+import { goto } from "$app/navigation";
+import {
+  ArrowLeft,
+  ChevronsUpDown,
+  Languages,
+  LogOut,
+  Moon,
+  Plus,
+  RefreshCw,
+  Search,
+  Settings,
+  Sun,
+} from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@mulverse/ui/components/ui/dropdown-menu";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Link } from "@mulverse/ui/components/ui/link";
+import { Logo } from "@mulverse/ui/components/ui/logo";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import type { DashboardLocale } from "#lib/core/dashboard-context.js";
+import { m } from "#lib/paraglide/messages.js";
+import type { ApplicationInstance, DashboardRecord } from "#lib/queries.js";
+import { resolveDashboardResource } from "#lib/routes.js";
 
-  type Props = {
-    activePath: string;
-    applicationId: string;
-    instanceId: string;
-    applicationName: string;
-    applications?: DashboardRecord[];
-    instances?: ApplicationInstance[];
-    instanceLoadError?: boolean;
-    locale: DashboardLocale;
-    userName: string;
-    showSearch: boolean;
-    showCreate: boolean;
-    searchQuery?: string;
-    syncing: boolean;
-    darkTheme: boolean;
-    onApplicationChange?: (applicationId: string) => void;
-    onInstanceChange?: (instanceId: string) => void;
-    onCreate: () => void;
-    onSync: () => void;
-    onTheme: () => void;
-    onLocale: () => void;
-    onLogout: () => void;
-  };
+type Props = {
+  activePath: string;
+  applicationId: string;
+  instanceId: string;
+  applicationName: string;
+  applications?: DashboardRecord[];
+  instances?: ApplicationInstance[];
+  instanceLoadError?: boolean;
+  locale: DashboardLocale;
+  userName: string;
+  showSearch: boolean;
+  showCreate: boolean;
+  searchQuery?: string;
+  syncing: boolean;
+  darkTheme: boolean;
+  onApplicationChange?: (applicationId: string) => void;
+  onInstanceChange?: (instanceId: string) => void;
+  onCreate: () => void;
+  onSync: () => void;
+  onTheme: () => void;
+  onLocale: () => void;
+  onLogout: () => void;
+};
 
-  let {
-    activePath,
-    applicationId,
-    instanceId,
-    applicationName,
-    applications = [],
-    instances = [],
-    instanceLoadError = false,
-    locale,
-    userName,
-    showSearch,
-    showCreate,
-    searchQuery = $bindable(''),
-    syncing,
-    darkTheme,
-    onApplicationChange,
-    onInstanceChange,
-    onCreate,
-    onSync,
-    onTheme,
-    onLocale,
-    onLogout,
-  }: Props = $props();
+let {
+  activePath,
+  applicationId,
+  instanceId,
+  applicationName,
+  applications = [],
+  instances = [],
+  instanceLoadError = false,
+  locale,
+  userName,
+  showSearch,
+  showCreate,
+  searchQuery = $bindable(""),
+  syncing,
+  darkTheme,
+  onApplicationChange,
+  onInstanceChange,
+  onCreate,
+  onSync,
+  onTheme,
+  onLocale,
+  onLogout,
+}: Props = $props();
 
-  const workspaceGroups = $derived.by(() => {
-    locale;
-    return [
-      {
-        label: m.dashboard_workspace(),
-        items: [
-          { href: '/', label: m.dashboard_overview(), resource: 'overview' },
-          { href: '/applications', label: m.dashboard_applications_title(), resource: 'applications' },
-          { href: '/customers', label: m.dashboard_customers(), resource: 'customers' },
-          { href: '/deployments', label: m.dashboard_deployments(), resource: 'deployments' },
-          { href: '/integrations', label: m.dashboard_service_keys(), resource: 'integrations' },
-        ],
-      },
-      {
-        label: m.dashboard_company_teams(),
-        items: [
-          { href: '/departments', label: m.dashboard_departments(), resource: 'departments' },
-          { href: '/employees', label: m.dashboard_employees(), resource: 'employees' },
-          { href: '/roles', label: m.dashboard_company_roles(), resource: 'roles' },
-          { href: '/users', label: m.dashboard_team_tab(), resource: 'users' },
-          { href: '/trials', label: m.dashboard_trials(), resource: 'trials' },
-          { href: '/audit', label: m.dashboard_audit_log(), resource: 'audit' },
-          { href: '/settings', label: m.dashboard_settings(), resource: 'settings' },
-        ],
-      },
-    ];
-  });
+const workspaceGroups = $derived.by(() => {
+  locale;
+  return [
+    {
+      label: m.dashboard_workspace(),
+      items: [
+        { href: "/", label: m.dashboard_overview(), resource: "overview" },
+        {
+          href: "/applications",
+          label: m.dashboard_applications_title(),
+          resource: "applications",
+        },
+        {
+          href: "/customers",
+          label: m.dashboard_customers(),
+          resource: "customers",
+        },
+        {
+          href: "/deployments",
+          label: m.dashboard_deployments(),
+          resource: "deployments",
+        },
+        {
+          href: "/integrations",
+          label: m.dashboard_service_keys(),
+          resource: "integrations",
+        },
+      ],
+    },
+    {
+      label: m.dashboard_company_teams(),
+      items: [
+        {
+          href: "/departments",
+          label: m.dashboard_departments(),
+          resource: "departments",
+        },
+        {
+          href: "/employees",
+          label: m.dashboard_employees(),
+          resource: "employees",
+        },
+        {
+          href: "/roles",
+          label: m.dashboard_company_roles(),
+          resource: "roles",
+        },
+        { href: "/users", label: m.dashboard_team_tab(), resource: "users" },
+        { href: "/trials", label: m.dashboard_trials(), resource: "trials" },
+        { href: "/audit", label: m.dashboard_audit_log(), resource: "audit" },
+        {
+          href: "/settings",
+          label: m.dashboard_settings(),
+          resource: "settings",
+        },
+      ],
+    },
+  ];
+});
 
-  const applicationItems = $derived.by(() => {
-    locale;
-    const appPath = `/applications/${encodeURIComponent(applicationId)}`;
-    const base = instanceId ? `${appPath}/instances/${encodeURIComponent(instanceId)}` : appPath;
-    return [
-      { href: base, label: m.dashboard_overview(), resource: 'app-overview' },
-      { href: `${base}/customers`, label: m.dashboard_customers(), resource: 'customers' },
-      { href: `${appPath}/editions`, label: m.dashboard_editions(), resource: 'editions' },
-      { href: `${appPath}/plans`, label: m.dashboard_plans(), resource: 'plans' },
-      { href: `${appPath}/entitlements`, label: m.dashboard_plan_entitlements(), resource: 'entitlements' },
-      { href: `${appPath}/limits`, label: m.dashboard_plan_limits(), resource: 'limits' },
-      { href: `${base}/licenses`, label: m.dashboard_licenses(), resource: 'licenses' },
-      { href: `${base}/keys`, label: m.dashboard_application_keys(), resource: 'keys' },
-      { href: `${appPath}/releases`, label: m.dashboard_releases(), resource: 'releases' },
-      { href: `${base}/trials`, label: m.dashboard_trials(), resource: 'trials' },
-    ];
-  });
+const applicationItems = $derived.by(() => {
+  locale;
+  const appPath = `/applications/${encodeURIComponent(applicationId)}`;
+  const base = instanceId
+    ? `${appPath}/instances/${encodeURIComponent(instanceId)}`
+    : appPath;
+  return [
+    { href: base, label: m.dashboard_overview(), resource: "app-overview" },
+    {
+      href: `${base}/customers`,
+      label: m.dashboard_customers(),
+      resource: "customers",
+    },
+    {
+      href: `${appPath}/editions`,
+      label: m.dashboard_editions(),
+      resource: "editions",
+    },
+    { href: `${appPath}/plans`, label: m.dashboard_plans(), resource: "plans" },
+    {
+      href: `${appPath}/entitlements`,
+      label: m.dashboard_plan_entitlements(),
+      resource: "entitlements",
+    },
+    {
+      href: `${appPath}/limits`,
+      label: m.dashboard_plan_limits(),
+      resource: "limits",
+    },
+    {
+      href: `${base}/licenses`,
+      label: m.dashboard_licenses(),
+      resource: "licenses",
+    },
+    {
+      href: `${base}/keys`,
+      label: m.dashboard_application_keys(),
+      resource: "keys",
+    },
+    {
+      href: `${appPath}/releases`,
+      label: m.dashboard_releases(),
+      resource: "releases",
+    },
+    { href: `${base}/trials`, label: m.dashboard_trials(), resource: "trials" },
+  ];
+});
 
-  const applicationOptions = $derived(applications.map((app) => ({
+const applicationOptions = $derived(
+  applications.map((app) => ({
     label: String(app.name),
     value: String(app.id),
-  })));
-  const instanceOptions = $derived(instances.map((inst) => ({
-    label: inst.environment ? `${inst.environment} · ${inst.customerName}` : inst.customerName,
+  })),
+);
+const instanceOptions = $derived(
+  instances.map((inst) => ({
+    label: inst.environment
+      ? `${inst.environment} · ${inst.customerName}`
+      : inst.customerName,
     value: inst.id,
-  })));
+  })),
+);
 
-  function isActive(resource: string): boolean {
-    if (resource === 'overview') return activePath === '/' || activePath === '/overview';
-    if (resource === 'applications') return activePath === '/applications';
-    return resolveDashboardResource(activePath, applicationId) === resource;
-  }
+function isActive(resource: string): boolean {
+  if (resource === "overview")
+    return activePath === "/" || activePath === "/overview";
+  if (resource === "applications") return activePath === "/applications";
+  return resolveDashboardResource(activePath, applicationId) === resource;
+}
 
-  function isApplicationItemActive(resource: string): boolean {
-    if (resource === 'app-overview') {
-      return activePath.endsWith(`/instances/${instanceId}`) || activePath === `/applications/${applicationId}`;
-    }
-    const activeResource = activePath.split('/').filter(Boolean).at(-1);
-    return activeResource === resource || (resource === 'licenses' && activeResource === 'activations');
+function isApplicationItemActive(resource: string): boolean {
+  if (resource === "app-overview") {
+    return (
+      activePath.endsWith(`/instances/${instanceId}`) ||
+      activePath === `/applications/${applicationId}`
+    );
   }
+  const activeResource = activePath.split("/").filter(Boolean).at(-1);
+  return (
+    activeResource === resource ||
+    (resource === "licenses" && activeResource === "activations")
+  );
+}
 </script>
 
 <aside class="sticky top-0 flex h-screen w-[244px] shrink-0 flex-col justify-between gap-3 border-e border-border/60 bg-background px-3 py-4 max-[900px]:hidden">

@@ -1,143 +1,146 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { mulverse } from '@mulverse/content/company';
-	import { Button, Input, Link } from '@mulverse/ui';
-	import type Lenis from 'lenis';
-	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
-	import { m } from '#lib/paraglide/messages.js';
-	import { revealWords } from './motion.js';
-	import FruitNinja from './fruit-ninja.svelte';
+import { onMount } from "svelte";
+import { mulverse } from "@mulverse/content/company";
+import { Button, Input, Link } from "@mulverse/ui";
+import type Lenis from "lenis";
+import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
+import { m } from "#lib/paraglide/messages.js";
+import { revealWords } from "./motion.js";
+import FruitNinja from "./fruit-ninja.svelte";
 
-	type Props = {
-		lenis: Lenis | null;
-	};
+type Props = {
+  lenis: Lenis | null;
+};
 
-	type FooterLink = {
-		title: string;
-		href: string;
-	};
+type FooterLink = {
+  title: string;
+  href: string;
+};
 
-	let { lenis }: Props = $props();
-	let preFooter: HTMLElement;
-	let siteFooter: HTMLElement;
-	let newsletterStatus = $state<'idle' | 'unavailable'>('idle');
+let { lenis }: Props = $props();
+let preFooter: HTMLElement;
+let siteFooter: HTMLElement;
+let newsletterStatus = $state<"idle" | "unavailable">("idle");
 
-	const sitemapLinks: FooterLink[] = [
-		{ title: m.nav_home(), href: '/' },
-		{ title: m.nav_about(), href: '/about' }
-	];
+const sitemapLinks: FooterLink[] = [
+  { title: m.nav_home(), href: "/" },
+  { title: m.nav_about(), href: "/about" },
+];
 
-	const socialLinks: FooterLink[] = mulverse.socialLinks
-		.filter((link) => link.name !== 'Website')
-		.map((link) => ({ title: link.name, href: link.url }));
+const socialLinks: FooterLink[] = mulverse.socialLinks
+  .filter((link) => link.name !== "Website")
+  .map((link) => ({ title: link.name, href: link.url }));
 
-	function splitWords(text: string): string[] {
-		return text.trim().split(/\s+/u).filter(Boolean);
-	}
+function splitWords(text: string): string[] {
+  return text.trim().split(/\s+/u).filter(Boolean);
+}
 
-	function scrollToTop(): void {
-		if (!lenis) {
-			document.getElementById('top')?.scrollIntoView({
-				behavior: 'smooth',
-				block: 'start'
-			});
-			return;
-		}
-		lenis?.scrollTo(0, {
-			duration: 1.5,
-			force: true,
-			easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
-			onComplete: () => lenis?.start()
-		});
-	}
+function scrollToTop(): void {
+  if (!lenis) {
+    document.getElementById("top")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+    return;
+  }
+  lenis?.scrollTo(0, {
+    duration: 1.5,
+    force: true,
+    easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
+    onComplete: () => lenis?.start(),
+  });
+}
 
-	function submitNewsletter(event: SubmitEvent): void {
-		event.preventDefault();
-		newsletterStatus = 'unavailable';
-	}
+function submitNewsletter(event: SubmitEvent): void {
+  event.preventDefault();
+  newsletterStatus = "unavailable";
+}
 
-	function clearNewsletterStatus(): void {
-		newsletterStatus = 'idle';
-	}
+function clearNewsletterStatus(): void {
+  newsletterStatus = "idle";
+}
 
-	onMount(() => {
-		let uncoverEnabled: boolean | undefined;
-		let resizeFrame = 0;
-		let disposed = false;
-		const footerContent = siteFooter.querySelectorAll<HTMLElement>('[data-footer-reveal]');
+onMount(() => {
+  let uncoverEnabled: boolean | undefined;
+  let resizeFrame = 0;
+  let disposed = false;
+  const footerContent = siteFooter.querySelectorAll<HTMLElement>(
+    "[data-footer-reveal]",
+  );
 
-		const setupFooterReveal = (): void => {
-			const shouldUncover = siteFooter.offsetHeight <= window.innerHeight;
-			if (uncoverEnabled === shouldUncover) {
-				ScrollTrigger.refresh();
-				return;
-			}
-			uncoverEnabled = shouldUncover;
+  const setupFooterReveal = (): void => {
+    const shouldUncover = siteFooter.offsetHeight <= window.innerHeight;
+    if (uncoverEnabled === shouldUncover) {
+      ScrollTrigger.refresh();
+      return;
+    }
+    uncoverEnabled = shouldUncover;
 
-			ScrollTrigger.getById('footer-reveal')?.kill();
-			gsap.set(siteFooter, { clearProps: 'height,transform' });
-			gsap.set(footerContent, { clearProps: 'transform,opacity,visibility' });
+    ScrollTrigger.getById("footer-reveal")?.kill();
+    gsap.set(siteFooter, { clearProps: "height,transform" });
+    gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
 
-			if (shouldUncover) gsap.set(siteFooter, { yPercent: -50, height: '100.5svh' });
-			const uncover = gsap.timeline({ paused: true });
+    if (shouldUncover)
+      gsap.set(siteFooter, { yPercent: -50, height: "100.5svh" });
+    const uncover = gsap.timeline({ paused: true });
 
-			if (shouldUncover) {
-				uncover.to(
-					siteFooter,
-					{
-						yPercent: 0,
-						ease: 'none'
-					},
-					0
-				);
-			}
-			uncover.fromTo(
-				footerContent,
-				{ yPercent: 16, autoAlpha: 0 },
-				{
-					yPercent: 0,
-					autoAlpha: 1,
-					duration: 0.36,
-					ease: 'power2.out',
-					stagger: 0.08
-				},
-				shouldUncover ? 0.2 : 0
-			);
+    if (shouldUncover) {
+      uncover.to(
+        siteFooter,
+        {
+          yPercent: 0,
+          ease: "none",
+        },
+        0,
+      );
+    }
+    uncover.fromTo(
+      footerContent,
+      { yPercent: 16, autoAlpha: 0 },
+      {
+        yPercent: 0,
+        autoAlpha: 1,
+        duration: 0.36,
+        ease: "power2.out",
+        stagger: 0.08,
+      },
+      shouldUncover ? 0.2 : 0,
+    );
 
-			ScrollTrigger.create({
-				id: 'footer-reveal',
-				trigger: preFooter,
-				start: 'bottom bottom',
-				end: shouldUncover ? '+=100%' : '+=70%',
-				animation: uncover,
-				scrub: true,
-				scroller: document.getElementById('main-content') ?? undefined
-			});
-			ScrollTrigger.refresh();
-		};
-		const handleResize = (): void => {
-			if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
-			resizeFrame = window.requestAnimationFrame(() => {
-				resizeFrame = 0;
-				setupFooterReveal();
-			});
-		};
+    ScrollTrigger.create({
+      id: "footer-reveal",
+      trigger: preFooter,
+      start: "bottom bottom",
+      end: shouldUncover ? "+=100%" : "+=70%",
+      animation: uncover,
+      scrub: true,
+      scroller: document.getElementById("main-content") ?? undefined,
+    });
+    ScrollTrigger.refresh();
+  };
+  const handleResize = (): void => {
+    if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
+    resizeFrame = window.requestAnimationFrame(() => {
+      resizeFrame = 0;
+      setupFooterReveal();
+    });
+  };
 
-		setupFooterReveal();
-		void document.fonts.ready.then(() => {
-			if (!disposed) setupFooterReveal();
-		});
-		window.addEventListener('resize', handleResize, { passive: true });
+  setupFooterReveal();
+  void document.fonts.ready.then(() => {
+    if (!disposed) setupFooterReveal();
+  });
+  window.addEventListener("resize", handleResize, { passive: true });
 
-		return () => {
-			disposed = true;
-			window.removeEventListener('resize', handleResize);
-			if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
-			ScrollTrigger.getById('footer-reveal')?.kill();
-			gsap.set(siteFooter, { clearProps: 'height,transform' });
-			gsap.set(footerContent, { clearProps: 'transform,opacity,visibility' });
-		};
-	});
+  return () => {
+    disposed = true;
+    window.removeEventListener("resize", handleResize);
+    if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
+    ScrollTrigger.getById("footer-reveal")?.kill();
+    gsap.set(siteFooter, { clearProps: "height,transform" });
+    gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
+  };
+});
 </script>
 
 {#snippet animatedWords(text: string)}

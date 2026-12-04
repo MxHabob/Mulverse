@@ -78,7 +78,10 @@ function buildSearchHaystack(
         ? textVariants(subscription.description)
         : []),
       ...(subscription.creditValue
-        ? [`$${subscription.creditValue.amount}`, String(subscription.creditValue.amount)]
+        ? [
+            `$${subscription.creditValue.amount}`,
+            String(subscription.creditValue.amount),
+          ]
         : []),
       ...(subscription.features ?? []).flatMap(textVariants),
     ]),
@@ -403,6 +406,10 @@ export function getEditorialMostUsedApps(apps: readonly App[]): App[] {
   }
   const picked = editorialMostUsedSlugs
     .map((slug) => bySlugOrAlias.get(slug))
-    .filter((entry): entry is App => entry !== undefined && entry.status !== "draft");
-  return picked.length ? picked : apps.filter((app) => app.status !== "draft").slice(0, 9);
+    .filter(
+      (entry): entry is App => entry !== undefined && entry.status !== "draft",
+    );
+  return picked.length
+    ? picked
+    : apps.filter((app) => app.status !== "draft").slice(0, 9);
 }

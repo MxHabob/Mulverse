@@ -113,7 +113,9 @@ function observeLogoVisibility(
   };
 }
 
-function observeTabVisibility(callback: (visible: boolean) => void): () => void {
+function observeTabVisibility(
+  callback: (visible: boolean) => void,
+): () => void {
   if (typeof document === "undefined") {
     callback(true);
     return () => {};
@@ -254,10 +256,8 @@ function prepareSvgMarkup(
 
     const hasRootFill = /<svg\b[^>]*\bfill=/i.test(next);
     if (hasRootFill) {
-      return next.replace(
-        /\bfill=(["'])(.*?)\1/gi,
-        (attribute, quote, fill) =>
-          isBlackish(fill) ? `fill=${quote}${override}${quote}` : attribute,
+      return next.replace(/\bfill=(["'])(.*?)\1/gi, (attribute, quote, fill) =>
+        isBlackish(fill) ? `fill=${quote}${override}${quote}` : attribute,
       );
     }
 
@@ -274,10 +274,8 @@ function prepareSvgMarkup(
         : next.replace(/<svg\b/i, `<svg fill="${override}"`);
     }
     if (visibleFills.every(isBlackish)) {
-      return next.replace(
-        /\bfill=(["'])(.*?)\1/gi,
-        (attribute, quote, fill) =>
-          isBlackish(fill) ? `fill=${quote}${override}${quote}` : attribute,
+      return next.replace(/\bfill=(["'])(.*?)\1/gi, (attribute, quote, fill) =>
+        isBlackish(fill) ? `fill=${quote}${override}${quote}` : attribute,
       );
     }
     return next;

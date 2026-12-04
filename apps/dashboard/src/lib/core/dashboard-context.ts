@@ -1,9 +1,9 @@
-import type { User } from '@mulverse/sdk';
-import type { DashboardRecord } from '#lib/queries.js';
+import type { User } from "@mulverse/sdk";
+import type { DashboardRecord } from "#lib/queries.js";
 
-export type CreateKind = 'applications' | 'customers';
-export type ToastKind = 'success' | 'error';
-export type DashboardLocale = 'en' | 'ar';
+export type CreateKind = "applications" | "customers";
+export type ToastKind = "success" | "error";
+export type DashboardLocale = "en" | "ar";
 
 export type DashboardState = {
   searchQuery: string;
@@ -31,4 +31,4 @@ export type DashboardContext = {
   logout: () => Promise<void>;
 };
 
-export const DASHBOARD_CONTEXT = Symbol('mulverse-dashboard');
+export const DASHBOARD_CONTEXT = Symbol("mulverse-dashboard");

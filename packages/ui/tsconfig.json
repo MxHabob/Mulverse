@@ -14,5 +14,11 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "vitest.config.ts", "vitest.setup.ts", "svelte.config.js"]
+  "include": [
+    "src",
+    "tests",
+    "vitest.config.ts",
+    "vitest.setup.ts",
+    "svelte.config.js"
+  ]
 }

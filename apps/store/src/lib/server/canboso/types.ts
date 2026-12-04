@@ -48,7 +48,9 @@ export type CanbosoRawProduct = {
 export type CanbosoProductsResponse =
   | CanbosoRawProduct[]
   | {
-      data?: CanbosoRawProduct[] | { products?: CanbosoRawProduct[]; items?: CanbosoRawProduct[] };
+      data?:
+        | CanbosoRawProduct[]
+        | { products?: CanbosoRawProduct[]; items?: CanbosoRawProduct[] };
       products?: CanbosoRawProduct[];
       items?: CanbosoRawProduct[];
     };

@@ -12,10 +12,16 @@ interface ModelProps {
 }
 
 export default function Model({ scrollProgress, ...props }: ModelProps) {
-  const { nodes } = useGLTF(cartoonRealityAssets.models.movingExtras) as { nodes: any };
+  const { nodes } = useGLTF(cartoonRealityAssets.models.movingExtras) as {
+    nodes: any;
+  };
 
-  const material = useKTX2Texture(cartoonRealityAssets.textures.movingExtras) as any;
-  const dirtMaterial = useKTX2Texture(cartoonRealityAssets.textures.dirt) as any;
+  const material = useKTX2Texture(
+    cartoonRealityAssets.textures.movingExtras,
+  ) as any;
+  const dirtMaterial = useKTX2Texture(
+    cartoonRealityAssets.textures.dirt,
+  ) as any;
   const camelGroupRef = useRef<THREE.Group>(null);
   const camelFrontRightRef = useRef<THREE.Mesh>(null);
   const camelBackRightRef = useRef<THREE.Mesh>(null);
@@ -145,7 +151,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
       randomOffsets.bike.basePosition.x = THREE.MathUtils.lerp(
         randomOffsets.bike.basePosition.x,
         targetX,
-        0.1
+        0.1,
       );
 
       const wheelTargetRotation = normalizedProgress * Math.PI * -16;
@@ -154,7 +160,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
         frontWheelRef.current.rotation.y = THREE.MathUtils.lerp(
           frontWheelRef.current.rotation.y,
           wheelTargetRotation,
-          0.1
+          0.1,
         );
       }
 
@@ -162,7 +168,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
         backWheelRef.current.rotation.y = THREE.MathUtils.lerp(
           backWheelRef.current.rotation.y,
           wheelTargetRotation,
-          0.1
+          0.1,
         );
       }
 
@@ -172,7 +178,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
         bikePedalHolderRef.current.rotation.y = THREE.MathUtils.lerp(
           bikePedalHolderRef.current.rotation.y,
           bikePedalTargetRotation,
-          0.1
+          0.1,
         );
       }
 
@@ -180,7 +186,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
         bikePedalRef.current.rotation.y = THREE.MathUtils.lerp(
           bikePedalRef.current.rotation.y,
           -bikePedalTargetRotation / 2,
-          0.1
+          0.1,
         );
       }
 
@@ -188,7 +194,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
         gearRef.current.rotation.y = THREE.MathUtils.lerp(
           gearRef.current.rotation.y,
           bikePedalTargetRotation,
-          0.1
+          0.1,
         );
       }
 
@@ -232,12 +238,12 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
       randomOffsets.ship.basePosition.x = THREE.MathUtils.lerp(
         randomOffsets.ship.basePosition.x,
         targetX,
-        0.1
+        0.1,
       );
       randomOffsets.ship.basePosition.y = THREE.MathUtils.lerp(
         randomOffsets.ship.basePosition.y,
         targetY,
-        0.1
+        0.1,
       );
     }
 
@@ -253,7 +259,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
       randomOffsets.camel.basePosition.x = THREE.MathUtils.lerp(
         randomOffsets.camel.basePosition.x,
         targetX,
-        0.1
+        0.1,
       );
 
       const oscillationFrequency = 3;
@@ -264,7 +270,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
         maxRotation;
       const leftLegOscillation =
         Math.sin(
-          normalizedProgress * Math.PI * 2 * oscillationFrequency + Math.PI
+          normalizedProgress * Math.PI * 2 * oscillationFrequency + Math.PI,
         ) * maxRotation;
 
       if (camelFrontRightRef.current) {
@@ -272,7 +278,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
         camelFrontRightRef.current.rotation.y = THREE.MathUtils.lerp(
           camelFrontRightRef.current.rotation.y,
           targetRotation,
-          0.1
+          0.1,
         );
       }
 
@@ -281,7 +287,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
         camelBackRightRef.current.rotation.y = THREE.MathUtils.lerp(
           camelBackRightRef.current.rotation.y,
           targetRotation,
-          0.1
+          0.1,
         );
       }
 
@@ -290,7 +296,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
         camelFrontLeftRef.current.rotation.y = THREE.MathUtils.lerp(
           camelFrontLeftRef.current.rotation.y,
           targetRotation,
-          0.1
+          0.1,
         );
       }
 
@@ -299,7 +305,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
         camelBackLeftRef.current.rotation.y = THREE.MathUtils.lerp(
           camelBackLeftRef.current.rotation.y,
           targetRotation,
-          0.1
+          0.1,
         );
       }
     }
@@ -316,7 +322,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
       randomOffsets.skeleton.basePosition.x = THREE.MathUtils.lerp(
         randomOffsets.skeleton.basePosition.x,
         targetX,
-        0.1
+        0.1,
       );
     }
 
@@ -324,7 +330,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
       camelGroupRef.current.position.set(
         randomOffsets.camel.basePosition.x + randomOffsets.camel.position.x,
         randomOffsets.camel.basePosition.y + randomOffsets.camel.position.y,
-        randomOffsets.camel.basePosition.z + randomOffsets.camel.position.z
+        randomOffsets.camel.basePosition.z + randomOffsets.camel.position.z,
       );
       camelGroupRef.current.rotation.x = randomOffsets.camel.rotation.x;
       camelGroupRef.current.rotation.y = randomOffsets.camel.rotation.y;
@@ -335,7 +341,9 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
       bikeGroupRef.current.position.set(
         randomOffsets.bike.basePosition.x + randomOffsets.bike.position.x,
         randomOffsets.bike.basePosition.y + randomOffsets.bike.position.y,
-        randomOffsets.bike.basePosition.z + randomOffsets.bike.position.z - 0.05
+        randomOffsets.bike.basePosition.z +
+          randomOffsets.bike.position.z -
+          0.05,
       );
       bikeGroupRef.current.rotation.x = randomOffsets.bike.rotation.x;
       bikeGroupRef.current.rotation.y = randomOffsets.bike.rotation.y;
@@ -346,7 +354,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
       shipGroupRef.current.position.set(
         randomOffsets.ship.basePosition.x + randomOffsets.ship.position.x,
         randomOffsets.ship.basePosition.y + randomOffsets.ship.position.y,
-        randomOffsets.ship.basePosition.z + randomOffsets.ship.position.z
+        randomOffsets.ship.basePosition.z + randomOffsets.ship.position.z,
       );
       shipGroupRef.current.rotation.x = randomOffsets.ship.rotation.x;
       shipGroupRef.current.rotation.y = randomOffsets.ship.rotation.y;
@@ -360,7 +368,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
         randomOffsets.skeleton.basePosition.y +
           randomOffsets.skeleton.position.y,
         randomOffsets.skeleton.basePosition.z +
-          randomOffsets.skeleton.position.z
+          randomOffsets.skeleton.position.z,
       );
       skeletonGroupRef.current.rotation.x = randomOffsets.skeleton.rotation.x;
       skeletonGroupRef.current.rotation.y = randomOffsets.skeleton.rotation.y;
