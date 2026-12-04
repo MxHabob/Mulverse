@@ -116,7 +116,9 @@ const category = $derived(
   app ? categories.find((entry) => entry.id === app.categoryId) : undefined,
 );
 const orderedOffers = $derived(
-  (app?.subscriptions ?? []).toSorted((left, right) => left.order - right.order),
+  (app?.subscriptions ?? []).toSorted(
+    (left, right) => left.order - right.order,
+  ),
 );
 const isApiCreditApp = $derived(
   orderedOffers.length > 0 &&
@@ -157,9 +159,7 @@ const canOrderSelected = $derived(
 const isSelectedInStock = $derived(
   selectedOffer ? isOfferInStock(selectedOffer) : false,
 );
-const minQty = $derived(
-  selectedOffer ? getMinOrderQuantity(selectedOffer) : 1,
-);
+const minQty = $derived(selectedOffer ? getMinOrderQuantity(selectedOffer) : 1);
 const maxQty = $derived(
   selectedOffer ? getMaxOrderQuantity(selectedOffer) : undefined,
 );
@@ -443,7 +443,8 @@ function handleDrawerTouchStart(event: TouchEvent): void {
 }
 
 function handleDrawerTouchMove(event: TouchEvent): void {
-  if (!isDraggingDrawer || !isMobileViewport || event.touches.length !== 1) return;
+  if (!isDraggingDrawer || !isMobileViewport || event.touches.length !== 1)
+    return;
   const deltaY = event.touches[0].clientY - dragStartY;
   if (deltaY > 0) {
     event.preventDefault();

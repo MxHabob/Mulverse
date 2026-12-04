@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { Switch as SwitchPrimitive } from '../../../primitives/index.js';
-	import { cn, type WithoutChildrenOrChild } from '../../../utils.js';
+import { Switch as SwitchPrimitive } from "../../../primitives/index.js";
+import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 
-	let {
-		ref = $bindable(null),
-		checked = $bindable(false),
-		class: className,
-		...restProps
-	}: WithoutChildrenOrChild<SwitchPrimitive.RootProps> = $props();
+let {
+  ref = $bindable(null),
+  checked = $bindable(false),
+  class: className,
+  ...restProps
+}: WithoutChildrenOrChild<SwitchPrimitive.RootProps> = $props();
 </script>
 
 <SwitchPrimitive.Root

@@ -1,31 +1,31 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-  } from '@mulverse/ui/components/ui/sheet';
-  import DeploymentEndpointsForm from '#lib/features/deployments/deployment-endpoints-form.svelte';
-  import { m } from '#lib/paraglide/messages.js';
+import { X } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import DeploymentEndpointsForm from "#lib/features/deployments/deployment-endpoints-form.svelte";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    open: boolean;
-    deploymentId: string;
-    deploymentName: string;
-    onClose: () => void;
-    onNotify: (message: string, kind?: 'success' | 'error') => void;
-  };
+type Props = {
+  open: boolean;
+  deploymentId: string;
+  deploymentName: string;
+  onClose: () => void;
+  onNotify: (message: string, kind?: "success" | "error") => void;
+};
 
-  let {
-    open = $bindable(false),
-    deploymentId,
-    deploymentName,
-    onClose,
-    onNotify,
-  }: Props = $props();
+let {
+  open = $bindable(false),
+  deploymentId,
+  deploymentName,
+  onClose,
+  onNotify,
+}: Props = $props();
 </script>
 
 <Sheet bind:open onOpenChange={(next) => !next && onClose()}>

@@ -1,7 +1,4 @@
-import type {
-  PricingPolicyConfig,
-  RoundingRule,
-} from "@mulverse/catalog";
+import type { PricingPolicyConfig, RoundingRule } from "@mulverse/catalog";
 
 export type CanbosoRuntimeSettings = {
   /** Freshness window before background SWR refresh is triggered (ms). */
@@ -136,7 +133,8 @@ export function resolveVisitorDisplayCurrency(options: {
     return { currency: base.fallbackVisitorCurrency, countryCode };
   }
 
-  const envCurrency = options.env?.MULVERSE_DISPLAY_CURRENCY?.trim().toUpperCase();
+  const envCurrency =
+    options.env?.MULVERSE_DISPLAY_CURRENCY?.trim().toUpperCase();
   if (envCurrency && supported.has(envCurrency)) {
     return { currency: envCurrency };
   }
@@ -155,17 +153,19 @@ export function resolveStorePricingConfig(
 ): StorePricingConfig & { visitorCountry?: string } {
   const usdToYer = parsePositiveNumber(env.MULVERSE_USD_TO_YER_RATE);
   const usdToSar = parsePositiveNumber(env.MULVERSE_USD_TO_SAR_RATE);
-  const markupPercent = parsePositiveNumber(env.MULVERSE_DEFAULT_MARKUP_PERCENT);
+  const markupPercent = parsePositiveNumber(
+    env.MULVERSE_DEFAULT_MARKUP_PERCENT,
+  );
 
-  const { currency: displayCurrency, countryCode } = resolveVisitorDisplayCurrency({
-    headers: visitor.headers,
-    preferredCurrency: visitor.preferredCurrency,
-    env,
-    config: defaultStorePricingConfig,
-  });
+  const { currency: displayCurrency, countryCode } =
+    resolveVisitorDisplayCurrency({
+      headers: visitor.headers,
+      preferredCurrency: visitor.preferredCurrency,
+      env,
+      config: defaultStorePricingConfig,
+    });
 
-  const profile =
-    defaultStorePricingConfig.currencyProfiles[displayCurrency];
+  const profile = defaultStorePricingConfig.currencyProfiles[displayCurrency];
 
   return {
     ...defaultStorePricingConfig,

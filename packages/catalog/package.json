@@ -1,26 +1,26 @@
 {
-	"name": "@mulverse/catalog",
-	"version": "0.1.0",
-	"private": true,
-	"type": "module",
-	"sideEffects": false,
-	"exports": {
-		".": "./src/index.ts",
-		"./brands": "./src/data/brand-registry.ts",
-		"./apps": "./src/queries/index.ts",
-		"./apps/*/assets/logo": "./src/apps/*/assets/logo.ts",
-		"./subscriptions": "./src/queries/index.ts",
-		"./assets": "./src/queries/index.ts",
-		"./format": "./src/shared/format.ts"
-	},
-	"scripts": {
-		"typecheck": "tsc --noEmit",
-		"test": "vitest run"
-	},
-	"devDependencies": {
-		"@mulverse/tsconfig": "workspace:*",
-		"simple-icons": "15",
-		"typescript": "^6.0.3",
-		"vitest": "^5.1.0"
-	}
+  "name": "@mulverse/catalog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./brands": "./src/data/brand-registry.ts",
+    "./apps": "./src/queries/index.ts",
+    "./apps/*/assets/logo": "./src/apps/*/assets/logo.ts",
+    "./subscriptions": "./src/queries/index.ts",
+    "./assets": "./src/queries/index.ts",
+    "./format": "./src/shared/format.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@mulverse/tsconfig": "workspace:*",
+    "simple-icons": "15",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.0"
+  }
 }

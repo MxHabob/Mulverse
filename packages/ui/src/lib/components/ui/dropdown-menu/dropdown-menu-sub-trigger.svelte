@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
-	import { ChevronRight as ChevronRightIcon } from '../../../icons/index.js';
-	import { cn } from "../../../utils.js";
+import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
+import { ChevronRight as ChevronRightIcon } from "../../../icons/index.js";
+import { cn } from "../../../utils.js";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		inset,
-		children,
-		...restProps
-	}: DropdownMenuPrimitive.SubTriggerProps & {
-		inset?: boolean;
-	} = $props();
+let {
+  ref = $bindable(null),
+  class: className,
+  inset,
+  children,
+  ...restProps
+}: DropdownMenuPrimitive.SubTriggerProps & {
+  inset?: boolean;
+} = $props();
 </script>
 
 <DropdownMenuPrimitive.SubTrigger

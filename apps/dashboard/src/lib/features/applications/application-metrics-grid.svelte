@@ -1,34 +1,54 @@
 <script lang="ts">
-  import type { Component } from 'svelte';
-  import { ArrowRight, Building2, ClipboardList, KeyRound, ShieldCheck } from '@lucide/svelte';
-  import { Card, CardContent } from '@mulverse/ui/components/ui/card';
-  import { Link } from '@mulverse/ui/components/ui/link';
+import type { Component } from "svelte";
+import {
+  ArrowRight,
+  Building2,
+  ClipboardList,
+  KeyRound,
+  ShieldCheck,
+} from "@lucide/svelte";
+import { Card, CardContent } from "@mulverse/ui/components/ui/card";
+import { Link } from "@mulverse/ui/components/ui/link";
 
-  type MetricResource = 'customers' | 'plans' | 'entitlements' | 'limits' | 'licenses' | 'keys' | 'releases' | 'trials';
-  type Metric = {
-    title: string;
-    resource: MetricResource;
-    count: number | null;
-  };
-  type Props = {
-    metrics: Metric[];
-    applicationPath: string;
-    loading: boolean;
-    unavailableLabel: string;
-    viewDetailsLabel: string;
-  };
+type MetricResource =
+  | "customers"
+  | "plans"
+  | "entitlements"
+  | "limits"
+  | "licenses"
+  | "keys"
+  | "releases"
+  | "trials";
+type Metric = {
+  title: string;
+  resource: MetricResource;
+  count: number | null;
+};
+type Props = {
+  metrics: Metric[];
+  applicationPath: string;
+  loading: boolean;
+  unavailableLabel: string;
+  viewDetailsLabel: string;
+};
 
-  let { metrics, applicationPath, loading, unavailableLabel, viewDetailsLabel }: Props = $props();
-  const icons: Record<MetricResource, Component> = {
-    customers: Building2,
-    plans: ShieldCheck,
-    entitlements: ShieldCheck,
-    limits: ClipboardList,
-    licenses: KeyRound,
-    keys: KeyRound,
-    releases: ClipboardList,
-    trials: ClipboardList,
-  };
+let {
+  metrics,
+  applicationPath,
+  loading,
+  unavailableLabel,
+  viewDetailsLabel,
+}: Props = $props();
+const icons: Record<MetricResource, Component> = {
+  customers: Building2,
+  plans: ShieldCheck,
+  entitlements: ShieldCheck,
+  limits: ClipboardList,
+  licenses: KeyRound,
+  keys: KeyRound,
+  releases: ClipboardList,
+  trials: ClipboardList,
+};
 </script>
 
 <div class="grid grid-cols-6 gap-3 max-[1100px]:grid-cols-3 max-[811px]:grid-cols-2 max-[420px]:grid-cols-1">

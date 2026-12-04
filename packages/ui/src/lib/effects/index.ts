@@ -1,1 +1,1 @@
-export { observeReducedMotion, prefersReducedMotion } from './motion.js';
+export { observeReducedMotion, prefersReducedMotion } from "./motion.js";

@@ -18,11 +18,15 @@ const basePolicy: PricingPolicyConfig = {
 describe("fx-pricing", () => {
   it("resolves direct, inverse, and same-currency exchange rates", () => {
     expect(resolveExchangeRate("USD", "USD", basePolicy.exchangeRates)).toBe(1);
-    expect(resolveExchangeRate("USD", "YER", basePolicy.exchangeRates)).toBe(535);
-    expect(resolveExchangeRate("yer", "usd", basePolicy.exchangeRates)).toBeCloseTo(
-      1 / 535,
+    expect(resolveExchangeRate("USD", "YER", basePolicy.exchangeRates)).toBe(
+      535,
     );
-    expect(resolveExchangeRate("EUR", "YER", basePolicy.exchangeRates)).toBeUndefined();
+    expect(
+      resolveExchangeRate("yer", "usd", basePolicy.exchangeRates),
+    ).toBeCloseTo(1 / 535);
+    expect(
+      resolveExchangeRate("EUR", "YER", basePolicy.exchangeRates),
+    ).toBeUndefined();
   });
 
   it("rounds numbers according to step and mode", () => {
@@ -34,7 +38,10 @@ describe("fx-pricing", () => {
 
   it("applies default percentage markup, FX conversion, and rounding", () => {
     // $10 * 535 = 5350 YER; +10% = 5885 YER; ceil(100) = 5900 YER
-    const result = calculateSellPrice({ amount: 10, currency: "USD" }, basePolicy);
+    const result = calculateSellPrice(
+      { amount: 10, currency: "USD" },
+      basePolicy,
+    );
     expect(result).toEqual({
       sellPrice: { amount: 5900, currency: "YER" },
       costInDisplayCurrency: 5350,
@@ -58,11 +65,17 @@ describe("fx-pricing", () => {
     const policy: PricingPolicyConfig = {
       ...basePolicy,
       tiers: [
-        { maxCost: 5, markup: { kind: "percent-plus-fixed", percent: 15, fixed: 100 } },
+        {
+          maxCost: 5,
+          markup: { kind: "percent-plus-fixed", percent: 15, fixed: 100 },
+        },
         { markup: { kind: "percent", value: 10 } },
       ],
       categoryOverrides: {
-        api: { markup: { kind: "percent", value: 5 }, rounding: { step: 50, mode: "ceil" } },
+        api: {
+          markup: { kind: "percent", value: 5 },
+          rounding: { step: 50, mode: "ceil" },
+        },
         hidden: { enabled: false },
       },
       productOverrides: {
@@ -91,17 +104,25 @@ describe("fx-pricing", () => {
     expect(catRes?.sellPrice.amount).toBe(5650);
 
     // Product override beats category override
-    const prodRes = calculateSellPrice({ amount: 10, currency: "USD" }, policy, {
-      productId: "prod-vip",
-      categoryId: "api",
-    });
+    const prodRes = calculateSellPrice(
+      { amount: 10, currency: "USD" },
+      policy,
+      {
+        productId: "prod-vip",
+        categoryId: "api",
+      },
+    );
     expect(prodRes?.appliedRule).toBe("product-override");
 
     // Fixed price override
-    const fixedRes = calculateSellPrice({ amount: 10, currency: "USD" }, policy, {
-      productId: "prod-fixed",
-      categoryId: "api",
-    });
+    const fixedRes = calculateSellPrice(
+      { amount: 10, currency: "USD" },
+      policy,
+      {
+        productId: "prod-fixed",
+        categoryId: "api",
+      },
+    );
     expect(fixedRes?.appliedRule).toBe("fixed-override");
     expect(fixedRes?.sellPrice).toEqual({ amount: 4500, currency: "YER" });
 

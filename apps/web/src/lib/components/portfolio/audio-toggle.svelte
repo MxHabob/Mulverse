@@ -1,124 +1,124 @@
 <script lang="ts">
-	import backgroundTrack from '#lib/assets/celestial-ambient.wav';
-	import { onDestroy, tick } from 'svelte';
-	import { gsap } from '#lib/motion/gsap.js';
-	import { shouldRunMotion } from '#lib/motion/policy.js';
-	import { Button, getInteractionContext } from '@mulverse/ui';
-	import { m } from '#lib/paraglide/messages.js';
+import backgroundTrack from "#lib/assets/celestial-ambient.wav";
+import { onDestroy, tick } from "svelte";
+import { gsap } from "#lib/motion/gsap.js";
+import { shouldRunMotion } from "#lib/motion/policy.js";
+import { Button, getInteractionContext } from "@mulverse/ui";
+import { m } from "#lib/paraglide/messages.js";
 
-	type Props = {
-		enabled: boolean;
-		onToggle: (enabled: boolean) => void;
-	};
+type Props = {
+  enabled: boolean;
+  onToggle: (enabled: boolean) => void;
+};
 
-	let { enabled, onToggle }: Props = $props();
-	const interactions = getInteractionContext();
-	let isPlaying = $state(false);
-	let hasError = $state(false);
-	let audioElement = $state<HTMLAudioElement>();
-	let wavePath = $state<SVGPathElement>();
-	let waveTimeline: gsap.core.Timeline | undefined;
-	let volumeTween: gsap.core.Tween | undefined;
-	let toggleSequence = 0;
+let { enabled, onToggle }: Props = $props();
+const interactions = getInteractionContext();
+let isPlaying = $state(false);
+let hasError = $state(false);
+let audioElement = $state<HTMLAudioElement>();
+let wavePath = $state<SVGPathElement>();
+let waveTimeline: gsap.core.Timeline | undefined;
+let volumeTween: gsap.core.Tween | undefined;
+let toggleSequence = 0;
 
-	function updateHoverOrigin(event: PointerEvent): void {
-		const button = event.currentTarget;
-		if (!(button instanceof HTMLElement)) return;
+function updateHoverOrigin(event: PointerEvent): void {
+  const button = event.currentTarget;
+  if (!(button instanceof HTMLElement)) return;
 
-		const bounds = button.getBoundingClientRect();
-		button.style.setProperty('--hover-x', `${event.clientX - bounds.left}px`);
-		button.style.setProperty('--hover-y', `${event.clientY - bounds.top}px`);
-	}
+  const bounds = button.getBoundingClientRect();
+  button.style.setProperty("--hover-x", `${event.clientX - bounds.left}px`);
+  button.style.setProperty("--hover-y", `${event.clientY - bounds.top}px`);
+}
 
-	function updateWaveMotion(active: boolean): void {
-		waveTimeline?.kill();
-		const path = wavePath;
-		if (!path || typeof window === 'undefined') return;
+function updateWaveMotion(active: boolean): void {
+  waveTimeline?.kill();
+  const path = wavePath;
+  if (!path || typeof window === "undefined") return;
 
-		if (!active) {
-			gsap.set(path, { clearProps: 'transform' });
-			return;
-		}
+  if (!active) {
+    gsap.set(path, { clearProps: "transform" });
+    return;
+  }
 
-		if (!shouldRunMotion()) {
-			gsap.set(path, { clearProps: 'transform' });
-			return;
-		}
+  if (!shouldRunMotion()) {
+    gsap.set(path, { clearProps: "transform" });
+    return;
+  }
 
-		waveTimeline = gsap.timeline({ repeat: -1, yoyo: true }).to(path, {
-			scaleY: 1.35,
-			scaleX: 1.04,
-			duration: 0.42,
-			ease: 'sine.inOut',
-			transformOrigin: '50% 50%',
-			svgOrigin: '12 12'
-		});
-	}
+  waveTimeline = gsap.timeline({ repeat: -1, yoyo: true }).to(path, {
+    scaleY: 1.35,
+    scaleX: 1.04,
+    duration: 0.42,
+    ease: "sine.inOut",
+    transformOrigin: "50% 50%",
+    svgOrigin: "12 12",
+  });
+}
 
-	async function toggleAudio(): Promise<void> {
-		const request = ++toggleSequence;
-		hasError = false;
+async function toggleAudio(): Promise<void> {
+  const request = ++toggleSequence;
+  hasError = false;
 
-		if (enabled) {
-			onToggle(false);
-			isPlaying = false;
-			await tick();
-			updateWaveMotion(false);
-			volumeTween?.kill();
-			if (audioElement) {
-				volumeTween = gsap.to(audioElement, {
-					volume: 0,
-					duration: 0.7,
-					ease: 'sine.out',
-					onComplete: () => {
-						audioElement?.pause();
-						if (audioElement) audioElement.currentTime = 0;
-					}
-				});
-			}
-			return;
-		}
+  if (enabled) {
+    onToggle(false);
+    isPlaying = false;
+    await tick();
+    updateWaveMotion(false);
+    volumeTween?.kill();
+    if (audioElement) {
+      volumeTween = gsap.to(audioElement, {
+        volume: 0,
+        duration: 0.7,
+        ease: "sine.out",
+        onComplete: () => {
+          audioElement?.pause();
+          if (audioElement) audioElement.currentTime = 0;
+        },
+      });
+    }
+    return;
+  }
 
-		interactions?.unlockSounds();
-		onToggle(true);
-		isPlaying = true;
-		await tick();
-		updateWaveMotion(true);
+  interactions?.unlockSounds();
+  onToggle(true);
+  isPlaying = true;
+  await tick();
+  updateWaveMotion(true);
 
-		try {
-			if (!audioElement) {
-				throw new Error('Ambient music audio element is unavailable.');
-			}
-			volumeTween?.kill();
-			audioElement.volume = 0;
-			await audioElement.play();
-			if (request !== toggleSequence) {
-				if (!isPlaying) audioElement.pause();
-				return;
-			}
-			volumeTween = gsap.to(audioElement, {
-				volume: 0.2,
-				duration: 1.4,
-				ease: 'sine.out'
-			});
-		} catch (error) {
-			if (request !== toggleSequence) return;
-			console.error('Unable to start site ambient music.', error);
-			audioElement?.pause();
-			onToggle(false);
-			isPlaying = false;
-			await tick();
-			updateWaveMotion(false);
-			hasError = true;
-		}
-	}
+  try {
+    if (!audioElement) {
+      throw new Error("Ambient music audio element is unavailable.");
+    }
+    volumeTween?.kill();
+    audioElement.volume = 0;
+    await audioElement.play();
+    if (request !== toggleSequence) {
+      if (!isPlaying) audioElement.pause();
+      return;
+    }
+    volumeTween = gsap.to(audioElement, {
+      volume: 0.2,
+      duration: 1.4,
+      ease: "sine.out",
+    });
+  } catch (error) {
+    if (request !== toggleSequence) return;
+    console.error("Unable to start site ambient music.", error);
+    audioElement?.pause();
+    onToggle(false);
+    isPlaying = false;
+    await tick();
+    updateWaveMotion(false);
+    hasError = true;
+  }
+}
 
-	onDestroy(() => {
-		toggleSequence++;
-		waveTimeline?.kill();
-		volumeTween?.kill();
-		audioElement?.pause();
-	});
+onDestroy(() => {
+  toggleSequence++;
+  waveTimeline?.kill();
+  volumeTween?.kill();
+  audioElement?.pause();
+});
 </script>
 
 <audio bind:this={audioElement} src={backgroundTrack} loop preload="none" aria-hidden="true"></audio>

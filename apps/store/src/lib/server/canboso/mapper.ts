@@ -28,7 +28,11 @@ function toSlug(value: string): string {
 
 function resolveProductId(raw: CanbosoRawProduct, index: number): string {
   const candidate = raw.id ?? raw._id ?? raw.productId ?? raw.sku ?? raw.slug;
-  if (candidate !== undefined && candidate !== null && String(candidate).trim() !== "") {
+  if (
+    candidate !== undefined &&
+    candidate !== null &&
+    String(candidate).trim() !== ""
+  ) {
     return String(candidate).trim();
   }
   return `canboso-${index + 1}`;
@@ -77,7 +81,11 @@ function parseCostPrice(
 }
 
 function resolveStock(raw: CanbosoRawProduct): Stock {
-  if (raw.active === false || raw.status === "inactive" || raw.status === "unavailable") {
+  if (
+    raw.active === false ||
+    raw.status === "inactive" ||
+    raw.status === "unavailable"
+  ) {
     return { kind: "out-of-stock" };
   }
   if (raw.inStock === false || raw.available === false) {
@@ -123,19 +131,29 @@ function resolveBulkDiscounts(
   const tiers: BulkDiscount[] = [];
   for (const promo of raw.promotions) {
     const minQuantity =
-      typeof promo.minQty === "number" && Number.isFinite(promo.minQty) && promo.minQty >= 2
+      typeof promo.minQty === "number" &&
+      Number.isFinite(promo.minQty) &&
+      promo.minQty >= 2
         ? Math.floor(promo.minQty)
         : undefined;
     if (!minQuantity) continue;
 
-    if (typeof promo.percent === "number" && Number.isFinite(promo.percent) && promo.percent > 0) {
+    if (
+      typeof promo.percent === "number" &&
+      Number.isFinite(promo.percent) &&
+      promo.percent > 0
+    ) {
       tiers.push({ minQuantity, type: "percent", value: promo.percent });
     } else if (
       typeof promo.bonusQty === "number" &&
       Number.isFinite(promo.bonusQty) &&
       promo.bonusQty > 0
     ) {
-      tiers.push({ minQuantity, type: "bonus-units", value: Math.floor(promo.bonusQty) });
+      tiers.push({
+        minQuantity,
+        type: "bonus-units",
+        value: Math.floor(promo.bonusQty),
+      });
     }
   }
   return tiers.length > 0 ? tiers : undefined;
@@ -154,7 +172,11 @@ function resolveDuration(raw: CanbosoRawProduct): Duration | undefined {
       return { value: val, unit };
     }
   }
-  if (typeof raw.durationDays === "number" && Number.isInteger(raw.durationDays) && raw.durationDays > 0) {
+  if (
+    typeof raw.durationDays === "number" &&
+    Number.isInteger(raw.durationDays) &&
+    raw.durationDays > 0
+  ) {
     if (raw.durationDays % 365 === 0) {
       return { value: raw.durationDays / 365, unit: "year" };
     }
@@ -212,7 +234,10 @@ export function mapCanbosoProductsToCatalog(
     const override = config.productOverrides?.[productId];
     if (override?.enabled === false) continue;
 
-    const costPrice = parseCostPrice(raw, config.canboso.defaultSupplierCurrency);
+    const costPrice = parseCostPrice(
+      raw,
+      config.canboso.defaultSupplierCurrency,
+    );
     if (!costPrice) continue;
 
     const rawName = resolveText(raw.name ?? raw.title, `Product ${productId}`);

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import ApplicationShell from '#lib/components/layout/application-shell.svelte';
-	import '../app.css';
-	import type { LayoutProps } from './$types';
+import ApplicationShell from "#lib/components/layout/application-shell.svelte";
+import "../app.css";
+import type { LayoutProps } from "./$types";
 
-	let { children }: LayoutProps = $props();
+let { children }: LayoutProps = $props();
 </script>
 
 <svelte:head>

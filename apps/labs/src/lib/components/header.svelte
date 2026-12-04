@@ -1,121 +1,126 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { Button } from "@mulverse/ui/components/ui/button";
-  import { Link } from "@mulverse/ui/components/ui/link";
-  import { m } from "#lib/paraglide/messages.js";
-  import type { LabsLocale } from "#lib/labs-context";
+import { onMount } from "svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Link } from "@mulverse/ui/components/ui/link";
+import { m } from "#lib/paraglide/messages.js";
+import type { LabsLocale } from "#lib/labs-context";
 
-  type Props = {
-    showBack: boolean;
-    locale: LabsLocale;
-    isDark: boolean;
-    onContact: () => void;
-    onToggleLocale: () => void;
-    onToggleTheme: () => void;
-  };
+type Props = {
+  showBack: boolean;
+  locale: LabsLocale;
+  isDark: boolean;
+  onContact: () => void;
+  onToggleLocale: () => void;
+  onToggleTheme: () => void;
+};
 
-  let {
-    showBack,
-    locale,
-    isDark,
-    onContact,
-    onToggleLocale,
-    onToggleTheme,
-  }: Props = $props();
-  let emphasized = $state(false);
-  let lookX = 0;
-  let lookY = 0;
-  let pointerFrame = 0;
-  let reactionTimer = 0;
-  let reacting = $state(false);
-  let brandFace: HTMLSpanElement | undefined;
-  const targetLocale = $derived(locale === "en" ? "ar" : "en");
-  const targetLanguage = $derived(
-    targetLocale === "ar" ? m.language_arabic() : m.language_english()
-  );
-  const navigationLabel = $derived.by(() => {
-    locale;
-    return m.lab_main_navigation();
-  });
-  const aboutLabel = $derived.by(() => {
-    locale;
-    return showBack ? m.lab_about_return() : m.lab_nav_about();
-  });
-  const contactLabel = $derived.by(() => {
-    locale;
-    return m.lab_nav_contact();
-  });
-  const homeLabel = $derived.by(() => {
-    locale;
-    return m.lab_brand_home();
-  });
-  const externalLinkLabel = $derived.by(() => {
-    locale;
-    return m.lab_external_link();
-  });
-  const languageSwitchLabel = $derived.by(() => {
-    targetLanguage;
-    return m.nav_language_switch({ language: targetLanguage });
-  });
-  const themeSwitchLabel = $derived.by(() => {
-    locale;
-    isDark;
-    return isDark ? m.nav_switch_to_light_theme() : m.nav_switch_to_dark_theme();
-  });
+let {
+  showBack,
+  locale,
+  isDark,
+  onContact,
+  onToggleLocale,
+  onToggleTheme,
+}: Props = $props();
+let emphasized = $state(false);
+let lookX = 0;
+let lookY = 0;
+let pointerFrame = 0;
+let reactionTimer = 0;
+let reacting = $state(false);
+let brandFace: HTMLSpanElement | undefined;
+const targetLocale = $derived(locale === "en" ? "ar" : "en");
+const targetLanguage = $derived(
+  targetLocale === "ar" ? m.language_arabic() : m.language_english(),
+);
+const navigationLabel = $derived.by(() => {
+  locale;
+  return m.lab_main_navigation();
+});
+const aboutLabel = $derived.by(() => {
+  locale;
+  return showBack ? m.lab_about_return() : m.lab_nav_about();
+});
+const contactLabel = $derived.by(() => {
+  locale;
+  return m.lab_nav_contact();
+});
+const homeLabel = $derived.by(() => {
+  locale;
+  return m.lab_brand_home();
+});
+const externalLinkLabel = $derived.by(() => {
+  locale;
+  return m.lab_external_link();
+});
+const languageSwitchLabel = $derived.by(() => {
+  targetLanguage;
+  return m.nav_language_switch({ language: targetLanguage });
+});
+const themeSwitchLabel = $derived.by(() => {
+  locale;
+  isDark;
+  return isDark ? m.nav_switch_to_light_theme() : m.nav_switch_to_dark_theme();
+});
 
-  function trackBrandPointer(event: PointerEvent) {
-    if (event.pointerType === "touch" || !brandFace) return;
+function trackBrandPointer(event: PointerEvent) {
+  if (event.pointerType === "touch" || !brandFace) return;
 
-    const bounds = brandFace.getBoundingClientRect();
-    const horizontalOffset = (event.clientX - (bounds.left + bounds.width / 2)) / (bounds.width / 2);
-    const verticalOffset = (event.clientY - (bounds.top + bounds.height / 2)) / (bounds.height / 2);
+  const bounds = brandFace.getBoundingClientRect();
+  const horizontalOffset =
+    (event.clientX - (bounds.left + bounds.width / 2)) / (bounds.width / 2);
+  const verticalOffset =
+    (event.clientY - (bounds.top + bounds.height / 2)) / (bounds.height / 2);
 
-    lookX = Math.max(-2.5, Math.min(2.5, horizontalOffset * 2.5));
-    lookY = Math.max(-2.5, Math.min(2.5, verticalOffset * 2.5));
-    if (pointerFrame) return;
+  lookX = Math.max(-2.5, Math.min(2.5, horizontalOffset * 2.5));
+  lookY = Math.max(-2.5, Math.min(2.5, verticalOffset * 2.5));
+  if (pointerFrame) return;
 
-    pointerFrame = requestAnimationFrame(() => {
-      pointerFrame = 0;
-      brandFace?.style.setProperty("--look-x", `${lookX}px`);
-      brandFace?.style.setProperty("--look-y", `${lookY}px`);
-    });
+  pointerFrame = requestAnimationFrame(() => {
+    pointerFrame = 0;
+    brandFace?.style.setProperty("--look-x", `${lookX}px`);
+    brandFace?.style.setProperty("--look-y", `${lookY}px`);
+  });
+}
+
+function resetBrandPointer() {
+  if (pointerFrame) {
+    cancelAnimationFrame(pointerFrame);
+    pointerFrame = 0;
   }
 
-  function resetBrandPointer() {
-    if (pointerFrame) {
-      cancelAnimationFrame(pointerFrame);
-      pointerFrame = 0;
-    }
+  lookX = 0;
+  lookY = 0;
+  brandFace?.style.setProperty("--look-x", "0px");
+  brandFace?.style.setProperty("--look-y", "0px");
+}
 
-    lookX = 0;
-    lookY = 0;
-    brandFace?.style.setProperty("--look-x", "0px");
-    brandFace?.style.setProperty("--look-y", "0px");
-  }
+function reactToClick() {
+  reacting = true;
+  window.clearTimeout(reactionTimer);
+  reactionTimer = window.setTimeout(() => {
+    reacting = false;
+    reactionTimer = 0;
+  }, 650);
+}
 
-  function reactToClick() {
-    reacting = true;
+onMount(() => {
+  const root = document.documentElement;
+  window.addEventListener("pointermove", trackBrandPointer, {
+    capture: true,
+    passive: true,
+  });
+  document.addEventListener("click", reactToClick, true);
+  root.addEventListener("pointerleave", resetBrandPointer);
+
+  return () => {
+    window.removeEventListener("pointermove", trackBrandPointer, true);
+    document.removeEventListener("click", reactToClick, true);
+    root.removeEventListener("pointerleave", resetBrandPointer);
+    if (pointerFrame) cancelAnimationFrame(pointerFrame);
     window.clearTimeout(reactionTimer);
-    reactionTimer = window.setTimeout(() => {
-      reacting = false;
-      reactionTimer = 0;
-    }, 650);
-  }
-
-  onMount(() => {
-    const root = document.documentElement;
-    window.addEventListener("pointermove", trackBrandPointer, { capture: true, passive: true });
-    document.addEventListener("click", reactToClick, true);
-    root.addEventListener("pointerleave", resetBrandPointer);
-
-    return () => {
-      window.removeEventListener("pointermove", trackBrandPointer, true);
-      document.removeEventListener("click", reactToClick, true);
-      root.removeEventListener("pointerleave", resetBrandPointer);
-      if (pointerFrame) cancelAnimationFrame(pointerFrame);
-      window.clearTimeout(reactionTimer);
-    };
-  });
+  };
+});
 </script>
 
 {#snippet flipText(text: string)}

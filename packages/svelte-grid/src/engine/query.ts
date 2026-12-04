@@ -1,4 +1,9 @@
-import type { GridFilter, GridRow, AqarDeskColumnDef, SortSpec } from "../types";
+import type {
+  GridFilter,
+  GridRow,
+  AqarDeskColumnDef,
+  SortSpec,
+} from "../types";
 import { applyFilter } from "./filter";
 import { applySort } from "./sort";
 

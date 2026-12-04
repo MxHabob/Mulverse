@@ -1,34 +1,34 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-  } from '@mulverse/ui/components/ui/sheet';
-  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
-  import DepartmentResourcesForm from '#lib/features/resources/department-resources-form.svelte';
-  import { m } from '#lib/paraglide/messages.js';
+import { X } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import type { DashboardLocale } from "#lib/core/dashboard-context.js";
+import DepartmentResourcesForm from "#lib/features/resources/department-resources-form.svelte";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    open: boolean;
-    departmentId: string;
-    departmentName: string;
-    locale: DashboardLocale;
-    onClose: () => void;
-    onSaved: () => void;
-  };
+type Props = {
+  open: boolean;
+  departmentId: string;
+  departmentName: string;
+  locale: DashboardLocale;
+  onClose: () => void;
+  onSaved: () => void;
+};
 
-  let {
-    open = $bindable(false),
-    departmentId,
-    departmentName,
-    locale: _locale,
-    onClose,
-    onSaved,
-  }: Props = $props();
+let {
+  open = $bindable(false),
+  departmentId,
+  departmentName,
+  locale: _locale,
+  onClose,
+  onSaved,
+}: Props = $props();
 </script>
 
 <Sheet bind:open onOpenChange={(next) => !next && onClose()}>

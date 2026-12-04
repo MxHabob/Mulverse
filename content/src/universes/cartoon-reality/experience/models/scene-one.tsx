@@ -50,15 +50,21 @@ export default function Model(props: ModelProps) {
 
   const lerpFactor = 0.08;
 
-  const waterfallone = useKTX2Texture(cartoonRealityAssets.textures.waterfallOne) as any;
-  const waterfalltwo = useKTX2Texture(cartoonRealityAssets.textures.waterfallTwo) as any;
+  const waterfallone = useKTX2Texture(
+    cartoonRealityAssets.textures.waterfallOne,
+  ) as any;
+  const waterfalltwo = useKTX2Texture(
+    cartoonRealityAssets.textures.waterfallTwo,
+  ) as any;
   const not_waterfall = useKTX2Texture(
     cartoonRealityAssets.textures.notWaterfall,
     true,
     0.6,
-    "double"
+    "double",
   ) as any;
-  const scene_1_bg = useKTX2Texture(cartoonRealityAssets.textures.scene1Background) as any;
+  const scene_1_bg = useKTX2Texture(
+    cartoonRealityAssets.textures.scene1Background,
+  ) as any;
   const scene_1 = useKTX2Texture(cartoonRealityAssets.textures.scene1) as any;
 
   useFrame((state) => {

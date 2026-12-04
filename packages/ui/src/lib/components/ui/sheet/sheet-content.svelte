@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	export type SheetSide = 'top' | 'right' | 'bottom' | 'left' | 'start' | 'end';
+export type SheetSide = "top" | "right" | "bottom" | "left" | "start" | "end";
 </script>
 
 <script lang="ts">

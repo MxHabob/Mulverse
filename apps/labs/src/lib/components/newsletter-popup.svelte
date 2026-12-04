@@ -1,54 +1,54 @@
 <script lang="ts">
-  import { Button } from "@mulverse/ui/components/ui/button";
-  import { Input } from "@mulverse/ui/components/ui/input";
-  import { getContext } from "svelte";
-  import { fly } from "svelte/transition";
-  import { m } from "#lib/paraglide/messages.js";
-  import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { getContext } from "svelte";
+import { fly } from "svelte/transition";
+import { m } from "#lib/paraglide/messages.js";
+import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
 
-  type Props = {
-    visible: boolean;
-    onClose: () => void;
-  };
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+};
 
-  let { visible, onClose }: Props = $props();
-  const labs = getContext<LabsContext>(LABS_CONTEXT);
-  let email = $state("");
-  let newsletterUnavailable = $state(false);
+let { visible, onClose }: Props = $props();
+const labs = getContext<LabsContext>(LABS_CONTEXT);
+let email = $state("");
+let newsletterUnavailable = $state(false);
 
-  const title = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_newsletter_popup_title();
-  });
-  const closeLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_close_panel();
-  });
-  const note = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_newsletter_popup_note();
-  });
-  const emailPlaceholder = $derived.by(() => {
-    labs.locale.current;
-    return m.footer_newsletter_placeholder();
-  });
-  const emailLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.footer_newsletter_email_aria();
-  });
-  const submitLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.footer_newsletter_submit_aria();
-  });
-  const status = $derived.by(() => {
-    labs.locale.current;
-    return newsletterUnavailable ? m.footer_newsletter_not_connected() : "";
-  });
+const title = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_newsletter_popup_title();
+});
+const closeLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_close_panel();
+});
+const note = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_newsletter_popup_note();
+});
+const emailPlaceholder = $derived.by(() => {
+  labs.locale.current;
+  return m.footer_newsletter_placeholder();
+});
+const emailLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.footer_newsletter_email_aria();
+});
+const submitLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.footer_newsletter_submit_aria();
+});
+const status = $derived.by(() => {
+  labs.locale.current;
+  return newsletterUnavailable ? m.footer_newsletter_not_connected() : "";
+});
 
-  function submitNewsletter(event: SubmitEvent): void {
-    event.preventDefault();
-    newsletterUnavailable = true;
-  }
+function submitNewsletter(event: SubmitEvent): void {
+  event.preventDefault();
+  newsletterUnavailable = true;
+}
 </script>
 
 {#if visible}

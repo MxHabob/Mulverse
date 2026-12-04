@@ -1,63 +1,64 @@
 <script lang="ts">
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Dialog,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-  } from '@mulverse/ui/components/ui/dialog';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-  } from '@mulverse/ui/components/ui/select';
-  import { m } from '#lib/paraglide/messages.js';
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@mulverse/ui/components/ui/dialog";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Option = { value: string; label: string };
-  type Props = {
-    open?: boolean;
-    applications: Option[];
-    pending?: boolean;
-    onAttach: (applicationId: string, environment?: string) => Promise<void>;
-  };
+type Option = { value: string; label: string };
+type Props = {
+  open?: boolean;
+  applications: Option[];
+  pending?: boolean;
+  onAttach: (applicationId: string, environment?: string) => Promise<void>;
+};
 
-  let {
-    open = $bindable(false),
-    applications,
-    pending = false,
-    onAttach,
-  }: Props = $props();
+let {
+  open = $bindable(false),
+  applications,
+  pending = false,
+  onAttach,
+}: Props = $props();
 
-  let applicationId = $state('');
-  let environment = $state('production');
-  let error = $state('');
+let applicationId = $state("");
+let environment = $state("production");
+let error = $state("");
 
-  $effect(() => {
-    if (open) {
-      error = '';
-      if (!applicationId && applications.length > 0) {
-        applicationId = applications[0]!.value;
-      }
-    }
-  });
-
-  async function submit(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (!applicationId || pending) return;
-    error = '';
-    try {
-      await onAttach(applicationId, environment.trim() || undefined);
-      open = false;
-      applicationId = '';
-      environment = 'production';
-    } catch (cause) {
-      error = cause instanceof Error ? cause.message : m.dashboard_action_failed();
+$effect(() => {
+  if (open) {
+    error = "";
+    if (!applicationId && applications.length > 0) {
+      applicationId = applications[0]!.value;
     }
   }
+});
+
+async function submit(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  if (!applicationId || pending) return;
+  error = "";
+  try {
+    await onAttach(applicationId, environment.trim() || undefined);
+    open = false;
+    applicationId = "";
+    environment = "production";
+  } catch (cause) {
+    error =
+      cause instanceof Error ? cause.message : m.dashboard_action_failed();
+  }
+}
 </script>
 
 <Dialog bind:open>

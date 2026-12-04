@@ -1,69 +1,77 @@
-import type { DashboardResource } from '#lib/queries.js';
-import { m } from '#lib/paraglide/messages.js';
+import type { DashboardResource } from "#lib/queries.js";
+import { m } from "#lib/paraglide/messages.js";
 
-export type PageResource = DashboardResource | 'app-overview' | 'not-found';
+export type PageResource = DashboardResource | "app-overview" | "not-found";
 
 const workspaceRoutes: Record<string, DashboardResource> = {
-  '/': 'overview',
-  '/applications': 'applications',
-  '/overview': 'overview',
-  '/deployments': 'deployments',
-  '/integrations': 'integrations',
-  '/roles': 'roles',
-  '/company/roles': 'roles',
-  '/team': 'users',
-  '/users': 'users',
-  '/access/users': 'users',
-  '/customers/access': 'users',
-  '/customers/users': 'users',
-  '/departments': 'departments',
-  '/employees': 'employees',
-  '/company': 'employees',
-  '/customers/employees': 'employees',
-  '/customers/roles': 'employees',
-  '/trials': 'trials',
-  '/audit': 'audit',
-  '/settings': 'settings',
-  '/account': 'settings',
-  '/licenses': 'licenses',
-  '/activations': 'licenses',
-  '/keys': 'keys',
-  '/releases': 'releases',
-  '/customers': 'customers',
-  '/identity': 'customers',
+  "/": "overview",
+  "/applications": "applications",
+  "/overview": "overview",
+  "/deployments": "deployments",
+  "/integrations": "integrations",
+  "/roles": "roles",
+  "/company/roles": "roles",
+  "/team": "users",
+  "/users": "users",
+  "/access/users": "users",
+  "/customers/access": "users",
+  "/customers/users": "users",
+  "/departments": "departments",
+  "/employees": "employees",
+  "/company": "employees",
+  "/customers/employees": "employees",
+  "/customers/roles": "employees",
+  "/trials": "trials",
+  "/audit": "audit",
+  "/settings": "settings",
+  "/account": "settings",
+  "/licenses": "licenses",
+  "/activations": "licenses",
+  "/keys": "keys",
+  "/releases": "releases",
+  "/customers": "customers",
+  "/identity": "customers",
 };
 
 const applicationRoutes: Record<string, DashboardResource> = {
-  customers: 'customers',
-  editions: 'editions',
-  plans: 'plans',
-  entitlements: 'entitlements',
-  limits: 'limits',
-  licenses: 'licenses',
-  activations: 'licenses',
-  keys: 'keys',
-  releases: 'releases',
-  trials: 'trials',
+  customers: "customers",
+  editions: "editions",
+  plans: "plans",
+  entitlements: "entitlements",
+  limits: "limits",
+  licenses: "licenses",
+  activations: "licenses",
+  keys: "keys",
+  releases: "releases",
+  trials: "trials",
 };
 
-export function resolveDashboardResource(path: string, appId: string): PageResource {
-  const normalizedPath = path.length > 1 ? path.replace(/\/+$/, '') : path;
+export function resolveDashboardResource(
+  path: string,
+  appId: string,
+): PageResource {
+  const normalizedPath = path.length > 1 ? path.replace(/\/+$/, "") : path;
   const applicationRoute = normalizedPath.match(
     /^\/applications\/[^/]+(?:\/instances\/[^/]+)?(?:\/([^/]+))?$/,
   );
   if (applicationRoute) {
-    if (!appId) return 'not-found';
-    return applicationRoute[1] ? applicationRoutes[applicationRoute[1]] ?? 'not-found' : 'app-overview';
+    if (!appId) return "not-found";
+    return applicationRoute[1]
+      ? (applicationRoutes[applicationRoute[1]] ?? "not-found")
+      : "app-overview";
   }
 
   const resource = workspaceRoutes[normalizedPath];
   if (resource) return resource;
-  return normalizedPath.startsWith('/customers/') ? 'customers' : 'not-found';
+  return normalizedPath.startsWith("/customers/") ? "customers" : "not-found";
 }
 
-export function resolveDashboardTitle(pageResource: PageResource, appName: string): string {
-  if (pageResource === 'app-overview') return appName;
-  const titles: Record<Exclude<PageResource, 'app-overview'>, () => string> = {
+export function resolveDashboardTitle(
+  pageResource: PageResource,
+  appName: string,
+): string {
+  if (pageResource === "app-overview") return appName;
+  const titles: Record<Exclude<PageResource, "app-overview">, () => string> = {
     applications: m.dashboard_applications_title,
     customers: m.dashboard_customers,
     editions: m.dashboard_editions,
@@ -84,7 +92,7 @@ export function resolveDashboardTitle(pageResource: PageResource, appName: strin
     settings: m.dashboard_settings,
     overview: m.dashboard_overview,
     company: m.dashboard_employees,
-    'not-found': m.dashboard_not_found,
+    "not-found": m.dashboard_not_found,
   };
   return titles[pageResource]();
 }

@@ -1,35 +1,37 @@
 <script lang="ts">
-  import { mulverse } from "@mulverse/content/company";
-  import { getContext } from "svelte";
-  import { m } from "#lib/paraglide/messages.js";
-  import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
+import { mulverse } from "@mulverse/content/company";
+import { getContext } from "svelte";
+import { m } from "#lib/paraglide/messages.js";
+import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
 
-  const labs = getContext<LabsContext>(LABS_CONTEXT);
-  const socialLinks = mulverse.socialLinks.filter((link) => link.name !== "Website");
-  const areaLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_section_label();
-  });
-  const followLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_follow();
-  });
-  const contactLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_nav_contact();
-  });
-  const followMulverseLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.footer_follow_mulverse();
-  });
-  const contactPrompt = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_contact_prompt();
-  });
-  const experiments = $derived.by(() => {
-    labs.locale.current;
-    return [m.lab_playground(), m.lab_research_collection(), m.lab_experiments()];
-  });
+const labs = getContext<LabsContext>(LABS_CONTEXT);
+const socialLinks = mulverse.socialLinks.filter(
+  (link) => link.name !== "Website",
+);
+const areaLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_section_label();
+});
+const followLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_follow();
+});
+const contactLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_nav_contact();
+});
+const followMulverseLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.footer_follow_mulverse();
+});
+const contactPrompt = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_contact_prompt();
+});
+const experiments = $derived.by(() => {
+  labs.locale.current;
+  return [m.lab_playground(), m.lab_research_collection(), m.lab_experiments()];
+});
 </script>
 
 <footer

@@ -1,50 +1,65 @@
 <script lang="ts">
-  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { X } from '@lucide/svelte';
-  import type { Role } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { m } from '#lib/paraglide/messages.js';
-  import {
-    assignMemberRoleMutationOptions,
-    membershipRolesQueryOptions,
-    removeMemberRoleMutationOptions,
-  } from '#lib/queries.js';
-  import MemberRoleAssignmentForm from '#lib/features/resources/member-role-assignment-form.svelte';
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
+import { X } from "@lucide/svelte";
+import type { Role } from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { m } from "#lib/paraglide/messages.js";
+import {
+  assignMemberRoleMutationOptions,
+  membershipRolesQueryOptions,
+  removeMemberRoleMutationOptions,
+} from "#lib/queries.js";
+import MemberRoleAssignmentForm from "#lib/features/resources/member-role-assignment-form.svelte";
 
-  type Member = {
-    id: string;
-    displayName: string;
-  };
-  type Props = {
-    open?: boolean;
-    customerId: string;
-    member: Member;
-    roles: Role[];
-    onClose: () => void;
-  };
+type Member = {
+  id: string;
+  displayName: string;
+};
+type Props = {
+  open?: boolean;
+  customerId: string;
+  member: Member;
+  roles: Role[];
+  onClose: () => void;
+};
 
-  let { open = $bindable(false), customerId, member, roles, onClose }: Props = $props();
-  const queryClient = useQueryClient();
-  const memberRolesQuery = createQuery(() =>
-    membershipRolesQueryOptions(customerId, member.id),
-  );
-  const assignMutation = createMutation(() =>
-    assignMemberRoleMutationOptions(queryClient, customerId),
-  );
-  const removeMutation = createMutation(() =>
-    removeMemberRoleMutationOptions(queryClient, customerId),
-  );
-  const assignedRoles = $derived(memberRolesQuery.data ?? []);
-  const loading = $derived(assignMutation.isPending || removeMutation.isPending);
+let {
+  open = $bindable(false),
+  customerId,
+  member,
+  roles,
+  onClose,
+}: Props = $props();
+const queryClient = useQueryClient();
+const memberRolesQuery = createQuery(() =>
+  membershipRolesQueryOptions(customerId, member.id),
+);
+const assignMutation = createMutation(() =>
+  assignMemberRoleMutationOptions(queryClient, customerId),
+);
+const removeMutation = createMutation(() =>
+  removeMemberRoleMutationOptions(queryClient, customerId),
+);
+const assignedRoles = $derived(memberRolesQuery.data ?? []);
+const loading = $derived(assignMutation.isPending || removeMutation.isPending);
 
-  async function assign(roleId: string): Promise<void> {
-    await assignMutation.mutateAsync({ membershipId: member.id, roleId });
-  }
+async function assign(roleId: string): Promise<void> {
+  await assignMutation.mutateAsync({ membershipId: member.id, roleId });
+}
 
-  async function remove(roleId: string): Promise<void> {
-    await removeMutation.mutateAsync({ membershipId: member.id, roleId });
-  }
+async function remove(roleId: string): Promise<void> {
+  await removeMutation.mutateAsync({ membershipId: member.id, roleId });
+}
 </script>
 
 <Sheet bind:open>

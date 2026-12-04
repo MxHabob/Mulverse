@@ -1,32 +1,33 @@
 <script lang="ts">
-  import { Ban, Pause, Play, RefreshCw } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import LicenseLifecycleDialog, {
-    type LicenseLifecycleAction,
-  } from '#lib/features/resources/license-lifecycle-dialog.svelte';
-  import { m } from '#lib/paraglide/messages.js';
+import { Ban, Pause, Play, RefreshCw } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import LicenseLifecycleDialog, {
+  type LicenseLifecycleAction,
+} from "#lib/features/resources/license-lifecycle-dialog.svelte";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    status: string;
-    validUntil?: string | null;
-    onSuspend: () => Promise<void>;
-    onReactivate?: () => Promise<void>;
-    onRevoke: (reason: string) => Promise<void>;
-    onRenew: (validUntil: string) => Promise<void>;
-  };
+type Props = {
+  status: string;
+  validUntil?: string | null;
+  onSuspend: () => Promise<void>;
+  onReactivate?: () => Promise<void>;
+  onRevoke: (reason: string) => Promise<void>;
+  onRenew: (validUntil: string) => Promise<void>;
+};
 
-  let { status, validUntil, onSuspend, onReactivate, onRevoke, onRenew }: Props = $props();
-  let dialogOpen = $state(false);
-  let action = $state<LicenseLifecycleAction | null>(null);
+let { status, validUntil, onSuspend, onReactivate, onRevoke, onRenew }: Props =
+  $props();
+let dialogOpen = $state(false);
+let action = $state<LicenseLifecycleAction | null>(null);
 
-  function openAction(nextAction: LicenseLifecycleAction): void {
-    action = nextAction;
-    dialogOpen = true;
-  }
+function openAction(nextAction: LicenseLifecycleAction): void {
+  action = nextAction;
+  dialogOpen = true;
+}
 
-  function clearAction(): void {
-    action = null;
-  }
+function clearAction(): void {
+  action = null;
+}
 </script>
 
 <div class="flex flex-wrap gap-2 border-t border-border pt-4">

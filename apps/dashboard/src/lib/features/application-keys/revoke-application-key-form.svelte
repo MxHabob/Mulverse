@@ -1,42 +1,45 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { DialogFooter } from '@mulverse/ui/components/ui/dialog';
-  import { untrack } from 'svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getFieldError } from '#lib/shared/form-errors.js';
-  import { revokeApplicationKeySchema } from '#lib/schemas.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
+import { createForm } from "@tanstack/svelte-form";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { DialogFooter } from "@mulverse/ui/components/ui/dialog";
+import { untrack } from "svelte";
+import { m } from "#lib/paraglide/messages.js";
+import { getFieldError } from "#lib/shared/form-errors.js";
+import { revokeApplicationKeySchema } from "#lib/schemas.js";
+import FormField from "#lib/shared/components/form-field.svelte";
 
-  type Props = {
-    pending: boolean;
-    onSubmit: (reason: string) => Promise<void>;
-    onCancel: () => void;
-  };
+type Props = {
+  pending: boolean;
+  onSubmit: (reason: string) => Promise<void>;
+  onCancel: () => void;
+};
 
-  let { pending, onSubmit, onCancel }: Props = $props();
-  let submitError = $state('');
-  const defaultValues = untrack(() => ({ reason: '' }));
-  const form = createForm(() => ({
-    defaultValues,
-    validators: { onSubmit: revokeApplicationKeySchema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        await onSubmit(value.reason);
-        onCancel();
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_key_options_error();
-      }
-    },
-  }));
+let { pending, onSubmit, onCancel }: Props = $props();
+let submitError = $state("");
+const defaultValues = untrack(() => ({ reason: "" }));
+const form = createForm(() => ({
+  defaultValues,
+  validators: { onSubmit: revokeApplicationKeySchema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
+    try {
+      await onSubmit(value.reason);
+      onCancel();
+    } catch (reason) {
+      submitError =
+        reason instanceof Error
+          ? reason.message
+          : m.dashboard_key_options_error();
+    }
+  },
+}));
 
-  function submit(event: SubmitEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    void form.handleSubmit();
-  }
+function submit(event: SubmitEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  void form.handleSubmit();
+}
 </script>
 
 <form id="revoke-key-form" class="grid gap-4" onsubmit={submit}>

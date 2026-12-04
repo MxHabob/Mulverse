@@ -1,53 +1,57 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import { fade } from 'svelte/transition';
-  import { AlertCircle, CheckCircle2 } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent } from '@mulverse/ui/components/ui/card';
-  import { Toaster } from '@mulverse/ui/components/ui/toast';
-  import CreateEntitySheet from '#lib/features/entities/create-entity-sheet.svelte';
-  import DashboardNavigation from '#lib/shell/dashboard-navigation.svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import { DASHBOARD_CONTEXT, type DashboardContext, type DashboardState } from '#lib/core/dashboard-context.js';
-  import type { ApplicationInstance, DashboardRecord } from '#lib/queries.js';
-  import { getContext } from 'svelte';
+import type { Snippet } from "svelte";
+import { fade } from "svelte/transition";
+import { AlertCircle, CheckCircle2 } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Card, CardContent } from "@mulverse/ui/components/ui/card";
+import { Toaster } from "@mulverse/ui/components/ui/toast";
+import CreateEntitySheet from "#lib/features/entities/create-entity-sheet.svelte";
+import DashboardNavigation from "#lib/shell/dashboard-navigation.svelte";
+import { m } from "#lib/paraglide/messages.js";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+  type DashboardState,
+} from "#lib/core/dashboard-context.js";
+import type { ApplicationInstance, DashboardRecord } from "#lib/queries.js";
+import { getContext } from "svelte";
 
-  type Props = {
-    children: Snippet;
-    state: DashboardState;
-    activePath: string;
-    applicationId: string;
-    instanceId: string;
-    applicationName: string;
-    applications: DashboardRecord[];
-    instances: ApplicationInstance[];
-    instanceLoadError?: boolean;
-    workspacePage: boolean;
-    showSearch: boolean;
-    showCreate: boolean;
-    createKind: DashboardState['createKind'];
-    onApplicationChange: (applicationId: string) => void;
-    onInstanceChange: (instanceId: string) => void;
-  };
+type Props = {
+  children: Snippet;
+  state: DashboardState;
+  activePath: string;
+  applicationId: string;
+  instanceId: string;
+  applicationName: string;
+  applications: DashboardRecord[];
+  instances: ApplicationInstance[];
+  instanceLoadError?: boolean;
+  workspacePage: boolean;
+  showSearch: boolean;
+  showCreate: boolean;
+  createKind: DashboardState["createKind"];
+  onApplicationChange: (applicationId: string) => void;
+  onInstanceChange: (instanceId: string) => void;
+};
 
-  let {
-    children,
-    state,
-    activePath,
-    applicationId,
-    instanceId,
-    applicationName,
-    applications,
-    instances,
-    instanceLoadError = false,
-    workspacePage: _workspacePage,
-    showSearch,
-    showCreate,
-    createKind,
-    onApplicationChange,
-    onInstanceChange,
-  }: Props = $props();
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+let {
+  children,
+  state,
+  activePath,
+  applicationId,
+  instanceId,
+  applicationName,
+  applications,
+  instances,
+  instanceLoadError = false,
+  workspacePage: _workspacePage,
+  showSearch,
+  showCreate,
+  createKind,
+  onApplicationChange,
+  onInstanceChange,
+}: Props = $props();
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
 </script>
 
 {#if !state.ready || !state.authenticated}

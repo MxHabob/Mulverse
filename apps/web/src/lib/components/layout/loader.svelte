@@ -1,93 +1,97 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { prefersReducedMotion } from '@mulverse/ui';
-	import { mulverse } from '@mulverse/content/company';
-	import { gsap } from '#lib/motion/gsap.js';
-	import { m } from '#lib/paraglide/messages.js';
-	import { getLocale } from '#lib/paraglide/runtime.js';
+import { onMount } from "svelte";
+import { prefersReducedMotion } from "@mulverse/ui";
+import { mulverse } from "@mulverse/content/company";
+import { gsap } from "#lib/motion/gsap.js";
+import { m } from "#lib/paraglide/messages.js";
+import { getLocale } from "#lib/paraglide/runtime.js";
 
-	const locale = getLocale();
-	const numberFormat = new Intl.NumberFormat(locale);
-	const percentSuffix = locale === 'ar' ? '٪' : '%';
-	const formatPercent = (percent: number): string => numberFormat.format(percent);
-	const formatVisiblePercent = (percent: number): string =>
-		`${formatPercent(percent)}${percentSuffix}`;
+const locale = getLocale();
+const numberFormat = new Intl.NumberFormat(locale);
+const percentSuffix = locale === "ar" ? "٪" : "%";
+const formatPercent = (percent: number): string => numberFormat.format(percent);
+const formatVisiblePercent = (percent: number): string =>
+  `${formatPercent(percent)}${percentSuffix}`;
 
-	type Props = {
-		navigating: boolean;
-		overlay?: HTMLDivElement | null;
-		onProgressComplete: () => void;
-	};
+type Props = {
+  navigating: boolean;
+  overlay?: HTMLDivElement | null;
+  onProgressComplete: () => void;
+};
 
-	let { navigating, overlay = $bindable<HTMLDivElement | null>(null), onProgressComplete }: Props = $props();
-	let fullNameLine: HTMLSpanElement | undefined = $state();
-	let shortName: HTMLDivElement | undefined = $state();
-	let shortNameLine: HTMLSpanElement | undefined = $state();
-	let counter: HTMLHeadingElement | undefined = $state();
-	let progressTween: gsap.core.Tween | undefined;
+let {
+  navigating,
+  overlay = $bindable<HTMLDivElement | null>(null),
+  onProgressComplete,
+}: Props = $props();
+let fullNameLine: HTMLSpanElement | undefined = $state();
+let shortName: HTMLDivElement | undefined = $state();
+let shortNameLine: HTMLSpanElement | undefined = $state();
+let counter: HTMLHeadingElement | undefined = $state();
+let progressTween: gsap.core.Tween | undefined;
 
-	onMount(() => {
-		if (!fullNameLine || !shortName || !shortNameLine || !counter) {
-			throw new Error('Loader animation elements were not mounted.');
-		}
+onMount(() => {
+  if (!fullNameLine || !shortName || !shortNameLine || !counter) {
+    throw new Error("Loader animation elements were not mounted.");
+  }
 
-		const nameLine = fullNameLine;
-		const shortNameElement = shortName;
-		const shortNameText = shortNameLine;
-		const progressCounter = counter;
-		const setProgress = (percentage: number): void => {
-			const formattedPercent = formatPercent(percentage);
-			progressCounter.textContent = formatVisiblePercent(percentage);
-			progressCounter.setAttribute(
-				'aria-label',
-				m.loader_progress({ percent: formattedPercent })
-			);
-		};
+  const nameLine = fullNameLine;
+  const shortNameElement = shortName;
+  const shortNameText = shortNameLine;
+  const progressCounter = counter;
+  const setProgress = (percentage: number): void => {
+    const formattedPercent = formatPercent(percentage);
+    progressCounter.textContent = formatVisiblePercent(percentage);
+    progressCounter.setAttribute(
+      "aria-label",
+      m.loader_progress({ percent: formattedPercent }),
+    );
+  };
 
-		if (prefersReducedMotion()) {
-			setProgress(100);
-			onProgressComplete();
-			return;
-		}
+  if (prefersReducedMotion()) {
+    setProgress(100);
+    onProgressComplete();
+    return;
+  }
 
-		const progress = { value: 0 };
-		progressTween = gsap.to(progress, {
-			value: 100,
-			roundProps: 'value',
-			snap: { value: 1 },
-			duration: 5,
-			ease: 'power2.inOut',
-			onUpdate: () => {
-				setProgress(progress.value);
-			},
-			onComplete: () => {
-				onProgressComplete();
+  const progress = { value: 0 };
+  progressTween = gsap.to(progress, {
+    value: 100,
+    roundProps: "value",
+    snap: { value: 1 },
+    duration: 5,
+    ease: "power2.inOut",
+    onUpdate: () => {
+      setProgress(progress.value);
+    },
+    onComplete: () => {
+      onProgressComplete();
 
-				const counterLine = document.createElement('span');
-				counterLine.textContent = progressCounter.textContent;
-				progressCounter.replaceChildren(counterLine);
+      const counterLine = document.createElement("span");
+      counterLine.textContent = progressCounter.textContent;
+      progressCounter.replaceChildren(counterLine);
 
-				gsap.to(nameLine, {
-					top: '-12vw',
-					duration: 1,
-					ease: 'power4.inOut'
-				});
-				gsap.to(shortNameElement, { opacity: 1 });
-				gsap.to(shortNameText, {
-					top: '0px',
-					duration: 1,
-					ease: 'power4.inOut'
-				});
-				gsap.to(counterLine, {
-					top: '-12vw',
-					duration: 1,
-					ease: 'power4.inOut'
-				});
-			}
-		});
+      gsap.to(nameLine, {
+        top: "-12vw",
+        duration: 1,
+        ease: "power4.inOut",
+      });
+      gsap.to(shortNameElement, { opacity: 1 });
+      gsap.to(shortNameText, {
+        top: "0px",
+        duration: 1,
+        ease: "power4.inOut",
+      });
+      gsap.to(counterLine, {
+        top: "-12vw",
+        duration: 1,
+        ease: "power4.inOut",
+      });
+    },
+  });
 
-		return () => progressTween?.kill();
-	});
+  return () => progressTween?.kill();
+});
 </script>
 
 <div bind:this={overlay} id="loader" class="loader-overlay" aria-live="polite">

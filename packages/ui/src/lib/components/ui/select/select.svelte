@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "../../../primitives/index.js";
+import { Select as SelectPrimitive } from "../../../primitives/index.js";
 
-	let {
-		open = $bindable(false),
-		value = $bindable(),
-		items,
-		...restProps
-	}: SelectPrimitive.RootProps & {
-		items: NonNullable<SelectPrimitive.RootProps['items']>;
-	} = $props();
+let {
+  open = $bindable(false),
+  value = $bindable(),
+  items,
+  ...restProps
+}: SelectPrimitive.RootProps & {
+  items: NonNullable<SelectPrimitive.RootProps["items"]>;
+} = $props();
 </script>
 
 <SelectPrimitive.Root bind:open bind:value={value as never} {items} {...restProps} />

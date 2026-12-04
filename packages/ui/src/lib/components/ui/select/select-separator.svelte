@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { Separator } from "../separator/index.js";
-	import { cn } from "../../../utils.js";
-	import type { Separator as SeparatorPrimitive } from "../../../primitives/index.js";
+import { Separator } from "../separator/index.js";
+import { cn } from "../../../utils.js";
+import type { Separator as SeparatorPrimitive } from "../../../primitives/index.js";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		...restProps
-	}: SeparatorPrimitive.RootProps = $props();
+let {
+  ref = $bindable(null),
+  class: className,
+  ...restProps
+}: SeparatorPrimitive.RootProps = $props();
 </script>
 
 <Separator

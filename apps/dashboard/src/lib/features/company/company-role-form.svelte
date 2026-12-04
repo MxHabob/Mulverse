@@ -1,103 +1,114 @@
 <script lang="ts">
-  import type { CreateCompanyRoleRequest, Department, Permission, Role, UpdateRoleRequest } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-  } from '@mulverse/ui/components/ui/select';
-  import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
-  import { m } from '#lib/paraglide/messages.js';
+import type {
+  CreateCompanyRoleRequest,
+  Department,
+  Permission,
+  Role,
+  UpdateRoleRequest,
+} from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    mode: 'create' | 'edit';
-    initialRole?: Role | null;
-    departments: Department[];
-    permissions: Permission[];
-    pending?: boolean;
-    onCreate: (input: CreateCompanyRoleRequest) => Promise<void>;
-    onUpdate: (id: string, input: UpdateRoleRequest) => Promise<void>;
-    onCancel: () => void;
-  };
+type Props = {
+  mode: "create" | "edit";
+  initialRole?: Role | null;
+  departments: Department[];
+  permissions: Permission[];
+  pending?: boolean;
+  onCreate: (input: CreateCompanyRoleRequest) => Promise<void>;
+  onUpdate: (id: string, input: UpdateRoleRequest) => Promise<void>;
+  onCancel: () => void;
+};
 
-  let {
-    mode,
-    initialRole = null,
-    departments,
-    permissions,
-    pending = false,
-    onCreate,
-    onUpdate,
-    onCancel,
-  }: Props = $props();
+let {
+  mode,
+  initialRole = null,
+  departments,
+  permissions,
+  pending = false,
+  onCreate,
+  onUpdate,
+  onCancel,
+}: Props = $props();
 
-  let departmentId = $state('');
-  let name = $state('');
-  let slug = $state('');
-  let description = $state('');
-  let selectedPermissionIds = $state<string[]>([]);
-  let formError = $state('');
+let departmentId = $state("");
+let name = $state("");
+let slug = $state("");
+let description = $state("");
+let selectedPermissionIds = $state<string[]>([]);
+let formError = $state("");
 
-  $effect(() => {
-    if (mode === 'edit' && initialRole) {
-      departmentId = initialRole.department_id ?? '';
-      name = initialRole.name;
-      slug = initialRole.slug;
-      description = initialRole.description ?? '';
-      selectedPermissionIds = [];
+$effect(() => {
+  if (mode === "edit" && initialRole) {
+    departmentId = initialRole.department_id ?? "";
+    name = initialRole.name;
+    slug = initialRole.slug;
+    description = initialRole.description ?? "";
+    selectedPermissionIds = [];
+  } else {
+    departmentId = departments[0]?.id ?? "";
+    name = "";
+    slug = "";
+    description = "";
+    selectedPermissionIds = [];
+  }
+  formError = "";
+});
+
+const departmentItems = $derived(
+  departments.map((d) => ({ value: d.id, label: d.name })),
+);
+const selectedDepartmentLabel = $derived(
+  departmentItems.find((item) => item.value === departmentId)?.label ??
+    m.dashboard_department(),
+);
+
+function togglePermission(id: string): void {
+  selectedPermissionIds = selectedPermissionIds.includes(id)
+    ? selectedPermissionIds.filter((item) => item !== id)
+    : [...selectedPermissionIds, id];
+}
+
+async function submit(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  if (pending) return;
+  formError = "";
+  try {
+    if (mode === "edit" && initialRole) {
+      await onUpdate(initialRole.id, {
+        name: name.trim(),
+        slug: slug.trim().toLowerCase(),
+        description: description.trim() || null,
+      });
     } else {
-      departmentId = departments[0]?.id ?? '';
-      name = '';
-      slug = '';
-      description = '';
-      selectedPermissionIds = [];
-    }
-    formError = '';
-  });
-
-  const departmentItems = $derived(departments.map((d) => ({ value: d.id, label: d.name })));
-  const selectedDepartmentLabel = $derived(
-    departmentItems.find((item) => item.value === departmentId)?.label ?? m.dashboard_department(),
-  );
-
-  function togglePermission(id: string): void {
-    selectedPermissionIds = selectedPermissionIds.includes(id)
-      ? selectedPermissionIds.filter((item) => item !== id)
-      : [...selectedPermissionIds, id];
-  }
-
-  async function submit(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (pending) return;
-    formError = '';
-    try {
-      if (mode === 'edit' && initialRole) {
-        await onUpdate(initialRole.id, {
-          name: name.trim(),
-          slug: slug.trim().toLowerCase(),
-          description: description.trim() || null,
-        });
-      } else {
-        if (!departmentId) {
-          formError = m.dashboard_department();
-          return;
-        }
-        await onCreate({
-          department_id: departmentId,
-          name: name.trim(),
-          slug: slug.trim().toLowerCase(),
-          description: description.trim() || null,
-          permission_ids: selectedPermissionIds.length > 0 ? selectedPermissionIds : null,
-        });
+      if (!departmentId) {
+        formError = m.dashboard_department();
+        return;
       }
-      onCancel();
-    } catch (reason) {
-      formError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
+      await onCreate({
+        department_id: departmentId,
+        name: name.trim(),
+        slug: slug.trim().toLowerCase(),
+        description: description.trim() || null,
+        permission_ids:
+          selectedPermissionIds.length > 0 ? selectedPermissionIds : null,
+      });
     }
+    onCancel();
+  } catch (reason) {
+    formError =
+      reason instanceof Error ? reason.message : m.dashboard_action_failed();
   }
+}
 </script>
 
 <form id="company-role-form" class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>

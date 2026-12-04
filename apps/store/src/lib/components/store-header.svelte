@@ -30,9 +30,7 @@ let touchTimer = 0;
 
 const mascotMood = $derived(getMascotMood());
 const isExpanded = $derived(emphasized || touchExpanded);
-const isHappy = $derived(
-  emphasized || touchExpanded || mascotMood === "happy",
-);
+const isHappy = $derived(emphasized || touchExpanded || mascotMood === "happy");
 const isCurious = $derived(!isHappy && mascotMood === "curious");
 const isWink = $derived(!isHappy && mascotMood === "wink");
 const isStoreHome = $derived(page.url.pathname === "/");

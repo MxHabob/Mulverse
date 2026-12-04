@@ -1,16 +1,16 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import { Label } from '@mulverse/ui/components/ui/label';
+import type { Snippet } from "svelte";
+import { Label } from "@mulverse/ui/components/ui/label";
 
-  type Props = {
-    label: string;
-    id?: string;
-    description?: string;
-    error?: string;
-    children: Snippet;
-  };
+type Props = {
+  label: string;
+  id?: string;
+  description?: string;
+  error?: string;
+  children: Snippet;
+};
 
-  let { label, id, description, error, children }: Props = $props();
+let { label, id, description, error, children }: Props = $props();
 </script>
 
 <div class="grid min-w-0 gap-2">

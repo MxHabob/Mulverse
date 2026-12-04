@@ -1,30 +1,36 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import type { DepartmentStatus, UpdateDepartmentRequest } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-  } from '@mulverse/ui/components/ui/sheet';
-  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
-  import DepartmentForm from '#lib/features/resources/department-form.svelte';
-  import { m } from '#lib/paraglide/messages.js';
+import { X } from "@lucide/svelte";
+import type { DepartmentStatus, UpdateDepartmentRequest } from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import type { DashboardLocale } from "#lib/core/dashboard-context.js";
+import DepartmentForm from "#lib/features/resources/department-form.svelte";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    open: boolean;
-    locale: DashboardLocale;
-    initialValues: {
-      name: string;
-      description: string;
-      status: DepartmentStatus;
-    };
-    onSubmit: (values: UpdateDepartmentRequest) => Promise<void>;
-    onClose: () => void;
+type Props = {
+  open: boolean;
+  locale: DashboardLocale;
+  initialValues: {
+    name: string;
+    description: string;
+    status: DepartmentStatus;
   };
+  onSubmit: (values: UpdateDepartmentRequest) => Promise<void>;
+  onClose: () => void;
+};
 
-  let { open = $bindable(false), locale: _locale, initialValues, onSubmit, onClose }: Props = $props();
+let {
+  open = $bindable(false),
+  locale: _locale,
+  initialValues,
+  onSubmit,
+  onClose,
+}: Props = $props();
 </script>
 
 <Sheet bind:open onOpenChange={(next) => !next && onClose()}>

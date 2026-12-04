@@ -5,21 +5,21 @@ export const appInfo: AppInfo = {
   slug: "telegram",
   aliases: ["tele"],
   name: {
-    "ar": "Telegram",
-    "en": "Telegram"
+    ar: "Telegram",
+    en: "Telegram",
   },
   description: {
-    "ar": "مزايا Telegram Premium وسرعة أعلى وإدارة احترافية للقنوات.",
-    "en": "Telegram Premium features, faster downloads, and creator tools."
+    ar: "مزايا Telegram Premium وسرعة أعلى وإدارة احترافية للقنوات.",
+    en: "Telegram Premium features, faster downloads, and creator tools.",
   },
   categoryId: "productivity",
   status: "active",
   brand: {
-    "monogram": "TG",
-    "background": "#0e2d40",
-    "foreground": "#26A5E4"
+    monogram: "TG",
+    background: "#0e2d40",
+    foreground: "#26A5E4",
   },
-  searchTerms: ["telegram","tele","تيليجرام","تليجرام","بريميوم"],
+  searchTerms: ["telegram", "tele", "تيليجرام", "تليجرام", "بريميوم"],
   featured: false,
   order: 50,
 };

@@ -1,126 +1,137 @@
 <script lang="ts">
-	import { gsap } from '#lib/motion/gsap.js';
-	import { featuredProducts, products, type ProductId } from '@mulverse/content/products';
-	import { Link, prefersReducedMotion } from '@mulverse/ui';
-	import { m } from '#lib/paraglide/messages.js';
+import { gsap } from "#lib/motion/gsap.js";
+import {
+  featuredProducts,
+  products,
+  type ProductId,
+} from "@mulverse/content/products";
+import { Link, prefersReducedMotion } from "@mulverse/ui";
+import { m } from "#lib/paraglide/messages.js";
 
-	type Props = {
-		allProjects?: boolean;
-	};
+type Props = {
+  allProjects?: boolean;
+};
 
-	let { allProjects = false }: Props = $props();
-	let projects = $derived(allProjects ? products : featuredProducts);
-	const productCategories: Record<ProductId, () => string> = {
-		authen: () => m.authen_category(),
-		'aqar-desk': () => m.aqar_desk_category(),
-		orbis: () => m.orbis_category(),
-		pharsy: () => m.pharsy_category(),
-		safar: () => m.safar_category(),
-		painfx: () => m.painfx_category()
-	};
-	let titleText = $derived(allProjects ? m.projects_heading() : m.featured_work());
-	let titleIsArabic = $derived(/[\u0600-\u06ff]/u.test(titleText));
-	let projectCount = $derived(
-		new Intl.NumberFormat(titleIsArabic ? 'ar' : 'en', { minimumIntegerDigits: 2 }).format(
-			projects.length
-		)
-	);
-	let titleCharacters = $derived(
-		[...titleText].map((character) => (character === ' ' ? '\u00a0' : character))
-	);
-	function revealTitle(node: HTMLElement) {
-		node.classList.add('reveal-ready');
-		const observer = new IntersectionObserver(
-			([entry]) => node.classList.toggle('visible', entry.isIntersecting),
-			{ threshold: 0.25 }
-		);
-		observer.observe(node);
+let { allProjects = false }: Props = $props();
+let projects = $derived(allProjects ? products : featuredProducts);
+const productCategories: Record<ProductId, () => string> = {
+  authen: () => m.authen_category(),
+  "aqar-desk": () => m.aqar_desk_category(),
+  orbis: () => m.orbis_category(),
+  pharsy: () => m.pharsy_category(),
+  safar: () => m.safar_category(),
+  painfx: () => m.painfx_category(),
+};
+let titleText = $derived(
+  allProjects ? m.projects_heading() : m.featured_work(),
+);
+let titleIsArabic = $derived(/[\u0600-\u06ff]/u.test(titleText));
+let projectCount = $derived(
+  new Intl.NumberFormat(titleIsArabic ? "ar" : "en", {
+    minimumIntegerDigits: 2,
+  }).format(projects.length),
+);
+let titleCharacters = $derived(
+  [...titleText].map((character) => (character === " " ? "\u00a0" : character)),
+);
+function revealTitle(node: HTMLElement) {
+  node.classList.add("reveal-ready");
+  const observer = new IntersectionObserver(
+    ([entry]) => node.classList.toggle("visible", entry.isIntersecting),
+    { threshold: 0.25 },
+  );
+  observer.observe(node);
 
-		return {
-			destroy() {
-				observer.disconnect();
-			}
-		};
-	}
+  return {
+    destroy() {
+      observer.disconnect();
+    },
+  };
+}
 
-	function productTilt(node: HTMLElement) {
-		if (prefersReducedMotion()) return;
+function productTilt(node: HTMLElement) {
+  if (prefersReducedMotion()) return;
 
-		const image = node.matches('.featured-image')
-			? node
-			: node.querySelector<HTMLElement>('.featured-image');
-		if (!image) return;
+  const image = node.matches(".featured-image")
+    ? node
+    : node.querySelector<HTMLElement>(".featured-image");
+  if (!image) return;
 
-		const rotateXTo = gsap.quickTo(image, 'rotationX', { duration: 0.45, ease: 'power3.out' });
-		const rotateYTo = gsap.quickTo(image, 'rotationY', { duration: 0.45, ease: 'power3.out' });
-		const onPointerMove = (event: PointerEvent): void => {
-			if (event.pointerType !== 'mouse') return;
-			const bounds = image.getBoundingClientRect();
-			if (!bounds.width || !bounds.height) return;
+  const rotateXTo = gsap.quickTo(image, "rotationX", {
+    duration: 0.45,
+    ease: "power3.out",
+  });
+  const rotateYTo = gsap.quickTo(image, "rotationY", {
+    duration: 0.45,
+    ease: "power3.out",
+  });
+  const onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerType !== "mouse") return;
+    const bounds = image.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
 
-			const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-			const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-			gsap.set(image, { transformPerspective: 1100 });
-			rotateYTo(x * 5);
-			rotateXTo(y * -5);
-		};
-		const resetTilt = (): void => {
-			rotateXTo(0);
-			rotateYTo(0);
-		};
+    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+    gsap.set(image, { transformPerspective: 1100 });
+    rotateYTo(x * 5);
+    rotateXTo(y * -5);
+  };
+  const resetTilt = (): void => {
+    rotateXTo(0);
+    rotateYTo(0);
+  };
 
-		image.addEventListener('pointermove', onPointerMove);
-		image.addEventListener('pointerleave', resetTilt);
+  image.addEventListener("pointermove", onPointerMove);
+  image.addEventListener("pointerleave", resetTilt);
 
-		return {
-			destroy() {
-				image.removeEventListener('pointermove', onPointerMove);
-				image.removeEventListener('pointerleave', resetTilt);
-				gsap.killTweensOf(image);
-				image.style.removeProperty('transform');
-			}
-		};
-	}
+  return {
+    destroy() {
+      image.removeEventListener("pointermove", onPointerMove);
+      image.removeEventListener("pointerleave", resetTilt);
+      gsap.killTweensOf(image);
+      image.style.removeProperty("transform");
+    },
+  };
+}
 
-	function projectButton(node: HTMLElement) {
-		if (prefersReducedMotion()) return;
+function projectButton(node: HTMLElement) {
+  if (prefersReducedMotion()) return;
 
-		const link = node.closest<HTMLAnchorElement>('a');
-		const ball = link?.querySelector<HTMLElement>('.ball');
-		if (!link || !ball) return;
+  const link = node.closest<HTMLAnchorElement>("a");
+  const ball = link?.querySelector<HTMLElement>(".ball");
+  if (!link || !ball) return;
 
-		let relX = 0;
-		let relY = 0;
+  let relX = 0;
+  let relY = 0;
 
-		const onMouseEnter = (event: MouseEvent): void => {
-			const bounds = link.getBoundingClientRect();
-			if (!bounds.width) return;
+  const onMouseEnter = (event: MouseEvent): void => {
+    const bounds = link.getBoundingClientRect();
+    if (!bounds.width) return;
 
-			relY = event.clientY < bounds.top + bounds.height / 2 ? 0 : 100;
-			relX = ((event.clientX - bounds.left) / bounds.width) * 100;
-			gsap.set(ball, { top: `${relY}%`, left: `${relX}%` });
-		};
-		const onMouseLeave = (): void => {
-			gsap.to(ball, {
-				duration: 0.6,
-				top: `${relY}%`,
-				left: `${relX}%`,
-				ease: 'cubic-bezier(.4,0,.1,1)'
-			});
-		};
+    relY = event.clientY < bounds.top + bounds.height / 2 ? 0 : 100;
+    relX = ((event.clientX - bounds.left) / bounds.width) * 100;
+    gsap.set(ball, { top: `${relY}%`, left: `${relX}%` });
+  };
+  const onMouseLeave = (): void => {
+    gsap.to(ball, {
+      duration: 0.6,
+      top: `${relY}%`,
+      left: `${relX}%`,
+      ease: "cubic-bezier(.4,0,.1,1)",
+    });
+  };
 
-		link.addEventListener('mouseenter', onMouseEnter);
-		link.addEventListener('mouseleave', onMouseLeave);
+  link.addEventListener("mouseenter", onMouseEnter);
+  link.addEventListener("mouseleave", onMouseLeave);
 
-		return {
-			destroy() {
-				link.removeEventListener('mouseenter', onMouseEnter);
-				link.removeEventListener('mouseleave', onMouseLeave);
-				gsap.killTweensOf(ball);
-			}
-		};
-	}
-
+  return {
+    destroy() {
+      link.removeEventListener("mouseenter", onMouseEnter);
+      link.removeEventListener("mouseleave", onMouseLeave);
+      gsap.killTweensOf(ball);
+    },
+  };
+}
 </script>
 
 {#if allProjects}

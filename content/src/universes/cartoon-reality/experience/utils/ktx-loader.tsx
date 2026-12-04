@@ -8,7 +8,7 @@ export const useKTX2Texture = (
   textureUrl: string,
   transparent: boolean = true,
   alphaTestValue: number = 0.6,
-  side: string = "front"
+  side: string = "front",
 ): THREE.MeshBasicMaterial | null => {
   const { gl } = useThree();
 

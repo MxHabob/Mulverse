@@ -24,7 +24,9 @@ export type PolicyNavLink = {
   title: string;
 };
 
-export function getStorePolicyLinks(locale: StoreLocale): readonly PolicyNavLink[] {
+export function getStorePolicyLinks(
+  locale: StoreLocale,
+): readonly PolicyNavLink[] {
   return [
     {
       slug: "how-to-order",

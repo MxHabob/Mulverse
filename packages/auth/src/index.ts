@@ -4,4 +4,4 @@ export {
   type AuthState,
   type AuthStoreOptions,
   type MulverseAuth,
-} from './store.js';
+} from "./store.js";

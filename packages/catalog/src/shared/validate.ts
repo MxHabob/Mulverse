@@ -325,10 +325,7 @@ function validateBulkDiscounts(
         path: `${tierPath}.value`,
         message: "Percentage bulk discount must be less than 100.",
       });
-    } else if (
-      tier.type === "bonus-units" &&
-      !Number.isInteger(tier.value)
-    ) {
+    } else if (tier.type === "bonus-units" && !Number.isInteger(tier.value)) {
       issues.push({
         code: "invalid-bulk-discount-bonus",
         path: `${tierPath}.value`,

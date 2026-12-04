@@ -17,8 +17,14 @@ interface ModelProps {
   [key: string]: any;
 }
 
-export default function Model({ scrollProgress, cameraScrollCurve, ...props }: ModelProps) {
-  const { nodes } = useGLTF(cartoonRealityAssets.models.panda) as { nodes: any };
+export default function Model({
+  scrollProgress,
+  cameraScrollCurve,
+  ...props
+}: ModelProps) {
+  const { nodes } = useGLTF(cartoonRealityAssets.models.panda) as {
+    nodes: any;
+  };
   const regular = useKTX2Texture(cartoonRealityAssets.textures.regular) as any;
   const samurai = useKTX2Texture(cartoonRealityAssets.textures.samurai) as any;
   const pirate = useKTX2Texture(cartoonRealityAssets.textures.pirate) as any;
@@ -35,7 +41,7 @@ export default function Model({ scrollProgress, cameraScrollCurve, ...props }: M
       { threshold: 0.603, texture: zombie, name: "zombie" },
       { threshold: 0.705, texture: regular, name: "regular" },
     ],
-    [regular, samurai, pirate, desert, zombie]
+    [regular, samurai, pirate, desert, zombie],
   );
 
   const getCurrentTexture = (progress: number) => {
@@ -126,17 +132,17 @@ export default function Model({ scrollProgress, cameraScrollCurve, ...props }: M
       pandaRef.current.position.x = THREE.MathUtils.lerp(
         pandaRef.current.position.x,
         pandaPoint.x + randomOffset.position.x,
-        0.1
+        0.1,
       );
       pandaRef.current.position.y = THREE.MathUtils.lerp(
         pandaRef.current.position.y,
         pandaPoint.y + randomOffset.position.y,
-        0.1
+        0.1,
       );
       pandaRef.current.position.z = THREE.MathUtils.lerp(
         pandaRef.current.position.z,
         pandaPoint.z + randomOffset.position.z,
-        0.1
+        0.1,
       );
 
       pandaRef.current.rotation.x = Math.PI + randomOffset.rotation.x;

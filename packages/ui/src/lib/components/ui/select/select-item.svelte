@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "../../../primitives/index.js";
-	import { Check as CheckIcon } from '../../../icons/index.js';
-	import { cn, type WithoutChild } from "../../../utils.js";
+import { Select as SelectPrimitive } from "../../../primitives/index.js";
+import { Check as CheckIcon } from "../../../icons/index.js";
+import { cn, type WithoutChild } from "../../../utils.js";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		value,
-		label,
-		children: childrenProp,
-		...restProps
-	}: WithoutChild<SelectPrimitive.ItemProps> & { label: string } = $props();
+let {
+  ref = $bindable(null),
+  class: className,
+  value,
+  label,
+  children: childrenProp,
+  ...restProps
+}: WithoutChild<SelectPrimitive.ItemProps> & { label: string } = $props();
 </script>
 
 <SelectPrimitive.Item

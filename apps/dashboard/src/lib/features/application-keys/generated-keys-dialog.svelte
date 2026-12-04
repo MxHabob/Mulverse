@@ -1,118 +1,136 @@
 <script lang="ts">
-  import { Check, Copy, FileSpreadsheet, KeyRound } from '@lucide/svelte';
-  import type { GeneratedKeyResponse } from '@mulverse/sdk';
-  import { downloadText } from '@mulverse/svelte-grid';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-  } from '@mulverse/ui/components/ui/dialog';
-  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
-  import { translateStatus } from '#lib/localization.js';
-  import { m } from '#lib/paraglide/messages.js';
+import { Check, Copy, FileSpreadsheet, KeyRound } from "@lucide/svelte";
+import type { GeneratedKeyResponse } from "@mulverse/sdk";
+import { downloadText } from "@mulverse/svelte-grid";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@mulverse/ui/components/ui/dialog";
+import type { DashboardLocale } from "#lib/core/dashboard-context.js";
+import { translateStatus } from "#lib/localization.js";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    open?: boolean;
-    keys: GeneratedKeyResponse[];
-    locale: DashboardLocale;
-    onNotify: (message: string, kind?: 'success' | 'error') => void;
-    onClose?: () => void;
-  };
+type Props = {
+  open?: boolean;
+  keys: GeneratedKeyResponse[];
+  locale: DashboardLocale;
+  onNotify: (message: string, kind?: "success" | "error") => void;
+  onClose?: () => void;
+};
 
-  let {
-    open = $bindable(false),
-    keys,
-    locale,
-    onNotify,
-    onClose,
-  }: Props = $props();
+let {
+  open = $bindable(false),
+  keys,
+  locale,
+  onNotify,
+  onClose,
+}: Props = $props();
 
-  let copiedKeyIndex = $state<number | null>(null);
+let copiedKeyIndex = $state<number | null>(null);
 
-  function text(value: unknown): string {
-    return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-  }
+function text(value: unknown): string {
+  return typeof value === "string" || typeof value === "number"
+    ? String(value)
+    : "";
+}
 
-  function formatDate(value: unknown): string {
-    const timestamp = text(value);
-    if (!timestamp) return m.dashboard_never();
-    const date = new Date(timestamp);
-    const dateLocale = locale === 'ar' ? 'ar' : 'en-US';
-    return Number.isNaN(date.getTime())
-      ? timestamp
-      : date.toLocaleDateString(dateLocale, { year: 'numeric', month: 'short', day: 'numeric' });
-  }
+function formatDate(value: unknown): string {
+  const timestamp = text(value);
+  if (!timestamp) return m.dashboard_never();
+  const date = new Date(timestamp);
+  const dateLocale = locale === "ar" ? "ar" : "en-US";
+  return Number.isNaN(date.getTime())
+    ? timestamp
+    : date.toLocaleDateString(dateLocale, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+}
 
-  function escapeCsvValue(value: string): string {
-    const safeValue = /^[\t\r ]*[=+\-@]/.test(value) ? `'${value}` : value;
-    return `"${safeValue.replace(/"/g, '""')}"`;
-  }
+function escapeCsvValue(value: string): string {
+  const safeValue = /^[\t\r ]*[=+\-@]/.test(value) ? `'${value}` : value;
+  return `"${safeValue.replace(/"/g, '""')}"`;
+}
 
-  async function copyKeyValue(rawKey: string, index: number | null = null): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(rawKey);
-      copiedKeyIndex = index;
-      onNotify(m.dashboard_key_copied(), 'success');
-      if (index !== null) {
-        window.setTimeout(() => {
-          if (copiedKeyIndex === index) copiedKeyIndex = null;
-        }, 1800);
-      }
-    } catch (reason) {
-      onNotify(reason instanceof Error ? reason.message : m.dashboard_copy_key(), 'error');
+async function copyKeyValue(
+  rawKey: string,
+  index: number | null = null,
+): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(rawKey);
+    copiedKeyIndex = index;
+    onNotify(m.dashboard_key_copied(), "success");
+    if (index !== null) {
+      window.setTimeout(() => {
+        if (copiedKeyIndex === index) copiedKeyIndex = null;
+      }, 1800);
     }
+  } catch (reason) {
+    onNotify(
+      reason instanceof Error ? reason.message : m.dashboard_copy_key(),
+      "error",
+    );
   }
+}
 
-  async function copyAllKeys(): Promise<void> {
-    await copyKeyValue(keys.map((item) => item.raw_key).join('\n'), null);
-  }
+async function copyAllKeys(): Promise<void> {
+  await copyKeyValue(keys.map((item) => item.raw_key).join("\n"), null);
+}
 
-  function downloadExcelTemplate(): void {
-    if (keys.length === 0) return;
-    const headers = [
-      m.dashboard_column_key(),
-      'Prefix',
-      m.dashboard_column_type(),
-      m.dashboard_column_customer(),
-      m.dashboard_column_plan(),
-      m.dashboard_key_expires(),
-      m.dashboard_license_validity_days(),
-      m.dashboard_column_status(),
-    ];
-    const records = [
-      headers,
-      ...keys.map((item) => {
-        const keyRecord = item.application_key;
-        return [
-          item.raw_key,
-          text(keyRecord.key_prefix),
-          keyRecord.key_type === 'customer_bound'
-            ? m.dashboard_customer_bound_key()
-            : m.dashboard_redeemable_key(),
-          text(keyRecord.customer_name) || '—',
-          text(keyRecord.plan_name ?? keyRecord.edition_name) || '—',
-          formatDate(keyRecord.expires_at),
-          keyRecord.license_validity_days ? String(keyRecord.license_validity_days) : m.dashboard_never(),
-          translateStatus(text(keyRecord.status), locale),
-        ];
-      }),
-    ];
-    const csv = `\uFEFF${records
-      .map((record) => record.map(escapeCsvValue).join(','))
-      .join('\r\n')}`;
-    const timestamp = new Date().toISOString().slice(0, 10);
-    downloadText(`application-keys-${timestamp}.csv`, csv, 'text/csv;charset=utf-8');
-  }
+function downloadExcelTemplate(): void {
+  if (keys.length === 0) return;
+  const headers = [
+    m.dashboard_column_key(),
+    "Prefix",
+    m.dashboard_column_type(),
+    m.dashboard_column_customer(),
+    m.dashboard_column_plan(),
+    m.dashboard_key_expires(),
+    m.dashboard_license_validity_days(),
+    m.dashboard_column_status(),
+  ];
+  const records = [
+    headers,
+    ...keys.map((item) => {
+      const keyRecord = item.application_key;
+      return [
+        item.raw_key,
+        text(keyRecord.key_prefix),
+        keyRecord.key_type === "customer_bound"
+          ? m.dashboard_customer_bound_key()
+          : m.dashboard_redeemable_key(),
+        text(keyRecord.customer_name) || "—",
+        text(keyRecord.plan_name ?? keyRecord.edition_name) || "—",
+        formatDate(keyRecord.expires_at),
+        keyRecord.license_validity_days
+          ? String(keyRecord.license_validity_days)
+          : m.dashboard_never(),
+        translateStatus(text(keyRecord.status), locale),
+      ];
+    }),
+  ];
+  const csv = `\uFEFF${records
+    .map((record) => record.map(escapeCsvValue).join(","))
+    .join("\r\n")}`;
+  const timestamp = new Date().toISOString().slice(0, 10);
+  downloadText(
+    `application-keys-${timestamp}.csv`,
+    csv,
+    "text/csv;charset=utf-8",
+  );
+}
 
-  function handleClose(): void {
-    open = false;
-    copiedKeyIndex = null;
-    onClose?.();
-  }
+function handleClose(): void {
+  open = false;
+  copiedKeyIndex = null;
+  onClose?.();
+}
 </script>
 
 <Dialog

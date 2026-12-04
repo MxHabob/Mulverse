@@ -1,159 +1,174 @@
 <script lang="ts">
-	type Direction = 'next' | 'previous';
-	type Props = {
-		container: HTMLElement | null;
-		inlineDirection: -1 | 1;
-		nextLabel: string;
-		previousLabel: string;
-		onNavigate: (direction: 1 | -1) => void;
-	};
+type Direction = "next" | "previous";
+type Props = {
+  container: HTMLElement | null;
+  inlineDirection: -1 | 1;
+  nextLabel: string;
+  previousLabel: string;
+  onNavigate: (direction: 1 | -1) => void;
+};
 
-	let { container, inlineDirection, nextLabel, previousLabel, onNavigate }: Props = $props();
-	let button: HTMLButtonElement;
-	let visible = $state(false);
-	let direction = $state<Direction>('next');
-	let pointerOver = false;
-	let focused = false;
-	let animationFrame = 0;
-	let currentX = 0;
-	let currentY = 0;
-	let targetX = 0;
-	let targetY = 0;
-	let currentScale = 0.82;
-	let targetScale = 0.82;
-	let restingX = 0;
-	let restingY = 0;
-	let lastPointerX: number | null = null;
-	let lastPointerY: number | null = null;
+let {
+  container,
+  inlineDirection,
+  nextLabel,
+  previousLabel,
+  onNavigate,
+}: Props = $props();
+let button: HTMLButtonElement;
+let visible = $state(false);
+let direction = $state<Direction>("next");
+let pointerOver = false;
+let focused = false;
+let animationFrame = 0;
+let currentX = 0;
+let currentY = 0;
+let targetX = 0;
+let targetY = 0;
+let currentScale = 0.82;
+let targetScale = 0.82;
+let restingX = 0;
+let restingY = 0;
+let lastPointerX: number | null = null;
+let lastPointerY: number | null = null;
 
-	function applyPosition(): void {
-		button.style.left = `${currentX}px`;
-		button.style.top = `${currentY}px`;
-		button.style.transform = `translate(-50%, -50%) scale(${currentScale})`;
-	}
+function applyPosition(): void {
+  button.style.left = `${currentX}px`;
+  button.style.top = `${currentY}px`;
+  button.style.transform = `translate(-50%, -50%) scale(${currentScale})`;
+}
 
-	function animatePosition(): void {
-		animationFrame = 0;
-		const targetScaleAtRest = visible ? 1 : 0.82;
-		targetScale += (targetScaleAtRest - targetScale) * 0.035;
-		currentX += (targetX - currentX) * 0.18;
-		currentY += (targetY - currentY) * 0.18;
-		currentScale += (targetScale - currentScale) * 0.25;
-		applyPosition();
+function animatePosition(): void {
+  animationFrame = 0;
+  const targetScaleAtRest = visible ? 1 : 0.82;
+  targetScale += (targetScaleAtRest - targetScale) * 0.035;
+  currentX += (targetX - currentX) * 0.18;
+  currentY += (targetY - currentY) * 0.18;
+  currentScale += (targetScale - currentScale) * 0.25;
+  applyPosition();
 
-		if (
-			Math.abs(targetX - currentX) > 0.2 ||
-			Math.abs(targetY - currentY) > 0.2 ||
-			Math.abs(targetScale - currentScale) > 0.005
-		) {
-			animationFrame = window.requestAnimationFrame(animatePosition);
-		}
-	}
+  if (
+    Math.abs(targetX - currentX) > 0.2 ||
+    Math.abs(targetY - currentY) > 0.2 ||
+    Math.abs(targetScale - currentScale) > 0.005
+  ) {
+    animationFrame = window.requestAnimationFrame(animatePosition);
+  }
+}
 
-	function schedulePosition(): void {
-		if (!animationFrame) animationFrame = window.requestAnimationFrame(animatePosition);
-	}
+function schedulePosition(): void {
+  if (!animationFrame)
+    animationFrame = window.requestAnimationFrame(animatePosition);
+}
 
-	function updatePointer(event: PointerEvent, stage: HTMLElement, directionSign: -1 | 1): void {
-		if (event.pointerType === 'touch') return;
+function updatePointer(
+  event: PointerEvent,
+  stage: HTMLElement,
+  directionSign: -1 | 1,
+): void {
+  if (event.pointerType === "touch") return;
 
-		const bounds = stage.getBoundingClientRect();
-		const pointerX = event.clientX - bounds.left;
-		const pointerY = event.clientY - bounds.top;
-		const radius = button.offsetWidth / 2 + 8;
-		const edgeX = Math.min(radius, bounds.width / 2);
-		const edgeY = Math.min(radius, bounds.height / 2);
-		targetX = Math.min(Math.max(pointerX, edgeX), bounds.width - edgeX);
-		targetY = Math.min(Math.max(pointerY, edgeY), bounds.height - edgeY);
+  const bounds = stage.getBoundingClientRect();
+  const pointerX = event.clientX - bounds.left;
+  const pointerY = event.clientY - bounds.top;
+  const radius = button.offsetWidth / 2 + 8;
+  const edgeX = Math.min(radius, bounds.width / 2);
+  const edgeY = Math.min(radius, bounds.height / 2);
+  targetX = Math.min(Math.max(pointerX, edgeX), bounds.width - edgeX);
+  targetY = Math.min(Math.max(pointerY, edgeY), bounds.height - edgeY);
 
-		const atInlineEnd = directionSign === 1 ? pointerX >= bounds.width / 2 : pointerX < bounds.width / 2;
-		direction = atInlineEnd ? 'next' : 'previous';
-		pointerOver = true;
-		visible = true;
+  const atInlineEnd =
+    directionSign === 1
+      ? pointerX >= bounds.width / 2
+      : pointerX < bounds.width / 2;
+  direction = atInlineEnd ? "next" : "previous";
+  pointerOver = true;
+  visible = true;
 
-		const movement = lastPointerX === null || lastPointerY === null
-			? 0
-			: Math.hypot(pointerX - lastPointerX, pointerY - lastPointerY);
-		targetScale = 1 + Math.min(movement / 70, 0.3);
-		lastPointerX = pointerX;
-		lastPointerY = pointerY;
-		schedulePosition();
-	}
+  const movement =
+    lastPointerX === null || lastPointerY === null
+      ? 0
+      : Math.hypot(pointerX - lastPointerX, pointerY - lastPointerY);
+  targetScale = 1 + Math.min(movement / 70, 0.3);
+  lastPointerX = pointerX;
+  lastPointerY = pointerY;
+  schedulePosition();
+}
 
-	function handleKeydown(event: KeyboardEvent): void {
-		if (event.key === 'ArrowLeft') {
-			event.preventDefault();
-			onNavigate(inlineDirection === 1 ? -1 : 1);
-		} else if (event.key === 'ArrowRight') {
-			event.preventDefault();
-			onNavigate(inlineDirection === 1 ? 1 : -1);
-		}
-	}
+function handleKeydown(event: KeyboardEvent): void {
+  if (event.key === "ArrowLeft") {
+    event.preventDefault();
+    onNavigate(inlineDirection === 1 ? -1 : 1);
+  } else if (event.key === "ArrowRight") {
+    event.preventDefault();
+    onNavigate(inlineDirection === 1 ? 1 : -1);
+  }
+}
 
-	$effect(() => {
-		const stage = container;
-		const directionSign = inlineDirection;
-		if (!stage || !button) return;
+$effect(() => {
+  const stage = container;
+  const directionSign = inlineDirection;
+  if (!stage || !button) return;
 
-		const setRestingPosition = (): void => {
-			const bounds = stage.getBoundingClientRect();
-			restingX = bounds.width * (directionSign === 1 ? 0.82 : 0.18);
-			restingY = bounds.height * 0.68;
-			targetX = restingX;
-			targetY = restingY;
-			if (!currentX && !currentY) {
-				currentX = restingX;
-				currentY = restingY;
-				applyPosition();
-			} else {
-				schedulePosition();
-			}
-		};
-		const handlePointerMove = (event: PointerEvent): void => {
-			updatePointer(event, stage, directionSign);
-		};
-		const handlePointerLeave = (): void => {
-			pointerOver = false;
-			visible = focused;
-			targetX = restingX;
-			targetY = restingY;
-			targetScale = visible ? 1 : 0.82;
-			lastPointerX = null;
-			lastPointerY = null;
-			schedulePosition();
-		};
+  const setRestingPosition = (): void => {
+    const bounds = stage.getBoundingClientRect();
+    restingX = bounds.width * (directionSign === 1 ? 0.82 : 0.18);
+    restingY = bounds.height * 0.68;
+    targetX = restingX;
+    targetY = restingY;
+    if (!currentX && !currentY) {
+      currentX = restingX;
+      currentY = restingY;
+      applyPosition();
+    } else {
+      schedulePosition();
+    }
+  };
+  const handlePointerMove = (event: PointerEvent): void => {
+    updatePointer(event, stage, directionSign);
+  };
+  const handlePointerLeave = (): void => {
+    pointerOver = false;
+    visible = focused;
+    targetX = restingX;
+    targetY = restingY;
+    targetScale = visible ? 1 : 0.82;
+    lastPointerX = null;
+    lastPointerY = null;
+    schedulePosition();
+  };
 
-		setRestingPosition();
-		stage.addEventListener('pointerenter', handlePointerMove);
-		stage.addEventListener('pointermove', handlePointerMove);
-		stage.addEventListener('pointerleave', handlePointerLeave);
-		window.addEventListener('resize', setRestingPosition, { passive: true });
+  setRestingPosition();
+  stage.addEventListener("pointerenter", handlePointerMove);
+  stage.addEventListener("pointermove", handlePointerMove);
+  stage.addEventListener("pointerleave", handlePointerLeave);
+  window.addEventListener("resize", setRestingPosition, { passive: true });
 
-		return () => {
-			stage.removeEventListener('pointerenter', handlePointerMove);
-			stage.removeEventListener('pointermove', handlePointerMove);
-			stage.removeEventListener('pointerleave', handlePointerLeave);
-			window.removeEventListener('resize', setRestingPosition);
-			if (animationFrame) {
-				window.cancelAnimationFrame(animationFrame);
-				animationFrame = 0;
-			}
-		};
-	});
+  return () => {
+    stage.removeEventListener("pointerenter", handlePointerMove);
+    stage.removeEventListener("pointermove", handlePointerMove);
+    stage.removeEventListener("pointerleave", handlePointerLeave);
+    window.removeEventListener("resize", setRestingPosition);
+    if (animationFrame) {
+      window.cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+    }
+  };
+});
 
-	function handleFocus(): void {
-		focused = true;
-		visible = true;
-		targetScale = 1.12;
-		schedulePosition();
-	}
+function handleFocus(): void {
+  focused = true;
+  visible = true;
+  targetScale = 1.12;
+  schedulePosition();
+}
 
-	function handleBlur(): void {
-		focused = false;
-		visible = pointerOver;
-		targetScale = visible ? 1 : 0.82;
-		schedulePosition();
-	}
+function handleBlur(): void {
+  focused = false;
+  visible = pointerOver;
+  targetScale = visible ? 1 : 0.82;
+  schedulePosition();
+}
 </script>
 
 <button

@@ -1,19 +1,29 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import type { UpdateApplicationFormValues } from '#lib/schemas.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import ApplicationEditForm from '#lib/features/applications/application-edit-form.svelte';
+import { X } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import type { UpdateApplicationFormValues } from "#lib/schemas.js";
+import { m } from "#lib/paraglide/messages.js";
+import ApplicationEditForm from "#lib/features/applications/application-edit-form.svelte";
 
-  type Props = {
-    open?: boolean;
-    initialValues: UpdateApplicationFormValues;
-    onSubmit: (values: UpdateApplicationFormValues) => Promise<void>;
-    onClose: () => void;
-  };
+type Props = {
+  open?: boolean;
+  initialValues: UpdateApplicationFormValues;
+  onSubmit: (values: UpdateApplicationFormValues) => Promise<void>;
+  onClose: () => void;
+};
 
-  let { open = $bindable(false), initialValues, onSubmit, onClose }: Props = $props();
+let {
+  open = $bindable(false),
+  initialValues,
+  onSubmit,
+  onClose,
+}: Props = $props();
 </script>
 
 <Sheet bind:open>

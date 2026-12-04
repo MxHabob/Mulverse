@@ -1,79 +1,84 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import { KeyRound, Lock, Mail } from '@lucide/svelte';
-  import { z } from 'zod';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { untrack } from 'svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getFieldError } from '#lib/shared/form-errors.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
+import { createForm } from "@tanstack/svelte-form";
+import { KeyRound, Lock, Mail } from "@lucide/svelte";
+import { z } from "zod";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { untrack } from "svelte";
+import { m } from "#lib/paraglide/messages.js";
+import { getFieldError } from "#lib/shared/form-errors.js";
+import FormField from "#lib/shared/components/form-field.svelte";
 
-  export type AcceptInvitationValues = {
-    token: string;
-    email: string;
-    first_name?: string;
-    last_name?: string;
-    password?: string;
-  };
+export type AcceptInvitationValues = {
+  token: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  password?: string;
+};
 
-  type Props = {
-    token: string;
-    email: string;
-    onSubmit: (values: AcceptInvitationValues) => Promise<void>;
-  };
+type Props = {
+  token: string;
+  email: string;
+  onSubmit: (values: AcceptInvitationValues) => Promise<void>;
+};
 
-  let { token, email, onSubmit }: Props = $props();
-  let submitError = $state('');
-  const defaultValues = untrack(() => ({
-    token,
-    email,
-    first_name: '',
-    last_name: '',
-    password: '',
-  }));
+let { token, email, onSubmit }: Props = $props();
+let submitError = $state("");
+const defaultValues = untrack(() => ({
+  token,
+  email,
+  first_name: "",
+  last_name: "",
+  password: "",
+}));
 
-  const schema = z.object({
+const schema = z
+  .object({
     token: z.string().trim().min(1, m.dashboard_invalid_invitation()),
     email: z.string().trim().email(m.dashboard_invalid_invitation()),
     first_name: z.string().trim(),
     last_name: z.string().trim(),
     password: z.string(),
-  }).superRefine((values, context) => {
+  })
+  .superRefine((values, context) => {
     const trimmedPassword = values.password.trim();
     if (trimmedPassword.length > 0 && trimmedPassword.length < 8) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ['password'],
-        message: 'Password must be at least 8 characters',
+        path: ["password"],
+        message: "Password must be at least 8 characters",
       });
     }
   });
 
-  const form = createForm(() => ({
-    defaultValues,
-    validators: { onSubmit: schema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        await onSubmit({
-          token: value.token.trim(),
-          email: value.email.trim(),
-          first_name: value.first_name.trim() || undefined,
-          last_name: value.last_name.trim() || undefined,
-          password: value.password.trim() || undefined,
-        });
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_invitation_error();
-      }
-    },
-  }));
+const form = createForm(() => ({
+  defaultValues,
+  validators: { onSubmit: schema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
+    try {
+      await onSubmit({
+        token: value.token.trim(),
+        email: value.email.trim(),
+        first_name: value.first_name.trim() || undefined,
+        last_name: value.last_name.trim() || undefined,
+        password: value.password.trim() || undefined,
+      });
+    } catch (reason) {
+      submitError =
+        reason instanceof Error
+          ? reason.message
+          : m.dashboard_invitation_error();
+    }
+  },
+}));
 
-  function submit(event: SubmitEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    void form.handleSubmit();
-  }
+function submit(event: SubmitEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  void form.handleSubmit();
+}
 </script>
 
 <form class="flex flex-col gap-4" onsubmit={submit}>

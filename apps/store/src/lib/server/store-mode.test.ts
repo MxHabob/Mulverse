@@ -8,11 +8,26 @@ import {
 
 describe("store environment & preview isolation", () => {
   it("blocks preview catalog and sample sales in Vercel production", () => {
-    const env = { VERCEL: "1", VERCEL_ENV: "production", NODE_ENV: "production" };
+    const env = {
+      VERCEL: "1",
+      VERCEL_ENV: "production",
+      NODE_ENV: "production",
+    };
     assert.equal(isCommercialProductionEnvironment(env), true);
-    assert.equal(isPublicEnvironment({ hostname: "store.mulverse.com", env, isDev: false }), true);
+    assert.equal(
+      isPublicEnvironment({
+        hostname: "store.mulverse.com",
+        env,
+        isDev: false,
+      }),
+      true,
+    );
 
-    const active = getActiveStoreCatalog({ hostname: "store.mulverse.com", env, isDev: false });
+    const active = getActiveStoreCatalog({
+      hostname: "store.mulverse.com",
+      env,
+      isDev: false,
+    });
     assert.equal(active.isPreviewMode, false);
     assert.equal(active.allowSampleOrders, false);
     assert.equal(active.catalog.apps.length, 64);
@@ -25,9 +40,20 @@ describe("store environment & preview isolation", () => {
   });
 
   it("blocks selling default/sample plans in Vercel preview and built public environments by default", () => {
-    const previewEnv = { VERCEL: "1", VERCEL_ENV: "preview", NODE_ENV: "production" };
+    const previewEnv = {
+      VERCEL: "1",
+      VERCEL_ENV: "preview",
+      NODE_ENV: "production",
+    };
     assert.equal(isCommercialProductionEnvironment(previewEnv), false);
-    assert.equal(isPublicEnvironment({ hostname: "mulverse-git-feat.vercel.app", env: previewEnv, isDev: false }), true);
+    assert.equal(
+      isPublicEnvironment({
+        hostname: "mulverse-git-feat.vercel.app",
+        env: previewEnv,
+        isDev: false,
+      }),
+      true,
+    );
 
     const previewResult = getActiveStoreCatalog({
       hostname: "mulverse-git-feat.vercel.app",

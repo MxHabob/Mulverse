@@ -1,54 +1,63 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
-  import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
-  import { m } from '#lib/paraglide/messages.js';
-  import { updateCustomerSchema, type UpdateCustomerFormValues } from '#lib/schemas.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import { getFieldError } from '#lib/shared/form-errors.js';
+import { createForm } from "@tanstack/svelte-form";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
+import { m } from "#lib/paraglide/messages.js";
+import {
+  updateCustomerSchema,
+  type UpdateCustomerFormValues,
+} from "#lib/schemas.js";
+import FormField from "#lib/shared/components/form-field.svelte";
+import { getFieldError } from "#lib/shared/form-errors.js";
 
-  type Props = {
-    customer: { id: string; name: string; slug: string; status: string };
-    onSubmit: (id: string, values: UpdateCustomerFormValues) => Promise<void>;
-    onCancel: () => void;
-  };
+type Props = {
+  customer: { id: string; name: string; slug: string; status: string };
+  onSubmit: (id: string, values: UpdateCustomerFormValues) => Promise<void>;
+  onCancel: () => void;
+};
 
-  let { customer, onSubmit, onCancel }: Props = $props();
-  let submitError = $state('');
+let { customer, onSubmit, onCancel }: Props = $props();
+let submitError = $state("");
 
-  const statusOptions = [
-    { value: 'active', label: m.dashboard_active() },
-    { value: 'suspended', label: m.dashboard_suspended() },
-    { value: 'terminated', label: m.dashboard_terminated() },
-  ];
+const statusOptions = [
+  { value: "active", label: m.dashboard_active() },
+  { value: "suspended", label: m.dashboard_suspended() },
+  { value: "terminated", label: m.dashboard_terminated() },
+];
 
-  const form = createForm(() => ({
-    defaultValues: {
-      name: customer.name,
-      slug: customer.slug,
-      status: (['active', 'suspended', 'terminated'].includes(customer.status)
-        ? customer.status
-        : 'active') as UpdateCustomerFormValues['status'],
-    },
-    validators: { onSubmit: updateCustomerSchema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        await onSubmit(customer.id, value);
-        onCancel();
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-      }
-    },
-  }));
+const form = createForm(() => ({
+  defaultValues: {
+    name: customer.name,
+    slug: customer.slug,
+    status: (["active", "suspended", "terminated"].includes(customer.status)
+      ? customer.status
+      : "active") as UpdateCustomerFormValues["status"],
+  },
+  validators: { onSubmit: updateCustomerSchema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
+    try {
+      await onSubmit(customer.id, value);
+      onCancel();
+    } catch (reason) {
+      submitError =
+        reason instanceof Error ? reason.message : m.dashboard_action_failed();
+    }
+  },
+}));
 
-  function submit(event: SubmitEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    void form.handleSubmit();
-  }
+function submit(event: SubmitEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  void form.handleSubmit();
+}
 </script>
 
 <form id="edit-customer-form" class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>

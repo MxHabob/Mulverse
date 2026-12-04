@@ -1,35 +1,35 @@
 <script lang="ts">
-  import { Button } from "@mulverse/ui/components/ui/button";
-  import {
-    defaultStoreOrderConfig,
-    normalizeWhatsappPhone,
-  } from "#lib/config/order-config.js";
-  import type { StoreLocale } from "#lib/i18n.js";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  defaultStoreOrderConfig,
+  normalizeWhatsappPhone,
+} from "#lib/config/order-config.js";
+import type { StoreLocale } from "#lib/i18n.js";
 
-  type Props = {
-    locale: StoreLocale;
-  };
+type Props = {
+  locale: StoreLocale;
+};
 
-  let { locale }: Props = $props();
+let { locale }: Props = $props();
 
-  const whatsappDigits = normalizeWhatsappPhone(
-    defaultStoreOrderConfig.whatsapp.phoneE164,
-  );
-  const whatsappUrl = $derived(
-    whatsappDigits
-      ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-          locale === "ar"
-            ? "مرحباً، أرغب بالاستفسار عن الاشتراكات المتاحة حالياً."
-            : "Hello, I would like to inquire about currently available subscriptions.",
-        )}`
-      : null,
-  );
+const whatsappDigits = normalizeWhatsappPhone(
+  defaultStoreOrderConfig.whatsapp.phoneE164,
+);
+const whatsappUrl = $derived(
+  whatsappDigits
+    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+        locale === "ar"
+          ? "مرحباً، أرغب بالاستفسار عن الاشتراكات المتاحة حالياً."
+          : "Hello, I would like to inquire about currently available subscriptions.",
+      )}`
+    : null,
+);
 
-  function retryLoad(): void {
-    if (typeof window !== "undefined") {
-      window.location.reload();
-    }
+function retryLoad(): void {
+  if (typeof window !== "undefined") {
+    window.location.reload();
   }
+}
 </script>
 
 <section class="store-container py-12 sm:py-16">

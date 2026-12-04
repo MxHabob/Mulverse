@@ -1,132 +1,178 @@
 <script lang="ts">
-  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { Download, RefreshCw, Server } from '@lucide/svelte';
-  import { SvelteGrid, downloadText, exportRows, type GridActionEvent, type GridColumnDef } from '@mulverse/svelte-grid';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { getContext } from 'svelte';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import { translateStatus } from '#lib/localization.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import {
-    deploymentsQueryOptions,
-    updateDeploymentMutationOptions,
-  } from '#lib/queries.js';
-  import DeploymentEndpointsSheet from '#lib/features/deployments/deployment-endpoints-sheet.svelte';
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
+import { Download, RefreshCw, Server } from "@lucide/svelte";
+import {
+  SvelteGrid,
+  downloadText,
+  exportRows,
+  type GridActionEvent,
+  type GridColumnDef,
+} from "@mulverse/svelte-grid";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Card, CardTitle } from "@mulverse/ui/components/ui/card";
+import { getContext } from "svelte";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import { translateStatus } from "#lib/localization.js";
+import { m } from "#lib/paraglide/messages.js";
+import {
+  deploymentsQueryOptions,
+  updateDeploymentMutationOptions,
+} from "#lib/queries.js";
+import DeploymentEndpointsSheet from "#lib/features/deployments/deployment-endpoints-sheet.svelte";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const queryClient = useQueryClient();
-  const deploymentsQuery = createQuery(() => deploymentsQueryOptions());
-  const updateDeploymentMutation = createMutation(() =>
-    updateDeploymentMutationOptions(queryClient),
-  );
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const queryClient = useQueryClient();
+const deploymentsQuery = createQuery(() => deploymentsQueryOptions());
+const updateDeploymentMutation = createMutation(() =>
+  updateDeploymentMutationOptions(queryClient),
+);
 
-  const locale = $derived(dashboard.state.locale.current);
-  const rows = $derived(deploymentsQuery.data ?? []);
-  const visibleRows = $derived(
-    rows.filter((row) => {
-      const q = dashboard.state.searchQuery.trim().toLowerCase();
-      if (!q) return true;
-      return (
-        row.name.toLowerCase().includes(q)
-        || row.environment.toLowerCase().includes(q)
-        || row.status.toLowerCase().includes(q)
-        || row.verification_status.toLowerCase().includes(q)
-      );
-    }),
-  );
+const locale = $derived(dashboard.state.locale.current);
+const rows = $derived(deploymentsQuery.data ?? []);
+const visibleRows = $derived(
+  rows.filter((row) => {
+    const q = dashboard.state.searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      row.name.toLowerCase().includes(q) ||
+      row.environment.toLowerCase().includes(q) ||
+      row.status.toLowerCase().includes(q) ||
+      row.verification_status.toLowerCase().includes(q)
+    );
+  }),
+);
 
-  const columns = $derived<GridColumnDef[]>([
-    { id: 'name', prop: 'name', header: m.dashboard_column_name(), width: 200, sortable: true, readonly: true },
-    { id: 'environment', prop: 'environment', header: m.dashboard_environment(), width: 140, sortable: true, readonly: true },
-    {
-      id: 'status',
-      prop: 'status',
-      header: m.dashboard_column_status(),
-      width: 130,
-      type: 'badge',
-      sortable: true,
-      readonly: true,
-      accessor: (row) => translateStatus(String(row.status ?? ''), locale),
+const columns = $derived<GridColumnDef[]>([
+  {
+    id: "name",
+    prop: "name",
+    header: m.dashboard_column_name(),
+    width: 200,
+    sortable: true,
+    readonly: true,
+  },
+  {
+    id: "environment",
+    prop: "environment",
+    header: m.dashboard_environment(),
+    width: 140,
+    sortable: true,
+    readonly: true,
+  },
+  {
+    id: "status",
+    prop: "status",
+    header: m.dashboard_column_status(),
+    width: 130,
+    type: "badge",
+    sortable: true,
+    readonly: true,
+    accessor: (row) => translateStatus(String(row.status ?? ""), locale),
+  },
+  {
+    id: "verification_status",
+    prop: "verification_status",
+    header: m.dashboard_verification(),
+    width: 150,
+    type: "badge",
+    sortable: true,
+    readonly: true,
+    accessor: (row) =>
+      translateStatus(String(row.verification_status ?? ""), locale),
+  },
+  {
+    id: "created_at",
+    prop: "created_at",
+    header: m.dashboard_column_created(),
+    width: 160,
+    type: "date",
+    sortable: true,
+    readonly: true,
+  },
+  {
+    id: "actions",
+    prop: "actions",
+    header: m.dashboard_column_action(),
+    pin: "right" as const,
+    width: 120,
+    type: "action",
+    readonly: true,
+    sortable: false,
+    meta: {
+      items: [
+        {
+          id: "endpoints",
+          icon: "Globe",
+          label: m.dashboard_endpoints(),
+          variant: "ghost" as const,
+        },
+        {
+          id: "activate",
+          icon: "CheckCircle2",
+          label: m.dashboard_active(),
+          variant: "ghost" as const,
+        },
+        {
+          id: "suspend",
+          icon: "Ban",
+          label: m.dashboard_suspended(),
+          variant: "destructive" as const,
+        },
+      ],
     },
-    {
-      id: 'verification_status',
-      prop: 'verification_status',
-      header: m.dashboard_verification(),
-      width: 150,
-      type: 'badge',
-      sortable: true,
-      readonly: true,
-      accessor: (row) => translateStatus(String(row.verification_status ?? ''), locale),
-    },
-    {
-      id: 'created_at',
-      prop: 'created_at',
-      header: m.dashboard_column_created(),
-      width: 160,
-      type: 'date',
-      sortable: true,
-      readonly: true,
-    },
-    {
-      id: 'actions',
-      prop: 'actions',
-      header: m.dashboard_column_action(),
-      pin: 'right' as const,
-      width: 120,
-      type: 'action',
-      readonly: true,
-      sortable: false,
-      meta: {
-        items: [
-          { id: 'endpoints', icon: 'Globe', label: m.dashboard_endpoints(), variant: 'ghost' as const },
-          { id: 'activate', icon: 'CheckCircle2', label: m.dashboard_active(), variant: 'ghost' as const },
-          { id: 'suspend', icon: 'Ban', label: m.dashboard_suspended(), variant: 'destructive' as const },
-        ],
-      },
-    },
-  ]);
+  },
+]);
 
-  function exportCsv(): void {
-    const csv = exportRows(visibleRows as Record<string, unknown>[], columns, {
-      format: 'csv',
-      scope: 'all',
+function exportCsv(): void {
+  const csv = exportRows(visibleRows as Record<string, unknown>[], columns, {
+    format: "csv",
+    scope: "all",
+  });
+  downloadText("deployments.csv", csv, "text/csv;charset=utf-8");
+}
+
+const loading = $derived(deploymentsQuery.isPending);
+const error = $derived(
+  deploymentsQuery.error instanceof Error
+    ? deploymentsQuery.error.message
+    : deploymentsQuery.isError
+      ? m.dashboard_action_failed()
+      : "",
+);
+
+let endpointsTarget = $state<{ id: string; name: string } | null>(null);
+let endpointsOpen = $state(false);
+
+async function handleAction(event: GridActionEvent): Promise<void> {
+  const id = String(event.row.id ?? "");
+  if (!id) return;
+  if (event.actionId === "endpoints" || event.actionId === "dblclick") {
+    endpointsTarget = { id, name: String(event.row.name ?? id) };
+    endpointsOpen = true;
+    return;
+  }
+  if (event.actionId !== "suspend" && event.actionId !== "activate") return;
+  const nextStatus = event.actionId === "suspend" ? "suspended" : "active";
+  try {
+    await updateDeploymentMutation.mutateAsync({
+      id,
+      input: { status: nextStatus },
     });
-    downloadText('deployments.csv', csv, 'text/csv;charset=utf-8');
+    dashboard.notify(m.dashboard_deployment_updated(), "success");
+  } catch (reason) {
+    dashboard.notify(
+      reason instanceof Error ? reason.message : m.dashboard_action_failed(),
+      "error",
+    );
   }
-
-  const loading = $derived(deploymentsQuery.isPending);
-  const error = $derived(
-    deploymentsQuery.error instanceof Error
-      ? deploymentsQuery.error.message
-      : deploymentsQuery.isError
-        ? m.dashboard_action_failed()
-        : '',
-  );
-
-  let endpointsTarget = $state<{ id: string; name: string } | null>(null);
-  let endpointsOpen = $state(false);
-
-  async function handleAction(event: GridActionEvent): Promise<void> {
-    const id = String(event.row.id ?? '');
-    if (!id) return;
-    if (event.actionId === 'endpoints' || event.actionId === 'dblclick') {
-      endpointsTarget = { id, name: String(event.row.name ?? id) };
-      endpointsOpen = true;
-      return;
-    }
-    if (event.actionId !== 'suspend' && event.actionId !== 'activate') return;
-    const nextStatus = event.actionId === 'suspend' ? 'suspended' : 'active';
-    try {
-      await updateDeploymentMutation.mutateAsync({ id, input: { status: nextStatus } });
-      dashboard.notify(m.dashboard_deployment_updated(), 'success');
-    } catch (reason) {
-      dashboard.notify(
-        reason instanceof Error ? reason.message : m.dashboard_action_failed(),
-        'error',
-      );
-    }
-  }
+}
 </script>
 
 <svelte:head>

@@ -1,38 +1,38 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { mulverse } from '@mulverse/content/company';
-	import { m } from '#lib/paraglide/messages.js';
-	import { setupAboutScrollStoryMotion } from './about-scroll-story.motion.js';
-	import AboutHeroScene from './about-hero-scene.svelte';
-	import TeamSection from './team-section.svelte';
+import { onMount } from "svelte";
+import { mulverse } from "@mulverse/content/company";
+import { m } from "#lib/paraglide/messages.js";
+import { setupAboutScrollStoryMotion } from "./about-scroll-story.motion.js";
+import AboutHeroScene from "./about-hero-scene.svelte";
+import TeamSection from "./team-section.svelte";
 
-	let teamActive = $state(false);
-	const sceneState = { progress: 0 };
-	let experience: HTMLElement;
-	let heroTitle: HTMLDivElement;
-	let statementPanel: HTMLDivElement;
-	let inlineBrand: HTMLSpanElement;
-	let detailPanel: HTMLDivElement;
-	let teamPanel: HTMLDivElement;
-	let scrollCue: HTMLDivElement;
+let teamActive = $state(false);
+const sceneState = { progress: 0 };
+let experience: HTMLElement;
+let heroTitle: HTMLDivElement;
+let statementPanel: HTMLDivElement;
+let inlineBrand: HTMLSpanElement;
+let detailPanel: HTMLDivElement;
+let teamPanel: HTMLDivElement;
+let scrollCue: HTMLDivElement;
 
-	onMount(() => {
-		const teardown = setupAboutScrollStoryMotion({
-			experience,
-			heroTitle,
-			statementPanel,
-			inlineBrand,
-			detailPanel,
-			teamPanel,
-			scrollCue,
-			onProgress: (progress, isTeamActive) => {
-				sceneState.progress = progress;
-				teamActive = isTeamActive;
-			}
-		});
+onMount(() => {
+  const teardown = setupAboutScrollStoryMotion({
+    experience,
+    heroTitle,
+    statementPanel,
+    inlineBrand,
+    detailPanel,
+    teamPanel,
+    scrollCue,
+    onProgress: (progress, isTeamActive) => {
+      sceneState.progress = progress;
+      teamActive = isTeamActive;
+    },
+  });
 
-		return teardown;
-	});
+  return teardown;
+});
 </script>
 
 <section

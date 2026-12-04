@@ -1,66 +1,81 @@
 <script lang="ts">
-  import { page } from '$app/state';
-  import { createQuery } from '@tanstack/svelte-query';
-  import { ArrowLeft } from '@lucide/svelte';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { m } from '#lib/paraglide/messages.js';
-  import { translateStatus } from '#lib/localization.js';
-  import { getContext } from 'svelte';
-  import { applicationOverviewQueryOptions } from '#lib/queries.js';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import ApplicationMetricsGrid from '#lib/features/applications/application-metrics-grid.svelte';
+import { page } from "$app/state";
+import { createQuery } from "@tanstack/svelte-query";
+import { ArrowLeft } from "@lucide/svelte";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { m } from "#lib/paraglide/messages.js";
+import { translateStatus } from "#lib/localization.js";
+import { getContext } from "svelte";
+import { applicationOverviewQueryOptions } from "#lib/queries.js";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import ApplicationMetricsGrid from "#lib/features/applications/application-metrics-grid.svelte";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const applicationId = $derived(page.params.applicationId ?? '');
-  const instanceId = $derived(page.params.instanceId ?? '');
-  const overviewQuery = createQuery(() => applicationOverviewQueryOptions(applicationId, instanceId));
-  const copy = $derived.by(() => {
-    dashboard.state.locale.current;
-    return {
-      application: m.dashboard_application(),
-      applicationOverview: m.dashboard_application_overview(),
-      description: m.dashboard_application_description(),
-      allApplications: m.dashboard_all_applications(),
-      unavailable: m.dashboard_unavailable(),
-      viewDetails: m.dashboard_view_details(),
-      retry: m.dashboard_retry(),
-      applicationNotFound: m.dashboard_application_not_found(),
-      webApplication: m.dashboard_web_application(),
-    };
-  });
-  const application = $derived(overviewQuery.data?.application ?? null);
-  const loading = $derived(overviewQuery.isPending);
-  const error = $derived(
-    overviewQuery.isError
-      ? overviewQuery.error instanceof Error ? overviewQuery.error.message : copy.applicationNotFound
-      : '',
-  );
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const applicationId = $derived(page.params.applicationId ?? "");
+const instanceId = $derived(page.params.instanceId ?? "");
+const overviewQuery = createQuery(() =>
+  applicationOverviewQueryOptions(applicationId, instanceId),
+);
+const copy = $derived.by(() => {
+  dashboard.state.locale.current;
+  return {
+    application: m.dashboard_application(),
+    applicationOverview: m.dashboard_application_overview(),
+    description: m.dashboard_application_description(),
+    allApplications: m.dashboard_all_applications(),
+    unavailable: m.dashboard_unavailable(),
+    viewDetails: m.dashboard_view_details(),
+    retry: m.dashboard_retry(),
+    applicationNotFound: m.dashboard_application_not_found(),
+    webApplication: m.dashboard_web_application(),
+  };
+});
+const application = $derived(overviewQuery.data?.application ?? null);
+const loading = $derived(overviewQuery.isPending);
+const error = $derived(
+  overviewQuery.isError
+    ? overviewQuery.error instanceof Error
+      ? overviewQuery.error.message
+      : copy.applicationNotFound
+    : "",
+);
 
-  const sections = $derived.by(() => {
-    dashboard.state.locale.current;
-    return [
-      { title: m.dashboard_customers(), resource: 'customers' as const },
-      { title: m.dashboard_plans(), resource: 'plans' as const },
-      { title: m.dashboard_plan_entitlements(), resource: 'entitlements' as const },
-      { title: m.dashboard_plan_limits(), resource: 'limits' as const },
-      { title: m.dashboard_licenses(), resource: 'licenses' as const },
-      { title: m.dashboard_application_keys(), resource: 'keys' as const },
-      { title: m.dashboard_releases(), resource: 'releases' as const },
-      { title: m.dashboard_trials(), resource: 'trials' as const },
-    ];
-  });
-  const metrics = $derived(sections.map((section) => ({
+const sections = $derived.by(() => {
+  dashboard.state.locale.current;
+  return [
+    { title: m.dashboard_customers(), resource: "customers" as const },
+    { title: m.dashboard_plans(), resource: "plans" as const },
+    {
+      title: m.dashboard_plan_entitlements(),
+      resource: "entitlements" as const,
+    },
+    { title: m.dashboard_plan_limits(), resource: "limits" as const },
+    { title: m.dashboard_licenses(), resource: "licenses" as const },
+    { title: m.dashboard_application_keys(), resource: "keys" as const },
+    { title: m.dashboard_releases(), resource: "releases" as const },
+    { title: m.dashboard_trials(), resource: "trials" as const },
+  ];
+});
+const metrics = $derived(
+  sections.map((section) => ({
     ...section,
-    count: (overviewQuery.data?.metrics as Record<string, number> | undefined)?.[section.resource] ?? null,
-  })));
-  const applicationPath = $derived(
-    `/applications/${encodeURIComponent(applicationId)}${instanceId ? `/instances/${encodeURIComponent(instanceId)}` : ''}`,
-  );
+    count:
+      (overviewQuery.data?.metrics as Record<string, number> | undefined)?.[
+        section.resource
+      ] ?? null,
+  })),
+);
+const applicationPath = $derived(
+  `/applications/${encodeURIComponent(applicationId)}${instanceId ? `/instances/${encodeURIComponent(instanceId)}` : ""}`,
+);
 
-  function load(): void {
-    void overviewQuery.refetch();
-  }
+function load(): void {
+  void overviewQuery.refetch();
+}
 </script>
 
 <svelte:head>

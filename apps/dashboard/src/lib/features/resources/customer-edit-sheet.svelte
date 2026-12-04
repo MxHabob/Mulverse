@@ -1,19 +1,24 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import CustomerEditForm from '#lib/features/resources/customer-edit-form.svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import type { UpdateCustomerFormValues } from '#lib/schemas.js';
+import { X } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import CustomerEditForm from "#lib/features/resources/customer-edit-form.svelte";
+import { m } from "#lib/paraglide/messages.js";
+import type { UpdateCustomerFormValues } from "#lib/schemas.js";
 
-  type Props = {
-    open: boolean;
-    customer: { id: string; name: string; slug: string; status: string };
-    onSubmit: (id: string, values: UpdateCustomerFormValues) => Promise<void>;
-    onClose: () => void;
-  };
+type Props = {
+  open: boolean;
+  customer: { id: string; name: string; slug: string; status: string };
+  onSubmit: (id: string, values: UpdateCustomerFormValues) => Promise<void>;
+  onClose: () => void;
+};
 
-  let { open = $bindable(), customer, onSubmit, onClose }: Props = $props();
+let { open = $bindable(), customer, onSubmit, onClose }: Props = $props();
 </script>
 
 <Sheet bind:open>

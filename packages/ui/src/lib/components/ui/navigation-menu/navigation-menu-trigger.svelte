@@ -1,15 +1,15 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import { ChevronDown } from '../../../icons/index.js';
-	import { NavigationMenu as NavigationMenuPrimitive } from '../../../primitives/index.js';
-	import { cn } from '../../../utils.js';
+import type { Snippet } from "svelte";
+import { ChevronDown } from "../../../icons/index.js";
+import { NavigationMenu as NavigationMenuPrimitive } from "../../../primitives/index.js";
+import { cn } from "../../../utils.js";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		children,
-		...restProps
-	}: NavigationMenuPrimitive.TriggerProps & { children?: Snippet } = $props();
+let {
+  ref = $bindable(null),
+  class: className,
+  children,
+  ...restProps
+}: NavigationMenuPrimitive.TriggerProps & { children?: Snippet } = $props();
 </script>
 
 <NavigationMenuPrimitive.Trigger

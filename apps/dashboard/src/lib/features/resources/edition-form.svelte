@@ -1,85 +1,84 @@
 <script lang="ts">
-  import type { CatalogItemStatus, CreateEditionRequest, UpdateEditionRequest } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-  } from '@mulverse/ui/components/ui/select';
-  import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
-  import { m } from '#lib/paraglide/messages.js';
+import type {
+  CatalogItemStatus,
+  CreateEditionRequest,
+  UpdateEditionRequest,
+} from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    mode: 'create' | 'edit';
-    initialValues?: {
-      name: string;
-      stable_key: string;
-      description: string;
-      status: CatalogItemStatus;
-    };
-    onCreate: (values: CreateEditionRequest) => Promise<void>;
-    onUpdate: (values: UpdateEditionRequest) => Promise<void>;
-    onCancel: () => void;
+type Props = {
+  mode: "create" | "edit";
+  initialValues?: {
+    name: string;
+    stable_key: string;
+    description: string;
+    status: CatalogItemStatus;
   };
+  onCreate: (values: CreateEditionRequest) => Promise<void>;
+  onUpdate: (values: UpdateEditionRequest) => Promise<void>;
+  onCancel: () => void;
+};
 
-  let {
-    mode,
-    initialValues,
-    onCreate,
-    onUpdate,
-    onCancel,
-  }: Props = $props();
+let { mode, initialValues, onCreate, onUpdate, onCancel }: Props = $props();
 
-  let name = $state('');
-  let stableKey = $state('');
-  let description = $state('');
-  let status = $state<CatalogItemStatus>('active');
-  let pending = $state(false);
-  let formError = $state('');
+let name = $state("");
+let stableKey = $state("");
+let description = $state("");
+let status = $state<CatalogItemStatus>("active");
+let pending = $state(false);
+let formError = $state("");
 
-  $effect(() => {
-    name = initialValues?.name ?? '';
-    stableKey = initialValues?.stable_key ?? '';
-    description = initialValues?.description ?? '';
-    status = initialValues?.status ?? 'active';
-    formError = '';
-  });
+$effect(() => {
+  name = initialValues?.name ?? "";
+  stableKey = initialValues?.stable_key ?? "";
+  description = initialValues?.description ?? "";
+  status = initialValues?.status ?? "active";
+  formError = "";
+});
 
-  const statusItems = [
-    { value: 'active', label: m.dashboard_active() },
-    { value: 'deprecated', label: m.dashboard_deprecated() },
-    { value: 'disabled', label: m.dashboard_disabled() },
-  ];
+const statusItems = [
+  { value: "active", label: m.dashboard_active() },
+  { value: "deprecated", label: m.dashboard_deprecated() },
+  { value: "disabled", label: m.dashboard_disabled() },
+];
 
-  async function submit(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (pending) return;
-    formError = '';
-    pending = true;
-    try {
-      if (mode === 'create') {
-        await onCreate({
-          name: name.trim(),
-          stable_key: stableKey.trim(),
-          description: description.trim() || null,
-        });
-      } else {
-        await onUpdate({
-          name: name.trim(),
-          description: description.trim() || null,
-          status,
-        });
-      }
-      onCancel();
-    } catch (err) {
-      formError = err instanceof Error ? err.message : m.dashboard_action_failed();
-    } finally {
-      pending = false;
+async function submit(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  if (pending) return;
+  formError = "";
+  pending = true;
+  try {
+    if (mode === "create") {
+      await onCreate({
+        name: name.trim(),
+        stable_key: stableKey.trim(),
+        description: description.trim() || null,
+      });
+    } else {
+      await onUpdate({
+        name: name.trim(),
+        description: description.trim() || null,
+        status,
+      });
     }
+    onCancel();
+  } catch (err) {
+    formError =
+      err instanceof Error ? err.message : m.dashboard_action_failed();
+  } finally {
+    pending = false;
   }
+}
 </script>
 
 <form id="edition-form" class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>

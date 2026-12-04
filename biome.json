@@ -5,6 +5,17 @@
     "clientKind": "git",
     "useIgnoreFile": true
   },
+  "files": {
+    "includes": [
+      "**",
+      "!**/.svelte-kit",
+      "!**/.vercel",
+      "!**/dist",
+      "!**/node_modules",
+      "!**/src/lib/paraglide",
+      "!packages/sdk/openapi.json"
+    ]
+  },
   "assist": {
     "enabled": true,
     "actions": {

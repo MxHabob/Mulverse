@@ -1,66 +1,72 @@
 <script lang="ts">
-  import { Volume2, VolumeX } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Switch } from '@mulverse/ui/components/ui/switch';
-  import { getInteractionContext } from '@mulverse/ui/interactions';
-  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
-  import {
-    setSoundEnabled,
-    setSoundVolume,
-    uiPreferences,
-  } from '#lib/core/ui-preferences.svelte.js';
-  import { m } from '#lib/paraglide/messages.js';
+import { Volume2, VolumeX } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@mulverse/ui/components/ui/card";
+import { Switch } from "@mulverse/ui/components/ui/switch";
+import { getInteractionContext } from "@mulverse/ui/interactions";
+import type { DashboardLocale } from "#lib/core/dashboard-context.js";
+import {
+  setSoundEnabled,
+  setSoundVolume,
+  uiPreferences,
+} from "#lib/core/ui-preferences.svelte.js";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    darkTheme: boolean;
-    locale: DashboardLocale;
-    syncing: boolean;
-    currentPage: string;
-    onToggleTheme: () => void;
-    onSync: () => void;
+type Props = {
+  darkTheme: boolean;
+  locale: DashboardLocale;
+  syncing: boolean;
+  currentPage: string;
+  onToggleTheme: () => void;
+  onSync: () => void;
+};
+
+let { darkTheme, locale, syncing, currentPage, onToggleTheme, onSync }: Props =
+  $props();
+const interactions = getInteractionContext();
+
+const copy = $derived.by(() => {
+  locale;
+  return {
+    title: m.dashboard_workspace_preferences(),
+    appearance: m.dashboard_appearance(),
+    darkMode: m.dashboard_dark_mode(),
+    lightMode: m.dashboard_light_mode(),
+    platformConnection: m.dashboard_platform_connection(),
+    checkConnection: m.dashboard_check_connection(),
+    currentPage: m.dashboard_current_page(),
+    interactiveSounds: m.dashboard_interactive_sounds(),
+    interactiveSoundsHint: m.dashboard_interactive_sounds_hint(),
+    soundVolume: m.dashboard_sound_volume(),
+    testSound: m.dashboard_test_sound(),
   };
+});
 
-  let { darkTheme, locale, syncing, currentPage, onToggleTheme, onSync }: Props = $props();
-  const interactions = getInteractionContext();
-
-  const copy = $derived.by(() => {
-    locale;
-    return {
-      title: m.dashboard_workspace_preferences(),
-      appearance: m.dashboard_appearance(),
-      darkMode: m.dashboard_dark_mode(),
-      lightMode: m.dashboard_light_mode(),
-      platformConnection: m.dashboard_platform_connection(),
-      checkConnection: m.dashboard_check_connection(),
-      currentPage: m.dashboard_current_page(),
-      interactiveSounds: m.dashboard_interactive_sounds(),
-      interactiveSoundsHint: m.dashboard_interactive_sounds_hint(),
-      soundVolume: m.dashboard_sound_volume(),
-      testSound: m.dashboard_test_sound(),
-    };
-  });
-
-  function handleSoundToggle(checked: boolean): void {
-    setSoundEnabled(checked);
-    if (checked) {
-      interactions?.setSoundEnabled(true);
-      interactions?.unlockSounds();
-      interactions?.emit('success', { source: 'settings', userInitiated: true });
-    }
-  }
-
-  function handleVolumeInput(event: Event): void {
-    const target = event.currentTarget as HTMLInputElement;
-    const volume = Number(target.value) / 100;
-    setSoundVolume(volume);
-    interactions?.setSoundVolume(volume);
-  }
-
-  function testInteractiveSound(): void {
+function handleSoundToggle(checked: boolean): void {
+  setSoundEnabled(checked);
+  if (checked) {
+    interactions?.setSoundEnabled(true);
     interactions?.unlockSounds();
-    interactions?.emit('click', { source: 'settings-test', userInitiated: true });
+    interactions?.emit("success", { source: "settings", userInitiated: true });
   }
+}
+
+function handleVolumeInput(event: Event): void {
+  const target = event.currentTarget as HTMLInputElement;
+  const volume = Number(target.value) / 100;
+  setSoundVolume(volume);
+  interactions?.setSoundVolume(volume);
+}
+
+function testInteractiveSound(): void {
+  interactions?.unlockSounds();
+  interactions?.emit("click", { source: "settings-test", userInitiated: true });
+}
 </script>
 
 <Card class="gap-0 overflow-hidden rounded-lg border-border bg-card">

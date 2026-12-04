@@ -1,54 +1,60 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
-  import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
-  import { Textarea } from '@mulverse/ui/components/ui/textarea';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getFieldError } from '#lib/shared/form-errors.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import {
-    createReleaseSchema,
-    type CreateReleaseFormInput,
-    type CreateReleaseFormValues,
-  } from '#lib/schemas.js';
+import { createForm } from "@tanstack/svelte-form";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
+import { Textarea } from "@mulverse/ui/components/ui/textarea";
+import { m } from "#lib/paraglide/messages.js";
+import { getFieldError } from "#lib/shared/form-errors.js";
+import FormField from "#lib/shared/components/form-field.svelte";
+import {
+  createReleaseSchema,
+  type CreateReleaseFormInput,
+  type CreateReleaseFormValues,
+} from "#lib/schemas.js";
 
-  type Option = { value: string; label: string };
-  type Props = {
-    channels: Option[];
-    onCreateChannel: () => void;
-    onSubmit: (values: CreateReleaseFormValues) => Promise<void>;
-    onCancel: () => void;
-  };
+type Option = { value: string; label: string };
+type Props = {
+  channels: Option[];
+  onCreateChannel: () => void;
+  onSubmit: (values: CreateReleaseFormValues) => Promise<void>;
+  onCancel: () => void;
+};
 
-  let { channels, onCreateChannel, onSubmit, onCancel }: Props = $props();
-  let submitError = $state('');
-  const defaultValues: CreateReleaseFormInput = {
-    channel_id: '',
-    version: '',
-    release_notes: '',
-    min_upgrade_version: '',
-  };
-  const form = createForm(() => ({
-    defaultValues,
-    validators: { onSubmit: createReleaseSchema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        await onSubmit(createReleaseSchema.parse(value));
-        onCancel();
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-      }
-    },
-  }));
+let { channels, onCreateChannel, onSubmit, onCancel }: Props = $props();
+let submitError = $state("");
+const defaultValues: CreateReleaseFormInput = {
+  channel_id: "",
+  version: "",
+  release_notes: "",
+  min_upgrade_version: "",
+};
+const form = createForm(() => ({
+  defaultValues,
+  validators: { onSubmit: createReleaseSchema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
+    try {
+      await onSubmit(createReleaseSchema.parse(value));
+      onCancel();
+    } catch (reason) {
+      submitError =
+        reason instanceof Error ? reason.message : m.dashboard_action_failed();
+    }
+  },
+}));
 
-  function submit(event: SubmitEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    void form.handleSubmit();
-  }
+function submit(event: SubmitEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  void form.handleSubmit();
+}
 </script>
 
 <form id="create-release-form" class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>

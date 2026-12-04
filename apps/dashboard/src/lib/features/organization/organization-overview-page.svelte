@@ -1,90 +1,107 @@
 <script lang="ts">
-  import { createQuery } from '@tanstack/svelte-query';
-  import { ArrowUpRight, Plus } from '@lucide/svelte';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Link } from '@mulverse/ui/components/ui/link';
-  import { getContext } from 'svelte';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import { translateStatus } from '#lib/localization.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import {
-    applicationDashboardsQueryOptions,
-    organizationOverviewQueryOptions,
-  } from '#lib/queries.js';
+import { createQuery } from "@tanstack/svelte-query";
+import { ArrowUpRight, Plus } from "@lucide/svelte";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@mulverse/ui/components/ui/card";
+import { Link } from "@mulverse/ui/components/ui/link";
+import { getContext } from "svelte";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import { translateStatus } from "#lib/localization.js";
+import { m } from "#lib/paraglide/messages.js";
+import {
+  applicationDashboardsQueryOptions,
+  organizationOverviewQueryOptions,
+} from "#lib/queries.js";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const overviewQuery = createQuery(() => organizationOverviewQueryOptions());
-  const appsQuery = createQuery(() => applicationDashboardsQueryOptions());
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const overviewQuery = createQuery(() => organizationOverviewQueryOptions());
+const appsQuery = createQuery(() => applicationDashboardsQueryOptions());
 
-  const overview = $derived(overviewQuery.data);
-  const apps = $derived(appsQuery.data ?? []);
-  const loading = $derived(overviewQuery.isPending);
-  const error = $derived(
-    overviewQuery.error instanceof Error
-      ? overviewQuery.error.message
-      : overviewQuery.isError
-        ? m.dashboard_action_failed()
-        : '',
-  );
-  const locale = $derived(dashboard.state.locale.current);
+const overview = $derived(overviewQuery.data);
+const apps = $derived(appsQuery.data ?? []);
+const loading = $derived(overviewQuery.isPending);
+const error = $derived(
+  overviewQuery.error instanceof Error
+    ? overviewQuery.error.message
+    : overviewQuery.isError
+      ? m.dashboard_action_failed()
+      : "",
+);
+const locale = $derived(dashboard.state.locale.current);
 
-  const kpiCards = $derived.by(() => {
-    locale;
-    if (!overview) return [];
-    return [
-      {
-        title: m.dashboard_applications_title(),
-        value: overview.applications_total,
-        sub: m.dashboard_active_count({ active: String(overview.applications_active) }),
-        href: '/applications',
-      },
-      {
-        title: m.dashboard_customers(),
-        value: overview.customers_total,
-        sub: m.dashboard_active_count({ active: String(overview.customers_active) }),
-        href: '/customers',
-      },
-      {
-        title: m.dashboard_licenses(),
-        value: overview.licenses_total,
-        sub: `${overview.keys_total} ${m.dashboard_application_keys()} · ${overview.activations_total} ${m.dashboard_activations()}`,
-        href: '/applications',
-      },
-      {
-        title: m.dashboard_deployments(),
-        value: overview.deployments_total,
-        sub: overview.deployments_pending_verification > 0
-          ? m.dashboard_pending_verification({ count: String(overview.deployments_pending_verification) })
-          : m.dashboard_active_count({ active: String(overview.deployments_active) }),
-        href: '/deployments',
-      },
-      {
-        title: m.dashboard_employees(),
-        value: overview.employees_total,
-        sub: `${overview.departments_total} ${m.dashboard_departments()} · ${overview.company_roles_total} ${m.dashboard_company_roles()}`,
-        href: '/employees',
-      },
-      {
-        title: m.dashboard_trials(),
-        value: overview.trials_total,
-        sub: `${m.dashboard_active_count({ active: String(overview.trials_active) })} · ${overview.users_total} ${m.dashboard_team_tab()}`,
-        href: '/trials',
-      },
-    ];
-  });
+const kpiCards = $derived.by(() => {
+  locale;
+  if (!overview) return [];
+  return [
+    {
+      title: m.dashboard_applications_title(),
+      value: overview.applications_total,
+      sub: m.dashboard_active_count({
+        active: String(overview.applications_active),
+      }),
+      href: "/applications",
+    },
+    {
+      title: m.dashboard_customers(),
+      value: overview.customers_total,
+      sub: m.dashboard_active_count({
+        active: String(overview.customers_active),
+      }),
+      href: "/customers",
+    },
+    {
+      title: m.dashboard_licenses(),
+      value: overview.licenses_total,
+      sub: `${overview.keys_total} ${m.dashboard_application_keys()} · ${overview.activations_total} ${m.dashboard_activations()}`,
+      href: "/applications",
+    },
+    {
+      title: m.dashboard_deployments(),
+      value: overview.deployments_total,
+      sub:
+        overview.deployments_pending_verification > 0
+          ? m.dashboard_pending_verification({
+              count: String(overview.deployments_pending_verification),
+            })
+          : m.dashboard_active_count({
+              active: String(overview.deployments_active),
+            }),
+      href: "/deployments",
+    },
+    {
+      title: m.dashboard_employees(),
+      value: overview.employees_total,
+      sub: `${overview.departments_total} ${m.dashboard_departments()} · ${overview.company_roles_total} ${m.dashboard_company_roles()}`,
+      href: "/employees",
+    },
+    {
+      title: m.dashboard_trials(),
+      value: overview.trials_total,
+      sub: `${m.dashboard_active_count({ active: String(overview.trials_active) })} · ${overview.users_total} ${m.dashboard_team_tab()}`,
+      href: "/trials",
+    },
+  ];
+});
 
-  function formatDate(value: string): string {
-    try {
-      return new Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }).format(new Date(value));
-    } catch {
-      return value;
-    }
+function formatDate(value: string): string {
+  try {
+    return new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(value));
+  } catch {
+    return value;
   }
+}
 </script>
 
 <svelte:head>

@@ -1,77 +1,82 @@
 <script lang="ts">
-  import { Check, Copy } from '@lucide/svelte';
-  import type { MfaSetupResponse } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-  } from '@mulverse/ui/components/ui/dialog';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { generateQrSvgPath } from '#lib/shared/qr-code.js';
+import { Check, Copy } from "@lucide/svelte";
+import type { MfaSetupResponse } from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@mulverse/ui/components/ui/dialog";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import { generateQrSvgPath } from "#lib/shared/qr-code.js";
 
-  type Props = {
-    open?: boolean;
-    setupData: MfaSetupResponse | null;
-    onVerify: (code: string) => Promise<void>;
-    onNotify?: (message: string, kind?: 'success' | 'error') => void;
-    onClose?: () => void;
-  };
+type Props = {
+  open?: boolean;
+  setupData: MfaSetupResponse | null;
+  onVerify: (code: string) => Promise<void>;
+  onNotify?: (message: string, kind?: "success" | "error") => void;
+  onClose?: () => void;
+};
 
-  let {
-    open = $bindable(false),
-    setupData,
-    onVerify,
-    onNotify,
-    onClose,
-  }: Props = $props();
+let {
+  open = $bindable(false),
+  setupData,
+  onVerify,
+  onNotify,
+  onClose,
+}: Props = $props();
 
-  let code = $state('');
-  let copiedSecret = $state(false);
-  let pending = $state(false);
-  let error = $state('');
+let code = $state("");
+let copiedSecret = $state(false);
+let pending = $state(false);
+let error = $state("");
 
-  const qrSvg = $derived(setupData ? generateQrSvgPath(setupData.otpauth_uri) : null);
+const qrSvg = $derived(
+  setupData ? generateQrSvgPath(setupData.otpauth_uri) : null,
+);
 
-  $effect(() => {
-    if (open) {
-      code = '';
+$effect(() => {
+  if (open) {
+    code = "";
+    copiedSecret = false;
+    error = "";
+  }
+});
+
+async function copySecret(): Promise<void> {
+  if (!setupData) return;
+  try {
+    await navigator.clipboard.writeText(setupData.secret);
+    copiedSecret = true;
+    window.setTimeout(() => {
       copiedSecret = false;
-      error = '';
-    }
-  });
-
-  async function copySecret(): Promise<void> {
-    if (!setupData) return;
-    try {
-      await navigator.clipboard.writeText(setupData.secret);
-      copiedSecret = true;
-      window.setTimeout(() => (copiedSecret = false), 2000);
-    } catch {
-      onNotify?.('Could not copy secret.', 'error');
-    }
+    }, 2000);
+  } catch {
+    onNotify?.("Could not copy secret.", "error");
   }
+}
 
-  async function submit(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (pending) return;
-    error = '';
-    pending = true;
-    try {
-      await onVerify(code);
-      open = false;
-      code = '';
-      onClose?.();
-    } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Invalid verification code.';
-    } finally {
-      pending = false;
-    }
+async function submit(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  if (pending) return;
+  error = "";
+  pending = true;
+  try {
+    await onVerify(code);
+    open = false;
+    code = "";
+    onClose?.();
+  } catch (cause) {
+    error =
+      cause instanceof Error ? cause.message : "Invalid verification code.";
+  } finally {
+    pending = false;
   }
+}
 </script>
 
 <Dialog

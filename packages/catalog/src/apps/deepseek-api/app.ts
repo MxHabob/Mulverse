@@ -5,21 +5,21 @@ export const appInfo: AppInfo = {
   slug: "deepseek-api",
   aliases: ["deepseek"],
   name: {
-    "ar": "DeepSeek API",
-    "en": "DeepSeek API"
+    ar: "DeepSeek API",
+    en: "DeepSeek API",
   },
   description: {
-    "ar": "مفاتيح وأرصدة API لنماذج DeepSeek للاستدلال والبرمجة.",
-    "en": "Developer API access and credits for DeepSeek reasoning and coding models."
+    ar: "مفاتيح وأرصدة API لنماذج DeepSeek للاستدلال والبرمجة.",
+    en: "Developer API access and credits for DeepSeek reasoning and coding models.",
   },
   categoryId: "api",
   status: "active",
   brand: {
-    "monogram": "DS",
-    "background": "#101e4a",
-    "foreground": "#4D6BFE"
+    monogram: "DS",
+    background: "#101e4a",
+    foreground: "#4D6BFE",
   },
-  searchTerms: ["deepseek","deepseek api","api","ديب سيك","رصيد api"],
+  searchTerms: ["deepseek", "deepseek api", "api", "ديب سيك", "رصيد api"],
   featured: true,
   order: 8,
 };

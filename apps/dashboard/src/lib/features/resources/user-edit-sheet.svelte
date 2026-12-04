@@ -1,34 +1,40 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import type { UpdateUserRequest, UserStatus } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-  } from '@mulverse/ui/components/ui/sheet';
-  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
-  import UserForm from '#lib/features/resources/user-form.svelte';
-  import { m } from '#lib/paraglide/messages.js';
+import { X } from "@lucide/svelte";
+import type { UpdateUserRequest, UserStatus } from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import type { DashboardLocale } from "#lib/core/dashboard-context.js";
+import UserForm from "#lib/features/resources/user-form.svelte";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    open: boolean;
-    locale: DashboardLocale;
-    initialValues: {
-      email: string;
-      first_name: string;
-      last_name: string;
-      phone_number: string;
-      status: UserStatus;
-      timezone: string;
-      locale: string;
-    };
-    onSubmit: (values: UpdateUserRequest) => Promise<void>;
-    onClose: () => void;
+type Props = {
+  open: boolean;
+  locale: DashboardLocale;
+  initialValues: {
+    email: string;
+    first_name: string;
+    last_name: string;
+    phone_number: string;
+    status: UserStatus;
+    timezone: string;
+    locale: string;
   };
+  onSubmit: (values: UpdateUserRequest) => Promise<void>;
+  onClose: () => void;
+};
 
-  let { open = $bindable(false), locale: _locale, initialValues, onSubmit, onClose }: Props = $props();
+let {
+  open = $bindable(false),
+  locale: _locale,
+  initialValues,
+  onSubmit,
+  onClose,
+}: Props = $props();
 </script>
 
 <Sheet bind:open onOpenChange={(next) => !next && onClose()}>

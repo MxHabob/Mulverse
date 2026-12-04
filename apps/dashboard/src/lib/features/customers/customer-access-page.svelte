@@ -1,187 +1,230 @@
 <script lang="ts">
-  import { page } from '$app/state';
-  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { Copy, Pencil, Plus, RefreshCw, Shield, Users, X } from '@lucide/svelte';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { auth } from '#lib/core/auth.js';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getContext } from 'svelte';
-  import { get } from 'svelte/store';
-  import {
-    createCustomerRoleMutationOptions,
-    customerAccessQueryOptions,
-    deleteCustomerRoleMutationOptions,
-    inviteCustomerMemberMutationOptions,
-    revokeCustomerInvitationMutationOptions,
-    updateCustomerRoleMutationOptions,
-  } from '#lib/queries.js';
-  import type { CreateRoleRequest, Role, UpdateRoleRequest } from '@mulverse/sdk';
-  import type { CreateCustomerRoleFormValues, InviteMemberFormValues } from '#lib/schemas.js';
-  import CustomerRoleSheet from '#lib/features/resources/customer-role-sheet.svelte';
-  import CustomerInviteSheet from '#lib/features/resources/customer-invite-sheet.svelte';
-  import MemberRolesSheet from '#lib/features/resources/member-roles-sheet.svelte';
-  import ResourceDeleteDialog from '#lib/features/resources/resource-delete-dialog.svelte';
+import { page } from "$app/state";
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
+import {
+  Copy,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Shield,
+  Users,
+  X,
+} from "@lucide/svelte";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Card, CardContent, CardTitle } from "@mulverse/ui/components/ui/card";
+import { auth } from "#lib/core/auth.js";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import { m } from "#lib/paraglide/messages.js";
+import { getContext } from "svelte";
+import { get } from "svelte/store";
+import {
+  createCustomerRoleMutationOptions,
+  customerAccessQueryOptions,
+  deleteCustomerRoleMutationOptions,
+  inviteCustomerMemberMutationOptions,
+  revokeCustomerInvitationMutationOptions,
+  updateCustomerRoleMutationOptions,
+} from "#lib/queries.js";
+import type { CreateRoleRequest, Role, UpdateRoleRequest } from "@mulverse/sdk";
+import type {
+  CreateCustomerRoleFormValues,
+  InviteMemberFormValues,
+} from "#lib/schemas.js";
+import CustomerRoleSheet from "#lib/features/resources/customer-role-sheet.svelte";
+import CustomerInviteSheet from "#lib/features/resources/customer-invite-sheet.svelte";
+import MemberRolesSheet from "#lib/features/resources/member-roles-sheet.svelte";
+import ResourceDeleteDialog from "#lib/features/resources/resource-delete-dialog.svelte";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const queryClient = useQueryClient();
-  const customerId = $derived(page.params.customerId ?? '');
-  const customerAccessQuery = createQuery(() => customerAccessQueryOptions(customerId));
-  const createRoleMutation = createMutation(() =>
-    createCustomerRoleMutationOptions(queryClient, customerId),
-  );
-  const deleteRoleMutation = createMutation(() =>
-    deleteCustomerRoleMutationOptions(queryClient, customerId),
-  );
-  const updateRoleMutation = createMutation(() =>
-    updateCustomerRoleMutationOptions(queryClient, customerId),
-  );
-  const inviteMutation = createMutation(() =>
-    inviteCustomerMemberMutationOptions(queryClient, customerId),
-  );
-  const revokeInvitationMutation = createMutation(() =>
-    revokeCustomerInvitationMutationOptions(queryClient, customerId),
-  );
-  const data = $derived(customerAccessQuery.data);
-  const currentUserId = $derived(get(auth).user?.id ?? '');
-  const members = $derived(data?.members ?? []);
-  const invitations = $derived(data?.invitations ?? []);
-  const roles = $derived(data?.roles ?? []);
-  const permissions = $derived(data?.permissions ?? []);
-  const usersById = $derived(new Map((data?.users ?? []).map((user) => [user.id, user])));
-  let createRoleOpen = $state(false);
-  let roleSheetMode = $state<'create' | 'edit'>('create');
-  let selectedRole = $state<Role | null>(null);
-  let inviteOpen = $state(false);
-  let selectedMember = $state<{ id: string; displayName: string } | null>(null);
-  let memberRolesOpen = $state(false);
-  let deleteRoleTarget = $state<{ id: string; name: string } | null>(null);
-  let deleteRoleOpen = $state(false);
-  let deleteRoleError = $state('');
-  let invitation = $state<{ email: string; url: string; expiresAt: string } | null>(null);
-  let revokeInvitationTarget = $state<{ id: string; email: string } | null>(null);
-  let revokeInvitationOpen = $state(false);
-  let revokeInvitationError = $state('');
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const queryClient = useQueryClient();
+const customerId = $derived(page.params.customerId ?? "");
+const customerAccessQuery = createQuery(() =>
+  customerAccessQueryOptions(customerId),
+);
+const createRoleMutation = createMutation(() =>
+  createCustomerRoleMutationOptions(queryClient, customerId),
+);
+const deleteRoleMutation = createMutation(() =>
+  deleteCustomerRoleMutationOptions(queryClient, customerId),
+);
+const updateRoleMutation = createMutation(() =>
+  updateCustomerRoleMutationOptions(queryClient, customerId),
+);
+const inviteMutation = createMutation(() =>
+  inviteCustomerMemberMutationOptions(queryClient, customerId),
+);
+const revokeInvitationMutation = createMutation(() =>
+  revokeCustomerInvitationMutationOptions(queryClient, customerId),
+);
+const data = $derived(customerAccessQuery.data);
+const currentUserId = $derived(get(auth).user?.id ?? "");
+const members = $derived(data?.members ?? []);
+const invitations = $derived(data?.invitations ?? []);
+const roles = $derived(data?.roles ?? []);
+const permissions = $derived(data?.permissions ?? []);
+const usersById = $derived(
+  new Map((data?.users ?? []).map((user) => [user.id, user])),
+);
+let createRoleOpen = $state(false);
+let roleSheetMode = $state<"create" | "edit">("create");
+let selectedRole = $state<Role | null>(null);
+let inviteOpen = $state(false);
+let selectedMember = $state<{ id: string; displayName: string } | null>(null);
+let memberRolesOpen = $state(false);
+let deleteRoleTarget = $state<{ id: string; name: string } | null>(null);
+let deleteRoleOpen = $state(false);
+let deleteRoleError = $state("");
+let invitation = $state<{
+  email: string;
+  url: string;
+  expiresAt: string;
+} | null>(null);
+let revokeInvitationTarget = $state<{ id: string; email: string } | null>(null);
+let revokeInvitationOpen = $state(false);
+let revokeInvitationError = $state("");
 
-  const roleOptions = $derived(roles.map((role) => ({ value: role.id, label: role.name })));
-  const pageError = $derived(
-    customerAccessQuery.error instanceof Error
-      ? customerAccessQuery.error.message
-      : customerAccessQuery.isError ? m.dashboard_customer_access_load_failed() : '',
-  );
+const roleOptions = $derived(
+  roles.map((role) => ({ value: role.id, label: role.name })),
+);
+const pageError = $derived(
+  customerAccessQuery.error instanceof Error
+    ? customerAccessQuery.error.message
+    : customerAccessQuery.isError
+      ? m.dashboard_customer_access_load_failed()
+      : "",
+);
 
-  async function saveRole(values: CreateCustomerRoleFormValues): Promise<void> {
-    if (roleSheetMode === 'edit' && selectedRole) {
-      const request: UpdateRoleRequest = {
-        name: values.name.trim(),
-        slug: values.slug.trim().toLowerCase(),
-        description: values.description?.trim() || null,
-      };
-      await updateRoleMutation.mutateAsync({ id: selectedRole.id, input: request });
-      dashboard.notify(m.dashboard_customer_role_updated(), 'success');
-    } else {
-      const request: CreateRoleRequest = {
-        name: values.name.trim(),
-        slug: values.slug.trim().toLowerCase(),
-        description: values.description?.trim() || null,
-        permission_ids: values.permission_ids,
-      };
-      await createRoleMutation.mutateAsync(request);
-      dashboard.notify(m.dashboard_customer_role_created(), 'success');
-    }
-    closeRoleSheet();
-  }
-
-  function createRole(): void {
-    selectedRole = null;
-    roleSheetMode = 'create';
-    createRoleOpen = true;
-  }
-
-  function editRole(role: Role): void {
-    selectedRole = role;
-    roleSheetMode = 'edit';
-    createRoleOpen = true;
-  }
-
-  function closeRoleSheet(): void {
-    createRoleOpen = false;
-    selectedRole = null;
-    roleSheetMode = 'create';
-  }
-
-  async function inviteMember(values: InviteMemberFormValues): Promise<void> {
-    const response = await inviteMutation.mutateAsync({
-      email: values.email.trim(),
-      role_id: values.role_id,
-      invited_by: currentUserId,
-    });
-    const inviteUrl = new URL('/accept-invitation', window.location.origin);
-    inviteUrl.searchParams.set('token', response.raw_invite_token);
-    inviteUrl.searchParams.set('email', values.email.trim());
-    invitation = {
-      email: response.invitation.email,
-      url: inviteUrl.toString(),
-      expiresAt: response.invitation.expires_at,
+async function saveRole(values: CreateCustomerRoleFormValues): Promise<void> {
+  if (roleSheetMode === "edit" && selectedRole) {
+    const request: UpdateRoleRequest = {
+      name: values.name.trim(),
+      slug: values.slug.trim().toLowerCase(),
+      description: values.description?.trim() || null,
     };
-    dashboard.notify(m.dashboard_invitation_created(), 'success');
+    await updateRoleMutation.mutateAsync({
+      id: selectedRole.id,
+      input: request,
+    });
+    dashboard.notify(m.dashboard_customer_role_updated(), "success");
+  } else {
+    const request: CreateRoleRequest = {
+      name: values.name.trim(),
+      slug: values.slug.trim().toLowerCase(),
+      description: values.description?.trim() || null,
+      permission_ids: values.permission_ids,
+    };
+    await createRoleMutation.mutateAsync(request);
+    dashboard.notify(m.dashboard_customer_role_created(), "success");
   }
+  closeRoleSheet();
+}
 
-  async function copyInvitation(): Promise<void> {
-    if (!invitation) return;
-    try {
-      await navigator.clipboard.writeText(invitation.url);
-      dashboard.notify(m.dashboard_invitation_link_copied(), 'success');
-    } catch (reason) {
-      dashboard.notify(
-        reason instanceof Error ? reason.message : m.dashboard_invitation_copy_failed(),
-        'error',
-      );
-    }
-  }
+function createRole(): void {
+  selectedRole = null;
+  roleSheetMode = "create";
+  createRoleOpen = true;
+}
 
-  function memberDisplayName(userId: string): string {
-    const user = usersById.get(userId);
-    if (!user) return userId;
-    return [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email;
-  }
+function editRole(role: Role): void {
+  selectedRole = role;
+  roleSheetMode = "edit";
+  createRoleOpen = true;
+}
 
-  function memberEmail(userId: string): string {
-    return usersById.get(userId)?.email ?? userId;
-  }
+function closeRoleSheet(): void {
+  createRoleOpen = false;
+  selectedRole = null;
+  roleSheetMode = "create";
+}
 
-  function openMemberRoles(userId: string, membershipId: string): void {
-    selectedMember = { id: membershipId, displayName: memberDisplayName(userId) };
-    memberRolesOpen = true;
-  }
+async function inviteMember(values: InviteMemberFormValues): Promise<void> {
+  const response = await inviteMutation.mutateAsync({
+    email: values.email.trim(),
+    role_id: values.role_id,
+    invited_by: currentUserId,
+  });
+  const inviteUrl = new URL("/accept-invitation", window.location.origin);
+  inviteUrl.searchParams.set("token", response.raw_invite_token);
+  inviteUrl.searchParams.set("email", values.email.trim());
+  invitation = {
+    email: response.invitation.email,
+    url: inviteUrl.toString(),
+    expiresAt: response.invitation.expires_at,
+  };
+  dashboard.notify(m.dashboard_invitation_created(), "success");
+}
 
-  async function confirmDeleteRole(): Promise<void> {
-    if (!deleteRoleTarget) return;
-    deleteRoleError = '';
-    try {
-      await deleteRoleMutation.mutateAsync(deleteRoleTarget.id);
-      dashboard.notify(m.dashboard_customer_role_deleted(), 'success');
-      deleteRoleTarget = null;
-      deleteRoleOpen = false;
-    } catch (reason) {
-      deleteRoleError = reason instanceof Error ? reason.message : m.dashboard_customer_role_delete_failed();
-    }
+async function copyInvitation(): Promise<void> {
+  if (!invitation) return;
+  try {
+    await navigator.clipboard.writeText(invitation.url);
+    dashboard.notify(m.dashboard_invitation_link_copied(), "success");
+  } catch (reason) {
+    dashboard.notify(
+      reason instanceof Error
+        ? reason.message
+        : m.dashboard_invitation_copy_failed(),
+      "error",
+    );
   }
+}
 
-  async function confirmRevokeInvitation(): Promise<void> {
-    if (!revokeInvitationTarget) return;
-    revokeInvitationError = '';
-    try {
-      await revokeInvitationMutation.mutateAsync(revokeInvitationTarget.id);
-      dashboard.notify(m.dashboard_invitation_revoked(), 'success');
-      revokeInvitationTarget = null;
-      revokeInvitationOpen = false;
-    } catch (reason) {
-      revokeInvitationError = reason instanceof Error ? reason.message : m.dashboard_invitation_revoke_failed();
-    }
+function memberDisplayName(userId: string): string {
+  const user = usersById.get(userId);
+  if (!user) return userId;
+  return (
+    [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email
+  );
+}
+
+function memberEmail(userId: string): string {
+  return usersById.get(userId)?.email ?? userId;
+}
+
+function openMemberRoles(userId: string, membershipId: string): void {
+  selectedMember = { id: membershipId, displayName: memberDisplayName(userId) };
+  memberRolesOpen = true;
+}
+
+async function confirmDeleteRole(): Promise<void> {
+  if (!deleteRoleTarget) return;
+  deleteRoleError = "";
+  try {
+    await deleteRoleMutation.mutateAsync(deleteRoleTarget.id);
+    dashboard.notify(m.dashboard_customer_role_deleted(), "success");
+    deleteRoleTarget = null;
+    deleteRoleOpen = false;
+  } catch (reason) {
+    deleteRoleError =
+      reason instanceof Error
+        ? reason.message
+        : m.dashboard_customer_role_delete_failed();
   }
+}
+
+async function confirmRevokeInvitation(): Promise<void> {
+  if (!revokeInvitationTarget) return;
+  revokeInvitationError = "";
+  try {
+    await revokeInvitationMutation.mutateAsync(revokeInvitationTarget.id);
+    dashboard.notify(m.dashboard_invitation_revoked(), "success");
+    revokeInvitationTarget = null;
+    revokeInvitationOpen = false;
+  } catch (reason) {
+    revokeInvitationError =
+      reason instanceof Error
+        ? reason.message
+        : m.dashboard_invitation_revoke_failed();
+  }
+}
 </script>
 
 <svelte:head>

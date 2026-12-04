@@ -1,25 +1,25 @@
 <script lang="ts">
-	import { Dialog as DialogPrimitive } from "../../../primitives/index.js";
-	import { X as XIcon } from '../../../icons/index.js';
-	import { Button } from "../button/index.js";
-	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
-	import DialogOverlay from "./dialog-overlay.svelte";
-	import DialogPortal from "./dialog-portal.svelte";
-	import type { Snippet } from "svelte";
-	import type { ComponentProps } from "svelte";
+import { Dialog as DialogPrimitive } from "../../../primitives/index.js";
+import { X as XIcon } from "../../../icons/index.js";
+import { Button } from "../button/index.js";
+import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
+import DialogOverlay from "./dialog-overlay.svelte";
+import DialogPortal from "./dialog-portal.svelte";
+import type { Snippet } from "svelte";
+import type { ComponentProps } from "svelte";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		portalProps,
-		children,
-		showCloseButton = true,
-		...restProps
-	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
-		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;
-		children: Snippet;
-		showCloseButton?: boolean;
-	} = $props();
+let {
+  ref = $bindable(null),
+  class: className,
+  portalProps,
+  children,
+  showCloseButton = true,
+  ...restProps
+}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
+  portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;
+  children: Snippet;
+  showCloseButton?: boolean;
+} = $props();
 </script>
 
 <DialogPortal {...portalProps}>

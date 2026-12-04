@@ -1,158 +1,178 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import type { EmploymentStatus, EmploymentType, UpdateEmployeeRequest } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
-  import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
-  import { untrack } from 'svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getFieldError } from '#lib/shared/form-errors.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import {
-    createEmployeeSchema,
-    type CreateEmployeeFormInput,
-    type CreateEmployeeFormValues,
-  } from '#lib/schemas.js';
+import { createForm } from "@tanstack/svelte-form";
+import type {
+  EmploymentStatus,
+  EmploymentType,
+  UpdateEmployeeRequest,
+} from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
+import { untrack } from "svelte";
+import { m } from "#lib/paraglide/messages.js";
+import { getFieldError } from "#lib/shared/form-errors.js";
+import FormField from "#lib/shared/components/form-field.svelte";
+import {
+  createEmployeeSchema,
+  type CreateEmployeeFormInput,
+  type CreateEmployeeFormValues,
+} from "#lib/schemas.js";
 
-  type Option = { value: string; label: string };
-  type UserOption = { value: string; label: string; email: string };
-  type Props = {
-    mode?: 'create' | 'edit';
-    departments?: Option[];
-    users?: UserOption[];
-    initialValues?: {
-      first_name: string;
-      last_name: string;
-      job_title: string;
-      work_email: string;
-      work_phone: string;
-      employment_type: EmploymentType;
-      employment_status: EmploymentStatus;
-    };
-    onSubmit?: (values: CreateEmployeeFormValues) => Promise<void>;
-    onUpdate?: (values: UpdateEmployeeRequest) => Promise<void>;
-    onCancel: () => void;
+type Option = { value: string; label: string };
+type UserOption = { value: string; label: string; email: string };
+type Props = {
+  mode?: "create" | "edit";
+  departments?: Option[];
+  users?: UserOption[];
+  initialValues?: {
+    first_name: string;
+    last_name: string;
+    job_title: string;
+    work_email: string;
+    work_phone: string;
+    employment_type: EmploymentType;
+    employment_status: EmploymentStatus;
   };
+  onSubmit?: (values: CreateEmployeeFormValues) => Promise<void>;
+  onUpdate?: (values: UpdateEmployeeRequest) => Promise<void>;
+  onCancel: () => void;
+};
 
-  let {
-    mode = 'create',
-    departments = [],
-    users = [],
-    initialValues,
-    onSubmit,
-    onUpdate,
-    onCancel,
-  }: Props = $props();
+let {
+  mode = "create",
+  departments = [],
+  users = [],
+  initialValues,
+  onSubmit,
+  onUpdate,
+  onCancel,
+}: Props = $props();
 
-  let submitError = $state('');
-  let firstName = $state(untrack(() => initialValues?.first_name ?? ''));
-  let lastName = $state(untrack(() => initialValues?.last_name ?? ''));
-  let jobTitle = $state(untrack(() => initialValues?.job_title ?? ''));
-  let workEmail = $state(untrack(() => initialValues?.work_email ?? ''));
-  let workPhone = $state(untrack(() => initialValues?.work_phone ?? ''));
-  let employmentType = $state<EmploymentType>(untrack(() => initialValues?.employment_type ?? 'full_time'));
-  let employmentStatus = $state<EmploymentStatus>(untrack(() => initialValues?.employment_status ?? 'active'));
-  let editPending = $state(false);
+let submitError = $state("");
+let firstName = $state(untrack(() => initialValues?.first_name ?? ""));
+let lastName = $state(untrack(() => initialValues?.last_name ?? ""));
+let jobTitle = $state(untrack(() => initialValues?.job_title ?? ""));
+let workEmail = $state(untrack(() => initialValues?.work_email ?? ""));
+let workPhone = $state(untrack(() => initialValues?.work_phone ?? ""));
+let employmentType = $state<EmploymentType>(
+  untrack(() => initialValues?.employment_type ?? "full_time"),
+);
+let employmentStatus = $state<EmploymentStatus>(
+  untrack(() => initialValues?.employment_status ?? "active"),
+);
+let editPending = $state(false);
 
-  $effect(() => {
-    if (mode === 'edit' && initialValues) {
-      firstName = initialValues.first_name;
-      lastName = initialValues.last_name;
-      jobTitle = initialValues.job_title;
-      workEmail = initialValues.work_email;
-      workPhone = initialValues.work_phone;
-      employmentType = initialValues.employment_type;
-      employmentStatus = initialValues.employment_status;
-      submitError = '';
-    }
-  });
-
-  const typeItems = $derived([
-    { value: 'full_time', label: m.dashboard_full_time() },
-    { value: 'part_time', label: m.dashboard_part_time() },
-    { value: 'contractor', label: m.dashboard_contractor() },
-    { value: 'intern', label: m.dashboard_intern() },
-  ]);
-  const statusItems = [
-    { value: 'active', label: 'Active' },
-    { value: 'on_leave', label: 'On leave' },
-    { value: 'probation', label: 'Probation' },
-    { value: 'terminated', label: 'Terminated' },
-  ];
-
-  const defaultValues: CreateEmployeeFormInput = {
-    user_id: '',
-    employee_number: '',
-    work_email: '',
-    job_title: '',
-    hire_date: new Date().toISOString().slice(0, 10),
-    employment_type: 'full_time',
-    department_id: '',
-  };
-  let lastAutoEmail = '';
-  const form = createForm(() => ({
-    defaultValues,
-    validators: { onSubmit: createEmployeeSchema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        await onSubmit?.(createEmployeeSchema.parse(value));
-        onCancel();
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-      }
-    },
-  }));
-
-  function handleUserChange(userId: string): void {
-    const selectedUser = users.find((item) => item.value === userId);
-    const currentEmail = form.getFieldValue('work_email').trim();
-    if (selectedUser && (!currentEmail || currentEmail === lastAutoEmail)) {
-      form.setFieldValue('work_email', selectedUser.email);
-      lastAutoEmail = selectedUser.email;
-    }
+$effect(() => {
+  if (mode === "edit" && initialValues) {
+    firstName = initialValues.first_name;
+    lastName = initialValues.last_name;
+    jobTitle = initialValues.job_title;
+    workEmail = initialValues.work_email;
+    workPhone = initialValues.work_phone;
+    employmentType = initialValues.employment_type;
+    employmentStatus = initialValues.employment_status;
+    submitError = "";
   }
+});
 
-  function employmentTypeLabel(value: string): string {
-    switch (value) {
-      case 'full_time': return m.dashboard_full_time();
-      case 'part_time': return m.dashboard_part_time();
-      case 'contractor': return m.dashboard_contractor();
-      case 'intern': return m.dashboard_intern();
-      default: return m.dashboard_status_unknown();
-    }
-  }
+const typeItems = $derived([
+  { value: "full_time", label: m.dashboard_full_time() },
+  { value: "part_time", label: m.dashboard_part_time() },
+  { value: "contractor", label: m.dashboard_contractor() },
+  { value: "intern", label: m.dashboard_intern() },
+]);
+const statusItems = [
+  { value: "active", label: "Active" },
+  { value: "on_leave", label: "On leave" },
+  { value: "probation", label: "Probation" },
+  { value: "terminated", label: "Terminated" },
+];
 
-  async function submitEdit(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (editPending) return;
-    submitError = '';
-    editPending = true;
+const defaultValues: CreateEmployeeFormInput = {
+  user_id: "",
+  employee_number: "",
+  work_email: "",
+  job_title: "",
+  hire_date: new Date().toISOString().slice(0, 10),
+  employment_type: "full_time",
+  department_id: "",
+};
+let lastAutoEmail = "";
+const form = createForm(() => ({
+  defaultValues,
+  validators: { onSubmit: createEmployeeSchema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
     try {
-      await onUpdate?.({
-        first_name: firstName.trim(),
-        last_name: lastName.trim(),
-        job_title: jobTitle.trim(),
-        work_email: workEmail.trim(),
-        work_phone: workPhone.trim() || null,
-        employment_type: employmentType,
-        employment_status: employmentStatus,
-      });
+      await onSubmit?.(createEmployeeSchema.parse(value));
       onCancel();
     } catch (reason) {
-      submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-    } finally {
-      editPending = false;
+      submitError =
+        reason instanceof Error ? reason.message : m.dashboard_action_failed();
     }
-  }
+  },
+}));
 
-  function submitCreate(event: SubmitEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    void form.handleSubmit();
+function handleUserChange(userId: string): void {
+  const selectedUser = users.find((item) => item.value === userId);
+  const currentEmail = form.getFieldValue("work_email").trim();
+  if (selectedUser && (!currentEmail || currentEmail === lastAutoEmail)) {
+    form.setFieldValue("work_email", selectedUser.email);
+    lastAutoEmail = selectedUser.email;
   }
+}
+
+function employmentTypeLabel(value: string): string {
+  switch (value) {
+    case "full_time":
+      return m.dashboard_full_time();
+    case "part_time":
+      return m.dashboard_part_time();
+    case "contractor":
+      return m.dashboard_contractor();
+    case "intern":
+      return m.dashboard_intern();
+    default:
+      return m.dashboard_status_unknown();
+  }
+}
+
+async function submitEdit(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  if (editPending) return;
+  submitError = "";
+  editPending = true;
+  try {
+    await onUpdate?.({
+      first_name: firstName.trim(),
+      last_name: lastName.trim(),
+      job_title: jobTitle.trim(),
+      work_email: workEmail.trim(),
+      work_phone: workPhone.trim() || null,
+      employment_type: employmentType,
+      employment_status: employmentStatus,
+    });
+    onCancel();
+  } catch (reason) {
+    submitError =
+      reason instanceof Error ? reason.message : m.dashboard_action_failed();
+  } finally {
+    editPending = false;
+  }
+}
+
+function submitCreate(event: SubmitEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  void form.handleSubmit();
+}
 </script>
 
 {#if mode === 'edit'}

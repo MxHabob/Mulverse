@@ -1,4 +1,9 @@
-import type { AggregateFn, GridRow, GroupNode, AqarDeskColumnDef } from "../types";
+import type {
+  AggregateFn,
+  GridRow,
+  GroupNode,
+  AqarDeskColumnDef,
+} from "../types";
 import { columnId, getCellValue } from "../types";
 
 function aggregate(values: unknown[], fn: AggregateFn): number | string | null {
