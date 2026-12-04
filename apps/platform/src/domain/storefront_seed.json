@@ -1,0 +1,1728 @@
+[
+  {
+    "id": "chatgpt",
+    "slug": "chatgpt",
+    "brand_slug": "chatgpt",
+    "aliases": [
+      "chatgpt-plus"
+    ],
+    "category_id": "ai",
+    "name_ar": "ChatGPT",
+    "name_en": "ChatGPT",
+    "description_ar": "باقات Plus وBusiness وPro من OpenAI للكتابة والبرمجة والبحث.",
+    "description_en": "OpenAI Plus, Business, and Pro plans for writing, coding, and research.",
+    "featured": true,
+    "display_order": 1,
+    "brand": {
+      "monogram": "CG",
+      "background": "#132c26",
+      "foreground": "#10A37F"
+    },
+    "offer_groups": [
+      {
+        "id": "plus",
+        "label": {
+          "ar": "Plus",
+          "en": "Plus"
+        },
+        "description": {
+          "ar": "باقات ChatGPT Plus الشهرية وخيارات الترقية الرسمية.",
+          "en": "Monthly ChatGPT Plus options and official upgrade tiers."
+        },
+        "order": 1
+      },
+      {
+        "id": "business",
+        "label": {
+          "ar": "Business",
+          "en": "Business"
+        },
+        "description": {
+          "ar": "مقاعد Business وتمديدات شهر وشهرين لفرق العمل.",
+          "en": "Business workspace slots and 1-month / 2-month renewal options."
+        },
+        "order": 2
+      },
+      {
+        "id": "pro",
+        "label": {
+          "ar": "Pro",
+          "en": "Pro"
+        },
+        "description": {
+          "ar": "فئات Pro ذات الحدود الأعلى للاستخدام المكثف.",
+          "en": "High-capacity Pro tiers for heavy research and production workloads."
+        },
+        "order": 3
+      }
+    ],
+    "search_terms": [
+      "chatgpt",
+      "gpt",
+      "openai",
+      "plus",
+      "pro",
+      "business",
+      "شات جي بي تي",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "api-gpt",
+    "slug": "api-gpt",
+    "brand_slug": "api-gpt",
+    "aliases": [
+      "codex-astra-api",
+      "openai-api"
+    ],
+    "category_id": "api",
+    "name_ar": "API GPT",
+    "name_en": "API GPT",
+    "description_ar": "أرصدة ومفاتيح API لنماذج GPT وCodex بفئات متدرجة للمطورين.",
+    "description_en": "Tiered GPT & Codex API credit balances and developer keys.",
+    "featured": true,
+    "display_order": 2,
+    "brand": {
+      "monogram": "AG",
+      "background": "#0d1f29",
+      "foreground": "#2eb8d6"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "api gpt",
+      "gpt api",
+      "codex",
+      "codex astra",
+      "openai api",
+      "api",
+      "رصيد api",
+      "مفاتيح api"
+    ]
+  },
+  {
+    "id": "claude",
+    "slug": "claude",
+    "brand_slug": "claude",
+    "aliases": [
+      "claude-pro"
+    ],
+    "category_id": "ai",
+    "name_ar": "Claude",
+    "name_en": "Claude",
+    "description_ar": "مساعد الذكاء الاصطناعي من Anthropic للتحليل والكتابة والبرمجة الدقيقة.",
+    "description_en": "Anthropic's AI assistant for deep reasoning, writing, and coding.",
+    "featured": true,
+    "display_order": 3,
+    "brand": {
+      "monogram": "CL",
+      "background": "#35291f",
+      "foreground": "#D97757"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "claude",
+      "anthropic",
+      "كلود",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "gemini",
+    "slug": "gemini",
+    "brand_slug": "gemini",
+    "aliases": [
+      "google-gemini"
+    ],
+    "category_id": "ai",
+    "name_ar": "Gemini",
+    "name_en": "Gemini",
+    "description_ar": "منصة الذكاء الاصطناعي من Google للبحث والإنتاجية والوسائط المتعددة.",
+    "description_en": "Google's multimodal AI suite for research, writing, and productivity.",
+    "featured": true,
+    "display_order": 4,
+    "brand": {
+      "monogram": "GM",
+      "background": "#14243e",
+      "foreground": "#4285F4"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "gemini",
+      "google gemini",
+      "google ai",
+      "جيميني",
+      "جوجل"
+    ]
+  },
+  {
+    "id": "elevenlabs",
+    "slug": "elevenlabs",
+    "brand_slug": "elevenlabs",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "ElevenLabs",
+    "name_en": "ElevenLabs",
+    "description_ar": "توليد الصوت الواقعي والدبلجة واستنساخ الأصوات باحترافية عالية.",
+    "description_en": "Realistic AI voice generation, dubbing, and audio synthesis credits.",
+    "featured": true,
+    "display_order": 5,
+    "brand": {
+      "monogram": "11",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "elevenlabs",
+      "eleven labs",
+      "voice",
+      "tts",
+      "صوت",
+      "دبلجة",
+      "اليفن لابز"
+    ]
+  },
+  {
+    "id": "grok",
+    "slug": "grok",
+    "brand_slug": "grok",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "Grok",
+    "name_en": "Grok",
+    "description_ar": "نموذج الذكاء الاصطناعي من xAI للبحث الفوري والتحليل والكتابة.",
+    "description_en": "xAI's real-time AI assistant for research, coding, and reasoning.",
+    "featured": true,
+    "display_order": 6,
+    "brand": {
+      "monogram": "GK",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "grok",
+      "xai",
+      "جروك",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "veo3",
+    "slug": "veo3",
+    "brand_slug": "veo3",
+    "aliases": [
+      "veo3-x20"
+    ],
+    "category_id": "ai",
+    "name_ar": "Veo3",
+    "name_en": "Veo3",
+    "description_ar": "توليد الفيديو السينمائي بالذكاء الاصطناعي بدقة وحركة متقدمة.",
+    "description_en": "AI cinematic video generation with high-fidelity motion and audio.",
+    "featured": true,
+    "display_order": 7,
+    "brand": {
+      "monogram": "V3",
+      "background": "#151f38",
+      "foreground": "#4F46E5"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "veo3",
+      "veo 3",
+      "veo3 x20",
+      "flow",
+      "فيديو",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "deepseek-api",
+    "slug": "deepseek-api",
+    "brand_slug": "deepseek-api",
+    "aliases": [
+      "deepseek"
+    ],
+    "category_id": "api",
+    "name_ar": "DeepSeek API",
+    "name_en": "DeepSeek API",
+    "description_ar": "مفاتيح وأرصدة API لنماذج DeepSeek للاستدلال والبرمجة.",
+    "description_en": "Developer API access and credits for DeepSeek reasoning and coding models.",
+    "featured": true,
+    "display_order": 8,
+    "brand": {
+      "monogram": "DS",
+      "background": "#101e4a",
+      "foreground": "#4D6BFE"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "deepseek",
+      "deepseek api",
+      "api",
+      "ديب سيك",
+      "رصيد api"
+    ]
+  },
+  {
+    "id": "qwen-api",
+    "slug": "qwen-api",
+    "brand_slug": "qwen-api",
+    "aliases": [
+      "qwen"
+    ],
+    "category_id": "api",
+    "name_ar": "Qwen API",
+    "name_en": "Qwen API",
+    "description_ar": "مفاتيح وأرصدة API لنماذج Qwen للبرمجة واللغات المتعددة.",
+    "description_en": "API credits and developer access for Qwen multilingual & coding models.",
+    "featured": true,
+    "display_order": 9,
+    "brand": {
+      "monogram": "QW",
+      "background": "#1b1448",
+      "foreground": "#615CED"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "qwen",
+      "qwen api",
+      "alibaba",
+      "api",
+      "كوين",
+      "رصيد api"
+    ]
+  },
+  {
+    "id": "adobe",
+    "slug": "adobe",
+    "brand_slug": "adobe",
+    "aliases": [
+      "adobe-creative-cloud",
+      "adobe-photoshop",
+      "adobe-illustrator"
+    ],
+    "category_id": "design",
+    "name_ar": "Adobe",
+    "name_en": "Adobe",
+    "description_ar": "حزمة Adobe Creative Cloud للتصميم والمونتاج والتصوير الاحترافي.",
+    "description_en": "Adobe Creative Cloud apps for design, video editing, and creative workflows.",
+    "featured": true,
+    "display_order": 10,
+    "brand": {
+      "monogram": "AD",
+      "background": "#381b20",
+      "foreground": "#FA0F00"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "adobe",
+      "creative cloud",
+      "photoshop",
+      "illustrator",
+      "premiere",
+      "أدوبي",
+      "فوتوشوب"
+    ]
+  },
+  {
+    "id": "capcut",
+    "slug": "capcut",
+    "brand_slug": "capcut",
+    "aliases": [],
+    "category_id": "design",
+    "name_ar": "CapCut",
+    "name_en": "CapCut",
+    "description_ar": "تحرير الفيديو والمونتاج السريع بأدوات ذكية وقوالب احترافية.",
+    "description_en": "Fast video editing with AI effects, captions, and creative templates.",
+    "featured": true,
+    "display_order": 11,
+    "brand": {
+      "monogram": "CC",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "capcut",
+      "كاب كت",
+      "مونتاج",
+      "فيديو"
+    ]
+  },
+  {
+    "id": "youtube",
+    "slug": "youtube",
+    "brand_slug": "youtube",
+    "aliases": [
+      "youtube-premium",
+      "youtube-music",
+      "youtube-kids"
+    ],
+    "category_id": "entertainment",
+    "name_ar": "YouTube",
+    "name_en": "YouTube",
+    "description_ar": "مشاهدة بلا إعلانات وتشغيل في الخلفية مع YouTube Music.",
+    "description_en": "Ad-free video streaming, background play, and YouTube Music included.",
+    "featured": true,
+    "display_order": 12,
+    "brand": {
+      "monogram": "YT",
+      "background": "#3a1212",
+      "foreground": "#FF0000"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "youtube",
+      "youtube premium",
+      "يوتيوب",
+      "بريميوم"
+    ]
+  },
+  {
+    "id": "spotify",
+    "slug": "spotify",
+    "brand_slug": "spotify",
+    "aliases": [],
+    "category_id": "music",
+    "name_ar": "Spotify",
+    "name_en": "Spotify",
+    "description_ar": "موسيقى وبودكاست بلا إعلانات مع تشغيل دون اتصال.",
+    "description_en": "Ad-free music and podcasts with offline listening.",
+    "featured": true,
+    "display_order": 13,
+    "brand": {
+      "monogram": "SP",
+      "background": "#123020",
+      "foreground": "#1ED760"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "spotify",
+      "سبوتيفاي",
+      "موسيقى"
+    ]
+  },
+  {
+    "id": "netflix",
+    "slug": "netflix",
+    "brand_slug": "netflix",
+    "aliases": [],
+    "category_id": "entertainment",
+    "name_ar": "Netflix",
+    "name_en": "Netflix",
+    "description_ar": "أفلام ومسلسلات وعروض أصلية بجودة عالية على جميع أجهزتك.",
+    "description_en": "Movies, series, and originals in high definition across your devices.",
+    "featured": true,
+    "display_order": 14,
+    "brand": {
+      "monogram": "NF",
+      "background": "#351012",
+      "foreground": "#E50914"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "netflix",
+      "نتفلكس",
+      "افلام",
+      "مسلسلات"
+    ]
+  },
+  {
+    "id": "canva",
+    "slug": "canva",
+    "brand_slug": "canva",
+    "aliases": [
+      "canva-pro"
+    ],
+    "category_id": "design",
+    "name_ar": "Canva",
+    "name_en": "Canva",
+    "description_ar": "أدوات تصميم سريعة وقوالب احترافية لمشاريعك وأفكارك.",
+    "description_en": "Fast visual design platform with pro templates and brand tools.",
+    "featured": true,
+    "display_order": 15,
+    "brand": {
+      "monogram": "CV",
+      "background": "#143440",
+      "foreground": "#00C4CC"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "canva",
+      "canva pro",
+      "كانفا",
+      "تصميم"
+    ]
+  },
+  {
+    "id": "notion",
+    "slug": "notion",
+    "brand_slug": "notion",
+    "aliases": [],
+    "category_id": "productivity",
+    "name_ar": "Notion",
+    "name_en": "Notion",
+    "description_ar": "مساحة عمل موحّدة للملاحظات والمشاريع وقواعد المعرفة.",
+    "description_en": "All-in-one workspace for docs, projects, wikis, and AI notes.",
+    "featured": true,
+    "display_order": 16,
+    "brand": {
+      "monogram": "NT",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "notion",
+      "نوشن",
+      "إنتاجية",
+      "ملاحظات"
+    ]
+  },
+  {
+    "id": "cursor",
+    "slug": "cursor",
+    "brand_slug": "cursor",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "Cursor",
+    "name_en": "Cursor",
+    "description_ar": "محرر البرمجة المدعوم بالذكاء الاصطناعي لتسريع كتابة وتطوير الكود.",
+    "description_en": "AI-native code editor built for fast software engineering.",
+    "featured": true,
+    "display_order": 17,
+    "brand": {
+      "monogram": "CR",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "cursor",
+      "كورسور",
+      "برمجة",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "figma",
+    "slug": "figma",
+    "brand_slug": "figma",
+    "aliases": [],
+    "category_id": "design",
+    "name_ar": "Figma",
+    "name_en": "Figma",
+    "description_ar": "تصميم الواجهات والنماذج التفاعلية والعمل الجماعي في الوقت الفعلي.",
+    "description_en": "Collaborative UI/UX design and interactive prototyping platform.",
+    "featured": true,
+    "display_order": 18,
+    "brand": {
+      "monogram": "FG",
+      "background": "#2b1d19",
+      "foreground": "#F24E1E"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "figma",
+      "فيجما",
+      "تصميم",
+      "واجهات"
+    ]
+  },
+  {
+    "id": "nordvpn",
+    "slug": "nordvpn",
+    "brand_slug": "nordvpn",
+    "aliases": [],
+    "category_id": "security",
+    "name_ar": "NordVPN",
+    "name_en": "NordVPN",
+    "description_ar": "اتصال مشفّر وسريع لحماية خصوصيتك وأمانك على الإنترنت.",
+    "description_en": "Fast encrypted VPN for online security and privacy.",
+    "featured": true,
+    "display_order": 19,
+    "brand": {
+      "monogram": "NV",
+      "background": "#13244b",
+      "foreground": "#4687FF"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "nordvpn",
+      "nord",
+      "vpn",
+      "نورد في بي ان",
+      "أمان"
+    ]
+  },
+  {
+    "id": "microsoft-365",
+    "slug": "microsoft-365",
+    "brand_slug": "microsoft-365",
+    "aliases": [
+      "microsoft-office"
+    ],
+    "category_id": "productivity",
+    "name_ar": "Microsoft Office",
+    "name_en": "Microsoft Office",
+    "description_ar": "تطبيقات Word وExcel وPowerPoint وتخزين سحابي للعمل والدراسة.",
+    "description_en": "Microsoft 365 & Office apps with cloud storage for work and study.",
+    "featured": true,
+    "display_order": 20,
+    "brand": {
+      "monogram": "M3",
+      "background": "#162447",
+      "foreground": "#0078D4"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "microsoft",
+      "microsoft 365",
+      "microsoft office",
+      "office",
+      "أوفيس",
+      "مايكروسوفت"
+    ]
+  },
+  {
+    "id": "perplexity",
+    "slug": "perplexity",
+    "brand_slug": "perplexity",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "Perplexity",
+    "name_en": "Perplexity",
+    "description_ar": "محرك بحث وإجابات فورية مدعومة بالمصادر والذكاء الاصطناعي.",
+    "description_en": "AI-powered answer engine with live sources and deep research.",
+    "featured": false,
+    "display_order": 21,
+    "brand": {
+      "monogram": "PX",
+      "background": "#102d33",
+      "foreground": "#22B8CD"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "perplexity",
+      "بربلكسيتي",
+      "بحث",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "kimi",
+    "slug": "kimi",
+    "brand_slug": "kimi",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "Kimi",
+    "name_en": "Kimi",
+    "description_ar": "مساعد ذكي متقدم لتحليل المستندات الطويلة والبحث والبرمجة.",
+    "description_en": "Long-context AI assistant for research, documents, and coding.",
+    "featured": false,
+    "display_order": 22,
+    "brand": {
+      "monogram": "KM",
+      "background": "#121c33",
+      "foreground": "#1783FF"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "kimi",
+      "moonshot",
+      "كيمي",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "manus",
+    "slug": "manus",
+    "brand_slug": "manus",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "Manus",
+    "name_en": "Manus",
+    "description_ar": "وكيل ذكاء اصطناعي مستقل لتنفيذ المهام والبحث وبناء المشاريع.",
+    "description_en": "Autonomous AI agent for multi-step research and execution.",
+    "featured": false,
+    "display_order": 23,
+    "brand": {
+      "monogram": "MN",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "manus",
+      "مانوس",
+      "وكيل ذكي",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "genspark",
+    "slug": "genspark",
+    "brand_slug": "genspark",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "Genspark",
+    "name_en": "Genspark",
+    "description_ar": "منصة بحث ووكلاء ذكاء اصطناعي لإعداد التقارير والعروض الذكية.",
+    "description_en": "AI super-agent workspace for research, slides, and synthesis.",
+    "featured": false,
+    "display_order": 24,
+    "brand": {
+      "monogram": "GS",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "genspark",
+      "جين سبارك",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "lovable",
+    "slug": "lovable",
+    "brand_slug": "lovable",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "Lovable",
+    "name_en": "Lovable",
+    "description_ar": "بناء تطبيقات ومواقع الويب المتكاملة بالذكاء الاصطناعي في دقائق.",
+    "description_en": "AI full-stack app builder from prompt to live web application.",
+    "featured": false,
+    "display_order": 25,
+    "brand": {
+      "monogram": "LV",
+      "background": "#35172a",
+      "foreground": "#FE529A"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "lovable",
+      "لافابل",
+      "تطوير",
+      "برمجة",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "runway",
+    "slug": "runway",
+    "brand_slug": "runway",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "Runway",
+    "name_en": "Runway",
+    "description_ar": "استوديو توليد وتحرير الفيديو بالذكاء الاصطناعي للمبدعين.",
+    "description_en": "Generative AI video studio for filmmakers and visual artists.",
+    "featured": false,
+    "display_order": 26,
+    "brand": {
+      "monogram": "RW",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "runway",
+      "runwayml",
+      "ران واي",
+      "فيديو",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "heygen",
+    "slug": "heygen",
+    "brand_slug": "heygen",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "HeyGen",
+    "name_en": "HeyGen",
+    "description_ar": "إنشاء فيديوهات المذيعين الرقميين وترجمة الفيديوهات بالذكاء الاصطناعي.",
+    "description_en": "AI avatar video creation and studio-grade video translation.",
+    "featured": false,
+    "display_order": 27,
+    "brand": {
+      "monogram": "HG",
+      "background": "#231942",
+      "foreground": "#7C3AED"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "heygen",
+      "هاي جين",
+      "أفاتار",
+      "فيديو",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "kling",
+    "slug": "kling",
+    "brand_slug": "kling",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "Kling",
+    "name_en": "Kling",
+    "description_ar": "توليد الفيديوهات والصور الواقعية بحركة عالية الدقة عبر Kling AI.",
+    "description_en": "High-motion AI video and image generation by Kling AI.",
+    "featured": false,
+    "display_order": 28,
+    "brand": {
+      "monogram": "KL",
+      "background": "#112b26",
+      "foreground": "#0DF35E"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "kling",
+      "kling ai",
+      "كلينج",
+      "فيديو",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "minimax",
+    "slug": "minimax",
+    "brand_slug": "minimax",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "MiniMax",
+    "name_en": "MiniMax",
+    "description_ar": "نماذج ذكاء اصطناعي متكاملة للفيديو والصوت والنص.",
+    "description_en": "Multimodal AI suite for video, voice synthesis, and chat.",
+    "featured": false,
+    "display_order": 29,
+    "brand": {
+      "monogram": "MM",
+      "background": "#381226",
+      "foreground": "#E2167E"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "minimax",
+      "hailuo",
+      "ميني ماكس",
+      "فيديو",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "higgsfield",
+    "slug": "higgsfield",
+    "brand_slug": "higgsfield",
+    "aliases": [
+      "higgfield"
+    ],
+    "category_id": "ai",
+    "name_ar": "Higgsfield",
+    "name_en": "Higgsfield",
+    "description_ar": "توليد فيديو سينمائي بتحكم دقيق في حركة الكاميرا والمشاهد.",
+    "description_en": "AI cinematic video creation with camera control and motion presets.",
+    "featured": false,
+    "display_order": 30,
+    "brand": {
+      "monogram": "HF",
+      "background": "#1f2908",
+      "foreground": "#84CC16"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "higgsfield",
+      "higgfield",
+      "هيجزفيلد",
+      "فيديو",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "wispr-flow",
+    "slug": "wispr-flow",
+    "brand_slug": "wispr-flow",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "Wispr Flow",
+    "name_en": "Wispr Flow",
+    "description_ar": "إملاء صوتي ذكي وسريع يحوّل حديثك إلى نص مصقول في كل تطبيق.",
+    "description_en": "Effortless AI voice dictation across every desktop and mobile app.",
+    "featured": false,
+    "display_order": 31,
+    "brand": {
+      "monogram": "WF",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "wispr",
+      "wispr flow",
+      "إملاء صوتي",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "muse-ai",
+    "slug": "muse-ai",
+    "brand_slug": "muse-ai",
+    "aliases": [],
+    "category_id": "ai",
+    "name_ar": "Muse AI",
+    "name_en": "Muse AI",
+    "description_ar": "استضافة وبحث وتحليل الفيديو بالذكاء الاصطناعي للمبدعين والفرق.",
+    "description_en": "AI-powered video hosting, indexing, and creative media tools.",
+    "featured": false,
+    "display_order": 32,
+    "brand": {
+      "monogram": "MS",
+      "background": "#132347",
+      "foreground": "#2563EB"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "muse",
+      "muse ai",
+      "ميوز",
+      "فيديو",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "autodesk",
+    "slug": "autodesk",
+    "brand_slug": "autodesk",
+    "aliases": [],
+    "category_id": "design",
+    "name_ar": "Autodesk",
+    "name_en": "Autodesk",
+    "description_ar": "برامج الهندسة والتصميم ثلاثي الأبعاد مثل AutoCAD وRevit وMaya.",
+    "description_en": "Professional 3D CAD, architecture, and engineering software suite.",
+    "featured": false,
+    "display_order": 33,
+    "brand": {
+      "monogram": "AK",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "autodesk",
+      "autocad",
+      "revit",
+      "maya",
+      "أوتوديسك",
+      "أوتوكاد",
+      "تصميم"
+    ]
+  },
+  {
+    "id": "freepik",
+    "slug": "freepik",
+    "brand_slug": "freepik",
+    "aliases": [],
+    "category_id": "design",
+    "name_ar": "Freepik",
+    "name_en": "Freepik",
+    "description_ar": "مكتبة ضخمة من الصور والفيكتور والقوالب وأدوات التصميم بالذكاء الاصطناعي.",
+    "description_en": "Stock vectors, photos, templates, and AI creative studio.",
+    "featured": false,
+    "display_order": 34,
+    "brand": {
+      "monogram": "FP",
+      "background": "#102854",
+      "foreground": "#1273EB"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "freepik",
+      "فري بيك",
+      "فيكتور",
+      "تصميم",
+      "صور"
+    ]
+  },
+  {
+    "id": "dreamina",
+    "slug": "dreamina",
+    "brand_slug": "dreamina",
+    "aliases": [],
+    "category_id": "design",
+    "name_ar": "Dreamina",
+    "name_en": "Dreamina",
+    "description_ar": "أداة توليد الصور والفيديو الإبداعي من CapCut وByteDance.",
+    "description_en": "AI creative image and video generation studio by CapCut.",
+    "featured": false,
+    "display_order": 35,
+    "brand": {
+      "monogram": "DR",
+      "background": "#0e2b38",
+      "foreground": "#27B2F0"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "dreamina",
+      "jimeng",
+      "دريمينا",
+      "صور",
+      "تصميم"
+    ]
+  },
+  {
+    "id": "openart",
+    "slug": "openart",
+    "brand_slug": "openart",
+    "aliases": [],
+    "category_id": "design",
+    "name_ar": "OpenArt",
+    "name_en": "OpenArt",
+    "description_ar": "منصة توليد وتعديل الصور الفنية وتدريب النماذج البصرية.",
+    "description_en": "AI image generation, style transfer, and custom visual workflows.",
+    "featured": false,
+    "display_order": 36,
+    "brand": {
+      "monogram": "OA",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "openart",
+      "أوبن آرت",
+      "صور",
+      "تصميم",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "meitu",
+    "slug": "meitu",
+    "brand_slug": "meitu",
+    "aliases": [],
+    "category_id": "design",
+    "name_ar": "Meitu",
+    "name_en": "Meitu",
+    "description_ar": "تطبيق تحرير الصور وتجميلها وفلاتر الذكاء الاصطناعي الاحترافية.",
+    "description_en": "AI photo retouching, creative filters, and visual design editor.",
+    "featured": false,
+    "display_order": 37,
+    "brand": {
+      "monogram": "MT",
+      "background": "#3b1024",
+      "foreground": "#E91E63"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "meitu",
+      "ميتو",
+      "تعديل صور",
+      "تصميم"
+    ]
+  },
+  {
+    "id": "wink",
+    "slug": "wink",
+    "brand_slug": "wink",
+    "aliases": [],
+    "category_id": "design",
+    "name_ar": "Wink",
+    "name_en": "Wink",
+    "description_ar": "تحسين جودة الفيديو وتنقيح المقاطع بأدوات الذكاء الاصطناعي.",
+    "description_en": "AI video quality restoration, retouching, and enhancement app.",
+    "featured": false,
+    "display_order": 38,
+    "brand": {
+      "monogram": "WK",
+      "background": "#291426",
+      "foreground": "#EC4899"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "wink",
+      "وينك",
+      "تحسين فيديو",
+      "مونتاج"
+    ]
+  },
+  {
+    "id": "xingtu",
+    "slug": "xingtu",
+    "brand_slug": "xingtu",
+    "aliases": [],
+    "category_id": "design",
+    "name_ar": "Xingtu",
+    "name_en": "Xingtu",
+    "description_ar": "تحرير الصور الإبداعي والمرشحات الدقيقة للمصممين وصنّاع المحتوى.",
+    "description_en": "Precision creative photo editor with advanced filters and retouching.",
+    "featured": false,
+    "display_order": 39,
+    "brand": {
+      "monogram": "XT",
+      "background": "#182908",
+      "foreground": "#84CC16"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "xingtu",
+      "شينغتو",
+      "تحرير صور",
+      "تصميم"
+    ]
+  },
+  {
+    "id": "crunchyroll",
+    "slug": "crunchyroll",
+    "brand_slug": "crunchyroll",
+    "aliases": [],
+    "category_id": "entertainment",
+    "name_ar": "Crunchyroll",
+    "name_en": "Crunchyroll",
+    "description_ar": "أكبر مكتبة أنمي مترجمة بجودة عالية فور صدورها.",
+    "description_en": "World's largest streaming library of simulcast anime.",
+    "featured": false,
+    "display_order": 40,
+    "brand": {
+      "monogram": "CR",
+      "background": "#3b1e0a",
+      "foreground": "#FF5E00"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "crunchyroll",
+      "كرانشي رول",
+      "أنمي",
+      "ترفيه"
+    ]
+  },
+  {
+    "id": "apple",
+    "slug": "apple",
+    "brand_slug": "apple",
+    "aliases": [
+      "apple-tv"
+    ],
+    "category_id": "entertainment",
+    "name_ar": "Apple",
+    "name_en": "Apple",
+    "description_ar": "خدمات واشتراكات منظومة Apple الرقمية والترفيهية.",
+    "description_en": "Apple digital services, media, and subscription access.",
+    "featured": false,
+    "display_order": 41,
+    "brand": {
+      "monogram": "AP",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "apple",
+      "apple tv",
+      "apple one",
+      "أبل",
+      "ابل"
+    ]
+  },
+  {
+    "id": "discord",
+    "slug": "discord",
+    "brand_slug": "discord",
+    "aliases": [],
+    "category_id": "entertainment",
+    "name_ar": "Discord",
+    "name_en": "Discord",
+    "description_ar": "اشتراكات ومزايا Discord Nitro للمجتمعات والبث عالي الدقة.",
+    "description_en": "Discord Nitro perks, HD streaming, and server boosts.",
+    "featured": false,
+    "display_order": 42,
+    "brand": {
+      "monogram": "DC",
+      "background": "#1c214f",
+      "foreground": "#5865F2"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "discord",
+      "nitro",
+      "ديسكورد",
+      "نيترو"
+    ]
+  },
+  {
+    "id": "tiktok",
+    "slug": "tiktok",
+    "brand_slug": "tiktok",
+    "aliases": [],
+    "category_id": "entertainment",
+    "name_ar": "TikTok",
+    "name_en": "TikTok",
+    "description_ar": "خدمات ومنتجات منصة TikTok الرقمية لصنّاع المحتوى.",
+    "description_en": "Digital services and creator solutions for TikTok.",
+    "featured": false,
+    "display_order": 43,
+    "brand": {
+      "monogram": "TT",
+      "background": "#16161c",
+      "foreground": "#FF004F"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "tiktok",
+      "تيك توك",
+      "محتوى"
+    ]
+  },
+  {
+    "id": "facebook",
+    "slug": "facebook",
+    "brand_slug": "facebook",
+    "aliases": [],
+    "category_id": "entertainment",
+    "name_ar": "Facebook",
+    "name_en": "Facebook",
+    "description_ar": "خدمات وحسابات وحلول منصة Facebook الرقمية للأفراد والأعمال.",
+    "description_en": "Digital services and business tools for Facebook.",
+    "featured": false,
+    "display_order": 44,
+    "brand": {
+      "monogram": "FB",
+      "background": "#11244d",
+      "foreground": "#1877F2"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "facebook",
+      "meta",
+      "فيسبوك",
+      "ميتا"
+    ]
+  },
+  {
+    "id": "suno",
+    "slug": "suno",
+    "brand_slug": "suno",
+    "aliases": [],
+    "category_id": "music",
+    "name_ar": "Suno",
+    "name_en": "Suno",
+    "description_ar": "تأليف وإنتاج الأغاني والمقطوعات الموسيقية بالذكاء الاصطناعي.",
+    "description_en": "AI music creation and studio song generation platform.",
+    "featured": false,
+    "display_order": 45,
+    "brand": {
+      "monogram": "SN",
+      "background": "#3b180e",
+      "foreground": "#FF5722"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "suno",
+      "سونو",
+      "موسيقى",
+      "أغاني",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "windows",
+    "slug": "windows",
+    "brand_slug": "windows",
+    "aliases": [],
+    "category_id": "productivity",
+    "name_ar": "Windows",
+    "name_en": "Windows",
+    "description_ar": "مفاتيح وتراخيص أنظمة Windows الأصلية للأجهزة الشخصية والعمل.",
+    "description_en": "Genuine Windows operating system licenses and activation keys.",
+    "featured": false,
+    "display_order": 46,
+    "brand": {
+      "monogram": "WN",
+      "background": "#0d2647",
+      "foreground": "#0078D4"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "windows",
+      "windows 11",
+      "windows 10",
+      "ويندوز",
+      "ترخيص"
+    ]
+  },
+  {
+    "id": "icloud",
+    "slug": "icloud",
+    "brand_slug": "icloud",
+    "aliases": [],
+    "category_id": "productivity",
+    "name_ar": "iCloud",
+    "name_en": "iCloud",
+    "description_ar": "تخزين سحابي آمن ومزامنة سلسة لأجهزة Apple مع iCloud+.",
+    "description_en": "Secure cloud storage, backup, and privacy features with iCloud+.",
+    "featured": false,
+    "display_order": 47,
+    "brand": {
+      "monogram": "IC",
+      "background": "#102b4a",
+      "foreground": "#3693F3"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "icloud",
+      "icloud+",
+      "آي كلاود",
+      "تخزين سحابي",
+      "أبل"
+    ]
+  },
+  {
+    "id": "gmail",
+    "slug": "gmail",
+    "brand_slug": "gmail",
+    "aliases": [],
+    "category_id": "productivity",
+    "name_ar": "Gmail",
+    "name_en": "Gmail",
+    "description_ar": "خدمات البريد الإلكتروني ومنظومة Google Workspace للأعمال.",
+    "description_en": "Gmail & Google email services for personal and business workflows.",
+    "featured": false,
+    "display_order": 48,
+    "brand": {
+      "monogram": "GM",
+      "background": "#3b1714",
+      "foreground": "#EA4335"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "gmail",
+      "google mail",
+      "جيميل",
+      "بريد"
+    ]
+  },
+  {
+    "id": "outlook",
+    "slug": "outlook",
+    "brand_slug": "outlook",
+    "aliases": [],
+    "category_id": "productivity",
+    "name_ar": "Outlook",
+    "name_en": "Outlook",
+    "description_ar": "بريد إلكتروني وتقويم احترافي متكامل ضمن منظومة Microsoft.",
+    "description_en": "Professional email, calendar, and productivity by Microsoft Outlook.",
+    "featured": false,
+    "display_order": 49,
+    "brand": {
+      "monogram": "OL",
+      "background": "#0d2647",
+      "foreground": "#0072C6"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "outlook",
+      "hotmail",
+      "microsoft",
+      "أوتلوك",
+      "بريد"
+    ]
+  },
+  {
+    "id": "telegram",
+    "slug": "telegram",
+    "brand_slug": "telegram",
+    "aliases": [
+      "tele"
+    ],
+    "category_id": "productivity",
+    "name_ar": "Telegram",
+    "name_en": "Telegram",
+    "description_ar": "مزايا Telegram Premium وسرعة أعلى وإدارة احترافية للقنوات.",
+    "description_en": "Telegram Premium features, faster downloads, and creator tools.",
+    "featured": false,
+    "display_order": 50,
+    "brand": {
+      "monogram": "TG",
+      "background": "#0e2d40",
+      "foreground": "#26A5E4"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "telegram",
+      "tele",
+      "تيليجرام",
+      "تليجرام",
+      "بريميوم"
+    ]
+  },
+  {
+    "id": "zoom",
+    "slug": "zoom",
+    "brand_slug": "zoom",
+    "aliases": [],
+    "category_id": "productivity",
+    "name_ar": "Zoom",
+    "name_en": "Zoom",
+    "description_ar": "اجتماعات فيديو مطوّلة وتسجيل سحابي للفرق والأعمال.",
+    "description_en": "HD video meetings, webinars, and cloud recording for teams.",
+    "featured": false,
+    "display_order": 51,
+    "brand": {
+      "monogram": "ZM",
+      "background": "#0d2554",
+      "foreground": "#0B5CFF"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "zoom",
+      "زوم",
+      "اجتماعات",
+      "فيديو"
+    ]
+  },
+  {
+    "id": "linkedin",
+    "slug": "linkedin",
+    "brand_slug": "linkedin",
+    "aliases": [],
+    "category_id": "productivity",
+    "name_ar": "LinkedIn",
+    "name_en": "LinkedIn",
+    "description_ar": "اشتراكات LinkedIn Premium للتوظيف وتطوير الأعمال والتواصل المهني.",
+    "description_en": "LinkedIn Premium Career, Business, and Sales Navigator plans.",
+    "featured": false,
+    "display_order": 52,
+    "brand": {
+      "monogram": "IN",
+      "background": "#0d2742",
+      "foreground": "#0A66C2"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "linkedin",
+      "لينكد إن",
+      "لينكدإن",
+      "أعمال",
+      "توظيف"
+    ]
+  },
+  {
+    "id": "gamma",
+    "slug": "gamma",
+    "brand_slug": "gamma",
+    "aliases": [],
+    "category_id": "productivity",
+    "name_ar": "Gamma",
+    "name_en": "Gamma",
+    "description_ar": "إنشاء العروض التقديمية والمستندات والصفحات بالذكاء الاصطناعي.",
+    "description_en": "AI-powered presentations, pitch decks, and visual documents.",
+    "featured": false,
+    "display_order": 53,
+    "brand": {
+      "monogram": "GA",
+      "background": "#1c1f4d",
+      "foreground": "#4F46E5"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "gamma",
+      "غاما",
+      "عروض تقديمية",
+      "ذكاء اصطناعي"
+    ]
+  },
+  {
+    "id": "n8n",
+    "slug": "n8n",
+    "brand_slug": "n8n",
+    "aliases": [],
+    "category_id": "productivity",
+    "name_ar": "n8n",
+    "name_en": "n8n",
+    "description_ar": "أتمتة سير العمل وربط التطبيقات ووكلاء الذكاء الاصطناعي بمرونة عالية.",
+    "description_en": "Workflow automation and AI agent orchestration platform.",
+    "featured": false,
+    "display_order": 54,
+    "brand": {
+      "monogram": "N8",
+      "background": "#3b1421",
+      "foreground": "#EA4B71"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "n8n",
+      "automation",
+      "أتمتة",
+      "سير عمل"
+    ]
+  },
+  {
+    "id": "replit",
+    "slug": "replit",
+    "brand_slug": "replit",
+    "aliases": [],
+    "category_id": "productivity",
+    "name_ar": "Replit",
+    "name_en": "Replit",
+    "description_ar": "بيئة تطوير سحابية وبناء ونشر التطبيقات بالذكاء الاصطناعي.",
+    "description_en": "Cloud IDE and AI agent for building and deploying software.",
+    "featured": false,
+    "display_order": 55,
+    "brand": {
+      "monogram": "RP",
+      "background": "#3b1c0c",
+      "foreground": "#FD5402"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "replit",
+      "ريبليت",
+      "برمجة",
+      "سحابة"
+    ]
+  },
+  {
+    "id": "railway",
+    "slug": "railway",
+    "brand_slug": "railway",
+    "aliases": [],
+    "category_id": "productivity",
+    "name_ar": "Railway",
+    "name_en": "Railway",
+    "description_ar": "منصة استضافة ونشر التطبيقات وقواعد البيانات السحابية للمطورين.",
+    "description_en": "Instant cloud deployment and infrastructure hosting for developers.",
+    "featured": false,
+    "display_order": 56,
+    "brand": {
+      "monogram": "RL",
+      "background": "#111216",
+      "foreground": "#111216"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "railway",
+      "ريلواي",
+      "استضافة",
+      "سحابة",
+      "مطورين"
+    ]
+  },
+  {
+    "id": "duolingo",
+    "slug": "duolingo",
+    "brand_slug": "duolingo",
+    "aliases": [],
+    "category_id": "learning",
+    "name_ar": "Duolingo",
+    "name_en": "Duolingo",
+    "description_ar": "تعلّم اللغات يوميًا بلا إعلانات مع مزايا Super وMax.",
+    "description_en": "Ad-free daily language learning with Super and Max features.",
+    "featured": false,
+    "display_order": 57,
+    "brand": {
+      "monogram": "DL",
+      "background": "#163308",
+      "foreground": "#58CC02"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "duolingo",
+      "دولينجو",
+      "لغات",
+      "تعلّم"
+    ]
+  },
+  {
+    "id": "quizlet",
+    "slug": "quizlet",
+    "brand_slug": "quizlet",
+    "aliases": [],
+    "category_id": "learning",
+    "name_ar": "Quizlet",
+    "name_en": "Quizlet",
+    "description_ar": "بطاقات المراجعة الذكية وأدوات الاستذكار للطلاب والامتحانات.",
+    "description_en": "Smart flashcards, study guides, and practice tests for students.",
+    "featured": false,
+    "display_order": 58,
+    "brand": {
+      "monogram": "QZ",
+      "background": "#161b52",
+      "foreground": "#4255FF"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "quizlet",
+      "كويزليت",
+      "دراسة",
+      "بطاقات",
+      "تعلّم"
+    ]
+  },
+  {
+    "id": "scribd",
+    "slug": "scribd",
+    "brand_slug": "scribd",
+    "aliases": [],
+    "category_id": "learning",
+    "name_ar": "Scribd",
+    "name_en": "Scribd",
+    "description_ar": "مكتبة رقمية شاملة للكتب والمستندات والأبحاث والكتب الصوتية.",
+    "description_en": "Digital library of documents, books, research papers, and audiobooks.",
+    "featured": false,
+    "display_order": 59,
+    "brand": {
+      "monogram": "SC",
+      "background": "#0d2e33",
+      "foreground": "#1E7B85"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "scribd",
+      "سكريبد",
+      "كتب",
+      "مستندات",
+      "أبحاث"
+    ]
+  },
+  {
+    "id": "expressvpn",
+    "slug": "expressvpn",
+    "brand_slug": "expressvpn",
+    "aliases": [
+      "express"
+    ],
+    "category_id": "security",
+    "name_ar": "ExpressVPN",
+    "name_en": "ExpressVPN",
+    "description_ar": "شبكة VPN فائقة السرعة ومستقرة لحماية اتصالك في كل مكان.",
+    "description_en": "High-speed, ultra-reliable VPN for private browsing anywhere.",
+    "featured": false,
+    "display_order": 60,
+    "brand": {
+      "monogram": "EV",
+      "background": "#3b1417",
+      "foreground": "#DA3940"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "expressvpn",
+      "express",
+      "vpn",
+      "إكسبريس في بي ان",
+      "أمان"
+    ]
+  },
+  {
+    "id": "surfshark",
+    "slug": "surfshark",
+    "brand_slug": "surfshark",
+    "aliases": [],
+    "category_id": "security",
+    "name_ar": "Surfshark",
+    "name_en": "Surfshark",
+    "description_ar": "حماية شاملة واتصال VPN سريع على عدد غير محدود من الأجهزة.",
+    "description_en": "Unlimited-device VPN and privacy protection suite.",
+    "featured": false,
+    "display_order": 61,
+    "brand": {
+      "monogram": "SS",
+      "background": "#0d2f33",
+      "foreground": "#1EBFBF"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "surfshark",
+      "vpn",
+      "سيرف شارك",
+      "أمان",
+      "خصوصية"
+    ]
+  },
+  {
+    "id": "proton",
+    "slug": "proton",
+    "brand_slug": "proton",
+    "aliases": [
+      "proton-mail",
+      "proton-vpn"
+    ],
+    "category_id": "security",
+    "name_ar": "Proton",
+    "name_en": "Proton",
+    "description_ar": "منظومة الخصوصية السويسرية المشفّرة: Proton VPN وMail وPass وDrive.",
+    "description_en": "Swiss-encrypted privacy suite: Proton VPN, Mail, Pass, and Drive.",
+    "featured": false,
+    "display_order": 62,
+    "brand": {
+      "monogram": "PR",
+      "background": "#21164a",
+      "foreground": "#6D4AFF"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "proton",
+      "proton vpn",
+      "proton mail",
+      "بروتون",
+      "خصوصية",
+      "أمان"
+    ]
+  },
+  {
+    "id": "hma-vpn",
+    "slug": "hma-vpn",
+    "brand_slug": "hma-vpn",
+    "aliases": [
+      "hma"
+    ],
+    "category_id": "security",
+    "name_ar": "HMA VPN",
+    "name_en": "HMA VPN",
+    "description_ar": "خوادم عالمية واسعة لتصفح آمن وتغيير الموقع الجغرافي بمرونة.",
+    "description_en": "Global server network for secure, flexible VPN connectivity.",
+    "featured": false,
+    "display_order": 63,
+    "brand": {
+      "monogram": "HM",
+      "background": "#0c2c38",
+      "foreground": "#00A3C4"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "hma",
+      "hma vpn",
+      "vpn",
+      "أمان",
+      "خصوصية"
+    ]
+  },
+  {
+    "id": "gpm-login",
+    "slug": "gpm-login",
+    "brand_slug": "gpm-login",
+    "aliases": [],
+    "category_id": "security",
+    "name_ar": "GPM Login",
+    "name_en": "GPM Login",
+    "description_ar": "متصفح معزول لإدارة ملفات العمل والحسابات بخصوصية وهوية مستقلة.",
+    "description_en": "Isolated antidetect browser for multi-profile privacy and workflows.",
+    "featured": false,
+    "display_order": 64,
+    "brand": {
+      "monogram": "GP",
+      "background": "#11224d",
+      "foreground": "#2563EB"
+    },
+    "offer_groups": [],
+    "search_terms": [
+      "gpm",
+      "gpm login",
+      "antidetect",
+      "متصفح",
+      "خصوصية"
+    ]
+  }
+]

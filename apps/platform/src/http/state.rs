@@ -5,6 +5,10 @@ use crate::application::application_keys::ApplicationKeyService;
 use crate::application::applications::ApplicationService;
 use crate::application::audit::AuditService;
 use crate::application::catalog::CatalogService;
+use crate::application::commerce::CommerceService;
+use crate::application::commerce_catalog::CommerceCatalogService;
+use crate::application::commerce_pricing::CommercePricingEngine;
+use crate::application::commerce_sync::SupplierSyncService;
 use crate::application::customers::CustomerService;
 use crate::application::deployments::DeploymentService;
 use crate::application::employees::EmployeeService;
@@ -26,6 +30,10 @@ pub struct AppState {
     pub employee_service: Arc<EmployeeService>,
     pub rbac_service: Arc<RbacService>,
     pub catalog_service: Arc<CatalogService>,
+    pub commerce_service: Arc<CommerceService>,
+    pub supplier_sync_service: Arc<SupplierSyncService>,
+    pub commerce_pricing_engine: Arc<CommercePricingEngine>,
+    pub commerce_catalog_service: Arc<CommerceCatalogService>,
     pub deployment_service: Arc<DeploymentService>,
     pub orbis_api_key_service: Arc<OrbisApiKeyService>,
     pub entitlement_service: Arc<EntitlementService>,
@@ -43,4 +51,8 @@ pub struct AppState {
     pub google_client_secret: Option<String>,
     pub google_redirect_uri: Option<String>,
     pub auth_challenge_secret: String,
+    pub commerce_require_mfa: bool,
+    pub admin_loopback_only: bool,
+    pub allowed_origins: Vec<String>,
+    pub commerce_sync_enabled: bool,
 }

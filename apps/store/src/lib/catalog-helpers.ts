@@ -366,10 +366,24 @@ export function getOrbitRows(apps: readonly App[]): {
 
   const primary = pick(curatedOrbitSlugsRow1);
   const secondary = pick(curatedOrbitSlugsRow2);
+  const pickedSlugs = new Set([
+    ...primary.map((a) => a.slug),
+    ...secondary.map((a) => a.slug),
+  ]);
+  const uncurated = apps.filter((a) => !pickedSlugs.has(a.slug));
+
+  const mergedPrimary = primary.length
+    ? [...primary, ...uncurated].slice(0, 25)
+    : apps.slice(0, 25);
+  const mergedSecondary = secondary.length
+    ? secondary
+    : apps.length > 25
+      ? apps.slice(25, 50)
+      : [];
 
   return {
-    primary: primary.length ? primary : apps.slice(0, 25),
-    secondary: secondary.length ? secondary : apps.slice(25, 50),
+    primary: mergedPrimary,
+    secondary: mergedSecondary,
   };
 }
 
@@ -404,5 +418,10 @@ export function getEditorialMostUsedApps(apps: readonly App[]): App[] {
   const picked = editorialMostUsedSlugs
     .map((slug) => bySlugOrAlias.get(slug))
     .filter((entry): entry is App => entry !== undefined && entry.status !== "draft");
-  return picked.length ? picked : apps.filter((app) => app.status !== "draft").slice(0, 9);
+  if (picked.length >= 9) return picked;
+  const pickedSet = new Set(picked.map((a) => a.slug));
+  const extras = apps.filter(
+    (app) => app.status !== "draft" && !pickedSet.has(app.slug),
+  );
+  return [...picked, ...extras].slice(0, 9);
 }

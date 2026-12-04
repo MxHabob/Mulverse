@@ -50,7 +50,9 @@
     try {
       await navigator.clipboard.writeText(setupData.secret);
       copiedSecret = true;
-      window.setTimeout(() => (copiedSecret = false), 2000);
+      window.setTimeout(() => {
+        copiedSecret = false;
+      }, 2000);
     } catch {
       onNotify?.('Could not copy secret.', 'error');
     }

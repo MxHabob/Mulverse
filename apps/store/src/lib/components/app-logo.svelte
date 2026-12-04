@@ -336,15 +336,36 @@ function getPreparedLogoUri(
   return uri;
 }
 
+function buildFallbackMonogramSvg(app: App): string {
+  const letters = (app.brand.monogram || app.slug.slice(0, 2) || "MV")
+    .slice(0, 3)
+    .toUpperCase()
+    .replace(/[<>&"']/g, "");
+  const bg = (app.brand.background || "#18181B").replace(/[<>&"']/g, "");
+  const fg = (app.brand.foreground || "#FAFAFA").replace(/[<>&"']/g, "");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="${bg}"/><text x="32" y="38" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="22" font-weight="700" fill="${fg}">${letters}</text></svg>`;
+}
+
 export function getPreparedAppLogoUri(
   app: App,
   locale: StoreLocale,
   isDark: boolean,
 ): string | null {
-  const logo = getLogo(app.slug, locale);
-  if (!logo) return null;
+  const svg = app.assets?.logoSvg ?? getLogo(app.slug, locale)?.svg;
+  if (!svg) {
+    const customImg = app.assets?.images?.[0]?.src;
+    if (customImg) return customImg;
+    return getPreparedLogoUri(
+      buildFallbackMonogramSvg(app),
+      app.slug,
+      app.brand.foreground,
+      isDark,
+      false,
+      false,
+    );
+  }
   return getPreparedLogoUri(
-    logo.svg,
+    svg,
     app.slug,
     app.brand.foreground,
     isDark,
@@ -382,16 +403,20 @@ let {
 }: Props = $props();
 
 const isDark = $derived(getStoreIsDark());
+const customImageSrc = $derived(
+  !app.assets?.logoSvg ? (app.assets?.images?.[0]?.src ?? null) : null,
+);
 const svgMarkup = $derived.by(() => {
   const inlineSvg = app.assets?.logoSvg;
   if (inlineSvg) return inlineSvg;
   const fallback = getLogo(app.slug, locale);
-  if (!fallback) throw new Error(`Missing logo for app "${app.slug}".`);
-  return fallback.svg;
+  if (fallback) return fallback.svg;
+  return buildFallbackMonogramSvg(app);
 });
 const logoAlt = $derived(decorative ? "" : getText(app.name, locale));
 const usesWhitePlate = $derived(bakedWhitePlateSlugs.has(app.slug));
 const opticalScale = $derived.by(() => {
+  if (customImageSrc) return 90;
   const base = getOpticalScale(app.slug, svgMarkup);
   if (framed || usesWhitePlate) return base;
   return Math.min(100, base + 18);
@@ -422,13 +447,14 @@ $effect(() => {
 
 const shouldAnimate = $derived(wantsAnimation && isInView && isTabVisible);
 const logoDataUri = $derived(
-  getPreparedLogoUri(
-    svgMarkup,
-    app.slug,
-    app.brand.foreground,
-    isDark,
-    shouldAnimate,
-  ),
+  customImageSrc ??
+    getPreparedLogoUri(
+      svgMarkup,
+      app.slug,
+      app.brand.foreground,
+      isDark,
+      shouldAnimate,
+    ),
 );
 </script>
 

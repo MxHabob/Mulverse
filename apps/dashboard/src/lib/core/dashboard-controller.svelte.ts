@@ -4,6 +4,7 @@ import { fromStore } from 'svelte/store';
 import { getLocale, getTextDirection, setLocale } from '#lib/paraglide/runtime.js';
 import type { User } from '@mulverse/sdk';
 import { auth, clearSession, restoreSession } from './auth';
+import { syncFaviconTheme } from './brand-favicon';
 import {
   applicationsQueryOptions,
   dashboardQueryKeys,
@@ -55,6 +56,7 @@ export function createDashboardController() {
     document.documentElement.classList.toggle('dark', state.darkTheme);
     document.documentElement.classList.toggle('light', !state.darkTheme);
     localStorage.setItem('mulverse-dashboard-theme', state.darkTheme ? 'dark' : 'light');
+    syncFaviconTheme(state.darkTheme);
   }
 
   function toggleLocale(): void {
@@ -122,12 +124,14 @@ export function createDashboardController() {
     state.darkTheme = storedTheme === 'dark' || (storedTheme !== 'light' && systemTheme.matches);
     document.documentElement.classList.toggle('dark', state.darkTheme);
     document.documentElement.classList.toggle('light', !state.darkTheme);
+    syncFaviconTheme(state.darkTheme);
 
     const onThemeChange = (event: MediaQueryListEvent) => {
       if (localStorage.getItem('mulverse-dashboard-theme')) return;
       state.darkTheme = event.matches;
       document.documentElement.classList.toggle('dark', event.matches);
       document.documentElement.classList.toggle('light', !event.matches);
+      syncFaviconTheme(event.matches);
     };
     systemTheme.addEventListener('change', onThemeChange);
 

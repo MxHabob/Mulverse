@@ -1,0 +1,30 @@
+{
+  "name": "Mulverse Dashboard",
+  "short_name": "Mulverse",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#040405",
+  "theme_color": "#040405",
+  "icons": [
+    {
+      "src": "/brand/icons/mulverse-icon-dark-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/icons/mulverse-icon-dark-256.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/icons/mulverse-icon-dark-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/icons/mulverse-icon-dark-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}

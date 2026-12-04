@@ -1,9 +1,17 @@
 import type { DashboardResource } from '#lib/queries.js';
 import { m } from '#lib/paraglide/messages.js';
 
-export type PageResource = DashboardResource | 'app-overview' | 'not-found';
+export type CommerceResource =
+  | 'commerce'
+  | 'commerce-supplier'
+  | 'commerce-compare'
+  | 'commerce-catalog'
+  | 'commerce-pricing'
+  | 'commerce-publish';
 
-const workspaceRoutes: Record<string, DashboardResource> = {
+export type PageResource = DashboardResource | CommerceResource | 'app-overview' | 'not-found';
+
+const workspaceRoutes: Record<string, PageResource> = {
   '/': 'overview',
   '/applications': 'applications',
   '/overview': 'overview',
@@ -31,6 +39,11 @@ const workspaceRoutes: Record<string, DashboardResource> = {
   '/releases': 'releases',
   '/customers': 'customers',
   '/identity': 'customers',
+  '/commerce': 'commerce',
+  '/commerce/compare': 'commerce-compare',
+  '/commerce/catalog': 'commerce-catalog',
+  '/commerce/pricing': 'commerce-pricing',
+  '/commerce/publish': 'commerce-publish',
 };
 
 const applicationRoutes: Record<string, DashboardResource> = {
@@ -58,6 +71,7 @@ export function resolveDashboardResource(path: string, appId: string): PageResou
 
   const resource = workspaceRoutes[normalizedPath];
   if (resource) return resource;
+  if (normalizedPath.startsWith('/commerce/suppliers/')) return 'commerce-supplier';
   return normalizedPath.startsWith('/customers/') ? 'customers' : 'not-found';
 }
 
@@ -84,6 +98,12 @@ export function resolveDashboardTitle(pageResource: PageResource, appName: strin
     settings: m.dashboard_settings,
     overview: m.dashboard_overview,
     company: m.dashboard_employees,
+    commerce: m.dashboard_commerce_suppliers,
+    'commerce-supplier': m.commerce_supplier_workspace,
+    'commerce-compare': m.dashboard_commerce_compare,
+    'commerce-catalog': m.dashboard_commerce_catalog,
+    'commerce-pricing': m.dashboard_commerce_pricing,
+    'commerce-publish': m.dashboard_commerce_publish,
     'not-found': m.dashboard_not_found,
   };
   return titles[pageResource]();
