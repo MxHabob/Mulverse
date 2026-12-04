@@ -4,6 +4,8 @@ pub mod applications_repo;
 pub mod artifacts_repo;
 pub mod audit_repo;
 pub mod catalog_repo;
+pub mod commerce_migrations;
+pub mod commerce_repo;
 pub mod customers_repo;
 pub mod deployments_repo;
 pub mod employees_repo;

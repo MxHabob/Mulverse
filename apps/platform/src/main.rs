@@ -3,6 +3,7 @@ use std::sync::Arc;
 use mulverse_platform::config::AppConfig;
 use mulverse_platform::http;
 use mulverse_platform::infrastructure::database;
+use mulverse_platform::infrastructure::security::SupplierSecretVault;
 use mulverse_platform::infrastructure::signing::Ed25519SigningService;
 use mulverse_platform::infrastructure::storage::{
     LocalStorageService, R2StorageService, StorageService,
@@ -17,7 +18,7 @@ async fn main() {
         )
         .init();
 
-    let config = AppConfig::from_env();
+    let config = AppConfig::from_env_or_local_dotenv();
 
     tracing::info!(
         "Initializing Mulverse Platform v{}",
@@ -94,6 +95,13 @@ async fn main() {
     let catalog_repo = Arc::new(database::catalog_repo::PgCatalogRepository::new(
         db_pool.clone(),
     ));
+    let commerce_repo = Arc::new(database::commerce_repo::PgCommerceRepository::new(
+        db_pool.clone(),
+    ));
+    let commerce_vault = Arc::new(
+        SupplierSecretVault::from_config(&config)
+            .expect("Invalid MULVERSE_COMMERCE_ENCRYPTION_KEY configuration"),
+    );
     let entitlement_repo = Arc::new(database::entitlements_repo::PgEntitlementRepository::new(
         db_pool.clone(),
     ));
@@ -183,6 +191,33 @@ async fn main() {
             audit_repo.clone(),
         ),
     );
+    let commerce_service = Arc::new(
+        mulverse_platform::application::commerce::CommerceService::new(
+            commerce_repo.clone(),
+            audit_repo.clone(),
+            commerce_vault.clone(),
+        ),
+    );
+    let supplier_sync_service = Arc::new(
+        mulverse_platform::application::commerce_sync::SupplierSyncService::new(
+            commerce_repo.clone(),
+            audit_repo.clone(),
+            commerce_vault.clone(),
+            config.commerce_allow_loopback_suppliers,
+        ),
+    );
+    let commerce_pricing_engine = Arc::new(
+        mulverse_platform::application::commerce_pricing::CommercePricingEngine::new(
+            commerce_repo.clone(),
+            audit_repo.clone(),
+        ),
+    );
+    let commerce_catalog_service = Arc::new(
+        mulverse_platform::application::commerce_catalog::CommerceCatalogService::new(
+            commerce_repo,
+            audit_repo.clone(),
+        ),
+    );
     let entitlement_service = Arc::new(
         mulverse_platform::application::entitlements::EntitlementService::new(
             entitlement_repo.clone(),
@@ -246,6 +281,10 @@ async fn main() {
         employee_service,
         rbac_service,
         catalog_service,
+        commerce_service,
+        supplier_sync_service: supplier_sync_service.clone(),
+        commerce_pricing_engine,
+        commerce_catalog_service,
         deployment_service,
         orbis_api_key_service,
         entitlement_service,
@@ -263,7 +302,27 @@ async fn main() {
         google_client_secret: config.google_client_secret,
         google_redirect_uri: config.google_redirect_uri,
         auth_challenge_secret: config.auth_challenge_secret,
+        commerce_require_mfa: config.commerce_require_mfa,
+        admin_loopback_only: config.admin_loopback_only,
+        allowed_origins: config.allowed_origins,
+        commerce_sync_enabled: config.commerce_sync_enabled,
     };
+
+    if config.commerce_sync_enabled && commerce_vault.is_configured() {
+        tracing::info!(
+            tick_secs = config.commerce_sync_tick_secs,
+            "Starting periodic Commerce supplier sync scheduler"
+        );
+        let _sync_handle =
+            mulverse_platform::application::commerce_sync::spawn_periodic_sync_scheduler(
+                supplier_sync_service,
+                config.commerce_sync_tick_secs,
+            );
+    } else if config.commerce_sync_enabled {
+        tracing::info!(
+            "Commerce periodic sync scheduler skipped because MULVERSE_COMMERCE_ENCRYPTION_KEY is not configured"
+        );
+    }
 
     let app = http::routes::build_router(app_state);
 
@@ -274,5 +333,10 @@ async fn main() {
 
     tracing::info!("Mulverse Platform listening on {}", bind_addr);
 
-    axum::serve(listener, app).await.expect("Server error");
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .await
+    .expect("Server error");
 }

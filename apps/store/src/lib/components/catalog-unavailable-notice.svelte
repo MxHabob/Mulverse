@@ -65,8 +65,8 @@
 
     <p class="mt-2.5 text-[14.5px] leading-relaxed text-foreground/70">
       {locale === "ar"
-        ? "نعمل على مزامنة الأسعار والباقات المباشرة مع المزوّد. يمكنك إعادة المحاولة بعد لحظات أو التواصل معنا عبر واتساب للطلب الفوري."
-        : "We are syncing live plans and pricing with our supplier. Please retry shortly or message us on WhatsApp for immediate assistance."}
+        ? "نعمل حالياً على تحديث باقات وأسعار مولفرس. يمكنك إعادة المحاولة بعد لحظات أو التواصل معنا عبر واتساب للطلب الفوري."
+        : "We are currently updating Mulverse plans and pricing. Please retry shortly or message us on WhatsApp for immediate assistance."}
     </p>
 
     <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
