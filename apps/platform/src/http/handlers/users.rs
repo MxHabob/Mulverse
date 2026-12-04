@@ -10,7 +10,7 @@ use crate::application::users::{
     CreateUserRequest, GoogleOAuthCallbackRequest, GoogleOAuthUrlResponse, LoginRequest,
     LoginResponse, MfaChallengeRequest, MfaCodeRequest, MfaSetupResponse, UpdateUserRequest,
 };
-use crate::domain::users::{User, UserSession, UserStatus};
+use crate::domain::users::{User, UserSession};
 use crate::error::{AppError, Result};
 use crate::http::middleware::auth::AuthUser;
 use crate::http::state::AppState;
@@ -107,31 +107,20 @@ pub async fn update_user(
     tag = "users",
     params(("id" = Uuid, Path, description = "User ID")),
     responses(
-        (status = 200, description = "User deactivated", body = User),
+        (status = 204, description = "User deleted"),
         (status = 404, description = "User not found")
     )
 )]
 pub async fn delete_user(
+    auth: AuthUser,
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-) -> Result<Json<User>> {
-    let user = state
-        .user_service
-        .update_user(
-            id,
-            UpdateUserRequest {
-                first_name: None,
-                last_name: None,
-                display_name: None,
-                avatar_url: None,
-                phone_number: None,
-                locale: None,
-                timezone: None,
-                status: Some(UserStatus::Deactivated),
-            },
-        )
-        .await?;
-    Ok(Json(user))
+) -> Result<impl IntoResponse> {
+    if id == auth.user.id {
+        return Err(AppError::validation("You cannot delete your own account"));
+    }
+    state.user_service.delete_user(id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[utoipa::path(

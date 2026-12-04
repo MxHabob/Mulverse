@@ -1,6 +1,7 @@
 use crate::domain::users::*;
 use crate::error::Result;
-use crate::infrastructure::database::entities::{user_sessions, users};
+use crate::infrastructure::database::entities::{employees, user_sessions, users};
+use sea_orm::sea_query::Expr;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
     QuerySelect, Set,
@@ -145,6 +146,22 @@ impl UserRepository for PgUserRepository {
         }
         .update(&self.db)
         .await?;
+
+        employees::Entity::update_many()
+            .col_expr(employees::Column::FirstName, Expr::value(u.first_name.clone()))
+            .col_expr(employees::Column::LastName, Expr::value(u.last_name.clone()))
+            .col_expr(employees::Column::UpdatedAt, Expr::value(u.updated_at.to_rfc3339()))
+            .filter(employees::Column::UserId.eq(u.id.to_string()))
+            .exec(&self.db)
+            .await?;
+
+        Ok(())
+    }
+
+    async fn delete(&self, id: Uuid) -> Result<()> {
+        users::Entity::delete_by_id(id.to_string())
+            .exec(&self.db)
+            .await?;
         Ok(())
     }
 

@@ -172,6 +172,11 @@ pub trait EmployeeRepository: Send + Sync {
         customer_id: Option<Uuid>,
         email: &str,
     ) -> crate::error::Result<Option<Employee>>;
+    async fn find_by_user_id(
+        &self,
+        customer_id: Option<Uuid>,
+        user_id: Uuid,
+    ) -> crate::error::Result<Option<Employee>>;
     async fn list_by_customer(
         &self,
         customer_id: Option<Uuid>,

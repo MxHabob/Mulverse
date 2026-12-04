@@ -6,6 +6,7 @@ use uuid::Uuid;
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::customers::CustomerRepository;
 use crate::domain::employees::*;
+use crate::domain::users::UserRepository;
 use crate::error::{AppError, Result};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -27,10 +28,10 @@ pub struct UpdateDepartmentRequest {
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct CreateEmployeeRequest {
     pub employee_number: String,
-    pub first_name: String,
-    pub last_name: String,
+    pub first_name: Option<String>,
+    pub last_name: Option<String>,
     pub job_title: String,
-    pub work_email: String,
+    pub work_email: Option<String>,
     pub work_phone: Option<String>,
     pub user_id: Option<Uuid>,
     pub department_id: Option<Uuid>,
@@ -64,6 +65,7 @@ pub struct EmployeeService {
     dept_repo: Arc<dyn DepartmentRepository>,
     emp_repo: Arc<dyn EmployeeRepository>,
     org_repo: Arc<dyn CustomerRepository>,
+    user_repo: Arc<dyn UserRepository>,
     audit_repo: Arc<dyn AuditRepository>,
 }
 
@@ -72,12 +74,14 @@ impl EmployeeService {
         dept_repo: Arc<dyn DepartmentRepository>,
         emp_repo: Arc<dyn EmployeeRepository>,
         org_repo: Arc<dyn CustomerRepository>,
+        user_repo: Arc<dyn UserRepository>,
         audit_repo: Arc<dyn AuditRepository>,
     ) -> Self {
         Self {
             dept_repo,
             emp_repo,
             org_repo,
+            user_repo,
             audit_repo,
         }
     }
@@ -350,6 +354,71 @@ impl EmployeeService {
             None => None,
         };
 
+        let (first_name, last_name, work_email) = if let Some(user_id) = req.user_id {
+            let user = self
+                .user_repo
+                .find_by_id(user_id)
+                .await?
+                .ok_or_else(|| AppError::not_found("User", user_id.to_string()))?;
+
+            if self
+                .emp_repo
+                .find_by_user_id(customer_id, user_id)
+                .await?
+                .is_some()
+            {
+                return Err(AppError::conflict(
+                    "This user is already linked to an employee record",
+                ));
+            }
+
+            let first = req
+                .first_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(str::to_string)
+                .unwrap_or(user.first_name);
+            let last = req
+                .last_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(str::to_string)
+                .unwrap_or(user.last_name);
+            let email = req
+                .work_email
+                .as_deref()
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(str::to_lowercase)
+                .unwrap_or(user.email);
+            (first, last, email)
+        } else {
+            let first = req
+                .first_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(str::to_string)
+                .ok_or_else(|| AppError::validation("First name is required"))?;
+            let last = req
+                .last_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(str::to_string)
+                .ok_or_else(|| AppError::validation("Last name is required"))?;
+            let email = req
+                .work_email
+                .as_deref()
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(str::to_lowercase)
+                .ok_or_else(|| AppError::validation("Work email is required"))?;
+            (first, last, email)
+        };
+
         let emp_num = req.employee_number.trim().to_uppercase();
         if self
             .emp_repo
@@ -365,7 +434,6 @@ impl EmployeeService {
             )));
         }
 
-        let work_email = req.work_email.trim().to_lowercase();
         if self
             .emp_repo
             .find_by_work_email(customer_id, &work_email)
@@ -406,8 +474,8 @@ impl EmployeeService {
             department_id: req.department_id,
             manager_id: req.manager_id,
             employee_number: emp_num,
-            first_name: req.first_name.trim().to_string(),
-            last_name: req.last_name.trim().to_string(),
+            first_name,
+            last_name,
             job_title: req.job_title.trim().to_string(),
             work_email,
             work_phone: req.work_phone,

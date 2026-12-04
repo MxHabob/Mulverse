@@ -357,6 +357,23 @@ impl EmployeeRepository for PgEmployeeRepository {
             .map(employee_into_domain))
     }
 
+    async fn find_by_user_id(
+        &self,
+        customer_id: Option<Uuid>,
+        user_id: Uuid,
+    ) -> Result<Option<Employee>> {
+        let query = employees::Entity::find();
+        let query = match customer_id {
+            Some(id) => query.filter(employees::Column::CustomerId.eq(id.to_string())),
+            None => query.filter(employees::Column::CustomerId.is_null()),
+        };
+        Ok(query
+            .filter(employees::Column::UserId.eq(user_id.to_string()))
+            .one(&self.db)
+            .await?
+            .map(employee_into_domain))
+    }
+
     async fn list_by_customer(&self, customer_id: Option<Uuid>) -> Result<Vec<Employee>> {
         let query = employees::Entity::find();
         let query = match customer_id {

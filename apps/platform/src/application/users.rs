@@ -21,6 +21,8 @@ pub struct CreateUserRequest {
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct UpdateUserRequest {
+    pub email: Option<String>,
+    pub password: Option<String>,
     pub first_name: Option<String>,
     pub last_name: Option<String>,
     pub display_name: Option<String>,
@@ -445,6 +447,33 @@ impl UserService {
     pub async fn update_user(&self, id: Uuid, req: UpdateUserRequest) -> Result<User> {
         let mut user = self.get_user(id).await?;
 
+        if let Some(email) = req.email {
+            let normalized = email.trim().to_lowercase();
+            if normalized.is_empty() || !normalized.contains('@') {
+                return Err(AppError::validation("Invalid email address"));
+            }
+            if normalized != user.email {
+                if let Some(existing) = self.user_repo.find_by_email(&normalized).await? {
+                    if existing.id != user.id {
+                        return Err(AppError::conflict(format!(
+                            "User with email '{normalized}' already exists"
+                        )));
+                    }
+                }
+                user.email = normalized;
+            }
+        }
+        if let Some(password) = req.password {
+            let trimmed = password.trim();
+            if !trimmed.is_empty() {
+                if trimmed.len() < 8 {
+                    return Err(AppError::validation(
+                        "Password must be at least 8 characters",
+                    ));
+                }
+                user.password_hash = Some(Self::hash_password(trimmed));
+            }
+        }
         if let Some(first_name) = req.first_name {
             user.first_name = first_name.trim().to_string();
         }
@@ -478,5 +507,16 @@ impl UserService {
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(user)
+    }
+
+    pub async fn delete_user(&self, id: Uuid) -> Result<()> {
+        let user = self.get_user(id).await?;
+        self.user_repo.delete(id).await?;
+
+        let audit = AuditEvent::new("USER_DELETED", "User", id.to_string(), "DELETE")
+            .with_details(format!("Deleted user account {}", user.email));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(())
     }
 }
