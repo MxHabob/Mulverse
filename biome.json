@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!packages/sdk/openapi.json"]
+    "includes": [
+      "**",
+      "!**/.svelte-kit",
+      "!**/.vercel",
+      "!**/dist",
+      "!**/node_modules",
+      "!**/src/lib/paraglide",
+      "!packages/sdk/openapi.json"
+    ]
   },
   "assist": {
     "enabled": true,
