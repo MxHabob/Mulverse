@@ -26,15 +26,15 @@ import {
   ArrowUpRight,
   BadgeCheck,
   Check,
-  ChevronDown,
   CircleAlert,
   Info,
   Minus,
+  Package,
   X,
 } from "@mulverse/ui/icons";
 import { onDestroy, onMount, tick } from "svelte";
 import { cubicOut } from "svelte/easing";
-import { fly, slide } from "svelte/transition";
+import { fly } from "svelte/transition";
 import {
   formatOriginBadge,
   formatStoreBulkTier,
@@ -42,6 +42,7 @@ import {
   formatStoreDuration,
   formatStorePrice,
   formatStoreSavedBadge,
+  formatStoreStock,
   formatStoreWarranty,
   resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
@@ -103,7 +104,6 @@ let receiptError = $state<string | null>(null);
 let isDraggingReceipt = $state(false);
 let receiptInputEl = $state<HTMLInputElement | null>(null);
 let isMounted = $state(false);
-let showPlanDetails = $state(false);
 
 const appSlug = $derived(page.url.searchParams.get("app"));
 const urlOfferId = $derived(page.url.searchParams.get("offer"));
@@ -235,8 +235,14 @@ const showSeparateDuration = $derived(
       !localized(subscription.name).includes(formattedDuration),
   ),
 );
+const selectedStockInfo = $derived(
+  subscription ? formatStoreStock(subscription, locale) : undefined,
+);
 const planDetailAttributes = $derived.by(() => {
-  const attrs = subscription?.attributes ?? [];
+  const attrs = [
+    ...(subscription?.attributes ?? []),
+    ...(app?.attributes ?? []),
+  ];
   const seen = new Set<string>();
   return attrs.filter((attr) => {
     if (attr.id === "category" || attr.id === "data-mode") return false;
@@ -245,19 +251,6 @@ const planDetailAttributes = $derived.by(() => {
     return true;
   });
 });
-const hasPlanDetails = $derived(
-  Boolean(
-    subscription &&
-      (formattedDuration ||
-        formattedWarranty ||
-        planDetailAttributes.length > 0 ||
-        subscription.features?.length ||
-        subscription.description ||
-        subscription.details ||
-        subscription.fulfillment ||
-        subscription.terms),
-  ),
-);
 const transferDetailsText = $derived(
   formatTransferDetailsText({
     method: selectedMethod,
@@ -644,98 +637,186 @@ function originStatusClasses(): string {
 												{/if}
 											</div>
 										{/if}
-
-										{#if hasPlanDetails}
-											<button
-												type="button"
-												aria-expanded={showPlanDetails}
-												data-checkout-plan-details-toggle
-												onclick={() => (showPlanDetails = !showPlanDetails)}
-												class="desk-glass-pill mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-ring"
-											>
-												<span>{locale === "ar" ? "تفاصيل الباقة" : "Plan details"}</span>
-												<ChevronDown
-													class={`size-3.5 bg-transparent transition-transform duration-200 ${showPlanDetails ? "rotate-180" : ""}`}
-													aria-hidden="true"
-												/>
-											</button>
-										{/if}
 									</div>
 								</div>
 							</div>
 
-							<!-- Expandable Plan Details Disclosure (mirrors catalog modal specs cleanly) -->
-							{#if showPlanDetails && hasPlanDetails}
-								<div
-									transition:slide={{ duration: reducedMotion ? 0 : 200 }}
-									data-checkout-plan-details-panel
-									class="desk-glass-panel space-y-4 rounded-2xl p-4 sm:p-5"
-								>
-									<dl class="grid grid-cols-1 gap-x-6 gap-y-3 border-b border-[var(--store-hairline)] pb-4 text-[13px] sm:grid-cols-2">
-										{#if formattedDuration}
-											<div>
-												<dt class="text-[11.5px] font-medium text-foreground/55">{m.checkout_duration({}, { locale })}</dt>
-												<dd class="mt-0.5 font-semibold text-foreground">{formattedDuration}</dd>
-											</div>
-										{/if}
-										{#if formattedWarranty}
-											<div>
-												<dt class="text-[11.5px] font-medium text-foreground/55">{m.checkout_warranty({}, { locale })}</dt>
-												<dd class="mt-0.5 inline-flex items-center gap-1 font-semibold text-[var(--store-verified)]">
-													<BadgeCheck class="size-3.5 shrink-0 bg-transparent" aria-hidden="true" />
-													<span>{formattedWarranty}</span>
-												</dd>
-											</div>
-										{/if}
-										{#each planDetailAttributes as attr (attr.id)}
-											<div class="sm:col-span-2">
-												<dt class="text-[11.5px] font-medium text-foreground/55">{localized(attr.label)}</dt>
-												<dd class="mt-0.5 font-medium text-foreground" dir="auto">{localized(attr.value)}</dd>
-											</div>
-										{/each}
-									</dl>
+							<!-- Matching Frosted Accordions right at the Top: (1) Switch Tier + (2) Full Subscription Details & Availability -->
+							<div class="space-y-2.5">
+								{#if orderedOffers.length > 1}
+									<section class="desk-glass-panel rounded-2xl px-4" data-checkout-tier-accordion>
+										<Accordion type="single">
+											<AccordionItem value="switch-plan" class="border-b-0">
+												<AccordionTrigger class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline">
+													<span>
+														{locale === "ar"
+															? `اختيار باقة أو فئة أخرى من ${localized(app.name)} (${orderedOffers.length})`
+															: `Switch ${localized(app.name)} plan or tier (${orderedOffers.length})`}
+													</span>
+												</AccordionTrigger>
+												<AccordionContent class="pb-5">
+													<div class="flex flex-wrap gap-2">
+														{#each orderedOffers as candidate (candidate.id)}
+															{@const isSelected = candidate.id === subscription.id}
+															{@const creditLabel = formatStoreCreditAmount(candidate.creditValue, locale)}
+															{@const candidateOrigin = resolveOfferDataOrigin(candidate)}
+															{@const showCandidatePrice =
+																candidate.price !== undefined &&
+																(candidateOrigin === "confirmed" ||
+																	(isPreviewMode && candidateOrigin === "sample"))}
+															{@const candidateCurrencyPrice =
+																showCandidatePrice && app
+																	? withOfferDisplayCurrency({
+																			appId: app.id,
+																			offer: candidate,
+																			targetCurrency: activeCurrency,
+																			matrix: currencyMatrix,
+																			fxRates,
+																		}).price
+																	: candidate.price}
+															{@const priceLabel = showCandidatePrice
+																? formatStorePrice(candidateCurrencyPrice, locale)
+																: undefined}
+															<button
+																type="button"
+																aria-pressed={isSelected}
+																onclick={() => switchOffer(candidate.id)}
+																class={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-[13px] font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
+																	isSelected
+																		? "border-foreground bg-foreground text-background font-semibold shadow-sm"
+																		: "desk-glass-chip text-foreground/78 hover:text-foreground"
+																}`}
+															>
+																<span dir="auto" class="max-w-[14rem] truncate">
+																	{creditLabel ?? localized(candidate.name)}
+																</span>
+																{#if priceLabel}
+																	<span dir="ltr" class="store-nums font-semibold opacity-80">
+																		{priceLabel}
+																	</span>
+																{/if}
+															</button>
+														{/each}
+													</div>
+												</AccordionContent>
+											</AccordionItem>
+										</Accordion>
+									</section>
+								{/if}
 
-									{#if subscription.description}
-										<p class="text-[13px] leading-[1.65] text-foreground/78" dir="auto">
-											{localized(subscription.description)}
-										</p>
-									{/if}
+								<section class="desk-glass-panel rounded-2xl px-4" data-checkout-plan-details-accordion>
+									<Accordion type="single">
+										<AccordionItem value="plan-details" class="border-b-0">
+											<AccordionTrigger
+												data-checkout-plan-details-toggle
+												class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline"
+											>
+												<span>
+													{locale === "ar"
+														? "تفاصيل الباقة والاشتراك (الحالة وطريقة التفعيل)"
+														: "Subscription details (availability & activation guide)"}
+												</span>
+											</AccordionTrigger>
+											<AccordionContent data-checkout-plan-details-panel class="space-y-4 pb-5">
+												<dl class="grid grid-cols-1 gap-x-6 gap-y-3 border-b border-[var(--store-hairline)] pb-4 text-[13px] sm:grid-cols-2">
+													{#if formattedDuration}
+														<div>
+															<dt class="text-[11.5px] font-medium text-foreground/55">{m.checkout_duration({}, { locale })}</dt>
+															<dd class="mt-0.5 font-semibold text-foreground">{formattedDuration}</dd>
+														</div>
+													{/if}
+													{#if formattedWarranty}
+														<div>
+															<dt class="text-[11.5px] font-medium text-foreground/55">{m.checkout_warranty({}, { locale })}</dt>
+															<dd class="mt-0.5 inline-flex items-center gap-1 font-semibold text-[var(--store-verified)]">
+																<BadgeCheck class="size-3.5 shrink-0 bg-transparent" aria-hidden="true" />
+																<span>{formattedWarranty}</span>
+															</dd>
+														</div>
+													{/if}
+													{#if selectedStockInfo}
+														<div>
+															<dt class="text-[11.5px] font-medium text-foreground/55">
+																{locale === "ar" ? "الحالة والتوفر" : "Availability"}
+															</dt>
+															<dd
+																class={`mt-0.5 inline-flex items-center gap-1.5 font-semibold ${
+																	selectedStockInfo.state === "out-of-stock"
+																		? "text-destructive"
+																		: selectedStockInfo.state === "low-stock"
+																			? "text-amber-700 dark:text-amber-300"
+																			: "text-[var(--store-verified)]"
+																}`}
+															>
+																{#if selectedStockInfo.state === "low-stock" || selectedStockInfo.state === "out-of-stock"}
+																	<CircleAlert class="size-3.5 shrink-0 bg-transparent" aria-hidden="true" />
+																{:else}
+																	<Package class="size-3.5 shrink-0 bg-transparent" aria-hidden="true" />
+																{/if}
+																<span>{selectedStockInfo.label}</span>
+															</dd>
+														</div>
+													{/if}
+													{#each planDetailAttributes as attr (attr.id)}
+														<div class="sm:col-span-2">
+															<dt class="text-[11.5px] font-medium text-foreground/55">{localized(attr.label)}</dt>
+															<dd class="mt-0.5 font-medium text-foreground" dir="auto">{localized(attr.value)}</dd>
+														</div>
+													{/each}
+												</dl>
 
-									{#if subscription.features?.length}
-										<ul class="space-y-2">
-											{#each subscription.features as feature}
-												<li class="flex items-start gap-2 text-[13px] leading-[1.55] text-foreground/86">
-													<Check class="mt-0.5 size-3.5 shrink-0 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
-													<span dir="auto">{localized(feature)}</span>
-												</li>
-											{/each}
-										</ul>
-									{/if}
+												{#if subscription.description || app.description}
+													<p class="text-[13px] leading-[1.65] text-foreground/78" dir="auto">
+														{localized(subscription.description ?? app.description)}
+													</p>
+												{/if}
 
-									{#if subscription.details || subscription.fulfillment || subscription.terms}
-										<div class="space-y-2.5 border-t border-[var(--store-hairline)] pt-3.5 text-[12.5px] leading-[1.65] text-foreground/74">
-											{#if subscription.details}
-												<MarkdownContent content={subscription.details} {locale} hideFirstHeading />
-											{:else if subscription.fulfillment}
-												<ul class="space-y-1 text-foreground/80">
-													{#if subscription.fulfillment.activation}
-														<li>{localized(subscription.fulfillment.activation)}</li>
-													{/if}
-													{#if subscription.fulfillment.delivery}
-														<li>{localized(subscription.fulfillment.delivery)}</li>
-													{/if}
-													{#if eligibility.isOfferConfirmed && subscription.fulfillment.compensation}
-														<li>{localized(subscription.fulfillment.compensation)}</li>
-													{/if}
-												</ul>
-											{/if}
-											{#if subscription.terms}
-												<MarkdownContent content={subscription.terms} {locale} hideFirstHeading />
-											{/if}
-										</div>
-									{/if}
-								</div>
-							{/if}
+												{#if subscription.features?.length}
+													<ul class="space-y-2">
+														{#each subscription.features as feature}
+															<li class="flex items-start gap-2 text-[13px] leading-[1.55] text-foreground/86">
+																<Check class="mt-0.5 size-3.5 shrink-0 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
+																<span dir="auto">{localized(feature)}</span>
+															</li>
+														{/each}
+													</ul>
+												{/if}
+
+												{#if subscription.details || subscription.fulfillment || subscription.terms || app.details}
+													<div class="space-y-2.5 border-t border-[var(--store-hairline)] pt-3.5 text-[12.5px] leading-[1.65] text-foreground/74">
+														<p class="text-[12.5px] font-semibold text-foreground">
+															{locale === "ar" ? "طريقة الاستخدام والتفعيل" : "How to Use & Activate"}
+														</p>
+														{#if subscription.details}
+															<MarkdownContent content={subscription.details} {locale} hideFirstHeading />
+														{:else if subscription.fulfillment}
+															<ul class="space-y-1 text-foreground/80">
+																{#if subscription.fulfillment.activation}
+																	<li>{localized(subscription.fulfillment.activation)}</li>
+																{/if}
+																{#if subscription.fulfillment.delivery}
+																	<li>{localized(subscription.fulfillment.delivery)}</li>
+																{/if}
+																{#if eligibility.isOfferConfirmed && subscription.fulfillment.compensation}
+																	<li>{localized(subscription.fulfillment.compensation)}</li>
+																{/if}
+															</ul>
+														{/if}
+														{#if subscription.terms}
+															<MarkdownContent content={subscription.terms} {locale} hideFirstHeading />
+														{/if}
+														{#if app.details}
+															<div class={subscription.terms || subscription.details ? "border-t border-[var(--store-hairline)] pt-2.5" : ""}>
+																<MarkdownContent content={app.details} {locale} hideFirstHeading />
+															</div>
+														{/if}
+													</div>
+												{/if}
+											</AccordionContent>
+										</AccordionItem>
+									</Accordion>
+								</section>
+							</div>
 
 							<!-- Precision Quantity & Bulk Tiers Bar -->
 							<div class="border-y border-[var(--store-hairline)] py-4">
@@ -896,7 +977,7 @@ function originStatusClasses(): string {
 										data-selected={isSelected ? "true" : "false"}
 										style={`--wallet-accent:${method.accent};`}
 										onclick={() => selectMethod(method.id)}
-										class="desk-wallet-tile group relative flex cursor-pointer items-center justify-between gap-4 border-b border-[var(--store-hairline)] p-4.5 text-start outline-none transition-[background-color] duration-220 last:border-b-0 sm:border-b-0 sm:p-5 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ltr:flex-row-reverse"
+										class="desk-wallet-tile group relative flex cursor-pointer flex-col justify-between gap-4 border-b border-[var(--store-hairline)] p-5 text-start outline-none transition-[background-color] duration-220 last:border-b-0 sm:border-b-0 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
 									>
 										<!-- Precision Top Wallet Brand Beam -->
 										<span
@@ -904,7 +985,11 @@ function originStatusClasses(): string {
 											aria-hidden="true"
 										></span>
 
-										<div class="flex min-w-0 items-center gap-3">
+										<div class="flex items-center justify-between gap-3">
+											<div class="desk-wallet-logo">
+												<WalletMark methodId={method.id} size={30} />
+											</div>
+
 											<span
 												class={`grid size-5 shrink-0 place-items-center rounded-full border transition-all duration-220 ${
 													isSelected
@@ -917,21 +1002,17 @@ function originStatusClasses(): string {
 													<Check class="size-3 stroke-[3]" />
 												{/if}
 											</span>
-
-											<div class="min-w-0">
-												<div class="truncate text-[15px] font-semibold text-foreground">
-													{localized(method.name)}
-												</div>
-												{#if !isConfigured}
-													<div class="mt-0.5 text-[12px] font-medium text-foreground/58">
-														{m.checkout_wallet_pending({}, { locale })}
-													</div>
-												{/if}
-											</div>
 										</div>
 
-										<div class="desk-wallet-logo shrink-0">
-											<WalletMark methodId={method.id} size={32} />
+										<div class="space-y-0.5">
+											<div class="text-[15px] font-semibold text-foreground">
+												{localized(method.name)}
+											</div>
+											{#if !isConfigured}
+												<div class="text-[12.5px] font-medium text-foreground/58">
+													{m.checkout_wallet_pending({}, { locale })}
+												</div>
+											{/if}
 										</div>
 									</button>
 								{/each}
@@ -1218,107 +1299,44 @@ function originStatusClasses(): string {
 							{/if}
 						</section>
 
-						<!-- D. Bottom Optional Accordions: Activation Note & Alternative Tier Switcher (Collapsed by default) -->
-						<div class="space-y-3">
-							<section class="desk-glass-panel rounded-2xl px-4">
-								<Accordion type="single">
-									<AccordionItem value="optional-note" class="border-b-0">
-										<AccordionTrigger class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline">
-											{m.checkout_optional_details_heading({}, { locale })}
-										</AccordionTrigger>
-										<AccordionContent class="grid grid-cols-1 gap-4 pb-5 sm:grid-cols-2">
-											<div class="space-y-1.5">
-												<Label for="checkout-account-handle" class="text-[12.5px] font-medium text-foreground/70">
-													{m.checkout_account_label({}, { locale })}
-												</Label>
-												<Input
-													id="checkout-account-handle"
-													bind:value={accountHandle}
-													maxlength={160}
-													placeholder={m.checkout_account_placeholder({}, { locale })}
-													class="h-11 rounded-xl border-[var(--store-hairline-strong)] bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
-												/>
-											</div>
+						<!-- D. Optional Activation Account & Note (Frosted disclosure) -->
+						<section class="desk-glass-panel rounded-2xl px-4">
+							<Accordion type="single">
+								<AccordionItem value="optional-note" class="border-b-0">
+									<AccordionTrigger class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline">
+										{m.checkout_optional_details_heading({}, { locale })}
+									</AccordionTrigger>
+									<AccordionContent class="grid grid-cols-1 gap-4 pb-5 sm:grid-cols-2">
+										<div class="space-y-1.5">
+											<Label for="checkout-account-handle" class="text-[12.5px] font-medium text-foreground/70">
+												{m.checkout_account_label({}, { locale })}
+											</Label>
+											<Input
+												id="checkout-account-handle"
+												bind:value={accountHandle}
+												maxlength={160}
+												placeholder={m.checkout_account_placeholder({}, { locale })}
+												class="h-11 rounded-xl border-[var(--store-hairline-strong)] bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
+											/>
+										</div>
 
-											<div class="space-y-1.5">
-												<Label for="checkout-customer-note" class="text-[12.5px] font-medium text-foreground/70">
-													{m.checkout_note_label({}, { locale })}
-												</Label>
-												<Textarea
-													id="checkout-customer-note"
-													bind:value={customerNote}
-													rows={1}
-													maxlength={500}
-													placeholder={m.checkout_note_placeholder({}, { locale })}
-													class="min-h-11 rounded-xl border-[var(--store-hairline-strong)] bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
-												/>
-											</div>
-										</AccordionContent>
-									</AccordionItem>
-								</Accordion>
-							</section>
-
-							{#if orderedOffers.length > 1}
-								<section class="desk-glass-panel rounded-2xl px-4" data-checkout-tier-accordion>
-									<Accordion type="single">
-										<AccordionItem value="switch-plan" class="border-b-0">
-											<AccordionTrigger class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline">
-												<span>
-													{locale === "ar"
-														? `اختيار باقة أو فئة أخرى من ${localized(app.name)} (${orderedOffers.length})`
-														: `Switch ${localized(app.name)} plan or tier (${orderedOffers.length})`}
-												</span>
-											</AccordionTrigger>
-											<AccordionContent class="pb-5">
-												<div class="flex flex-wrap gap-2">
-													{#each orderedOffers as candidate (candidate.id)}
-														{@const isSelected = candidate.id === subscription.id}
-														{@const creditLabel = formatStoreCreditAmount(candidate.creditValue, locale)}
-														{@const candidateOrigin = resolveOfferDataOrigin(candidate)}
-														{@const showCandidatePrice =
-															candidate.price !== undefined &&
-															(candidateOrigin === "confirmed" ||
-																(isPreviewMode && candidateOrigin === "sample"))}
-														{@const candidateCurrencyPrice =
-															showCandidatePrice && app
-																? withOfferDisplayCurrency({
-																		appId: app.id,
-																		offer: candidate,
-																		targetCurrency: activeCurrency,
-																		matrix: currencyMatrix,
-																		fxRates,
-																	}).price
-																: candidate.price}
-														{@const priceLabel = showCandidatePrice
-															? formatStorePrice(candidateCurrencyPrice, locale)
-															: undefined}
-														<button
-															type="button"
-															aria-pressed={isSelected}
-															onclick={() => switchOffer(candidate.id)}
-															class={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-[13px] font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
-																isSelected
-																	? "border-foreground bg-foreground text-background font-semibold shadow-sm"
-																	: "desk-glass-chip text-foreground/78 hover:text-foreground"
-															}`}
-														>
-															<span dir="auto" class="max-w-[14rem] truncate">
-																{creditLabel ?? localized(candidate.name)}
-															</span>
-															{#if priceLabel}
-																<span dir="ltr" class="store-nums font-semibold opacity-80">
-																	{priceLabel}
-																</span>
-															{/if}
-														</button>
-													{/each}
-												</div>
-											</AccordionContent>
-										</AccordionItem>
-									</Accordion>
-								</section>
-							{/if}
-						</div>
+										<div class="space-y-1.5">
+											<Label for="checkout-customer-note" class="text-[12.5px] font-medium text-foreground/70">
+												{m.checkout_note_label({}, { locale })}
+											</Label>
+											<Textarea
+												id="checkout-customer-note"
+												bind:value={customerNote}
+												rows={1}
+												maxlength={500}
+												placeholder={m.checkout_note_placeholder({}, { locale })}
+												class="min-h-11 rounded-xl border-[var(--store-hairline-strong)] bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
+											/>
+										</div>
+									</AccordionContent>
+								</AccordionItem>
+							</Accordion>
+						</section>
 					</div>
 
 					<!-- END WING (5 cols, sticky): Sculptural Frosted-Glass Summary Card & Action Console -->
@@ -1393,9 +1411,9 @@ function originStatusClasses(): string {
 								{#if selectedMethod}
 									<div class="flex items-center justify-between gap-4 py-3.5">
 										<dt class="text-foreground/60">{m.checkout_step_transfer({}, { locale })}</dt>
-										<dd class="inline-flex items-center gap-2 font-semibold text-foreground">
-											<WalletMark methodId={selectedMethod.id} size={18} class="bg-transparent" />
+										<dd data-summary-wallet class="inline-flex items-center gap-2 font-semibold text-foreground ltr:flex-row-reverse">
 											<span>{localized(selectedMethod.name)}</span>
+											<WalletMark methodId={selectedMethod.id} size={18} class="bg-transparent" />
 										</dd>
 									</div>
 								{/if}
