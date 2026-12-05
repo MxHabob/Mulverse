@@ -195,10 +195,10 @@ export function computeLocalOfferQuote(params: {
     pricingTier === 'small'
       ? Number(params.campaign.smallTicketOfficialMarkupPercent ?? DEFAULT_SMALL_OFFICIAL_MARKUP)
       : Number(
-          params.campaign.largeTicketOfficialMarkupPercent ??
-            params.campaign.officialMarkupPercent ??
-            DEFAULT_LARGE_OFFICIAL_MARKUP,
-        );
+        params.campaign.largeTicketOfficialMarkupPercent ??
+        params.campaign.officialMarkupPercent ??
+        DEFAULT_LARGE_OFFICIAL_MARKUP,
+      );
 
   const officialMarkupPercent = Math.max(
     0,

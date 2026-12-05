@@ -103,79 +103,79 @@ function createDefaultAccounts(): LocalSupplierConfig[] {
     cur: string;
     envKey: string;
   }> = [
-    {
-      id: 'acc-canboso-1',
-      kind: 'canboso',
-      label: 'Canboso Account 1',
-      url: 'https://canboso.com',
-      auth: 'header_x_buyer_key',
-      cur: 'USD',
-      envKey: 'CANBOSO_ACCOUNT_1_KEY',
-    },
-    {
-      id: 'acc-canboso-2',
-      kind: 'canboso',
-      label: 'Canboso Account 2',
-      url: 'https://canboso.com',
-      auth: 'header_x_buyer_key',
-      cur: 'USD',
-      envKey: 'CANBOSO_ACCOUNT_2_KEY',
-    },
-    {
-      id: 'acc-canboso-3',
-      kind: 'canboso',
-      label: 'Canboso Account 3',
-      url: 'https://canboso.com',
-      auth: 'header_x_buyer_key',
-      cur: 'VND',
-      envKey: 'CANBOSO_ACCOUNT_3_KEY',
-    },
-    {
-      id: 'acc-sajid',
-      kind: 'sajid_official',
-      label: 'Sajid Official',
-      url: 'https://sajidofficial.com',
-      auth: 'header_x_api_key',
-      cur: 'USD',
-      envKey: 'SAJID_OFFICIAL_KEY',
-    },
-    {
-      id: 'acc-storebat',
-      kind: 'store_bat',
-      label: 'StoreBat',
-      url: 'https://batman.sarl',
-      auth: 'header_x_reseller_key',
-      cur: 'USD',
-      envKey: 'STOREBAT_KEY',
-    },
-    {
-      id: 'acc-scoopy',
-      kind: 'scoopy',
-      label: 'Scoopy',
-      url: 'https://scoopyvn.shop/api/shop/v1',
-      auth: 'header_bearer_or_x_api_key',
-      cur: 'VND',
-      envKey: 'SCOOPY_KEY',
-    },
-    {
-      id: 'acc-pai-world',
-      kind: 'pai_world',
-      label: 'P-AI World',
-      url: 'https://p-ai.world',
-      auth: 'header_x_api_key',
-      cur: 'USD',
-      envKey: 'PAI_WORLD_KEY',
-    },
-    {
-      id: 'acc-prodseller',
-      kind: 'prod_seller',
-      label: 'ProdSeller',
-      url: 'https://prodseller.com/v1',
-      auth: 'header_x_api_key',
-      cur: 'USDT',
-      envKey: 'PRODSELLER_KEY',
-    },
-  ];
+      {
+        id: 'acc-canboso-1',
+        kind: 'canboso',
+        label: 'Canboso Account 1',
+        url: 'https://canboso.com',
+        auth: 'header_x_buyer_key',
+        cur: 'USD',
+        envKey: 'CANBOSO_ACCOUNT_1_KEY',
+      },
+      {
+        id: 'acc-canboso-2',
+        kind: 'canboso',
+        label: 'Canboso Account 2',
+        url: 'https://canboso.com',
+        auth: 'header_x_buyer_key',
+        cur: 'USD',
+        envKey: 'CANBOSO_ACCOUNT_2_KEY',
+      },
+      {
+        id: 'acc-canboso-3',
+        kind: 'canboso',
+        label: 'Canboso Account 3',
+        url: 'https://canboso.com',
+        auth: 'header_x_buyer_key',
+        cur: 'VND',
+        envKey: 'CANBOSO_ACCOUNT_3_KEY',
+      },
+      {
+        id: 'acc-sajid',
+        kind: 'sajid_official',
+        label: 'Sajid Official',
+        url: 'https://sajidofficial.com',
+        auth: 'header_x_api_key',
+        cur: 'USD',
+        envKey: 'SAJID_OFFICIAL_KEY',
+      },
+      {
+        id: 'acc-storebat',
+        kind: 'store_bat',
+        label: 'StoreBat',
+        url: 'https://batman.sarl',
+        auth: 'header_x_reseller_key',
+        cur: 'USD',
+        envKey: 'STOREBAT_KEY',
+      },
+      {
+        id: 'acc-scoopy',
+        kind: 'scoopy',
+        label: 'Scoopy',
+        url: 'https://scoopyvn.shop/api/shop/v1',
+        auth: 'header_bearer_or_x_api_key',
+        cur: 'VND',
+        envKey: 'SCOOPY_KEY',
+      },
+      {
+        id: 'acc-pai-world',
+        kind: 'pai_world',
+        label: 'P-AI World',
+        url: 'https://p-ai.world',
+        auth: 'header_x_api_key',
+        cur: 'USD',
+        envKey: 'PAI_WORLD_KEY',
+      },
+      {
+        id: 'acc-prodseller',
+        kind: 'prod_seller',
+        label: 'ProdSeller',
+        url: 'https://prodseller.com/v1',
+        auth: 'header_x_api_key',
+        cur: 'USDT',
+        envKey: 'PRODSELLER_KEY',
+      },
+    ];
   return defs.map((d) => ({
     id: d.id,
     supplierKind: d.kind,
@@ -450,7 +450,7 @@ export function getLocalStore(): LocalCommerceStoreData {
       cachedStore = parsed;
       try {
         cachedStateMtimeMs = statSync(STATE_PATH).mtimeMs;
-      } catch {}
+      } catch { }
       return parsed;
     } catch {
       // Fall through to clean initialize
@@ -489,7 +489,7 @@ export function saveLocalStore(data: LocalCommerceStoreData): void {
   cachedStore = data;
   try {
     cachedStateMtimeMs = statSync(STATE_PATH).mtimeMs;
-  } catch {}
+  } catch { }
 }
 
 export function restoreMissingCanonicalProducts(store: LocalCommerceStoreData): {
@@ -867,16 +867,16 @@ export function buildWorkspaceProducts(store: LocalCommerceStoreData): Workspace
       const primary = linkedOffers.find((l) => l.offer.is_available) ?? linkedOffers[0];
       const pricingPreview = primary
         ? toSdkBreakdown(
-            computeLocalOfferQuote({
-              wholesaleCost: Number(primary.offer.wholesale_cost),
-              wholesaleCurrency: primary.offer.wholesale_currency,
-              pricePer: primary.offer.price_per,
-              productSlug: product.slug,
-              fxRates: store.fxRates,
-              campaign: store.launchCampaign,
-            }),
-            'YER',
-          )
+          computeLocalOfferQuote({
+            wholesaleCost: Number(primary.offer.wholesale_cost),
+            wholesaleCurrency: primary.offer.wholesale_currency,
+            pricePer: primary.offer.price_per,
+            productSlug: product.slug,
+            fxRates: store.fxRates,
+            campaign: store.launchCampaign,
+          }),
+          'YER',
+        )
         : null;
 
       return {
@@ -1407,12 +1407,12 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       deal_badge_en: san.dealBadgeEn,
       bulk_discounts: sel.includeBulkDiscounts
         ? san.bulkDiscounts
-            .filter((b) => b.discountPercent || b.bonusUnits)
-            .map((b) => ({
-              min_quantity: b.minQuantity,
-              percent: b.discountPercent,
-              bonus_units: b.bonusUnits,
-            }))
+          .filter((b) => b.discountPercent || b.bonusUnits)
+          .map((b) => ({
+            min_quantity: b.minQuantity,
+            percent: b.discountPercent,
+            bonus_units: b.bonusUnits,
+          }))
         : [],
     };
 
