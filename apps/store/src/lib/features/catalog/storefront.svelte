@@ -5,6 +5,7 @@ import type { App, Category } from "@mulverse/catalog";
 import type { Component } from "svelte";
 import { onMount } from "svelte";
 import {
+  editorialMostUsedSlugs,
   findStoreApp,
   getEditorialMostUsedApps,
   getOrbitRows,
@@ -61,18 +62,7 @@ const isCatalogUnavailable = $derived(
 const orbitRows = $derived(getOrbitRows(apps));
 const mostUsedApps = $derived(getEditorialMostUsedApps(apps));
 const typewriterSuggestions = $derived(
-  [
-    "chatgpt",
-    "claude",
-    "gemini",
-    "antigravity",
-    "cursor",
-    "deepseek-api",
-    "canva",
-    "netflix",
-    "youtube",
-    "capcut",
-  ]
+  editorialMostUsedSlugs
     .map((slug) => findStoreApp(apps, slug))
     .filter((entry): entry is App => entry !== undefined),
 );

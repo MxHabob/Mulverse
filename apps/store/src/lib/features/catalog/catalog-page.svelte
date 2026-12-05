@@ -14,6 +14,7 @@
   import {
     filterAndSortStoreApps,
     findStoreApp,
+    editorialMostUsedSlugs,
     hasActiveSupplierDeal,
     quickPickSlugs,
     type StoreSortKey,
@@ -85,17 +86,7 @@
       .filter((entry): entry is App => entry !== undefined),
   );
   const typewriterSuggestions = $derived(
-    [
-      "chatgpt",
-      "claude",
-      "gemini",
-      "cursor",
-      "api-gpt",
-      "canva",
-      "netflix",
-      "youtube",
-      "capcut",
-    ]
+    editorialMostUsedSlugs
       .map((slug) => findStoreApp(apps, slug))
       .filter((entry): entry is App => entry !== undefined),
   );
