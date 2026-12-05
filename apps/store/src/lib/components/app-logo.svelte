@@ -26,6 +26,17 @@ const monochromeDarkSlugs = new Set([
   "railway",
   "runway",
   "wispr-flow",
+  "anthropic-api",
+  "claude-api",
+  "grok-api",
+  "cursor-api",
+  "openrouter",
+  "resend",
+  "framer",
+  "mobbin",
+  "elevenreader",
+  "readwise",
+  "github-education",
 ]);
 
 const denseSquareSlugs = new Set([
@@ -55,6 +66,17 @@ const lightColorOverrides: Record<string, string> = {
   railway: "#111216",
   runway: "#111216",
   "wispr-flow": "#111216",
+  "anthropic-api": "#111216",
+  "claude-api": "#111216",
+  "grok-api": "#111216",
+  "cursor-api": "#111216",
+  openrouter: "#111216",
+  resend: "#111216",
+  framer: "#111216",
+  mobbin: "#111216",
+  elevenreader: "#111216",
+  readwise: "#111216",
+  "github-education": "#111216",
 };
 
 const darkColorOverrides: Record<string, string> = {
@@ -77,6 +99,25 @@ const darkColorOverrides: Record<string, string> = {
   railway: "#F5F7FC",
   runway: "#F5F7FC",
   "wispr-flow": "#F5F7FC",
+  "anthropic-api": "#F5F7FC",
+  "claude-api": "#F5F7FC",
+  "grok-api": "#F5F7FC",
+  "cursor-api": "#F5F7FC",
+  openrouter: "#F5F7FC",
+  resend: "#F5F7FC",
+  framer: "#F5F7FC",
+  mobbin: "#F5F7FC",
+  elevenreader: "#F5F7FC",
+  readwise: "#F5F7FC",
+  "github-education": "#F5F7FC",
+};
+
+const darkBrandContrastOverrides: Record<string, string> = {
+  edx: "#F5F7FC",
+  skillshare: "#00FF84",
+  kahoot: "#9B6BFF",
+  kaspersky: "#00C4A7",
+  coursera: "#3B82F6",
 };
 
 const preparedUriCache = new Map<string, string>();
@@ -214,7 +255,11 @@ function prepareSvgMarkup(
   // Multi-tone logos with dark primary paths that need crisp inversion in dark mode
   if (
     isDark &&
-    (appSlug === "tiktok" || appSlug === "kimi" || appSlug === "wink")
+    (appSlug === "tiktok" ||
+      appSlug === "kimi" ||
+      appSlug === "kimi-api" ||
+      appSlug === "wink" ||
+      appSlug === "udemy")
   ) {
     return svg
       .replace(
@@ -228,10 +273,24 @@ function prepareSvgMarkup(
   }
 
   // Cursor isometric cube uses a white center arrow in light mode; invert arrow to deep ink on dark mode
-  if (appSlug === "cursor" && isDark) {
+  if ((appSlug === "cursor" || appSlug === "cursor-api") && isDark) {
     return svg
       .replace(/\bfill=(["'])#111216\1/gi, "fill=$1#F5F7FC$1")
       .replace(/\bfill=(["'])#FFFFFF\1/gi, "fill=$1#0B0D12$1");
+  }
+
+  // Granola keeps white accents while flipping dark primary ink on dark canvases
+  if (appSlug === "granola" && isDark) {
+    return svg.replace(/\bfill=(["'])#1E1E1E\1/gi, "fill=$1#F7F7F2$1");
+  }
+
+  // Single-color brand marks whose official dark tones lose legibility on matte-black #040405
+  if (isDark && darkBrandContrastOverrides[appSlug]) {
+    const contrastHex = darkBrandContrastOverrides[appSlug];
+    return svg.replace(
+      /(<svg\b[^>]*\bfill=)(["'])[^"']+\2/i,
+      `$1$2${contrastHex}$2`,
+    );
   }
 
   const override = isDark

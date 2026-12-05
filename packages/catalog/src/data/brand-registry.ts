@@ -128,13 +128,89 @@ import { appInfo as appHmaVpnInfo } from "../apps/hma-vpn/app.js";
 import { logoSvg as appHmaVpnLogo } from "../apps/hma-vpn/assets/logo.js";
 import { appInfo as appGpmLoginInfo } from "../apps/gpm-login/app.js";
 import { logoSvg as appGpmLoginLogo } from "../apps/gpm-login/assets/logo.js";
+import { appInfo as appAnthropicApiInfo } from "../apps/anthropic-api/app.js";
+import { logoSvg as appAnthropicApiLogo } from "../apps/anthropic-api/assets/logo.js";
+import { appInfo as appGrokApiInfo } from "../apps/grok-api/app.js";
+import { logoSvg as appGrokApiLogo } from "../apps/grok-api/assets/logo.js";
+import { appInfo as appGeminiApiInfo } from "../apps/gemini-api/app.js";
+import { logoSvg as appGeminiApiLogo } from "../apps/gemini-api/assets/logo.js";
+import { appInfo as appMuseApiInfo } from "../apps/muse-api/app.js";
+import { logoSvg as appMuseApiLogo } from "../apps/muse-api/assets/logo.js";
+import { appInfo as appCursorApiInfo } from "../apps/cursor-api/app.js";
+import { logoSvg as appCursorApiLogo } from "../apps/cursor-api/assets/logo.js";
+import { appInfo as appKimiApiInfo } from "../apps/kimi-api/app.js";
+import { logoSvg as appKimiApiLogo } from "../apps/kimi-api/assets/logo.js";
+import { appInfo as appOpenrouterInfo } from "../apps/openrouter/app.js";
+import { logoSvg as appOpenrouterLogo } from "../apps/openrouter/assets/logo.js";
+import { appInfo as appResendInfo } from "../apps/resend/app.js";
+import { logoSvg as appResendLogo } from "../apps/resend/assets/logo.js";
+import { appInfo as appElevenreaderInfo } from "../apps/elevenreader/app.js";
+import { logoSvg as appElevenreaderLogo } from "../apps/elevenreader/assets/logo.js";
+import { appInfo as appMicrosoftCopilotInfo } from "../apps/microsoft-copilot/app.js";
+import { logoSvg as appMicrosoftCopilotLogo } from "../apps/microsoft-copilot/assets/logo.js";
+import { appInfo as appGranolaInfo } from "../apps/granola/app.js";
+import { logoSvg as appGranolaLogo } from "../apps/granola/assets/logo.js";
+import { appInfo as appVibiProInfo } from "../apps/vibi-pro/app.js";
+import { logoSvg as appVibiProLogo } from "../apps/vibi-pro/assets/logo.js";
+import { appInfo as appGenvoiceProInfo } from "../apps/genvoice-pro/app.js";
+import { logoSvg as appGenvoiceProLogo } from "../apps/genvoice-pro/assets/logo.js";
+import { appInfo as appPrimeVideoInfo } from "../apps/prime-video/app.js";
+import { logoSvg as appPrimeVideoLogo } from "../apps/prime-video/assets/logo.js";
+import { appInfo as appShahidVipInfo } from "../apps/shahid-vip/app.js";
+import { logoSvg as appShahidVipLogo } from "../apps/shahid-vip/assets/logo.js";
+import { appInfo as appXboxInfo } from "../apps/xbox/app.js";
+import { logoSvg as appXboxLogo } from "../apps/xbox/assets/logo.js";
+import { appInfo as appAppleMusicInfo } from "../apps/apple-music/app.js";
+import { logoSvg as appAppleMusicLogo } from "../apps/apple-music/assets/logo.js";
+import { appInfo as appFramerInfo } from "../apps/framer/app.js";
+import { logoSvg as appFramerLogo } from "../apps/framer/assets/logo.js";
+import { appInfo as appPicsartInfo } from "../apps/picsart/app.js";
+import { logoSvg as appPicsartLogo } from "../apps/picsart/assets/logo.js";
+import { appInfo as appMobbinInfo } from "../apps/mobbin/app.js";
+import { logoSvg as appMobbinLogo } from "../apps/mobbin/assets/logo.js";
+import { appInfo as appMiroInfo } from "../apps/miro/app.js";
+import { logoSvg as appMiroLogo } from "../apps/miro/assets/logo.js";
+import { appInfo as appIlovepdfInfo } from "../apps/ilovepdf/app.js";
+import { logoSvg as appIlovepdfLogo } from "../apps/ilovepdf/assets/logo.js";
+import { appInfo as appGrammarlyInfo } from "../apps/grammarly/app.js";
+import { logoSvg as appGrammarlyLogo } from "../apps/grammarly/assets/logo.js";
+import { appInfo as appJetbrainsInfo } from "../apps/jetbrains/app.js";
+import { logoSvg as appJetbrainsLogo } from "../apps/jetbrains/assets/logo.js";
+import { appInfo as appLinearInfo } from "../apps/linear/app.js";
+import { logoSvg as appLinearLogo } from "../apps/linear/assets/logo.js";
+import { appInfo as appPdf2goInfo } from "../apps/pdf2go/app.js";
+import { logoSvg as appPdf2goLogo } from "../apps/pdf2go/assets/logo.js";
+import { appInfo as appReadwiseInfo } from "../apps/readwise/app.js";
+import { logoSvg as appReadwiseLogo } from "../apps/readwise/assets/logo.js";
+import { appInfo as appAirtableInfo } from "../apps/airtable/app.js";
+import { logoSvg as appAirtableLogo } from "../apps/airtable/assets/logo.js";
+import { appInfo as appWarpBuildInfo } from "../apps/warp-build/app.js";
+import { logoSvg as appWarpBuildLogo } from "../apps/warp-build/assets/logo.js";
+import { appInfo as appGithubEducationInfo } from "../apps/github-education/app.js";
+import { logoSvg as appGithubEducationLogo } from "../apps/github-education/assets/logo.js";
+import { appInfo as appGoogleOneInfo } from "../apps/google-one/app.js";
+import { logoSvg as appGoogleOneLogo } from "../apps/google-one/assets/logo.js";
+import { appInfo as appCourseraInfo } from "../apps/coursera/app.js";
+import { logoSvg as appCourseraLogo } from "../apps/coursera/assets/logo.js";
+import { appInfo as appUdemyInfo } from "../apps/udemy/app.js";
+import { logoSvg as appUdemyLogo } from "../apps/udemy/assets/logo.js";
+import { appInfo as appEdxInfo } from "../apps/edx/app.js";
+import { logoSvg as appEdxLogo } from "../apps/edx/assets/logo.js";
+import { appInfo as appKahootInfo } from "../apps/kahoot/app.js";
+import { logoSvg as appKahootLogo } from "../apps/kahoot/assets/logo.js";
+import { appInfo as appWordwallInfo } from "../apps/wordwall/app.js";
+import { logoSvg as appWordwallLogo } from "../apps/wordwall/assets/logo.js";
+import { appInfo as appSkillshareInfo } from "../apps/skillshare/app.js";
+import { logoSvg as appSkillshareLogo } from "../apps/skillshare/assets/logo.js";
+import { appInfo as appKasperskyInfo } from "../apps/kaspersky/app.js";
+import { logoSvg as appKasperskyLogo } from "../apps/kaspersky/assets/logo.js";
 
 export type BrandAsset = AppInfo & {
   logoSvg: string;
 };
 
 /**
- * Lightweight brand & verified SVG logo registry (64 curated brands).
+ * Lightweight brand & verified SVG logo registry (102 curated brands).
  * Intentionally excludes static subscription plans so live API catalogs
  * can reuse logos, brand colors, aliases, and categories with minimal overhead.
  */
@@ -203,6 +279,44 @@ export const brandAssets: readonly BrandAsset[] = [
   { ...appProtonInfo, logoSvg: appProtonLogo },
   { ...appHmaVpnInfo, logoSvg: appHmaVpnLogo },
   { ...appGpmLoginInfo, logoSvg: appGpmLoginLogo },
+  { ...appAnthropicApiInfo, logoSvg: appAnthropicApiLogo },
+  { ...appGrokApiInfo, logoSvg: appGrokApiLogo },
+  { ...appGeminiApiInfo, logoSvg: appGeminiApiLogo },
+  { ...appMuseApiInfo, logoSvg: appMuseApiLogo },
+  { ...appCursorApiInfo, logoSvg: appCursorApiLogo },
+  { ...appKimiApiInfo, logoSvg: appKimiApiLogo },
+  { ...appOpenrouterInfo, logoSvg: appOpenrouterLogo },
+  { ...appResendInfo, logoSvg: appResendLogo },
+  { ...appElevenreaderInfo, logoSvg: appElevenreaderLogo },
+  { ...appMicrosoftCopilotInfo, logoSvg: appMicrosoftCopilotLogo },
+  { ...appGranolaInfo, logoSvg: appGranolaLogo },
+  { ...appVibiProInfo, logoSvg: appVibiProLogo },
+  { ...appGenvoiceProInfo, logoSvg: appGenvoiceProLogo },
+  { ...appPrimeVideoInfo, logoSvg: appPrimeVideoLogo },
+  { ...appShahidVipInfo, logoSvg: appShahidVipLogo },
+  { ...appXboxInfo, logoSvg: appXboxLogo },
+  { ...appAppleMusicInfo, logoSvg: appAppleMusicLogo },
+  { ...appFramerInfo, logoSvg: appFramerLogo },
+  { ...appPicsartInfo, logoSvg: appPicsartLogo },
+  { ...appMobbinInfo, logoSvg: appMobbinLogo },
+  { ...appMiroInfo, logoSvg: appMiroLogo },
+  { ...appIlovepdfInfo, logoSvg: appIlovepdfLogo },
+  { ...appGrammarlyInfo, logoSvg: appGrammarlyLogo },
+  { ...appJetbrainsInfo, logoSvg: appJetbrainsLogo },
+  { ...appLinearInfo, logoSvg: appLinearLogo },
+  { ...appPdf2goInfo, logoSvg: appPdf2goLogo },
+  { ...appReadwiseInfo, logoSvg: appReadwiseLogo },
+  { ...appAirtableInfo, logoSvg: appAirtableLogo },
+  { ...appWarpBuildInfo, logoSvg: appWarpBuildLogo },
+  { ...appGithubEducationInfo, logoSvg: appGithubEducationLogo },
+  { ...appGoogleOneInfo, logoSvg: appGoogleOneLogo },
+  { ...appCourseraInfo, logoSvg: appCourseraLogo },
+  { ...appUdemyInfo, logoSvg: appUdemyLogo },
+  { ...appEdxInfo, logoSvg: appEdxLogo },
+  { ...appKahootInfo, logoSvg: appKahootLogo },
+  { ...appWordwallInfo, logoSvg: appWordwallLogo },
+  { ...appSkillshareInfo, logoSvg: appSkillshareLogo },
+  { ...appKasperskyInfo, logoSvg: appKasperskyLogo },
 ];
 
 export { categories as brandCategories };
