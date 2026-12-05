@@ -50,6 +50,14 @@ import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
 import WalletMark from "#lib/components/wallet-mark.svelte";
 import {
+  type CurrencyPriceMatrix,
+  getStoreCurrency,
+  setStoreCurrency,
+  STORE_CURRENCY_OPTIONS,
+  type StoreDisplayFxRates,
+  withOfferDisplayCurrency,
+} from "#lib/currency.svelte.js";
+import {
   defaultStoreOrderConfig,
   getWalletNumber,
   isPaymentMethodConfigured,
@@ -111,6 +119,13 @@ const urlMethodId = $derived.by(() => {
 const apps = $derived((page.data.apps as readonly App[] | undefined) ?? []);
 const isPreviewMode = $derived(Boolean(page.data.isPreviewMode));
 const allowSampleOrders = $derived(Boolean(page.data.allowSampleOrders));
+const activeCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
+const currencyMatrix = $derived(
+  page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
+);
 const app = $derived(appSlug ? findStoreApp(apps, appSlug) : undefined);
 const orderedOffers = $derived(
   (app?.subscriptions ?? []).toSorted((left, right) => left.order - right.order),
@@ -120,6 +135,17 @@ const activeOfferId = $derived(
 );
 const subscription = $derived(
   orderedOffers.find((entry) => entry.id === activeOfferId) ?? orderedOffers[0],
+);
+const currencySubscription = $derived(
+  subscription && app
+    ? withOfferDisplayCurrency({
+        appId: app.id,
+        offer: subscription,
+        targetCurrency: activeCurrency,
+        matrix: currencyMatrix,
+        fxRates,
+      })
+    : subscription,
 );
 const subscriptionIsOrderable = $derived(
   Boolean(app && subscription && isOfferOrderable(app, subscription)),
@@ -157,15 +183,16 @@ const maxQty = $derived(
   subscription ? getMaxOrderQuantity(subscription) : undefined,
 );
 const calculation = $derived(
-  subscription &&
+  currencySubscription &&
     subscriptionIsOrderable &&
-    (resolveOfferDataOrigin(subscription) === "confirmed" ||
-      (isPreviewMode && resolveOfferDataOrigin(subscription) === "sample"))
-    ? calculateOfferTotal(subscription, quantityState)
+    (resolveOfferDataOrigin(currencySubscription) === "confirmed" ||
+      (isPreviewMode &&
+        resolveOfferDataOrigin(currencySubscription) === "sample"))
+    ? calculateOfferTotal(currencySubscription, quantityState)
     : undefined,
 );
 const displayCurrency = $derived(
-  (calculation?.currency ?? subscription?.price?.currency)?.toUpperCase(),
+  (calculation?.currency ?? currencySubscription?.price?.currency)?.toUpperCase(),
 );
 const eligibility = $derived(
   evaluateOrderEligibility({
@@ -215,10 +242,10 @@ const transferDetailsText = $derived(
   }),
 );
 const whatsappMessage = $derived(
-  app && subscription
+  app && (currencySubscription ?? subscription)
     ? formatOrderSummaryMessage({
         app,
-        offer: subscription,
+        offer: (currencySubscription ?? subscription)!,
         calculation,
         quantity: quantityState,
         method: selectedMethod,
@@ -454,13 +481,22 @@ function formatTotalParts(
   amount: number,
   currency: string,
 ): { numberText: string; unitText: string | null } {
-  if (currency.trim().toUpperCase() === "YER") {
+  const upper = currency.trim().toUpperCase();
+  if (upper === "YER" || upper === "SAR") {
+    const isWhole = Number.isInteger(amount);
     return {
       numberText: new Intl.NumberFormat("en-US", {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: isWhole ? 0 : 2,
+        maximumFractionDigits: isWhole ? 0 : 2,
       }).format(amount),
-      unitText: locale === "ar" ? "ر.ي" : "YER",
+      unitText:
+        upper === "YER"
+          ? locale === "ar"
+            ? "ر.ي"
+            : "YER"
+          : locale === "ar"
+            ? "ر.س"
+            : "SAR",
     };
   }
   return {
@@ -525,6 +561,30 @@ function originStatusClasses(): string {
 						{/if}
 					</div>
 				</div>
+
+				<!-- Instant Checkout Currency Switcher (0ms) -->
+				<div
+					role="group"
+					aria-label={locale === "ar" ? "عملة الدفع" : "Checkout currency"}
+					class="inline-flex items-center gap-3.5 border-b border-[var(--store-hairline)] pb-1"
+				>
+					{#each STORE_CURRENCY_OPTIONS as item (item.code)}
+						{@const isCurrent = activeCurrency === item.code}
+						<button
+							type="button"
+							data-checkout-currency={item.code}
+							aria-pressed={isCurrent}
+							onclick={() => setStoreCurrency(item.code)}
+							class={`store-nums cursor-pointer border-b-[1.5px] bg-transparent px-0.5 py-0.5 text-[12.5px] leading-none whitespace-nowrap transition-colors ${
+								isCurrent
+									? "border-foreground font-semibold text-foreground"
+									: "border-transparent font-medium text-foreground/52 hover:text-foreground"
+							}`}
+						>
+							{locale === "ar" ? item.stripLabelAr : item.stripLabelEn}
+						</button>
+					{/each}
+				</div>
 			</header>
 
 			{#if app && subscription}
@@ -587,8 +647,18 @@ function originStatusClasses(): string {
 												candidate.price !== undefined &&
 												(candidateOrigin === "confirmed" ||
 													(isPreviewMode && candidateOrigin === "sample"))}
+											{@const candidateCurrencyPrice =
+												showCandidatePrice && app
+													? withOfferDisplayCurrency({
+															appId: app.id,
+															offer: candidate,
+															targetCurrency: activeCurrency,
+															matrix: currencyMatrix,
+															fxRates,
+														}).price
+													: candidate.price}
 											{@const priceLabel = showCandidatePrice
-												? formatStorePrice(candidate.price, locale)
+												? formatStorePrice(candidateCurrencyPrice, locale)
 												: undefined}
 											<button
 												type="button"

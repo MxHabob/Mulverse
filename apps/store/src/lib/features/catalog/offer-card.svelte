@@ -1,4 +1,5 @@
 <script lang="ts">
+import { page } from "$app/state";
 import {
   getCompareAtSavingsPercent,
   getText,
@@ -16,10 +17,17 @@ import {
   formatStoreWarranty,
   resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
+import {
+  type CurrencyPriceMatrix,
+  getStoreCurrency,
+  resolveOfferPricesForCurrency,
+  type StoreDisplayFxRates,
+} from "#lib/currency.svelte.js";
 import type { StoreLocale } from "#lib/i18n.js";
 import { m } from "#lib/paraglide/messages.js";
 
 type Props = {
+  appId?: string;
   appStatus: AppStatus;
   offer: Subscription;
   isPreviewMode?: boolean;
@@ -32,6 +40,7 @@ type Props = {
 };
 
 let {
+  appId,
   appStatus,
   offer,
   isPreviewMode = false,
@@ -52,11 +61,29 @@ const isConfirmed = $derived(origin === "confirmed");
 const showOfferPrice = $derived(
   isConfirmed || (isPreviewMode && origin === "sample"),
 );
+const activeCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
+const currencyMatrix = $derived(
+  page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
+);
+const resolvedPrices = $derived(
+  resolveOfferPricesForCurrency({
+    appId,
+    offer,
+    targetCurrency: activeCurrency,
+    matrix: currencyMatrix,
+    fxRates,
+  }),
+);
 const formattedPrice = $derived(
-  showOfferPrice ? formatStorePrice(offer.price, locale) : undefined,
+  showOfferPrice ? formatStorePrice(resolvedPrices.price, locale) : undefined,
 );
 const formattedCompareAt = $derived(
-  isConfirmed ? formatStorePrice(offer.compareAtPrice, locale) : undefined,
+  isConfirmed
+    ? formatStorePrice(resolvedPrices.compareAtPrice, locale)
+    : undefined,
 );
 const formattedDuration = $derived(formatStoreDuration(offer.duration, locale));
 const formattedWarranty = $derived(

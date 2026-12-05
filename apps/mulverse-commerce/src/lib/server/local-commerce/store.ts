@@ -1488,24 +1488,84 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
   };
 
   const totalPackages = products.reduce((sum, p) => sum + p.packages.length, 0);
+  const activeSnap = store.publishedSnapshots.find((s) => s.is_active);
+  const prevPackagesMap = new Map<string, PublicStorePackageDto>();
+  if (activeSnap?.catalog_payload_json) {
+    try {
+      const parsedPrev = JSON.parse(activeSnap.catalog_payload_json) as PublishedStoreCatalogDto;
+      for (const prevProd of parsedPrev.products ?? []) {
+        for (const prevPkg of prevProd.packages ?? []) {
+          prevPackagesMap.set(`${prevProd.slug}::${prevPkg.slug}`, prevPkg);
+        }
+      }
+    } catch {
+      // Fall back to empty baseline if snapshot payload cannot be parsed
+    }
+  }
+
+  const changes: PublishPreviewResult['changes'] = [];
+  const nextKeys = new Set<string>();
+  for (const prod of products) {
+    for (const pkg of prod.packages) {
+      const key = `${prod.slug}::${pkg.slug}`;
+      nextKeys.add(key);
+      const prevPkg = prevPackagesMap.get(key);
+      if (!prevPkg) {
+        changes.push({
+          change: 'added',
+          currency: pkg.price_currency,
+          product_slug: prod.slug,
+          package_slug: pkg.slug,
+          previous_price: null,
+          new_price: pkg.price_amount,
+        });
+      } else {
+        const changed =
+          prevPkg.price_amount !== pkg.price_amount ||
+          (prevPkg as PublicStorePackageDto & { compare_at_price?: string | null }).compare_at_price !==
+            (pkg as PublicStorePackageDto & { compare_at_price?: string | null }).compare_at_price ||
+          prevPkg.available !== pkg.available ||
+          prevPkg.available_quantity !== pkg.available_quantity ||
+          prevPkg.name_ar !== pkg.name_ar ||
+          prevPkg.name_en !== pkg.name_en ||
+          prevPkg.warranty_label_ar !== pkg.warranty_label_ar;
+        if (changed) {
+          changes.push({
+            change: 'modified',
+            currency: pkg.price_currency,
+            product_slug: prod.slug,
+            package_slug: pkg.slug,
+            previous_price: prevPkg.price_amount,
+            new_price: pkg.price_amount,
+          });
+        }
+      }
+    }
+  }
+
+  if (prevPackagesMap.size > 0) {
+    for (const [key, prevPkg] of prevPackagesMap.entries()) {
+      if (!nextKeys.has(key)) {
+        const productSlug = key.split('::')[0] ?? '';
+        changes.push({
+          change: 'removed',
+          currency: prevPkg.price_currency,
+          product_slug: productSlug,
+          package_slug: prevPkg.slug,
+          previous_price: prevPkg.price_amount,
+          new_price: null,
+        });
+      }
+    }
+  }
+
   const preview: PublishPreviewResult = {
     active_version: activeVersion,
     next_version: nextVersion,
     ready_products_count: products.length,
     ready_packages_count: totalPackages,
     blocked_packages: blocked,
-    changes: products.flatMap((p) =>
-      p.packages.map((pkg: PublicStorePackageDto) => ({
-        change: 'added',
-        currency: pkg.price_currency,
-        product_slug: p.slug,
-        package_slug: pkg.slug,
-        old_price: null,
-        new_price: pkg.price_amount,
-        old_available: null,
-        new_available: pkg.available,
-      })),
-    ),
+    changes,
     draft_catalog: catalog,
   };
 

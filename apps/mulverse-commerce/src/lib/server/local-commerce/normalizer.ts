@@ -80,6 +80,12 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'mistral-api', apiSlug: 'mistral-api', rx: /\bmistral\b/i },
   { slug: 'together-api', apiSlug: 'together-api', rx: /\btogether\s*(?:ai|api)\b/i },
 
+  // Pure developer Antigravity API guard (future keys without slot/family wording)
+  {
+    slug: 'gemini-api',
+    apiSlug: 'gemini-api',
+    rx: /^(?!.*\b(?:slot|fam(?:ily)?|ultra\s*x\d+|private|shared)\b).*\bantigravity\b.*\b(?:api\s*key|bearer\s*token|base\s*url|endpoint)\b/i,
+  },
   // Google Antigravity placed before Gemini & Veo3 (excluding explicit "(NO Antigravity)" Veo3 offers)
   {
     slug: 'antigravity',
@@ -316,6 +322,13 @@ function extractCreditAmount(name: string, desc: string): { amount: number | nul
   return { amount: null, currency: null };
 }
 
+function formatWarrantyDaysAr(days: number): string {
+  if (days === 1) return 'يوم واحد';
+  if (days === 2) return 'يومان';
+  if (days <= 10) return `${days} أيام`;
+  return `${days} يومًا`;
+}
+
 function extractWarranty(
   offer: SupplierOfferRecord,
   combined: string,
@@ -364,8 +377,8 @@ function extractWarranty(
               ? duration.value
               : null;
     }
-    const suffixAr = days ? ` (${days} يوم)` : ' طوال المدة';
-    const suffixEn = days ? ` (${days} days)` : ' (full duration)';
+    const suffixAr = days ? ` (${formatWarrantyDaysAr(days)})` : ' طوال المدة';
+    const suffixEn = days ? ` (${days} day${days === 1 ? '' : 's'})` : ' (full duration)';
     return {
       kind: 'full',
       days,
@@ -375,8 +388,8 @@ function extractWarranty(
   }
 
   if (isReplace) {
-    const suffixAr = days ? ` (${days} يوم)` : '';
-    const suffixEn = days ? ` (${days} days)` : '';
+    const suffixAr = days ? ` (${formatWarrantyDaysAr(days)})` : '';
+    const suffixEn = days ? ` (${days} day${days === 1 ? '' : 's'})` : '';
     return {
       kind: 'replacement',
       days,
@@ -386,8 +399,8 @@ function extractWarranty(
   }
 
   if (isLimited) {
-    const suffixAr = days ? ` (${days} يوم)` : '';
-    const suffixEn = days ? ` (${days} days)` : '';
+    const suffixAr = days ? ` (${formatWarrantyDaysAr(days)})` : '';
+    const suffixEn = days ? ` (${days} day${days === 1 ? '' : 's'})` : '';
     return {
       kind: 'limited',
       days,
@@ -400,7 +413,11 @@ function extractWarranty(
   return { kind: 'none', days: null, labelAr: 'بدون ضمان', labelEn: 'No warranty' };
 }
 
+const ADMIN_FAMILY_NAME_RX =
+  /\b(?:admin\b.*\bfam(?:ily)?|full\s*fam(?:ily)?|fam(?:ily)?\s*ultra|4-?slot|family\s*manager)\b/i;
+
 function extractAccountType(
+  name: string,
   combined: string,
   activationMode: ActivationMode,
   isApi: boolean,
@@ -413,6 +430,9 @@ function extractAccountType(
       return { en: 'API Extension Key', ar: 'مفتاح إضافة API' };
     }
     return { en: 'Developer API Key', ar: 'مفتاح API للمطورين' };
+  }
+  if (ADMIN_FAMILY_NAME_RX.test(name)) {
+    return { en: 'Admin & Family Account', ar: 'حساب Admin عائلي (إدارة الأعضاء)' };
   }
   if (/\b(?:upgrade|own\s*email|chính\s*chủ|chinh\s*chu|invite|family\s*invite)\b/i.test(combined)) {
     return { en: 'Personal Account Upgrade', ar: 'ترقية على حسابك الشخصي' };
@@ -432,23 +452,27 @@ function extractAccountType(
   return { en: 'Private Account', ar: 'حساب خاص' };
 }
 
-function formatTokenCountAr(amount: number): string {
+function formatCreditCountAr(amount: number, isApi: boolean): string {
+  const unit = isApi ? 'توكن' : 'كريدت';
   if (amount >= 1e9) {
     const v = +(amount / 1e9).toFixed(1);
-    return v === 1 ? '1 مليار توكن' : `${v} مليار توكن`;
+    return v === 1 ? `1 مليار ${unit}` : `${v} مليار ${unit}`;
   }
   if (amount >= 1e6) {
     const v = +(amount / 1e6).toFixed(0);
-    return `${v} مليون توكن`;
+    return `${v} مليون ${unit}`;
   }
   const v = +(amount / 1e3).toFixed(0);
-  return `${v} ألف توكن`;
+  if (v === 1) return `1,000 ${unit}`;
+  if (v >= 3 && v <= 10) return `${v} آلاف ${unit}`;
+  return `${v} ألف ${unit}`;
 }
 
-function formatTokenCountEn(amount: number): string {
-  if (amount >= 1e9) return `${+(amount / 1e9).toFixed(1)}B Tokens`;
-  if (amount >= 1e6) return `${+(amount / 1e6).toFixed(0)}M Tokens`;
-  return `${+(amount / 1e3).toFixed(0)}K Tokens`;
+function formatCreditCountEn(amount: number, isApi: boolean): string {
+  const unit = isApi ? 'Tokens' : 'Credits';
+  if (amount >= 1e9) return `${+(amount / 1e9).toFixed(1)}B ${unit}`;
+  if (amount >= 1e6) return `${+(amount / 1e6).toFixed(0)}M ${unit}`;
+  return `${+(amount / 1e3).toFixed(0)}K ${unit}`;
 }
 
 function parseBulkDiscounts(promotionsJson: unknown): BulkDiscountTier[] {
@@ -492,6 +516,15 @@ function formatDurationAr(value: number | null, unit: DurationUnit | null): stri
   return `${value} ${unit}`;
 }
 
+function formatDurationAfterPrepAr(value: number | null, unit: DurationUnit | null): string {
+  if (!value || !unit) return '';
+  if (unit === 'year') return value === 1 ? 'سنة واحدة' : value === 2 ? 'سنتين' : `${value} سنوات`;
+  if (unit === 'month') return value === 1 ? 'شهر واحد' : value === 2 ? 'شهرين' : value <= 10 ? `${value} أشهر` : `${value} شهرًا`;
+  if (unit === 'day') return value === 1 ? 'يوم واحد' : value === 2 ? 'يومين' : value <= 10 ? `${value} أيام` : `${value} يومًا`;
+  if (unit === 'hour') return value === 1 ? 'ساعة واحدة' : value === 2 ? 'ساعتين' : `${value} ساعات`;
+  return `${value} ${unit}`;
+}
+
 function formatDurationEn(value: number | null, unit: DurationUnit | null): string {
   if (!value || !unit) return '';
   return `${value} ${unit}${value === 1 ? '' : 's'}`;
@@ -532,6 +565,7 @@ function canonicalizeModelName(raw: string): string {
     .replace(/\bturbo\b/gi, 'Turbo')
     .replace(/\bminimax\b/gi, 'MiniMax')
     .replace(/\belevenlabs\b/gi, 'ElevenLabs')
+    .replace(/\bveo\s*(\d+)\b/gi, 'Veo $1')
     .replace(/\bveo\b/gi, 'Veo')
     .replace(/\bsora\b/gi, 'Sora');
 }
@@ -762,9 +796,19 @@ function resolveOfferGroup(params: {
     };
   }
 
-  // Entertainment & Music
+  // Entertainment & Music — align group strictly with actual accountType first so Shared profiles never sit in Codes
   if (categoryId === 'entertainment' || categoryId === 'music') {
-    if (/\b(?:redeem|code|voucher|gift\s*card|key)\b/i.test(fullLower)) {
+    const accEn = params.accountType.en ?? '';
+    if (accEn.includes('Shared')) {
+      return {
+        id: 'shared',
+        labelAr: 'ملف مشترك',
+        labelEn: 'Shared Profile',
+        descriptionAr: 'ملف/شاشة ضمن اشتراك مشترك بأقل تكلفة ممكنة.',
+        descriptionEn: 'Budget-friendly profile/slot inside a shared subscription.',
+      };
+    }
+    if (accEn.includes('Code') || /\b(?:redeem|code|voucher|gift\s*card|key)\b/i.test(lower)) {
       return {
         id: 'codes',
         labelAr: 'أكواد تفعيل',
@@ -841,7 +885,7 @@ function buildHumanSummary(params: {
   credit: { amount: number | null; currency: string | null };
 }): { ar: string; en: string } {
   const { brandNameAr, brandNameEn, tier, isApi, isCursorPool, accountType, models, usageLimit, duration, credit } = params;
-  const durAr = formatDurationAr(duration.value, duration.unit);
+  const durAr = formatDurationAfterPrepAr(duration.value, duration.unit);
   const durEn = formatDurationEn(duration.value, duration.unit);
 
   if (isCursorPool) {
@@ -856,13 +900,13 @@ function buildHumanSummary(params: {
       credit.amount && credit.currency === 'USD'
         ? `برصيد $${credit.amount}`
         : credit.amount && credit.currency === 'CREDITS'
-          ? `بسعة ${formatTokenCountAr(credit.amount)}`
+          ? `بسعة ${formatCreditCountAr(credit.amount, true)}`
           : '';
     const balanceEn =
       credit.amount && credit.currency === 'USD'
         ? `with $${credit.amount} balance`
         : credit.amount && credit.currency === 'CREDITS'
-          ? `with ${formatTokenCountEn(credit.amount).toLowerCase()}`
+          ? `with ${formatCreditCountEn(credit.amount, true).toLowerCase()}`
           : '';
     const modelNoteAr = models.length > 0 ? ` ويدعم ${models.slice(0, 3).join('، ')}` : '';
     const modelNoteEn = models.length > 0 ? ` supporting ${models.slice(0, 3).join(', ')}` : '';
@@ -875,28 +919,42 @@ function buildHumanSummary(params: {
   const labelAr = tier ? `${brandNameAr} ${tier}` : brandNameAr;
   const labelEn = tier ? `${brandNameEn} ${tier}` : brandNameEn;
   const accEn = accountType.en ?? '';
+  const creditNoteAr =
+    credit.amount && credit.currency === 'CREDITS'
+      ? ` برصيد ${formatCreditCountAr(credit.amount, false)}`
+      : '';
+  const creditNoteEn =
+    credit.amount && credit.currency === 'CREDITS'
+      ? ` with ${formatCreditCountEn(credit.amount, false)}`
+      : '';
 
+  if (accEn.includes('Admin & Family')) {
+    return {
+      ar: `حساب Admin عائلي متكامل لخدمة ${labelAr} يتيح لك إدارة الأعضاء وتوزيع المقاعد والرصيد العائلي${creditNoteAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+      en: `Complete Admin & Family Manager account for ${labelEn} letting you invite members and manage shared seats & quota${creditNoteEn}${durEn ? ` for ${durEn}` : ''}.`,
+    };
+  }
   if (accEn.includes('Upgrade')) {
     return {
-      ar: `ترقية مباشرة على حسابك الشخصي لتفعيل مزايا ${labelAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
-      en: `Direct upgrade on your personal account unlocking ${labelEn} features${durEn ? ` for ${durEn}` : ''}.`,
+      ar: `ترقية مباشرة على حسابك الشخصي لتفعيل مزايا ${labelAr}${creditNoteAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+      en: `Direct upgrade on your personal account unlocking ${labelEn} features${creditNoteEn}${durEn ? ` for ${durEn}` : ''}.`,
     };
   }
   if (accEn.includes('Shared')) {
     return {
-      ar: `مقعد/ملف مشترك في اشتراك ${labelAr} بسعر اقتصادي${durAr ? ` لمدة ${durAr}` : ''}.`,
-      en: `Budget-friendly shared profile/seat for ${labelEn}${durEn ? ` valid for ${durEn}` : ''}.`,
+      ar: `مقعد/ملف مشترك في اشتراك ${labelAr} بسعر اقتصادي${creditNoteAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+      en: `Budget-friendly shared profile/seat for ${labelEn}${creditNoteEn}${durEn ? ` valid for ${durEn}` : ''}.`,
     };
   }
   if (accEn.includes('Code')) {
     return {
-      ar: `كود أو مفتاح تفعيل فوري لخدمة ${labelAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
-      en: `Instant digital activation code/license for ${labelEn}${durEn ? ` valid for ${durEn}` : ''}.`,
+      ar: `كود أو مفتاح تفعيل فوري لخدمة ${labelAr}${creditNoteAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+      en: `Instant digital activation code/license for ${labelEn}${creditNoteEn}${durEn ? ` valid for ${durEn}` : ''}.`,
     };
   }
   return {
-    ar: `حساب ${labelAr} خاص وجاهز للاستخدام الفوري${durAr ? ` لمدة ${durAr}` : ''}.`,
-    en: `Dedicated private ${labelEn} account ready for immediate use${durEn ? ` for ${durEn}` : ''}.`,
+    ar: `حساب ${labelAr} خاص وجاهز للاستخدام الفوري${creditNoteAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+    en: `Dedicated private ${labelEn} account ready for immediate use${creditNoteEn}${durEn ? ` for ${durEn}` : ''}.`,
   };
 }
 
@@ -954,6 +1012,21 @@ function buildUsageGuide(params: {
       models.length > 0
         ? `Select any supported model included in this plan: ${models.join(', ')}.`
         : `Select your preferred ${brandNameEn} model and start sending requests immediately.`,
+    ];
+  } else if (accEn.includes('Admin & Family')) {
+    meaningAr = `**حساب Admin عائلي (إدارة الأعضاء)** لخدمة ${brandNameAr} يمنحك صلاحية مدير العائلة الكاملة لإضافة الأعضاء وتوزيع المقاعد والتحكم بالرصيد العائلي المرتفع مباشرة من بريدك الأساسي.`;
+    meaningEn = `**Admin & Family Account** for ${brandNameEn} gives you full Family Manager control to invite seats/members and share high-capacity quota directly from your primary email.`;
+    activationAr = 'تستلم تفاصيل التفعيل وتوجيهات إنشاء وإدارة مجموعة العائلة فور تأكيد الطلب عبر واتساب أو البريد الإلكتروني.';
+    activationEn = 'You receive activation details and instructions to set up your Family Manager group right after order confirmation.';
+    stepsAr = [
+      'أكمل الطلب وزوّدنا بالبريد الإلكتروني الذي ترغب بجعله مديرًا لمجموعة العائلة.',
+      'بعد التفعيل، افتح إدارة العائلة لدعوة الأعضاء وإدارة المقاعد المشمولة في الباقة.',
+      'استمتع بكامل الحصة والرصيد العائلي طوال مدة الاشتراك.',
+    ];
+    stepsEn = [
+      'Complete checkout and provide the primary email you want to use as Family Manager.',
+      'Once activated, open Family settings to invite and manage your included seats.',
+      'Enjoy full Admin privileges and high-capacity family quota throughout the plan.',
     ];
   } else if (accEn.includes('Upgrade')) {
     meaningAr = '**ترقية على حسابك الشخصي** تعني تفعيل الاشتراك مباشرة على بريدك الإلكتروني أو حسابك الحالي دون الحاجة لحساب جديد، مع الحفاظ على كامل ملفاتك ومحادثاتك.';
@@ -1124,8 +1197,8 @@ function extractTechnicalHighlights(
     ar.push(`قيمة الرصيد: $${credit.amount} للاستخدام البرمجي`);
     en.push(`Credit balance: $${credit.amount} developer usage`);
   } else if (credit.amount && credit.currency === 'CREDITS') {
-    ar.push(`الرصيد المشمول: ${formatTokenCountAr(credit.amount)}`);
-    en.push(`Included balance: ${formatTokenCountEn(credit.amount)}`);
+    ar.push(`الرصيد المشمول: ${formatCreditCountAr(credit.amount, isApi)}`);
+    en.push(`Included balance: ${formatCreditCountEn(credit.amount, isApi)}`);
   }
   if (usageLimit.ar && usageLimit.en) {
     ar.push(`حد الاستخدام: ${usageLimit.ar}`);
@@ -1370,7 +1443,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
   const war = extractWarranty(offer, combined, dur);
   const accType = isCursorPool
     ? { en: 'Cursor Pool (Extension)', ar: 'حساب Cursor Pool عبر إضافة' }
-    : extractAccountType(combined, offer.activation_mode, isApiProduct);
+    : extractAccountType(name, combined, offer.activation_mode, isApiProduct);
   const models = extractSupportedModels(name, desc);
   const usageLimit = extractUsageLimit(name, desc);
   const importantNotice = extractImportantNotice({
@@ -1415,7 +1488,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
       credit.amount && credit.currency === 'USD'
         ? `$${credit.amount} Credit`
         : credit.amount && credit.currency === 'CREDITS'
-          ? formatTokenCountEn(credit.amount)
+          ? formatCreditCountEn(credit.amount, true)
           : /\bunlimit(?:ed)?\b/i.test(name)
             ? 'Unlimited API'
             : tier ?? 'API Balance';
@@ -1423,7 +1496,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
       credit.amount && credit.currency === 'USD'
         ? `رصيد $${credit.amount}`
         : credit.amount && credit.currency === 'CREDITS'
-          ? `رصيد ${formatTokenCountAr(credit.amount)}`
+          ? `رصيد ${formatCreditCountAr(credit.amount, true)}`
           : /\bunlimit(?:ed)?\b/i.test(name)
             ? 'API غير محدود'
             : tier
@@ -1432,12 +1505,15 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
     titleAr = [brandNameAr, creditPartAr, durAr].filter(Boolean).join(' — ');
     titleEn = [brandNameEn, creditPartEn, durEn].filter(Boolean).join(' — ');
   } else {
+    const isAdminFam = accType.en?.includes('Admin & Family');
     const brandWithTierAr = tier ? `${brandNameAr} ${tier}` : brandNameAr;
     const brandWithTierEn = tier ? `${brandNameEn} ${tier}` : brandNameEn;
-    const creditsAr = credit.amount && credit.currency === 'CREDITS' ? `رصيد ${formatTokenCountAr(credit.amount)}` : '';
-    const creditsEn = credit.amount && credit.currency === 'CREDITS' ? formatTokenCountEn(credit.amount) : '';
-    titleAr = [brandWithTierAr, creditsAr, durAr || accType.ar].filter(Boolean).join(' — ');
-    titleEn = [brandWithTierEn, creditsEn, durEn || accType.en].filter(Boolean).join(' — ');
+    const labeledAr = isAdminFam ? `${brandWithTierAr} (حساب Admin عائلي)` : brandWithTierAr;
+    const labeledEn = isAdminFam ? `${brandWithTierEn} (Admin Family)` : brandWithTierEn;
+    const creditsAr = credit.amount && credit.currency === 'CREDITS' ? `رصيد ${formatCreditCountAr(credit.amount, false)}` : '';
+    const creditsEn = credit.amount && credit.currency === 'CREDITS' ? formatCreditCountEn(credit.amount, false) : '';
+    titleAr = [labeledAr, creditsAr, durAr || (!isAdminFam ? accType.ar : '')].filter(Boolean).join(' — ');
+    titleEn = [labeledEn, creditsEn, durEn || (!isAdminFam ? accType.en : '')].filter(Boolean).join(' — ');
   }
 
   const summary = buildHumanSummary({

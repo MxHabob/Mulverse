@@ -1,7 +1,14 @@
 import type { Catalog } from "@mulverse/catalog";
 import { brandAssets, brandCategories } from "@mulverse/catalog/brands";
-import { resolveStorePricingConfig } from "#lib/config/pricing-config.js";
+import {
+  resolveStorePricingConfig,
+  STORE_DISPLAY_FX_DEFAULTS,
+} from "#lib/config/pricing-config.js";
 import { STORE_CANONICAL_ORIGIN } from "#lib/config/site-config.js";
+import type {
+  CurrencyPriceMatrix,
+  StoreDisplayFxRates,
+} from "#lib/currency-helpers.js";
 import { loadLocalApprovedStoreCatalog } from "#lib/server/local-approved-catalog.js";
 import { fetchPublishedPlatformCatalog } from "#lib/server/platform-catalog.js";
 
@@ -145,6 +152,8 @@ export async function resolveActiveStoreCatalog(
   snapshotVersion?: number;
   visitorCurrency: string;
   visitorCountry?: string;
+  fxRates: StoreDisplayFxRates;
+  currencyMatrix: CurrencyPriceMatrix;
 }> {
   const env = options.env ?? process.env;
   const pricingConfig = resolveStorePricingConfig(env, {
@@ -169,6 +178,32 @@ export async function resolveActiveStoreCatalog(
         snapshotVersion: published.snapshotVersion,
         visitorCurrency: pricingConfig.displayCurrency,
         visitorCountry: pricingConfig.visitorCountry,
+        fxRates: STORE_DISPLAY_FX_DEFAULTS,
+        currencyMatrix: {},
+      };
+    }
+  }
+
+  const hasExplicitCuratedSnapshot =
+    Boolean(env.MULVERSE_LOCAL_APPROVED_CATALOG_PATH?.trim()) ||
+    env.MULVERSE_USE_CURATED_SNAPSHOT?.trim().toLowerCase() === "true";
+
+  if (hasExplicitCuratedSnapshot) {
+    const localApproved = loadLocalApprovedStoreCatalog({
+      env,
+      displayCurrency: pricingConfig.displayCurrency,
+    });
+    if (localApproved) {
+      return {
+        catalog: localApproved.catalog,
+        isPreviewMode: false,
+        allowSampleOrders: false,
+        isCatalogUnavailable: false,
+        snapshotVersion: localApproved.snapshotVersion ?? undefined,
+        visitorCurrency: pricingConfig.displayCurrency,
+        visitorCountry: pricingConfig.visitorCountry,
+        fxRates: localApproved.fxRates,
+        currencyMatrix: localApproved.currencyMatrix,
       };
     }
   }
@@ -186,6 +221,8 @@ export async function resolveActiveStoreCatalog(
       isCatalogUnavailable: false,
       visitorCurrency: pricingConfig.displayCurrency,
       visitorCountry: pricingConfig.visitorCountry,
+      fxRates: localApproved?.fxRates ?? STORE_DISPLAY_FX_DEFAULTS,
+      currencyMatrix: localApproved?.currencyMatrix ?? {},
     };
   }
 
@@ -196,5 +233,7 @@ export async function resolveActiveStoreCatalog(
     isCatalogUnavailable: true,
     visitorCurrency: pricingConfig.displayCurrency,
     visitorCountry: pricingConfig.visitorCountry,
+    fxRates: STORE_DISPLAY_FX_DEFAULTS,
+    currencyMatrix: {},
   };
 }

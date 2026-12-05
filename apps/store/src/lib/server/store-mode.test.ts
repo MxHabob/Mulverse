@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
   getActiveStoreCatalog,
@@ -101,5 +104,65 @@ describe("store environment & preview isolation", () => {
     assert.equal(resolved.allowSampleOrders, false);
     assert.equal(resolved.isCatalogUnavailable, true);
     assert.equal(resolved.catalog.apps.length, 0);
+  });
+
+  it("serves curated snapshot in production when MULVERSE_LOCAL_APPROVED_CATALOG_PATH is explicitly configured", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mulverse-store-mode-"));
+    try {
+      const snapPath = join(dir, "approved-catalog.json");
+      writeFileSync(
+        snapPath,
+        JSON.stringify({
+          available: true,
+          snapshot_version: 21,
+          fx_rates: { usd_to_yer: 535, sar_to_yer: 140, usd_to_sar: 3.82 },
+          products: [
+            {
+              slug: "chatgpt",
+              packages: [
+                {
+                  id: "pkg-chatgpt-1m",
+                  slug: "chatgpt-1m",
+                  name_ar: "ChatGPT Plus شهر واحد",
+                  name_en: "ChatGPT Plus 1 Month",
+                  price_amount: "300",
+                  price_currency: "YER",
+                  available: true,
+                  stock_kind: "unlimited",
+                  min_quantity: 1,
+                  display_order: 1,
+                },
+              ],
+            },
+          ],
+        }),
+        "utf-8",
+      );
+
+      const resolved = await resolveActiveStoreCatalog({
+        hostname: "store.mulverse.com",
+        env: {
+          VERCEL: "1",
+          VERCEL_ENV: "production",
+          NODE_ENV: "production",
+          MULVERSE_LOCAL_APPROVED_CATALOG_PATH: snapPath,
+        },
+        isDev: false,
+      });
+
+      assert.equal(resolved.isPreviewMode, false);
+      assert.equal(resolved.allowSampleOrders, false);
+      assert.equal(resolved.isCatalogUnavailable, false);
+      assert.equal(resolved.snapshotVersion, 21);
+      assert.equal(resolved.catalog.apps.length, 1);
+      assert.equal(resolved.fxRates.usdToYer, 535);
+      const firstSub = resolved.catalog.apps[0]?.subscriptions[0];
+      assert.ok(firstSub);
+      const key = `${resolved.catalog.apps[0]!.id}::${firstSub.id}`;
+      assert.equal(resolved.currencyMatrix[key]?.YER?.price, 300);
+      assert.equal(resolved.currencyMatrix[key]?.SAR?.price, 2.25);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

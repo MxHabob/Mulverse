@@ -1,86 +1,110 @@
 <script lang="ts">
-import { invalidateAll } from "$app/navigation";
 import { page } from "$app/state";
-import { onMount } from "svelte";
 import {
-  getStoreLocale,
-  STORE_LOCALE_CHANGE_EVENT,
-  type StoreLocale,
-} from "#lib/i18n.js";
-import { pulseMascot } from "#lib/mascot.svelte.js";
+  getStoreCurrency,
+  getStoreCurrencyMeta,
+  setStoreCurrency,
+  STORE_CURRENCY_OPTIONS,
+  type StoreDisplayCurrency,
+} from "#lib/currency.svelte.js";
+import { getStoreLocale } from "#lib/i18n.js";
 
-type DisplayCurrency = "YER" | "SAR" | "USD";
+const locale = $derived(getStoreLocale());
+const currentCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const activeMeta = $derived(getStoreCurrencyMeta(currentCurrency));
 
-const CURRENCIES: Array<{
-  code: DisplayCurrency;
-  ar: string;
-  en: string;
-  titleAr: string;
-  titleEn: string;
-}> = [
-  { code: "YER", ar: "ر.ي", en: "YER", titleAr: "ريال يمني (ر.ي)", titleEn: "Yemeni Rial (YER)" },
-  { code: "SAR", ar: "ر.س", en: "SAR", titleAr: "ريال سعودي (ر.س)", titleEn: "Saudi Riyal (SAR)" },
-  { code: "USD", ar: "$", en: "USD", titleAr: "دولار أمريكي ($)", titleEn: "US Dollar (USD)" },
-];
+let menuOpen = $state(false);
+let containerEl = $state<HTMLDivElement | null>(null);
 
-let locale = $state<StoreLocale>(getStoreLocale());
-let switching = $state(false);
-let optimisticCurrency = $state<DisplayCurrency | null>(null);
+function selectCurrency(next: StoreDisplayCurrency): void {
+  menuOpen = false;
+  if (next === currentCurrency) return;
+  setStoreCurrency(next);
+}
 
-const activeCurrency = $derived.by<DisplayCurrency>(() => {
-  if (optimisticCurrency) return optimisticCurrency;
-  const serverCur = String(page.data.visitorCurrency ?? "YER").toUpperCase();
-  if (serverCur === "SAR" || serverCur === "USD" || serverCur === "YER") {
-    return serverCur;
-  }
-  return "YER";
-});
-
-async function selectCurrency(next: DisplayCurrency): Promise<void> {
-  if (next === activeCurrency || switching) return;
-  switching = true;
-  optimisticCurrency = next;
-  pulseMascot(360);
-  try {
-    document.cookie = `mulverse_currency=${encodeURIComponent(next)}; Path=/; Max-Age=31536000; SameSite=Lax`;
-    await invalidateAll();
-  } finally {
-    optimisticCurrency = null;
-    switching = false;
+function handleWindowPointerDown(event: PointerEvent): void {
+  if (!menuOpen || !containerEl) return;
+  const target = event.target as Node | null;
+  if (target && !containerEl.contains(target)) {
+    menuOpen = false;
   }
 }
 
-onMount(() => {
-  const updateLocale = () => {
-    locale = getStoreLocale();
-  };
-  window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-  return () =>
-    window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-});
+function handleWindowKeyDown(event: KeyboardEvent): void {
+  if (menuOpen && event.key === "Escape") {
+    menuOpen = false;
+  }
+}
 </script>
 
-<div
-	role="group"
-	aria-label={locale === "ar" ? "العملة المعروضة" : "Display currency"}
-	class="inline-flex items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-elevated)]/85 p-0.5 backdrop-blur-sm"
->
-	{#each CURRENCIES as item (item.code)}
-		{@const active = activeCurrency === item.code}
-		<button
-			type="button"
-			data-currency={item.code}
-			aria-pressed={active}
-			title={locale === "ar" ? item.titleAr : item.titleEn}
-			disabled={switching}
-			onclick={() => selectCurrency(item.code)}
-			class={`cursor-pointer rounded-full px-2 py-1 text-[0.78em] font-semibold leading-none tracking-normal normal-case transition-all duration-150 ${
-				active
-					? "bg-foreground text-background shadow-xs"
-					: "text-foreground/65 hover:text-foreground"
-			}`}
-		>
-			{locale === "ar" ? item.ar : item.en}
-		</button>
-	{/each}
+<svelte:window
+  onpointerdown={handleWindowPointerDown}
+  onkeydown={handleWindowKeyDown}
+/>
+
+<div bind:this={containerEl} class="relative inline-flex items-center">
+  <button
+    type="button"
+    aria-haspopup="menu"
+    aria-expanded={menuOpen}
+    aria-label={locale === "ar" ? "العملة المعروضة" : "Display currency"}
+    data-currency-trigger={currentCurrency}
+    onclick={() => (menuOpen = !menuOpen)}
+    class="inline-flex h-auto min-h-0 cursor-pointer items-center gap-[0.26em] !border-0 !bg-transparent px-0 py-[6px] text-[1.18em] font-medium leading-none text-foreground shadow-none transition-[opacity,color,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:!bg-transparent hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
+  >
+    <span class="store-nums whitespace-nowrap">
+      {locale === "ar" ? activeMeta.triggerLabelAr : activeMeta.triggerLabelEn}
+    </span>
+    <svg
+      viewBox="0 0 12 12"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class={`size-[0.58em] opacity-60 transition-transform duration-200 ${menuOpen ? "rotate-180" : ""}`}
+      aria-hidden="true"
+    >
+      <path d="M3 4.5 6 7.5 9 4.5" />
+    </svg>
+  </button>
+
+  {#if menuOpen}
+    <div
+      role="menu"
+      aria-label={locale === "ar" ? "اختر العملة" : "Select currency"}
+      class="absolute end-0 top-[calc(100%+10px)] z-50 min-w-[11.75rem] overflow-hidden rounded-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)]/96 py-1 shadow-[0_16px_44px_-16px_oklch(0_0_0/0.28)] backdrop-blur-xl"
+    >
+      {#each STORE_CURRENCY_OPTIONS as item (item.code)}
+        {@const active = currentCurrency === item.code}
+        <button
+          type="button"
+          role="menuitemradio"
+          aria-checked={active}
+          data-currency-option={item.code}
+          onclick={() => selectCurrency(item.code)}
+          class={`flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2 text-start text-[12.5px] leading-snug transition-colors ${
+            active
+              ? "bg-foreground/[0.06] font-semibold text-foreground"
+              : "font-medium text-foreground/72 hover:bg-foreground/[0.04] hover:text-foreground"
+          }`}
+        >
+          <span class="whitespace-nowrap">
+            {locale === "ar" ? item.menuNameAr : item.menuNameEn}
+          </span>
+          <span class="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] text-foreground/55">
+            <span>{locale === "ar" ? item.symbolAr : item.symbolEn}</span>
+            <span
+              class={`size-1.5 rounded-full transition-opacity ${
+                active ? "bg-foreground opacity-100" : "opacity-0"
+              }`}
+              aria-hidden="true"
+            ></span>
+          </span>
+        </button>
+      {/each}
+    </div>
+  {/if}
 </div>

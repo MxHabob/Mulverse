@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { hasActiveSupplierDeal } from "#lib/catalog-helpers.js";
+import { withOfferDisplayCurrency } from "#lib/currency-helpers.js";
 import {
   buildCatalogWithLocalApprovedOverlay,
+  buildLocalApprovedCatalogBundle,
   type LocalApprovedSnapshotFile,
 } from "./local-approved-catalog.js";
 
@@ -92,5 +94,56 @@ describe("local approved catalog overlay", () => {
     assert.equal(qwenUsd?.subscriptions[0]?.price?.currency, "USD");
     assert.equal(qwenUsd?.subscriptions[0]?.price?.amount, 11.05);
     assert.equal(qwenUsd?.subscriptions[0]?.compareAtPrice?.amount, 12.55);
+
+    // Currency matrix & 0.25 SAR sub-10 rounding + lossless zero-lag offer conversion
+    const smallBundle = buildLocalApprovedCatalogBundle(
+      {
+        available: true,
+        fx_rates: { usd_to_yer: 535, sar_to_yer: 140, usd_to_sar: 3.82 },
+        products: [
+          {
+            slug: "qwen-api",
+            packages: [
+              {
+                id: "pkg-small",
+                slug: "small-pack",
+                name_ar: "باقة صغيرة",
+                name_en: "Small Pack",
+                price_amount: "300",
+                compare_at_price: "400",
+                price_currency: "YER",
+                available: true,
+                stock_kind: "unlimited",
+                min_quantity: 1,
+                display_order: 1,
+              },
+            ],
+          },
+        ],
+      },
+      "YER",
+    );
+    const smallApp = smallBundle.catalog.apps[0]!;
+    const smallSub = smallApp.subscriptions[0]!;
+    assert.equal(smallSub.price?.amount, 300);
+    const sarConverted = withOfferDisplayCurrency({
+      appId: smallApp.id,
+      offer: smallSub,
+      targetCurrency: "SAR",
+      matrix: smallBundle.currencyMatrix,
+      fxRates: smallBundle.fxRates,
+    });
+    assert.equal(sarConverted.price?.currency, "SAR");
+    assert.equal(sarConverted.price?.amount, 2.25);
+    assert.equal(sarConverted.compareAtPrice?.amount, 3);
+    const usdConverted = withOfferDisplayCurrency({
+      appId: smallApp.id,
+      offer: smallSub,
+      targetCurrency: "USD",
+      matrix: smallBundle.currencyMatrix,
+      fxRates: smallBundle.fxRates,
+    });
+    assert.equal(usdConverted.price?.currency, "USD");
+    assert.equal(usdConverted.price?.amount, 0.6);
   });
 });

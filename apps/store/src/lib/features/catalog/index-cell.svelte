@@ -1,4 +1,5 @@
 <script lang="ts">
+import { page } from "$app/state";
 import type { App, Category } from "@mulverse/catalog";
 import { getText } from "@mulverse/catalog";
 import { ArrowRight, BadgeCheck } from "@mulverse/ui/icons";
@@ -12,6 +13,12 @@ import {
 } from "#lib/catalog-format.js";
 import { getAppMetrics } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
+import {
+  type CurrencyPriceMatrix,
+  getStoreCurrency,
+  resolveOfferPricesForCurrency,
+  type StoreDisplayFxRates,
+} from "#lib/currency.svelte.js";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import type { StoreLocale } from "#lib/i18n.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -42,11 +49,29 @@ let {
 
 const appName = $derived(getText(app.name, locale));
 const appDescription = $derived(getText(app.description, locale));
+const activeCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
+const currencyMatrix = $derived(
+  page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
+);
 const metrics = $derived(
   getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode }),
 );
 const startingPrice = $derived(
-  formatStorePrice(metrics.startingOffer?.price, locale),
+  metrics.startingOffer
+    ? formatStorePrice(
+        resolveOfferPricesForCurrency({
+          appId: app.id,
+          offer: metrics.startingOffer,
+          targetCurrency: activeCurrency,
+          matrix: currencyMatrix,
+          fxRates,
+        }).price,
+        locale,
+      )
+    : undefined,
 );
 const startingDuration = $derived(
   formatStoreDuration(metrics.startingOffer?.duration, locale),

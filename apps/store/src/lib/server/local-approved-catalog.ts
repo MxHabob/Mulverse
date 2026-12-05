@@ -11,6 +11,15 @@ import type {
   Warranty,
 } from "@mulverse/catalog";
 import { brandAssets, brandCategories } from "@mulverse/catalog/brands";
+import { STORE_DISPLAY_FX_DEFAULTS } from "#lib/config/pricing-config.js";
+import {
+  type CurrencyPriceMatrix,
+  type CurrencyPricePair,
+  resolveOfferMatrixKey,
+  roundDisplayCurrencyAmount,
+  type StoreDisplayCurrency,
+  type StoreDisplayFxRates,
+} from "#lib/currency-helpers.js";
 
 type LocalApprovedPackage = {
   id: string;
@@ -81,7 +90,7 @@ export type LocalApprovedSnapshotFile = {
   products: LocalApprovedProduct[];
 };
 
-export type StoreDisplayCurrency = "YER" | "SAR" | "USD";
+export type { StoreDisplayCurrency };
 
 const DEFAULT_LOCAL_SNAPSHOT_CANDIDATES = [
   resolve(process.cwd(), "../mulverse-commerce/.local-commerce-data/approved-catalog.json"),
@@ -115,57 +124,109 @@ function mapLocalWarranty(pkg: LocalApprovedPackage): Warranty | undefined {
   };
 }
 
+function resolveSnapshotFxRates(
+  fxRates?: LocalApprovedSnapshotFile["fx_rates"],
+): StoreDisplayFxRates {
+  return {
+    usdToYer:
+      fxRates?.usd_to_yer && fxRates.usd_to_yer > 0
+        ? fxRates.usd_to_yer
+        : STORE_DISPLAY_FX_DEFAULTS.usdToYer,
+    sarToYer:
+      fxRates?.sar_to_yer && fxRates.sar_to_yer > 0
+        ? fxRates.sar_to_yer
+        : STORE_DISPLAY_FX_DEFAULTS.sarToYer,
+    usdToSar:
+      fxRates?.usd_to_sar && fxRates.usd_to_sar > 0
+        ? fxRates.usd_to_sar
+        : STORE_DISPLAY_FX_DEFAULTS.usdToSar,
+  };
+}
+
+function computePackageCurrencyMap(
+  pkg: LocalApprovedPackage,
+  fxRates?: LocalApprovedSnapshotFile["fx_rates"],
+): Partial<Record<StoreDisplayCurrency, CurrencyPricePair>> | null {
+  const fx = resolveSnapshotFxRates(fxRates);
+  const baseYer = Number(pkg.price_amount);
+  const compareYer = pkg.compare_at_price ? Number(pkg.compare_at_price) : NaN;
+  if (!Number.isFinite(baseYer) || baseYer <= 0) return null;
+
+  const explicitSar = pkg.price_sar ? Number(pkg.price_sar) : NaN;
+  const sarAmount =
+    Number.isFinite(explicitSar) && explicitSar > 0
+      ? explicitSar
+      : roundDisplayCurrencyAmount(baseYer / fx.sarToYer, "SAR");
+  const explicitCmpSar = pkg.compare_at_price_sar
+    ? Number(pkg.compare_at_price_sar)
+    : NaN;
+  const sarCompare =
+    Number.isFinite(explicitCmpSar) && explicitCmpSar > sarAmount
+      ? explicitCmpSar
+      : Number.isFinite(compareYer) && compareYer > baseYer
+        ? roundDisplayCurrencyAmount(compareYer / fx.sarToYer, "SAR")
+        : undefined;
+
+  const explicitUsd = pkg.price_usd ? Number(pkg.price_usd) : NaN;
+  const usdAmount =
+    Number.isFinite(explicitUsd) && explicitUsd > 0
+      ? explicitUsd
+      : roundDisplayCurrencyAmount(baseYer / fx.usdToYer, "USD");
+  const explicitCmpUsd = pkg.compare_at_price_usd
+    ? Number(pkg.compare_at_price_usd)
+    : NaN;
+  const usdCompare =
+    Number.isFinite(explicitCmpUsd) && explicitCmpUsd > usdAmount
+      ? explicitCmpUsd
+      : Number.isFinite(compareYer) && compareYer > baseYer
+        ? roundDisplayCurrencyAmount(compareYer / fx.usdToYer, "USD")
+        : undefined;
+
+  return {
+    YER: {
+      price: baseYer,
+      compareAtPrice:
+        Number.isFinite(compareYer) && compareYer > baseYer
+          ? compareYer
+          : undefined,
+    },
+    SAR: {
+      price: sarAmount,
+      compareAtPrice:
+        sarCompare !== undefined && sarCompare > sarAmount
+          ? sarCompare
+          : undefined,
+    },
+    USD: {
+      price: usdAmount,
+      compareAtPrice:
+        usdCompare !== undefined && usdCompare > usdAmount
+          ? usdCompare
+          : undefined,
+    },
+  };
+}
+
 function mapLocalPackageToSubscription(
   pkg: LocalApprovedPackage,
   displayCurrency: StoreDisplayCurrency,
   fxRates?: LocalApprovedSnapshotFile["fx_rates"],
 ): Subscription | null {
-  const sarToYer = fxRates?.sar_to_yer && fxRates.sar_to_yer > 0 ? fxRates.sar_to_yer : 140;
-  const usdToYer = fxRates?.usd_to_yer && fxRates.usd_to_yer > 0 ? fxRates.usd_to_yer : 535;
-  const baseYer = Number(pkg.price_amount);
-  const compareYer = pkg.compare_at_price ? Number(pkg.compare_at_price) : NaN;
-
-  let amount: number;
-  let compareRaw: number;
-  let currency: string;
-
-  if (displayCurrency === "SAR") {
-    const explicitSar = pkg.price_sar ? Number(pkg.price_sar) : NaN;
-    amount =
-      Number.isFinite(explicitSar) && explicitSar > 0
-        ? explicitSar
-        : Math.ceil((baseYer / sarToYer) * 2) / 2;
-    const explicitCmpSar = pkg.compare_at_price_sar ? Number(pkg.compare_at_price_sar) : NaN;
-    compareRaw =
-      Number.isFinite(explicitCmpSar) && explicitCmpSar > 0
-        ? explicitCmpSar
-        : Number.isFinite(compareYer) && compareYer > baseYer
-          ? Math.ceil((compareYer / sarToYer) * 2) / 2
-          : NaN;
-    currency = "SAR";
-  } else if (displayCurrency === "USD") {
-    const explicitUsd = pkg.price_usd ? Number(pkg.price_usd) : NaN;
-    amount =
-      Number.isFinite(explicitUsd) && explicitUsd > 0
-        ? explicitUsd
-        : Number((Math.ceil((baseYer / usdToYer) * 20) / 20).toFixed(2));
-    const explicitCmpUsd = pkg.compare_at_price_usd ? Number(pkg.compare_at_price_usd) : NaN;
-    compareRaw =
-      Number.isFinite(explicitCmpUsd) && explicitCmpUsd > 0
-        ? explicitCmpUsd
-        : Number.isFinite(compareYer) && compareYer > baseYer
-          ? Number((Math.ceil((compareYer / usdToYer) * 20) / 20).toFixed(2))
-          : NaN;
-    currency = "USD";
-  } else {
-    amount = baseYer;
-    compareRaw = compareYer;
-    currency = (pkg.price_currency || "YER").toUpperCase();
+  const pairs = computePackageCurrencyMap(pkg, fxRates);
+  const selectedPair = pairs?.[displayCurrency];
+  if (!selectedPair || !Number.isFinite(selectedPair.price) || selectedPair.price <= 0) {
+    return null;
   }
-
-  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const currency =
+    displayCurrency === "YER"
+      ? (pkg.price_currency || "YER").toUpperCase()
+      : displayCurrency;
+  const amount = selectedPair.price;
   const compareAtPrice =
-    Number.isFinite(compareRaw) && compareRaw > amount ? { amount: compareRaw, currency } : undefined;
+    selectedPair.compareAtPrice !== undefined &&
+    selectedPair.compareAtPrice > amount
+      ? { amount: selectedPair.compareAtPrice, currency }
+      : undefined;
 
   const stock: Subscription["stock"] = !pkg.available
     ? { kind: "out-of-stock" }
@@ -275,20 +336,40 @@ function mapLocalPackageToSubscription(
  * pricing, crossed-out tiered official retail prices (35%/25%), 10% launch prices, group tabs,
  * live supplier deals, warranties, and stock.
  */
-export function buildCatalogWithLocalApprovedOverlay(
+export function buildLocalApprovedCatalogBundle(
   snapshot: LocalApprovedSnapshotFile,
   displayCurrency: StoreDisplayCurrency = "YER",
   options: { includeUnpricedBrands?: boolean } = {},
-): Catalog {
+): {
+  catalog: Catalog;
+  fxRates: StoreDisplayFxRates;
+  currencyMatrix: CurrencyPriceMatrix;
+} {
   const packagesBySlug = new Map<string, Subscription[]>();
+  const rawPackagesBySlug = new Map<
+    string,
+    Map<string, Partial<Record<StoreDisplayCurrency, CurrencyPricePair>>>
+  >();
   const groupsBySlug = new Map<string, OfferGroup[]>();
   for (const prod of snapshot.products ?? []) {
-    const subs = (prod.packages ?? [])
-      .map((p) => mapLocalPackageToSubscription(p, displayCurrency, snapshot.fx_rates))
-      .filter((s): s is Subscription => s !== null)
-      .toSorted((a, b) => a.order - b.order);
+    const subs: Subscription[] = [];
+    const pkgPairMap = new Map<
+      string,
+      Partial<Record<StoreDisplayCurrency, CurrencyPricePair>>
+    >();
+    for (const p of prod.packages ?? []) {
+      const sub = mapLocalPackageToSubscription(p, displayCurrency, snapshot.fx_rates);
+      if (!sub) continue;
+      subs.push(sub);
+      const pairs = computePackageCurrencyMap(p, snapshot.fx_rates);
+      if (pairs) {
+        pkgPairMap.set(sub.id, pairs);
+      }
+    }
+    subs.sort((a, b) => a.order - b.order);
     if (subs.length > 0) {
       packagesBySlug.set(prod.slug, subs);
+      rawPackagesBySlug.set(prod.slug, pkgPairMap);
     }
     if (prod.offer_groups && prod.offer_groups.length >= 2) {
       groupsBySlug.set(
@@ -316,22 +397,51 @@ export function buildCatalogWithLocalApprovedOverlay(
   const apps = options.includeUnpricedBrands
     ? allApps
     : allApps.filter((app) => app.subscriptions.length > 0);
+  const currencyMatrix: CurrencyPriceMatrix = {};
+  for (const app of apps) {
+    const pkgPairMap = rawPackagesBySlug.get(app.slug);
+    if (!pkgPairMap) continue;
+    for (const sub of app.subscriptions) {
+      const pairs = pkgPairMap.get(sub.id);
+      if (pairs) {
+        currencyMatrix[resolveOfferMatrixKey(app.id, sub.id)] = pairs;
+      }
+    }
+  }
+
   const activeCatIds = new Set(apps.map((app) => app.categoryId));
   const categories = options.includeUnpricedBrands
     ? brandCategories
     : brandCategories.filter((c) => activeCatIds.has(c.id));
 
   return {
-    categories,
-    apps,
-    isDemo: false,
+    catalog: {
+      categories,
+      apps,
+      isDemo: false,
+    },
+    fxRates: resolveSnapshotFxRates(snapshot.fx_rates),
+    currencyMatrix,
   };
+}
+
+export function buildCatalogWithLocalApprovedOverlay(
+  snapshot: LocalApprovedSnapshotFile,
+  displayCurrency: StoreDisplayCurrency = "YER",
+  options: { includeUnpricedBrands?: boolean } = {},
+): Catalog {
+  return buildLocalApprovedCatalogBundle(snapshot, displayCurrency, options).catalog;
 }
 
 export function loadLocalApprovedStoreCatalog(options: {
   env?: Record<string, string | undefined>;
   displayCurrency?: string;
-} = {}): { catalog: Catalog; snapshotVersion: number | null } | null {
+} = {}): {
+  catalog: Catalog;
+  snapshotVersion: number | null;
+  fxRates: StoreDisplayFxRates;
+  currencyMatrix: CurrencyPriceMatrix;
+} | null {
   const filePath = resolveLocalApprovedSnapshotPath(options.env);
   if (!filePath) return null;
   try {
@@ -340,9 +450,12 @@ export function loadLocalApprovedStoreCatalog(options: {
     const upper = options.displayCurrency?.toUpperCase();
     const cur: StoreDisplayCurrency =
       upper === "USD" ? "USD" : upper === "SAR" ? "SAR" : "YER";
+    const bundle = buildLocalApprovedCatalogBundle(raw, cur);
     return {
-      catalog: buildCatalogWithLocalApprovedOverlay(raw, cur),
+      catalog: bundle.catalog,
       snapshotVersion: raw.snapshot_version ?? 1,
+      fxRates: bundle.fxRates,
+      currencyMatrix: bundle.currencyMatrix,
     };
   } catch {
     return null;

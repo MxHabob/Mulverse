@@ -3,7 +3,9 @@ import { describe, it } from 'node:test';
 import type { SupplierOfferRecord } from '@mulverse/sdk';
 import { normalizeAndSanitizeOffer, stripSupplierLeakage } from './normalizer.js';
 import { computeLocalOfferQuote, createDefaultFxRates, createDefaultLaunchCampaign } from './pricing.js';
+import { buildApprovedStorefrontCatalog } from './store.js';
 import { isAllowedReadOnlySupplierPath } from './supplier-clients.js';
+import type { LocalCommerceStoreData } from './types.js';
 
 function mockOffer(partial: Partial<SupplierOfferRecord>): SupplierOfferRecord {
   const now = new Date().toISOString();
@@ -325,5 +327,141 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
     assert.equal(isAllowedReadOnlySupplierPath('store_bat', '/api/reseller/purchase'), false);
     assert.equal(isAllowedReadOnlySupplierPath('sajid_official', '/api/v1/products'), true);
     assert.equal(isAllowedReadOnlySupplierPath('sajid_official', '/api/v1/order'), false);
+  });
+
+  it('distinguishes Antigravity Admin/Family vs Seat vs API, uses Credits vs Tokens accurately, and enforces Arabic grammar & 0.25 SAR sub-10 rounding', () => {
+    // 1. Admin & Family Manager Antigravity account
+    const adminFam = normalizeAndSanitizeOffer(
+      mockOffer({ name: 'GOOGLE ANTIGRAVITY ULTRA X20 + VEO3 25K CREDIT ADMIN FAM FULL FAM 4-SLOT 1 MONTH' }),
+    );
+    assert.equal(adminFam.matchedProductSlug, 'antigravity');
+    assert.equal(adminFam.isApiProduct, false);
+    assert.equal(adminFam.groupId, 'admin-family');
+    assert.equal(adminFam.accountType, 'Admin & Family Account');
+    assert.equal(adminFam.accountTypeAr, 'حساب Admin عائلي (إدارة الأعضاء)');
+    assert.match(adminFam.usageGuideAr, /إدارة|المقاعد|الأعضاء/);
+    assert.match(adminFam.shortSummaryAr, /كريدت/);
+    assert.ok(!adminFam.shortSummaryAr.includes('توكن'));
+    assert.ok(adminFam.supportedModels.includes('Veo 3') || /Veo 3/.test(adminFam.descriptionAr));
+
+    // 2. Single-user Seat stays separate from Admin & Family
+    const seat = normalizeAndSanitizeOffer(
+      mockOffer({ name: 'Slot Antigravity Ultra x20 + veo3 10K Credit 1 Month Full Warranty' }),
+    );
+    assert.equal(seat.matchedProductSlug, 'antigravity');
+    assert.equal(seat.groupId, 'slot-ultra');
+    assert.notEqual(seat.accountType, 'Admin & Family Account');
+    assert.match(seat.shortSummaryAr, /10 آلاف كريدت/);
+    assert.ok(!seat.shortSummaryAr.includes('توكن'));
+
+    // 3. Pure developer Antigravity API key routes cleanly out of consumer antigravity
+    const apiGuard = normalizeAndSanitizeOffer(
+      mockOffer({ name: 'Antigravity API Key Bearer Token Custom Base URL Endpoint' }),
+    );
+    assert.equal(apiGuard.isApiProduct, true);
+    assert.notEqual(apiGuard.matchedProductSlug, 'antigravity');
+
+    // 4. LLM API products strictly retain Tokens terminology
+    const llmApi = normalizeAndSanitizeOffer(
+      mockOffer({ name: 'Codex API 500K Tokens Key 1 Month', description: 'OpenAI API key base url.' }),
+    );
+    assert.equal(llmApi.isApiProduct, true);
+    assert.match(llmApi.shortSummaryAr, /توكن/);
+
+    // 5. Arabic genitive dual durations & warranty plural grammar
+    const twoMonths = normalizeAndSanitizeOffer(
+      mockOffer({ name: 'ChatGPT Plus Private Account 2 Months', duration_value: 2, duration_unit: 'month', warranty_kind: 'full', warranty_days: 1 }),
+    );
+    assert.match(twoMonths.shortSummaryAr, /لمدة شهرين/);
+    assert.match(twoMonths.warrantyLabelAr, /\(يوم واحد\)/);
+
+    const twoDays = normalizeAndSanitizeOffer(
+      mockOffer({ name: 'Netflix Shared Profile 2 Days', duration_value: 2, duration_unit: 'day', warranty_kind: 'full', warranty_days: 7 }),
+    );
+    assert.match(twoDays.shortSummaryAr, /لمدة يومين/);
+    assert.match(twoDays.warrantyLabelAr, /\(7 أيام\)/);
+    assert.notEqual(twoDays.groupId, 'codes');
+
+    const twoYears = normalizeAndSanitizeOffer(
+      mockOffer({ name: 'Canva Pro Invite Own Email 2 Years', duration_value: 2, duration_unit: 'year', warranty_kind: 'full', warranty_days: 30 }),
+    );
+    assert.match(twoYears.shortSummaryAr, /لمدة سنتين/);
+    assert.match(twoYears.warrantyLabelAr, /\(30 يومًا\)/);
+
+    // 6. 0.25 SAR sub-10 rounding step (450 YER / 140 = 3.214 -> 3.25 SAR)
+    const fxRates = createDefaultFxRates();
+    const campaign = createDefaultLaunchCampaign();
+    const smallSar = computeLocalOfferQuote({
+      wholesaleCost: 0.5,
+      wholesaleCurrency: 'USD',
+      fxRates,
+      campaign,
+    });
+    assert.equal(smallSar.sellPriceYer, 450);
+    assert.equal(smallSar.sellPriceSar, 3.25);
+
+    // 7. buildApprovedStorefrontCatalog reports 0 pending changes when synced with active snapshot
+    const offer = mockOffer({ id: 'offer-sync', name: 'ChatGPT Plus 1 Month Full Warranty', wholesale_cost: '4' });
+    const now = new Date().toISOString();
+    const store: LocalCommerceStoreData = {
+      schemaVersion: 1,
+      accounts: [],
+      offers: [offer],
+      products: [
+        {
+          id: 'prod-1',
+          slug: 'chatgpt',
+          name_ar: 'ChatGPT',
+          name_en: 'ChatGPT',
+          description_ar: 'وصف',
+          description_en: 'Desc',
+          category_id: 'ai',
+          display_order: 1,
+          status: 'ready',
+          is_visible: true,
+          featured: true,
+          product_classification: 'standard_digital',
+          created_at: now,
+          updated_at: now,
+        },
+      ],
+      packages: [],
+      links: [],
+      fxRates,
+      pricingRules: [],
+      launchCampaign: campaign,
+      approvals: [
+        {
+          id: 'app-1',
+          productSlug: 'chatgpt',
+          packageSlug: 'chatgpt-1m',
+          primaryOfferId: 'offer-sync',
+          backupOfferId: null,
+          includeBulkDiscounts: true,
+          approved: true,
+          approvedAt: now,
+          updatedAt: now,
+        },
+      ],
+      publishedSnapshots: [],
+      auditEvents: [],
+      lastBootstrappedAt: now,
+    };
+    const first = buildApprovedStorefrontCatalog(store);
+    assert.equal(first.preview.changes.length, 1);
+    assert.equal(first.preview.changes[0]?.change, 'added');
+    store.publishedSnapshots.push({
+      id: 'snap-1',
+      version: 1,
+      status: 'published',
+      is_active: true,
+      published_at: now,
+      published_by: 'test',
+      notes: 'test',
+      catalog_payload_json: JSON.stringify(first.catalog),
+      diff_summary_json: '{}',
+    });
+    const synced = buildApprovedStorefrontCatalog(store);
+    assert.equal(synced.preview.changes.length, 0);
   });
 });

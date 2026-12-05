@@ -1,4 +1,5 @@
 <script lang="ts">
+import { page } from "$app/state";
 import type { App, Category } from "@mulverse/catalog";
 import { getText } from "@mulverse/catalog";
 import { ArrowRight, BadgeCheck } from "@mulverse/ui/icons";
@@ -12,6 +13,12 @@ import {
 } from "#lib/catalog-format.js";
 import { getAppMetrics } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
+import {
+  type CurrencyPriceMatrix,
+  getStoreCurrency,
+  resolveOfferPricesForCurrency,
+  type StoreDisplayFxRates,
+} from "#lib/currency.svelte.js";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import type { StoreLocale } from "#lib/i18n.js";
 import { pulseMascot, setMascotMood } from "#lib/mascot.svelte.js";
@@ -46,6 +53,13 @@ const activeApp = $derived(
 const activeCategory = $derived(
   activeApp ? categoryLookup.get(activeApp.categoryId) : undefined,
 );
+const activeCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
+const currencyMatrix = $derived(
+  page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
+);
 const activeMetrics = $derived(
   activeApp
     ? getAppMetrics(activeApp, {
@@ -55,7 +69,18 @@ const activeMetrics = $derived(
     : undefined,
 );
 const activePrice = $derived(
-  formatStorePrice(activeMetrics?.startingOffer?.price, locale),
+  activeApp && activeMetrics?.startingOffer
+    ? formatStorePrice(
+        resolveOfferPricesForCurrency({
+          appId: activeApp.id,
+          offer: activeMetrics.startingOffer,
+          targetCurrency: activeCurrency,
+          matrix: currencyMatrix,
+          fxRates,
+        }).price,
+        locale,
+      )
+    : undefined,
 );
 const activeDuration = $derived(
   formatStoreDuration(activeMetrics?.startingOffer?.duration, locale),
@@ -155,7 +180,18 @@ function updateInkOrigin(event: PointerEvent): void {
 				{#each apps as app (app.id)}
 					{@const isFocused = activeApp?.id === app.id}
 					{@const metrics = getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode })}
-					{@const price = formatStorePrice(metrics.startingOffer?.price, locale)}
+					{@const price = metrics.startingOffer
+						? formatStorePrice(
+								resolveOfferPricesForCurrency({
+									appId: app.id,
+									offer: metrics.startingOffer,
+									targetCurrency: activeCurrency,
+									matrix: currencyMatrix,
+									fxRates,
+								}).price,
+								locale,
+							)
+						: undefined}
 					{@const duration = formatStoreDuration(metrics.startingOffer?.duration, locale)}
 					<button
 						type="button"

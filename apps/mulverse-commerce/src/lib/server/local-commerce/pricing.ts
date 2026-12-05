@@ -244,14 +244,14 @@ export function computeLocalOfferQuote(params: {
   }
 
   const sellPriceYer = roundToStep(rawSellYer, { mode: 'ceil', step: params.campaign.roundingStepYer || 50 });
+  const roundSar = (rawSar: number): number => {
+    const step = rawSar < 10 ? 0.25 : 0.5;
+    return Number(roundToStep(rawSar, { mode: 'ceil', step }).toFixed(2));
+  };
   // Ensure official price stays strictly >= sell price when launch campaign is active
   const finalOfficialYer = launchCampaignActive ? Math.max(officialPriceYer, sellPriceYer) : sellPriceYer;
-  const finalOfficialSar = Number(
-    roundToStep(finalOfficialYer / sarToYer, { mode: 'ceil', step: 0.5 }).toFixed(2),
-  );
-  const sellPriceSar = Number(
-    roundToStep(sellPriceYer / sarToYer, { mode: 'ceil', step: 0.5 }).toFixed(2),
-  );
+  const finalOfficialSar = roundSar(finalOfficialYer / sarToYer);
+  const sellPriceSar = roundSar(sellPriceYer / sarToYer);
   const finalOfficialUsd = Number(
     roundToStep(finalOfficialYer / usdToYer, { mode: 'ceil', step: params.campaign.roundingStepUsd || 0.05 }).toFixed(2),
   );

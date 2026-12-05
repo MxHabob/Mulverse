@@ -1,10 +1,17 @@
 <script lang="ts">
+import { page } from "$app/state";
 import { getText } from "@mulverse/catalog";
 import type { App, Category } from "@mulverse/catalog";
 import { onMount } from "svelte";
 import { formatStorePrice } from "#lib/catalog-format.js";
 import { getAppMetrics } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
+import {
+  type CurrencyPriceMatrix,
+  getStoreCurrency,
+  resolveOfferPricesForCurrency,
+  type StoreDisplayFxRates,
+} from "#lib/currency.svelte.js";
 import type { StoreLocale } from "#lib/i18n.js";
 import { setMascotMood } from "#lib/mascot.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -45,6 +52,13 @@ const activeSecondaryRow = $derived(
 );
 const isPaused = $derived(collapsed || paused || !inViewport || tabHidden);
 
+const activeCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
+const currencyMatrix = $derived(
+  page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
+);
 const previewMetrics = $derived(
   previewApp
     ? getAppMetrics(previewApp, {
@@ -54,8 +68,17 @@ const previewMetrics = $derived(
     : undefined,
 );
 const previewPrice = $derived(
-  previewMetrics?.startingOffer?.price
-    ? formatStorePrice(previewMetrics.startingOffer.price, locale)
+  previewApp && previewMetrics?.startingOffer
+    ? formatStorePrice(
+        resolveOfferPricesForCurrency({
+          appId: previewApp.id,
+          offer: previewMetrics.startingOffer,
+          targetCurrency: activeCurrency,
+          matrix: currencyMatrix,
+          fxRates,
+        }).price,
+        locale,
+      )
     : undefined,
 );
 

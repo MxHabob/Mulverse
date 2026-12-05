@@ -1,4 +1,5 @@
 <script lang="ts">
+import { page } from "$app/state";
 import {
   calculateOfferTotal,
   clampOrderQuantity,
@@ -46,6 +47,12 @@ import {
 } from "#lib/catalog-format.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import MarkdownContent from "#lib/components/markdown-content.svelte";
+import {
+  type CurrencyPriceMatrix,
+  getStoreCurrency,
+  type StoreDisplayFxRates,
+  withOfferDisplayCurrency,
+} from "#lib/currency.svelte.js";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import OfferCard from "#lib/features/catalog/offer-card.svelte";
 import { getStoreDirection, type StoreLocale } from "#lib/i18n.js";
@@ -163,9 +170,27 @@ const minQty = $derived(
 const maxQty = $derived(
   selectedOffer ? getMaxOrderQuantity(selectedOffer) : undefined,
 );
+const activeCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
+const currencyMatrix = $derived(
+  page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
+);
+const selectedCurrencyOffer = $derived(
+  selectedOffer && app
+    ? withOfferDisplayCurrency({
+        appId: app.id,
+        offer: selectedOffer,
+        targetCurrency: activeCurrency,
+        matrix: currencyMatrix,
+        fxRates,
+      })
+    : undefined,
+);
 const calculation = $derived(
-  selectedOffer && canOrderSelected && isSelectedDisplayablePrice
-    ? calculateOfferTotal(selectedOffer, quantity)
+  selectedCurrencyOffer && canOrderSelected && isSelectedDisplayablePrice
+    ? calculateOfferTotal(selectedCurrencyOffer, quantity)
     : undefined,
 );
 const activeGroupMeta = $derived(
@@ -896,10 +921,17 @@ function handleDrawerTouchEnd(): void {
 											{@const isSelected = selectedOffer?.id === offer.id}
 											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
 											{@const showTilePrice = isConfirmedOffer || (isPreviewMode && resolveOfferDataOrigin(offer) === "sample")}
+											{@const displayOffer = withOfferDisplayCurrency({
+												appId: app.id,
+												offer,
+												targetCurrency: activeCurrency,
+												matrix: currencyMatrix,
+												fxRates,
+											})}
 											{@const creditText = formatStoreCreditAmount(offer.creditValue, locale)}
-											{@const priceText = showTilePrice ? formatStorePrice(offer.price, locale) : undefined}
-											{@const compareAtText = isConfirmedOffer ? formatStorePrice(offer.compareAtPrice, locale) : undefined}
-											{@const tileSavings = isConfirmedOffer ? getCompareAtSavingsPercent(offer) : 0}
+											{@const priceText = showTilePrice ? formatStorePrice(displayOffer.price, locale) : undefined}
+											{@const compareAtText = isConfirmedOffer ? formatStorePrice(displayOffer.compareAtPrice, locale) : undefined}
+											{@const tileSavings = isConfirmedOffer ? getCompareAtSavingsPercent(displayOffer) : 0}
 											{@const stock = formatStoreStock(offer, locale)}
 											<button
 												type="button"
@@ -1008,11 +1040,18 @@ function handleDrawerTouchEnd(): void {
 											{@const isSelected = selectedOffer?.id === offer.id}
 											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
 											{@const showColPrice = isConfirmedOffer || (isPreviewMode && resolveOfferDataOrigin(offer) === "sample")}
-											{@const formattedPrice = showColPrice ? formatStorePrice(offer.price, locale) : undefined}
-											{@const formattedCompareAt = isConfirmedOffer ? formatStorePrice(offer.compareAtPrice, locale) : undefined}
+											{@const displayOffer = withOfferDisplayCurrency({
+												appId: app.id,
+												offer,
+												targetCurrency: activeCurrency,
+												matrix: currencyMatrix,
+												fxRates,
+											})}
+											{@const formattedPrice = showColPrice ? formatStorePrice(displayOffer.price, locale) : undefined}
+											{@const formattedCompareAt = isConfirmedOffer ? formatStorePrice(displayOffer.compareAtPrice, locale) : undefined}
 											{@const formattedDuration = formatStoreDuration(offer.duration, locale)}
 											{@const formattedWarranty = isConfirmedOffer ? formatStoreWarranty(offer.warranty, locale) : undefined}
-											{@const savings = isConfirmedOffer ? getCompareAtSavingsPercent(offer) : 0}
+											{@const savings = isConfirmedOffer ? getCompareAtSavingsPercent(displayOffer) : 0}
 											{@const inStock = isOfferInStock(offer)}
 											{@const isAvailable = app.status === "active" && offer.status === "active" && formattedPrice !== undefined && inStock}
 											<button
@@ -1114,6 +1153,7 @@ function handleDrawerTouchEnd(): void {
 								<div role="radiogroup" aria-labelledby="store-offers-heading">
 									{#each visibleOffers as offer (offer.id)}
 										<OfferCard
+											appId={app.id}
 											{offer}
 											appStatus={app.status}
 											{isPreviewMode}
