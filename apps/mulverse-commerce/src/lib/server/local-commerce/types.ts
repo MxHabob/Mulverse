@@ -122,6 +122,7 @@ export type LocalPriceQuote = {
   wholesaleCurrency: string;
   fxToUsd: number;
   usdToYer: number;
+  sarToYer: number;
   fxToYer: number;
   baseCostUsd: number;
   baseCostYer: number;
@@ -134,8 +135,10 @@ export type LocalPriceQuote = {
   activeMarkupPercent: number;
   launchCampaignActive: boolean;
   officialPriceYer: number;
+  officialPriceSar: number;
   officialPriceUsd: number;
   sellPriceYer: number;
+  sellPriceSar: number;
   sellPriceUsd: number;
   netProfitYer: number;
   netProfitUsd: number;

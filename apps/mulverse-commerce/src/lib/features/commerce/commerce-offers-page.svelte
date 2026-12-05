@@ -75,7 +75,7 @@
   let showRawForOffer = $state<string | null>(null);
 
   // Editable tiered campaign & FX controls (<= $8: 35%, > $8: 25%, launch: 10%)
-  let fxUsdYer = $state(550);
+  let fxUsdYer = $state(535);
   let campaignEnabled = $state(true);
   let smallThresholdUsd = $state(8);
   let smallOfficialPct = $state(35);
@@ -292,7 +292,7 @@
 
   // Live tiered simulator previews: $3 (small <= $8 -> 35%) and $15 (large > $8 -> 25%)
   function simulateUsd(usd: number) {
-    const fx = Number(fxUsdYer) || 550;
+    const fx = Number(fxUsdYer) || 535;
     const costYer = usd * fx;
     const extraYer = costYer * ((Number(extraFeePct) || 0) / 100) + (Number(extraFeeFixedYer) || 0);
     const landed = costYer + extraYer;

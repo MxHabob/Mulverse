@@ -300,13 +300,15 @@ import { appInfo as appAviraVpnInfo } from "../apps/avira-vpn/app.js";
 import { logoSvg as appAviraVpnLogo } from "../apps/avira-vpn/assets/logo.js";
 import { appInfo as appGlobalEsimInfo } from "../apps/global-esim/app.js";
 import { logoSvg as appGlobalEsimLogo } from "../apps/global-esim/assets/logo.js";
+import { appInfo as appAntigravityInfo } from "../apps/antigravity/app.js";
+import { logoSvg as appAntigravityLogo } from "../apps/antigravity/assets/logo.js";
 
 export type BrandAsset = AppInfo & {
   logoSvg: string;
 };
 
 /**
- * Lightweight brand & verified SVG logo registry (150 curated brands).
+ * Lightweight brand & verified SVG logo registry (151 curated brands).
  * Intentionally excludes static subscription plans so live API catalogs
  * can reuse logos, brand colors, aliases, and categories with minimal overhead.
  */
@@ -315,6 +317,7 @@ export const brandAssets: readonly BrandAsset[] = [
   { ...appApiGptInfo, logoSvg: appApiGptLogo },
   { ...appClaudeInfo, logoSvg: appClaudeLogo },
   { ...appGeminiInfo, logoSvg: appGeminiLogo },
+  { ...appAntigravityInfo, logoSvg: appAntigravityLogo },
   { ...appElevenlabsInfo, logoSvg: appElevenlabsLogo },
   { ...appGrokInfo, logoSvg: appGrokLogo },
   { ...appVeo3Info, logoSvg: appVeo3Logo },

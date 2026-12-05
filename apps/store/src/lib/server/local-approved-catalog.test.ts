@@ -7,17 +7,18 @@ import {
 } from "./local-approved-catalog.js";
 
 describe("local approved catalog overlay", () => {
-  it("overlays YER 10% launch price, tiered official compareAtPrice, offerGroups, deal badges, and features onto all 150 brands", () => {
+  it("overlays YER, SAR (140 YER), and USD (535 YER) launch prices, tiered compareAtPrice, offerGroups, and hides unpriced brands by default", () => {
     const snapshot: LocalApprovedSnapshotFile = {
       available: true,
-      snapshot_version: 2,
+      snapshot_version: 19,
       published_at: "2026-12-05T00:00:00.000Z",
+      fx_rates: { usd_to_yer: 535, sar_to_yer: 140, usd_to_sar: 3.82 },
       products: [
         {
           slug: "qwen-api",
           offer_groups: [
-            { id: "api-credits", label_ar: "أرصدة API ($)", label_en: "USD API Credits" },
-            { id: "token-packs", label_ar: "باقات التوكنز", label_en: "Token Packs" },
+            { id: "api-credits", label_ar: "أرصدة API", label_en: "API Credits" },
+            { id: "token-packs", label_ar: "باقات التوكنز (Tokens)", label_en: "Token Packs" },
           ],
           packages: [
             {
@@ -36,10 +37,12 @@ describe("local approved catalog overlay", () => {
               warranty_label_en: "Full warranty (30 days)",
               credit_amount: "10",
               credit_currency: "USD",
-              price_amount: "6050",
+              price_amount: "5900",
               price_currency: "YER",
-              compare_at_price: "6900",
-              price_usd: "11.00",
+              compare_at_price: "6700",
+              price_sar: "42.5",
+              compare_at_price_sar: "48",
+              price_usd: "11.05",
               compare_at_price_usd: "12.55",
               stock_kind: "finite",
               available_quantity: 99,
@@ -60,23 +63,34 @@ describe("local approved catalog overlay", () => {
     };
 
     const yerCatalog = buildCatalogWithLocalApprovedOverlay(snapshot, "YER");
-    assert.equal(yerCatalog.apps.length, 150);
+    assert.equal(yerCatalog.apps.length, 1);
+    const allBrandsCatalog = buildCatalogWithLocalApprovedOverlay(snapshot, "YER", {
+      includeUnpricedBrands: true,
+    });
+    assert.equal(allBrandsCatalog.apps.length, 151);
     const qwen = yerCatalog.apps.find((a) => a.slug === "qwen-api");
     assert.ok(qwen);
     assert.equal(qwen.offerGroups?.length, 2);
     assert.equal(qwen.subscriptions.length, 1);
     assert.equal(qwen.subscriptions[0]?.groupId, "api-credits");
-    assert.equal(qwen.subscriptions[0]?.price?.amount, 6050);
+    assert.equal(qwen.subscriptions[0]?.price?.amount, 5900);
     assert.equal(qwen.subscriptions[0]?.price?.currency, "YER");
-    assert.equal(qwen.subscriptions[0]?.compareAtPrice?.amount, 6900);
+    assert.equal(qwen.subscriptions[0]?.compareAtPrice?.amount, 6700);
     assert.equal(qwen.subscriptions[0]?.warranty?.kind, "full");
     assert.equal(qwen.subscriptions[0]?.bulkDiscounts?.[0]?.minQuantity, 5);
     assert.ok(qwen.subscriptions[0]?.details?.content);
     assert.equal(hasActiveSupplierDeal(qwen), true);
 
+    const sarCatalog = buildCatalogWithLocalApprovedOverlay(snapshot, "SAR");
+    const qwenSar = sarCatalog.apps.find((a) => a.slug === "qwen-api");
+    assert.equal(qwenSar?.subscriptions[0]?.price?.currency, "SAR");
+    assert.equal(qwenSar?.subscriptions[0]?.price?.amount, 42.5);
+    assert.equal(qwenSar?.subscriptions[0]?.compareAtPrice?.amount, 48);
+
     const usdCatalog = buildCatalogWithLocalApprovedOverlay(snapshot, "USD");
     const qwenUsd = usdCatalog.apps.find((a) => a.slug === "qwen-api");
-    assert.equal(qwenUsd?.subscriptions[0]?.price?.amount, 11);
+    assert.equal(qwenUsd?.subscriptions[0]?.price?.currency, "USD");
+    assert.equal(qwenUsd?.subscriptions[0]?.price?.amount, 11.05);
     assert.equal(qwenUsd?.subscriptions[0]?.compareAtPrice?.amount, 12.55);
   });
 });

@@ -2,7 +2,9 @@ import { roundToStep } from '@mulverse/catalog';
 import type { FxRateRecord, PriceCalculationBreakdown } from '@mulverse/sdk';
 import type { LaunchCampaignConfig, LocalPriceQuote } from './types.js';
 
-export const DEFAULT_USD_TO_YER = 550;
+export const DEFAULT_USD_TO_YER = 535;
+export const DEFAULT_SAR_TO_YER = 140;
+export const DEFAULT_USD_TO_SAR = 3.82;
 export const DEFAULT_VND_PER_USD = 25500;
 export const DEFAULT_RUB_PER_USD = 92;
 export const DEFAULT_SMALL_TICKET_THRESHOLD_USD = 8;
@@ -40,7 +42,31 @@ export function createDefaultFxRates(): FxRateRecord[] {
       rate: String(DEFAULT_USD_TO_YER),
       is_active: true,
       effective_at: now,
-      notes: 'Default USD to Yemeni Rial rate (1 USD = 550 YER)',
+      notes: 'Default USD to Yemeni Rial rate (1 USD = 535 YER)',
+      created_at: now,
+      updated_at: now,
+      updated_by: 'local-operator',
+    },
+    {
+      id: 'fx-sar-yer',
+      from_currency: 'SAR',
+      to_currency: 'YER',
+      rate: String(DEFAULT_SAR_TO_YER),
+      is_active: true,
+      effective_at: now,
+      notes: 'Default Saudi Riyal to Yemeni Rial rate (1 SAR = 140 YER · 100 SAR = 14,000 YER)',
+      created_at: now,
+      updated_at: now,
+      updated_by: 'local-operator',
+    },
+    {
+      id: 'fx-usd-sar',
+      from_currency: 'USD',
+      to_currency: 'SAR',
+      rate: String(DEFAULT_USD_TO_SAR),
+      is_active: true,
+      effective_at: now,
+      notes: 'Consistent USD to SAR rate matching 535 / 140 = 3.82 SAR',
       created_at: now,
       updated_at: now,
       updated_by: 'local-operator',
@@ -52,7 +78,7 @@ export function createDefaultFxRates(): FxRateRecord[] {
       rate: String(DEFAULT_USD_TO_YER),
       is_active: true,
       effective_at: now,
-      notes: 'USDT pegged 1:1 with USD (550 YER)',
+      notes: 'USDT pegged 1:1 with USD (535 YER)',
       created_at: now,
       updated_at: now,
       updated_by: 'local-operator',
@@ -103,6 +129,10 @@ export function resolveUsdToYer(fxRates: readonly FxRateRecord[]): number {
   return findActiveRate(fxRates, 'USD', 'YER') ?? DEFAULT_USD_TO_YER;
 }
 
+export function resolveSarToYer(fxRates: readonly FxRateRecord[]): number {
+  return findActiveRate(fxRates, 'SAR', 'YER') ?? DEFAULT_SAR_TO_YER;
+}
+
 export function resolveRateToUsd(currency: string, fxRates: readonly FxRateRecord[]): number {
   const cur = (currency || 'USD').toUpperCase();
   if (cur === 'USD' || cur === 'USDT' || cur === 'USDC') return 1;
@@ -137,6 +167,7 @@ export function computeLocalOfferQuote(params: {
   const totalOriginal = unitOriginal * qty;
 
   const usdToYer = resolveUsdToYer(params.fxRates);
+  const sarToYer = resolveSarToYer(params.fxRates);
   const fxToUsd = resolveRateToUsd(params.wholesaleCurrency, params.fxRates);
   const fxToYer = fxToUsd * usdToYer;
 
@@ -215,6 +246,12 @@ export function computeLocalOfferQuote(params: {
   const sellPriceYer = roundToStep(rawSellYer, { mode: 'ceil', step: params.campaign.roundingStepYer || 50 });
   // Ensure official price stays strictly >= sell price when launch campaign is active
   const finalOfficialYer = launchCampaignActive ? Math.max(officialPriceYer, sellPriceYer) : sellPriceYer;
+  const finalOfficialSar = Number(
+    roundToStep(finalOfficialYer / sarToYer, { mode: 'ceil', step: 0.5 }).toFixed(2),
+  );
+  const sellPriceSar = Number(
+    roundToStep(sellPriceYer / sarToYer, { mode: 'ceil', step: 0.5 }).toFixed(2),
+  );
   const finalOfficialUsd = Number(
     roundToStep(finalOfficialYer / usdToYer, { mode: 'ceil', step: params.campaign.roundingStepUsd || 0.05 }).toFixed(2),
   );
@@ -236,6 +273,7 @@ export function computeLocalOfferQuote(params: {
     wholesaleCurrency: (params.wholesaleCurrency || 'USD').toUpperCase(),
     fxToUsd,
     usdToYer,
+    sarToYer,
     fxToYer,
     baseCostUsd: Number(baseCostUsd.toFixed(2)),
     baseCostYer: Math.round(baseCostYer),
@@ -248,8 +286,10 @@ export function computeLocalOfferQuote(params: {
     activeMarkupPercent,
     launchCampaignActive,
     officialPriceYer: finalOfficialYer,
+    officialPriceSar: finalOfficialSar,
     officialPriceUsd: finalOfficialUsd,
     sellPriceYer,
+    sellPriceSar,
     sellPriceUsd,
     netProfitYer,
     netProfitUsd,

@@ -99,6 +99,13 @@ export function formatStorePrice(
     }).format(price.amount);
     return locale === "ar" ? `${formatted} ر.ي` : `${formatted} YER`;
   }
+  if (code === "SAR") {
+    const formatted = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: isWhole ? 0 : 2,
+      maximumFractionDigits: isWhole ? 0 : 2,
+    }).format(price.amount);
+    return locale === "ar" ? `${formatted} ر.س` : `${formatted} SAR`;
+  }
   // In Arabic interfaces, standard `$5.00` formatting reads much cleaner than `$US 5.00`
   if (code === "USD") {
     try {

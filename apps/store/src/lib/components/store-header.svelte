@@ -3,6 +3,7 @@ import { page } from "$app/state";
 import { prefersReducedMotion } from "@mulverse/ui";
 import { Link } from "@mulverse/ui/components/ui/link";
 import { onMount, tick } from "svelte";
+import CurrencySwitcher from "#lib/components/currency-switcher.svelte";
 import LocaleSwitcher from "#lib/components/locale-switcher.svelte";
 import ThemeSwitcher from "#lib/components/theme-switcher.svelte";
 import {
@@ -292,10 +293,11 @@ onMount(() => {
 		</Link>
 	</nav>
 
-	<!-- End Utility Controls: EN/AR + Animated Eclipse Theme Icon -->
+	<!-- End Utility Controls: Currency (YER/SAR/USD) + EN/AR + Animated Eclipse Theme Icon -->
 	<div
-		class="relative z-[1] flex shrink-0 items-center gap-[1.125em] pointer-events-auto min-[769px]:max-[1024px]:gap-[0.5em] max-[768px]:gap-[clamp(7px,2vw,12px)]"
+		class="relative z-[1] flex shrink-0 items-center gap-[0.95em] pointer-events-auto min-[769px]:max-[1024px]:gap-[0.5em] max-[768px]:gap-[clamp(6px,1.8vw,10px)]"
 	>
+		<CurrencySwitcher />
 		<LocaleSwitcher />
 		<ThemeSwitcher />
 	</div>

@@ -80,6 +80,12 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'mistral-api', apiSlug: 'mistral-api', rx: /\bmistral\b/i },
   { slug: 'together-api', apiSlug: 'together-api', rx: /\btogether\s*(?:ai|api)\b/i },
 
+  // Google Antigravity placed before Gemini & Veo3 (excluding explicit "(NO Antigravity)" Veo3 offers)
+  {
+    slug: 'antigravity',
+    rx: /^(?!.*\bno\s+antigravity\b).*\bantigravity\b/i,
+  },
+
   // Paired Subscription <-> API families
   {
     slug: 'chatgpt',
@@ -269,21 +275,13 @@ function extractDuration(
   if (offer.duration_value && offer.duration_unit && !upstreamLooksLikeTokenMisparse) {
     return { value: offer.duration_value, unit: offer.duration_unit };
   }
-  // Avoid confusing "100M Token", "10M ZAPI Codex Credit", or "10M / 7 ngày" (in title OR description) with months!
+  // Avoid confusing "100M Token", "10M ZAPI Codex Credit", or "10M / 7 ngày" with months!
   const cleaned = lower
-    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?:token|tokens|credit|credits|cre|char|chars|quota)\b/gi, '')
-    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?=(?:zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok|cursor)\b|\s*[\/·()|\],])/gi, '')
-    .replace(/\b(?:10|15|20|25|30|40|50|100|200|250|500|1000)\s*m\b(?=\s*(?:$|\n|\r|\s+-\s))/gim, '');
+    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?:token|tokens|credit|credits|cre|char|chars)\b/gi, '')
+    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?=(?:zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok|cursor)\b|\s*\/)/gi, '');
   const yearM = cleaned.match(/\b(\d{1,2})\s*(?:year|years|yr|yrs|y|năm|nam)\b/i);
   if (yearM) return { value: Number(yearM[1]), unit: 'year' };
-  const isMillionTokenOffer = /\b\d+(?:\.\d+)?\s*[mb]\s*(?:token|tokens|credit|credits|cre|quota|zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok|\/)/i.test(
-    lower,
-  );
-  const monthM = cleaned.match(
-    isMillionTokenOffer
-      ? /\b(\d{1,2})\s*(?:month|months|mo|mos|tháng|thang)\b/i
-      : /\b(\d{1,2})\s*(?:month|months|mo|mos|tháng|thang|m)\b/i,
-  );
+  const monthM = cleaned.match(/\b(\d{1,2})\s*(?:month|months|mo|mos|tháng|thang|m)\b/i);
   if (monthM) {
     const v = Number(monthM[1]);
     if (v >= 1 && v <= 36) return { value: v, unit: 'month' };
@@ -460,10 +458,10 @@ function parseBulkDiscounts(promotionsJson: unknown): BulkDiscountTier[] {
     const list = Array.isArray(parsed)
       ? parsed
       : [
-          ...(Array.isArray(parsed?.bulk_discounts) ? parsed.bulk_discounts : []),
-          ...(Array.isArray(parsed?.pricing_tiers) ? parsed.pricing_tiers : []),
-          ...(Array.isArray(parsed?.tiers) ? parsed.tiers : []),
-        ];
+        ...(Array.isArray(parsed?.bulk_discounts) ? parsed.bulk_discounts : []),
+        ...(Array.isArray(parsed?.pricing_tiers) ? parsed.pricing_tiers : []),
+        ...(Array.isArray(parsed?.tiers) ? parsed.tiers : []),
+      ];
     const out: BulkDiscountTier[] = [];
     for (const item of list) {
       if (!item || typeof item !== 'object') continue;
@@ -671,6 +669,26 @@ function resolveOfferGroup(params: {
       labelEn: 'Standard / Go',
       descriptionAr: 'خيارات ChatGPT اقتصادية ومرنة حسب المدة ونوع التفعيل.',
       descriptionEn: 'Flexible value ChatGPT options across durations and activation modes.',
+    };
+  }
+
+  // Google Antigravity tabs (Slot vs Admin / Family)
+  if (slug === 'antigravity') {
+    if (/\b(?:admin|fam(?:ily)?|4-?slot|full\s*fam)\b/i.test(lower)) {
+      return {
+        id: 'admin-family',
+        labelAr: 'حسابات Admin / عائلي',
+        labelEn: 'Admin & Family',
+        descriptionAr: 'حسابات Google Antigravity Ultra كاملة للمشرفين والفرق بعدة مقاعد وأرصدة عالية.',
+        descriptionEn: 'Full Google Antigravity Ultra Admin & Family accounts with multi-seat credits.',
+      };
+    }
+    return {
+      id: 'slot-ultra',
+      labelAr: 'باقات Ultra (فردي / مقعد)',
+      labelEn: 'Ultra Individual / Slot',
+      descriptionAr: 'مقاعد واشتراكات Google Antigravity Ultra (x5 / x20) جاهزة للاستخدام الفوري.',
+      descriptionEn: 'Google Antigravity Ultra (x5 / x20) individual slots ready for immediate coding.',
     };
   }
 

@@ -28,8 +28,12 @@ import {
   createDefaultFxRates,
   createDefaultLaunchCampaign,
   DEFAULT_LARGE_OFFICIAL_MARKUP,
+  DEFAULT_SAR_TO_YER,
   DEFAULT_SMALL_OFFICIAL_MARKUP,
   DEFAULT_SMALL_TICKET_THRESHOLD_USD,
+  DEFAULT_USD_TO_SAR,
+  DEFAULT_USD_TO_YER,
+  resolveSarToYer,
   resolveUsdToYer,
   toSdkBreakdown,
 } from './pricing.js';
@@ -393,19 +397,45 @@ export function getLocalStore(): LocalCommerceStoreData {
         parsed.launchCampaign = createDefaultLaunchCampaign();
       } else {
         // Migrate v1 flat 20% campaign -> v2 tiered (<= $8: 35% small / > $8: 25% large / 10% launch)
-        if ((parsed.schemaVersion ?? 1) < 2) {
+        if ((parsed.schemaVersion ?? 1) < 3) {
           parsed.launchCampaign.smallTicketThresholdUsd = DEFAULT_SMALL_TICKET_THRESHOLD_USD;
           parsed.launchCampaign.smallTicketOfficialMarkupPercent = DEFAULT_SMALL_OFFICIAL_MARKUP;
           parsed.launchCampaign.largeTicketOfficialMarkupPercent = DEFAULT_LARGE_OFFICIAL_MARKUP;
           parsed.launchCampaign.officialMarkupPercent = DEFAULT_LARGE_OFFICIAL_MARKUP;
           parsed.launchCampaign.nameAr = 'حملة الافتتاح — هامش 10% (بدل 35% للصغير و25% للكبير)';
           parsed.launchCampaign.nameEn = 'Launch Campaign — 10% Intro Margin (vs 35% Small / 25% Large Official)';
-          parsed.schemaVersion = 2;
-          if (parsed.offers.length > 0 && parsed.approvals.length <= 12) {
-            autoCurateAllProducts(parsed, { resetExisting: false, autoExport: true });
-          } else {
-            saveLocalStore(parsed);
-          }
+          // Sync v3 Yemen market FX rates: 1 USD = 535 YER, 1 SAR = 140 YER, 1 USD = 3.82 SAR
+          const nowIso = new Date().toISOString();
+          const upsertRate = (id: string, from: string, to: string, rate: number, notes: string) => {
+            const existing = parsed.fxRates.find(
+              (r) => r.from_currency.toUpperCase() === from && r.to_currency.toUpperCase() === to,
+            );
+            if (existing) {
+              existing.rate = String(rate);
+              existing.notes = notes;
+              existing.is_active = true;
+              existing.updated_at = nowIso;
+            } else {
+              parsed.fxRates.push({
+                id,
+                from_currency: from,
+                to_currency: to,
+                rate: String(rate),
+                is_active: true,
+                effective_at: nowIso,
+                notes,
+                created_at: nowIso,
+                updated_at: nowIso,
+                updated_by: 'local-operator',
+              });
+            }
+          };
+          upsertRate('fx-usd-yer', 'USD', 'YER', DEFAULT_USD_TO_YER, 'Default USD to Yemeni Rial rate (1 USD = 535 YER)');
+          upsertRate('fx-usdt-yer', 'USDT', 'YER', DEFAULT_USD_TO_YER, 'USDT pegged 1:1 with USD (535 YER)');
+          upsertRate('fx-sar-yer', 'SAR', 'YER', DEFAULT_SAR_TO_YER, 'Default Saudi Riyal to Yemeni Rial rate (1 SAR = 140 YER)');
+          upsertRate('fx-usd-sar', 'USD', 'SAR', DEFAULT_USD_TO_SAR, 'Consistent USD to SAR rate (535 / 140 = 3.82 SAR)');
+          parsed.schemaVersion = 3;
+          saveLocalStore(parsed);
         }
       }
       if (!parsed.approvals) parsed.approvals = [];
@@ -1046,9 +1076,13 @@ export function autoCurateAllProducts(
     string,
     Array<{ offer: SupplierOfferRecord; san: SanitizedOfferView; quote: LocalPriceQuote }>
   >();
+  const outOfStockByProduct = new Map<
+    string,
+    Array<{ offer: SupplierOfferRecord; san: SanitizedOfferView; quote: LocalPriceQuote }>
+  >();
 
   for (const offer of store.offers) {
-    if (!offer.is_available || offer.is_excluded) continue;
+    if (offer.is_excluded) continue;
     const san = getSanitizedOffer(offer);
     if (san.offerCategory === 'excluded' || !san.matchedProductSlug) continue;
     const quote = computeLocalOfferQuote({
@@ -1060,9 +1094,15 @@ export function autoCurateAllProducts(
       campaign: store.launchCampaign,
     });
     if (quote.sellPriceYer <= 0) continue;
-    const arr = byProduct.get(san.matchedProductSlug) ?? [];
-    arr.push({ offer, san, quote });
-    byProduct.set(san.matchedProductSlug, arr);
+    if (offer.is_available) {
+      const arr = byProduct.get(san.matchedProductSlug) ?? [];
+      arr.push({ offer, san, quote });
+      byProduct.set(san.matchedProductSlug, arr);
+    } else {
+      const arr = outOfStockByProduct.get(san.matchedProductSlug) ?? [];
+      arr.push({ offer, san, quote });
+      outOfStockByProduct.set(san.matchedProductSlug, arr);
+    }
   }
 
   const nextApprovals: LocalApprovalSelection[] = [];
@@ -1070,8 +1110,11 @@ export function autoCurateAllProducts(
   let dealsIncluded = 0;
 
   for (const prod of store.products) {
-    const candidates = byProduct.get(prod.slug);
+    const liveCandidates = byProduct.get(prod.slug);
+    const oosCandidates = !liveCandidates || liveCandidates.length === 0 ? outOfStockByProduct.get(prod.slug) : undefined;
+    const candidates = liveCandidates && liveCandidates.length > 0 ? liveCandidates : oosCandidates;
     if (!candidates || candidates.length === 0) continue;
+    const productLimit = liveCandidates && liveCandidates.length > 0 ? maxPerProduct : Math.min(4, maxPerProduct);
 
     // Deduplicate by (groupId, title/credit/duration bucket, warranty vs no-warranty)
     // so each product displays clean diverse tiers (e.g. Plus/Business/Pro, $10/$30/$50/$100, 1M/3M/12M)
@@ -1142,10 +1185,10 @@ export function autoCurateAllProducts(
     const seenCustomerRows = new Set<string>();
     const groupQueues = Array.from(winnersByGroup.values());
     let round = 0;
-    while (selected.length < maxPerProduct) {
+    while (selected.length < productLimit) {
       let addedAny = false;
       for (const q of groupQueues) {
-        if (round < q.length && selected.length < maxPerProduct) {
+        if (round < q.length && selected.length < productLimit) {
           const item = q[round];
           const rowSig = `${item.primary.san.titleAr}|${item.primary.quote.sellPriceYer}|${item.primary.san.warrantyLabelAr}`;
           if (!seenCustomerRows.has(rowSig)) {
@@ -1303,6 +1346,8 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
     const pkgDto: PublicStorePackageDto & {
       group_id?: string | null;
       compare_at_price?: string | null;
+      price_sar?: string | null;
+      compare_at_price_sar?: string | null;
       price_usd?: string | null;
       compare_at_price_usd?: string | null;
       features_ar?: string[];
@@ -1337,6 +1382,9 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       price_amount: String(quote.sellPriceYer),
       price_currency: 'YER',
       compare_at_price: quote.launchCampaignActive && quote.officialPriceYer > quote.sellPriceYer ? String(quote.officialPriceYer) : null,
+      price_sar: String(quote.sellPriceSar),
+      compare_at_price_sar:
+        quote.launchCampaignActive && quote.officialPriceSar > quote.sellPriceSar ? String(quote.officialPriceSar) : null,
       price_usd: quote.sellPriceUsd.toFixed(2),
       compare_at_price_usd:
         quote.launchCampaignActive && quote.officialPriceUsd > quote.sellPriceUsd ? quote.officialPriceUsd.toFixed(2) : null,
@@ -1424,10 +1472,17 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       order: c.order,
     }));
 
-  const catalog: PublishedStoreCatalogDto = {
+  const catalog: PublishedStoreCatalogDto & {
+    fx_rates?: { usd_to_yer: number; sar_to_yer: number; usd_to_sar: number };
+  } = {
     available: products.length > 0,
     snapshot_version: nextVersion,
     published_at: new Date().toISOString(),
+    fx_rates: {
+      usd_to_yer: resolveUsdToYer(store.fxRates),
+      sar_to_yer: resolveSarToYer(store.fxRates),
+      usd_to_sar: Number((resolveUsdToYer(store.fxRates) / resolveSarToYer(store.fxRates)).toFixed(2)),
+    },
     categories,
     products,
   };
