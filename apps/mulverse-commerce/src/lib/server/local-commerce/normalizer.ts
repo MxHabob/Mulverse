@@ -347,6 +347,19 @@ function extractWarranty(
     return { kind: 'none', days: 0, labelAr: 'بدون ضمان', labelEn: 'No warranty' };
   }
 
+  const durationDays =
+    duration.value && duration.unit
+      ? duration.unit === 'year'
+        ? duration.value * 365
+        : duration.unit === 'month'
+          ? duration.value % 12 === 0
+            ? (duration.value / 12) * 365
+            : duration.value * 30
+          : duration.unit === 'day'
+            ? duration.value
+            : null
+      : null;
+
   let days: number | null = offer.warranty_days ?? null;
   if (days === null) {
     const wd = lower.match(/(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,3})\s*(?:day|days|d|ngày|ngay)\b/i);
@@ -355,6 +368,11 @@ function extractWarranty(
     if (wd) days = Number(wd[1]);
     else if (wm) days = Number(wm[1]) * 30;
     else if (wy) days = Number(wy[1]) * 365;
+  }
+
+  // Never allow template warranty days (e.g. 180d/365d) to exceed the offer's actual duration
+  if (days !== null && durationDays !== null && days > durationDays) {
+    days = durationDays;
   }
 
   const isFull =
@@ -367,15 +385,8 @@ function extractWarranty(
     (days !== null && days > 0);
 
   if (isFull) {
-    if (days === null && duration.value && duration.unit) {
-      days =
-        duration.unit === 'year'
-          ? duration.value * 365
-          : duration.unit === 'month'
-            ? duration.value * 30
-            : duration.unit === 'day'
-              ? duration.value
-              : null;
+    if (days === null && durationDays !== null) {
+      days = durationDays;
     }
     const suffixAr = days ? ` (${formatWarrantyDaysAr(days)})` : ' طوال المدة';
     const suffixEn = days ? ` (${days} day${days === 1 ? '' : 's'})` : ' (full duration)';

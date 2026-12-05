@@ -333,30 +333,30 @@ export function getCategoryCounts(apps: readonly App[]): Map<string, number> {
 
 const curatedOrbitSlugsRow1 = [
   "chatgpt",
-  "api-gpt",
   "claude",
   "gemini",
+  "antigravity",
+  "cursor",
+  "canva",
+  "netflix",
+  "youtube",
+  "capcut",
+  "deepseek-api",
+  "spotify",
   "grok",
   "elevenlabs",
-  "deepseek-api",
-  "qwen-api",
-  "cursor",
-  "spotify",
   "figma",
-  "youtube",
-  "notion",
-  "netflix",
-  "canva",
-  "adobe",
-  "capcut",
-  "nordvpn",
   "perplexity",
+  "notion",
+  "adobe",
   "discord",
   "telegram",
+  "nordvpn",
   "microsoft-365",
   "windows",
   "veo3",
   "suno",
+  "dreamina",
 ] as const;
 
 const curatedOrbitSlugsRow2 = [
@@ -370,10 +370,11 @@ const curatedOrbitSlugsRow2 = [
   "n8n",
   "replit",
   "railway",
+  "api-gpt",
+  "qwen-api",
   "gamma",
   "freepik",
   "autodesk",
-  "dreamina",
   "duolingo",
   "quizlet",
   "scribd",
@@ -383,7 +384,6 @@ const curatedOrbitSlugsRow2 = [
   "crunchyroll",
   "zoom",
   "linkedin",
-  "gmail",
   "outlook",
 ] as const;
 
@@ -424,16 +424,17 @@ export const quickPickSlugs = [
   "chatgpt",
   "claude",
   "gemini",
-  "cursor",
-  "api-gpt",
+  "antigravity",
+  "deepseek-api",
 ] as const;
 
 export const editorialMostUsedSlugs = [
   "chatgpt",
   "claude",
   "gemini",
+  "antigravity",
   "cursor",
-  "api-gpt",
+  "deepseek-api",
   "canva",
   "netflix",
   "youtube",
@@ -451,10 +452,10 @@ export function getEditorialMostUsedApps(apps: readonly App[]): App[] {
   const picked = editorialMostUsedSlugs
     .map((slug) => bySlugOrAlias.get(slug))
     .filter((entry): entry is App => entry !== undefined && entry.status !== "draft");
-  if (picked.length >= 9) return picked;
+  if (picked.length >= editorialMostUsedSlugs.length) return picked;
   const pickedSet = new Set(picked.map((a) => a.slug));
   const extras = apps.filter(
     (app) => app.status !== "draft" && !pickedSet.has(app.slug),
   );
-  return [...picked, ...extras].slice(0, 9);
+  return [...picked, ...extras].slice(0, editorialMostUsedSlugs.length);
 }

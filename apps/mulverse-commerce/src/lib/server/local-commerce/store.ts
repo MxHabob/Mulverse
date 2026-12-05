@@ -417,15 +417,14 @@ export function getLocalStore(): LocalCommerceStoreData {
       if (!parsed.launchCampaign) {
         parsed.launchCampaign = createDefaultLaunchCampaign();
       } else {
-        // Migrate v1 flat 20% campaign -> v2 tiered (<= $8: 35% small / > $8: 25% large / 10% launch)
-        if ((parsed.schemaVersion ?? 1) < 3) {
+        // Migrate v1-v3 -> v4 official campaign & FX rates (1 USD = 550 YER, 1 SAR = 140 YER, 1 USD = 3.93 SAR)
+        if ((parsed.schemaVersion ?? 1) < 4) {
           parsed.launchCampaign.smallTicketThresholdUsd = DEFAULT_SMALL_TICKET_THRESHOLD_USD;
           parsed.launchCampaign.smallTicketOfficialMarkupPercent = DEFAULT_SMALL_OFFICIAL_MARKUP;
           parsed.launchCampaign.largeTicketOfficialMarkupPercent = DEFAULT_LARGE_OFFICIAL_MARKUP;
           parsed.launchCampaign.officialMarkupPercent = DEFAULT_LARGE_OFFICIAL_MARKUP;
           parsed.launchCampaign.nameAr = 'حملة الافتتاح — هامش 10% (بدل 35% للصغير و25% للكبير)';
           parsed.launchCampaign.nameEn = 'Launch Campaign — 10% Intro Margin (vs 35% Small / 25% Large Official)';
-          // Sync v3 Yemen market FX rates: 1 USD = 535 YER, 1 SAR = 140 YER, 1 USD = 3.82 SAR
           const nowIso = new Date().toISOString();
           const upsertRate = (id: string, from: string, to: string, rate: number, notes: string) => {
             const existing = parsed.fxRates.find(
@@ -451,11 +450,11 @@ export function getLocalStore(): LocalCommerceStoreData {
               });
             }
           };
-          upsertRate('fx-usd-yer', 'USD', 'YER', DEFAULT_USD_TO_YER, 'Default USD to Yemeni Rial rate (1 USD = 535 YER)');
-          upsertRate('fx-usdt-yer', 'USDT', 'YER', DEFAULT_USD_TO_YER, 'USDT pegged 1:1 with USD (535 YER)');
-          upsertRate('fx-sar-yer', 'SAR', 'YER', DEFAULT_SAR_TO_YER, 'Default Saudi Riyal to Yemeni Rial rate (1 SAR = 140 YER)');
-          upsertRate('fx-usd-sar', 'USD', 'SAR', DEFAULT_USD_TO_SAR, 'Consistent USD to SAR rate (535 / 140 = 3.82 SAR)');
-          parsed.schemaVersion = 3;
+          upsertRate('fx-usd-yer', 'USD', 'YER', DEFAULT_USD_TO_YER, 'Official USD to Yemeni Rial rate (1 USD = 550 YER)');
+          upsertRate('fx-usdt-yer', 'USDT', 'YER', DEFAULT_USD_TO_YER, 'USDT pegged 1:1 with USD (550 YER)');
+          upsertRate('fx-sar-yer', 'SAR', 'YER', DEFAULT_SAR_TO_YER, 'Official Saudi Riyal to Yemeni Rial rate (1 SAR = 140 YER)');
+          upsertRate('fx-usd-sar', 'USD', 'SAR', DEFAULT_USD_TO_SAR, 'Consistent USD to SAR rate (550 / 140 = 3.93 SAR)');
+          parsed.schemaVersion = 4;
           saveLocalStore(parsed);
         }
       }
@@ -481,7 +480,7 @@ export function getLocalStore(): LocalCommerceStoreData {
   const accounts = createDefaultAccounts();
   const offers = loadSeedOffersIfPresent(accounts);
   const data: LocalCommerceStoreData = {
-    schemaVersion: 2,
+    schemaVersion: 4,
     accounts,
     offers,
     products: buildCanonicalProductsFromRegistry(),

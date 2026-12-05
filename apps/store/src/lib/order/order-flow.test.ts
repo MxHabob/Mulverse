@@ -251,8 +251,10 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
 
     assert.ok(!arMessage.includes("MV-"));
-    assert.ok(arMessage.includes("ChatGPT"));
+    assert.ok(arMessage.includes("✦ Mulverse | مولفيرس — طلب جديد"));
+    assert.ok(arMessage.includes("🤖 ChatGPT"));
     assert.ok(arMessage.includes("GPT Plus Gpay"));
+    assert.ok(arMessage.includes("plus-vip-gpay-1m"));
     assert.ok(arMessage.includes("شهر واحد"));
     assert.ok(arMessage.includes("5"));
     assert.ok(arMessage.includes("$39.60"));
@@ -272,7 +274,9 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(!enMessage.includes("MV-"));
-    assert.ok(enMessage.includes("Mulverse Order Desk"));
+    assert.ok(enMessage.includes("✦ Mulverse | مولفيرس — New Order"));
+    assert.ok(enMessage.includes("🤖 ChatGPT"));
+    assert.ok(enMessage.includes("plus-vip-gpay-1m"));
     assert.ok(enMessage.includes("USD"));
     assert.ok(enMessage.includes("Jawali Wallet"));
     assert.ok(enMessage.includes("does not confirm payment"));
@@ -286,7 +290,8 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(!inquiryMsg.includes("MV-"));
-    assert.ok(inquiryMsg.includes("استفسار ومساعدة"));
+    assert.ok(inquiryMsg.includes("✦ Mulverse | مولفيرس — استفسار ومساعدة"));
+    assert.ok(inquiryMsg.includes("plus-vip-gpay-1m"));
 
     const transferBlock = formatTransferDetailsText({
       method: jawali,
@@ -304,6 +309,31 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       arMessage,
     );
     assert.ok(waUrl?.startsWith("https://wa.me/967773871345?text="));
+    const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
+    assert.ok(decodedPayload.includes("✦ Mulverse | مولفيرس — طلب جديد"));
+    assert.ok(decodedPayload.includes("plus-vip-gpay-1m"));
+    assert.ok(decodedPayload.includes("773871345"));
+
+    // Account type attribute emitted when provided
+    const enrichedOffer: Subscription = {
+      ...confirmedOffer,
+      attributes: [
+        {
+          id: "account-type",
+          label: { ar: "نوع الحساب / التفعيل", en: "Account Type" },
+          value: { ar: "حساب Admin عائلي (إدارة الأعضاء)", en: "Admin & Family Account" },
+        },
+      ],
+    };
+    const enrichedMsg = formatOrderSummaryMessage({
+      app: chatgpt,
+      offer: enrichedOffer,
+      calculation: calc,
+      method: jawali,
+      locale: "ar",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(enrichedMsg.includes("نوع الحساب / التفعيل: حساب Admin عائلي"));
   });
 });
 

@@ -1185,7 +1185,7 @@
       </div>
       <div class="grid gap-1.5">
         <Label for="fx-rate">{locale === 'ar' ? 'السعر (1 من = X إلى)' : 'Exchange Rate (1 From = X To)'}</Label>
-        <Input id="fx-rate" dir="ltr" required bind:value={fxRateVal} placeholder="535" />
+        <Input id="fx-rate" dir="ltr" required bind:value={fxRateVal} placeholder="550" />
       </div>
       <div class="grid gap-1.5">
         <Label for="fx-eff">{locale === 'ar' ? 'تاريخ السريان (اختياري)' : 'Effective Timestamp (optional)'}</Label>

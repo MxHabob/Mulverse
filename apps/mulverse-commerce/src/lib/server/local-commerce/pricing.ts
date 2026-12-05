@@ -2,9 +2,9 @@ import { roundToStep } from '@mulverse/catalog';
 import type { FxRateRecord, PriceCalculationBreakdown } from '@mulverse/sdk';
 import type { LaunchCampaignConfig, LocalPriceQuote } from './types.js';
 
-export const DEFAULT_USD_TO_YER = 535;
+export const DEFAULT_USD_TO_YER = 550;
 export const DEFAULT_SAR_TO_YER = 140;
-export const DEFAULT_USD_TO_SAR = 3.82;
+export const DEFAULT_USD_TO_SAR = 3.93;
 export const DEFAULT_VND_PER_USD = 25500;
 export const DEFAULT_RUB_PER_USD = 92;
 export const DEFAULT_SMALL_TICKET_THRESHOLD_USD = 8;
@@ -42,7 +42,7 @@ export function createDefaultFxRates(): FxRateRecord[] {
       rate: String(DEFAULT_USD_TO_YER),
       is_active: true,
       effective_at: now,
-      notes: 'Default USD to Yemeni Rial rate (1 USD = 535 YER)',
+      notes: 'Default USD to Yemeni Rial rate (1 USD = 550 YER)',
       created_at: now,
       updated_at: now,
       updated_by: 'local-operator',
@@ -66,7 +66,7 @@ export function createDefaultFxRates(): FxRateRecord[] {
       rate: String(DEFAULT_USD_TO_SAR),
       is_active: true,
       effective_at: now,
-      notes: 'Consistent USD to SAR rate matching 535 / 140 = 3.82 SAR',
+      notes: 'Consistent USD to SAR rate matching 550 / 140 = 3.93 SAR',
       created_at: now,
       updated_at: now,
       updated_by: 'local-operator',
@@ -78,7 +78,7 @@ export function createDefaultFxRates(): FxRateRecord[] {
       rate: String(DEFAULT_USD_TO_YER),
       is_active: true,
       effective_at: now,
-      notes: 'USDT pegged 1:1 with USD (535 YER)',
+      notes: 'USDT pegged 1:1 with USD (550 YER)',
       created_at: now,
       updated_at: now,
       updated_by: 'local-operator',

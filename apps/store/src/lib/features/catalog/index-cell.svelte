@@ -1,7 +1,7 @@
 <script lang="ts">
 import { page } from "$app/state";
 import type { App, Category } from "@mulverse/catalog";
-import { getText } from "@mulverse/catalog";
+import { getCompareAtSavingsPercent, getText } from "@mulverse/catalog";
 import { ArrowRight, BadgeCheck } from "@mulverse/ui/icons";
 import {
   formatOriginBadge,
@@ -16,8 +16,8 @@ import AppLogo from "#lib/components/app-logo.svelte";
 import {
   type CurrencyPriceMatrix,
   getStoreCurrency,
-  resolveOfferPricesForCurrency,
   type StoreDisplayFxRates,
+  withOfferDisplayCurrency,
 } from "#lib/currency.svelte.js";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import type { StoreLocale } from "#lib/i18n.js";
@@ -59,19 +59,27 @@ const currencyMatrix = $derived(
 const metrics = $derived(
   getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode }),
 );
-const startingPrice = $derived(
+const startingOfferDisplay = $derived(
   metrics.startingOffer
-    ? formatStorePrice(
-        resolveOfferPricesForCurrency({
-          appId: app.id,
-          offer: metrics.startingOffer,
-          targetCurrency: activeCurrency,
-          matrix: currencyMatrix,
-          fxRates,
-        }).price,
-        locale,
-      )
+    ? withOfferDisplayCurrency({
+        appId: app.id,
+        offer: metrics.startingOffer,
+        targetCurrency: activeCurrency,
+        matrix: currencyMatrix,
+        fxRates,
+      })
     : undefined,
+);
+const startingPrice = $derived(
+  startingOfferDisplay ? formatStorePrice(startingOfferDisplay.price, locale) : undefined,
+);
+const startingCompareAt = $derived(
+  startingOfferDisplay?.compareAtPrice
+    ? formatStorePrice(startingOfferDisplay.compareAtPrice, locale)
+    : undefined,
+);
+const startingDiscountPercent = $derived(
+  startingOfferDisplay ? getCompareAtSavingsPercent(startingOfferDisplay) : 0,
 );
 const startingDuration = $derived(
   formatStoreDuration(metrics.startingOffer?.duration, locale),
@@ -84,7 +92,10 @@ const creditRangeLabel = $derived.by(() => {
   return minText === maxText ? minText : `${minText} – ${maxText}`;
 });
 const warrantyLabel = $derived(
-  formatStoreWarranty(metrics.bestWarranty, locale),
+  formatStoreWarranty(
+    metrics.startingOffer?.warranty ?? metrics.bestWarranty,
+    locale,
+  ),
 );
 const isNonActive = $derived(app.status !== "active");
 const dataOrigin = $derived(resolveAppDataOrigin(app));
@@ -212,8 +223,16 @@ const variantPreview = $derived.by(() => {
 		>
 			<div class="flex flex-col items-end">
 				{#if startingPrice}
+					{#if startingDiscountPercent > 0}
+						<span
+							dir="ltr"
+							class="mb-0.5 rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+						>
+							-{startingDiscountPercent}%
+						</span>
+					{/if}
 					<div
-						class="store-nums flex items-baseline gap-1 whitespace-nowrap"
+						class="store-nums flex items-baseline gap-1.5 whitespace-nowrap"
 					>
 						<span
 							dir="ltr"
@@ -221,6 +240,11 @@ const variantPreview = $derived.by(() => {
 						>
 							<bdi>{startingPrice}</bdi>
 						</span>
+						{#if startingCompareAt}
+							<span dir="ltr" class="text-[11.5px] text-foreground/42 line-through">
+								<bdi>{startingCompareAt}</bdi>
+							</span>
+						{/if}
 						{#if startingDuration}
 							<span class="text-[12.5px] text-foreground/62">
 								/ {startingDuration}
@@ -485,6 +509,14 @@ const variantPreview = $derived.by(() => {
 						<span class="text-[11.5px] font-medium text-foreground/58">
 							{m.store_starts_from({}, { locale })}
 						</span>
+						{#if startingDiscountPercent > 0}
+							<span
+								dir="ltr"
+								class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+							>
+								-{startingDiscountPercent}%
+							</span>
+						{/if}
 						{#if !isPreviewMode && dataOrigin === "reference"}
 							<span class="hidden font-mono text-[11px] font-medium text-foreground/55 sm:inline">
 								· {originBadgeText}
@@ -502,6 +534,11 @@ const variantPreview = $derived.by(() => {
 						>
 							<bdi>{startingPrice}</bdi>
 						</span>
+						{#if startingCompareAt}
+							<span dir="ltr" class="text-[12px] text-foreground/42 line-through">
+								<bdi>{startingCompareAt}</bdi>
+							</span>
+						{/if}
 						{#if startingDuration}
 							<span class="hidden text-[12.5px] text-foreground/64 sm:inline">
 								/ {startingDuration}

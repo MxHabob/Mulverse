@@ -208,6 +208,41 @@ function computePackageCurrencyMap(
   };
 }
 
+const ACCOUNT_TYPE_LABELS: Record<string, { ar: string; en: string }> = {
+  "Personal Account Upgrade": {
+    ar: "ترقية على حسابك الشخصي",
+    en: "Personal Account Upgrade",
+  },
+  "Private Account": {
+    ar: "حساب خاص جاهز",
+    en: "Private Account",
+  },
+  "Instant Activation Code": {
+    ar: "كود تفعيل فوري",
+    en: "Instant Activation Code",
+  },
+  "Shared Profile / Seat": {
+    ar: "مقعد ضمن حساب مشترك",
+    en: "Shared Profile / Seat",
+  },
+  "API Credit Code": {
+    ar: "كود رصيد API",
+    en: "API Credit Code",
+  },
+  "Developer API Key": {
+    ar: "مفتاح API للمطورين",
+    en: "Developer API Key",
+  },
+  "Admin & Family Account": {
+    ar: "حساب Admin عائلي (إدارة الأعضاء)",
+    en: "Admin & Family Account",
+  },
+  "Cursor Pool (Extension)": {
+    ar: "تفعيل عبر إضافة Cursor (Pool)",
+    en: "Cursor Pool (Extension)",
+  },
+};
+
 function mapLocalPackageToSubscription(
   pkg: LocalApprovedPackage,
   displayCurrency: StoreDisplayCurrency,
@@ -263,6 +298,15 @@ function mapLocalPackageToSubscription(
   else if (compareAtPrice) badges.push("popular");
 
   const attributes: Attribute[] = [];
+  if (pkg.account_type?.trim()) {
+    const rawType = pkg.account_type.trim();
+    const mapped = ACCOUNT_TYPE_LABELS[rawType] ?? { ar: rawType, en: rawType };
+    attributes.push({
+      id: "account-type",
+      label: { ar: "نوع الحساب / التفعيل", en: "Account Type" },
+      value: mapped,
+    });
+  }
   if (pkg.is_deal) {
     attributes.push({
       id: "deal",

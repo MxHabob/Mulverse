@@ -47,17 +47,8 @@ export type OrderEligibility = {
 };
 
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
-const ALLOWED_RASTER_MIME_TYPES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/jpg",
-  "image/webp",
-  "image/gif",
-  "image/heic",
-  "image/heif",
-  "image/avif",
-]);
-const ALLOWED_IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|gif|heic|heif|avif)$/i;
+const ALLOWED_IMAGE_EXTENSIONS =
+  /\.(png|jpe?g|webp|gif|heic|heif|avif|bmp|tiff?)$/i;
 
 export function validateReceiptImageFile(file: {
   type: string;
@@ -67,7 +58,12 @@ export function validateReceiptImageFile(file: {
   | { valid: true }
   | { valid: false; reason: "invalid-type" | "file-too-large" } {
   const mime = file.type.trim().toLowerCase();
-  const isAllowedMime = mime !== "" && ALLOWED_RASTER_MIME_TYPES.has(mime);
+  const isSvg =
+    mime === "image/svg+xml" || /\.svgz?$/i.test(file.name.trim());
+  if (isSvg) {
+    return { valid: false, reason: "invalid-type" };
+  }
+  const isAllowedMime = mime.startsWith("image/");
   const hasImageExtension =
     mime === "" && ALLOWED_IMAGE_EXTENSIONS.test(file.name);
   if (!isAllowedMime && !hasImageExtension) {
@@ -276,9 +272,47 @@ export function formatOrderSummaryMessage(params: {
     offer.status === "active" &&
     isMethodReady;
 
-  const brandName = getText(config.whatsapp.businessName, locale);
+  const CATEGORY_EMOJI: Record<string, string> = {
+    ai: "🤖",
+    api: "🔑",
+    entertainment: "🎬",
+    gaming: "🎮",
+    design: "🎨",
+    music: "🎵",
+    productivity: "⚡",
+    learning: "📚",
+    security: "🛡️",
+  };
+
+  function getCategoryEmoji(categoryId: string | undefined): string {
+    return (categoryId && CATEGORY_EMOJI[categoryId]) || "✦";
+  }
+
+  function extractAccountTypeText(
+    offer: Subscription,
+    locale: StoreLocale,
+  ): string | undefined {
+    const attr = offer.attributes?.find((a) => a.id === "account-type");
+    if (attr) {
+      const value = getText(attr.value, locale).trim();
+      if (value) return value;
+    }
+    for (const feature of offer.features ?? []) {
+      const text = getText(feature, locale).trim();
+      const match = text.match(
+        /^(?:طريقة التفعيل|نوع الحساب|Account Type|Activation Method)\s*:\s*(.+)$/i,
+      );
+      if (match?.[1]) return match[1].trim();
+    }
+    return undefined;
+  }
+
+  const brandHeader = "✦ Mulverse | مولفيرس";
+  const categoryEmoji = getCategoryEmoji(app.categoryId);
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
+  const offerRef = offer.id?.trim();
+  const accountTypeText = extractAccountTypeText(offer, locale);
   const durationText = formatStoreDuration(offer.duration, locale);
   // Never emit unconfirmed warranties in customer summaries
   const warrantyText = isConfirmed
@@ -313,12 +347,16 @@ export function formatOrderSummaryMessage(params: {
   if (locale === "ar") {
     const lines: string[] = [
       isTransferOrder
-        ? `طلب جديد — ${brandName}`
-        : `استفسار طلب — ${brandName}`,
+        ? `${brandHeader} — طلب جديد`
+        : `${brandHeader} — استفسار طلب`,
       `────────────────────`,
     ];
-    lines.push(`• المنتج: ${appName}`);
+    lines.push(`• الخدمة: ${categoryEmoji} ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
+    if (offerRef) lines.push(`• المرجع: ${offerRef}`);
+    if (accountTypeText) {
+      lines.push(`• نوع الحساب / التفعيل: ${accountTypeText}`);
+    }
     if (durationText) lines.push(`• المدة: ${durationText}`);
     if (warrantyText) lines.push(`• الضمان: ${warrantyText}`);
     lines.push(`• الكمية: ${resolvedQuantity}`);
@@ -369,11 +407,15 @@ export function formatOrderSummaryMessage(params: {
   }
 
   const lines: string[] = [
-    isTransferOrder ? `New Order — ${brandName}` : `Order Inquiry — ${brandName}`,
+    isTransferOrder
+      ? `${brandHeader} — New Order`
+      : `${brandHeader} — Order Inquiry`,
     `────────────────────`,
   ];
-  lines.push(`• Product: ${appName}`);
+  lines.push(`• Product: ${categoryEmoji} ${appName}`);
   lines.push(`• Plan: ${offerName}`);
+  if (offerRef) lines.push(`• Reference: ${offerRef}`);
+  if (accountTypeText) lines.push(`• Account Type: ${accountTypeText}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
   if (warrantyText) lines.push(`• Warranty: ${warrantyText}`);
   lines.push(`• Quantity: ${resolvedQuantity}`);
@@ -441,25 +483,46 @@ export function formatOrderInquiryMessage(params: {
     accountHandle = "",
     note = "",
     locale,
-    config,
+    config: _config,
   } = params;
 
-  const brandName = getText(config.whatsapp.businessName, locale);
+  const emojiMap: Record<string, string> = {
+    ai: "🤖",
+    api: "🔑",
+    entertainment: "🎬",
+    gaming: "🎮",
+    design: "🎨",
+    music: "🎵",
+    productivity: "⚡",
+    learning: "📚",
+    security: "🛡️",
+  };
+  const brandHeader = "✦ Mulverse | مولفيرس";
+  const categoryEmoji = emojiMap[app.categoryId] ?? "✦";
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
+  const offerRef = offer.id?.trim();
   const durationText = formatStoreDuration(offer.duration, locale);
   const methodName = method ? getText(method.name, locale) : undefined;
+  const walletNumber = getWalletNumber(method);
 
   if (locale === "ar") {
     const lines = [
-      `استفسار ومساعدة — ${brandName}`,
+      `${brandHeader} — استفسار ومساعدة`,
       `────────────────────`,
     ];
-    lines.push(`• المنتج: ${appName}`);
+    lines.push(`• الخدمة: ${categoryEmoji} ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
+    if (offerRef) lines.push(`• المرجع: ${offerRef}`);
     if (durationText) lines.push(`• المدة: ${durationText}`);
     lines.push(`• الكمية المطلوبة: ${Math.max(1, quantity)}`);
-    if (methodName) lines.push(`• المحفظة المختارة: ${methodName}`);
+    if (methodName) {
+      lines.push(
+        walletNumber
+          ? `• المحفظة المختارة: ${methodName} (${walletNumber})`
+          : `• المحفظة المختارة: ${methodName}`,
+      );
+    }
     if (accountHandle.trim()) {
       lines.push(`• حساب / بريد التفعيل: ${accountHandle.trim()}`);
     }
@@ -474,14 +537,21 @@ export function formatOrderInquiryMessage(params: {
   }
 
   const lines = [
-    `Inquiry & Support — ${brandName}`,
+    `${brandHeader} — Inquiry & Support`,
     `────────────────────`,
   ];
-  lines.push(`• Product: ${appName}`);
+  lines.push(`• Product: ${categoryEmoji} ${appName}`);
   lines.push(`• Plan: ${offerName}`);
+  if (offerRef) lines.push(`• Reference: ${offerRef}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
   lines.push(`• Requested quantity: ${Math.max(1, quantity)}`);
-  if (methodName) lines.push(`• Selected wallet: ${methodName}`);
+  if (methodName) {
+    lines.push(
+      walletNumber
+        ? `• Selected wallet: ${methodName} (${walletNumber})`
+        : `• Selected wallet: ${methodName}`,
+    );
+  }
   if (accountHandle.trim()) {
     lines.push(`• Activation handle/email: ${accountHandle.trim()}`);
   }

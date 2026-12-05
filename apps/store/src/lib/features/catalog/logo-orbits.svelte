@@ -45,10 +45,10 @@ let tabHidden = $state(false);
 let isWideViewport = $state(true);
 
 const activePrimaryRow = $derived(
-  isWideViewport ? primaryRow.slice(0, 22) : primaryRow.slice(0, 14),
+  isWideViewport ? primaryRow.slice(0, 24) : primaryRow.slice(0, 18),
 );
 const activeSecondaryRow = $derived(
-  isWideViewport ? secondaryRow.slice(0, 22) : [],
+  isWideViewport ? secondaryRow.slice(0, 24) : secondaryRow.slice(0, 16),
 );
 const isPaused = $derived(collapsed || paused || !inViewport || tabHidden);
 
@@ -196,19 +196,19 @@ function handleLeave(): void {
 		</div>
 
 		{#if activeSecondaryRow.length > 0}
-			<div class="store-orbit-row hidden overflow-hidden py-1 sm:block">
+			<div class="store-orbit-row overflow-hidden py-1">
 				<div
 					class="store-orbit-track"
 					data-direction="reverse"
 					style="--orbit-duration: 66s"
 				>
-					<div class="flex shrink-0 items-center gap-3 pe-3">
+					<div class="flex shrink-0 items-center gap-2.5 pe-2.5 sm:gap-3 sm:pe-3">
 						{#each activeSecondaryRow as app (app.id)}
 							{@render orbitTile(app, false)}
 						{/each}
 					</div>
 					<div
-						class="store-orbit-duplicate flex shrink-0 items-center gap-3 pe-3"
+						class="store-orbit-duplicate flex shrink-0 items-center gap-2.5 pe-2.5 sm:gap-3 sm:pe-3"
 						aria-hidden="true"
 					>
 						{#each activeSecondaryRow as app (`dup-2-${app.id}`)}

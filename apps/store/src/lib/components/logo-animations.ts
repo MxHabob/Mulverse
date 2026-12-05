@@ -19,7 +19,7 @@ export function getInternalLogoCss(slug: string): string {
   const delay = `${-phase}ms`;
   const d = (offsetMs: number) => `${-phase + offsetMs}ms`;
   const base = `
-    *{transform-box:fill-box;transform-origin:center}
+    svg *:not([transform]){transform-box:fill-box;transform-origin:center}
     @media(prefers-reduced-motion:reduce){*{animation:none!important;clip-path:none!important;stroke-dashoffset:0!important}}
   `;
 
@@ -392,9 +392,10 @@ export function getInternalLogoCss(slug: string): string {
       `;
 
     case "dreamina":
-      return `${base}
-        svg>g{animation:dr-twk 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
-        @keyframes dr-twk{0%,64%,100%{transform:scale(1) rotate(0deg)}78%{transform:scale(1.07) rotate(8deg)}90%{transform:scale(.97) rotate(-3deg)}}
+      return `
+        @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+        svg{transform-origin:50% 50%;animation:dr-twk 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes dr-twk{0%,64%,100%{transform:scale(1) rotate(0deg);opacity:1}78%{transform:scale(1.06) rotate(5deg);opacity:.94}90%{transform:scale(.97) rotate(-2deg);opacity:1}}
       `;
 
     case "anthropic-api":
@@ -575,7 +576,7 @@ export function getInternalLogoCss(slug: string): string {
 
     default:
       return `${base}
-        path,circle,rect,g{animation:std-pop 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        path:not([transform]),circle:not([transform]),rect:not([transform]),g:not([transform]){animation:std-pop 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
         @keyframes std-pop{0%,66%,100%{transform:translateY(0) scale(1)}78%{transform:translateY(-1.2px) scale(1.05)}89%{transform:translateY(.3px) scale(.98)}}
       `;
   }

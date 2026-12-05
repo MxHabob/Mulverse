@@ -182,7 +182,7 @@ describe("store environment & preview isolation", () => {
     assert.equal(resolved.allowSampleOrders, false);
     assert.equal(resolved.isCatalogUnavailable, false);
     assert.equal(resolved.catalog.apps.length, 123);
-    assert.equal(resolved.fxRates.usdToYer, 535);
+    assert.equal(resolved.fxRates.usdToYer, 550);
     assert.equal(resolved.fxRates.sarToYer, 140);
     assert.ok(Object.keys(resolved.currencyMatrix).length >= 600);
   });

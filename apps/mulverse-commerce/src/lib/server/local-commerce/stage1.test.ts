@@ -256,11 +256,11 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
     assert.equal(synth.offerCategory, 'excluded');
   });
 
-  it('calculates 1 USD = 535 YER, 1 SAR = 140 YER (3.82 SAR/USD) with tiered official retail (<= $8: 35%, > $8: 25%) vs 10% launch promo', () => {
+  it('calculates 1 USD = 550 YER, 1 SAR = 140 YER (3.93 SAR/USD) with tiered official retail (<= $8: 35%, > $8: 25%) vs 10% launch promo', () => {
     const fxRates = createDefaultFxRates();
     const campaign = createDefaultLaunchCampaign();
 
-    // Small-ticket ($4 <= $8): 2,140 YER cost -> 35% official = 2,900 YER, 10% launch = 2,400 YER (SAR = 17.5)
+    // Small-ticket ($4 <= $8): 2,200 YER cost -> 35% official = 3,000 YER, 10% launch = 2,450 YER (SAR = 17.5)
     const small = computeLocalOfferQuote({
       wholesaleCost: 4,
       wholesaleCurrency: 'USD',
@@ -268,19 +268,19 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
       fxRates,
       campaign,
     });
-    assert.equal(small.usdToYer, 535);
+    assert.equal(small.usdToYer, 550);
     assert.equal(small.sarToYer, 140);
     assert.equal(small.pricingTier, 'small');
     assert.equal(small.officialMarkupPercent, 35);
-    assert.equal(small.baseCostYer, 2140);
-    assert.equal(small.officialPriceYer, 2900);
-    assert.equal(small.sellPriceYer, 2400);
+    assert.equal(small.baseCostYer, 2200);
+    assert.equal(small.officialPriceYer, 3000);
+    assert.equal(small.sellPriceYer, 2450);
     assert.equal(small.sellPriceSar, 17.5);
-    assert.equal(small.officialPriceSar, 21);
+    assert.equal(small.officialPriceSar, 21.5);
     assert.equal(small.launchCampaignActive, true);
-    assert.ok(small.savingsPercent >= 17);
+    assert.ok(small.savingsPercent >= 18);
 
-    // Large-ticket ($10 > $8): 5,350 YER cost -> 25% official = 6,700 YER, 10% launch = 5,900 YER (SAR = 42.5)
+    // Large-ticket ($10 > $8): 5,500 YER cost -> 25% official = 6,900 YER, 10% launch = 6,050 YER (SAR = 43.5)
     const large = computeLocalOfferQuote({
       wholesaleCost: 10,
       wholesaleCurrency: 'USD',
@@ -290,15 +290,15 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
     });
     assert.equal(large.pricingTier, 'large');
     assert.equal(large.officialMarkupPercent, 25);
-    assert.equal(large.baseCostYer, 5350);
-    assert.equal(large.officialPriceYer, 6700);
-    assert.equal(large.sellPriceYer, 5900);
-    assert.equal(large.sellPriceSar, 42.5);
+    assert.equal(large.baseCostYer, 5500);
+    assert.equal(large.officialPriceYer, 6900);
+    assert.equal(large.sellPriceYer, 6050);
+    assert.equal(large.sellPriceSar, 43.5);
     assert.equal(large.netProfitYer, 550);
     assert.equal(large.launchCampaignActive, true);
-    assert.ok(large.savingsPercent >= 11);
+    assert.ok(large.savingsPercent >= 12);
 
-    // When launch campaign is turned OFF, small reverts to 35% (2,900 YER) and large reverts to 25% (6,700 YER)
+    // When launch campaign is turned OFF, small reverts to 35% (3,000 YER) and large reverts to 25% (6,900 YER)
     const smallOff = computeLocalOfferQuote({
       wholesaleCost: 4,
       wholesaleCurrency: 'USD',
@@ -307,7 +307,7 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
       campaign: { ...campaign, enabled: false },
     });
     assert.equal(smallOff.launchCampaignActive, false);
-    assert.equal(smallOff.sellPriceYer, 2900);
+    assert.equal(smallOff.sellPriceYer, 3000);
 
     const largeOff = computeLocalOfferQuote({
       wholesaleCost: 10,
@@ -317,8 +317,8 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
       campaign: { ...campaign, enabled: false },
     });
     assert.equal(largeOff.launchCampaignActive, false);
-    assert.equal(largeOff.sellPriceYer, 6700);
-    assert.equal(largeOff.netProfitYer, 1350);
+    assert.equal(largeOff.sellPriceYer, 6900);
+    assert.equal(largeOff.netProfitYer, 1400);
   });
 
   it('unconditionally blocks purchase/mutation paths in supplier clients', () => {
@@ -376,11 +376,19 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
     assert.match(twoMonths.warrantyLabelAr, /\(يوم واحد\)/);
 
     const twoDays = normalizeAndSanitizeOffer(
-      mockOffer({ name: 'Netflix Shared Profile 2 Days', duration_value: 2, duration_unit: 'day', warranty_kind: 'full', warranty_days: 7 }),
+      mockOffer({ name: 'Netflix Shared Profile 2 Days', duration_value: 2, duration_unit: 'day', warranty_kind: 'full', warranty_days: 180 }),
     );
     assert.match(twoDays.shortSummaryAr, /لمدة يومين/);
-    assert.match(twoDays.warrantyLabelAr, /\(7 أيام\)/);
+    // Clamped strictly to offer duration (180 -> 2 days)
+    assert.equal(twoDays.warrantyDays, 2);
+    assert.match(twoDays.warrantyLabelAr, /\(يومان\)/);
     assert.notEqual(twoDays.groupId, 'codes');
+
+    const weekWarranty = normalizeAndSanitizeOffer(
+      mockOffer({ name: 'Netflix Shared Profile 1 Month', duration_value: 1, duration_unit: 'month', warranty_kind: 'full', warranty_days: 7 }),
+    );
+    assert.match(weekWarranty.warrantyLabelAr, /\(7 أيام\)/);
+    assert.notEqual(weekWarranty.groupId, 'codes');
 
     const twoYears = normalizeAndSanitizeOffer(
       mockOffer({ name: 'Canva Pro Invite Own Email 2 Years', duration_value: 2, duration_unit: 'year', warranty_kind: 'full', warranty_days: 30 }),
