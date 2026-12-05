@@ -178,6 +178,23 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
     assert.equal(chatgptPro.accountTypeAr?.includes('حساب رقمي'), false);
     assert.ok(chatgptPro.usageGuideAr.includes('حساب خاص'));
 
+    // DeepSeek case-duplicate + redundant parent model cleanup ("Deepseek", "DeepSeek", "DeepSeek V4.1 Flash", "Qwen")
+    const ds30 = normalizeAndSanitizeOffer(
+      mockOffer({
+        name: 'Deepseek API $30 1 month full warranty',
+        description: 'DeepSeek API featured model DeepSeek V4.1 Flash. Can switch to Qwen.',
+      }),
+    );
+    assert.deepEqual(ds30.supportedModels, ['DeepSeek V4.1 Flash', 'Qwen']);
+
+    // Misspelled & Codex API supplier offers cleanly recover into their official Mulverse brands
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: '100M Credit ZAPI Codex 1 Day' })).matchedProductSlug, 'api-gpt');
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'ADMIN MS365 PREMIUM 1TB 1 YEAR' })).matchedProductSlug, 'microsoft-365');
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'Offer ElevanLabs 131K Credit 3 Months' })).matchedProductSlug, 'elevenlabs');
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'Wisper Flow 6M Pro' })).matchedProductSlug, 'wispr-flow');
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'Admin Cavan Pro 50 SLOT 12M' })).matchedProductSlug, 'canva');
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'Onlyfan Account $100' })).offerCategory, 'excluded');
+
     const synth = normalizeAndSanitizeOffer(mockOffer({ name: 'Sales API test' }));
     assert.equal(synth.offerCategory, 'excluded');
   });

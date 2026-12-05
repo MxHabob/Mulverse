@@ -9,13 +9,14 @@ import type {
 
 const BRAND_BY_SLUG = new Map(brandAssets.map((b) => [b.slug, b]));
 
-// Strictly excluded synthetic tests, API sandbox items, and non-product guides
+// Strictly excluded synthetic tests, API sandbox items, adult content, and non-product guides
 const EXCLUDED_PATTERNS: Array<{ rx: RegExp; reason: string }> = [
   { rx: /\b(?:ventebot|sales)\s+api\s+test\b/i, reason: 'synthetic_test_item' },
   { rx: /^api\s+test\s+product$/i, reason: 'synthetic_test_item' },
   { rx: /^test$/i, reason: 'synthetic_test_item' },
   { rx: /^flux\s*03\s*1m$/i, reason: 'synthetic_test_item' },
   { rx: /phương pháp gỡ lỗi|huong dan go loi/i, reason: 'troubleshooting_guide' },
+  { rx: /\bonlyfans?\b|\bbidetfinder\b/i, reason: 'policy_excluded_item' },
 ];
 
 // False-positive API tokens that belong strictly inside their consumer brands
@@ -72,8 +73,12 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'deepseek-api', apiSlug: 'deepseek-api', rx: /\bdeepseek\b/i },
   { slug: 'qwen-api', apiSlug: 'qwen-api', rx: /\bqwen\b/i },
 
-  // Paired Subscription <-> API families
-  { slug: 'chatgpt', apiSlug: 'api-gpt', rx: /\b(?:chatgpt|chat\s*gpt|openai|codex\s*astra|api\s*gpt|gpt\s*api|gpt[-\s]?(?:4|5|6))\b/i },
+  // Paired Subscription <-> API families (include Codex API keys, excluding OTP phone rental)
+  {
+    slug: 'chatgpt',
+    apiSlug: 'api-gpt',
+    rx: /\b(?:chatgpt|chat\s*gpt|openai|codex\s*astra|api\s*gpt|gpt\s*api|gpt[-\s]?(?:4|5|6))\b|\b(?:zapi\s+codex|codex\s+api|token\s+codex|credit\s+zapi\s+codex)\b/i,
+  },
   { slug: 'claude', apiSlug: 'anthropic-api', rx: /\b(?:claude|anthropic)\b/i },
   { slug: 'gemini', apiSlug: 'gemini-api', rx: /\bgemini\b/i },
   { slug: 'grok', apiSlug: 'grok-api', rx: /\b(?:grok|supergrok|xai)\b/i },
@@ -81,16 +86,16 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'kimi', apiSlug: 'kimi-api', rx: /\b(?:kimi|moonshot)\b/i },
   { slug: 'muse-ai', apiSlug: 'muse-api', rx: /\bmuse(?:\s*ai|\s*api)?\b/i },
 
-  // Distinct sub-brands before parent brands
+  // Distinct sub-brands before parent brands (include common supplier spelling variants)
   { slug: 'elevenreader', rx: /\beleven\s*reader\b/i },
-  { slug: 'elevenlabs', rx: /\beleven\s*labs?\b/i },
+  { slug: 'elevenlabs', rx: /\beleven\s*labs?\b|\belevan\s*labs?\b/i },
   { slug: 'microsoft-copilot', rx: /\b(?:microsoft\s*copilot|ms\s*copilot|copilot\s*pro)\b/i },
   { slug: 'apple-music', rx: /\bapple\s*music\b/i },
   { slug: 'google-one', rx: /\bgoogle\s*one\b/i },
-  { slug: 'github-education', rx: /\bgithub\s*(?:education|student|pack)\b/i },
+  { slug: 'github-education', rx: /\bgithub\s*(?:education|student|pack|copilot|pro)\b/i },
 
   // Remaining AI & Creative
-  { slug: 'veo3', rx: /\bveo\s*3\b/i },
+  { slug: 'veo3', rx: /\bveo\s*[34]\b/i },
   { slug: 'perplexity', rx: /\bperplexity\b/i },
   { slug: 'manus', rx: /\bmanus\b/i },
   { slug: 'genspark', rx: /\bgenspark\b/i },
@@ -100,13 +105,13 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'kling', rx: /\bkling\b/i },
   { slug: 'minimax', rx: /\bminimax\b/i },
   { slug: 'higgsfield', rx: /\bhiggsfield\b/i },
-  { slug: 'wispr-flow', rx: /\bwispr\s*flow\b/i },
+  { slug: 'wispr-flow', rx: /\b(?:wispr|wisper|whisper)\s*flow\b/i },
   { slug: 'granola', rx: /\bgranola\b/i },
 
   // Design
   { slug: 'adobe', rx: /\b(?:adobe|photoshop|illustrator|premiere|after\s*effects|creative\s*cloud)\b/i },
   { slug: 'capcut', rx: /\bcap\s*cut\b/i },
-  { slug: 'canva', rx: /\bcanva\b/i },
+  { slug: 'canva', rx: /\b(?:canva|cavan)\b/i },
   { slug: 'figma', rx: /\bfigma\b/i },
   { slug: 'autodesk', rx: /\b(?:autodesk|autocad|revit|maya|3ds\s*max)\b/i },
   { slug: 'freepik', rx: /\bfreepik\b/i },
@@ -147,10 +152,10 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
 
   // Productivity
   { slug: 'notion', rx: /\bnotion\b/i },
-  { slug: 'microsoft-365', rx: /\b(?:microsoft\s*365|office\s*365|ms\s*office|microsoft\s*office)\b/i },
+  { slug: 'microsoft-365', rx: /\b(?:microsoft\s*365|office\s*365|ms\s*office|microsoft\s*office|ms\s*365)\b/i },
   { slug: 'windows', rx: /\bwindows\s*(?:10|11|pro|home|key|license)?\b/i },
   { slug: 'icloud', rx: /\bicloud\b/i },
-  { slug: 'gmail', rx: /\bgmail\b/i },
+  { slug: 'gmail', rx: /\bgmail\b|\bgoogle\s+account\b/i },
   { slug: 'outlook', rx: /\b(?:outlook|hotmail)\b/i },
   { slug: 'telegram', rx: /\btelegram\b/i },
   { slug: 'zoom', rx: /\bzoom\b/i },
@@ -429,14 +434,59 @@ function extractPlanTier(name: string): string | null {
   return m ? m[1] : null;
 }
 
+function canonicalizeModelName(raw: string): string {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  // Format hyphenated model IDs (e.g. claude-opus-4-6 -> Claude Opus 4.6)
+  const slugMatch = clean.match(/^claude-(opus|sonnet|haiku|fable)-(\d+)(?:-(\d+))?$/i);
+  if (slugMatch) {
+    const family = slugMatch[1][0].toUpperCase() + slugMatch[1].slice(1).toLowerCase();
+    const ver = slugMatch[3] ? `${slugMatch[2]}.${slugMatch[3]}` : slugMatch[2];
+    return `Claude ${family} ${ver}`;
+  }
+  return clean
+    .replace(/\bdeepseek\b/gi, 'DeepSeek')
+    .replace(/\bqwen\b/gi, 'Qwen')
+    .replace(/\bkimi\b/gi, 'Kimi')
+    .replace(/\bclaude\b/gi, 'Claude')
+    .replace(/\bgemini\b/gi, 'Gemini')
+    .replace(/\bgrok\b/gi, 'Grok')
+    .replace(/\bgpt\b/gi, 'GPT')
+    .replace(/\bcodex\b/gi, 'Codex')
+    .replace(/\bopus\b/gi, 'Opus')
+    .replace(/\bsonnet\b/gi, 'Sonnet')
+    .replace(/\bhaiku\b/gi, 'Haiku')
+    .replace(/\bflash\b/gi, 'Flash')
+    .replace(/\bmax\b/gi, 'Max')
+    .replace(/\bpro\b/gi, 'Pro')
+    .replace(/\bmini\b/gi, 'Mini')
+    .replace(/\bturbo\b/gi, 'Turbo')
+    .replace(/\bminimax\b/gi, 'MiniMax')
+    .replace(/\belevenlabs\b/gi, 'ElevenLabs')
+    .replace(/\bveo\b/gi, 'Veo')
+    .replace(/\bsora\b/gi, 'Sora');
+}
+
 function extractSupportedModels(name: string, desc: string): string[] {
   const combined = `${name} ${desc}`;
-  const found = new Set<string>();
+  const byLower = new Map<string, string>();
   for (const m of combined.matchAll(MODEL_PATTERN)) {
-    const clean = m[0].replace(/\s+/g, ' ').trim();
-    if (clean.length >= 3) found.add(clean);
+    const canonical = canonicalizeModelName(m[0]);
+    if (canonical.length < 3) continue;
+    const key = canonical.toLowerCase();
+    if (!byLower.has(key)) {
+      byLower.set(key, canonical);
+    }
   }
-  return Array.from(found).slice(0, 6);
+  const all = Array.from(byLower.values());
+  // Drop generic parent names (e.g. "DeepSeek", "Qwen", "Kimi", "Claude") when a specific version
+  // of that same family (e.g. "DeepSeek V4.1 Flash", "Qwen 3.8 Max", "Kimi K3") is already listed!
+  const filtered = all.filter((entry) => {
+    const low = entry.toLowerCase();
+    const isGenericSingleWord = !/\s/.test(entry) && !/\d/.test(entry);
+    if (!isGenericSingleWord) return true;
+    return !all.some((other) => other.toLowerCase() !== low && other.toLowerCase().startsWith(`${low} `));
+  });
+  return filtered.slice(0, 6);
 }
 
 function extractUsageLimit(name: string, desc: string): { ar: string | null; en: string | null } {

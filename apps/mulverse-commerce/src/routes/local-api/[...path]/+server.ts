@@ -165,7 +165,7 @@ async function handleRequest(method: string, pathParam: string, request: Request
     const result = autoCurateAllProducts(store, {
       resetExisting: Boolean(body.resetExisting),
       autoExport: true,
-      maxPerProduct: typeof body.maxPerProduct === 'number' ? body.maxPerProduct : 10,
+      maxPerProduct: typeof body.maxPerProduct === 'number' ? body.maxPerProduct : 14,
     });
     return json({ ok: true, ...result });
   }

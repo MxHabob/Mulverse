@@ -160,7 +160,7 @@
       const res = await fetch('/local-api/auto-curate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ resetExisting: false, maxPerProduct: 10 }),
+        body: JSON.stringify({ resetExisting: false, maxPerProduct: 14 }),
       });
       const body = (await res.json()) as {
         error?: string;

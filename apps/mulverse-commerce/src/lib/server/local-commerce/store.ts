@@ -1022,7 +1022,7 @@ export function autoCurateAllProducts(
   dealsIncluded: number;
   exportedVersion: number | null;
 } {
-  const maxPerProduct = options.maxPerProduct ?? 10;
+  const maxPerProduct = options.maxPerProduct ?? 14;
   const now = new Date().toISOString();
 
   // Preserve manual disables unless resetExisting = true
