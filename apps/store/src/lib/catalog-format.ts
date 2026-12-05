@@ -120,6 +120,8 @@ export function formatStoreCreditAmount(
   locale: Locale,
 ): string | undefined {
   if (!creditValue) return undefined;
+  const cur = creditValue.currency.toUpperCase();
+  if (cur === "CREDITS" || cur === "TOKENS") return undefined;
   const isWhole = Number.isInteger(creditValue.amount);
   try {
     return new Intl.NumberFormat(locale === "ar" ? "en-US" : locale, {

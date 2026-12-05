@@ -182,8 +182,8 @@ function mapLocalPackageToSubscription(
     price: { amount, currency },
     compareAtPrice,
     creditValue:
-      Number.isFinite(creditAmt) && creditAmt > 0 && pkg.credit_currency
-        ? { amount: creditAmt, currency: pkg.credit_currency }
+      Number.isFinite(creditAmt) && creditAmt > 0 && pkg.credit_currency?.toUpperCase() === "USD"
+        ? { amount: creditAmt, currency: "USD" }
         : undefined,
     warranty: mapLocalWarranty(pkg),
     stock,

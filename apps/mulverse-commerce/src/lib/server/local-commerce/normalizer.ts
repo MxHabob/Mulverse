@@ -603,10 +603,10 @@ function resolveOfferGroup(params: {
     }
     return {
       id: 'api-credits',
-      labelAr: 'أرصدة API ($)',
-      labelEn: 'USD API Credits',
-      descriptionAr: 'أرصدة ومفاتيح API برمجية بفئات دولارية جاهزة للربط مع تطبيقاتك.',
-      descriptionEn: 'Dollar-denominated developer API credit balances ready for your apps.',
+      labelAr: 'أرصدة API',
+      labelEn: 'API Credits',
+      descriptionAr: 'أرصدة ومفاتيح API برمجية جاهزة للربط مع تطبيقاتك.',
+      descriptionEn: 'Developer API credit balances ready for your apps.',
     };
   }
 
