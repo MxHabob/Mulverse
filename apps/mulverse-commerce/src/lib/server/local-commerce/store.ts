@@ -27,6 +27,9 @@ import {
   computeLocalOfferQuote,
   createDefaultFxRates,
   createDefaultLaunchCampaign,
+  DEFAULT_LARGE_OFFICIAL_MARKUP,
+  DEFAULT_SMALL_OFFICIAL_MARKUP,
+  DEFAULT_SMALL_TICKET_THRESHOLD_USD,
   resolveUsdToYer,
   toSdkBreakdown,
 } from './pricing.js';
@@ -373,11 +376,33 @@ export function getLocalStore(): LocalCommerceStoreData {
           parsed.products.push(prod);
         }
       }
-      if (!parsed.launchCampaign) parsed.launchCampaign = createDefaultLaunchCampaign();
+      if (!parsed.launchCampaign) {
+        parsed.launchCampaign = createDefaultLaunchCampaign();
+      } else {
+        // Migrate v1 flat 20% campaign -> v2 tiered (<= $8: 35% small / > $8: 25% large / 10% launch)
+        if ((parsed.schemaVersion ?? 1) < 2) {
+          parsed.launchCampaign.smallTicketThresholdUsd = DEFAULT_SMALL_TICKET_THRESHOLD_USD;
+          parsed.launchCampaign.smallTicketOfficialMarkupPercent = DEFAULT_SMALL_OFFICIAL_MARKUP;
+          parsed.launchCampaign.largeTicketOfficialMarkupPercent = DEFAULT_LARGE_OFFICIAL_MARKUP;
+          parsed.launchCampaign.officialMarkupPercent = DEFAULT_LARGE_OFFICIAL_MARKUP;
+          parsed.launchCampaign.nameAr = 'حملة الافتتاح — هامش 10% (بدل 35% للصغير و25% للكبير)';
+          parsed.launchCampaign.nameEn = 'Launch Campaign — 10% Intro Margin (vs 35% Small / 25% Large Official)';
+          parsed.schemaVersion = 2;
+          if (parsed.offers.length > 0 && parsed.approvals.length <= 12) {
+            autoCurateAllProducts(parsed, { resetExisting: false, autoExport: true });
+          } else {
+            saveLocalStore(parsed);
+          }
+        }
+      }
       if (!parsed.approvals) parsed.approvals = [];
       if (parsed.offers.length === 0 && existsSync(SEED_OFFERS_PATH)) {
         parsed.offers = loadSeedOffersIfPresent(parsed.accounts);
-        saveLocalStore(parsed);
+        if (parsed.approvals.length === 0) {
+          autoCurateAllProducts(parsed, { resetExisting: false, autoExport: true });
+        } else {
+          saveLocalStore(parsed);
+        }
       }
       cachedStore = parsed;
       return parsed;
@@ -389,7 +414,7 @@ export function getLocalStore(): LocalCommerceStoreData {
   const accounts = createDefaultAccounts();
   const offers = loadSeedOffersIfPresent(accounts);
   const data: LocalCommerceStoreData = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     accounts,
     offers,
     products: buildCanonicalProductsFromRegistry(),
@@ -403,7 +428,11 @@ export function getLocalStore(): LocalCommerceStoreData {
     auditEvents: [],
     lastBootstrappedAt: new Date().toISOString(),
   };
-  saveLocalStore(data);
+  if (offers.length > 0) {
+    autoCurateAllProducts(data, { resetExisting: false, autoExport: true });
+  } else {
+    saveLocalStore(data);
+  }
   cachedStore = data;
   return data;
 }
@@ -869,9 +898,9 @@ export function buildOffersHubPayload(store: LocalCommerceStoreData) {
   };
 
   const supplierDeals = allItems
-    .filter((i) => i.isAvailable && i.sanitized.hasSupplierDiscount)
+    .filter((i) => i.isAvailable && (i.sanitized.hasSupplierDiscount || i.sanitized.isDeal) && !i.sanitized.isCombo)
     .sort((a, b) => (b.sanitized.supplierDiscountPercent ?? 0) - (a.sanitized.supplierDiscountPercent ?? 0))
-    .slice(0, 120);
+    .slice(0, 160);
 
   const bulkDeals = allItems
     .filter((i) => i.isAvailable && i.sanitized.bulkDiscounts.length > 0)
@@ -881,6 +910,12 @@ export function buildOffersHubPayload(store: LocalCommerceStoreData) {
   const comboDeals = allItems
     .filter((i) => i.sanitized.isCombo)
     .sort(sortByAvailAndPrice);
+
+  // Unmatched / New supplier products not matching any of our 102 catalog brands
+  const unmatchedOffers = allItems
+    .filter((i) => i.isAvailable && !i.sanitized.matchedProductSlug && !i.sanitized.isCombo)
+    .sort(sortByAvailAndPrice)
+    .slice(0, 200);
 
   const comparisons: ProductComparisonRow[] = store.products.map((prod) => {
     const list = (byProduct.get(prod.slug) ?? []).slice().sort(sortByAvailAndPrice);
@@ -911,7 +946,9 @@ export function buildOffersHubPayload(store: LocalCommerceStoreData) {
       supplierDiscountCount: supplierDeals.length,
       bulkDiscountCount: bulkDeals.length,
       comboCount: comboDeals.length,
+      unmatchedCount: unmatchedOffers.length,
       approvedCount: store.approvals.filter((a) => a.approved).length,
+      approvedProductsCount: new Set(store.approvals.filter((a) => a.approved).map((a) => a.productSlug)).size,
       apiProductCount: comparisons.filter((c) => c.isApi).length,
       totalProducts: comparisons.length,
       publishedVersion: store.publishedSnapshots.find((s) => s.is_active)?.version ?? null,
@@ -919,8 +956,218 @@ export function buildOffersHubPayload(store: LocalCommerceStoreData) {
     supplierDeals,
     bulkDeals,
     comboDeals,
+    unmatchedOffers,
     comparisons,
     approvals: store.approvals,
+  };
+}
+
+/**
+ * Automatically curates the best, non-duplicate, multi-tier packages across ALL 102 canonical products
+ * in their exact category & display order, pairing each primary offer with a backup supplier offer
+ * when available for stock failover.
+ */
+export function autoCurateAllProducts(
+  store: LocalCommerceStoreData,
+  options: { resetExisting?: boolean; autoExport?: boolean; maxPerProduct?: number } = {},
+): {
+  productsCovered: number;
+  packagesApproved: number;
+  dealsIncluded: number;
+  exportedVersion: number | null;
+} {
+  const maxPerProduct = options.maxPerProduct ?? 10;
+  const now = new Date().toISOString();
+
+  // Preserve manual disables unless resetExisting = true
+  const manuallyDisabledOfferIds = new Set(
+    options.resetExisting ? [] : store.approvals.filter((a) => !a.approved).map((a) => a.primaryOfferId),
+  );
+  const existingCustomByOffer = new Map(
+    options.resetExisting ? [] : store.approvals.map((a) => [a.primaryOfferId, a]),
+  );
+
+  const byProduct = new Map<
+    string,
+    Array<{ offer: SupplierOfferRecord; san: SanitizedOfferView; quote: LocalPriceQuote }>
+  >();
+
+  for (const offer of store.offers) {
+    if (!offer.is_available || offer.is_excluded) continue;
+    const san = getSanitizedOffer(offer);
+    if (san.offerCategory === 'excluded' || !san.matchedProductSlug) continue;
+    const quote = computeLocalOfferQuote({
+      wholesaleCost: Number(offer.wholesale_cost),
+      wholesaleCurrency: offer.wholesale_currency,
+      pricePer: offer.price_per,
+      productSlug: san.matchedProductSlug,
+      fxRates: store.fxRates,
+      campaign: store.launchCampaign,
+    });
+    if (quote.sellPriceYer <= 0) continue;
+    const arr = byProduct.get(san.matchedProductSlug) ?? [];
+    arr.push({ offer, san, quote });
+    byProduct.set(san.matchedProductSlug, arr);
+  }
+
+  const nextApprovals: LocalApprovalSelection[] = [];
+  const coveredSlugs = new Set<string>();
+  let dealsIncluded = 0;
+
+  for (const prod of store.products) {
+    const candidates = byProduct.get(prod.slug);
+    if (!candidates || candidates.length === 0) continue;
+
+    // Deduplicate by (groupId, title/credit/duration bucket, warranty vs no-warranty)
+    // so each product displays clean diverse tiers (e.g. Plus/Business/Pro, $10/$30/$50/$100, 1M/3M/12M)
+    const buckets = new Map<
+      string,
+      Array<{ offer: SupplierOfferRecord; san: SanitizedOfferView; quote: LocalPriceQuote }>
+    >();
+
+    for (const c of candidates) {
+      const creditKey = c.san.creditAmount ? `${c.san.creditCurrency}:${c.san.creditAmount}` : 'nocred';
+      const durKey = c.san.durationValue && c.san.durationUnit ? `${c.san.durationValue}${c.san.durationUnit}` : 'nodur';
+      const warKey = c.san.warrantyKind === 'full' ? 'full' : c.san.warrantyKind === 'none' ? 'none' : 'part';
+      const limKey = c.san.usageLimitEn ? c.san.usageLimitEn.toLowerCase().slice(0, 24) : '';
+      const groupKey = c.san.groupId ?? 'default';
+      // Keep distinct titles/tiers apart while collapsing identical offers from different suppliers
+      const titleNorm = c.san.titleEn.toLowerCase().replace(/[^a-z0-9$]+/g, '-').slice(0, 48);
+      const sig = `${groupKey}|${creditKey}|${durKey}|${warKey}|${limKey || titleNorm}`;
+      const list = buckets.get(sig) ?? [];
+      list.push(c);
+      buckets.set(sig, list);
+    }
+
+    // Pick best (cheapest reliable) primary + backup supplier offer per unique bucket
+    const winners: Array<{
+      primary: { offer: SupplierOfferRecord; san: SanitizedOfferView; quote: LocalPriceQuote };
+      backup: { offer: SupplierOfferRecord; san: SanitizedOfferView; quote: LocalPriceQuote } | null;
+    }> = [];
+
+    for (const group of buckets.values()) {
+      group.sort((a, b) => {
+        // Prefer offers with explicit warranty & healthy stock, then cheapest YER price
+        const stockA = a.offer.stock_kind === 'finite' ? (a.offer.stock_quantity ?? 0) : 999;
+        const stockB = b.offer.stock_kind === 'finite' ? (b.offer.stock_quantity ?? 0) : 999;
+        const lowA = stockA > 0 && stockA < 2 ? 1 : 0;
+        const lowB = stockB > 0 && stockB < 2 ? 1 : 0;
+        if (lowA !== lowB) return lowA - lowB;
+        return a.quote.sellPriceYer - b.quote.sellPriceYer;
+      });
+      const primary = group[0];
+      const backup =
+        group.find((g) => g.offer.supplier_account_id !== primary.offer.supplier_account_id) ??
+        group[1] ??
+        null;
+      winners.push({ primary, backup });
+    }
+
+    // Sort winners cleanly: ensure supplier deals & warranted tiers surface, ordered by group then credit/price
+    winners.sort((a, b) => {
+      const gA = a.primary.san.groupId ?? '';
+      const gB = b.primary.san.groupId ?? '';
+      if (gA !== gB) return gA.localeCompare(gB);
+      if (a.primary.san.creditAmount && b.primary.san.creditAmount && a.primary.san.creditAmount !== b.primary.san.creditAmount) {
+        return a.primary.san.creditAmount - b.primary.san.creditAmount;
+      }
+      return a.primary.quote.sellPriceYer - b.primary.quote.sellPriceYer;
+    });
+
+    // Round-robin across every distinct groupId first so every plan family tab (e.g. Plus, Business, Pro;
+    // or USD Credits, Token Packs, Daily/Unlimited) is always represented inside maxPerProduct!
+    const winnersByGroup = new Map<string, typeof winners>();
+    for (const w of winners) {
+      const g = w.primary.san.groupId ?? 'default';
+      const arr = winnersByGroup.get(g) ?? [];
+      arr.push(w);
+      winnersByGroup.set(g, arr);
+    }
+    const selected: typeof winners = [];
+    const groupQueues = Array.from(winnersByGroup.values());
+    let round = 0;
+    while (selected.length < maxPerProduct) {
+      let addedAny = false;
+      for (const q of groupQueues) {
+        if (round < q.length && selected.length < maxPerProduct) {
+          selected.push(q[round]);
+          addedAny = true;
+        }
+      }
+      if (!addedAny) break;
+      round += 1;
+    }
+
+    // Guarantee at least one active deal is included if this product has any supplier deal
+    const dealWinner = winners.find((w) => w.primary.san.isDeal);
+    if (dealWinner && !selected.includes(dealWinner) && selected.length > 0) {
+      selected[selected.length - 1] = dealWinner;
+    }
+
+    for (let idx = 0; idx < selected.length; idx++) {
+      const { primary, backup } = selected[idx];
+      if (manuallyDisabledOfferIds.has(primary.offer.id)) continue;
+      const prev = existingCustomByOffer.get(primary.offer.id);
+      if (primary.san.isDeal) dealsIncluded += 1;
+      coveredSlugs.add(prod.slug);
+
+      nextApprovals.push({
+        id: prev?.id ?? `auto-${prod.slug}-${idx + 1}-${primary.offer.id.slice(0, 8)}`,
+        productSlug: prod.slug,
+        packageSlug:
+          prev?.packageSlug ??
+          `${prod.slug}-${primary.san.groupId ?? 'plan'}-${idx + 1}-${primary.offer.external_product_id.slice(0, 12)}`
+            .toLowerCase()
+            .replace(/[^a-z0-9-]+/g, '-'),
+        primaryOfferId: primary.offer.id,
+        backupOfferId: backup?.offer.id ?? null,
+        customNameAr: prev?.customNameAr ?? null,
+        customNameEn: prev?.customNameEn ?? null,
+        customDescriptionAr: prev?.customDescriptionAr ?? null,
+        customDescriptionEn: prev?.customDescriptionEn ?? null,
+        officialMarkupOverride: prev?.officialMarkupOverride ?? null,
+        launchMarkupOverride: prev?.launchMarkupOverride ?? null,
+        fixedSellPriceYer: prev?.fixedSellPriceYer ?? null,
+        includeBulkDiscounts: true,
+        approved: true,
+        approvedAt: prev?.approvedAt ?? now,
+        updatedAt: now,
+      });
+    }
+  }
+
+  // Re-attach manually disabled selections so user overrides remain remembered
+  if (!options.resetExisting) {
+    for (const prev of store.approvals) {
+      if (!prev.approved) {
+        nextApprovals.push(prev);
+      }
+    }
+  }
+
+  store.approvals = nextApprovals;
+  appendAudit(store, 'auto_curate_catalog', 'catalog', 'all-102', {
+    productsCovered: coveredSlugs.size,
+    packagesApproved: nextApprovals.filter((a) => a.approved).length,
+    dealsIncluded,
+  });
+
+  let exportedVersion: number | null = null;
+  if (options.autoExport) {
+    const pub = publishApprovedCatalogToFile(
+      store,
+      `Auto-curated catalog (${coveredSlugs.size} products, ${nextApprovals.filter((a) => a.approved).length} packages)`,
+    );
+    exportedVersion = pub.record.version;
+  } else {
+    saveLocalStore(store);
+  }
+
+  return {
+    productsCovered: coveredSlugs.size,
+    packagesApproved: nextApprovals.filter((a) => a.approved).length,
+    dealsIncluded,
+    exportedVersion,
   };
 }
 
@@ -938,6 +1185,10 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
   const nextVersion = (store.publishedSnapshots[0]?.version ?? 0) + 1;
 
   const grouped = new Map<string, PublicStorePackageDto[]>();
+  const productGroupsMap = new Map<
+    string,
+    Map<string, { id: string; label_ar: string; label_en: string; description_ar: string | null; description_en: string | null }>
+  >();
   const blocked: PublishPreviewResult['blocked_packages'] = [];
 
   for (const sel of store.approvals) {
@@ -974,20 +1225,39 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       overrideFixedSellYer: sel.fixedSellPriceYer,
     });
 
+    if (san.groupId && san.groupLabelAr && san.groupLabelEn) {
+      const gm = productGroupsMap.get(prod.slug) ?? new Map();
+      if (!gm.has(san.groupId)) {
+        gm.set(san.groupId, {
+          id: san.groupId,
+          label_ar: san.groupLabelAr,
+          label_en: san.groupLabelEn,
+          description_ar: san.groupDescriptionAr,
+          description_en: san.groupDescriptionEn,
+        });
+      }
+      productGroupsMap.set(prod.slug, gm);
+    }
+
     const pkgDto: PublicStorePackageDto & {
+      group_id?: string | null;
       compare_at_price?: string | null;
       price_usd?: string | null;
       compare_at_price_usd?: string | null;
       features_ar?: string[];
       features_en?: string[];
+      is_deal?: boolean;
+      deal_badge_ar?: string | null;
+      deal_badge_en?: string | null;
       bulk_discounts?: Array<{ min_quantity: number; percent?: number; bonus_units?: number }>;
     } = {
       id: sel.id,
       slug: sel.packageSlug,
+      group_id: san.groupId,
       name_ar: sel.customNameAr?.trim() || san.titleAr,
       name_en: sel.customNameEn?.trim() || san.titleEn,
-      description_ar: sel.customDescriptionAr?.trim() || san.descriptionAr,
-      description_en: sel.customDescriptionEn?.trim() || san.descriptionEn,
+      description_ar: sel.customDescriptionAr?.trim() || san.shortSummaryAr || san.descriptionAr,
+      description_en: sel.customDescriptionEn?.trim() || san.shortSummaryEn || san.descriptionEn,
       duration_value: san.durationValue,
       duration_unit: san.durationUnit,
       account_type: san.accountType,
@@ -1011,10 +1281,13 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       available: effective.is_available,
       min_quantity: effective.min_quantity ?? 1,
       max_quantity: effective.max_quantity ?? null,
-      featured: false,
+      featured: san.isDeal || (grouped.get(prod.slug)?.length ?? 0) === 0,
       display_order: (grouped.get(prod.slug)?.length ?? 0) + 1,
       features_ar: san.technicalHighlightsAr,
       features_en: san.technicalHighlightsEn,
+      is_deal: san.isDeal,
+      deal_badge_ar: san.dealBadgeAr,
+      deal_badge_en: san.dealBadgeEn,
       bulk_discounts: sel.includeBulkDiscounts
         ? san.bulkDiscounts
             .filter((b) => b.discountPercent || b.bonusUnits)
@@ -1031,13 +1304,25 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
     grouped.set(prod.slug, list);
   }
 
-  const products: PublicStoreProductDto[] = [];
+  const products: Array<
+    PublicStoreProductDto & {
+      offer_groups?: Array<{
+        id: string;
+        label_ar: string;
+        label_en: string;
+        description_ar: string | null;
+        description_en: string | null;
+      }>;
+    }
+  > = [];
   const usedCats = new Set<string>();
 
   for (const prod of store.products) {
     const pkgs = grouped.get(prod.slug);
     if (!pkgs || pkgs.length === 0) continue;
     usedCats.add(prod.category_id);
+    const gm = productGroupsMap.get(prod.slug);
+    const offerGroups = gm && gm.size >= 2 ? Array.from(gm.values()) : undefined;
     products.push({
       id: prod.id,
       slug: prod.slug,
@@ -1053,6 +1338,7 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       featured: prod.featured,
       display_order: prod.display_order,
       packages: pkgs,
+      offer_groups: offerGroups,
     });
   }
 

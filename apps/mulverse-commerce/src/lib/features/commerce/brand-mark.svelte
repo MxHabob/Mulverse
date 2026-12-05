@@ -30,7 +30,6 @@
     'railway',
     'runway',
     'wispr-flow',
-    'anthropic-api',
     'grok-api',
     'cursor-api',
     'openrouter',

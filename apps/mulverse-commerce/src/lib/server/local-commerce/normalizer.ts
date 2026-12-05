@@ -41,6 +41,18 @@ const COMBO_PATTERNS: Array<{ rx: RegExp; brands: string[] }> = [
   { rx: /\bgemini\b\s*[+&]\s*\bveo\s*3\b/i, brands: ['gemini', 'veo3'] },
 ];
 
+// Cursor Pool / Extension account packages belong in consumer `cursor` under the `Cursor Pool` tab,
+// while pure developer keys ("product is an API, not an account", Credits/day, API key) belong in `cursor-api`.
+const CURSOR_POOL_RX =
+  /\b(?:cursor\s*pool|optimized\s+cursor\s+pool|integrated\s+(?:via|through)\s+(?:the\s+)?extension|account\s+login\s+used\s+via\s+(?:supported\s+)?extension|requires\s+extension\s+installation)\b/i;
+
+const CURSOR_PURE_API_RX =
+  /\b(?:product\s+is\s+an\s+api,\s*not\s+an\s+account|base\s*url|endpoint|api\s*key|credits?\/day)\b/i;
+
+// Temporary / promotional deal signals from suppliers
+const TEMP_DEAL_RX =
+  /\b(?:flash\s*sale|limited\s*time|special\s*offer|hot\s*deal|promo(?:tion)?|discount|black\s*friday|weekend\s*sale|bonus\s*\d+|khuyến\s*mãi|giảm\s*giá|ưu\s*đãi)\b/i;
+
 // Strong developer API signal across title OR description
 const STRONG_API_TITLE_RX =
   /\b(?:api|zapi|api\s*key|api\s*credit|api\s*balance|codex\s*astra|codex|claude\s*code|openrouter|resend)\b|\b\d+(?:\.\d+)?\s*[mkb]\s*tokens?\b/i;
@@ -168,7 +180,7 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
 
 // Technical model names to preserve and highlight for developers
 const MODEL_PATTERN =
-  /\b(?:GPT-[\d.]+(?:\s+(?:Astra|Sol|Terra|Pro|Mini|Turbo|Codex))?|Codex|Claude(?:\s+(?:Opus|Sonnet|Haiku)?\s*[\d.]*)?|Gemini(?:\s+[\d.]+(?:\s+(?:Pro|Flash|Ultra|Hydrogen|Carbon|Neon))?)?|Qwen(?:\s+[\d.]+(?:\s+(?:Max|Plus|Coder|Turbo))?)?|DeepSeek(?:\s+(?:V[\d.]+|R[\d.]+)(?:\s+(?:Flash|Coder|Chat))?)?|Grok(?:\s+[\d.]+)?|Kimi(?:\s+K[\d.]+)?|MiniMax|ElevenLabs|Veo\s*3|Sora)\b/gi;
+  /\b(?:GPT-[\d.]+(?:\s+(?:Astra|Sol|Terra|Pro|Mini|Turbo|Codex))?|Codex|Claude(?:\s+(?:Opus|Sonnet|Haiku|Fable)(?:\s*[\d.-]+)?)?|claude-(?:opus|sonnet|haiku|fable)-[\d.-]+|Gemini(?:\s+[\d.]+(?:\s+(?:Pro|Flash|Ultra|Hydrogen|Carbon|Neon))?)?|Qwen(?:\s+[\d.]+(?:\s+(?:Max|Plus|Coder|Turbo))?)?|DeepSeek(?:\s+(?:V[\d.]+|R[\d.]+)(?:\s+(?:Flash|Coder|Chat))?)?|Grok(?:\s+[\d.]+)?|Kimi(?:\s+K[\d.]+)?|MiniMax|ElevenLabs|Veo\s*3|Sora)\b/gi;
 
 // Supplier leakage patterns strictly stripped from customer-facing text
 const SUPPLIER_LEAK_LINE_PATTERNS: RegExp[] = [
@@ -408,6 +420,343 @@ function extractSupportedModels(name: string, desc: string): string[] {
   return Array.from(found).slice(0, 6);
 }
 
+function extractUsageLimit(name: string, desc: string): { ar: string | null; en: string | null } {
+  const combined = `${name}\n${desc}`;
+  const partsAr: string[] = [];
+  const partsEn: string[] = [];
+
+  const reqDay = combined.match(/\b(\d{2,6}(?:,\d{3})*)\s*(?:requests?|chats?|credits?)\s*\/\s*day\b/i);
+  if (reqDay) {
+    partsAr.push(`${reqDay[1]} طلب يومياً`);
+    partsEn.push(`${reqDay[1]} requests/day`);
+  }
+  const totalChats = !reqDay
+    ? combined.match(/\b(\d{2,6}(?:,\d{3})*)\s*(?:chats?|requests?)\b/i)
+    : null;
+  if (totalChats) {
+    partsAr.push(`${totalChats[1]} طلب / محادثة`);
+    partsEn.push(`${totalChats[1]} requests / chats`);
+  }
+  const rpm = combined.match(/\b(\d{1,4})\s*rpm\b/i);
+  if (rpm) {
+    partsAr.push(`سرعة حتى ${rpm[1]} طلب/دقيقة`);
+    partsEn.push(`Up to ${rpm[1]} RPM`);
+  }
+  if (/\bunlimit(?:ed)?\s*(?:token|api|usage|requests?)?\b/i.test(name)) {
+    partsAr.push('استخدام غير محدود خلال المدة');
+    partsEn.push('Unlimited usage during validity');
+  }
+
+  if (partsAr.length === 0) return { ar: null, en: null };
+  return { ar: partsAr.join(' · '), en: partsEn.join(' · ') };
+}
+
+type OfferGroupMeta = {
+  id: string;
+  labelAr: string;
+  labelEn: string;
+  descriptionAr: string | null;
+  descriptionEn: string | null;
+};
+
+function resolveOfferGroup(params: {
+  slug: string | null;
+  categoryId: string | null;
+  isApi: boolean;
+  isCursorPool: boolean;
+  name: string;
+  combined: string;
+  tier: string | null;
+  duration: { value: number | null; unit: DurationUnit | null };
+  credit: { amount: number | null; currency: string | null };
+  accountType: { en: string | null; ar: string | null };
+}): OfferGroupMeta | null {
+  const { slug, categoryId, isApi, isCursorPool, name, combined, tier, duration, credit } = params;
+  const lower = `${name} ${tier ?? ''}`.toLowerCase();
+  const fullLower = combined.toLowerCase();
+
+  // Cursor consumer vs Cursor Pool (Extension)
+  if (slug === 'cursor') {
+    if (isCursorPool) {
+      return {
+        id: 'cursor-pool',
+        labelAr: 'Cursor Pool (إضافة)',
+        labelEn: 'Cursor Pool (Extension)',
+        descriptionAr: 'حسابات Cursor Pool جاهزة تعمل عبر إضافة (Extension) داخل المحرر بسعر اقتصادي.',
+        descriptionEn: 'Ready Cursor Pool plans integrated directly via a supported Editor Extension.',
+      };
+    }
+    return {
+      id: 'cursor-pro',
+      labelAr: 'حسابات Cursor Pro',
+      labelEn: 'Cursor Pro & Business',
+      descriptionAr: 'اشتراكات Cursor الرسمية (Pro / Business) للاستخدام المباشر في المحرر.',
+      descriptionEn: 'Official Cursor Pro & Business plans for direct IDE usage.',
+    };
+  }
+
+  // ChatGPT family tabs
+  if (slug === 'chatgpt') {
+    if (/\bpro\b/i.test(lower)) {
+      return {
+        id: 'pro',
+        labelAr: 'باقات Pro',
+        labelEn: 'Pro',
+        descriptionAr: 'أعلى فئة من ChatGPT بحدود استخدام موسعة ونماذج متقدمة.',
+        descriptionEn: 'Top-tier ChatGPT Pro plans with expanded limits and advanced reasoning.',
+      };
+    }
+    if (/\b(?:business|team|enterprise)\b/i.test(lower)) {
+      return {
+        id: 'business',
+        labelAr: 'Business / فرق العمل',
+        labelEn: 'Business / Team',
+        descriptionAr: 'مساحة عمل Business / Team رسمية بحدود أعلى وخصوصية للبيانات.',
+        descriptionEn: 'Official Business / Team workspaces with higher message caps and privacy.',
+      };
+    }
+    if (/\bplus\b/i.test(lower)) {
+      return {
+        id: 'plus',
+        labelAr: 'باقات Plus',
+        labelEn: 'Plus',
+        descriptionAr: 'باقة ChatGPT Plus الشهيرة للكتابة والبرمجة والبحث اليومي.',
+        descriptionEn: 'Popular ChatGPT Plus subscriptions for everyday writing, coding, and search.',
+      };
+    }
+    return {
+      id: 'standard',
+      labelAr: 'باقات اقتصادية / Go',
+      labelEn: 'Standard / Go',
+      descriptionAr: 'خيارات ChatGPT اقتصادية ومرنة حسب المدة ونوع التفعيل.',
+      descriptionEn: 'Flexible value ChatGPT options across durations and activation modes.',
+    };
+  }
+
+  // Claude consumer tabs
+  if (slug === 'claude') {
+    if (/\bmax\b/i.test(lower)) {
+      return {
+        id: 'max',
+        labelAr: 'باقات Max',
+        labelEn: 'Claude Max',
+        descriptionAr: 'باقة Claude Max بأعلى حدود استخدام للمهام المكثفة والبرمجة.',
+        descriptionEn: 'Claude Max tier with maximum capacity for intensive coding and research.',
+      };
+    }
+    if (/\bteam\b/i.test(lower)) {
+      return {
+        id: 'team',
+        labelAr: 'فرق العمل Team',
+        labelEn: 'Team',
+        descriptionAr: 'اشتراك Claude Team مخصص للفرق والمشاريع المشتركة.',
+        descriptionEn: 'Claude Team workspace subscriptions for collaborative projects.',
+      };
+    }
+    return {
+      id: 'pro',
+      labelAr: 'باقات Pro',
+      labelEn: 'Claude Pro',
+      descriptionAr: 'اشتراك Claude Pro الرسمي للتحليل والبرمجة والكتابة الدقيقة.',
+      descriptionEn: 'Official Claude Pro subscriptions for accurate analysis, coding, and writing.',
+    };
+  }
+
+  // All API developer products
+  if (isApi) {
+    if (duration.unit === 'day' || /\bunlimit(?:ed)?\b/i.test(lower)) {
+      return {
+        id: 'unlimited-daily',
+        labelAr: 'باقات يومية / غير محدودة',
+        labelEn: 'Daily / Unlimited',
+        descriptionAr: 'مفاتيح API عالية السعة لمدة يومية أو استخدام غير محدود للمشاريع المكثفة.',
+        descriptionEn: 'High-throughput daily or unlimited API keys for intensive workloads.',
+      };
+    }
+    if (credit.currency === 'CREDITS' || /\btokens?\b/i.test(lower)) {
+      return {
+        id: 'token-packs',
+        labelAr: 'باقات التوكنز (Tokens)',
+        labelEn: 'Token Packs',
+        descriptionAr: 'باقات محددة بعدد التوكنز (مثل 10M / 50M / 100M Token) بأسعار تنافسية.',
+        descriptionEn: 'Fixed token-quota developer API keys (e.g. 10M / 50M / 100M Tokens).',
+      };
+    }
+    return {
+      id: 'api-credits',
+      labelAr: 'أرصدة API ($)',
+      labelEn: 'USD API Credits',
+      descriptionAr: 'أرصدة ومفاتيح API برمجية بفئات دولارية جاهزة للربط مع تطبيقاتك.',
+      descriptionEn: 'Dollar-denominated developer API credit balances ready for your apps.',
+    };
+  }
+
+  // Entertainment & Music
+  if (categoryId === 'entertainment' || categoryId === 'music') {
+    if (/\b(?:redeem|code|voucher|gift\s*card|key)\b/i.test(fullLower)) {
+      return {
+        id: 'codes',
+        labelAr: 'أكواد تفعيل',
+        labelEn: 'Activation Codes',
+        descriptionAr: 'أكواد تفعيل رقمية فورية تُفعَّل مباشرة على حسابك.',
+        descriptionEn: 'Instant digital redemption codes applied directly to your account.',
+      };
+    }
+    if (/\b(?:shared|chung|slot|profile|screen|1\s*device)\b/i.test(fullLower)) {
+      return {
+        id: 'shared',
+        labelAr: 'ملف مشترك',
+        labelEn: 'Shared Profile',
+        descriptionAr: 'ملف/شاشة ضمن اشتراك مشترك بأقل تكلفة ممكنة.',
+        descriptionEn: 'Budget-friendly profile/slot inside a shared subscription.',
+      };
+    }
+    return {
+      id: 'private',
+      labelAr: 'حساب خاص / ترقية',
+      labelEn: 'Private / Upgrade',
+      descriptionAr: 'حساب خاص بك بالكامل أو ترقية رسمية على حسابك الشخصي.',
+      descriptionEn: 'Dedicated private account or direct upgrade on your personal account.',
+    };
+  }
+
+  // General subscription tabs (Upgrade vs Private vs Shared vs Codes)
+  if (/\b(?:upgrade|own\s*email|chính\s*chủ|invite)\b/i.test(fullLower)) {
+    return {
+      id: 'upgrade',
+      labelAr: 'ترقية حسابك',
+      labelEn: 'Account Upgrade',
+      descriptionAr: 'تفعيل مباشر على بريدك أو حسابك الشخصي.',
+      descriptionEn: 'Direct activation or invite on your personal email/account.',
+    };
+  }
+  if (/\b(?:shared|chung|slot|profile)\b/i.test(fullLower)) {
+    return {
+      id: 'shared',
+      labelAr: 'حساب مشترك',
+      labelEn: 'Shared Account',
+      descriptionAr: 'خيار اقتصادي ضمن حساب مشترك.',
+      descriptionEn: 'Cost-effective shared account option.',
+    };
+  }
+  if (/\b(?:key|license|code|voucher|redeem)\b/i.test(fullLower)) {
+    return {
+      id: 'codes',
+      labelAr: 'مفاتيح وأكواد',
+      labelEn: 'Keys & Codes',
+      descriptionAr: 'مفتاح ترخيص أو كود تفعيل رقمي فوري.',
+      descriptionEn: 'Instant digital license key or activation code.',
+    };
+  }
+  return {
+    id: 'private',
+    labelAr: 'حساب خاص',
+    labelEn: 'Private Account',
+    descriptionAr: 'حساب رقمي خاص جاهز للاستخدام الفوري.',
+    descriptionEn: 'Dedicated private digital account ready to use.',
+  };
+}
+
+function buildHumanSummary(params: {
+  brandNameAr: string;
+  brandNameEn: string;
+  tier: string | null;
+  isApi: boolean;
+  isCursorPool: boolean;
+  accountType: { en: string | null; ar: string | null };
+  models: string[];
+  usageLimit: { ar: string | null; en: string | null };
+  duration: { value: number | null; unit: DurationUnit | null };
+  credit: { amount: number | null; currency: string | null };
+}): { ar: string; en: string } {
+  const { brandNameAr, brandNameEn, tier, isApi, isCursorPool, accountType, models, usageLimit, duration, credit } = params;
+  const durAr = formatDurationAr(duration.value, duration.unit);
+  const durEn = formatDurationEn(duration.value, duration.unit);
+
+  if (isCursorPool) {
+    return {
+      ar: `باقة Cursor Pool جاهزة تعمل داخل محرر Cursor عبر إضافة (Extension) مخصصة${usageLimit.ar ? ` — ${usageLimit.ar}` : ''}.`,
+      en: `Ready Cursor Pool package integrated inside Cursor IDE via a supported Extension${usageLimit.en ? ` — ${usageLimit.en}` : ''}.`,
+    };
+  }
+
+  if (isApi) {
+    const balanceAr =
+      credit.amount && credit.currency === 'USD'
+        ? `برصيد $${credit.amount}`
+        : credit.amount && credit.currency === 'CREDITS'
+          ? `بسعة ${credit.amount >= 1e9 ? `${+(credit.amount / 1e9).toFixed(1)}B` : credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} توكن`
+          : '';
+    const balanceEn =
+      credit.amount && credit.currency === 'USD'
+        ? `with $${credit.amount} balance`
+        : credit.amount && credit.currency === 'CREDITS'
+          ? `with ${credit.amount >= 1e9 ? `${+(credit.amount / 1e9).toFixed(1)}B` : credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} tokens`
+          : '';
+    const modelNoteAr = models.length > 0 ? ` ويدعم ${models.slice(0, 3).join('، ')}` : '';
+    const modelNoteEn = models.length > 0 ? ` supporting ${models.slice(0, 3).join(', ')}` : '';
+    return {
+      ar: `مفتاح رصيد برمجي (API) للمطورين والتطبيقات — ليس اشتراك تطبيق عادي ${balanceAr}${modelNoteAr}.`.replace(/\s+/g, ' ').trim(),
+      en: `Developer API key/credit for apps & coding (not a consumer app account) ${balanceEn}${modelNoteEn}.`.replace(/\s+/g, ' ').trim(),
+    };
+  }
+
+  const labelAr = tier ? `${brandNameAr} ${tier}` : brandNameAr;
+  const labelEn = tier ? `${brandNameEn} ${tier}` : brandNameEn;
+  const accEn = accountType.en ?? '';
+
+  if (accEn.includes('Upgrade')) {
+    return {
+      ar: `ترقية مباشرة على حسابك الشخصي لتفعيل مزايا ${labelAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+      en: `Direct upgrade on your personal account unlocking ${labelEn} features${durEn ? ` for ${durEn}` : ''}.`,
+    };
+  }
+  if (accEn.includes('Shared')) {
+    return {
+      ar: `مقعد/ملف مشترك في اشتراك ${labelAr} بسعر اقتصادي${durAr ? ` لمدة ${durAr}` : ''}.`,
+      en: `Budget-friendly shared profile/seat for ${labelEn}${durEn ? ` valid for ${durEn}` : ''}.`,
+    };
+  }
+  if (accEn.includes('Code')) {
+    return {
+      ar: `كود أو مفتاح تفعيل رقمي فوري لخدمة ${labelAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+      en: `Instant digital activation code/license for ${labelEn}${durEn ? ` valid for ${durEn}` : ''}.`,
+    };
+  }
+  return {
+    ar: `حساب ${labelAr} خاص وجاهز للاستخدام الفوري${durAr ? ` لمدة ${durAr}` : ''}.`,
+    en: `Dedicated ${labelEn} digital account ready for immediate use${durEn ? ` for ${durEn}` : ''}.`,
+  };
+}
+
+function extractImportantNotice(params: {
+  combined: string;
+  isApi: boolean;
+  isCursorPool: boolean;
+  warrantyKind: LocalWarrantyKind;
+}): { ar: string | null; en: string | null } {
+  const { combined, isApi, isCursorPool, warrantyKind } = params;
+  if (isCursorPool) {
+    return {
+      ar: 'ملاحظة مهمة: هذه الباقة من نوع Cursor Pool وتتطلب تثبيت الإضافة (Extension) المخصصة لتشغيلها داخل المحرر.',
+      en: 'Important: This is a Cursor Pool package and requires installing the supported Extension to run inside Cursor.',
+    };
+  }
+  if (isApi && /no\s*refund|does\s+not\s+support\s+refund|not\s+an\s+account/i.test(combined)) {
+    return {
+      ar: 'تنبيه مهم: هذا المنتج مفتاح API برمجي للمطورين وليس حساب تطبيق عادي، ولا يدعم الاسترداد عند الشراء بالخطأ.',
+      en: 'Important: This product is a developer API key (not a consumer account) and is non-refundable if purchased by mistake.',
+    };
+  }
+  if (warrantyKind === 'none' && /\bunlimit(?:ed)?\b/i.test(combined)) {
+    return {
+      ar: 'تنبيه: هذه باقة استخدام غير محدود عالية السعة وتُقدَّم بدون ضمان من المورد.',
+      en: 'Notice: This is a high-capacity unlimited tier offered without supplier warranty.',
+    };
+  }
+  return { ar: null, en: null };
+}
+
 function extractTechnicalHighlights(
   name: string,
   rawDesc: string,
@@ -416,7 +765,10 @@ function extractTechnicalHighlights(
   duration: { value: number | null; unit: DurationUnit | null },
   warranty: { labelAr: string; labelEn: string; kind: LocalWarrantyKind },
   credit: { amount: number | null; currency: string | null },
+  usageLimit: { ar: string | null; en: string | null },
+  importantNotice: { ar: string | null; en: string | null },
   isApi: boolean,
+  isCursorPool: boolean,
 ): { ar: string[]; en: string[] } {
   const ar: string[] = [];
   const en: string[] = [];
@@ -438,7 +790,7 @@ function extractTechnicalHighlights(
     }
   }
 
-  // 2. Credit / Balance value
+  // 2. Credit / Balance value & Usage limits
   if (credit.amount && credit.currency === 'USD') {
     ar.push(`قيمة الرصيد: $${credit.amount} للاستخدام البرمجي`);
     en.push(`Credit balance: $${credit.amount} developer usage`);
@@ -452,20 +804,21 @@ function extractTechnicalHighlights(
     ar.push(`الرصيد المشمول: ${pretty} وحدة / توكن`);
     en.push(`Included balance: ${pretty} credits / tokens`);
   }
+  if (usageLimit.ar && usageLimit.en) {
+    ar.push(`حد الاستخدام: ${usageLimit.ar}`);
+    en.push(`Usage limit: ${usageLimit.en}`);
+  }
 
-  // 3. Activation & account type
-  if (accountType.ar && accountType.en) {
+  // 3. Activation & Delivery
+  if (isCursorPool) {
+    ar.push('طريقة التشغيل: تسجيل دخول عبر إضافة (Extension) مخصصة داخل محرر Cursor');
+    en.push('Setup: Account login via supported Cursor Pool Extension');
+  } else if (accountType.ar && accountType.en) {
     ar.push(`طريقة التفعيل: ${accountType.ar}`);
     en.push(`Activation: ${accountType.en}`);
   }
 
-  // 4. Duration
-  if (duration.value && duration.unit) {
-    ar.push(`مدة الصلاحية: ${formatDurationAr(duration.value, duration.unit)}`);
-    en.push(`Validity: ${formatDurationEn(duration.value, duration.unit)}`);
-  }
-
-  // 5. Additional clean technical capabilities detected in description (multi-device, coding, writing, multilingual, voice)
+  // 4. Additional clean technical capabilities detected in description
   if (/\b(?:coding|programming|lập trình|viết tính năng|sửa lỗi)\b/i.test(combined)) {
     ar.push('مناسب للبرمجة ومراجعة الشيفرة وحل المشكلات التقنية');
     en.push('Optimized for coding, debugging, and technical workflows');
@@ -479,13 +832,16 @@ function extractTechnicalHighlights(
     en.push('Supports multi-device usage');
   }
 
-  // 6. Warranty (strictly truthful)
-  if (warranty.kind !== 'none') {
-    ar.push(`الضمان: ${warranty.labelAr}`);
-    en.push(`Warranty: ${warranty.labelEn}`);
+  // 5. Important notice or clean delivery confirmation
+  if (importantNotice.ar && importantNotice.en) {
+    ar.push(importantNotice.ar);
+    en.push(importantNotice.en);
   } else if (isApi) {
     ar.push('الاستلام: مفتاح أو كود رصيد رقمي عبر متجر مولفيرس');
     en.push('Delivery: Digital API key or credit code via Mulverse Store');
+  } else if (warranty.kind !== 'none' && !duration.value) {
+    ar.push(`الضمان: ${warranty.labelAr}`);
+    en.push(`Warranty: ${warranty.labelEn}`);
   }
 
   return { ar, en };
@@ -545,6 +901,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
       const durEn = formatDurationEn(dur.value, dur.unit);
       const titleAr = durAr ? `باقة كومبو ${brandLabels} — ${durAr}` : `باقة كومبو ${brandLabels}`;
       const titleEn = durEn ? `${brandLabels} Combo Bundle — ${durEn}` : `${brandLabels} Combo Bundle`;
+      const usageLimit = extractUsageLimit(name, desc);
       const highlights = extractTechnicalHighlights(
         name,
         desc,
@@ -553,8 +910,13 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
         dur,
         war,
         { amount: null, currency: null },
+        usageLimit,
+        { ar: null, en: null },
+        false,
         false,
       );
+      const shortSummaryAr = `باقة كومبو مجمّعة تشمل ${brandLabels} بسعر أوفر من الاشتراك المنفصل.`;
+      const shortSummaryEn = `Multi-brand combo bundle including ${brandLabels} at bundled savings.`;
       return {
         matchedProductSlug: null,
         matchedCategoryId: 'ai',
@@ -562,12 +924,23 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
         isCombo: true,
         comboBrands: combo.brands,
         offerCategory: 'combo',
+        groupId: 'combo',
+        groupLabelAr: 'باقات كومبو',
+        groupLabelEn: 'Combo Bundles',
+        groupDescriptionAr: 'باقات مدمجة تجمع أكثر من خدمة بسعر مخفض.',
+        groupDescriptionEn: 'Multi-service bundles combining multiple apps at reduced cost.',
         titleAr,
         titleEn,
-        descriptionAr: highlights.ar.join(' · '),
-        descriptionEn: highlights.en.join(' · '),
+        shortSummaryAr,
+        shortSummaryEn,
+        descriptionAr: shortSummaryAr,
+        descriptionEn: shortSummaryEn,
         technicalHighlightsAr: highlights.ar,
         technicalHighlightsEn: highlights.en,
+        usageLimitAr: usageLimit.ar,
+        usageLimitEn: usageLimit.en,
+        importantNoticeAr: null,
+        importantNoticeEn: null,
         supportedModels: models,
         accountType: 'Combo Bundle',
         accountTypeAr: 'باقة كومبو مدمجة',
@@ -584,6 +957,9 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
         bulkDiscounts: bulk,
         hasSupplierDiscount: hasDiscount(offer),
         supplierDiscountPercent: computeSupplierDiscountPercent(offer),
+        isDeal: true,
+        dealBadgeAr: 'باقة كومبو',
+        dealBadgeEn: 'Combo Deal',
         excludedReason: null,
       };
     }
@@ -598,6 +974,15 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
       forceNonApi = true;
       break;
     }
+  }
+
+  // 3b. Cursor Pool (Extension) guard: Cursor Pool accounts belong in `cursor` under `Cursor Pool (Extension)` tab,
+  // unless the offer explicitly declares itself as a pure developer API key ("product is an API, not an account").
+  const isCursorPool =
+    /\bcursor\b/i.test(combined) && CURSOR_POOL_RX.test(combined) && !CURSOR_PURE_API_RX.test(combined);
+  if (isCursorPool) {
+    forcedSlug = 'cursor';
+    forceNonApi = true;
   }
 
   // 4. Detect API signal across BOTH title AND full description
@@ -653,36 +1038,67 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
   const dur = extractDuration(offer, combined);
   const credit = extractCreditAmount(name, desc);
   const war = extractWarranty(offer, combined, dur);
-  const accType = extractAccountType(combined, offer.activation_mode, isApiProduct);
+  const accType = isCursorPool
+    ? { en: 'Cursor Pool (Extension)', ar: 'حساب Cursor Pool عبر إضافة' }
+    : extractAccountType(combined, offer.activation_mode, isApiProduct);
   const models = extractSupportedModels(name, desc);
+  const usageLimit = extractUsageLimit(name, desc);
+  const importantNotice = extractImportantNotice({
+    combined,
+    isApi: isApiProduct,
+    isCursorPool,
+    warrantyKind: war.kind,
+  });
   const bulk = parseBulkDiscounts(offer.promotions_json);
   const supDiscount = hasDiscount(offer);
   const supDiscountPct = computeSupplierDiscountPercent(offer);
+  const hasTempPromo = TEMP_DEAL_RX.test(combined);
 
   const brandNameEn = brand ? (typeof brand.name === 'string' ? brand.name : (brand.name.en ?? matchedSlug ?? name)) : name;
   const brandNameAr = brand ? (typeof brand.name === 'string' ? brand.name : (brand.name.ar ?? brandNameEn)) : name;
   const tier = extractPlanTier(name);
   const durAr = formatDurationAr(dur.value, dur.unit);
   const durEn = formatDurationEn(dur.value, dur.unit);
+  const group = resolveOfferGroup({
+    slug: matchedSlug,
+    categoryId: matchedCategoryId,
+    isApi: isApiProduct,
+    isCursorPool,
+    name,
+    combined,
+    tier,
+    duration: dur,
+    credit,
+    accountType: accType,
+  });
 
   // Build clean bilingual package titles
   let titleAr: string;
   let titleEn: string;
-  if (isApiProduct) {
+  if (isCursorPool) {
+    const capPartAr = usageLimit.ar ? usageLimit.ar : 'Cursor Pool';
+    const capPartEn = usageLimit.en ? usageLimit.en : 'Cursor Pool';
+    titleAr = ['Cursor Pool', capPartAr, durAr].filter(Boolean).join(' — ');
+    titleEn = ['Cursor Pool', capPartEn, durEn].filter(Boolean).join(' — ');
+  } else if (isApiProduct) {
     const creditPartEn =
       credit.amount && credit.currency === 'USD'
         ? `$${credit.amount} Credit`
         : credit.amount && credit.currency === 'CREDITS'
-          ? `${credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} Tokens`
-          : tier ?? 'API Balance';
+          ? `${credit.amount >= 1e9 ? `${+(credit.amount / 1e9).toFixed(1)}B` : credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} Tokens`
+          : /\bunlimit(?:ed)?\b/i.test(name)
+            ? 'Unlimited API'
+            : tier ?? 'API Balance';
     const creditPartAr =
       credit.amount && credit.currency === 'USD'
         ? `رصيد $${credit.amount}`
         : credit.amount && credit.currency === 'CREDITS'
-          ? `رصيد ${credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} توكن`
-          : tier
-            ? `باقة ${tier}`
-            : 'رصيد API';
+          ? `رصيد ${credit.amount >= 1e9 ? `${+(credit.amount / 1e9).toFixed(1)}B` : credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} توكن`
+          : /\bunlimit(?:ed)?\b/i.test(name)
+            ? 'API غير محدود'
+            : tier
+              ? `باقة ${tier}`
+              : 'رصيد API';
     titleAr = [brandNameAr, creditPartAr, durAr].filter(Boolean).join(' — ');
     titleEn = [brandNameEn, creditPartEn, durEn].filter(Boolean).join(' — ');
   } else {
@@ -692,11 +1108,52 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
     titleEn = [brandNameEn, tierPartEn, durEn || accType.en].filter(Boolean).join(' — ');
   }
 
-  const highlights = extractTechnicalHighlights(name, desc, models, accType, dur, war, credit, isApiProduct);
+  const summary = buildHumanSummary({
+    brandNameAr,
+    brandNameEn,
+    tier,
+    isApi: isApiProduct,
+    isCursorPool,
+    accountType: accType,
+    models,
+    usageLimit,
+    duration: dur,
+    credit,
+  });
+
+  const highlights = extractTechnicalHighlights(
+    name,
+    desc,
+    models,
+    accType,
+    dur,
+    war,
+    credit,
+    usageLimit,
+    importantNotice,
+    isApiProduct,
+    isCursorPool,
+  );
 
   let offerCategory: LocalOfferCategory = isApiProduct ? 'api' : 'standard';
   if (bulk.length > 0) offerCategory = 'bulk_discount';
-  else if (supDiscount) offerCategory = 'supplier_discount';
+  else if (supDiscount || hasTempPromo) offerCategory = 'supplier_discount';
+
+  const isDeal = supDiscount || bulk.length > 0 || hasTempPromo;
+  const dealBadgeAr = supDiscount && supDiscountPct
+    ? `عرض مورد -${supDiscountPct}%`
+    : bulk.length > 0
+      ? 'خصم كمية / جملة'
+      : hasTempPromo
+        ? 'عرض مؤقت'
+        : null;
+  const dealBadgeEn = supDiscount && supDiscountPct
+    ? `Supplier Deal -${supDiscountPct}%`
+    : bulk.length > 0
+      ? 'Bulk Discount'
+      : hasTempPromo
+        ? 'Limited Promo'
+        : null;
 
   return {
     matchedProductSlug: matchedSlug,
@@ -705,12 +1162,23 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
     isCombo: false,
     comboBrands: [],
     offerCategory,
+    groupId: group?.id ?? null,
+    groupLabelAr: group?.labelAr ?? null,
+    groupLabelEn: group?.labelEn ?? null,
+    groupDescriptionAr: group?.descriptionAr ?? null,
+    groupDescriptionEn: group?.descriptionEn ?? null,
     titleAr,
     titleEn,
-    descriptionAr: highlights.ar.join(' · '),
-    descriptionEn: highlights.en.join(' · '),
+    shortSummaryAr: summary.ar,
+    shortSummaryEn: summary.en,
+    descriptionAr: summary.ar,
+    descriptionEn: summary.en,
     technicalHighlightsAr: highlights.ar,
     technicalHighlightsEn: highlights.en,
+    usageLimitAr: usageLimit.ar,
+    usageLimitEn: usageLimit.en,
+    importantNoticeAr: importantNotice.ar,
+    importantNoticeEn: importantNotice.en,
     supportedModels: models,
     accountType: accType.en,
     accountTypeAr: accType.ar,
@@ -725,8 +1193,11 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
     warrantyLabelEn: war.labelEn,
     stockState: computeStockState(offer),
     bulkDiscounts: bulk,
-    hasSupplierDiscount: supDiscount,
+    hasSupplierDiscount: supDiscount || hasTempPromo,
     supplierDiscountPercent: supDiscountPct,
+    isDeal,
+    dealBadgeAr,
+    dealBadgeEn,
     excludedReason: null,
   };
 }
@@ -739,12 +1210,23 @@ function buildExcluded(offer: SupplierOfferRecord, reason: string): SanitizedOff
     isCombo: false,
     comboBrands: [],
     offerCategory: 'excluded',
+    groupId: null,
+    groupLabelAr: null,
+    groupLabelEn: null,
+    groupDescriptionAr: null,
+    groupDescriptionEn: null,
     titleAr: offer.name,
     titleEn: offer.name,
+    shortSummaryAr: 'عرض مستبعد (اختباري أو غير مخصص للبيع)',
+    shortSummaryEn: 'Excluded non-sellable or test item',
     descriptionAr: 'عرض مستبعد (اختباري أو غير مخصص للبيع)',
     descriptionEn: 'Excluded non-sellable or test item',
     technicalHighlightsAr: [],
     technicalHighlightsEn: [],
+    usageLimitAr: null,
+    usageLimitEn: null,
+    importantNoticeAr: null,
+    importantNoticeEn: null,
     supportedModels: [],
     accountType: null,
     accountTypeAr: null,
@@ -761,6 +1243,9 @@ function buildExcluded(offer: SupplierOfferRecord, reason: string): SanitizedOff
     bulkDiscounts: [],
     hasSupplierDiscount: false,
     supplierDiscountPercent: null,
+    isDeal: false,
+    dealBadgeAr: null,
+    dealBadgeEn: null,
     excludedReason: reason,
   };
 }

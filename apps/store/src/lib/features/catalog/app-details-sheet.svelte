@@ -782,23 +782,21 @@ function handleDrawerTouchEnd(): void {
 									{/key}
 								{/if}
 
-								<!-- Quiet Transparent Origin Notice -->
-								{#if !isPreviewMode}
-									<div class="mx-7 mb-7 space-y-2 border-t border-[var(--store-hairline)] pt-4 text-[12px] leading-[1.6] text-foreground/60">
-										<div class="flex items-start gap-2">
-											<Info class="mt-0.5 size-3.75 shrink-0 text-foreground/50" aria-hidden="true" />
-											<p>{originNoticeText()}</p>
-										</div>
-										<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
-											<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-												{m.store_policy_how_to_order({}, { locale })}
-											</a>
-											<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-												{m.store_policy_warranty({}, { locale })}
-											</a>
-										</div>
+								<!-- Quiet Transparent Origin Notice & Ordering/Warranty Links (always visible) -->
+								<div class="mx-7 mb-7 space-y-2 border-t border-[var(--store-hairline)] pt-4 text-[12px] leading-[1.6] text-foreground/60">
+									<div class="flex items-start gap-2">
+										<Info class="mt-0.5 size-3.75 shrink-0 text-foreground/50" aria-hidden="true" />
+										<p>{originNoticeText()}</p>
 									</div>
-								{/if}
+									<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
+										<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+											{m.store_policy_how_to_order({}, { locale })}
+										</a>
+										<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+											{m.store_policy_warranty({}, { locale })}
+										</a>
+									</div>
+								</div>
 							</div>
 						</aside>
 					{/if}

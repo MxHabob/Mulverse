@@ -16,8 +16,8 @@ export const appInfo: AppInfo = {
   status: "active",
   brand: {
     monogram: "CA",
-    background: "#261a14",
-    foreground: "#111216",
+    background: "#35291f",
+    foreground: "#D97757",
   },
   searchTerms: ["claude api", "anthropic", "anthropic api", "api", "sonnet", "opus", "كلود api", "رصيد api", "مفاتيح api"],
   featured: false,

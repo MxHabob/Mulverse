@@ -41,12 +41,23 @@ export type SanitizedOfferView = {
   isCombo: boolean;
   comboBrands: string[];
   offerCategory: LocalOfferCategory;
+  groupId: string | null;
+  groupLabelAr: string | null;
+  groupLabelEn: string | null;
+  groupDescriptionAr: string | null;
+  groupDescriptionEn: string | null;
   titleAr: string;
   titleEn: string;
+  shortSummaryAr: string;
+  shortSummaryEn: string;
   descriptionAr: string;
   descriptionEn: string;
   technicalHighlightsAr: string[];
   technicalHighlightsEn: string[];
+  usageLimitAr: string | null;
+  usageLimitEn: string | null;
+  importantNoticeAr: string | null;
+  importantNoticeEn: string | null;
   supportedModels: string[];
   accountType: string | null;
   accountTypeAr: string | null;
@@ -63,6 +74,9 @@ export type SanitizedOfferView = {
   bulkDiscounts: BulkDiscountTier[];
   hasSupplierDiscount: boolean;
   supplierDiscountPercent: number | null;
+  isDeal: boolean;
+  dealBadgeAr: string | null;
+  dealBadgeEn: string | null;
   excludedReason: string | null;
 };
 
@@ -70,7 +84,15 @@ export type LaunchCampaignConfig = {
   enabled: boolean;
   nameAr: string;
   nameEn: string;
+  /** Wholesale USD threshold separating small-ticket (<= threshold) and large-ticket (> threshold) official markups */
+  smallTicketThresholdUsd: number;
+  /** Official retail markup (%) for small-ticket items (wholesale <= threshold, default 35%) */
+  smallTicketOfficialMarkupPercent: number;
+  /** Official retail markup (%) for large-ticket items (wholesale > threshold, default 25%) */
+  largeTicketOfficialMarkupPercent: number;
+  /** Legacy/fallback official markup (%) kept in sync with largeTicketOfficialMarkupPercent */
   officialMarkupPercent: number;
+  /** Active launch promo markup (%) applied to ALL products while campaign is enabled (default 10%) */
   launchMarkupPercent: number;
   defaultExtraFeePercent: number;
   defaultExtraFeeFixedYer: number;
@@ -103,6 +125,7 @@ export type LocalPriceQuote = {
   extraExpensesYer: number;
   landedCostUsd: number;
   landedCostYer: number;
+  pricingTier: 'small' | 'large';
   officialMarkupPercent: number;
   activeMarkupPercent: number;
   launchCampaignActive: boolean;

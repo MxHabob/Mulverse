@@ -11,6 +11,7 @@ import type {
 } from '@mulverse/sdk';
 import {
   appendAudit,
+  autoCurateAllProducts,
   buildAccountSummaries,
   buildApprovedStorefrontCatalog,
   buildOfferAdminDtos,
@@ -80,8 +81,21 @@ async function handleRequest(method: string, pathParam: string, request: Request
   if ((method === 'PATCH' || method === 'POST') && path === '/launch-campaign') {
     const body = await readJsonBody<Record<string, unknown>>(request);
     if (typeof body.enabled === 'boolean') store.launchCampaign.enabled = body.enabled;
+    if (typeof body.smallTicketThresholdUsd === 'number' && body.smallTicketThresholdUsd >= 0) {
+      store.launchCampaign.smallTicketThresholdUsd = body.smallTicketThresholdUsd;
+    }
+    if (typeof body.smallTicketOfficialMarkupPercent === 'number' && body.smallTicketOfficialMarkupPercent >= 0) {
+      store.launchCampaign.smallTicketOfficialMarkupPercent = body.smallTicketOfficialMarkupPercent;
+    }
+    if (typeof body.largeTicketOfficialMarkupPercent === 'number' && body.largeTicketOfficialMarkupPercent >= 0) {
+      store.launchCampaign.largeTicketOfficialMarkupPercent = body.largeTicketOfficialMarkupPercent;
+      store.launchCampaign.officialMarkupPercent = body.largeTicketOfficialMarkupPercent;
+    }
     if (typeof body.officialMarkupPercent === 'number' && body.officialMarkupPercent >= 0) {
       store.launchCampaign.officialMarkupPercent = body.officialMarkupPercent;
+      if (typeof body.largeTicketOfficialMarkupPercent !== 'number') {
+        store.launchCampaign.largeTicketOfficialMarkupPercent = body.officialMarkupPercent;
+      }
     }
     if (typeof body.launchMarkupPercent === 'number' && body.launchMarkupPercent >= 0) {
       store.launchCampaign.launchMarkupPercent = body.launchMarkupPercent;
@@ -130,14 +144,29 @@ async function handleRequest(method: string, pathParam: string, request: Request
     }
     const offRule = store.pricingRules.find((r) => r.id === 'rule-global-official-yer');
     if (offRule) {
-      offRule.profit_value = String(store.launchCampaign.officialMarkupPercent);
+      offRule.profit_value = String(store.launchCampaign.largeTicketOfficialMarkupPercent);
       offRule.updated_at = now;
     }
 
     store.launchCampaign.updatedAt = now;
     appendAudit(store, 'update_launch_campaign', 'launch_campaign', 'global', body);
-    saveLocalStore(store);
+    // Keep exported local storefront snapshot automatically in sync when pricing/campaign changes
+    if (store.approvals.some((a) => a.approved)) {
+      publishApprovedCatalogToFile(store, 'Auto-republished after campaign/pricing update');
+    } else {
+      saveLocalStore(store);
+    }
     return json({ campaign: store.launchCampaign, fxRates: store.fxRates });
+  }
+
+  if (method === 'POST' && path === '/auto-curate') {
+    const body = await readJsonBody<{ resetExisting?: boolean; maxPerProduct?: number }>(request);
+    const result = autoCurateAllProducts(store, {
+      resetExisting: Boolean(body.resetExisting),
+      autoExport: true,
+      maxPerProduct: typeof body.maxPerProduct === 'number' ? body.maxPerProduct : 10,
+    });
+    return json({ ok: true, ...result });
   }
 
   if (method === 'POST' && path === '/approvals/toggle') {

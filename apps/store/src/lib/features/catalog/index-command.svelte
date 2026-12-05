@@ -20,6 +20,7 @@ type Props = {
   sortKey: StoreSortKey;
   viewMode: CatalogViewMode;
   categories: readonly Category[];
+  dealsCount?: number;
   suggestions: readonly App[];
   locale: StoreLocale;
   paused?: boolean;
@@ -38,6 +39,7 @@ let {
   sortKey,
   viewMode,
   categories,
+  dealsCount = 0,
   suggestions,
   locale,
   paused = false,
@@ -53,6 +55,7 @@ type RealmStation = {
   id: string;
   label: string;
   description: string;
+  badgeCount?: number;
 };
 
 const stations = $derived<RealmStation[]>([
@@ -61,6 +64,19 @@ const stations = $derived<RealmStation[]>([
     label: m.store_all_categories({}, { locale }),
     description: "",
   },
+  ...(dealsCount > 0
+    ? [
+        {
+          id: "deals",
+          label: locale === "ar" ? "العروض" : "Deals",
+          description:
+            locale === "ar"
+              ? "العروض المؤقتة والتخفيضات الحصرية من الموردين وعروض الجملة — محدثة تلقائياً بسعرنا الصافي."
+              : "Live temporary supplier promos, special discounts, and bulk deals — updated automatically.",
+          badgeCount: dealsCount,
+        },
+      ]
+    : []),
   ...categories.map((category) => ({
     id: category.id,
     label: getText(category.name, locale),
@@ -688,16 +704,26 @@ onMount(() => {
 					{#key isSelected ? `pulse-${station.id}-${selectionPulse}` : station.id}
 						<span
 							class={`inline-flex shrink-0 items-center justify-center transition-colors duration-250 ${
-								isSelected
-									? "text-foreground"
-									: "text-foreground/46 group-hover/realm:text-foreground"
+								station.id === "deals"
+									? isSelected
+										? "text-[var(--store-verified)]"
+										: "text-[var(--store-verified)]/80 group-hover/realm:text-[var(--store-verified)]"
+									: isSelected
+										? "text-foreground"
+										: "text-foreground/46 group-hover/realm:text-foreground"
 							}`}
 						>
-							<AtlasGlyph
-								categoryId={station.id}
-								size={18}
-								active={isSelected}
-							/>
+							{#if station.id === "deals"}
+								<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M12 2.5L14.4 9.6L21.5 12L14.4 14.4L12 21.5L9.6 14.4L2.5 12L9.6 9.6L12 2.5Z" />
+								</svg>
+							{:else}
+								<AtlasGlyph
+									categoryId={station.id}
+									size={18}
+									active={isSelected}
+								/>
+							{/if}
 						</span>
 					{/key}
 					<span
@@ -707,6 +733,17 @@ onMount(() => {
 					>
 						{station.label}
 					</span>
+					{#if station.badgeCount && station.badgeCount > 0}
+						<span
+							class={`store-nums inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-semibold leading-none ${
+								isSelected
+									? "bg-[var(--store-verified)] text-white"
+									: "bg-[var(--store-verified)]/14 text-[var(--store-verified)]"
+							}`}
+						>
+							{station.badgeCount}
+						</span>
+					{/if}
 				</button>
 			{/each}
 		</div>

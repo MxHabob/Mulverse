@@ -37,7 +37,9 @@
       supplierDiscountCount: number;
       bulkDiscountCount: number;
       comboCount: number;
+      unmatchedCount: number;
       approvedCount: number;
+      approvedProductsCount: number;
       apiProductCount: number;
       totalProducts: number;
       publishedVersion: number | null;
@@ -45,10 +47,11 @@
     supplierDeals: OffersHubDealItem[];
     bulkDeals: OffersHubDealItem[];
     comboDeals: OffersHubDealItem[];
+    unmatchedOffers: OffersHubDealItem[];
     comparisons: ProductComparisonRow[];
   };
 
-  type ActiveSection = 'compare' | 'campaign' | 'supplier-deals' | 'bulk-deals' | 'combos';
+  type ActiveSection = 'compare' | 'campaign' | 'supplier-deals' | 'bulk-deals' | 'combos' | 'new-products';
 
   const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
   const locale = $derived(dashboard.state.locale.current);
@@ -58,6 +61,7 @@
   let loading = $state(true);
   let savingCampaign = $state(false);
   let exporting = $state(false);
+  let curating = $state(false);
   let busyOfferId = $state<string | null>(null);
   let data = $state<OffersHubData | null>(null);
   let errorMsg = $state<string | null>(null);
@@ -70,10 +74,12 @@
   let expandedSlug = $state<string | null>('chatgpt');
   let showRawForOffer = $state<string | null>(null);
 
-  // Editable campaign & FX controls
+  // Editable tiered campaign & FX controls (<= $8: 35%, > $8: 25%, launch: 10%)
   let fxUsdYer = $state(550);
   let campaignEnabled = $state(true);
-  let officialPct = $state(20);
+  let smallThresholdUsd = $state(8);
+  let smallOfficialPct = $state(35);
+  let largeOfficialPct = $state(25);
   let launchPct = $state(10);
   let extraFeePct = $state(0);
   let extraFeeFixedYer = $state(0);
@@ -89,7 +95,9 @@
       data = payload;
       fxUsdYer = payload.usdToYer;
       campaignEnabled = payload.campaign.enabled;
-      officialPct = payload.campaign.officialMarkupPercent;
+      smallThresholdUsd = payload.campaign.smallTicketThresholdUsd ?? 8;
+      smallOfficialPct = payload.campaign.smallTicketOfficialMarkupPercent ?? 35;
+      largeOfficialPct = payload.campaign.largeTicketOfficialMarkupPercent ?? payload.campaign.officialMarkupPercent ?? 25;
       launchPct = payload.campaign.launchMarkupPercent;
       extraFeePct = payload.campaign.defaultExtraFeePercent;
       extraFeeFixedYer = payload.campaign.defaultExtraFeeFixedYer;
@@ -110,7 +118,10 @@
         body: JSON.stringify({
           enabled: campaignEnabled,
           usdToYer: Number(fxUsdYer) || 550,
-          officialMarkupPercent: Number(officialPct),
+          smallTicketThresholdUsd: Number(smallThresholdUsd) || 8,
+          smallTicketOfficialMarkupPercent: Number(smallOfficialPct),
+          largeTicketOfficialMarkupPercent: Number(largeOfficialPct),
+          officialMarkupPercent: Number(largeOfficialPct),
           launchMarkupPercent: Number(launchPct),
           defaultExtraFeePercent: Number(extraFeePct) || 0,
           defaultExtraFeeFixedYer: Number(extraFeeFixedYer) || 0,
@@ -120,12 +131,43 @@
       if (!res.ok) throw new Error('Failed to save pricing & launch settings');
       await loadHub();
       dashboard.notify(
-        isAr ? 'تم حفظ سعر الصرف وإعدادات الربح وحملة الافتتاح.' : 'Saved FX rate, profit margins, and launch campaign.',
+        isAr
+          ? 'تم حفظ سعر الصرف والتسعير المتدرج (35% / 25% / 10%) وتحديث ملف المتجر تلقائيًا.'
+          : 'Saved FX rate, tiered margins (35% / 25% / 10%), and refreshed Store snapshot.',
       );
     } catch (err) {
       dashboard.notify(err instanceof Error ? err.message : 'Save failed', 'error');
     } finally {
       savingCampaign = false;
+    }
+  }
+
+  async function autoCurateAndExport(): Promise<void> {
+    curating = true;
+    try {
+      const res = await fetch('/local-api/auto-curate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resetExisting: false, maxPerProduct: 10 }),
+      });
+      const body = (await res.json()) as {
+        error?: string;
+        productsCovered?: number;
+        packagesApproved?: number;
+        dealsIncluded?: number;
+        exportedVersion?: number | null;
+      };
+      if (!res.ok) throw new Error(body.error || 'Auto-curation failed');
+      await loadHub();
+      dashboard.notify(
+        isAr
+          ? `تم الترتيب والاعتماد التلقائي (${body.productsCovered} منتج · ${body.packagesApproved} باقة · ${body.dealsIncluded} عرض) وتصدير v${body.exportedVersion}.`
+          : `Auto-curated ${body.productsCovered} products (${body.packagesApproved} packages · ${body.dealsIncluded} deals) & exported v${body.exportedVersion}.`,
+      );
+    } catch (err) {
+      dashboard.notify(err instanceof Error ? err.message : 'Auto-curation failed', 'error');
+    } finally {
+      curating = false;
     }
   }
 
@@ -168,8 +210,8 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           notes: isAr
-            ? `اعتماد محلي (${fxUsdYer} ر.ي · ${campaignEnabled ? `${launchPct}% افتتاح` : `${officialPct}% رسمي`})`
-            : `Local approval (${fxUsdYer} YER · ${campaignEnabled ? `${launchPct}% launch` : `${officialPct}% official`})`,
+            ? `اعتماد محلي (${fxUsdYer} ر.ي · ${campaignEnabled ? `${launchPct}% افتتاح` : `${smallOfficialPct}%/${largeOfficialPct}% رسمي`})`
+            : `Local approval (${fxUsdYer} YER · ${campaignEnabled ? `${launchPct}% launch` : `${smallOfficialPct}%/${largeOfficialPct}% official`})`,
         }),
       });
       const body = (await res.json()) as {
@@ -228,19 +270,27 @@
     });
   });
 
-  // Live $10 simulator preview
-  const samplePreview = $derived.by(() => {
-    const costYer = 10 * (Number(fxUsdYer) || 550);
+  // Live tiered simulator previews: $3 (small <= $8 -> 35%) and $15 (large > $8 -> 25%)
+  function simulateUsd(usd: number) {
+    const fx = Number(fxUsdYer) || 550;
+    const costYer = usd * fx;
     const extraYer = costYer * ((Number(extraFeePct) || 0) / 100) + (Number(extraFeeFixedYer) || 0);
     const landed = costYer + extraYer;
-    const official = Math.ceil((landed * (1 + (Number(officialPct) || 20) / 100)) / 50) * 50;
-    const active = campaignEnabled
-      ? Math.ceil((landed * (1 + (Number(launchPct) || 10) / 100)) / 50) * 50
+    const isSmall = usd <= (Number(smallThresholdUsd) || 8);
+    const offPct = isSmall ? Number(smallOfficialPct) || 35 : Number(largeOfficialPct) || 25;
+    const official = Math.ceil((landed * (1 + offPct / 100)) / 50) * 50;
+    const rawActive = campaignEnabled
+      ? Math.max(landed * (1 + (Number(launchPct) || 10) / 100), landed + (Number(minProfitYer) || 0))
       : official;
+    const active = Math.ceil(rawActive / 50) * 50;
+    const finalOff = campaignEnabled ? Math.max(official, active) : active;
     const profit = Math.round(active - landed);
-    const savings = campaignEnabled && official > active ? Math.round(((official - active) / official) * 100) : 0;
-    return { costYer: Math.round(costYer), landed: Math.round(landed), official, active, profit, savings };
-  });
+    const savings = campaignEnabled && finalOff > active ? Math.round(((finalOff - active) / finalOff) * 100) : 0;
+    return { usd, isSmall, offPct, costYer: Math.round(costYer), landed: Math.round(landed), official: finalOff, active, profit, savings };
+  }
+
+  const smallPreview = $derived(simulateUsd(3));
+  const largePreview = $derived(simulateUsd(15));
 
   onMount(loadHub);
 </script>
@@ -252,8 +302,8 @@
     refreshing={loading}
     title={isAr ? 'العروض وحملة الافتتاح ومقارنة الموردين' : 'Offers, Launch Campaign & Supplier Compare'}
     subtitle={isAr
-      ? 'الوضع المحلي بدون قاعدة بيانات · سعر الصرف 550 ر.ي · هامش رسمي 20% وعرض افتتاح 10% مع اعتماد يدوي كامل للمتجر.'
-      : 'Zero-DB Local Mode · 1 USD = 550 YER · 20% Official Margin & 10% Launch Promo with Manual Store Approval.'}
+      ? `الوضع المحلي بدون قاعدة بيانات · سعر الصرف ${fxUsdYer} ر.ي · هامش رسمي ${smallOfficialPct}% (≤$${smallThresholdUsd}) و${largeOfficialPct}% (>$${smallThresholdUsd}) وعرض افتتاح ${launchPct}%.`
+      : `Zero-DB Local Mode · 1 USD = ${fxUsdYer} YER · Tiered Official (${smallOfficialPct}% <= $${smallThresholdUsd} / ${largeOfficialPct}% > $${smallThresholdUsd}) & ${launchPct}% Launch Promo.`}
     breadcrumbs={[
       { label: isAr ? 'التجارة والموردون' : 'Commerce', href: '/' },
       { label: isAr ? 'العروض والحملات' : 'Offers & Deals' },
@@ -283,11 +333,11 @@
         <div class="mt-1 text-[11px] text-muted-foreground">
           {campaignEnabled
             ? isAr
-              ? `حملة الافتتاح مفعّلة (${launchPct}% بدل ${officialPct}%)`
-              : `Launch active (${launchPct}% vs ${officialPct}%)`
+              ? `حملة الافتتاح مفعّلة (${launchPct}% بدل ${smallOfficialPct}% / ${largeOfficialPct}%)`
+              : `Launch active (${launchPct}% vs ${smallOfficialPct}% / ${largeOfficialPct}%)`
             : isAr
-              ? `التسعير الرسمي (${officialPct}%)`
-              : `Official pricing (${officialPct}%)`}
+              ? `التسعير الرسمي (${smallOfficialPct}% ص / ${largeOfficialPct}% ك)`
+              : `Official (${smallOfficialPct}% small / ${largeOfficialPct}% large)`}
         </div>
       </CardContent>
     </Card>
@@ -322,16 +372,16 @@
       <CardContent class="p-4">
         <div class="text-xs text-muted-foreground">{isAr ? 'المعتمد للمتجر' : 'Approved for Store'}</div>
         <div class="mt-1 font-mono text-xl font-bold text-emerald-500">
-          {data?.stats.approvedCount ?? 0}
+          {data?.stats.approvedProductsCount ?? 0} / {data?.stats.totalProducts ?? 102}
         </div>
         <div class="mt-1 text-[11px] text-muted-foreground">
           {data?.stats.publishedVersion
             ? isAr
-              ? `آخر نسخة مصدّرة: v${data.stats.publishedVersion}`
-              : `Exported snapshot: v${data.stats.publishedVersion}`
+              ? `${data?.stats.approvedCount ?? 0} باقة · نسخة v${data.stats.publishedVersion}`
+              : `${data?.stats.approvedCount ?? 0} pkgs · snapshot v${data.stats.publishedVersion}`
             : isAr
-              ? 'لم يتم التصدير بعد (تحكم يدوي)'
-              : 'Not exported yet (manual control)'}
+              ? `${data?.stats.approvedCount ?? 0} باقة بانتظار التصدير`
+              : `${data?.stats.approvedCount ?? 0} pkgs pending export`}
         </div>
       </CardContent>
     </Card>
@@ -339,23 +389,41 @@
     <Card class="border-emerald-500/30 bg-emerald-500/[0.04]">
       <CardContent class="flex h-full flex-col justify-between gap-2 p-4">
         <div class="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-          {isAr ? 'تحديث ملف المتجر المحلي' : 'Export Clean Store Snapshot'}
+          {isAr ? 'النشر والتحديث التلقائي للمتجر' : 'Curate & Export Clean Store'}
         </div>
-        <Button
-          size="sm"
-          class="w-full"
-          disabled={exporting || (data?.stats.approvedCount ?? 0) === 0}
-          onclick={exportApprovedToStore}
-        >
-          <Store size={14} class="me-1.5" />
-          {exporting
-            ? isAr
-              ? 'جاري التصدير...'
-              : 'Exporting...'
-            : isAr
-              ? 'اعتماد وتصدير للمتجر'
-              : 'Approve & Export to Store'}
-        </Button>
+        <div class="flex flex-col gap-1.5">
+          <Button
+            size="sm"
+            class="w-full"
+            disabled={curating || exporting}
+            onclick={autoCurateAndExport}
+          >
+            <Sparkles size={13} class="me-1.5" />
+            {curating
+              ? isAr
+                ? 'جاري الترتيب والتصدير...'
+                : 'Auto-curating...'
+              : isAr
+                ? 'تحديث تلقائي للـ 102 وتصدير'
+                : 'Auto-Curate 102 & Export'}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            class="w-full"
+            disabled={exporting || (data?.stats.approvedCount ?? 0) === 0}
+            onclick={exportApprovedToStore}
+          >
+            <Store size={13} class="me-1.5" />
+            {exporting
+              ? isAr
+                ? 'جاري التصدير...'
+                : 'Exporting...'
+              : isAr
+                ? 'تصدير الاختيارات الحالية فقط'
+                : 'Export Current Approvals'}
+          </Button>
+        </div>
       </CardContent>
     </Card>
   </div>
@@ -364,10 +432,11 @@
   <div class="flex flex-wrap items-center gap-2 border-b border-[var(--dash-hairline)] pb-3">
     {#each [
       { id: 'compare', icon: Layers, ar: 'مقارنة الموردين والاعتماد (102)', en: 'Compare & Approve (102)' },
-      { id: 'campaign', icon: Sparkles, ar: 'حملة الافتتاح (10% / 20%)', en: 'Launch Campaign (10% / 20%)' },
-      { id: 'supplier-deals', icon: Percent, ar: `عروض الموردين (${data?.stats.supplierDiscountCount ?? 0})`, en: `Supplier Deals (${data?.stats.supplierDiscountCount ?? 0})` },
+      { id: 'campaign', icon: Sparkles, ar: `حملة الافتتاح (${launchPct}% / ${smallOfficialPct}%-${largeOfficialPct}%)`, en: `Launch (${launchPct}% vs ${smallOfficialPct}%/${largeOfficialPct}%)` },
+      { id: 'supplier-deals', icon: Percent, ar: `العروض المؤقتة (${data?.stats.supplierDiscountCount ?? 0})`, en: `Live Deals (${data?.stats.supplierDiscountCount ?? 0})` },
       { id: 'bulk-deals', icon: Tag, ar: `عروض الجملة (${data?.stats.bulkDiscountCount ?? 0})`, en: `Bulk Discounts (${data?.stats.bulkDiscountCount ?? 0})` },
       { id: 'combos', icon: PackageCheck, ar: `عروض الكومبو (${data?.stats.comboCount ?? 0})`, en: `Combo Bundles (${data?.stats.comboCount ?? 0})` },
+      { id: 'new-products', icon: Code2, ar: `منتجات جديدة للمراجعة (${data?.stats.unmatchedCount ?? 0})`, en: `New Supplier Products (${data?.stats.unmatchedCount ?? 0})` },
     ] as tab (tab.id)}
       {@const Icon = tab.icon}
       <Button
@@ -383,18 +452,18 @@
     {/each}
   </div>
 
-  <!-- TAB 1: Launch Campaign & YER 550 Controls -->
+  <!-- TAB 1: Tiered Launch Campaign & YER 550 Controls -->
   {#if activeSection === 'campaign'}
     <div class="grid gap-5 lg:grid-cols-3">
       <Card class="lg:col-span-2 border-[var(--dash-hairline)]">
         <CardHeader>
           <CardTitle class="text-base">
-            {isAr ? 'إعدادات سعر الصرف والربح وحملة الافتتاح' : 'FX Rate, Profit Margin & Launch Promo Controls'}
+            {isAr ? 'إعدادات سعر الصرف والربح المتدرج وحملة الافتتاح' : 'FX Rate, Tiered Profit Margins & Launch Promo Controls'}
           </CardTitle>
           <CardDescription>
             {isAr
-              ? 'السعر الرسمي يظهر مشطوبًا بنسبة ربح 20%، وسعر البيع الحالي بنسبة ربح 10% أثناء حملة الافتتاح.'
-              : 'Official retail price shows crossed out at 20% markup while active launch price uses 10% markup.'}
+              ? `الأرقام الصغيرة (≤ $${smallThresholdUsd}) بهامش رسمي ${smallOfficialPct}%، والأرقام الكبيرة (> $${smallThresholdUsd}) بهامش رسمي ${largeOfficialPct}% — وخلال حملة الافتتاح يُباع الكل بهامش ${launchPct}% مع إظهار السعر الرسمي مشطوبًا.`
+              : `Small items (<= $${smallThresholdUsd}) use ${smallOfficialPct}% official margin and large items (> $${smallThresholdUsd}) use ${largeOfficialPct}% — while launch promo sells all at ${launchPct}% with crossed-out official prices.`}
           </CardDescription>
         </CardHeader>
         <CardContent class="grid gap-4 sm:grid-cols-2">
@@ -415,17 +484,17 @@
               <Sparkles size={14} class="me-1.5" />
               {campaignEnabled
                 ? isAr
-                  ? 'مفعّلة الآن — خصم الافتتاح يعمل'
-                  : 'ACTIVE — Launch Promo Live'
+                  ? `مفعّلة الآن — خصم الافتتاح (${launchPct}%) يعمل`
+                  : `ACTIVE — ${launchPct}% Launch Promo Live`
                 : isAr
-                  ? 'متوقفة — البيع بالسعر الرسمي'
-                  : 'PAUSED — Official 20% Pricing'}
+                  ? `متوقفة — البيع بالرسمي (${smallOfficialPct}% / ${largeOfficialPct}%)`
+                  : `PAUSED — Official (${smallOfficialPct}% / ${largeOfficialPct}%)`}
             </Button>
           </label>
 
           <label class="flex flex-col gap-1.5 text-xs font-medium">
-            <span>{isAr ? 'نسبة الربح الرسمية (% — السعر المشطوب)' : 'Official Margin (% — Crossed-out Price)'}</span>
-            <Input type="number" min="0" max="200" step="1" bind:value={officialPct} />
+            <span>{isAr ? 'حد الفصل بين الصغير والكبير ($)' : 'Small vs Large Threshold ($ USD)'}</span>
+            <Input type="number" min="0" max="500" step="1" bind:value={smallThresholdUsd} />
           </label>
 
           <label class="flex flex-col gap-1.5 text-xs font-medium">
@@ -434,13 +503,18 @@
           </label>
 
           <label class="flex flex-col gap-1.5 text-xs font-medium">
-            <span>{isAr ? 'مصاريف إضافية نسبة (%)' : 'Extra Operational Fee (%)'}</span>
-            <Input type="number" min="0" max="50" step="0.5" bind:value={extraFeePct} />
+            <span>{isAr ? `الربح الرسمي للأرقام الصغيرة (≤ $${smallThresholdUsd} — %)` : `Small-Ticket Official Margin (<= $${smallThresholdUsd} — %)`}</span>
+            <Input type="number" min="0" max="200" step="1" bind:value={smallOfficialPct} />
           </label>
 
           <label class="flex flex-col gap-1.5 text-xs font-medium">
-            <span>{isAr ? 'مصاريف ثابتة لكل طلب (ر.ي)' : 'Extra Fixed Fee per Order (YER)'}</span>
-            <Input type="number" min="0" step="50" bind:value={extraFeeFixedYer} />
+            <span>{isAr ? `الربح الرسمي للأرقام الكبيرة (> $${smallThresholdUsd} — %)` : `Large-Ticket Official Margin (> $${smallThresholdUsd} — %)`}</span>
+            <Input type="number" min="0" max="200" step="1" bind:value={largeOfficialPct} />
+          </label>
+
+          <label class="flex flex-col gap-1.5 text-xs font-medium">
+            <span>{isAr ? 'مصاريف إضافية نسبة (%)' : 'Extra Operational Fee (%)'}</span>
+            <Input type="number" min="0" max="50" step="0.5" bind:value={extraFeePct} />
           </label>
 
           <label class="flex flex-col gap-1.5 text-xs font-medium">
@@ -448,65 +522,68 @@
             <Input type="number" min="0" step="50" bind:value={minProfitYer} />
           </label>
 
-          <div class="flex items-end">
+          <div class="sm:col-span-2 flex items-end pt-1">
             <Button class="w-full" disabled={savingCampaign} onclick={saveCampaignSettings}>
               <Check size={14} class="me-1.5" />
               {savingCampaign
                 ? isAr
-                  ? 'جاري الحفظ...'
-                  : 'Saving...'
+                  ? 'جاري الحفظ وتحديث المتجر...'
+                  : 'Saving & Updating Store...'
                 : isAr
-                  ? 'حفظ وتطبيق على كل العروض'
-                  : 'Save & Recalculate All Offers'}
+                  ? 'حفظ وتطبيق على كل العروض وتحديث المتجر'
+                  : 'Save, Recalculate All Offers & Sync Store'}
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      <!-- Live $10 Simulation Preview -->
-      <Card class="border-[var(--dash-hairline)] bg-[var(--dash-surface-elevated)]">
-        <CardHeader>
-          <CardTitle class="text-sm">
-            {isAr ? 'معاينة حية لعرض تكلفته $10 من المورد' : 'Live Preview — $10 Supplier Cost'}
-          </CardTitle>
-        </CardHeader>
-        <CardContent class="flex flex-col gap-2.5 text-xs">
-          <div class="flex justify-between">
-            <span class="text-muted-foreground">{isAr ? 'التكلفة الأصلية' : 'Supplier Wholesale'}</span>
-            <span class="font-mono font-semibold">$10.00</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-muted-foreground">{isAr ? 'التكلفة بالريال اليمني' : 'Base Cost (YER)'}</span>
-            <span class="font-mono">{fmtYer(samplePreview.costYer)}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-muted-foreground">{isAr ? 'التكلفة النهائية (+ مصاريف)' : 'Landed Cost'}</span>
-            <span class="font-mono">{fmtYer(samplePreview.landed)}</span>
-          </div>
-          <div class="my-1 border-t border-[var(--dash-hairline)]"></div>
-          <div class="flex justify-between">
-            <span class="text-muted-foreground">{isAr ? `السعر الرسمي (${officialPct}%)` : `Official (${officialPct}%)`}</span>
-            <span class={`font-mono ${campaignEnabled ? 'text-muted-foreground line-through' : 'font-bold text-foreground'}`}>
-              {fmtYer(samplePreview.official)}
-            </span>
-          </div>
-          <div class="flex justify-between text-sm font-bold">
-            <span>{isAr ? 'سعر البيع للعميل' : 'Customer Sell Price'}</span>
-            <span class="font-mono text-emerald-500">{fmtYer(samplePreview.active)}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-muted-foreground">{isAr ? 'صافي ربحكم' : 'Your Net Profit'}</span>
-            <span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
-              +{fmtYer(samplePreview.profit)} ({fmtUsd(samplePreview.profit / (Number(fxUsdYer) || 550))})
-            </span>
-          </div>
-          {#if samplePreview.savings > 0}
-            <Badge variant="secondary" class="mt-1 w-fit">
-              {isAr ? `توفير ظاهر للعميل: ${samplePreview.savings}%` : `Customer sees: Save ${samplePreview.savings}%`}
-            </Badge>
-          {/if}
-        </CardContent>
-      </Card>
+      <!-- Live 2-Tier Simulation Previews ($3 Small vs $15 Large) -->
+      <div class="flex flex-col gap-4">
+        {#each [smallPreview, largePreview] as sim (sim.usd)}
+          <Card class="border-[var(--dash-hairline)] bg-[var(--dash-surface-elevated)]">
+            <CardHeader class="pb-2">
+              <CardTitle class="flex items-center justify-between text-xs">
+                <span>
+                  {sim.isSmall
+                    ? isAr
+                      ? `مثال رقم صغير ($${sim.usd} ≤ $${smallThresholdUsd})`
+                      : `Small Ticket ($${sim.usd} <= $${smallThresholdUsd})`
+                    : isAr
+                      ? `مثال رقم كبير ($${sim.usd} > $${smallThresholdUsd})`
+                      : `Large Ticket ($${sim.usd} > $${smallThresholdUsd})`}
+                </span>
+                <Badge variant="outline" class="font-mono text-[10px]">
+                  {isAr ? `رسمي ${sim.offPct}%` : `${sim.offPct}% official`}
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent class="flex flex-col gap-1.5 text-xs">
+              <div class="flex justify-between">
+                <span class="text-muted-foreground">{isAr ? 'التكلفة بالريال' : 'Wholesale (YER)'}</span>
+                <span class="font-mono">{fmtYer(sim.costYer)}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-muted-foreground">{isAr ? `الرسمي (${sim.offPct}%)` : `Official (${sim.offPct}%)`}</span>
+                <span class={`font-mono ${campaignEnabled ? 'text-muted-foreground line-through' : 'font-bold text-foreground'}`}>
+                  {fmtYer(sim.official)}
+                </span>
+              </div>
+              <div class="flex justify-between text-sm font-bold">
+                <span>{isAr ? 'سعر البيع للعميل' : 'Customer Price'}</span>
+                <span class="font-mono text-emerald-500">{fmtYer(sim.active)}</span>
+              </div>
+              <div class="flex items-center justify-between pt-0.5">
+                <span class="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                  {isAr ? 'صافي الربح:' : 'Profit:'} +{fmtYer(sim.profit)} ({fmtUsd(sim.profit / (Number(fxUsdYer) || 550))})
+                </span>
+                {#if sim.savings > 0}
+                  <Badge variant="secondary" class="text-[10px]">-{sim.savings}%</Badge>
+                {/if}
+              </div>
+            </CardContent>
+          </Card>
+        {/each}
+      </div>
     </div>
   {/if}
 
@@ -731,14 +808,26 @@
     {/if}
   {/if}
 
-  <!-- TAB 3, 4, 5: Supplier Deals / Bulk Discounts / Multi-Brand Combos -->
-  {#if activeSection === 'supplier-deals' || activeSection === 'bulk-deals' || activeSection === 'combos'}
+  <!-- TAB 3, 4, 5, 6: Supplier Deals / Bulk Discounts / Combos / New Unmatched Supplier Products -->
+  {#if activeSection === 'supplier-deals' || activeSection === 'bulk-deals' || activeSection === 'combos' || activeSection === 'new-products'}
     {@const items =
       activeSection === 'supplier-deals'
         ? (data?.supplierDeals ?? [])
         : activeSection === 'bulk-deals'
           ? (data?.bulkDeals ?? [])
-          : (data?.comboDeals ?? [])}
+          : activeSection === 'combos'
+            ? (data?.comboDeals ?? [])
+            : (data?.unmatchedOffers ?? [])}
+
+    {#if activeSection === 'new-products'}
+      <Card class="border-amber-500/30 bg-amber-500/[0.04]">
+        <CardContent class="py-3 text-xs text-muted-foreground">
+          {isAr
+            ? 'هذه المنتجات وصلت من مفاتيح الموردين ولم تتطابق مع أي من المنتجات الـ 102 الحالية — لا تُنشر للمتجر تلقائيًا وتبقى هنا لمراجعتكم فقط.'
+            : 'These available offers arrived from supplier APIs outside your 102 catalog brands — held safely here for operator review and never auto-published to the Storefront.'}
+        </CardContent>
+      </Card>
+    {/if}
 
     {#if items.length === 0}
       <Card class="border-[var(--dash-hairline)]">
@@ -820,7 +909,13 @@
                   </Button>
                 {:else}
                   <Badge variant="outline" class="text-[10px]">
-                    {isAr ? 'مراجعة يدوية (كومبو)' : 'Manual review (combo)'}
+                    {activeSection === 'new-products'
+                      ? isAr
+                        ? 'منتج جديد بانتظار المراجعة'
+                        : 'New product for review'
+                      : isAr
+                        ? 'مراجعة يدوية (كومبو)'
+                        : 'Manual review (combo)'}
                   </Badge>
                 {/if}
               </div>

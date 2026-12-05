@@ -2,8 +2,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type {
   App,
+  Attribute,
   BulkDiscount,
   Catalog,
+  OfferBadgeKind,
+  OfferGroup,
   Subscription,
   Warranty,
 } from "@mulverse/catalog";
@@ -12,6 +15,7 @@ import { brandAssets, brandCategories } from "@mulverse/catalog/brands";
 type LocalApprovedPackage = {
   id: string;
   slug: string;
+  group_id?: string | null;
   name_ar: string;
   name_en: string;
   description_ar?: string | null;
@@ -39,12 +43,24 @@ type LocalApprovedPackage = {
   display_order: number;
   features_ar?: string[];
   features_en?: string[];
+  is_deal?: boolean;
+  deal_badge_ar?: string | null;
+  deal_badge_en?: string | null;
   bulk_discounts?: Array<{ min_quantity: number; percent?: number; bonus_units?: number }>;
+};
+
+type LocalApprovedOfferGroup = {
+  id: string;
+  label_ar: string;
+  label_en: string;
+  description_ar?: string | null;
+  description_en?: string | null;
 };
 
 type LocalApprovedProduct = {
   slug: string;
   packages: LocalApprovedPackage[];
+  offer_groups?: LocalApprovedOfferGroup[];
 };
 
 export type LocalApprovedSnapshotFile = {
@@ -128,9 +144,25 @@ function mapLocalPackageToSubscription(
       : undefined;
 
   const creditAmt = pkg.credit_amount ? Number(pkg.credit_amount) : NaN;
+  const badges: OfferBadgeKind[] = [];
+  if (pkg.is_deal) badges.push("new");
+  else if (compareAtPrice) badges.push("popular");
+
+  const attributes: Attribute[] = [];
+  if (pkg.is_deal) {
+    attributes.push({
+      id: "deal",
+      label: { ar: "عرض خاص", en: "Special Deal" },
+      value: {
+        ar: pkg.deal_badge_ar || "عرض مؤقت",
+        en: pkg.deal_badge_en || "Limited Offer",
+      },
+    });
+  }
 
   return {
     id: pkg.slug,
+    groupId: pkg.group_id ?? undefined,
     name: { ar: pkg.name_ar, en: pkg.name_en },
     description:
       pkg.description_ar || pkg.description_en
@@ -157,7 +189,8 @@ function mapLocalPackageToSubscription(
     },
     bulkDiscounts: bulkDiscounts.length > 0 ? bulkDiscounts : undefined,
     features,
-    badges: compareAtPrice ? ["popular"] : undefined,
+    attributes: attributes.length > 0 ? attributes : undefined,
+    badges: badges.length > 0 ? badges : undefined,
     status: pkg.available ? "active" : "unavailable",
     featured: Boolean(pkg.featured),
     dataOrigin: "confirmed",
@@ -168,13 +201,15 @@ function mapLocalPackageToSubscription(
 /**
  * Overlays manually approved packages from the Local Commerce Dashboard (`approved-catalog.json`)
  * onto the verified 102-brand `@mulverse/catalog` registry so local preview shows real YER/USD
- * pricing, crossed-out 20% official retail prices, 10% launch prices, warranties, and stock.
+ * pricing, crossed-out tiered official retail prices (35%/25%), 10% launch prices, group tabs,
+ * live supplier deals, warranties, and stock.
  */
 export function buildCatalogWithLocalApprovedOverlay(
   snapshot: LocalApprovedSnapshotFile,
   displayCurrency: "YER" | "USD" = "YER",
 ): Catalog {
   const packagesBySlug = new Map<string, Subscription[]>();
+  const groupsBySlug = new Map<string, OfferGroup[]>();
   for (const prod of snapshot.products ?? []) {
     const subs = (prod.packages ?? [])
       .map((p) => mapLocalPackageToSubscription(p, displayCurrency))
@@ -183,11 +218,26 @@ export function buildCatalogWithLocalApprovedOverlay(
     if (subs.length > 0) {
       packagesBySlug.set(prod.slug, subs);
     }
+    if (prod.offer_groups && prod.offer_groups.length >= 2) {
+      groupsBySlug.set(
+        prod.slug,
+        prod.offer_groups.map((g, idx) => ({
+          id: g.id,
+          label: { ar: g.label_ar, en: g.label_en },
+          description:
+            g.description_ar || g.description_en
+              ? { ar: g.description_ar || g.description_en || "", en: g.description_en || g.description_ar || "" }
+              : undefined,
+          order: idx + 1,
+        })),
+      );
+    }
   }
 
   const apps: App[] = brandAssets.map((brand) => ({
     ...brand,
     assets: { logoSvg: brand.logoSvg },
+    offerGroups: groupsBySlug.get(brand.slug),
     subscriptions: packagesBySlug.get(brand.slug) ?? [],
   }));
 

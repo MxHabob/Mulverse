@@ -223,6 +223,24 @@ export function findStoreApp(
   );
 }
 
+export function hasActiveSupplierDeal(
+  app: App,
+  includeSampleOffers = false,
+): boolean {
+  return app.subscriptions.some((offer) => {
+    if (
+      !isOfferOrderable(app, offer) ||
+      (offer.dataOrigin !== "confirmed" &&
+        !(includeSampleOffers && offer.dataOrigin === "sample"))
+    ) {
+      return false;
+    }
+    const taggedDeal = offer.attributes?.some((a) => a.id === "deal") ?? false;
+    const hasBulk = Boolean(offer.bulkDiscounts && offer.bulkDiscounts.length > 0);
+    return taggedDeal || hasBulk;
+  });
+}
+
 export function filterAndSortStoreApps(
   apps: readonly App[],
   options: {
@@ -252,7 +270,11 @@ export function filterAndSortStoreApps(
       if (options.typeFilter === "api" && !isApi) return false;
       if (options.typeFilter === "subscriptions" && isApi) return false;
     }
-    if (options.categoryId && app.categoryId !== options.categoryId) {
+    if (options.categoryId === "deals") {
+      if (!hasActiveSupplierDeal(app, options.includeSampleOffers)) {
+        return false;
+      }
+    } else if (options.categoryId && app.categoryId !== options.categoryId) {
       return false;
     }
     if (!terms.length) return true;
@@ -266,6 +288,17 @@ export function filterAndSortStoreApps(
 
   const sortKey = options.sort ?? "featured";
   return filtered.toSorted((left, right) => {
+    if (options.categoryId === "deals" && sortKey === "featured") {
+      const leftSav = getAppMetrics(left, {
+        categories: options.categories,
+        includeSampleOffers: options.includeSampleOffers,
+      }).maxSavingsPercent;
+      const rightSav = getAppMetrics(right, {
+        categories: options.categories,
+        includeSampleOffers: options.includeSampleOffers,
+      }).maxSavingsPercent;
+      if (leftSav !== rightSav) return rightSav - leftSav;
+    }
     if (sortKey === "price-asc") {
       const leftPrice =
         getAppMetrics(left, {

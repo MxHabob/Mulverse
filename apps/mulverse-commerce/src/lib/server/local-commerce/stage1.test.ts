@@ -73,6 +73,31 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
     assert.equal(claudeSub.matchedProductSlug, 'claude');
     assert.equal(claudeSub.isApiProduct, false);
 
+    // Cursor Pool (Extension) routes strictly to `cursor` under `cursor-pool` tab,
+    // while pure developer API keys ("product is an API, not an account") route strictly to `cursor-api`!
+    const cursorPool = normalizeAndSanitizeOffer(
+      mockOffer({
+        name: 'API Cursor Pro 700 chats 30D full warranty',
+        description:
+          'Cursor AI Pro Package (30-Day Package) - 700 Requests. This is an optimized Cursor Pool package, pre-integrated through the Extension. Account login used via supported Extension.',
+      }),
+    );
+    assert.equal(cursorPool.matchedProductSlug, 'cursor');
+    assert.equal(cursorPool.isApiProduct, false);
+    assert.equal(cursorPool.groupId, 'cursor-pool');
+    assert.ok(cursorPool.usageLimitAr?.includes('700'));
+
+    const cursorPureApi = normalizeAndSanitizeOffer(
+      mockOffer({
+        name: 'API Cursor Pro 400 Credits/day 1 month full warranty',
+        description:
+          'Api Cursor Pro valid for 1 month. Credit: 400 credits/day. Note: The product is an API, not an account, does not support refunds if purchased by mistake.',
+      }),
+    );
+    assert.equal(cursorPureApi.matchedProductSlug, 'cursor-api');
+    assert.equal(cursorPureApi.isApiProduct, true);
+    assert.ok(cursorPureApi.importantNoticeAr?.includes('مفتاح API'));
+
     // False-positive API guards: Discord Nitro Token & Outlook Graph API stay non-API!
     const discordToken = normalizeAndSanitizeOffer(mockOffer({ name: 'Discord Nitro 1M Token' }));
     assert.equal(discordToken.matchedProductSlug, 'discord');
@@ -133,37 +158,65 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
     assert.equal(synth.offerCategory, 'excluded');
   });
 
-  it('calculates 1 USD = 550 YER with 20% official retail price vs 10% launch promo price', () => {
+  it('calculates 1 USD = 550 YER with tiered official retail (<= $8: 35%, > $8: 25%) vs 10% launch promo', () => {
     const fxRates = createDefaultFxRates();
     const campaign = createDefaultLaunchCampaign();
 
-    // $10 wholesale = 5,500 YER cost -> 20% official = 6,600 YER, 10% launch = 6,050 YER
-    const q = computeLocalOfferQuote({
+    // Small-ticket ($4 <= $8): 2,200 YER cost -> 35% official = 3,000 YER, 10% launch = 2,450 YER
+    const small = computeLocalOfferQuote({
+      wholesaleCost: 4,
+      wholesaleCurrency: 'USD',
+      productSlug: 'qwen-api',
+      fxRates,
+      campaign,
+    });
+    assert.equal(small.usdToYer, 550);
+    assert.equal(small.pricingTier, 'small');
+    assert.equal(small.officialMarkupPercent, 35);
+    assert.equal(small.baseCostYer, 2200);
+    assert.equal(small.officialPriceYer, 3000);
+    assert.equal(small.sellPriceYer, 2450);
+    assert.equal(small.launchCampaignActive, true);
+    assert.ok(small.savingsPercent >= 18);
+
+    // Large-ticket ($10 > $8): 5,500 YER cost -> 25% official = 6,900 YER, 10% launch = 6,050 YER
+    const large = computeLocalOfferQuote({
       wholesaleCost: 10,
       wholesaleCurrency: 'USD',
       productSlug: 'qwen-api',
       fxRates,
       campaign,
     });
-    assert.equal(q.usdToYer, 550);
-    assert.equal(q.baseCostYer, 5500);
-    assert.equal(q.officialPriceYer, 6600);
-    assert.equal(q.sellPriceYer, 6050);
-    assert.equal(q.netProfitYer, 550);
-    assert.equal(q.launchCampaignActive, true);
-    assert.ok(q.savingsPercent >= 8);
+    assert.equal(large.pricingTier, 'large');
+    assert.equal(large.officialMarkupPercent, 25);
+    assert.equal(large.baseCostYer, 5500);
+    assert.equal(large.officialPriceYer, 6900);
+    assert.equal(large.sellPriceYer, 6050);
+    assert.equal(large.netProfitYer, 550);
+    assert.equal(large.launchCampaignActive, true);
+    assert.ok(large.savingsPercent >= 12);
 
-    // When launch campaign is turned OFF, sell price equals official 20% price (6,600 YER)
-    const qOff = computeLocalOfferQuote({
+    // When launch campaign is turned OFF, small reverts to 35% (3,000 YER) and large reverts to 25% (6,900 YER)
+    const smallOff = computeLocalOfferQuote({
+      wholesaleCost: 4,
+      wholesaleCurrency: 'USD',
+      productSlug: 'qwen-api',
+      fxRates,
+      campaign: { ...campaign, enabled: false },
+    });
+    assert.equal(smallOff.launchCampaignActive, false);
+    assert.equal(smallOff.sellPriceYer, 3000);
+
+    const largeOff = computeLocalOfferQuote({
       wholesaleCost: 10,
       wholesaleCurrency: 'USD',
       productSlug: 'qwen-api',
       fxRates,
       campaign: { ...campaign, enabled: false },
     });
-    assert.equal(qOff.launchCampaignActive, false);
-    assert.equal(qOff.sellPriceYer, 6600);
-    assert.equal(qOff.netProfitYer, 1100);
+    assert.equal(largeOff.launchCampaignActive, false);
+    assert.equal(largeOff.sellPriceYer, 6900);
+    assert.equal(largeOff.netProfitYer, 1400);
   });
 
   it('unconditionally blocks purchase/mutation paths in supplier clients', () => {

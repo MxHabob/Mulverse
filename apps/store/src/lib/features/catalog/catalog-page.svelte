@@ -14,6 +14,7 @@
   import {
     filterAndSortStoreApps,
     findStoreApp,
+    hasActiveSupplierDeal,
     quickPickSlugs,
     type StoreSortKey,
     type StoreTypeFilter,
@@ -119,6 +120,9 @@
   const selectedApp = $derived(
     selectedSlug ? findStoreApp(apps, selectedSlug) : undefined,
   );
+  const dealsCount = $derived(
+    apps.filter((app) => hasActiveSupplierDeal(app, isPreviewMode)).length,
+  );
   const filteredApps = $derived(
     filterAndSortStoreApps(apps, {
       categories,
@@ -164,7 +168,10 @@
     resetMissing = false,
   ): void {
     const categoryParam = searchParams.get("category")?.trim();
-    if (categoryParam && categoryLookup.has(categoryParam)) {
+    if (
+      categoryParam &&
+      (categoryParam === "deals" || categoryLookup.has(categoryParam))
+    ) {
       selectedCategory = categoryParam;
     } else if (resetMissing) {
       selectedCategory = "";
@@ -292,7 +299,12 @@
     // Keep Type Filter harmonized with explicit category clicks so users never hit an empty contradiction
     if (categoryId === "api" && typeFilter === "subscriptions") {
       typeFilter = "all";
-    } else if (categoryId && categoryId !== "api" && typeFilter === "api") {
+    } else if (
+      categoryId &&
+      categoryId !== "api" &&
+      categoryId !== "deals" &&
+      typeFilter === "api"
+    ) {
       typeFilter = "all";
     }
     pulseMascot(360);
@@ -364,6 +376,7 @@
       {sortKey}
       {viewMode}
       {categories}
+      {dealsCount}
       suggestions={typewriterSuggestions}
       {locale}
       paused={sheetOpen}

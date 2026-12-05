@@ -5,14 +5,21 @@ import type { LaunchCampaignConfig, LocalPriceQuote } from './types.js';
 export const DEFAULT_USD_TO_YER = 550;
 export const DEFAULT_VND_PER_USD = 25500;
 export const DEFAULT_RUB_PER_USD = 92;
+export const DEFAULT_SMALL_TICKET_THRESHOLD_USD = 8;
+export const DEFAULT_SMALL_OFFICIAL_MARKUP = 35;
+export const DEFAULT_LARGE_OFFICIAL_MARKUP = 25;
+export const DEFAULT_LAUNCH_MARKUP = 10;
 
 export function createDefaultLaunchCampaign(): LaunchCampaignConfig {
   return {
     enabled: true,
-    nameAr: 'عرض الافتتاح — خصم خاص (هامش 10% بدل 20%)',
-    nameEn: 'Launch Campaign — Special Intro Offer (10% vs 20% Official)',
-    officialMarkupPercent: 20,
-    launchMarkupPercent: 10,
+    nameAr: 'حملة الافتتاح — هامش 10% (بدل 35% للصغير و25% للكبير)',
+    nameEn: 'Launch Campaign — 10% Intro Margin (vs 35% Small / 25% Large Official)',
+    smallTicketThresholdUsd: DEFAULT_SMALL_TICKET_THRESHOLD_USD,
+    smallTicketOfficialMarkupPercent: DEFAULT_SMALL_OFFICIAL_MARKUP,
+    largeTicketOfficialMarkupPercent: DEFAULT_LARGE_OFFICIAL_MARKUP,
+    officialMarkupPercent: DEFAULT_LARGE_OFFICIAL_MARKUP,
+    launchMarkupPercent: DEFAULT_LAUNCH_MARKUP,
     defaultExtraFeePercent: 0,
     defaultExtraFeeFixedYer: 0,
     minNetProfitYer: 150,
@@ -148,9 +155,23 @@ export function computeLocalOfferQuote(params: {
   const landedCostYer = baseCostYer + extraExpensesYer;
   const landedCostUsd = landedCostYer / usdToYer;
 
+  const thresholdUsd = Math.max(
+    0,
+    Number(params.campaign.smallTicketThresholdUsd ?? DEFAULT_SMALL_TICKET_THRESHOLD_USD),
+  );
+  const pricingTier: 'small' | 'large' = baseCostUsd <= thresholdUsd ? 'small' : 'large';
+  const tieredOfficialMarkup =
+    pricingTier === 'small'
+      ? Number(params.campaign.smallTicketOfficialMarkupPercent ?? DEFAULT_SMALL_OFFICIAL_MARKUP)
+      : Number(
+          params.campaign.largeTicketOfficialMarkupPercent ??
+            params.campaign.officialMarkupPercent ??
+            DEFAULT_LARGE_OFFICIAL_MARKUP,
+        );
+
   const officialMarkupPercent = Math.max(
     0,
-    params.overrideOfficialMarkup ?? prodOv?.officialMarkupPercent ?? params.campaign.officialMarkupPercent,
+    params.overrideOfficialMarkup ?? prodOv?.officialMarkupPercent ?? tieredOfficialMarkup,
   );
   const launchMarkupPercent = Math.max(
     0,
@@ -161,7 +182,7 @@ export function computeLocalOfferQuote(params: {
 
   const activeMarkupPercent = launchCampaignActive ? launchMarkupPercent : officialMarkupPercent;
 
-  // Official 20% retail price
+  // Official tiered retail price (35% for <= $8, 25% for > $8)
   const rawOfficialYer =
     prodOv?.profitMode === 'fixed' && prodOv.fixedProfitYer !== undefined
       ? landedCostYer + prodOv.fixedProfitYer
@@ -222,6 +243,7 @@ export function computeLocalOfferQuote(params: {
     extraExpensesYer: Math.round(extraExpensesYer),
     landedCostUsd: Number(landedCostUsd.toFixed(2)),
     landedCostYer: Math.round(landedCostYer),
+    pricingTier,
     officialMarkupPercent,
     activeMarkupPercent,
     launchCampaignActive,
@@ -258,7 +280,11 @@ export function toSdkBreakdown(
   return {
     actual_margin_percent: String(quote.actualMarginPercent),
     actual_markup_percent: String(quote.activeMarkupPercent),
-    applied_rule_id: quote.launchCampaignActive ? 'local-launch-10' : 'local-official-20',
+    applied_rule_id: quote.launchCampaignActive
+      ? 'local-launch-10'
+      : quote.pricingTier === 'small'
+        ? 'local-official-small-35'
+        : 'local-official-large-25',
     applied_scope_target_id: 'global',
     applied_scope_type: 'global',
     base_cost_display: fmt(base),
