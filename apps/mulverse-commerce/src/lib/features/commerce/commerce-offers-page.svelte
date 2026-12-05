@@ -277,7 +277,9 @@
     <Card class="border-[var(--dash-hairline)] bg-[var(--dash-surface-elevated)]">
       <CardContent class="p-4">
         <div class="text-xs text-muted-foreground">{isAr ? 'سعر الصرف المعتمد' : 'Active FX Rate'}</div>
-        <div class="mt-1 font-mono text-xl font-bold text-foreground">1 USD = {fxUsdYer} {isAr ? 'ر.ي' : 'YER'}</div>
+        <div class="mt-1 font-mono text-xl font-bold text-foreground">
+          <bdi dir="ltr">1 USD = {fxUsdYer}</bdi> {isAr ? 'ر.ي' : 'YER'}
+        </div>
         <div class="mt-1 text-[11px] text-muted-foreground">
           {campaignEnabled
             ? isAr
