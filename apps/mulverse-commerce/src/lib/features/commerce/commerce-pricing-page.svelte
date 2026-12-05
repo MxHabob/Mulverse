@@ -331,6 +331,12 @@
   }
 
   async function handleDeleteFx(id: string): Promise<void> {
+    const ok = window.confirm(
+      locale === 'ar'
+        ? 'هل أنت متأكد من حذف سعر الصرف هذا؟ قد يؤثر ذلك على حساب الأسعار.'
+        : 'Are you sure you want to delete this exchange rate? This may affect price calculations.',
+    );
+    if (!ok) return;
     try {
       await runDeleteFxRate(queryClient, id);
       dashboard.notify(locale === 'ar' ? 'تم حذف سعر الصرف.' : 'FX rate deleted.');
@@ -503,6 +509,12 @@
   }
 
   async function handleDeleteRule(id: string): Promise<void> {
+    const ok = window.confirm(
+      locale === 'ar'
+        ? 'هل أنت متأكد من حذف قاعدة التسعير هذه؟'
+        : 'Are you sure you want to delete this pricing rule?',
+    );
+    if (!ok) return;
     try {
       await runDeletePricingRule(queryClient, id);
       dashboard.notify(locale === 'ar' ? 'تم حذف قاعدة التسعير.' : 'Pricing rule removed.');

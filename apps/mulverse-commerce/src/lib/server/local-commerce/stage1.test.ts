@@ -154,6 +154,30 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
     assert.equal(noWar.warrantyKind, 'none');
     assert.equal(noWar.warrantyLabelAr, 'بدون ضمان');
 
+    // Undeclared warranty MUST also display strictly "بدون ضمان" (NEVER "غير محدد من المورد")
+    const undeclaredWar = normalizeAndSanitizeOffer(mockOffer({ name: 'Canva Pro 3 Years Upgrade' }));
+    assert.equal(undeclaredWar.warrantyLabelAr, 'بدون ضمان');
+    assert.equal(undeclaredWar.warrantyLabelAr.includes('المورد'), false);
+    assert.ok(undeclaredWar.usageGuideAr.includes('ترقية على حسابك الشخصي'));
+
+    // Arabic token wording uses "50 مليون توكن" instead of scrambled "50M", and never exposes "حساب رقمي"
+    const deepseek50m = normalizeAndSanitizeOffer(
+      mockOffer({ name: 'DeepSeek API 50M Tokens 2 Days', description: 'Supports DeepSeek and Kimi.' }),
+    );
+    assert.equal(deepseek50m.matchedProductSlug, 'deepseek-api');
+    assert.ok(deepseek50m.titleAr.includes('50 مليون توكن'));
+    assert.ok(deepseek50m.usageGuideAr.includes('مفتاح / رصيد API'));
+
+    // Consumer ChatGPT PRO mentioning $100 MUST NOT get USD API creditValue or "حساب رقمي"
+    const chatgptPro = normalizeAndSanitizeOffer(
+      mockOffer({ name: 'ChatGPT PRO $100 1 Month', description: 'Private ChatGPT Pro account.' }),
+    );
+    assert.equal(chatgptPro.matchedProductSlug, 'chatgpt');
+    assert.equal(chatgptPro.isApiProduct, false);
+    assert.equal(chatgptPro.creditAmount, null);
+    assert.equal(chatgptPro.accountTypeAr?.includes('حساب رقمي'), false);
+    assert.ok(chatgptPro.usageGuideAr.includes('حساب خاص'));
+
     const synth = normalizeAndSanitizeOffer(mockOffer({ name: 'Sales API test' }));
     assert.equal(synth.offerCategory, 'excluded');
   });

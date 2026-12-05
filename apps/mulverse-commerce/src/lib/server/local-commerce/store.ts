@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { brandAssets, brandCategories } from '@mulverse/catalog/brands';
@@ -326,6 +326,7 @@ function maskHint(key: string | null): string | null {
 }
 
 let cachedStore: LocalCommerceStoreData | null = null;
+let cachedStateMtimeMs = 0;
 const sanitizedCache = new Map<string, SanitizedOfferView>();
 
 function loadSeedOffersIfPresent(accounts: LocalSupplierConfig[]): SupplierOfferRecord[] {
@@ -364,7 +365,16 @@ function loadSeedOffersIfPresent(accounts: LocalSupplierConfig[]): SupplierOffer
 }
 
 export function getLocalStore(): LocalCommerceStoreData {
-  if (cachedStore) return cachedStore;
+  if (cachedStore && existsSync(STATE_PATH)) {
+    try {
+      const mtime = statSync(STATE_PATH).mtimeMs;
+      if (mtime === cachedStateMtimeMs) return cachedStore;
+    } catch {
+      return cachedStore;
+    }
+  } else if (cachedStore) {
+    return cachedStore;
+  }
   ensureDataDir();
   if (existsSync(STATE_PATH)) {
     try {
@@ -405,6 +415,9 @@ export function getLocalStore(): LocalCommerceStoreData {
         }
       }
       cachedStore = parsed;
+      try {
+        cachedStateMtimeMs = statSync(STATE_PATH).mtimeMs;
+      } catch {}
       return parsed;
     } catch {
       // Fall through to clean initialize
@@ -441,6 +454,39 @@ export function saveLocalStore(data: LocalCommerceStoreData): void {
   ensureDataDir();
   writeFileSync(STATE_PATH, JSON.stringify(data, null, 2), 'utf-8');
   cachedStore = data;
+  try {
+    cachedStateMtimeMs = statSync(STATE_PATH).mtimeMs;
+  } catch {}
+}
+
+export function restoreMissingCanonicalProducts(store: LocalCommerceStoreData): {
+  importedCount: number;
+  skippedCount: number;
+  totalProducts: number;
+} {
+  const existing = new Set(store.products.map((p) => p.slug));
+  const canonical = buildCanonicalProductsFromRegistry();
+  let importedCount = 0;
+  for (const prod of canonical) {
+    if (!existing.has(prod.slug)) {
+      store.products.push(prod);
+      importedCount += 1;
+    }
+  }
+  const orderMap = new Map(brandAssets.map((b, i) => [b.slug, i]));
+  store.products.sort((a, b) => (orderMap.get(a.slug) ?? 999) - (orderMap.get(b.slug) ?? 999));
+  if (importedCount > 0) {
+    appendAudit(store, 'restore_storefront_catalog', 'catalog', 'all-102', {
+      importedCount,
+      totalProducts: store.products.length,
+    });
+    saveLocalStore(store);
+  }
+  return {
+    importedCount,
+    skippedCount: store.products.length - importedCount,
+    totalProducts: store.products.length,
+  };
 }
 
 export function resetLocalStoreCache(): void {
@@ -1246,6 +1292,10 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       compare_at_price_usd?: string | null;
       features_ar?: string[];
       features_en?: string[];
+      usage_guide_ar?: string | null;
+      usage_guide_en?: string | null;
+      activation_guide_ar?: string | null;
+      activation_guide_en?: string | null;
       is_deal?: boolean;
       deal_badge_ar?: string | null;
       deal_badge_en?: string | null;
@@ -1285,6 +1335,10 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       display_order: (grouped.get(prod.slug)?.length ?? 0) + 1,
       features_ar: san.technicalHighlightsAr,
       features_en: san.technicalHighlightsEn,
+      usage_guide_ar: san.usageGuideAr || null,
+      usage_guide_en: san.usageGuideEn || null,
+      activation_guide_ar: san.activationGuideAr || null,
+      activation_guide_en: san.activationGuideEn || null,
       is_deal: san.isDeal,
       deal_badge_ar: san.dealBadgeAr,
       deal_badge_en: san.dealBadgeEn,

@@ -110,6 +110,12 @@
   }
 
   async function saveCampaignSettings(): Promise<void> {
+    const ok = window.confirm(
+      isAr
+        ? `تأكيد تحديث التسعير العام (سعر الصرف ${fxUsdYer} ر.ي · هامش ${smallOfficialPct}%/${largeOfficialPct}% · افتتاح ${launchPct}%) وتحديث ملف المتجر؟`
+        : `Confirm updating global pricing (${fxUsdYer} YER · ${smallOfficialPct}%/${largeOfficialPct}% · launch ${launchPct}%) and syncing Store snapshot?`,
+    );
+    if (!ok) return;
     savingCampaign = true;
     try {
       const res = await fetch('/local-api/launch-campaign', {
@@ -143,6 +149,12 @@
   }
 
   async function autoCurateAndExport(): Promise<void> {
+    const ok = window.confirm(
+      isAr
+        ? 'هل تريد إعادة ترتيب واعتماد أفضل الباقات تلقائيًا لكل الـ 102 منتج وتصديرها للمتجر الآن؟'
+        : 'Auto-curate the best non-duplicate packages across all 102 products and export to the Store now?',
+    );
+    if (!ok) return;
     curating = true;
     try {
       const res = await fetch('/local-api/auto-curate', {
@@ -203,6 +215,12 @@
   }
 
   async function exportApprovedToStore(): Promise<void> {
+    const ok = window.confirm(
+      isAr
+        ? `تأكيد تصدير الاختيارات الحالية (${data?.stats.approvedCount ?? 0} باقة) لتحديث المتجر المحلي؟`
+        : `Confirm exporting current approvals (${data?.stats.approvedCount ?? 0} packages) to update the local Storefront?`,
+    );
+    if (!ok) return;
     exporting = true;
     try {
       const res = await fetch('/local-api/export-storefront', {

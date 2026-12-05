@@ -56,6 +56,10 @@ export type SanitizedOfferView = {
   technicalHighlightsEn: string[];
   usageLimitAr: string | null;
   usageLimitEn: string | null;
+  usageGuideAr: string;
+  usageGuideEn: string;
+  activationGuideAr: string;
+  activationGuideEn: string;
   importantNoticeAr: string | null;
   importantNoticeEn: string | null;
   supportedModels: string[];

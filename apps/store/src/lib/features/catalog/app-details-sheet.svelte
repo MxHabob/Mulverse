@@ -638,7 +638,7 @@ function handleDrawerTouchEnd(): void {
 													<span class="text-[11.5px] font-medium text-foreground/55">
 														{m.store_selected_plan_label({}, { locale })}
 													</span>
-													<h3 class="mt-0.5 text-[16px] font-semibold leading-snug text-foreground" dir="auto">
+													<h3 class="mt-0.5 text-[16px] font-semibold leading-snug text-foreground" dir={locale === "ar" ? "rtl" : "ltr"}>
 														{localized(selectedOffer.name)}
 													</h3>
 												</div>
@@ -740,16 +740,20 @@ function handleDrawerTouchEnd(): void {
 												</ul>
 											{/if}
 
-											<!-- Terms & Product / Plan Markdown Disclosure (Clean Hairline) -->
+											<!-- Collapsible "How to Use & Activate" Guide (collapsed by default so screen stays compact) -->
 											{#if hasTermsOrDetails}
 												<div class="mt-5 border-t border-[var(--store-hairline)]">
-													<Accordion type="single" value="details" class="w-full">
+													<Accordion type="single" value="" class="w-full">
 														<AccordionItem value="details" class="border-b-0">
 															<AccordionTrigger class="py-3.5 text-[13px] font-semibold text-foreground hover:no-underline focus-visible:ring-inset">
-																{m.store_terms_heading({}, { locale })}
+																{locale === "ar"
+																	? "طريقة الاستخدام والتفعيل"
+																	: "How to Use & Activate"}
 															</AccordionTrigger>
-															<AccordionContent class="space-y-3 pb-3 text-[13px] leading-[1.65] text-foreground/70">
-																{#if selectedOffer.fulfillment}
+															<AccordionContent class="space-y-3 pb-3 text-[13px] leading-[1.65] text-foreground/74">
+																{#if selectedOffer.details}
+																	<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
+																{:else if selectedOffer.fulfillment}
 																	<ul class="space-y-1.5 text-foreground/82">
 																		{#if selectedOffer.fulfillment.activation}
 																			<li>{localized(selectedOffer.fulfillment.activation)}</li>
@@ -764,9 +768,6 @@ function handleDrawerTouchEnd(): void {
 																{/if}
 																{#if selectedOffer.terms}
 																	<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
-																{/if}
-																{#if selectedOffer.details}
-																	<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
 																{/if}
 																{#if app.details}
 																	<div class={selectedOffer.terms || selectedOffer.details ? "border-t border-[var(--store-hairline)] pt-3" : ""}>
@@ -1197,13 +1198,17 @@ function handleDrawerTouchEnd(): void {
 										{/if}
 
 										{#if hasTermsOrDetails}
-											<Accordion type="single" class="border-t border-[var(--store-hairline)]">
+											<Accordion type="single" value="" class="border-t border-[var(--store-hairline)]">
 												<AccordionItem value="details" class="border-b-0">
 													<AccordionTrigger class="py-3 text-[13px] font-semibold text-foreground hover:no-underline focus-visible:ring-inset">
-														{m.store_terms_heading({}, { locale })}
+														{locale === "ar"
+															? "طريقة الاستخدام والتفعيل"
+															: "How to Use & Activate"}
 													</AccordionTrigger>
-													<AccordionContent class="space-y-3 pb-3 text-[13px] leading-[1.6] text-foreground/70">
-														{#if selectedOffer.fulfillment}
+													<AccordionContent class="space-y-3 pb-3 text-[13px] leading-[1.6] text-foreground/74">
+														{#if selectedOffer.details}
+															<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
+														{:else if selectedOffer.fulfillment}
 															<ul class="space-y-1.5 text-foreground/82">
 																{#if selectedOffer.fulfillment.activation}
 																	<li>{localized(selectedOffer.fulfillment.activation)}</li>
@@ -1219,9 +1224,6 @@ function handleDrawerTouchEnd(): void {
 														{#if selectedOffer.terms}
 															<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
 														{/if}
-														{#if selectedOffer.details}
-															<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
-														{/if}
 														{#if app.details}
 															<div class={selectedOffer.terms || selectedOffer.details ? "border-t border-[var(--store-hairline)] pt-3" : ""}>
 																<MarkdownContent content={app.details} {locale} hideFirstHeading />
@@ -1232,22 +1234,20 @@ function handleDrawerTouchEnd(): void {
 											</Accordion>
 										{/if}
 
-										{#if !isPreviewMode}
-											<div class="space-y-2 border-t border-[var(--store-hairline)] pt-3 text-[12px] leading-[1.55] text-foreground/60">
-												<div class="flex items-start gap-2">
-													<Info class="mt-0.5 size-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
-													<p>{originNoticeText()}</p>
-												</div>
-												<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
-													<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-														{m.store_policy_how_to_order({}, { locale })}
-													</a>
-													<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-														{m.store_policy_warranty({}, { locale })}
-													</a>
-												</div>
+										<div class="space-y-2 border-t border-[var(--store-hairline)] pt-3 text-[12px] leading-[1.55] text-foreground/60">
+											<div class="flex items-start gap-2">
+												<Info class="mt-0.5 size-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
+												<p>{originNoticeText()}</p>
 											</div>
-										{/if}
+											<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
+												<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+													{m.store_policy_how_to_order({}, { locale })}
+												</a>
+												<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+													{m.store_policy_warranty({}, { locale })}
+												</a>
+											</div>
+										</div>
 									</div>
 								{/key}
 							{/if}

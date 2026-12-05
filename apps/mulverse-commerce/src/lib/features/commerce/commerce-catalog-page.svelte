@@ -934,6 +934,12 @@
   }
 
   async function handleDeleteProduct(id: string): Promise<void> {
+    const ok = window.confirm(
+      locale === 'ar'
+        ? 'هل أنت متأكد من حذف هذا المنتج وجميع باقاته؟ يمكنك استعادته لاحقًا من زر استيراد كتالوج المتجر (102).'
+        : 'Are you sure you want to delete this product and its packages? You can restore it later via Import Storefront (102).',
+    );
+    if (!ok) return;
     try {
       await runDeleteProduct(queryClient, id);
       dashboard.notify(locale === 'ar' ? 'تم حذف المنتج.' : 'Product removed.');
@@ -943,6 +949,12 @@
   }
 
   async function handleDeletePackage(id: string): Promise<void> {
+    const ok = window.confirm(
+      locale === 'ar'
+        ? 'هل أنت متأكد من حذف هذه الباقة نهائيًا؟'
+        : 'Are you sure you want to delete this package?',
+    );
+    if (!ok) return;
     try {
       await runDeletePackage(queryClient, id);
       dashboard.notify(locale === 'ar' ? 'تم حذف الباقة.' : 'Package removed.');
@@ -1017,7 +1029,7 @@
         <Download size={14} />
         {importingStorefront
           ? (locale === 'ar' ? 'جارٍ الاستيراد...' : 'Importing...')
-          : (locale === 'ar' ? 'استيراد كتالوج المتجر (64)' : 'Import Storefront (64)')}
+          : (locale === 'ar' ? 'استيراد / استعادة كتالوج المتجر (102)' : 'Import / Restore Storefront (102)')}
       </Button>
       <Button size="sm" onclick={() => openCreateProduct()} disabled={accessDenied}>
         <Plus size={14} />
@@ -1064,7 +1076,7 @@
               disabled={accessDenied || importingStorefront}
             >
               <Download size={14} />
-              {locale === 'ar' ? 'استيراد منتجات المتجر الحالية (64)' : 'Import Existing Storefront Catalog (64)'}
+              {locale === 'ar' ? 'استيراد / استعادة منتجات المتجر الحالية (102)' : 'Import / Restore Storefront Catalog (102)'}
             </Button>
             <Button size="sm" variant="outline" onclick={() => (activeSubTab = 'explorer')}>
               {tr(m.commerce_offers_explorer)}

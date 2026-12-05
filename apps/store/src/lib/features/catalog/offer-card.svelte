@@ -132,7 +132,7 @@ function badgeClasses(badge: string): string {
 			<div class="min-w-0 flex-1">
 				<div class="flex flex-wrap items-center gap-2">
 					<span class="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground rtl:tracking-normal">
-						<bdi dir="auto">{offerName}</bdi>
+						<bdi dir={locale === "ar" ? "rtl" : "ltr"}>{offerName}</bdi>
 					</span>
 					{#each offer.badges ?? [] as badge (badge)}
 						<span

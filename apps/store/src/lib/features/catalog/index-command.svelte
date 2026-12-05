@@ -733,17 +733,6 @@ onMount(() => {
 					>
 						{station.label}
 					</span>
-					{#if station.badgeCount && station.badgeCount > 0}
-						<span
-							class={`store-nums inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-semibold leading-none ${
-								isSelected
-									? "bg-[var(--store-verified)] text-white"
-									: "bg-[var(--store-verified)]/14 text-[var(--store-verified)]"
-							}`}
-						>
-							{station.badgeCount}
-						</span>
-					{/if}
 				</button>
 			{/each}
 		</div>

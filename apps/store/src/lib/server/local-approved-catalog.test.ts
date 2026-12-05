@@ -50,6 +50,8 @@ describe("local approved catalog overlay", () => {
               deal_badge_en: "Supplier Deal -15%",
               features_ar: ["النماذج المدعومة: Qwen 3.8 Max، DeepSeek"],
               features_en: ["Supported models: Qwen 3.8 Max, DeepSeek"],
+              usage_guide_ar: "**مفتاح API للمطورين**\n1. استلم المفتاح عبر واتساب.",
+              usage_guide_en: "**Developer API Key**\n1. Receive your key via WhatsApp.",
               bulk_discounts: [{ min_quantity: 5, percent: 5 }],
             },
           ],
@@ -69,6 +71,7 @@ describe("local approved catalog overlay", () => {
     assert.equal(qwen.subscriptions[0]?.compareAtPrice?.amount, 6900);
     assert.equal(qwen.subscriptions[0]?.warranty?.kind, "full");
     assert.equal(qwen.subscriptions[0]?.bulkDiscounts?.[0]?.minQuantity, 5);
+    assert.ok(qwen.subscriptions[0]?.details?.content);
     assert.equal(hasActiveSupplierDeal(qwen), true);
 
     const usdCatalog = buildCatalogWithLocalApprovedOverlay(snapshot, "USD");

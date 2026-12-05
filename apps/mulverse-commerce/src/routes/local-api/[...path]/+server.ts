@@ -23,6 +23,7 @@ import {
   listSupplierKindMetas,
   publishApprovedCatalogToFile,
   resolveAccountApiKey,
+  restoreMissingCanonicalProducts,
   saveLocalStore,
   setAccountApiKey,
   syncLocalAccount,
@@ -503,7 +504,12 @@ async function handleRequest(method: string, pathParam: string, request: Request
   }
 
   if (method === 'POST' && sub === '/catalog/import-storefront') {
-    return json({ imported_count: 0, skipped_count: store.products.length, total_products: store.products.length });
+    const restored = restoreMissingCanonicalProducts(store);
+    return json({
+      imported_count: restored.importedCount,
+      skipped_count: restored.skippedCount,
+      total_products: restored.totalProducts,
+    });
   }
 
   if (method === 'POST' && sub === '/catalog/map-offer') {

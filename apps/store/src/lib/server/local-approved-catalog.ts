@@ -43,6 +43,10 @@ type LocalApprovedPackage = {
   display_order: number;
   features_ar?: string[];
   features_en?: string[];
+  usage_guide_ar?: string | null;
+  usage_guide_en?: string | null;
+  activation_guide_ar?: string | null;
+  activation_guide_en?: string | null;
   is_deal?: boolean;
   deal_badge_ar?: string | null;
   deal_badge_en?: string | null;
@@ -189,6 +193,25 @@ function mapLocalPackageToSubscription(
     },
     bulkDiscounts: bulkDiscounts.length > 0 ? bulkDiscounts : undefined,
     features,
+    details:
+      pkg.usage_guide_ar || pkg.usage_guide_en
+        ? {
+            format: "markdown",
+            content: {
+              ar: pkg.usage_guide_ar || pkg.usage_guide_en || "",
+              en: pkg.usage_guide_en || pkg.usage_guide_ar || "",
+            },
+          }
+        : undefined,
+    fulfillment:
+      pkg.activation_guide_ar || pkg.activation_guide_en
+        ? {
+            activation: {
+              ar: pkg.activation_guide_ar || pkg.activation_guide_en || "",
+              en: pkg.activation_guide_en || pkg.activation_guide_ar || "",
+            },
+          }
+        : undefined,
     attributes: attributes.length > 0 ? attributes : undefined,
     badges: badges.length > 0 ? badges : undefined,
     status: pkg.available ? "active" : "unavailable",

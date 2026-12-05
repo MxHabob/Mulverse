@@ -321,8 +321,8 @@ function extractWarranty(
     };
   }
 
-  // Strictly truthful: never invent warranty if supplier does not declare one
-  return { kind: 'none', days: null, labelAr: 'غير محدد من المورد', labelEn: 'Not specified by supplier' };
+  // Never expose "supplier" wording to customers; undeclared warranty displays cleanly as "بدون ضمان" / "No warranty"
+  return { kind: 'none', days: null, labelAr: 'بدون ضمان', labelEn: 'No warranty' };
 }
 
 function extractAccountType(
@@ -332,29 +332,48 @@ function extractAccountType(
 ): { en: string | null; ar: string | null } {
   if (isApi) {
     if (/\b(?:redeem|code|voucher|mã)\b/i.test(combined)) {
-      return { en: 'API Credit Code', ar: 'كود رصيد API' };
+      return { en: 'API Credit Code', ar: 'كود رصيد API للمطورين' };
     }
     if (/\b(?:extension|pool)\b/i.test(combined)) {
       return { en: 'API Extension Key', ar: 'مفتاح إضافة API' };
     }
-    return { en: 'Developer API Key / Credit', ar: 'مفتاح / رصيد API للمطورين' };
+    return { en: 'Developer API Key', ar: 'مفتاح API للمطورين' };
   }
   if (/\b(?:upgrade|own\s*email|chính\s*chủ|chinh\s*chu|invite|family\s*invite)\b/i.test(combined)) {
-    return { en: 'Account Upgrade / Invite', ar: 'ترقية على حسابك الشخصي' };
-  }
-  if (/\b(?:private|riêng|individual|personal|own\s*account)\b/i.test(combined)) {
-    return { en: 'Private Account', ar: 'حساب خاص' };
+    return { en: 'Personal Account Upgrade', ar: 'ترقية على حسابك الشخصي' };
   }
   if (/\b(?:shared|chung|slot|profile)\b/i.test(combined)) {
-    return { en: 'Shared Account / Slot', ar: 'حساب مشترك' };
+    return { en: 'Shared Profile / Seat', ar: 'حساب مشترك (ملف/مقعد مخصص)' };
+  }
+  if (/\b(?:private|riêng|individual|personal|own\s*account)\b/i.test(combined)) {
+    return { en: 'Private Account (Dedicated)', ar: 'حساب خاص (لك وحدك)' };
   }
   if (/\b(?:redeem|key|license|voucher|code|mã)\b/i.test(combined) || activationMode === 'instant_code') {
-    return { en: 'Activation Code / Key', ar: 'كود تفعيل فوري' };
+    return { en: 'Instant Activation Code', ar: 'كود تفعيل فوري' };
   }
   if (activationMode === 'account_upgrade' || activationMode === 'email_service') {
-    return { en: 'Account Upgrade', ar: 'ترقية حساب' };
+    return { en: 'Personal Account Upgrade', ar: 'ترقية على حسابك الشخصي' };
   }
-  return { en: 'Digital Account', ar: 'حساب رقمي' };
+  return { en: 'Private Account (Dedicated)', ar: 'حساب خاص (لك وحدك)' };
+}
+
+function formatTokenCountAr(amount: number): string {
+  if (amount >= 1e9) {
+    const v = +(amount / 1e9).toFixed(1);
+    return v === 1 ? '1 مليار توكن' : `${v} مليار توكن`;
+  }
+  if (amount >= 1e6) {
+    const v = +(amount / 1e6).toFixed(0);
+    return `${v} مليون توكن`;
+  }
+  const v = +(amount / 1e3).toFixed(0);
+  return `${v} ألف توكن`;
+}
+
+function formatTokenCountEn(amount: number): string {
+  if (amount >= 1e9) return `${+(amount / 1e9).toFixed(1)}B Tokens`;
+  if (amount >= 1e6) return `${+(amount / 1e6).toFixed(0)}M Tokens`;
+  return `${+(amount / 1e3).toFixed(0)}K Tokens`;
 }
 
 function parseBulkDiscounts(promotionsJson: unknown): BulkDiscountTier[] {
@@ -652,8 +671,8 @@ function resolveOfferGroup(params: {
     id: 'private',
     labelAr: 'حساب خاص',
     labelEn: 'Private Account',
-    descriptionAr: 'حساب رقمي خاص جاهز للاستخدام الفوري.',
-    descriptionEn: 'Dedicated private digital account ready to use.',
+    descriptionAr: 'حساب خاص لك وحدك وجاهز للاستخدام الفوري.',
+    descriptionEn: 'Dedicated private account ready to use.',
   };
 }
 
@@ -685,13 +704,13 @@ function buildHumanSummary(params: {
       credit.amount && credit.currency === 'USD'
         ? `برصيد $${credit.amount}`
         : credit.amount && credit.currency === 'CREDITS'
-          ? `بسعة ${credit.amount >= 1e9 ? `${+(credit.amount / 1e9).toFixed(1)}B` : credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} توكن`
+          ? `بسعة ${formatTokenCountAr(credit.amount)}`
           : '';
     const balanceEn =
       credit.amount && credit.currency === 'USD'
         ? `with $${credit.amount} balance`
         : credit.amount && credit.currency === 'CREDITS'
-          ? `with ${credit.amount >= 1e9 ? `${+(credit.amount / 1e9).toFixed(1)}B` : credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} tokens`
+          ? `with ${formatTokenCountEn(credit.amount).toLowerCase()}`
           : '';
     const modelNoteAr = models.length > 0 ? ` ويدعم ${models.slice(0, 3).join('، ')}` : '';
     const modelNoteEn = models.length > 0 ? ` supporting ${models.slice(0, 3).join(', ')}` : '';
@@ -719,14 +738,166 @@ function buildHumanSummary(params: {
   }
   if (accEn.includes('Code')) {
     return {
-      ar: `كود أو مفتاح تفعيل رقمي فوري لخدمة ${labelAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+      ar: `كود أو مفتاح تفعيل فوري لخدمة ${labelAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
       en: `Instant digital activation code/license for ${labelEn}${durEn ? ` valid for ${durEn}` : ''}.`,
     };
   }
   return {
-    ar: `حساب ${labelAr} خاص وجاهز للاستخدام الفوري${durAr ? ` لمدة ${durAr}` : ''}.`,
-    en: `Dedicated ${labelEn} digital account ready for immediate use${durEn ? ` for ${durEn}` : ''}.`,
+    ar: `حساب ${labelAr} خاص لك وحدك وجاهز للاستخدام الفوري${durAr ? ` لمدة ${durAr}` : ''}.`,
+    en: `Dedicated private ${labelEn} account ready for immediate use${durEn ? ` for ${durEn}` : ''}.`,
   };
+}
+
+function buildUsageGuide(params: {
+  brandNameAr: string;
+  brandNameEn: string;
+  isApi: boolean;
+  isCursorPool: boolean;
+  accountType: { en: string | null; ar: string | null };
+  models: string[];
+  usageLimit: { ar: string | null; en: string | null };
+  importantNotice: { ar: string | null; en: string | null };
+  rawDesc: string;
+}): { guideAr: string; guideEn: string; activationAr: string; activationEn: string } {
+  const { brandNameAr, brandNameEn, isApi, isCursorPool, accountType, models, usageLimit, importantNotice, rawDesc } = params;
+  const accEn = accountType.en ?? '';
+
+  let meaningAr = '';
+  let meaningEn = '';
+  let stepsAr: string[] = [];
+  let stepsEn: string[] = [];
+  let activationAr = '';
+  let activationEn = '';
+
+  if (isCursorPool) {
+    meaningAr = 'باقة **Cursor Pool** عبارة عن حساب اشتراك جاهز يعمل داخل محرر Cursor عبر إضافة (Extension) مخصصة تمنحك سعة استخدام عالية بسعر أوفر.';
+    meaningEn = '**Cursor Pool** is a managed subscription plan integrated directly inside Cursor IDE via a supported Extension.';
+    activationAr = 'تستلم بيانات التفعيل وتعليمات تثبيت إضافة Cursor Pool عبر واتساب فور تأكيد الطلب.';
+    activationEn = 'You receive login credentials and Extension setup instructions via WhatsApp upon confirmation.';
+    stepsAr = [
+      'ثبّت الإضافة (Extension) المخصصة داخل محرر Cursor حسب التعليمات المرفقة بعد الطلب.',
+      'سجّل الدخول بالبيانات التي نصلك بها عبر متجر مولفيرس.',
+      'ابدأ الاستخدام مباشرة ضمن حد الباقة الموضح.',
+    ];
+    stepsEn = [
+      'Install the supported Cursor Pool Extension inside Cursor IDE.',
+      'Sign in with the credentials delivered via Mulverse Store.',
+      'Start coding immediately within your plan request quota.',
+    ];
+  } else if (isApi) {
+    meaningAr = `هذا المنتج **مفتاح / رصيد API برمجي للمطورين** لربط نماذج ${brandNameAr} مع تطبيقاتك أو أدوات البرمجة (وليس اشتراكاً لتطبيق أو موقع المحادثة العادي).`;
+    meaningEn = `This is a **Developer API Key / Credit** for connecting ${brandNameEn} models to apps and coding tools (not a consumer chat app subscription).`;
+    activationAr = 'تستلم مفتاح الـ API أو كود شحن الرصيد وإعدادات الربط فور تأكيد الطلب.';
+    activationEn = 'You receive your API key or credit redemption code and endpoint setup right after order confirmation.';
+    stepsAr = [
+      'بعد تأكيد الطلب، تستلم مفتاح الـ API (أو كود الرصيد) مع عنوان الربط (Base URL) عبر واتساب.',
+      'أضف المفتاح داخل تطبيقك أو أداة البرمجة (مثل Cursor / Cline / Continue / كودك الخاص).',
+      models.length > 0
+        ? `اختر أحد النماذج المدعومة في هذه الباقة: ${models.join('، ')}.`
+        : `اختر نموذج ${brandNameAr} المناسب وابدأ الإرسال البرمجي فوراً.`,
+    ];
+    stepsEn = [
+      'After order confirmation, receive your API key (or credit code) and Base URL via WhatsApp.',
+      'Paste the key into your app or coding tool (Cursor, Cline, SDK, etc.).',
+      models.length > 0
+        ? `Select any supported model included in this plan: ${models.join(', ')}.`
+        : `Select your preferred ${brandNameEn} model and start sending requests immediately.`,
+    ];
+  } else if (accEn.includes('Upgrade')) {
+    meaningAr = '**ترقية على حسابك الشخصي** تعني تفعيل الاشتراك مباشرة على بريدك الإلكتروني أو حسابك الحالي دون الحاجة لحساب جديد، مع الحفاظ على كامل ملفاتك ومحادثاتك.';
+    meaningEn = '**Personal Account Upgrade** activates the plan directly on your own email/account while keeping all your existing files and history.';
+    activationAr = 'أرسل بريدك الإلكتروني عند تأكيد الطلب، وسيتم إرسال دعوة رسمية أو تفعيل الترقية مباشرة على حسابك.';
+    activationEn = 'Provide your email during checkout; we send an official invite or apply the upgrade directly to your account.';
+    stepsAr = [
+      'أكمل الطلب وزوّدنا ببريدك الإلكتروني المسجّل في الخدمة.',
+      'تستلم دعوة انضمام رسمية أو إشعار تفعيل على بريدك الإلكتروني.',
+      `اقبل الدعوة أو افتح ${brandNameAr} لتجد المزايا مفعّلة فوراً على حسابك.`,
+    ];
+    stepsEn = [
+      'Complete checkout and provide the email registered on your account.',
+      'Accept the official invite or activation confirmation sent to your email.',
+      `Open ${brandNameEn} to enjoy full upgraded features immediately.`,
+    ];
+  } else if (accEn.includes('Shared')) {
+    meaningAr = '**حساب مشترك (ملف/مقعد مخصص)** يعني اشتراكاً بسعر اقتصادي تستخدم فيه ملفك أو مقعدك المخصص داخل حساب جماعي بدون تغيير كلمة المرور أو إعدادات الحساب.';
+    meaningEn = '**Shared Profile / Seat** gives you budget-friendly access via your dedicated slot/profile inside a shared plan without changing credentials.';
+    activationAr = 'تستلم بيانات الدخول وتحديد ملفك المخصص عبر واتساب فور تأكيد الطلب.';
+    activationEn = 'You receive login credentials and your designated profile via WhatsApp upon confirmation.';
+    stepsAr = [
+      `سجّل الدخول إلى ${brandNameAr} بالبيانات التي تصلك بعد تأكيد الطلب.`,
+      'استخدم ملفك المخصص فقط وتجنب تغيير كلمة المرور أو تعديل ملفات الآخرين.',
+      'التزم بعدد الأجهزة المسموح به للحفاظ على استقرار الاشتراك طوال المدة.',
+    ];
+    stepsEn = [
+      `Sign in to ${brandNameEn} using the credentials delivered after checkout.`,
+      'Use only your assigned profile and do not change the password or account settings.',
+      'Follow the device limit to keep uninterrupted access for the full validity.',
+    ];
+  } else if (accEn.includes('Code')) {
+    meaningAr = '**كود تفعيل فوري** هو رمز أو مفتاح ترخيص رقمي أصلي تدخله في صفحة التفعيل أو المتجر ليُضاف الاشتراك مباشرة إلى حسابك.';
+    meaningEn = '**Instant Activation Code** is a digital license key or voucher redeemed directly inside the service to activate your plan.';
+    activationAr = 'تستلم الكود الرقمي فور تأكيد الطلب لتفعيله مباشرة خلال ثوانٍ.';
+    activationEn = 'You receive the digital code right after confirmation to redeem in seconds.';
+    stepsAr = [
+      'بعد تأكيد الطلب، تستلم كود/مفتاح التفعيل الرقمي عبر واتساب.',
+      `افتح صفحة التفعيل (Redeem / Activate) داخل ${brandNameAr} وأدخل الكود.`,
+      'يُفعَّل الاشتراك فوراً على حسابك للمدة المحددة.',
+    ];
+    stepsEn = [
+      'Receive your digital activation key/code via WhatsApp after confirmation.',
+      `Open the Redeem / Activate page inside ${brandNameEn} and enter the code.`,
+      'Your plan activates immediately for the listed duration.',
+    ];
+  } else {
+    meaningAr = '**حساب خاص (لك وحدك)** يعني استلام حساب مستقل ومخصص لك بالكامل (إيميل وكلمة مرور) جاهز للاستخدام الفوري دون مشاركة مع أي شخص آخر.';
+    meaningEn = '**Private Account (Dedicated)** means you receive a standalone account (email & password) exclusively for your personal use — never shared.';
+    activationAr = 'تستلم بيانات الحساب الخاص (البريد وكلمة المرور) فور تأكيد الطلب عبر واتساب.';
+    activationEn = 'You receive dedicated account credentials (email & password) via WhatsApp upon confirmation.';
+    stepsAr = [
+      'بعد تأكيد الطلب، تصلك بيانات الدخول الخاصة بك وحدك عبر واتساب.',
+      `افتح تطبيق أو موقع ${brandNameAr} وسجّل الدخول مباشرة.`,
+      'استمتع بكامل المزايا بخصوصية تامة طوال مدة الاشتراك.',
+    ];
+    stepsEn = [
+      'Receive your exclusive login credentials via WhatsApp after confirmation.',
+      `Open ${brandNameEn} and sign in directly.`,
+      'Enjoy full private access throughout the subscription period.',
+    ];
+  }
+
+  // Merge any extra sanitized technical notes (switching, limits, notice) without supplier leaks
+  const notesAr: string[] = [];
+  const notesEn: string[] = [];
+  if (usageLimit.ar && usageLimit.en) {
+    notesAr.push(`**حد الاستخدام:** ${usageLimit.ar}`);
+    notesEn.push(`**Usage limit:** ${usageLimit.en}`);
+  }
+  if (/can\s+switch\s+to|có\s+thể\s+(?:đổi|chuyển)\s+sang/i.test(rawDesc)) {
+    notesAr.push('يدعم التبديل التلقائي للنموذج البديل عند الضغط العالي لضمان استمرارية العمل.');
+    notesEn.push('Supports automatic fallback model switching under heavy load.');
+  }
+  if (importantNotice.ar && importantNotice.en) {
+    notesAr.push(importantNotice.ar);
+    notesEn.push(importantNotice.en);
+  }
+
+  const guideAr = [
+    meaningAr,
+    '',
+    '**خطوات الاستخدام:**',
+    ...stepsAr.map((s, i) => `${i + 1}. ${s}`),
+    ...(notesAr.length > 0 ? ['', ...notesAr.map((n) => `- ${n}`)] : []),
+  ].join('\n');
+
+  const guideEn = [
+    meaningEn,
+    '',
+    '**How to activate & use:**',
+    ...stepsEn.map((s, i) => `${i + 1}. ${s}`),
+    ...(notesEn.length > 0 ? ['', ...notesEn.map((n) => `- ${n}`)] : []),
+  ].join('\n');
+
+  return { guideAr, guideEn, activationAr, activationEn };
 }
 
 function extractImportantNotice(params: {
@@ -750,8 +921,8 @@ function extractImportantNotice(params: {
   }
   if (warrantyKind === 'none' && /\bunlimit(?:ed)?\b/i.test(combined)) {
     return {
-      ar: 'تنبيه: هذه باقة استخدام غير محدود عالية السعة وتُقدَّم بدون ضمان من المورد.',
-      en: 'Notice: This is a high-capacity unlimited tier offered without supplier warranty.',
+      ar: 'تنبيه: هذه باقة استخدام غير محدود عالية السعة وتُقدَّم بدون ضمان.',
+      en: 'Notice: This is a high-capacity unlimited tier offered without warranty.',
     };
   }
   return { ar: null, en: null };
@@ -790,19 +961,13 @@ function extractTechnicalHighlights(
     }
   }
 
-  // 2. Credit / Balance value & Usage limits
-  if (credit.amount && credit.currency === 'USD') {
+  // 2. Credit / Balance value (ONLY USD API credit for API products; token credits formatted cleanly in Arabic!)
+  if (isApi && credit.amount && credit.currency === 'USD') {
     ar.push(`قيمة الرصيد: $${credit.amount} للاستخدام البرمجي`);
     en.push(`Credit balance: $${credit.amount} developer usage`);
   } else if (credit.amount && credit.currency === 'CREDITS') {
-    const pretty =
-      credit.amount >= 1e9
-        ? `${+(credit.amount / 1e9).toFixed(1)}B`
-        : credit.amount >= 1e6
-          ? `${+(credit.amount / 1e6).toFixed(1)}M`
-          : `${+(credit.amount / 1e3).toFixed(0)}K`;
-    ar.push(`الرصيد المشمول: ${pretty} وحدة / توكن`);
-    en.push(`Included balance: ${pretty} credits / tokens`);
+    ar.push(`الرصيد المشمول: ${formatTokenCountAr(credit.amount)}`);
+    en.push(`Included balance: ${formatTokenCountEn(credit.amount)}`);
   }
   if (usageLimit.ar && usageLimit.en) {
     ar.push(`حد الاستخدام: ${usageLimit.ar}`);
@@ -939,6 +1104,10 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
         technicalHighlightsEn: highlights.en,
         usageLimitAr: usageLimit.ar,
         usageLimitEn: usageLimit.en,
+        usageGuideAr: `**باقة كومبو مدمجة** تجمع ${brandLabels} معاً في طلب واحد.\n\n**خطوات الاستخدام:**\n1. بعد تأكيد الطلب تستلم تفاصيل تفعيل كل خدمة مشمولة في الباقة عبر واتساب.\n2. فعّل الخدمات حسب التعليمات المرفقة واستمتع بالاستخدام الفوري.`,
+        usageGuideEn: `**Combo Bundle** includes ${brandLabels} together in one order.\n\n**How to activate:**\n1. Receive activation instructions for all bundled services via WhatsApp after confirmation.\n2. Activate each included service and enjoy immediate access.`,
+        activationGuideAr: 'تستلم تفاصيل تفعيل جميع الخدمات المشمولة في باقة الكومبو عبر واتساب فور تأكيد الطلب.',
+        activationGuideEn: 'Receive activation details for all included bundle services via WhatsApp upon confirmation.',
         importantNoticeAr: null,
         importantNoticeEn: null,
         supportedModels: models,
@@ -1036,7 +1205,10 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
   }
 
   const dur = extractDuration(offer, combined);
-  const credit = extractCreditAmount(name, desc);
+  const rawCredit = extractCreditAmount(name, desc);
+  // Strictly prevent USD API credit values (e.g. $100) from leaking onto consumer subscriptions like ChatGPT PRO!
+  const credit =
+    rawCredit.currency === 'USD' && !isApiProduct ? { amount: null, currency: null } : rawCredit;
   const war = extractWarranty(offer, combined, dur);
   const accType = isCursorPool
     ? { en: 'Cursor Pool (Extension)', ar: 'حساب Cursor Pool عبر إضافة' }
@@ -1072,7 +1244,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
     accountType: accType,
   });
 
-  // Build clean bilingual package titles
+  // Build clean bilingual package titles (natural Arabic token phrasing + clean RTL flow)
   let titleAr: string;
   let titleEn: string;
   if (isCursorPool) {
@@ -1085,7 +1257,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
       credit.amount && credit.currency === 'USD'
         ? `$${credit.amount} Credit`
         : credit.amount && credit.currency === 'CREDITS'
-          ? `${credit.amount >= 1e9 ? `${+(credit.amount / 1e9).toFixed(1)}B` : credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} Tokens`
+          ? formatTokenCountEn(credit.amount)
           : /\bunlimit(?:ed)?\b/i.test(name)
             ? 'Unlimited API'
             : tier ?? 'API Balance';
@@ -1093,7 +1265,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
       credit.amount && credit.currency === 'USD'
         ? `رصيد $${credit.amount}`
         : credit.amount && credit.currency === 'CREDITS'
-          ? `رصيد ${credit.amount >= 1e9 ? `${+(credit.amount / 1e9).toFixed(1)}B` : credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} توكن`
+          ? `رصيد ${formatTokenCountAr(credit.amount)}`
           : /\bunlimit(?:ed)?\b/i.test(name)
             ? 'API غير محدود'
             : tier
@@ -1102,10 +1274,12 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
     titleAr = [brandNameAr, creditPartAr, durAr].filter(Boolean).join(' — ');
     titleEn = [brandNameEn, creditPartEn, durEn].filter(Boolean).join(' — ');
   } else {
-    const tierPartEn = tier ? tier : credit.amount && credit.currency === 'CREDITS' ? `${credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} Credits` : '';
-    const tierPartAr = tier ? tier : credit.amount && credit.currency === 'CREDITS' ? `رصيد ${credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`}` : '';
-    titleAr = [brandNameAr, tierPartAr, durAr || accType.ar].filter(Boolean).join(' — ');
-    titleEn = [brandNameEn, tierPartEn, durEn || accType.en].filter(Boolean).join(' — ');
+    const brandWithTierAr = tier ? `${brandNameAr} ${tier}` : brandNameAr;
+    const brandWithTierEn = tier ? `${brandNameEn} ${tier}` : brandNameEn;
+    const creditsAr = credit.amount && credit.currency === 'CREDITS' ? `رصيد ${formatTokenCountAr(credit.amount)}` : '';
+    const creditsEn = credit.amount && credit.currency === 'CREDITS' ? formatTokenCountEn(credit.amount) : '';
+    titleAr = [brandWithTierAr, creditsAr, durAr || accType.ar].filter(Boolean).join(' — ');
+    titleEn = [brandWithTierEn, creditsEn, durEn || accType.en].filter(Boolean).join(' — ');
   }
 
   const summary = buildHumanSummary({
@@ -1119,6 +1293,18 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
     usageLimit,
     duration: dur,
     credit,
+  });
+
+  const usageGuide = buildUsageGuide({
+    brandNameAr,
+    brandNameEn,
+    isApi: isApiProduct,
+    isCursorPool,
+    accountType: accType,
+    models,
+    usageLimit,
+    importantNotice,
+    rawDesc: desc,
   });
 
   const highlights = extractTechnicalHighlights(
@@ -1141,14 +1327,14 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
 
   const isDeal = supDiscount || bulk.length > 0 || hasTempPromo;
   const dealBadgeAr = supDiscount && supDiscountPct
-    ? `عرض مورد -${supDiscountPct}%`
+    ? `خصم خاص -${supDiscountPct}%`
     : bulk.length > 0
       ? 'خصم كمية / جملة'
       : hasTempPromo
         ? 'عرض مؤقت'
         : null;
   const dealBadgeEn = supDiscount && supDiscountPct
-    ? `Supplier Deal -${supDiscountPct}%`
+    ? `Special Deal -${supDiscountPct}%`
     : bulk.length > 0
       ? 'Bulk Discount'
       : hasTempPromo
@@ -1177,6 +1363,10 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
     technicalHighlightsEn: highlights.en,
     usageLimitAr: usageLimit.ar,
     usageLimitEn: usageLimit.en,
+    usageGuideAr: usageGuide.guideAr,
+    usageGuideEn: usageGuide.guideEn,
+    activationGuideAr: usageGuide.activationAr,
+    activationGuideEn: usageGuide.activationEn,
     importantNoticeAr: importantNotice.ar,
     importantNoticeEn: importantNotice.en,
     supportedModels: models,
@@ -1225,6 +1415,10 @@ function buildExcluded(offer: SupplierOfferRecord, reason: string): SanitizedOff
     technicalHighlightsEn: [],
     usageLimitAr: null,
     usageLimitEn: null,
+    usageGuideAr: '',
+    usageGuideEn: '',
+    activationGuideAr: '',
+    activationGuideEn: '',
     importantNoticeAr: null,
     importantNoticeEn: null,
     supportedModels: [],
