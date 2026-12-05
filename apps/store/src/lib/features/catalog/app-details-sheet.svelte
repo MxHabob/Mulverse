@@ -899,6 +899,8 @@ function handleDrawerTouchEnd(): void {
 											{@const showTilePrice = isConfirmedOffer || (isPreviewMode && resolveOfferDataOrigin(offer) === "sample")}
 											{@const creditText = formatStoreCreditAmount(offer.creditValue, locale)}
 											{@const priceText = showTilePrice ? formatStorePrice(offer.price, locale) : undefined}
+											{@const compareAtText = isConfirmedOffer ? formatStorePrice(offer.compareAtPrice, locale) : undefined}
+											{@const tileSavings = isConfirmedOffer ? getCompareAtSavingsPercent(offer) : 0}
 											{@const stock = formatStoreStock(offer, locale)}
 											<button
 												type="button"
@@ -933,6 +935,16 @@ function handleDrawerTouchEnd(): void {
 													<div dir="ltr" class="store-nums text-[14px] font-semibold text-foreground">
 														<bdi>{priceText ?? m.store_price_pending({}, { locale })}</bdi>
 													</div>
+													{#if compareAtText && tileSavings > 0}
+														<div class="store-nums flex items-center gap-1.5 whitespace-nowrap text-[11px]">
+															<span dir="ltr" class="text-foreground/48 line-through">
+																<bdi>{compareAtText}</bdi>
+															</span>
+															<span dir="ltr" class="font-semibold text-[var(--store-verified)]">
+																-{tileSavings}%
+															</span>
+														</div>
+													{/if}
 													{#if stock}
 														<div class="store-nums truncate text-[11.5px] text-foreground/60">
 															{stock.label}
