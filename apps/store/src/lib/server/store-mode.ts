@@ -178,8 +178,8 @@ export async function resolveActiveStoreCatalog(
         snapshotVersion: published.snapshotVersion,
         visitorCurrency: pricingConfig.displayCurrency,
         visitorCountry: pricingConfig.visitorCountry,
-        fxRates: STORE_DISPLAY_FX_DEFAULTS,
-        currencyMatrix: {},
+        fxRates: published.fxRates ?? STORE_DISPLAY_FX_DEFAULTS,
+        currencyMatrix: published.currencyMatrix ?? {},
       };
     }
   }

@@ -16,6 +16,14 @@ import {
   brandCategories,
   type BrandAsset,
 } from "@mulverse/catalog/brands";
+import type {
+  CurrencyPriceMatrix,
+  StoreDisplayFxRates,
+} from "#lib/currency-helpers.js";
+import {
+  buildLocalApprovedCatalogBundle,
+  type LocalApprovedSnapshotFile,
+} from "#lib/server/local-approved-catalog.js";
 
 export type PublicStoreAttributeDto = {
   id: string;
@@ -97,6 +105,8 @@ export type PlatformCatalogFetchResult =
       catalog: Catalog;
       snapshotVersion: number;
       publishedAt?: string;
+      fxRates?: StoreDisplayFxRates;
+      currencyMatrix?: CurrencyPriceMatrix;
     }
   | { status: "unpublished" }
   | { status: "unconfigured" }
@@ -585,7 +595,26 @@ export async function fetchPublishedPlatformCatalog(options: {
         return { status: "unpublished" };
       }
 
-      const catalog = mapPublishedCatalogToStore(payload as PublishedStoreCatalogDto);
+      const richPayload = payload as unknown as LocalApprovedSnapshotFile;
+      const hasRichCuratedSchema =
+        Boolean(richPayload.fx_rates) ||
+        richPayload.products.some(
+          (p) =>
+            (Array.isArray(p.offer_groups) && p.offer_groups.length > 0) ||
+            p.packages?.some((k) => "guide_markdown_ar" in k || "compare_at_price" in k),
+        );
+
+      let catalog: Catalog;
+      let fxRates: StoreDisplayFxRates | undefined;
+      let currencyMatrix: CurrencyPriceMatrix | undefined;
+      if (hasRichCuratedSchema) {
+        const bundle = buildLocalApprovedCatalogBundle(richPayload, "YER");
+        catalog = bundle.catalog;
+        fxRates = bundle.fxRates;
+        currencyMatrix = bundle.currencyMatrix;
+      } else {
+        catalog = mapPublishedCatalogToStore(payload as PublishedStoreCatalogDto);
+      }
       if (catalog.apps.length === 0) {
         return { status: "unpublished" };
       }
@@ -595,6 +624,8 @@ export async function fetchPublishedPlatformCatalog(options: {
         catalog,
         snapshotVersion: Number(payload.snapshot_version ?? 1),
         publishedAt: payload.published_at ?? undefined,
+        fxRates,
+        currencyMatrix,
       };
       if (!options.bypassCache) {
         catalogCache.set(baseUrl, {

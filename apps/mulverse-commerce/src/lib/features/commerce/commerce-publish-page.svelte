@@ -362,6 +362,11 @@
             ? 'لن يتغير المتجر العام تلقائياً. اعتماد النشر يُنشئ نسخة ثابتة ومنقّحة تماماً من بيانات الموردين والأسعار.'
             : 'Customer-facing catalog never auto-updates. Approving creates a new sanitized immutable snapshot strictly stripped of supplier & margin internals.'}
         </p>
+        <p class="m-0 rounded-md border border-border/50 bg-muted/40 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+          {locale === 'ar'
+            ? 'يتم حفظ النسخة تلقائياً في اللقطة المدمجة للمتجر (جاهزة للنشر الفوري على Vercel) وكذلك عبر نقطة الـ API العامة للمزامنة الحية.'
+            : 'Publishing syncs the sanitized snapshot to apps/store for standalone Vercel deploys and serves live via /local-api/api/v1/public/store/catalog.'}
+        </p>
         <div class="grid gap-1.5">
           <Label for="pub-notes">{locale === 'ar' ? 'ملاحظات الإصدار (اختياري)' : 'Release Notes (Optional)'}</Label>
           <Input

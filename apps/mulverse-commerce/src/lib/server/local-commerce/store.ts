@@ -53,6 +53,27 @@ const SECRETS_PATH = resolve(DATA_DIR, 'secrets.local.json');
 const SEED_OFFERS_PATH = resolve(DATA_DIR, 'seed-offers.json');
 export const APPROVED_CATALOG_PATH = resolve(DATA_DIR, 'approved-catalog.json');
 
+function resolveStoreBundledSnapshotPath(): string | null {
+  const candidates = [
+    resolve(process.cwd(), '../store/src/lib/server/data/approved-catalog.json'),
+    resolve(process.cwd(), 'apps/store/src/lib/server/data/approved-catalog.json'),
+  ];
+  for (const candidate of candidates) {
+    const parent = resolve(candidate, '..');
+    if (existsSync(parent)) return candidate;
+  }
+  return null;
+}
+
+export function writeApprovedSnapshotFiles(payloadJson: string): void {
+  ensureDataDir();
+  writeFileSync(APPROVED_CATALOG_PATH, payloadJson, 'utf-8');
+  const bundledPath = resolveStoreBundledSnapshotPath();
+  if (bundledPath) {
+    writeFileSync(bundledPath, payloadJson, 'utf-8');
+  }
+}
+
 const ACTIVE_LOCAL_SUPPLIER_KINDS: readonly SupplierKindMetaDto[] = [
   {
     supplier_kind: 'canboso',
@@ -1577,8 +1598,7 @@ export function publishApprovedCatalogToFile(store: LocalCommerceStoreData, note
   const now = new Date().toISOString();
   const payloadJson = JSON.stringify(catalog, null, 2);
 
-  ensureDataDir();
-  writeFileSync(APPROVED_CATALOG_PATH, payloadJson, 'utf-8');
+  writeApprovedSnapshotFiles(payloadJson);
 
   for (const snap of store.publishedSnapshots) {
     snap.is_active = false;

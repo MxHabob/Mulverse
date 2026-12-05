@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import bundledApprovedSnapshot from "./data/approved-catalog.json";
 import type {
   App,
   Attribute,
@@ -442,10 +443,18 @@ export function loadLocalApprovedStoreCatalog(options: {
   fxRates: StoreDisplayFxRates;
   currencyMatrix: CurrencyPriceMatrix;
 } | null {
-  const filePath = resolveLocalApprovedSnapshotPath(options.env);
-  if (!filePath) return null;
   try {
-    const raw = JSON.parse(readFileSync(filePath, "utf-8")) as LocalApprovedSnapshotFile;
+    const explicitPath = options.env?.MULVERSE_LOCAL_APPROVED_CATALOG_PATH?.trim();
+    let raw: LocalApprovedSnapshotFile | null = null;
+    if (explicitPath) {
+      if (!existsSync(explicitPath)) return null;
+      raw = JSON.parse(readFileSync(explicitPath, "utf-8")) as LocalApprovedSnapshotFile;
+    } else {
+      const diskPath = resolveLocalApprovedSnapshotPath(options.env);
+      raw = diskPath
+        ? (JSON.parse(readFileSync(diskPath, "utf-8")) as LocalApprovedSnapshotFile)
+        : (bundledApprovedSnapshot as unknown as LocalApprovedSnapshotFile);
+    }
     if (!raw || !Array.isArray(raw.products) || raw.products.length === 0) return null;
     const upper = options.displayCurrency?.toUpperCase();
     const cur: StoreDisplayCurrency =

@@ -611,7 +611,7 @@ function originStatusClasses(): string {
 											{/if}
 										</div>
 
-										<p class="mt-0.5 text-[15px] font-medium text-foreground/82" dir="auto">
+										<p class="mt-0.5 text-[15px] font-medium text-foreground/82" dir={locale === "ar" ? "rtl" : "ltr"}>
 											{localized(subscription.name)}
 										</p>
 
@@ -1212,7 +1212,7 @@ function originStatusClasses(): string {
 											</span>
 										{/if}
 									</div>
-									<p class="mt-0.5 truncate text-[13px] font-medium text-foreground/72" dir="auto">
+									<p class="mt-0.5 truncate text-[13px] font-medium text-foreground/72" dir={locale === "ar" ? "rtl" : "ltr"}>
 										{localized(subscription.name)}
 									</p>
 								</div>

@@ -27,6 +27,7 @@ import {
   saveLocalStore,
   setAccountApiKey,
   syncLocalAccount,
+  writeApprovedSnapshotFiles,
 } from '#lib/server/local-commerce/store.js';
 import { computeLocalOfferQuote, toSdkBreakdown } from '#lib/server/local-commerce/pricing.js';
 import { fetchLiveSupplierCatalog } from '#lib/server/local-commerce/supplier-clients.js';
@@ -66,6 +67,18 @@ async function handleRequest(method: string, pathParam: string, request: Request
   // --- Health & Local Auth Session (zero Orbis dependency) ---
   if (method === 'GET' && path === '/health') {
     return json({ status: 'ok', mode: 'local-file-based', timestamp: now });
+  }
+  if (method === 'GET' && path === '/api/v1/public/store/catalog') {
+    const activeSnap = store.publishedSnapshots.find((s) => s.is_active);
+    if (activeSnap?.catalog_payload_json) {
+      try {
+        return new Response(activeSnap.catalog_payload_json, {
+          status: 200,
+          headers: { 'content-type': 'application/json; charset=utf-8' },
+        });
+      } catch {}
+    }
+    return json({ available: false, products: [], categories: [] });
   }
   if (method === 'GET' && (path === '/api/v1/auth/me' || path === '/api/v1/users/me')) {
     return json(LOCAL_OPERATOR_USER);
@@ -869,6 +882,9 @@ async function handleRequest(method: string, pathParam: string, request: Request
     const target = store.publishedSnapshots.find((s) => s.version === body.version);
     if (!target) return json({ error: 'Snapshot version not found' }, { status: 404 });
     for (const s of store.publishedSnapshots) s.is_active = s.version === target.version;
+    if (target.catalog_payload_json) {
+      writeApprovedSnapshotFiles(target.catalog_payload_json);
+    }
     saveLocalStore(store);
     return json(target);
   }

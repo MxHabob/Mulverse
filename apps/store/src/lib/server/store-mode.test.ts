@@ -165,4 +165,25 @@ describe("store environment & preview isolation", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("serves bundled curated snapshot in Vercel production when MULVERSE_USE_CURATED_SNAPSHOT=true", async () => {
+    const resolved = await resolveActiveStoreCatalog({
+      hostname: "store.mulverse.com",
+      env: {
+        VERCEL: "1",
+        VERCEL_ENV: "production",
+        NODE_ENV: "production",
+        MULVERSE_USE_CURATED_SNAPSHOT: "true",
+      },
+      isDev: false,
+    });
+
+    assert.equal(resolved.isPreviewMode, false);
+    assert.equal(resolved.allowSampleOrders, false);
+    assert.equal(resolved.isCatalogUnavailable, false);
+    assert.equal(resolved.catalog.apps.length, 123);
+    assert.equal(resolved.fxRates.usdToYer, 535);
+    assert.equal(resolved.fxRates.sarToYer, 140);
+    assert.ok(Object.keys(resolved.currencyMatrix).length >= 600);
+  });
 });
