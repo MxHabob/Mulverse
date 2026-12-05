@@ -346,7 +346,7 @@ function extractAccountType(
     return { en: 'Shared Profile / Seat', ar: 'حساب مشترك (ملف/مقعد مخصص)' };
   }
   if (/\b(?:private|riêng|individual|personal|own\s*account)\b/i.test(combined)) {
-    return { en: 'Private Account (Dedicated)', ar: 'حساب خاص (لك وحدك)' };
+    return { en: 'Private Account', ar: 'حساب خاص' };
   }
   if (/\b(?:redeem|key|license|voucher|code|mã)\b/i.test(combined) || activationMode === 'instant_code') {
     return { en: 'Instant Activation Code', ar: 'كود تفعيل فوري' };
@@ -354,7 +354,7 @@ function extractAccountType(
   if (activationMode === 'account_upgrade' || activationMode === 'email_service') {
     return { en: 'Personal Account Upgrade', ar: 'ترقية على حسابك الشخصي' };
   }
-  return { en: 'Private Account (Dedicated)', ar: 'حساب خاص (لك وحدك)' };
+  return { en: 'Private Account', ar: 'حساب خاص' };
 }
 
 function formatTokenCountAr(amount: number): string {
@@ -671,7 +671,7 @@ function resolveOfferGroup(params: {
     id: 'private',
     labelAr: 'حساب خاص',
     labelEn: 'Private Account',
-    descriptionAr: 'حساب خاص لك وحدك وجاهز للاستخدام الفوري.',
+    descriptionAr: 'حساب خاص جاهز للاستخدام الفوري.',
     descriptionEn: 'Dedicated private account ready to use.',
   };
 }
@@ -743,7 +743,7 @@ function buildHumanSummary(params: {
     };
   }
   return {
-    ar: `حساب ${labelAr} خاص لك وحدك وجاهز للاستخدام الفوري${durAr ? ` لمدة ${durAr}` : ''}.`,
+    ar: `حساب ${labelAr} خاص وجاهز للاستخدام الفوري${durAr ? ` لمدة ${durAr}` : ''}.`,
     en: `Dedicated private ${labelEn} account ready for immediate use${durEn ? ` for ${durEn}` : ''}.`,
   };
 }
@@ -849,12 +849,12 @@ function buildUsageGuide(params: {
       'Your plan activates immediately for the listed duration.',
     ];
   } else {
-    meaningAr = '**حساب خاص (لك وحدك)** يعني استلام حساب مستقل ومخصص لك بالكامل (إيميل وكلمة مرور) جاهز للاستخدام الفوري دون مشاركة مع أي شخص آخر.';
-    meaningEn = '**Private Account (Dedicated)** means you receive a standalone account (email & password) exclusively for your personal use — never shared.';
+    meaningAr = '**حساب خاص** يعني استلام حساب مستقل ومخصص لك بالكامل (إيميل وكلمة مرور) جاهز للاستخدام الفوري دون مشاركة مع أي شخص آخر.';
+    meaningEn = '**Private Account** means you receive a standalone account (email & password) exclusively for your personal use — never shared.';
     activationAr = 'تستلم بيانات الحساب الخاص (البريد وكلمة المرور) فور تأكيد الطلب عبر واتساب.';
     activationEn = 'You receive dedicated account credentials (email & password) via WhatsApp upon confirmation.';
     stepsAr = [
-      'بعد تأكيد الطلب، تصلك بيانات الدخول الخاصة بك وحدك عبر واتساب.',
+      'بعد تأكيد الطلب، تصلك بيانات الدخول الخاصة بك عبر واتساب.',
       `افتح تطبيق أو موقع ${brandNameAr} وسجّل الدخول مباشرة.`,
       'استمتع بكامل المزايا بخصوصية تامة طوال مدة الاشتراك.',
     ];
