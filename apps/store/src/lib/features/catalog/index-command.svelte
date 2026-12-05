@@ -557,6 +557,12 @@ onMount(() => {
 				placeholder={showTypewriter
 					? ""
 					: m.store_search_placeholder({}, { locale })}
+				oninput={(event) => {
+					if (event.currentTarget.value.trim().length > 0) {
+						if (selectedCategory !== "") onSelectCategory("");
+						if (typeFilter !== "all") onSelectTypeFilter("all");
+					}
+				}}
 				onfocus={() => (isFocused = true)}
 				onblur={() => (isFocused = false)}
 				onkeydown={(event) => {

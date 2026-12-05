@@ -56,7 +56,7 @@ const TEMP_DEAL_RX =
 
 // Strong developer API signal across title OR description
 const STRONG_API_TITLE_RX =
-  /\b(?:api|zapi|api\s*key|api\s*credit|api\s*balance|codex\s*astra|codex|claude\s*code|openrouter|resend)\b|\b\d+(?:\.\d+)?\s*[mkb]\s*tokens?\b/i;
+  /\b(?:api|zapi|api\s*key|api\s*credit|api\s*balance|codex\s*(?:api|astra|token|credit|key)|(?:api|zapi|token|credit)\s+codex|claude\s*code|openrouter|resend)\b|\b\d+(?:\.\d+)?\s*[mkb]\s*tokens?\b/i;
 
 const STRONG_API_DESC_RX =
   /\b(?:api\s*key|base\s*url|endpoint|api\s*credit|api\s*balance|api\s*distributor|all-in-one\s*api|api\s*provider|nhà\s*cung\s*cấp\s*api|openai[- ]compatible|anthropic[- ]compatible|bearer\s*token|api\s*gateway|pool\s*key|một\s*key\s*duy\s*nhất)\b/i;
@@ -67,17 +67,24 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'vibi-pro', rx: /\bvibi\.?pro\b|\bvibi\s*·\s*mã|\bminimax\b.*\bredeem\b|\bredeem\b.*\bminimax\b/i },
   { slug: 'genvoice-pro', rx: /\bgenvoice\.?pro\b/i },
 
-  // Standalone APIs
+  // Standalone APIs (Codex API placed strictly before ChatGPT / API GPT, excluding SMS/OTP rentals)
+  {
+    slug: 'codex-api',
+    apiSlug: 'codex-api',
+    rx: /^(?!.*\b(?:otp|sms|phone\s*verif|thue\s*so|thuê\s*số|thue\s*mail|thuê\s*mail|xac\s*minh|xác\s*minh|rent\s+otp|rent\s+codex)\b).*(?:\b(?:codex\s*api|api\s*codex|zapi\s*codex|token\s*codex|credit\s*(?:api|zapi)?\s*codex|codex\s*astra|codex\s*(?:token|credit|key))\b)/i,
+  },
   { slug: 'openrouter', apiSlug: 'openrouter', rx: /\bopenrouter\b/i },
   { slug: 'resend', apiSlug: 'resend', rx: /\bresend\b/i },
   { slug: 'deepseek-api', apiSlug: 'deepseek-api', rx: /\bdeepseek\b/i },
   { slug: 'qwen-api', apiSlug: 'qwen-api', rx: /\bqwen\b/i },
+  { slug: 'mistral-api', apiSlug: 'mistral-api', rx: /\bmistral\b/i },
+  { slug: 'together-api', apiSlug: 'together-api', rx: /\btogether\s*(?:ai|api)\b/i },
 
-  // Paired Subscription <-> API families (include Codex API keys, excluding OTP phone rental)
+  // Paired Subscription <-> API families
   {
     slug: 'chatgpt',
     apiSlug: 'api-gpt',
-    rx: /\b(?:chatgpt|chat\s*gpt|openai|codex\s*astra|api\s*gpt|gpt\s*api|gpt[-\s]?(?:4|5|6))\b|\b(?:zapi\s+codex|codex\s+api|token\s+codex|credit\s+zapi\s+codex)\b/i,
+    rx: /\b(?:chatgpt|chat\s*gpt|openai|api\s*gpt|gpt\s*api|gpt[-\s]?(?:4|5|6))\b/i,
   },
   { slug: 'claude', apiSlug: 'anthropic-api', rx: /\b(?:claude|anthropic)\b/i },
   { slug: 'gemini', apiSlug: 'gemini-api', rx: /\bgemini\b/i },
@@ -85,18 +92,19 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'cursor', apiSlug: 'cursor-api', rx: /\bcursor\b/i },
   { slug: 'kimi', apiSlug: 'kimi-api', rx: /\b(?:kimi|moonshot)\b/i },
   { slug: 'muse-ai', apiSlug: 'muse-api', rx: /\bmuse(?:\s*ai|\s*api)?\b/i },
+  { slug: 'perplexity', apiSlug: 'perplexity-api', rx: /\bperplexity\b/i },
 
   // Distinct sub-brands before parent brands (include common supplier spelling variants)
   { slug: 'elevenreader', rx: /\beleven\s*reader\b/i },
   { slug: 'elevenlabs', rx: /\beleven\s*labs?\b|\belevan\s*labs?\b/i },
+  { slug: 'github-education', rx: /\bgithub\s*(?:education|student|pack)\b/i },
+  { slug: 'github', rx: /\bgithub\b/i },
   { slug: 'microsoft-copilot', rx: /\b(?:microsoft\s*copilot|ms\s*copilot|copilot\s*pro)\b/i },
   { slug: 'apple-music', rx: /\bapple\s*music\b/i },
   { slug: 'google-one', rx: /\bgoogle\s*one\b/i },
-  { slug: 'github-education', rx: /\bgithub\s*(?:education|student|pack|copilot|pro)\b/i },
 
   // Remaining AI & Creative
   { slug: 'veo3', rx: /\bveo\s*[34]\b/i },
-  { slug: 'perplexity', rx: /\bperplexity\b/i },
   { slug: 'manus', rx: /\bmanus\b/i },
   { slug: 'genspark', rx: /\bgenspark\b/i },
   { slug: 'lovable', rx: /\blovable\b/i },
@@ -107,6 +115,13 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'higgsfield', rx: /\bhiggsfield\b/i },
   { slug: 'wispr-flow', rx: /\b(?:wispr|wisper|whisper)\s*flow\b/i },
   { slug: 'granola', rx: /\bgranola\b/i },
+  { slug: 'leonardo-ai', rx: /\bleonardo(?:\s*ai)?\b/i },
+  { slug: 'speechify', rx: /\bspeechify\b/i },
+  { slug: 'seedance', rx: /\bseedance\b/i },
+  { slug: 'midjourney', rx: /\bmidjourney\b/i },
+  { slug: 'windsurf', rx: /\bwindsurf\b/i },
+  { slug: 'poe', rx: /\bpoe(?:\s+(?:ai|pro|subscription|plus))?\b/i },
+  { slug: 'quillbot', rx: /\bquillbot\b/i },
 
   // Design
   { slug: 'adobe', rx: /\b(?:adobe|photoshop|illustrator|premiere|after\s*effects|creative\s*cloud)\b/i },
@@ -124,11 +139,30 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'picsart', rx: /\bpicsart\b/i },
   { slug: 'mobbin', rx: /\bmobbin\b/i },
   { slug: 'miro', rx: /\bmiro\b/i },
+  { slug: 'alight-motion', rx: /\balight\s*motion\b/i },
+  { slug: 'photoroom', rx: /\bphotoroom\b/i },
 
-  // Entertainment & Music
+  // Gaming
+  { slug: 'xbox', rx: /\b(?:xbox|game\s*pass)\b/i },
+  { slug: 'steam', rx: /\bsteam\b/i },
+  { slug: 'playstation', rx: /\b(?:playstation|ps\s*plus|psn\s*(?:plus|card|gift)?)\b/i },
+  { slug: 'nintendo', rx: /\bnintendo(?:\s*switch|\s*online)?\b/i },
+  { slug: 'roblox', rx: /\b(?:roblox|robux)\b/i },
+  { slug: 'ea-play', rx: /\bea\s*(?:play|sports|app)\b/i },
+
+  // Entertainment, Arabic Streaming & Music
   { slug: 'prime-video', rx: /\b(?:prime\s*video|amazon\s*prime)\b/i },
   { slug: 'shahid-vip', rx: /\bshahid\b|شاهد/i },
-  { slug: 'xbox', rx: /\b(?:xbox|game\s*pass)\b/i },
+  { slug: 'stc-tv', rx: /\bstc\s*tv\b|\bjawwy\s*tv\b/i },
+  { slug: 'osn-plus', rx: /\bosn\+?\b|\bosn\s*plus\b/i },
+  { slug: 'watch-it', rx: /\bwatch\s*it\b/i },
+  { slug: 'starzplay', rx: /\bstarz\s*play\b/i },
+  { slug: 'tod', rx: /\btod\s*(?:tv|bein|sports)?\b|\bbein\s*connect\b/i },
+  { slug: 'yango-play', rx: /\byango\s*play\b/i },
+  { slug: 'disney-plus', rx: /\bdisney\+?\b|\bdisney\s*plus\b/i },
+  { slug: 'max-hbo', rx: /\bhbo\s*max\b|\bmax\s*(?:streaming|subscription|ad-free|ultimate)\b/i },
+  { slug: 'x-premium', rx: /\bx\s*premium\b|\btwitter\s*(?:blue|premium)\b|\baccount\s+x\b|tài\s+khoản\s+x\b/i },
+  { slug: 'locket', rx: /\blocket(?:\s*gold)?\b/i },
   { slug: 'youtube', rx: /\byoutube\b/i },
   { slug: 'netflix', rx: /\bnetflix\b/i },
   { slug: 'crunchyroll', rx: /\bcrunchyroll\b/i },
@@ -137,6 +171,7 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'tiktok', rx: /\btiktok\b/i },
   { slug: 'facebook', rx: /\bfacebook\b/i },
   { slug: 'spotify', rx: /\bspotify\b/i },
+  { slug: 'anghami', rx: /\banghami\b|أنغامي/i },
   { slug: 'suno', rx: /\bsuno\b/i },
 
   // Learning
@@ -149,8 +184,10 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'kahoot', rx: /\bkahoot\b/i },
   { slug: 'wordwall', rx: /\bwordwall\b/i },
   { slug: 'skillshare', rx: /\bskillshare\b/i },
+  { slug: 'abjjad', rx: /\babjjad\b|أبجد/i },
+  { slug: 'storytel', rx: /\bstorytel\b/i },
 
-  // Productivity
+  // Productivity, Developer & Cloud
   { slug: 'notion', rx: /\bnotion\b/i },
   { slug: 'microsoft-365', rx: /\b(?:microsoft\s*365|office\s*365|ms\s*office|microsoft\s*office|ms\s*365)\b/i },
   { slug: 'windows', rx: /\bwindows\s*(?:10|11|pro|home|key|license)?\b/i },
@@ -164,6 +201,16 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'n8n', rx: /\bn8n\b/i },
   { slug: 'replit', rx: /\breplit\b/i },
   { slug: 'railway', rx: /\brailway\b/i },
+  { slug: 'hostinger', rx: /\bhostinger\b/i },
+  { slug: 'render', rx: /\brender\b/i },
+  { slug: 'posthog', rx: /\bposthog\b/i },
+  { slug: 'sentry', rx: /\bsentry\b/i },
+  { slug: 'intercom', rx: /\bintercom\b|\bfin\s*(?:ai|ia)\b/i },
+  { slug: 'customer-io', rx: /\bcustomer(?:\.|\s+)io\b/i },
+  { slug: 'vercel', rx: /\bvercel\b/i },
+  { slug: 'supabase', rx: /\bsupabase\b/i },
+  { slug: 'cloudflare', rx: /\bcloudflare\b/i },
+  { slug: 'slack', rx: /\bslack\b/i },
   { slug: 'ilovepdf', rx: /\bi\s*love\s*pdf\b/i },
   { slug: 'grammarly', rx: /\bgrammarly\b/i },
   { slug: 'jetbrains', rx: /\b(?:jetbrains|intellij|pycharm|webstorm|phpstorm)\b/i },
@@ -173,12 +220,18 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: 'airtable', rx: /\bairtable\b/i },
   { slug: 'warp-build', rx: /\bwarp\b/i },
 
-  // Security
+  // Security, VPN & Connectivity
   { slug: 'nordvpn', rx: /\bnord\s*vpn\b/i },
   { slug: 'expressvpn', rx: /\bexpress\s*vpn\b/i },
   { slug: 'surfshark', rx: /\bsurfshark\b/i },
   { slug: 'proton', rx: /\bproton(?:\s*vpn|\s*unlimited|\s*mail|\s*pass)?\b/i },
   { slug: 'hma-vpn', rx: /\b(?:hma|hide\s*my\s*ass)\b/i },
+  { slug: 'purevpn', rx: /\bpure\s*vpn\b/i },
+  { slug: 'adguard-vpn', rx: /\badguard(?:\s*vpn)?\b/i },
+  { slug: 'ipvanish', rx: /\bip\s*vanish\b/i },
+  { slug: 'pia-vpn', rx: /\bpia\s*vpn\b|\bprivate\s+internet\s+access\b/i },
+  { slug: 'avira-vpn', rx: /\bavira\b/i },
+  { slug: 'global-esim', rx: /\b(?:global\s*)?(?:\d+\s*gb\s*)?esim\b/i },
   { slug: 'gpm-login', rx: /\bgpm\s*login\b/i },
   { slug: 'kaspersky', rx: /\bkaspersky\b/i },
 ];
@@ -209,8 +262,10 @@ function extractDuration(
   if (/\b(?:lifetime|vĩnh viễn|permanent)\b/i.test(lower)) {
     return { value: null, unit: null };
   }
-  // Avoid confusing "100M Token" or "1M Credit" with months!
-  const cleaned = lower.replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?:token|tokens|credit|credits|cre|char|chars)\b/gi, '');
+  // Avoid confusing "100M Token", "10M ZAPI Codex Credit", or "10M / 7 ngày" with months!
+  const cleaned = lower
+    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?:token|tokens|credit|credits|cre|char|chars)\b/gi, '')
+    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?=(?:zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok|cursor)\b|\s*\/)/gi, '');
   const yearM = cleaned.match(/\b(\d{1,2})\s*(?:year|years|yr|yrs|y|năm|nam)\b/i);
   if (yearM) return { value: Number(yearM[1]), unit: 'year' };
   const monthM = cleaned.match(/\b(\d{1,2})\s*(?:month|months|mo|mos|tháng|thang|m)\b/i);
@@ -228,9 +283,9 @@ function extractDuration(
 
 function extractCreditAmount(name: string, desc: string): { amount: number | null; currency: string | null } {
   const combined = `${name} ${desc}`;
-  // Match `$10`, `10$`, `$300`, `100 USD credit`, etc.
+  // Match `$10`, `200$`, `$300`, `$1,000` without misreading `200$ 1 tháng` as `$1`!
   const usdM =
-    name.match(/\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)\b/) ??
+    name.match(/(?<!\d)\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)\b/) ??
     name.match(/\b(\d+(?:,\d{3})*(?:\.\d+)?)\s*\$/);
   if (usdM) {
     const val = Number(usdM[1].replace(/,/g, ''));
@@ -238,7 +293,9 @@ function extractCreditAmount(name: string, desc: string): { amount: number | nul
       return { amount: val, currency: 'USD' };
     }
   }
-  const creditM = combined.match(/\b(\d+(?:\.\d+)?)\s*([kmb])\s*(?:credit|credits|cre|token|tokens)\b/i);
+  const creditM =
+    combined.match(/\b(\d+(?:\.\d+)?)\s*([kmb])\s*(?:credit|credits|cre|token|tokens)\b/i) ??
+    name.match(/\b(\d+(?:\.\d+)?)\s*([mb])\s*(?:(?:zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok)\b|\s*\/)/i);
   if (creditM) {
     const mult = creditM[2].toLowerCase() === 'b' ? 1e9 : creditM[2].toLowerCase() === 'm' ? 1e6 : 1e3;
     return { amount: Math.round(Number(creditM[1]) * mult), currency: 'CREDITS' };
@@ -631,8 +688,29 @@ function resolveOfferGroup(params: {
     };
   }
 
-  // All API developer products
+  // All API developer products — strict separation:
+  // 1) USD dollar balances ($10, $30, $100, $200...) ALWAYS go to `api-credits` (NEVER `token-packs`, even if raw title says "Token")
+  // 2) Fixed token-count packs (10M / 50M / 100M / 1B tokens) ALWAYS go to `token-packs`
+  // 3) Daily / unlimited quota plans (without fixed USD or token count) go to `unlimited-daily`
   if (isApi) {
+    if (credit.currency === 'USD') {
+      return {
+        id: 'api-credits',
+        labelAr: 'أرصدة API',
+        labelEn: 'API Credits',
+        descriptionAr: 'أرصدة ومفاتيح API برمجية بقيمة رصيد محددة جاهزة للربط مع تطبيقاتك.',
+        descriptionEn: 'Fixed-balance developer API credits ready for your apps.',
+      };
+    }
+    if (credit.currency === 'CREDITS') {
+      return {
+        id: 'token-packs',
+        labelAr: 'باقات التوكنز (Tokens)',
+        labelEn: 'Token Packs',
+        descriptionAr: 'باقات محددة بعدد التوكنز (مثل 10 مليون / 50 مليون / 100 مليون توكن) بأسعار تنافسية.',
+        descriptionEn: 'Fixed token-quota developer API keys (e.g. 10M / 50M / 100M Tokens).',
+      };
+    }
     if (duration.unit === 'day' || /\bunlimit(?:ed)?\b/i.test(lower)) {
       return {
         id: 'unlimited-daily',
@@ -640,15 +718,6 @@ function resolveOfferGroup(params: {
         labelEn: 'Daily / Unlimited',
         descriptionAr: 'مفاتيح API عالية السعة لمدة يومية أو استخدام غير محدود للمشاريع المكثفة.',
         descriptionEn: 'High-throughput daily or unlimited API keys for intensive workloads.',
-      };
-    }
-    if (credit.currency === 'CREDITS' || /\btokens?\b/i.test(lower)) {
-      return {
-        id: 'token-packs',
-        labelAr: 'باقات التوكنز (Tokens)',
-        labelEn: 'Token Packs',
-        descriptionAr: 'باقات محددة بعدد التوكنز (مثل 10M / 50M / 100M Token) بأسعار تنافسية.',
-        descriptionEn: 'Fixed token-quota developer API keys (e.g. 10M / 50M / 100M Tokens).',
       };
     }
     return {
@@ -1003,10 +1072,16 @@ function extractTechnicalHighlights(
   if (/can\s+switch\s+to|có\s+thể\s+(?:đổi|chuyển)\s+sang/i.test(combined)) {
     const swM = combined.match(/(?:can\s+switch\s+to|có\s+thể\s+(?:đổi|chuyển)\s+sang)\s+([A-Za-z0-9\s/+-]{3,35})/i);
     if (swM) {
-      const target = swM[1].replace(/\b(when|khi|if).*$/i, '').trim();
-      if (target) {
-        ar.push(`يدعم التبديل التلقائي إلى ${target} عند ضغط المسار أو الحاجة`);
-        en.push(`Supports switching to ${target} when available`);
+      const rawTarget = swM[1].replace(/\b(when|khi|if).*$/i, '').trim();
+      const cleanModel = rawTarget.match(
+        /\b(?:Qwen(?:\s*[\d.]+)?|Claude(?:\s*(?:Opus|Sonnet|Haiku)?\s*[\d.]+)?|Gemini(?:\s*[\d.]+)?|DeepSeek(?:\s*[VR][\d.]+)?|Kimi(?:\s*K[\d.]+)?|GPT-[\d.]+(?:\s*(?:Astra|Sol|Terra))?|Grok(?:\s*[\d.]+)?|Codex)\b/i,
+      )?.[0];
+      if (cleanModel) {
+        ar.push(`يدعم التبديل التلقائي إلى ${cleanModel} عند ضغط المسار أو الحاجة`);
+        en.push(`Supports switching to ${cleanModel} when available`);
+      } else {
+        ar.push('يدعم التبديل التلقائي لنموذج بديل متوافق عند ضغط المسار أو الحاجة');
+        en.push('Supports automatic switching to a compatible model under load');
       }
     }
   }
@@ -1211,7 +1286,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
       STRONG_API_TITLE_RX.test(name) ||
       STRONG_API_DESC_RX.test(desc));
 
-  // 5. Match against our 102 official Mulverse brand slugs
+  // 5. Match against our official Mulverse brand slugs (150 curated brands)
   let matchedSlug: string | null = forcedSlug;
   let isApiProduct = false;
 

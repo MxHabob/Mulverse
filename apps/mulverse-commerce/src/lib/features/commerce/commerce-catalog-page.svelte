@@ -24,6 +24,7 @@
     Unlink,
     X,
   } from '@lucide/svelte';
+  import { brandAssets } from '@mulverse/catalog/brands';
   import type {
     ActivationMode,
     CanonicalPackageRecord,
@@ -446,6 +447,12 @@
   }
 
   async function handleImportStorefront(): Promise<void> {
+    const ok = window.confirm(
+      locale === 'ar'
+        ? `تأكيد استيراد أو استعادة أي منتجات ناقصة من كتالوج المتجر (${brandAssets.length} منتج)؟`
+        : `Confirm importing or restoring any missing products from the Storefront catalog (${brandAssets.length} products)?`,
+    );
+    if (!ok) return;
     importingStorefront = true;
     try {
       const res = await runImportStorefrontCatalog(queryClient);
@@ -925,6 +932,12 @@
   }
 
   async function handleDetachLink(linkId: string): Promise<void> {
+    const ok = window.confirm(
+      locale === 'ar'
+        ? 'هل أنت متأكد من فك ارتباط هذا العرض بالمورد؟'
+        : 'Are you sure you want to unlink this supplier offer?',
+    );
+    if (!ok) return;
     try {
       await runDetachSupplierLink(queryClient, linkId);
       dashboard.notify(locale === 'ar' ? 'تم فك ارتباط المورد.' : 'Supplier offer unlinked.');
@@ -936,8 +949,8 @@
   async function handleDeleteProduct(id: string): Promise<void> {
     const ok = window.confirm(
       locale === 'ar'
-        ? 'هل أنت متأكد من حذف هذا المنتج وجميع باقاته؟ يمكنك استعادته لاحقًا من زر استيراد كتالوج المتجر (102).'
-        : 'Are you sure you want to delete this product and its packages? You can restore it later via Import Storefront (102).',
+        ? `هل أنت متأكد من حذف هذا المنتج وجميع باقاته؟ يمكنك استعادته لاحقًا من زر استيراد كتالوج المتجر (${brandAssets.length}).`
+        : `Are you sure you want to delete this product and its packages? You can restore it later via Import Storefront (${brandAssets.length}).`,
     );
     if (!ok) return;
     try {
@@ -1029,7 +1042,7 @@
         <Download size={14} />
         {importingStorefront
           ? (locale === 'ar' ? 'جارٍ الاستيراد...' : 'Importing...')
-          : (locale === 'ar' ? 'استيراد / استعادة كتالوج المتجر (102)' : 'Import / Restore Storefront (102)')}
+          : (locale === 'ar' ? `استيراد / استعادة كتالوج المتجر (${brandAssets.length})` : `Import / Restore Storefront (${brandAssets.length})`)}
       </Button>
       <Button size="sm" onclick={() => openCreateProduct()} disabled={accessDenied}>
         <Plus size={14} />
@@ -1076,7 +1089,7 @@
               disabled={accessDenied || importingStorefront}
             >
               <Download size={14} />
-              {locale === 'ar' ? 'استيراد / استعادة منتجات المتجر الحالية (102)' : 'Import / Restore Storefront Catalog (102)'}
+              {locale === 'ar' ? `استيراد / استعادة منتجات المتجر الحالية (${brandAssets.length})` : `Import / Restore Storefront Catalog (${brandAssets.length})`}
             </Button>
             <Button size="sm" variant="outline" onclick={() => (activeSubTab = 'explorer')}>
               {tr(m.commerce_offers_explorer)}

@@ -16,7 +16,7 @@ describe("store environment & preview isolation", () => {
     const active = getActiveStoreCatalog({ hostname: "store.mulverse.com", env, isDev: false });
     assert.equal(active.isPreviewMode, false);
     assert.equal(active.allowSampleOrders, false);
-    assert.equal(active.catalog.apps.length, 102);
+    assert.equal(active.catalog.apps.length, 150);
     assert.equal(
       active.catalog.apps.every((app) =>
         app.subscriptions.every((sub) => sub.dataOrigin !== "sample"),
@@ -75,7 +75,7 @@ describe("store environment & preview isolation", () => {
     });
     assert.equal(localDev.isPreviewMode, true);
     assert.equal(localDev.allowSampleOrders, true);
-    assert.equal(localDev.catalog.apps.length, 102);
+    assert.equal(localDev.catalog.apps.length, 150);
 
     const localDevOptOut = getActiveStoreCatalog({
       hostname: "127.0.0.1",

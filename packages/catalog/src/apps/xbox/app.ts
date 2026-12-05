@@ -12,7 +12,7 @@ export const appInfo: AppInfo = {
     ar: "اشتراكات Xbox Game Pass ومكتبة ألعاب متجددة للحاسوب والمنصة.",
     en: "Xbox Game Pass subscriptions and rotating game library for PC and console.",
   },
-  categoryId: "entertainment",
+  categoryId: "gaming",
   status: "active",
   brand: {
     monogram: "XB",

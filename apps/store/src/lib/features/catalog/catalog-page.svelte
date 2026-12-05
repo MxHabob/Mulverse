@@ -204,6 +204,20 @@
     }
   }
 
+  let previousQueryTrimmed = "";
+  $effect(() => {
+    const trimmed = query.trim();
+    if (trimmed && trimmed !== previousQueryTrimmed) {
+      if (selectedCategory !== "") {
+        selectedCategory = "";
+      }
+      if (typeFilter !== "all") {
+        typeFilter = "all";
+      }
+    }
+    previousQueryTrimmed = trimmed;
+  });
+
   $effect(() => {
     const nextFilterKey = `${selectedCategory}::${typeFilter}::${query.trim()}::${sortKey}`;
     if (

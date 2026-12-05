@@ -379,11 +379,14 @@ export function getLocalStore(): LocalCommerceStoreData {
   if (existsSync(STATE_PATH)) {
     try {
       const parsed = JSON.parse(readFileSync(STATE_PATH, 'utf-8')) as LocalCommerceStoreData;
-      // Ensure any newly added products from @mulverse/catalog/brands (all 102) are present
-      const existingSlugs = new Set(parsed.products.map((p) => p.slug));
+      // Ensure any newly added products from @mulverse/catalog/brands (all 150) are present and categories stay synced
+      const existingBySlug = new Map(parsed.products.map((p) => [p.slug, p]));
       for (const prod of buildCanonicalProductsFromRegistry()) {
-        if (!existingSlugs.has(prod.slug)) {
+        const current = existingBySlug.get(prod.slug);
+        if (!current) {
           parsed.products.push(prod);
+        } else if (current.category_id !== prod.category_id) {
+          current.category_id = prod.category_id;
         }
       }
       if (!parsed.launchCampaign) {
@@ -464,20 +467,26 @@ export function restoreMissingCanonicalProducts(store: LocalCommerceStoreData): 
   skippedCount: number;
   totalProducts: number;
 } {
-  const existing = new Set(store.products.map((p) => p.slug));
+  const existingBySlug = new Map(store.products.map((p) => [p.slug, p]));
   const canonical = buildCanonicalProductsFromRegistry();
   let importedCount = 0;
+  let updatedCategories = 0;
   for (const prod of canonical) {
-    if (!existing.has(prod.slug)) {
+    const current = existingBySlug.get(prod.slug);
+    if (!current) {
       store.products.push(prod);
       importedCount += 1;
+    } else if (current.category_id !== prod.category_id) {
+      current.category_id = prod.category_id;
+      updatedCategories += 1;
     }
   }
   const orderMap = new Map(brandAssets.map((b, i) => [b.slug, i]));
   store.products.sort((a, b) => (orderMap.get(a.slug) ?? 999) - (orderMap.get(b.slug) ?? 999));
-  if (importedCount > 0) {
-    appendAudit(store, 'restore_storefront_catalog', 'catalog', 'all-102', {
+  if (importedCount > 0 || updatedCategories > 0) {
+    appendAudit(store, 'restore_storefront_catalog', 'catalog', 'all-canonical', {
       importedCount,
+      updatedCategories,
       totalProducts: store.products.length,
     });
     saveLocalStore(store);
@@ -1130,13 +1139,19 @@ export function autoCurateAllProducts(
       winnersByGroup.set(g, arr);
     }
     const selected: typeof winners = [];
+    const seenCustomerRows = new Set<string>();
     const groupQueues = Array.from(winnersByGroup.values());
     let round = 0;
     while (selected.length < maxPerProduct) {
       let addedAny = false;
       for (const q of groupQueues) {
         if (round < q.length && selected.length < maxPerProduct) {
-          selected.push(q[round]);
+          const item = q[round];
+          const rowSig = `${item.primary.san.titleAr}|${item.primary.quote.sellPriceYer}|${item.primary.san.warrantyLabelAr}`;
+          if (!seenCustomerRows.has(rowSig)) {
+            seenCustomerRows.add(rowSig);
+            selected.push(item);
+          }
           addedAny = true;
         }
       }

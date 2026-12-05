@@ -35,6 +35,21 @@ const monochromeDarkSlugs = new Set([
   "elevenreader",
   "readwise",
   "github-education",
+  "codex-api",
+  "starzplay",
+  "github",
+  "render",
+  "posthog",
+  "sentry",
+  "vercel",
+  "photoroom",
+  "midjourney",
+  "windsurf",
+  "steam",
+  "roblox",
+  "ea-play",
+  "max-hbo",
+  "x-premium",
 ]);
 
 const denseSquareSlugs = new Set([
@@ -73,6 +88,21 @@ const lightColorOverrides: Record<string, string> = {
   elevenreader: "#111216",
   readwise: "#111216",
   "github-education": "#111216",
+  "codex-api": "#111216",
+  starzplay: "#111216",
+  github: "#111216",
+  render: "#111216",
+  posthog: "#111216",
+  sentry: "#111216",
+  vercel: "#111216",
+  photoroom: "#111216",
+  midjourney: "#111216",
+  windsurf: "#111216",
+  steam: "#111216",
+  roblox: "#111216",
+  "ea-play": "#111216",
+  "max-hbo": "#111216",
+  "x-premium": "#111216",
 };
 
 const darkColorOverrides: Record<string, string> = {
@@ -104,6 +134,21 @@ const darkColorOverrides: Record<string, string> = {
   elevenreader: "#F5F7FC",
   readwise: "#F5F7FC",
   "github-education": "#F5F7FC",
+  "codex-api": "#F5F7FC",
+  starzplay: "#F5F7FC",
+  github: "#F5F7FC",
+  render: "#F5F7FC",
+  posthog: "#F5F7FC",
+  sentry: "#F5F7FC",
+  vercel: "#F5F7FC",
+  photoroom: "#F5F7FC",
+  midjourney: "#F5F7FC",
+  windsurf: "#F5F7FC",
+  steam: "#F5F7FC",
+  roblox: "#F5F7FC",
+  "ea-play": "#F5F7FC",
+  "max-hbo": "#F5F7FC",
+  "x-premium": "#F5F7FC",
 };
 
 const darkBrandContrastOverrides: Record<string, string> = {
@@ -112,6 +157,8 @@ const darkBrandContrastOverrides: Record<string, string> = {
   kahoot: "#9B6BFF",
   kaspersky: "#00C4A7",
   coursera: "#3B82F6",
+  "stc-tv": "#C084FC",
+  "pia-vpn": "#4ADE80",
 };
 
 const preparedUriCache = new Map<string, string>();
@@ -253,7 +300,8 @@ function prepareSvgMarkup(
       appSlug === "kimi" ||
       appSlug === "kimi-api" ||
       appSlug === "wink" ||
-      appSlug === "udemy")
+      appSlug === "udemy" ||
+      appSlug === "poe")
   ) {
     return svg
       .replace(
@@ -264,6 +312,21 @@ function prepareSvgMarkup(
         /\bstroke=(["'])(#000|#000000|#010101|#111216)\1/gi,
         "stroke=$1#F5F7FC$1",
       );
+  }
+
+  // Disney+ uses deep navy #01147c + dark-navy arc gradient in light mode; flip to luminous white & cyan arc in dark mode
+  if (appSlug === "disney-plus" && isDark) {
+    return svg
+      .replace(/\bfill=(["'])#01147c\1/gi, "fill=$1#F5F7FC$1")
+      .replace(/stop-color=(["'])#021192\1/gi, "stop-color=$1#38BDF8$1")
+      .replace(/stop-color=(["'])#021096\1/gi, "stop-color=$1#38BDF8$1")
+      .replace(/stop-color=(["'])#010cb4\1/gi, "stop-color=$1#60A5FA$1")
+      .replace(/stop-color=(["'])#0008ce\1/gi, "stop-color=$1#7DD3FC$1")
+      .replace(/stop-color=(["'])#0006d7\1/gi, "stop-color=$1#BAE6FD$1")
+      .replace(/stop-color=(["'])#0004e1\1/gi, "stop-color=$1#E0F2FE$1")
+      .replace(/stop-color=(["'])#0001fa\1/gi, "stop-color=$1#FFFFFF$1")
+      .replace(/stop-color=(["'])#0000fe\1/gi, "stop-color=$1#FFFFFF$1")
+      .replace(/stop-color=(["'])#0f1eff\1/gi, "stop-color=$1#67E8F9$1");
   }
 
   // Cursor isometric cube uses a white center arrow in light mode; invert arrow to deep ink on dark mode

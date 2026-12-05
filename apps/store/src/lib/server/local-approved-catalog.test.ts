@@ -7,7 +7,7 @@ import {
 } from "./local-approved-catalog.js";
 
 describe("local approved catalog overlay", () => {
-  it("overlays YER 10% launch price, tiered official compareAtPrice, offerGroups, deal badges, and features onto all 102 brands", () => {
+  it("overlays YER 10% launch price, tiered official compareAtPrice, offerGroups, deal badges, and features onto all 150 brands", () => {
     const snapshot: LocalApprovedSnapshotFile = {
       available: true,
       snapshot_version: 2,
@@ -60,7 +60,7 @@ describe("local approved catalog overlay", () => {
     };
 
     const yerCatalog = buildCatalogWithLocalApprovedOverlay(snapshot, "YER");
-    assert.equal(yerCatalog.apps.length, 102);
+    assert.equal(yerCatalog.apps.length, 150);
     const qwen = yerCatalog.apps.find((a) => a.slug === "qwen-api");
     assert.ok(qwen);
     assert.equal(qwen.offerGroups?.length, 2);

@@ -39,6 +39,21 @@
     'elevenreader',
     'readwise',
     'github-education',
+    'codex-api',
+    'starzplay',
+    'github',
+    'render',
+    'posthog',
+    'sentry',
+    'vercel',
+    'photoroom',
+    'midjourney',
+    'windsurf',
+    'steam',
+    'roblox',
+    'ea-play',
+    'max-hbo',
+    'x-premium',
   ]);
 
   const asset = $derived(slug ? findBrandAsset(slug) : undefined);

@@ -149,10 +149,11 @@
   }
 
   async function autoCurateAndExport(): Promise<void> {
+    const totalCatalogCount = data?.stats.totalProducts ?? 150;
     const ok = window.confirm(
       isAr
-        ? 'هل تريد إعادة ترتيب واعتماد أفضل الباقات تلقائيًا لكل الـ 102 منتج وتصديرها للمتجر الآن؟'
-        : 'Auto-curate the best non-duplicate packages across all 102 products and export to the Store now?',
+        ? `هل تريد إعادة ترتيب واعتماد أفضل الباقات تلقائيًا لكل الـ ${totalCatalogCount} منتج وتصديرها للمتجر الآن؟`
+        : `Auto-curate the best non-duplicate packages across all ${totalCatalogCount} products and export to the Store now?`,
     );
     if (!ok) return;
     curating = true;
@@ -268,6 +269,7 @@
     { id: 'design', ar: 'التصميم', en: 'Design' },
     { id: 'learning', ar: 'التعلّم', en: 'Learning' },
     { id: 'entertainment', ar: 'الترفيه', en: 'Entertainment' },
+    { id: 'gaming', ar: 'الألعاب', en: 'Gaming' },
     { id: 'music', ar: 'الموسيقى', en: 'Music' },
     { id: 'security', ar: 'الأمان', en: 'Security' },
   ];
@@ -367,7 +369,7 @@
           {data?.stats.availableOffers.toLocaleString() ?? '—'}
         </div>
         <div class="mt-1 text-[11px] text-muted-foreground">
-          {isAr ? `من أصل ${data?.stats.totalProducts ?? 102} منتج (${data?.stats.apiProductCount ?? 11} API)` : `Across ${data?.stats.totalProducts ?? 102} products (${data?.stats.apiProductCount ?? 11} API)`}
+          {isAr ? `من أصل ${data?.stats.totalProducts ?? 150} منتج (${data?.stats.apiProductCount ?? 15} API)` : `Across ${data?.stats.totalProducts ?? 150} products (${data?.stats.apiProductCount ?? 15} API)`}
         </div>
       </CardContent>
     </Card>
@@ -390,7 +392,7 @@
       <CardContent class="p-4">
         <div class="text-xs text-muted-foreground">{isAr ? 'المعتمد للمتجر' : 'Approved for Store'}</div>
         <div class="mt-1 font-mono text-xl font-bold text-emerald-500">
-          {data?.stats.approvedProductsCount ?? 0} / {data?.stats.totalProducts ?? 102}
+          {data?.stats.approvedProductsCount ?? 0} / {data?.stats.totalProducts ?? 150}
         </div>
         <div class="mt-1 text-[11px] text-muted-foreground">
           {data?.stats.publishedVersion
@@ -422,8 +424,8 @@
                 ? 'جاري الترتيب والتصدير...'
                 : 'Auto-curating...'
               : isAr
-                ? 'تحديث تلقائي للـ 102 وتصدير'
-                : 'Auto-Curate 102 & Export'}
+                ? `تحديث تلقائي للـ ${data?.stats.totalProducts ?? 150} وتصدير`
+                : `Auto-Curate ${data?.stats.totalProducts ?? 150} & Export`}
           </Button>
           <Button
             size="sm"
@@ -449,7 +451,7 @@
   <!-- Section Tabs -->
   <div class="flex flex-wrap items-center gap-2 border-b border-[var(--dash-hairline)] pb-3">
     {#each [
-      { id: 'compare', icon: Layers, ar: 'مقارنة الموردين والاعتماد (102)', en: 'Compare & Approve (102)' },
+      { id: 'compare', icon: Layers, ar: `مقارنة الموردين والاعتماد (${data?.stats.totalProducts ?? 150})`, en: `Compare & Approve (${data?.stats.totalProducts ?? 150})` },
       { id: 'campaign', icon: Sparkles, ar: `حملة الافتتاح (${launchPct}% / ${smallOfficialPct}%-${largeOfficialPct}%)`, en: `Launch (${launchPct}% vs ${smallOfficialPct}%/${largeOfficialPct}%)` },
       { id: 'supplier-deals', icon: Percent, ar: `العروض المؤقتة (${data?.stats.supplierDiscountCount ?? 0})`, en: `Live Deals (${data?.stats.supplierDiscountCount ?? 0})` },
       { id: 'bulk-deals', icon: Tag, ar: `عروض الجملة (${data?.stats.bulkDiscountCount ?? 0})`, en: `Bulk Discounts (${data?.stats.bulkDiscountCount ?? 0})` },
@@ -841,8 +843,8 @@
       <Card class="border-amber-500/30 bg-amber-500/[0.04]">
         <CardContent class="py-3 text-xs text-muted-foreground">
           {isAr
-            ? 'هذه المنتجات وصلت من مفاتيح الموردين ولم تتطابق مع أي من المنتجات الـ 102 الحالية — لا تُنشر للمتجر تلقائيًا وتبقى هنا لمراجعتكم فقط.'
-            : 'These available offers arrived from supplier APIs outside your 102 catalog brands — held safely here for operator review and never auto-published to the Storefront.'}
+            ? `هذه المنتجات وصلت من مفاتيح الموردين ولم تتطابق مع أي من المنتجات الـ ${data?.stats.totalProducts ?? 150} الحالية — لا تُنشر للمتجر تلقائيًا وتبقى هنا لمراجعتكم فقط.`
+            : `These available offers arrived from supplier APIs outside your ${data?.stats.totalProducts ?? 150} catalog brands — held safely here for operator review and never auto-published to the Storefront.`}
         </CardContent>
       </Card>
     {/if}

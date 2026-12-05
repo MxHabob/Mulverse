@@ -187,8 +187,35 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
     );
     assert.deepEqual(ds30.supportedModels, ['DeepSeek V4.1 Flash', 'Qwen']);
 
-    // Misspelled & Codex API supplier offers cleanly recover into their official Mulverse brands
-    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: '100M Credit ZAPI Codex 1 Day' })).matchedProductSlug, 'api-gpt');
+    // Misspelled & new V4 flagship supplier offers cleanly recover into their official Mulverse brands
+    const codex100m = normalizeAndSanitizeOffer(mockOffer({ name: '100M Credit ZAPI Codex 1 Day' }));
+    assert.equal(codex100m.matchedProductSlug, 'codex-api');
+    assert.equal(codex100m.isApiProduct, true);
+    assert.equal(codex100m.durationValue, 1);
+    assert.equal(codex100m.durationUnit, 'day');
+
+    // Trailing dollar credit ("200$ 1 tháng") MUST parse as $200, NOT "$1"!
+    const codex200 = normalizeAndSanitizeOffer(mockOffer({ name: 'API Codex Astra 200$ 1 tháng bhf' }));
+    assert.equal(codex200.matchedProductSlug, 'codex-api');
+    assert.equal(codex200.creditAmount, 200);
+    assert.equal(codex200.creditCurrency, 'USD');
+
+    // Codex OTP phone rental MUST NOT route into codex-api
+    const codexOtp = normalizeAndSanitizeOffer(mockOffer({ name: '[CDK] Rent OTP Codex/GPT Number 30D full warranty' }));
+    assert.notEqual(codexOtp.matchedProductSlug, 'codex-api');
+
+    // GitHub Student Pack stays in github-education; general GitHub Pro / Copilot routes to github
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'GitHub Student Developer Pack' })).matchedProductSlug, 'github-education');
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'GitHub Copilot Pro 1 Year' })).matchedProductSlug, 'github');
+
+    // New flagship brands (Gaming, Dev/Cloud, Arabic, VPN, Design)
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'Steam Account' })).matchedProductSlug, 'steam');
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'Hostinger Unlimited Plan (12M)' })).matchedProductSlug, 'hostinger');
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'ALIGHT MOTION PREMIUM 1 YEAR' })).matchedProductSlug, 'alight-motion');
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'PureVPN 7 Days full warranty' })).matchedProductSlug, 'purevpn');
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'stc tv VIP 1 Month' })).matchedProductSlug, 'stc-tv');
+    assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'Disney+ Premium 1 Month' })).matchedProductSlug, 'disney-plus');
+
     assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'ADMIN MS365 PREMIUM 1TB 1 YEAR' })).matchedProductSlug, 'microsoft-365');
     assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'Offer ElevanLabs 131K Credit 3 Months' })).matchedProductSlug, 'elevenlabs');
     assert.equal(normalizeAndSanitizeOffer(mockOffer({ name: 'Wisper Flow 6M Pro' })).matchedProductSlug, 'wispr-flow');

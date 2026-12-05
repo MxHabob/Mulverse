@@ -87,6 +87,34 @@ let {
         stroke-linecap="round"
       />
     </g>
+  {:else if categoryId === "gaming"}
+    <!-- Gaming: Precision Geometric Controller -->
+    <rect
+      x="3"
+      y="7"
+      width="18"
+      height="10.5"
+      rx="4.2"
+      fill="currentColor"
+      opacity="0.14"
+    />
+    <rect
+      x="3"
+      y="7"
+      width="18"
+      height="10.5"
+      rx="4.2"
+      stroke="currentColor"
+      stroke-width="1.65"
+    />
+    <path
+      d="M7.5 10.5V14M5.75 12.25H9.25"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+    />
+    <circle cx="15.3" cy="11.2" r="1.05" fill="currentColor" />
+    <circle cx="17.6" cy="13.2" r="1.05" fill="currentColor" />
   {:else if categoryId === "entertainment"}
     <!-- Entertainment: Cinema Frame & Play Prism -->
     <rect
