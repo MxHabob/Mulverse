@@ -2,6 +2,7 @@ import type { Catalog } from "@mulverse/catalog";
 import { brandAssets, brandCategories } from "@mulverse/catalog/brands";
 import { resolveStorePricingConfig } from "#lib/config/pricing-config.js";
 import { STORE_CANONICAL_ORIGIN } from "#lib/config/site-config.js";
+import { loadLocalApprovedStoreCatalog } from "#lib/server/local-approved-catalog.js";
 import { fetchPublishedPlatformCatalog } from "#lib/server/platform-catalog.js";
 
 /**
@@ -174,8 +175,14 @@ export async function resolveActiveStoreCatalog(
 
   const fallback = getActiveStoreCatalog(options);
   if (fallback.isPreviewMode) {
+    const localApproved = loadLocalApprovedStoreCatalog({
+      env,
+      displayCurrency: pricingConfig.displayCurrency,
+    });
     return {
       ...fallback,
+      catalog: localApproved?.catalog ?? fallback.catalog,
+      snapshotVersion: localApproved?.snapshotVersion ?? undefined,
       isCatalogUnavailable: false,
       visitorCurrency: pricingConfig.displayCurrency,
       visitorCountry: pricingConfig.visitorCountry,

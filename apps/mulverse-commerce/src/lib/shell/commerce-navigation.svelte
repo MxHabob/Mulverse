@@ -12,6 +12,7 @@
     RefreshCw,
     Scale,
     Settings,
+    Sparkles,
     Store,
     Sun,
     X,
@@ -83,6 +84,12 @@
         highlight: true,
         items: [
           { href: '/', label: m.dashboard_commerce_suppliers(), resource: 'commerce', icon: Building2 },
+          {
+            href: '/offers',
+            label: locale === 'ar' ? 'العروض والحملات' : 'Offers & Deals',
+            resource: 'commerce-offers',
+            icon: Sparkles,
+          },
           { href: '/compare', label: m.dashboard_commerce_compare(), resource: 'commerce-compare', icon: GitCompareArrows },
           { href: '/catalog', label: m.dashboard_commerce_catalog(), resource: 'commerce-catalog', icon: Layers },
           { href: '/pricing', label: m.dashboard_commerce_pricing(), resource: 'commerce-pricing', icon: Scale },

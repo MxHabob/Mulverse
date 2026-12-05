@@ -1,9 +1,7 @@
 import { client } from '@mulverse/sdk';
+import { isLocalCommerceMode, localApiBaseUrl } from './local-mode.js';
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'https://api.mulverse.com').replace(
-  /\/+$/,
-  '',
-);
+const apiBaseUrl = localApiBaseUrl;
 
 // Configure the SDK base URL and default options
 client.setConfig({
@@ -61,12 +59,12 @@ export async function platformAdminRequest<T>(
   token: string | null,
   init: RequestInit = {},
 ): Promise<T> {
-  if (!token) {
+  if (!token && !isLocalCommerceMode) {
     throw new Error('Sign in to manage company teams.');
   }
 
   const headers = new Headers(init.headers);
-  headers.set('Authorization', `Bearer ${token}`);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
   if (init.body !== undefined) headers.set('Content-Type', 'application/json');
 
   const response = await fetch(`${apiBaseUrl}/api/v1/admin${path}`, {

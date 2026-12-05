@@ -24,7 +24,7 @@
   };
 
   type Props = {
-    activeTab: 'suppliers' | 'compare' | 'catalog' | 'pricing' | 'publish';
+    activeTab: 'suppliers' | 'offers' | 'compare' | 'catalog' | 'pricing' | 'publish';
     overview?: CommerceOverviewDto;
     accessDenied?: boolean;
     onRefresh?: () => void;

@@ -30,10 +30,27 @@
     'railway',
     'runway',
     'wispr-flow',
+    'anthropic-api',
+    'grok-api',
+    'cursor-api',
+    'openrouter',
+    'resend',
+    'framer',
+    'mobbin',
+    'elevenreader',
+    'readwise',
+    'github-education',
   ]);
 
   const asset = $derived(slug ? findBrandAsset(slug) : undefined);
-  const svgHtml = $derived(asset?.logoSvg ?? '');
+  const svgHtml = $derived.by(() => {
+    const raw = asset?.logoSvg ?? '';
+    if (!raw || !darkTheme || !asset) return raw;
+    if (monochromeSlugs.has(asset.slug)) {
+      return raw.replace(/\bfill=(["'])(#000|#000000|#111216)\1/gi, 'fill=$1#F4F4F5$1');
+    }
+    return raw;
+  });
 
   const colorStyle = $derived.by(() => {
     if (!asset) return '';

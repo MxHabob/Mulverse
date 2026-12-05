@@ -1,0 +1,789 @@
+import { brandAssets } from '@mulverse/catalog/brands';
+import type { ActivationMode, DurationUnit, SupplierOfferRecord } from '@mulverse/sdk';
+import type {
+  BulkDiscountTier,
+  LocalOfferCategory,
+  LocalWarrantyKind,
+  SanitizedOfferView,
+} from './types.js';
+
+const BRAND_BY_SLUG = new Map(brandAssets.map((b) => [b.slug, b]));
+
+// Strictly excluded synthetic tests, API sandbox items, and non-product guides
+const EXCLUDED_PATTERNS: Array<{ rx: RegExp; reason: string }> = [
+  { rx: /\b(?:ventebot|sales)\s+api\s+test\b/i, reason: 'synthetic_test_item' },
+  { rx: /^api\s+test\s+product$/i, reason: 'synthetic_test_item' },
+  { rx: /^test$/i, reason: 'synthetic_test_item' },
+  { rx: /^flux\s*03\s*1m$/i, reason: 'synthetic_test_item' },
+  { rx: /phương pháp gỡ lỗi|huong dan go loi/i, reason: 'troubleshooting_guide' },
+];
+
+// False-positive API tokens that belong strictly inside their consumer brands
+const FALSE_POSITIVE_API_GUARD: Array<{ slug: string; rx: RegExp }> = [
+  { slug: 'discord', rx: /\bdiscord\b.*\bnitro\b|\bnitro\b.*\btoken\b/i },
+  {
+    slug: 'outlook',
+    rx: /\b(?:hotmail|outlook)\b.*\b(?:imap|pop3|oauth2?|graph\s*api)\b/i,
+  },
+];
+
+// Multi-brand combo detectors (check BOTH title AND description!)
+const COMBO_PATTERNS: Array<{ rx: RegExp; brands: string[] }> = [
+  { rx: /\bcursor\b.*\bgrok\b|\bgrok\b.*\bcursor\b|2\s*in\s*1\s*combo/i, brands: ['cursor', 'grok'] },
+  {
+    rx: /\bchatgpt\b.*\bclaude\b.*\bdeepseek\b/i,
+    brands: ['chatgpt', 'claude', 'deepseek-api'],
+  },
+  { rx: /\bchatgpt\b\s*[+&/]\s*\bclaude\b/i, brands: ['chatgpt', 'claude'] },
+  { rx: /\bdeepseek\b\s*[+&/]\s*\bkimi\b|\bkimi\b\s*[+&/]\s*\bdeepseek\b/i, brands: ['deepseek-api', 'kimi-api'] },
+  { rx: /\bcapcut\b.*\bgmail\b.*\byoutube\b/i, brands: ['capcut', 'gmail', 'youtube'] },
+  { rx: /\bgemini\b.*\bgmail\b.*\byoutube\b/i, brands: ['gemini', 'gmail', 'youtube'] },
+  { rx: /\bgemini\b\s*[+&]\s*\bveo\s*3\b/i, brands: ['gemini', 'veo3'] },
+];
+
+// Strong developer API signal across title OR description
+const STRONG_API_TITLE_RX =
+  /\b(?:api|zapi|api\s*key|api\s*credit|api\s*balance|codex\s*astra|codex|claude\s*code|openrouter|resend)\b|\b\d+(?:\.\d+)?\s*[mkb]\s*tokens?\b/i;
+
+const STRONG_API_DESC_RX =
+  /\b(?:api\s*key|base\s*url|endpoint|api\s*credit|api\s*balance|api\s*distributor|all-in-one\s*api|api\s*provider|nhà\s*cung\s*cấp\s*api|openai[- ]compatible|anthropic[- ]compatible|bearer\s*token|api\s*gateway|pool\s*key|một\s*key\s*duy\s*nhất)\b/i;
+
+// Ordered brand matchers (specific sub-brands before parent brands)
+const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
+  // Voice relays first (so Vibi.Pro / GenVoice.Pro ElevenLabs/MiniMax relays never mix into native ElevenLabs)
+  { slug: 'vibi-pro', rx: /\bvibi\.?pro\b|\bvibi\s*·\s*mã|\bminimax\b.*\bredeem\b|\bredeem\b.*\bminimax\b/i },
+  { slug: 'genvoice-pro', rx: /\bgenvoice\.?pro\b/i },
+
+  // Standalone APIs
+  { slug: 'openrouter', apiSlug: 'openrouter', rx: /\bopenrouter\b/i },
+  { slug: 'resend', apiSlug: 'resend', rx: /\bresend\b/i },
+  { slug: 'deepseek-api', apiSlug: 'deepseek-api', rx: /\bdeepseek\b/i },
+  { slug: 'qwen-api', apiSlug: 'qwen-api', rx: /\bqwen\b/i },
+
+  // Paired Subscription <-> API families
+  { slug: 'chatgpt', apiSlug: 'api-gpt', rx: /\b(?:chatgpt|chat\s*gpt|openai|codex\s*astra|api\s*gpt|gpt\s*api|gpt[-\s]?(?:4|5|6))\b/i },
+  { slug: 'claude', apiSlug: 'anthropic-api', rx: /\b(?:claude|anthropic)\b/i },
+  { slug: 'gemini', apiSlug: 'gemini-api', rx: /\bgemini\b/i },
+  { slug: 'grok', apiSlug: 'grok-api', rx: /\b(?:grok|supergrok|xai)\b/i },
+  { slug: 'cursor', apiSlug: 'cursor-api', rx: /\bcursor\b/i },
+  { slug: 'kimi', apiSlug: 'kimi-api', rx: /\b(?:kimi|moonshot)\b/i },
+  { slug: 'muse-ai', apiSlug: 'muse-api', rx: /\bmuse(?:\s*ai|\s*api)?\b/i },
+
+  // Distinct sub-brands before parent brands
+  { slug: 'elevenreader', rx: /\beleven\s*reader\b/i },
+  { slug: 'elevenlabs', rx: /\beleven\s*labs?\b/i },
+  { slug: 'microsoft-copilot', rx: /\b(?:microsoft\s*copilot|ms\s*copilot|copilot\s*pro)\b/i },
+  { slug: 'apple-music', rx: /\bapple\s*music\b/i },
+  { slug: 'google-one', rx: /\bgoogle\s*one\b/i },
+  { slug: 'github-education', rx: /\bgithub\s*(?:education|student|pack)\b/i },
+
+  // Remaining AI & Creative
+  { slug: 'veo3', rx: /\bveo\s*3\b/i },
+  { slug: 'perplexity', rx: /\bperplexity\b/i },
+  { slug: 'manus', rx: /\bmanus\b/i },
+  { slug: 'genspark', rx: /\bgenspark\b/i },
+  { slug: 'lovable', rx: /\blovable\b/i },
+  { slug: 'runway', rx: /\brunway\b/i },
+  { slug: 'heygen', rx: /\bheygen\b/i },
+  { slug: 'kling', rx: /\bkling\b/i },
+  { slug: 'minimax', rx: /\bminimax\b/i },
+  { slug: 'higgsfield', rx: /\bhiggsfield\b/i },
+  { slug: 'wispr-flow', rx: /\bwispr\s*flow\b/i },
+  { slug: 'granola', rx: /\bgranola\b/i },
+
+  // Design
+  { slug: 'adobe', rx: /\b(?:adobe|photoshop|illustrator|premiere|after\s*effects|creative\s*cloud)\b/i },
+  { slug: 'capcut', rx: /\bcap\s*cut\b/i },
+  { slug: 'canva', rx: /\bcanva\b/i },
+  { slug: 'figma', rx: /\bfigma\b/i },
+  { slug: 'autodesk', rx: /\b(?:autodesk|autocad|revit|maya|3ds\s*max)\b/i },
+  { slug: 'freepik', rx: /\bfreepik\b/i },
+  { slug: 'dreamina', rx: /\bdreamina\b/i },
+  { slug: 'openart', rx: /\bopenart\b/i },
+  { slug: 'meitu', rx: /\bmeitu\b/i },
+  { slug: 'wink', rx: /\bwink\b/i },
+  { slug: 'xingtu', rx: /\bxingtu\b/i },
+  { slug: 'framer', rx: /\bframer\b/i },
+  { slug: 'picsart', rx: /\bpicsart\b/i },
+  { slug: 'mobbin', rx: /\bmobbin\b/i },
+  { slug: 'miro', rx: /\bmiro\b/i },
+
+  // Entertainment & Music
+  { slug: 'prime-video', rx: /\b(?:prime\s*video|amazon\s*prime)\b/i },
+  { slug: 'shahid-vip', rx: /\bshahid\b|شاهد/i },
+  { slug: 'xbox', rx: /\b(?:xbox|game\s*pass)\b/i },
+  { slug: 'youtube', rx: /\byoutube\b/i },
+  { slug: 'netflix', rx: /\bnetflix\b/i },
+  { slug: 'crunchyroll', rx: /\bcrunchyroll\b/i },
+  { slug: 'apple', rx: /\bapple(?:\s*tv|\s*id|\s*one)?\b/i },
+  { slug: 'discord', rx: /\bdiscord\b/i },
+  { slug: 'tiktok', rx: /\btiktok\b/i },
+  { slug: 'facebook', rx: /\bfacebook\b/i },
+  { slug: 'spotify', rx: /\bspotify\b/i },
+  { slug: 'suno', rx: /\bsuno\b/i },
+
+  // Learning
+  { slug: 'duolingo', rx: /\bduolingo\b/i },
+  { slug: 'quizlet', rx: /\bquizlet\b/i },
+  { slug: 'scribd', rx: /\bscribd\b/i },
+  { slug: 'coursera', rx: /\bcoursera\b/i },
+  { slug: 'udemy', rx: /\budemy\b/i },
+  { slug: 'edx', rx: /\bedx\b/i },
+  { slug: 'kahoot', rx: /\bkahoot\b/i },
+  { slug: 'wordwall', rx: /\bwordwall\b/i },
+  { slug: 'skillshare', rx: /\bskillshare\b/i },
+
+  // Productivity
+  { slug: 'notion', rx: /\bnotion\b/i },
+  { slug: 'microsoft-365', rx: /\b(?:microsoft\s*365|office\s*365|ms\s*office|microsoft\s*office)\b/i },
+  { slug: 'windows', rx: /\bwindows\s*(?:10|11|pro|home|key|license)?\b/i },
+  { slug: 'icloud', rx: /\bicloud\b/i },
+  { slug: 'gmail', rx: /\bgmail\b/i },
+  { slug: 'outlook', rx: /\b(?:outlook|hotmail)\b/i },
+  { slug: 'telegram', rx: /\btelegram\b/i },
+  { slug: 'zoom', rx: /\bzoom\b/i },
+  { slug: 'linkedin', rx: /\blinkedin\b/i },
+  { slug: 'gamma', rx: /\bgamma\b/i },
+  { slug: 'n8n', rx: /\bn8n\b/i },
+  { slug: 'replit', rx: /\breplit\b/i },
+  { slug: 'railway', rx: /\brailway\b/i },
+  { slug: 'ilovepdf', rx: /\bi\s*love\s*pdf\b/i },
+  { slug: 'grammarly', rx: /\bgrammarly\b/i },
+  { slug: 'jetbrains', rx: /\b(?:jetbrains|intellij|pycharm|webstorm|phpstorm)\b/i },
+  { slug: 'linear', rx: /\blinear\b/i },
+  { slug: 'pdf2go', rx: /\bpdf2go\b/i },
+  { slug: 'readwise', rx: /\breadwise\b/i },
+  { slug: 'airtable', rx: /\bairtable\b/i },
+  { slug: 'warp-build', rx: /\bwarp\b/i },
+
+  // Security
+  { slug: 'nordvpn', rx: /\bnord\s*vpn\b/i },
+  { slug: 'expressvpn', rx: /\bexpress\s*vpn\b/i },
+  { slug: 'surfshark', rx: /\bsurfshark\b/i },
+  { slug: 'proton', rx: /\bproton(?:\s*vpn|\s*unlimited|\s*mail|\s*pass)?\b/i },
+  { slug: 'hma-vpn', rx: /\b(?:hma|hide\s*my\s*ass)\b/i },
+  { slug: 'gpm-login', rx: /\bgpm\s*login\b/i },
+  { slug: 'kaspersky', rx: /\bkaspersky\b/i },
+];
+
+// Technical model names to preserve and highlight for developers
+const MODEL_PATTERN =
+  /\b(?:GPT-[\d.]+(?:\s+(?:Astra|Sol|Terra|Pro|Mini|Turbo|Codex))?|Codex|Claude(?:\s+(?:Opus|Sonnet|Haiku)?\s*[\d.]*)?|Gemini(?:\s+[\d.]+(?:\s+(?:Pro|Flash|Ultra|Hydrogen|Carbon|Neon))?)?|Qwen(?:\s+[\d.]+(?:\s+(?:Max|Plus|Coder|Turbo))?)?|DeepSeek(?:\s+(?:V[\d.]+|R[\d.]+)(?:\s+(?:Flash|Coder|Chat))?)?|Grok(?:\s+[\d.]+)?|Kimi(?:\s+K[\d.]+)?|MiniMax|ElevenLabs|Veo\s*3|Sora)\b/gi;
+
+// Supplier leakage patterns strictly stripped from customer-facing text
+const SUPPLIER_LEAK_LINE_PATTERNS: RegExp[] = [
+  /https?:\/\/\S+/gi,
+  /\bt\.me\/\S+/gi,
+  /@[a-z0-9_]{3,}/gi,
+  /\bvibi(?:\.pro|\.top|\s*·|\s+all-in-one|\s+api\s+distributor|\s+commitment|\s+account)\b/gi,
+  /\bgenvoice(?:\.pro)?\b/gi,
+  /\b(?:canboso|sajid\s*official|p-?ai\s*world|storebat|ventebot|scoopy|prodseller|noblok|aitoolify)\b/gi,
+  /(?:click\s+support\s+in\s+the\s+bot|send\s+the\s+order\s+code|announcement\s+channel|nhà\s+phân\s+phối|kênh\s+thông\s+báo|bấm\s+hỗ\s+trợ)/gi,
+];
+
+function extractDuration(
+  offer: SupplierOfferRecord,
+  combined: string,
+): { value: number | null; unit: DurationUnit | null } {
+  if (offer.duration_value && offer.duration_unit) {
+    return { value: offer.duration_value, unit: offer.duration_unit };
+  }
+  const lower = combined.toLowerCase();
+  if (/\b(?:lifetime|vĩnh viễn|permanent)\b/i.test(lower)) {
+    return { value: null, unit: null };
+  }
+  // Avoid confusing "100M Token" or "1M Credit" with months!
+  const cleaned = lower.replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?:token|tokens|credit|credits|cre|char|chars)\b/gi, '');
+  const yearM = cleaned.match(/\b(\d{1,2})\s*(?:year|years|yr|yrs|y|năm|nam)\b/i);
+  if (yearM) return { value: Number(yearM[1]), unit: 'year' };
+  const monthM = cleaned.match(/\b(\d{1,2})\s*(?:month|months|mo|mos|tháng|thang|m)\b/i);
+  if (monthM) {
+    const v = Number(monthM[1]);
+    if (v >= 1 && v <= 36) return { value: v, unit: 'month' };
+  }
+  const dayM = cleaned.match(/\b(\d{1,3})\s*(?:day|days|d|ngày|ngay)\b/i);
+  if (dayM) {
+    const v = Number(dayM[1]);
+    if (v >= 1 && v <= 365) return { value: v, unit: 'day' };
+  }
+  return { value: null, unit: null };
+}
+
+function extractCreditAmount(name: string, desc: string): { amount: number | null; currency: string | null } {
+  const combined = `${name} ${desc}`;
+  // Match `$10`, `10$`, `$300`, `100 USD credit`, etc.
+  const usdM =
+    name.match(/\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)\b/) ??
+    name.match(/\b(\d+(?:,\d{3})*(?:\.\d+)?)\s*\$/);
+  if (usdM) {
+    const val = Number(usdM[1].replace(/,/g, ''));
+    if (Number.isFinite(val) && val > 0 && val <= 100000) {
+      return { amount: val, currency: 'USD' };
+    }
+  }
+  const creditM = combined.match(/\b(\d+(?:\.\d+)?)\s*([kmb])\s*(?:credit|credits|cre|token|tokens)\b/i);
+  if (creditM) {
+    const mult = creditM[2].toLowerCase() === 'b' ? 1e9 : creditM[2].toLowerCase() === 'm' ? 1e6 : 1e3;
+    return { amount: Math.round(Number(creditM[1]) * mult), currency: 'CREDITS' };
+  }
+  return { amount: null, currency: null };
+}
+
+function extractWarranty(
+  offer: SupplierOfferRecord,
+  combined: string,
+  duration: { value: number | null; unit: DurationUnit | null },
+): {
+  kind: LocalWarrantyKind;
+  days: number | null;
+  labelAr: string;
+  labelEn: string;
+} {
+  const text = `${offer.warranty_kind ?? ''} ${offer.warranty_summary ?? ''} ${combined}`;
+  const lower = text.toLowerCase();
+
+  // Explicit no-warranty signals (Vietnamese KBH = Không bảo hành, No warranty, No refund)
+  if (/\b(?:kbh|không bảo hành|khong bao hanh|no\s*warranty|without\s*warranty|none)\b/i.test(lower)) {
+    return { kind: 'none', days: 0, labelAr: 'بدون ضمان', labelEn: 'No warranty' };
+  }
+
+  let days: number | null = offer.warranty_days ?? null;
+  if (days === null) {
+    const wd = lower.match(/(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,3})\s*(?:day|days|d|ngày|ngay)\b/i);
+    const wm = lower.match(/(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,2})\s*(?:month|months|m|tháng|thang)\b/i);
+    const wy = lower.match(/(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,2})\s*(?:year|years|y|năm|nam)\b/i);
+    if (wd) days = Number(wd[1]);
+    else if (wm) days = Number(wm[1]) * 30;
+    else if (wy) days = Number(wy[1]) * 365;
+  }
+
+  const isFull =
+    /\b(?:full\s*warranty|bhf|bh\s*full|bảo hành full|full\s*time|lifetime\s*warranty)\b/i.test(lower) ||
+    offer.warranty_kind?.toLowerCase() === 'full';
+  const isReplace = /\b(?:replace|replacement|1\s*đổi\s*1|1\s*to\s*1)\b/i.test(lower);
+  const isLimited =
+    /\b(?:partial|limited\s*warranty|bh\s*\d+|warranty\s*\d+)\b/i.test(lower) ||
+    offer.warranty_kind?.toLowerCase() === 'limited' ||
+    (days !== null && days > 0);
+
+  if (isFull) {
+    if (days === null && duration.value && duration.unit) {
+      days =
+        duration.unit === 'year'
+          ? duration.value * 365
+          : duration.unit === 'month'
+            ? duration.value * 30
+            : duration.unit === 'day'
+              ? duration.value
+              : null;
+    }
+    const suffixAr = days ? ` (${days} يوم)` : ' طوال المدة';
+    const suffixEn = days ? ` (${days} days)` : ' (full duration)';
+    return {
+      kind: 'full',
+      days,
+      labelAr: `ضمان كامل${suffixAr}`,
+      labelEn: `Full warranty${suffixEn}`,
+    };
+  }
+
+  if (isReplace) {
+    const suffixAr = days ? ` (${days} يوم)` : '';
+    const suffixEn = days ? ` (${days} days)` : '';
+    return {
+      kind: 'replacement',
+      days,
+      labelAr: `ضمان استبدال${suffixAr}`,
+      labelEn: `Replacement warranty${suffixEn}`,
+    };
+  }
+
+  if (isLimited) {
+    const suffixAr = days ? ` (${days} يوم)` : '';
+    const suffixEn = days ? ` (${days} days)` : '';
+    return {
+      kind: 'limited',
+      days,
+      labelAr: `ضمان جزئي${suffixAr}`,
+      labelEn: `Limited warranty${suffixEn}`,
+    };
+  }
+
+  // Strictly truthful: never invent warranty if supplier does not declare one
+  return { kind: 'none', days: null, labelAr: 'غير محدد من المورد', labelEn: 'Not specified by supplier' };
+}
+
+function extractAccountType(
+  combined: string,
+  activationMode: ActivationMode,
+  isApi: boolean,
+): { en: string | null; ar: string | null } {
+  if (isApi) {
+    if (/\b(?:redeem|code|voucher|mã)\b/i.test(combined)) {
+      return { en: 'API Credit Code', ar: 'كود رصيد API' };
+    }
+    if (/\b(?:extension|pool)\b/i.test(combined)) {
+      return { en: 'API Extension Key', ar: 'مفتاح إضافة API' };
+    }
+    return { en: 'Developer API Key / Credit', ar: 'مفتاح / رصيد API للمطورين' };
+  }
+  if (/\b(?:upgrade|own\s*email|chính\s*chủ|chinh\s*chu|invite|family\s*invite)\b/i.test(combined)) {
+    return { en: 'Account Upgrade / Invite', ar: 'ترقية على حسابك الشخصي' };
+  }
+  if (/\b(?:private|riêng|individual|personal|own\s*account)\b/i.test(combined)) {
+    return { en: 'Private Account', ar: 'حساب خاص' };
+  }
+  if (/\b(?:shared|chung|slot|profile)\b/i.test(combined)) {
+    return { en: 'Shared Account / Slot', ar: 'حساب مشترك' };
+  }
+  if (/\b(?:redeem|key|license|voucher|code|mã)\b/i.test(combined) || activationMode === 'instant_code') {
+    return { en: 'Activation Code / Key', ar: 'كود تفعيل فوري' };
+  }
+  if (activationMode === 'account_upgrade' || activationMode === 'email_service') {
+    return { en: 'Account Upgrade', ar: 'ترقية حساب' };
+  }
+  return { en: 'Digital Account', ar: 'حساب رقمي' };
+}
+
+function parseBulkDiscounts(promotionsJson: unknown): BulkDiscountTier[] {
+  if (!promotionsJson) return [];
+  try {
+    const parsed = typeof promotionsJson === 'string' ? JSON.parse(promotionsJson) : promotionsJson;
+    const list = Array.isArray(parsed)
+      ? parsed
+      : [
+          ...(Array.isArray(parsed?.bulk_discounts) ? parsed.bulk_discounts : []),
+          ...(Array.isArray(parsed?.pricing_tiers) ? parsed.pricing_tiers : []),
+          ...(Array.isArray(parsed?.tiers) ? parsed.tiers : []),
+        ];
+    const out: BulkDiscountTier[] = [];
+    for (const item of list) {
+      if (!item || typeof item !== 'object') continue;
+      const minQty = Number(item.minQty ?? item.min_quantity ?? item.minQuantity ?? item.quantity ?? item.min ?? 0);
+      if (!Number.isFinite(minQty) || minQty < 2) continue;
+      const unitPrice = Number(item.unit_price ?? item.price ?? item.price_usd ?? NaN);
+      const pct = Number(item.percent ?? item.discount_percent ?? item.discount ?? NaN);
+      const bonus = Number(item.bonusQty ?? item.bonus_units ?? item.bonus ?? NaN);
+      out.push({
+        minQuantity: Math.round(minQty),
+        unitPrice: Number.isFinite(unitPrice) && unitPrice > 0 ? unitPrice : undefined,
+        discountPercent: Number.isFinite(pct) && pct > 0 ? pct : undefined,
+        bonusUnits: Number.isFinite(bonus) && bonus > 0 ? Math.round(bonus) : undefined,
+      });
+    }
+    return out.sort((a, b) => a.minQuantity - b.minQuantity);
+  } catch {
+    return [];
+  }
+}
+
+function formatDurationAr(value: number | null, unit: DurationUnit | null): string {
+  if (!value || !unit) return '';
+  if (unit === 'year') return value === 1 ? 'سنة واحدة' : value === 2 ? 'سنتان' : `${value} سنوات`;
+  if (unit === 'month') return value === 1 ? 'شهر واحد' : value === 2 ? 'شهران' : value <= 10 ? `${value} أشهر` : `${value} شهرًا`;
+  if (unit === 'day') return value === 1 ? 'يوم واحد' : value === 2 ? 'يومان' : value <= 10 ? `${value} أيام` : `${value} يومًا`;
+  if (unit === 'hour') return value === 1 ? 'ساعة واحدة' : `${value} ساعات`;
+  return `${value} ${unit}`;
+}
+
+function formatDurationEn(value: number | null, unit: DurationUnit | null): string {
+  if (!value || !unit) return '';
+  return `${value} ${unit}${value === 1 ? '' : 's'}`;
+}
+
+function extractPlanTier(name: string): string | null {
+  const m = name.match(
+    /\b(Ultra|Pro\+|Pro|Plus|Business|Team|Enterprise|Max|Super|Premium|Family|Individual|Student|Education|Gold|VIP|Starter|Creator|Scale|Standard|Basic|All\s*Apps|All\s*Products)\b/i,
+  );
+  return m ? m[1] : null;
+}
+
+function extractSupportedModels(name: string, desc: string): string[] {
+  const combined = `${name} ${desc}`;
+  const found = new Set<string>();
+  for (const m of combined.matchAll(MODEL_PATTERN)) {
+    const clean = m[0].replace(/\s+/g, ' ').trim();
+    if (clean.length >= 3) found.add(clean);
+  }
+  return Array.from(found).slice(0, 6);
+}
+
+function extractTechnicalHighlights(
+  name: string,
+  rawDesc: string,
+  models: string[],
+  accountType: { en: string | null; ar: string | null },
+  duration: { value: number | null; unit: DurationUnit | null },
+  warranty: { labelAr: string; labelEn: string; kind: LocalWarrantyKind },
+  credit: { amount: number | null; currency: string | null },
+  isApi: boolean,
+): { ar: string[]; en: string[] } {
+  const ar: string[] = [];
+  const en: string[] = [];
+  const combined = `${name}\n${rawDesc}`;
+
+  // 1. Supported models + switching note (explicitly preserved per user request!)
+  if (models.length > 0) {
+    ar.push(`النماذج المدعومة: ${models.join('، ')}`);
+    en.push(`Supported models: ${models.join(', ')}`);
+  }
+  if (/can\s+switch\s+to|có\s+thể\s+(?:đổi|chuyển)\s+sang/i.test(combined)) {
+    const swM = combined.match(/(?:can\s+switch\s+to|có\s+thể\s+(?:đổi|chuyển)\s+sang)\s+([A-Za-z0-9\s/+-]{3,35})/i);
+    if (swM) {
+      const target = swM[1].replace(/\b(when|khi|if).*$/i, '').trim();
+      if (target) {
+        ar.push(`يدعم التبديل التلقائي إلى ${target} عند ضغط المسار أو الحاجة`);
+        en.push(`Supports switching to ${target} when available`);
+      }
+    }
+  }
+
+  // 2. Credit / Balance value
+  if (credit.amount && credit.currency === 'USD') {
+    ar.push(`قيمة الرصيد: $${credit.amount} للاستخدام البرمجي`);
+    en.push(`Credit balance: $${credit.amount} developer usage`);
+  } else if (credit.amount && credit.currency === 'CREDITS') {
+    const pretty =
+      credit.amount >= 1e9
+        ? `${+(credit.amount / 1e9).toFixed(1)}B`
+        : credit.amount >= 1e6
+          ? `${+(credit.amount / 1e6).toFixed(1)}M`
+          : `${+(credit.amount / 1e3).toFixed(0)}K`;
+    ar.push(`الرصيد المشمول: ${pretty} وحدة / توكن`);
+    en.push(`Included balance: ${pretty} credits / tokens`);
+  }
+
+  // 3. Activation & account type
+  if (accountType.ar && accountType.en) {
+    ar.push(`طريقة التفعيل: ${accountType.ar}`);
+    en.push(`Activation: ${accountType.en}`);
+  }
+
+  // 4. Duration
+  if (duration.value && duration.unit) {
+    ar.push(`مدة الصلاحية: ${formatDurationAr(duration.value, duration.unit)}`);
+    en.push(`Validity: ${formatDurationEn(duration.value, duration.unit)}`);
+  }
+
+  // 5. Additional clean technical capabilities detected in description (multi-device, coding, writing, multilingual, voice)
+  if (/\b(?:coding|programming|lập trình|viết tính năng|sửa lỗi)\b/i.test(combined)) {
+    ar.push('مناسب للبرمجة ومراجعة الشيفرة وحل المشكلات التقنية');
+    en.push('Optimized for coding, debugging, and technical workflows');
+  }
+  if (/\b(?:multilingual|summariz|tóm tắt|đọc tài liệu)\b/i.test(combined)) {
+    ar.push('يدعم تلخيص المستندات والمحتوى متعدد اللغات');
+    en.push('Supports document summarization and multilingual content');
+  }
+  if (/\b(?:unlimited\s+devices|không\s+giới\s+hạn\s+thiết\s+bị)\b/i.test(combined)) {
+    ar.push('يدعم الاستخدام على أجهزة متعددة');
+    en.push('Supports multi-device usage');
+  }
+
+  // 6. Warranty (strictly truthful)
+  if (warranty.kind !== 'none') {
+    ar.push(`الضمان: ${warranty.labelAr}`);
+    en.push(`Warranty: ${warranty.labelEn}`);
+  } else if (isApi) {
+    ar.push('الاستلام: مفتاح أو كود رصيد رقمي عبر متجر مولفيرس');
+    en.push('Delivery: Digital API key or credit code via Mulverse Store');
+  }
+
+  return { ar, en };
+}
+
+/**
+ * Strips supplier URLs, Telegram channels, reseller names, and bot support instructions
+ * while keeping clean plain text if needed for audit comparison.
+ */
+export function stripSupplierLeakage(raw: string): string {
+  if (!raw) return '';
+  let text = raw;
+  for (const rx of SUPPLIER_LEAK_LINE_PATTERNS) {
+    text = text.replace(rx, '');
+  }
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s{2,}/g, ' ').trim())
+    .filter((line) => line.length > 2 && !/^(?:website|announcement|settings|limit|support|redeem code at|nhận hàng)\s*[:·-]?$/i.test(line))
+    .join(' · ')
+    .slice(0, 420);
+}
+
+/**
+ * Classifies, maps, sanitizes, and formats any raw supplier offer into clean bilingual
+ * Arabic & English metadata while enforcing strict API vs. subscription separation.
+ */
+export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): SanitizedOfferView {
+  const name = (offer.name || '').trim();
+  const desc = (offer.description || '').trim();
+  const combined = `${name}\n${desc}`;
+
+  // 1. Excluded synthetic tests / guides
+  if (offer.is_excluded) {
+    return buildExcluded(offer, offer.exclusion_reason || 'excluded_by_supplier');
+  }
+  for (const rule of EXCLUDED_PATTERNS) {
+    if (rule.rx.test(name)) {
+      return buildExcluded(offer, rule.reason);
+    }
+  }
+
+  // 2. Multi-brand combo detection (title + description!)
+  for (const combo of COMBO_PATTERNS) {
+    if (combo.rx.test(combined)) {
+      const dur = extractDuration(offer, combined);
+      const war = extractWarranty(offer, combined, dur);
+      const bulk = parseBulkDiscounts(offer.promotions_json);
+      const models = extractSupportedModels(name, desc);
+      const brandLabels = combo.brands
+        .map((s) => {
+          const b = BRAND_BY_SLUG.get(s);
+          return typeof b?.name === 'string' ? b.name : (b?.name?.en ?? s);
+        })
+        .join(' + ');
+      const durAr = formatDurationAr(dur.value, dur.unit);
+      const durEn = formatDurationEn(dur.value, dur.unit);
+      const titleAr = durAr ? `باقة كومبو ${brandLabels} — ${durAr}` : `باقة كومبو ${brandLabels}`;
+      const titleEn = durEn ? `${brandLabels} Combo Bundle — ${durEn}` : `${brandLabels} Combo Bundle`;
+      const highlights = extractTechnicalHighlights(
+        name,
+        desc,
+        models,
+        { ar: 'باقة مدمجة (أكثر من خدمة)', en: 'Multi-service combo bundle' },
+        dur,
+        war,
+        { amount: null, currency: null },
+        false,
+      );
+      return {
+        matchedProductSlug: null,
+        matchedCategoryId: 'ai',
+        isApiProduct: false,
+        isCombo: true,
+        comboBrands: combo.brands,
+        offerCategory: 'combo',
+        titleAr,
+        titleEn,
+        descriptionAr: highlights.ar.join(' · '),
+        descriptionEn: highlights.en.join(' · '),
+        technicalHighlightsAr: highlights.ar,
+        technicalHighlightsEn: highlights.en,
+        supportedModels: models,
+        accountType: 'Combo Bundle',
+        accountTypeAr: 'باقة كومبو مدمجة',
+        activationMode: offer.activation_mode,
+        durationValue: dur.value,
+        durationUnit: dur.unit,
+        creditAmount: null,
+        creditCurrency: null,
+        warrantyKind: war.kind,
+        warrantyDays: war.days,
+        warrantyLabelAr: war.labelAr,
+        warrantyLabelEn: war.labelEn,
+        stockState: computeStockState(offer),
+        bulkDiscounts: bulk,
+        hasSupplierDiscount: hasDiscount(offer),
+        supplierDiscountPercent: computeSupplierDiscountPercent(offer),
+        excludedReason: null,
+      };
+    }
+  }
+
+  // 3. False-positive API guards (Discord Nitro Token, Outlook IMAP/OAuth2/Graph API)
+  let forcedSlug: string | null = null;
+  let forceNonApi = false;
+  for (const g of FALSE_POSITIVE_API_GUARD) {
+    if (g.rx.test(combined)) {
+      forcedSlug = g.slug;
+      forceNonApi = true;
+      break;
+    }
+  }
+
+  // 4. Detect API signal across BOTH title AND full description
+  const hasApiSignal =
+    !forceNonApi &&
+    (offer.product_classification === 'api_proxy_service' ||
+      STRONG_API_TITLE_RX.test(name) ||
+      STRONG_API_DESC_RX.test(desc));
+
+  // 5. Match against our 102 official Mulverse brand slugs
+  let matchedSlug: string | null = forcedSlug;
+  let isApiProduct = false;
+
+  if (!matchedSlug) {
+    for (const rule of BRAND_RULES) {
+      // Check title first for precision, then full combined text for relays/hidden brand clues
+      if (rule.rx.test(name) || ((rule.slug === 'vibi-pro' || rule.slug === 'genvoice-pro') && rule.rx.test(combined))) {
+        if (rule.apiSlug && (hasApiSignal || rule.apiSlug === rule.slug)) {
+          matchedSlug = rule.apiSlug;
+          isApiProduct = true;
+        } else {
+          matchedSlug = rule.slug;
+          isApiProduct = BRAND_BY_SLUG.get(rule.slug)?.categoryId === 'api';
+        }
+        break;
+      }
+    }
+  }
+
+  // Secondary fallback: check description if title was generic (e.g. "API $100 1M" mentioning Claude/GPT inside description)
+  if (!matchedSlug) {
+    for (const rule of BRAND_RULES) {
+      if (rule.rx.test(desc)) {
+        if (rule.apiSlug && (hasApiSignal || rule.apiSlug === rule.slug)) {
+          matchedSlug = rule.apiSlug;
+          isApiProduct = true;
+        } else {
+          matchedSlug = rule.slug;
+          isApiProduct = BRAND_BY_SLUG.get(rule.slug)?.categoryId === 'api';
+        }
+        break;
+      }
+    }
+  }
+
+  // Guarantee strict separation: if matchedSlug is in `api` category, isApiProduct = true
+  const brand = matchedSlug ? BRAND_BY_SLUG.get(matchedSlug) : undefined;
+  const matchedCategoryId = brand?.categoryId ?? (isApiProduct ? 'api' : null);
+  if (matchedCategoryId === 'api') {
+    isApiProduct = true;
+  }
+
+  const dur = extractDuration(offer, combined);
+  const credit = extractCreditAmount(name, desc);
+  const war = extractWarranty(offer, combined, dur);
+  const accType = extractAccountType(combined, offer.activation_mode, isApiProduct);
+  const models = extractSupportedModels(name, desc);
+  const bulk = parseBulkDiscounts(offer.promotions_json);
+  const supDiscount = hasDiscount(offer);
+  const supDiscountPct = computeSupplierDiscountPercent(offer);
+
+  const brandNameEn = brand ? (typeof brand.name === 'string' ? brand.name : (brand.name.en ?? matchedSlug ?? name)) : name;
+  const brandNameAr = brand ? (typeof brand.name === 'string' ? brand.name : (brand.name.ar ?? brandNameEn)) : name;
+  const tier = extractPlanTier(name);
+  const durAr = formatDurationAr(dur.value, dur.unit);
+  const durEn = formatDurationEn(dur.value, dur.unit);
+
+  // Build clean bilingual package titles
+  let titleAr: string;
+  let titleEn: string;
+  if (isApiProduct) {
+    const creditPartEn =
+      credit.amount && credit.currency === 'USD'
+        ? `$${credit.amount} Credit`
+        : credit.amount && credit.currency === 'CREDITS'
+          ? `${credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} Tokens`
+          : tier ?? 'API Balance';
+    const creditPartAr =
+      credit.amount && credit.currency === 'USD'
+        ? `رصيد $${credit.amount}`
+        : credit.amount && credit.currency === 'CREDITS'
+          ? `رصيد ${credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} توكن`
+          : tier
+            ? `باقة ${tier}`
+            : 'رصيد API';
+    titleAr = [brandNameAr, creditPartAr, durAr].filter(Boolean).join(' — ');
+    titleEn = [brandNameEn, creditPartEn, durEn].filter(Boolean).join(' — ');
+  } else {
+    const tierPartEn = tier ? tier : credit.amount && credit.currency === 'CREDITS' ? `${credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`} Credits` : '';
+    const tierPartAr = tier ? tier : credit.amount && credit.currency === 'CREDITS' ? `رصيد ${credit.amount >= 1e6 ? `${+(credit.amount / 1e6).toFixed(0)}M` : `${+(credit.amount / 1e3).toFixed(0)}K`}` : '';
+    titleAr = [brandNameAr, tierPartAr, durAr || accType.ar].filter(Boolean).join(' — ');
+    titleEn = [brandNameEn, tierPartEn, durEn || accType.en].filter(Boolean).join(' — ');
+  }
+
+  const highlights = extractTechnicalHighlights(name, desc, models, accType, dur, war, credit, isApiProduct);
+
+  let offerCategory: LocalOfferCategory = isApiProduct ? 'api' : 'standard';
+  if (bulk.length > 0) offerCategory = 'bulk_discount';
+  else if (supDiscount) offerCategory = 'supplier_discount';
+
+  return {
+    matchedProductSlug: matchedSlug,
+    matchedCategoryId,
+    isApiProduct,
+    isCombo: false,
+    comboBrands: [],
+    offerCategory,
+    titleAr,
+    titleEn,
+    descriptionAr: highlights.ar.join(' · '),
+    descriptionEn: highlights.en.join(' · '),
+    technicalHighlightsAr: highlights.ar,
+    technicalHighlightsEn: highlights.en,
+    supportedModels: models,
+    accountType: accType.en,
+    accountTypeAr: accType.ar,
+    activationMode: offer.activation_mode,
+    durationValue: dur.value,
+    durationUnit: dur.unit,
+    creditAmount: credit.amount,
+    creditCurrency: credit.currency,
+    warrantyKind: war.kind,
+    warrantyDays: war.days,
+    warrantyLabelAr: war.labelAr,
+    warrantyLabelEn: war.labelEn,
+    stockState: computeStockState(offer),
+    bulkDiscounts: bulk,
+    hasSupplierDiscount: supDiscount,
+    supplierDiscountPercent: supDiscountPct,
+    excludedReason: null,
+  };
+}
+
+function buildExcluded(offer: SupplierOfferRecord, reason: string): SanitizedOfferView {
+  return {
+    matchedProductSlug: null,
+    matchedCategoryId: null,
+    isApiProduct: false,
+    isCombo: false,
+    comboBrands: [],
+    offerCategory: 'excluded',
+    titleAr: offer.name,
+    titleEn: offer.name,
+    descriptionAr: 'عرض مستبعد (اختباري أو غير مخصص للبيع)',
+    descriptionEn: 'Excluded non-sellable or test item',
+    technicalHighlightsAr: [],
+    technicalHighlightsEn: [],
+    supportedModels: [],
+    accountType: null,
+    accountTypeAr: null,
+    activationMode: offer.activation_mode,
+    durationValue: null,
+    durationUnit: null,
+    creditAmount: null,
+    creditCurrency: null,
+    warrantyKind: 'none',
+    warrantyDays: null,
+    warrantyLabelAr: 'غير متاح',
+    warrantyLabelEn: 'N/A',
+    stockState: 'out_of_stock',
+    bulkDiscounts: [],
+    hasSupplierDiscount: false,
+    supplierDiscountPercent: null,
+    excludedReason: reason,
+  };
+}
+
+function computeStockState(offer: SupplierOfferRecord): SanitizedOfferView['stockState'] {
+  if (!offer.is_available) return 'out_of_stock';
+  if (offer.stock_kind === 'on_demand') return 'on_demand';
+  if (offer.stock_kind === 'unlimited') return 'in_stock';
+  const qty = offer.stock_quantity ?? 0;
+  if (qty <= 0) return 'out_of_stock';
+  if (qty <= 5) return 'low_stock';
+  return 'in_stock';
+}
+
+function hasDiscount(offer: SupplierOfferRecord): boolean {
+  const pct = computeSupplierDiscountPercent(offer);
+  return pct !== null && pct >= 3;
+}
+
+function computeSupplierDiscountPercent(offer: SupplierOfferRecord): number | null {
+  const cost = Number(offer.wholesale_cost);
+  const ref = Number(offer.reference_retail_price ?? NaN);
+  if (!Number.isFinite(cost) || !Number.isFinite(ref) || cost <= 0 || ref <= cost) return null;
+  const pct = Math.round(((ref - cost) / ref) * 100);
+  return pct >= 1 && pct <= 95 ? pct : null;
+}

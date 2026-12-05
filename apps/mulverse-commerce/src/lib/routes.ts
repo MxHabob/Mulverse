@@ -3,6 +3,7 @@ import { m } from '#lib/paraglide/messages.js';
 export type CommerceResource =
   | 'commerce'
   | 'commerce-supplier'
+  | 'commerce-offers'
   | 'commerce-compare'
   | 'commerce-catalog'
   | 'commerce-pricing'
@@ -13,6 +14,7 @@ export type CommerceResource =
 const commerceRoutes: Record<string, CommerceResource> = {
   '/': 'commerce',
   '/suppliers': 'commerce',
+  '/offers': 'commerce-offers',
   '/compare': 'commerce-compare',
   '/catalog': 'commerce-catalog',
   '/pricing': 'commerce-pricing',
@@ -33,6 +35,7 @@ export function resolveCommerceTitle(resource: CommerceResource): string {
   const titles: Record<CommerceResource, () => string> = {
     commerce: m.dashboard_commerce_suppliers,
     'commerce-supplier': m.commerce_supplier_workspace,
+    'commerce-offers': () => 'Offers & Launch Deals',
     'commerce-compare': m.dashboard_commerce_compare,
     'commerce-catalog': m.dashboard_commerce_catalog,
     'commerce-pricing': m.dashboard_commerce_pricing,

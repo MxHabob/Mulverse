@@ -5,6 +5,7 @@ import type { User } from '@mulverse/sdk';
 import { getLocale, getTextDirection, setLocale } from '#lib/paraglide/runtime.js';
 import { m } from '#lib/paraglide/messages.js';
 import { commerceQueryKeys } from '../commerce-queries.js';
+import { isLocalCommerceMode } from '../local-mode.js';
 import { platformConnectionMutationOptions, platformQueryKeys } from '../queries.js';
 import { auth, clearSession, restoreSession } from './auth.js';
 import { syncFaviconTheme } from './brand-favicon.js';
@@ -59,7 +60,11 @@ export function createCommerceController() {
   async function syncPlatform(): Promise<void> {
     state.syncing = true;
     try {
-      await connectionMutation.mutateAsync();
+      if (isLocalCommerceMode) {
+        await fetch('/local-api/api/v1/admin/commerce/accounts/sync-all', { method: 'POST' });
+      } else {
+        await connectionMutation.mutateAsync();
+      }
       await queryClient.invalidateQueries({ queryKey: platformQueryKeys.all });
       await queryClient.invalidateQueries({ queryKey: commerceQueryKeys.all });
       notify(m.dashboard_sync_success());
