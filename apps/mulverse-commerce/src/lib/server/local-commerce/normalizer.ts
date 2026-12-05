@@ -255,20 +255,35 @@ function extractDuration(
   offer: SupplierOfferRecord,
   combined: string,
 ): { value: number | null; unit: DurationUnit | null } {
-  if (offer.duration_value && offer.duration_unit) {
-    return { value: offer.duration_value, unit: offer.duration_unit };
-  }
   const lower = combined.toLowerCase();
   if (/\b(?:lifetime|vĩnh viễn|permanent)\b/i.test(lower)) {
     return { value: null, unit: null };
   }
-  // Avoid confusing "100M Token", "10M ZAPI Codex Credit", or "10M / 7 ngày" with months!
+  // Guard against upstream supplier records that misparsed token counts like "10M / 1 ngày" or "50M Token" as months!
+  const upstreamLooksLikeTokenMisparse =
+    offer.duration_unit === 'month' &&
+    offer.duration_value != null &&
+    new RegExp(`\\b${offer.duration_value}\\s*m\\s*(?:token|tokens|credit|credits|zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok|\\/)`, 'i').test(
+      offer.name ?? combined,
+    );
+  if (offer.duration_value && offer.duration_unit && !upstreamLooksLikeTokenMisparse) {
+    return { value: offer.duration_value, unit: offer.duration_unit };
+  }
+  // Avoid confusing "100M Token", "10M ZAPI Codex Credit", or "10M / 7 ngày" (in title OR description) with months!
   const cleaned = lower
-    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?:token|tokens|credit|credits|cre|char|chars)\b/gi, '')
-    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?=(?:zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok|cursor)\b|\s*\/)/gi, '');
+    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?:token|tokens|credit|credits|cre|char|chars|quota)\b/gi, '')
+    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?=(?:zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok|cursor)\b|\s*[\/·()|\],])/gi, '')
+    .replace(/\b(?:10|15|20|25|30|40|50|100|200|250|500|1000)\s*m\b(?=\s*(?:$|\n|\r|\s+-\s))/gim, '');
   const yearM = cleaned.match(/\b(\d{1,2})\s*(?:year|years|yr|yrs|y|năm|nam)\b/i);
   if (yearM) return { value: Number(yearM[1]), unit: 'year' };
-  const monthM = cleaned.match(/\b(\d{1,2})\s*(?:month|months|mo|mos|tháng|thang|m)\b/i);
+  const isMillionTokenOffer = /\b\d+(?:\.\d+)?\s*[mb]\s*(?:token|tokens|credit|credits|cre|quota|zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok|\/)/i.test(
+    lower,
+  );
+  const monthM = cleaned.match(
+    isMillionTokenOffer
+      ? /\b(\d{1,2})\s*(?:month|months|mo|mos|tháng|thang)\b/i
+      : /\b(\d{1,2})\s*(?:month|months|mo|mos|tháng|thang|m)\b/i,
+  );
   if (monthM) {
     const v = Number(monthM[1]);
     if (v >= 1 && v <= 36) return { value: v, unit: 'month' };

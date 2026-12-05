@@ -191,14 +191,32 @@ describe('Stage 1 — Local Commerce Normalizer, Sanitizer & Pricing Engine', ()
     const codex100m = normalizeAndSanitizeOffer(mockOffer({ name: '100M Credit ZAPI Codex 1 Day' }));
     assert.equal(codex100m.matchedProductSlug, 'codex-api');
     assert.equal(codex100m.isApiProduct, true);
+    assert.equal(codex100m.groupId, 'token-packs');
     assert.equal(codex100m.durationValue, 1);
     assert.equal(codex100m.durationUnit, 'day');
+
+    // "10M / 1 ngày" MUST parse as 10M tokens + 1 day (NEVER 10 months!)
+    const codex10mSlash = normalizeAndSanitizeOffer(mockOffer({ name: 'API Codex · Đối tác 1 · 10M / 1 ngày' }));
+    assert.equal(codex10mSlash.matchedProductSlug, 'codex-api');
+    assert.equal(codex10mSlash.groupId, 'token-packs');
+    assert.equal(codex10mSlash.durationValue, 1);
+    assert.equal(codex10mSlash.durationUnit, 'day');
+
+    // USD credit titled with the word "Token" ("$200 Token") MUST stay strictly in `api-credits`, NEVER `token-packs`!
+    const codexUsdTokenTitle = normalizeAndSanitizeOffer(
+      mockOffer({ name: 'API Codex / Claude / Deepseek $200 Token 1 month full warranty' }),
+    );
+    assert.equal(codexUsdTokenTitle.matchedProductSlug, 'codex-api');
+    assert.equal(codexUsdTokenTitle.creditCurrency, 'USD');
+    assert.equal(codexUsdTokenTitle.creditAmount, 200);
+    assert.equal(codexUsdTokenTitle.groupId, 'api-credits');
 
     // Trailing dollar credit ("200$ 1 tháng") MUST parse as $200, NOT "$1"!
     const codex200 = normalizeAndSanitizeOffer(mockOffer({ name: 'API Codex Astra 200$ 1 tháng bhf' }));
     assert.equal(codex200.matchedProductSlug, 'codex-api');
     assert.equal(codex200.creditAmount, 200);
     assert.equal(codex200.creditCurrency, 'USD');
+    assert.equal(codex200.groupId, 'api-credits');
 
     // Codex OTP phone rental MUST NOT route into codex-api
     const codexOtp = normalizeAndSanitizeOffer(mockOffer({ name: '[CDK] Rent OTP Codex/GPT Number 30D full warranty' }));
