@@ -708,14 +708,14 @@ function originStatusClasses(): string {
 							<div class="flex items-start justify-between gap-4">
 								<div class="flex min-w-0 items-center gap-4 sm:gap-5">
 									<div class="shrink-0">
-										<AppLogo {app} {locale} size={52} framed={false} animated={false} decorative />
+										<AppLogo {app} {locale} size={52} framed={false} decorative />
 									</div>
 									<div class="min-w-0">
 										<div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
 											<h1 class="truncate text-[1.45rem] font-bold tracking-[-0.025em] text-foreground rtl:tracking-normal sm:text-[1.75rem]" dir="auto">
 												{localized(app.name)}
 											</h1>
-											{#if !isPreviewMode}
+											{#if !isPreviewMode && !eligibility.isOfferConfirmed}
 												<span class={`text-[12px] font-semibold ${originStatusClasses()}`}>
 													{formatOriginBadge(eligibility.offerOrigin, locale)}
 												</span>
@@ -752,7 +752,7 @@ function originStatusClasses(): string {
 									<section class="desk-glass-panel rounded-2xl px-4" data-checkout-tier-accordion>
 										<Accordion type="single" bind:value={tierAccordionValue}>
 											<AccordionItem value="switch-plan" class="border-b-0">
-												<AccordionTrigger class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline">
+												<AccordionTrigger class="w-full py-3.5 text-[13.5px] font-semibold text-foreground hover:text-foreground hover:no-underline">
 													<span class="flex flex-wrap items-center gap-2">
 														<span>
 															{locale === "ar"
@@ -819,7 +819,7 @@ function originStatusClasses(): string {
 										<AccordionItem value="plan-details" class="border-b-0">
 											<AccordionTrigger
 												data-checkout-plan-details-toggle
-												class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline"
+												class="w-full py-3.5 text-[13.5px] font-semibold text-foreground hover:text-foreground hover:no-underline"
 											>
 												<span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
 													<span>
@@ -1388,14 +1388,14 @@ function originStatusClasses(): string {
 						<section class="desk-glass-panel rounded-2xl px-4">
 							<Accordion type="single">
 								<AccordionItem value="optional-note" class="border-b-0">
-									<AccordionTrigger class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline">
+									<AccordionTrigger class="w-full py-3.5 text-[13.5px] font-semibold text-foreground hover:text-foreground hover:no-underline">
 										<span class="flex flex-wrap items-center gap-2">
 											<span>
 												{locale === "ar"
 													? "إضافة بيانات التفعيل أو ملاحظة"
 													: "Add activation details or a note"}
 											</span>
-											<span class="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+											<span class="rounded-lg border border-[var(--store-hairline-strong)] bg-transparent px-2 py-0.5 text-[11px] font-medium text-foreground/72">
 												{locale === "ar" ? "اختياري" : "Optional"}
 											</span>
 										</span>
@@ -1442,7 +1442,7 @@ function originStatusClasses(): string {
 							<!-- Balanced Product + Plan Identity Strip (Pure Transparent Logo) -->
 							<div class="relative flex items-center gap-3.5 border-b border-[var(--store-hairline)] pb-4">
 								<div class="shrink-0 bg-transparent">
-									<AppLogo {app} {locale} size={42} framed={false} animated={false} decorative />
+									<AppLogo {app} {locale} size={42} framed={false} decorative />
 								</div>
 								<div class="min-w-0 flex-1">
 									<div class="flex items-center justify-between gap-2">

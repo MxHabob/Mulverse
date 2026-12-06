@@ -653,7 +653,7 @@ function handleDrawerTouchEnd(): void {
 													<span>{localized(category.name)}</span>
 												</span>
 											{/if}
-											{#if !isPreviewMode}
+											{#if !isPreviewMode && appDataOrigin !== "confirmed"}
 												<span class={`text-[10.5px] font-medium ${originLabelClasses()}`}>
 													{formatOriginBadge(appDataOrigin, locale)}
 												</span>
@@ -790,19 +790,16 @@ function handleDrawerTouchEnd(): void {
 												</ul>
 											{/if}
 
-											<!-- Collapsible "How to Use & Activate" Guide (distinct interactive pill so users clearly see it's clickable) -->
+											<!-- Collapsible "How to Use & Activate" Guide (monochrome Mulverse full-width row) -->
 											{#if hasTermsOrDetails}
 												<div class="mt-3 pt-1">
 													<Accordion type="single" value="" class="w-full">
 														<AccordionItem value="details" class="border-b-0">
-															<AccordionTrigger class="rounded-xl border border-primary/25 bg-primary/[0.06] px-3 py-2 text-[12px] font-semibold text-primary transition-colors hover:bg-primary/[0.1] hover:no-underline focus-visible:ring-inset">
-																<span class="inline-flex items-center gap-1.5">
-																	<Info class="size-3.5 shrink-0" aria-hidden="true" />
-																	<span>
-																		{locale === "ar"
-																			? "طريقة الاستخدام والتفعيل"
-																			: "How to Use & Activate"}
-																	</span>
+															<AccordionTrigger class="w-full rounded-xl border border-[var(--store-hairline-strong)] bg-transparent px-3.5 py-2.5 text-[12px] font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-[var(--store-surface-subtle)] hover:text-foreground hover:no-underline focus-visible:ring-inset">
+																<span>
+																	{locale === "ar"
+																		? "طريقة الاستخدام والتفعيل"
+																		: "How to Use & Activate"}
 																</span>
 															</AccordionTrigger>
 															<AccordionContent class="space-y-2.5 px-1 pb-2 pt-2.5 text-[12px] leading-[1.55] text-foreground/74">
@@ -844,11 +841,11 @@ function handleDrawerTouchEnd(): void {
 										<Info class="mt-0.5 size-3.25 shrink-0 text-foreground/48" aria-hidden="true" />
 										<p>{originNoticeText()}</p>
 									</div>
-									<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5 text-[10.5px] font-medium">
-										<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+									<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5 text-[11px] font-bold text-foreground/82">
+										<a href="/how-to-order" class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
 											{m.store_policy_how_to_order({}, { locale })}
 										</a>
-										<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+										<a href="/warranty" class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
 											{m.store_policy_warranty({}, { locale })}
 										</a>
 									</div>
@@ -952,7 +949,7 @@ function handleDrawerTouchEnd(): void {
 												? m.store_credit_tiers_heading({}, { locale })
 												: m.store_offers_heading({}, { locale })}
 										</h2>
-										{#if !isPreviewMode}
+										{#if !isPreviewMode && appDataOrigin !== "confirmed"}
 											<span class={`text-[11.5px] font-medium ${originLabelClasses()}`}>
 												{formatOriginBadge(appDataOrigin, locale)}
 											</span>
@@ -1029,16 +1026,13 @@ function handleDrawerTouchEnd(): void {
 											data-mobile-inline-plan-details={selectedOffer.id}
 											class="border-b border-[var(--store-hairline)] bg-[var(--store-surface-elevated)]/45 px-4 py-2.5"
 										>
-											<Accordion type="single" value="">
+											<Accordion type="single" value="" class="w-full">
 												<AccordionItem value="mobile-inline-details" class="border-b-0">
-													<AccordionTrigger class="rounded-xl border border-primary/25 bg-primary/[0.06] px-3.5 py-2.5 text-[12.5px] font-semibold text-primary transition-colors hover:bg-primary/[0.1] hover:no-underline">
-														<span class="inline-flex items-center gap-2">
-															<Info class="size-3.75 shrink-0" aria-hidden="true" />
-															<span>
-																{locale === "ar"
-																	? "التفاصيل الكاملة وطريقة الاستخدام والتفعيل"
-																	: "Full specs & how to activate"}
-															</span>
+													<AccordionTrigger class="w-full rounded-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] px-3.5 py-2.5 text-[12.5px] font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-[var(--store-surface-subtle)] hover:text-foreground hover:no-underline">
+														<span>
+															{locale === "ar"
+																? "التفاصيل الكاملة وطريقة الاستخدام والتفعيل"
+																: "Full specs & how to activate"}
 														</span>
 													</AccordionTrigger>
 													<AccordionContent class="space-y-2.5 px-1 pb-1.5 pt-3 text-[12.5px] leading-[1.6] text-foreground/78">
@@ -1385,11 +1379,11 @@ function handleDrawerTouchEnd(): void {
 											<Info class="mt-0.5 size-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
 											<p>{originNoticeText()}</p>
 										</div>
-										<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
-											<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+										<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[12px] font-bold text-foreground/82">
+											<a href="/how-to-order" class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
 												{m.store_policy_how_to_order({}, { locale })}
 											</a>
-											<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
+											<a href="/warranty" class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
 												{m.store_policy_warranty({}, { locale })}
 											</a>
 										</div>

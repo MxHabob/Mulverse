@@ -141,7 +141,7 @@ const checkoutHref = $derived(
 			{#if app && offer}
 				<section class="desk-glass-ledger overflow-hidden rounded-3xl p-6 sm:p-7">
 					<div class="flex items-center gap-4 border-b border-[var(--store-hairline)] pb-5">
-						<AppLogo {app} {locale} size={52} framed={false} animated={false} decorative />
+						<AppLogo {app} {locale} size={52} framed={false} decorative />
 						<div class="min-w-0 flex-1">
 							<h2 class="truncate text-[1.35rem] font-bold text-foreground" dir="auto">
 								{localized(app.name)}
