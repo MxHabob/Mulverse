@@ -1,58 +1,70 @@
 <script lang="ts">
-	import { prefersReducedMotion } from '@mulverse/ui';
+import { prefersReducedMotion } from "@mulverse/ui";
 
-	type Props = {
-		text: string;
-		active?: boolean;
-		class?: string;
-		duration?: number;
-		delay?: number;
-	};
+type Props = {
+  text: string;
+  active?: boolean;
+  class?: string;
+  duration?: number;
+  delay?: number;
+};
 
-	let { text, active = true, class: className, duration = 760, delay = 0 }: Props = $props();
-	let encodedText = $state<string | undefined>();
+let {
+  text,
+  active = true,
+  class: className,
+  duration = 760,
+  delay = 0,
+}: Props = $props();
+let encodedText = $state<string | undefined>();
 
-	$effect(() => {
-		const target = text;
-		if (!active || prefersReducedMotion()) {
-			encodedText = target;
-			return;
-		}
+$effect(() => {
+  const target = text;
+  if (!active || prefersReducedMotion()) {
+    encodedText = target;
+    return;
+  }
 
-		const characters = Array.from(target);
-		const alphabet = characters.filter((character) => character.trim().length > 0);
-		if (!alphabet.length) {
-			encodedText = target;
-			return;
-		}
+  const characters = Array.from(target);
+  const alphabet = characters.filter(
+    (character) => character.trim().length > 0,
+  );
+  if (!alphabet.length) {
+    encodedText = target;
+    return;
+  }
 
-		const startAt = performance.now() + delay;
-		let frame = 0;
-		const render = (now: number): void => {
-			if (now < startAt) {
-				frame = window.requestAnimationFrame(render);
-				return;
-			}
+  const startAt = performance.now() + delay;
+  let frame = 0;
+  const render = (now: number): void => {
+    if (now < startAt) {
+      frame = window.requestAnimationFrame(render);
+      return;
+    }
 
-			const progress = Math.min((now - startAt) / duration, 1);
-			const settledCount = Math.floor(progress * characters.length);
-			const cycle = Math.floor(now / 38);
-			encodedText = characters
-				.map((character, index) => {
-					if (character.trim().length === 0 || index < settledCount || progress >= 1) {
-						return character;
-					}
-					return alphabet[(cycle + index * 7) % alphabet.length] ?? character;
-				})
-				.join('');
+    const progress = Math.min((now - startAt) / duration, 1);
+    const settledCount = Math.floor(progress * characters.length);
+    const cycle = Math.floor(now / 38);
+    encodedText = characters
+      .map((character, index) => {
+        if (
+          character.trim().length === 0 ||
+          index < settledCount ||
+          progress >= 1
+        ) {
+          return character;
+        }
+        return alphabet[(cycle + index * 7) % alphabet.length] ?? character;
+      })
+      .join("");
 
-			if (progress < 1) frame = window.requestAnimationFrame(render);
-			else encodedText = target;
-		};
+    if (progress < 1) frame = window.requestAnimationFrame(render);
+    else encodedText = target;
+  };
 
-		frame = window.requestAnimationFrame(render);
-		return () => window.cancelAnimationFrame(frame);
-	});
+  frame = window.requestAnimationFrame(render);
+  return () => window.cancelAnimationFrame(frame);
+});
 </script>
 
 <span class={className}>

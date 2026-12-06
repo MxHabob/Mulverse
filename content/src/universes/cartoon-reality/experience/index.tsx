@@ -91,8 +91,12 @@ const Experience = () => {
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mousemove", handleMouseDrag as any);
     window.addEventListener("mouseup", handleMouseUp);
-    window.addEventListener("touchstart", handleTouchStart as any, { passive: false });
-    window.addEventListener("touchmove", handleTouchMove as any, { passive: false });
+    window.addEventListener("touchstart", handleTouchStart as any, {
+      passive: false,
+    });
+    window.addEventListener("touchmove", handleTouchMove as any, {
+      passive: false,
+    });
     window.addEventListener("touchend", handleTouchEnd as any);
 
     return () => {

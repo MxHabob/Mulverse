@@ -1,9 +1,11 @@
 <script lang="ts">
-	import { awards } from '@mulverse/content/company';
-	import { m } from '#lib/paraglide/messages.js';
-	import { getLocale } from '#lib/paraglide/runtime.js';
+import { awards } from "@mulverse/content/company";
+import { m } from "#lib/paraglide/messages.js";
+import { getLocale } from "#lib/paraglide/runtime.js";
 
-	const awardCountFormat = new Intl.NumberFormat(getLocale(), { minimumIntegerDigits: 3 });
+const awardCountFormat = new Intl.NumberFormat(getLocale(), {
+  minimumIntegerDigits: 3,
+});
 </script>
 
 <section

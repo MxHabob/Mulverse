@@ -1,20 +1,23 @@
 <script lang="ts">
-  import { page } from '$app/state';
-  import MfaSecuritySection from '#lib/features/settings/mfa-security-section.svelte';
-  import { getContext } from 'svelte';
-  import { auth } from '#lib/core/auth.js';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import ProfileSettingsCard from '#lib/features/settings/profile-settings-card.svelte';
-  import WorkspacePreferencesCard from '#lib/features/settings/workspace-preferences-card.svelte';
-  import { m } from '#lib/paraglide/messages.js';
+import { page } from "$app/state";
+import MfaSecuritySection from "#lib/features/settings/mfa-security-section.svelte";
+import { getContext } from "svelte";
+import { auth } from "#lib/core/auth.js";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import ProfileSettingsCard from "#lib/features/settings/profile-settings-card.svelte";
+import WorkspacePreferencesCard from "#lib/features/settings/workspace-preferences-card.svelte";
+import { m } from "#lib/paraglide/messages.js";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const user = $derived(dashboard.state.user);
-  const locale = $derived(dashboard.state.locale.current);
-  const title = $derived.by(() => {
-    locale;
-    return m.dashboard_settings();
-  });
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const user = $derived(dashboard.state.user);
+const locale = $derived(dashboard.state.locale.current);
+const title = $derived.by(() => {
+  locale;
+  return m.dashboard_settings();
+});
 </script>
 
 <svelte:head><title>{title} · Mulverse</title></svelte:head>

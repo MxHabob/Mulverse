@@ -1,23 +1,23 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "../../../primitives/index.js";
-	import { cn, type WithoutChild } from "../../../utils.js";
-	import type { WithoutChildrenOrChild } from "../../../utils.js";
-	import SelectPortal from "./select-portal.svelte";
-	import SelectScrollDownButton from "./select-scroll-down-button.svelte";
-	import SelectScrollUpButton from "./select-scroll-up-button.svelte";
-	import type { ComponentProps } from "svelte";
+import { Select as SelectPrimitive } from "../../../primitives/index.js";
+import { cn, type WithoutChild } from "../../../utils.js";
+import type { WithoutChildrenOrChild } from "../../../utils.js";
+import SelectPortal from "./select-portal.svelte";
+import SelectScrollDownButton from "./select-scroll-down-button.svelte";
+import SelectScrollUpButton from "./select-scroll-up-button.svelte";
+import type { ComponentProps } from "svelte";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		sideOffset = 4,
-		portalProps,
-		children,
-		preventScroll = true,
-		...restProps
-	}: WithoutChild<SelectPrimitive.ContentProps> & {
-		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof SelectPortal>>;
-	} = $props();
+let {
+  ref = $bindable(null),
+  class: className,
+  sideOffset = 4,
+  portalProps,
+  children,
+  preventScroll = true,
+  ...restProps
+}: WithoutChild<SelectPrimitive.ContentProps> & {
+  portalProps?: WithoutChildrenOrChild<ComponentProps<typeof SelectPortal>>;
+} = $props();
 </script>
 
 <SelectPortal {...portalProps}>

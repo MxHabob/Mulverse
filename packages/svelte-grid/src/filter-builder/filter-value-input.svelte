@@ -1,5 +1,11 @@
 <script lang="ts">
-import { Input, Select, SelectContent, SelectItem, SelectTrigger } from "@mulverse/ui";
+import {
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui";
 import {
   FilterOperator,
   type FilterOperatorType,

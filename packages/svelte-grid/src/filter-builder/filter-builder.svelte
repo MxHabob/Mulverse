@@ -1,5 +1,11 @@
 <script lang="ts">
-import { Button, Select, SelectContent, SelectItem, SelectTrigger } from "@mulverse/ui";
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui";
 import { GitMerge, Plus, Trash2 } from "@lucide/svelte";
 import {
   FilterOperator,

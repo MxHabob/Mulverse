@@ -319,7 +319,10 @@ export function formatOrderSummaryMessage(params: {
   const discountText =
     calculation && calculation.discountAmount > 0
       ? formatStorePrice(
-          { amount: calculation.discountAmount, currency: calculation.currency },
+          {
+            amount: calculation.discountAmount,
+            currency: calculation.currency,
+          },
           locale,
         )
       : undefined;
@@ -384,8 +387,8 @@ export function formatOrderSummaryMessage(params: {
 
   const lines: string[] = [
     isTransferOrder
-      ? "*Mulverse — New Order*"
-      : "*Mulverse — Order Inquiry*",
+      ? `New Order — ${brandName}`
+      : `Order Inquiry — ${brandName}`,
     `────────────────────`,
   ];
   lines.push(`• Product: ${appName}`);
@@ -465,11 +468,8 @@ export function formatOrderInquiryMessage(params: {
   const walletNumber = getWalletNumber(method);
 
   if (locale === "ar") {
-    const lines = [
-      "*مولفيرس — استفسار ومساعدة*",
-      `────────────────────`,
-    ];
-    lines.push(`• الخدمة: ${appName}`);
+    const lines = [`استفسار ومساعدة — ${brandName}`, `────────────────────`];
+    lines.push(`• المنتج: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
     if (offerRef) lines.push(`• المرجع: ${offerRef}`);
     if (durationText) lines.push(`• المدة: ${durationText}`);
@@ -494,10 +494,7 @@ export function formatOrderInquiryMessage(params: {
     return lines.join("\n");
   }
 
-  const lines = [
-    "*Mulverse — Inquiry & Support*",
-    `────────────────────`,
-  ];
+  const lines = [`Inquiry & Support — ${brandName}`, `────────────────────`];
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
   if (offerRef) lines.push(`• Reference: ${offerRef}`);

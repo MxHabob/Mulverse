@@ -24,7 +24,10 @@ const evictPlaneCache = () => {
   }
 };
 
-export const getChunkUpdateThrottleMs = (isZooming: boolean, zoomSpeed: number): number => {
+export const getChunkUpdateThrottleMs = (
+  isZooming: boolean,
+  zoomSpeed: number,
+): number => {
   if (zoomSpeed > 1.0) {
     return 500;
   }
@@ -37,12 +40,22 @@ export const getChunkUpdateThrottleMs = (isZooming: boolean, zoomSpeed: number):
 };
 
 export const getMediaDimensions = (media: HTMLImageElement | undefined) => {
-  const width = media instanceof HTMLImageElement ? media.naturalWidth || media.width : undefined;
-  const height = media instanceof HTMLImageElement ? media.naturalHeight || media.height : undefined;
+  const width =
+    media instanceof HTMLImageElement
+      ? media.naturalWidth || media.width
+      : undefined;
+  const height =
+    media instanceof HTMLImageElement
+      ? media.naturalHeight || media.height
+      : undefined;
   return { width, height };
 };
 
-export const generateChunkPlanes = (cx: number, cy: number, cz: number): PlaneData[] => {
+export const generateChunkPlanes = (
+  cx: number,
+  cy: number,
+  cz: number,
+): PlaneData[] => {
   const planes: PlaneData[] = [];
   const seed = hashString(`${cx},${cy},${cz}`);
 
@@ -57,7 +70,7 @@ export const generateChunkPlanes = (cx: number, cy: number, cz: number): PlaneDa
       position: new THREE.Vector3(
         cx * CHUNK_SIZE + r(0) * CHUNK_SIZE,
         cy * CHUNK_SIZE + r(1) * CHUNK_SIZE,
-        cz * CHUNK_SIZE + r(2) * CHUNK_SIZE
+        cz * CHUNK_SIZE + r(2) * CHUNK_SIZE,
       ),
       scale: new THREE.Vector3(size, size, 1),
       mediaIndex: Math.floor(r(5) * 1_000_000),
@@ -67,7 +80,11 @@ export const generateChunkPlanes = (cx: number, cy: number, cz: number): PlaneDa
   return planes;
 };
 
-export const generateChunkPlanesCached = (cx: number, cy: number, cz: number): PlaneData[] => {
+export const generateChunkPlanesCached = (
+  cx: number,
+  cy: number,
+  cz: number,
+): PlaneData[] => {
   const key = `${cx},${cy},${cz}`;
   const cached = planeCache.get(key);
   if (cached) {
@@ -81,6 +98,10 @@ export const generateChunkPlanesCached = (cx: number, cy: number, cz: number): P
   return planes;
 };
 
-export const shouldThrottleUpdate = (lastUpdateTime: number, throttleMs: number, currentTime: number): boolean => {
+export const shouldThrottleUpdate = (
+  lastUpdateTime: number,
+  throttleMs: number,
+  currentTime: number,
+): boolean => {
   return currentTime - lastUpdateTime >= throttleMs;
 };

@@ -1,143 +1,150 @@
 <script lang="ts">
-	import { afterNavigate, goto } from '$app/navigation';
-	import { onMount } from 'svelte';
-	import { Link } from '@mulverse/ui';
-	import type Lenis from 'lenis';
-	import { m } from '#lib/paraglide/messages.js';
+import { afterNavigate, goto } from "$app/navigation";
+import { onMount } from "svelte";
+import { Link } from "@mulverse/ui";
+import type Lenis from "lenis";
+import { m } from "#lib/paraglide/messages.js";
 
-	type Props = {
-		lenis: Lenis | null;
-		nextPage: {
-			title: string;
-			href: string;
-		};
-	};
+type Props = {
+  lenis: Lenis | null;
+  nextPage: {
+    title: string;
+    href: string;
+  };
+};
 
-	let { lenis, nextPage }: Props = $props();
-	let section: HTMLElement;
-	let progress = $state(0);
-	let navigationStarted = false;
-	let scrollLocked = false;
-	let touchY: number | null = null;
-	let progressResetTimer = 0;
+let { lenis, nextPage }: Props = $props();
+let section: HTMLElement;
+let progress = $state(0);
+let navigationStarted = false;
+let scrollLocked = false;
+let touchY: number | null = null;
+let progressResetTimer = 0;
 
-	function navigateToNextPage(): void {
-		if (navigationStarted) return;
-		navigationStarted = true;
-		void goto(nextPage.href).catch((error: unknown) => {
-			navigationStarted = false;
-			scrollLocked = false;
-			lenis?.start();
-			console.error('Failed to navigate to the next page.', error);
-		});
-	}
+function navigateToNextPage(): void {
+  if (navigationStarted) return;
+  navigationStarted = true;
+  void goto(nextPage.href).catch((error: unknown) => {
+    navigationStarted = false;
+    scrollLocked = false;
+    lenis?.start();
+    console.error("Failed to navigate to the next page.", error);
+  });
+}
 
-	afterNavigate(() => {
-		window.clearTimeout(progressResetTimer);
-		navigationStarted = false;
-		scrollLocked = false;
-		progress = 0;
-	});
+afterNavigate(() => {
+  window.clearTimeout(progressResetTimer);
+  navigationStarted = false;
+  scrollLocked = false;
+  progress = 0;
+});
 
-	onMount(() => {
-		const isSectionReady = (): boolean => {
-			const bounds = section.getBoundingClientRect();
-			return bounds.top >= -1 && bounds.bottom <= window.innerHeight + 1;
-		};
-		const clearProgressDecay = (): void => {
-			window.clearTimeout(progressResetTimer);
-		};
-		const scheduleProgressDecay = (): void => {
-			clearProgressDecay();
-			const decay = (): void => {
-				progress = Math.max(0, progress - 0.05);
-				if (progress > 0) {
-					progressResetTimer = window.setTimeout(decay, 75);
-				}
-			};
-			progressResetTimer = window.setTimeout(decay, 650);
-		};
-		const updateProgress = (delta: number): void => {
-			if (navigationStarted || delta === 0) return;
-			scrollLocked = true;
-			lenis?.stop();
-			progress = Math.min(1, Math.max(0, progress + delta / 500));
-			scheduleProgressDecay();
-			if (progress >= 1) navigateToNextPage();
-		};
-		const releaseScroll = (): void => {
-			if (!scrollLocked) return;
-			clearProgressDecay();
-			scrollLocked = false;
-			progress = 0;
-			lenis?.start();
-		};
-		const allowReverseScroll = (): void => {
-			scrollLocked = false;
-			lenis?.start();
-		};
-		const onWheel = (event: WheelEvent): void => {
-			if (!isSectionReady()) {
-				releaseScroll();
-				return;
-			}
-			if (event.deltaY < 0) {
-				allowReverseScroll();
-				return;
-			}
-			if (event.deltaY === 0) return;
+onMount(() => {
+  const isSectionReady = (): boolean => {
+    const bounds = section.getBoundingClientRect();
+    return bounds.top >= -1 && bounds.bottom <= window.innerHeight + 1;
+  };
+  const clearProgressDecay = (): void => {
+    window.clearTimeout(progressResetTimer);
+  };
+  const scheduleProgressDecay = (): void => {
+    clearProgressDecay();
+    const decay = (): void => {
+      progress = Math.max(0, progress - 0.05);
+      if (progress > 0) {
+        progressResetTimer = window.setTimeout(decay, 75);
+      }
+    };
+    progressResetTimer = window.setTimeout(decay, 650);
+  };
+  const updateProgress = (delta: number): void => {
+    if (navigationStarted || delta === 0) return;
+    scrollLocked = true;
+    lenis?.stop();
+    progress = Math.min(1, Math.max(0, progress + delta / 500));
+    scheduleProgressDecay();
+    if (progress >= 1) navigateToNextPage();
+  };
+  const releaseScroll = (): void => {
+    if (!scrollLocked) return;
+    clearProgressDecay();
+    scrollLocked = false;
+    progress = 0;
+    lenis?.start();
+  };
+  const allowReverseScroll = (): void => {
+    scrollLocked = false;
+    lenis?.start();
+  };
+  const onWheel = (event: WheelEvent): void => {
+    if (!isSectionReady()) {
+      releaseScroll();
+      return;
+    }
+    if (event.deltaY < 0) {
+      allowReverseScroll();
+      return;
+    }
+    if (event.deltaY === 0) return;
 
-			event.preventDefault();
-			const scale = event.deltaMode === WheelEvent.DOM_DELTA_LINE
-				? 16
-				: event.deltaMode === WheelEvent.DOM_DELTA_PAGE
-					? window.innerHeight
-					: 1;
-			const delta = event.deltaY * scale;
-			updateProgress(delta);
-		};
-		const onTouchStart = (event: TouchEvent): void => {
-			touchY = event.touches[0]?.clientY ?? null;
-		};
-		const onTouchMove = (event: TouchEvent): void => {
-			const currentY = event.touches[0]?.clientY;
-			if (touchY === null || currentY === undefined) return;
+    event.preventDefault();
+    const scale =
+      event.deltaMode === WheelEvent.DOM_DELTA_LINE
+        ? 16
+        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+          ? window.innerHeight
+          : 1;
+    const delta = event.deltaY * scale;
+    updateProgress(delta);
+  };
+  const onTouchStart = (event: TouchEvent): void => {
+    touchY = event.touches[0]?.clientY ?? null;
+  };
+  const onTouchMove = (event: TouchEvent): void => {
+    const currentY = event.touches[0]?.clientY;
+    if (touchY === null || currentY === undefined) return;
 
-			const delta = touchY - currentY;
-			touchY = currentY;
-			if (!isSectionReady()) {
-				releaseScroll();
-				return;
-			}
-			if (delta < 0) {
-				allowReverseScroll();
-				return;
-			}
-			if (delta === 0) return;
+    const delta = touchY - currentY;
+    touchY = currentY;
+    if (!isSectionReady()) {
+      releaseScroll();
+      return;
+    }
+    if (delta < 0) {
+      allowReverseScroll();
+      return;
+    }
+    if (delta === 0) return;
 
-			event.preventDefault();
-			updateProgress(delta);
-		};
-		const clearTouch = (): void => {
-			touchY = null;
-		};
+    event.preventDefault();
+    updateProgress(delta);
+  };
+  const clearTouch = (): void => {
+    touchY = null;
+  };
 
-		window.addEventListener('wheel', onWheel, { capture: true, passive: false });
-		window.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
-		window.addEventListener('touchmove', onTouchMove, { capture: true, passive: false });
-		window.addEventListener('touchend', clearTouch, true);
-		window.addEventListener('touchcancel', clearTouch, true);
+  window.addEventListener("wheel", onWheel, { capture: true, passive: false });
+  window.addEventListener("touchstart", onTouchStart, {
+    capture: true,
+    passive: true,
+  });
+  window.addEventListener("touchmove", onTouchMove, {
+    capture: true,
+    passive: false,
+  });
+  window.addEventListener("touchend", clearTouch, true);
+  window.addEventListener("touchcancel", clearTouch, true);
 
-		return () => {
-			clearProgressDecay();
-			window.removeEventListener('wheel', onWheel, true);
-			window.removeEventListener('touchstart', onTouchStart, true);
-			window.removeEventListener('touchmove', onTouchMove, true);
-			window.removeEventListener('touchend', clearTouch, true);
-			window.removeEventListener('touchcancel', clearTouch, true);
-			if (scrollLocked) lenis?.start();
-		};
-	});
+  return () => {
+    clearProgressDecay();
+    window.removeEventListener("wheel", onWheel, true);
+    window.removeEventListener("touchstart", onTouchStart, true);
+    window.removeEventListener("touchmove", onTouchMove, true);
+    window.removeEventListener("touchend", clearTouch, true);
+    window.removeEventListener("touchcancel", clearTouch, true);
+    if (scrollLocked) lenis?.start();
+  };
+});
 </script>
 
 <section class="next-page-section" bind:this={section} aria-labelledby="next-page-title">

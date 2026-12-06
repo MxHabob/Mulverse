@@ -1,29 +1,29 @@
 <script lang="ts">
-	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { mulverse } from '@mulverse/content/company';
-	import { siteConfig } from '#lib/app/config/site.js';
+import { getLocale } from "#lib/paraglide/runtime.js";
+import { mulverse } from "@mulverse/content/company";
+import { siteConfig } from "#lib/app/config/site.js";
 
-	type Props = {
-		title: string;
-		description: string;
-		path: string;
-		image?: string;
-		imageAlt?: string;
-		themeColor?: string;
-	};
+type Props = {
+  title: string;
+  description: string;
+  path: string;
+  image?: string;
+  imageAlt?: string;
+  themeColor?: string;
+};
 
-	let {
-		title,
-		description,
-		path,
-		image = siteConfig.image,
-		imageAlt = mulverse.name,
-		themeColor = '#f5f4f6'
-	}: Props = $props();
+let {
+  title,
+  description,
+  path,
+  image = siteConfig.image,
+  imageAlt = mulverse.name,
+  themeColor = "#f5f4f6",
+}: Props = $props();
 
-	let canonicalUrl = $derived(new URL(path, siteConfig.url).href);
-	let imageUrl = $derived(new URL(image, siteConfig.url).href);
-	let locale = $derived(getLocale() === 'ar' ? 'ar_AR' : 'en_US');
+let canonicalUrl = $derived(new URL(path, siteConfig.url).href);
+let imageUrl = $derived(new URL(image, siteConfig.url).href);
+let locale = $derived(getLocale() === "ar" ? "ar_AR" : "en_US");
 </script>
 
 <svelte:head>

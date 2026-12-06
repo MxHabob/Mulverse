@@ -53,8 +53,7 @@ export function isCommercialProductionEnvironment(
   env: StoreRuntimeEnv = process.env,
 ): boolean {
   return (
-    env.VERCEL_ENV === "production" ||
-    env.MULVERSE_STORE_MODE === "production"
+    env.VERCEL_ENV === "production" || env.MULVERSE_STORE_MODE === "production"
   );
 }
 

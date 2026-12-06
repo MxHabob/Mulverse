@@ -1,322 +1,340 @@
 <script lang="ts">
-  import { afterNavigate, goto } from "$app/navigation";
-  import { page } from "$app/state";
-  import { getText } from "@mulverse/catalog";
-  import type { App, Category } from "@mulverse/catalog";
-  import { observeReducedMotion } from "@mulverse/ui";
-  import { Button } from "@mulverse/ui/components/ui/button";
-  import { Info } from "@mulverse/ui/icons";
-  import type { Component } from "svelte";
-  import { onMount } from "svelte";
-  import { flip } from "svelte/animate";
-  import { cubicOut } from "svelte/easing";
-  import { fly } from "svelte/transition";
-  import {
-    filterAndSortStoreApps,
-    findStoreApp,
-    editorialMostUsedSlugs,
-    hasActiveSupplierDeal,
-    quickPickSlugs,
-    type StoreSortKey,
-  } from "#lib/catalog-helpers.js";
-  import AppLogo from "#lib/components/app-logo.svelte";
-  import CatalogUnavailableNotice from "#lib/components/catalog-unavailable-notice.svelte";
-  import StoreFooter from "#lib/components/store-footer.svelte";
-  import StoreHeader from "#lib/components/store-header.svelte";
-  import IndexCell from "#lib/features/catalog/index-cell.svelte";
-  import IndexCommand, {
-    type CatalogViewMode,
-  } from "#lib/features/catalog/index-command.svelte";
-  import {
-    getStoreDirection,
-    getStoreLocale,
-    STORE_LOCALE_CHANGE_EVENT,
-    type StoreLocale,
-  } from "#lib/i18n.js";
-  import { pulseMascot } from "#lib/mascot.svelte.js";
-  import { m } from "#lib/paraglide/messages.js";
+import { afterNavigate, goto } from "$app/navigation";
+import { page } from "$app/state";
+import { getText } from "@mulverse/catalog";
+import type { App, Category } from "@mulverse/catalog";
+import { observeReducedMotion } from "@mulverse/ui";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Info } from "@mulverse/ui/icons";
+import type { Component } from "svelte";
+import { onMount } from "svelte";
+import { flip } from "svelte/animate";
+import { cubicOut } from "svelte/easing";
+import { fly } from "svelte/transition";
+import {
+  filterAndSortStoreApps,
+  findStoreApp,
+  quickPickSlugs,
+  type StoreSortKey,
+  type StoreTypeFilter,
+} from "#lib/catalog-helpers.js";
+import AppLogo from "#lib/components/app-logo.svelte";
+import CatalogUnavailableNotice from "#lib/components/catalog-unavailable-notice.svelte";
+import StoreFooter from "#lib/components/store-footer.svelte";
+import StoreHeader from "#lib/components/store-header.svelte";
+import IndexCell from "#lib/features/catalog/index-cell.svelte";
+import IndexCommand, {
+  type CatalogViewMode,
+} from "#lib/features/catalog/index-command.svelte";
+import {
+  getStoreDirection,
+  getStoreLocale,
+  STORE_LOCALE_CHANGE_EVENT,
+  type StoreLocale,
+} from "#lib/i18n.js";
+import { pulseMascot } from "#lib/mascot.svelte.js";
+import { m } from "#lib/paraglide/messages.js";
 
-  type ModalOriginSnapshot = {
-    cardRect: { left: number; top: number; width: number; height: number };
-    logoRect: {
-      left: number;
-      top: number;
-      width: number;
-      height: number;
-    } | null;
-  };
+type ModalOriginSnapshot = {
+  cardRect: { left: number; top: number; width: number; height: number };
+  logoRect: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null;
+};
 
-  type DetailsSheetComponent = Component<
-    {
-      app: App | undefined;
-      categories?: readonly Category[];
-      isPreviewMode?: boolean;
-      locale: StoreLocale;
-      open?: boolean;
-      originSnapshot?: ModalOriginSnapshot | null;
-      onRequestOffer: (
-        app: App,
-        subscriptionId: string,
-        quantity: number,
-      ) => void;
-    },
-    Record<string, never>,
-    "open"
-  >;
+type DetailsSheetComponent = Component<
+  {
+    app: App | undefined;
+    categories?: readonly Category[];
+    isPreviewMode?: boolean;
+    locale: StoreLocale;
+    open?: boolean;
+    originSnapshot?: ModalOriginSnapshot | null;
+    onRequestOffer: (
+      app: App,
+      subscriptionId: string,
+      quantity: number,
+    ) => void;
+  },
+  Record<string, never>,
+  "open"
+>;
 
-  const apps = $derived(
-    ((page.data.apps as readonly App[] | undefined) ?? []).filter(
-      (app) => app.status !== "draft",
-    ),
-  );
-  const categories = $derived(
-    (page.data.categories as readonly Category[] | undefined) ?? [],
-  );
-  const isPreviewMode = $derived(Boolean(page.data.isPreviewMode));
-  const isCatalogUnavailable = $derived(
-    Boolean(page.data.isCatalogUnavailable) && apps.length === 0,
-  );
-  const categoryLookup = $derived(
-    new Map(categories.map((category) => [category.id, category])),
-  );
-  const quickPicks = $derived(
-    quickPickSlugs
-      .map((slug) => findStoreApp(apps, slug))
-      .filter((entry): entry is App => entry !== undefined),
-  );
-  const typewriterSuggestions = $derived(
-    editorialMostUsedSlugs
-      .map((slug) => findStoreApp(apps, slug))
-      .filter((entry): entry is App => entry !== undefined),
-  );
+const apps = $derived(
+  ((page.data.apps as readonly App[] | undefined) ?? []).filter(
+    (app) => app.status !== "draft",
+  ),
+);
+const categories = $derived(
+  (page.data.categories as readonly Category[] | undefined) ?? [],
+);
+const isPreviewMode = $derived(Boolean(page.data.isPreviewMode));
+const isCatalogUnavailable = $derived(
+  Boolean(page.data.isCatalogUnavailable) && apps.length === 0,
+);
+const categoryLookup = $derived(
+  new Map(categories.map((category) => [category.id, category])),
+);
+const quickPicks = $derived(
+  quickPickSlugs
+    .map((slug) => findStoreApp(apps, slug))
+    .filter((entry): entry is App => entry !== undefined),
+);
+const typewriterSuggestions = $derived(
+  [
+    "chatgpt",
+    "claude",
+    "gemini",
+    "cursor",
+    "api-gpt",
+    "canva",
+    "netflix",
+    "youtube",
+    "capcut",
+  ]
+    .map((slug) => findStoreApp(apps, slug))
+    .filter((entry): entry is App => entry !== undefined),
+);
 
-  const pageSize = 20;
+const pageSize = 20;
 
-  let locale = $state<StoreLocale>(getStoreLocale());
-  let query = $state("");
-  let selectedCategory = $state("");
-  let sortKey = $state<StoreSortKey>("featured");
-  let viewMode = $state<CatalogViewMode>("grid");
-  let renderedCount = $state(pageSize);
-  let selectedSlug = $state<string | undefined>(undefined);
-  let sheetOpen = $state(false);
-  let originSnapshot = $state<ModalOriginSnapshot | null>(null);
-  let DetailsSheet = $state<DetailsSheetComponent | null>(null);
-  let reducedMotion = $state(false);
-  let detailsSheetPromise: Promise<void> | null = null;
-  let previousFilterKey: string | undefined;
+let locale = $state<StoreLocale>(getStoreLocale());
+let query = $state("");
+let selectedCategory = $state("");
+let typeFilter = $state<StoreTypeFilter>("all");
+let sortKey = $state<StoreSortKey>("featured");
+let viewMode = $state<CatalogViewMode>("grid");
+let renderedCount = $state(pageSize);
+let selectedSlug = $state<string | undefined>(undefined);
+let sheetOpen = $state(false);
+let originSnapshot = $state<ModalOriginSnapshot | null>(null);
+let DetailsSheet = $state<DetailsSheetComponent | null>(null);
+let reducedMotion = $state(false);
+let detailsSheetPromise: Promise<void> | null = null;
+let previousFilterKey: string | undefined;
 
-  const selectedApp = $derived(
-    selectedSlug ? findStoreApp(apps, selectedSlug) : undefined,
-  );
-  const dealsCount = $derived(
-    apps.filter((app) => hasActiveSupplierDeal(app, isPreviewMode)).length,
-  );
-  const filteredApps = $derived(
-    filterAndSortStoreApps(apps, {
-      categories,
-      categoryId: selectedCategory || undefined,
-      typeFilter: "all",
-      query,
-      sort: sortKey,
-      locale,
-      includeSampleOffers: isPreviewMode,
-    }),
-  );
-  const visibleApps = $derived(filteredApps.slice(0, renderedCount));
+const selectedApp = $derived(
+  selectedSlug ? findStoreApp(apps, selectedSlug) : undefined,
+);
+const filteredApps = $derived(
+  filterAndSortStoreApps(apps, {
+    categories,
+    categoryId: selectedCategory || undefined,
+    typeFilter,
+    query,
+    sort: sortKey,
+    locale,
+    includeSampleOffers: isPreviewMode,
+  }),
+);
+const visibleApps = $derived(filteredApps.slice(0, renderedCount));
 
-  const useAsymmetricLead = $derived(
-    viewMode === "grid" &&
-      !query.trim() &&
-      !selectedCategory &&
-      sortKey === "featured" &&
-      visibleApps.length >= 5,
-  );
+const useAsymmetricLead = $derived(
+  viewMode === "grid" &&
+    !query.trim() &&
+    !selectedCategory &&
+    typeFilter === "all" &&
+    sortKey === "featured" &&
+    visibleApps.length >= 5,
+);
 
-  function flipDuration(distance: number): number {
-    if (reducedMotion) return 0;
-    return Math.min(420, Math.max(220, Math.sqrt(distance) * 16));
+function flipDuration(distance: number): number {
+  if (reducedMotion) return 0;
+  return Math.min(420, Math.max(220, Math.sqrt(distance) * 16));
+}
+
+function localized(value: Parameters<typeof getText>[0]): string {
+  return getText(value, locale);
+}
+
+function ensureDetailsSheetLoaded(): void {
+  if (DetailsSheet || detailsSheetPromise) return;
+  detailsSheetPromise = import(
+    "#lib/features/catalog/app-details-sheet.svelte"
+  ).then((module) => {
+    DetailsSheet = module.default;
+  });
+}
+
+function syncFromUrl(
+  searchParams: Pick<URLSearchParams, "get">,
+  resetMissing = false,
+): void {
+  const categoryParam = searchParams.get("category")?.trim();
+  if (categoryParam && categoryLookup.has(categoryParam)) {
+    selectedCategory = categoryParam;
+  } else if (resetMissing) {
+    selectedCategory = "";
   }
 
-  function localized(value: Parameters<typeof getText>[0]): string {
-    return getText(value, locale);
+  const typeParam = searchParams.get("type")?.trim();
+  if (
+    typeParam === "all" ||
+    typeParam === "subscriptions" ||
+    typeParam === "api"
+  ) {
+    typeFilter = typeParam;
+  } else if (resetMissing) {
+    typeFilter = "all";
   }
 
-  function ensureDetailsSheetLoaded(): void {
-    if (DetailsSheet || detailsSheetPromise) return;
-    detailsSheetPromise = import(
-      "#lib/features/catalog/app-details-sheet.svelte"
-    ).then((module) => {
-      DetailsSheet = module.default;
-    });
+  const queryParam = searchParams.get("q");
+  if (queryParam !== null) {
+    query = queryParam;
+  } else if (resetMissing) {
+    query = "";
   }
 
-  function syncFromUrl(
-    searchParams: Pick<URLSearchParams, "get">,
-    resetMissing = false,
-  ): void {
-    const categoryParam = searchParams.get("category")?.trim();
-    if (
-      categoryParam &&
-      (categoryParam === "deals" || categoryLookup.has(categoryParam))
-    ) {
-      selectedCategory = categoryParam;
-    } else if (resetMissing) {
-      selectedCategory = "";
-    }
-
-    const queryParam = searchParams.get("q");
-    if (queryParam !== null) {
-      query = queryParam;
-    } else if (resetMissing) {
-      query = "";
-    }
-
-    const appSlug = searchParams.get("app")?.trim();
-    if (appSlug && findStoreApp(apps, appSlug)) {
-      originSnapshot = null;
-      ensureDetailsSheetLoaded();
-      selectedSlug = appSlug;
-      sheetOpen = true;
-    }
-  }
-
-  let previousQueryTrimmed = "";
-  $effect(() => {
-    const trimmed = query.trim();
-    if (trimmed && trimmed !== previousQueryTrimmed) {
-      if (selectedCategory !== "") {
-        selectedCategory = "";
-      }
-    }
-    previousQueryTrimmed = trimmed;
-  });
-
-  $effect(() => {
-    const nextFilterKey = `${selectedCategory}::${query.trim()}::${sortKey}`;
-    if (
-      previousFilterKey !== undefined &&
-      previousFilterKey !== nextFilterKey
-    ) {
-      renderedCount = pageSize;
-    }
-    previousFilterKey = nextFilterKey;
-  });
-
-  $effect(() => {
-    if (typeof window === "undefined") return;
-    window.dispatchEvent(
-      new CustomEvent("mulverse:store-modal", { detail: sheetOpen }),
-    );
-    if (!sheetOpen) {
-      originSnapshot = null;
-    }
-  });
-
-  afterNavigate(({ from, to, type }) => {
-    if (!to?.url) return;
-    const isRouteLinkReset =
-      type === "link" &&
-      from?.url.pathname === "/catalog" &&
-      to.url.pathname === "/catalog";
-    syncFromUrl(to.url.searchParams, isRouteLinkReset);
-  });
-
-  onMount(() => {
-    syncFromUrl(page.url.searchParams);
-    const stopMotionObserver = observeReducedMotion((reduced) => {
-      reducedMotion = reduced;
-    });
-    const updateLocale = () => {
-      locale = getStoreLocale();
-    };
-
-    window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-
-    return () => {
-      stopMotionObserver();
-      window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-      window.dispatchEvent(
-        new CustomEvent("mulverse:store-modal", { detail: false }),
-      );
-    };
-  });
-
-  function toRectBox(rect: DOMRect) {
-    return {
-      left: rect.left,
-      top: rect.top,
-      width: rect.width,
-      height: rect.height,
-    };
-  }
-
-  function openApp(app: App, originEl?: HTMLElement | null): void {
-    if (originEl) {
-      const logoEl =
-        originEl.querySelector<HTMLElement>("[data-app-logo]") ??
-        (originEl.matches("[data-app-logo]") ? originEl : null);
-      originSnapshot = {
-        cardRect: toRectBox(originEl.getBoundingClientRect()),
-        logoRect: logoEl ? toRectBox(logoEl.getBoundingClientRect()) : null,
-      };
-    } else {
-      originSnapshot = null;
-    }
+  const appSlug = searchParams.get("app")?.trim();
+  if (appSlug && findStoreApp(apps, appSlug)) {
+    originSnapshot = null;
     ensureDetailsSheetLoaded();
-    selectedSlug = app.slug;
+    selectedSlug = appSlug;
     sheetOpen = true;
   }
+}
 
-  function openCheckout(
-    app: App,
-    subscriptionId: string,
-    quantity: number,
-  ): void {
-    const url = new URL("/checkout", page.url.href);
-    url.searchParams.set("app", app.slug);
-    url.searchParams.set("offer", subscriptionId);
-    if (quantity > 1) {
-      url.searchParams.set("qty", String(quantity));
-    }
-    void goto(`${url.pathname}${url.search}`);
+$effect(() => {
+  const nextFilterKey = `${selectedCategory}::${typeFilter}::${query.trim()}::${sortKey}`;
+  if (previousFilterKey !== undefined && previousFilterKey !== nextFilterKey) {
+    renderedCount = pageSize;
   }
+  previousFilterKey = nextFilterKey;
+});
 
-  function selectCategory(categoryId: string, event?: MouseEvent): void {
-    selectedCategory = categoryId;
-    pulseMascot(360);
-    const target = event?.currentTarget;
-    if (target instanceof HTMLElement) {
-      target.scrollIntoView({
-        behavior: "smooth",
-        inline: "center",
-        block: "nearest",
-      });
-    }
+$effect(() => {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent("mulverse:store-modal", { detail: sheetOpen }),
+  );
+  if (!sheetOpen) {
+    originSnapshot = null;
   }
+});
 
-  function submitSearch(originEl?: HTMLElement | null): void {
-    if (filteredApps.length === 1) {
-      openApp(filteredApps[0], originEl);
-      return;
-    }
-    const grid = document.getElementById("store-apps");
-    grid?.scrollIntoView({ behavior: "smooth", block: "start" });
+afterNavigate(({ from, to, type }) => {
+  if (!to?.url) return;
+  const isRouteLinkReset =
+    type === "link" &&
+    from?.url.pathname === "/catalog" &&
+    to.url.pathname === "/catalog";
+  syncFromUrl(to.url.searchParams, isRouteLinkReset);
+});
+
+onMount(() => {
+  syncFromUrl(page.url.searchParams);
+  const stopMotionObserver = observeReducedMotion((reduced) => {
+    reducedMotion = reduced;
+  });
+  const updateLocale = () => {
+    locale = getStoreLocale();
+  };
+
+  window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
+
+  return () => {
+    stopMotionObserver();
+    window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
+    window.dispatchEvent(
+      new CustomEvent("mulverse:store-modal", { detail: false }),
+    );
+  };
+});
+
+function toRectBox(rect: DOMRect) {
+  return {
+    left: rect.left,
+    top: rect.top,
+    width: rect.width,
+    height: rect.height,
+  };
+}
+
+function openApp(app: App, originEl?: HTMLElement | null): void {
+  if (originEl) {
+    const logoEl =
+      originEl.querySelector<HTMLElement>("[data-app-logo]") ??
+      (originEl.matches("[data-app-logo]") ? originEl : null);
+    originSnapshot = {
+      cardRect: toRectBox(originEl.getBoundingClientRect()),
+      logoRect: logoEl ? toRectBox(logoEl.getBoundingClientRect()) : null,
+    };
+  } else {
+    originSnapshot = null;
   }
+  ensureDetailsSheetLoaded();
+  selectedSlug = app.slug;
+  sheetOpen = true;
+}
 
-  function updateInkOrigin(event: PointerEvent): void {
-    const target = event.currentTarget;
-    if (!(target instanceof HTMLElement)) return;
-    const bounds = target.getBoundingClientRect();
-    target.style.setProperty("--ink-x", `${event.clientX - bounds.left}px`);
-    target.style.setProperty("--ink-y", `${event.clientY - bounds.top}px`);
+function openCheckout(
+  app: App,
+  subscriptionId: string,
+  quantity: number,
+): void {
+  const url = new URL("/checkout", page.url.href);
+  url.searchParams.set("app", app.slug);
+  url.searchParams.set("offer", subscriptionId);
+  if (quantity > 1) {
+    url.searchParams.set("qty", String(quantity));
   }
+  void goto(`${url.pathname}${url.search}`);
+}
 
-  function resetFilters(): void {
-    query = "";
+function selectCategory(categoryId: string, event?: MouseEvent): void {
+  selectedCategory = categoryId;
+  // Keep Type Filter harmonized with explicit category clicks so users never hit an empty contradiction
+  if (categoryId === "api" && typeFilter === "subscriptions") {
+    typeFilter = "all";
+  } else if (categoryId && categoryId !== "api" && typeFilter === "api") {
+    typeFilter = "all";
+  }
+  pulseMascot(360);
+  const target = event?.currentTarget;
+  if (target instanceof HTMLElement) {
+    target.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }
+}
+
+function selectTypeFilter(nextType: StoreTypeFilter): void {
+  typeFilter = nextType;
+  if (nextType === "api" && selectedCategory && selectedCategory !== "api") {
     selectedCategory = "";
-    sortKey = "featured";
+  } else if (nextType === "subscriptions" && selectedCategory === "api") {
+    selectedCategory = "";
   }
+}
+
+function submitSearch(originEl?: HTMLElement | null): void {
+  if (filteredApps.length === 1) {
+    openApp(filteredApps[0], originEl);
+    return;
+  }
+  const grid = document.getElementById("store-apps");
+  grid?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function updateInkOrigin(event: PointerEvent): void {
+  const target = event.currentTarget;
+  if (!(target instanceof HTMLElement)) return;
+  const bounds = target.getBoundingClientRect();
+  target.style.setProperty("--ink-x", `${event.clientX - bounds.left}px`);
+  target.style.setProperty("--ink-y", `${event.clientY - bounds.top}px`);
+}
+
+function resetFilters(): void {
+  query = "";
+  selectedCategory = "";
+  typeFilter = "all";
+  sortKey = "featured";
+}
 </script>
 
 <svelte:head>

@@ -68,6 +68,16 @@ const testReferenceOffer: Subscription = {
   order: 1,
 };
 
+const testUnpricedReferenceOffer: Subscription = {
+  ...testConfirmedOffer,
+  id: "plus-ref-coming-soon-1m",
+  name: { ar: "GPT Plus Gpay", en: "GPT Plus Gpay" },
+  price: undefined,
+  status: "coming-soon",
+  dataOrigin: "reference",
+  order: 2,
+};
+
 const testSampleYerOffer: Subscription = {
   ...testReferenceOffer,
   id: "plus-sample-yer-1m",
@@ -85,7 +95,7 @@ const testChatgptApp: App = {
   status: "active",
   brand: { monogram: "GP", background: "#111", foreground: "#fff" },
   searchTerms: ["chatgpt"],
-  subscriptions: [testReferenceOffer],
+  subscriptions: [testConfirmedOffer, testUnpricedReferenceOffer],
   order: 1,
 };
 
@@ -97,7 +107,11 @@ const testCatalog: Catalog = {
 describe("order eligibility gatekeeping & distinct failure states", () => {
   it("distinguishes unconfirmed price, out-of-stock, and incomplete transfer details", () => {
     const chatgpt = getApp("chatgpt", testCatalog);
-    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m", testCatalog);
+    const vipOffer = getSubscription(
+      "chatgpt",
+      "plus-ref-coming-soon-1m",
+      testCatalog,
+    );
     if (!chatgpt || !vipOffer) {
       throw new Error("Expected ChatGPT fixtures are missing.");
     }
@@ -209,7 +223,11 @@ describe("order eligibility gatekeeping & distinct failure states", () => {
 describe("WhatsApp URL, order summary, and transfer details", () => {
   it("formats confirmed order message with product, plan, duration, quantity, total, wallet, and confirmed warranty only", () => {
     const chatgpt = getApp("chatgpt", testCatalog);
-    const vipOffer = getSubscription("chatgpt", "plus-vip-gpay-1m", testCatalog);
+    const vipOffer = getSubscription(
+      "chatgpt",
+      "plus-ref-coming-soon-1m",
+      testCatalog,
+    );
     if (!chatgpt || !vipOffer) {
       throw new Error("Expected ChatGPT fixtures are missing.");
     }

@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "../../../primitives/index.js";
-	import { ChevronUp as ChevronUpIcon } from '../../../icons/index.js';
-	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
+import { Select as SelectPrimitive } from "../../../primitives/index.js";
+import { ChevronUp as ChevronUpIcon } from "../../../icons/index.js";
+import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		...restProps
-	}: WithoutChildrenOrChild<SelectPrimitive.ScrollUpButtonProps> = $props();
+let {
+  ref = $bindable(null),
+  class: className,
+  ...restProps
+}: WithoutChildrenOrChild<SelectPrimitive.ScrollUpButtonProps> = $props();
 </script>
 
 <SelectPrimitive.ScrollUpButton

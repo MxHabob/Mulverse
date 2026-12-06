@@ -1,162 +1,192 @@
-import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
+import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
 
 type AboutScrollStoryMotionOptions = {
-	experience: HTMLElement;
-	heroTitle: HTMLElement;
-	statementPanel: HTMLElement;
-	inlineBrand: HTMLElement;
-	detailPanel: HTMLElement;
-	teamPanel: HTMLElement;
-	scrollCue: HTMLElement;
-	onProgress: (progress: number, teamActive: boolean) => void;
+  experience: HTMLElement;
+  heroTitle: HTMLElement;
+  statementPanel: HTMLElement;
+  inlineBrand: HTMLElement;
+  detailPanel: HTMLElement;
+  teamPanel: HTMLElement;
+  scrollCue: HTMLElement;
+  onProgress: (progress: number, teamActive: boolean) => void;
 };
 
 export function setupAboutScrollStoryMotion({
-	experience,
-	heroTitle,
-	statementPanel,
-	inlineBrand,
-	detailPanel,
-	teamPanel,
-	scrollCue,
-	onProgress
+  experience,
+  heroTitle,
+  statementPanel,
+  inlineBrand,
+  detailPanel,
+  teamPanel,
+  scrollCue,
+  onProgress,
 }: AboutScrollStoryMotionOptions): () => void {
-	const matchMedia = gsap.matchMedia();
-	let refreshFrame = 0;
+  const matchMedia = gsap.matchMedia();
+  let refreshFrame = 0;
 
-	matchMedia.add('all', () => {
-		const inlineDirection = document.documentElement.dir === 'rtl' ? -1 : 1;
-		const mobileLayout = window.matchMedia('(max-width: 811px)').matches;
-		const scroller = document.getElementById('main-content');
-		const teamRevealAt = 1.18;
-		const teamHoldStartsAt = 1.42;
-		const teamHoldDuration = 0.6;
-		const timelineEnd = teamHoldStartsAt + teamHoldDuration;
+  matchMedia.add("all", () => {
+    const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
+    const mobileLayout = window.matchMedia("(max-width: 811px)").matches;
+    const scroller = document.getElementById("main-content");
+    const teamRevealAt = 1.18;
+    const teamHoldStartsAt = 1.42;
+    const teamHoldDuration = 0.6;
+    const timelineEnd = teamHoldStartsAt + teamHoldDuration;
 
-		const context = gsap.context(() => {
-			gsap.set(statementPanel, { xPercent: 0, autoAlpha: 0 });
-			gsap.set(heroTitle, {
-				x: 0,
-				y: 0,
-				scale: 1,
-				transformOrigin: inlineDirection === 1 ? 'left top' : 'right top'
-			});
-			const getBrandTransform = () => {
-				const panelX = gsap.getProperty(statementPanel, 'xPercent');
-				const panelOpacity = gsap.getProperty(statementPanel, 'autoAlpha');
-				gsap.set(statementPanel, { xPercent: 0, autoAlpha: 1 });
-				const titleBounds = heroTitle.getBoundingClientRect();
-				const brandBounds = inlineBrand.getBoundingClientRect();
-				gsap.set(statementPanel, { xPercent: panelX, autoAlpha: panelOpacity });
-				if (!titleBounds.width || !titleBounds.height || !brandBounds.width || !brandBounds.height) {
-					throw new Error('About scroll story brand targets have no measurable size.');
-				}
+    const context = gsap.context(() => {
+      gsap.set(statementPanel, { xPercent: 0, autoAlpha: 0 });
+      gsap.set(heroTitle, {
+        x: 0,
+        y: 0,
+        scale: 1,
+        transformOrigin: inlineDirection === 1 ? "left top" : "right top",
+      });
+      const getBrandTransform = () => {
+        const panelX = gsap.getProperty(statementPanel, "xPercent");
+        const panelOpacity = gsap.getProperty(statementPanel, "autoAlpha");
+        gsap.set(statementPanel, { xPercent: 0, autoAlpha: 1 });
+        const titleBounds = heroTitle.getBoundingClientRect();
+        const brandBounds = inlineBrand.getBoundingClientRect();
+        gsap.set(statementPanel, { xPercent: panelX, autoAlpha: panelOpacity });
+        if (
+          !titleBounds.width ||
+          !titleBounds.height ||
+          !brandBounds.width ||
+          !brandBounds.height
+        ) {
+          throw new Error(
+            "About scroll story brand targets have no measurable size.",
+          );
+        }
 
-				const scale = brandBounds.width / titleBounds.width;
-				return {
-					x:
-						inlineDirection === 1
-							? brandBounds.left - titleBounds.left
-							: brandBounds.right - titleBounds.right,
-					y:
-						brandBounds.top +
-						(brandBounds.height - titleBounds.height * scale) / 2 -
-						titleBounds.top,
-					scale
-				};
-			};
-			const teamTextTargets = [
-				'.team-header',
-				'.team-member-label',
-				'.team-member h3',
-				'.team-role',
-				'.team-copy'
-			].map((selector) => {
-				const target = teamPanel.querySelector<HTMLElement>(selector);
-				if (!target) throw new Error(`About scroll story target was not mounted: ${selector}`);
-				return target;
-			});
+        const scale = brandBounds.width / titleBounds.width;
+        return {
+          x:
+            inlineDirection === 1
+              ? brandBounds.left - titleBounds.left
+              : brandBounds.right - titleBounds.right,
+          y:
+            brandBounds.top +
+            (brandBounds.height - titleBounds.height * scale) / 2 -
+            titleBounds.top,
+          scale,
+        };
+      };
+      const teamTextTargets = [
+        ".team-header",
+        ".team-member-label",
+        ".team-member h3",
+        ".team-role",
+        ".team-copy",
+      ].map((selector) => {
+        const target = teamPanel.querySelector<HTMLElement>(selector);
+        if (!target)
+          throw new Error(
+            `About scroll story target was not mounted: ${selector}`,
+          );
+        return target;
+      });
 
-			getBrandTransform();
-			gsap.set(detailPanel, { xPercent: inlineDirection * 105, autoAlpha: 0 });
-			gsap.set(teamPanel, { autoAlpha: 0 });
-			gsap.set(teamTextTargets, { xPercent: inlineDirection * 16, autoAlpha: 0 });
+      getBrandTransform();
+      gsap.set(detailPanel, { xPercent: inlineDirection * 105, autoAlpha: 0 });
+      gsap.set(teamPanel, { autoAlpha: 0 });
+      gsap.set(teamTextTargets, {
+        xPercent: inlineDirection * 16,
+        autoAlpha: 0,
+      });
 
-			gsap.timeline({
-				defaults: { ease: 'none' },
-				scrollTrigger: {
-					id: 'about-scroll-story',
-					trigger: experience,
-					scroller: scroller ?? undefined,
-					start: 'top top',
-					end: () =>
-						`+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 6 : 9)}`,
-					pin: true,
-					pinSpacing: true,
-					scrub: mobileLayout ? 0.16 : 0.8,
-					anticipatePin: 1,
-					invalidateOnRefresh: true,
-					onUpdate: (trigger) => {
-						const progress = trigger.progress;
-						onProgress(
-							progress,
-							progress >= teamRevealAt / timelineEnd && progress < 1
-						);
-					}
-				}
-			})
-				.to(
-					heroTitle,
-					{
-						x: () => getBrandTransform().x,
-						y: () => getBrandTransform().y,
-						scale: () => getBrandTransform().scale,
-						duration: 0.06,
-						ease: 'back.inOut(1.7)'
-					},
-					0
-				)
-				.to(statementPanel, { autoAlpha: 1, duration: 0.16, ease: 'power2.out' }, 0.04)
-				.to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.06)
-				.to(statementPanel, { y: -18, autoAlpha: 0, duration: 0.16, ease: 'power2.inOut' }, 0.42)
-				.to(detailPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0.61)
-				.to(
-					detailPanel,
-					{ xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 },
-					teamRevealAt
-				)
-				.to(scrollCue, { autoAlpha: 0, duration: 0.025 }, 0.025)
-				.to(teamPanel, { autoAlpha: 1, duration: 0.06 }, teamRevealAt)
-				.to(teamTextTargets, { xPercent: 0, autoAlpha: 1, duration: 0.1, stagger: 0.02 }, 1.2)
-				.to(teamPanel, { autoAlpha: 1, duration: 0.04 }, 1.38)
-				.to(teamPanel, { autoAlpha: 1, duration: teamHoldDuration }, teamHoldStartsAt);
-		}, experience);
+      gsap
+        .timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            id: "about-scroll-story",
+            trigger: experience,
+            scroller: scroller ?? undefined,
+            start: "top top",
+            end: () =>
+              `+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 6 : 9)}`,
+            pin: true,
+            pinSpacing: true,
+            scrub: mobileLayout ? 0.16 : 0.8,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: (trigger) => {
+              const progress = trigger.progress;
+              onProgress(
+                progress,
+                progress >= teamRevealAt / timelineEnd && progress < 1,
+              );
+            },
+          },
+        })
+        .to(
+          heroTitle,
+          {
+            x: () => getBrandTransform().x,
+            y: () => getBrandTransform().y,
+            scale: () => getBrandTransform().scale,
+            duration: 0.06,
+            ease: "back.inOut(1.7)",
+          },
+          0,
+        )
+        .to(
+          statementPanel,
+          { autoAlpha: 1, duration: 0.16, ease: "power2.out" },
+          0.04,
+        )
+        .to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.06)
+        .to(
+          statementPanel,
+          { y: -18, autoAlpha: 0, duration: 0.16, ease: "power2.inOut" },
+          0.42,
+        )
+        .to(detailPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0.61)
+        .to(
+          detailPanel,
+          { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 },
+          teamRevealAt,
+        )
+        .to(scrollCue, { autoAlpha: 0, duration: 0.025 }, 0.025)
+        .to(teamPanel, { autoAlpha: 1, duration: 0.06 }, teamRevealAt)
+        .to(
+          teamTextTargets,
+          { xPercent: 0, autoAlpha: 1, duration: 0.1, stagger: 0.02 },
+          1.2,
+        )
+        .to(teamPanel, { autoAlpha: 1, duration: 0.04 }, 1.38)
+        .to(
+          teamPanel,
+          { autoAlpha: 1, duration: teamHoldDuration },
+          teamHoldStartsAt,
+        );
+    }, experience);
 
-		const refresh = (): void => {
-			if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
-			refreshFrame = window.requestAnimationFrame(() => {
-				refreshFrame = window.requestAnimationFrame(() => {
-					ScrollTrigger.getById('about-scroll-story')?.refresh();
-					ScrollTrigger.refresh();
-				});
-			});
-		};
+    const refresh = (): void => {
+      if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+      refreshFrame = window.requestAnimationFrame(() => {
+        refreshFrame = window.requestAnimationFrame(() => {
+          ScrollTrigger.getById("about-scroll-story")?.refresh();
+          ScrollTrigger.refresh();
+        });
+      });
+    };
 
-		refresh();
-		void document.fonts.ready.then(refresh);
-		window.addEventListener('resize', refresh, { passive: true });
+    refresh();
+    void document.fonts.ready.then(refresh);
+    window.addEventListener("resize", refresh, { passive: true });
 
-		return () => {
-			window.removeEventListener('resize', refresh);
-			if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
-			ScrollTrigger.getById('about-scroll-story')?.kill();
-			context.revert();
-		};
-	});
+    return () => {
+      window.removeEventListener("resize", refresh);
+      if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+      ScrollTrigger.getById("about-scroll-story")?.kill();
+      context.revert();
+    };
+  });
 
-	return () => {
-		ScrollTrigger.getById('about-scroll-story')?.kill();
-		if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
-		matchMedia.revert();
-	};
+  return () => {
+    ScrollTrigger.getById("about-scroll-story")?.kill();
+    if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+    matchMedia.revert();
+  };
 }

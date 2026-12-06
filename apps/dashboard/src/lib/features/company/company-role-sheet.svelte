@@ -1,39 +1,45 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import type { CreateCompanyRoleRequest, Department, Permission, Role, UpdateRoleRequest } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-  } from '@mulverse/ui/components/ui/sheet';
-  import CompanyRoleForm from '#lib/features/company/company-role-form.svelte';
-  import { m } from '#lib/paraglide/messages.js';
+import { X } from "@lucide/svelte";
+import type {
+  CreateCompanyRoleRequest,
+  Department,
+  Permission,
+  Role,
+  UpdateRoleRequest,
+} from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import CompanyRoleForm from "#lib/features/company/company-role-form.svelte";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    open?: boolean;
-    mode: 'create' | 'edit';
-    initialRole?: Role | null;
-    departments: Department[];
-    permissions: Permission[];
-    pending?: boolean;
-    onCreate: (input: CreateCompanyRoleRequest) => Promise<void>;
-    onUpdate: (id: string, input: UpdateRoleRequest) => Promise<void>;
-    onClose: () => void;
-  };
+type Props = {
+  open?: boolean;
+  mode: "create" | "edit";
+  initialRole?: Role | null;
+  departments: Department[];
+  permissions: Permission[];
+  pending?: boolean;
+  onCreate: (input: CreateCompanyRoleRequest) => Promise<void>;
+  onUpdate: (id: string, input: UpdateRoleRequest) => Promise<void>;
+  onClose: () => void;
+};
 
-  let {
-    open = $bindable(false),
-    mode,
-    initialRole = null,
-    departments,
-    permissions,
-    pending = false,
-    onCreate,
-    onUpdate,
-    onClose,
-  }: Props = $props();
+let {
+  open = $bindable(false),
+  mode,
+  initialRole = null,
+  departments,
+  permissions,
+  pending = false,
+  onCreate,
+  onUpdate,
+  onClose,
+}: Props = $props();
 </script>
 
 <Sheet bind:open onOpenChange={(next) => !next && onClose()}>

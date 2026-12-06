@@ -1,67 +1,67 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { prefersReducedMotion } from '@mulverse/ui';
-	import { m } from '#lib/paraglide/messages.js';
-	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
-	import CtaButton from './cta-button.svelte';
+import { onMount } from "svelte";
+import { prefersReducedMotion } from "@mulverse/ui";
+import { m } from "#lib/paraglide/messages.js";
+import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
+import CtaButton from "./cta-button.svelte";
 
-	let section: HTMLElement;
-	let quote: HTMLParagraphElement;
+let section: HTMLElement;
+let quote: HTMLParagraphElement;
 
-	function appearTitle(node: HTMLElement) {
-		Array.from(node.children).forEach((child, index) => {
-			if (child instanceof HTMLElement) {
-				child.style.setProperty('--i', String(index + 1));
-			}
-		});
+function appearTitle(node: HTMLElement) {
+  Array.from(node.children).forEach((child, index) => {
+    if (child instanceof HTMLElement) {
+      child.style.setProperty("--i", String(index + 1));
+    }
+  });
 
-		const observer = new IntersectionObserver(([entry]) => {
-			if (entry && entry.boundingClientRect.top > 0) {
-				node.classList.toggle('visible', entry.isIntersecting);
-			}
-		});
-		observer.observe(node);
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry && entry.boundingClientRect.top > 0) {
+      node.classList.toggle("visible", entry.isIntersecting);
+    }
+  });
+  observer.observe(node);
 
-		return {
-			destroy() {
-				observer.disconnect();
-			}
-		};
-	}
+  return {
+    destroy() {
+      observer.disconnect();
+    },
+  };
+}
 
-	onMount(() => {
-		const mobile = window.matchMedia('(max-width: 811px)');
-		let context: gsap.Context | undefined;
-		const setup = (): void => {
-			context?.revert();
-			if (mobile.matches || prefersReducedMotion()) return;
-			context = gsap.context(() => {
-				gsap.fromTo(
-					quote,
-					{ top: '-20vw' },
-					{
-						top: '20vw',
-						ease: 'none',
-						scrollTrigger: {
-							trigger: section,
-							scroller: document.getElementById('main-content') ?? undefined,
-							start: 'top bottom',
-							end: 'bottom top',
-							scrub: true,
-							invalidateOnRefresh: true
-						}
-					}
-				);
-			}, section);
-		};
+onMount(() => {
+  const mobile = window.matchMedia("(max-width: 811px)");
+  let context: gsap.Context | undefined;
+  const setup = (): void => {
+    context?.revert();
+    if (mobile.matches || prefersReducedMotion()) return;
+    context = gsap.context(() => {
+      gsap.fromTo(
+        quote,
+        { top: "-20vw" },
+        {
+          top: "20vw",
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            scroller: document.getElementById("main-content") ?? undefined,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        },
+      );
+    }, section);
+  };
 
-		setup();
-		mobile.addEventListener('change', setup);
-		return () => {
-			mobile.removeEventListener('change', setup);
-			context?.revert();
-		};
-	});
+  setup();
+  mobile.addEventListener("change", setup);
+  return () => {
+    mobile.removeEventListener("change", setup);
+    context?.revert();
+  };
+});
 </script>
 
 <section class="about-section" id="about" bind:this={section}>

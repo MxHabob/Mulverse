@@ -48,8 +48,9 @@ const currentSuggestion = $derived(
 );
 const currentWordIsRtl = $derived(
   /[\u0600-\u06FF]/.test(
-    suggestionNames[activeSuggestionIndex % Math.max(1, suggestionNames.length)] ??
-      "",
+    suggestionNames[
+      activeSuggestionIndex % Math.max(1, suggestionNames.length)
+    ] ?? "",
   ),
 );
 

@@ -10,9 +10,12 @@ const markdown = new MarkdownIt({
 function stripFirstHeading(value: string): string {
   const trimmedValue = value.trimStart();
   const newlineIndex = trimmedValue.indexOf("\n");
-  const firstLine = newlineIndex === -1 ? trimmedValue : trimmedValue.slice(0, newlineIndex);
+  const firstLine =
+    newlineIndex === -1 ? trimmedValue : trimmedValue.slice(0, newlineIndex);
   if (!/^#{1,6}\s+/.test(firstLine)) return value;
-  return newlineIndex === -1 ? "" : trimmedValue.slice(newlineIndex + 1).trimStart();
+  return newlineIndex === -1
+    ? ""
+    : trimmedValue.slice(newlineIndex + 1).trimStart();
 }
 </script>
 

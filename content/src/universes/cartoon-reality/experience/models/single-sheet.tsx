@@ -15,7 +15,9 @@ interface ModelProps {
 export default function Model({ scrollProgress, ...props }: ModelProps) {
   const { nodes } = useGLTF(cartoonRealityAssets.models.singleSheet) as any;
 
-  const singlesheet = useKTX2Texture(cartoonRealityAssets.textures.singleSheet) as any;
+  const singlesheet = useKTX2Texture(
+    cartoonRealityAssets.textures.singleSheet,
+  ) as any;
   const kpop = useKTX2Texture(cartoonRealityAssets.textures.kpop) as any;
 
   const kpopRumiRef = useRef<THREE.Mesh>(null);
@@ -137,7 +139,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
           randomOffsets.kpopRumi.position.y,
         -2.293 +
           randomOffsets.kpopRumi.basePosition.z +
-          randomOffsets.kpopRumi.position.z
+          randomOffsets.kpopRumi.position.z,
       );
 
       kpopRumiGroupRef.current.rotation.set(
@@ -145,7 +147,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
           randomOffsets.kpopRumi.rotation.x,
         randomOffsets.kpopRumi.baseRotation.y,
         randomOffsets.kpopRumi.baseRotation.z +
-          randomOffsets.kpopRumi.rotation.z
+          randomOffsets.kpopRumi.rotation.z,
       );
     }
 
@@ -160,7 +162,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
           randomOffsets.kpopSign.position.y,
         -2.493 +
           randomOffsets.kpopSign.basePosition.z +
-          randomOffsets.kpopSign.position.z
+          randomOffsets.kpopSign.position.z,
       );
 
       kpopSignGroupRef.current.rotation.set(
@@ -168,7 +170,7 @@ export default function Model({ scrollProgress, ...props }: ModelProps) {
           randomOffsets.kpopSign.rotation.x,
         randomOffsets.kpopSign.baseRotation.y,
         randomOffsets.kpopSign.baseRotation.z +
-          randomOffsets.kpopSign.rotation.z
+          randomOffsets.kpopSign.rotation.z,
       );
     }
   });

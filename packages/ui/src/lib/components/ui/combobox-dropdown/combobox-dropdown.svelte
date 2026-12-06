@@ -7,7 +7,11 @@ import { Popover, PopoverTrigger, PopoverContent } from "../popover/index.js";
 import { Input } from "../input/index.js";
 import { Button } from "../button/index.js";
 import { cn } from "../../../utils.js";
-import { Check, ChevronsUpDown as ChevronUpDown, Search } from "../../../icons/index.js";
+import {
+  Check,
+  ChevronsUpDown as ChevronUpDown,
+  Search,
+} from "../../../icons/index.js";
 
 interface ComboboxItem {
   id: string;

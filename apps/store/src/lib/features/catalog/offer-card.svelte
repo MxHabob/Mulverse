@@ -94,7 +94,9 @@ const savingsPercent = $derived(
   isConfirmed ? getCompareAtSavingsPercent(offer) : 0,
 );
 const visibleBulkDiscounts = $derived(
-  isConfirmed && formattedPrice !== undefined ? (offer.bulkDiscounts ?? []) : [],
+  isConfirmed && formattedPrice !== undefined
+    ? (offer.bulkDiscounts ?? [])
+    : [],
 );
 const inStock = $derived(isOfferInStock(offer));
 const isAvailable = $derived(

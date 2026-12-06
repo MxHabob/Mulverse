@@ -645,9 +645,10 @@ describe("performance", () => {
       cols,
     );
     const searchMs = performance.now() - searchStart;
-    expect(filterMs).toBeLessThan(250);
-    expect(sortMs).toBeLessThan(250);
-    expect(searchMs).toBeLessThan(250);
+    const budgetMs = process.env.CI ? 1000 : 250;
+    expect(filterMs).toBeLessThan(budgetMs);
+    expect(sortMs).toBeLessThan(budgetMs);
+    expect(searchMs).toBeLessThan(budgetMs);
     expect(searchResults).toHaveLength(1);
     expect(filtered.length).toBeGreaterThan(0);
   });

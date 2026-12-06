@@ -26,12 +26,10 @@ export const useScrollCurve = ({
   const curveRef = useRef<THREE.CatmullRomCurve3>(initialCurve);
 
   const basePointsRef = useRef<THREE.Vector3[]>(
-    initialPoints.map((p) => p.clone())
+    initialPoints.map((p) => p.clone()),
   );
 
-  const currentPointsRef = useRef<THREE.Vector3[]>([
-    ...basePointsRef.current,
-  ]);
+  const currentPointsRef = useRef<THREE.Vector3[]>([...basePointsRef.current]);
 
   const loopCounter = useRef<number>(1);
   const isTransitionActive = useRef<boolean>(false);
@@ -66,25 +64,21 @@ export const useScrollCurve = ({
   const shiftCurvePoints = useCallback(
     (direction: ShiftDirection = "forward") => {
       const loopIndex =
-        direction === "forward"
-          ? loopCounter.current
-          : loopCounter.current - 1;
+        direction === "forward" ? loopCounter.current : loopCounter.current - 1;
 
       const shiftedPoints = basePointsRef.current.map((point) =>
-        point
-          .clone()
-          .add(offset.current.set(shiftAmount * loopIndex, 0, 0))
+        point.clone().add(offset.current.set(shiftAmount * loopIndex, 0, 0)),
       );
 
       isTransitionActive.current = false;
       updateCurve(shiftedPoints);
     },
-    [shiftAmount]
+    [shiftAmount],
   );
 
   const getPointAt = useCallback(
     (t: number) => curveRef.current.getPoint(t),
-    []
+    [],
   );
 
   return {

@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { Dialog as SheetPrimitive } from '../../../primitives/index.js';
+import { Dialog as SheetPrimitive } from "../../../primitives/index.js";
 
-	let { ref = $bindable(null), ...restProps }: SheetPrimitive.CloseProps = $props();
+let { ref = $bindable(null), ...restProps }: SheetPrimitive.CloseProps =
+  $props();
 </script>
 
 <SheetPrimitive.Close bind:ref data-slot="sheet-close" {...restProps} />

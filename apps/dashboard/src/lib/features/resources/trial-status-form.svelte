@@ -1,37 +1,43 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Select, SelectContent, SelectItem, SelectTrigger } from '@mulverse/ui/components/ui/select';
-  import { untrack } from 'svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getFieldError } from '#lib/shared/form-errors.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import { z } from 'zod';
+import { createForm } from "@tanstack/svelte-form";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { untrack } from "svelte";
+import { m } from "#lib/paraglide/messages.js";
+import { getFieldError } from "#lib/shared/form-errors.js";
+import FormField from "#lib/shared/components/form-field.svelte";
+import { z } from "zod";
 
-  const schema = z.object({ status: z.enum(['active', 'revoked'] as const) });
-  type Props = {
-    status: string;
-    onSubmit: (status: 'active' | 'revoked') => Promise<void>;
-  };
+const schema = z.object({ status: z.enum(["active", "revoked"] as const) });
+type Props = {
+  status: string;
+  onSubmit: (status: "active" | "revoked") => Promise<void>;
+};
 
-  let { status, onSubmit }: Props = $props();
-  let submitError = $state('');
-  const defaultValues = untrack(() => ({
-    status: status === 'revoked' ? 'revoked' as const : 'active' as const,
-  }));
-  const form = createForm(() => ({
-    defaultValues,
-    validators: { onSubmit: schema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        const parsed = schema.parse(value);
-        await onSubmit(parsed.status);
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-      }
-    },
-  }));
+let { status, onSubmit }: Props = $props();
+let submitError = $state("");
+const defaultValues = untrack(() => ({
+  status: status === "revoked" ? ("revoked" as const) : ("active" as const),
+}));
+const form = createForm(() => ({
+  defaultValues,
+  validators: { onSubmit: schema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
+    try {
+      const parsed = schema.parse(value);
+      await onSubmit(parsed.status);
+    } catch (reason) {
+      submitError =
+        reason instanceof Error ? reason.message : m.dashboard_action_failed();
+    }
+  },
+}));
 </script>
 
 <form class="grid gap-3" onsubmit={(event) => {

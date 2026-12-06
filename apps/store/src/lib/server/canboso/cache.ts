@@ -1,9 +1,6 @@
 import type { Catalog } from "@mulverse/catalog";
 import type { StorePricingConfig } from "#lib/config/pricing-config.js";
-import {
-  fetchCanbosoProducts,
-  type CanbosoClientOptions,
-} from "./client.js";
+import { fetchCanbosoProducts, type CanbosoClientOptions } from "./client.js";
 import { mapCanbosoProductsToCatalog } from "./mapper.js";
 import type { CanbosoRawProduct } from "./types.js";
 

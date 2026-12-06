@@ -1,11 +1,10 @@
-import { createAuthStore, type AuthState } from '@mulverse/auth';
-import type { User } from '@mulverse/sdk';
-import { extractErrorMessage } from '../api';
+import { createAuthStore, type AuthState } from "@mulverse/auth";
+import type { User } from "@mulverse/sdk";
+import { extractErrorMessage } from "../api";
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'https://api.mulverse.com').replace(
-  /\/+$/,
-  '',
-);
+const apiBaseUrl = (
+  import.meta.env.VITE_API_BASE_URL || "https://api.mulverse.com"
+).replace(/\/+$/, "");
 
 export const auth = createAuthStore({
   baseUrl: apiBaseUrl,

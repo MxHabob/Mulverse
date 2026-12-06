@@ -62,7 +62,10 @@ function searchableText(app: App): string {
     ...app.subscriptions.flatMap((subscription) => [
       ...textVariants(subscription.name),
       ...(subscription.creditValue
-        ? [`$${subscription.creditValue.amount}`, String(subscription.creditValue.amount)]
+        ? [
+            `$${subscription.creditValue.amount}`,
+            String(subscription.creditValue.amount),
+          ]
         : []),
       ...(subscription.description
         ? textVariants(subscription.description)

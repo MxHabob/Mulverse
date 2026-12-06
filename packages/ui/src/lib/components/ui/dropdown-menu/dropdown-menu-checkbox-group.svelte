@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
+import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
 
-	let {
-		ref = $bindable(null),
-		value = $bindable([]),
-		...restProps
-	}: DropdownMenuPrimitive.CheckboxGroupProps = $props();
+let {
+  ref = $bindable(null),
+  value = $bindable([]),
+  ...restProps
+}: DropdownMenuPrimitive.CheckboxGroupProps = $props();
 </script>
 
 <DropdownMenuPrimitive.CheckboxGroup

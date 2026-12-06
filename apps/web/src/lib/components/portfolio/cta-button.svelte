@@ -1,22 +1,22 @@
 <script lang="ts">
-	import { Button } from '@mulverse/ui';
+import { Button } from "@mulverse/ui";
 
-	type Props = {
-		href: string;
-		label: string;
-		target?: boolean;
-	};
+type Props = {
+  href: string;
+  label: string;
+  target?: boolean;
+};
 
-	let { href, label, target = false }: Props = $props();
+let { href, label, target = false }: Props = $props();
 
-	function updateHoverOrigin(event: PointerEvent): void {
-		const button = event.currentTarget;
-		if (!(button instanceof HTMLElement)) return;
+function updateHoverOrigin(event: PointerEvent): void {
+  const button = event.currentTarget;
+  if (!(button instanceof HTMLElement)) return;
 
-		const bounds = button.getBoundingClientRect();
-		button.style.setProperty('--hover-x', `${event.clientX - bounds.left}px`);
-		button.style.setProperty('--hover-y', `${event.clientY - bounds.top}px`);
-	}
+  const bounds = button.getBoundingClientRect();
+  button.style.setProperty("--hover-x", `${event.clientX - bounds.left}px`);
+  button.style.setProperty("--hover-y", `${event.clientY - bounds.top}px`);
+}
 </script>
 
 <Button

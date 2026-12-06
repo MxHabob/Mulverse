@@ -181,6 +181,7 @@
       "name": "@mulverse/location",
       "version": "1.0.0",
       "devDependencies": {
+        "@biomejs/biome": "2.3.8",
         "next": "16.1.5",
         "typescript": "^7.0.2",
       },

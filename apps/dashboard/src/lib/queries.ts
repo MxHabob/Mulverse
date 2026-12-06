@@ -162,31 +162,31 @@ import {
   type UpdateTrialCustomerRequest,
   type UpdateTrialStatusRequest,
   type UpdateUserRequest,
-} from '@mulverse/sdk';
-import { queryOptions, type QueryClient } from '@tanstack/svelte-query';
-import { extractErrorMessage } from './api';
+} from "@mulverse/sdk";
+import { queryOptions, type QueryClient } from "@tanstack/svelte-query";
+import { extractErrorMessage } from "./api";
 
 export type DashboardResource =
-  | 'applications'
-  | 'customers'
-  | 'departments'
-  | 'employees'
-  | 'plans'
-  | 'editions'
-  | 'entitlements'
-  | 'limits'
-  | 'licenses'
-  | 'keys'
-  | 'releases'
-  | 'trials'
-  | 'users'
-  | 'roles'
-  | 'deployments'
-  | 'integrations'
-  | 'audit'
-  | 'settings'
-  | 'overview'
-  | 'company';
+  | "applications"
+  | "customers"
+  | "departments"
+  | "employees"
+  | "plans"
+  | "editions"
+  | "entitlements"
+  | "limits"
+  | "licenses"
+  | "keys"
+  | "releases"
+  | "trials"
+  | "users"
+  | "roles"
+  | "deployments"
+  | "integrations"
+  | "audit"
+  | "settings"
+  | "overview"
+  | "company";
 
 export type DashboardRecord = Record<string, unknown>;
 
@@ -199,53 +199,76 @@ export type ApplicationInstance = {
 };
 
 export const dashboardQueryKeys = {
-  all: ['dashboard'] as const,
-  applications: () => ['dashboard', 'applications'] as const,
-  applicationDashboards: () => ['dashboard', 'application-dashboards'] as const,
+  all: ["dashboard"] as const,
+  applications: () => ["dashboard", "applications"] as const,
+  applicationDashboards: () => ["dashboard", "application-dashboards"] as const,
   applicationInstances: (applicationId: string) =>
-    ['dashboard', 'applications', applicationId, 'instances'] as const,
+    ["dashboard", "applications", applicationId, "instances"] as const,
   resource: (resource: DashboardResource, applicationId: string) =>
-    ['dashboard', 'resource', resource, applicationId] as const,
-  instanceResource: (resource: DashboardResource, applicationId: string, instanceId: string) =>
-    ['dashboard', 'resource', resource, applicationId, instanceId] as const,
-  overview: (applicationId: string) => ['dashboard', 'overview', applicationId] as const,
-  organizationOverview: () => ['dashboard', 'organization-overview'] as const,
-  deployments: () => ['dashboard', 'deployments'] as const,
-  companyRoles: () => ['dashboard', 'company-roles'] as const,
+    ["dashboard", "resource", resource, applicationId] as const,
+  instanceResource: (
+    resource: DashboardResource,
+    applicationId: string,
+    instanceId: string,
+  ) => ["dashboard", "resource", resource, applicationId, instanceId] as const,
+  overview: (applicationId: string) =>
+    ["dashboard", "overview", applicationId] as const,
+  organizationOverview: () => ["dashboard", "organization-overview"] as const,
+  deployments: () => ["dashboard", "deployments"] as const,
+  companyRoles: () => ["dashboard", "company-roles"] as const,
   departmentResources: (departmentId: string) =>
-    ['dashboard', 'company-departments', departmentId, 'resources'] as const,
+    ["dashboard", "company-departments", departmentId, "resources"] as const,
   applicationKeyOptions: (applicationId: string) =>
-    ['dashboard', 'applications', applicationId, 'key-options'] as const,
+    ["dashboard", "applications", applicationId, "key-options"] as const,
   resourceCreateOptions: (resource: DashboardResource, applicationId: string) =>
-    ['dashboard', 'resource-create-options', resource, applicationId] as const,
-  licenseDetails: (id: string) => ['dashboard', 'licenses', id] as const,
-  planDetails: (id: string) => ['dashboard', 'plans', id] as const,
-  releaseArtifacts: (id: string) => ['dashboard', 'releases', id, 'artifacts'] as const,
-  customerAccess: (id: string) => ['dashboard', 'customers', id, 'access'] as const,
+    ["dashboard", "resource-create-options", resource, applicationId] as const,
+  licenseDetails: (id: string) => ["dashboard", "licenses", id] as const,
+  planDetails: (id: string) => ["dashboard", "plans", id] as const,
+  releaseArtifacts: (id: string) =>
+    ["dashboard", "releases", id, "artifacts"] as const,
+  customerAccess: (id: string) =>
+    ["dashboard", "customers", id, "access"] as const,
   membershipRoles: (customerId: string, membershipId: string) =>
-    ['dashboard', 'customers', customerId, 'members', membershipId, 'roles'] as const,
+    [
+      "dashboard",
+      "customers",
+      customerId,
+      "members",
+      membershipId,
+      "roles",
+    ] as const,
 };
 
-async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>, label: string): Promise<T> {
+async function unwrap<T>(
+  request: Promise<{ data?: T; error?: unknown }>,
+  label: string,
+): Promise<T> {
   const response = await request;
-  if (response.error) throw new Error(extractErrorMessage(response.error, label));
+  if (response.error)
+    throw new Error(extractErrorMessage(response.error, label));
   if (response.data === undefined) throw new Error(label);
   return response.data;
 }
 
-async function expectSuccess(request: Promise<{ error?: unknown }>, label: string): Promise<void> {
+async function expectSuccess(
+  request: Promise<{ error?: unknown }>,
+  label: string,
+): Promise<void> {
   const response = await request;
-  if (response.error) throw new Error(extractErrorMessage(response.error, label));
+  if (response.error)
+    throw new Error(extractErrorMessage(response.error, label));
 }
 
 function records<T extends object>(items: T[]): DashboardRecord[] {
   return items.map((item) => item as DashboardRecord);
 }
 
-async function fetchApplicationInstances(applicationId: string): Promise<ApplicationInstance[]> {
+async function fetchApplicationInstances(
+  applicationId: string,
+): Promise<ApplicationInstance[]> {
   const instances = await unwrap<ApplicationInstanceSummary[]>(
     listApplicationInstances({ path: { id: applicationId } }),
-    'Could not load application instances.',
+    "Could not load application instances.",
   );
   return instances.map((instance) => ({
     id: instance.id,
@@ -267,134 +290,197 @@ export function applicationInstancesQueryOptions(applicationId: string) {
 async function fetchResource(
   resource: DashboardResource,
   applicationId: string,
-  instanceId = '',
+  instanceId = "",
 ): Promise<DashboardRecord[]> {
   const instanceCustomer = instanceId
-    ? (await unwrap<ApplicationCustomer[]>(
-        listApplicationCustomers({ path: { application_id: applicationId } }),
-        'Could not load application customers.',
-      )).find((relationship) => relationship.id === instanceId)
+    ? (
+        await unwrap<ApplicationCustomer[]>(
+          listApplicationCustomers({ path: { application_id: applicationId } }),
+          "Could not load application customers.",
+        )
+      ).find((relationship) => relationship.id === instanceId)
     : undefined;
   if (instanceId && !instanceCustomer) return [];
 
   switch (resource) {
-    case 'applications':
-      return records(await unwrap<Application[]>(listApplications({}), 'Could not load applications.'));
-    case 'customers': {
-      const customers = await unwrap<Customer[]>(listCustomers({}), 'Could not load customers.');
+    case "applications":
+      return records(
+        await unwrap<Application[]>(
+          listApplications({}),
+          "Could not load applications.",
+        ),
+      );
+    case "customers": {
+      const customers = await unwrap<Customer[]>(
+        listCustomers({}),
+        "Could not load customers.",
+      );
       if (!applicationId) return records(customers);
       const relationships = instanceCustomer
         ? [instanceCustomer]
         : await unwrap<ApplicationCustomer[]>(
-            listApplicationCustomers({ path: { application_id: applicationId } }),
-            'Could not load customers for this application.',
+            listApplicationCustomers({
+              path: { application_id: applicationId },
+            }),
+            "Could not load customers for this application.",
           );
-      const customersById = new Map(customers.map((customer) => [customer.id, customer]));
+      const customersById = new Map(
+        customers.map((customer) => [customer.id, customer]),
+      );
       return relationships
         .filter((relationship) => !instanceId || relationship.id === instanceId)
         .flatMap((relationship) => {
           const customer = customersById.get(relationship.customer_id);
-          return customer ? [{
-            ...customer,
-            status: relationship.status,
-            created_at: relationship.created_at,
-            relationship_id: relationship.id,
-          }] : [];
+          return customer
+            ? [
+                {
+                  ...customer,
+                  status: relationship.status,
+                  created_at: relationship.created_at,
+                  relationship_id: relationship.id,
+                },
+              ]
+            : [];
         });
     }
-    case 'departments':
-      return records(await unwrap<Department[]>(
-        listCompanyDepartments({}),
-        'Could not load departments.',
-      ));
-    case 'plans': {
+    case "departments":
+      return records(
+        await unwrap<Department[]>(
+          listCompanyDepartments({}),
+          "Could not load departments.",
+        ),
+      );
+    case "plans": {
       if (!applicationId || instanceId) return [];
       const plans = await unwrap<ApplicationPlan[]>(
         listPlans({ path: { application_id: applicationId } }),
-        'Could not load plans.',
+        "Could not load plans.",
       );
-      return records(plans.map((plan) => ({
-        ...plan,
-        entitlements_count: plan.entitlements.length,
-        limits_count: plan.limits.length,
-      })));
+      return records(
+        plans.map((plan) => ({
+          ...plan,
+          entitlements_count: plan.entitlements.length,
+          limits_count: plan.limits.length,
+        })),
+      );
     }
-    case 'editions':
+    case "editions":
       if (!applicationId || instanceId) return [];
-      return records(await unwrap<ApplicationEdition[]>(
-        listEditions({ path: { application_id: applicationId } }),
-        'Could not load editions.',
-      ));
-    case 'entitlements':
+      return records(
+        await unwrap<ApplicationEdition[]>(
+          listEditions({ path: { application_id: applicationId } }),
+          "Could not load editions.",
+        ),
+      );
+    case "entitlements":
       if (!applicationId || instanceId) return [];
-      return records(await unwrap<EntitlementDefinition[]>(
-        listEntitlements({ path: { application_id: applicationId } }),
-        'Could not load entitlement definitions.',
-      ));
-    case 'limits':
+      return records(
+        await unwrap<EntitlementDefinition[]>(
+          listEntitlements({ path: { application_id: applicationId } }),
+          "Could not load entitlement definitions.",
+        ),
+      );
+    case "limits":
       if (!applicationId || instanceId) return [];
-      return records(await unwrap<LimitDefinition[]>(
-        listLimits({ path: { application_id: applicationId } }),
-        'Could not load limit definitions.',
-      ));
-    case 'licenses':
+      return records(
+        await unwrap<LimitDefinition[]>(
+          listLimits({ path: { application_id: applicationId } }),
+          "Could not load limit definitions.",
+        ),
+      );
+    case "licenses":
       if (!applicationId) return [];
       {
         const licenses = await unwrap<License[]>(
-        listLicensesByApplication({ path: { application_id: applicationId } }),
-        'Could not load licenses.',
+          listLicensesByApplication({
+            path: { application_id: applicationId },
+          }),
+          "Could not load licenses.",
         );
-        return records(instanceId
-          ? licenses.filter((license) => license.application_customer_id === instanceId)
-          : licenses);
+        return records(
+          instanceId
+            ? licenses.filter(
+                (license) => license.application_customer_id === instanceId,
+              )
+            : licenses,
+        );
       }
-    case 'keys':
+    case "keys":
       if (!applicationId) return [];
       {
         const keys = await unwrap<ApplicationKeyView[]>(
-        listKeysByApplication({ path: { application_id: applicationId } }),
-        'Could not load application keys.',
+          listKeysByApplication({ path: { application_id: applicationId } }),
+          "Could not load application keys.",
         );
-        return records(instanceId
-          ? keys.filter((key) => key.issued_to_customer_id === instanceCustomer?.customer_id)
-          : keys);
+        return records(
+          instanceId
+            ? keys.filter(
+                (key) =>
+                  key.issued_to_customer_id === instanceCustomer?.customer_id,
+              )
+            : keys,
+        );
       }
-    case 'releases':
+    case "releases":
       if (!applicationId || instanceId) return [];
-      return records(await unwrap<Release[]>(
-        listReleases({ path: { application_id: applicationId } }),
-        'Could not load releases.',
-      ));
-    case 'trials': {
-      const response = await unwrap<{ devices: TrialDeviceDto[] }>(
-        listTrialDevices({ query: applicationId ? { application_id: applicationId } : {} }),
-        'Could not load trial devices.',
+      return records(
+        await unwrap<Release[]>(
+          listReleases({ path: { application_id: applicationId } }),
+          "Could not load releases.",
+        ),
       );
-      return records(instanceId
-        ? response.devices.filter((device) => device.customer_id === instanceCustomer?.customer_id)
-        : response.devices);
+    case "trials": {
+      const response = await unwrap<{ devices: TrialDeviceDto[] }>(
+        listTrialDevices({
+          query: applicationId ? { application_id: applicationId } : {},
+        }),
+        "Could not load trial devices.",
+      );
+      return records(
+        instanceId
+          ? response.devices.filter(
+              (device) => device.customer_id === instanceCustomer?.customer_id,
+            )
+          : response.devices,
+      );
     }
-    case 'employees':
-      return records(await unwrap<Employee[]>(listCompanyEmployees({}), 'Could not load internal team members.'));
-    case 'company':
-      return fetchResource('employees', applicationId);
-    case 'users':
-      return records(await unwrap<User[]>(listUsers({}), 'Could not load team members.'));
-    case 'audit':
-      return records(await unwrap<AuditEvent[]>(listRecentAudit({}), 'Could not load audit events.'));
-    case 'overview':
-      return fetchResource('applications', applicationId);
-    case 'settings':
-    case 'deployments':
-      return records(await unwrap<ApplicationDeployment[]>(
-        listAllDeployments(),
-        'Could not load deployments.',
-      ));
-    case 'roles':
-      return records(await unwrap<Role[]>(
-        listCompanyRoles(),
-        'Could not load company roles.',
-      ));
+    case "employees":
+      return records(
+        await unwrap<Employee[]>(
+          listCompanyEmployees({}),
+          "Could not load internal team members.",
+        ),
+      );
+    case "company":
+      return fetchResource("employees", applicationId);
+    case "users":
+      return records(
+        await unwrap<User[]>(listUsers({}), "Could not load team members."),
+      );
+    case "audit":
+      return records(
+        await unwrap<AuditEvent[]>(
+          listRecentAudit({}),
+          "Could not load audit events.",
+        ),
+      );
+    case "overview":
+      return fetchResource("applications", applicationId);
+    case "settings":
+    case "deployments":
+      return records(
+        await unwrap<ApplicationDeployment[]>(
+          listAllDeployments(),
+          "Could not load deployments.",
+        ),
+      );
+    case "roles":
+      return records(
+        await unwrap<Role[]>(
+          listCompanyRoles(),
+          "Could not load company roles.",
+        ),
+      );
     default:
       return [];
   }
@@ -403,24 +489,25 @@ async function fetchResource(
 export function applicationsQueryOptions() {
   return queryOptions({
     queryKey: dashboardQueryKeys.applications(),
-    queryFn: () => fetchResource('applications', ''),
+    queryFn: () => fetchResource("applications", ""),
   });
 }
 
 export function applicationDashboardsQueryOptions() {
   return queryOptions({
     queryKey: dashboardQueryKeys.applicationDashboards(),
-    queryFn: () => unwrap<ApplicationDashboard[]>(
-      listApplicationDashboards({}),
-      'Could not load application dashboards.',
-    ),
+    queryFn: () =>
+      unwrap<ApplicationDashboard[]>(
+        listApplicationDashboards({}),
+        "Could not load application dashboards.",
+      ),
   });
 }
 
 export function resourceQueryOptions(
   resource: DashboardResource,
   applicationId: string,
-  instanceId = '',
+  instanceId = "",
 ) {
   return queryOptions({
     queryKey: instanceId
@@ -433,10 +520,11 @@ export function resourceQueryOptions(
 export function releaseArtifactsQueryOptions(releaseId: string) {
   return queryOptions({
     queryKey: dashboardQueryKeys.releaseArtifacts(releaseId),
-    queryFn: () => unwrap<ReleaseArtifact[]>(
-      listArtifacts({ path: { id: releaseId } }),
-      'Could not load release artifacts.',
-    ),
+    queryFn: () =>
+      unwrap<ReleaseArtifact[]>(
+        listArtifacts({ path: { id: releaseId } }),
+        "Could not load release artifacts.",
+      ),
     enabled: Boolean(releaseId),
   });
 }
@@ -455,37 +543,63 @@ export function customerAccessQueryOptions(customerId: string) {
     queryKey: dashboardQueryKeys.customerAccess(customerId),
     enabled: Boolean(customerId),
     queryFn: async (): Promise<CustomerAccessData> => {
-      const [customer, members, invitations, roles, permissions, users] = await Promise.all([
-        unwrap<Customer>(getCustomer({ path: { id: customerId } }), 'Could not load customer.'),
-        unwrap<CustomerMembership[]>(listMembers({ path: { id: customerId } }), 'Could not load customer members.'),
-        unwrap<CustomerInvitation[]>(listInvitations({ path: { id: customerId } }), 'Could not load customer invitations.'),
-        unwrap<Role[]>(listCustomerRoles({ path: { id: customerId } }), 'Could not load customer roles.'),
-        unwrap<Permission[]>(listPermissions({}), 'Could not load available permissions.'),
-        unwrap<User[]>(listUsers({ query: { limit: 500, offset: 0 } }), 'Could not load users.'),
-      ]);
+      const [customer, members, invitations, roles, permissions, users] =
+        await Promise.all([
+          unwrap<Customer>(
+            getCustomer({ path: { id: customerId } }),
+            "Could not load customer.",
+          ),
+          unwrap<CustomerMembership[]>(
+            listMembers({ path: { id: customerId } }),
+            "Could not load customer members.",
+          ),
+          unwrap<CustomerInvitation[]>(
+            listInvitations({ path: { id: customerId } }),
+            "Could not load customer invitations.",
+          ),
+          unwrap<Role[]>(
+            listCustomerRoles({ path: { id: customerId } }),
+            "Could not load customer roles.",
+          ),
+          unwrap<Permission[]>(
+            listPermissions({}),
+            "Could not load available permissions.",
+          ),
+          unwrap<User[]>(
+            listUsers({ query: { limit: 500, offset: 0 } }),
+            "Could not load users.",
+          ),
+        ]);
       return { customer, members, invitations, roles, permissions, users };
     },
   });
 }
 
-export function membershipRolesQueryOptions(customerId: string, membershipId: string) {
+export function membershipRolesQueryOptions(
+  customerId: string,
+  membershipId: string,
+) {
   return queryOptions({
     queryKey: dashboardQueryKeys.membershipRoles(customerId, membershipId),
     enabled: Boolean(customerId && membershipId),
-    queryFn: () => unwrap<Role[]>(
-      listMemberRoles({ path: { id: customerId, membership_id: membershipId } }),
-      'Could not load member roles.',
-    ),
+    queryFn: () =>
+      unwrap<Role[]>(
+        listMemberRoles({
+          path: { id: customerId, membership_id: membershipId },
+        }),
+        "Could not load member roles.",
+      ),
   });
 }
 
 export function applicationKeysQueryOptions(applicationId: string) {
   return queryOptions({
-    queryKey: dashboardQueryKeys.resource('keys', applicationId),
-    queryFn: () => unwrap<ApplicationKeyView[]>(
-      listKeysByApplication({ path: { application_id: applicationId } }),
-      'Could not load application keys.',
-    ),
+    queryKey: dashboardQueryKeys.resource("keys", applicationId),
+    queryFn: () =>
+      unwrap<ApplicationKeyView[]>(
+        listKeysByApplication({ path: { application_id: applicationId } }),
+        "Could not load application keys.",
+      ),
     enabled: Boolean(applicationId),
   });
 }
@@ -501,11 +615,14 @@ async function fetchApplicationOverview(
       path: { id: applicationId },
       query: instanceId ? { instance_id: instanceId } : {},
     }),
-    'Could not load application dashboard.',
+    "Could not load application dashboard.",
   );
 }
 
-export function applicationOverviewQueryOptions(applicationId: string, instanceId = '') {
+export function applicationOverviewQueryOptions(
+  applicationId: string,
+  instanceId = "",
+) {
   return queryOptions({
     queryKey: [...dashboardQueryKeys.overview(applicationId), instanceId],
     queryFn: () => fetchApplicationOverview(applicationId, instanceId),
@@ -521,11 +638,11 @@ export function applicationKeyOptionsQueryOptions(applicationId: string) {
       const [editions, plans] = await Promise.all([
         unwrap<ApplicationEdition[]>(
           listEditions({ path: { application_id: applicationId } }),
-          'Could not load application editions.',
+          "Could not load application editions.",
         ),
         unwrap<ApplicationPlan[]>(
           listPlans({ path: { application_id: applicationId } }),
-          'Could not load application plans.',
+          "Could not load application plans.",
         ),
       ]);
       return { editions, plans };
@@ -551,8 +668,12 @@ export function resourceCreateOptionsQueryOptions(
 ) {
   return queryOptions({
     queryKey: dashboardQueryKeys.resourceCreateOptions(resource, applicationId),
-    enabled: ['employees', 'plans', 'licenses', 'releases', 'trials'].includes(resource)
-      && (!['plans', 'licenses', 'releases'].includes(resource) || Boolean(applicationId)),
+    enabled:
+      ["employees", "plans", "licenses", "releases", "trials"].includes(
+        resource,
+      ) &&
+      (!["plans", "licenses", "releases"].includes(resource) ||
+        Boolean(applicationId)),
     queryFn: async (): Promise<ResourceCreateOptions> => {
       const empty: ResourceCreateOptions = {
         departments: [],
@@ -565,61 +686,73 @@ export function resourceCreateOptionsQueryOptions(
         plans: [],
         channels: [],
       };
-      if (resource === 'employees') {
+      if (resource === "employees") {
         const [departments, users, employees] = await Promise.all([
           unwrap<Department[]>(
             listCompanyDepartments({}),
-            'Could not load departments.',
+            "Could not load departments.",
           ),
           unwrap<User[]>(
             listUsers({ query: { limit: 500, offset: 0 } }),
-            'Could not load platform users.',
+            "Could not load platform users.",
           ),
           unwrap<Employee[]>(
             listCompanyEmployees({}),
-            'Could not load employees.',
+            "Could not load employees.",
           ),
         ]);
         const linkedUserIds = new Set(
-          employees.map((employee) => employee.user_id).filter((id): id is string => Boolean(id)),
+          employees
+            .map((employee) => employee.user_id)
+            .filter((id): id is string => Boolean(id)),
         );
         return {
           ...empty,
           departments,
-          users: users.filter((user) => user.status !== 'deactivated' && !linkedUserIds.has(user.id)),
+          users: users.filter(
+            (user) =>
+              user.status !== "deactivated" && !linkedUserIds.has(user.id),
+          ),
         };
       }
 
-      if (resource === 'trials') {
-        const customers = await unwrap<Customer[]>(listCustomers({}), 'Could not load customers.');
+      if (resource === "trials") {
+        const customers = await unwrap<Customer[]>(
+          listCustomers({}),
+          "Could not load customers.",
+        );
         if (!applicationId) return { ...empty, customers };
         const relationships = await unwrap<ApplicationCustomer[]>(
           listApplicationCustomers({ path: { application_id: applicationId } }),
-          'Could not load customers for this application.',
+          "Could not load customers for this application.",
         );
         const activeCustomerIds = new Set(
-          relationships.filter((item) => item.status === 'active').map((item) => item.customer_id),
+          relationships
+            .filter((item) => item.status === "active")
+            .map((item) => item.customer_id),
         );
         return {
           ...empty,
-          customers: customers.filter((customer) =>
-            customer.status === 'active' && activeCustomerIds.has(customer.id),
+          customers: customers.filter(
+            (customer) =>
+              customer.status === "active" &&
+              activeCustomerIds.has(customer.id),
           ),
         };
       }
-      if (resource === 'plans') {
+      if (resource === "plans") {
         const [editions, entitlements, limits] = await Promise.all([
           unwrap<ApplicationEdition[]>(
             listEditions({ path: { application_id: applicationId } }),
-            'Could not load application editions.',
+            "Could not load application editions.",
           ),
           unwrap<EntitlementDefinition[]>(
             listEntitlements({ path: { application_id: applicationId } }),
-            'Could not load entitlement definitions.',
+            "Could not load entitlement definitions.",
           ),
           unwrap<LimitDefinition[]>(
             listLimits({ path: { application_id: applicationId } }),
-            'Could not load limit definitions.',
+            "Could not load limit definitions.",
           ),
         ]);
         return {
@@ -629,41 +762,55 @@ export function resourceCreateOptionsQueryOptions(
           limits,
         };
       }
-      if (resource === 'licenses') {
-        const [customers, keys, editions, plans, entitlements, limits, relationships] = await Promise.all([
-          unwrap<Customer[]>(listCustomers({}), 'Could not load customers.'),
+      if (resource === "licenses") {
+        const [
+          customers,
+          keys,
+          editions,
+          plans,
+          entitlements,
+          limits,
+          relationships,
+        ] = await Promise.all([
+          unwrap<Customer[]>(listCustomers({}), "Could not load customers."),
           unwrap<ApplicationKeyView[]>(
             listKeysByApplication({ path: { application_id: applicationId } }),
-            'Could not load application keys.',
+            "Could not load application keys.",
           ),
           unwrap<ApplicationEdition[]>(
             listEditions({ path: { application_id: applicationId } }),
-            'Could not load application editions.',
+            "Could not load application editions.",
           ),
           unwrap<ApplicationPlan[]>(
             listPlans({ path: { application_id: applicationId } }),
-            'Could not load application plans.',
+            "Could not load application plans.",
           ),
           unwrap<EntitlementDefinition[]>(
             listEntitlements({ path: { application_id: applicationId } }),
-            'Could not load entitlement definitions.',
+            "Could not load entitlement definitions.",
           ),
           unwrap<LimitDefinition[]>(
             listLimits({ path: { application_id: applicationId } }),
-            'Could not load limit definitions.',
+            "Could not load limit definitions.",
           ),
           unwrap<ApplicationCustomer[]>(
-            listApplicationCustomers({ path: { application_id: applicationId } }),
-            'Could not load customers for this application.',
+            listApplicationCustomers({
+              path: { application_id: applicationId },
+            }),
+            "Could not load customers for this application.",
           ),
         ]);
         const activeCustomerIds = new Set(
-          relationships.filter((item) => item.status === 'active').map((item) => item.customer_id),
+          relationships
+            .filter((item) => item.status === "active")
+            .map((item) => item.customer_id),
         );
         return {
           ...empty,
-          customers: customers.filter((customer) =>
-            customer.status === 'active' && activeCustomerIds.has(customer.id),
+          customers: customers.filter(
+            (customer) =>
+              customer.status === "active" &&
+              activeCustomerIds.has(customer.id),
           ),
           keys,
           editions,
@@ -672,12 +819,12 @@ export function resourceCreateOptionsQueryOptions(
           limits,
         };
       }
-      if (resource === 'releases') {
+      if (resource === "releases") {
         return {
           ...empty,
           channels: await unwrap<ReleaseChannel[]>(
             listChannels({ path: { application_id: applicationId } }),
-            'Could not load release channels.',
+            "Could not load release channels.",
           ),
         };
       }
@@ -690,21 +837,23 @@ export function licenseDetailsQueryOptions(id: string) {
   return queryOptions({
     queryKey: dashboardQueryKeys.licenseDetails(id),
     enabled: Boolean(id),
-    queryFn: () => unwrap<LicenseDetails>(
-      getLicenseDetails({ path: { id } }),
-      'Could not load license details.',
-    ),
+    queryFn: () =>
+      unwrap<LicenseDetails>(
+        getLicenseDetails({ path: { id } }),
+        "Could not load license details.",
+      ),
   });
 }
 
 export function licenseActivationsQueryOptions(id: string) {
   return queryOptions({
-    queryKey: ['dashboard', 'licenses', id, 'activations'] as const,
+    queryKey: ["dashboard", "licenses", id, "activations"] as const,
     enabled: Boolean(id),
-    queryFn: () => unwrap<Activation[]>(
-      listActivationsByLicense({ path: { id } }),
-      'Could not load license activations.',
-    ),
+    queryFn: () =>
+      unwrap<Activation[]>(
+        listActivationsByLicense({ path: { id } }),
+        "Could not load license activations.",
+      ),
   });
 }
 
@@ -712,10 +861,11 @@ export function planDetailsQueryOptions(id: string) {
   return queryOptions({
     queryKey: dashboardQueryKeys.planDetails(id),
     enabled: Boolean(id),
-    queryFn: () => unwrap<ApplicationPlan>(
-      getPlan({ path: { id } }),
-      'Could not load plan details.',
-    ),
+    queryFn: () =>
+      unwrap<ApplicationPlan>(
+        getPlan({ path: { id } }),
+        "Could not load plan details.",
+      ),
   });
 }
 
@@ -725,7 +875,7 @@ async function generateApplicationKeyRecord(
 ): Promise<GeneratedKeyResponse> {
   return unwrap(
     generateKey({ path: { application_id: applicationId }, body: input }),
-    'Could not generate an application key.',
+    "Could not generate an application key.",
   );
 }
 
@@ -735,7 +885,7 @@ async function generateApplicationKeysBatchRecord(
 ): Promise<GeneratedKeyResponse[]> {
   return unwrap(
     generateKeysBatch({ path: { application_id: applicationId }, body: input }),
-    'Could not generate application keys.',
+    "Could not generate application keys.",
   );
 }
 
@@ -743,19 +893,28 @@ async function updateApplicationKeyRecord(
   id: string,
   input: UpdateApplicationKeyRequest,
 ): Promise<ApplicationKeyView> {
-  return unwrap(updateKey({ path: { id }, body: input }), 'Could not update the application key.');
+  return unwrap(
+    updateKey({ path: { id }, body: input }),
+    "Could not update the application key.",
+  );
 }
 
 async function revokeApplicationKeyRecord(
   id: string,
   input: RevokeKeyRequest,
 ): Promise<ApplicationKeyView> {
-  return unwrap(revokeKey({ path: { id }, body: input }), 'Could not revoke the application key.');
+  return unwrap(
+    revokeKey({ path: { id }, body: input }),
+    "Could not revoke the application key.",
+  );
 }
 
-function invalidateApplicationKeys(queryClient: QueryClient, applicationId: string): void {
+function invalidateApplicationKeys(
+  queryClient: QueryClient,
+  applicationId: string,
+): void {
   void queryClient.invalidateQueries({
-    queryKey: dashboardQueryKeys.resource('keys', applicationId),
+    queryKey: dashboardQueryKeys.resource("keys", applicationId),
   });
 }
 
@@ -786,8 +945,13 @@ export function updateApplicationKeyMutationOptions(
   applicationId: string,
 ) {
   return {
-    mutationFn: ({ id, input }: { id: string; input: UpdateApplicationKeyRequest }) =>
-      updateApplicationKeyRecord(id, input),
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateApplicationKeyRequest;
+    }) => updateApplicationKeyRecord(id, input),
     onSuccess: () => invalidateApplicationKeys(queryClient, applicationId),
   };
 }
@@ -811,22 +975,40 @@ async function createApplicationRecord(input: {
 }): Promise<Application> {
   return unwrap(
     createApplication({
-      body: { ...input, application_type: 'web_application' },
+      body: { ...input, application_type: "web_application" },
     }),
-    'Could not create application.',
+    "Could not create application.",
   );
 }
 
-async function createCustomerRecord(input: { name: string; slug: string }): Promise<Customer> {
-  return unwrap(createCustomer({ body: input }), 'Could not create customer.');
+async function createCustomerRecord(input: {
+  name: string;
+  slug: string;
+}): Promise<Customer> {
+  return unwrap(createCustomer({ body: input }), "Could not create customer.");
 }
 
-async function updateCustomerRecord(id: string, input: { name: string; slug: string; status: 'active' | 'suspended' | 'terminated' }): Promise<Customer> {
-  return unwrap(updateCustomer({ path: { id }, body: input }), 'Could not update customer.');
+async function updateCustomerRecord(
+  id: string,
+  input: {
+    name: string;
+    slug: string;
+    status: "active" | "suspended" | "terminated";
+  },
+): Promise<Customer> {
+  return unwrap(
+    updateCustomer({ path: { id }, body: input }),
+    "Could not update customer.",
+  );
 }
 
-async function createDepartmentRecord(input: CreateDepartmentRequest): Promise<Department> {
-  return unwrap(createCompanyDepartment({ body: input }), 'Could not create department.');
+async function createDepartmentRecord(
+  input: CreateDepartmentRequest,
+): Promise<Department> {
+  return unwrap(
+    createCompanyDepartment({ body: input }),
+    "Could not create department.",
+  );
 }
 
 async function createChannelRecord(
@@ -835,16 +1017,21 @@ async function createChannelRecord(
 ): Promise<ReleaseChannel> {
   return unwrap(
     createChannel({ path: { application_id: applicationId }, body: input }),
-    'Could not create release channel.',
+    "Could not create release channel.",
   );
 }
 
-async function createEmployeeRecord(input: CreateEmployeeRequest): Promise<Employee> {
-  return unwrap(createCompanyEmployee({ body: input }), 'Could not create employee.');
+async function createEmployeeRecord(
+  input: CreateEmployeeRequest,
+): Promise<Employee> {
+  return unwrap(
+    createCompanyEmployee({ body: input }),
+    "Could not create employee.",
+  );
 }
 
 async function createUserRecord(input: CreateUserRequest): Promise<User> {
-  return unwrap(createUser({ body: input }), 'Could not create user.');
+  return unwrap(createUser({ body: input }), "Could not create user.");
 }
 
 async function createPlanRecord(
@@ -853,7 +1040,7 @@ async function createPlanRecord(
 ): Promise<ApplicationPlan> {
   return unwrap(
     createPlan({ path: { application_id: applicationId }, body: input }),
-    'Could not create plan.',
+    "Could not create plan.",
   );
 }
 
@@ -863,7 +1050,7 @@ async function createEntitlementRecord(
 ): Promise<EntitlementDefinition> {
   return unwrap(
     createEntitlement({ path: { application_id: applicationId }, body: input }),
-    'Could not create entitlement definition.',
+    "Could not create entitlement definition.",
   );
 }
 
@@ -873,22 +1060,33 @@ async function createLimitRecord(
 ): Promise<LimitDefinition> {
   return unwrap(
     createLimit({ path: { application_id: applicationId }, body: input }),
-    'Could not create limit definition.',
+    "Could not create limit definition.",
   );
 }
 
-async function updatePlanRecord(id: string, input: UpdatePlanRequest): Promise<ApplicationPlan> {
-  return unwrap(updatePlan({ path: { id }, body: input }), 'Could not update plan.');
+async function updatePlanRecord(
+  id: string,
+  input: UpdatePlanRequest,
+): Promise<ApplicationPlan> {
+  return unwrap(
+    updatePlan({ path: { id }, body: input }),
+    "Could not update plan.",
+  );
 }
 
-async function createLicenseRecord(input: CreateLicenseRequest): Promise<LicenseDetails> {
-  return unwrap(createLicense({
-    body: {
-      ...input,
-      edition_id: input.edition_id || undefined,
-      plan_id: input.plan_id || undefined,
-    },
-  }), 'Could not create license.');
+async function createLicenseRecord(
+  input: CreateLicenseRequest,
+): Promise<LicenseDetails> {
+  return unwrap(
+    createLicense({
+      body: {
+        ...input,
+        edition_id: input.edition_id || undefined,
+        plan_id: input.plan_id || undefined,
+      },
+    }),
+    "Could not create license.",
+  );
 }
 
 async function createReleaseRecord(
@@ -897,44 +1095,71 @@ async function createReleaseRecord(
 ): Promise<Release> {
   return unwrap(
     createRelease({ path: { application_id: applicationId }, body: input }),
-    'Could not create release.',
+    "Could not create release.",
   );
 }
 
-async function updateUserRecord(id: string, input: UpdateUserRequest): Promise<User> {
-  return unwrap(updateUser({ path: { id }, body: input }), 'Could not update user.');
+async function updateUserRecord(
+  id: string,
+  input: UpdateUserRequest,
+): Promise<User> {
+  return unwrap(
+    updateUser({ path: { id }, body: input }),
+    "Could not update user.",
+  );
 }
 
 async function updateApplicationRecord(
   id: string,
   input: UpdateApplicationRequest,
 ): Promise<Application> {
-  return unwrap(updateApplication({ path: { id }, body: input }), 'Could not update application.');
+  return unwrap(
+    updateApplication({ path: { id }, body: input }),
+    "Could not update application.",
+  );
 }
 
-async function updateLicenseRecord(id: string, input: UpdateLicenseRequest): Promise<LicenseDetails> {
-  return unwrap(updateLicense({
-    path: { id },
-    body: {
-      ...input,
-      edition_id: input.edition_id || undefined,
-      plan_id: input.plan_id || undefined,
-      max_version: input.max_version?.trim() || undefined,
-      min_version: input.min_version?.trim() || undefined,
-    },
-  }), 'Could not update license.');
+async function updateLicenseRecord(
+  id: string,
+  input: UpdateLicenseRequest,
+): Promise<LicenseDetails> {
+  return unwrap(
+    updateLicense({
+      path: { id },
+      body: {
+        ...input,
+        edition_id: input.edition_id || undefined,
+        plan_id: input.plan_id || undefined,
+        max_version: input.max_version?.trim() || undefined,
+        min_version: input.min_version?.trim() || undefined,
+      },
+    }),
+    "Could not update license.",
+  );
 }
 
 async function suspendLicenseRecord(id: string): Promise<License> {
-  return unwrap(suspendLicense({ path: { id } }), 'Could not suspend license.');
+  return unwrap(suspendLicense({ path: { id } }), "Could not suspend license.");
 }
 
-async function revokeLicenseRecord(id: string, input: RevokeLicenseRequest): Promise<License> {
-  return unwrap(revokeLicense({ path: { id }, body: input }), 'Could not revoke license.');
+async function revokeLicenseRecord(
+  id: string,
+  input: RevokeLicenseRequest,
+): Promise<License> {
+  return unwrap(
+    revokeLicense({ path: { id }, body: input }),
+    "Could not revoke license.",
+  );
 }
 
-async function renewLicenseRecord(id: string, input: RenewLicenseRequest): Promise<License> {
-  return unwrap(renewLicense({ path: { id }, body: input }), 'Could not renew license.');
+async function renewLicenseRecord(
+  id: string,
+  input: RenewLicenseRequest,
+): Promise<License> {
+  return unwrap(
+    renewLicense({ path: { id }, body: input }),
+    "Could not renew license.",
+  );
 }
 
 async function updateTrialCustomerRecord(
@@ -943,7 +1168,7 @@ async function updateTrialCustomerRecord(
 ): Promise<TrialDeviceDto> {
   return unwrap(
     updateTrialDeviceCustomer({ path: { id }, body: input }),
-    'Could not update trial customer.',
+    "Could not update trial customer.",
   );
 }
 
@@ -953,54 +1178,89 @@ async function updateTrialStatusRecord(
 ): Promise<TrialDeviceDto> {
   return unwrap(
     updateTrialDeviceStatus({ path: { id }, body: input }),
-    'Could not update trial status.',
+    "Could not update trial status.",
   );
 }
 
 async function deleteDashboardRecord(
-  resource: 'applications' | 'customers' | 'plans' | 'editions' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees',
+  resource:
+    | "applications"
+    | "customers"
+    | "plans"
+    | "editions"
+    | "users"
+    | "entitlements"
+    | "limits"
+    | "departments"
+    | "employees",
   id: string,
   applicationId: string,
 ): Promise<void> {
-  if (!id) throw new Error('Cannot delete a record without an ID.');
-  if (resource === 'customers' && applicationId) {
-    throw new Error('Customers cannot be deleted from an application resource list.');
+  if (!id) throw new Error("Cannot delete a record without an ID.");
+  if (resource === "customers" && applicationId) {
+    throw new Error(
+      "Customers cannot be deleted from an application resource list.",
+    );
   }
-  if (resource === 'applications') {
+  if (resource === "applications") {
     const response = await deleteApplication({ path: { id } });
-    if (response.error) throw new Error(extractErrorMessage(response.error, 'Could not delete application.'));
+    if (response.error)
+      throw new Error(
+        extractErrorMessage(response.error, "Could not delete application."),
+      );
     return;
   }
-  if (resource === 'customers') {
-    await unwrap(deleteCustomer({ path: { id } }), 'Could not delete customer.');
+  if (resource === "customers") {
+    await unwrap(
+      deleteCustomer({ path: { id } }),
+      "Could not delete customer.",
+    );
     return;
   }
-  if (resource === 'plans') {
+  if (resource === "plans") {
     const response = await deletePlan({ path: { id } });
-    if (response.error) throw new Error(extractErrorMessage(response.error, 'Could not delete plan.'));
+    if (response.error)
+      throw new Error(
+        extractErrorMessage(response.error, "Could not delete plan."),
+      );
     return;
   }
-  if (resource === 'editions') {
-    await expectSuccess(deleteEdition({ path: { id } }), 'Could not delete edition.');
+  if (resource === "editions") {
+    await expectSuccess(
+      deleteEdition({ path: { id } }),
+      "Could not delete edition.",
+    );
     return;
   }
-  if (resource === 'entitlements') {
-    await expectSuccess(deleteEntitlement({ path: { id } }), 'Could not delete entitlement.');
+  if (resource === "entitlements") {
+    await expectSuccess(
+      deleteEntitlement({ path: { id } }),
+      "Could not delete entitlement.",
+    );
     return;
   }
-  if (resource === 'limits') {
-    await expectSuccess(deleteLimit({ path: { id } }), 'Could not delete usage limit.');
+  if (resource === "limits") {
+    await expectSuccess(
+      deleteLimit({ path: { id } }),
+      "Could not delete usage limit.",
+    );
     return;
   }
-  if (resource === 'departments') {
-    await expectSuccess(deleteCompanyDepartment({ path: { id } }), 'Could not delete department.');
+  if (resource === "departments") {
+    await expectSuccess(
+      deleteCompanyDepartment({ path: { id } }),
+      "Could not delete department.",
+    );
     return;
   }
-  if (resource === 'employees') {
-    await expectSuccess(deleteCompanyEmployee({ path: { id } }), 'Could not delete employee.');
+  if (resource === "employees") {
+    await expectSuccess(
+      deleteCompanyEmployee({ path: { id } }),
+      "Could not delete employee.",
+    );
     return;
   }
-  await expectSuccess(deleteUser({ path: { id } }), 'Could not delete user.');
+  await expectSuccess(deleteUser({ path: { id } }), "Could not delete user.");
 }
 
 async function updateResourceCell(
@@ -1009,81 +1269,117 @@ async function updateResourceCell(
   field: string,
   value: unknown,
 ): Promise<void> {
-  const text = typeof value === 'string' ? value.trim() : String(value ?? '').trim();
-  if (!id) throw new Error('Cannot save a record without an ID.');
-  if (!text) throw new Error('This field cannot be empty.');
+  const text =
+    typeof value === "string" ? value.trim() : String(value ?? "").trim();
+  if (!id) throw new Error("Cannot save a record without an ID.");
+  if (!text) throw new Error("This field cannot be empty.");
 
-  if (resource === 'customers' && field === 'name') {
-    await unwrap(updateCustomer({ path: { id }, body: { name: text } }), 'Could not update customer name.');
+  if (resource === "customers" && field === "name") {
+    await unwrap(
+      updateCustomer({ path: { id }, body: { name: text } }),
+      "Could not update customer name.",
+    );
     return;
   }
-  if (resource === 'customers' && field === 'slug') {
-    await unwrap(updateCustomer({ path: { id }, body: { slug: text } }), 'Could not update customer slug.');
+  if (resource === "customers" && field === "slug") {
+    await unwrap(
+      updateCustomer({ path: { id }, body: { slug: text } }),
+      "Could not update customer slug.",
+    );
     return;
   }
-  if (resource === 'customers' && field === 'status') {
-    if (text !== 'active' && text !== 'suspended' && text !== 'terminated') {
-      throw new Error('Choose a valid customer status.');
+  if (resource === "customers" && field === "status") {
+    if (text !== "active" && text !== "suspended" && text !== "terminated") {
+      throw new Error("Choose a valid customer status.");
     }
-    await unwrap(updateCustomer({ path: { id }, body: { status: text } }), 'Could not update customer status.');
+    await unwrap(
+      updateCustomer({ path: { id }, body: { status: text } }),
+      "Could not update customer status.",
+    );
     return;
   }
-  if (resource === 'plans' && field === 'name') {
-    await unwrap(updatePlan({ path: { id }, body: { name: text } }), 'Could not update plan name.');
+  if (resource === "plans" && field === "name") {
+    await unwrap(
+      updatePlan({ path: { id }, body: { name: text } }),
+      "Could not update plan name.",
+    );
     return;
   }
-  if (resource === 'plans' && field === 'display_order') {
-    const displayOrder = typeof value === 'number' ? value : Number(text);
+  if (resource === "plans" && field === "display_order") {
+    const displayOrder = typeof value === "number" ? value : Number(text);
     if (!Number.isInteger(displayOrder) || displayOrder < 0) {
-      throw new Error('Order must be a non-negative whole number.');
+      throw new Error("Order must be a non-negative whole number.");
     }
-    await unwrap(updatePlan({ path: { id }, body: { display_order: displayOrder } }), 'Could not update plan order.');
+    await unwrap(
+      updatePlan({ path: { id }, body: { display_order: displayOrder } }),
+      "Could not update plan order.",
+    );
     return;
   }
-  if (resource === 'plans' && field === 'status') {
-    if (text !== 'active' && text !== 'deprecated' && text !== 'disabled') {
-      throw new Error('Choose a valid plan status.');
+  if (resource === "plans" && field === "status") {
+    if (text !== "active" && text !== "deprecated" && text !== "disabled") {
+      throw new Error("Choose a valid plan status.");
     }
-    await unwrap(updatePlan({ path: { id }, body: { status: text } }), 'Could not update plan status.');
+    await unwrap(
+      updatePlan({ path: { id }, body: { status: text } }),
+      "Could not update plan status.",
+    );
     return;
   }
-  if (resource === 'users' && field === 'first_name') {
+  if (resource === "users" && field === "first_name") {
     await updateUserRecord(id, { first_name: text });
     return;
   }
-  if (resource === 'users' && field === 'status') {
-    if (text !== 'active' && text !== 'invited' && text !== 'suspended' && text !== 'deactivated') {
-      throw new Error('Choose a valid user status.');
+  if (resource === "users" && field === "status") {
+    if (
+      text !== "active" &&
+      text !== "invited" &&
+      text !== "suspended" &&
+      text !== "deactivated"
+    ) {
+      throw new Error("Choose a valid user status.");
     }
     await updateUserRecord(id, { status: text });
     return;
   }
-  throw new Error('This field cannot be edited here.');
+  throw new Error("This field cannot be edited here.");
 }
 
 async function checkPlatformConnection(): Promise<void> {
-  await unwrap(getActivePublicKey({}), 'Could not connect to the platform.');
+  await unwrap(getActivePublicKey({}), "Could not connect to the platform.");
 }
 
 export function createApplicationMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: createApplicationRecord,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
   };
 }
 
 export function createCustomerMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: createCustomerRecord,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
   };
 }
 
 export function updateCustomerMutationOptions(queryClient: QueryClient) {
   return {
-    mutationFn: ({ id, input }: { id: string; input: { name: string; slug: string; status: 'active' | 'suspended' | 'terminated' } }) =>
-      updateCustomerRecord(id, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: {
+        name: string;
+        slug: string;
+        status: "active" | "suspended" | "terminated";
+      };
+    }) => updateCustomerRecord(id, input),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
   };
 }
 
@@ -1098,9 +1394,13 @@ export function createDepartmentMutationOptions(queryClient: QueryClient) {
   };
 }
 
-export function createChannelMutationOptions(queryClient: QueryClient, applicationId: string) {
+export function createChannelMutationOptions(
+  queryClient: QueryClient,
+  applicationId: string,
+) {
   return {
-    mutationFn: (input: CreateChannelRequest) => createChannelRecord(applicationId, input),
+    mutationFn: (input: CreateChannelRequest) =>
+      createChannelRecord(applicationId, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
@@ -1119,121 +1419,184 @@ export function createUserMutationOptions(queryClient: QueryClient) {
   };
 }
 
-export function createPlanMutationOptions(queryClient: QueryClient, applicationId: string) {
+export function createPlanMutationOptions(
+  queryClient: QueryClient,
+  applicationId: string,
+) {
   return {
-    mutationFn: (input: CreatePlanRequest) => createPlanRecord(applicationId, input),
+    mutationFn: (input: CreatePlanRequest) =>
+      createPlanRecord(applicationId, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
-export function createEntitlementMutationOptions(queryClient: QueryClient, applicationId: string) {
+export function createEntitlementMutationOptions(
+  queryClient: QueryClient,
+  applicationId: string,
+) {
   return {
-    mutationFn: (input: CreateEntitlementRequest) => createEntitlementRecord(applicationId, input),
+    mutationFn: (input: CreateEntitlementRequest) =>
+      createEntitlementRecord(applicationId, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
-export function createLimitMutationOptions(queryClient: QueryClient, applicationId: string) {
+export function createLimitMutationOptions(
+  queryClient: QueryClient,
+  applicationId: string,
+) {
   return {
-    mutationFn: (input: CreateLimitRequest) => createLimitRecord(applicationId, input),
+    mutationFn: (input: CreateLimitRequest) =>
+      createLimitRecord(applicationId, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
-export function createCustomerRoleMutationOptions(queryClient: QueryClient, customerId: string) {
+export function createCustomerRoleMutationOptions(
+  queryClient: QueryClient,
+  customerId: string,
+) {
   return {
-    mutationFn: (input: CreateRoleRequest) => unwrap<Role>(
-      createCustomerRole({ path: { id: customerId }, body: input }),
-      'Could not create customer role.',
-    ),
-    onSuccess: () => queryClient.invalidateQueries({
-      queryKey: dashboardQueryKeys.customerAccess(customerId),
-    }),
+    mutationFn: (input: CreateRoleRequest) =>
+      unwrap<Role>(
+        createCustomerRole({ path: { id: customerId }, body: input }),
+        "Could not create customer role.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.customerAccess(customerId),
+      }),
   };
 }
 
-export function updateCustomerRoleMutationOptions(queryClient: QueryClient, customerId: string) {
+export function updateCustomerRoleMutationOptions(
+  queryClient: QueryClient,
+  customerId: string,
+) {
   return {
-    mutationFn: ({ id, input }: { id: string; input: UpdateRoleRequest }) => unwrap<Role>(
-      updateRole({ path: { id: customerId, role_id: id }, body: input }),
-      'Could not update customer role.',
-    ),
-    onSuccess: () => queryClient.invalidateQueries({
-      queryKey: dashboardQueryKeys.customerAccess(customerId),
-    }),
+    mutationFn: ({ id, input }: { id: string; input: UpdateRoleRequest }) =>
+      unwrap<Role>(
+        updateRole({ path: { id: customerId, role_id: id }, body: input }),
+        "Could not update customer role.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.customerAccess(customerId),
+      }),
   };
 }
 
-export function deleteCustomerRoleMutationOptions(queryClient: QueryClient, customerId: string) {
+export function deleteCustomerRoleMutationOptions(
+  queryClient: QueryClient,
+  customerId: string,
+) {
   return {
-    mutationFn: (roleId: string) => expectSuccess(
-      deleteRole({ path: { id: customerId, role_id: roleId } }),
-      'Could not delete customer role.',
-    ),
-    onSuccess: () => queryClient.invalidateQueries({
-      queryKey: dashboardQueryKeys.customerAccess(customerId),
-    }),
+    mutationFn: (roleId: string) =>
+      expectSuccess(
+        deleteRole({ path: { id: customerId, role_id: roleId } }),
+        "Could not delete customer role.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.customerAccess(customerId),
+      }),
   };
 }
 
-export function inviteCustomerMemberMutationOptions(queryClient: QueryClient, customerId: string) {
+export function inviteCustomerMemberMutationOptions(
+  queryClient: QueryClient,
+  customerId: string,
+) {
   return {
-    mutationFn: (input: InviteMemberRequest) => unwrap(
-      inviteMember({ path: { id: customerId }, body: input }),
-      'Could not invite customer member.',
-    ),
-    onSuccess: () => queryClient.invalidateQueries({
-      queryKey: dashboardQueryKeys.customerAccess(customerId),
-    }),
+    mutationFn: (input: InviteMemberRequest) =>
+      unwrap(
+        inviteMember({ path: { id: customerId }, body: input }),
+        "Could not invite customer member.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.customerAccess(customerId),
+      }),
   };
 }
 
-export function revokeCustomerInvitationMutationOptions(queryClient: QueryClient, customerId: string) {
+export function revokeCustomerInvitationMutationOptions(
+  queryClient: QueryClient,
+  customerId: string,
+) {
   return {
-    mutationFn: (invitationId: string) => expectSuccess(
-      revokeInvitation({ path: { id: customerId, invitation_id: invitationId } }),
-      'Could not revoke customer invitation.',
-    ),
-    onSuccess: () => queryClient.invalidateQueries({
-      queryKey: dashboardQueryKeys.customerAccess(customerId),
-    }),
+    mutationFn: (invitationId: string) =>
+      expectSuccess(
+        revokeInvitation({
+          path: { id: customerId, invitation_id: invitationId },
+        }),
+        "Could not revoke customer invitation.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.customerAccess(customerId),
+      }),
   };
 }
 
-export function assignMemberRoleMutationOptions(queryClient: QueryClient, customerId: string) {
+export function assignMemberRoleMutationOptions(
+  queryClient: QueryClient,
+  customerId: string,
+) {
   return {
     mutationFn: ({
       membershipId,
       roleId,
-    }: { membershipId: string; roleId: string }) => expectSuccess(
-      assignMemberRole({
-        path: { id: customerId, membership_id: membershipId },
-        body: { role_id: roleId },
-      }),
-      'Could not assign role to member.',
-    ),
+    }: {
+      membershipId: string;
+      roleId: string;
+    }) =>
+      expectSuccess(
+        assignMemberRole({
+          path: { id: customerId, membership_id: membershipId },
+          body: { role_id: roleId },
+        }),
+        "Could not assign role to member.",
+      ),
     onSuccess: (_data: unknown, variables: { membershipId: string }) => {
       void queryClient.invalidateQueries({
-        queryKey: dashboardQueryKeys.membershipRoles(customerId, variables.membershipId),
+        queryKey: dashboardQueryKeys.membershipRoles(
+          customerId,
+          variables.membershipId,
+        ),
       });
     },
   };
 }
 
-export function removeMemberRoleMutationOptions(queryClient: QueryClient, customerId: string) {
+export function removeMemberRoleMutationOptions(
+  queryClient: QueryClient,
+  customerId: string,
+) {
   return {
     mutationFn: ({
       membershipId,
       roleId,
-    }: { membershipId: string; roleId: string }) => expectSuccess(
-      removeMemberRole({
-        path: { id: customerId, membership_id: membershipId, role_id: roleId },
-      }),
-      'Could not remove role from member.',
-    ),
+    }: {
+      membershipId: string;
+      roleId: string;
+    }) =>
+      expectSuccess(
+        removeMemberRole({
+          path: {
+            id: customerId,
+            membership_id: membershipId,
+            role_id: roleId,
+          },
+        }),
+        "Could not remove role from member.",
+      ),
     onSuccess: (_data: unknown, variables: { membershipId: string }) => {
       void queryClient.invalidateQueries({
-        queryKey: dashboardQueryKeys.membershipRoles(customerId, variables.membershipId),
+        queryKey: dashboardQueryKeys.membershipRoles(
+          customerId,
+          variables.membershipId,
+        ),
       });
     },
   };
@@ -1254,45 +1617,55 @@ export function createLicenseMutationOptions(queryClient: QueryClient) {
   };
 }
 
-export function createReleaseMutationOptions(queryClient: QueryClient, applicationId: string) {
+export function createReleaseMutationOptions(
+  queryClient: QueryClient,
+  applicationId: string,
+) {
   return {
-    mutationFn: (input: CreateReleaseRequest) => createReleaseRecord(applicationId, input),
+    mutationFn: (input: CreateReleaseRequest) =>
+      createReleaseRecord(applicationId, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
 export function publishReleaseMutationOptions(queryClient: QueryClient) {
   return {
-    mutationFn: (id: string) => unwrap(
-      publishRelease({ path: { id } }),
-      'Could not publish release.',
-    ),
+    mutationFn: (id: string) =>
+      unwrap(publishRelease({ path: { id } }), "Could not publish release."),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
 export function withdrawReleaseMutationOptions(queryClient: QueryClient) {
   return {
-    mutationFn: (id: string) => unwrap(
-      withdrawRelease({ path: { id } }),
-      'Could not withdraw release.',
-    ),
+    mutationFn: (id: string) =>
+      unwrap(withdrawRelease({ path: { id } }), "Could not withdraw release."),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
 export function updateTrialCustomerMutationOptions(queryClient: QueryClient) {
   return {
-    mutationFn: ({ id, input }: { id: string; input: UpdateTrialCustomerRequest }) =>
-      updateTrialCustomerRecord(id, input),
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateTrialCustomerRequest;
+    }) => updateTrialCustomerRecord(id, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
 export function updateTrialStatusMutationOptions(queryClient: QueryClient) {
   return {
-    mutationFn: ({ id, input }: { id: string; input: UpdateTrialStatusRequest }) =>
-      updateTrialStatusRecord(id, input),
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateTrialStatusRequest;
+    }) => updateTrialStatusRecord(id, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
@@ -1330,19 +1703,34 @@ export function renewLicenseMutationOptions(queryClient: QueryClient) {
 
 export function updateApplicationMutationOptions(queryClient: QueryClient) {
   return {
-    mutationFn: ({ id, input }: { id: string; input: UpdateApplicationRequest }) =>
-      updateApplicationRecord(id, input),
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateApplicationRequest;
+    }) => updateApplicationRecord(id, input),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
 export function deleteResourceMutationOptions(
   queryClient: QueryClient,
-  resource: 'applications' | 'customers' | 'plans' | 'editions' | 'users' | 'entitlements' | 'limits' | 'departments' | 'employees',
+  resource:
+    | "applications"
+    | "customers"
+    | "plans"
+    | "editions"
+    | "users"
+    | "entitlements"
+    | "limits"
+    | "departments"
+    | "employees",
   applicationId: string,
 ) {
   return {
-    mutationFn: (id: string) => deleteDashboardRecord(resource, id, applicationId),
+    mutationFn: (id: string) =>
+      deleteDashboardRecord(resource, id, applicationId),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
@@ -1353,11 +1741,19 @@ export function updateResourceCellMutationOptions(
   applicationId: string,
 ) {
   return {
-    mutationFn: ({ id, field, value }: { id: string; field: string; value: unknown }) =>
-      updateResourceCell(resource, id, field, value),
-    onSuccess: () => queryClient.invalidateQueries({
-      queryKey: dashboardQueryKeys.resource(resource, applicationId),
-    }),
+    mutationFn: ({
+      id,
+      field,
+      value,
+    }: {
+      id: string;
+      field: string;
+      value: unknown;
+    }) => updateResourceCell(resource, id, field, value),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.resource(resource, applicationId),
+      }),
   };
 }
 
@@ -1371,7 +1767,7 @@ export function organizationOverviewQueryOptions() {
     queryFn: () =>
       unwrap<OrganizationOverview>(
         getOrganizationOverview(),
-        'Could not load organization overview.',
+        "Could not load organization overview.",
       ),
   });
 }
@@ -1382,17 +1778,23 @@ export function deploymentsQueryOptions() {
     queryFn: () =>
       unwrap<ApplicationDeployment[]>(
         listAllDeployments(),
-        'Could not load deployments.',
+        "Could not load deployments.",
       ),
   });
 }
 
 export function updateDeploymentMutationOptions(queryClient: QueryClient) {
   return {
-    mutationFn: ({ id, input }: { id: string; input: UpdateDeploymentRequest }) =>
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateDeploymentRequest;
+    }) =>
       unwrap<ApplicationDeployment>(
         updateDeployment({ path: { id }, body: input }),
-        'Could not update deployment.',
+        "Could not update deployment.",
       ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
@@ -1403,9 +1805,12 @@ export function companyRolesDataQueryOptions() {
     queryKey: dashboardQueryKeys.companyRoles(),
     queryFn: async () => {
       const [roles, departments, permissions] = await Promise.all([
-        unwrap<Role[]>(listCompanyRoles(), 'Could not load company roles.'),
-        unwrap<Department[]>(listCompanyDepartments(), 'Could not load company departments.'),
-        unwrap<Permission[]>(listPermissions(), 'Could not load permissions.'),
+        unwrap<Role[]>(listCompanyRoles(), "Could not load company roles."),
+        unwrap<Department[]>(
+          listCompanyDepartments(),
+          "Could not load company departments.",
+        ),
+        unwrap<Permission[]>(listPermissions(), "Could not load permissions."),
       ]);
       return { roles, departments, permissions };
     },
@@ -1415,7 +1820,10 @@ export function companyRolesDataQueryOptions() {
 export function createCompanyRoleMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: (input: CreateCompanyRoleRequest) =>
-      unwrap<Role>(createCompanyRole({ body: input }), 'Could not create company role.'),
+      unwrap<Role>(
+        createCompanyRole({ body: input }),
+        "Could not create company role.",
+      ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
@@ -1423,7 +1831,10 @@ export function createCompanyRoleMutationOptions(queryClient: QueryClient) {
 export function updateCompanyRoleMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: ({ id, input }: { id: string; input: UpdateRoleRequest }) =>
-      unwrap<Role>(updateCompanyRole({ path: { id }, body: input }), 'Could not update company role.'),
+      unwrap<Role>(
+        updateCompanyRole({ path: { id }, body: input }),
+        "Could not update company role.",
+      ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
@@ -1431,7 +1842,10 @@ export function updateCompanyRoleMutationOptions(queryClient: QueryClient) {
 export function deleteCompanyRoleMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: (id: string) =>
-      expectSuccess(deleteCompanyRole({ path: { id } }), 'Could not delete company role.'),
+      expectSuccess(
+        deleteCompanyRole({ path: { id } }),
+        "Could not delete company role.",
+      ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
@@ -1443,10 +1857,13 @@ export function companyDepartmentResourcesQueryOptions(departmentId: string) {
       const [resources, applications, customers] = await Promise.all([
         unwrap<DepartmentResources>(
           getCompanyDepartmentResources({ path: { id: departmentId } }),
-          'Could not load department resources.',
+          "Could not load department resources.",
         ),
-        unwrap<Application[]>(listApplications(), 'Could not load applications.'),
-        unwrap<Customer[]>(listCustomers(), 'Could not load customers.'),
+        unwrap<Application[]>(
+          listApplications(),
+          "Could not load applications.",
+        ),
+        unwrap<Customer[]>(listCustomers(), "Could not load customers."),
       ]);
       return { resources, applications, customers };
     },
@@ -1454,23 +1871,39 @@ export function companyDepartmentResourcesQueryOptions(departmentId: string) {
   });
 }
 
-export function updateCompanyDepartmentResourcesMutationOptions(queryClient: QueryClient) {
+export function updateCompanyDepartmentResourcesMutationOptions(
+  queryClient: QueryClient,
+) {
   return {
-    mutationFn: ({ id, input }: { id: string; input: UpdateDepartmentResourcesRequest }) =>
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateDepartmentResourcesRequest;
+    }) =>
       unwrap<DepartmentResources>(
         updateCompanyDepartmentResources({ path: { id }, body: input }),
-        'Could not update department resources.',
+        "Could not update department resources.",
       ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
-export function updateCompanyDepartmentMutationOptions(queryClient: QueryClient) {
+export function updateCompanyDepartmentMutationOptions(
+  queryClient: QueryClient,
+) {
   return {
-    mutationFn: ({ id, input }: { id: string; input: UpdateDepartmentRequest }) =>
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateDepartmentRequest;
+    }) =>
       unwrap<Department>(
         updateCompanyDepartment({ path: { id }, body: input }),
-        'Could not update department.',
+        "Could not update department.",
       ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
@@ -1481,7 +1914,7 @@ export function updateCompanyEmployeeMutationOptions(queryClient: QueryClient) {
     mutationFn: ({ id, input }: { id: string; input: UpdateEmployeeRequest }) =>
       unwrap<Employee>(
         updateCompanyEmployee({ path: { id }, body: input }),
-        'Could not update employee.',
+        "Could not update employee.",
       ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
@@ -1498,32 +1931,46 @@ export function updateUserMutationOptions(queryClient: QueryClient) {
 export function updateCurrentUserMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: (input: UpdateUserRequest) =>
-      unwrap<User>(updateCurrentUser({ body: input }), 'Could not update profile.'),
+      unwrap<User>(
+        updateCurrentUser({ body: input }),
+        "Could not update profile.",
+      ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
 export function orgApplicationsQueryOptions(customerId: string) {
   return queryOptions({
-    queryKey: ['dashboard', 'customers', customerId, 'applications'] as const,
+    queryKey: ["dashboard", "customers", customerId, "applications"] as const,
     queryFn: () =>
       unwrap<ApplicationCustomer[]>(
         listOrgApplications({ path: { id: customerId } }),
-        'Could not load customer applications.',
+        "Could not load customer applications.",
       ),
     enabled: Boolean(customerId),
   });
 }
 
-export function serviceApiKeysQueryOptions(customerId: string, applicationCustomerId: string) {
+export function serviceApiKeysQueryOptions(
+  customerId: string,
+  applicationCustomerId: string,
+) {
   return queryOptions({
-    queryKey: ['dashboard', 'service-keys', customerId, applicationCustomerId] as const,
+    queryKey: [
+      "dashboard",
+      "service-keys",
+      customerId,
+      applicationCustomerId,
+    ] as const,
     queryFn: () =>
       unwrap<OrbisApiKeyInfo[]>(
         listApiKeys({
-          path: { customer_id: customerId, application_customer_id: applicationCustomerId },
+          path: {
+            customer_id: customerId,
+            application_customer_id: applicationCustomerId,
+          },
         }),
-        'Could not load service API keys.',
+        "Could not load service API keys.",
       ),
     enabled: Boolean(customerId && applicationCustomerId),
   });
@@ -1543,9 +1990,12 @@ export function attachApplicationMutationOptions(queryClient: QueryClient) {
       unwrap<ApplicationCustomer>(
         attachApplicationToOrg({
           path: { id: customerId },
-          body: { application_id: applicationId, environment: environment || null },
+          body: {
+            application_id: applicationId,
+            environment: environment || null,
+          },
         }),
-        'Could not attach application.',
+        "Could not attach application.",
       ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
@@ -1562,9 +2012,12 @@ export function issueServiceApiKeyMutationOptions(queryClient: QueryClient) {
     }) =>
       unwrap<GeneratedOrbisApiKey>(
         issueApiKey({
-          path: { customer_id: customerId, application_customer_id: applicationCustomerId },
+          path: {
+            customer_id: customerId,
+            application_customer_id: applicationCustomerId,
+          },
         }),
-        'Could not issue service API key.',
+        "Could not issue service API key.",
       ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
@@ -1573,7 +2026,10 @@ export function issueServiceApiKeyMutationOptions(queryClient: QueryClient) {
 export function revokeServiceApiKeyMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: (id: string) =>
-      expectSuccess(revokeApiKey({ path: { id } }), 'Could not revoke service API key.'),
+      expectSuccess(
+        revokeApiKey({ path: { id } }),
+        "Could not revoke service API key.",
+      ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
@@ -1581,7 +2037,10 @@ export function revokeServiceApiKeyMutationOptions(queryClient: QueryClient) {
 export function reactivateLicenseMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: (id: string) =>
-      unwrap<License>(reactivateLicense({ path: { id } }), 'Could not reactivate license.'),
+      unwrap<License>(
+        reactivateLicense({ path: { id } }),
+        "Could not reactivate license.",
+      ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
@@ -1589,51 +2048,73 @@ export function reactivateLicenseMutationOptions(queryClient: QueryClient) {
 export function deactivateActivationMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: (id: string) =>
-      unwrap<Activation>(deactivateActivation({ path: { id } }), 'Could not deactivate device.'),
+      unwrap<Activation>(
+        deactivateActivation({ path: { id } }),
+        "Could not deactivate device.",
+      ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
 export function deploymentEndpointsQueryOptions(deploymentId: string) {
   return queryOptions({
-    queryKey: ['dashboard', 'deployments', deploymentId, 'endpoints'] as const,
+    queryKey: ["dashboard", "deployments", deploymentId, "endpoints"] as const,
     queryFn: () =>
       unwrap<DeploymentEndpoint[]>(
         listEndpoints({ path: { id: deploymentId } }),
-        'Could not load deployment endpoints.',
+        "Could not load deployment endpoints.",
       ),
     enabled: Boolean(deploymentId),
   });
 }
 
-export function createDeploymentEndpointMutationOptions(queryClient: QueryClient) {
+export function createDeploymentEndpointMutationOptions(
+  queryClient: QueryClient,
+) {
   return {
-    mutationFn: ({ deploymentId, input }: { deploymentId: string; input: CreateDeploymentEndpointRequest }) =>
+    mutationFn: ({
+      deploymentId,
+      input,
+    }: {
+      deploymentId: string;
+      input: CreateDeploymentEndpointRequest;
+    }) =>
       unwrap<DeploymentEndpoint>(
         createEndpoint({ path: { id: deploymentId }, body: input }),
-        'Could not create deployment endpoint.',
+        "Could not create deployment endpoint.",
       ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
-export function updateDeploymentEndpointMutationOptions(queryClient: QueryClient) {
+export function updateDeploymentEndpointMutationOptions(
+  queryClient: QueryClient,
+) {
   return {
-    mutationFn: ({ id, input }: { id: string; input: UpdateDeploymentEndpointRequest }) =>
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateDeploymentEndpointRequest;
+    }) =>
       unwrap<DeploymentEndpoint>(
         updateEndpoint({ path: { id }, body: input }),
-        'Could not update deployment endpoint.',
+        "Could not update deployment endpoint.",
       ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
 
-export function createEditionMutationOptions(queryClient: QueryClient, applicationId: string) {
+export function createEditionMutationOptions(
+  queryClient: QueryClient,
+  applicationId: string,
+) {
   return {
     mutationFn: (input: CreateEditionRequest) =>
       unwrap<ApplicationEdition>(
         createEdition({ path: { application_id: applicationId }, body: input }),
-        'Could not create edition.',
+        "Could not create edition.",
       ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
@@ -1644,7 +2125,7 @@ export function updateEditionMutationOptions(queryClient: QueryClient) {
     mutationFn: ({ id, input }: { id: string; input: UpdateEditionRequest }) =>
       unwrap<ApplicationEdition>(
         updateEdition({ path: { id }, body: input }),
-        'Could not update edition.',
+        "Could not update edition.",
       ),
     onSuccess: () => invalidateDashboard(queryClient),
   };

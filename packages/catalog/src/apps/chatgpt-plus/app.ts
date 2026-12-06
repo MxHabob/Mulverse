@@ -5,19 +5,19 @@ export const appInfo: AppInfo = {
   slug: "chatgpt",
   aliases: ["chatgpt-plus"],
   name: {
-    "ar": "ChatGPT",
-    "en": "ChatGPT"
+    ar: "ChatGPT",
+    en: "ChatGPT",
   },
   description: {
-    "ar": "باقات Plus وBusiness وPro من OpenAI للكتابة والبرمجة والبحث.",
-    "en": "OpenAI Plus, Business, and Pro plans for writing, coding, and research."
+    ar: "باقات Plus وBusiness وPro من OpenAI للكتابة والبرمجة والبحث.",
+    en: "OpenAI Plus, Business, and Pro plans for writing, coding, and research.",
   },
   categoryId: "ai",
   status: "active",
   brand: {
-    "monogram": "CG",
-    "background": "#132c26",
-    "foreground": "#10A37F"
+    monogram: "CG",
+    background: "#132c26",
+    foreground: "#10A37F",
   },
   offerGroups: [
     {
@@ -48,7 +48,16 @@ export const appInfo: AppInfo = {
       order: 3,
     },
   ],
-  searchTerms: ["chatgpt","gpt","openai","plus","pro","business","شات جي بي تي","ذكاء اصطناعي"],
+  searchTerms: [
+    "chatgpt",
+    "gpt",
+    "openai",
+    "plus",
+    "pro",
+    "business",
+    "شات جي بي تي",
+    "ذكاء اصطناعي",
+  ],
   featured: true,
   order: 1,
 };

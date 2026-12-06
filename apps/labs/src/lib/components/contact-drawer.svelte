@@ -1,151 +1,162 @@
 <script lang="ts">
-  import { Button } from "@mulverse/ui/components/ui/button";
-  import { Input } from "@mulverse/ui/components/ui/input";
-  import { Link } from "@mulverse/ui/components/ui/link";
-  import { onMount } from "svelte";
-  import { mulverse } from "@mulverse/content/company";
-  import { m } from "#lib/paraglide/messages.js";
-  import { getContext } from "svelte";
-  import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Link } from "@mulverse/ui/components/ui/link";
+import { onMount } from "svelte";
+import { mulverse } from "@mulverse/content/company";
+import { m } from "#lib/paraglide/messages.js";
+import { getContext } from "svelte";
+import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
 
-  type Props = {
-    open: boolean;
-    onClose: () => void;
-  };
+type Props = {
+  open: boolean;
+  onClose: () => void;
+};
 
-  let { open, onClose }: Props = $props();
-  const labs = getContext<LabsContext>(LABS_CONTEXT);
-  let email = $state("");
-  let subscribed = $state(false);
-  let time = $state(new Date());
-  let panel = $state<HTMLDialogElement | null>(null);
-  let closeButton = $state<HTMLButtonElement | null>(null);
+let { open, onClose }: Props = $props();
+const labs = getContext<LabsContext>(LABS_CONTEXT);
+let email = $state("");
+let subscribed = $state(false);
+let time = $state(new Date());
+let panel = $state<HTMLDialogElement | null>(null);
+let closeButton = $state<HTMLButtonElement | null>(null);
 
-  const socialLinks = mulverse.socialLinks.filter((link) => link.name !== "Website");
-  const closeLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_close_panel();
-  });
-  const drawerCloseLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_close_drawer();
-  });
-  const sectionLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_section_label();
-  });
-  const experiments = $derived.by(() => {
-    labs.locale.current;
-    return [m.lab_playground(), m.lab_research_collection(), m.lab_experiments()];
-  });
-  const followMulverseLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.footer_follow_mulverse();
-  });
-  const followLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_follow();
-  });
-  const newsletterLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_newsletter_label();
-  });
-  const newsletterNote = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_newsletter_popup_note();
-  });
-  const newsletterStatus = $derived.by(() => {
-    labs.locale.current;
-    return subscribed ? m.lab_newsletter_thank_you() : m.lab_newsletter_subscribe();
-  });
-  const emailLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.footer_newsletter_email_aria();
-  });
-  const emailPlaceholder = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_newsletter_email_placeholder();
-  });
-  const submitLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.footer_newsletter_submit_aria();
-  });
-  const contactLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_nav_contact();
-  });
-  const contactPrompt = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_contact_prompt();
-  });
-  const divisionLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_drawer_rnd_division();
-  });
-  const studioLabel = $derived.by(() => {
-    labs.locale.current;
-    return m.lab_drawer_creative_studio();
-  });
-  const greeting = $derived.by(() => {
-    labs.locale.current;
-    const hour = time.getHours();
-    return hour < 5
-      ? m.lab_greeting_night()
-      : hour < 12
-        ? m.lab_greeting_morning()
-        : hour < 18
-          ? m.lab_greeting_afternoon()
-          : m.lab_greeting_night();
-  });
+const socialLinks = mulverse.socialLinks.filter(
+  (link) => link.name !== "Website",
+);
+const closeLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_close_panel();
+});
+const drawerCloseLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_close_drawer();
+});
+const sectionLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_section_label();
+});
+const experiments = $derived.by(() => {
+  labs.locale.current;
+  return [m.lab_playground(), m.lab_research_collection(), m.lab_experiments()];
+});
+const followMulverseLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.footer_follow_mulverse();
+});
+const followLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_follow();
+});
+const newsletterLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_newsletter_label();
+});
+const newsletterNote = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_newsletter_popup_note();
+});
+const newsletterStatus = $derived.by(() => {
+  labs.locale.current;
+  return subscribed
+    ? m.lab_newsletter_thank_you()
+    : m.lab_newsletter_subscribe();
+});
+const emailLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.footer_newsletter_email_aria();
+});
+const emailPlaceholder = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_newsletter_email_placeholder();
+});
+const submitLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.footer_newsletter_submit_aria();
+});
+const contactLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_nav_contact();
+});
+const contactPrompt = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_contact_prompt();
+});
+const divisionLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_drawer_rnd_division();
+});
+const studioLabel = $derived.by(() => {
+  labs.locale.current;
+  return m.lab_drawer_creative_studio();
+});
+const greeting = $derived.by(() => {
+  labs.locale.current;
+  const hour = time.getHours();
+  return hour < 5
+    ? m.lab_greeting_night()
+    : hour < 12
+      ? m.lab_greeting_morning()
+      : hour < 18
+        ? m.lab_greeting_afternoon()
+        : m.lab_greeting_night();
+});
 
-  function handleKeydown(event: KeyboardEvent): void {
-    if (event.key === "Escape") {
-      onClose();
-      return;
-    }
-
-    if (!open) return;
-    if (event.key !== "Tab" || !panel) return;
-    const focusable = Array.from(
-      panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])')
-    );
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first?.focus();
-    }
+function handleKeydown(event: KeyboardEvent): void {
+  if (event.key === "Escape") {
+    onClose();
+    return;
   }
 
-  function handleSubmit(event: SubmitEvent): void {
+  if (!open) return;
+  if (event.key !== "Tab" || !panel) return;
+  const focusable = Array.from(
+    panel.querySelectorAll<HTMLElement>(
+      "a[href], button:not([disabled]), input:not([disabled])",
+    ),
+  );
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
     event.preventDefault();
-    if (email.trim()) subscribed = true;
+    last?.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first?.focus();
   }
+}
 
-  $effect(() => {
-    if (!open || !panel) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButton?.focus();
+function handleSubmit(event: SubmitEvent): void {
+  event.preventDefault();
+  if (email.trim()) subscribed = true;
+}
 
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
-    };
-  });
+$effect(() => {
+  if (!open || !panel) return;
+  const previousFocus =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+  const previousOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+  closeButton?.focus();
 
-  onMount(() => {
-    window.addEventListener("keydown", handleKeydown, true);
-    const timer = window.setInterval(() => (time = new Date()), 1000);
-    return () => {
-      window.removeEventListener("keydown", handleKeydown, true);
-      window.clearInterval(timer);
-    };
-  });
+  return () => {
+    document.body.style.overflow = previousOverflow;
+    previousFocus?.focus();
+  };
+});
+
+onMount(() => {
+  window.addEventListener("keydown", handleKeydown, true);
+  const timer = window.setInterval(() => {
+    time = new Date();
+  }, 1000);
+  return () => {
+    window.removeEventListener("keydown", handleKeydown, true);
+    window.clearInterval(timer);
+  };
+});
 </script>
 
 <div

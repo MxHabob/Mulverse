@@ -74,7 +74,12 @@ export type SellPriceResult = {
   costInDisplayCurrency: number;
   profitAmount: number;
   exchangeRate: number;
-  appliedRule: "fixed-override" | "product-override" | "category-override" | "tier" | "default";
+  appliedRule:
+    | "fixed-override"
+    | "product-override"
+    | "category-override"
+    | "tier"
+    | "default";
 };
 
 function roundPrecision(value: number, decimals = 6): number {
@@ -170,7 +175,10 @@ export function calculateSellPrice(
     ? policy.categoryOverrides?.[context.categoryId]
     : undefined;
 
-  if (productOverride?.enabled === false || categoryOverride?.enabled === false) {
+  if (
+    productOverride?.enabled === false ||
+    categoryOverride?.enabled === false
+  ) {
     return undefined;
   }
 
@@ -193,7 +201,11 @@ export function calculateSellPrice(
       targetCurrency,
       policy.exchangeRates,
     );
-    if (fixedRate === undefined || !Number.isFinite(fixed.amount) || fixed.amount < 0) {
+    if (
+      fixedRate === undefined ||
+      !Number.isFinite(fixed.amount) ||
+      fixed.amount < 0
+    ) {
       return undefined;
     }
     const sellAmount = roundPrecision(fixed.amount * fixedRate, 2);

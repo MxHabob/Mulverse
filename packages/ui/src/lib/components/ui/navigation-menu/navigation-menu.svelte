@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { NavigationMenu as NavigationMenuPrimitive } from '../../../primitives/index.js';
-	import { cn } from '../../../utils.js';
+import { NavigationMenu as NavigationMenuPrimitive } from "../../../primitives/index.js";
+import { cn } from "../../../utils.js";
 
-	let {
-		ref = $bindable(null),
-		value = $bindable(''),
-		class: className,
-		...restProps
-	}: NavigationMenuPrimitive.RootProps = $props();
+let {
+  ref = $bindable(null),
+  value = $bindable(""),
+  class: className,
+  ...restProps
+}: NavigationMenuPrimitive.RootProps = $props();
 </script>
 
 <NavigationMenuPrimitive.Root

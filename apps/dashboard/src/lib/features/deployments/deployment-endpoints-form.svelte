@@ -1,70 +1,91 @@
 <script lang="ts">
-  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { Plus } from '@lucide/svelte';
-  import type { EndpointNetworkScope, EndpointStatus } from '@mulverse/sdk';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-  } from '@mulverse/ui/components/ui/select';
-  import { m } from '#lib/paraglide/messages.js';
-  import {
-    createDeploymentEndpointMutationOptions,
-    deploymentEndpointsQueryOptions,
-    updateDeploymentEndpointMutationOptions,
-  } from '#lib/queries.js';
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
+import { Plus } from "@lucide/svelte";
+import type { EndpointNetworkScope, EndpointStatus } from "@mulverse/sdk";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import { m } from "#lib/paraglide/messages.js";
+import {
+  createDeploymentEndpointMutationOptions,
+  deploymentEndpointsQueryOptions,
+  updateDeploymentEndpointMutationOptions,
+} from "#lib/queries.js";
 
-  type Props = {
-    deploymentId: string;
-    onNotify: (message: string, kind?: 'success' | 'error') => void;
-  };
+type Props = {
+  deploymentId: string;
+  onNotify: (message: string, kind?: "success" | "error") => void;
+};
 
-  let { deploymentId, onNotify }: Props = $props();
+let { deploymentId, onNotify }: Props = $props();
 
-  const queryClient = useQueryClient();
-  const endpointsQuery = createQuery(() => deploymentEndpointsQueryOptions(deploymentId));
-  const createEndpointMutation = createMutation(() => createDeploymentEndpointMutationOptions(queryClient));
-  const updateEndpointMutation = createMutation(() => updateDeploymentEndpointMutationOptions(queryClient));
+const queryClient = useQueryClient();
+const endpointsQuery = createQuery(() =>
+  deploymentEndpointsQueryOptions(deploymentId),
+);
+const createEndpointMutation = createMutation(() =>
+  createDeploymentEndpointMutationOptions(queryClient),
+);
+const updateEndpointMutation = createMutation(() =>
+  updateDeploymentEndpointMutationOptions(queryClient),
+);
 
-  let url = $state('');
-  let networkScope = $state<EndpointNetworkScope>('public');
-  let formError = $state('');
+let url = $state("");
+let networkScope = $state<EndpointNetworkScope>("public");
+let formError = $state("");
 
-  const endpoints = $derived(endpointsQuery.data ?? []);
-  const scopeItems = [
-    { value: 'public', label: 'Public' },
-    { value: 'local_network', label: 'Local network' },
-  ];
+const endpoints = $derived(endpointsQuery.data ?? []);
+const scopeItems = [
+  { value: "public", label: "Public" },
+  { value: "local_network", label: "Local network" },
+];
 
-  async function addEndpoint(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    formError = '';
-    try {
-      await createEndpointMutation.mutateAsync({
-        deploymentId,
-        input: { url: url.trim(), network_scope: networkScope },
-      });
-      url = '';
-      onNotify(m.dashboard_endpoint_created(), 'success');
-    } catch (err) {
-      formError = err instanceof Error ? err.message : m.dashboard_action_failed();
-    }
+async function addEndpoint(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  formError = "";
+  try {
+    await createEndpointMutation.mutateAsync({
+      deploymentId,
+      input: { url: url.trim(), network_scope: networkScope },
+    });
+    url = "";
+    onNotify(m.dashboard_endpoint_created(), "success");
+  } catch (err) {
+    formError =
+      err instanceof Error ? err.message : m.dashboard_action_failed();
   }
+}
 
-  async function toggleStatus(id: string, current: EndpointStatus): Promise<void> {
-    const nextStatus: EndpointStatus = current === 'active' ? 'disabled' : 'active';
-    try {
-      await updateEndpointMutation.mutateAsync({ id, input: { status: nextStatus } });
-      onNotify(m.dashboard_deployment_updated(), 'success');
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : m.dashboard_action_failed(), 'error');
-    }
+async function toggleStatus(
+  id: string,
+  current: EndpointStatus,
+): Promise<void> {
+  const nextStatus: EndpointStatus =
+    current === "active" ? "disabled" : "active";
+  try {
+    await updateEndpointMutation.mutateAsync({
+      id,
+      input: { status: nextStatus },
+    });
+    onNotify(m.dashboard_deployment_updated(), "success");
+  } catch (err) {
+    onNotify(
+      err instanceof Error ? err.message : m.dashboard_action_failed(),
+      "error",
+    );
   }
+}
 </script>
 
 <div class="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto p-4 scrollbar-none">

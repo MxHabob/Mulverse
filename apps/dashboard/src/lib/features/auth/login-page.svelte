@@ -1,113 +1,117 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { onMount } from 'svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { Link } from '@mulverse/ui/components/ui/link';
-  import { Logo } from '@mulverse/ui/components/ui/logo';
-  import { auth } from '#lib/core/auth.js';
-  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getLocale, getTextDirection, setLocale } from '#lib/paraglide/runtime.js';
+import { goto } from "$app/navigation";
+import { onMount } from "svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import { Link } from "@mulverse/ui/components/ui/link";
+import { Logo } from "@mulverse/ui/components/ui/logo";
+import { auth } from "#lib/core/auth.js";
+import type { DashboardLocale } from "#lib/core/dashboard-context.js";
+import { m } from "#lib/paraglide/messages.js";
+import {
+  getLocale,
+  getTextDirection,
+  setLocale,
+} from "#lib/paraglide/runtime.js";
 
-  let locale = $state(getLocale() as DashboardLocale);
-  let email = $state('');
-  let password = $state('');
-  let mfaCode = $state('');
-  let challengeToken = $state('');
-  let pending = $state(false);
-  let googleConfigured = $state(false);
-  let googleAuthorizeUrl = $state<string | null>(null);
-  let errorMessage = $state('');
+let locale = $state(getLocale() as DashboardLocale);
+let email = $state("");
+let password = $state("");
+let mfaCode = $state("");
+let challengeToken = $state("");
+let pending = $state(false);
+let googleConfigured = $state(false);
+let googleAuthorizeUrl = $state<string | null>(null);
+let errorMessage = $state("");
 
-  const copy = $derived.by(() => {
-    locale;
-    return {
-      title: m.dashboard_employee_sign_in(),
-      subtitle: m.dashboard_employee_sign_in_subtitle(),
-      email: m.dashboard_email_address(),
-      password: m.dashboard_password(),
-      passwordPlaceholder: m.dashboard_password_placeholder(),
-      continueLabel: m.dashboard_continue(),
-      signingIn: m.dashboard_signing_in(),
-      haveInvitation: m.dashboard_have_invitation(),
-      acceptInvitation: m.dashboard_accept_invitation(),
-      invalidSignIn: m.dashboard_invalid_sign_in(),
-      footer: m.dashboard_secure_platform_access(),
-    };
-  });
+const copy = $derived.by(() => {
+  locale;
+  return {
+    title: m.dashboard_employee_sign_in(),
+    subtitle: m.dashboard_employee_sign_in_subtitle(),
+    email: m.dashboard_email_address(),
+    password: m.dashboard_password(),
+    passwordPlaceholder: m.dashboard_password_placeholder(),
+    continueLabel: m.dashboard_continue(),
+    signingIn: m.dashboard_signing_in(),
+    haveInvitation: m.dashboard_have_invitation(),
+    acceptInvitation: m.dashboard_accept_invitation(),
+    invalidSignIn: m.dashboard_invalid_sign_in(),
+    footer: m.dashboard_secure_platform_access(),
+  };
+});
 
-  function toggleLocale(): void {
-    locale = locale === 'en' ? 'ar' : 'en';
-    setLocale(locale, { reload: false });
-    document.documentElement.lang = locale;
-    document.documentElement.dir = getTextDirection(locale);
-  }
+function toggleLocale(): void {
+  locale = locale === "en" ? "ar" : "en";
+  setLocale(locale, { reload: false });
+  document.documentElement.lang = locale;
+  document.documentElement.dir = getTextDirection(locale);
+}
 
-  onMount(async () => {
-    const currentUrl = new URL(window.location.href);
-    const code = currentUrl.searchParams.get('code');
-    const state = currentUrl.searchParams.get('state');
-    const redirectUri = `${window.location.origin}${window.location.pathname}`;
+onMount(async () => {
+  const currentUrl = new URL(window.location.href);
+  const code = currentUrl.searchParams.get("code");
+  const state = currentUrl.searchParams.get("state");
+  const redirectUri = `${window.location.origin}${window.location.pathname}`;
 
-    if (code) {
-      pending = true;
-      try {
-        const result = await auth.completeGoogleOAuth(code, state, redirectUri);
-        window.history.replaceState({}, '', window.location.pathname);
-        if (result.status === 'mfa_required') {
-          challengeToken = result.challengeToken;
-        } else {
-          await goto('/', { replace: true });
-        }
-      } catch (err) {
-        errorMessage = err instanceof Error ? err.message : copy.invalidSignIn;
-      } finally {
-        pending = false;
-      }
-      return;
-    }
-
-    const google = await auth.getGoogleOAuthUrl(redirectUri);
-    googleConfigured = google.configured;
-    googleAuthorizeUrl = google.authorizeUrl;
-  });
-
-  async function handleLogin(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    errorMessage = '';
+  if (code) {
     pending = true;
     try {
-      const result = await auth.login(email.trim(), password);
-      if (result.status === 'mfa_required') {
+      const result = await auth.completeGoogleOAuth(code, state, redirectUri);
+      window.history.replaceState({}, "", window.location.pathname);
+      if (result.status === "mfa_required") {
         challengeToken = result.challengeToken;
-        mfaCode = '';
       } else {
-        await goto('/', { replace: true });
+        await goto("/", { replace: true });
       }
     } catch (err) {
       errorMessage = err instanceof Error ? err.message : copy.invalidSignIn;
     } finally {
       pending = false;
     }
+    return;
   }
 
-  async function handleMfa(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    errorMessage = '';
-    pending = true;
-    try {
-      const result = await auth.verifyMfaChallenge(challengeToken, mfaCode);
-      if (result.status === 'authenticated') {
-        await goto('/', { replace: true });
-      }
-    } catch (err) {
-      errorMessage = err instanceof Error ? err.message : copy.invalidSignIn;
-    } finally {
-      pending = false;
+  const google = await auth.getGoogleOAuthUrl(redirectUri);
+  googleConfigured = google.configured;
+  googleAuthorizeUrl = google.authorizeUrl;
+});
+
+async function handleLogin(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  errorMessage = "";
+  pending = true;
+  try {
+    const result = await auth.login(email.trim(), password);
+    if (result.status === "mfa_required") {
+      challengeToken = result.challengeToken;
+      mfaCode = "";
+    } else {
+      await goto("/", { replace: true });
     }
+  } catch (err) {
+    errorMessage = err instanceof Error ? err.message : copy.invalidSignIn;
+  } finally {
+    pending = false;
   }
+}
+
+async function handleMfa(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  errorMessage = "";
+  pending = true;
+  try {
+    const result = await auth.verifyMfaChallenge(challengeToken, mfaCode);
+    if (result.status === "authenticated") {
+      await goto("/", { replace: true });
+    }
+  } catch (err) {
+    errorMessage = err instanceof Error ? err.message : copy.invalidSignIn;
+  } finally {
+    pending = false;
+  }
+}
 </script>
 
 <svelte:head>

@@ -1,66 +1,84 @@
 <script lang="ts">
-  import { get } from 'svelte/store';
-  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { X } from '@lucide/svelte';
-  import type { ReleaseArtifact } from '@mulverse/sdk';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent } from '@mulverse/ui/components/ui/card';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { auth } from '#lib/core/auth.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import { uploadReleaseArtifact } from '#lib/api.js';
-  import {
-    dashboardQueryKeys,
-    releaseArtifactsQueryOptions,
-  } from '#lib/queries.js';
-  import type { ArtifactUploadFormValues } from '#lib/schemas.js';
-  import ArtifactUploadForm from '#lib/features/resources/artifact-upload-form.svelte';
+import { get } from "svelte/store";
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
+import { X } from "@lucide/svelte";
+import type { ReleaseArtifact } from "@mulverse/sdk";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Card, CardContent } from "@mulverse/ui/components/ui/card";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { auth } from "#lib/core/auth.js";
+import { m } from "#lib/paraglide/messages.js";
+import { uploadReleaseArtifact } from "#lib/api.js";
+import {
+  dashboardQueryKeys,
+  releaseArtifactsQueryOptions,
+} from "#lib/queries.js";
+import type { ArtifactUploadFormValues } from "#lib/schemas.js";
+import ArtifactUploadForm from "#lib/features/resources/artifact-upload-form.svelte";
 
-  type Props = {
-    open?: boolean;
-    releaseId: string;
-    version: string;
-    onClose: () => void;
-  };
+type Props = {
+  open?: boolean;
+  releaseId: string;
+  version: string;
+  onClose: () => void;
+};
 
-  let { open = $bindable(false), releaseId, version, onClose }: Props = $props();
-  const queryClient = useQueryClient();
-  const artifactsQuery = createQuery(() => releaseArtifactsQueryOptions(releaseId));
-  const uploadMutation = createMutation(() => ({
-    mutationFn: ({
-      file,
-      values,
-    }: {
-      file: File;
-      values: ArtifactUploadFormValues;
-    }) => uploadReleaseArtifact<ReleaseArtifact>(
+let { open = $bindable(false), releaseId, version, onClose }: Props = $props();
+const queryClient = useQueryClient();
+const artifactsQuery = createQuery(() =>
+  releaseArtifactsQueryOptions(releaseId),
+);
+const uploadMutation = createMutation(() => ({
+  mutationFn: ({
+    file,
+    values,
+  }: {
+    file: File;
+    values: ArtifactUploadFormValues;
+  }) =>
+    uploadReleaseArtifact<ReleaseArtifact>(
       releaseId,
       get(auth).token,
       file,
       values.platform,
       values.architecture,
-      values.signature ?? '',
+      values.signature ?? "",
     ),
-    onSuccess: () => queryClient.invalidateQueries({
+  onSuccess: () =>
+    queryClient.invalidateQueries({
       queryKey: dashboardQueryKeys.releaseArtifacts(releaseId),
     }),
-  }));
-  const artifacts = $derived(artifactsQuery.data ?? []);
-  const error = $derived(
-    artifactsQuery.error instanceof Error
-      ? artifactsQuery.error.message
-      : artifactsQuery.isError ? m.dashboard_release_artifacts_load_failed() : '',
-  );
+}));
+const artifacts = $derived(artifactsQuery.data ?? []);
+const error = $derived(
+  artifactsQuery.error instanceof Error
+    ? artifactsQuery.error.message
+    : artifactsQuery.isError
+      ? m.dashboard_release_artifacts_load_failed()
+      : "",
+);
 
-  async function upload(file: File, values: ArtifactUploadFormValues): Promise<void> {
-    await uploadMutation.mutateAsync({ file, values });
-  }
+async function upload(
+  file: File,
+  values: ArtifactUploadFormValues,
+): Promise<void> {
+  await uploadMutation.mutateAsync({ file, values });
+}
 
-  function formatSize(size: number): string {
-    if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-    return `${(size / 1024 / 1024).toFixed(1)} MB`;
-  }
+function formatSize(size: number): string {
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / 1024 / 1024).toFixed(1)} MB`;
+}
 </script>
 
 <Sheet bind:open>

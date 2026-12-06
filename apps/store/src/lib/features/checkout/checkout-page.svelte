@@ -132,7 +132,9 @@ const currencyMatrix = $derived(
 );
 const app = $derived(appSlug ? findStoreApp(apps, appSlug) : undefined);
 const orderedOffers = $derived(
-  (app?.subscriptions ?? []).toSorted((left, right) => left.order - right.order),
+  (app?.subscriptions ?? []).toSorted(
+    (left, right) => left.order - right.order,
+  ),
 );
 const activeOfferId = $derived(
   selectedOfferOverride ?? urlOfferId ?? orderedOffers[0]?.id,

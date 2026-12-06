@@ -1,15 +1,15 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import { ChevronDown } from '../../../icons/index.js';
-	import { Accordion as AccordionPrimitive } from '../../../primitives/index.js';
-	import { cn } from '../../../utils.js';
+import type { Snippet } from "svelte";
+import { ChevronDown } from "../../../icons/index.js";
+import { Accordion as AccordionPrimitive } from "../../../primitives/index.js";
+import { cn } from "../../../utils.js";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		children,
-		...restProps
-	}: AccordionPrimitive.TriggerProps & { children?: Snippet } = $props();
+let {
+  ref = $bindable(null),
+  class: className,
+  children,
+  ...restProps
+}: AccordionPrimitive.TriggerProps & { children?: Snippet } = $props();
 </script>
 
 <AccordionPrimitive.Trigger

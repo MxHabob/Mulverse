@@ -5,12 +5,7 @@
     "build": {
       "dependsOn": ["^build"],
       "env": ["VITE_API_BASE_URL", "NODE_ENV"],
-      "outputs": [
-        ".svelte-kit/**",
-        ".vercel/**",
-        "build/**",
-        "dist/**"
-      ]
+      "outputs": [".svelte-kit/**", ".vercel/**", "build/**", "dist/**"]
     },
     "dev": {
       "dependsOn": ["^build"],

@@ -1,269 +1,277 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import * as THREE from 'three';
-	import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-	import { Button, prefersReducedMotion } from '@mulverse/ui';
-	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
-	import { revealWords } from './motion.js';
-	import type { AboutCategory, AboutOption } from './about-work-section.types.js';
+import { onMount } from "svelte";
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { Button, prefersReducedMotion } from "@mulverse/ui";
+import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
+import { revealWords } from "./motion.js";
+import type { AboutCategory, AboutOption } from "./about-work-section.types.js";
 
-	type ObjectOptions = {
-		label: string;
-		color: string;
-		shape: 'sphere' | 'block';
-		active: boolean;
-	};
+type ObjectOptions = {
+  label: string;
+  color: string;
+  shape: "sphere" | "block";
+  active: boolean;
+};
 
-	type Props = {
-		title: string;
-		variant: 'services' | 'process';
-		categories: AboutCategory[];
-	};
+type Props = {
+  title: string;
+  variant: "services" | "process";
+  categories: AboutCategory[];
+};
 
-	let { title, variant, categories }: Props = $props();
-	let root: HTMLElement;
-	let articles: (HTMLElement | undefined)[] = [];
-	let desktopObject: HTMLDivElement;
-	let activeIndex = $state(0);
-	let hoveredOption = $state<AboutOption | null>(null);
-	let context: gsap.Context | undefined;
+let { title, variant, categories }: Props = $props();
+let root: HTMLElement;
+let articles: (HTMLElement | undefined)[] = [];
+let desktopObject: HTMLDivElement;
+let activeIndex = $state(0);
+let hoveredOption = $state<AboutOption | null>(null);
+let context: gsap.Context | undefined;
 
-	function drawObjectTexture(context: CanvasRenderingContext2D, options: ObjectOptions): void {
-		const { width, height } = context.canvas;
-		const gradient = context.createLinearGradient(0, 0, width, height);
-		gradient.addColorStop(0, options.color);
-		gradient.addColorStop(0.5, options.color);
-		gradient.addColorStop(1, '#141414');
-		context.fillStyle = gradient;
-		context.fillRect(0, 0, width, height);
+function drawObjectTexture(
+  context: CanvasRenderingContext2D,
+  options: ObjectOptions,
+): void {
+  const { width, height } = context.canvas;
+  const gradient = context.createLinearGradient(0, 0, width, height);
+  gradient.addColorStop(0, options.color);
+  gradient.addColorStop(0.5, options.color);
+  gradient.addColorStop(1, "#141414");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, width, height);
 
-		context.globalAlpha = 0.22;
-		for (let row = 0; row < 7; row += 1) {
-			const x = (row * 173) % width;
-			const y = (row * 97) % height;
-			const glow = context.createRadialGradient(x, y, 0, x, y, width * 0.3);
-			glow.addColorStop(0, '#ffffff');
-			glow.addColorStop(1, 'transparent');
-			context.fillStyle = glow;
-			context.fillRect(0, 0, width, height);
-		}
+  context.globalAlpha = 0.22;
+  for (let row = 0; row < 7; row += 1) {
+    const x = (row * 173) % width;
+    const y = (row * 97) % height;
+    const glow = context.createRadialGradient(x, y, 0, x, y, width * 0.3);
+    glow.addColorStop(0, "#ffffff");
+    glow.addColorStop(1, "transparent");
+    context.fillStyle = glow;
+    context.fillRect(0, 0, width, height);
+  }
 
-		context.globalAlpha = 0.8;
-		context.fillStyle = '#111111';
-		context.font = 'italic 74px "Inter Variable", sans-serif';
-		for (let row = 0; row < 5; row += 1) {
-			const y = 60 + row * 112;
-			const offset = row % 2 ? -120 : 0;
-			for (let column = -1; column < 5; column += 1) {
-				context.fillText(options.label, column * 250 + offset, y);
-			}
-		}
-		context.globalAlpha = 1;
-	}
+  context.globalAlpha = 0.8;
+  context.fillStyle = "#111111";
+  context.font = 'italic 74px "Inter Variable", sans-serif';
+  for (let row = 0; row < 5; row += 1) {
+    const y = 60 + row * 112;
+    const offset = row % 2 ? -120 : 0;
+    for (let column = -1; column < 5; column += 1) {
+      context.fillText(options.label, column * 250 + offset, y);
+    }
+  }
+  context.globalAlpha = 1;
+}
 
-	function magicObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
-		if (prefersReducedMotion()) {
-			return {
-				update() {},
-				destroy() {}
-			};
-		}
+function magicObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
+  if (prefersReducedMotion()) {
+    return {
+      update() {},
+      destroy() {},
+    };
+  }
 
-		const renderer = new THREE.WebGLRenderer({
-			canvas: node,
-			alpha: true,
-			antialias: true,
-			powerPreference: 'low-power'
-		});
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-		renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const renderer = new THREE.WebGLRenderer({
+    canvas: node,
+    alpha: true,
+    antialias: true,
+    powerPreference: "low-power",
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-		const scene = new THREE.Scene();
-		const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-		camera.position.z = 5;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+  camera.position.z = 5;
 
-		const ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
-		const keyLight = new THREE.DirectionalLight(0xffffff, 3);
-		keyLight.position.set(-3, 5, 5);
-		const fillLight = new THREE.PointLight(0xffffff, 30);
-		fillLight.position.set(4, -2, 4);
-		scene.add(ambientLight, keyLight, fillLight);
+  const ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 3);
+  keyLight.position.set(-3, 5, 5);
+  const fillLight = new THREE.PointLight(0xffffff, 30);
+  fillLight.position.set(4, -2, 4);
+  scene.add(ambientLight, keyLight, fillLight);
 
-		const textureCanvas = document.createElement('canvas');
-		textureCanvas.width = 1024;
-		textureCanvas.height = 512;
-		const context = textureCanvas.getContext('2d');
-		if (!context) throw new Error('Unable to create the About section texture canvas.');
-		drawObjectTexture(context, initialOptions);
+  const textureCanvas = document.createElement("canvas");
+  textureCanvas.width = 1024;
+  textureCanvas.height = 512;
+  const context = textureCanvas.getContext("2d");
+  if (!context)
+    throw new Error("Unable to create the About section texture canvas.");
+  drawObjectTexture(context, initialOptions);
 
-		const texture = new THREE.CanvasTexture(textureCanvas);
-		texture.colorSpace = THREE.SRGBColorSpace;
-		texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-		const material = new THREE.MeshPhysicalMaterial({
-			map: texture,
-			roughness: 0.36,
-			metalness: 0.16,
-			clearcoat: 0.8,
-			clearcoatRoughness: 0.18
-		});
-		const geometry =
-			initialOptions.shape === 'sphere'
-				? new THREE.SphereGeometry(1.65, 64, 48)
-				: new RoundedBoxGeometry(2.8, 2.8, 2.8, 7, 0.2);
-		const mesh = new THREE.Mesh(geometry, material);
-		mesh.rotation.x = 0.12;
-		scene.add(mesh);
+  const texture = new THREE.CanvasTexture(textureCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const material = new THREE.MeshPhysicalMaterial({
+    map: texture,
+    roughness: 0.36,
+    metalness: 0.16,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.18,
+  });
+  const geometry =
+    initialOptions.shape === "sphere"
+      ? new THREE.SphereGeometry(1.65, 64, 48)
+      : new RoundedBoxGeometry(2.8, 2.8, 2.8, 7, 0.2);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.rotation.x = 0.12;
+  scene.add(mesh);
 
-		let options = initialOptions;
-		let inView = false;
-		let frame = 0;
-		let lastFrame = 0;
+  let options = initialOptions;
+  let inView = false;
+  let frame = 0;
+  let lastFrame = 0;
 
-		const render = (time: number): void => {
-			frame = 0;
-			if (!inView || !options.active) return;
-			if (time - lastFrame > 30) {
-				mesh.rotation.y += 0.0025;
-				renderer.render(scene, camera);
-				lastFrame = time;
-			}
-			frame = window.requestAnimationFrame(render);
-		};
-		const startRendering = (): void => {
-			if (inView && options.active && !frame) frame = window.requestAnimationFrame(render);
-		};
-		const resizeObserver = new ResizeObserver(([entry]) => {
-			if (!entry) return;
-			const { width, height } = entry.contentRect;
-			if (!width || !height) return;
-			renderer.setSize(width, height, false);
-			camera.aspect = width / height;
-			camera.updateProjectionMatrix();
-			renderer.render(scene, camera);
-		});
-		resizeObserver.observe(node);
+  const render = (time: number): void => {
+    frame = 0;
+    if (!inView || !options.active) return;
+    if (time - lastFrame > 30) {
+      mesh.rotation.y += 0.0025;
+      renderer.render(scene, camera);
+      lastFrame = time;
+    }
+    frame = window.requestAnimationFrame(render);
+  };
+  const startRendering = (): void => {
+    if (inView && options.active && !frame)
+      frame = window.requestAnimationFrame(render);
+  };
+  const resizeObserver = new ResizeObserver(([entry]) => {
+    if (!entry) return;
+    const { width, height } = entry.contentRect;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  });
+  resizeObserver.observe(node);
 
-		const intersectionObserver = new IntersectionObserver(([entry]) => {
-			inView = Boolean(entry?.isIntersecting);
-			if (inView) startRendering();
-			else if (frame) {
-				window.cancelAnimationFrame(frame);
-				frame = 0;
-			}
-		});
-		intersectionObserver.observe(node);
+  const intersectionObserver = new IntersectionObserver(([entry]) => {
+    inView = Boolean(entry?.isIntersecting);
+    if (inView) startRendering();
+    else if (frame) {
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  });
+  intersectionObserver.observe(node);
 
-		return {
-			update(nextOptions: ObjectOptions) {
-				const textureChanged =
-					nextOptions.label !== options.label || nextOptions.color !== options.color;
-				if (textureChanged) {
-					drawObjectTexture(context, nextOptions);
-					texture.needsUpdate = true;
-				}
-				if (nextOptions.shape !== options.shape) {
-					mesh.geometry.dispose();
-					mesh.geometry =
-						nextOptions.shape === 'sphere'
-							? new THREE.SphereGeometry(1.65, 64, 48)
-							: new RoundedBoxGeometry(2.8, 2.8, 2.8, 7, 0.2);
-				}
-				options = nextOptions;
-				startRendering();
-			},
-			destroy() {
-				if (frame) window.cancelAnimationFrame(frame);
-				resizeObserver.disconnect();
-				intersectionObserver.disconnect();
-				mesh.geometry.dispose();
-				material.dispose();
-				texture.dispose();
-				renderer.dispose();
-			}
-		};
-	}
+  return {
+    update(nextOptions: ObjectOptions) {
+      const textureChanged =
+        nextOptions.label !== options.label ||
+        nextOptions.color !== options.color;
+      if (textureChanged) {
+        drawObjectTexture(context, nextOptions);
+        texture.needsUpdate = true;
+      }
+      if (nextOptions.shape !== options.shape) {
+        mesh.geometry.dispose();
+        mesh.geometry =
+          nextOptions.shape === "sphere"
+            ? new THREE.SphereGeometry(1.65, 64, 48)
+            : new RoundedBoxGeometry(2.8, 2.8, 2.8, 7, 0.2);
+      }
+      options = nextOptions;
+      startRendering();
+    },
+    destroy() {
+      if (frame) window.cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+      intersectionObserver.disconnect();
+      mesh.geometry.dispose();
+      material.dispose();
+      texture.dispose();
+      renderer.dispose();
+    },
+  };
+}
 
-	function bindArticle(node: HTMLElement, index: number) {
-		articles[index] = node;
-		return {
-			destroy() {
-				articles[index] = undefined;
-			}
-		};
-	}
+function bindArticle(node: HTMLElement, index: number) {
+  articles[index] = node;
+  return {
+    destroy() {
+      articles[index] = undefined;
+    },
+  };
+}
 
-	function activate(index: number): void {
-		if (index === activeIndex) return;
-		activeIndex = index;
-		if (!desktopObject) return;
+function activate(index: number): void {
+  if (index === activeIndex) return;
+  activeIndex = index;
+  if (!desktopObject) return;
 
-		if (prefersReducedMotion()) {
-			gsap.set(desktopObject, { xPercent: 0, yPercent: 0, autoAlpha: 1 });
-			return;
-		}
+  if (prefersReducedMotion()) {
+    gsap.set(desktopObject, { xPercent: 0, yPercent: 0, autoAlpha: 1 });
+    return;
+  }
 
-		const initial =
-			variant === 'services' ? { yPercent: -100, xPercent: 0 } : { yPercent: 0, xPercent: -100 };
-		const animate = (): void => {
-			gsap.fromTo(
-				desktopObject,
-				{ ...initial, autoAlpha: 0 },
-				{
-					xPercent: 0,
-					yPercent: 0,
-					autoAlpha: 1,
-					duration: 1,
-					ease: 'bounce.out',
-					overwrite: true
-				}
-			);
-		};
-		if (context) context.add(animate);
-		else animate();
-	}
+  const initial =
+    variant === "services"
+      ? { yPercent: -100, xPercent: 0 }
+      : { yPercent: 0, xPercent: -100 };
+  const animate = (): void => {
+    gsap.fromTo(
+      desktopObject,
+      { ...initial, autoAlpha: 0 },
+      {
+        xPercent: 0,
+        yPercent: 0,
+        autoAlpha: 1,
+        duration: 1,
+        ease: "bounce.out",
+        overwrite: true,
+      },
+    );
+  };
+  if (context) context.add(animate);
+  else animate();
+}
 
-	onMount(() => {
-		const mobile = window.matchMedia('(max-width: 811px)');
+onMount(() => {
+  const mobile = window.matchMedia("(max-width: 811px)");
 
-		const setupScrollTriggers = (): void => {
-			context?.revert();
-			context = undefined;
-			if (mobile.matches) return;
+  const setupScrollTriggers = (): void => {
+    context?.revert();
+    context = undefined;
+    if (mobile.matches) return;
 
-			context = gsap.context(() => {
-				const syncActiveCategory = (): void => {
-					const center = window.innerHeight * 0.5;
-					const index = articles.findIndex((article) => {
-						if (!article) return false;
-						const bounds = article.getBoundingClientRect();
-						return bounds.top <= center && bounds.bottom > center;
-					});
-					if (index >= 0) activate(index);
-				};
+    context = gsap.context(() => {
+      const syncActiveCategory = (): void => {
+        const center = window.innerHeight * 0.5;
+        const index = articles.findIndex((article) => {
+          if (!article) return false;
+          const bounds = article.getBoundingClientRect();
+          return bounds.top <= center && bounds.bottom > center;
+        });
+        if (index >= 0) activate(index);
+      };
 
-				gsap.set(desktopObject, { xPercent: 0, yPercent: 0, autoAlpha: 1 });
-				ScrollTrigger.create({
-					trigger: root,
-					scroller: document.getElementById('main-content') ?? undefined,
-					start: 'top bottom',
-					end: 'bottom top',
-					onUpdate: syncActiveCategory,
-					onRefresh: syncActiveCategory,
-					invalidateOnRefresh: true
-				});
-				syncActiveCategory();
-			}, root);
-		};
+      gsap.set(desktopObject, { xPercent: 0, yPercent: 0, autoAlpha: 1 });
+      ScrollTrigger.create({
+        trigger: root,
+        scroller: document.getElementById("main-content") ?? undefined,
+        start: "top bottom",
+        end: "bottom top",
+        onUpdate: syncActiveCategory,
+        onRefresh: syncActiveCategory,
+        invalidateOnRefresh: true,
+      });
+      syncActiveCategory();
+    }, root);
+  };
 
-		setupScrollTriggers();
-		mobile.addEventListener('change', setupScrollTriggers);
+  setupScrollTriggers();
+  mobile.addEventListener("change", setupScrollTriggers);
 
-		return () => {
-			mobile.removeEventListener('change', setupScrollTriggers);
-			context?.revert();
-			context = undefined;
-		};
-	});
+  return () => {
+    mobile.removeEventListener("change", setupScrollTriggers);
+    context?.revert();
+    context = undefined;
+  };
+});
 </script>
 
 <section class="work-section" class:services-section={variant === 'services'} bind:this={root}>

@@ -48,7 +48,9 @@ function rsEncode(data: number[], ecLen: number): number[] {
 }
 
 // Version specs for EC Level L: [totalCodewords, ecPerBlock, blocksG1, dataG1, blocksG2, dataG2, alignPos[]]
-const VERSIONS: Array<[number, number, number, number, number, number, number[]]> = [
+const VERSIONS: Array<
+  [number, number, number, number, number, number, number[]]
+> = [
   [26, 7, 1, 19, 0, 0, []],
   [44, 10, 1, 34, 0, 0, [6, 18]],
   [70, 15, 1, 55, 0, 0, [6, 22]],
@@ -61,7 +63,10 @@ const VERSIONS: Array<[number, number, number, number, number, number, number[]]
   [346, 18, 2, 68, 2, 69, [6, 28, 50]],
 ];
 
-function encodeData(bytes: Uint8Array): { version: number; codewords: number[] } {
+function encodeData(bytes: Uint8Array): {
+  version: number;
+  codewords: number[];
+} {
   const len = bytes.length;
   let versionIdx = VERSIONS.findIndex(([, , b1, d1, b2, d2], idx) => {
     const cap = b1 * d1 + b2 * d2;
@@ -127,15 +132,20 @@ function encodeData(bytes: Uint8Array): { version: number; codewords: number[] }
   const codewords: number[] = [];
   const maxData = Math.max(d1, d2);
   for (let i = 0; i < maxData; i++) {
-    for (const block of dataBlocks) if (i < block.length) codewords.push(block[i]!);
+    for (const block of dataBlocks)
+      if (i < block.length) codewords.push(block[i]!);
   }
   for (let i = 0; i < ecLen; i++) {
-    for (const block of ecBlocks) if (i < block.length) codewords.push(block[i]!);
+    for (const block of ecBlocks)
+      if (i < block.length) codewords.push(block[i]!);
   }
   return { version, codewords };
 }
 
-export function generateQrSvgPath(text: string): { size: number; path: string } {
+export function generateQrSvgPath(text: string): {
+  size: number;
+  path: string;
+} {
   const bytes = new TextEncoder().encode(text);
   const { version, codewords } = encodeData(bytes);
   const size = version * 4 + 17;
@@ -155,11 +165,16 @@ export function generateQrSvgPath(text: string): { size: number; path: string } 
   const placeFinder = (row: number, col: number) => {
     for (let r = -1; r <= 7; r++) {
       for (let c = -1; c <= 7; c++) {
-        if (row + r < 0 || col + c < 0 || row + r >= size || col + c >= size) continue;
+        if (row + r < 0 || col + c < 0 || row + r >= size || col + c >= size)
+          continue;
         const inOuter = r >= 0 && r <= 6 && c >= 0 && c <= 6;
         const isDark =
           inOuter &&
-          (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+          (r === 0 ||
+            r === 6 ||
+            c === 0 ||
+            c === 6 ||
+            (r >= 2 && r <= 4 && c >= 2 && c <= 4));
         setModule(row + r, col + c, isDark ? 1 : 0);
       }
     }
@@ -175,7 +190,8 @@ export function generateQrSvgPath(text: string): { size: number; path: string } 
       if (reserved[r]![c]) continue;
       for (let dr = -2; dr <= 2; dr++) {
         for (let dc = -2; dc <= 2; dc++) {
-          const dark = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
+          const dark =
+            Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
           setModule(r + dr, c + dc, dark ? 1 : 0);
         }
       }
@@ -239,7 +255,7 @@ export function generateQrSvgPath(text: string): { size: number; path: string } 
     grid[8]![size - 8 + i] = (fmt >> (7 - i)) & 1;
   }
 
-  let path = '';
+  let path = "";
   for (let r = 0; r < size; r++) {
     for (let c = 0; c < size; c++) {
       if (grid[r]![c] === 1) path += `M${c},${r}h1v1h-1z`;

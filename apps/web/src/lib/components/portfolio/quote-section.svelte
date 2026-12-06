@@ -1,48 +1,48 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { gsap, ScrollTrigger } from '#lib/motion/gsap.js';
-	import { m } from '#lib/paraglide/messages.js';
+import { onMount } from "svelte";
+import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
+import { m } from "#lib/paraglide/messages.js";
 
-	let section: HTMLElement;
-	let quote: HTMLHeadingElement;
-	const words = m.company_vision().split(' ');
+let section: HTMLElement;
+let quote: HTMLHeadingElement;
+const words = m.company_vision().split(" ");
 
-	onMount(() => {
-		const context = gsap.context(() => {
-			const quoteWords = quote.querySelectorAll<HTMLElement>('.quote-word');
-			gsap.set(quoteWords, { opacity: 0 });
-			gsap.fromTo(
-				quoteWords,
-				{
-					willChange: 'opacity, transform',
-					z: () => gsap.utils.random(500, 950),
-					opacity: 0,
-					xPercent: () => gsap.utils.random(-100, 100),
-					yPercent: () => gsap.utils.random(-10, 10),
-					rotationX: () => gsap.utils.random(-90, 90)
-				},
-				{
-					ease: 'expo',
-					opacity: 1,
-					rotationX: 0,
-					rotationY: 0,
-					xPercent: 0,
-					yPercent: 0,
-					z: 0,
-					scrollTrigger: {
-						trigger: section,
-						scroller: document.getElementById('main-content') ?? undefined,
-						start: 'top top',
-						end: 'bottom bottom',
-						scrub: true,
-						invalidateOnRefresh: true
-					},
-					stagger: { each: 0.006, from: 'random' }
-				}
-			);
-		}, section);
-		return () => context.revert();
-	});
+onMount(() => {
+  const context = gsap.context(() => {
+    const quoteWords = quote.querySelectorAll<HTMLElement>(".quote-word");
+    gsap.set(quoteWords, { opacity: 0 });
+    gsap.fromTo(
+      quoteWords,
+      {
+        willChange: "opacity, transform",
+        z: () => gsap.utils.random(500, 950),
+        opacity: 0,
+        xPercent: () => gsap.utils.random(-100, 100),
+        yPercent: () => gsap.utils.random(-10, 10),
+        rotationX: () => gsap.utils.random(-90, 90),
+      },
+      {
+        ease: "expo",
+        opacity: 1,
+        rotationX: 0,
+        rotationY: 0,
+        xPercent: 0,
+        yPercent: 0,
+        z: 0,
+        scrollTrigger: {
+          trigger: section,
+          scroller: document.getElementById("main-content") ?? undefined,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
+        stagger: { each: 0.006, from: "random" },
+      },
+    );
+  }, section);
+  return () => context.revert();
+});
 </script>
 
 <section

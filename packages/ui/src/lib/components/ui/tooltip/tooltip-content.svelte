@@ -1,23 +1,23 @@
 <script lang="ts">
-	import { Tooltip as TooltipPrimitive } from "../../../primitives/index.js";
-	import { cn } from "../../../utils.js";
-	import type { WithoutChildrenOrChild } from "../../../utils.js";
-	import TooltipPortal from "./tooltip-portal.svelte";
-	import type { ComponentProps } from "svelte";
+import { Tooltip as TooltipPrimitive } from "../../../primitives/index.js";
+import { cn } from "../../../utils.js";
+import type { WithoutChildrenOrChild } from "../../../utils.js";
+import TooltipPortal from "./tooltip-portal.svelte";
+import type { ComponentProps } from "svelte";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		sideOffset = 0,
-		side = "top",
-		children,
-		arrowClasses,
-		portalProps,
-		...restProps
-	}: TooltipPrimitive.ContentProps & {
-		arrowClasses?: string;
-		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof TooltipPortal>>;
-	} = $props();
+let {
+  ref = $bindable(null),
+  class: className,
+  sideOffset = 0,
+  side = "top",
+  children,
+  arrowClasses,
+  portalProps,
+  ...restProps
+}: TooltipPrimitive.ContentProps & {
+  arrowClasses?: string;
+  portalProps?: WithoutChildrenOrChild<ComponentProps<typeof TooltipPortal>>;
+} = $props();
 </script>
 
 <TooltipPortal {...portalProps}>

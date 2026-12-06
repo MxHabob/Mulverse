@@ -1,70 +1,77 @@
 <script lang="ts">
-  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
-  import { m } from '#lib/paraglide/messages.js';
-  import {
-    companyDepartmentResourcesQueryOptions,
-    updateCompanyDepartmentResourcesMutationOptions,
-  } from '#lib/queries.js';
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Label } from "@mulverse/ui/components/ui/label";
+import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
+import { m } from "#lib/paraglide/messages.js";
+import {
+  companyDepartmentResourcesQueryOptions,
+  updateCompanyDepartmentResourcesMutationOptions,
+} from "#lib/queries.js";
 
-  type Props = {
-    departmentId: string;
-    onCancel: () => void;
-    onSaved: () => void;
-  };
+type Props = {
+  departmentId: string;
+  onCancel: () => void;
+  onSaved: () => void;
+};
 
-  let { departmentId, onCancel, onSaved }: Props = $props();
+let { departmentId, onCancel, onSaved }: Props = $props();
 
-  const queryClient = useQueryClient();
-  const resourcesQuery = createQuery(() => companyDepartmentResourcesQueryOptions(departmentId));
-  const updateMutation = createMutation(() =>
-    updateCompanyDepartmentResourcesMutationOptions(queryClient),
-  );
+const queryClient = useQueryClient();
+const resourcesQuery = createQuery(() =>
+  companyDepartmentResourcesQueryOptions(departmentId),
+);
+const updateMutation = createMutation(() =>
+  updateCompanyDepartmentResourcesMutationOptions(queryClient),
+);
 
-  let selectedAppIds = $state<string[]>([]);
-  let selectedCustomerIds = $state<string[]>([]);
-  let formError = $state('');
+let selectedAppIds = $state<string[]>([]);
+let selectedCustomerIds = $state<string[]>([]);
+let formError = $state("");
 
-  $effect(() => {
-    const data = resourcesQuery.data;
-    if (data) {
-      selectedAppIds = [...data.resources.application_ids];
-      selectedCustomerIds = [...data.resources.customer_ids];
-      formError = '';
-    }
-  });
-
-  function toggleApp(id: string): void {
-    selectedAppIds = selectedAppIds.includes(id)
-      ? selectedAppIds.filter((item) => item !== id)
-      : [...selectedAppIds, id];
+$effect(() => {
+  const data = resourcesQuery.data;
+  if (data) {
+    selectedAppIds = [...data.resources.application_ids];
+    selectedCustomerIds = [...data.resources.customer_ids];
+    formError = "";
   }
+});
 
-  function toggleCustomer(id: string): void {
-    selectedCustomerIds = selectedCustomerIds.includes(id)
-      ? selectedCustomerIds.filter((item) => item !== id)
-      : [...selectedCustomerIds, id];
-  }
+function toggleApp(id: string): void {
+  selectedAppIds = selectedAppIds.includes(id)
+    ? selectedAppIds.filter((item) => item !== id)
+    : [...selectedAppIds, id];
+}
 
-  async function submit(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    formError = '';
-    try {
-      await updateMutation.mutateAsync({
-        id: departmentId,
-        input: {
-          application_ids: selectedAppIds,
-          customer_ids: selectedCustomerIds,
-        },
-      });
-      onSaved();
-      onCancel();
-    } catch (reason) {
-      formError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-    }
+function toggleCustomer(id: string): void {
+  selectedCustomerIds = selectedCustomerIds.includes(id)
+    ? selectedCustomerIds.filter((item) => item !== id)
+    : [...selectedCustomerIds, id];
+}
+
+async function submit(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  formError = "";
+  try {
+    await updateMutation.mutateAsync({
+      id: departmentId,
+      input: {
+        application_ids: selectedAppIds,
+        customer_ids: selectedCustomerIds,
+      },
+    });
+    onSaved();
+    onCancel();
+  } catch (reason) {
+    formError =
+      reason instanceof Error ? reason.message : m.dashboard_action_failed();
   }
+}
 </script>
 
 <form id="department-resources-form" class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>

@@ -1,36 +1,36 @@
 <script lang="ts">
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-  } from '@mulverse/ui/components/ui/dialog';
-  import { m } from '#lib/paraglide/messages.js';
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@mulverse/ui/components/ui/dialog";
+import { m } from "#lib/paraglide/messages.js";
 
-  type Props = {
-    open?: boolean;
-    title: string;
-    description: string;
-    confirmLabel: string;
-    pending: boolean;
-    error: string;
-    onConfirm: () => void;
-    onClose: () => void;
-  };
+type Props = {
+  open?: boolean;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  pending: boolean;
+  error: string;
+  onConfirm: () => void;
+  onClose: () => void;
+};
 
-  let {
-    open = $bindable(false),
-    title,
-    description,
-    confirmLabel,
-    pending,
-    error,
-    onConfirm,
-    onClose,
-  }: Props = $props();
+let {
+  open = $bindable(false),
+  title,
+  description,
+  confirmLabel,
+  pending,
+  error,
+  onConfirm,
+  onClose,
+}: Props = $props();
 </script>
 
 <Dialog bind:open>

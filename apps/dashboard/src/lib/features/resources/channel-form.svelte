@@ -1,55 +1,66 @@
 <script lang="ts">
-  import { createForm } from '@tanstack/svelte-form';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { SheetFooter } from '@mulverse/ui/components/ui/sheet';
-  import { Textarea } from '@mulverse/ui/components/ui/textarea';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getFieldError } from '#lib/shared/form-errors.js';
-  import FormField from '#lib/shared/components/form-field.svelte';
-  import {
-    createChannelSchema,
-    type CreateChannelFormInput,
-    type CreateChannelFormValues,
-  } from '#lib/schemas.js';
+import { createForm } from "@tanstack/svelte-form";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
+import { Textarea } from "@mulverse/ui/components/ui/textarea";
+import { m } from "#lib/paraglide/messages.js";
+import { getFieldError } from "#lib/shared/form-errors.js";
+import FormField from "#lib/shared/components/form-field.svelte";
+import {
+  createChannelSchema,
+  type CreateChannelFormInput,
+  type CreateChannelFormValues,
+} from "#lib/schemas.js";
 
-  type Props = {
-    onSubmit: (values: CreateChannelFormValues) => Promise<void>;
-    onCancel: () => void;
-  };
+type Props = {
+  onSubmit: (values: CreateChannelFormValues) => Promise<void>;
+  onCancel: () => void;
+};
 
-  let { onSubmit, onCancel }: Props = $props();
-  let submitError = $state('');
-  const defaultValues: CreateChannelFormInput = {
-    name: '',
-    stable_key: '',
-    description: '',
-    display_order: 0,
-  };
-  const form = createForm(() => ({
-    defaultValues,
-    validators: { onSubmit: createChannelSchema },
-    onSubmit: async ({ value }) => {
-      submitError = '';
-      try {
-        await onSubmit(createChannelSchema.parse(value));
-        onCancel();
-      } catch (reason) {
-        submitError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-      }
-    },
-  }));
+let { onSubmit, onCancel }: Props = $props();
+let submitError = $state("");
+const defaultValues: CreateChannelFormInput = {
+  name: "",
+  stable_key: "",
+  description: "",
+  display_order: 0,
+};
+const form = createForm(() => ({
+  defaultValues,
+  validators: { onSubmit: createChannelSchema },
+  onSubmit: async ({ value }) => {
+    submitError = "";
+    try {
+      await onSubmit(createChannelSchema.parse(value));
+      onCancel();
+    } catch (reason) {
+      submitError =
+        reason instanceof Error ? reason.message : m.dashboard_action_failed();
+    }
+  },
+}));
 
-  function submit(event: SubmitEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    void form.handleSubmit();
-  }
+function submit(event: SubmitEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  void form.handleSubmit();
+}
 
-  function updateName(value: string, handleChange: (value: string) => void): void {
-    handleChange(value);
-    form.setFieldValue('stable_key', value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
-  }
+function updateName(
+  value: string,
+  handleChange: (value: string) => void,
+): void {
+  handleChange(value);
+  form.setFieldValue(
+    "stable_key",
+    value
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, ""),
+  );
+}
 </script>
 
 <form id="create-channel-form" class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>

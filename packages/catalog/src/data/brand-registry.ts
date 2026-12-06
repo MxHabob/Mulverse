@@ -484,7 +484,8 @@ for (const brand of brandAssets) {
   for (const alias of brand.aliases ?? []) {
     exactKeyMap.set(normalizeBrandKey(alias), brand);
   }
-  const names = typeof brand.name === "string" ? [brand.name] : Object.values(brand.name);
+  const names =
+    typeof brand.name === "string" ? [brand.name] : Object.values(brand.name);
   for (const n of names) {
     if (n) exactKeyMap.set(normalizeBrandKey(n), brand);
   }
@@ -513,7 +514,9 @@ export function findBrandAsset(
     const candidates = [
       brand.slug,
       ...(brand.aliases ?? []),
-      ...(typeof brand.name === "string" ? [brand.name] : Object.values(brand.name).filter((v): v is string => Boolean(v))),
+      ...(typeof brand.name === "string"
+        ? [brand.name]
+        : Object.values(brand.name).filter((v): v is string => Boolean(v))),
     ];
     for (const candidate of candidates) {
       const key = normalizeBrandKey(candidate);

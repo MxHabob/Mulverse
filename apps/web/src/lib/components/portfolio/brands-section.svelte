@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { partnerBrands } from '@mulverse/content/company';
-	import { m } from '#lib/paraglide/messages.js';
+import { partnerBrands } from "@mulverse/content/company";
+import { m } from "#lib/paraglide/messages.js";
 
-	const rows = [
-		{ id: 'first', brands: partnerBrands, reverse: false },
-		{ id: 'second', brands: [...partnerBrands].reverse(), reverse: true }
-	] as const;
+const rows = [
+  { id: "first", brands: partnerBrands, reverse: false },
+  { id: "second", brands: [...partnerBrands].reverse(), reverse: true },
+] as const;
 </script>
 
 <section class="brands-section" id="brands" aria-labelledby="brands-heading">

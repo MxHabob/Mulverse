@@ -1,7 +1,14 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { SlidersHorizontal, X } from "@lucide/svelte";
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@mulverse/ui";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@mulverse/ui";
 
 let {
   open = $bindable(false),

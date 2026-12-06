@@ -1,5 +1,5 @@
 {
-	"extends": "@mulverse/tsconfig/base.json",
-	"include": ["src"],
-	"exclude": ["node_modules"]
+  "extends": "@mulverse/tsconfig/base.json",
+  "include": ["src"],
+  "exclude": ["node_modules"]
 }

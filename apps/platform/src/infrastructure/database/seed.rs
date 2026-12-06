@@ -55,7 +55,11 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
         .await?
     {
         Some(customer) => Some(customer),
-        None => entities::customers::Entity::find_by_id(&customer_seed_id).one(db).await?,
+        None => {
+            entities::customers::Entity::find_by_id(&customer_seed_id)
+                .one(db)
+                .await?
+        }
     };
     let customer_id = customer
         .ok_or_else(|| {
@@ -87,7 +91,11 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
         .await?
     {
         Some(application) => Some(application),
-        None => entities::applications::Entity::find_by_id(&application_seed_id).one(db).await?,
+        None => {
+            entities::applications::Entity::find_by_id(&application_seed_id)
+                .one(db)
+                .await?
+        }
     };
     let application_id = application
         .ok_or_else(|| {
@@ -142,7 +150,11 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
         .await?
     {
         Some(user) => Some(user),
-        None => entities::users::Entity::find_by_id(&user_seed_id).one(db).await?,
+        None => {
+            entities::users::Entity::find_by_id(&user_seed_id)
+                .one(db)
+                .await?
+        }
     };
     let user_id = user
         .ok_or_else(|| {

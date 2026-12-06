@@ -1,2 +1,3 @@
 // Verified local brand SVG asset for Suno.
-export const logoSvg = "<svg role=\"img\" aria-label=\"Suno\" fill=\"#FF5722\" fill-rule=\"evenodd\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><title>Suno</title><path d=\"M16.5 0C20.642 0 24 5.373 24 12h-9c0 6.627-3.358 12-7.5 12C3.358 24 0 18.627 0 12h9c0-6.627 3.358-12 7.5-12z\"></path></svg>";
+export const logoSvg =
+  '<svg role="img" aria-label="Suno" fill="#FF5722" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Suno</title><path d="M16.5 0C20.642 0 24 5.373 24 12h-9c0 6.627-3.358 12-7.5 12C3.358 24 0 18.627 0 12h9c0-6.627 3.358-12 7.5-12z"></path></svg>';

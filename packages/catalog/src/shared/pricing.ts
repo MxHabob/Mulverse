@@ -25,7 +25,10 @@ export function isOfferInStock(subscription: Subscription): boolean {
   return getStockState(subscription) !== "out-of-stock";
 }
 
-export function isOfferOrderable(app: App, subscription: Subscription): boolean {
+export function isOfferOrderable(
+  app: App,
+  subscription: Subscription,
+): boolean {
   return (
     app.status === "active" &&
     subscription.status === "active" &&
@@ -91,9 +94,7 @@ export function getApplicableBulkDiscount(
   return best;
 }
 
-export function getCompareAtSavingsPercent(
-  subscription: Subscription,
-): number {
+export function getCompareAtSavingsPercent(subscription: Subscription): number {
   const price = subscription.price;
   const compareAt = subscription.compareAtPrice;
   if (
@@ -105,7 +106,9 @@ export function getCompareAtSavingsPercent(
   ) {
     return 0;
   }
-  return Math.round(((compareAt.amount - price.amount) / compareAt.amount) * 100);
+  return Math.round(
+    ((compareAt.amount - price.amount) / compareAt.amount) * 100,
+  );
 }
 
 export function calculateOfferTotal(

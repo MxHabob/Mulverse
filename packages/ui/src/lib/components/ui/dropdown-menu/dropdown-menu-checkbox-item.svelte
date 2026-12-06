@@ -1,21 +1,21 @@
 <script lang="ts">
-	import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
-	import { Minus as MinusIcon } from '../../../icons/index.js';
-	import { Check as CheckIcon } from '../../../icons/index.js';
-	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
-	import type { Snippet } from "svelte";
+import { DropdownMenu as DropdownMenuPrimitive } from "../../../primitives/index.js";
+import { Minus as MinusIcon } from "../../../icons/index.js";
+import { Check as CheckIcon } from "../../../icons/index.js";
+import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
+import type { Snippet } from "svelte";
 
-	let {
-		ref = $bindable(null),
-		checked = $bindable(false),
-		indeterminate = $bindable(false),
-		class: className,
-		children: childrenProp,
-		closeOnSelect = false,
-		...restProps
-	}: WithoutChildrenOrChild<DropdownMenuPrimitive.CheckboxItemProps> & {
-		children?: Snippet;
-	} = $props();
+let {
+  ref = $bindable(null),
+  checked = $bindable(false),
+  indeterminate = $bindable(false),
+  class: className,
+  children: childrenProp,
+  closeOnSelect = false,
+  ...restProps
+}: WithoutChildrenOrChild<DropdownMenuPrimitive.CheckboxItemProps> & {
+  children?: Snippet;
+} = $props();
 </script>
 
 <DropdownMenuPrimitive.CheckboxItem

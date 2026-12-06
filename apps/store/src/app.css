@@ -3,7 +3,9 @@
 
 :root {
   color-scheme: only light;
-  --font-sans: "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --font-sans:
+    "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system,
+    sans-serif;
 
   /* Mulverse Store — Pure Monochrome Architectural Surfaces (Isolated to apps/store) */
   --canvas: #ffffff;
@@ -31,7 +33,9 @@
 }
 
 :root[dir="rtl"] {
-  --font-sans: "IBM Plex Sans Arabic", "Inter Variable", system-ui, -apple-system, sans-serif;
+  --font-sans:
+    "IBM Plex Sans Arabic", "Inter Variable", system-ui, -apple-system,
+    sans-serif;
   --leading-copy: 1.65;
   --leading-heading: 1.18;
 }
@@ -211,10 +215,13 @@ body {
 
 /* Mulverse Mascot natural periodic blink */
 @keyframes mascot-blink {
-  0%, 92%, 100% {
+  0%,
+  92%,
+  100% {
     transform: translate(var(--look-x, 0px), var(--look-y, 0px)) scaleY(1);
   }
-  95%, 97% {
+  95%,
+  97% {
     transform: translate(var(--look-x, 0px), var(--look-y, 0px)) scaleY(0.18);
   }
 }
@@ -280,10 +287,12 @@ body {
 
 /* Typewriter blinking caret */
 @keyframes store-caret-blink {
-  0%, 49% {
+  0%,
+  49% {
     opacity: 1;
   }
-  50%, 100% {
+  50%,
+  100% {
     opacity: 0;
   }
 }

@@ -1,80 +1,105 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { m } from '#lib/paraglide/messages.js';
-  import type {
-    CreateDepartmentFormValues,
-    CreateEntitlementFormValues,
-    CreateEmployeeFormValues,
-    CreateLicenseFormValues,
-    CreateLimitFormValues,
-    CreatePlanFormValues,
-    CreateReleaseFormValues,
-    CreateUserFormValues,
-  } from '#lib/schemas.js';
-  import type { ApplicationPlan } from '@mulverse/sdk';
-  import type { ResourceCreateOptions } from '#lib/queries.js';
-  import DepartmentForm from '#lib/features/resources/department-form.svelte';
-  import EmployeeForm from '#lib/features/resources/employee-form.svelte';
-  import LicenseForm from '#lib/features/resources/license-form.svelte';
-  import PlanForm from '#lib/features/resources/plan-form.svelte';
-  import ReleaseForm from '#lib/features/resources/release-form.svelte';
-  import UserForm from '#lib/features/resources/user-form.svelte';
-  import ChannelCreateSheet from '#lib/features/resources/channel-create-sheet.svelte';
-  import EntitlementDefinitionForm from '#lib/features/resources/entitlement-definition-form.svelte';
-  import LimitDefinitionForm from '#lib/features/resources/limit-definition-form.svelte';
+import { X } from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { m } from "#lib/paraglide/messages.js";
+import type {
+  CreateDepartmentFormValues,
+  CreateEntitlementFormValues,
+  CreateEmployeeFormValues,
+  CreateLicenseFormValues,
+  CreateLimitFormValues,
+  CreatePlanFormValues,
+  CreateReleaseFormValues,
+  CreateUserFormValues,
+} from "#lib/schemas.js";
+import type { ApplicationPlan } from "@mulverse/sdk";
+import type { ResourceCreateOptions } from "#lib/queries.js";
+import DepartmentForm from "#lib/features/resources/department-form.svelte";
+import EmployeeForm from "#lib/features/resources/employee-form.svelte";
+import LicenseForm from "#lib/features/resources/license-form.svelte";
+import PlanForm from "#lib/features/resources/plan-form.svelte";
+import ReleaseForm from "#lib/features/resources/release-form.svelte";
+import UserForm from "#lib/features/resources/user-form.svelte";
+import ChannelCreateSheet from "#lib/features/resources/channel-create-sheet.svelte";
+import EntitlementDefinitionForm from "#lib/features/resources/entitlement-definition-form.svelte";
+import LimitDefinitionForm from "#lib/features/resources/limit-definition-form.svelte";
 
-  export type CreatableResource = 'departments' | 'employees' | 'users' | 'plans' | 'entitlements' | 'limits' | 'licenses' | 'releases';
-  export type ResourceCreateSubmission =
-    | { resource: 'departments'; values: CreateDepartmentFormValues }
-    | { resource: 'employees'; values: CreateEmployeeFormValues }
-    | { resource: 'users'; values: CreateUserFormValues }
-    | { resource: 'plans'; values: CreatePlanFormValues }
-    | { resource: 'entitlements'; values: CreateEntitlementFormValues }
-    | { resource: 'limits'; values: CreateLimitFormValues }
-    | { resource: 'licenses'; values: CreateLicenseFormValues }
-    | { resource: 'releases'; values: CreateReleaseFormValues };
+export type CreatableResource =
+  | "departments"
+  | "employees"
+  | "users"
+  | "plans"
+  | "entitlements"
+  | "limits"
+  | "licenses"
+  | "releases";
+export type ResourceCreateSubmission =
+  | { resource: "departments"; values: CreateDepartmentFormValues }
+  | { resource: "employees"; values: CreateEmployeeFormValues }
+  | { resource: "users"; values: CreateUserFormValues }
+  | { resource: "plans"; values: CreatePlanFormValues }
+  | { resource: "entitlements"; values: CreateEntitlementFormValues }
+  | { resource: "limits"; values: CreateLimitFormValues }
+  | { resource: "licenses"; values: CreateLicenseFormValues }
+  | { resource: "releases"; values: CreateReleaseFormValues };
 
-  type Props = {
-    open?: boolean;
-    resource: CreatableResource;
-    applicationId: string;
-    options: ResourceCreateOptions;
-    loadingOptions: boolean;
-    optionsError: string;
-    planMode?: 'create' | 'edit';
-    plan?: ApplicationPlan;
-    onSubmit: (submission: ResourceCreateSubmission) => Promise<void>;
-    onClose: () => void;
-  };
+type Props = {
+  open?: boolean;
+  resource: CreatableResource;
+  applicationId: string;
+  options: ResourceCreateOptions;
+  loadingOptions: boolean;
+  optionsError: string;
+  planMode?: "create" | "edit";
+  plan?: ApplicationPlan;
+  onSubmit: (submission: ResourceCreateSubmission) => Promise<void>;
+  onClose: () => void;
+};
 
-  let {
-    open = $bindable(false),
-    resource,
-    applicationId,
-    options,
-    loadingOptions,
-    optionsError,
-    planMode = 'create',
-    plan,
-    onSubmit,
-    onClose,
-  }: Props = $props();
-  const title = $derived.by(() => {
-    switch (resource) {
-      case 'departments': return m.dashboard_create_department();
-      case 'employees': return m.dashboard_create_employee();
-      case 'users': return m.dashboard_create_user();
-      case 'plans': return planMode === 'edit' ? m.dashboard_plan_edit() : m.dashboard_plan_create();
-      case 'entitlements': return m.dashboard_create_entitlement();
-      case 'limits': return m.dashboard_create_limit();
-      case 'licenses': return m.dashboard_create_license();
-      case 'releases': return m.dashboard_create_release();
-    }
-  });
-  const optionResource = $derived(['employees', 'plans', 'licenses', 'releases'].includes(resource));
-  let channelSheetOpen = $state(false);
+let {
+  open = $bindable(false),
+  resource,
+  applicationId,
+  options,
+  loadingOptions,
+  optionsError,
+  planMode = "create",
+  plan,
+  onSubmit,
+  onClose,
+}: Props = $props();
+const title = $derived.by(() => {
+  switch (resource) {
+    case "departments":
+      return m.dashboard_create_department();
+    case "employees":
+      return m.dashboard_create_employee();
+    case "users":
+      return m.dashboard_create_user();
+    case "plans":
+      return planMode === "edit"
+        ? m.dashboard_plan_edit()
+        : m.dashboard_plan_create();
+    case "entitlements":
+      return m.dashboard_create_entitlement();
+    case "limits":
+      return m.dashboard_create_limit();
+    case "licenses":
+      return m.dashboard_create_license();
+    case "releases":
+      return m.dashboard_create_release();
+  }
+});
+const optionResource = $derived(
+  ["employees", "plans", "licenses", "releases"].includes(resource),
+);
+let channelSheetOpen = $state(false);
 </script>
 
 <Sheet bind:open>

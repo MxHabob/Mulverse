@@ -1,87 +1,112 @@
 <script lang="ts">
-  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { Pencil, Plus, RefreshCw, Shield, Trash2 } from '@lucide/svelte';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardTitle } from '@mulverse/ui/components/ui/card';
-  import type { CreateCompanyRoleRequest, Role, UpdateRoleRequest } from '@mulverse/sdk';
-  import { getContext } from 'svelte';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import CompanyRoleSheet from '#lib/features/company/company-role-sheet.svelte';
-  import ResourceDeleteDialog from '#lib/features/resources/resource-delete-dialog.svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import {
-    companyRolesDataQueryOptions,
-    createCompanyRoleMutationOptions,
-    deleteCompanyRoleMutationOptions,
-    updateCompanyRoleMutationOptions,
-  } from '#lib/queries.js';
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
+import { Pencil, Plus, RefreshCw, Shield, Trash2 } from "@lucide/svelte";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Card, CardContent, CardTitle } from "@mulverse/ui/components/ui/card";
+import type {
+  CreateCompanyRoleRequest,
+  Role,
+  UpdateRoleRequest,
+} from "@mulverse/sdk";
+import { getContext } from "svelte";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import CompanyRoleSheet from "#lib/features/company/company-role-sheet.svelte";
+import ResourceDeleteDialog from "#lib/features/resources/resource-delete-dialog.svelte";
+import { m } from "#lib/paraglide/messages.js";
+import {
+  companyRolesDataQueryOptions,
+  createCompanyRoleMutationOptions,
+  deleteCompanyRoleMutationOptions,
+  updateCompanyRoleMutationOptions,
+} from "#lib/queries.js";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const queryClient = useQueryClient();
-  const rolesQuery = createQuery(() => companyRolesDataQueryOptions());
-  const createRoleMutation = createMutation(() => createCompanyRoleMutationOptions(queryClient));
-  const updateRoleMutation = createMutation(() => updateCompanyRoleMutationOptions(queryClient));
-  const deleteRoleMutation = createMutation(() => deleteCompanyRoleMutationOptions(queryClient));
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const queryClient = useQueryClient();
+const rolesQuery = createQuery(() => companyRolesDataQueryOptions());
+const createRoleMutation = createMutation(() =>
+  createCompanyRoleMutationOptions(queryClient),
+);
+const updateRoleMutation = createMutation(() =>
+  updateCompanyRoleMutationOptions(queryClient),
+);
+const deleteRoleMutation = createMutation(() =>
+  deleteCompanyRoleMutationOptions(queryClient),
+);
 
-  const roles = $derived(rolesQuery.data?.roles ?? []);
-  const departments = $derived(rolesQuery.data?.departments ?? []);
-  const permissions = $derived(rolesQuery.data?.permissions ?? []);
-  const departmentsById = $derived(new Map(departments.map((d) => [d.id, d.name])));
-  const filteredRoles = $derived(
-    roles.filter((role) => {
-      const q = dashboard.state.searchQuery.trim().toLowerCase();
-      if (!q) return true;
-      return (
-        role.name.toLowerCase().includes(q)
-        || role.slug.toLowerCase().includes(q)
-        || (role.description ?? '').toLowerCase().includes(q)
-      );
-    }),
-  );
+const roles = $derived(rolesQuery.data?.roles ?? []);
+const departments = $derived(rolesQuery.data?.departments ?? []);
+const permissions = $derived(rolesQuery.data?.permissions ?? []);
+const departmentsById = $derived(
+  new Map(departments.map((d) => [d.id, d.name])),
+);
+const filteredRoles = $derived(
+  roles.filter((role) => {
+    const q = dashboard.state.searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      role.name.toLowerCase().includes(q) ||
+      role.slug.toLowerCase().includes(q) ||
+      (role.description ?? "").toLowerCase().includes(q)
+    );
+  }),
+);
 
-  let sheetOpen = $state(false);
-  let sheetMode = $state<'create' | 'edit'>('create');
-  let editingRole = $state<Role | null>(null);
+let sheetOpen = $state(false);
+let sheetMode = $state<"create" | "edit">("create");
+let editingRole = $state<Role | null>(null);
 
-  let deleteOpen = $state(false);
-  let deleteTarget = $state<{ id: string; name: string } | null>(null);
-  let deleteError = $state('');
+let deleteOpen = $state(false);
+let deleteTarget = $state<{ id: string; name: string } | null>(null);
+let deleteError = $state("");
 
-  function openCreate(): void {
-    sheetMode = 'create';
-    editingRole = null;
-    sheetOpen = true;
+function openCreate(): void {
+  sheetMode = "create";
+  editingRole = null;
+  sheetOpen = true;
+}
+
+function openEdit(role: Role): void {
+  sheetMode = "edit";
+  editingRole = role;
+  sheetOpen = true;
+}
+
+async function handleCreateRole(
+  input: CreateCompanyRoleRequest,
+): Promise<void> {
+  await createRoleMutation.mutateAsync(input);
+  dashboard.notify(m.dashboard_company_role_created(), "success");
+}
+
+async function handleUpdateRole(
+  id: string,
+  input: UpdateRoleRequest,
+): Promise<void> {
+  await updateRoleMutation.mutateAsync({ id, input });
+  dashboard.notify(m.dashboard_company_role_updated(), "success");
+}
+
+async function confirmDelete(): Promise<void> {
+  if (!deleteTarget) return;
+  deleteError = "";
+  try {
+    await deleteRoleMutation.mutateAsync(deleteTarget.id);
+    dashboard.notify(m.dashboard_company_role_deleted(), "success");
+    deleteOpen = false;
+    deleteTarget = null;
+  } catch (reason) {
+    deleteError =
+      reason instanceof Error ? reason.message : m.dashboard_action_failed();
   }
-
-  function openEdit(role: Role): void {
-    sheetMode = 'edit';
-    editingRole = role;
-    sheetOpen = true;
-  }
-
-  async function handleCreateRole(input: CreateCompanyRoleRequest): Promise<void> {
-    await createRoleMutation.mutateAsync(input);
-    dashboard.notify(m.dashboard_company_role_created(), 'success');
-  }
-
-  async function handleUpdateRole(id: string, input: UpdateRoleRequest): Promise<void> {
-    await updateRoleMutation.mutateAsync({ id, input });
-    dashboard.notify(m.dashboard_company_role_updated(), 'success');
-  }
-
-  async function confirmDelete(): Promise<void> {
-    if (!deleteTarget) return;
-    deleteError = '';
-    try {
-      await deleteRoleMutation.mutateAsync(deleteTarget.id);
-      dashboard.notify(m.dashboard_company_role_deleted(), 'success');
-      deleteOpen = false;
-      deleteTarget = null;
-    } catch (reason) {
-      deleteError = reason instanceof Error ? reason.message : m.dashboard_action_failed();
-    }
-  }
+}
 </script>
 
 <svelte:head>

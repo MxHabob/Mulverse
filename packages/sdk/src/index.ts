@@ -1,2 +1,2 @@
-export * from './gen';
-export * from './gen/client.gen';
+export * from "./gen";
+export * from "./gen/client.gen";
