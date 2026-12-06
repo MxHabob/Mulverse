@@ -16,6 +16,7 @@ import {
   normalizeWhatsappPhone,
   type StoreOrderConfig,
 } from "../config/order-config.js";
+import { sortOffersByLowestPrice } from "../catalog-helpers.js";
 import { createStoreClient } from "../client/store-client.js";
 import {
   buildWhatsappNativeUrl,
@@ -274,7 +275,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
 
     assert.ok(!arMessage.includes("MV-"));
-    assert.ok(arMessage.startsWith("✦ Mulverse | مالفيرس — طلب جديد\n────────────────\n"));
+    assert.ok(arMessage.startsWith("✦ مالفيرس | Mulverse — طلب جديد\n────────────────\n"));
     assert.ok(!arMessage.includes("────────────────────"));
     assert.ok(arMessage.includes("• الخدمة: ChatGPT"));
     assert.ok(!arMessage.includes("🤖"));
@@ -325,11 +326,11 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
     assert.ok(!inquiryMsg.includes("MV-"));
     assert.ok(
-      inquiryMsg.startsWith("✦ Mulverse | مالفيرس — استفسار ومساعدة\n────────────────\n"),
+      inquiryMsg.startsWith("✦ مالفيرس | Mulverse — استفسار ومساعدة\n────────────────\n"),
     );
     assert.ok(!inquiryMsg.includes("────────────────────"));
     assert.ok(!inquiryMsg.includes("🤖"));
-    assert.ok(inquiryMsg.includes("plus-ref-coming-soon-1m"));
+    assert.ok(!inquiryMsg.includes("المرجع"));
     assert.ok(inquiryMsg.includes(`• رابط الباقة:\n${sampleCheckoutUrl}`));
 
     const enInquiryMsg = formatOrderInquiryMessage({
@@ -344,6 +345,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(
       enInquiryMsg.startsWith("✦ Mulverse | مالفيرس — Inquiry & Support\n────────────────\n"),
     );
+    assert.ok(!enInquiryMsg.includes("Reference:"));
     assert.ok(enInquiryMsg.includes(`• Package link:\n${sampleCheckoutUrl}`));
 
     const transferBlock = formatTransferDetailsText({
@@ -369,7 +371,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     );
     assert.ok(nativeUrl?.startsWith("whatsapp://send?phone=967773871345&text="));
     const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
-    assert.ok(decodedPayload.includes("✦ Mulverse | مالفيرس — طلب جديد"));
+    assert.ok(decodedPayload.includes("✦ مالفيرس | Mulverse — طلب جديد"));
     assert.ok(decodedPayload.includes(sampleSignedUrl));
     assert.ok(!decodedPayload.includes("773871345"));
 
@@ -580,5 +582,60 @@ describe("signed tamper-proof order link verification", () => {
     assert.equal(capturedUrl, "https://store.mulverse.com/api/order-link");
     assert.equal(capturedMethod, "POST");
     assert.equal(res?.url, "https://store.mulverse.com/order?k=abc.sig");
+  });
+});
+
+describe("offer price sorting", () => {
+  it("sorts available offers strictly from lowest price to highest price", () => {
+    const unsorted: Subscription[] = [
+      {
+        ...testReferenceOffer,
+        id: "chatgpt-business",
+        status: "active",
+        price: { amount: 13650, currency: "YER" },
+        order: 1,
+      },
+      {
+        ...testReferenceOffer,
+        id: "chatgpt-plus-7650",
+        status: "active",
+        price: { amount: 7650, currency: "YER" },
+        order: 2,
+      },
+      {
+        ...testReferenceOffer,
+        id: "chatgpt-oos-low",
+        status: "active",
+        stock: { kind: "out-of-stock" },
+        price: { amount: 1500, currency: "YER" },
+        order: 3,
+      },
+      {
+        ...testReferenceOffer,
+        id: "chatgpt-plus-4350",
+        status: "active",
+        price: { amount: 4350, currency: "YER" },
+        order: 4,
+      },
+      {
+        ...testReferenceOffer,
+        id: "chatgpt-3m-5250",
+        status: "active",
+        price: { amount: 5250, currency: "YER" },
+        order: 5,
+      },
+    ];
+
+    const sorted = sortOffersByLowestPrice(unsorted);
+    assert.deepEqual(
+      sorted.map((entry) => entry.id),
+      [
+        "chatgpt-plus-4350",
+        "chatgpt-3m-5250",
+        "chatgpt-plus-7650",
+        "chatgpt-business",
+        "chatgpt-oos-low",
+      ],
+    );
   });
 });

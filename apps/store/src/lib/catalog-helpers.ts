@@ -1,6 +1,7 @@
 import {
   getCompareAtSavingsPercent,
   getText,
+  isOfferInStock,
   isOfferOrderable,
 } from "@mulverse/catalog";
 import type {
@@ -35,6 +36,32 @@ function textVariants(value: Text): string[] {
     : Object.values(value).filter(
         (entry): entry is string => entry !== undefined,
       );
+}
+
+export function sortOffersByLowestPrice(
+  offers: readonly Subscription[],
+): Subscription[] {
+  return offers.toSorted((left, right) => {
+    const leftAvailable = left.status === "active" && isOfferInStock(left);
+    const rightAvailable = right.status === "active" && isOfferInStock(right);
+    if (leftAvailable !== rightAvailable) {
+      return leftAvailable ? -1 : 1;
+    }
+
+    const leftPrice = left.price?.amount;
+    const rightPrice = right.price?.amount;
+    const leftHasPrice =
+      typeof leftPrice === "number" && Number.isFinite(leftPrice);
+    const rightHasPrice =
+      typeof rightPrice === "number" && Number.isFinite(rightPrice);
+    if (leftHasPrice && rightHasPrice && leftPrice !== rightPrice) {
+      return leftPrice - rightPrice;
+    }
+    if (leftHasPrice !== rightHasPrice) {
+      return leftHasPrice ? -1 : 1;
+    }
+    return left.order - right.order;
+  });
 }
 
 export function normalizeQuery(value: string): string {

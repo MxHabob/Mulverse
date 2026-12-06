@@ -113,7 +113,10 @@ export function evaluateOrderEligibility(params: {
   };
 }
 
-const WHATSAPP_BRAND_HEADER = "✦ Mulverse | مالفيرس";
+// Start Arabic headers with an Arabic character after ✦ so Unicode Bidi aligns
+// the entire line flush-right in RTL WhatsApp bubbles (matching body & footer).
+const WHATSAPP_BRAND_HEADER_AR = "✦ مالفيرس | Mulverse";
+const WHATSAPP_BRAND_HEADER_EN = "✦ Mulverse | مالفيرس";
 // 16 box-drawing horizontal chars stay on a single line even inside narrow
 // WhatsApp link-preview bubbles on mobile screens.
 const WHATSAPP_DIVIDER = "────────────────";
@@ -354,8 +357,8 @@ export function formatOrderSummaryMessage(params: {
   if (locale === "ar") {
     const lines: string[] = [
       isTransferOrder
-        ? `${WHATSAPP_BRAND_HEADER} — طلب جديد`
-        : `${WHATSAPP_BRAND_HEADER} — استفسار طلب`,
+        ? `${WHATSAPP_BRAND_HEADER_AR} — طلب جديد`
+        : `${WHATSAPP_BRAND_HEADER_AR} — استفسار طلب`,
       WHATSAPP_DIVIDER,
     ];
     lines.push(`• الخدمة: ${appName}`);
@@ -408,8 +411,8 @@ export function formatOrderSummaryMessage(params: {
 
   const lines: string[] = [
     isTransferOrder
-      ? `${WHATSAPP_BRAND_HEADER} — New Order`
-      : `${WHATSAPP_BRAND_HEADER} — Order Inquiry`,
+      ? `${WHATSAPP_BRAND_HEADER_EN} — New Order`
+      : `${WHATSAPP_BRAND_HEADER_EN} — Order Inquiry`,
     WHATSAPP_DIVIDER,
   ];
   lines.push(`• Product: ${appName}`);
@@ -483,19 +486,17 @@ export function formatOrderInquiryMessage(params: {
 
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
-  const offerRef = offer.id?.trim();
   const durationText = formatStoreDuration(offer.duration, locale);
   const methodName = method ? getText(method.name, locale) : undefined;
   const walletNumber = getWalletNumber(method);
 
   if (locale === "ar") {
     const lines = [
-      `${WHATSAPP_BRAND_HEADER} — استفسار ومساعدة`,
+      `${WHATSAPP_BRAND_HEADER_AR} — استفسار ومساعدة`,
       WHATSAPP_DIVIDER,
     ];
     lines.push(`• المنتج: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
-    if (offerRef) lines.push(`• المرجع: ${offerRef}`);
     if (durationText) lines.push(`• المدة: ${durationText}`);
     lines.push(`• الكمية المطلوبة: ${Math.max(1, quantity)}`);
     if (methodName) {
@@ -522,12 +523,11 @@ export function formatOrderInquiryMessage(params: {
   }
 
   const lines = [
-    `${WHATSAPP_BRAND_HEADER} — Inquiry & Support`,
+    `${WHATSAPP_BRAND_HEADER_EN} — Inquiry & Support`,
     WHATSAPP_DIVIDER,
   ];
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
-  if (offerRef) lines.push(`• Reference: ${offerRef}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
   lines.push(`• Requested quantity: ${Math.max(1, quantity)}`);
   if (methodName) {

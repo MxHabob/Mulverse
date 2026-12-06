@@ -16,6 +16,7 @@ import {
   brandCategories,
   type BrandAsset,
 } from "@mulverse/catalog/brands";
+import { sortOffersByLowestPrice } from "#lib/catalog-helpers.js";
 import type {
   CurrencyPriceMatrix,
   StoreDisplayFxRates,
@@ -430,10 +431,11 @@ export function mapPublishedCatalogToStore(payload: PublishedStoreCatalogDto): C
   const usedCategoryIds = new Set<string>();
 
   for (const prod of payload.products ?? []) {
-    const subscriptions = (prod.packages ?? [])
-      .map(mapPackageToSubscription)
-      .filter((s): s is Subscription => s !== null)
-      .toSorted((a, b) => a.order - b.order);
+    const subscriptions = sortOffersByLowestPrice(
+      (prod.packages ?? [])
+        .map(mapPackageToSubscription)
+        .filter((s): s is Subscription => s !== null),
+    );
 
     if (subscriptions.length === 0) continue;
 

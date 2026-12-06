@@ -45,6 +45,7 @@ import {
   resolveAppDataOrigin,
   resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
+import { sortOffersByLowestPrice } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import MarkdownContent from "#lib/components/markdown-content.svelte";
 import {
@@ -123,9 +124,7 @@ const category = $derived(
   app ? categories.find((entry) => entry.id === app.categoryId) : undefined,
 );
 const orderedOffers = $derived(
-  (app?.subscriptions ?? []).toSorted(
-    (left, right) => left.order - right.order,
-  ),
+  sortOffersByLowestPrice(app?.subscriptions ?? []),
 );
 const isApiCreditApp = $derived(
   orderedOffers.length > 0 &&
@@ -289,9 +288,6 @@ $effect(() => {
 
   selectedGroupId = "all";
   const defaultOffer =
-    orderedOffers.find(
-      (offer) => offer.featured && isOfferOrderable(app, offer),
-    ) ??
     orderedOffers.find((offer) => isOfferOrderable(app, offer)) ??
     orderedOffers[0];
   selectedOfferId = defaultOffer?.id;

@@ -46,7 +46,7 @@ import {
   formatStoreWarranty,
   resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
-import { findStoreApp } from "#lib/catalog-helpers.js";
+import { findStoreApp, sortOffersByLowestPrice } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import MarkdownContent from "#lib/components/markdown-content.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
@@ -127,9 +127,7 @@ const currencyMatrix = $derived(
 );
 const app = $derived(appSlug ? findStoreApp(apps, appSlug) : undefined);
 const orderedOffers = $derived(
-  (app?.subscriptions ?? []).toSorted(
-    (left, right) => left.order - right.order,
-  ),
+  sortOffersByLowestPrice(app?.subscriptions ?? []),
 );
 const activeOfferId = $derived(
   selectedOfferOverride ?? urlOfferId ?? orderedOffers[0]?.id,
