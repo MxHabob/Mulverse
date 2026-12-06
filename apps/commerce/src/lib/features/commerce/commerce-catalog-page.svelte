@@ -187,8 +187,8 @@
   });
 
   function describeProvenance(prov: FieldProvenance | undefined): string {
-    if (!prov) return locale === 'ar' ? 'إدارة مولفرس' : 'Mulverse Managed';
-    let sourceLabel = locale === 'ar' ? 'إدارة مولفرس' : 'Mulverse Admin';
+    if (!prov) return locale === 'ar' ? 'إدارة مالفيرس' : 'Mulverse Managed';
+    let sourceLabel = locale === 'ar' ? 'إدارة مالفيرس' : 'Mulverse Admin';
     if (prov.source_supplier_account_id) {
       const acc = accounts.find((a) => a.id === prov.source_supplier_account_id);
       if (acc) {
@@ -1056,7 +1056,7 @@
       <MulverseLoader
         variant="section"
         size="sm"
-        label={locale === 'ar' ? 'جارٍ تحميل كتالوج منتجات مولفيرس...' : 'Loading Mulverse workspace catalog...'}
+        label={locale === 'ar' ? 'جارٍ تحميل كتالوج منتجات مالفيرس...' : 'Loading Mulverse workspace catalog...'}
       />
     {:else if workspaceQuery.isError && !accessDenied}
       <Card class="min-w-0 border-destructive/40 bg-destructive/5">
@@ -1074,11 +1074,11 @@
       <Card class="min-w-0">
         <CardContent class="flex flex-col items-center gap-2 py-14 text-center">
           <p class="m-0 text-sm font-medium text-foreground">
-            {locale === 'ar' ? 'لا توجد منتجات مولفيرس بعد.' : 'No Mulverse products created yet.'}
+            {locale === 'ar' ? 'لا توجد منتجات مالفيرس بعد.' : 'No Mulverse products created yet.'}
           </p>
           <p class="m-0 max-w-md text-xs text-muted-foreground">
             {locale === 'ar'
-              ? 'أنشئ منتج مولفيرس وربطه بعروض الموردين (مورّد أساسي ومورّد احتياطي)، أو افتح دليل الموردين لاختيار عرض وتحويله مباشرة.'
+              ? 'أنشئ منتج مالفيرس وربطه بعروض الموردين (مورّد أساسي ومورّد احتياطي)، أو افتح دليل الموردين لاختيار عرض وتحويله مباشرة.'
               : 'Create a Mulverse product and attach primary/backup supplier offers, or open a Supplier Workspace to curate any offer directly.'}
           </p>
           <div class="mt-2 flex flex-wrap justify-center gap-2">
@@ -1108,7 +1108,7 @@
             <Search size={14} class="pointer-events-none absolute start-3 top-2.5 text-muted-foreground" />
             <Input
               class="ps-8 text-xs"
-              aria-label={locale === 'ar' ? 'بحث في منتجات مولفرس' : 'Search Mulverse catalog'}
+              aria-label={locale === 'ar' ? 'بحث في منتجات مالفيرس' : 'Search Mulverse catalog'}
               placeholder={locale === 'ar' ? 'ابحث باسم المنتج أو المعرف أو الاسم البديل...' : 'Search product name, slug, or alias...'}
               bind:value={workspaceSearch}
             />
@@ -1193,7 +1193,7 @@
                   {#if product.is_visible}<Eye size={12} />{:else}<EyeOff size={12} />{/if}
                   {product.is_visible ? (locale === 'ar' ? 'مرئي' : 'Visible') : (locale === 'ar' ? 'مخفي' : 'Hidden')}
                 </Button>
-                <Button size="xs" variant="outline" aria-label={locale === 'ar' ? 'تعديل منتج مولفيرس' : 'Edit product'} onclick={() => openEditProduct(product)}>
+                <Button size="xs" variant="outline" aria-label={locale === 'ar' ? 'تعديل منتج مالفيرس' : 'Edit product'} onclick={() => openEditProduct(product)}>
                   <Edit3 size={12} />
                 </Button>
                 <Button size="xs" onclick={() => openCreatePackage(product)}>
@@ -2210,7 +2210,7 @@
   <SheetContent side="end" class="flex max-w-2xl flex-col gap-0 p-0" showCloseButton={false}>
     <SheetHeader class="flex-row items-center justify-between border-b border-border px-5 py-3.5">
       <SheetTitle class="text-base font-semibold">
-        {locale === 'ar' ? 'مراجعة وربط عرض المورد بكتالوج مولفرس' : 'Review & Map Supplier Offer'}
+        {locale === 'ar' ? 'مراجعة وربط عرض المورد بكتالوج مالفيرس' : 'Review & Map Supplier Offer'}
       </SheetTitle>
       <Button
         variant="ghost"
@@ -2246,7 +2246,7 @@
               <Sparkles size={13} />
               <span>
                 {locale === 'ar'
-                  ? 'تم العثور على منتج مولفرس مطابق — يُنصح بالربط به لتجنب التكرار:'
+                  ? 'تم العثور على منتج مالفيرس مطابق — يُنصح بالربط به لتجنب التكرار:'
                   : 'Matching Mulverse product(s) detected — link to avoid duplicates:'}
               </span>
             </div>
@@ -2276,7 +2276,7 @@
             variant={mapMode === 'link_existing' ? 'default' : 'outline'}
             onclick={() => (mapMode = 'link_existing')}
           >
-            {locale === 'ar' ? 'ربط بمنتج مولفرس موجود' : 'Link to Existing Product'}
+            {locale === 'ar' ? 'ربط بمنتج مالفيرس موجود' : 'Link to Existing Product'}
           </Button>
           <Button
             type="button"
@@ -2291,7 +2291,7 @@
         {#if mapMode === 'link_existing'}
           <div class="grid gap-3 rounded-lg border border-border/70 p-3">
             <div class="grid gap-1">
-              <Label for="map-prod">{locale === 'ar' ? 'منتج مولفرس المعتمد' : 'Canonical Mulverse Product'}</Label>
+              <Label for="map-prod">{locale === 'ar' ? 'منتج مالفيرس المعتمد' : 'Canonical Mulverse Product'}</Label>
               <select
                 id="map-prod"
                 required

@@ -112,7 +112,7 @@ const checkoutHref = $derived(
 						</h1>
 						<p class="text-[12.5px] opacity-85">
 							{locale === "ar"
-								? "جميع الأسعار والمواصفات والكمية أدناه محمية بتوقيع رقمي ومسترجعة من كتالوج مولفيرس المعتمد."
+								? "جميع الأسعار والمواصفات والكمية أدناه محمية بتوقيع رقمي ومسترجعة من كتالوج مالفيرس المعتمد."
 								: "All pricing, specs, and quantities below are cryptographically signed and verified against Mulverse Store."}
 						</p>
 					</div>

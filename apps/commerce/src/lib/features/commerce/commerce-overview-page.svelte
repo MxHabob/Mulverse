@@ -450,7 +450,7 @@
 
     <div class="grid gap-1 bg-[var(--dash-surface)]/90 p-4">
       <span class="text-[11px] font-medium text-muted-foreground">
-        {locale === 'ar' ? 'منتجات مولفيرس والتسعير' : 'Mulverse Catalog & Pricing'}
+        {locale === 'ar' ? 'منتجات مالفيرس والتسعير' : 'Mulverse Catalog & Pricing'}
       </span>
       {#if initialKpiLoading}
         <div class="mt-1 h-7 w-24 animate-pulse rounded-md bg-muted"></div>

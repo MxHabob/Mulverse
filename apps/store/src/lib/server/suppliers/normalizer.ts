@@ -999,7 +999,7 @@ function buildUsageGuide(params: {
     activationEn = 'You receive login credentials and Extension setup instructions via WhatsApp upon confirmation.';
     stepsAr = [
       'ثبّت الإضافة (Extension) المخصصة داخل محرر Cursor حسب التعليمات المرفقة بعد الطلب.',
-      'سجّل الدخول بالبيانات التي نصلك بها عبر متجر مولفيرس.',
+      'سجّل الدخول بالبيانات التي نصلك بها عبر متجر مالفيرس.',
       'ابدأ الاستخدام مباشرة ضمن حد الباقة الموضح.',
     ];
     stepsEn = [
@@ -1246,7 +1246,7 @@ function extractTechnicalHighlights(
     ar.push(importantNotice.ar);
     en.push(importantNotice.en);
   } else if (isApi) {
-    ar.push('الاستلام: مفتاح أو كود رصيد رقمي عبر متجر مولفيرس');
+    ar.push('الاستلام: مفتاح أو كود رصيد رقمي عبر متجر مالفيرس');
     en.push('Delivery: Digital API key or credit code via Mulverse Store');
   } else if (warranty.kind !== 'none' && !duration.value) {
     ar.push(`الضمان: ${warranty.labelAr}`);

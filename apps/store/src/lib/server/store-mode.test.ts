@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
+import { resolveVisitorDisplayCurrency } from "#lib/config/pricing-config.js";
 import {
   getActiveStoreCatalog,
   isCommercialProductionEnvironment,
   isPublicEnvironment,
   resolveActiveStoreCatalog,
 } from "./store-mode.js";
-import { isAllowedReadOnlySupplierPath } from "./suppliers/adapters.js";
+import {
+  isAllowedReadOnlySupplierPath,
+  isSupplierCircuitOpen,
+} from "./suppliers/adapters.js";
 import { clearLiveSupplierCache } from "./suppliers/live-sync.js";
 import { computeLiveOfferQuote, resolveLivePricingConfig } from "./suppliers/pricing.js";
 
@@ -143,28 +147,165 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(isAllowedReadOnlySupplierPath("scoopy", "/orders"), false);
   });
 
-  it("applies env-driven FX rates and a single unified flat profit percentage accurately", () => {
+  it("applies tiered base margins (<$2 -> 75% no discount, $2-$7 -> 40%, >=$7 -> unified) with 25% launch discount and zero-loss floor", () => {
     const cfg = resolveLivePricingConfig({
-      MULVERSE_USD_TO_YER_RATE: "600",
-      MULVERSE_SAR_TO_YER_RATE: "150",
-      MULVERSE_PROFIT_PERCENT: "10",
+      MULVERSE_USD_TO_YER_RATE: "550",
+      MULVERSE_SAR_TO_YER_RATE: "140",
+      MULVERSE_PROFIT_PERCENT: "40",
+      MULVERSE_LAUNCH_DISCOUNT_PERCENT: "25",
     });
 
-    assert.equal(cfg.usdToYer, 600);
-    assert.equal(cfg.sarToYer, 150);
-    assert.equal(cfg.usdToSar, 4);
-    assert.equal(cfg.profitPercent, 10);
+    assert.equal(cfg.usdToYer, 550);
+    assert.equal(cfg.sarToYer, 140);
+    assert.equal(cfg.profitPercent, 40);
+    assert.equal(cfg.launchDiscountPercent, 25);
 
-    // $10 wholesale -> base 6000 YER + flat 10% profit = 6600 YER
-    const quote = computeLiveOfferQuote({
+    // 1. Micro tier (< $2): $1 wholesale -> +75% = 962.5 -> 1000 YER, strictly NO launch discount
+    const micro = computeLiveOfferQuote({
+      wholesaleCost: 1,
+      wholesaleCurrency: "USD",
+      config: cfg,
+    });
+    assert.equal(micro.pricingTier, "micro");
+    assert.equal(micro.officialMarkupPercent, 75);
+    assert.equal(micro.discountApplied, false);
+    assert.equal(micro.discountPercent, 0);
+    assert.equal(micro.sellPriceYer, 1000);
+    assert.equal(micro.officialPriceYer, 1000);
+
+    // 2. Mid tier ($2 to < $7): $4 wholesale -> +40% = 3080 -> 3100 YER official -> -25% = 2325 -> 2350 YER
+    const mid = computeLiveOfferQuote({
+      wholesaleCost: 4,
+      wholesaleCurrency: "USD",
+      config: cfg,
+    });
+    assert.equal(mid.pricingTier, "mid");
+    assert.equal(mid.officialMarkupPercent, 40);
+    assert.equal(mid.discountApplied, true);
+    assert.equal(mid.officialPriceYer, 3100);
+    assert.equal(mid.sellPriceYer, 2350);
+    assert.ok(mid.sellPriceYer > mid.baseCostYer);
+
+    // 3. Standard tier (>= $7): $10 wholesale -> +40% = 7700 YER official -> -25% = 5775 -> 5800 YER
+    const std = computeLiveOfferQuote({
       wholesaleCost: 10,
       wholesaleCurrency: "USD",
       config: cfg,
     });
-    assert.equal(quote.baseCostYer, 6000);
-    assert.equal(quote.sellPriceYer, 6600);
-    assert.equal(quote.sellPriceSar, 44);
-    assert.equal(quote.sellPriceUsd, 11);
+    assert.equal(std.pricingTier, "standard");
+    assert.equal(std.officialMarkupPercent, 40);
+    assert.equal(std.discountApplied, true);
+    assert.equal(std.officialPriceYer, 7700);
+    assert.equal(std.sellPriceYer, 5800);
+    assert.equal(std.discountPercent, 25);
+
+    // 4. Zero-loss safety guard: even if MULVERSE_PROFIT_PERCENT=10 with 25% discount, NEVER sells below +5% net profit
+    const lowMarginCfg = resolveLivePricingConfig({
+      MULVERSE_USD_TO_YER_RATE: "550",
+      MULVERSE_SAR_TO_YER_RATE: "140",
+      MULVERSE_PROFIT_PERCENT: "10",
+      MULVERSE_LAUNCH_DISCOUNT_PERCENT: "25",
+    });
+    const protectedQuote = computeLiveOfferQuote({
+      wholesaleCost: 10,
+      wholesaleCurrency: "USD",
+      config: lowMarginCfg,
+    });
+    assert.ok(protectedQuote.sellPriceYer >= 5500 * 1.05);
+    assert.ok(protectedQuote.sellPriceYer <= protectedQuote.officialPriceYer);
+
+    // 5. Launch discount disabled (0): all tiers sell at exact official prices with zero discount
+    const noLaunchCfg = resolveLivePricingConfig({
+      MULVERSE_USD_TO_YER_RATE: "550",
+      MULVERSE_SAR_TO_YER_RATE: "140",
+      MULVERSE_PROFIT_PERCENT: "40",
+      MULVERSE_LAUNCH_DISCOUNT_PERCENT: "0",
+    });
+    const noPromo = computeLiveOfferQuote({
+      wholesaleCost: 10,
+      wholesaleCurrency: "USD",
+      config: noLaunchCfg,
+    });
+    assert.equal(noPromo.discountApplied, false);
+    assert.equal(noPromo.sellPriceYer, 7700);
+    assert.equal(noPromo.officialPriceYer, 7700);
+  });
+
+  it("detects visitor currency via cookie or Geo-IP with YER as the fallback default", () => {
+    const headersFor = (country?: string) =>
+      new Headers(country ? { "x-vercel-ip-country": country } : {});
+
+    // No Geo-IP -> YER default
+    assert.equal(resolveVisitorDisplayCurrency({ headers: headersFor() }).currency, "YER");
+    // Yemen -> YER
+    assert.equal(resolveVisitorDisplayCurrency({ headers: headersFor("YE") }).currency, "YER");
+    // Saudi Arabia -> SAR
+    assert.equal(resolveVisitorDisplayCurrency({ headers: headersFor("SA") }).currency, "SAR");
+    // Outside YE/SA -> USD (including AE, US)
+    assert.equal(resolveVisitorDisplayCurrency({ headers: headersFor("US") }).currency, "USD");
+    assert.equal(resolveVisitorDisplayCurrency({ headers: headersFor("AE") }).currency, "USD");
+    // User cookie preference overrides Geo-IP
+    assert.equal(
+      resolveVisitorDisplayCurrency({
+        headers: headersFor("US"),
+        preferredCurrency: "YER",
+      }).currency,
+      "YER",
+    );
+  });
+
+  it("trips per-supplier circuit breaker on 401 auth failure so broken accounts do not stall subsequent syncs", async () => {
+    let badAccountCalls = 0;
+    const mockFetch = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("prodseller.com")) {
+        badAccountCalls += 1;
+        return new Response("Unauthorized", { status: 401 });
+      }
+      return new Response(
+        JSON.stringify({
+          success: true,
+          products: [
+            {
+              productId: "cb-gpt-1m",
+              name: "ChatGPT Plus 1 Month",
+              price: { amount: 10, currency: "USD" },
+              availability: { available: 10 },
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }) as unknown as typeof fetch;
+
+    const env = {
+      VERCEL: "1",
+      VERCEL_ENV: "production",
+      NODE_ENV: "production",
+      CANBOSO_ACCOUNT_1_KEY: "cb_ok_key",
+      PRODSELLER_KEY: "ps_bad_key",
+    };
+
+    const first = await resolveActiveStoreCatalog({
+      hostname: "store.mulverse.com",
+      env,
+      isDev: false,
+      bypassCatalogCache: true,
+      fetchImpl: mockFetch,
+    });
+    assert.equal(first.source, "live-suppliers");
+    assert.equal(badAccountCalls, 1);
+    assert.equal(isSupplierCircuitOpen("acc-prodseller"), true);
+
+    // Second forced sync skips acc-prodseller completely without hitting network
+    await resolveActiveStoreCatalog({
+      hostname: "store.mulverse.com",
+      env,
+      isDev: false,
+      bypassCatalogCache: true,
+      fetchImpl: mockFetch,
+    });
+    assert.equal(badAccountCalls, 1);
   });
 
   it("syncs directly from configured suppliers without approved-catalog.json, strips supplier leaks, and caches via SWR", async () => {
@@ -233,7 +374,8 @@ describe("store environment & direct live supplier sync", () => {
       STOREBAT_KEY: "sb_live_secret_2",
       MULVERSE_USD_TO_YER_RATE: "550",
       MULVERSE_SAR_TO_YER_RATE: "140",
-      MULVERSE_PROFIT_PERCENT: "10",
+      MULVERSE_PROFIT_PERCENT: "40",
+      MULVERSE_LAUNCH_DISCOUNT_PERCENT: "25",
     };
 
     const first = await resolveActiveStoreCatalog({
@@ -255,6 +397,11 @@ describe("store environment & direct live supplier sync", () => {
 
     const slugs = first.catalog.apps.map((a) => a.slug).sort();
     assert.deepEqual(slugs, ["chatgpt", "claude"]);
+
+    // Verify compareAtPrice is emitted for discounted >=$2 offers
+    const chatgptSub = first.catalog.apps.find((a) => a.slug === "chatgpt")?.subscriptions[0];
+    assert.ok(chatgptSub?.compareAtPrice);
+    assert.ok((chatgptSub?.compareAtPrice?.amount ?? 0) > (chatgptSub?.price?.amount ?? 0));
 
     // Verify strict sanitization: zero supplier names, keys, or Telegram links leaked to customer catalog
     const serialized = JSON.stringify(first.catalog).toLowerCase();

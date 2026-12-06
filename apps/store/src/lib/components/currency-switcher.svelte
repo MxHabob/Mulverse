@@ -103,6 +103,9 @@ function handleWindowKeyDown(event: KeyboardEvent): void {
     <span class="whitespace-nowrap">
       {locale === "ar" ? "العملة" : "Currency"}
     </span>
+    <span class="font-mono text-[0.78em] font-semibold opacity-70">
+      {locale === "ar" ? activeMeta.triggerLabelAr : activeMeta.triggerLabelEn}
+    </span>
     <svg
       viewBox="0 0 12 12"
       fill="none"

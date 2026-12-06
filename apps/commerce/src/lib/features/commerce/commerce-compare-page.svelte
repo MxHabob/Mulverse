@@ -425,7 +425,7 @@
         {locale === 'ar' ? 'قاعدة الدقة التجارية:' : 'Commercial Precision Guardrail:'}
       </strong>
       {locale === 'ar'
-        ? ' لا يدمج مولفيرس عرضين تلقائياً لمجرد تشابه الاسم. ثبّت العروض للمقارنة جنباً إلى جنب وتحقق من المدة وطريقة التفعيل والتسليم والضمان والعملة وحساب المصدر. العروض غير المطابقة تبقى معزولة في تبويب مستقل حتى مراجعتها يدوياً.'
+        ? ' لا يدمج مالفيرس عرضين تلقائياً لمجرد تشابه الاسم. ثبّت العروض للمقارنة جنباً إلى جنب وتحقق من المدة وطريقة التفعيل والتسليم والضمان والعملة وحساب المصدر. العروض غير المطابقة تبقى معزولة في تبويب مستقل حتى مراجعتها يدوياً.'
         : ' Mulverse never auto-merges two supplier offers based on name similarity alone. Pin specific offers side-by-side to inspect exact duration, activation method, delivery mode, warranty, currency, and account source. Unmatched offers stay strictly separated for manual review.'}
     </div>
   </div>

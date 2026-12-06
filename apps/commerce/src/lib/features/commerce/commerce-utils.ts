@@ -439,7 +439,7 @@ export function scopeLabel(scope: PricingScopeType, locale: Locale): string {
   const ar: Record<PricingScopeType, string> = {
     manual: 'سعر يدوي ثابت',
     package: 'الباقة',
-    product: 'منتج مولفيرس',
+    product: 'منتج مالفيرس',
     offer: 'عرض المورّد',
     category: 'الفئة',
     supplier: 'المورّد',
@@ -593,7 +593,7 @@ export function fieldPolicyLabel(policy: FieldSourcePolicy | string | null | und
     case 'manual_locked':
       return locale === 'ar' ? 'مقفل يدوياً' : 'Manual Locked';
     default:
-      return locale === 'ar' ? 'إدارة مولفرس' : 'Mulverse Managed';
+      return locale === 'ar' ? 'إدارة مالفيرس' : 'Mulverse Managed';
   }
 }
 

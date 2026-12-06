@@ -65,7 +65,7 @@ function retryLoad(): void {
 
     <p class="mt-2.5 text-[14.5px] leading-relaxed text-foreground/70">
       {locale === "ar"
-        ? "نعمل حالياً على تحديث باقات وأسعار مولفرس. يمكنك إعادة المحاولة بعد لحظات أو التواصل معنا عبر واتساب للطلب الفوري."
+        ? "نعمل حالياً على تحديث باقات وأسعار مالفيرس. يمكنك إعادة المحاولة بعد لحظات أو التواصل معنا عبر واتساب للطلب الفوري."
         : "We are currently updating Mulverse plans and pricing. Please retry shortly or message us on WhatsApp for immediate assistance."}
     </p>
 

@@ -265,7 +265,7 @@ describe("Phase 4 storefront published catalog integration", () => {
           image_url: null,
           category_id: "productivity",
           product_classification: "standard_digital",
-          name_ar: "خدمة مولفرس الخاصة",
+          name_ar: "خدمة مالفيرس الخاصة",
           name_en: "Mulverse Concierge",
           description_ar: "إدارة مخصصة",
           description_en: "Managed manual service",

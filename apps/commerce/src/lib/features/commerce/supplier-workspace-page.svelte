@@ -1243,7 +1243,7 @@
                               <Button
                                 size="xs"
                                 variant="ghost"
-                                title={locale === 'ar' ? 'تحويل لمنتج مولفيرس' : 'Curate into Mulverse Product'}
+                                title={locale === 'ar' ? 'تحويل لمنتج مالفيرس' : 'Curate into Mulverse Product'}
                                 aria-label={locale === 'ar' ? `تحويل ${item.offer.name} لمنتج` : `Curate ${item.offer.name}`}
                                 onclick={() => void goto(`/catalog?curate=${encodeURIComponent(item.offer.id)}`)}
                               >

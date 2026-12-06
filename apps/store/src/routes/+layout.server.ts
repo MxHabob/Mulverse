@@ -4,7 +4,15 @@ import {
 } from "#lib/server/store-mode.js";
 import type { LayoutServerLoad } from "./$types";
 
-export const load: LayoutServerLoad = async ({ url, request, cookies }) => {
+export const load: LayoutServerLoad = async ({
+  url,
+  request,
+  cookies,
+  setHeaders,
+}) => {
+  setHeaders({
+    "cache-control": "private, max-age=30, stale-while-revalidate=60",
+  });
   const {
     catalog,
     isPreviewMode,

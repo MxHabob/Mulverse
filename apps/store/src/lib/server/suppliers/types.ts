@@ -177,7 +177,10 @@ export type LivePricingConfig = {
   usdToYer: number;
   sarToYer: number;
   usdToSar: number;
+  /** Unified official profit % for products with wholesale cost >= $7 (default 40%). */
   profitPercent: number;
+  /** Launch campaign discount % applied to official prices for products >= $2 (0 disables). */
+  launchDiscountPercent: number;
 };
 
 export type LivePriceQuote = {
@@ -185,6 +188,13 @@ export type LivePriceQuote = {
   sarToYer: number;
   baseCostUsd: number;
   baseCostYer: number;
+  pricingTier: "micro" | "mid" | "standard";
+  officialMarkupPercent: number;
+  discountApplied: boolean;
+  discountPercent: number;
+  officialPriceYer: number;
+  officialPriceSar: number;
+  officialPriceUsd: number;
   sellPriceYer: number;
   sellPriceSar: number;
   sellPriceUsd: number;

@@ -5,6 +5,7 @@ import type { App } from "@mulverse/catalog";
 import {
   calculateOfferTotal,
   clampOrderQuantity,
+  getCompareAtSavingsPercent,
   getMaxOrderQuantity,
   getMinOrderQuantity,
   getText,
@@ -185,6 +186,19 @@ const calculation = $derived(
 );
 const displayCurrency = $derived(
   (calculation?.currency ?? currencySubscription?.price?.currency)?.toUpperCase(),
+);
+const offerDiscountPercent = $derived(
+  currencySubscription ? getCompareAtSavingsPercent(currencySubscription) : 0,
+);
+const formattedCompareAtTotal = $derived(
+  calculation &&
+    currencySubscription?.compareAtPrice &&
+    offerDiscountPercent > 0
+    ? formatMoney(
+        currencySubscription.compareAtPrice.amount * calculation.quantity,
+        currencySubscription.compareAtPrice.currency,
+      )
+    : undefined,
 );
 const eligibility = $derived(
   evaluateOrderEligibility({
@@ -1304,6 +1318,19 @@ function originStatusClasses(): string {
 								<div class="relative overflow-hidden text-end">
 									{#if calculation}
 										{@const totalParts = formatTotalParts(calculation.total, calculation.currency)}
+										{#if formattedCompareAtTotal && offerDiscountPercent > 0}
+											<div class="store-nums mb-1 flex items-center justify-end gap-1.5">
+												<span dir="ltr" class="text-[12.5px] font-medium text-foreground/45 line-through">
+													<bdi>{formattedCompareAtTotal}</bdi>
+												</span>
+												<span
+													dir="ltr"
+													class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+												>
+													-{offerDiscountPercent}%
+												</span>
+											</div>
+										{/if}
 										{#key calculation.total}
 											<div
 												class="flex items-baseline gap-1.5 font-bold leading-none text-foreground"

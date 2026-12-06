@@ -80,6 +80,32 @@ const startingCompareAt = $derived(
 const startingDiscountPercent = $derived(
   startingOfferDisplay ? getCompareAtSavingsPercent(startingOfferDisplay) : 0,
 );
+const maxAppDiscountPercent = $derived.by(() => {
+  if (startingDiscountPercent > 0) return startingDiscountPercent;
+  let best = 0;
+  for (const sub of app.subscriptions) {
+    if (sub.status !== "active") continue;
+    const disp = withOfferDisplayCurrency({
+      appId: app.id,
+      offer: sub,
+      targetCurrency: activeCurrency,
+      matrix: currencyMatrix,
+      fxRates,
+    });
+    const pct = getCompareAtSavingsPercent(disp);
+    if (pct > best) best = pct;
+  }
+  return best;
+});
+const discountBadgeLabel = $derived(
+  startingDiscountPercent > 0
+    ? `-${startingDiscountPercent}%`
+    : maxAppDiscountPercent > 0
+      ? locale === "ar"
+        ? `خصم -${maxAppDiscountPercent}%`
+        : `Up to -${maxAppDiscountPercent}%`
+      : null,
+);
 const creditRangeLabel = $derived.by(() => {
   if (!metrics.creditMin || !metrics.creditMax) return undefined;
   const minText = formatStoreCreditAmount(metrics.creditMin, locale);
@@ -219,12 +245,12 @@ const variantPreview = $derived.by(() => {
 		>
 			<div class="flex flex-col items-end">
 				{#if startingPrice}
-					{#if startingDiscountPercent > 0}
+					{#if discountBadgeLabel}
 						<span
-							dir="ltr"
+							dir="auto"
 							class="mb-0.5 rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
 						>
-							-{startingDiscountPercent}%
+							{discountBadgeLabel}
 						</span>
 					{/if}
 					<div
@@ -331,12 +357,12 @@ const variantPreview = $derived.by(() => {
 							<span class="text-[11px] font-medium text-foreground/55">
 								{m.store_starts_from({}, { locale })}
 							</span>
-							{#if startingDiscountPercent > 0}
+							{#if discountBadgeLabel}
 								<span
-									dir="ltr"
+									dir="auto"
 									class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
 								>
-									-{startingDiscountPercent}%
+									{discountBadgeLabel}
 								</span>
 							{/if}
 						</div>
@@ -608,12 +634,12 @@ const variantPreview = $derived.by(() => {
 						<span class="text-[11.5px] font-medium text-foreground/58">
 							{m.store_starts_from({}, { locale })}
 						</span>
-						{#if startingDiscountPercent > 0}
+						{#if discountBadgeLabel}
 							<span
-								dir="ltr"
+								dir="auto"
 								class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
 							>
-								-{startingDiscountPercent}%
+								{discountBadgeLabel}
 							</span>
 						{/if}
 						{#if !isPreviewMode && dataOrigin === "reference"}
