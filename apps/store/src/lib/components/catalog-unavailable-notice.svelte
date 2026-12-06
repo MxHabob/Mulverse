@@ -1,10 +1,11 @@
 <script lang="ts">
 import { Button } from "@mulverse/ui/components/ui/button";
-import {
-  defaultStoreOrderConfig,
-  normalizeWhatsappPhone,
-} from "#lib/config/order-config.js";
+import { defaultStoreOrderConfig } from "#lib/config/order-config.js";
 import type { StoreLocale } from "#lib/i18n.js";
+import {
+  buildWhatsappOrderUrl,
+  openWhatsappDirect,
+} from "#lib/order/order-flow.js";
 
 type Props = {
   locale: StoreLocale;
@@ -12,18 +13,25 @@ type Props = {
 
 let { locale }: Props = $props();
 
-const whatsappDigits = normalizeWhatsappPhone(
-  defaultStoreOrderConfig.whatsapp.phoneE164,
+const whatsappMessage = $derived(
+  locale === "ar"
+    ? "مرحباً، أرغب بالاستفسار عن الاشتراكات المتاحة حالياً."
+    : "Hello, I would like to inquire about currently available subscriptions.",
 );
 const whatsappUrl = $derived(
-  whatsappDigits
-    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-        locale === "ar"
-          ? "مرحباً، أرغب بالاستفسار عن الاشتراكات المتاحة حالياً."
-          : "Hello, I would like to inquire about currently available subscriptions.",
-      )}`
-    : null,
+  buildWhatsappOrderUrl(
+    defaultStoreOrderConfig.whatsapp.phoneE164,
+    whatsappMessage,
+  ),
 );
+
+function handleWhatsappClick(event: MouseEvent): void {
+  event.preventDefault();
+  openWhatsappDirect(
+    defaultStoreOrderConfig.whatsapp.phoneE164,
+    whatsappMessage,
+  );
+}
 
 function retryLoad(): void {
   if (typeof window !== "undefined") {
@@ -83,6 +91,7 @@ function retryLoad(): void {
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onclick={handleWhatsappClick}
           class="inline-flex h-10 items-center justify-center rounded-full bg-foreground px-6 text-[13.5px] font-medium text-background transition-opacity hover:opacity-90"
         >
           {locale === "ar" ? "تواصل عبر واتساب" : "Contact on WhatsApp"}

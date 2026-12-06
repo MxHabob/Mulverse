@@ -18,6 +18,7 @@ import {
 } from "../config/order-config.js";
 import { createStoreClient } from "../client/store-client.js";
 import {
+  buildWhatsappNativeUrl,
   buildWhatsappOrderUrl,
   evaluateOrderEligibility,
   formatOrderInquiryMessage,
@@ -273,7 +274,8 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
 
     assert.ok(!arMessage.includes("MV-"));
-    assert.ok(arMessage.includes("*مالفيرس | Mulverse — طلب جديد*"));
+    assert.ok(arMessage.startsWith("✦ Mulverse | مالفيرس — طلب جديد\n────────────────\n"));
+    assert.ok(!arMessage.includes("────────────────────"));
     assert.ok(arMessage.includes("• الخدمة: ChatGPT"));
     assert.ok(!arMessage.includes("🤖"));
     assert.ok(arMessage.includes("GPT Plus Gpay"));
@@ -300,7 +302,8 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(!enMessage.includes("MV-"));
-    assert.ok(enMessage.includes("*Mulverse | مالفيرس — New Order*"));
+    assert.ok(enMessage.startsWith("✦ Mulverse | مالفيرس — New Order\n────────────────\n"));
+    assert.ok(!enMessage.includes("────────────────────"));
     assert.ok(enMessage.includes("• Product: ChatGPT"));
     assert.ok(!enMessage.includes("🤖"));
     assert.ok(!enMessage.includes("Reference:"));
@@ -309,18 +312,39 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(enMessage.includes("USD"));
     assert.ok(enMessage.includes(sampleSignedUrl));
 
+    const sampleCheckoutUrl =
+      "https://store.mulverse.com/checkout?app=chatgpt&offer=plus-ref-coming-soon-1m&qty=5";
     const inquiryMsg = formatOrderInquiryMessage({
       app: chatgpt,
       offer: confirmedOffer,
       quantity: 5,
       method: jawali,
+      inquiryUrl: sampleCheckoutUrl,
       locale: "ar",
       config: defaultStoreOrderConfig,
     });
     assert.ok(!inquiryMsg.includes("MV-"));
-    assert.ok(inquiryMsg.includes("*مالفيرس | Mulverse — استفسار ومساعدة*"));
+    assert.ok(
+      inquiryMsg.startsWith("✦ Mulverse | مالفيرس — استفسار ومساعدة\n────────────────\n"),
+    );
+    assert.ok(!inquiryMsg.includes("────────────────────"));
     assert.ok(!inquiryMsg.includes("🤖"));
     assert.ok(inquiryMsg.includes("plus-ref-coming-soon-1m"));
+    assert.ok(inquiryMsg.includes(`• رابط الباقة:\n${sampleCheckoutUrl}`));
+
+    const enInquiryMsg = formatOrderInquiryMessage({
+      app: chatgpt,
+      offer: confirmedOffer,
+      quantity: 5,
+      method: jawali,
+      inquiryUrl: sampleCheckoutUrl,
+      locale: "en",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(
+      enInquiryMsg.startsWith("✦ Mulverse | مالفيرس — Inquiry & Support\n────────────────\n"),
+    );
+    assert.ok(enInquiryMsg.includes(`• Package link:\n${sampleCheckoutUrl}`));
 
     const transferBlock = formatTransferDetailsText({
       method: jawali,
@@ -333,13 +357,19 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(transferBlock?.includes("$39.60"));
 
     assert.equal(buildWhatsappOrderUrl(null, arMessage), null);
+    assert.equal(buildWhatsappNativeUrl(null, arMessage), null);
     const waUrl = buildWhatsappOrderUrl(
       defaultStoreOrderConfig.whatsapp.phoneE164,
       arMessage,
     );
     assert.ok(waUrl?.startsWith("https://wa.me/967773871345?text="));
+    const nativeUrl = buildWhatsappNativeUrl(
+      defaultStoreOrderConfig.whatsapp.phoneE164,
+      arMessage,
+    );
+    assert.ok(nativeUrl?.startsWith("whatsapp://send?phone=967773871345&text="));
     const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
-    assert.ok(decodedPayload.includes("*مالفيرس | Mulverse — طلب جديد*"));
+    assert.ok(decodedPayload.includes("✦ Mulverse | مالفيرس — طلب جديد"));
     assert.ok(decodedPayload.includes(sampleSignedUrl));
     assert.ok(!decodedPayload.includes("773871345"));
 

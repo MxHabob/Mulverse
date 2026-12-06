@@ -78,6 +78,7 @@ import {
   formatOrderInquiryMessage,
   formatOrderSummaryMessage,
   formatTransferDetailsText,
+  openWhatsappDirect,
 } from "#lib/order/order-flow.js";
 import { m } from "#lib/paraglide/messages.js";
 
@@ -269,6 +270,20 @@ const activeOrderUrl = $derived(
       ? `${window.location.origin}/order?a=${encodeURIComponent(app.slug)}&o=${encodeURIComponent(subscription.id)}&q=${quantityState}&c=${displayCurrency ?? activeCurrency}`
       : undefined),
 );
+const checkoutShareUrl = $derived.by(() => {
+  if (!app || !subscription) return undefined;
+  const origin =
+    (page.data.siteOrigin as string | undefined) ??
+    (typeof window !== "undefined" ? window.location.origin : "");
+  if (!origin) return undefined;
+  const cleanOrigin = origin.replace(/\/+$/, "");
+  const params = new URLSearchParams({
+    app: app.slug,
+    offer: subscription.id,
+  });
+  if (quantityState > 1) params.set("qty", String(quantityState));
+  return `${cleanOrigin}/checkout?${params.toString()}`;
+});
 const whatsappMessage = $derived(
   app && (currencySubscription ?? subscription)
     ? formatOrderSummaryMessage({
@@ -295,6 +310,7 @@ const whatsappInquiryMessage = $derived(
         method: selectedMethod,
         accountHandle,
         note: customerNote,
+        inquiryUrl: checkoutShareUrl,
         locale,
         config,
       })
@@ -432,10 +448,6 @@ async function openWhatsappOrder(): Promise<void> {
       locale,
       config,
     });
-    const finalWaUrl = buildWhatsappOrderUrl(
-      config.whatsapp.phoneE164,
-      finalMessage,
-    );
 
     toast.success(
       locale === "ar"
@@ -445,15 +457,16 @@ async function openWhatsappOrder(): Promise<void> {
 
     resetCheckoutAfterDispatch();
 
-    if (finalWaUrl && typeof window !== "undefined") {
-      const popup = window.open(finalWaUrl, "_blank", "noopener,noreferrer");
-      if (!popup) {
-        window.location.assign(finalWaUrl);
-      }
-    }
+    openWhatsappDirect(config.whatsapp.phoneE164, finalMessage);
   } finally {
     isSubmittingOrder = false;
   }
+}
+
+function handleWhatsappInquiryClick(event: MouseEvent): void {
+  if (!whatsappInquiryMessage) return;
+  event.preventDefault();
+  openWhatsappDirect(config.whatsapp.phoneE164, whatsappInquiryMessage);
 }
 
 function switchOffer(offerId: string): void {
@@ -561,13 +574,26 @@ function originStatusClasses(): string {
   }
   return "text-foreground/58";
 }
+const storeBrandName = $derived(
+  locale === "ar" ? "متجر مالفيرس" : "Mulverse Store",
+);
+const checkoutPageTitle = $derived(
+  app
+    ? `${localized(app.name)} — ${storeBrandName}`
+    : `${m.checkout_title({}, { locale })} — ${storeBrandName}`,
+);
+const checkoutPageDescription = $derived(
+  subscription
+    ? `${localized(subscription.name)} · ${m.store_description({}, { locale })}`
+    : m.store_description({}, { locale }),
+);
 </script>
 
 <svelte:head>
-	<title>{app ? localized(app.name) : m.checkout_title({}, { locale })} — {m.store_title({}, { locale })}</title>
-	<meta name="description" content={m.store_description({}, { locale })} />
-	<meta property="og:title" content={`${app ? localized(app.name) : m.checkout_title({}, { locale })} — ${m.store_title({}, { locale })}`} />
-	<meta property="og:description" content={m.store_description({}, { locale })} />
+	<title>{checkoutPageTitle}</title>
+	<meta name="description" content={checkoutPageDescription} />
+	<meta property="og:title" content={checkoutPageTitle} />
+	<meta property="og:description" content={checkoutPageDescription} />
 </svelte:head>
 
 <div
@@ -1421,6 +1447,7 @@ function originStatusClasses(): string {
 										target="_blank"
 										rel="noopener noreferrer"
 										variant="outline"
+										onclick={handleWhatsappInquiryClick}
 										class={eligibility.canSubmitFinancialOrder
 											? "desk-glass-pill h-10.5 w-full cursor-pointer rounded-full bg-transparent text-[13px] font-medium text-foreground/88 shadow-none hover:text-foreground"
 											: "mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14.5px] font-semibold text-background shadow-none hover:bg-foreground"}
