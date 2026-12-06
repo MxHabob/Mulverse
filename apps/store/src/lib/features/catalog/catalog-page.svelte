@@ -18,7 +18,6 @@
     hasActiveSupplierDeal,
     quickPickSlugs,
     type StoreSortKey,
-    type StoreTypeFilter,
   } from "#lib/catalog-helpers.js";
   import AppLogo from "#lib/components/app-logo.svelte";
   import CatalogUnavailableNotice from "#lib/components/catalog-unavailable-notice.svelte";
@@ -96,7 +95,6 @@
   let locale = $state<StoreLocale>(getStoreLocale());
   let query = $state("");
   let selectedCategory = $state("");
-  let typeFilter = $state<StoreTypeFilter>("all");
   let sortKey = $state<StoreSortKey>("featured");
   let viewMode = $state<CatalogViewMode>("grid");
   let renderedCount = $state(pageSize);
@@ -118,7 +116,7 @@
     filterAndSortStoreApps(apps, {
       categories,
       categoryId: selectedCategory || undefined,
-      typeFilter,
+      typeFilter: "all",
       query,
       sort: sortKey,
       locale,
@@ -131,7 +129,6 @@
     viewMode === "grid" &&
       !query.trim() &&
       !selectedCategory &&
-      typeFilter === "all" &&
       sortKey === "featured" &&
       visibleApps.length >= 5,
   );
@@ -168,17 +165,6 @@
       selectedCategory = "";
     }
 
-    const typeParam = searchParams.get("type")?.trim();
-    if (
-      typeParam === "all" ||
-      typeParam === "subscriptions" ||
-      typeParam === "api"
-    ) {
-      typeFilter = typeParam;
-    } else if (resetMissing) {
-      typeFilter = "all";
-    }
-
     const queryParam = searchParams.get("q");
     if (queryParam !== null) {
       query = queryParam;
@@ -202,15 +188,12 @@
       if (selectedCategory !== "") {
         selectedCategory = "";
       }
-      if (typeFilter !== "all") {
-        typeFilter = "all";
-      }
     }
     previousQueryTrimmed = trimmed;
   });
 
   $effect(() => {
-    const nextFilterKey = `${selectedCategory}::${typeFilter}::${query.trim()}::${sortKey}`;
+    const nextFilterKey = `${selectedCategory}::${query.trim()}::${sortKey}`;
     if (
       previousFilterKey !== undefined &&
       previousFilterKey !== nextFilterKey
@@ -301,17 +284,6 @@
 
   function selectCategory(categoryId: string, event?: MouseEvent): void {
     selectedCategory = categoryId;
-    // Keep Type Filter harmonized with explicit category clicks so users never hit an empty contradiction
-    if (categoryId === "api" && typeFilter === "subscriptions") {
-      typeFilter = "all";
-    } else if (
-      categoryId &&
-      categoryId !== "api" &&
-      categoryId !== "deals" &&
-      typeFilter === "api"
-    ) {
-      typeFilter = "all";
-    }
     pulseMascot(360);
     const target = event?.currentTarget;
     if (target instanceof HTMLElement) {
@@ -320,15 +292,6 @@
         inline: "center",
         block: "nearest",
       });
-    }
-  }
-
-  function selectTypeFilter(nextType: StoreTypeFilter): void {
-    typeFilter = nextType;
-    if (nextType === "api" && selectedCategory && selectedCategory !== "api") {
-      selectedCategory = "";
-    } else if (nextType === "subscriptions" && selectedCategory === "api") {
-      selectedCategory = "";
     }
   }
 
@@ -352,7 +315,6 @@
   function resetFilters(): void {
     query = "";
     selectedCategory = "";
-    typeFilter = "all";
     sortKey = "featured";
   }
 </script>
@@ -377,7 +339,6 @@
     <IndexCommand
       bind:query
       {selectedCategory}
-      {typeFilter}
       {sortKey}
       {viewMode}
       {categories}
@@ -386,7 +347,6 @@
       {locale}
       paused={sheetOpen}
       onSelectCategory={selectCategory}
-      onSelectTypeFilter={selectTypeFilter}
       onSelectSort={(next) => (sortKey = next)}
       onSelectViewMode={(next) => (viewMode = next)}
       onResetFilters={resetFilters}

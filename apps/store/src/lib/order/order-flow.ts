@@ -238,6 +238,7 @@ export function formatOrderSummaryMessage(params: {
   method: LocalTransferMethod | undefined;
   accountHandle?: string;
   note?: string;
+  orderUrl?: string;
   hasReceiptImage?: boolean;
   allowSampleOrders?: boolean;
   locale: StoreLocale;
@@ -251,10 +252,11 @@ export function formatOrderSummaryMessage(params: {
     method,
     accountHandle = "",
     note = "",
+    orderUrl,
     hasReceiptImage = false,
     allowSampleOrders = false,
     locale,
-    config,
+    config: _config,
   } = params;
 
   const origin = resolveOfferDataOrigin(offer);
@@ -311,15 +313,12 @@ export function formatOrderSummaryMessage(params: {
   const categoryEmoji = getCategoryEmoji(app.categoryId);
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
-  const offerRef = offer.id?.trim();
   const accountTypeText = extractAccountTypeText(offer, locale);
   const durationText = formatStoreDuration(offer.duration, locale);
   // Never emit unconfirmed warranties in customer summaries
   const warrantyText = isConfirmed
     ? formatStoreWarranty(offer.warranty, locale)
     : undefined;
-  const methodName = method ? getText(method.name, locale) : undefined;
-  const walletNumber = getWalletNumber(method);
   const currencyCode = (
     calculation?.currency ?? offer.price?.currency
   )?.toUpperCase();
@@ -353,7 +352,6 @@ export function formatOrderSummaryMessage(params: {
     ];
     lines.push(`• الخدمة: ${categoryEmoji} ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
-    if (offerRef) lines.push(`• المرجع: ${offerRef}`);
     if (accountTypeText) {
       lines.push(`• نوع الحساب / التفعيل: ${accountTypeText}`);
     }
@@ -374,33 +372,29 @@ export function formatOrderSummaryMessage(params: {
     } else {
       lines.push(`• الإجمالي: قيد التأكيد`);
     }
-    if (methodName) {
-      lines.push(
-        walletNumber && isTransferOrder
-          ? `• المحفظة: ${methodName} (${walletNumber})`
-          : `• المحفظة: ${methodName}`,
-      );
-    }
     if (accountHandle.trim()) {
       lines.push(`• حساب / بريد التفعيل: ${accountHandle.trim()}`);
     }
     if (note.trim()) {
       lines.push(`• ملاحظة: ${note.trim()}`);
     }
+    if (orderUrl?.trim()) {
+      lines.push(`• رابط تفاصيل الطلب الموثّق:\n${orderUrl.trim()}`);
+    }
     lines.push(`────────────────────`);
     if (isTransferOrder) {
       lines.push(
         hasReceiptImage
-          ? "تم اختيار صورة سند التحويل للمراجعة — الإرسال عبر واتساب لا يُعد تأكيدًا للدفع حتى التحقق اليدوي من الفريق."
-          : "يُرجى إرفاق صورة سند التحويل في هذه المحادثة — فتح واتساب لا يُعد تأكيدًا للدفع حتى مراجعة الفريق.",
+          ? "مرفق صورة سند التحويل لتأكيد الطلب وتفعيله."
+          : "يُرجى إرفاق صورة سند التحويل في هذه المحادثة لتأكيد الطلب وتفعيله.",
       );
     } else if (!isInStock) {
       lines.push(
-        "ملاحظة: الخيار ظاهر حاليًا بنافد المخزون — يرجى تأكيد التوفر أو البدائل قبل أي تحويل مالي.",
+        "ملاحظة: الخيار ظاهر حاليًا بنافد المخزون — يرجى تأكيد التوفر أو البدائل.",
       );
     } else {
       lines.push(
-        "استفسار فقط (غير مؤكد تجاريًا) — يرجى تأكيد السعر النهائي وبيانات التحويل قبل أي تحويل مالي.",
+        "استفسار حول الباقة — يرجى تأكيد التوفر والسعر النهائي.",
       );
     }
     return lines.join("\n");
@@ -414,7 +408,6 @@ export function formatOrderSummaryMessage(params: {
   ];
   lines.push(`• Product: ${categoryEmoji} ${appName}`);
   lines.push(`• Plan: ${offerName}`);
-  if (offerRef) lines.push(`• Reference: ${offerRef}`);
   if (accountTypeText) lines.push(`• Account Type: ${accountTypeText}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
   if (warrantyText) lines.push(`• Warranty: ${warrantyText}`);
@@ -433,33 +426,29 @@ export function formatOrderSummaryMessage(params: {
   } else {
     lines.push(`• Total: Pending confirmation`);
   }
-  if (methodName) {
-    lines.push(
-      walletNumber && isTransferOrder
-        ? `• Wallet: ${methodName} (${walletNumber})`
-        : `• Wallet: ${methodName}`,
-    );
-  }
   if (accountHandle.trim()) {
     lines.push(`• Activation handle/email: ${accountHandle.trim()}`);
   }
   if (note.trim()) {
     lines.push(`• Note: ${note.trim()}`);
   }
+  if (orderUrl?.trim()) {
+    lines.push(`• Verified order link:\n${orderUrl.trim()}`);
+  }
   lines.push(`────────────────────`);
   if (isTransferOrder) {
     lines.push(
       hasReceiptImage
-        ? "Receipt image selected for verification — sending on WhatsApp does not confirm payment until reviewed by our team."
-        : "Please attach the transfer receipt image in this chat — opening WhatsApp does not confirm payment until verified by our team.",
+        ? "Transfer receipt image attached to confirm and activate the order."
+        : "Please attach the transfer receipt image in this chat to confirm and activate your order.",
     );
   } else if (!isInStock) {
     lines.push(
-      "Note: This option is currently marked out of stock — please confirm restock availability or alternatives before any transfer.",
+      "Note: This option is currently marked out of stock — please confirm restock availability or alternatives.",
     );
   } else {
     lines.push(
-      "Inquiry only (unconfirmed offer) — please confirm final pricing and transfer details before any transfer.",
+      "Product inquiry — please confirm availability and final pricing.",
     );
   }
   return lines.join("\n");

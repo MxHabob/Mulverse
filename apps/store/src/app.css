@@ -354,7 +354,7 @@ body {
 }
 
 .store-orbit-row:hover .store-orbit-track,
-.store-orbit-row:focus-within .store-orbit-track,
+.store-orbit-row:has(.orbit-logo-btn:focus-visible) .store-orbit-track,
 [data-orbit-paused="true"] .store-orbit-track {
   animation-play-state: paused;
 }
@@ -373,6 +373,16 @@ body {
     #000 90%,
     transparent 100%
   );
+}
+
+@media (max-width: 767px) {
+  .store-grain {
+    display: none;
+  }
+
+  .store-shell::before {
+    position: absolute;
+  }
 }
 
 @media (min-width: 1024px) {

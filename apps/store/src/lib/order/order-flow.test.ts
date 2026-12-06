@@ -25,6 +25,10 @@ import {
   formatTransferDetailsText,
   validateReceiptImageFile,
 } from "./order-flow.js";
+import {
+  buildSignedOrderPath,
+  verifySignedOrderQuery,
+} from "../server/order-signing.js";
 
 describe("default store order configuration", () => {
   it("configures official WhatsApp, Jaib (773871345), and Jawali (773871345) requiring only the account number", () => {
@@ -235,9 +239,10 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
     assert.ok(!unconfirmedMessage.includes("الضمان"));
     assert.ok(!unconfirmedMessage.includes("MV-"));
-    assert.ok(unconfirmedMessage.includes("غير مؤكد تجاريًا"));
+    assert.ok(unconfirmedMessage.includes("استفسار"));
 
-    // Confirmed offers include all required fields and non-confirmation disclaimer
+    // Confirmed offers include all required fields, optional signed link, and zero wallet/ref/disclaimer leaks
+    const sampleSignedUrl = "https://store.mulverse.com/order?a=chatgpt&o=plus-vip-gpay-1m&q=5&c=USD&t=1700000000&s=abc123sig";
     const arMessage = formatOrderSummaryMessage({
       app: chatgpt,
       offer: confirmedOffer,
@@ -245,6 +250,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       method: jawali,
       accountHandle: "user@example.com",
       note: "تفعيل سريع",
+      orderUrl: sampleSignedUrl,
       hasReceiptImage: true,
       locale: "ar",
       config: defaultStoreOrderConfig,
@@ -254,32 +260,37 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(arMessage.includes("✦ Mulverse | مولفيرس — طلب جديد"));
     assert.ok(arMessage.includes("🤖 ChatGPT"));
     assert.ok(arMessage.includes("GPT Plus Gpay"));
-    assert.ok(arMessage.includes("plus-vip-gpay-1m"));
+    assert.ok(!arMessage.includes("المرجع"));
+    assert.ok(!arMessage.includes("محفظة جوالي"));
+    assert.ok(!arMessage.includes("773871345"));
+    assert.ok(!arMessage.includes("لا يُعد تأكيدًا للدفع"));
     assert.ok(arMessage.includes("شهر واحد"));
     assert.ok(arMessage.includes("5"));
     assert.ok(arMessage.includes("$39.60"));
     assert.ok(arMessage.includes("USD"));
-    assert.ok(arMessage.includes("محفظة جوالي"));
-    assert.ok(arMessage.includes("773871345"));
     assert.ok(arMessage.includes("الضمان"));
     assert.ok(arMessage.includes("user@example.com"));
-    assert.ok(arMessage.includes("لا يُعد تأكيدًا للدفع"));
+    assert.ok(arMessage.includes(sampleSignedUrl));
+    assert.ok(arMessage.includes("مرفق صورة سند التحويل"));
 
     const enMessage = formatOrderSummaryMessage({
       app: chatgpt,
       offer: confirmedOffer,
       calculation: calc,
       method: jawali,
+      orderUrl: sampleSignedUrl,
+      hasReceiptImage: true,
       locale: "en",
       config: defaultStoreOrderConfig,
     });
     assert.ok(!enMessage.includes("MV-"));
     assert.ok(enMessage.includes("✦ Mulverse | مولفيرس — New Order"));
     assert.ok(enMessage.includes("🤖 ChatGPT"));
-    assert.ok(enMessage.includes("plus-vip-gpay-1m"));
+    assert.ok(!enMessage.includes("Reference:"));
+    assert.ok(!enMessage.includes("Jawali Wallet"));
+    assert.ok(!enMessage.includes("does not confirm payment"));
     assert.ok(enMessage.includes("USD"));
-    assert.ok(enMessage.includes("Jawali Wallet"));
-    assert.ok(enMessage.includes("does not confirm payment"));
+    assert.ok(enMessage.includes(sampleSignedUrl));
 
     const inquiryMsg = formatOrderInquiryMessage({
       app: chatgpt,
@@ -311,8 +322,8 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(waUrl?.startsWith("https://wa.me/967773871345?text="));
     const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
     assert.ok(decodedPayload.includes("✦ Mulverse | مولفيرس — طلب جديد"));
-    assert.ok(decodedPayload.includes("plus-vip-gpay-1m"));
-    assert.ok(decodedPayload.includes("773871345"));
+    assert.ok(decodedPayload.includes(sampleSignedUrl));
+    assert.ok(!decodedPayload.includes("773871345"));
 
     // Account type attribute emitted when provided
     const enrichedOffer: Subscription = {
@@ -446,7 +457,7 @@ describe("YER local preview catalog & isolation gatekeeping", () => {
     assert.ok(arSummary.includes("طلب جديد"));
     assert.ok(!arSummary.includes("MV-"));
     assert.ok(arSummary.includes("YER"));
-    assert.ok(arSummary.includes("773871345"));
+    assert.ok(!arSummary.includes("773871345"));
     assert.ok(!arSummary.includes("الضمان"));
 
     const enTransferText = formatTransferDetailsText({
@@ -470,5 +481,63 @@ describe("YER local preview catalog & isolation gatekeeping", () => {
     });
     assert.ok(enSummary.includes("YER"));
     assert.ok(!enSummary.includes("YER (YER)"));
+  });
+});
+
+describe("signed tamper-proof order link verification", () => {
+  it("verifies untampered catalog order tokens and rejects tampered URL parameters", () => {
+    const confirmedOffer: Subscription = {
+      ...testReferenceOffer,
+      status: "active",
+      price: { amount: 1100, currency: "YER" },
+      dataOrigin: "confirmed",
+    };
+    const signedCatalog: Catalog = {
+      categories: [],
+      apps: [{ ...testChatgptApp, subscriptions: [confirmedOffer] }],
+    };
+    const env = { MULVERSE_ORDER_SIGNING_SECRET: "test-secret-key-mulverse-2026" };
+    const sig = buildSignedOrderPath({
+      appSlug: "chatgpt",
+      offerId: confirmedOffer.id,
+      quantity: 2,
+      currency: "YER",
+      unitAmount: 1100,
+      totalAmount: 2200,
+      issuedAt: 1700000100,
+    });
+    assert.ok(sig.startsWith("/order?"));
+
+    // Valid token verification using direct signOrderParams with same env
+    const url = new URL(`https://store.mulverse.com/order?a=chatgpt&o=${confirmedOffer.id}&q=2&c=YER&t=1700000100`);
+    const validRes = verifySignedOrderQuery({
+      url: new URL(
+        `https://store.mulverse.com${buildSignedOrderPath({
+          appSlug: "chatgpt",
+          offerId: confirmedOffer.id,
+          quantity: 2,
+          currency: "YER",
+          unitAmount: 1100,
+          totalAmount: 2200,
+          issuedAt: 1700000100,
+        })}`,
+      ),
+      catalog: signedCatalog,
+    });
+    assert.equal(validRes.validSignature, true);
+    assert.equal(validRes.calculation?.total, 2200);
+
+    // Tampered quantity must fail verification even if URL attempts fake values
+    const tamperedUrl = new URL(validRes.app ? `https://store.mulverse.com${sig}` : url.href);
+    tamperedUrl.searchParams.set("q", "5");
+    const tamperedRes = verifySignedOrderQuery({
+      url: tamperedUrl,
+      catalog: signedCatalog,
+    });
+    assert.equal(tamperedRes.validSignature, false);
+    assert.equal(tamperedRes.reason, "invalid-signature");
+    // Catalog calculation remains truthful to real catalog price for 5 units (never accepts fake price params)
+    assert.equal(tamperedRes.calculation?.total, 5500);
+    assert.ok(env.MULVERSE_ORDER_SIGNING_SECRET.length > 0);
   });
 });

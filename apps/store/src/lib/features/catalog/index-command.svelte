@@ -1,17 +1,11 @@
 <script lang="ts">
-import { page } from "$app/state";
 import type { App, Category } from "@mulverse/catalog";
 import { getText } from "@mulverse/catalog";
 import { observeReducedMotion } from "@mulverse/ui";
 import { ArrowRight, X } from "@mulverse/ui/icons";
 import { onMount, tick } from "svelte";
-import type { StoreSortKey, StoreTypeFilter } from "#lib/catalog-helpers.js";
+import type { StoreSortKey } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
-import {
-  getStoreCurrency,
-  setStoreCurrency,
-  STORE_CURRENCY_OPTIONS,
-} from "#lib/currency.svelte.js";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import type { StoreLocale } from "#lib/i18n.js";
 import { pulseMascot, setMascotMood } from "#lib/mascot.svelte.js";
@@ -22,7 +16,6 @@ export type CatalogViewMode = "grid" | "list";
 type Props = {
   query?: string;
   selectedCategory: string;
-  typeFilter: StoreTypeFilter;
   sortKey: StoreSortKey;
   viewMode: CatalogViewMode;
   categories: readonly Category[];
@@ -31,7 +24,6 @@ type Props = {
   locale: StoreLocale;
   paused?: boolean;
   onSelectCategory: (categoryId: string, event?: MouseEvent) => void;
-  onSelectTypeFilter: (typeFilter: StoreTypeFilter) => void;
   onSelectSort: (sortKey: StoreSortKey) => void;
   onSelectViewMode: (viewMode: CatalogViewMode) => void;
   onResetFilters: () => void;
@@ -41,7 +33,6 @@ type Props = {
 let {
   query = $bindable(""),
   selectedCategory,
-  typeFilter,
   sortKey,
   viewMode,
   categories,
@@ -50,7 +41,6 @@ let {
   locale,
   paused = false,
   onSelectCategory,
-  onSelectTypeFilter,
   onSelectSort,
   onSelectViewMode,
   onResetFilters,
@@ -77,8 +67,8 @@ const stations = $derived<RealmStation[]>([
           label: locale === "ar" ? "العروض" : "Deals",
           description:
             locale === "ar"
-              ? "العروض المؤقتة والتخفيضات الحصرية من الموردين وعروض الجملة — محدثة تلقائياً بسعرنا الصافي."
-              : "Live temporary supplier promos, special discounts, and bulk deals — updated automatically.",
+              ? "عروض وتخفيضات Mulverse"
+              : "Mulverse Deals & Discounts",
           badgeCount: dealsCount,
         },
       ]
@@ -102,22 +92,8 @@ const sortItems = $derived<Array<{ value: StoreSortKey; label: string }>>([
   { value: "name", label: m.store_sort_name({}, { locale }) },
 ]);
 
-const typeItems = $derived<Array<{ value: StoreTypeFilter; label: string }>>([
-  { value: "all", label: m.catalog_type_all({}, { locale }) },
-  {
-    value: "subscriptions",
-    label: m.catalog_type_subscriptions({}, { locale }),
-  },
-  { value: "api", label: m.catalog_type_api({}, { locale }) },
-]);
-
 const hasActiveFilter = $derived(
-  Boolean(
-    query.trim() ||
-      selectedCategory ||
-      typeFilter !== "all" ||
-      sortKey !== "featured",
-  ),
+  Boolean(query.trim() || selectedCategory || sortKey !== "featured"),
 );
 
 // Search aperture & typewriter state
@@ -187,19 +163,9 @@ let hoverBox = $state({ x: 0, width: 0, visible: false });
 let animateTracks = $state(false);
 let selectionPulse = $state(0);
 
-// Gliding hairline states for Sort, Type & Currency controls
+// Gliding hairline state for Sort control
 let sortTrackEl = $state<HTMLDivElement | null>(null);
 let sortPill = $state({ x: 0, width: 0, visible: false });
-
-let typeTrackEl = $state<HTMLDivElement | null>(null);
-let typePill = $state({ x: 0, width: 0, visible: false });
-
-let currencyTrackEl = $state<HTMLDivElement | null>(null);
-let currencyPill = $state({ x: 0, width: 0, visible: false });
-
-const activeCurrency = $derived(
-  getStoreCurrency(page.data.visitorCurrency as string | undefined),
-);
 
 function measureElement(
   container: HTMLElement | null,
@@ -229,29 +195,9 @@ function syncSortPill(): void {
   sortPill = { x: next.x, width: next.width, visible: true };
 }
 
-function syncTypePill(): void {
-  const next = measureElement(
-    typeTrackEl,
-    `button[data-type-key="${typeFilter}"]`,
-  );
-  if (!next) return;
-  typePill = { x: next.x, width: next.width, visible: true };
-}
-
-function syncCurrencyPill(): void {
-  const next = measureElement(
-    currencyTrackEl,
-    `button[data-currency-key="${activeCurrency}"]`,
-  );
-  if (!next) return;
-  currencyPill = { x: next.x, width: next.width, visible: true };
-}
-
 function syncAllTracks(): void {
   syncRailCursor();
   syncSortPill();
-  syncTypePill();
-  syncCurrencyPill();
 }
 
 function tickSheen(): void {
@@ -316,12 +262,6 @@ function triggerSort(nextSort: StoreSortKey): void {
   if (nextSort === sortKey) return;
   pulseMascot(240);
   onSelectSort(nextSort);
-}
-
-function triggerType(nextType: StoreTypeFilter): void {
-  if (nextType === typeFilter) return;
-  pulseMascot(240);
-  onSelectTypeFilter(nextType);
 }
 
 function clearSearch(): void {
@@ -434,18 +374,6 @@ $effect(() => {
   void tick().then(syncSortPill);
 });
 
-$effect(() => {
-  typeFilter;
-  locale;
-  void tick().then(syncTypePill);
-});
-
-$effect(() => {
-  activeCurrency;
-  locale;
-  void tick().then(syncCurrencyPill);
-});
-
 onMount(() => {
   const stopMotionObserver = observeReducedMotion((reduced) => {
     reducedMotion = reduced;
@@ -491,8 +419,6 @@ onMount(() => {
   });
   if (railEl) resizeObserver.observe(railEl);
   if (sortTrackEl) resizeObserver.observe(sortTrackEl);
-  if (typeTrackEl) resizeObserver.observe(typeTrackEl);
-  if (currencyTrackEl) resizeObserver.observe(currencyTrackEl);
 
   let disposed = false;
   void document.fonts?.ready.then(() => {
@@ -590,7 +516,6 @@ onMount(() => {
 				oninput={(event) => {
 					if (event.currentTarget.value.trim().length > 0) {
 						if (selectedCategory !== "") onSelectCategory("");
-						if (typeFilter !== "all") onSelectTypeFilter("all");
 					}
 				}}
 				onfocus={() => (isFocused = true)}
@@ -826,74 +751,8 @@ onMount(() => {
 			{/each}
 		</div>
 
-		<!-- End: Product Format Scope + Precision Crosshair Density Switcher + Reset -->
+		<!-- End: Precision Crosshair Density Switcher + Reset -->
 		<div class="flex flex-wrap items-center gap-4 sm:gap-5">
-			<!-- Type Scope (All · Subscriptions · API Credits) -->
-			<div
-				bind:this={typeTrackEl}
-				class="relative inline-flex items-center gap-4 border-b border-[var(--store-hairline)] pb-1.5"
-				role="group"
-				aria-label={m.catalog_type_filter_label({}, { locale })}
-			>
-				<span
-					class="atlas-control-line pointer-events-none absolute -bottom-px left-0 h-[1.5px] bg-foreground"
-					data-visible={typePill.visible ? "true" : "false"}
-					data-glide={animateTracks ? "true" : "false"}
-					style={`transform:translate3d(${typePill.x}px,0,0);width:${typePill.width}px;`}
-					aria-hidden="true"
-				></span>
-
-				{#each typeItems as item (item.value)}
-					{@const isCurrentType = typeFilter === item.value}
-					<button
-						type="button"
-						data-type-key={item.value}
-						aria-pressed={isCurrentType}
-						onclick={() => triggerType(item.value)}
-						class={`relative z-[1] cursor-pointer bg-transparent px-0.5 py-1 text-[13px] leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:text-[13.5px] ${
-							isCurrentType
-								? "font-semibold text-foreground"
-								: "font-medium text-foreground/52 hover:text-foreground"
-						}`}
-					>
-						{item.label}
-					</button>
-				{/each}
-			</div>
-
-			<!-- Currency Scope (YER · SAR · USD · Zero-Lag Gliding Hairline) -->
-			<div
-				bind:this={currencyTrackEl}
-				class="relative inline-flex items-center gap-3.5 border-b border-[var(--store-hairline)] pb-1.5"
-				role="group"
-				aria-label={locale === "ar" ? "عملة العرض" : "Display currency"}
-			>
-				<span
-					class="atlas-control-line pointer-events-none absolute -bottom-px left-0 h-[1.5px] bg-foreground"
-					data-visible={currencyPill.visible ? "true" : "false"}
-					data-glide={animateTracks ? "true" : "false"}
-					style={`transform:translate3d(${currencyPill.x}px,0,0);width:${currencyPill.width}px;`}
-					aria-hidden="true"
-				></span>
-
-				{#each STORE_CURRENCY_OPTIONS as item (item.code)}
-					{@const isCurrentCurrency = activeCurrency === item.code}
-					<button
-						type="button"
-						data-currency-key={item.code}
-						aria-pressed={isCurrentCurrency}
-						onclick={() => setStoreCurrency(item.code)}
-						class={`store-nums relative z-[1] cursor-pointer bg-transparent px-0.5 py-1 text-[13px] leading-none whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:text-[13.5px] ${
-							isCurrentCurrency
-								? "font-semibold text-foreground"
-								: "font-medium text-foreground/52 hover:text-foreground"
-						}`}
-					>
-						{locale === "ar" ? item.stripLabelAr : item.stripLabelEn}
-					</button>
-				{/each}
-			</div>
-
 			<!-- Desktop Grid / Comparison List Switcher (Hairline Corner-Bracket Lock) -->
 			<div class="hidden items-center gap-1.5 sm:inline-flex">
 				<button

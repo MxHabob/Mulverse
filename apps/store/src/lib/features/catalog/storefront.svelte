@@ -105,6 +105,13 @@ $effect(() => {
   );
   if (!sheetOpen) {
     originSnapshot = null;
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      active.closest(".orbit-logo-btn, #store-featured button")
+    ) {
+      active.blur();
+    }
   }
 });
 

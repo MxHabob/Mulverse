@@ -91,11 +91,13 @@ const creditRangeLabel = $derived.by(() => {
   if (!minText || !maxText) return undefined;
   return minText === maxText ? minText : `${minText} – ${maxText}`;
 });
+const startingWarranty = $derived(
+  metrics.startingOffer?.warranty ?? metrics.bestWarranty,
+);
 const warrantyLabel = $derived(
-  formatStoreWarranty(
-    metrics.startingOffer?.warranty ?? metrics.bestWarranty,
-    locale,
-  ),
+  startingWarranty && startingWarranty.kind !== "none"
+    ? formatStoreWarranty(startingWarranty, locale)
+    : undefined,
 );
 const isNonActive = $derived(app.status !== "active");
 const dataOrigin = $derived(resolveAppDataOrigin(app));
@@ -149,10 +151,9 @@ const variantPreview = $derived.by(() => {
 			<div class="min-w-0 flex-1">
 				<div class="flex items-center gap-2">
 					<h2
-						dir="auto"
-						class="atlas-title truncate text-[16px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal"
+						class="atlas-title truncate text-start text-[16px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal"
 					>
-						{appName}
+						<bdi dir="auto">{appName}</bdi>
 					</h2>
 					{#if metrics.isApiCategory}
 						<span
@@ -286,7 +287,7 @@ const variantPreview = $derived.by(() => {
 		data-featured={featured ? "true" : "false"}
 		onclick={(event) => onOpen(app, event.currentTarget)}
 		aria-label={`${m.store_open_details({}, { locale })} ${appName}`}
-		class={`atlas-specimen group/cell relative flex h-full w-full cursor-pointer flex-row items-center justify-between gap-4 border-b border-[var(--store-hairline)] px-2 py-4.5 text-start outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:flex-col sm:items-stretch sm:justify-between sm:gap-0 sm:border-e ${
+		class={`atlas-specimen group/cell relative flex h-full w-full cursor-pointer flex-col items-stretch justify-between gap-2.5 border-b border-[var(--store-hairline)] px-1.5 py-4 text-start outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:gap-0 sm:border-e ${
 			featured
 				? "sm:min-h-[16.25rem] sm:px-7 sm:py-6.5"
 				: "sm:min-h-[15.75rem] sm:px-6 sm:py-6"
@@ -304,9 +305,119 @@ const variantPreview = $derived.by(() => {
 			aria-hidden="true"
 		></span>
 
+		<!-- Mobile Clean Editorial Card Composition (Full legible title, 2-line description, wrapping metadata — zero awkward clipping) -->
+		<div class="relative z-[1] flex w-full flex-col gap-2.5 sm:hidden">
+			<!-- Row 1: Logo + Full Name (start) | Price & Discount (end) -->
+			<div class="flex items-start justify-between gap-3">
+				<div class="flex min-w-0 flex-1 items-center gap-3">
+					<div class="atlas-logo shrink-0">
+						<AppLogo
+							{app}
+							{locale}
+							size={42}
+							framed={false}
+							decorative
+						/>
+					</div>
+					<div class="min-w-0 flex-1 text-start">
+						<h2
+							class="atlas-title text-start text-[15.5px] font-semibold leading-snug tracking-[-0.015em] text-foreground rtl:tracking-normal"
+						>
+							<bdi dir="auto">{appName}</bdi>
+						</h2>
+						{#if isNonActive}
+							<span class="mt-0.5 block text-[11.5px] font-medium text-foreground/55">
+								{app.status === "coming-soon"
+									? m.store_coming_soon({}, { locale })
+									: m.store_unavailable({}, { locale })}
+							</span>
+						{/if}
+					</div>
+				</div>
+
+				<div class="flex shrink-0 flex-col items-end">
+					{#if startingPrice}
+						<div class="flex items-center gap-1.5">
+							<span class="text-[11px] font-medium text-foreground/55">
+								{m.store_starts_from({}, { locale })}
+							</span>
+							{#if startingDiscountPercent > 0}
+								<span
+									dir="ltr"
+									class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+								>
+									-{startingDiscountPercent}%
+								</span>
+							{/if}
+						</div>
+						<div class="store-nums mt-0.5 flex items-baseline gap-1.5 whitespace-nowrap">
+							<span
+								dir="ltr"
+								class="text-[15.5px] font-semibold tracking-[-0.02em] text-foreground"
+							>
+								<bdi>{startingPrice}</bdi>
+							</span>
+							{#if startingCompareAt}
+								<span dir="ltr" class="text-[11.5px] text-foreground/42 line-through">
+									<bdi>{startingCompareAt}</bdi>
+								</span>
+							{/if}
+						</div>
+					{:else}
+						<span class="text-[12px] font-medium text-foreground/60">
+							{app.status === "coming-soon"
+								? m.store_coming_soon({}, { locale })
+								: m.store_price_pending({}, { locale })}
+						</span>
+					{/if}
+				</div>
+			</div>
+
+			<!-- Row 2: Full-width 2-line readable description -->
+			<p class="line-clamp-2 text-[13px] leading-[1.55] text-foreground/68">
+				{appDescription}
+			</p>
+
+			<!-- Row 3: Full-width wrapping Category, API range & Warranty (only if warranted) + Arrow -->
+			<div class="flex items-center justify-between gap-2 pt-0.5">
+				<div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-foreground/62">
+					<span class="inline-flex items-center gap-1.5">
+						<span class="inline-flex shrink-0 text-foreground/52">
+							<AtlasGlyph categoryId={app.categoryId} size={13} />
+						</span>
+						<span>
+							{metrics.isApiCategory
+								? m.catalog_api_credits_tag({}, { locale })
+								: categoryName}
+						</span>
+					</span>
+					{#if creditRangeLabel}
+						<span class="text-foreground/22" aria-hidden="true">·</span>
+						<span dir="ltr" class="store-nums font-mono text-[11.5px] font-medium text-foreground/72">
+							{creditRangeLabel}
+						</span>
+					{/if}
+					{#if warrantyLabel}
+						<span class="text-foreground/22" aria-hidden="true">·</span>
+						<span class="inline-flex items-center gap-1 font-medium text-[var(--store-verified)]">
+							<BadgeCheck class="size-3.5 shrink-0" aria-hidden="true" />
+							<span>{warrantyLabel}</span>
+						</span>
+					{/if}
+				</div>
+
+				<span
+					class="atlas-launch-cue grid size-7 shrink-0 place-items-center rounded-full"
+					aria-hidden="true"
+				>
+					<ArrowRight class="atlas-launch-arrow size-4 rtl:rotate-180" />
+				</span>
+			</div>
+		</div>
+
 		{#if featured}
-			<!-- LEAD SPECIMEN COMPOSITION -->
-			<div class="relative z-[1] flex min-w-0 flex-1 items-center gap-3.5 sm:flex-col sm:items-stretch sm:gap-4">
+			<!-- LEAD SPECIMEN COMPOSITION (Desktop sm+) -->
+			<div class="relative z-[1] hidden min-w-0 flex-1 flex-col items-stretch gap-4 sm:flex">
 				<!-- Identity Header Row -->
 				<div class="flex min-w-0 flex-1 items-center gap-3.5 sm:w-full sm:flex-none sm:items-start sm:justify-between sm:gap-4">
 					<div class="flex min-w-0 items-center gap-3.5 sm:gap-4">
@@ -345,10 +456,9 @@ const variantPreview = $derived.by(() => {
 
 							<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 								<h2
-									dir="auto"
-									class="atlas-title truncate text-[16.5px] font-semibold tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.45rem] sm:leading-tight"
+									class="atlas-title truncate text-start text-[16.5px] font-semibold tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.45rem] sm:leading-tight"
 								>
-									{appName}
+									<bdi dir="auto">{appName}</bdi>
 								</h2>
 								{#if creditRangeLabel}
 									<span
@@ -405,8 +515,8 @@ const variantPreview = $derived.by(() => {
 				</div>
 			</div>
 		{:else}
-			<!-- STANDARD ATLAS SPECIMEN COMPOSITION -->
-			<div class="relative z-[1] flex min-w-0 flex-1 items-center gap-3.5 sm:flex-col sm:items-stretch sm:gap-4">
+			<!-- STANDARD ATLAS SPECIMEN COMPOSITION (Desktop sm+) -->
+			<div class="relative z-[1] hidden min-w-0 flex-1 flex-col items-stretch gap-4 sm:flex">
 				<!-- Top Band: Transparent Brand Logo + Realm / API Coordinate -->
 				<div class="flex shrink-0 items-center justify-between gap-3 sm:w-full">
 					<div class="atlas-logo shrink-0">
@@ -445,10 +555,9 @@ const variantPreview = $derived.by(() => {
 				<div class="min-w-0 flex-1">
 					<div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
 						<h2
-							dir="auto"
-							class="atlas-title truncate text-[16px] font-semibold tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.2rem] sm:leading-snug"
+							class="atlas-title truncate text-start text-[16px] font-semibold tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.2rem] sm:leading-snug"
 						>
-							{appName}
+							<bdi dir="auto">{appName}</bdi>
 						</h2>
 						{#if creditRangeLabel}
 							<span
@@ -499,9 +608,9 @@ const variantPreview = $derived.by(() => {
 			</div>
 		{/if}
 
-		<!-- Commercial Footer Baseline (Aligned structural ledger across every specimen) -->
+		<!-- Commercial Footer Baseline (Desktop sm+ — Mobile has its own clean stacked card above) -->
 		<div
-			class="relative z-[1] flex shrink-0 flex-col items-end justify-center gap-1 sm:mt-5 sm:w-full sm:flex-row sm:items-end sm:justify-between sm:border-t sm:border-[var(--store-hairline)] sm:pt-4"
+			class="relative z-[1] hidden shrink-0 flex-row items-end justify-between gap-1 sm:mt-5 sm:flex sm:w-full sm:border-t sm:border-[var(--store-hairline)] sm:pt-4"
 		>
 			<div class="flex flex-col items-end sm:items-start">
 				{#if startingPrice}

@@ -55,8 +55,6 @@ import WalletMark from "#lib/components/wallet-mark.svelte";
 import {
   type CurrencyPriceMatrix,
   getStoreCurrency,
-  setStoreCurrency,
-  STORE_CURRENCY_OPTIONS,
   type StoreDisplayFxRates,
   withOfferDisplayCurrency,
 } from "#lib/currency.svelte.js";
@@ -90,6 +88,7 @@ const enabledMethods = config.paymentMethods.filter((method) => method.enabled);
 let locale = $state<StoreLocale>(getStoreLocale());
 let reducedMotion = $state(false);
 let selectedOfferOverride = $state<string | null>(null);
+let tierAccordionValue = $state("");
 let quantityOverride = $state<number | null>(null);
 let qtyDirection = $state<1 | -1>(1);
 let methodOverride = $state<string | null>(null);
@@ -104,6 +103,8 @@ let receiptError = $state<string | null>(null);
 let isDraggingReceipt = $state(false);
 let receiptInputEl = $state<HTMLInputElement | null>(null);
 let isMounted = $state(false);
+let signedOrderUrl = $state<string | null>(null);
+let pendingPostDispatchReset = false;
 
 const appSlug = $derived(page.url.searchParams.get("app"));
 const urlOfferId = $derived(page.url.searchParams.get("offer"));
@@ -260,6 +261,12 @@ const transferDetailsText = $derived(
     locale,
   }),
 );
+const activeOrderUrl = $derived(
+  signedOrderUrl ??
+    (app && subscription && typeof window !== "undefined"
+      ? `${window.location.origin}/order?a=${encodeURIComponent(app.slug)}&o=${encodeURIComponent(subscription.id)}&q=${quantityState}&c=${displayCurrency ?? activeCurrency}`
+      : undefined),
+);
 const whatsappMessage = $derived(
   app && (currencySubscription ?? subscription)
     ? formatOrderSummaryMessage({
@@ -270,6 +277,7 @@ const whatsappMessage = $derived(
         method: selectedMethod,
         accountHandle,
         note: customerNote,
+        orderUrl: activeOrderUrl,
         hasReceiptImage: Boolean(receiptFile),
         allowSampleOrders,
         locale,
@@ -329,12 +337,55 @@ onMount(() => {
     reducedMotion = reduced;
   });
   window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
+  const handleVisibilityReturn = () => {
+    if (!document.hidden && pendingPostDispatchReset) {
+      resetCheckoutAfterDispatch();
+    }
+  };
+  document.addEventListener("visibilitychange", handleVisibilityReturn);
 
   return () => {
     stopMotionObserver();
     window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
+    document.removeEventListener("visibilitychange", handleVisibilityReturn);
     window.clearTimeout(copyResetTimer);
     revokeReceiptPreview();
+  };
+});
+
+$effect(() => {
+  if (typeof window === "undefined" || !app || !subscription) {
+    signedOrderUrl = null;
+    return;
+  }
+  const appSlugVal = app.slug;
+  const offerIdVal = subscription.id;
+  const qtyVal = quantityState;
+  const curVal = displayCurrency ?? activeCurrency;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => {
+    void fetch("/api/order-link", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        app: appSlugVal,
+        offer: offerIdVal,
+        qty: qtyVal,
+        currency: curVal,
+      }),
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { url?: string } | null) => {
+        if (!controller.signal.aborted && data?.url) {
+          signedOrderUrl = data.url;
+        }
+      })
+      .catch(() => {});
+  }, 60);
+  return () => {
+    window.clearTimeout(timer);
+    controller.abort();
   };
 });
 
@@ -418,6 +469,30 @@ function handleReceiptImageError(): void {
   toast.error(receiptError);
 }
 
+function resetCheckoutAfterDispatch(): void {
+  pendingPostDispatchReset = false;
+  revokeReceiptPreview();
+  receiptFile = null;
+  receiptError = null;
+  if (receiptInputEl) {
+    receiptInputEl.value = "";
+  }
+  accountHandle = "";
+  customerNote = "";
+  quantityOverride = null;
+}
+
+function armPostDispatchReset(): void {
+  pendingPostDispatchReset = true;
+  if (typeof window !== "undefined") {
+    window.setTimeout(() => {
+      if (pendingPostDispatchReset) {
+        resetCheckoutAfterDispatch();
+      }
+    }, 850);
+  }
+}
+
 async function shareReceiptAndOrder(): Promise<void> {
   if (!receiptFile || !canShareReceiptFiles || !app) return;
   try {
@@ -426,6 +501,7 @@ async function shareReceiptAndOrder(): Promise<void> {
       title: `${localized(app.name)} — ${m.store_brand({}, { locale })}`,
       text: whatsappMessage,
     });
+    resetCheckoutAfterDispatch();
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
       return;
@@ -438,6 +514,7 @@ function switchOffer(offerId: string): void {
   const target = app?.subscriptions.find((entry) => entry.id === offerId);
   if (!target) return;
   selectedOfferOverride = offerId;
+  tierAccordionValue = "";
   const clamped = clampOrderQuantity(target, quantityState);
   qtyDirection = 1;
   quantityOverride = clamped;
@@ -555,7 +632,7 @@ function originStatusClasses(): string {
 
 	<main id="main-content" class="store-container flex-1 pb-20 pt-[calc(var(--store-header-height)+1.75rem)] sm:pt-[calc(var(--store-header-height)+2.5rem)]">
 		<div class="mx-auto w-full max-w-[74rem]">
-			<!-- 1. Clean Checkout Header (Catalog Back + Instant Currency Switcher) -->
+			<!-- 1. Clean Checkout Header (Catalog Back) -->
 			<header class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--store-hairline)] pb-4">
 				<div class="flex flex-wrap items-center gap-3 sm:gap-4">
 					<button
@@ -566,30 +643,6 @@ function originStatusClasses(): string {
 						<ArrowRight class="size-3.5 bg-transparent rotate-180 rtl:rotate-0" aria-hidden="true" />
 						<span>{m.store_nav_apps({}, { locale })}</span>
 					</button>
-				</div>
-
-				<!-- Instant Checkout Currency Switcher (0ms) -->
-				<div
-					role="group"
-					aria-label={locale === "ar" ? "عملة الدفع" : "Checkout currency"}
-					class="inline-flex items-center gap-3.5 border-b border-[var(--store-hairline)] pb-1"
-				>
-					{#each STORE_CURRENCY_OPTIONS as item (item.code)}
-						{@const isCurrent = activeCurrency === item.code}
-						<button
-							type="button"
-							data-checkout-currency={item.code}
-							aria-pressed={isCurrent}
-							onclick={() => setStoreCurrency(item.code)}
-							class={`store-nums cursor-pointer border-b-[1.5px] bg-transparent px-0.5 py-0.5 text-[12.5px] leading-none whitespace-nowrap transition-colors ${
-								isCurrent
-									? "border-foreground font-semibold text-foreground"
-									: "border-transparent font-medium text-foreground/52 hover:text-foreground"
-							}`}
-						>
-							{locale === "ar" ? item.stripLabelAr : item.stripLabelEn}
-						</button>
-					{/each}
 				</div>
 			</header>
 
@@ -645,7 +698,7 @@ function originStatusClasses(): string {
 							<div class="space-y-2.5">
 								{#if orderedOffers.length > 1}
 									<section class="desk-glass-panel rounded-2xl px-4" data-checkout-tier-accordion>
-										<Accordion type="single">
+										<Accordion type="single" bind:value={tierAccordionValue}>
 											<AccordionItem value="switch-plan" class="border-b-0">
 												<AccordionTrigger class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline">
 													<span>
@@ -931,8 +984,8 @@ function originStatusClasses(): string {
 									<span class="store-nums font-mono text-[11px] font-bold text-foreground/45">01</span>
 									<span class="text-[12.5px] font-medium leading-snug text-foreground/82">
 										{locale === "ar"
-											? "اختر المحفظة وحوّل الإجمالي"
-											: "Select a wallet and transfer total"}
+											? "اختر المحفظة وحوّل المبلغ"
+											: "Select wallet and transfer amount"}
 									</span>
 								</li>
 								<li class="flex items-start gap-2.5 px-4 py-3.5">
@@ -940,15 +993,15 @@ function originStatusClasses(): string {
 									<span class="text-[12.5px] font-medium leading-snug text-foreground/82">
 										{locale === "ar"
 											? "أرفق صورة سند التحويل"
-											: "Attach your transfer receipt"}
+											: "Attach transfer receipt image"}
 									</span>
 								</li>
 								<li class="flex items-start gap-2.5 px-4 py-3.5">
 									<span class="store-nums font-mono text-[11px] font-bold text-foreground/45">03</span>
 									<span class="text-[12.5px] font-medium leading-snug text-foreground/82">
 										{locale === "ar"
-											? "أرسل الطلب عبر واتساب للتفعيل"
-											: "Send via WhatsApp to activate"}
+											? "إرسال الطلب والسند عبر واتساب للتفعيل"
+											: "Send order & receipt on WhatsApp to activate"}
 									</span>
 								</li>
 							</ol>
@@ -1151,36 +1204,6 @@ function originStatusClasses(): string {
 														</div>
 													{/if}
 												</div>
-
-												{#if transferDetailsText}
-													<div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--store-hairline)] px-4 py-3">
-														<p class="text-[12px] text-foreground/60">
-															{hasOrderablePrice
-																? localized(selectedMethod.shortDescription)
-																: m.checkout_transfer_unconfirmed_note({}, { locale })}
-														</p>
-														<button
-															type="button"
-															onclick={() => {
-																if (transferDetailsText) {
-																	void copyText(
-																		"transfer-details",
-																		transferDetailsText,
-																		m.checkout_transfer_details_copied_toast({}, { locale }),
-																	);
-																}
-															}}
-															class="desk-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11.5px] font-semibold text-foreground"
-														>
-															{#if copiedKey === "transfer-details"}
-																<Check class="size-3 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
-																<span>{m.checkout_copied_action({}, { locale })}</span>
-															{:else}
-																<span>{m.checkout_copy_transfer_details({}, { locale })}</span>
-															{/if}
-														</button>
-													</div>
-												{/if}
 											</div>
 										{:else}
 											<p class="flex items-start gap-2.5 border-b border-[var(--store-hairline)] pb-4 text-[13px] leading-relaxed text-foreground/65">
@@ -1478,24 +1501,12 @@ function originStatusClasses(): string {
 												<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
 												<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
 											</Button>
-
-											<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
-												{m.checkout_receipt_share_ready_note({}, { locale })}
-												{" "}
-												<a
-													href={whatsappOrderUrl}
-													target="_blank"
-													rel="noopener noreferrer"
-													class="font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
-												>
-													{m.checkout_whatsapp_direct_link({}, { locale })}
-												</a>
-											</p>
 										{:else}
 											<Button
 												href={whatsappOrderUrl}
 												target="_blank"
 												rel="noopener noreferrer"
+												onclick={() => armPostDispatchReset()}
 												class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground"
 											>
 												<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
@@ -1506,7 +1517,9 @@ function originStatusClasses(): string {
 											</Button>
 
 											<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
-												{m.checkout_receipt_manual_attach_note({}, { locale })}
+												{locale === "ar"
+													? "أرفق صورة السند داخل محادثة واتساب لإرسالها مع الطلب."
+													: "Attach the receipt image inside the WhatsApp chat to send it with your order."}
 											</p>
 										{/if}
 									{:else}
@@ -1564,29 +1577,6 @@ function originStatusClasses(): string {
 										<ArrowUpRight class="ms-1.5 size-3.5 bg-transparent rtl:-scale-x-100" aria-hidden="true" />
 									</Button>
 								{/if}
-
-								<!-- Direct Copy Order Summary Utility -->
-								<button
-									type="button"
-									onclick={() =>
-										copyText(
-											"wa-message",
-											whatsappMessage,
-											m.checkout_whatsapp_copied_toast({}, { locale }),
-										)}
-									class="desk-glass-pill inline-flex h-10.5 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-transparent px-4 text-[13px] font-medium text-foreground/82 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-								>
-									{#if copiedKey === "wa-message"}
-										<Check class="size-3.75 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
-										<span>{m.checkout_copied_action({}, { locale })}</span>
-									{:else}
-										<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-3.75 bg-transparent" aria-hidden="true">
-											<rect x="5.25" y="5.25" width="8" height="8" rx="1.5" />
-											<path d="M10.75 5.25V3.75a1.5 1.5 0 0 0-1.5-1.5h-5.5a1.5 1.5 0 0 0-1.5 1.5v5.5a1.5 1.5 0 0 0 1.5 1.5h1.5" />
-										</svg>
-										<span>{m.checkout_copy_order_summary({}, { locale })}</span>
-									{/if}
-								</button>
 							</div>
 						</div>
 					</aside>

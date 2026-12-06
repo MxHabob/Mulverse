@@ -93,11 +93,13 @@ const activeDiscountPercent = $derived(
 const activeDuration = $derived(
   formatStoreDuration(activeMetrics?.startingOffer?.duration, locale),
 );
+const activeWarrantyObj = $derived(
+  activeMetrics?.startingOffer?.warranty ?? activeMetrics?.bestWarranty,
+);
 const activeWarranty = $derived(
-  formatStoreWarranty(
-    activeMetrics?.startingOffer?.warranty ?? activeMetrics?.bestWarranty,
-    locale,
-  ),
+  activeWarrantyObj && activeWarrantyObj.kind !== "none"
+    ? formatStoreWarranty(activeWarrantyObj, locale)
+    : undefined,
 );
 const activeOrigin = $derived(
   activeApp ? resolveAppDataOrigin(activeApp) : "sample",
@@ -244,7 +246,7 @@ function updateInkOrigin(event: PointerEvent): void {
 						onpointerenter={() => previewApp(app)}
 						onfocus={() => previewApp(app)}
 						onclick={(event) => onSelectApp(app, event.currentTarget)}
-						class="roster-row group/row relative flex w-full cursor-pointer items-center justify-between gap-4 border-b border-[var(--store-hairline)] px-2 py-4 text-start transition-[background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:px-3 sm:py-4.5"
+						class="roster-row group/row relative flex w-full cursor-pointer flex-col items-stretch gap-2 border-b border-[var(--store-hairline)] px-2 py-4 text-start transition-[background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring lg:flex-row lg:items-center lg:justify-between lg:gap-4 sm:px-3 sm:py-4.5"
 					>
 						<!-- Architectural Leading Drafting Beam -->
 						<span
@@ -252,7 +254,75 @@ function updateInkOrigin(event: PointerEvent): void {
 							aria-hidden="true"
 						></span>
 
-						<div class="flex min-w-0 flex-1 items-center gap-3.5 ps-2.5 sm:gap-4 sm:ps-3">
+						<!-- Mobile Clean Stacked Card (< lg): Full title right beside logo, crisp price, full 2-line readable description -->
+						<div class="flex w-full flex-col gap-2 ps-2.5 lg:hidden">
+							<div class="flex items-start justify-between gap-3">
+								<div class="flex min-w-0 flex-1 items-center gap-3">
+									<div
+										class="shrink-0 transition-transform duration-260 ease-out group-hover/row:-translate-y-0.5 group-hover/row:scale-[1.08] group-data-[focused=true]/row:scale-[1.04]"
+									>
+										<AppLogo {app} {locale} size={42} framed={false} decorative />
+									</div>
+									<div class="min-w-0 flex-1 text-start">
+										<span
+											class="roster-title block text-start text-[16px] font-semibold leading-snug tracking-[-0.015em] text-foreground transition-transform duration-250 ease-out rtl:tracking-normal"
+										>
+											<bdi dir="auto">{localized(app.name)}</bdi>
+										</span>
+									</div>
+								</div>
+
+								{#if price}
+									<div class="store-nums flex shrink-0 flex-col items-end whitespace-nowrap">
+										<div class="flex items-center gap-1.5">
+											<span class="text-[11px] font-medium text-foreground/52">
+												{m.store_starts_from({}, { locale })}
+											</span>
+											{#if discountPercent > 0}
+												<span
+													dir="ltr"
+													class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+												>
+													-{discountPercent}%
+												</span>
+											{/if}
+										</div>
+										<div class="mt-0.5 flex items-baseline gap-1.5">
+											<span dir="ltr" class="text-[15.5px] font-semibold tracking-[-0.015em] text-foreground">
+												<bdi>{price}</bdi>
+											</span>
+											{#if compareAtPrice}
+												<span dir="ltr" class="text-[11.5px] text-foreground/42 line-through">
+													<bdi>{compareAtPrice}</bdi>
+												</span>
+											{/if}
+										</div>
+										{#if duration}
+											<span class="text-[11.5px] text-foreground/60">
+												/ {duration}
+											</span>
+										{/if}
+									</div>
+								{/if}
+							</div>
+
+							<div class="flex items-end justify-between gap-3">
+								<p class="line-clamp-2 flex-1 text-[13px] leading-[1.55] text-foreground/68">
+									{localized(app.description)}
+								</p>
+								<span
+									class="roster-arrow-cue grid size-7 shrink-0 place-items-center"
+									aria-hidden="true"
+								>
+									<ArrowRight
+										class="size-4 transition-transform duration-220 group-hover/row:translate-x-0.5 rtl:rotate-180 rtl:group-hover/row:-translate-x-0.5"
+									/>
+								</span>
+							</div>
+						</div>
+
+						<!-- Desktop Roster Row (lg+) -->
+						<div class="hidden min-w-0 flex-1 items-center gap-3.5 ps-2.5 lg:flex sm:gap-4 sm:ps-3">
 							<div
 								class="shrink-0 transition-transform duration-260 ease-out group-hover/row:-translate-y-0.5 group-hover/row:scale-[1.08] group-data-[focused=true]/row:scale-[1.04]"
 							>
@@ -265,14 +335,11 @@ function updateInkOrigin(event: PointerEvent): void {
 								>
 									<bdi dir="auto">{localized(app.name)}</bdi>
 								</span>
-								<p class="mt-0.5 line-clamp-1 text-[13px] text-foreground/66 lg:hidden">
-									{localized(app.description)}
-								</p>
 							</div>
 						</div>
 
-						<!-- End Price + Kinetic Launch Cue -->
-						<div class="flex shrink-0 items-center gap-3 sm:gap-4">
+						<!-- End Price + Kinetic Launch Cue (Desktop lg+) -->
+						<div class="hidden shrink-0 items-center gap-3 lg:flex sm:gap-4">
 							{#if price}
 								<div class="store-nums flex flex-col items-end whitespace-nowrap">
 									<div class="flex items-center gap-1.5">

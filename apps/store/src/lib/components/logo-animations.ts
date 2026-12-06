@@ -574,6 +574,12 @@ export function getInternalLogoCss(slug: string): string {
         @keyframes img-breathe{0%,64%,100%{transform:translateY(0) scale(1)}78%{transform:translateY(-1.6px) scale(1.045)}90%{transform:translateY(.3px) scale(.99)}}
       `;
 
+    case "antigravity":
+      return `${base}
+        .ag-mark{transform-box:view-box;transform-origin:12px 12px;animation:ag-float 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes ag-float{0%,66%,100%{transform:translateY(0) scale(1)}78%{transform:translateY(-1.2px) scale(1.05)}89%{transform:translateY(.3px) scale(.98)}}
+      `;
+
     default:
       return `${base}
         path:not([transform]),circle:not([transform]),rect:not([transform]),g:not([transform]){animation:std-pop 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}

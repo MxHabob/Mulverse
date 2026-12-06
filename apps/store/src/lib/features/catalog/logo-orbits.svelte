@@ -45,12 +45,24 @@ let tabHidden = $state(false);
 let isWideViewport = $state(true);
 
 const activePrimaryRow = $derived(
-  isWideViewport ? primaryRow.slice(0, 24) : primaryRow.slice(0, 18),
+  isWideViewport ? primaryRow.slice(0, 24) : primaryRow.slice(0, 12),
 );
 const activeSecondaryRow = $derived(
-  isWideViewport ? secondaryRow.slice(0, 24) : secondaryRow.slice(0, 16),
+  isWideViewport ? secondaryRow.slice(0, 24) : secondaryRow.slice(0, 10),
 );
 const isPaused = $derived(collapsed || paused || !inViewport || tabHidden);
+
+$effect(() => {
+  if (paused || collapsed) {
+    previewApp = null;
+  } else if (typeof document !== "undefined") {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest(".orbit-logo-btn")) {
+      active.blur();
+    }
+    previewApp = null;
+  }
+});
 
 const activeCurrency = $derived(
   getStoreCurrency(page.data.visitorCurrency as string | undefined),
@@ -176,7 +188,7 @@ function handleLeave(): void {
 		</div>
 	{/if}
 
-	<div class="store-orbit-mask space-y-2.5 sm:space-y-3" dir="ltr">
+	<div class="store-orbit-mask mx-auto w-full max-w-[96rem] space-y-2.5 overflow-hidden sm:space-y-3" dir="ltr">
 		<div class="store-orbit-row overflow-hidden py-1">
 			<div class="store-orbit-track" style="--orbit-duration: 58s">
 				<div class="flex shrink-0 items-center gap-2.5 pe-2.5 sm:gap-3 sm:pe-3">
