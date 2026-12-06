@@ -6,6 +6,7 @@ import {
   type StorePricingConfig,
 } from "#lib/config/pricing-config.js";
 import { getCachedCanbosoCatalog, invalidateCanbosoCache } from "./cache.js";
+import * as canbosoClient from "./client.js";
 import { mapCanbosoProductsToCatalog } from "./mapper.js";
 import type { CanbosoRawProduct } from "./types.js";
 
@@ -222,12 +223,11 @@ describe("canboso integration", () => {
       fetchFn: mockFetch,
     });
 
-    assert.ok(
-      capturedUrl.includes(
-        "/api/v2/telegram-buyer/products?key=tgb_swagger_key",
-      ),
-    );
+    assert.match(capturedUrl, /\/api\/v2\/telegram-buyer\/products$/);
+    assert.equal(capturedUrl.includes("key="), false);
+    assert.equal(capturedUrl.includes("tgb_swagger_key"), false);
     assert.equal(capturedBuyerKey, "tgb_swagger_key");
+    assert.equal("purchaseCanbosoProduct" in canbosoClient, false);
 
     const chatgpt = catalog.apps.find((a) => a.slug === "chatgpt");
     assert.ok(chatgpt);

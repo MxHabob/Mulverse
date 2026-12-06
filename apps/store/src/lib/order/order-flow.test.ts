@@ -324,7 +324,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(!inquiryMsg.includes("MV-"));
     assert.ok(inquiryMsg.includes("*مولفيرس — استفسار ومساعدة*"));
     assert.ok(!inquiryMsg.includes("🤖"));
-    assert.ok(inquiryMsg.includes("plus-vip-gpay-1m"));
+    assert.ok(inquiryMsg.includes("plus-ref-coming-soon-1m"));
 
     const transferBlock = formatTransferDetailsText({
       method: jawali,
