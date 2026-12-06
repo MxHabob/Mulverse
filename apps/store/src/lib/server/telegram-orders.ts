@@ -93,24 +93,9 @@ export async function sendOrderToTelegram(
     return { sent: false, reason: "unconfigured" };
   }
 
-  const form = new FormData();
-  form.set("chat_id", chatId);
-  form.set("parse_mode", "HTML");
-  form.set("caption", buildCaption(params));
-
-  // Copy into a standalone ArrayBuffer so Blob accepts strict DOM BufferSource types
-  const bufferCopy = new ArrayBuffer(params.receiptBytes.byteLength);
-  new Uint8Array(bufferCopy).set(params.receiptBytes);
-  const photoBlob = new Blob([bufferCopy], {
-    type: params.receiptFormat.mimeType,
-  });
-  form.set("photo", photoBlob, `receipt.${params.receiptFormat.extension}`);
-
-  // Telegram only allows HTTPS URLs inside inline_keyboard URL buttons
-  if (params.orderUrl?.startsWith("https://")) {
-    form.set(
-      "reply_markup",
-      JSON.stringify({
+  const caption = buildCaption(params);
+  const replyMarkup = params.orderUrl?.startsWith("https://")
+    ? JSON.stringify({
         inline_keyboard: [
           [
             {
@@ -119,23 +104,54 @@ export async function sendOrderToTelegram(
             },
           ],
         ],
-      }),
-    );
-  }
+      })
+    : undefined;
+
+  const buildPayload = (fieldName: "photo" | "document"): FormData => {
+    const form = new FormData();
+    form.set("chat_id", chatId);
+    form.set("parse_mode", "HTML");
+    form.set("caption", caption);
+
+    // Copy into a standalone ArrayBuffer so Blob accepts strict DOM BufferSource types
+    const bufferCopy = new ArrayBuffer(params.receiptBytes.byteLength);
+    new Uint8Array(bufferCopy).set(params.receiptBytes);
+    const fileBlob = new Blob([bufferCopy], {
+      type: params.receiptFormat.mimeType,
+    });
+    form.set(fieldName, fileBlob, `receipt.${params.receiptFormat.extension}`);
+    if (replyMarkup) {
+      form.set("reply_markup", replyMarkup);
+    }
+    return form;
+  };
 
   try {
-    const response = await fetch(
+    const photoResponse = await fetch(
       `https://api.telegram.org/bot${botToken}/sendPhoto`,
       {
         method: "POST",
-        body: form,
+        body: buildPayload("photo"),
         signal: AbortSignal.timeout(8000),
       },
     );
-    if (!response.ok) {
-      return { sent: false, reason: "http-error" };
+    if (photoResponse.ok) {
+      return { sent: true };
     }
-    return { sent: true };
+
+    // Automatic fallback to sendDocument for exotic dimensions or AVIF images rejected by sendPhoto
+    const docResponse = await fetch(
+      `https://api.telegram.org/bot${botToken}/sendDocument`,
+      {
+        method: "POST",
+        body: buildPayload("document"),
+        signal: AbortSignal.timeout(8000),
+      },
+    );
+    if (docResponse.ok) {
+      return { sent: true };
+    }
+    return { sent: false, reason: "http-error" };
   } catch {
     return { sent: false, reason: "network-error" };
   }
