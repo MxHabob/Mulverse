@@ -7,7 +7,7 @@
     SupplierKind,
     SupplierKindMetaDto,
     TestSupplierConnectionResult,
-  } from '@mulverse/sdk';
+  } from '#lib/commerce-sdk/index.js';
   import { Badge } from '@mulverse/ui/components/ui/badge';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Input } from '@mulverse/ui/components/ui/input';

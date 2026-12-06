@@ -14,6 +14,7 @@ import { fly } from "svelte/transition";
 import {
   filterAndSortStoreApps,
   findStoreApp,
+  hasActiveSupplierDeal,
   quickPickSlugs,
   type StoreSortKey,
   type StoreTypeFilter,
@@ -118,6 +119,9 @@ let previousFilterKey: string | undefined;
 
 const selectedApp = $derived(
   selectedSlug ? findStoreApp(apps, selectedSlug) : undefined,
+);
+const dealsCount = $derived(
+  apps.filter((app) => hasActiveSupplierDeal(app, isPreviewMode)).length,
 );
 const filteredApps = $derived(
   filterAndSortStoreApps(apps, {

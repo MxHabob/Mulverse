@@ -13,7 +13,7 @@ import type {
   SupplierConnectionStatus,
   SupplierKind,
   SupplierOfferRecord,
-} from '@mulverse/sdk';
+} from '#lib/commerce-sdk/index.js';
 
 export type Locale = 'en' | 'ar';
 

@@ -69,7 +69,7 @@ const testReferenceOffer: Subscription = {
 };
 
 const testUnpricedReferenceOffer: Subscription = {
-  ...testConfirmedOffer,
+  ...testReferenceOffer,
   id: "plus-ref-coming-soon-1m",
   name: { ar: "GPT Plus Gpay", en: "GPT Plus Gpay" },
   price: undefined,
@@ -95,7 +95,7 @@ const testChatgptApp: App = {
   status: "active",
   brand: { monogram: "GP", background: "#111", foreground: "#fff" },
   searchTerms: ["chatgpt"],
-  subscriptions: [testConfirmedOffer, testUnpricedReferenceOffer],
+  subscriptions: [testReferenceOffer, testUnpricedReferenceOffer],
   order: 1,
 };
 

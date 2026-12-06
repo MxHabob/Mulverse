@@ -5,10 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#040405" />
-    <link id="mulverse-favicon-ico" rel="icon" href="/brand/icons/favicon.ico" sizes="any" />
-    <link id="mulverse-favicon-32" rel="icon" type="image/png" sizes="32x32" href="/brand/icons/mulverse-icon-dark-32.png" />
-    <link id="mulverse-favicon-16" rel="icon" type="image/png" sizes="16x16" href="/brand/icons/mulverse-icon-dark-16.png" />
-    <link id="mulverse-apple-icon" rel="apple-touch-icon" sizes="192x192" href="/brand/icons/mulverse-icon-dark-192.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,15 +27,6 @@
       document.documentElement.classList.toggle('dark', dark);
       document.documentElement.classList.toggle('light', !dark);
 
-      const tone = dark ? 'dark' : 'light';
-      const ico = document.getElementById('mulverse-favicon-ico');
-      if (ico) ico.href = dark ? '/brand/icons/favicon.ico' : '/brand/icons/favicon-light.ico';
-      const png32 = document.getElementById('mulverse-favicon-32');
-      if (png32) png32.href = '/brand/icons/mulverse-icon-' + tone + '-32.png';
-      const png16 = document.getElementById('mulverse-favicon-16');
-      if (png16) png16.href = '/brand/icons/mulverse-icon-' + tone + '-16.png';
-      const apple = document.getElementById('mulverse-apple-icon');
-      if (apple) apple.href = '/brand/icons/mulverse-icon-' + tone + '-192.png';
       const themeMeta = document.querySelector('meta[name="theme-color"]');
       if (themeMeta) themeMeta.content = dark ? '#040405' : '#ffffff';
     </script>

@@ -8,7 +8,7 @@ import type {
   PackageSupplierLinkRecord,
   PricingRuleRecord,
   SupplierKind,
-} from '@mulverse/sdk';
+} from '#lib/commerce-sdk/index.js';
 import {
   appendAudit,
   autoCurateAllProducts,

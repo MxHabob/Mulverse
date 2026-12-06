@@ -1,4 +1,8 @@
-import type { ActivationMode, SupplierAuthMode, SupplierKind } from '@mulverse/sdk';
+import type {
+  ActivationMode,
+  SupplierAuthMode,
+  SupplierKind,
+} from '#lib/commerce-sdk/index.js';
 import type { LocalSupplierConfig, RawFetchedSupplierOffer, SupplierFetchResult } from './types.js';
 
 const ALLOWED_READ_ONLY_PATHS: Record<string, readonly string[]> = {

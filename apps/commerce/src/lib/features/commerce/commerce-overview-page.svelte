@@ -17,7 +17,11 @@
     ShieldOff,
     Trash2,
   } from '@lucide/svelte';
-  import type { SupplierAccountSummary, SupplierConnectionStatus, SupplierKind } from '@mulverse/sdk';
+  import type {
+    SupplierAccountSummary,
+    SupplierConnectionStatus,
+    SupplierKind,
+  } from '#lib/commerce-sdk/index.js';
   import { Badge } from '@mulverse/ui/components/ui/badge';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';

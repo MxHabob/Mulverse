@@ -8,7 +8,7 @@
     ShieldAlert,
     ShieldCheck,
   } from '@lucide/svelte';
-  import type { CommerceOverviewDto } from '@mulverse/sdk';
+  import type { CommerceOverviewDto } from '#lib/commerce-sdk/index.js';
   import { Badge } from '@mulverse/ui/components/ui/badge';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardContent } from '@mulverse/ui/components/ui/card';

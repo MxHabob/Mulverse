@@ -1,3 +1,4 @@
+import { type AuditEvent } from '@mulverse/sdk';
 import {
   attachSupplierOffer,
   comparePricingImpact,
@@ -45,7 +46,6 @@ import {
   upsertFxRate,
   upsertPricingRule,
   type AttachSupplierOfferInput,
-  type AuditEvent,
   type CanonicalPackageRecord,
   type CanonicalProductRecord,
   type CatalogRegistryResponse,
@@ -85,7 +85,7 @@ import {
   type UpsertFxRateInput,
   type UpsertPricingRuleInput,
   type WorkspaceProductDto,
-} from '@mulverse/sdk';
+} from '#lib/commerce-sdk/index.js';
 import { queryOptions, type QueryClient } from '@tanstack/svelte-query';
 import { extractErrorMessage } from './api';
 

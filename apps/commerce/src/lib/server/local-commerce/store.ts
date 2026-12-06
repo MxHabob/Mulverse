@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { brandAssets, brandCategories } from '@mulverse/catalog/brands';
+import type { AuditEvent } from '@mulverse/sdk';
 import type {
-  AuditEvent,
   CanonicalPackageRecord,
   CanonicalProductRecord,
   CommerceOverviewDto,
@@ -21,7 +21,7 @@ import type {
   SupplierOfferRecord,
   SyncAccountResult,
   WorkspaceProductDto,
-} from '@mulverse/sdk';
+} from '#lib/commerce-sdk/index.js';
 import { normalizeAndSanitizeOffer } from './normalizer.js';
 import {
   computeLocalOfferQuote,

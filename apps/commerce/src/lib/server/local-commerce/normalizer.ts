@@ -1,5 +1,9 @@
 import { brandAssets } from '@mulverse/catalog/brands';
-import type { ActivationMode, DurationUnit, SupplierOfferRecord } from '@mulverse/sdk';
+import type {
+  ActivationMode,
+  DurationUnit,
+  SupplierOfferRecord,
+} from '#lib/commerce-sdk/index.js';
 import type {
   BulkDiscountTier,
   LocalOfferCategory,

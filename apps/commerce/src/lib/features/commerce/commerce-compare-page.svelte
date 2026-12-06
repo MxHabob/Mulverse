@@ -18,7 +18,11 @@
     Sparkles,
     X,
   } from '@lucide/svelte';
-  import type { SupplierAccountSummary, SupplierKind, SupplierOfferAdminDto } from '@mulverse/sdk';
+  import type {
+    SupplierAccountSummary,
+    SupplierKind,
+    SupplierOfferAdminDto,
+  } from '#lib/commerce-sdk/index.js';
   import { Badge } from '@mulverse/ui/components/ui/badge';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';

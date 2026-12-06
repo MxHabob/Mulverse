@@ -387,8 +387,8 @@ export function formatOrderSummaryMessage(params: {
 
   const lines: string[] = [
     isTransferOrder
-      ? `New Order — ${brandName}`
-      : `Order Inquiry — ${brandName}`,
+      ? "*Mulverse — New Order*"
+      : "*Mulverse — Order Inquiry*",
     `────────────────────`,
   ];
   lines.push(`• Product: ${appName}`);
@@ -468,7 +468,7 @@ export function formatOrderInquiryMessage(params: {
   const walletNumber = getWalletNumber(method);
 
   if (locale === "ar") {
-    const lines = [`استفسار ومساعدة — ${brandName}`, `────────────────────`];
+    const lines = ["*مولفيرس — استفسار ومساعدة*", `────────────────────`];
     lines.push(`• المنتج: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
     if (offerRef) lines.push(`• المرجع: ${offerRef}`);
@@ -494,7 +494,7 @@ export function formatOrderInquiryMessage(params: {
     return lines.join("\n");
   }
 
-  const lines = [`Inquiry & Support — ${brandName}`, `────────────────────`];
+  const lines = ["*Mulverse — Inquiry & Support*", `────────────────────`];
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
   if (offerRef) lines.push(`• Reference: ${offerRef}`);

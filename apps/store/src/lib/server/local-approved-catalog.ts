@@ -94,8 +94,8 @@ export type LocalApprovedSnapshotFile = {
 export type { StoreDisplayCurrency };
 
 const DEFAULT_LOCAL_SNAPSHOT_CANDIDATES = [
-  resolve(process.cwd(), "../mulverse-commerce/.local-commerce-data/approved-catalog.json"),
-  resolve(process.cwd(), "apps/mulverse-commerce/.local-commerce-data/approved-catalog.json"),
+  resolve(process.cwd(), "../commerce/.local-commerce-data/approved-catalog.json"),
+  resolve(process.cwd(), "apps/commerce/.local-commerce-data/approved-catalog.json"),
 ];
 
 export function resolveLocalApprovedSnapshotPath(

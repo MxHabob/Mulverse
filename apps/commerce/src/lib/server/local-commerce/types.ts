@@ -1,6 +1,6 @@
+import type { AuditEvent } from '@mulverse/sdk';
 import type {
   ActivationMode,
-  AuditEvent,
   CanonicalPackageRecord,
   CanonicalProductRecord,
   DurationUnit,
@@ -14,7 +14,7 @@ import type {
   SupplierAuthMode,
   SupplierKind,
   SupplierOfferRecord,
-} from '@mulverse/sdk';
+} from '#lib/commerce-sdk/index.js';
 
 export type LocalWarrantyKind = 'full' | 'limited' | 'replacement' | 'none';
 

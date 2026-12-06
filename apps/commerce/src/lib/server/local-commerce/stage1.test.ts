@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { SupplierOfferRecord } from '@mulverse/sdk';
+import type { SupplierOfferRecord } from '#lib/commerce-sdk/index.js';
 import { normalizeAndSanitizeOffer, stripSupplierLeakage } from './normalizer.js';
 import { computeLocalOfferQuote, createDefaultFxRates, createDefaultLaunchCampaign } from './pricing.js';
 import { buildApprovedStorefrontCatalog } from './store.js';

@@ -13,7 +13,10 @@
     Tag,
     X,
   } from '@lucide/svelte';
-  import type { SupplierAccountSummary, SupplierOfferAdminDto } from '@mulverse/sdk';
+  import type {
+    SupplierAccountSummary,
+    SupplierOfferAdminDto,
+  } from '#lib/commerce-sdk/index.js';
   import { Badge } from '@mulverse/ui/components/ui/badge';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';

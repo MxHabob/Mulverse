@@ -23,7 +23,7 @@
     PricingScopeType,
     ProfitMode,
     SupplierKind,
-  } from '@mulverse/sdk';
+  } from '#lib/commerce-sdk/index.js';
   import { Badge } from '@mulverse/ui/components/ui/badge';
   import { Button } from '@mulverse/ui/components/ui/button';
   import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';

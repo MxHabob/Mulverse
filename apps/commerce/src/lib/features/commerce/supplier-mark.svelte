@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { SupplierKind } from '@mulverse/sdk';
+  import type { SupplierKind } from '#lib/commerce-sdk/index.js';
   import { getSupplierIdentity } from './commerce-utils.js';
 
   type Props = {

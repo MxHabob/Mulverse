@@ -1,5 +1,8 @@
 import { roundToStep } from '@mulverse/catalog';
-import type { FxRateRecord, PriceCalculationBreakdown } from '@mulverse/sdk';
+import type {
+  FxRateRecord,
+  PriceCalculationBreakdown,
+} from '#lib/commerce-sdk/index.js';
 import type { LaunchCampaignConfig, LocalPriceQuote } from './types.js';
 
 export const DEFAULT_USD_TO_YER = 550;
