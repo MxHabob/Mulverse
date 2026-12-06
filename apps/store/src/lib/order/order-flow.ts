@@ -274,22 +274,6 @@ export function formatOrderSummaryMessage(params: {
     offer.status === "active" &&
     isMethodReady;
 
-  const CATEGORY_EMOJI: Record<string, string> = {
-    ai: "🤖",
-    api: "🔑",
-    entertainment: "🎬",
-    gaming: "🎮",
-    design: "🎨",
-    music: "🎵",
-    productivity: "⚡",
-    learning: "📚",
-    security: "🛡️",
-  };
-
-  function getCategoryEmoji(categoryId: string | undefined): string {
-    return (categoryId && CATEGORY_EMOJI[categoryId]) || "✦";
-  }
-
   function extractAccountTypeText(
     offer: Subscription,
     locale: StoreLocale,
@@ -309,8 +293,6 @@ export function formatOrderSummaryMessage(params: {
     return undefined;
   }
 
-  const brandHeader = "✦ Mulverse | مولفيرس";
-  const categoryEmoji = getCategoryEmoji(app.categoryId);
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
   const accountTypeText = extractAccountTypeText(offer, locale);
@@ -346,11 +328,11 @@ export function formatOrderSummaryMessage(params: {
   if (locale === "ar") {
     const lines: string[] = [
       isTransferOrder
-        ? `${brandHeader} — طلب جديد`
-        : `${brandHeader} — استفسار طلب`,
+        ? "*مولفيرس — طلب جديد*"
+        : "*مولفيرس — استفسار طلب*",
       `────────────────────`,
     ];
-    lines.push(`• الخدمة: ${categoryEmoji} ${appName}`);
+    lines.push(`• الخدمة: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
     if (accountTypeText) {
       lines.push(`• نوع الحساب / التفعيل: ${accountTypeText}`);
@@ -402,11 +384,11 @@ export function formatOrderSummaryMessage(params: {
 
   const lines: string[] = [
     isTransferOrder
-      ? `${brandHeader} — New Order`
-      : `${brandHeader} — Order Inquiry`,
+      ? "*Mulverse — New Order*"
+      : "*Mulverse — Order Inquiry*",
     `────────────────────`,
   ];
-  lines.push(`• Product: ${categoryEmoji} ${appName}`);
+  lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
   if (accountTypeText) lines.push(`• Account Type: ${accountTypeText}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
@@ -475,19 +457,6 @@ export function formatOrderInquiryMessage(params: {
     config: _config,
   } = params;
 
-  const emojiMap: Record<string, string> = {
-    ai: "🤖",
-    api: "🔑",
-    entertainment: "🎬",
-    gaming: "🎮",
-    design: "🎨",
-    music: "🎵",
-    productivity: "⚡",
-    learning: "📚",
-    security: "🛡️",
-  };
-  const brandHeader = "✦ Mulverse | مولفيرس";
-  const categoryEmoji = emojiMap[app.categoryId] ?? "✦";
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
   const offerRef = offer.id?.trim();
@@ -497,10 +466,10 @@ export function formatOrderInquiryMessage(params: {
 
   if (locale === "ar") {
     const lines = [
-      `${brandHeader} — استفسار ومساعدة`,
+      "*مولفيرس — استفسار ومساعدة*",
       `────────────────────`,
     ];
-    lines.push(`• الخدمة: ${categoryEmoji} ${appName}`);
+    lines.push(`• الخدمة: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
     if (offerRef) lines.push(`• المرجع: ${offerRef}`);
     if (durationText) lines.push(`• المدة: ${durationText}`);
@@ -526,10 +495,10 @@ export function formatOrderInquiryMessage(params: {
   }
 
   const lines = [
-    `${brandHeader} — Inquiry & Support`,
+    "*Mulverse — Inquiry & Support*",
     `────────────────────`,
   ];
-  lines.push(`• Product: ${categoryEmoji} ${appName}`);
+  lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
   if (offerRef) lines.push(`• Reference: ${offerRef}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);

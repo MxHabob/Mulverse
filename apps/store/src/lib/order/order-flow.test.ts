@@ -29,6 +29,11 @@ import {
   buildSignedOrderPath,
   verifySignedOrderQuery,
 } from "../server/order-signing.js";
+import {
+  detectReceiptImageFormat,
+  isTrustedVercelBlobUrl,
+  resolveReceiptDisplayUrl,
+} from "../server/receipt-storage.js";
 
 describe("default store order configuration", () => {
   it("configures official WhatsApp, Jaib (773871345), and Jawali (773871345) requiring only the account number", () => {
@@ -257,8 +262,9 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
 
     assert.ok(!arMessage.includes("MV-"));
-    assert.ok(arMessage.includes("✦ Mulverse | مولفيرس — طلب جديد"));
-    assert.ok(arMessage.includes("🤖 ChatGPT"));
+    assert.ok(arMessage.includes("*مولفيرس — طلب جديد*"));
+    assert.ok(arMessage.includes("• الخدمة: ChatGPT"));
+    assert.ok(!arMessage.includes("🤖"));
     assert.ok(arMessage.includes("GPT Plus Gpay"));
     assert.ok(!arMessage.includes("المرجع"));
     assert.ok(!arMessage.includes("محفظة جوالي"));
@@ -284,8 +290,9 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(!enMessage.includes("MV-"));
-    assert.ok(enMessage.includes("✦ Mulverse | مولفيرس — New Order"));
-    assert.ok(enMessage.includes("🤖 ChatGPT"));
+    assert.ok(enMessage.includes("*Mulverse — New Order*"));
+    assert.ok(enMessage.includes("• Product: ChatGPT"));
+    assert.ok(!enMessage.includes("🤖"));
     assert.ok(!enMessage.includes("Reference:"));
     assert.ok(!enMessage.includes("Jawali Wallet"));
     assert.ok(!enMessage.includes("does not confirm payment"));
@@ -301,7 +308,8 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(!inquiryMsg.includes("MV-"));
-    assert.ok(inquiryMsg.includes("✦ Mulverse | مولفيرس — استفسار ومساعدة"));
+    assert.ok(inquiryMsg.includes("*مولفيرس — استفسار ومساعدة*"));
+    assert.ok(!inquiryMsg.includes("🤖"));
     assert.ok(inquiryMsg.includes("plus-vip-gpay-1m"));
 
     const transferBlock = formatTransferDetailsText({
@@ -321,7 +329,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     );
     assert.ok(waUrl?.startsWith("https://wa.me/967773871345?text="));
     const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
-    assert.ok(decodedPayload.includes("✦ Mulverse | مولفيرس — طلب جديد"));
+    assert.ok(decodedPayload.includes("*مولفيرس — طلب جديد*"));
     assert.ok(decodedPayload.includes(sampleSignedUrl));
     assert.ok(!decodedPayload.includes("773871345"));
 
@@ -506,29 +514,30 @@ describe("signed tamper-proof order link verification", () => {
       totalAmount: 2200,
       issuedAt: 1700000100,
     });
-    assert.ok(sig.startsWith("/order?"));
+    assert.ok(sig.startsWith("/order?k="));
 
-    // Valid token verification using direct signOrderParams with same env
-    const url = new URL(`https://store.mulverse.com/order?a=chatgpt&o=${confirmedOffer.id}&q=2&c=YER&t=1700000100`);
+    // Valid compact token verification (including wrapped whitespace resilience from mobile copy-paste)
+    const validPath = buildSignedOrderPath({
+      appSlug: "chatgpt",
+      offerId: confirmedOffer.id,
+      quantity: 2,
+      currency: "YER",
+      unitAmount: 1100,
+      totalAmount: 2200,
+      issuedAt: 1700000100,
+    });
+    const wrappedTokenUrl = new URL(
+      `https://store.mulverse.com${validPath.slice(0, 20)}%20${validPath.slice(20)}`,
+    );
     const validRes = verifySignedOrderQuery({
-      url: new URL(
-        `https://store.mulverse.com${buildSignedOrderPath({
-          appSlug: "chatgpt",
-          offerId: confirmedOffer.id,
-          quantity: 2,
-          currency: "YER",
-          unitAmount: 1100,
-          totalAmount: 2200,
-          issuedAt: 1700000100,
-        })}`,
-      ),
+      url: wrappedTokenUrl,
       catalog: signedCatalog,
     });
     assert.equal(validRes.validSignature, true);
     assert.equal(validRes.calculation?.total, 2200);
 
     // Tampered quantity must fail verification even if URL attempts fake values
-    const tamperedUrl = new URL(validRes.app ? `https://store.mulverse.com${sig}` : url.href);
+    const tamperedUrl = new URL(`https://store.mulverse.com${sig}`);
     tamperedUrl.searchParams.set("q", "5");
     const tamperedRes = verifySignedOrderQuery({
       url: tamperedUrl,
@@ -539,5 +548,61 @@ describe("signed tamper-proof order link verification", () => {
     // Catalog calculation remains truthful to real catalog price for 5 units (never accepts fake price params)
     assert.equal(tamperedRes.calculation?.total, 5500);
     assert.ok(env.MULVERSE_ORDER_SIGNING_SECRET.length > 0);
+  });
+
+  it("cryptographically binds receipt references, validates magic bytes, and blocks untrusted blob domains", () => {
+    const confirmedOffer: Subscription = {
+      ...testReferenceOffer,
+      status: "active",
+      price: { amount: 1100, currency: "YER" },
+      dataOrigin: "confirmed",
+    };
+    const signedCatalog: Catalog = {
+      categories: [],
+      apps: [{ ...testChatgptApp, subscriptions: [confirmedOffer] }],
+    };
+
+    const blobReceiptUrl =
+      "https://abc123.public.blob.vercel-storage.com/receipts/2026-12/chatgpt-1234.png";
+    const signedWithReceipt = buildSignedOrderPath({
+      appSlug: "chatgpt",
+      offerId: confirmedOffer.id,
+      quantity: 1,
+      currency: "YER",
+      unitAmount: 1100,
+      totalAmount: 1100,
+      issuedAt: 1700000200,
+      receiptRef: blobReceiptUrl,
+    });
+
+    const verified = verifySignedOrderQuery({
+      url: new URL(`https://store.mulverse.com${signedWithReceipt}`),
+      catalog: signedCatalog,
+    });
+    assert.equal(verified.validSignature, true);
+    assert.equal(verified.receiptRef, blobReceiptUrl);
+    assert.equal(resolveReceiptDisplayUrl(verified.receiptRef), blobReceiptUrl);
+
+    // Reject untrusted / spoofed image hosts
+    assert.equal(isTrustedVercelBlobUrl(blobReceiptUrl), true);
+    assert.equal(
+      isTrustedVercelBlobUrl("https://evil.example.com/fake-receipt.png"),
+      false,
+    );
+    assert.equal(
+      resolveReceiptDisplayUrl("https://evil.example.com/fake-receipt.png"),
+      undefined,
+    );
+
+    // Binary magic-byte validation
+    const pngBytes = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
+    ]);
+    const svgBytes = new TextEncoder().encode("<svg><script>alert(1)</script></svg>");
+    assert.deepEqual(detectReceiptImageFormat(pngBytes), {
+      mimeType: "image/png",
+      extension: "png",
+    });
+    assert.equal(detectReceiptImageFormat(svgBytes), null);
   });
 });

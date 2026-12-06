@@ -102,9 +102,8 @@ let receiptPreviewUrl = $state<string | null>(null);
 let receiptError = $state<string | null>(null);
 let isDraggingReceipt = $state(false);
 let receiptInputEl = $state<HTMLInputElement | null>(null);
-let isMounted = $state(false);
+let isSubmittingOrder = $state(false);
 let signedOrderUrl = $state<string | null>(null);
-let pendingPostDispatchReset = false;
 
 const appSlug = $derived(page.url.searchParams.get("app"));
 const urlOfferId = $derived(page.url.searchParams.get("offer"));
@@ -309,27 +308,7 @@ const whatsappInquiryUrl = $derived(
     ? buildWhatsappOrderUrl(config.whatsapp.phoneE164, whatsappInquiryMessage)
     : null,
 );
-const canShareReceiptFiles = $derived.by(() => {
-  if (!isMounted || !receiptFile) return false;
-  if (
-    typeof navigator === "undefined" ||
-    typeof navigator.share !== "function" ||
-    typeof navigator.canShare !== "function"
-  ) {
-    return false;
-  }
-  try {
-    return (
-      navigator.canShare({ files: [receiptFile], text: whatsappMessage }) ||
-      navigator.canShare({ files: [receiptFile] })
-    );
-  } catch {
-    return false;
-  }
-});
-
 onMount(() => {
-  isMounted = true;
   const updateLocale = () => {
     locale = getStoreLocale();
   };
@@ -337,17 +316,10 @@ onMount(() => {
     reducedMotion = reduced;
   });
   window.addEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-  const handleVisibilityReturn = () => {
-    if (!document.hidden && pendingPostDispatchReset) {
-      resetCheckoutAfterDispatch();
-    }
-  };
-  document.addEventListener("visibilitychange", handleVisibilityReturn);
 
   return () => {
     stopMotionObserver();
     window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
-    document.removeEventListener("visibilitychange", handleVisibilityReturn);
     window.clearTimeout(copyResetTimer);
     revokeReceiptPreview();
   };
@@ -470,7 +442,6 @@ function handleReceiptImageError(): void {
 }
 
 function resetCheckoutAfterDispatch(): void {
-  pendingPostDispatchReset = false;
   revokeReceiptPreview();
   receiptFile = null;
   receiptError = null;
@@ -482,31 +453,109 @@ function resetCheckoutAfterDispatch(): void {
   quantityOverride = null;
 }
 
-function armPostDispatchReset(): void {
-  pendingPostDispatchReset = true;
-  if (typeof window !== "undefined") {
-    window.setTimeout(() => {
-      if (pendingPostDispatchReset) {
-        resetCheckoutAfterDispatch();
-      }
-    }, 850);
+async function submitOrderAndOpenWhatsapp(): Promise<void> {
+  if (
+    isSubmittingOrder ||
+    !receiptFile ||
+    !app ||
+    !currencySubscription ||
+    !eligibility.canSubmitFinancialOrder
+  ) {
+    return;
   }
-}
 
-async function shareReceiptAndOrder(): Promise<void> {
-  if (!receiptFile || !canShareReceiptFiles || !app) return;
+  isSubmittingOrder = true;
   try {
-    await navigator.share({
-      files: [receiptFile],
-      title: `${localized(app.name)} — ${m.store_brand({}, { locale })}`,
-      text: whatsappMessage,
-    });
-    resetCheckoutAfterDispatch();
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
+    const form = new FormData();
+    form.set("app", app.slug);
+    form.set("offer", currencySubscription.id);
+    form.set("qty", String(quantityState));
+    form.set("currency", displayCurrency ?? activeCurrency);
+    if (selectedMethod?.id) form.set("method", selectedMethod.id);
+    if (accountHandle.trim()) form.set("accountHandle", accountHandle.trim());
+    if (customerNote.trim()) form.set("note", customerNote.trim());
+    form.set("locale", locale);
+    form.set("receipt", receiptFile);
+
+    let finalOrderUrl = signedOrderUrl ?? undefined;
+    let savedToServer = false;
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        body: form,
+      });
+      if (response.ok) {
+        const result = (await response.json()) as {
+          ok?: boolean;
+          orderUrl?: string;
+          receiptStored?: boolean;
+          telegramSent?: boolean;
+        };
+        if (result.orderUrl) {
+          finalOrderUrl = result.orderUrl;
+          signedOrderUrl = result.orderUrl;
+        }
+        savedToServer = Boolean(result.receiptStored || result.telegramSent);
+      } else {
+        const errBody = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        toast.error(
+          errBody?.error ||
+            (locale === "ar"
+              ? "تعذر حفظ صورة السند، حاول مرة أخرى."
+              : "Could not upload receipt image. Please try again."),
+        );
+        return;
+      }
+    } catch {
+      toast.error(
+        locale === "ar"
+          ? "تعذر الاتصال بالخادم لحفظ السند، تحقق من الإنترنت وحاول مجددًا."
+          : "Network error while saving receipt. Please check your connection and retry.",
+      );
       return;
     }
-    toast.error(m.checkout_receipt_share_failed({}, { locale }));
+
+    const finalMessage = formatOrderSummaryMessage({
+      app,
+      offer: currencySubscription,
+      quantity: quantityState,
+      calculation,
+      method: selectedMethod,
+      accountHandle,
+      note: customerNote,
+      orderUrl: finalOrderUrl,
+      hasReceiptImage: true,
+      allowSampleOrders: isPreviewMode && allowSampleOrders,
+      locale,
+      config,
+    });
+    const finalWaUrl = buildWhatsappOrderUrl(
+      config.whatsapp.phoneE164,
+      finalMessage,
+    );
+
+    toast.success(
+      savedToServer
+        ? locale === "ar"
+          ? "تم استلام الطلب وحفظ صورة السند بنجاح — جاري فتح واتساب..."
+          : "Order & receipt saved — opening WhatsApp..."
+        : locale === "ar"
+          ? "جاري فتح واتساب لإرسال الطلب..."
+          : "Opening WhatsApp...",
+    );
+
+    resetCheckoutAfterDispatch();
+
+    if (finalWaUrl && typeof window !== "undefined") {
+      const popup = window.open(finalWaUrl, "_blank", "noopener,noreferrer");
+      if (!popup) {
+        window.location.assign(finalWaUrl);
+      }
+    }
+  } finally {
+    isSubmittingOrder = false;
   }
 }
 
@@ -1489,39 +1538,31 @@ function originStatusClasses(): string {
 							<div class="relative mt-6 space-y-2.5">
 								{#if eligibility.canSubmitFinancialOrder && whatsappOrderUrl}
 									{#if receiptFile}
-										{#if canShareReceiptFiles}
-											<Button
-												type="button"
-												onclick={() => void shareReceiptAndOrder()}
-												class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground"
-											>
-												<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
-													<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
-												</svg>
-												<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
-												<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
-											</Button>
-										{:else}
-											<Button
-												href={whatsappOrderUrl}
-												target="_blank"
-												rel="noopener noreferrer"
-												onclick={() => armPostDispatchReset()}
-												class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground"
-											>
-												<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
-													<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
-												</svg>
-												<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
-												<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
-											</Button>
+										<Button
+											type="button"
+											data-checkout-submit-order
+											disabled={isSubmittingOrder}
+											onclick={() => void submitOrderAndOpenWhatsapp()}
+											class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground disabled:cursor-wait disabled:opacity-75"
+										>
+											<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
+												<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
+											</svg>
+											<span>
+												{isSubmittingOrder
+													? locale === "ar"
+														? "جاري حفظ السند وإرسال الطلب..."
+														: "Saving receipt & sending order..."
+													: m.checkout_whatsapp_send_cta({}, { locale })}
+											</span>
+											<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
+										</Button>
 
-											<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
-												{locale === "ar"
-													? "أرفق صورة السند داخل محادثة واتساب لإرسالها مع الطلب."
-													: "Attach the receipt image inside the WhatsApp chat to send it with your order."}
-											</p>
-										{/if}
+										<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
+											{locale === "ar"
+												? "يتم حفظ صورة السند وربطها بالطلب تلقائيًا وإرسال إشعار فوري للتفعيل."
+												: "Your receipt is saved and linked securely to this order with instant activation notice."}
+										</p>
 									{:else}
 										<button
 											type="button"

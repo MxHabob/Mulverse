@@ -26,6 +26,7 @@ export type SignedOrderParams = {
   unitAmount: number;
   totalAmount: number;
   issuedAt: number;
+  receiptRef?: string;
 };
 
 export type VerifiedOrderResult = {
@@ -41,9 +42,10 @@ export type VerifiedOrderResult = {
   currency: StoreDisplayCurrency;
   calculation?: OfferCalculation;
   issuedAt?: number;
+  receiptRef?: string;
 };
 
-function getOrderSigningSecret(env: Record<string, string | undefined> = process.env): string {
+export function getOrderSigningSecret(env: Record<string, string | undefined> = process.env): string {
   const configured = env.MULVERSE_ORDER_SIGNING_SECRET?.trim();
   if (configured && configured.length >= 16) return configured;
 
@@ -63,7 +65,7 @@ function normalizeMoneyKey(amount: number): string {
 }
 
 function buildCanonicalPayload(params: SignedOrderParams): string {
-  return [
+  const baseParts = [
     params.appSlug.trim().toLowerCase(),
     params.offerId.trim(),
     String(Math.max(1, Math.floor(params.quantity))),
@@ -71,7 +73,12 @@ function buildCanonicalPayload(params: SignedOrderParams): string {
     normalizeMoneyKey(params.unitAmount),
     normalizeMoneyKey(params.totalAmount),
     String(params.issuedAt),
-  ].join("|");
+  ];
+  const cleanReceipt = params.receiptRef?.trim();
+  if (cleanReceipt) {
+    baseParts.push(cleanReceipt);
+  }
+  return baseParts.join("|");
 }
 
 export function signOrderParams(
@@ -83,16 +90,45 @@ export function signOrderParams(
   return hmac.digest("base64url").slice(0, 22);
 }
 
-export function buildSignedOrderPath(params: SignedOrderParams): string {
-  const sig = signOrderParams(params);
-  const query = new URLSearchParams();
-  query.set("a", params.appSlug);
-  query.set("o", params.offerId);
-  query.set("q", String(Math.max(1, Math.floor(params.quantity))));
-  query.set("c", params.currency);
-  query.set("t", String(params.issuedAt));
-  query.set("s", sig);
-  return `/order?${query.toString()}`;
+export function buildSignedOrderPath(
+  params: SignedOrderParams,
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const sig = signOrderParams(params, env).slice(0, 16);
+  const qty = Math.max(1, Math.floor(params.quantity));
+  const payloadParts = [
+    params.appSlug.trim().toLowerCase(),
+    params.offerId.trim(),
+    String(qty),
+    params.currency,
+    Math.max(0, Math.floor(params.issuedAt)).toString(36),
+  ];
+  const cleanReceipt = params.receiptRef?.trim();
+  if (cleanReceipt) {
+    payloadParts.push(cleanReceipt);
+  }
+  const encoded = Buffer.from(payloadParts.join("|"), "utf8").toString(
+    "base64url",
+  );
+  return `/order?k=${encoded}.${sig}`;
+}
+
+export function extractOrderCurrencyFromUrl(url: URL): string | null {
+  const direct = url.searchParams.get("c")?.replace(/\s+/g, "");
+  if (direct) return direct;
+  const rawToken = url.searchParams.get("k")?.replace(/\s+/g, "");
+  if (!rawToken) return null;
+  const dotIdx = rawToken.indexOf(".");
+  if (dotIdx <= 0) return null;
+  try {
+    const decoded = Buffer.from(rawToken.slice(0, dotIdx), "base64url").toString(
+      "utf8",
+    );
+    const parts = decoded.split("|");
+    return parts[3] || null;
+  } catch {
+    return null;
+  }
 }
 
 function constantTimeMatch(a: string, b: string): boolean {
@@ -110,12 +146,63 @@ export function verifySignedOrderQuery(params: {
   env?: Record<string, string | undefined>;
 }): VerifiedOrderResult {
   const { url, catalog, currencyMatrix, fxRates, env } = params;
-  const appSlug = url.searchParams.get("a")?.trim() ?? "";
-  const offerId = url.searchParams.get("o")?.trim() ?? "";
-  const rawQty = Number.parseInt(url.searchParams.get("q") ?? "1", 10);
-  const rawCur = url.searchParams.get("c")?.trim() ?? "YER";
-  const rawTs = Number.parseInt(url.searchParams.get("t") ?? "", 10);
-  const sig = url.searchParams.get("s")?.trim() ?? "";
+  const cleanParam = (key: string) =>
+    url.searchParams.get(key)?.replace(/\s+/g, "") ?? "";
+
+  let appSlug = "";
+  let offerId = "";
+  let rawQty = 1;
+  let rawCur = "YER";
+  let rawTs = Number.NaN;
+  let sig = "";
+  let receiptRef: string | undefined;
+  let isCompactToken = false;
+  let forcedTamper = false;
+
+  const rawToken = cleanParam("k");
+  if (rawToken) {
+    isCompactToken = true;
+    const dotIdx = rawToken.lastIndexOf(".");
+    if (dotIdx > 0) {
+      try {
+        const decoded = Buffer.from(
+          rawToken.slice(0, dotIdx),
+          "base64url",
+        ).toString("utf8");
+        const parts = decoded.split("|");
+        if (parts.length === 5 || parts.length === 6) {
+          appSlug = parts[0] ?? "";
+          offerId = parts[1] ?? "";
+          rawQty = Number.parseInt(parts[2] ?? "1", 10);
+          rawCur = parts[3] ?? "YER";
+          rawTs = Number.parseInt(parts[4] ?? "", 36);
+          receiptRef = parts[5]?.trim() || undefined;
+          sig = rawToken.slice(dotIdx + 1);
+        }
+      } catch {
+        // invalid token falls through to missing-params
+      }
+    }
+    // Reject attempts to append spoofing query parameters alongside a signed compact token
+    const overrideQty = cleanParam("q");
+    if (overrideQty) {
+      const parsedOverride = Number.parseInt(overrideQty, 10);
+      if (Number.isFinite(parsedOverride) && parsedOverride > 0 && parsedOverride !== rawQty) {
+        rawQty = parsedOverride;
+        forcedTamper = true;
+      }
+    }
+    if (cleanParam("a") || cleanParam("o") || cleanParam("c") || cleanParam("p")) {
+      forcedTamper = true;
+    }
+  } else {
+    appSlug = cleanParam("a");
+    offerId = cleanParam("o");
+    rawQty = Number.parseInt(cleanParam("q") || "1", 10);
+    rawCur = cleanParam("c") || "YER";
+    rawTs = Number.parseInt(cleanParam("t"), 10);
+    sig = cleanParam("s");
+  }
 
   const currency = normalizeStoreDisplayCurrency(rawCur);
   const parsedQty = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 1;
@@ -162,7 +249,7 @@ export function verifySignedOrderQuery(params: {
   const unitAmount = calculation?.unitPrice ?? offer.price?.amount ?? 0;
   const totalAmount = calculation?.total ?? unitAmount * quantity;
 
-  const expectedSig = signOrderParams(
+  const fullExpectedSig = signOrderParams(
     {
       appSlug: app.slug,
       offerId: offer.id,
@@ -171,11 +258,15 @@ export function verifySignedOrderQuery(params: {
       unitAmount,
       totalAmount,
       issuedAt: rawTs,
+      receiptRef,
     },
     env,
   );
+  const expectedSig = isCompactToken
+    ? fullExpectedSig.slice(0, 16)
+    : fullExpectedSig;
 
-  const validSignature = constantTimeMatch(sig, expectedSig);
+  const validSignature = !forcedTamper && constantTimeMatch(sig, expectedSig);
   return {
     validSignature,
     reason: validSignature ? undefined : "invalid-signature",
@@ -185,5 +276,6 @@ export function verifySignedOrderQuery(params: {
     currency,
     calculation,
     issuedAt: rawTs,
+    receiptRef: validSignature ? receiptRef : undefined,
   };
 }

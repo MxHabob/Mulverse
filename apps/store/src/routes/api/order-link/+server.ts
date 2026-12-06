@@ -1,3 +1,4 @@
+import { getServerEnv } from "#lib/server/server-env.js";
 import { json, type RequestHandler } from "@sveltejs/kit";
 import {
   calculateOfferTotal,
@@ -66,15 +67,19 @@ export const POST: RequestHandler = async ({ request, url }) => {
   const totalAmount = calculation?.total ?? unitAmount * quantity;
   const issuedAt = Math.floor(Date.now() / 1000);
 
-  const signedPath = buildSignedOrderPath({
-    appSlug: app.slug,
-    offerId: offer.id,
-    quantity,
-    currency,
-    unitAmount,
-    totalAmount,
-    issuedAt,
-  });
+  const mergedEnv = getServerEnv();
+  const signedPath = buildSignedOrderPath(
+    {
+      appSlug: app.slug,
+      offerId: offer.id,
+      quantity,
+      currency,
+      unitAmount,
+      totalAmount,
+      issuedAt,
+    },
+    mergedEnv,
+  );
 
   const siteOrigin = getStoreSiteOrigin(url.origin);
   return json({
