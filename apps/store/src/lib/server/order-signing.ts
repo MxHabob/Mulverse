@@ -16,7 +16,6 @@ import {
   type StoreDisplayFxRates,
   withOfferDisplayCurrency,
 } from "#lib/currency-helpers.js";
-import bundledApprovedSnapshot from "#lib/server/data/approved-catalog.json" with { type: "json" };
 
 export type SignedOrderParams = {
   appSlug: string;
@@ -47,11 +46,9 @@ export function getOrderSigningSecret(env: Record<string, string | undefined> = 
   const configured = env.MULVERSE_ORDER_SIGNING_SECRET?.trim();
   if (configured && configured.length >= 16) return configured;
 
-  const snapMeta = bundledApprovedSnapshot as { version?: number; published_at?: string };
   const seed = [
-    "mulverse-signed-order-v1",
-    String(snapMeta?.version ?? 0),
-    String(snapMeta?.published_at ?? ""),
+    "mulverse-signed-order-v2",
+    env.PUBLIC_STORE_URL?.trim() ?? "",
     env.MULVERSE_PLATFORM_API_URL?.trim() ?? "",
   ].join("|");
   return createHash("sha256").update(seed).digest("hex");

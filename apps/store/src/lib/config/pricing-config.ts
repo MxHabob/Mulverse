@@ -123,19 +123,14 @@ export function resolveVisitorDisplayCurrency(options: {
 }
 
 /**
- * Resolves active pricing policy for a visitor, combining `.env` overrides
- * (`MULVERSE_USD_TO_YER_RATE`, `MULVERSE_USD_TO_SAR_RATE`, `MULVERSE_DEFAULT_MARKUP_PERCENT`)
- * with Geo-IP / cookie currency detection and per-currency rounding/minProfit profiles.
+ * Resolves visitor display currency and country from cookies and Geo-IP headers.
  */
 export function resolveStorePricingConfig(
   env: Record<string, string | undefined> = process.env,
   visitor: { headers?: Pick<Headers, "get">; preferredCurrency?: string } = {},
 ): StorePricingConfig & { visitorCountry?: string } {
   const usdToYer = parsePositiveNumber(env.MULVERSE_USD_TO_YER_RATE);
-  const usdToSar = parsePositiveNumber(env.MULVERSE_USD_TO_SAR_RATE);
-  const markupPercent = parsePositiveNumber(
-    env.MULVERSE_DEFAULT_MARKUP_PERCENT,
-  );
+  const profitPercent = parsePositiveNumber(env.MULVERSE_PROFIT_PERCENT);
 
   const { currency: displayCurrency, countryCode } =
     resolveVisitorDisplayCurrency({
@@ -156,11 +151,10 @@ export function resolveStorePricingConfig(
     exchangeRates: {
       ...defaultStorePricingConfig.exchangeRates,
       ...(usdToYer ? { USD_YER: usdToYer } : {}),
-      ...(usdToSar ? { USD_SAR: usdToSar } : {}),
     },
     defaultMarkup:
-      markupPercent !== undefined
-        ? { kind: "percent", value: markupPercent }
+      profitPercent !== undefined
+        ? { kind: "percent", value: profitPercent }
         : defaultStorePricingConfig.defaultMarkup,
   };
 }

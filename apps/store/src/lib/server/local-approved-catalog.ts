@@ -1,6 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import bundledApprovedSnapshot from "./data/approved-catalog.json";
 import type {
   App,
   Attribute,
@@ -92,22 +89,6 @@ export type LocalApprovedSnapshotFile = {
 };
 
 export type { StoreDisplayCurrency };
-
-const DEFAULT_LOCAL_SNAPSHOT_CANDIDATES = [
-  resolve(process.cwd(), "../commerce/.local-commerce-data/approved-catalog.json"),
-  resolve(process.cwd(), "apps/commerce/.local-commerce-data/approved-catalog.json"),
-];
-
-export function resolveLocalApprovedSnapshotPath(
-  env: Record<string, string | undefined> = process.env,
-): string | null {
-  const explicit = env.MULVERSE_LOCAL_APPROVED_CATALOG_PATH?.trim();
-  if (explicit) return existsSync(explicit) ? explicit : null;
-  for (const candidate of DEFAULT_LOCAL_SNAPSHOT_CANDIDATES) {
-    if (existsSync(candidate)) return candidate;
-  }
-  return null;
-}
 
 function mapLocalWarranty(pkg: LocalApprovedPackage): Warranty | undefined {
   const kind = pkg.warranty_kind === "full" ? "full" : pkg.warranty_kind === "limited" ? "limited" : "none";
@@ -476,41 +457,4 @@ export function buildCatalogWithLocalApprovedOverlay(
   options: { includeUnpricedBrands?: boolean } = {},
 ): Catalog {
   return buildLocalApprovedCatalogBundle(snapshot, displayCurrency, options).catalog;
-}
-
-export function loadLocalApprovedStoreCatalog(options: {
-  env?: Record<string, string | undefined>;
-  displayCurrency?: string;
-} = {}): {
-  catalog: Catalog;
-  snapshotVersion: number | null;
-  fxRates: StoreDisplayFxRates;
-  currencyMatrix: CurrencyPriceMatrix;
-} | null {
-  try {
-    const explicitPath = options.env?.MULVERSE_LOCAL_APPROVED_CATALOG_PATH?.trim();
-    let raw: LocalApprovedSnapshotFile | null = null;
-    if (explicitPath) {
-      if (!existsSync(explicitPath)) return null;
-      raw = JSON.parse(readFileSync(explicitPath, "utf-8")) as LocalApprovedSnapshotFile;
-    } else {
-      const diskPath = resolveLocalApprovedSnapshotPath(options.env);
-      raw = diskPath
-        ? (JSON.parse(readFileSync(diskPath, "utf-8")) as LocalApprovedSnapshotFile)
-        : (bundledApprovedSnapshot as unknown as LocalApprovedSnapshotFile);
-    }
-    if (!raw || !Array.isArray(raw.products) || raw.products.length === 0) return null;
-    const upper = options.displayCurrency?.toUpperCase();
-    const cur: StoreDisplayCurrency =
-      upper === "USD" ? "USD" : upper === "SAR" ? "SAR" : "YER";
-    const bundle = buildLocalApprovedCatalogBundle(raw, cur);
-    return {
-      catalog: bundle.catalog,
-      snapshotVersion: raw.snapshot_version ?? 1,
-      fxRates: bundle.fxRates,
-      currencyMatrix: bundle.currencyMatrix,
-    };
-  } catch {
-    return null;
-  }
 }
