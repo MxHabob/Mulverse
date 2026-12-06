@@ -66,12 +66,26 @@ const checkoutHref = $derived(
     ? `/checkout?app=${encodeURIComponent(app.slug)}&offer=${encodeURIComponent(offer.id)}${verification.quantity > 1 ? `&qty=${verification.quantity}` : ""}`
     : "/catalog",
 );
+const storeBrandName = $derived(
+  locale === "ar" ? "متجر مالفيرس" : "Mulverse Store",
+);
+const pageTitle = $derived(
+  app
+    ? `${localized(app.name)} — ${storeBrandName}`
+    : m.store_title({}, { locale }),
+);
+const pageDescription = $derived(
+  offer
+    ? `${localized(offer.name)} · ${m.store_description({}, { locale })}`
+    : m.store_description({}, { locale }),
+);
 </script>
 
 <svelte:head>
-	<title>
-		{app ? localized(app.name) : m.store_title({}, { locale })} — {m.store_title({}, { locale })}
-	</title>
+	<title>{pageTitle}</title>
+	<meta name="description" content={pageDescription} />
+	<meta property="og:title" content={pageTitle} />
+	<meta property="og:description" content={pageDescription} />
 	<meta name="robots" content="noindex, nofollow, noarchive" />
 </svelte:head>
 

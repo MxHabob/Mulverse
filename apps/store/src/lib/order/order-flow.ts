@@ -113,6 +113,11 @@ export function evaluateOrderEligibility(params: {
   };
 }
 
+const WHATSAPP_BRAND_HEADER = "✦ Mulverse | مالفيرس";
+// 16 box-drawing horizontal chars stay on a single line even inside narrow
+// WhatsApp link-preview bubbles on mobile screens.
+const WHATSAPP_DIVIDER = "────────────────";
+
 export function buildWhatsappOrderUrl(
   phoneE164: string | null | undefined,
   message: string,
@@ -122,6 +127,73 @@ export function buildWhatsappOrderUrl(
   const trimmed = message.trim();
   if (!trimmed) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(trimmed)}`;
+}
+
+export function buildWhatsappNativeUrl(
+  phoneE164: string | null | undefined,
+  message: string,
+): string | null {
+  const digits = normalizeWhatsappPhone(phoneE164);
+  if (!digits) return null;
+  const trimmed = message.trim();
+  if (!trimmed) return null;
+  return `whatsapp://send?phone=${digits}&text=${encodeURIComponent(trimmed)}`;
+}
+
+export function openWhatsappDirect(
+  phoneE164: string | null | undefined,
+  message: string,
+): boolean {
+  const webUrl = buildWhatsappOrderUrl(phoneE164, message);
+  const nativeUrl = buildWhatsappNativeUrl(phoneE164, message);
+  if (!webUrl || !nativeUrl || typeof window === "undefined") return false;
+
+  const ua = window.navigator.userAgent ?? "";
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(
+    ua,
+  );
+
+  if (!isMobile) {
+    const popup = window.open(webUrl, "_blank", "noopener,noreferrer");
+    if (!popup) {
+      window.location.assign(webUrl);
+    }
+    return true;
+  }
+
+  // Launch WhatsApp directly via its native URI scheme so mobile browsers hand
+  // off straight to the app without opening an intermediate api.whatsapp.com
+  // tab — returning from WhatsApp keeps the customer right on store.mulverse.com.
+  let appOpened = false;
+  let fallbackTimer = 0;
+
+  const cleanup = () => {
+    appOpened = true;
+    window.clearTimeout(fallbackTimer);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("pagehide", cleanup);
+    window.removeEventListener("blur", cleanup);
+  };
+
+  const onVisibilityChange = () => {
+    if (document.hidden) cleanup();
+  };
+
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  window.addEventListener("pagehide", cleanup, { once: true });
+  window.addEventListener("blur", cleanup, { once: true });
+
+  fallbackTimer = window.setTimeout(() => {
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("pagehide", cleanup);
+    window.removeEventListener("blur", cleanup);
+    if (!appOpened && !document.hidden) {
+      window.location.assign(webUrl);
+    }
+  }, 1400);
+
+  window.location.href = nativeUrl;
+  return true;
 }
 
 function formatTotalWithCurrencyCode(
@@ -282,9 +354,9 @@ export function formatOrderSummaryMessage(params: {
   if (locale === "ar") {
     const lines: string[] = [
       isTransferOrder
-        ? "*مالفيرس | Mulverse — طلب جديد*"
-        : "*مالفيرس | Mulverse — استفسار طلب*",
-      `────────────────────`,
+        ? `${WHATSAPP_BRAND_HEADER} — طلب جديد`
+        : `${WHATSAPP_BRAND_HEADER} — استفسار طلب`,
+      WHATSAPP_DIVIDER,
     ];
     lines.push(`• الخدمة: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
@@ -317,7 +389,7 @@ export function formatOrderSummaryMessage(params: {
     if (orderUrl?.trim()) {
       lines.push(`• رابط تفاصيل الطلب الموثّق:\n${orderUrl.trim()}`);
     }
-    lines.push(`────────────────────`);
+    lines.push(WHATSAPP_DIVIDER);
     if (isTransferOrder) {
       lines.push(
         "يُرجى إرفاق صورة سند التحويل في هذه المحادثة لتأكيد الطلب وتفعيله.",
@@ -336,9 +408,9 @@ export function formatOrderSummaryMessage(params: {
 
   const lines: string[] = [
     isTransferOrder
-      ? "*Mulverse | مالفيرس — New Order*"
-      : "*Mulverse | مالفيرس — Order Inquiry*",
-    `────────────────────`,
+      ? `${WHATSAPP_BRAND_HEADER} — New Order`
+      : `${WHATSAPP_BRAND_HEADER} — Order Inquiry`,
+    WHATSAPP_DIVIDER,
   ];
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
@@ -369,7 +441,7 @@ export function formatOrderSummaryMessage(params: {
   if (orderUrl?.trim()) {
     lines.push(`• Verified order link:\n${orderUrl.trim()}`);
   }
-  lines.push(`────────────────────`);
+  lines.push(WHATSAPP_DIVIDER);
   if (isTransferOrder) {
     lines.push(
       "Please attach the transfer receipt image in this chat to confirm and activate your order.",
@@ -393,6 +465,7 @@ export function formatOrderInquiryMessage(params: {
   method: LocalTransferMethod | undefined;
   accountHandle?: string;
   note?: string;
+  inquiryUrl?: string;
   locale: StoreLocale;
   config: StoreOrderConfig;
 }): string {
@@ -403,6 +476,7 @@ export function formatOrderInquiryMessage(params: {
     method,
     accountHandle = "",
     note = "",
+    inquiryUrl,
     locale,
     config: _config,
   } = params;
@@ -416,8 +490,8 @@ export function formatOrderInquiryMessage(params: {
 
   if (locale === "ar") {
     const lines = [
-      "*مالفيرس | Mulverse — استفسار ومساعدة*",
-      `────────────────────`,
+      `${WHATSAPP_BRAND_HEADER} — استفسار ومساعدة`,
+      WHATSAPP_DIVIDER,
     ];
     lines.push(`• المنتج: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
@@ -437,7 +511,10 @@ export function formatOrderInquiryMessage(params: {
     if (note.trim()) {
       lines.push(`• الاستفسار: ${note.trim()}`);
     }
-    lines.push(`────────────────────`);
+    if (inquiryUrl?.trim()) {
+      lines.push(`• رابط الباقة:\n${inquiryUrl.trim()}`);
+    }
+    lines.push(WHATSAPP_DIVIDER);
     lines.push(
       "أحتاج مساعدة أو تأكيد التوفر والسعر وتفاصيل التحويل قبل إرسال الحوالة.",
     );
@@ -445,8 +522,8 @@ export function formatOrderInquiryMessage(params: {
   }
 
   const lines = [
-    "*Mulverse | مالفيرس — Inquiry & Support*",
-    `────────────────────`,
+    `${WHATSAPP_BRAND_HEADER} — Inquiry & Support`,
+    WHATSAPP_DIVIDER,
   ];
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
@@ -466,7 +543,10 @@ export function formatOrderInquiryMessage(params: {
   if (note.trim()) {
     lines.push(`• Question: ${note.trim()}`);
   }
-  lines.push(`────────────────────`);
+  if (inquiryUrl?.trim()) {
+    lines.push(`• Package link:\n${inquiryUrl.trim()}`);
+  }
+  lines.push(WHATSAPP_DIVIDER);
   lines.push(
     "I would like help confirming availability, final pricing, or transfer details before transferring.",
   );
