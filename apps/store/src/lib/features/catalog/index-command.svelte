@@ -532,7 +532,7 @@ onMount(() => {
 						}
 					}
 				}}
-				class="w-full min-w-0 bg-transparent py-1 text-[1.2rem] font-medium tracking-[-0.02em] text-foreground outline-none placeholder:font-normal placeholder:text-foreground/42 rtl:tracking-normal sm:text-[1.75rem] lg:text-[2.05rem] [&::-webkit-search-cancel-button]:hidden"
+				class="atlas-search-input w-full min-w-0 bg-transparent py-1 text-[1.2rem] font-medium tracking-[-0.02em] text-foreground outline-none placeholder:font-normal placeholder:text-foreground/42 rtl:tracking-normal sm:text-[1.75rem] lg:text-[2.05rem] [&::-webkit-search-cancel-button]:hidden"
 			/>
 
 			{#if showTypewriter}
@@ -829,6 +829,12 @@ onMount(() => {
 	.atlas-aperture:hover,
 	.atlas-aperture[data-active="true"] {
 		border-color: var(--store-hairline-strong);
+	}
+
+	.atlas-search-input:focus,
+	.atlas-search-input:focus-visible {
+		outline: none;
+		box-shadow: none;
 	}
 
 	/* Pointer-Tracking Monochrome Hairline Edge Sheen */
