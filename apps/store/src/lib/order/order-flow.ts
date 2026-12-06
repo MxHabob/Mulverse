@@ -46,53 +46,6 @@ export type OrderEligibility = {
   blockReasons: readonly OrderBlockReason[];
 };
 
-const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
-const ALLOWED_IMAGE_EXTENSIONS =
-  /\.(png|jpe?g|webp|gif|heic|heif|avif|bmp|tiff?)$/i;
-
-export function validateReceiptImageFile(file: {
-  type: string;
-  name: string;
-  size: number;
-}):
-  | { valid: true }
-  | { valid: false; reason: "invalid-type" | "file-too-large" } {
-  const mime = file.type.trim().toLowerCase();
-  const isSvg =
-    mime === "image/svg+xml" || /\.svgz?$/i.test(file.name.trim());
-  if (isSvg) {
-    return { valid: false, reason: "invalid-type" };
-  }
-  const isAllowedMime = mime.startsWith("image/");
-  const hasImageExtension =
-    mime === "" && ALLOWED_IMAGE_EXTENSIONS.test(file.name);
-  if (!isAllowedMime && !hasImageExtension) {
-    return { valid: false, reason: "invalid-type" };
-  }
-  if (
-    !Number.isFinite(file.size) ||
-    file.size <= 0 ||
-    file.size > MAX_RECEIPT_BYTES
-  ) {
-    return { valid: false, reason: "file-too-large" };
-  }
-  return { valid: true };
-}
-
-export function formatReceiptFileSize(
-  bytes: number,
-  locale: StoreLocale,
-): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 KB";
-  const kb = bytes / 1024;
-  if (kb < 1024) {
-    const value = Math.max(1, Math.round(kb));
-    return locale === "ar" ? `${value} ك.ب` : `${value} KB`;
-  }
-  const mb = (kb / 1024).toFixed(1);
-  return locale === "ar" ? `${mb} م.ب` : `${mb} MB`;
-}
-
 export function evaluateOrderEligibility(params: {
   app: App | undefined;
   offer: Subscription | undefined;
@@ -239,7 +192,6 @@ export function formatOrderSummaryMessage(params: {
   accountHandle?: string;
   note?: string;
   orderUrl?: string;
-  hasReceiptImage?: boolean;
   allowSampleOrders?: boolean;
   locale: StoreLocale;
   config: StoreOrderConfig;
@@ -253,7 +205,6 @@ export function formatOrderSummaryMessage(params: {
     accountHandle = "",
     note = "",
     orderUrl,
-    hasReceiptImage = false,
     allowSampleOrders = false,
     locale,
     config: _config,
@@ -369,9 +320,7 @@ export function formatOrderSummaryMessage(params: {
     lines.push(`────────────────────`);
     if (isTransferOrder) {
       lines.push(
-        hasReceiptImage
-          ? "مرفق صورة سند التحويل لتأكيد الطلب وتفعيله."
-          : "يُرجى إرفاق صورة سند التحويل في هذه المحادثة لتأكيد الطلب وتفعيله.",
+        "يُرجى إرفاق صورة سند التحويل في هذه المحادثة لتأكيد الطلب وتفعيله.",
       );
     } else if (!isInStock) {
       lines.push(
@@ -423,9 +372,7 @@ export function formatOrderSummaryMessage(params: {
   lines.push(`────────────────────`);
   if (isTransferOrder) {
     lines.push(
-      hasReceiptImage
-        ? "Transfer receipt image attached to confirm and activate the order."
-        : "Please attach the transfer receipt image in this chat to confirm and activate your order.",
+      "Please attach the transfer receipt image in this chat to confirm and activate your order.",
     );
   } else if (!isInStock) {
     lines.push(

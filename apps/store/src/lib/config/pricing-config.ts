@@ -1,23 +1,11 @@
 import type { PricingPolicyConfig, RoundingRule } from "@mulverse/catalog";
 
-export type CanbosoRuntimeSettings = {
-  /** Freshness window before background SWR refresh is triggered (ms). */
-  freshTtlMs: number;
-  /** Maximum age a stale snapshot may still be served while refreshing or on error (ms). */
-  staleTtlMs: number;
-  /** Upstream request timeout in milliseconds. */
-  timeoutMs: number;
-  /** Default supplier currency when API omits currency field. */
-  defaultSupplierCurrency: string;
-};
-
 export type CurrencyProfile = {
   rounding: RoundingRule;
   minProfit?: number;
 };
 
 export type StorePricingConfig = PricingPolicyConfig & {
-  canboso: CanbosoRuntimeSettings;
   /** Per-currency rounding and minimum profit rules. */
   currencyProfiles: Readonly<Record<string, CurrencyProfile>>;
   /** ISO 3166-1 alpha-2 country code -> display currency mapping. */
@@ -75,21 +63,7 @@ export const defaultStorePricingConfig: StorePricingConfig = {
     // Example:
     // api: { markup: { kind: "percent", value: 8 } },
   },
-  productOverrides: {
-    // Keyed by Canboso product ID or SKU:
-    // "canboso-product-id": {
-    //   enabled: true,
-    //   markup: { kind: "percent", value: 15 },
-    //   appSlug: "chatgpt",
-    //   name: { ar: "اسم مخصص", en: "Custom Name" },
-    // },
-  },
-  canboso: {
-    freshTtlMs: 60_000,
-    staleTtlMs: 15 * 60_000,
-    timeoutMs: 8_000,
-    defaultSupplierCurrency: "USD",
-  },
+  productOverrides: {},
 };
 
 function parsePositiveNumber(raw: string | undefined): number | undefined {

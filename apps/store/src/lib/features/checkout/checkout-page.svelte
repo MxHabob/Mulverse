@@ -30,7 +30,6 @@ import {
   Info,
   Minus,
   Package,
-  X,
 } from "@mulverse/ui/icons";
 import { onDestroy, onMount, tick } from "svelte";
 import { cubicOut } from "svelte/easing";
@@ -69,6 +68,7 @@ import {
   STORE_LOCALE_CHANGE_EVENT,
   type StoreLocale,
 } from "#lib/i18n.js";
+import { storeClient } from "#lib/client/store-client.js";
 import {
   buildWhatsappOrderUrl,
   evaluateOrderEligibility,
@@ -76,9 +76,7 @@ import {
   formatEligibilityStatusTitle,
   formatOrderInquiryMessage,
   formatOrderSummaryMessage,
-  formatReceiptFileSize,
   formatTransferDetailsText,
-  validateReceiptImageFile,
 } from "#lib/order/order-flow.js";
 import { m } from "#lib/paraglide/messages.js";
 
@@ -98,11 +96,6 @@ let customerNote = $state("");
 let copiedKey = $state<string | null>(null);
 let copyResetTimer = 0;
 
-let receiptFile = $state<File | null>(null);
-let receiptPreviewUrl = $state<string | null>(null);
-let receiptError = $state<string | null>(null);
-let isDraggingReceipt = $state(false);
-let receiptInputEl = $state<HTMLInputElement | null>(null);
 let isSubmittingOrder = $state(false);
 let signedOrderUrl = $state<string | null>(null);
 
@@ -171,17 +164,10 @@ const quantityState = $derived.by(() => {
   return subscription ? clampOrderQuantity(subscription, desired) : desired;
 });
 
-let lastNavigatedAppSlug: string | null = null;
-
-afterNavigate(({ to }) => {
+afterNavigate(() => {
   selectedOfferOverride = null;
   quantityOverride = null;
   methodOverride = null;
-  const nextSlug = to?.url.searchParams.get("app") ?? null;
-  if (lastNavigatedAppSlug !== null && nextSlug !== lastNavigatedAppSlug) {
-    removeReceiptFile();
-  }
-  lastNavigatedAppSlug = nextSlug;
 });
 
 const minQty = $derived(subscription ? getMinOrderQuantity(subscription) : 1);
@@ -280,7 +266,6 @@ const whatsappMessage = $derived(
         accountHandle,
         note: customerNote,
         orderUrl: activeOrderUrl,
-        hasReceiptImage: Boolean(receiptFile),
         allowSampleOrders,
         locale,
         config,
@@ -324,7 +309,6 @@ onMount(() => {
     stopMotionObserver();
     window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
     window.clearTimeout(copyResetTimer);
-    revokeReceiptPreview();
   };
 });
 
@@ -339,19 +323,17 @@ $effect(() => {
   const curVal = displayCurrency ?? activeCurrency;
   const controller = new AbortController();
   const timer = window.setTimeout(() => {
-    void fetch("/api/order-link", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        app: appSlugVal,
-        offer: offerIdVal,
-        qty: qtyVal,
-        currency: curVal,
-      }),
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { url?: string } | null) => {
+    void storeClient
+      .createSignedOrderLink(
+        {
+          app: appSlugVal,
+          offer: offerIdVal,
+          qty: qtyVal,
+          currency: curVal,
+        },
+        { signal: controller.signal },
+      )
+      .then((data) => {
         if (!controller.signal.aborted && data?.url) {
           signedOrderUrl = data.url;
         }
@@ -368,7 +350,6 @@ onDestroy(() => {
   if (typeof window !== "undefined") {
     window.clearTimeout(copyResetTimer);
   }
-  revokeReceiptPreview();
 });
 
 function syncUrlQuery(
@@ -390,76 +371,15 @@ function syncUrlQuery(
   });
 }
 
-function revokeReceiptPreview(): void {
-  if (receiptPreviewUrl) {
-    URL.revokeObjectURL(receiptPreviewUrl);
-    receiptPreviewUrl = null;
-  }
-}
-
-function applyReceiptFile(file: File | null | undefined): void {
-  if (!file) return;
-  const check = validateReceiptImageFile(file);
-  if (!check.valid) {
-    receiptError =
-      check.reason === "invalid-type"
-        ? m.checkout_receipt_invalid_type({}, { locale })
-        : m.checkout_receipt_too_large({}, { locale });
-    toast.error(receiptError);
-    return;
-  }
-  revokeReceiptPreview();
-  receiptError = null;
-  receiptFile = file;
-  receiptPreviewUrl = URL.createObjectURL(file);
-}
-
-function handleReceiptInputChange(event: Event): void {
-  const input = event.currentTarget as HTMLInputElement;
-  applyReceiptFile(input.files?.[0]);
-}
-
-function handleReceiptDrop(event: DragEvent): void {
-  event.preventDefault();
-  isDraggingReceipt = false;
-  applyReceiptFile(event.dataTransfer?.files?.[0]);
-}
-
-function removeReceiptFile(): void {
-  revokeReceiptPreview();
-  receiptFile = null;
-  receiptError = null;
-  if (receiptInputEl) {
-    receiptInputEl.value = "";
-  }
-}
-
-function handleReceiptImageError(): void {
-  revokeReceiptPreview();
-  receiptFile = null;
-  receiptError = m.checkout_receipt_invalid_type({}, { locale });
-  if (receiptInputEl) {
-    receiptInputEl.value = "";
-  }
-  toast.error(receiptError);
-}
-
 function resetCheckoutAfterDispatch(): void {
-  revokeReceiptPreview();
-  receiptFile = null;
-  receiptError = null;
-  if (receiptInputEl) {
-    receiptInputEl.value = "";
-  }
   accountHandle = "";
   customerNote = "";
   quantityOverride = null;
 }
 
-async function submitOrderAndOpenWhatsapp(): Promise<void> {
+async function openWhatsappOrder(): Promise<void> {
   if (
     isSubmittingOrder ||
-    !receiptFile ||
     !app ||
     !currencySubscription ||
     !eligibility.canSubmitFinancialOrder
@@ -469,54 +389,20 @@ async function submitOrderAndOpenWhatsapp(): Promise<void> {
 
   isSubmittingOrder = true;
   try {
-    const form = new FormData();
-    form.set("app", app.slug);
-    form.set("offer", currencySubscription.id);
-    form.set("qty", String(quantityState));
-    form.set("currency", displayCurrency ?? activeCurrency);
-    if (selectedMethod?.id) form.set("method", selectedMethod.id);
-    if (accountHandle.trim()) form.set("accountHandle", accountHandle.trim());
-    if (customerNote.trim()) form.set("note", customerNote.trim());
-    form.set("locale", locale);
-    form.set("receipt", receiptFile);
-
-    let finalOrderUrl = signedOrderUrl ?? undefined;
-    let telegramDelivered = false;
-    try {
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        body: form,
-      });
-      if (response.ok) {
-        const result = (await response.json()) as {
-          ok?: boolean;
-          orderUrl?: string;
-          telegramSent?: boolean;
-        };
-        if (result.orderUrl) {
-          finalOrderUrl = result.orderUrl;
-          signedOrderUrl = result.orderUrl;
-        }
-        telegramDelivered = Boolean(result.telegramSent);
-      } else {
-        const errBody = (await response.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        toast.error(
-          errBody?.error ||
-            (locale === "ar"
-              ? "تعذر إرسال صورة السند، حاول مرة أخرى."
-              : "Could not send receipt image. Please try again."),
-        );
-        return;
+    let finalOrderUrl = signedOrderUrl ?? activeOrderUrl;
+    if (!signedOrderUrl) {
+      const signed = await storeClient
+        .createSignedOrderLink({
+          app: app.slug,
+          offer: currencySubscription.id,
+          qty: quantityState,
+          currency: displayCurrency ?? activeCurrency,
+        })
+        .catch(() => null);
+      if (signed?.url) {
+        finalOrderUrl = signed.url;
+        signedOrderUrl = signed.url;
       }
-    } catch {
-      toast.error(
-        locale === "ar"
-          ? "تعذر الاتصال بالخادم لإرسال السند، تحقق من الإنترنت وحاول مجددًا."
-          : "Network error while sending receipt. Please check your connection and retry.",
-      );
-      return;
     }
 
     const finalMessage = formatOrderSummaryMessage({
@@ -528,7 +414,6 @@ async function submitOrderAndOpenWhatsapp(): Promise<void> {
       accountHandle,
       note: customerNote,
       orderUrl: finalOrderUrl,
-      hasReceiptImage: true,
       allowSampleOrders: isPreviewMode && allowSampleOrders,
       locale,
       config,
@@ -539,13 +424,9 @@ async function submitOrderAndOpenWhatsapp(): Promise<void> {
     );
 
     toast.success(
-      telegramDelivered
-        ? locale === "ar"
-          ? "تم إرسال الطلب وصورة السند بنجاح — جاري فتح واتساب..."
-          : "Order & receipt sent — opening WhatsApp..."
-        : locale === "ar"
-          ? "تم تجهيز الطلب الموثّق — جاري فتح واتساب..."
-          : "Verified order ready — opening WhatsApp...",
+      locale === "ar"
+        ? "تم تجهيز الطلب الموثّق — جاري فتح واتساب..."
+        : "Verified order ready — opening WhatsApp...",
     );
 
     resetCheckoutAfterDispatch();
@@ -1278,113 +1159,7 @@ function originStatusClasses(): string {
 							{/if}
 						</section>
 
-						<!-- C. Receipt Image Picker & Preview (Client-only) -->
-						<section class="space-y-3">
-							<div class="flex flex-wrap items-center justify-between gap-2">
-								<h2 class="text-[15.5px] font-semibold tracking-[-0.01em] text-foreground rtl:tracking-normal">
-									{m.checkout_receipt_heading({}, { locale })}
-								</h2>
-								{#if receiptFile}
-									<span class="desk-glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold text-[var(--store-verified)]">
-										<Check class="size-3 bg-transparent" aria-hidden="true" />
-										<span>{locale === "ar" ? "تم إرفاق السند" : "Receipt attached"}</span>
-									</span>
-								{/if}
-							</div>
-
-							<input
-								bind:this={receiptInputEl}
-								type="file"
-								accept="image/*"
-								class="sr-only"
-								aria-label={m.checkout_receipt_select_cta({}, { locale })}
-								onchange={handleReceiptInputChange}
-							/>
-
-							{#if receiptFile && receiptPreviewUrl}
-								<div class="desk-glass-panel rounded-2xl p-4">
-									<div class="overflow-hidden rounded-xl border border-[var(--store-hairline)] bg-transparent">
-										<img
-											src={receiptPreviewUrl}
-											alt={m.checkout_receipt_preview_alt({}, { locale })}
-											class="max-h-56 w-full object-contain"
-											onerror={handleReceiptImageError}
-										/>
-									</div>
-
-									<div class="mt-3.5 flex flex-wrap items-center justify-between gap-3">
-										<div class="min-w-0">
-											<p class="truncate text-[13px] font-semibold text-foreground" dir="auto">
-												{receiptFile.name}
-											</p>
-											<p class="store-nums text-[11.5px] text-foreground/58">
-												{formatReceiptFileSize(receiptFile.size, locale)}
-											</p>
-										</div>
-
-										<div class="flex flex-wrap items-center gap-2">
-											<button
-												type="button"
-												onclick={() => receiptInputEl?.click()}
-												class="desk-glass-pill inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold text-foreground"
-											>
-												<span>{m.checkout_receipt_replace_cta({}, { locale })}</span>
-											</button>
-
-											<button
-												type="button"
-												onclick={removeReceiptFile}
-												class="desk-glass-pill inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[12px] font-semibold text-foreground/80 hover:text-foreground"
-											>
-												<X class="size-3.5 bg-transparent" aria-hidden="true" />
-												<span>{m.checkout_receipt_remove_cta({}, { locale })}</span>
-											</button>
-										</div>
-									</div>
-
-									{#if !eligibility.canSubmitFinancialOrder}
-										<p class="mt-3 border-t border-[var(--store-hairline)] pt-2.5 text-[12px] leading-relaxed text-foreground/62">
-											{m.checkout_receipt_unconfirmed_hint({}, { locale })}
-										</p>
-									{/if}
-								</div>
-							{:else}
-								<button
-									type="button"
-									onclick={() => receiptInputEl?.click()}
-									ondragover={(event) => {
-										event.preventDefault();
-										isDraggingReceipt = true;
-									}}
-									ondragleave={() => {
-										isDraggingReceipt = false;
-									}}
-									ondrop={handleReceiptDrop}
-									class={`desk-glass-panel flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border-dashed px-5 py-7 text-center transition-all duration-200 ${
-										isDraggingReceipt
-											? "border-foreground/55 scale-[1.005]"
-											: "hover:border-foreground/35"
-									}`}
-								>
-									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-6 bg-transparent text-foreground/65" aria-hidden="true">
-										<path d="M12 16V4m0 0-4 4m4-4 4 4" />
-										<path d="M4 16.5v1.75A1.75 1.75 0 0 0 5.75 20h12.5A1.75 1.75 0 0 0 20 18.25V16.5" />
-									</svg>
-									<span class="desk-glass-pill inline-flex h-9 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-foreground">
-										{m.checkout_receipt_select_cta({}, { locale })}
-									</span>
-								</button>
-							{/if}
-
-							{#if receiptError}
-								<p class="flex items-center gap-1.5 text-[12px] font-medium text-[var(--store-signal)]" role="alert">
-									<CircleAlert class="size-3.5 shrink-0" aria-hidden="true" />
-									<span>{receiptError}</span>
-								</p>
-							{/if}
-						</section>
-
-						<!-- D. Optional Activation Account & Note (Frosted disclosure) -->
+						<!-- C. Optional Activation Account & Note (Frosted disclosure) -->
 						<section class="desk-glass-panel rounded-2xl px-4">
 							<Accordion type="single">
 								<AccordionItem value="optional-note" class="border-b-0">
@@ -1556,49 +1331,36 @@ function originStatusClasses(): string {
 								</div>
 							</div>
 
-							<!-- Dispatch Console: Primary Submit (Requires Receipt) + Independent Inquiry + Copy Details -->
+							<!-- Dispatch Console: Primary Submit via WhatsApp + Independent Inquiry -->
 							<div class="relative mt-6 space-y-2.5">
 								{#if eligibility.canSubmitFinancialOrder && whatsappOrderUrl}
-									{#if receiptFile}
-										<Button
-											type="button"
-											data-checkout-submit-order
-											disabled={isSubmittingOrder}
-											onclick={() => void submitOrderAndOpenWhatsapp()}
-											class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground disabled:cursor-wait disabled:opacity-75"
-										>
-											<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
-												<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
-											</svg>
-											<span>
-												{isSubmittingOrder
-													? locale === "ar"
-														? "جاري إرسال الطلب والسند..."
-														: "Sending order & receipt..."
-													: m.checkout_whatsapp_send_cta({}, { locale })}
-											</span>
-											<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
-										</Button>
+									<Button
+										type="button"
+										data-checkout-submit-order
+										disabled={isSubmittingOrder}
+										onclick={() => void openWhatsappOrder()}
+										class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground disabled:cursor-wait disabled:opacity-75"
+									>
+										<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
+											<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
+										</svg>
+										<span>
+											{isSubmittingOrder
+												? locale === "ar"
+													? "جاري تجهيز الطلب..."
+													: "Preparing order..."
+												: locale === "ar"
+													? "إرسال الطلب عبر واتساب"
+													: "Send order via WhatsApp"}
+										</span>
+										<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
+									</Button>
 
-										<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
-											{locale === "ar"
-												? "يتم إرسال صورة السند وتفاصيل الطلب فورًا عبر تيليجرام وفتح واتساب للمتابعة."
-												: "Your receipt and verified order are sent instantly via Telegram before opening WhatsApp."}
-										</p>
-									{:else}
-										<button
-											type="button"
-											disabled
-											aria-disabled="true"
-											class="desk-glass-pill inline-flex h-12 w-full cursor-not-allowed items-center justify-center rounded-full px-5 text-[14px] font-semibold text-foreground/42 opacity-85"
-										>
-											<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
-										</button>
-
-										<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
-											{m.checkout_receipt_missing_hint({}, { locale })}
-										</p>
-									{/if}
+									<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
+										{locale === "ar"
+											? "يفتح واتساب بتفاصيل طلبك الموثّق، ويمكنك إرفاق صورة سند التحويل مباشرة داخل المحادثة."
+											: "Opens WhatsApp with your verified order details so you can attach your transfer receipt directly in chat."}
+									</p>
 								{:else}
 									<!-- Honest Direct-Transfer Blocked Status (Distinct reasons: Stock vs Unconfirmed Price vs Incomplete Transfer Details) -->
 									<div class="flex items-start gap-2.5 rounded-xl border border-[var(--store-hairline-strong)] bg-transparent px-3.5 py-3 text-[12.5px] leading-[1.55] text-foreground/74 backdrop-blur-sm">

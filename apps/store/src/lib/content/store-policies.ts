@@ -70,7 +70,7 @@ export function getStorePolicyDocument(
           },
           {
             title: "صورة سند التحويل",
-            body: "عند اختيار صورة سند التحويل، تتم معاينتها محليًا على جهازك فقط عبر ذاكرة المتصفح المؤقتة (Object URL)، وتُزال فورًا عند ضغطك على «إزالة» أو إغلاق الصفحة. لا تُرفع الصورة إلى أي خادم تابع للمتجر، وتصل إلينا فقط إذا قمت بمشاركتها أو إرفاقها يدويًا داخل محادثة واتساب.",
+            body: "لا يقوم المتجر برفع أو تخزين أي ملفات أو صور سندات على خوادمه؛ يمكنك إرسال صورة سند التحويل مباشرة داخل محادثة واتساب مع فريقنا للمراجعة والتأكيد.",
           },
           {
             title: "التخزين المحلي في المتصفح",
@@ -98,7 +98,7 @@ export function getStorePolicyDocument(
           },
           {
             title: "عدم اعتبار فتح واتساب تأكيدًا للدفع",
-            body: "تجهيز ملخص الطلب، أو نسخ رقم المحفظة، أو معاينة صورة السند، أو فتح محادثة واتساب لا يُعد تأكيدًا للدفع ولا حجزًا للمخزون ولا التزامًا بالتفعيل حتى يراجع الفريق الطلب ويتحقق من استلام الحوالة.",
+            body: "تجهيز ملخص الطلب، أو نسخ رقم المحفظة، أو فتح محادثة واتساب لا يُعد تأكيدًا للدفع ولا حجزًا للمخزون ولا التزامًا بالتفعيل حتى يراجع الفريق الطلب ويتحقق من استلام الحوالة.",
           },
           {
             title: "مسؤولية التحقق قبل التحويل",
@@ -161,12 +161,12 @@ export function getStorePolicyDocument(
           body: "حدد الكمية المطلوبة، واختر وسيلة التحويل (محفظة جيب: 773871345 أو محفظة جوالي: 773871345). إذا كان السعر غير معتمد أو نفد المخزون، استخدم زر «الاستفسار والمساعدة» أولًا قبل إجراء أي تحويل.",
         },
         {
-          title: "3. التحويل ومعاينة السند محليًا",
-          body: "بعد إتمام التحويل للطلبات المؤكدة، يمكنك اختيار صورة سند التحويل في صفحة الطلب لمعاينتها محليًا والتأكد من وضوح البيانات قبل الإرسال.",
+          title: "3. التحويل عبر المحفظة",
+          body: "بعد مراجعة السعر المؤكد، أتمّ التحويل عبر تطبيق محفظة جيب أو جوالي إلى الرقم المعتمد (773871345).",
         },
         {
           title: "4. الإرسال عبر واتساب وإرفاق السند",
-          body: "أرفق صورة سند التحويل في صفحة الطلب لتفعيل زر «إرسال الطلب والسند عبر واتساب» (عبر المشاركة المباشرة عند الدعم أو بالإرفاق اليدوي داخل المحادثة). يبدأ التنفيذ فقط بعد مراجعة الفريق وتأكيد الاستلام.",
+          body: "اضغط «إرسال الطلب عبر واتساب» لفتح المحادثة بتفاصيل طلبك الموثّق، ثم أرفق صورة سند التحويل مباشرة داخل المحادثة. يبدأ التنفيذ فقط بعد مراجعة الفريق وتأكيد الاستلام.",
         },
       ],
     };
@@ -186,7 +186,7 @@ export function getStorePolicyDocument(
         },
         {
           title: "Transfer Receipt Images",
-          body: "Selected receipt images are previewed locally on your device using temporary browser memory (Object URL) and cleared immediately when removed or when the page closes. Images are never uploaded to our servers and are only sent if you manually attach or share them in WhatsApp.",
+          body: "Mulverse Store does not upload or store receipt files on its servers. Simply attach your transfer receipt directly inside your WhatsApp conversation with our team for verification.",
         },
         {
           title: "Browser Local Storage",
@@ -214,7 +214,7 @@ export function getStorePolicyDocument(
         },
         {
           title: "Opening WhatsApp Is Not Payment Confirmation",
-          body: "Generating an order summary, copying a wallet number, previewing a receipt image, or opening WhatsApp does not confirm payment, reserve stock, or complete an order until our team verifies receipt of funds and confirms availability.",
+          body: "Generating an order summary, copying a wallet number, or opening WhatsApp does not confirm payment, reserve stock, or complete an order until our team verifies receipt of funds and confirms availability.",
         },
         {
           title: "Verification Before Transfer",
@@ -277,12 +277,12 @@ export function getStorePolicyDocument(
         body: "Set your quantity and select a local wallet (Jaib Wallet: 773871345 or Jawali Wallet: 773871345). If pricing is unconfirmed or stock is out, use Inquiry & Support before transferring.",
       },
       {
-        title: "3. Transfer & Preview Receipt Locally",
-        body: "For confirmed orders, complete the transfer in your wallet app, then select your receipt image in Order Desk to preview and check clarity locally.",
+        title: "3. Complete Your Wallet Transfer",
+        body: "For confirmed orders, complete the transfer in your Jaib or Jawali wallet app using the official account number (773871345).",
       },
       {
         title: "4. Send via WhatsApp & Attach Receipt",
-        body: "Attach your receipt image in Order Desk to enable Send order & receipt via WhatsApp (shared together via Web Share where supported, or attached manually in chat). Fulfillment begins only after team verification.",
+        body: "Click Send order via WhatsApp to open chat with your verified order details, then attach your transfer receipt directly in WhatsApp. Fulfillment begins only after team verification.",
       },
     ],
   };

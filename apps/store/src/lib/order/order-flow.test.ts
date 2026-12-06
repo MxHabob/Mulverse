@@ -16,20 +16,18 @@ import {
   normalizeWhatsappPhone,
   type StoreOrderConfig,
 } from "../config/order-config.js";
+import { createStoreClient } from "../client/store-client.js";
 import {
   buildWhatsappOrderUrl,
   evaluateOrderEligibility,
   formatOrderInquiryMessage,
   formatOrderSummaryMessage,
-  formatReceiptFileSize,
   formatTransferDetailsText,
-  validateReceiptImageFile,
 } from "./order-flow.js";
 import {
   buildSignedOrderPath,
   verifySignedOrderQuery,
 } from "../server/order-signing.js";
-import { detectReceiptImageFormat } from "../server/receipt-storage.js";
 
 describe("default store order configuration", () => {
   it("configures official WhatsApp, Jaib (773871345), and Jawali (773871345) requiring only the account number", () => {
@@ -270,7 +268,6 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       accountHandle: "user@example.com",
       note: "تفعيل سريع",
       orderUrl: sampleSignedUrl,
-      hasReceiptImage: true,
       locale: "ar",
       config: defaultStoreOrderConfig,
     });
@@ -291,7 +288,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(arMessage.includes("الضمان"));
     assert.ok(arMessage.includes("user@example.com"));
     assert.ok(arMessage.includes(sampleSignedUrl));
-    assert.ok(arMessage.includes("مرفق صورة سند التحويل"));
+    assert.ok(arMessage.includes("إرفاق صورة سند التحويل"));
 
     const enMessage = formatOrderSummaryMessage({
       app: chatgpt,
@@ -299,7 +296,6 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       calculation: calc,
       method: jawali,
       orderUrl: sampleSignedUrl,
-      hasReceiptImage: true,
       locale: "en",
       config: defaultStoreOrderConfig,
     });
@@ -367,45 +363,6 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(enrichedMsg.includes("نوع الحساب / التفعيل: حساب Admin عائلي"));
-  });
-});
-
-describe("receipt image validation helpers", () => {
-  it("validates local receipt images without server dependencies", () => {
-    assert.deepEqual(
-      validateReceiptImageFile({
-        name: "receipt.png",
-        type: "image/png",
-        size: 120_000,
-      }),
-      { valid: true },
-    );
-    assert.deepEqual(
-      validateReceiptImageFile({
-        name: "doc.pdf",
-        type: "application/pdf",
-        size: 120_000,
-      }),
-      { valid: false, reason: "invalid-type" },
-    );
-    assert.deepEqual(
-      validateReceiptImageFile({
-        name: "vector.svg",
-        type: "image/svg+xml",
-        size: 12_000,
-      }),
-      { valid: false, reason: "invalid-type" },
-    );
-    assert.deepEqual(
-      validateReceiptImageFile({
-        name: "huge.jpg",
-        type: "image/jpeg",
-        size: 12 * 1024 * 1024,
-      }),
-      { valid: false, reason: "file-too-large" },
-    );
-    assert.equal(formatReceiptFileSize(2048, "en"), "2 KB");
-    assert.equal(formatReceiptFileSize(2048, "ar"), "2 ك.ب");
   });
 });
 
@@ -564,22 +521,34 @@ describe("signed tamper-proof order link verification", () => {
     assert.ok(env.MULVERSE_ORDER_SIGNING_SECRET.length > 0);
   });
 
-  it("validates receipt image magic bytes purely in memory and rejects unsafe formats", () => {
-    const pngBytes = new Uint8Array([
-      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
-    ]);
-    const jpgBytes = new Uint8Array([
-      0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1,
-    ]);
-    const svgBytes = new TextEncoder().encode("<svg><script>alert(1)</script></svg>");
-    assert.deepEqual(detectReceiptImageFormat(pngBytes), {
-      mimeType: "image/png",
-      extension: "png",
+  it("requests signed order links cleanly through the unified browser storeClient", async () => {
+    let capturedUrl = "";
+    let capturedMethod = "";
+    const mockFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      capturedUrl = String(input);
+      capturedMethod = init?.method ?? "GET";
+      return new Response(
+        JSON.stringify({
+          signedPath: "/order?k=abc.sig",
+          url: "https://store.mulverse.com/order?k=abc.sig",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }) as unknown as typeof fetch;
+
+    const client = createStoreClient({
+      baseUrl: "https://store.mulverse.com",
+      fetchImpl: mockFetch,
     });
-    assert.deepEqual(detectReceiptImageFormat(jpgBytes), {
-      mimeType: "image/jpeg",
-      extension: "jpg",
+    const res = await client.createSignedOrderLink({
+      app: "chatgpt",
+      offer: "plus-1m",
+      qty: 1,
+      currency: "YER",
     });
-    assert.equal(detectReceiptImageFormat(svgBytes), null);
+
+    assert.equal(capturedUrl, "https://store.mulverse.com/api/order-link");
+    assert.equal(capturedMethod, "POST");
+    assert.equal(res?.url, "https://store.mulverse.com/order?k=abc.sig");
   });
 });

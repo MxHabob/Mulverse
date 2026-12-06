@@ -1,16 +1,10 @@
 import type { Catalog } from "@mulverse/catalog";
 import { brandAssets, brandCategories } from "@mulverse/catalog/brands";
-import {
-  resolveStorePricingConfig,
-  STORE_DISPLAY_FX_DEFAULTS,
-} from "#lib/config/pricing-config.js";
 import { STORE_CANONICAL_ORIGIN } from "#lib/config/site-config.js";
-import type {
-  CurrencyPriceMatrix,
-  StoreDisplayFxRates,
-} from "#lib/currency-helpers.js";
-import { loadLocalApprovedStoreCatalog } from "#lib/server/local-approved-catalog.js";
-import { fetchPublishedPlatformCatalog } from "#lib/server/platform-catalog.js";
+import {
+  type ResolvedStoreCatalog,
+  storeCatalogClient,
+} from "#lib/server/catalog-client.js";
 
 /**
  * Brand-only catalog (verified logos & brand metadata with zero static subscriptions).
@@ -134,105 +128,16 @@ export function getActiveStoreCatalog(options: StoreModeOptions = {}): {
 }
 
 /**
- * Async store catalog resolver:
- * Fetches ONLY explicitly approved published catalog snapshots from
- * `GET ${MULVERSE_PLATFORM_API_URL}/api/v1/public/store/catalog`.
- * Unapproved drafts and raw live supplier feeds are never exposed to customers.
+ * Async store catalog resolver backed by the unified `storeCatalogClient`.
+ * Unapproved drafts and raw supplier feeds are never exposed to customers.
  * Public/commercial storefronts fail closed to `isCatalogUnavailable: true`
- * whenever no approved snapshot is published or the Platform API is unreachable.
+ * whenever no approved snapshot is published or the Public Catalog API is unreachable.
  */
 export async function resolveActiveStoreCatalog(
   options: StoreModeOptions = {},
-): Promise<{
-  catalog: Catalog;
-  isPreviewMode: boolean;
-  allowSampleOrders: boolean;
-  isCatalogUnavailable: boolean;
-  snapshotVersion?: number;
-  visitorCurrency: string;
-  visitorCountry?: string;
-  fxRates: StoreDisplayFxRates;
-  currencyMatrix: CurrencyPriceMatrix;
-}> {
-  const env = options.env ?? process.env;
-  const pricingConfig = resolveStorePricingConfig(env, {
-    headers: options.headers,
-    preferredCurrency: options.preferredCurrency,
+): Promise<ResolvedStoreCatalog> {
+  return storeCatalogClient.resolveActiveCatalog({
+    ...options,
+    fallbackPreviewResolver: () => getActiveStoreCatalog(options),
   });
-
-  const apiBaseUrl = env.MULVERSE_PLATFORM_API_URL?.trim();
-  if (apiBaseUrl) {
-    const published = await fetchPublishedPlatformCatalog({
-      apiBaseUrl,
-      fetchImpl: options.fetchImpl,
-      bypassCache: options.bypassCatalogCache,
-    });
-
-    if (published.status === "published") {
-      return {
-        catalog: published.catalog,
-        isPreviewMode: false,
-        allowSampleOrders: false,
-        isCatalogUnavailable: false,
-        snapshotVersion: published.snapshotVersion,
-        visitorCurrency: pricingConfig.displayCurrency,
-        visitorCountry: pricingConfig.visitorCountry,
-        fxRates: published.fxRates ?? STORE_DISPLAY_FX_DEFAULTS,
-        currencyMatrix: published.currencyMatrix ?? {},
-      };
-    }
-  }
-
-  const hasExplicitCuratedSnapshot =
-    Boolean(env.MULVERSE_LOCAL_APPROVED_CATALOG_PATH?.trim()) ||
-    env.MULVERSE_USE_CURATED_SNAPSHOT?.trim().toLowerCase() === "true";
-
-  if (hasExplicitCuratedSnapshot) {
-    const localApproved = loadLocalApprovedStoreCatalog({
-      env,
-      displayCurrency: pricingConfig.displayCurrency,
-    });
-    if (localApproved) {
-      return {
-        catalog: localApproved.catalog,
-        isPreviewMode: false,
-        allowSampleOrders: false,
-        isCatalogUnavailable: false,
-        snapshotVersion: localApproved.snapshotVersion ?? undefined,
-        visitorCurrency: pricingConfig.displayCurrency,
-        visitorCountry: pricingConfig.visitorCountry,
-        fxRates: localApproved.fxRates,
-        currencyMatrix: localApproved.currencyMatrix,
-      };
-    }
-  }
-
-  const fallback = getActiveStoreCatalog(options);
-  if (fallback.isPreviewMode) {
-    const localApproved = loadLocalApprovedStoreCatalog({
-      env,
-      displayCurrency: pricingConfig.displayCurrency,
-    });
-    return {
-      ...fallback,
-      catalog: localApproved?.catalog ?? fallback.catalog,
-      snapshotVersion: localApproved?.snapshotVersion ?? undefined,
-      isCatalogUnavailable: false,
-      visitorCurrency: pricingConfig.displayCurrency,
-      visitorCountry: pricingConfig.visitorCountry,
-      fxRates: localApproved?.fxRates ?? STORE_DISPLAY_FX_DEFAULTS,
-      currencyMatrix: localApproved?.currencyMatrix ?? {},
-    };
-  }
-
-  return {
-    catalog: { categories: brandCategories, apps: [], isDemo: false },
-    isPreviewMode: false,
-    allowSampleOrders: false,
-    isCatalogUnavailable: true,
-    visitorCurrency: pricingConfig.displayCurrency,
-    visitorCountry: pricingConfig.visitorCountry,
-    fxRates: STORE_DISPLAY_FX_DEFAULTS,
-    currencyMatrix: {},
-  };
 }
