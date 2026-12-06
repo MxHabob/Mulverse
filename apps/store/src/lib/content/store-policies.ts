@@ -62,7 +62,7 @@ export function getStorePolicyDocument(
         href: "/privacy",
         eyebrow: "Mulverse Store · الخصوصية",
         title: "سياسة الخصوصية",
-        lead: "يعمل متجر مولفيرس كواجهة كتالوج ومكتب طلبات محلي دون حسابات مستخدمين أو تخزين خادمي لبيانات الدفع.",
+        lead: "يعمل متجر مالفيرس كواجهة كتالوج ومكتب طلبات محلي دون حسابات مستخدمين أو تخزين خادمي لبيانات الدفع.",
         sections: [
           {
             title: "بيانات الطلب والتفعيل",
@@ -90,7 +90,7 @@ export function getStorePolicyDocument(
         href: "/terms",
         eyebrow: "Mulverse Store · الشروط",
         title: "شروط الاستخدام",
-        lead: "توضح هذه الشروط طبيعة العروض المعروضة داخل متجر مولفيرس وآلية التعامل مع الطلبات عبر Mulverse Order Desk.",
+        lead: "توضح هذه الشروط طبيعة العروض المعروضة داخل متجر مالفيرس وآلية التعامل مع الطلبات عبر Mulverse Order Desk.",
         sections: [
           {
             title: "طبيعة الكتالوج والأسعار",

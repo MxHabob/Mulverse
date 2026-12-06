@@ -45,15 +45,13 @@ export const defaultStorePricingConfig: StorePricingConfig = {
     mode: "ceil",
   },
   currencyProfiles: {
-    YER: { rounding: { step: 100, mode: "ceil" }, minProfit: 100 },
-    SAR: { rounding: { step: 1, mode: "ceil" }, minProfit: 1 },
-    AED: { rounding: { step: 1, mode: "ceil" }, minProfit: 1 },
-    USD: { rounding: { step: 0.01, mode: "ceil" }, minProfit: 0.25 },
+    YER: { rounding: { step: 50, mode: "ceil" }, minProfit: 100 },
+    SAR: { rounding: { step: 0.5, mode: "ceil" }, minProfit: 1 },
+    USD: { rounding: { step: 0.05, mode: "ceil" }, minProfit: 0.25 },
   },
   countryCurrencyMap: {
     YE: "YER",
     SA: "SAR",
-    AE: "AED",
   },
   tiers: [
     // Example: smaller-ticket items get a slightly higher margin or fixed buffer

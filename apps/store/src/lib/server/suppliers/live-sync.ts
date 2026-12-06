@@ -10,6 +10,7 @@ import {
   type LocalApprovedSnapshotFile,
 } from "#lib/server/local-approved-catalog.js";
 import {
+  clearSupplierCircuitBreaker,
   fetchLiveSupplierProducts,
   resolveConfiguredSupplierAccounts,
 } from "./adapters.js";
@@ -42,15 +43,31 @@ type CachedRawSync = {
 
 const FRESH_TTL_MS = 5 * 60_000;
 const STALE_TTL_MS = 60 * 60_000;
-const SUPPLIER_TIMEOUT_MS = 10_000;
+const SUPPLIER_TIMEOUT_MS = 5_000;
 const MAX_OFFERS_PER_PRODUCT = 14;
+const MAX_NORMALIZED_CACHE_ENTRIES = 10_000;
 
 const syncCache = new Map<string, CachedRawSync>();
 const inflightSyncs = new Map<string, Promise<CachedRawSync | null>>();
+const normalizedOfferCache = new Map<string, SanitizedOfferView>();
+
+function getMemoizedNormalizedOffer(offer: SupplierOfferRecord): SanitizedOfferView {
+  const key = `${offer.id}|${offer.name}|${offer.description ?? ""}|${offer.wholesale_cost}|${offer.wholesale_currency}|${offer.stock_kind}|${offer.stock_quantity ?? ""}|${offer.is_available ? "1" : "0"}|${offer.warranty_summary ?? ""}`;
+  const cached = normalizedOfferCache.get(key);
+  if (cached) return cached;
+  if (normalizedOfferCache.size >= MAX_NORMALIZED_CACHE_ENTRIES) {
+    normalizedOfferCache.clear();
+  }
+  const normalized = normalizeAndSanitizeOffer(offer);
+  normalizedOfferCache.set(key, normalized);
+  return normalized;
+}
 
 export function clearLiveSupplierCache(): void {
   syncCache.clear();
   inflightSyncs.clear();
+  normalizedOfferCache.clear();
+  clearSupplierCircuitBreaker();
 }
 
 export function hasConfiguredSuppliers(
@@ -98,7 +115,7 @@ function buildCuratedSnapshotFromOffers(params: {
 
   for (const offer of offers) {
     if (offer.is_excluded) continue;
-    const san = normalizeAndSanitizeOffer(offer);
+    const san = getMemoizedNormalizedOffer(offer);
     if (san.offerCategory === "excluded" || !san.matchedProductSlug) continue;
 
     const quote = computeLiveOfferQuote({
@@ -295,11 +312,20 @@ function buildCuratedSnapshotFromOffers(params: {
         credit_currency: san.creditCurrency,
         price_amount: String(quote.sellPriceYer),
         price_currency: "YER",
-        compare_at_price: null,
+        compare_at_price:
+          quote.discountApplied && quote.officialPriceYer > quote.sellPriceYer
+            ? String(quote.officialPriceYer)
+            : null,
         price_sar: String(quote.sellPriceSar),
-        compare_at_price_sar: null,
+        compare_at_price_sar:
+          quote.discountApplied && quote.officialPriceSar > quote.sellPriceSar
+            ? String(quote.officialPriceSar)
+            : null,
         price_usd: quote.sellPriceUsd.toFixed(2),
-        compare_at_price_usd: null,
+        compare_at_price_usd:
+          quote.discountApplied && quote.officialPriceUsd > quote.sellPriceUsd
+            ? quote.officialPriceUsd.toFixed(2)
+            : null,
         stock_kind:
           offer.stock_kind === "removed"
             ? "finite"

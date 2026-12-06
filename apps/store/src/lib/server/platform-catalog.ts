@@ -199,7 +199,7 @@ function mapActivationText(mode: string): Text | undefined {
     case "token_topup":
       return { ar: "شحن رصيد / مفتاح API", en: "API credit / token top-up" };
     case "manual":
-      return { ar: "تفعيل يدوي عبر فريق مولفرس", en: "Manual activation by Mulverse team" };
+      return { ar: "تفعيل يدوي عبر فريق مالفيرس", en: "Manual activation by Mulverse team" };
     default:
       return undefined;
   }
@@ -235,7 +235,7 @@ function mapDeliveryText(
         return { ar: "تسليم فوري بعد تأكيد الدفع", en: "Fast delivery after payment confirmation" };
       case "manual":
       case "manual_whatsapp":
-        return { ar: "تسليم يدوي عبر واتساب مولفرس", en: "Manual fulfillment via Mulverse WhatsApp" };
+        return { ar: "تسليم يدوي عبر واتساب مالفيرس", en: "Manual fulfillment via Mulverse WhatsApp" };
       case "on_demand":
         return { ar: "تجهيز عند الطلب خلال دقائق", en: "Fulfilled on demand shortly after confirmation" };
       default:

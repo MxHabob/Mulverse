@@ -393,7 +393,7 @@
           {#if !item.offer.is_excluded}
             <Button size="sm" onclick={handleCurate}>
               <Layers size={13} />
-              <span>{locale === 'ar' ? 'تحويل لمنتج مولفيرس' : 'Curate into Mulverse Product'}</span>
+              <span>{locale === 'ar' ? 'تحويل لمنتج مالفيرس' : 'Curate into Mulverse Product'}</span>
             </Button>
           {/if}
         </div>

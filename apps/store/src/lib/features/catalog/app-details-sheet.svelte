@@ -1301,13 +1301,19 @@ function handleDrawerTouchEnd(): void {
 
 												<div class="space-y-1.5 border-t border-[var(--store-hairline)] pt-4">
 													{#if formattedPrice}
-														<div class="store-nums flex items-baseline gap-2">
+														<div class="store-nums flex flex-wrap items-baseline gap-2">
 															<span dir="ltr" class="text-[1.4rem] font-bold tracking-[-0.025em] text-foreground">
 																<bdi>{formattedPrice}</bdi>
 															</span>
 															{#if formattedCompareAt && savings > 0}
 																<span dir="ltr" class="text-[12.5px] text-foreground/45 line-through">
 																	<bdi>{formattedCompareAt}</bdi>
+																</span>
+																<span
+																	dir="ltr"
+																	class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+																>
+																	-{savings}%
 																</span>
 															{/if}
 														</div>
@@ -1447,9 +1453,27 @@ function handleDrawerTouchEnd(): void {
 									<!-- Live Calculated Total or Transparent Pending Status -->
 									<div class="store-nums flex shrink-0 flex-col items-end text-end">
 										{#if calculation && canOrderSelected}
-											<span class="whitespace-nowrap text-[11.5px] font-medium text-foreground/58">
-												{m.store_total_label({}, { locale })}
-											</span>
+											{@const selectedSavings = selectedCurrencyOffer ? getCompareAtSavingsPercent(selectedCurrencyOffer) : 0}
+											{@const selectedCompareTotal =
+												selectedCurrencyOffer?.compareAtPrice && selectedSavings > 0
+													? formatMoney(
+															selectedCurrencyOffer.compareAtPrice.amount * calculation.quantity,
+															selectedCurrencyOffer.compareAtPrice.currency,
+														)
+													: undefined}
+											<div class="flex items-center justify-end gap-1.5">
+												<span class="whitespace-nowrap text-[11.5px] font-medium text-foreground/58">
+													{m.store_total_label({}, { locale })}
+												</span>
+												{#if selectedSavings > 0}
+													<span
+														dir="ltr"
+														class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+													>
+														-{selectedSavings}%
+													</span>
+												{/if}
+											</div>
 											<div class="flex items-baseline justify-end gap-2">
 												{#if calculation.discountAmount > 0}
 													<span class="whitespace-nowrap text-[12px] font-semibold text-[var(--store-verified)]">
@@ -1461,6 +1485,10 @@ function handleDrawerTouchEnd(): void {
 												{:else if calculation.bonusUnits > 0}
 													<span class="portal-ink-text whitespace-nowrap text-[12px] font-semibold">
 														<bdi>{m.store_bonus_units_applied({ count: calculation.bonusUnits }, { locale })}</bdi>
+													</span>
+												{:else if selectedCompareTotal}
+													<span dir="ltr" class="whitespace-nowrap text-[12px] text-foreground/45 line-through">
+														<bdi>{selectedCompareTotal}</bdi>
 													</span>
 												{/if}
 												<span dir="ltr" class="text-[1.35rem] font-bold leading-none tracking-[-0.025em] text-foreground sm:text-[1.25rem]">

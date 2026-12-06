@@ -3,8 +3,16 @@ import type { LivePriceQuote, LivePricingConfig } from "./types.js";
 
 export const DEFAULT_USD_TO_YER = 550;
 export const DEFAULT_SAR_TO_YER = 140;
-export const DEFAULT_PROFIT_PERCENT = 10;
+export const DEFAULT_PROFIT_PERCENT = 40;
+export const DEFAULT_LAUNCH_DISCOUNT_PERCENT = 25;
 
+export const MICRO_TIER_MAX_USD = 2;
+export const MID_TIER_MAX_USD = 7;
+export const MICRO_TIER_PROFIT_PERCENT = 75;
+export const MID_TIER_PROFIT_PERCENT = 40;
+
+/** Hard zero-loss floor: sell price never drops below +5% net profit above wholesale cost. */
+const MIN_NET_PROFIT_FLOOR_PERCENT = 5;
 const VND_PER_USD = 25_500;
 const RUB_PER_USD = 92;
 const ROUNDING_STEP_YER = 50;
@@ -23,7 +31,8 @@ function parseNonNegative(raw: string | undefined): number | undefined {
 }
 
 /**
- * Resolves live FX rates and unified flat profit percentage from production env vars.
+ * Resolves live FX rates, unified profit percentage (for >= $7 items),
+ * and launch discount percentage directly from production env vars.
  */
 export function resolveLivePricingConfig(
   env: Record<string, string | undefined> = process.env,
@@ -33,12 +42,17 @@ export function resolveLivePricingConfig(
   const usdToSar = Number((usdToYer / sarToYer).toFixed(2));
   const profitPercent =
     parseNonNegative(env.MULVERSE_PROFIT_PERCENT) ?? DEFAULT_PROFIT_PERCENT;
+  const rawLaunchDiscount =
+    parseNonNegative(env.MULVERSE_LAUNCH_DISCOUNT_PERCENT) ??
+    DEFAULT_LAUNCH_DISCOUNT_PERCENT;
+  const launchDiscountPercent = Math.min(80, rawLaunchDiscount);
 
   return {
     usdToYer,
     sarToYer,
     usdToSar,
     profitPercent,
+    launchDiscountPercent,
   };
 }
 
@@ -57,9 +71,18 @@ function roundSar(rawSar: number): number {
   return Number(roundToStep(rawSar, { mode: "ceil", step }).toFixed(2));
 }
 
+function roundUsd(rawUsd: number): number {
+  return Number(
+    roundToStep(rawUsd, { mode: "ceil", step: ROUNDING_STEP_USD }).toFixed(2),
+  );
+}
+
 /**
- * Computes multi-currency customer sell prices (YER, SAR, USD)
- * using one unified flat profit percentage (`MULVERSE_PROFIT_PERCENT`, default 10%).
+ * Computes tiered official prices & launch-campaign discounted sell prices (YER, SAR, USD):
+ * - Wholesale < $2: +75% fixed (excluded from launch discount — already micro-priced)
+ * - Wholesale $2 to < $7: +40% official (eligible for launch discount)
+ * - Wholesale >= $7: unified `MULVERSE_PROFIT_PERCENT` official (eligible for launch discount)
+ * - Zero-loss floor: discounted sell price NEVER falls below +5% net profit above wholesale cost.
  */
 export function computeLiveOfferQuote(params: {
   wholesaleCost: number;
@@ -75,24 +98,69 @@ export function computeLiveOfferQuote(params: {
   const baseCostUsd = unitOriginal * fxToUsd;
   const baseCostYer = baseCostUsd * cfg.usdToYer;
 
-  const rawSellYer = baseCostYer * (1 + cfg.profitPercent / 100);
-  const sellPriceYer = roundToStep(rawSellYer, {
-    mode: "ceil",
-    step: ROUNDING_STEP_YER,
-  });
-  const sellPriceSar = roundSar(sellPriceYer / cfg.sarToYer);
-  const sellPriceUsd = Number(
-    roundToStep(sellPriceYer / cfg.usdToYer, {
-      mode: "ceil",
-      step: ROUNDING_STEP_USD,
-    }).toFixed(2),
+  let pricingTier: LivePriceQuote["pricingTier"];
+  let officialMarkupPercent: number;
+  if (baseCostUsd < MICRO_TIER_MAX_USD) {
+    pricingTier = "micro";
+    officialMarkupPercent = MICRO_TIER_PROFIT_PERCENT;
+  } else if (baseCostUsd < MID_TIER_MAX_USD) {
+    pricingTier = "mid";
+    officialMarkupPercent = MID_TIER_PROFIT_PERCENT;
+  } else {
+    pricingTier = "standard";
+    officialMarkupPercent = cfg.profitPercent;
+  }
+
+  const rawOfficialYer = baseCostYer * (1 + officialMarkupPercent / 100);
+  const officialPriceYer = Math.max(
+    Math.ceil(baseCostYer),
+    roundToStep(rawOfficialYer, { mode: "ceil", step: ROUNDING_STEP_YER }),
   );
+
+  // Micro-priced items (< $2) never receive launch discounts
+  const eligibleForLaunchDiscount =
+    pricingTier !== "micro" && cfg.launchDiscountPercent > 0 && baseCostYer > 0;
+
+  let sellPriceYer = officialPriceYer;
+  if (eligibleForLaunchDiscount) {
+    const rawDiscountedYer = officialPriceYer * (1 - cfg.launchDiscountPercent / 100);
+    const minSafeYer = baseCostYer * (1 + MIN_NET_PROFIT_FLOOR_PERCENT / 100);
+    const protectedSellYer = Math.max(rawDiscountedYer, minSafeYer);
+    const roundedSellYer = roundToStep(protectedSellYer, {
+      mode: "ceil",
+      step: ROUNDING_STEP_YER,
+    });
+    sellPriceYer = Math.min(officialPriceYer, roundedSellYer);
+  }
+
+  const discountApplied =
+    eligibleForLaunchDiscount && officialPriceYer > sellPriceYer;
+  const discountPercent = discountApplied
+    ? Math.round(((officialPriceYer - sellPriceYer) / officialPriceYer) * 100)
+    : 0;
+
+  const finalOfficialYer = discountApplied ? officialPriceYer : sellPriceYer;
+  const sellPriceSar = roundSar(sellPriceYer / cfg.sarToYer);
+  const officialPriceSar = discountApplied
+    ? Math.max(sellPriceSar, roundSar(finalOfficialYer / cfg.sarToYer))
+    : sellPriceSar;
+  const sellPriceUsd = roundUsd(sellPriceYer / cfg.usdToYer);
+  const officialPriceUsd = discountApplied
+    ? Math.max(sellPriceUsd, roundUsd(finalOfficialYer / cfg.usdToYer))
+    : sellPriceUsd;
 
   return {
     usdToYer: cfg.usdToYer,
     sarToYer: cfg.sarToYer,
     baseCostUsd: Number(baseCostUsd.toFixed(2)),
     baseCostYer: Math.round(baseCostYer),
+    pricingTier,
+    officialMarkupPercent,
+    discountApplied,
+    discountPercent,
+    officialPriceYer: finalOfficialYer,
+    officialPriceSar,
+    officialPriceUsd,
     sellPriceYer,
     sellPriceSar,
     sellPriceUsd,

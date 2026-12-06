@@ -486,9 +486,49 @@ function parseProdSellerOffers(
   return out;
 }
 
+const CIRCUIT_COOLDOWN_MS = 15 * 60_000;
+const CIRCUIT_FAILURE_THRESHOLD = 2;
+
+type CircuitEntry = {
+  consecutiveFailures: number;
+  openUntil: number;
+  lastError?: string;
+};
+
+const supplierCircuits = new Map<string, CircuitEntry>();
+
+export function clearSupplierCircuitBreaker(): void {
+  supplierCircuits.clear();
+}
+
+export function isSupplierCircuitOpen(accountId: string, now = Date.now()): boolean {
+  const entry = supplierCircuits.get(accountId);
+  return Boolean(entry && entry.openUntil > now);
+}
+
+function recordSupplierSuccess(accountId: string): void {
+  supplierCircuits.delete(accountId);
+}
+
+function recordSupplierFailure(
+  accountId: string,
+  error: string,
+  immediateTrip = false,
+): void {
+  const prev = supplierCircuits.get(accountId);
+  const consecutiveFailures = (prev?.consecutiveFailures ?? 0) + 1;
+  const shouldOpen = immediateTrip || consecutiveFailures >= CIRCUIT_FAILURE_THRESHOLD;
+  supplierCircuits.set(accountId, {
+    consecutiveFailures,
+    openUntil: shouldOpen ? Date.now() + CIRCUIT_COOLDOWN_MS : 0,
+    lastError: error,
+  });
+}
+
 /**
  * Fetches live product catalog offers from a supplier strictly via its whitelisted read-only GET endpoint.
  * Never sends credentials in query strings and never touches balance/order/financial endpoints.
+ * Includes an automatic per-supplier circuit breaker so failing/unauthorized suppliers do not stall sync.
  */
 export async function fetchLiveSupplierProducts(options: {
   account: LiveSupplierAccount;
@@ -498,6 +538,18 @@ export async function fetchLiveSupplierProducts(options: {
 }): Promise<SupplierFetchResult> {
   const started = Date.now();
   const { account, apiKey } = options;
+
+  if (isSupplierCircuitOpen(account.id, started)) {
+    return {
+      accountId: account.id,
+      supplierKind: account.supplierKind,
+      ok: false,
+      offers: [],
+      latencyMs: 0,
+      error: `Circuit open for ${account.accountLabel} (temporary cooldown)`,
+    };
+  }
+
   const relPath = ALLOWED_READ_ONLY_PRODUCTS_PATH[account.supplierKind];
   if (!isAllowedReadOnlySupplierPath(account.supplierKind, relPath)) {
     return {
@@ -515,7 +567,7 @@ export async function fetchLiveSupplierProducts(options: {
   const controller = new AbortController();
   const timer = setTimeout(
     () => controller.abort(),
-    Math.max(2_000, options.timeoutMs ?? 10_000),
+    Math.max(2_000, options.timeoutMs ?? 5_000),
   );
 
   try {
@@ -525,13 +577,15 @@ export async function fetchLiveSupplierProducts(options: {
       signal: controller.signal,
     });
     if (!res.ok) {
+      const errMsg = `HTTP ${res.status} from ${account.supplierKind}`;
+      recordSupplierFailure(account.id, errMsg, res.status === 401 || res.status === 403);
       return {
         accountId: account.id,
         supplierKind: account.supplierKind,
         ok: false,
         offers: [],
         latencyMs: Date.now() - started,
-        error: `HTTP ${res.status} from ${account.supplierKind}`,
+        error: errMsg,
       };
     }
 
@@ -559,6 +613,7 @@ export async function fetchLiveSupplierProducts(options: {
         offers = [];
     }
 
+    recordSupplierSuccess(account.id);
     return {
       accountId: account.id,
       supplierKind: account.supplierKind,
@@ -567,13 +622,15 @@ export async function fetchLiveSupplierProducts(options: {
       latencyMs: Date.now() - started,
     };
   } catch (err) {
+    const errMsg = err instanceof Error ? err.message : "Network error";
+    recordSupplierFailure(account.id, errMsg, false);
     return {
       accountId: account.id,
       supplierKind: account.supplierKind,
       ok: false,
       offers: [],
       latencyMs: Date.now() - started,
-      error: err instanceof Error ? err.message : "Network error",
+      error: errMsg,
     };
   } finally {
     clearTimeout(timer);

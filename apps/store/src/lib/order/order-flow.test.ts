@@ -273,7 +273,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
 
     assert.ok(!arMessage.includes("MV-"));
-    assert.ok(arMessage.includes("*مولفيرس — طلب جديد*"));
+    assert.ok(arMessage.includes("*مالفيرس | Mulverse — طلب جديد*"));
     assert.ok(arMessage.includes("• الخدمة: ChatGPT"));
     assert.ok(!arMessage.includes("🤖"));
     assert.ok(arMessage.includes("GPT Plus Gpay"));
@@ -300,7 +300,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(!enMessage.includes("MV-"));
-    assert.ok(enMessage.includes("*Mulverse — New Order*"));
+    assert.ok(enMessage.includes("*Mulverse | مالفيرس — New Order*"));
     assert.ok(enMessage.includes("• Product: ChatGPT"));
     assert.ok(!enMessage.includes("🤖"));
     assert.ok(!enMessage.includes("Reference:"));
@@ -318,7 +318,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(!inquiryMsg.includes("MV-"));
-    assert.ok(inquiryMsg.includes("*مولفيرس — استفسار ومساعدة*"));
+    assert.ok(inquiryMsg.includes("*مالفيرس | Mulverse — استفسار ومساعدة*"));
     assert.ok(!inquiryMsg.includes("🤖"));
     assert.ok(inquiryMsg.includes("plus-ref-coming-soon-1m"));
 
@@ -339,7 +339,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     );
     assert.ok(waUrl?.startsWith("https://wa.me/967773871345?text="));
     const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
-    assert.ok(decodedPayload.includes("*مولفيرس — طلب جديد*"));
+    assert.ok(decodedPayload.includes("*مالفيرس | Mulverse — طلب جديد*"));
     assert.ok(decodedPayload.includes(sampleSignedUrl));
     assert.ok(!decodedPayload.includes("773871345"));
 
