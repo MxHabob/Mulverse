@@ -6,9 +6,7 @@ import { ArrowRight, BadgeCheck } from "@mulverse/ui/icons";
 import {
   formatOriginBadge,
   formatStoreCreditAmount,
-  formatStoreDuration,
   formatStorePrice,
-  formatStoreWarranty,
   resolveAppDataOrigin,
 } from "#lib/catalog-format.js";
 import { getAppMetrics } from "#lib/catalog-helpers.js";
@@ -90,15 +88,11 @@ const activeCompareAt = $derived(
 const activeDiscountPercent = $derived(
   activeOfferDisplay ? getCompareAtSavingsPercent(activeOfferDisplay) : 0,
 );
-const activeDuration = $derived(
-  formatStoreDuration(activeMetrics?.startingOffer?.duration, locale),
-);
-const activeWarrantyObj = $derived(
-  activeMetrics?.startingOffer?.warranty ?? activeMetrics?.bestWarranty,
-);
 const activeWarranty = $derived(
-  activeWarrantyObj && activeWarrantyObj.kind !== "none"
-    ? formatStoreWarranty(activeWarrantyObj, locale)
+  activeMetrics?.startingOffer
+    ? locale === "ar"
+      ? "ضمان حسب كل باقة"
+      : "Warranty per plan"
     : undefined,
 );
 const activeOrigin = $derived(
@@ -239,7 +233,6 @@ function updateInkOrigin(event: PointerEvent): void {
 						? formatStorePrice(displayStarting.compareAtPrice, locale)
 						: undefined}
 					{@const discountPercent = displayStarting ? getCompareAtSavingsPercent(displayStarting) : 0}
-					{@const duration = formatStoreDuration(metrics.startingOffer?.duration, locale)}
 					<button
 						type="button"
 						data-focused={isFocused ? "true" : "false"}
@@ -297,11 +290,6 @@ function updateInkOrigin(event: PointerEvent): void {
 												</span>
 											{/if}
 										</div>
-										{#if duration}
-											<span class="text-[11.5px] text-foreground/60">
-												/ {duration}
-											</span>
-										{/if}
 									</div>
 								{/if}
 							</div>
@@ -338,18 +326,13 @@ function updateInkOrigin(event: PointerEvent): void {
 							</div>
 						</div>
 
-						<!-- End Price + Kinetic Launch Cue (Desktop lg+ — sleek single-line architectural rhythm) -->
+						<!-- End Price + Kinetic Launch Cue (Desktop lg+ — sleek single-line architectural rhythm with inline "يبدأ من") -->
 						<div class="hidden shrink-0 items-center gap-3 lg:flex sm:gap-3.5">
 							{#if price}
 								<div class="store-nums flex items-baseline gap-2 whitespace-nowrap">
-									{#if discountPercent > 0}
-										<span
-											dir="ltr"
-											class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
-										>
-											-{discountPercent}%
-										</span>
-									{/if}
+									<span class="text-[11.5px] font-medium text-foreground/50">
+										{m.store_starts_from({}, { locale })}
+									</span>
 									<span dir="ltr" class="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
 										<bdi>{price}</bdi>
 									</span>
@@ -358,9 +341,12 @@ function updateInkOrigin(event: PointerEvent): void {
 											<bdi>{compareAtPrice}</bdi>
 										</span>
 									{/if}
-									{#if duration}
-										<span class="text-[12px] text-foreground/56">
-											/ {duration}
+									{#if discountPercent > 0}
+										<span
+											dir="ltr"
+											class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+										>
+											-{discountPercent}%
 										</span>
 									{/if}
 								</div>
@@ -495,11 +481,6 @@ function updateInkOrigin(event: PointerEvent): void {
 											{#if activeCompareAt}
 												<span dir="ltr" class="text-[13px] text-foreground/42 line-through">
 													<bdi>{activeCompareAt}</bdi>
-												</span>
-											{/if}
-											{#if activeDuration}
-												<span class="text-[12.5px] text-foreground/64">
-													/ {activeDuration}
 												</span>
 											{/if}
 										</div>

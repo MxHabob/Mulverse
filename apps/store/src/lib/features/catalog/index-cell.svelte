@@ -8,7 +8,6 @@ import {
   formatStoreCreditAmount,
   formatStoreDuration,
   formatStorePrice,
-  formatStoreWarranty,
   resolveAppDataOrigin,
 } from "#lib/catalog-format.js";
 import { getAppMetrics } from "#lib/catalog-helpers.js";
@@ -81,9 +80,6 @@ const startingCompareAt = $derived(
 const startingDiscountPercent = $derived(
   startingOfferDisplay ? getCompareAtSavingsPercent(startingOfferDisplay) : 0,
 );
-const startingDuration = $derived(
-  formatStoreDuration(metrics.startingOffer?.duration, locale),
-);
 const creditRangeLabel = $derived.by(() => {
   if (!metrics.creditMin || !metrics.creditMax) return undefined;
   const minText = formatStoreCreditAmount(metrics.creditMin, locale);
@@ -91,12 +87,11 @@ const creditRangeLabel = $derived.by(() => {
   if (!minText || !maxText) return undefined;
   return minText === maxText ? minText : `${minText} – ${maxText}`;
 });
-const startingWarranty = $derived(
-  metrics.startingOffer?.warranty ?? metrics.bestWarranty,
-);
 const warrantyLabel = $derived(
-  startingWarranty && startingWarranty.kind !== "none"
-    ? formatStoreWarranty(startingWarranty, locale)
+  startingPrice
+    ? locale === "ar"
+      ? "ضمان حسب كل باقة"
+      : "Warranty per plan"
     : undefined,
 );
 const isNonActive = $derived(app.status !== "active");
@@ -244,11 +239,6 @@ const variantPreview = $derived.by(() => {
 						{#if startingCompareAt}
 							<span dir="ltr" class="text-[11.5px] text-foreground/42 line-through">
 								<bdi>{startingCompareAt}</bdi>
-							</span>
-						{/if}
-						{#if startingDuration}
-							<span class="text-[12.5px] text-foreground/62">
-								/ {startingDuration}
 							</span>
 						{/if}
 					</div>
@@ -648,11 +638,6 @@ const variantPreview = $derived.by(() => {
 								<bdi>{startingCompareAt}</bdi>
 							</span>
 						{/if}
-						{#if startingDuration}
-							<span class="hidden text-[12.5px] text-foreground/64 sm:inline">
-								/ {startingDuration}
-							</span>
-						{/if}
 					</div>
 				{:else}
 					<span class="text-[12.5px] font-medium text-foreground/60">
@@ -663,12 +648,12 @@ const variantPreview = $derived.by(() => {
 				{/if}
 			</div>
 
-			<div class="flex items-center gap-2.5">
+			<div class="flex shrink-0 items-center gap-2">
 				{#if warrantyLabel}
 					<span
-						class="hidden items-center gap-1.5 text-[12.5px] font-medium text-[var(--store-verified)] sm:inline-flex"
+						class="hidden items-center gap-1 whitespace-nowrap text-[12px] font-medium text-[var(--store-verified)] sm:inline-flex"
 					>
-						<BadgeCheck class="size-3.75 shrink-0" aria-hidden="true" />
+						<BadgeCheck class="size-3.5 shrink-0" aria-hidden="true" />
 						<span>{warrantyLabel}</span>
 					</span>
 				{/if}
