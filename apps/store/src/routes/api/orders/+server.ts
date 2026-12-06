@@ -1,4 +1,3 @@
-import { getServerEnv } from "#lib/server/server-env.js";
 import { json, type RequestHandler } from "@sveltejs/kit";
 import {
   calculateOfferTotal,
@@ -21,10 +20,8 @@ import {
   withOfferDisplayCurrency,
 } from "#lib/currency-helpers.js";
 import { buildSignedOrderPath } from "#lib/server/order-signing.js";
-import {
-  detectReceiptImageFormat,
-  storeReceiptImage,
-} from "#lib/server/receipt-storage.js";
+import { detectReceiptImageFormat } from "#lib/server/receipt-storage.js";
+import { getServerEnv } from "#lib/server/server-env.js";
 import {
   getStoreSiteOrigin,
   resolveActiveStoreCatalog,
@@ -53,6 +50,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
     return json({ error: "Receipt image exceeds 10MB limit" }, { status: 413 });
   }
 
+  // Validate image bytes strictly in memory — zero disk or cloud storage
   const receiptBytes = new Uint8Array(await receiptEntry.arrayBuffer());
   const detectedFormat = detectReceiptImageFormat(receiptBytes);
   if (!detectedFormat) {
@@ -97,15 +95,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
   const totalAmount = calculation?.total ?? unitAmount * quantity;
   const issuedAt = Math.floor(Date.now() / 1000);
 
-  // 1. Persist receipt image (Vercel Blob in production, signed .local-receipts locally)
-  const stored = await storeReceiptImage({
-    bytes: receiptBytes,
-    format: detectedFormat,
-    appSlug: app.slug,
-    env: mergedEnv,
-  });
-
-  // 2. Cryptographically sign the order + receipt reference
+  // 1. Cryptographically sign the verified order details link (details only, zero stored image)
   const signedPath = buildSignedOrderPath(
     {
       appSlug: app.slug,
@@ -115,14 +105,13 @@ export const POST: RequestHandler = async ({ request, url }) => {
       unitAmount,
       totalAmount,
       issuedAt,
-      receiptRef: stored.receiptRef,
     },
     mergedEnv,
   );
   const siteOrigin = getStoreSiteOrigin(url.origin);
   const orderUrl = `${siteOrigin}${signedPath}`;
 
-  // 3. Dispatch instant photo + verified order notification to Telegram bot (server-only)
+  // 2. Stream receipt photo + verified order details straight from memory to Telegram bot
   const methodId = String(formData.get("method") ?? "").trim();
   const method = defaultStoreOrderConfig.paymentMethods.find(
     (entry) => entry.id === methodId,
@@ -174,8 +163,6 @@ export const POST: RequestHandler = async ({ request, url }) => {
     ok: true,
     orderUrl,
     signedPath,
-    receiptStored: stored.storage !== "none",
-    receiptStorage: stored.storage,
     telegramSent: telegramResult.sent,
   });
 };

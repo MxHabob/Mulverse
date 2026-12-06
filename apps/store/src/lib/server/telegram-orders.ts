@@ -71,7 +71,7 @@ function buildCaption(params: TelegramOrderNotificationParams): string {
     lines.push("────────────────────");
     if (params.orderUrl.startsWith("https://")) {
       lines.push(
-        `<a href="${escapeTelegramHtml(params.orderUrl)}">فتح صفحة الطلب الموثّق والسند</a>`,
+        `<a href="${escapeTelegramHtml(params.orderUrl)}">فتح صفحة تفاصيل الطلب الموثّق</a>`,
       );
     } else {
       lines.push(`رابط الطلب: ${escapeTelegramHtml(params.orderUrl)}`);

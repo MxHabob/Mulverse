@@ -789,17 +789,22 @@ function handleDrawerTouchEnd(): void {
 												</ul>
 											{/if}
 
-											<!-- Collapsible "How to Use & Activate" Guide (collapsed by default so screen stays compact) -->
+											<!-- Collapsible "How to Use & Activate" Guide (distinct interactive pill so users clearly see it's clickable) -->
 											{#if hasTermsOrDetails}
-												<div class="mt-3 border-t border-[var(--store-hairline)]">
+												<div class="mt-3 pt-1">
 													<Accordion type="single" value="" class="w-full">
 														<AccordionItem value="details" class="border-b-0">
-															<AccordionTrigger class="py-2.5 text-[12px] font-semibold text-foreground hover:no-underline focus-visible:ring-inset">
-																{locale === "ar"
-																	? "طريقة الاستخدام والتفعيل"
-																	: "How to Use & Activate"}
+															<AccordionTrigger class="rounded-xl border border-primary/25 bg-primary/[0.06] px-3 py-2 text-[12px] font-semibold text-primary transition-colors hover:bg-primary/[0.1] hover:no-underline focus-visible:ring-inset">
+																<span class="inline-flex items-center gap-1.5">
+																	<Info class="size-3.5 shrink-0" aria-hidden="true" />
+																	<span>
+																		{locale === "ar"
+																			? "طريقة الاستخدام والتفعيل"
+																			: "How to Use & Activate"}
+																	</span>
+																</span>
 															</AccordionTrigger>
-															<AccordionContent class="space-y-2.5 pb-2.5 text-[12px] leading-[1.55] text-foreground/74">
+															<AccordionContent class="space-y-2.5 px-1 pb-2 pt-2.5 text-[12px] leading-[1.55] text-foreground/74">
 																{#if selectedOffer.details}
 																	<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
 																{:else if selectedOffer.fulfillment}
@@ -1021,16 +1026,21 @@ function handleDrawerTouchEnd(): void {
 									{#key selectedOffer.id}
 										<div
 											data-mobile-inline-plan-details={selectedOffer.id}
-											class="border-b border-[var(--store-hairline)] bg-[var(--store-surface-elevated)]/70 px-4 py-1"
+											class="border-b border-[var(--store-hairline)] bg-[var(--store-surface-elevated)]/45 px-4 py-2.5"
 										>
 											<Accordion type="single" value="">
 												<AccordionItem value="mobile-inline-details" class="border-b-0">
-													<AccordionTrigger class="py-2.5 text-[12.5px] font-semibold text-foreground hover:no-underline">
-														{locale === "ar"
-															? "التفاصيل الكاملة وطريقة الاستخدام والتفعيل"
-															: "Full specs & how to activate"}
+													<AccordionTrigger class="rounded-xl border border-primary/25 bg-primary/[0.06] px-3.5 py-2.5 text-[12.5px] font-semibold text-primary transition-colors hover:bg-primary/[0.1] hover:no-underline">
+														<span class="inline-flex items-center gap-2">
+															<Info class="size-3.75 shrink-0" aria-hidden="true" />
+															<span>
+																{locale === "ar"
+																	? "التفاصيل الكاملة وطريقة الاستخدام والتفعيل"
+																	: "Full specs & how to activate"}
+															</span>
+														</span>
 													</AccordionTrigger>
-													<AccordionContent class="space-y-2.5 pb-3 text-[12.5px] leading-[1.6] text-foreground/78">
+													<AccordionContent class="space-y-2.5 px-1 pb-1.5 pt-3 text-[12.5px] leading-[1.6] text-foreground/78">
 														{#each visibleAttributes as attr (attr.id)}
 															<div>
 																<span class="text-[11.5px] font-medium text-foreground/55">{localized(attr.label)}:</span>

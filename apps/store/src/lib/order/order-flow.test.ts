@@ -29,11 +29,7 @@ import {
   buildSignedOrderPath,
   verifySignedOrderQuery,
 } from "../server/order-signing.js";
-import {
-  detectReceiptImageFormat,
-  isTrustedVercelBlobUrl,
-  resolveReceiptDisplayUrl,
-} from "../server/receipt-storage.js";
+import { detectReceiptImageFormat } from "../server/receipt-storage.js";
 
 describe("default store order configuration", () => {
   it("configures official WhatsApp, Jaib (773871345), and Jawali (773871345) requiring only the account number", () => {
@@ -550,58 +546,21 @@ describe("signed tamper-proof order link verification", () => {
     assert.ok(env.MULVERSE_ORDER_SIGNING_SECRET.length > 0);
   });
 
-  it("cryptographically binds receipt references, validates magic bytes, and blocks untrusted blob domains", () => {
-    const confirmedOffer: Subscription = {
-      ...testReferenceOffer,
-      status: "active",
-      price: { amount: 1100, currency: "YER" },
-      dataOrigin: "confirmed",
-    };
-    const signedCatalog: Catalog = {
-      categories: [],
-      apps: [{ ...testChatgptApp, subscriptions: [confirmedOffer] }],
-    };
-
-    const blobReceiptUrl =
-      "https://abc123.public.blob.vercel-storage.com/receipts/2026-12/chatgpt-1234.png";
-    const signedWithReceipt = buildSignedOrderPath({
-      appSlug: "chatgpt",
-      offerId: confirmedOffer.id,
-      quantity: 1,
-      currency: "YER",
-      unitAmount: 1100,
-      totalAmount: 1100,
-      issuedAt: 1700000200,
-      receiptRef: blobReceiptUrl,
-    });
-
-    const verified = verifySignedOrderQuery({
-      url: new URL(`https://store.mulverse.com${signedWithReceipt}`),
-      catalog: signedCatalog,
-    });
-    assert.equal(verified.validSignature, true);
-    assert.equal(verified.receiptRef, blobReceiptUrl);
-    assert.equal(resolveReceiptDisplayUrl(verified.receiptRef), blobReceiptUrl);
-
-    // Reject untrusted / spoofed image hosts
-    assert.equal(isTrustedVercelBlobUrl(blobReceiptUrl), true);
-    assert.equal(
-      isTrustedVercelBlobUrl("https://evil.example.com/fake-receipt.png"),
-      false,
-    );
-    assert.equal(
-      resolveReceiptDisplayUrl("https://evil.example.com/fake-receipt.png"),
-      undefined,
-    );
-
-    // Binary magic-byte validation
+  it("validates receipt image magic bytes purely in memory and rejects unsafe formats", () => {
     const pngBytes = new Uint8Array([
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
+    ]);
+    const jpgBytes = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1,
     ]);
     const svgBytes = new TextEncoder().encode("<svg><script>alert(1)</script></svg>");
     assert.deepEqual(detectReceiptImageFormat(pngBytes), {
       mimeType: "image/png",
       extension: "png",
+    });
+    assert.deepEqual(detectReceiptImageFormat(jpgBytes), {
+      mimeType: "image/jpeg",
+      extension: "jpg",
     });
     assert.equal(detectReceiptImageFormat(svgBytes), null);
   });

@@ -1,9 +1,8 @@
-import { getServerEnv } from "#lib/server/server-env.js";
 import {
   extractOrderCurrencyFromUrl,
   verifySignedOrderQuery,
 } from "#lib/server/order-signing.js";
-import { resolveReceiptDisplayUrl } from "#lib/server/receipt-storage.js";
+import { getServerEnv } from "#lib/server/server-env.js";
 import { resolveActiveStoreCatalog } from "#lib/server/store-mode.js";
 import type { PageServerLoad } from "./$types";
 
@@ -29,12 +28,7 @@ export const load: PageServerLoad = async ({ url, request, cookies }) => {
     env: mergedEnv,
   });
 
-  const receiptImageUrl = verification.validSignature
-    ? resolveReceiptDisplayUrl(verification.receiptRef, mergedEnv)
-    : undefined;
-
   return {
     verification,
-    receiptImageUrl,
   };
 };

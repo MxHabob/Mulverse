@@ -89,6 +89,7 @@ let locale = $state<StoreLocale>(getStoreLocale());
 let reducedMotion = $state(false);
 let selectedOfferOverride = $state<string | null>(null);
 let tierAccordionValue = $state("");
+let detailsAccordionValue = $state("");
 let quantityOverride = $state<number | null>(null);
 let qtyDirection = $state<1 | -1>(1);
 let methodOverride = $state<string | null>(null);
@@ -478,7 +479,7 @@ async function submitOrderAndOpenWhatsapp(): Promise<void> {
     form.set("receipt", receiptFile);
 
     let finalOrderUrl = signedOrderUrl ?? undefined;
-    let savedToServer = false;
+    let telegramDelivered = false;
     try {
       const response = await fetch("/api/orders", {
         method: "POST",
@@ -488,14 +489,13 @@ async function submitOrderAndOpenWhatsapp(): Promise<void> {
         const result = (await response.json()) as {
           ok?: boolean;
           orderUrl?: string;
-          receiptStored?: boolean;
           telegramSent?: boolean;
         };
         if (result.orderUrl) {
           finalOrderUrl = result.orderUrl;
           signedOrderUrl = result.orderUrl;
         }
-        savedToServer = Boolean(result.receiptStored || result.telegramSent);
+        telegramDelivered = Boolean(result.telegramSent);
       } else {
         const errBody = (await response.json().catch(() => null)) as {
           error?: string;
@@ -503,16 +503,16 @@ async function submitOrderAndOpenWhatsapp(): Promise<void> {
         toast.error(
           errBody?.error ||
             (locale === "ar"
-              ? "تعذر حفظ صورة السند، حاول مرة أخرى."
-              : "Could not upload receipt image. Please try again."),
+              ? "تعذر إرسال صورة السند، حاول مرة أخرى."
+              : "Could not send receipt image. Please try again."),
         );
         return;
       }
     } catch {
       toast.error(
         locale === "ar"
-          ? "تعذر الاتصال بالخادم لحفظ السند، تحقق من الإنترنت وحاول مجددًا."
-          : "Network error while saving receipt. Please check your connection and retry.",
+          ? "تعذر الاتصال بالخادم لإرسال السند، تحقق من الإنترنت وحاول مجددًا."
+          : "Network error while sending receipt. Please check your connection and retry.",
       );
       return;
     }
@@ -537,13 +537,13 @@ async function submitOrderAndOpenWhatsapp(): Promise<void> {
     );
 
     toast.success(
-      savedToServer
+      telegramDelivered
         ? locale === "ar"
-          ? "تم استلام الطلب وحفظ صورة السند بنجاح — جاري فتح واتساب..."
-          : "Order & receipt saved — opening WhatsApp..."
+          ? "تم إرسال الطلب وصورة السند بنجاح — جاري فتح واتساب..."
+          : "Order & receipt sent — opening WhatsApp..."
         : locale === "ar"
-          ? "جاري فتح واتساب لإرسال الطلب..."
-          : "Opening WhatsApp...",
+          ? "تم تجهيز الطلب الموثّق — جاري فتح واتساب..."
+          : "Verified order ready — opening WhatsApp...",
     );
 
     resetCheckoutAfterDispatch();
@@ -564,6 +564,7 @@ function switchOffer(offerId: string): void {
   if (!target) return;
   selectedOfferOverride = offerId;
   tierAccordionValue = "";
+  detailsAccordionValue = "";
   const clamped = clampOrderQuantity(target, quantityState);
   qtyDirection = 1;
   quantityOverride = clamped;
@@ -750,17 +751,22 @@ function originStatusClasses(): string {
 										<Accordion type="single" bind:value={tierAccordionValue}>
 											<AccordionItem value="switch-plan" class="border-b-0">
 												<AccordionTrigger class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline">
-													<span>
-														{locale === "ar"
-															? `اختيار باقة أو فئة أخرى من ${localized(app.name)} (${orderedOffers.length})`
-															: `Switch ${localized(app.name)} plan or tier (${orderedOffers.length})`}
+													<span class="flex flex-wrap items-center gap-2">
+														<span>
+															{locale === "ar"
+																? "اختيار باقة أو فئة أخرى من"
+																: "Switch plan or tier for"}
+															{" "}<bdi dir="auto">{localized(app.name)}</bdi>
+														</span>
+														<span class="rounded-full bg-foreground/[0.07] px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground/70">
+															{orderedOffers.length}
+														</span>
 													</span>
 												</AccordionTrigger>
 												<AccordionContent class="pb-5">
-													<div class="flex flex-wrap gap-2">
+													<div class="grid grid-cols-1 gap-2">
 														{#each orderedOffers as candidate (candidate.id)}
 															{@const isSelected = candidate.id === subscription.id}
-															{@const creditLabel = formatStoreCreditAmount(candidate.creditValue, locale)}
 															{@const candidateOrigin = resolveOfferDataOrigin(candidate)}
 															{@const showCandidatePrice =
 																candidate.price !== undefined &&
@@ -783,17 +789,17 @@ function originStatusClasses(): string {
 																type="button"
 																aria-pressed={isSelected}
 																onclick={() => switchOffer(candidate.id)}
-																class={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-[13px] font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
+																class={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-start text-[13px] transition-all duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
 																	isSelected
-																		? "border-foreground bg-foreground text-background font-semibold shadow-sm"
-																		: "desk-glass-chip text-foreground/78 hover:text-foreground"
+																		? "border-foreground bg-foreground font-semibold text-background shadow-sm"
+																		: "desk-glass-chip font-medium text-foreground/84 hover:text-foreground"
 																}`}
 															>
-																<span dir="auto" class="max-w-[14rem] truncate">
-																	{creditLabel ?? localized(candidate.name)}
+																<span class="min-w-0 flex-1 leading-snug" dir={locale === "ar" ? "rtl" : "ltr"}>
+																	{localized(candidate.name)}
 																</span>
 																{#if priceLabel}
-																	<span dir="ltr" class="store-nums font-semibold opacity-80">
+																	<span dir="ltr" class="store-nums shrink-0 whitespace-nowrap font-semibold opacity-90">
 																		{priceLabel}
 																	</span>
 																{/if}
@@ -807,16 +813,21 @@ function originStatusClasses(): string {
 								{/if}
 
 								<section class="desk-glass-panel rounded-2xl px-4" data-checkout-plan-details-accordion>
-									<Accordion type="single">
+									<Accordion type="single" bind:value={detailsAccordionValue}>
 										<AccordionItem value="plan-details" class="border-b-0">
 											<AccordionTrigger
 												data-checkout-plan-details-toggle
 												class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline"
 											>
-												<span>
-													{locale === "ar"
-														? "تفاصيل الباقة والاشتراك (الحالة وطريقة التفعيل)"
-														: "Subscription details (availability & activation guide)"}
+												<span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+													<span>
+														{locale === "ar"
+															? "تفاصيل الباقة والاشتراك"
+															: "Subscription details"}
+													</span>
+													<span class="text-[11.5px] font-normal text-foreground/52">
+														· {locale === "ar" ? "الحالة وطريقة التفعيل" : "Availability & activation"}
+													</span>
 												</span>
 											</AccordionTrigger>
 											<AccordionContent data-checkout-plan-details-panel class="space-y-4 pb-5">
@@ -1376,7 +1387,16 @@ function originStatusClasses(): string {
 							<Accordion type="single">
 								<AccordionItem value="optional-note" class="border-b-0">
 									<AccordionTrigger class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline">
-										{m.checkout_optional_details_heading({}, { locale })}
+										<span class="flex flex-wrap items-center gap-2">
+											<span>
+												{locale === "ar"
+													? "إضافة بيانات التفعيل أو ملاحظة"
+													: "Add activation details or a note"}
+											</span>
+											<span class="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+												{locale === "ar" ? "اختياري" : "Optional"}
+											</span>
+										</span>
 									</AccordionTrigger>
 									<AccordionContent class="grid grid-cols-1 gap-4 pb-5 sm:grid-cols-2">
 										<div class="space-y-1.5">
@@ -1551,8 +1571,8 @@ function originStatusClasses(): string {
 											<span>
 												{isSubmittingOrder
 													? locale === "ar"
-														? "جاري حفظ السند وإرسال الطلب..."
-														: "Saving receipt & sending order..."
+														? "جاري إرسال الطلب والسند..."
+														: "Sending order & receipt..."
 													: m.checkout_whatsapp_send_cta({}, { locale })}
 											</span>
 											<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
@@ -1560,8 +1580,8 @@ function originStatusClasses(): string {
 
 										<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
 											{locale === "ar"
-												? "يتم حفظ صورة السند وربطها بالطلب تلقائيًا وإرسال إشعار فوري للتفعيل."
-												: "Your receipt is saved and linked securely to this order with instant activation notice."}
+												? "يتم إرسال صورة السند وتفاصيل الطلب فورًا عبر تيليجرام وفتح واتساب للمتابعة."
+												: "Your receipt and verified order are sent instantly via Telegram before opening WhatsApp."}
 										</p>
 									{:else}
 										<button

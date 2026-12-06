@@ -26,7 +26,6 @@ export type SignedOrderParams = {
   unitAmount: number;
   totalAmount: number;
   issuedAt: number;
-  receiptRef?: string;
 };
 
 export type VerifiedOrderResult = {
@@ -42,7 +41,6 @@ export type VerifiedOrderResult = {
   currency: StoreDisplayCurrency;
   calculation?: OfferCalculation;
   issuedAt?: number;
-  receiptRef?: string;
 };
 
 export function getOrderSigningSecret(env: Record<string, string | undefined> = process.env): string {
@@ -65,7 +63,7 @@ function normalizeMoneyKey(amount: number): string {
 }
 
 function buildCanonicalPayload(params: SignedOrderParams): string {
-  const baseParts = [
+  return [
     params.appSlug.trim().toLowerCase(),
     params.offerId.trim(),
     String(Math.max(1, Math.floor(params.quantity))),
@@ -73,12 +71,7 @@ function buildCanonicalPayload(params: SignedOrderParams): string {
     normalizeMoneyKey(params.unitAmount),
     normalizeMoneyKey(params.totalAmount),
     String(params.issuedAt),
-  ];
-  const cleanReceipt = params.receiptRef?.trim();
-  if (cleanReceipt) {
-    baseParts.push(cleanReceipt);
-  }
-  return baseParts.join("|");
+  ].join("|");
 }
 
 export function signOrderParams(
@@ -96,20 +89,14 @@ export function buildSignedOrderPath(
 ): string {
   const sig = signOrderParams(params, env).slice(0, 16);
   const qty = Math.max(1, Math.floor(params.quantity));
-  const payloadParts = [
+  const payload = [
     params.appSlug.trim().toLowerCase(),
     params.offerId.trim(),
     String(qty),
     params.currency,
     Math.max(0, Math.floor(params.issuedAt)).toString(36),
-  ];
-  const cleanReceipt = params.receiptRef?.trim();
-  if (cleanReceipt) {
-    payloadParts.push(cleanReceipt);
-  }
-  const encoded = Buffer.from(payloadParts.join("|"), "utf8").toString(
-    "base64url",
-  );
+  ].join("|");
+  const encoded = Buffer.from(payload, "utf8").toString("base64url");
   return `/order?k=${encoded}.${sig}`;
 }
 
@@ -155,7 +142,6 @@ export function verifySignedOrderQuery(params: {
   let rawCur = "YER";
   let rawTs = Number.NaN;
   let sig = "";
-  let receiptRef: string | undefined;
   let isCompactToken = false;
   let forcedTamper = false;
 
@@ -170,13 +156,12 @@ export function verifySignedOrderQuery(params: {
           "base64url",
         ).toString("utf8");
         const parts = decoded.split("|");
-        if (parts.length === 5 || parts.length === 6) {
+        if (parts.length === 5) {
           appSlug = parts[0] ?? "";
           offerId = parts[1] ?? "";
           rawQty = Number.parseInt(parts[2] ?? "1", 10);
           rawCur = parts[3] ?? "YER";
           rawTs = Number.parseInt(parts[4] ?? "", 36);
-          receiptRef = parts[5]?.trim() || undefined;
           sig = rawToken.slice(dotIdx + 1);
         }
       } catch {
@@ -258,7 +243,6 @@ export function verifySignedOrderQuery(params: {
       unitAmount,
       totalAmount,
       issuedAt: rawTs,
-      receiptRef,
     },
     env,
   );
@@ -276,6 +260,5 @@ export function verifySignedOrderQuery(params: {
     currency,
     calculation,
     issuedAt: rawTs,
-    receiptRef: validSignature ? receiptRef : undefined,
   };
 }

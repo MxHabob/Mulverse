@@ -30,7 +30,6 @@ let { data }: { data: PageData } = $props();
 let locale = $state<StoreLocale>(getStoreLocale());
 
 const verification = $derived(data.verification);
-const receiptImageUrl = $derived(data.receiptImageUrl);
 const app = $derived(verification.app);
 const offer = $derived(verification.offer);
 const calculation = $derived(verification.calculation);
@@ -235,54 +234,6 @@ const checkoutHref = $derived(
 						</Button>
 					</div>
 				</section>
-
-				{#if verification.validSignature && receiptImageUrl}
-					<section
-						data-verified-receipt-card
-						class="desk-glass-ledger overflow-hidden rounded-3xl p-6 sm:p-7"
-					>
-						<div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--store-hairline)] pb-4">
-							<div>
-								<h2 class="text-[15.5px] font-bold text-foreground">
-									{locale === "ar" ? "صورة سند التحويل المرفقة" : "Attached Transfer Receipt"}
-								</h2>
-								<p class="mt-0.5 text-[12px] text-foreground/62">
-									{locale === "ar"
-										? "مرتبطة رقميًا بهذا الطلب ومحفوظة بأمان للمراجعة والتفعيل."
-										: "Cryptographically linked to this verified order."}
-								</p>
-							</div>
-							<div class="flex items-center gap-2">
-								<a
-									href={receiptImageUrl}
-									target="_blank"
-									rel="noopener noreferrer"
-									class="desk-glass-pill inline-flex h-9 items-center rounded-full px-3.5 text-[12.5px] font-medium text-foreground transition-colors hover:bg-[var(--store-surface-hover)]"
-								>
-									{locale === "ar" ? "فتح بالحجم الكامل" : "Open full size"}
-								</a>
-								<a
-									href={receiptImageUrl}
-									download
-									class="desk-glass-pill inline-flex h-9 items-center rounded-full px-3.5 text-[12.5px] font-medium text-foreground transition-colors hover:bg-[var(--store-surface-hover)]"
-								>
-									{locale === "ar" ? "تحميل السند" : "Download"}
-								</a>
-							</div>
-						</div>
-
-						<div class="mt-4 overflow-hidden rounded-2xl border border-[var(--store-hairline)] bg-[var(--store-surface-subtle)]/50 p-2">
-							<a href={receiptImageUrl} target="_blank" rel="noopener noreferrer" class="block">
-								<img
-									src={receiptImageUrl}
-									alt={locale === "ar" ? "صورة سند التحويل" : "Transfer receipt image"}
-									class="mx-auto max-h-[34rem] w-auto rounded-xl object-contain"
-									loading="eager"
-								/>
-							</a>
-						</div>
-					</section>
-				{/if}
 			{/if}
 		</div>
 	</main>

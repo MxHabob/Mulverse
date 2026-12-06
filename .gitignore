@@ -37,7 +37,6 @@ coverage/
 # Temporary & Databases
 .tmp/
 .temp/
-.local-receipts/
 *.db
 *.db-*
 keys/
