@@ -207,7 +207,7 @@ function clearSearch(): void {
 
 <div bind:this={rootEl} class="mx-auto w-full max-w-[44rem]">
 	<div
-		class="group relative flex h-15 items-center rounded-2xl bg-[var(--store-surface-elevated)] transition-[box-shadow,background-color] duration-200 hover:bg-[var(--store-surface-hover)] focus-within:bg-[var(--store-surface-elevated)] focus-within:ring-2 focus-within:ring-ring sm:h-[4.25rem]"
+		class="group relative flex h-15 items-center rounded-2xl border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)] transition-[border-color,box-shadow,background-color] duration-200 hover:border-[var(--store-hairline-strong)] hover:bg-[var(--store-surface-hover)] focus-within:border-foreground/35 focus-within:bg-[var(--store-surface-elevated)] focus-within:shadow-[0_0_0_3px_color-mix(in_oklch,var(--foreground)_8%,transparent)] sm:h-[4.25rem]"
 	>
 		<label class="sr-only" for="catalog-search">
 			{m.store_search_label({}, { locale })}
@@ -239,7 +239,7 @@ function clearSearch(): void {
 						else inputEl?.blur();
 					}
 				}}
-				class="h-full w-full min-w-0 bg-transparent px-3.5 text-base font-medium text-foreground outline-none placeholder:font-normal placeholder:text-foreground/48 sm:px-4 sm:text-lg [&::-webkit-search-cancel-button]:hidden"
+				class="hero-search-input h-full w-full min-w-0 bg-transparent px-3.5 text-base font-medium text-foreground outline-none placeholder:font-normal placeholder:text-foreground/48 sm:px-4 sm:text-lg [&::-webkit-search-cancel-button]:hidden"
 			/>
 
 			{#if showTypewriter}
@@ -297,3 +297,11 @@ function clearSearch(): void {
 		</div>
 	</div>
 </div>
+
+<style>
+	.hero-search-input:focus,
+	.hero-search-input:focus-visible {
+		outline: none;
+		box-shadow: none;
+	}
+</style>

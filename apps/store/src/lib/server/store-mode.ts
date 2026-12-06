@@ -1,9 +1,10 @@
 import type { Catalog } from "@mulverse/catalog";
 import { brandAssets, brandCategories } from "@mulverse/catalog/brands";
-import { resolveStorePricingConfig } from "#lib/config/pricing-config.js";
 import { STORE_CANONICAL_ORIGIN } from "#lib/config/site-config.js";
-import { getCachedCanbosoCatalog } from "./canboso/cache.js";
-import { resolveCanbosoCredentials } from "./canboso/client.js";
+import {
+  type ResolvedStoreCatalog,
+  storeCatalogClient,
+} from "#lib/server/catalog-client.js";
 
 /**
  * Brand-only catalog (verified logos & brand metadata with zero static subscriptions).
@@ -27,6 +28,8 @@ export type StoreModeOptions = {
   isDev?: boolean;
   headers?: Pick<Headers, "get">;
   preferredCurrency?: string;
+  fetchImpl?: typeof fetch;
+  bypassCatalogCache?: boolean;
 };
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -125,57 +128,16 @@ export function getActiveStoreCatalog(options: StoreModeOptions = {}): {
 }
 
 /**
- * Async store catalog resolver:
- * Uses the live Canboso API + SWR cache whenever `CANBOSO_API_KEY` is configured
- * (unless `MULVERSE_STORE_MODE === "preview"`), reusing verified brand logos from
- * `@mulverse/catalog/brands` without loading static subscription data.
+ * Async store catalog resolver backed by the unified `storeCatalogClient`.
+ * Unapproved drafts and raw supplier feeds are never exposed to customers.
+ * Public/commercial storefronts fail closed to `isCatalogUnavailable: true`
+ * whenever no approved snapshot is published or the Public Catalog API is unreachable.
  */
 export async function resolveActiveStoreCatalog(
   options: StoreModeOptions = {},
-): Promise<{
-  catalog: Catalog;
-  isPreviewMode: boolean;
-  allowSampleOrders: boolean;
-  isCatalogUnavailable: boolean;
-  visitorCurrency: string;
-  visitorCountry?: string;
-}> {
-  const env = options.env ?? process.env;
-  const pricingConfig = resolveStorePricingConfig(env, {
-    headers: options.headers,
-    preferredCurrency: options.preferredCurrency,
+): Promise<ResolvedStoreCatalog> {
+  return storeCatalogClient.resolveActiveCatalog({
+    ...options,
+    fallbackPreviewResolver: () => getActiveStoreCatalog(options),
   });
-  const creds = resolveCanbosoCredentials({ env });
-
-  if (creds && env.MULVERSE_STORE_MODE !== "preview") {
-    try {
-      const catalog = await getCachedCanbosoCatalog(pricingConfig, { env });
-      return {
-        catalog,
-        isPreviewMode: false,
-        allowSampleOrders: false,
-        isCatalogUnavailable: false,
-        visitorCurrency: pricingConfig.displayCurrency,
-        visitorCountry: pricingConfig.visitorCountry,
-      };
-    } catch (error) {
-      console.error("[store] Failed to load live Canboso catalog:", error);
-      return {
-        catalog: { categories: brandCategories, apps: [], isDemo: false },
-        isPreviewMode: false,
-        allowSampleOrders: false,
-        isCatalogUnavailable: true,
-        visitorCurrency: pricingConfig.displayCurrency,
-        visitorCountry: pricingConfig.visitorCountry,
-      };
-    }
-  }
-
-  const fallback = getActiveStoreCatalog(options);
-  return {
-    ...fallback,
-    isCatalogUnavailable: false,
-    visitorCurrency: pricingConfig.displayCurrency,
-    visitorCountry: pricingConfig.visitorCountry,
-  };
 }

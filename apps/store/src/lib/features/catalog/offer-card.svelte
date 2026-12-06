@@ -1,4 +1,5 @@
 <script lang="ts">
+import { page } from "$app/state";
 import {
   getCompareAtSavingsPercent,
   getText,
@@ -16,10 +17,17 @@ import {
   formatStoreWarranty,
   resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
+import {
+  type CurrencyPriceMatrix,
+  getStoreCurrency,
+  resolveOfferPricesForCurrency,
+  type StoreDisplayFxRates,
+} from "#lib/currency.svelte.js";
 import type { StoreLocale } from "#lib/i18n.js";
 import { m } from "#lib/paraglide/messages.js";
 
 type Props = {
+  appId?: string;
   appStatus: AppStatus;
   offer: Subscription;
   isPreviewMode?: boolean;
@@ -32,6 +40,7 @@ type Props = {
 };
 
 let {
+  appId,
   appStatus,
   offer,
   isPreviewMode = false,
@@ -52,11 +61,29 @@ const isConfirmed = $derived(origin === "confirmed");
 const showOfferPrice = $derived(
   isConfirmed || (isPreviewMode && origin === "sample"),
 );
+const activeCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
+const currencyMatrix = $derived(
+  page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
+);
+const resolvedPrices = $derived(
+  resolveOfferPricesForCurrency({
+    appId,
+    offer,
+    targetCurrency: activeCurrency,
+    matrix: currencyMatrix,
+    fxRates,
+  }),
+);
 const formattedPrice = $derived(
-  showOfferPrice ? formatStorePrice(offer.price, locale) : undefined,
+  showOfferPrice ? formatStorePrice(resolvedPrices.price, locale) : undefined,
 );
 const formattedCompareAt = $derived(
-  isConfirmed ? formatStorePrice(offer.compareAtPrice, locale) : undefined,
+  isConfirmed
+    ? formatStorePrice(resolvedPrices.compareAtPrice, locale)
+    : undefined,
 );
 const formattedDuration = $derived(formatStoreDuration(offer.duration, locale));
 const formattedWarranty = $derived(
@@ -104,7 +131,7 @@ function badgeClasses(badge: string): string {
 			onSelect();
 		}
 	}}
-	class={`portal-plan-row group relative cursor-pointer border-b border-[var(--store-hairline)] px-4 py-4 text-start outline-none transition-[background-color] duration-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:px-5 sm:py-4.5 ${
+	class={`portal-plan-row group relative cursor-pointer border-b border-[var(--store-hairline)] px-4 py-4 text-start outline-none transition-[background-color] duration-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:px-4.5 sm:py-3 ${
 		!isAvailable ? "opacity-75" : ""
 	}`}
 >
@@ -132,13 +159,13 @@ function badgeClasses(badge: string): string {
 			</span>
 
 			<div class="min-w-0 flex-1">
-				<div class="flex flex-wrap items-center gap-2">
-					<span class="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground rtl:tracking-normal">
-						<bdi dir="auto">{offerName}</bdi>
+				<div class="flex flex-wrap items-center gap-1.5">
+					<span class="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground rtl:tracking-normal sm:text-[13.5px]">
+						<bdi dir={locale === "ar" ? "rtl" : "ltr"}>{offerName}</bdi>
 					</span>
 					{#each offer.badges ?? [] as badge (badge)}
 						<span
-							class={`inline-flex items-center px-1.5 py-0.5 text-[11px] font-medium leading-none ${badgeClasses(badge)}`}
+							class={`inline-flex items-center px-1.5 py-0.5 text-[10.5px] font-medium leading-none ${badgeClasses(badge)}`}
 						>
 							{formatStoreOfferBadge(badge, locale)}
 						</span>
@@ -160,14 +187,14 @@ function badgeClasses(badge: string): string {
 				</div>
 
 				{#if offerDescription}
-					<p class="mt-1 text-[13px] leading-[1.55] text-foreground/68">
+					<p class="mt-1 text-[13px] leading-[1.55] text-foreground/68 sm:mt-0.5 sm:text-[12px] sm:leading-[1.45]">
 						{offerDescription}
 					</p>
 				{/if}
 
 				<!-- Clean Inline Typographic Spec Meta (Zero pill clutter) -->
 				{#if formattedDuration || formattedWarranty || stockInfo}
-					<div class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px]">
+					<div class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] sm:mt-1.5 sm:gap-x-2 sm:text-[11.5px]">
 						{#if formattedDuration}
 							<span class="font-medium text-foreground/75">
 								{formattedDuration}
@@ -221,11 +248,11 @@ function badgeClasses(badge: string): string {
 		<!-- End-Aligned Tabular Price Column -->
 		<div class="store-nums shrink-0 text-end">
 			{#if formattedPrice}
-				<div dir="ltr" class="text-[17px] font-bold tracking-[-0.02em] text-foreground">
+				<div dir="ltr" class="text-[17px] font-bold tracking-[-0.02em] text-foreground sm:text-[15px]">
 					<bdi>{formattedPrice}</bdi>
 				</div>
 				{#if formattedCompareAt && savingsPercent > 0}
-					<div class="mt-0.5 flex items-center justify-end gap-1.5 whitespace-nowrap text-[12px]">
+					<div class="mt-0.5 flex items-center justify-end gap-1.5 whitespace-nowrap text-[12px] sm:text-[11px]">
 						<span dir="ltr" class="text-foreground/48 line-through">
 							<bdi>{formattedCompareAt}</bdi>
 						</span>

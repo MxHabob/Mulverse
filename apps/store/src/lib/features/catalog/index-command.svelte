@@ -4,7 +4,7 @@ import { getText } from "@mulverse/catalog";
 import { observeReducedMotion } from "@mulverse/ui";
 import { ArrowRight, X } from "@mulverse/ui/icons";
 import { onMount, tick } from "svelte";
-import type { StoreSortKey, StoreTypeFilter } from "#lib/catalog-helpers.js";
+import type { StoreSortKey } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import type { StoreLocale } from "#lib/i18n.js";
@@ -16,15 +16,14 @@ export type CatalogViewMode = "grid" | "list";
 type Props = {
   query?: string;
   selectedCategory: string;
-  typeFilter: StoreTypeFilter;
   sortKey: StoreSortKey;
   viewMode: CatalogViewMode;
   categories: readonly Category[];
+  dealsCount?: number;
   suggestions: readonly App[];
   locale: StoreLocale;
   paused?: boolean;
   onSelectCategory: (categoryId: string, event?: MouseEvent) => void;
-  onSelectTypeFilter: (typeFilter: StoreTypeFilter) => void;
   onSelectSort: (sortKey: StoreSortKey) => void;
   onSelectViewMode: (viewMode: CatalogViewMode) => void;
   onResetFilters: () => void;
@@ -34,15 +33,14 @@ type Props = {
 let {
   query = $bindable(""),
   selectedCategory,
-  typeFilter,
   sortKey,
   viewMode,
   categories,
+  dealsCount = 0,
   suggestions,
   locale,
   paused = false,
   onSelectCategory,
-  onSelectTypeFilter,
   onSelectSort,
   onSelectViewMode,
   onResetFilters,
@@ -53,6 +51,7 @@ type RealmStation = {
   id: string;
   label: string;
   description: string;
+  badgeCount?: number;
 };
 
 const stations = $derived<RealmStation[]>([
@@ -61,6 +60,19 @@ const stations = $derived<RealmStation[]>([
     label: m.store_all_categories({}, { locale }),
     description: "",
   },
+  ...(dealsCount > 0
+    ? [
+        {
+          id: "deals",
+          label: locale === "ar" ? "العروض" : "Deals",
+          description:
+            locale === "ar"
+              ? "عروض وتخفيضات Mulverse"
+              : "Mulverse Deals & Discounts",
+          badgeCount: dealsCount,
+        },
+      ]
+    : []),
   ...categories.map((category) => ({
     id: category.id,
     label: getText(category.name, locale),
@@ -80,22 +92,8 @@ const sortItems = $derived<Array<{ value: StoreSortKey; label: string }>>([
   { value: "name", label: m.store_sort_name({}, { locale }) },
 ]);
 
-const typeItems = $derived<Array<{ value: StoreTypeFilter; label: string }>>([
-  { value: "all", label: m.catalog_type_all({}, { locale }) },
-  {
-    value: "subscriptions",
-    label: m.catalog_type_subscriptions({}, { locale }),
-  },
-  { value: "api", label: m.catalog_type_api({}, { locale }) },
-]);
-
 const hasActiveFilter = $derived(
-  Boolean(
-    query.trim() ||
-      selectedCategory ||
-      typeFilter !== "all" ||
-      sortKey !== "featured",
-  ),
+  Boolean(query.trim() || selectedCategory || sortKey !== "featured"),
 );
 
 // Search aperture & typewriter state
@@ -166,12 +164,9 @@ let hoverBox = $state({ x: 0, width: 0, visible: false });
 let animateTracks = $state(false);
 let selectionPulse = $state(0);
 
-// Gliding hairline states for Sort & Type controls
+// Gliding hairline state for Sort control
 let sortTrackEl = $state<HTMLDivElement | null>(null);
 let sortPill = $state({ x: 0, width: 0, visible: false });
-
-let typeTrackEl = $state<HTMLDivElement | null>(null);
-let typePill = $state({ x: 0, width: 0, visible: false });
 
 function measureElement(
   container: HTMLElement | null,
@@ -201,19 +196,9 @@ function syncSortPill(): void {
   sortPill = { x: next.x, width: next.width, visible: true };
 }
 
-function syncTypePill(): void {
-  const next = measureElement(
-    typeTrackEl,
-    `button[data-type-key="${typeFilter}"]`,
-  );
-  if (!next) return;
-  typePill = { x: next.x, width: next.width, visible: true };
-}
-
 function syncAllTracks(): void {
   syncRailCursor();
   syncSortPill();
-  syncTypePill();
 }
 
 function tickSheen(): void {
@@ -278,12 +263,6 @@ function triggerSort(nextSort: StoreSortKey): void {
   if (nextSort === sortKey) return;
   pulseMascot(240);
   onSelectSort(nextSort);
-}
-
-function triggerType(nextType: StoreTypeFilter): void {
-  if (nextType === typeFilter) return;
-  pulseMascot(240);
-  onSelectTypeFilter(nextType);
 }
 
 function clearSearch(): void {
@@ -396,12 +375,6 @@ $effect(() => {
   void tick().then(syncSortPill);
 });
 
-$effect(() => {
-  typeFilter;
-  locale;
-  void tick().then(syncTypePill);
-});
-
 onMount(() => {
   const stopMotionObserver = observeReducedMotion((reduced) => {
     reducedMotion = reduced;
@@ -447,7 +420,6 @@ onMount(() => {
   });
   if (railEl) resizeObserver.observe(railEl);
   if (sortTrackEl) resizeObserver.observe(sortTrackEl);
-  if (typeTrackEl) resizeObserver.observe(typeTrackEl);
 
   let disposed = false;
   void document.fonts?.ready.then(() => {
@@ -542,6 +514,11 @@ onMount(() => {
 				placeholder={showTypewriter
 					? ""
 					: m.store_search_placeholder({}, { locale })}
+				oninput={(event) => {
+					if (event.currentTarget.value.trim().length > 0) {
+						if (selectedCategory !== "") onSelectCategory("");
+					}
+				}}
 				onfocus={() => (isFocused = true)}
 				onblur={() => (isFocused = false)}
 				onkeydown={(event) => {
@@ -556,7 +533,7 @@ onMount(() => {
 						}
 					}
 				}}
-				class="w-full min-w-0 bg-transparent py-1 text-[1.2rem] font-medium tracking-[-0.02em] text-foreground outline-none placeholder:font-normal placeholder:text-foreground/42 rtl:tracking-normal sm:text-[1.75rem] lg:text-[2.05rem] [&::-webkit-search-cancel-button]:hidden"
+				class="atlas-search-input w-full min-w-0 bg-transparent py-1 text-[1.2rem] font-medium tracking-[-0.02em] text-foreground outline-none placeholder:font-normal placeholder:text-foreground/42 rtl:tracking-normal sm:text-[1.75rem] lg:text-[2.05rem] [&::-webkit-search-cancel-button]:hidden"
 			/>
 
 			{#if showTypewriter}
@@ -689,16 +666,26 @@ onMount(() => {
 					{#key isSelected ? `pulse-${station.id}-${selectionPulse}` : station.id}
 						<span
 							class={`inline-flex shrink-0 items-center justify-center transition-colors duration-250 ${
-								isSelected
-									? "text-foreground"
-									: "text-foreground/46 group-hover/realm:text-foreground"
+								station.id === "deals"
+									? isSelected
+										? "text-[var(--store-verified)]"
+										: "text-[var(--store-verified)]/80 group-hover/realm:text-[var(--store-verified)]"
+									: isSelected
+										? "text-foreground"
+										: "text-foreground/46 group-hover/realm:text-foreground"
 							}`}
 						>
-							<AtlasGlyph
-								categoryId={station.id}
-								size={18}
-								active={isSelected}
-							/>
+							{#if station.id === "deals"}
+								<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M12 2.5L14.4 9.6L21.5 12L14.4 14.4L12 21.5L9.6 14.4L2.5 12L9.6 9.6L12 2.5Z" />
+								</svg>
+							{:else}
+								<AtlasGlyph
+									categoryId={station.id}
+									size={18}
+									active={isSelected}
+								/>
+							{/if}
 						</span>
 					{/key}
 					<span
@@ -765,41 +752,8 @@ onMount(() => {
 			{/each}
 		</div>
 
-		<!-- End: Product Format Scope + Precision Crosshair Density Switcher + Reset -->
+		<!-- End: Precision Crosshair Density Switcher + Reset -->
 		<div class="flex flex-wrap items-center gap-4 sm:gap-5">
-			<!-- Type Scope (All · Subscriptions · API Credits) -->
-			<div
-				bind:this={typeTrackEl}
-				class="relative inline-flex items-center gap-4 border-b border-[var(--store-hairline)] pb-1.5"
-				role="group"
-				aria-label={m.catalog_type_filter_label({}, { locale })}
-			>
-				<span
-					class="atlas-control-line pointer-events-none absolute -bottom-px left-0 h-[1.5px] bg-foreground"
-					data-visible={typePill.visible ? "true" : "false"}
-					data-glide={animateTracks ? "true" : "false"}
-					style={`transform:translate3d(${typePill.x}px,0,0);width:${typePill.width}px;`}
-					aria-hidden="true"
-				></span>
-
-				{#each typeItems as item (item.value)}
-					{@const isCurrentType = typeFilter === item.value}
-					<button
-						type="button"
-						data-type-key={item.value}
-						aria-pressed={isCurrentType}
-						onclick={() => triggerType(item.value)}
-						class={`relative z-[1] cursor-pointer bg-transparent px-0.5 py-1 text-[13px] leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:text-[13.5px] ${
-							isCurrentType
-								? "font-semibold text-foreground"
-								: "font-medium text-foreground/52 hover:text-foreground"
-						}`}
-					>
-						{item.label}
-					</button>
-				{/each}
-			</div>
-
 			<!-- Desktop Grid / Comparison List Switcher (Hairline Corner-Bracket Lock) -->
 			<div class="hidden items-center gap-1.5 sm:inline-flex">
 				<button
@@ -876,6 +830,12 @@ onMount(() => {
 	.atlas-aperture:hover,
 	.atlas-aperture[data-active="true"] {
 		border-color: var(--store-hairline-strong);
+	}
+
+	.atlas-search-input:focus,
+	.atlas-search-input:focus-visible {
+		outline: none;
+		box-shadow: none;
 	}
 
 	/* Pointer-Tracking Monochrome Hairline Edge Sheen */

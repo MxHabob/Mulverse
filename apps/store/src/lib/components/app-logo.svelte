@@ -26,6 +26,30 @@ const monochromeDarkSlugs = new Set([
   "railway",
   "runway",
   "wispr-flow",
+  "grok-api",
+  "cursor-api",
+  "openrouter",
+  "resend",
+  "framer",
+  "mobbin",
+  "elevenreader",
+  "readwise",
+  "github-education",
+  "codex-api",
+  "starzplay",
+  "github",
+  "render",
+  "posthog",
+  "sentry",
+  "vercel",
+  "photoroom",
+  "midjourney",
+  "windsurf",
+  "steam",
+  "roblox",
+  "ea-play",
+  "max-hbo",
+  "x-premium",
 ]);
 
 const denseSquareSlugs = new Set([
@@ -55,6 +79,30 @@ const lightColorOverrides: Record<string, string> = {
   railway: "#111216",
   runway: "#111216",
   "wispr-flow": "#111216",
+  "grok-api": "#111216",
+  "cursor-api": "#111216",
+  openrouter: "#111216",
+  resend: "#111216",
+  framer: "#111216",
+  mobbin: "#111216",
+  elevenreader: "#111216",
+  readwise: "#111216",
+  "github-education": "#111216",
+  "codex-api": "#111216",
+  starzplay: "#111216",
+  github: "#111216",
+  render: "#111216",
+  posthog: "#111216",
+  sentry: "#111216",
+  vercel: "#111216",
+  photoroom: "#111216",
+  midjourney: "#111216",
+  windsurf: "#111216",
+  steam: "#111216",
+  roblox: "#111216",
+  "ea-play": "#111216",
+  "max-hbo": "#111216",
+  "x-premium": "#111216",
 };
 
 const darkColorOverrides: Record<string, string> = {
@@ -77,6 +125,40 @@ const darkColorOverrides: Record<string, string> = {
   railway: "#F5F7FC",
   runway: "#F5F7FC",
   "wispr-flow": "#F5F7FC",
+  "grok-api": "#F5F7FC",
+  "cursor-api": "#F5F7FC",
+  openrouter: "#F5F7FC",
+  resend: "#F5F7FC",
+  framer: "#F5F7FC",
+  mobbin: "#F5F7FC",
+  elevenreader: "#F5F7FC",
+  readwise: "#F5F7FC",
+  "github-education": "#F5F7FC",
+  "codex-api": "#F5F7FC",
+  starzplay: "#F5F7FC",
+  github: "#F5F7FC",
+  render: "#F5F7FC",
+  posthog: "#F5F7FC",
+  sentry: "#F5F7FC",
+  vercel: "#F5F7FC",
+  photoroom: "#F5F7FC",
+  midjourney: "#F5F7FC",
+  windsurf: "#F5F7FC",
+  steam: "#F5F7FC",
+  roblox: "#F5F7FC",
+  "ea-play": "#F5F7FC",
+  "max-hbo": "#F5F7FC",
+  "x-premium": "#F5F7FC",
+};
+
+const darkBrandContrastOverrides: Record<string, string> = {
+  edx: "#F5F7FC",
+  skillshare: "#00FF84",
+  kahoot: "#9B6BFF",
+  kaspersky: "#00C4A7",
+  coursera: "#3B82F6",
+  "stc-tv": "#C084FC",
+  "pia-vpn": "#4ADE80",
 };
 
 const preparedUriCache = new Map<string, string>();
@@ -216,7 +298,12 @@ function prepareSvgMarkup(
   // Multi-tone logos with dark primary paths that need crisp inversion in dark mode
   if (
     isDark &&
-    (appSlug === "tiktok" || appSlug === "kimi" || appSlug === "wink")
+    (appSlug === "tiktok" ||
+      appSlug === "kimi" ||
+      appSlug === "kimi-api" ||
+      appSlug === "wink" ||
+      appSlug === "udemy" ||
+      appSlug === "poe")
   ) {
     return svg
       .replace(
@@ -229,11 +316,40 @@ function prepareSvgMarkup(
       );
   }
 
+  // Disney+ uses deep navy #01147c + dark-navy arc gradient in light mode; flip to luminous white & cyan arc in dark mode
+  if (appSlug === "disney-plus" && isDark) {
+    return svg
+      .replace(/\bfill=(["'])#01147c\1/gi, "fill=$1#F5F7FC$1")
+      .replace(/stop-color=(["'])#021192\1/gi, "stop-color=$1#38BDF8$1")
+      .replace(/stop-color=(["'])#021096\1/gi, "stop-color=$1#38BDF8$1")
+      .replace(/stop-color=(["'])#010cb4\1/gi, "stop-color=$1#60A5FA$1")
+      .replace(/stop-color=(["'])#0008ce\1/gi, "stop-color=$1#7DD3FC$1")
+      .replace(/stop-color=(["'])#0006d7\1/gi, "stop-color=$1#BAE6FD$1")
+      .replace(/stop-color=(["'])#0004e1\1/gi, "stop-color=$1#E0F2FE$1")
+      .replace(/stop-color=(["'])#0001fa\1/gi, "stop-color=$1#FFFFFF$1")
+      .replace(/stop-color=(["'])#0000fe\1/gi, "stop-color=$1#FFFFFF$1")
+      .replace(/stop-color=(["'])#0f1eff\1/gi, "stop-color=$1#67E8F9$1");
+  }
+
   // Cursor isometric cube uses a white center arrow in light mode; invert arrow to deep ink on dark mode
-  if (appSlug === "cursor" && isDark) {
+  if ((appSlug === "cursor" || appSlug === "cursor-api") && isDark) {
     return svg
       .replace(/\bfill=(["'])#111216\1/gi, "fill=$1#F5F7FC$1")
       .replace(/\bfill=(["'])#FFFFFF\1/gi, "fill=$1#0B0D12$1");
+  }
+
+  // Granola keeps white accents while flipping dark primary ink on dark canvases
+  if (appSlug === "granola" && isDark) {
+    return svg.replace(/\bfill=(["'])#1E1E1E\1/gi, "fill=$1#F7F7F2$1");
+  }
+
+  // Single-color brand marks whose official dark tones lose legibility on matte-black #040405
+  if (isDark && darkBrandContrastOverrides[appSlug]) {
+    const contrastHex = darkBrandContrastOverrides[appSlug];
+    return svg.replace(
+      /(<svg\b[^>]*\bfill=)(["'])[^"']+\2/i,
+      `$1$2${contrastHex}$2`,
+    );
   }
 
   const override = isDark
@@ -334,15 +450,36 @@ function getPreparedLogoUri(
   return uri;
 }
 
+function buildFallbackMonogramSvg(app: App): string {
+  const letters = (app.brand.monogram || app.slug.slice(0, 2) || "MV")
+    .slice(0, 3)
+    .toUpperCase()
+    .replace(/[<>&"']/g, "");
+  const bg = (app.brand.background || "#18181B").replace(/[<>&"']/g, "");
+  const fg = (app.brand.foreground || "#FAFAFA").replace(/[<>&"']/g, "");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="${bg}"/><text x="32" y="38" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="22" font-weight="700" fill="${fg}">${letters}</text></svg>`;
+}
+
 export function getPreparedAppLogoUri(
   app: App,
   locale: StoreLocale,
   isDark: boolean,
 ): string | null {
-  const logo = getLogo(app.slug, locale);
-  if (!logo) return null;
+  const svg = app.assets?.logoSvg ?? getLogo(app.slug, locale)?.svg;
+  if (!svg) {
+    const customImg = app.assets?.images?.[0]?.src;
+    if (customImg) return customImg;
+    return getPreparedLogoUri(
+      buildFallbackMonogramSvg(app),
+      app.slug,
+      app.brand.foreground,
+      isDark,
+      false,
+      false,
+    );
+  }
   return getPreparedLogoUri(
-    logo.svg,
+    svg,
     app.slug,
     app.brand.foreground,
     isDark,
@@ -380,16 +517,20 @@ let {
 }: Props = $props();
 
 const isDark = $derived(getStoreIsDark());
+const customImageSrc = $derived(
+  !app.assets?.logoSvg ? (app.assets?.images?.[0]?.src ?? null) : null,
+);
 const svgMarkup = $derived.by(() => {
   const inlineSvg = app.assets?.logoSvg;
   if (inlineSvg) return inlineSvg;
   const fallback = getLogo(app.slug, locale);
-  if (!fallback) throw new Error(`Missing logo for app "${app.slug}".`);
-  return fallback.svg;
+  if (fallback) return fallback.svg;
+  return buildFallbackMonogramSvg(app);
 });
 const logoAlt = $derived(decorative ? "" : getText(app.name, locale));
 const usesWhitePlate = $derived(bakedWhitePlateSlugs.has(app.slug));
 const opticalScale = $derived.by(() => {
+  if (customImageSrc) return 90;
   const base = getOpticalScale(app.slug, svgMarkup);
   if (framed || usesWhitePlate) return base;
   return Math.min(100, base + 18);
@@ -420,13 +561,14 @@ $effect(() => {
 
 const shouldAnimate = $derived(wantsAnimation && isInView && isTabVisible);
 const logoDataUri = $derived(
-  getPreparedLogoUri(
-    svgMarkup,
-    app.slug,
-    app.brand.foreground,
-    isDark,
-    shouldAnimate,
-  ),
+  customImageSrc ??
+    getPreparedLogoUri(
+      svgMarkup,
+      app.slug,
+      app.brand.foreground,
+      isDark,
+      shouldAnimate,
+    ),
 );
 </script>
 

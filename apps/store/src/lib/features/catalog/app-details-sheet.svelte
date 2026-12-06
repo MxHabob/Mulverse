@@ -1,4 +1,5 @@
 <script lang="ts">
+import { page } from "$app/state";
 import {
   calculateOfferTotal,
   clampOrderQuantity,
@@ -9,7 +10,7 @@ import {
   isOfferInStock,
   isOfferOrderable,
 } from "@mulverse/catalog";
-import type { App, Category } from "@mulverse/catalog";
+import type { App, Category, Subscription } from "@mulverse/catalog";
 import { observeReducedMotion, prefersReducedMotion } from "@mulverse/ui";
 import {
   Accordion,
@@ -46,6 +47,12 @@ import {
 } from "#lib/catalog-format.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import MarkdownContent from "#lib/components/markdown-content.svelte";
+import {
+  type CurrencyPriceMatrix,
+  getStoreCurrency,
+  type StoreDisplayFxRates,
+  withOfferDisplayCurrency,
+} from "#lib/currency.svelte.js";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import OfferCard from "#lib/features/catalog/offer-card.svelte";
 import { getStoreDirection, type StoreLocale } from "#lib/i18n.js";
@@ -163,9 +170,27 @@ const minQty = $derived(selectedOffer ? getMinOrderQuantity(selectedOffer) : 1);
 const maxQty = $derived(
   selectedOffer ? getMaxOrderQuantity(selectedOffer) : undefined,
 );
+const activeCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
+const currencyMatrix = $derived(
+  page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
+);
+const selectedCurrencyOffer = $derived(
+  selectedOffer && app
+    ? withOfferDisplayCurrency({
+        appId: app.id,
+        offer: selectedOffer,
+        targetCurrency: activeCurrency,
+        matrix: currencyMatrix,
+        fxRates,
+      })
+    : undefined,
+);
 const calculation = $derived(
-  selectedOffer && canOrderSelected && isSelectedDisplayablePrice
-    ? calculateOfferTotal(selectedOffer, quantity)
+  selectedCurrencyOffer && canOrderSelected && isSelectedDisplayablePrice
+    ? calculateOfferTotal(selectedCurrencyOffer, quantity)
     : undefined,
 );
 const activeGroupMeta = $derived(
@@ -208,6 +233,35 @@ const hasTermsOrDetails = $derived(
       app?.details,
   ),
 );
+
+function extractOfferApiMeta(offer: Subscription): {
+  accountLabel: string;
+  modelsSummary?: string;
+} {
+  const attr = offer.attributes?.find((a) => a.id === "account-type");
+  let accountLabel = attr ? getText(attr.value, locale).trim() : "";
+  let modelsSummary: string | undefined;
+
+  for (const feature of offer.features ?? []) {
+    const text = getText(feature, locale).trim();
+    if (!modelsSummary) {
+      const mMatch = text.match(/^(?:النماذج المدعومة|Supported models)\s*:\s*(.+)$/i);
+      if (mMatch?.[1]) modelsSummary = mMatch[1].trim();
+    }
+    if (!accountLabel) {
+      const aMatch = text.match(/^(?:طريقة التفعيل|نوع الحساب|Activation method|Account type)\s*:\s*(.+)$/i);
+      if (aMatch?.[1]) accountLabel = aMatch[1].trim();
+    }
+  }
+
+  if (!accountLabel) {
+    accountLabel =
+      locale === "ar"
+        ? "مفتاح رصيد API (ليس اشتراك)"
+        : "API Credit Key (Not sub)";
+  }
+  return { accountLabel, modelsSummary };
+}
 
 function updateTabIndicator(): void {
   if (!tabsWrapperEl) return;
@@ -479,6 +533,9 @@ function handleDrawerTouchEnd(): void {
 		<DialogPrimitive.Content
 			data-slot="store-dialog-content"
 			dir={getStoreDirection(locale)}
+			onCloseAutoFocus={(event) => {
+				event.preventDefault();
+			}}
 			class={isMobileViewport
 				? "portal-root fixed inset-x-0 bottom-0 z-[var(--z-index-modal)] flex max-h-[94dvh] w-full flex-col outline-none"
 				: "portal-root fixed inset-0 z-[var(--z-index-modal)] flex items-center justify-center p-4 outline-none pointer-events-none sm:p-6"}
@@ -494,76 +551,68 @@ function handleDrawerTouchEnd(): void {
 							: undefined}
 					class={isMobileViewport
 						? "portal-shell pointer-events-auto relative flex max-h-[94dvh] w-full flex-col overflow-hidden overscroll-contain rounded-t-[1.75rem] border-t border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] pb-[env(safe-area-inset-bottom)] text-foreground shadow-[0_-24px_64px_-20px_oklch(0_0_0/0.6)]"
-						: "portal-shell pointer-events-auto relative grid h-[min(88dvh,47rem)] max-h-[88dvh] w-[min(95vw,66rem)] grid-cols-12 overflow-hidden rounded-[1.75rem] border border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] text-foreground shadow-[0_36px_96px_-28px_oklch(0_0_0/0.6)]"}
+						: "portal-shell pointer-events-auto relative grid h-[min(86dvh,42rem)] max-h-[86dvh] w-[min(92vw,58rem)] grid-cols-12 overflow-hidden rounded-[1.5rem] border border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] text-foreground shadow-[0_32px_84px_-24px_oklch(0_0_0/0.55)]"}
 				>
 					<!-- Desktop Close Button -->
 					{#if !isMobileViewport}
 						<DialogPrimitive.Close
-							class="absolute end-5 top-5 z-30 grid size-9 cursor-pointer place-items-center rounded-full bg-[var(--store-surface-elevated)] text-foreground/65 transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+							class="absolute end-4 top-4 z-30 grid size-8 cursor-pointer place-items-center rounded-full bg-[var(--store-surface-elevated)] text-foreground/65 transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 							aria-label={m.store_close_details({}, { locale })}
 						>
-							<X class="size-4.5" />
+							<X class="size-4" />
 						</DialogPrimitive.Close>
 					{/if}
 
-					<!-- MOBILE HEADER: Compact Transparent Logo + Identity -->
+					<!-- MOBILE HEADER: Ultra-Compact Pinned Top Bar (maximizes scrollable offer viewport) -->
 					{#if isMobileViewport}
 						<header
-							class="portal-identity-surface shrink-0 touch-none select-none border-b border-[var(--store-hairline)] px-5 pb-4 pt-3 text-start"
+							class="portal-identity-surface shrink-0 touch-none select-none border-b border-[var(--store-hairline)] px-4 pb-2.5 pt-2 text-start"
 							ontouchstart={handleDrawerTouchStart}
 							ontouchmove={handleDrawerTouchMove}
 							ontouchend={handleDrawerTouchEnd}
 							ontouchcancel={handleDrawerTouchEnd}
 						>
 							<span
-								class="mx-auto mb-3 block h-1.5 w-12 rounded-full bg-foreground/28"
+								class="mx-auto mb-2 block h-1 w-11 rounded-full bg-foreground/26"
 								aria-hidden="true"
 							></span>
-							<div class="flex items-start justify-between gap-3">
-								<div class="flex min-w-0 items-center gap-3.5">
+							<div class="flex items-center justify-between gap-2.5">
+								<div class="flex min-w-0 items-center gap-2.5">
 									<div
 										bind:this={mobileLogoEl}
 										class="grid shrink-0 place-items-center"
 									>
-										<AppLogo {app} {locale} size={46} framed={false} decorative />
+										<AppLogo {app} {locale} size={34} framed={false} decorative />
 									</div>
 									<div class="min-w-0">
-										<div class="flex flex-wrap items-center gap-2">
-											<DialogPrimitive.Title class="truncate text-[19px] font-bold leading-tight tracking-[-0.02em] text-foreground rtl:tracking-normal">
+										<div class="flex items-center gap-1.5">
+											<DialogPrimitive.Title class="truncate text-[16.5px] font-bold leading-tight tracking-[-0.02em] text-foreground rtl:tracking-normal">
 												<span dir="auto">{localized(app.name)}</span>
 											</DialogPrimitive.Title>
 											{#if isApiCreditApp}
-												<span class="font-mono text-[11px] font-semibold text-foreground/62">
+												<span class="shrink-0 font-mono text-[10.5px] font-semibold text-foreground/65">
 													· {m.store_api_badge({}, { locale })}
 												</span>
 											{/if}
 										</div>
-										<div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]">
-											{#if category}
-												<span class="inline-flex items-center gap-1 font-medium text-foreground/72">
-													<span class="portal-ink-text inline-flex shrink-0">
-														<AtlasGlyph categoryId={category.id} size={13} />
-													</span>
-													<span>{localized(category.name)}</span>
+										{#if category}
+											<div class="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-foreground/65">
+												<span class="portal-ink-text inline-flex shrink-0">
+													<AtlasGlyph categoryId={category.id} size={12} />
 												</span>
-												<span class="text-foreground/22" aria-hidden="true">·</span>
-											{/if}
-											{#if !isPreviewMode}
-												<span class={`font-medium ${originLabelClasses()}`}>
-													{formatOriginBadge(appDataOrigin, locale)}
-												</span>
-											{/if}
-										</div>
+												<span class="truncate">{localized(category.name)}</span>
+											</div>
+										{/if}
 									</div>
 								</div>
 								<DialogPrimitive.Close
-									class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-subtle)] text-foreground/80 transition-all hover:bg-[var(--store-surface-hover)] hover:text-foreground active:scale-95"
+									class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--store-hairline-strong)] bg-[var(--store-surface-subtle)] text-foreground/80 transition-all hover:bg-[var(--store-surface-hover)] hover:text-foreground active:scale-95"
 									aria-label={m.store_close_details({}, { locale })}
 								>
-									<X class="size-4.5" />
+									<X class="size-4" />
 								</DialogPrimitive.Close>
 							</div>
-							<DialogPrimitive.Description class="mt-2.5 line-clamp-2 text-[13px] leading-[1.6] text-foreground/72">
+							<DialogPrimitive.Description class="sr-only">
 								{localized(app.description)}
 							</DialogPrimitive.Description>
 						</header>
@@ -573,50 +622,50 @@ function handleDrawerTouchEnd(): void {
 					{#if !isMobileViewport}
 						<aside class="portal-identity-surface col-span-5 flex min-h-0 flex-col border-e border-[var(--store-hairline)] text-start">
 							<div data-lenis-prevent class="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
-								<!-- Product Identity Stage (Transparent Monumental Logo + Registration Marks) -->
-								<div class="relative border-b border-[var(--store-hairline)] px-7 pb-6 pt-8">
+								<!-- Product Identity Stage (Executive Compact Proportion matching crisp 80%-zoom density) -->
+								<div class="relative border-b border-[var(--store-hairline)] px-5 pb-3.5 pt-4.5">
 									<span
-										class="portal-reg-mark pointer-events-none absolute start-5 top-5 size-2.5 border-s border-t"
+										class="portal-reg-mark pointer-events-none absolute start-4 top-4 size-2 border-s border-t"
 										aria-hidden="true"
 									></span>
 									<span
-										class="portal-reg-mark pointer-events-none absolute end-5 top-5 size-2.5 border-e border-t"
+										class="portal-reg-mark pointer-events-none absolute end-4 top-4 size-2 border-e border-t"
 										aria-hidden="true"
 									></span>
 
-									<div class="flex items-start justify-between gap-4">
+									<div class="flex items-start justify-between gap-3">
 										<!-- Shared-Element Logo Landing Target (100% transparent, zero box) -->
 										<div bind:this={desktopLogoEl} class="grid shrink-0 place-items-center">
-											<AppLogo {app} {locale} size={72} framed={false} decorative />
+											<AppLogo {app} {locale} size={54} framed={false} decorative />
 										</div>
 
-										<div class="flex flex-col items-end gap-1 pt-1 text-end">
+										<div class="flex flex-col items-end gap-0.5 pt-0.5 text-end">
 											{#if isApiCreditApp}
-												<span class="inline-flex items-center gap-1.5 font-mono text-[12px] font-semibold text-foreground/78">
-													<AtlasGlyph categoryId={app.categoryId} size={14} />
+												<span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-foreground/78">
+													<AtlasGlyph categoryId={app.categoryId} size={13} />
 													<span>{m.catalog_api_credits_tag({}, { locale })}</span>
 												</span>
 											{:else if category}
-												<span class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-foreground/78">
+												<span class="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-foreground/78">
 													<span class="portal-ink-text inline-flex shrink-0">
-														<AtlasGlyph categoryId={category.id} size={14} />
+														<AtlasGlyph categoryId={category.id} size={13} />
 													</span>
 													<span>{localized(category.name)}</span>
 												</span>
 											{/if}
-											{#if !isPreviewMode}
-												<span class={`text-[11.5px] font-medium ${originLabelClasses()}`}>
+											{#if !isPreviewMode && appDataOrigin !== "confirmed"}
+												<span class={`text-[10.5px] font-medium ${originLabelClasses()}`}>
 													{formatOriginBadge(appDataOrigin, locale)}
 												</span>
 											{/if}
 										</div>
 									</div>
 
-									<div class="mt-5 space-y-2">
-										<DialogPrimitive.Title class="text-[1.7rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal">
+									<div class="mt-3 space-y-1">
+										<DialogPrimitive.Title class="text-[1.35rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal">
 											<span dir="auto">{localized(app.name)}</span>
 										</DialogPrimitive.Title>
-										<DialogPrimitive.Description class="text-[14px] leading-[1.65] text-foreground/72">
+										<DialogPrimitive.Description class="text-[12.5px] leading-[1.5] text-foreground/72">
 											{localized(app.description)}
 										</DialogPrimitive.Description>
 									</div>
@@ -626,7 +675,7 @@ function handleDrawerTouchEnd(): void {
 								{#if selectedOffer}
 									{#key selectedOffer.id}
 										<div
-											class="px-7 py-6"
+											class="px-5 py-3.5"
 											in:fly={{
 												y: reducedMotion ? 0 : 6,
 												duration: reducedMotion ? 0 : 210,
@@ -634,56 +683,56 @@ function handleDrawerTouchEnd(): void {
 											}}
 										>
 											<!-- Active Plan Heading & Real Description -->
-											<div class="flex items-start justify-between gap-3">
+											<div class="flex items-start justify-between gap-2.5">
 												<div class="min-w-0">
-													<span class="text-[11.5px] font-medium text-foreground/55">
+													<span class="text-[10.5px] font-medium text-foreground/55">
 														{m.store_selected_plan_label({}, { locale })}
 													</span>
-													<h3 class="mt-0.5 text-[16px] font-semibold leading-snug text-foreground" dir="auto">
+													<h3 class="mt-0.5 text-[13.5px] font-semibold leading-snug text-foreground" dir={locale === "ar" ? "rtl" : "ltr"}>
 														{localized(selectedOffer.name)}
 													</h3>
 												</div>
 												{#if selectedCreditText}
-													<span dir="ltr" class="store-nums shrink-0 font-mono text-[15px] font-bold text-foreground">
+													<span dir="ltr" class="store-nums shrink-0 font-mono text-[13.5px] font-bold text-foreground">
 														{selectedCreditText}
 													</span>
 												{/if}
 											</div>
 
 											{#if selectedOffer.description}
-												<p class="mt-2 text-[13.5px] leading-[1.6] text-foreground/70">
+												<p class="mt-1 text-[12px] leading-[1.5] text-foreground/70">
 													{localized(selectedOffer.description)}
 												</p>
 											{/if}
 
 											<!-- Structured Hairline Commercial Spec Ledger (Zero nested gray boxes) -->
 											{#if selectedDurationText || selectedWarrantyText || selectedStockInfo || visibleAttributes.length > 0}
-												<dl class="mt-5 grid grid-cols-2 border-t border-[var(--store-hairline)]">
+												<dl class="mt-3 grid grid-cols-2 border-t border-[var(--store-hairline)]">
 													{#if selectedDurationText}
-														<div class="border-b border-e border-[var(--store-hairline)] py-3 pe-3">
-															<dt class="text-[11.5px] font-medium text-foreground/55">
+														<div class="border-b border-e border-[var(--store-hairline)] py-2 pe-2.5">
+															<dt class="text-[10.5px] font-medium text-foreground/55">
 																{m.checkout_duration({}, { locale })}
 															</dt>
-															<dd class="mt-1 text-[13.5px] font-semibold text-foreground">
+															<dd class="mt-0.5 text-[12px] font-semibold text-foreground">
 																{selectedDurationText}
 															</dd>
 														</div>
 													{/if}
 
 													{#if selectedWarrantyText}
-														<div class="border-b border-[var(--store-hairline)] py-3 ps-3">
-															<dt class="text-[11.5px] font-medium text-foreground/55">
+														<div class="border-b border-[var(--store-hairline)] py-2 ps-2.5">
+															<dt class="text-[10.5px] font-medium text-foreground/55">
 																{m.checkout_warranty({}, { locale })}
 															</dt>
 															<dd
-																class={`mt-1 inline-flex items-center gap-1.5 text-[13.5px] font-semibold ${
+																class={`mt-0.5 inline-flex items-center gap-1 text-[12px] font-semibold ${
 																	selectedOffer.warranty?.kind === "full"
 																		? "text-[var(--store-verified)]"
 																		: "text-foreground"
 																}`}
 															>
 																{#if selectedOffer.warranty?.kind !== "none"}
-																	<BadgeCheck class="size-3.75 shrink-0" aria-hidden="true" />
+																	<BadgeCheck class="size-3.25 shrink-0" aria-hidden="true" />
 																{/if}
 																<span>{selectedWarrantyText}</span>
 															</dd>
@@ -691,12 +740,12 @@ function handleDrawerTouchEnd(): void {
 													{/if}
 
 													{#if selectedStockInfo}
-														<div class="col-span-2 border-b border-[var(--store-hairline)] py-3">
-															<dt class="text-[11.5px] font-medium text-foreground/55">
+														<div class="col-span-2 border-b border-[var(--store-hairline)] py-2">
+															<dt class="text-[10.5px] font-medium text-foreground/55">
 																{m.store_status_label({}, { locale })}
 															</dt>
 															<dd
-																class={`store-nums mt-1 inline-flex items-center gap-1.5 text-[13.5px] font-semibold ${
+																class={`store-nums mt-0.5 inline-flex items-center gap-1.5 text-[12px] font-semibold ${
 																	selectedStockInfo.state === "out-of-stock"
 																		? "text-destructive"
 																		: selectedStockInfo.state === "low-stock"
@@ -705,9 +754,9 @@ function handleDrawerTouchEnd(): void {
 																}`}
 															>
 																{#if selectedStockInfo.state === "low-stock" || selectedStockInfo.state === "out-of-stock"}
-																	<CircleAlert class="size-3.75 shrink-0" aria-hidden="true" />
+																	<CircleAlert class="size-3.25 shrink-0" aria-hidden="true" />
 																{:else}
-																	<Package class="size-3.75 shrink-0 opacity-70" aria-hidden="true" />
+																	<Package class="size-3.25 shrink-0 opacity-70" aria-hidden="true" />
 																{/if}
 																<span>{selectedStockInfo.label}</span>
 															</dd>
@@ -715,11 +764,11 @@ function handleDrawerTouchEnd(): void {
 													{/if}
 
 													{#each visibleAttributes as attr (attr.id)}
-														<div class="col-span-2 border-b border-[var(--store-hairline)] py-3">
-															<dt class="text-[11.5px] font-medium text-foreground/55">
+														<div class="col-span-2 border-b border-[var(--store-hairline)] py-2">
+															<dt class="text-[10.5px] font-medium text-foreground/55">
 																{localized(attr.label)}
 															</dt>
-															<dd class="mt-1 text-[13.5px] font-medium text-foreground" dir="auto">
+															<dd class="mt-0.5 text-[12px] font-medium text-foreground" dir="auto">
 																{localized(attr.value)}
 															</dd>
 														</div>
@@ -729,11 +778,11 @@ function handleDrawerTouchEnd(): void {
 
 											<!-- Live Selected Plan Features Checklist -->
 											{#if selectedOffer.features?.length}
-												<ul class="mt-5 space-y-2.5">
+												<ul class="mt-3 space-y-1.5">
 													{#each selectedOffer.features as feature}
-														<li class="flex items-start gap-2.5 text-[13.5px] leading-[1.55] text-foreground/86">
-															<span class="portal-ink-text mt-1 inline-flex shrink-0">
-																<Check class="size-3.75 stroke-[2.4]" aria-hidden="true" />
+														<li class="flex items-start gap-2 text-[12px] leading-[1.45] text-foreground/86">
+															<span class="portal-ink-text mt-0.5 inline-flex shrink-0">
+																<Check class="size-3.25 stroke-[2.4]" aria-hidden="true" />
 															</span>
 															<span>{localized(feature)}</span>
 														</li>
@@ -741,16 +790,22 @@ function handleDrawerTouchEnd(): void {
 												</ul>
 											{/if}
 
-											<!-- Terms & Product / Plan Markdown Disclosure (Clean Hairline) -->
+											<!-- Collapsible "How to Use & Activate" Guide (monochrome Mulverse full-width row) -->
 											{#if hasTermsOrDetails}
-												<div class="mt-5 border-t border-[var(--store-hairline)]">
-													<Accordion type="single" value="details" class="w-full">
+												<div class="mt-3 pt-1">
+													<Accordion type="single" value="" class="w-full">
 														<AccordionItem value="details" class="border-b-0">
-															<AccordionTrigger class="py-3.5 text-[13px] font-semibold text-foreground hover:no-underline focus-visible:ring-inset">
-																{m.store_terms_heading({}, { locale })}
+															<AccordionTrigger class="w-full rounded-xl border border-[var(--store-hairline-strong)] bg-transparent px-3.5 py-2.5 text-[12px] font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-[var(--store-surface-subtle)] hover:text-foreground hover:no-underline focus-visible:ring-inset">
+																<span>
+																	{locale === "ar"
+																		? "طريقة الاستخدام والتفعيل"
+																		: "How to Use & Activate"}
+																</span>
 															</AccordionTrigger>
-															<AccordionContent class="space-y-3 pb-3 text-[13px] leading-[1.65] text-foreground/70">
-																{#if selectedOffer.fulfillment}
+															<AccordionContent class="space-y-2.5 px-1 pb-2 pt-2.5 text-[12px] leading-[1.55] text-foreground/74">
+																{#if selectedOffer.details}
+																	<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
+																{:else if selectedOffer.fulfillment}
 																	<ul class="space-y-1.5 text-foreground/82">
 																		{#if selectedOffer.fulfillment.activation}
 																			<li>{localized(selectedOffer.fulfillment.activation)}</li>
@@ -766,9 +821,6 @@ function handleDrawerTouchEnd(): void {
 																{#if selectedOffer.terms}
 																	<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
 																{/if}
-																{#if selectedOffer.details}
-																	<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
-																{/if}
 																{#if app.details}
 																	<div class={selectedOffer.terms || selectedOffer.details ? "border-t border-[var(--store-hairline)] pt-3" : ""}>
 																		<MarkdownContent content={app.details} {locale} hideFirstHeading />
@@ -783,40 +835,39 @@ function handleDrawerTouchEnd(): void {
 									{/key}
 								{/if}
 
-								<!-- Quiet Transparent Origin Notice -->
-								{#if !isPreviewMode}
-									<div class="mx-7 mb-7 space-y-2 border-t border-[var(--store-hairline)] pt-4 text-[12px] leading-[1.6] text-foreground/60">
-										<div class="flex items-start gap-2">
-											<Info class="mt-0.5 size-3.75 shrink-0 text-foreground/50" aria-hidden="true" />
-											<p>{originNoticeText()}</p>
-										</div>
-										<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
-											<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-												{m.store_policy_how_to_order({}, { locale })}
-											</a>
-											<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-												{m.store_policy_warranty({}, { locale })}
-											</a>
-										</div>
+								<!-- Quiet Transparent Origin Notice & Ordering/Warranty Links (always visible) -->
+								<div class="mx-5 mb-4 space-y-1.5 border-t border-[var(--store-hairline)] pt-3 text-[11px] leading-[1.5] text-foreground/58">
+									<div class="flex items-start gap-1.5">
+										<Info class="mt-0.5 size-3.25 shrink-0 text-foreground/48" aria-hidden="true" />
+										<p>{originNoticeText()}</p>
 									</div>
-								{/if}
+									<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5 text-[11px] font-bold text-foreground/82">
+										<a href="/how-to-order" class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
+											{m.store_policy_how_to_order({}, { locale })}
+										</a>
+										<a href="/warranty" class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
+											{m.store_policy_warranty({}, { locale })}
+										</a>
+									</div>
+								</div>
 							</div>
 						</aside>
 					{/if}
 
 					<!-- END WING (DESKTOP 7 cols) / MAIN BODY (MOBILE): Adaptive Plan Selector + Commercial Command Dock -->
 					<div class={isMobileViewport ? "flex min-h-0 flex-1 flex-col" : "col-span-7 flex min-h-0 flex-col bg-[var(--store-surface-modal)]"}>
-						<!-- Sticky Selector Header + Gliding Family Tabs -->
-						<div class="shrink-0 border-b border-[var(--store-hairline)] px-5 pb-3.5 pt-4 sm:px-7 sm:pb-4 sm:pt-6">
-							<div class="flex items-center justify-between gap-3 pe-10 sm:pe-12">
+						<!-- Desktop Sticky Selector Header + Tabs (Compact executive spacing matching 80%-zoom balance) -->
+						{#if !isMobileViewport}
+						<div class="shrink-0 border-b border-[var(--store-hairline)] px-5 pb-2.5 pt-4">
+							<div class="flex items-center justify-between gap-3 pe-10">
 								<div>
-									<h2 id="store-offers-heading" class="text-[15.5px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal sm:text-[17px]">
+									<h2 id="store-offers-heading" class="text-[15px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal">
 										{isApiCreditApp
 											? m.store_credit_tiers_heading({}, { locale })
 											: m.store_offers_heading({}, { locale })}
 									</h2>
 									{#if activeGroupMeta?.description}
-										<p class="mt-1 text-[13px] leading-relaxed text-foreground/68">
+										<p class="mt-0.5 text-[12px] leading-relaxed text-foreground/68">
 											{localized(activeGroupMeta.description)}
 										</p>
 									{/if}
@@ -826,13 +877,13 @@ function handleDrawerTouchEnd(): void {
 							<!-- Gliding Architectural Family Tabs (Zero pill clutter) -->
 							{#if hasMultipleGroups}
 								<div
-									class="scrollbar-none -mx-1 mt-3.5 overflow-x-auto px-1"
+									class="scrollbar-none -mx-1 mt-2.5 overflow-x-auto px-1"
 									role="tablist"
 									aria-label={m.store_offers_heading({}, { locale })}
 								>
 									<div
 										bind:this={tabsWrapperEl}
-										class="relative flex w-max items-center gap-5 pb-2"
+										class="relative flex w-max items-center gap-4 pb-1.5"
 									>
 										{#if tabIndicatorReady}
 											<span
@@ -848,7 +899,7 @@ function handleDrawerTouchEnd(): void {
 											data-group-id="all"
 											aria-selected={selectedGroupId === "all"}
 											onclick={() => selectGroup("all")}
-											class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-1 text-[13.5px] transition-colors ${
+											class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-0.5 text-[12.5px] transition-colors ${
 												selectedGroupId === "all"
 													? "font-semibold text-foreground"
 													: "font-medium text-foreground/58 hover:text-foreground"
@@ -866,7 +917,7 @@ function handleDrawerTouchEnd(): void {
 													data-group-id={group.id}
 													aria-selected={selectedGroupId === group.id}
 													onclick={() => selectGroup(group.id)}
-													class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-1 text-[13.5px] transition-colors ${
+													class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-0.5 text-[12.5px] transition-colors ${
 														selectedGroupId === group.id
 															? "font-semibold text-foreground"
 															: "font-medium text-foreground/58 hover:text-foreground"
@@ -880,12 +931,152 @@ function handleDrawerTouchEnd(): void {
 								</div>
 							{/if}
 						</div>
+						{/if}
 
 						<!-- Scrollable Adaptive Configurator Region -->
 						<div
 							data-lenis-prevent
 							class="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
 						>
+							{#if isMobileViewport}
+								<div class="space-y-3 border-b border-[var(--store-hairline)] px-4 pb-3 pt-3">
+									<p class="text-[12.5px] leading-[1.6] text-foreground/72">
+										{localized(app.description)}
+									</p>
+									<div class="flex flex-wrap items-center justify-between gap-2">
+										<h2 id="store-offers-heading" class="text-[14.5px] font-semibold text-foreground">
+											{isApiCreditApp
+												? m.store_credit_tiers_heading({}, { locale })
+												: m.store_offers_heading({}, { locale })}
+										</h2>
+										{#if !isPreviewMode && appDataOrigin !== "confirmed"}
+											<span class={`text-[11.5px] font-medium ${originLabelClasses()}`}>
+												{formatOriginBadge(appDataOrigin, locale)}
+											</span>
+										{/if}
+									</div>
+									{#if activeGroupMeta?.description}
+										<p class="text-[12px] leading-relaxed text-foreground/66">
+											{localized(activeGroupMeta.description)}
+										</p>
+									{/if}
+									{#if hasMultipleGroups}
+										<div
+											class="scrollbar-none -mx-1 overflow-x-auto px-1"
+											role="tablist"
+											aria-label={m.store_offers_heading({}, { locale })}
+										>
+											<div
+												bind:this={tabsWrapperEl}
+												class="relative flex w-max items-center gap-4 pb-1.5"
+											>
+												{#if tabIndicatorReady}
+													<span
+														class="portal-tab-beam pointer-events-none absolute bottom-0 left-0 z-0 h-[2px] transition-[transform,width] duration-260 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+														style={tabIndicatorStyle}
+														aria-hidden="true"
+													></span>
+												{/if}
+
+												<button
+													type="button"
+													role="tab"
+													data-group-id="all"
+													aria-selected={selectedGroupId === "all"}
+													onclick={() => selectGroup("all")}
+													class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-1 text-[13px] transition-colors ${
+														selectedGroupId === "all"
+															? "font-semibold text-foreground"
+															: "font-medium text-foreground/58 hover:text-foreground"
+													}`}
+												>
+													<span>{m.store_all_groups({}, { locale })}</span>
+												</button>
+
+												{#each offerGroups as group (group.id)}
+													{@const hasOffersInGroup = orderedOffers.some((offer) => offer.groupId === group.id)}
+													{#if hasOffersInGroup}
+														<button
+															type="button"
+															role="tab"
+															data-group-id={group.id}
+															aria-selected={selectedGroupId === group.id}
+															onclick={() => selectGroup(group.id)}
+															class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-1 text-[13px] transition-colors ${
+																selectedGroupId === group.id
+																	? "font-semibold text-foreground"
+																	: "font-medium text-foreground/58 hover:text-foreground"
+															}`}
+														>
+															<span>{localized(group.label)}</span>
+														</button>
+													{/if}
+												{/each}
+											</div>
+										</div>
+									{/if}
+
+								</div>
+							{/if}
+
+							{#snippet mobileInlineSelectedDetails()}
+								{#if isMobileViewport && selectedOffer && (visibleAttributes.length > 0 || selectedOffer.features?.length || hasTermsOrDetails)}
+									{#key selectedOffer.id}
+										<div
+											data-mobile-inline-plan-details={selectedOffer.id}
+											class="border-b border-[var(--store-hairline)] bg-[var(--store-surface-elevated)]/45 px-4 py-2.5"
+										>
+											<Accordion type="single" value="" class="w-full">
+												<AccordionItem value="mobile-inline-details" class="border-b-0">
+													<AccordionTrigger class="w-full rounded-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] px-3.5 py-2.5 text-[12.5px] font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-[var(--store-surface-subtle)] hover:text-foreground hover:no-underline">
+														<span>
+															{locale === "ar"
+																? "التفاصيل الكاملة وطريقة الاستخدام والتفعيل"
+																: "Full specs & how to activate"}
+														</span>
+													</AccordionTrigger>
+													<AccordionContent class="space-y-2.5 px-1 pb-1.5 pt-3 text-[12.5px] leading-[1.6] text-foreground/78">
+														{#each visibleAttributes as attr (attr.id)}
+															<div>
+																<span class="text-[11.5px] font-medium text-foreground/55">{localized(attr.label)}:</span>
+																<span class="ms-1 font-semibold text-foreground" dir="auto">{localized(attr.value)}</span>
+															</div>
+														{/each}
+														{#if selectedOffer.features?.length}
+															<ul class="space-y-1.5">
+																{#each selectedOffer.features as feature}
+																	<li class="flex items-start gap-1.5">
+																		<Check class="mt-0.5 size-3.5 shrink-0 text-[var(--store-verified)]" aria-hidden="true" />
+																		<span dir="auto">{localized(feature)}</span>
+																	</li>
+																{/each}
+															</ul>
+														{/if}
+														{#if selectedOffer.details}
+															<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
+														{:else if selectedOffer.fulfillment}
+															<ul class="space-y-1">
+																{#if selectedOffer.fulfillment.activation}
+																	<li>{localized(selectedOffer.fulfillment.activation)}</li>
+																{/if}
+																{#if selectedOffer.fulfillment.delivery}
+																	<li>{localized(selectedOffer.fulfillment.delivery)}</li>
+																{/if}
+															</ul>
+														{/if}
+														{#if selectedOffer.terms}
+															<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
+														{/if}
+														{#if app?.details}
+															<MarkdownContent content={app.details} {locale} hideFirstHeading />
+														{/if}
+													</AccordionContent>
+												</AccordionItem>
+											</Accordion>
+										</div>
+									{/key}
+								{/if}
+							{/snippet}
 							{#if isApiCreditApp}
 								<!-- MODE A: API CREDITS ARCHITECTURAL SPECTRUM MATRIX -->
 								<div class="px-5 py-5 sm:px-7 sm:py-6">
@@ -898,8 +1089,18 @@ function handleDrawerTouchEnd(): void {
 											{@const isSelected = selectedOffer?.id === offer.id}
 											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
 											{@const showTilePrice = isConfirmedOffer || (isPreviewMode && resolveOfferDataOrigin(offer) === "sample")}
+											{@const displayOffer = withOfferDisplayCurrency({
+												appId: app.id,
+												offer,
+												targetCurrency: activeCurrency,
+												matrix: currencyMatrix,
+												fxRates,
+											})}
 											{@const creditText = formatStoreCreditAmount(offer.creditValue, locale)}
-											{@const priceText = showTilePrice ? formatStorePrice(offer.price, locale) : undefined}
+											{@const apiMeta = extractOfferApiMeta(offer)}
+											{@const priceText = showTilePrice ? formatStorePrice(displayOffer.price, locale) : undefined}
+											{@const compareAtText = isConfirmedOffer ? formatStorePrice(displayOffer.compareAtPrice, locale) : undefined}
+											{@const tileSavings = isConfirmedOffer ? getCompareAtSavingsPercent(displayOffer) : 0}
 											{@const stock = formatStoreStock(offer, locale)}
 											<button
 												type="button"
@@ -907,33 +1108,53 @@ function handleDrawerTouchEnd(): void {
 												aria-checked={isSelected}
 												data-selected={isSelected ? "true" : "false"}
 												onclick={() => selectOffer(offer.id)}
-												class="portal-api-tile group relative flex cursor-pointer flex-col items-start justify-between gap-3 border-b border-e border-[var(--store-hairline)] p-4 text-start outline-none transition-[background-color] duration-180 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+												class="portal-api-tile group relative flex cursor-pointer flex-col items-start justify-between gap-2.5 border-b border-e border-[var(--store-hairline)] p-4 text-start outline-none transition-[background-color] duration-180 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
 											>
 												<span
 													class="portal-tile-beam pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
 													aria-hidden="true"
 												></span>
 
-												<div class="flex w-full items-center justify-between gap-1.5">
-													<span dir="ltr" class="store-nums font-mono text-[1.2rem] font-bold tracking-[-0.02em] text-foreground">
-														{creditText}
-													</span>
-													<span
-														class={`grid size-4.5 shrink-0 place-items-center rounded-full transition-all duration-180 ${
-															isSelected
-																? "scale-100 bg-foreground text-background"
-																: "scale-75 opacity-0"
-														}`}
-														aria-hidden="true"
-													>
-														<Check class="size-2.5 stroke-[3]" />
-													</span>
+												<div class="w-full space-y-1">
+													<div class="flex w-full items-center justify-between gap-1.5">
+														<span dir="ltr" class="store-nums font-mono text-[1.15rem] font-bold tracking-[-0.02em] text-foreground">
+															{creditText}
+														</span>
+														<span
+															class={`grid size-4.5 shrink-0 place-items-center rounded-full transition-all duration-180 ${
+																isSelected
+																	? "scale-100 bg-foreground text-background"
+																	: "scale-75 opacity-0"
+															}`}
+															aria-hidden="true"
+														>
+															<Check class="size-2.5 stroke-[3]" />
+														</span>
+													</div>
+													<div class="line-clamp-1 font-mono text-[10.5px] font-semibold text-foreground/65" dir="auto">
+														{apiMeta.accountLabel}
+													</div>
+													{#if apiMeta.modelsSummary}
+														<div class="line-clamp-1 text-[11px] font-medium text-foreground/58" dir="auto">
+															{apiMeta.modelsSummary}
+														</div>
+													{/if}
 												</div>
 
 												<div class="w-full space-y-0.5 pt-1">
 													<div dir="ltr" class="store-nums text-[14px] font-semibold text-foreground">
 														<bdi>{priceText ?? m.store_price_pending({}, { locale })}</bdi>
 													</div>
+													{#if compareAtText && tileSavings > 0}
+														<div class="store-nums flex items-center gap-1.5 whitespace-nowrap text-[11px]">
+															<span dir="ltr" class="text-foreground/48 line-through">
+																<bdi>{compareAtText}</bdi>
+															</span>
+															<span dir="ltr" class="font-semibold text-[var(--store-verified)]">
+																-{tileSavings}%
+															</span>
+														</div>
+													{/if}
 													{#if stock}
 														<div class="store-nums truncate text-[11.5px] text-foreground/60">
 															{stock.label}
@@ -944,44 +1165,52 @@ function handleDrawerTouchEnd(): void {
 										{/each}
 									</div>
 
-									<!-- Live Selected API Credit Summary Strip -->
+									<!-- Live Selected API Credit Summary Strip (Key/Credit Type, Supported Models, Specs & Features) -->
 									{#if selectedOffer}
+										{@const selectedApiMeta = extractOfferApiMeta(selectedOffer)}
 										{#key selectedOffer.id}
 											<div
-												class="mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--store-hairline)] pb-5"
+												class="mt-5 space-y-3 border-b border-[var(--store-hairline)] pb-5"
 												in:fly={{
 													y: reducedMotion ? 0 : 4,
 													duration: reducedMotion ? 0 : 180,
 													easing: cubicOut,
 												}}
 											>
-												<div class="min-w-0 flex-1 space-y-1">
-													<div class="flex flex-wrap items-center gap-2">
-														<span class="font-mono text-[12px] font-semibold text-foreground/78">
-															{m.catalog_api_credits_tag({}, { locale })}
+												<div class="flex flex-wrap items-center gap-2">
+													<span class="rounded-md bg-foreground/[0.07] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-foreground">
+														{selectedApiMeta.accountLabel} · {locale === "ar" ? "ليس اشتراك تطبيق عادي" : "Not a regular app subscription"}
+													</span>
+													{#if selectedDurationText}
+														<span class="text-[12.5px] font-medium text-foreground/72">
+															· {selectedDurationText}
 														</span>
-														{#if selectedDurationText}
-															<span class="text-foreground/22" aria-hidden="true">·</span>
-															<span class="text-[12.5px] font-medium text-foreground/72">
-																{selectedDurationText}
-															</span>
-														{/if}
-														{#if selectedWarrantyText}
-															<span class="text-foreground/22" aria-hidden="true">·</span>
-															<span class="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--store-verified)]">
-																<BadgeCheck class="size-3.5" aria-hidden="true" />
-																<span>{selectedWarrantyText}</span>
-															</span>
-														{/if}
-													</div>
-													{#if selectedOffer.description}
-														<p class="text-[13.5px] leading-[1.6] text-foreground/74">
-															{localized(selectedOffer.description)}
-														</p>
+													{/if}
+													{#if selectedWarrantyText}
+														<span class="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--store-verified)]">
+															· <BadgeCheck class="size-3.5" aria-hidden="true" />
+															<span>{selectedWarrantyText}</span>
+														</span>
 													{/if}
 												</div>
+												{#if selectedOffer.description}
+													<p class="text-[13px] leading-[1.6] text-foreground/78">
+														{localized(selectedOffer.description)}
+													</p>
+												{/if}
+												{#if selectedOffer.features?.length}
+													<ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+														{#each selectedOffer.features as feature}
+															<li class="flex items-start gap-2 text-[12.5px] leading-[1.5] text-foreground/84">
+																<Check class="mt-0.5 size-3.5 shrink-0 text-[var(--store-verified)]" aria-hidden="true" />
+																<span dir="auto">{localized(feature)}</span>
+															</li>
+														{/each}
+													</ul>
+												{/if}
 											</div>
 										{/key}
+										{@render mobileInlineSelectedDetails()}
 									{/if}
 								</div>
 							{:else if useComparisonColumns}
@@ -998,11 +1227,18 @@ function handleDrawerTouchEnd(): void {
 											{@const isSelected = selectedOffer?.id === offer.id}
 											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
 											{@const showColPrice = isConfirmedOffer || (isPreviewMode && resolveOfferDataOrigin(offer) === "sample")}
-											{@const formattedPrice = showColPrice ? formatStorePrice(offer.price, locale) : undefined}
-											{@const formattedCompareAt = isConfirmedOffer ? formatStorePrice(offer.compareAtPrice, locale) : undefined}
+											{@const displayOffer = withOfferDisplayCurrency({
+												appId: app.id,
+												offer,
+												targetCurrency: activeCurrency,
+												matrix: currencyMatrix,
+												fxRates,
+											})}
+											{@const formattedPrice = showColPrice ? formatStorePrice(displayOffer.price, locale) : undefined}
+											{@const formattedCompareAt = isConfirmedOffer ? formatStorePrice(displayOffer.compareAtPrice, locale) : undefined}
 											{@const formattedDuration = formatStoreDuration(offer.duration, locale)}
 											{@const formattedWarranty = isConfirmedOffer ? formatStoreWarranty(offer.warranty, locale) : undefined}
-											{@const savings = isConfirmedOffer ? getCompareAtSavingsPercent(offer) : 0}
+											{@const savings = isConfirmedOffer ? getCompareAtSavingsPercent(displayOffer) : 0}
 											{@const inStock = isOfferInStock(offer)}
 											{@const isAvailable = app.status === "active" && offer.status === "active" && formattedPrice !== undefined && inStock}
 											<button
@@ -1096,6 +1332,11 @@ function handleDrawerTouchEnd(): void {
 													{/if}
 												</div>
 											</button>
+											{#if isSelected}
+												<div class="sm:hidden">
+													{@render mobileInlineSelectedDetails()}
+												</div>
+											{/if}
 										{/each}
 									</div>
 								</div>
@@ -1104,6 +1345,7 @@ function handleDrawerTouchEnd(): void {
 								<div role="radiogroup" aria-labelledby="store-offers-heading">
 									{#each visibleOffers as offer (offer.id)}
 										<OfferCard
+											appId={app.id}
 											{offer}
 											appStatus={app.status}
 											{isPreviewMode}
@@ -1113,6 +1355,9 @@ function handleDrawerTouchEnd(): void {
 											onSelect={() => selectOffer(offer.id)}
 											onSelectBulkQuantity={(targetQty) => selectOffer(offer.id, targetQty)}
 										/>
+										{#if selectedOffer?.id === offer.id}
+											{@render mobileInlineSelectedDetails()}
+										{/if}
 									{/each}
 								</div>
 							{:else}
@@ -1126,126 +1371,29 @@ function handleDrawerTouchEnd(): void {
 								</div>
 							{/if}
 
-							<!-- MOBILE LIVE PLAN DOSSIER & TERMS (Updates seamlessly below plan selector) -->
+							<!-- MOBILE POLICY NOTICE FOOTER (Details moved to instant top card above plans so no long scrolling needed!) -->
 							{#if isMobileViewport && selectedOffer}
-								{#key selectedOffer.id}
-									<div
-										class="space-y-4 border-t border-[var(--store-hairline)] px-5 py-5"
-										in:fly={{
-											y: reducedMotion ? 0 : 6,
-											duration: reducedMotion ? 0 : 200,
-											easing: cubicOut,
-										}}
-									>
-										{#if selectedDurationText || selectedWarrantyText || selectedStockInfo}
-											<dl class="grid grid-cols-2 border-t border-[var(--store-hairline)]">
-												{#if selectedDurationText}
-													<div class="border-b border-e border-[var(--store-hairline)] py-2.5 pe-3">
-														<dt class="text-[11px] font-medium text-foreground/55">
-															{m.checkout_duration({}, { locale })}
-														</dt>
-														<dd class="mt-0.5 text-[13px] font-semibold text-foreground">
-															{selectedDurationText}
-														</dd>
-													</div>
-												{/if}
-												{#if selectedWarrantyText}
-													<div class="border-b border-[var(--store-hairline)] py-2.5 ps-3">
-														<dt class="text-[11px] font-medium text-foreground/55">
-															{m.checkout_warranty({}, { locale })}
-														</dt>
-														<dd class="mt-0.5 inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--store-verified)]">
-															<BadgeCheck class="size-3.5 shrink-0" aria-hidden="true" />
-															<span>{selectedWarrantyText}</span>
-														</dd>
-													</div>
-												{/if}
-												{#if selectedStockInfo}
-													<div class="col-span-2 border-b border-[var(--store-hairline)] py-2.5">
-														<dt class="text-[11px] font-medium text-foreground/55">
-															{m.store_status_label({}, { locale })}
-														</dt>
-														<dd class="store-nums mt-0.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
-															<Package class="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
-															<span>{selectedStockInfo.label}</span>
-														</dd>
-													</div>
-												{/if}
-											</dl>
-										{/if}
-
-										{#if selectedOffer.features?.length}
-											<ul class="space-y-2">
-												{#each selectedOffer.features as feature}
-													<li class="flex items-start gap-2 text-[13px] leading-[1.55] text-foreground/86">
-														<span class="portal-ink-text mt-0.5 inline-flex shrink-0">
-															<Check class="size-3.5 stroke-[2.4]" aria-hidden="true" />
-														</span>
-														<span>{localized(feature)}</span>
-													</li>
-												{/each}
-											</ul>
-										{/if}
-
-										{#if hasTermsOrDetails}
-											<Accordion type="single" class="border-t border-[var(--store-hairline)]">
-												<AccordionItem value="details" class="border-b-0">
-													<AccordionTrigger class="py-3 text-[13px] font-semibold text-foreground hover:no-underline focus-visible:ring-inset">
-														{m.store_terms_heading({}, { locale })}
-													</AccordionTrigger>
-													<AccordionContent class="space-y-3 pb-3 text-[13px] leading-[1.6] text-foreground/70">
-														{#if selectedOffer.fulfillment}
-															<ul class="space-y-1.5 text-foreground/82">
-																{#if selectedOffer.fulfillment.activation}
-																	<li>{localized(selectedOffer.fulfillment.activation)}</li>
-																{/if}
-																{#if selectedOffer.fulfillment.delivery}
-																	<li>{localized(selectedOffer.fulfillment.delivery)}</li>
-																{/if}
-																{#if isSelectedConfirmed && selectedOffer.fulfillment.compensation}
-																	<li>{localized(selectedOffer.fulfillment.compensation)}</li>
-																{/if}
-															</ul>
-														{/if}
-														{#if selectedOffer.terms}
-															<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
-														{/if}
-														{#if selectedOffer.details}
-															<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
-														{/if}
-														{#if app.details}
-															<div class={selectedOffer.terms || selectedOffer.details ? "border-t border-[var(--store-hairline)] pt-3" : ""}>
-																<MarkdownContent content={app.details} {locale} hideFirstHeading />
-															</div>
-														{/if}
-													</AccordionContent>
-												</AccordionItem>
-											</Accordion>
-										{/if}
-
-										{#if !isPreviewMode}
-											<div class="space-y-2 border-t border-[var(--store-hairline)] pt-3 text-[12px] leading-[1.55] text-foreground/60">
-												<div class="flex items-start gap-2">
-													<Info class="mt-0.5 size-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
-													<p>{originNoticeText()}</p>
-												</div>
-												<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[11.5px] font-medium">
-													<a href="/how-to-order" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-														{m.store_policy_how_to_order({}, { locale })}
-													</a>
-													<a href="/warranty" class="underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-foreground">
-														{m.store_policy_warranty({}, { locale })}
-													</a>
-												</div>
-											</div>
-										{/if}
+								<div class="border-t border-[var(--store-hairline)] px-5 py-4 text-[12px] leading-[1.55] text-foreground/60">
+									<div class="space-y-2">
+										<div class="flex items-start gap-2">
+											<Info class="mt-0.5 size-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
+											<p>{originNoticeText()}</p>
+										</div>
+										<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[12px] font-bold text-foreground/82">
+											<a href="/how-to-order" class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
+												{m.store_policy_how_to_order({}, { locale })}
+											</a>
+											<a href="/warranty" class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
+												{m.store_policy_warranty({}, { locale })}
+											</a>
+										</div>
 									</div>
-								{/key}
+								</div>
 							{/if}
 						</div>
 
 						<!-- PINNED COMMERCIAL COMMAND DOCK (Desktop End Wing Footer & Mobile Sticky Footer) -->
-						<footer class="shrink-0 space-y-3.5 border-t border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-7 sm:py-5">
+						<footer class="shrink-0 space-y-3 border-t border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 sm:space-y-2.5 sm:px-5 sm:py-3.5">
 							{#if selectedOffer}
 								<div class="flex flex-wrap items-center justify-between gap-3">
 									<!-- Quantity Stepper + Quick API Presets -->
@@ -1315,7 +1463,7 @@ function handleDrawerTouchEnd(): void {
 														<bdi>{m.store_bonus_units_applied({ count: calculation.bonusUnits }, { locale })}</bdi>
 													</span>
 												{/if}
-												<span dir="ltr" class="text-[1.4rem] font-bold leading-none tracking-[-0.025em] text-foreground sm:text-[1.5rem]">
+												<span dir="ltr" class="text-[1.35rem] font-bold leading-none tracking-[-0.025em] text-foreground sm:text-[1.25rem]">
 													<bdi>{formatMoney(calculation.total, calculation.currency)}</bdi>
 												</span>
 											</div>
@@ -1330,7 +1478,7 @@ function handleDrawerTouchEnd(): void {
 
 							<Button
 								onpointerenter={selectedOffer ? updateInkOrigin : undefined}
-								class={`group h-12 w-full cursor-pointer rounded-full text-[14.5px] font-semibold shadow-none ${
+								class={`group h-12 w-full cursor-pointer rounded-full text-[14.5px] font-semibold shadow-none sm:h-10.5 sm:text-[13.5px] ${
 									selectedOffer ? "mulverse-ink-pill" : ""
 								}`}
 								disabled={!selectedOffer}

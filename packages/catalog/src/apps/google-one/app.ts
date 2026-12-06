@@ -3,64 +3,23 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "google-one",
   slug: "google-one",
+  aliases: ["google-storage", "google-drive"],
   name: {
     ar: "Google One",
     en: "Google One",
   },
   description: {
-    ar: "مساحة وأدوات إضافية لملفاتك وصورك.",
-    en: "Extra storage and tools for your files and photos.",
+    ar: "مساحة تخزين سحابية موسعة عبر Drive وGmail والصور مع مزايا حماية إضافية.",
+    en: "Expanded Google cloud storage across Drive, Gmail, and Photos.",
   },
   categoryId: "productivity",
   status: "active",
   brand: {
-    monogram: "G",
-    background: "#252d45",
-    foreground: "#aec2ff",
+    monogram: "G1",
+    background: "#0f213a",
+    foreground: "#4285F4",
   },
-  details: {
-    format: "markdown",
-    content: {
-      ar: "### Google One\nمساحة وأدوات إضافية لملفاتك وصورك.\n\nإدراج تجريبي ببيانات غير حقيقية لاختبار المتجر.",
-      en: "### Google One\nExtra storage and tools for your files and photos.\n\nFictional demo listing with sample data for storefront testing.",
-    },
-  },
-  attributes: [
-    {
-      id: "category",
-      label: {
-        ar: "الفئة",
-        en: "Category",
-      },
-      value: {
-        ar: "الإنتاجية",
-        en: "Productivity",
-      },
-    },
-    {
-      id: "market",
-      label: {
-        ar: "السوق",
-        en: "Market",
-      },
-      value: {
-        ar: "السعودية",
-        en: "Saudi Arabia",
-      },
-    },
-    {
-      id: "data-mode",
-      label: {
-        ar: "نوع البيانات",
-        en: "Data mode",
-      },
-      value: {
-        ar: "تجريبية",
-        en: "Demo",
-      },
-    },
-  ],
-  searchTerms: ["جوجل", "google", "مساحة تخزين"],
+  searchTerms: ["google one", "google drive", "cloud storage", "جوجل ون", "تخزين سحابي", "جوجل درايف"],
   featured: false,
-  order: 16,
+  order: 95,
 };

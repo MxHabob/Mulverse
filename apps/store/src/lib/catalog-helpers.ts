@@ -226,6 +226,24 @@ export function findStoreApp(
   );
 }
 
+export function hasActiveSupplierDeal(
+  app: App,
+  includeSampleOffers = false,
+): boolean {
+  return app.subscriptions.some((offer) => {
+    if (
+      !isOfferOrderable(app, offer) ||
+      (offer.dataOrigin !== "confirmed" &&
+        !(includeSampleOffers && offer.dataOrigin === "sample"))
+    ) {
+      return false;
+    }
+    const taggedDeal = offer.attributes?.some((a) => a.id === "deal") ?? false;
+    const hasBulk = Boolean(offer.bulkDiscounts && offer.bulkDiscounts.length > 0);
+    return taggedDeal || hasBulk;
+  });
+}
+
 export function filterAndSortStoreApps(
   apps: readonly App[],
   options: {
@@ -255,7 +273,11 @@ export function filterAndSortStoreApps(
       if (options.typeFilter === "api" && !isApi) return false;
       if (options.typeFilter === "subscriptions" && isApi) return false;
     }
-    if (options.categoryId && app.categoryId !== options.categoryId) {
+    if (options.categoryId === "deals") {
+      if (!hasActiveSupplierDeal(app, options.includeSampleOffers)) {
+        return false;
+      }
+    } else if (options.categoryId && app.categoryId !== options.categoryId) {
       return false;
     }
     if (!terms.length) return true;
@@ -269,6 +291,17 @@ export function filterAndSortStoreApps(
 
   const sortKey = options.sort ?? "featured";
   return filtered.toSorted((left, right) => {
+    if (options.categoryId === "deals" && sortKey === "featured") {
+      const leftSav = getAppMetrics(left, {
+        categories: options.categories,
+        includeSampleOffers: options.includeSampleOffers,
+      }).maxSavingsPercent;
+      const rightSav = getAppMetrics(right, {
+        categories: options.categories,
+        includeSampleOffers: options.includeSampleOffers,
+      }).maxSavingsPercent;
+      if (leftSav !== rightSav) return rightSav - leftSav;
+    }
     if (sortKey === "price-asc") {
       const leftPrice =
         getAppMetrics(left, {
@@ -303,30 +336,30 @@ export function getCategoryCounts(apps: readonly App[]): Map<string, number> {
 
 const curatedOrbitSlugsRow1 = [
   "chatgpt",
-  "api-gpt",
   "claude",
   "gemini",
+  "antigravity",
+  "cursor",
+  "canva",
+  "netflix",
+  "youtube",
+  "capcut",
+  "deepseek-api",
+  "spotify",
   "grok",
   "elevenlabs",
-  "deepseek-api",
-  "qwen-api",
-  "cursor",
-  "spotify",
   "figma",
-  "youtube",
-  "notion",
-  "netflix",
-  "canva",
-  "adobe",
-  "capcut",
-  "nordvpn",
   "perplexity",
+  "notion",
+  "adobe",
   "discord",
   "telegram",
+  "nordvpn",
   "microsoft-365",
   "windows",
   "veo3",
   "suno",
+  "dreamina",
 ] as const;
 
 const curatedOrbitSlugsRow2 = [
@@ -340,10 +373,11 @@ const curatedOrbitSlugsRow2 = [
   "n8n",
   "replit",
   "railway",
+  "api-gpt",
+  "qwen-api",
   "gamma",
   "freepik",
   "autodesk",
-  "dreamina",
   "duolingo",
   "quizlet",
   "scribd",
@@ -353,7 +387,6 @@ const curatedOrbitSlugsRow2 = [
   "crunchyroll",
   "zoom",
   "linkedin",
-  "gmail",
   "outlook",
 ] as const;
 
@@ -369,10 +402,24 @@ export function getOrbitRows(apps: readonly App[]): {
 
   const primary = pick(curatedOrbitSlugsRow1);
   const secondary = pick(curatedOrbitSlugsRow2);
+  const pickedSlugs = new Set([
+    ...primary.map((a) => a.slug),
+    ...secondary.map((a) => a.slug),
+  ]);
+  const uncurated = apps.filter((a) => !pickedSlugs.has(a.slug));
+
+  const mergedPrimary = primary.length
+    ? [...primary, ...uncurated].slice(0, 25)
+    : apps.slice(0, 25);
+  const mergedSecondary = secondary.length
+    ? secondary
+    : apps.length > 25
+      ? apps.slice(25, 50)
+      : [];
 
   return {
-    primary: primary.length ? primary : apps.slice(0, 25),
-    secondary: secondary.length ? secondary : apps.slice(25, 50),
+    primary: mergedPrimary,
+    secondary: mergedSecondary,
   };
 }
 
@@ -380,16 +427,17 @@ export const quickPickSlugs = [
   "chatgpt",
   "claude",
   "gemini",
-  "cursor",
-  "api-gpt",
+  "antigravity",
+  "deepseek-api",
 ] as const;
 
 export const editorialMostUsedSlugs = [
   "chatgpt",
   "claude",
   "gemini",
+  "antigravity",
   "cursor",
-  "api-gpt",
+  "deepseek-api",
   "canva",
   "netflix",
   "youtube",

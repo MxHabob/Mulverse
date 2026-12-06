@@ -45,8 +45,8 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
   whatsapp: {
     phoneE164: "967773871345",
     businessName: {
-      ar: "مكتب طلبات مولفيرس",
-      en: "Mulverse Order Desk",
+      ar: "مولفيرس",
+      en: "Mulverse",
     },
   },
   paymentMethods: [
@@ -58,8 +58,8 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
         en: "Jaib Wallet",
       },
       shortDescription: {
-        ar: "تحويل محلي عبر محفظة جيب مع معاينة سند التحويل محليًا وإرفاقه عبر واتساب.",
-        en: "Local transfer via Jaib Wallet with local receipt preview and WhatsApp attachment.",
+        ar: "تحويل محلي عبر محفظة جيب وإرفاق صورة السند عبر واتساب.",
+        en: "Local transfer via Jaib Wallet with receipt image attachment on WhatsApp.",
       },
       accent: "#E4122C",
       enabled: true,
@@ -71,13 +71,11 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
       instructions: {
         ar: [
           "انسخ رقم محفظة جيب (773871345) وحوّل الإجمالي المعتمد للطلب.",
-          "اختر صورة سند التحويل لمعاينتها محليًا والتأكد من وضوحها.",
-          "أرسل الطلب عبر واتساب أو شارك السند عبر النظام، وأرفق الصورة يدويًا داخل المحادثة للمراجعة.",
+          "اضغط على زر إرسال الطلب عبر واتساب وأرفق صورة سند التحويل مباشرة داخل المحادثة للمراجعة.",
         ],
         en: [
           "Copy the official Jaib wallet number (773871345) and transfer the confirmed order total.",
-          "Select your transfer receipt image to preview it locally.",
-          "Send the order on WhatsApp (or via Web Share) and attach the receipt image manually for team verification.",
+          "Open WhatsApp to send your order details and attach your transfer receipt directly in chat for team verification.",
         ],
       },
     },
@@ -89,8 +87,8 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
         en: "Jawali Wallet",
       },
       shortDescription: {
-        ar: "تحويل محلي عبر محفظة جوالي مع معاينة سند التحويل محليًا وإرفاقه عبر واتساب.",
-        en: "Local transfer via Jawali Wallet with local receipt preview and WhatsApp attachment.",
+        ar: "تحويل محلي عبر محفظة جوالي وإرفاق صورة السند عبر واتساب.",
+        en: "Local transfer via Jawali Wallet with receipt image attachment on WhatsApp.",
       },
       accent: "#F39000",
       enabled: true,
@@ -102,13 +100,11 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
       instructions: {
         ar: [
           "انسخ رقم محفظة جوالي (773871345) وحوّل قيمة الطلب المعتمدة.",
-          "اختر صورة سند أو إشعار التحويل لمعاينتها محليًا.",
-          "افتح واتساب لإرسال الطلب وأرفق صورة السند يدويًا داخل المحادثة.",
+          "افتح واتساب لإرسال الطلب وأرفق صورة سند التحويل مباشرة داخل المحادثة.",
         ],
         en: [
           "Copy the official Jawali wallet number (773871345) and transfer the confirmed order amount.",
-          "Select a clear screenshot of your transfer receipt to preview locally.",
-          "Open WhatsApp to send your order and attach the receipt image manually.",
+          "Open WhatsApp to send your order details and attach your transfer receipt directly in chat.",
         ],
       },
     },

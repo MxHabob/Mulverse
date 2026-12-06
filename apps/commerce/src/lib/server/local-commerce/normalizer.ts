@@ -1,0 +1,1717 @@
+import { brandAssets } from '@mulverse/catalog/brands';
+import type {
+  ActivationMode,
+  DurationUnit,
+  SupplierOfferRecord,
+} from '#lib/commerce-sdk/index.js';
+import type {
+  BulkDiscountTier,
+  LocalOfferCategory,
+  LocalWarrantyKind,
+  SanitizedOfferView,
+} from './types.js';
+
+const BRAND_BY_SLUG = new Map(brandAssets.map((b) => [b.slug, b]));
+
+// Strictly excluded synthetic tests, API sandbox items, adult content, and non-product guides
+const EXCLUDED_PATTERNS: Array<{ rx: RegExp; reason: string }> = [
+  { rx: /\b(?:ventebot|sales)\s+api\s+test\b/i, reason: 'synthetic_test_item' },
+  { rx: /^api\s+test\s+product$/i, reason: 'synthetic_test_item' },
+  { rx: /^test$/i, reason: 'synthetic_test_item' },
+  { rx: /^flux\s*03\s*1m$/i, reason: 'synthetic_test_item' },
+  { rx: /phương pháp gỡ lỗi|huong dan go loi/i, reason: 'troubleshooting_guide' },
+  { rx: /\bonlyfans?\b|\bbidetfinder\b/i, reason: 'policy_excluded_item' },
+];
+
+// False-positive API tokens that belong strictly inside their consumer brands
+const FALSE_POSITIVE_API_GUARD: Array<{ slug: string; rx: RegExp }> = [
+  { slug: 'discord', rx: /\bdiscord\b.*\bnitro\b|\bnitro\b.*\btoken\b/i },
+  {
+    slug: 'outlook',
+    rx: /\b(?:hotmail|outlook)\b.*\b(?:imap|pop3|oauth2?|graph\s*api)\b/i,
+  },
+];
+
+// Multi-brand combo detectors (check BOTH title AND description!)
+const COMBO_PATTERNS: Array<{ rx: RegExp; brands: string[] }> = [
+  { rx: /\bcursor\b.*\bgrok\b|\bgrok\b.*\bcursor\b|2\s*in\s*1\s*combo/i, brands: ['cursor', 'grok'] },
+  {
+    rx: /\bchatgpt\b.*\bclaude\b.*\bdeepseek\b/i,
+    brands: ['chatgpt', 'claude', 'deepseek-api'],
+  },
+  { rx: /\bchatgpt\b\s*[+&/]\s*\bclaude\b/i, brands: ['chatgpt', 'claude'] },
+  { rx: /\bdeepseek\b\s*[+&/]\s*\bkimi\b|\bkimi\b\s*[+&/]\s*\bdeepseek\b/i, brands: ['deepseek-api', 'kimi-api'] },
+  { rx: /\bcapcut\b.*\bgmail\b.*\byoutube\b/i, brands: ['capcut', 'gmail', 'youtube'] },
+  { rx: /\bgemini\b.*\bgmail\b.*\byoutube\b/i, brands: ['gemini', 'gmail', 'youtube'] },
+  { rx: /\bgemini\b\s*[+&]\s*\bveo\s*3\b/i, brands: ['gemini', 'veo3'] },
+];
+
+// Cursor Pool / Extension account packages belong in consumer `cursor` under the `Cursor Pool` tab,
+// while pure developer keys ("product is an API, not an account", Credits/day, API key) belong in `cursor-api`.
+const CURSOR_POOL_RX =
+  /\b(?:cursor\s*pool|optimized\s+cursor\s+pool|integrated\s+(?:via|through)\s+(?:the\s+)?extension|account\s+login\s+used\s+via\s+(?:supported\s+)?extension|requires\s+extension\s+installation)\b/i;
+
+const CURSOR_PURE_API_RX =
+  /\b(?:product\s+is\s+an\s+api,\s*not\s+an\s+account|base\s*url|endpoint|api\s*key|credits?\/day)\b/i;
+
+// Temporary / promotional deal signals from suppliers
+const TEMP_DEAL_RX =
+  /\b(?:flash\s*sale|limited\s*time|special\s*offer|hot\s*deal|promo(?:tion)?|discount|black\s*friday|weekend\s*sale|bonus\s*\d+|khuyến\s*mãi|giảm\s*giá|ưu\s*đãi)\b/i;
+
+// Strong developer API signal across title OR description
+const STRONG_API_TITLE_RX =
+  /\b(?:api|zapi|api\s*key|api\s*credit|api\s*balance|codex\s*(?:api|astra|token|credit|key)|(?:api|zapi|token|credit)\s+codex|claude\s*code|openrouter|resend)\b|\b\d+(?:\.\d+)?\s*[mkb]\s*tokens?\b/i;
+
+const STRONG_API_DESC_RX =
+  /\b(?:api\s*key|base\s*url|endpoint|api\s*credit|api\s*balance|api\s*distributor|all-in-one\s*api|api\s*provider|nhà\s*cung\s*cấp\s*api|openai[- ]compatible|anthropic[- ]compatible|bearer\s*token|api\s*gateway|pool\s*key|một\s*key\s*duy\s*nhất)\b/i;
+
+// Ordered brand matchers (specific sub-brands before parent brands)
+const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
+  // Voice relays first (so Vibi.Pro / GenVoice.Pro ElevenLabs/MiniMax relays never mix into native ElevenLabs)
+  { slug: 'vibi-pro', rx: /\bvibi\.?pro\b|\bvibi\s*·\s*mã|\bminimax\b.*\bredeem\b|\bredeem\b.*\bminimax\b/i },
+  { slug: 'genvoice-pro', rx: /\bgenvoice\.?pro\b/i },
+
+  // Standalone APIs (Codex API placed strictly before ChatGPT / API GPT, excluding SMS/OTP rentals)
+  {
+    slug: 'codex-api',
+    apiSlug: 'codex-api',
+    rx: /^(?!.*\b(?:otp|sms|phone\s*verif|thue\s*so|thuê\s*số|thue\s*mail|thuê\s*mail|xac\s*minh|xác\s*minh|rent\s+otp|rent\s+codex)\b).*(?:\b(?:codex\s*api|api\s*codex|zapi\s*codex|token\s*codex|credit\s*(?:api|zapi)?\s*codex|codex\s*astra|codex\s*(?:token|credit|key))\b)/i,
+  },
+  { slug: 'openrouter', apiSlug: 'openrouter', rx: /\bopenrouter\b/i },
+  { slug: 'resend', apiSlug: 'resend', rx: /\bresend\b/i },
+  { slug: 'deepseek-api', apiSlug: 'deepseek-api', rx: /\bdeepseek\b/i },
+  { slug: 'qwen-api', apiSlug: 'qwen-api', rx: /\bqwen\b/i },
+  { slug: 'mistral-api', apiSlug: 'mistral-api', rx: /\bmistral\b/i },
+  { slug: 'together-api', apiSlug: 'together-api', rx: /\btogether\s*(?:ai|api)\b/i },
+
+  // Pure developer Antigravity API guard (future keys without slot/family wording)
+  {
+    slug: 'gemini-api',
+    apiSlug: 'gemini-api',
+    rx: /^(?!.*\b(?:slot|fam(?:ily)?|ultra\s*x\d+|private|shared)\b).*\bantigravity\b.*\b(?:api\s*key|bearer\s*token|base\s*url|endpoint)\b/i,
+  },
+  // Google Antigravity placed before Gemini & Veo3 (excluding explicit "(NO Antigravity)" Veo3 offers)
+  {
+    slug: 'antigravity',
+    rx: /^(?!.*\bno\s+antigravity\b).*\bantigravity\b/i,
+  },
+
+  // Paired Subscription <-> API families
+  {
+    slug: 'chatgpt',
+    apiSlug: 'api-gpt',
+    rx: /\b(?:chatgpt|chat\s*gpt|openai|api\s*gpt|gpt\s*api|gpt[-\s]?(?:4|5|6))\b/i,
+  },
+  { slug: 'claude', apiSlug: 'anthropic-api', rx: /\b(?:claude|anthropic)\b/i },
+  { slug: 'gemini', apiSlug: 'gemini-api', rx: /\bgemini\b/i },
+  { slug: 'grok', apiSlug: 'grok-api', rx: /\b(?:grok|supergrok|xai)\b/i },
+  { slug: 'cursor', apiSlug: 'cursor-api', rx: /\bcursor\b/i },
+  { slug: 'kimi', apiSlug: 'kimi-api', rx: /\b(?:kimi|moonshot)\b/i },
+  { slug: 'muse-ai', apiSlug: 'muse-api', rx: /\bmuse(?:\s*ai|\s*api)?\b/i },
+  { slug: 'perplexity', apiSlug: 'perplexity-api', rx: /\bperplexity\b/i },
+
+  // Distinct sub-brands before parent brands (include common supplier spelling variants)
+  { slug: 'elevenreader', rx: /\beleven\s*reader\b/i },
+  { slug: 'elevenlabs', rx: /\beleven\s*labs?\b|\belevan\s*labs?\b/i },
+  { slug: 'github-education', rx: /\bgithub\s*(?:education|student|pack)\b/i },
+  { slug: 'github', rx: /\bgithub\b/i },
+  { slug: 'microsoft-copilot', rx: /\b(?:microsoft\s*copilot|ms\s*copilot|copilot\s*pro)\b/i },
+  { slug: 'apple-music', rx: /\bapple\s*music\b/i },
+  { slug: 'google-one', rx: /\bgoogle\s*one\b/i },
+
+  // Remaining AI & Creative
+  { slug: 'veo3', rx: /\bveo\s*[34]\b/i },
+  { slug: 'manus', rx: /\bmanus\b/i },
+  { slug: 'genspark', rx: /\bgenspark\b/i },
+  { slug: 'lovable', rx: /\blovable\b/i },
+  { slug: 'runway', rx: /\brunway\b/i },
+  { slug: 'heygen', rx: /\bheygen\b/i },
+  { slug: 'kling', rx: /\bkling\b/i },
+  { slug: 'minimax', rx: /\bminimax\b/i },
+  { slug: 'higgsfield', rx: /\bhiggsfield\b/i },
+  { slug: 'wispr-flow', rx: /\b(?:wispr|wisper|whisper)\s*flow\b/i },
+  { slug: 'granola', rx: /\bgranola\b/i },
+  { slug: 'leonardo-ai', rx: /\bleonardo(?:\s*ai)?\b/i },
+  { slug: 'speechify', rx: /\bspeechify\b/i },
+  { slug: 'seedance', rx: /\bseedance\b/i },
+  { slug: 'midjourney', rx: /\bmidjourney\b/i },
+  { slug: 'windsurf', rx: /\bwindsurf\b/i },
+  { slug: 'poe', rx: /\bpoe(?:\s+(?:ai|pro|subscription|plus))?\b/i },
+  { slug: 'quillbot', rx: /\bquillbot\b/i },
+
+  // Design
+  { slug: 'adobe', rx: /\b(?:adobe|photoshop|illustrator|premiere|after\s*effects|creative\s*cloud)\b/i },
+  { slug: 'capcut', rx: /\bcap\s*cut\b/i },
+  { slug: 'canva', rx: /\b(?:canva|cavan)\b/i },
+  { slug: 'figma', rx: /\bfigma\b/i },
+  { slug: 'autodesk', rx: /\b(?:autodesk|autocad|revit|maya|3ds\s*max)\b/i },
+  { slug: 'freepik', rx: /\bfreepik\b/i },
+  { slug: 'dreamina', rx: /\bdreamina\b/i },
+  { slug: 'openart', rx: /\bopenart\b/i },
+  { slug: 'meitu', rx: /\bmeitu\b/i },
+  { slug: 'wink', rx: /\bwink\b/i },
+  { slug: 'xingtu', rx: /\bxingtu\b/i },
+  { slug: 'framer', rx: /\bframer\b/i },
+  { slug: 'picsart', rx: /\bpicsart\b/i },
+  { slug: 'mobbin', rx: /\bmobbin\b/i },
+  { slug: 'miro', rx: /\bmiro\b/i },
+  { slug: 'alight-motion', rx: /\balight\s*motion\b/i },
+  { slug: 'photoroom', rx: /\bphotoroom\b/i },
+
+  // Gaming
+  { slug: 'xbox', rx: /\b(?:xbox|game\s*pass)\b/i },
+  { slug: 'steam', rx: /\bsteam\b/i },
+  { slug: 'playstation', rx: /\b(?:playstation|ps\s*plus|psn\s*(?:plus|card|gift)?)\b/i },
+  { slug: 'nintendo', rx: /\bnintendo(?:\s*switch|\s*online)?\b/i },
+  { slug: 'roblox', rx: /\b(?:roblox|robux)\b/i },
+  { slug: 'ea-play', rx: /\bea\s*(?:play|sports|app)\b/i },
+
+  // Entertainment, Arabic Streaming & Music
+  { slug: 'prime-video', rx: /\b(?:prime\s*video|amazon\s*prime)\b/i },
+  { slug: 'shahid-vip', rx: /\bshahid\b|شاهد/i },
+  { slug: 'stc-tv', rx: /\bstc\s*tv\b|\bjawwy\s*tv\b/i },
+  { slug: 'osn-plus', rx: /\bosn\+?\b|\bosn\s*plus\b/i },
+  { slug: 'watch-it', rx: /\bwatch\s*it\b/i },
+  { slug: 'starzplay', rx: /\bstarz\s*play\b/i },
+  { slug: 'tod', rx: /\btod\s*(?:tv|bein|sports)?\b|\bbein\s*connect\b/i },
+  { slug: 'yango-play', rx: /\byango\s*play\b/i },
+  { slug: 'disney-plus', rx: /\bdisney\+?\b|\bdisney\s*plus\b/i },
+  { slug: 'max-hbo', rx: /\bhbo\s*max\b|\bmax\s*(?:streaming|subscription|ad-free|ultimate)\b/i },
+  { slug: 'x-premium', rx: /\bx\s*premium\b|\btwitter\s*(?:blue|premium)\b|\baccount\s+x\b|tài\s+khoản\s+x\b/i },
+  { slug: 'locket', rx: /\blocket(?:\s*gold)?\b/i },
+  { slug: 'youtube', rx: /\byoutube\b/i },
+  { slug: 'netflix', rx: /\bnetflix\b/i },
+  { slug: 'crunchyroll', rx: /\bcrunchyroll\b/i },
+  { slug: 'apple', rx: /\bapple(?:\s*tv|\s*id|\s*one)?\b/i },
+  { slug: 'discord', rx: /\bdiscord\b/i },
+  { slug: 'tiktok', rx: /\btiktok\b/i },
+  { slug: 'facebook', rx: /\bfacebook\b/i },
+  { slug: 'spotify', rx: /\bspotify\b/i },
+  { slug: 'anghami', rx: /\banghami\b|أنغامي/i },
+  { slug: 'suno', rx: /\bsuno\b/i },
+
+  // Learning
+  { slug: 'duolingo', rx: /\bduolingo\b/i },
+  { slug: 'quizlet', rx: /\bquizlet\b/i },
+  { slug: 'scribd', rx: /\bscribd\b/i },
+  { slug: 'coursera', rx: /\bcoursera\b/i },
+  { slug: 'udemy', rx: /\budemy\b/i },
+  { slug: 'edx', rx: /\bedx\b/i },
+  { slug: 'kahoot', rx: /\bkahoot\b/i },
+  { slug: 'wordwall', rx: /\bwordwall\b/i },
+  { slug: 'skillshare', rx: /\bskillshare\b/i },
+  { slug: 'abjjad', rx: /\babjjad\b|أبجد/i },
+  { slug: 'storytel', rx: /\bstorytel\b/i },
+
+  // Productivity, Developer & Cloud
+  { slug: 'notion', rx: /\bnotion\b/i },
+  { slug: 'microsoft-365', rx: /\b(?:microsoft\s*365|office\s*365|ms\s*office|microsoft\s*office|ms\s*365)\b/i },
+  { slug: 'windows', rx: /\bwindows\s*(?:10|11|pro|home|key|license)?\b/i },
+  { slug: 'icloud', rx: /\bicloud\b/i },
+  { slug: 'gmail', rx: /\bgmail\b|\bgoogle\s+account\b/i },
+  { slug: 'outlook', rx: /\b(?:outlook|hotmail)\b/i },
+  { slug: 'telegram', rx: /\btelegram\b/i },
+  { slug: 'zoom', rx: /\bzoom\b/i },
+  { slug: 'linkedin', rx: /\blinkedin\b/i },
+  { slug: 'gamma', rx: /\bgamma\b/i },
+  { slug: 'n8n', rx: /\bn8n\b/i },
+  { slug: 'replit', rx: /\breplit\b/i },
+  { slug: 'railway', rx: /\brailway\b/i },
+  { slug: 'hostinger', rx: /\bhostinger\b/i },
+  { slug: 'render', rx: /\brender\b/i },
+  { slug: 'posthog', rx: /\bposthog\b/i },
+  { slug: 'sentry', rx: /\bsentry\b/i },
+  { slug: 'intercom', rx: /\bintercom\b|\bfin\s*(?:ai|ia)\b/i },
+  { slug: 'customer-io', rx: /\bcustomer(?:\.|\s+)io\b/i },
+  { slug: 'vercel', rx: /\bvercel\b/i },
+  { slug: 'supabase', rx: /\bsupabase\b/i },
+  { slug: 'cloudflare', rx: /\bcloudflare\b/i },
+  { slug: 'slack', rx: /\bslack\b/i },
+  { slug: 'ilovepdf', rx: /\bi\s*love\s*pdf\b/i },
+  { slug: 'grammarly', rx: /\bgrammarly\b/i },
+  { slug: 'jetbrains', rx: /\b(?:jetbrains|intellij|pycharm|webstorm|phpstorm)\b/i },
+  { slug: 'linear', rx: /\blinear\b/i },
+  { slug: 'pdf2go', rx: /\bpdf2go\b/i },
+  { slug: 'readwise', rx: /\breadwise\b/i },
+  { slug: 'airtable', rx: /\bairtable\b/i },
+  { slug: 'warp-build', rx: /\bwarp\b/i },
+
+  // Security, VPN & Connectivity
+  { slug: 'nordvpn', rx: /\bnord\s*vpn\b/i },
+  { slug: 'expressvpn', rx: /\bexpress\s*vpn\b/i },
+  { slug: 'surfshark', rx: /\bsurfshark\b/i },
+  { slug: 'proton', rx: /\bproton(?:\s*vpn|\s*unlimited|\s*mail|\s*pass)?\b/i },
+  { slug: 'hma-vpn', rx: /\b(?:hma|hide\s*my\s*ass)\b/i },
+  { slug: 'purevpn', rx: /\bpure\s*vpn\b/i },
+  { slug: 'adguard-vpn', rx: /\badguard(?:\s*vpn)?\b/i },
+  { slug: 'ipvanish', rx: /\bip\s*vanish\b/i },
+  { slug: 'pia-vpn', rx: /\bpia\s*vpn\b|\bprivate\s+internet\s+access\b/i },
+  { slug: 'avira-vpn', rx: /\bavira\b/i },
+  { slug: 'global-esim', rx: /\b(?:global\s*)?(?:\d+\s*gb\s*)?esim\b/i },
+  { slug: 'gpm-login', rx: /\bgpm\s*login\b/i },
+  { slug: 'kaspersky', rx: /\bkaspersky\b/i },
+];
+
+// Technical model names to preserve and highlight for developers
+const MODEL_PATTERN =
+  /\b(?:GPT-[\d.]+(?:\s+(?:Astra|Sol|Terra|Pro|Mini|Turbo|Codex))?|Codex|Claude(?:\s+(?:Opus|Sonnet|Haiku|Fable)(?:\s*[\d.-]+)?)?|claude-(?:opus|sonnet|haiku|fable)-[\d.-]+|Gemini(?:\s+[\d.]+(?:\s+(?:Pro|Flash|Ultra|Hydrogen|Carbon|Neon))?)?|Qwen(?:\s+[\d.]+(?:\s+(?:Max|Plus|Coder|Turbo))?)?|DeepSeek(?:\s+(?:V[\d.]+|R[\d.]+)(?:\s+(?:Flash|Coder|Chat))?)?|Grok(?:\s+[\d.]+)?|Kimi(?:\s+K[\d.]+)?|MiniMax|ElevenLabs|Veo\s*3|Sora)\b/gi;
+
+// Supplier leakage patterns strictly stripped from customer-facing text
+const SUPPLIER_LEAK_LINE_PATTERNS: RegExp[] = [
+  /https?:\/\/\S+/gi,
+  /\bt\.me\/\S+/gi,
+  /@[a-z0-9_]{3,}/gi,
+  /\bvibi(?:\.pro|\.top|\s*·|\s+all-in-one|\s+api\s+distributor|\s+commitment|\s+account)\b/gi,
+  /\bgenvoice(?:\.pro)?\b/gi,
+  /\b(?:canboso|sajid\s*official|p-?ai\s*world|storebat|ventebot|scoopy|prodseller|noblok|aitoolify)\b/gi,
+  /(?:click\s+support\s+in\s+the\s+bot|send\s+the\s+order\s+code|announcement\s+channel|nhà\s+phân\s+phối|kênh\s+thông\s+báo|bấm\s+hỗ\s+trợ)/gi,
+];
+
+function extractDuration(
+  offer: SupplierOfferRecord,
+  combined: string,
+): { value: number | null; unit: DurationUnit | null } {
+  const lower = combined.toLowerCase();
+  if (/\b(?:lifetime|vĩnh viễn|permanent)\b/i.test(lower)) {
+    return { value: null, unit: null };
+  }
+  // Guard against upstream supplier records that misparsed token counts like "10M / 1 ngày" or "50M Token" as months!
+  const upstreamLooksLikeTokenMisparse =
+    offer.duration_unit === 'month' &&
+    offer.duration_value != null &&
+    new RegExp(`\\b${offer.duration_value}\\s*m\\s*(?:token|tokens|credit|credits|zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok|\\/)`, 'i').test(
+      offer.name ?? combined,
+    );
+  if (offer.duration_value && offer.duration_unit && !upstreamLooksLikeTokenMisparse) {
+    return { value: offer.duration_value, unit: offer.duration_unit };
+  }
+  // Avoid confusing "100M Token", "10M ZAPI Codex Credit", or "10M / 7 ngày" with months!
+  const cleaned = lower
+    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?:token|tokens|credit|credits|cre|char|chars)\b/gi, '')
+    .replace(/\b\d+(?:\.\d+)?\s*[mkb]\s*(?=(?:zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok|cursor)\b|\s*\/)/gi, '');
+  const yearM = cleaned.match(/\b(\d{1,2})\s*(?:year|years|yr|yrs|y|năm|nam)\b/i);
+  if (yearM) return { value: Number(yearM[1]), unit: 'year' };
+  const monthM = cleaned.match(/\b(\d{1,2})\s*(?:month|months|mo|mos|tháng|thang|m)\b/i);
+  if (monthM) {
+    const v = Number(monthM[1]);
+    if (v >= 1 && v <= 36) return { value: v, unit: 'month' };
+  }
+  const dayM = cleaned.match(/\b(\d{1,3})\s*(?:day|days|d|ngày|ngay)\b/i);
+  if (dayM) {
+    const v = Number(dayM[1]);
+    if (v >= 1 && v <= 365) return { value: v, unit: 'day' };
+  }
+  return { value: null, unit: null };
+}
+
+function extractCreditAmount(name: string, desc: string): { amount: number | null; currency: string | null } {
+  const combined = `${name} ${desc}`;
+  // Match `$10`, `200$`, `$300`, `$1,000` without misreading `200$ 1 tháng` as `$1`!
+  const usdM =
+    name.match(/(?<!\d)\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)\b/) ??
+    name.match(/\b(\d+(?:,\d{3})*(?:\.\d+)?)\s*\$/);
+  if (usdM) {
+    const val = Number(usdM[1].replace(/,/g, ''));
+    if (Number.isFinite(val) && val > 0 && val <= 100000) {
+      return { amount: val, currency: 'USD' };
+    }
+  }
+  const creditM =
+    combined.match(/\b(\d+(?:\.\d+)?)\s*([kmb])\s*(?:credit|credits|cre|token|tokens)\b/i) ??
+    name.match(/\b(\d+(?:\.\d+)?)\s*([mb])\s*(?:(?:zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok)\b|\s*\/)/i);
+  if (creditM) {
+    const mult = creditM[2].toLowerCase() === 'b' ? 1e9 : creditM[2].toLowerCase() === 'm' ? 1e6 : 1e3;
+    return { amount: Math.round(Number(creditM[1]) * mult), currency: 'CREDITS' };
+  }
+  return { amount: null, currency: null };
+}
+
+function formatWarrantyDaysAr(days: number): string {
+  if (days === 1) return 'يوم واحد';
+  if (days === 2) return 'يومان';
+  if (days <= 10) return `${days} أيام`;
+  return `${days} يومًا`;
+}
+
+function extractWarranty(
+  offer: SupplierOfferRecord,
+  combined: string,
+  duration: { value: number | null; unit: DurationUnit | null },
+): {
+  kind: LocalWarrantyKind;
+  days: number | null;
+  labelAr: string;
+  labelEn: string;
+} {
+  const text = `${offer.warranty_kind ?? ''} ${offer.warranty_summary ?? ''} ${combined}`;
+  const lower = text.toLowerCase();
+
+  // Explicit no-warranty signals (Vietnamese KBH = Không bảo hành, No warranty, No refund)
+  if (/\b(?:kbh|không bảo hành|khong bao hanh|no\s*warranty|without\s*warranty|none)\b/i.test(lower)) {
+    return { kind: 'none', days: 0, labelAr: 'بدون ضمان', labelEn: 'No warranty' };
+  }
+
+  const durationDays =
+    duration.value && duration.unit
+      ? duration.unit === 'year'
+        ? duration.value * 365
+        : duration.unit === 'month'
+          ? duration.value % 12 === 0
+            ? (duration.value / 12) * 365
+            : duration.value * 30
+          : duration.unit === 'day'
+            ? duration.value
+            : null
+      : null;
+
+  let days: number | null = offer.warranty_days ?? null;
+  if (days === null) {
+    const wd = lower.match(/(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,3})\s*(?:day|days|d|ngày|ngay)\b/i);
+    const wm = lower.match(/(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,2})\s*(?:month|months|m|tháng|thang)\b/i);
+    const wy = lower.match(/(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,2})\s*(?:year|years|y|năm|nam)\b/i);
+    if (wd) days = Number(wd[1]);
+    else if (wm) days = Number(wm[1]) * 30;
+    else if (wy) days = Number(wy[1]) * 365;
+  }
+
+  // Never allow template warranty days (e.g. 180d/365d) to exceed the offer's actual duration
+  if (days !== null && durationDays !== null && days > durationDays) {
+    days = durationDays;
+  }
+
+  const isFull =
+    /\b(?:full\s*warranty|bhf|bh\s*full|bảo hành full|full\s*time|lifetime\s*warranty)\b/i.test(lower) ||
+    offer.warranty_kind?.toLowerCase() === 'full';
+  const isReplace = /\b(?:replace|replacement|1\s*đổi\s*1|1\s*to\s*1)\b/i.test(lower);
+  const isLimited =
+    /\b(?:partial|limited\s*warranty|bh\s*\d+|warranty\s*\d+)\b/i.test(lower) ||
+    offer.warranty_kind?.toLowerCase() === 'limited' ||
+    (days !== null && days > 0);
+
+  if (isFull) {
+    if (days === null && durationDays !== null) {
+      days = durationDays;
+    }
+    const suffixAr = days ? ` (${formatWarrantyDaysAr(days)})` : ' طوال المدة';
+    const suffixEn = days ? ` (${days} day${days === 1 ? '' : 's'})` : ' (full duration)';
+    return {
+      kind: 'full',
+      days,
+      labelAr: `ضمان كامل${suffixAr}`,
+      labelEn: `Full warranty${suffixEn}`,
+    };
+  }
+
+  if (isReplace) {
+    const suffixAr = days ? ` (${formatWarrantyDaysAr(days)})` : '';
+    const suffixEn = days ? ` (${days} day${days === 1 ? '' : 's'})` : '';
+    return {
+      kind: 'replacement',
+      days,
+      labelAr: `ضمان استبدال${suffixAr}`,
+      labelEn: `Replacement warranty${suffixEn}`,
+    };
+  }
+
+  if (isLimited) {
+    const suffixAr = days ? ` (${formatWarrantyDaysAr(days)})` : '';
+    const suffixEn = days ? ` (${days} day${days === 1 ? '' : 's'})` : '';
+    return {
+      kind: 'limited',
+      days,
+      labelAr: `ضمان جزئي${suffixAr}`,
+      labelEn: `Limited warranty${suffixEn}`,
+    };
+  }
+
+  // Never expose "supplier" wording to customers; undeclared warranty displays cleanly as "بدون ضمان" / "No warranty"
+  return { kind: 'none', days: null, labelAr: 'بدون ضمان', labelEn: 'No warranty' };
+}
+
+const ADMIN_FAMILY_NAME_RX =
+  /\b(?:admin\b.*\bfam(?:ily)?|full\s*fam(?:ily)?|fam(?:ily)?\s*ultra|4-?slot|family\s*manager)\b/i;
+
+function extractAccountType(
+  name: string,
+  combined: string,
+  activationMode: ActivationMode,
+  isApi: boolean,
+): { en: string | null; ar: string | null } {
+  if (isApi) {
+    if (/\b(?:redeem|code|voucher|mã)\b/i.test(combined)) {
+      return { en: 'API Credit Code', ar: 'كود رصيد API للمطورين' };
+    }
+    if (/\b(?:extension|pool)\b/i.test(combined)) {
+      return { en: 'API Extension Key', ar: 'مفتاح إضافة API' };
+    }
+    return { en: 'Developer API Key', ar: 'مفتاح API للمطورين' };
+  }
+  if (ADMIN_FAMILY_NAME_RX.test(name)) {
+    return { en: 'Admin & Family Account', ar: 'حساب Admin عائلي (إدارة الأعضاء)' };
+  }
+  if (/\b(?:upgrade|own\s*email|chính\s*chủ|chinh\s*chu|invite|family\s*invite)\b/i.test(combined)) {
+    return { en: 'Personal Account Upgrade', ar: 'ترقية على حسابك الشخصي' };
+  }
+  if (/\b(?:shared|chung|slot|profile)\b/i.test(combined)) {
+    return { en: 'Shared Profile / Seat', ar: 'حساب مشترك (ملف/مقعد مخصص)' };
+  }
+  if (/\b(?:private|riêng|individual|personal|own\s*account)\b/i.test(combined)) {
+    return { en: 'Private Account', ar: 'حساب خاص' };
+  }
+  if (/\b(?:redeem|key|license|voucher|code|mã)\b/i.test(combined) || activationMode === 'instant_code') {
+    return { en: 'Instant Activation Code', ar: 'كود تفعيل فوري' };
+  }
+  if (activationMode === 'account_upgrade' || activationMode === 'email_service') {
+    return { en: 'Personal Account Upgrade', ar: 'ترقية على حسابك الشخصي' };
+  }
+  return { en: 'Private Account', ar: 'حساب خاص' };
+}
+
+function formatCreditCountAr(amount: number, isApi: boolean): string {
+  const unit = isApi ? 'توكن' : 'كريدت';
+  if (amount >= 1e9) {
+    const v = +(amount / 1e9).toFixed(1);
+    return v === 1 ? `1 مليار ${unit}` : `${v} مليار ${unit}`;
+  }
+  if (amount >= 1e6) {
+    const v = +(amount / 1e6).toFixed(0);
+    return `${v} مليون ${unit}`;
+  }
+  const v = +(amount / 1e3).toFixed(0);
+  if (v === 1) return `1,000 ${unit}`;
+  if (v >= 3 && v <= 10) return `${v} آلاف ${unit}`;
+  return `${v} ألف ${unit}`;
+}
+
+function formatCreditCountEn(amount: number, isApi: boolean): string {
+  const unit = isApi ? 'Tokens' : 'Credits';
+  if (amount >= 1e9) return `${+(amount / 1e9).toFixed(1)}B ${unit}`;
+  if (amount >= 1e6) return `${+(amount / 1e6).toFixed(0)}M ${unit}`;
+  return `${+(amount / 1e3).toFixed(0)}K ${unit}`;
+}
+
+function parseBulkDiscounts(promotionsJson: unknown): BulkDiscountTier[] {
+  if (!promotionsJson) return [];
+  try {
+    const parsed = typeof promotionsJson === 'string' ? JSON.parse(promotionsJson) : promotionsJson;
+    const list = Array.isArray(parsed)
+      ? parsed
+      : [
+        ...(Array.isArray(parsed?.bulk_discounts) ? parsed.bulk_discounts : []),
+        ...(Array.isArray(parsed?.pricing_tiers) ? parsed.pricing_tiers : []),
+        ...(Array.isArray(parsed?.tiers) ? parsed.tiers : []),
+      ];
+    const out: BulkDiscountTier[] = [];
+    for (const item of list) {
+      if (!item || typeof item !== 'object') continue;
+      const minQty = Number(item.minQty ?? item.min_quantity ?? item.minQuantity ?? item.quantity ?? item.min ?? 0);
+      if (!Number.isFinite(minQty) || minQty < 2) continue;
+      const unitPrice = Number(item.unit_price ?? item.price ?? item.price_usd ?? NaN);
+      const pct = Number(item.percent ?? item.discount_percent ?? item.discount ?? NaN);
+      const bonus = Number(item.bonusQty ?? item.bonus_units ?? item.bonus ?? NaN);
+      out.push({
+        minQuantity: Math.round(minQty),
+        unitPrice: Number.isFinite(unitPrice) && unitPrice > 0 ? unitPrice : undefined,
+        discountPercent: Number.isFinite(pct) && pct > 0 ? pct : undefined,
+        bonusUnits: Number.isFinite(bonus) && bonus > 0 ? Math.round(bonus) : undefined,
+      });
+    }
+    return out.sort((a, b) => a.minQuantity - b.minQuantity);
+  } catch {
+    return [];
+  }
+}
+
+function formatDurationAr(value: number | null, unit: DurationUnit | null): string {
+  if (!value || !unit) return '';
+  if (unit === 'year') return value === 1 ? 'سنة واحدة' : value === 2 ? 'سنتان' : `${value} سنوات`;
+  if (unit === 'month') return value === 1 ? 'شهر واحد' : value === 2 ? 'شهران' : value <= 10 ? `${value} أشهر` : `${value} شهرًا`;
+  if (unit === 'day') return value === 1 ? 'يوم واحد' : value === 2 ? 'يومان' : value <= 10 ? `${value} أيام` : `${value} يومًا`;
+  if (unit === 'hour') return value === 1 ? 'ساعة واحدة' : `${value} ساعات`;
+  return `${value} ${unit}`;
+}
+
+function formatDurationAfterPrepAr(value: number | null, unit: DurationUnit | null): string {
+  if (!value || !unit) return '';
+  if (unit === 'year') return value === 1 ? 'سنة واحدة' : value === 2 ? 'سنتين' : `${value} سنوات`;
+  if (unit === 'month') return value === 1 ? 'شهر واحد' : value === 2 ? 'شهرين' : value <= 10 ? `${value} أشهر` : `${value} شهرًا`;
+  if (unit === 'day') return value === 1 ? 'يوم واحد' : value === 2 ? 'يومين' : value <= 10 ? `${value} أيام` : `${value} يومًا`;
+  if (unit === 'hour') return value === 1 ? 'ساعة واحدة' : value === 2 ? 'ساعتين' : `${value} ساعات`;
+  return `${value} ${unit}`;
+}
+
+function formatDurationEn(value: number | null, unit: DurationUnit | null): string {
+  if (!value || !unit) return '';
+  return `${value} ${unit}${value === 1 ? '' : 's'}`;
+}
+
+function extractPlanTier(name: string): string | null {
+  const m = name.match(
+    /\b(Ultra|Pro\+|Pro|Plus|Business|Team|Enterprise|Max|Super|Premium|Family|Individual|Student|Education|Gold|VIP|Starter|Creator|Scale|Standard|Basic|All\s*Apps|All\s*Products)\b/i,
+  );
+  return m ? m[1] : null;
+}
+
+function canonicalizeModelName(raw: string): string {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  // Format hyphenated model IDs (e.g. claude-opus-4-6 -> Claude Opus 4.6)
+  const slugMatch = clean.match(/^claude-(opus|sonnet|haiku|fable)-(\d+)(?:-(\d+))?$/i);
+  if (slugMatch) {
+    const family = slugMatch[1][0].toUpperCase() + slugMatch[1].slice(1).toLowerCase();
+    const ver = slugMatch[3] ? `${slugMatch[2]}.${slugMatch[3]}` : slugMatch[2];
+    return `Claude ${family} ${ver}`;
+  }
+  return clean
+    .replace(/\bdeepseek\b/gi, 'DeepSeek')
+    .replace(/\bqwen\b/gi, 'Qwen')
+    .replace(/\bkimi\b/gi, 'Kimi')
+    .replace(/\bclaude\b/gi, 'Claude')
+    .replace(/\bgemini\b/gi, 'Gemini')
+    .replace(/\bgrok\b/gi, 'Grok')
+    .replace(/\bgpt\b/gi, 'GPT')
+    .replace(/\bcodex\b/gi, 'Codex')
+    .replace(/\bopus\b/gi, 'Opus')
+    .replace(/\bsonnet\b/gi, 'Sonnet')
+    .replace(/\bhaiku\b/gi, 'Haiku')
+    .replace(/\bflash\b/gi, 'Flash')
+    .replace(/\bmax\b/gi, 'Max')
+    .replace(/\bpro\b/gi, 'Pro')
+    .replace(/\bmini\b/gi, 'Mini')
+    .replace(/\bturbo\b/gi, 'Turbo')
+    .replace(/\bminimax\b/gi, 'MiniMax')
+    .replace(/\belevenlabs\b/gi, 'ElevenLabs')
+    .replace(/\bveo\s*(\d+)\b/gi, 'Veo $1')
+    .replace(/\bveo\b/gi, 'Veo')
+    .replace(/\bsora\b/gi, 'Sora');
+}
+
+function extractSupportedModels(name: string, desc: string): string[] {
+  const combined = `${name} ${desc}`;
+  const byLower = new Map<string, string>();
+  for (const m of combined.matchAll(MODEL_PATTERN)) {
+    const canonical = canonicalizeModelName(m[0]);
+    if (canonical.length < 3) continue;
+    const key = canonical.toLowerCase();
+    if (!byLower.has(key)) {
+      byLower.set(key, canonical);
+    }
+  }
+  const all = Array.from(byLower.values());
+  // Drop generic parent names (e.g. "DeepSeek", "Qwen", "Kimi", "Claude") when a specific version
+  // of that same family (e.g. "DeepSeek V4.1 Flash", "Qwen 3.8 Max", "Kimi K3") is already listed!
+  const filtered = all.filter((entry) => {
+    const low = entry.toLowerCase();
+    const isGenericSingleWord = !/\s/.test(entry) && !/\d/.test(entry);
+    if (!isGenericSingleWord) return true;
+    return !all.some((other) => other.toLowerCase() !== low && other.toLowerCase().startsWith(`${low} `));
+  });
+  return filtered.slice(0, 6);
+}
+
+function extractUsageLimit(name: string, desc: string): { ar: string | null; en: string | null } {
+  const combined = `${name}\n${desc}`;
+  const partsAr: string[] = [];
+  const partsEn: string[] = [];
+
+  const reqDay = combined.match(/\b(\d{2,6}(?:,\d{3})*)\s*(?:requests?|chats?|credits?)\s*\/\s*day\b/i);
+  if (reqDay) {
+    partsAr.push(`${reqDay[1]} طلب يومياً`);
+    partsEn.push(`${reqDay[1]} requests/day`);
+  }
+  const totalChats = !reqDay
+    ? combined.match(/\b(\d{2,6}(?:,\d{3})*)\s*(?:chats?|requests?)\b/i)
+    : null;
+  if (totalChats) {
+    partsAr.push(`${totalChats[1]} طلب / محادثة`);
+    partsEn.push(`${totalChats[1]} requests / chats`);
+  }
+  const rpm = combined.match(/\b(\d{1,4})\s*rpm\b/i);
+  if (rpm) {
+    partsAr.push(`سرعة حتى ${rpm[1]} طلب/دقيقة`);
+    partsEn.push(`Up to ${rpm[1]} RPM`);
+  }
+  if (/\bunlimit(?:ed)?\s*(?:token|api|usage|requests?)?\b/i.test(name)) {
+    partsAr.push('استخدام غير محدود خلال المدة');
+    partsEn.push('Unlimited usage during validity');
+  }
+
+  if (partsAr.length === 0) return { ar: null, en: null };
+  return { ar: partsAr.join(' · '), en: partsEn.join(' · ') };
+}
+
+type OfferGroupMeta = {
+  id: string;
+  labelAr: string;
+  labelEn: string;
+  descriptionAr: string | null;
+  descriptionEn: string | null;
+};
+
+function resolveOfferGroup(params: {
+  slug: string | null;
+  categoryId: string | null;
+  isApi: boolean;
+  isCursorPool: boolean;
+  name: string;
+  combined: string;
+  tier: string | null;
+  duration: { value: number | null; unit: DurationUnit | null };
+  credit: { amount: number | null; currency: string | null };
+  accountType: { en: string | null; ar: string | null };
+}): OfferGroupMeta | null {
+  const { slug, categoryId, isApi, isCursorPool, name, combined, tier, duration, credit } = params;
+  const lower = `${name} ${tier ?? ''}`.toLowerCase();
+  const fullLower = combined.toLowerCase();
+
+  // Cursor consumer vs Cursor Pool (Extension)
+  if (slug === 'cursor') {
+    if (isCursorPool) {
+      return {
+        id: 'cursor-pool',
+        labelAr: 'Cursor Pool (إضافة)',
+        labelEn: 'Cursor Pool (Extension)',
+        descriptionAr: 'حسابات Cursor Pool جاهزة تعمل عبر إضافة (Extension) داخل المحرر بسعر اقتصادي.',
+        descriptionEn: 'Ready Cursor Pool plans integrated directly via a supported Editor Extension.',
+      };
+    }
+    return {
+      id: 'cursor-pro',
+      labelAr: 'حسابات Cursor Pro',
+      labelEn: 'Cursor Pro & Business',
+      descriptionAr: 'اشتراكات Cursor الرسمية (Pro / Business) للاستخدام المباشر في المحرر.',
+      descriptionEn: 'Official Cursor Pro & Business plans for direct IDE usage.',
+    };
+  }
+
+  // ChatGPT family tabs
+  if (slug === 'chatgpt') {
+    if (/\bpro\b/i.test(lower)) {
+      return {
+        id: 'pro',
+        labelAr: 'باقات Pro',
+        labelEn: 'Pro',
+        descriptionAr: 'أعلى فئة من ChatGPT بحدود استخدام موسعة ونماذج متقدمة.',
+        descriptionEn: 'Top-tier ChatGPT Pro plans with expanded limits and advanced reasoning.',
+      };
+    }
+    if (/\b(?:business|team|enterprise)\b/i.test(lower)) {
+      return {
+        id: 'business',
+        labelAr: 'Business / فرق العمل',
+        labelEn: 'Business / Team',
+        descriptionAr: 'مساحة عمل Business / Team رسمية بحدود أعلى وخصوصية للبيانات.',
+        descriptionEn: 'Official Business / Team workspaces with higher message caps and privacy.',
+      };
+    }
+    if (/\bplus\b/i.test(lower)) {
+      return {
+        id: 'plus',
+        labelAr: 'باقات Plus',
+        labelEn: 'Plus',
+        descriptionAr: 'باقة ChatGPT Plus الشهيرة للكتابة والبرمجة والبحث اليومي.',
+        descriptionEn: 'Popular ChatGPT Plus subscriptions for everyday writing, coding, and search.',
+      };
+    }
+    return {
+      id: 'standard',
+      labelAr: 'باقات اقتصادية / Go',
+      labelEn: 'Standard / Go',
+      descriptionAr: 'خيارات ChatGPT اقتصادية ومرنة حسب المدة ونوع التفعيل.',
+      descriptionEn: 'Flexible value ChatGPT options across durations and activation modes.',
+    };
+  }
+
+  // Google Antigravity tabs (Slot vs Admin / Family)
+  if (slug === 'antigravity') {
+    if (/\b(?:admin|fam(?:ily)?|4-?slot|full\s*fam)\b/i.test(lower)) {
+      return {
+        id: 'admin-family',
+        labelAr: 'حسابات Admin / عائلي',
+        labelEn: 'Admin & Family',
+        descriptionAr: 'حسابات Google Antigravity Ultra كاملة للمشرفين والفرق بعدة مقاعد وأرصدة عالية.',
+        descriptionEn: 'Full Google Antigravity Ultra Admin & Family accounts with multi-seat credits.',
+      };
+    }
+    return {
+      id: 'slot-ultra',
+      labelAr: 'باقات Ultra (فردي / مقعد)',
+      labelEn: 'Ultra Individual / Slot',
+      descriptionAr: 'مقاعد واشتراكات Google Antigravity Ultra (x5 / x20) جاهزة للاستخدام الفوري.',
+      descriptionEn: 'Google Antigravity Ultra (x5 / x20) individual slots ready for immediate coding.',
+    };
+  }
+
+  // Claude consumer tabs
+  if (slug === 'claude') {
+    if (/\bmax\b/i.test(lower)) {
+      return {
+        id: 'max',
+        labelAr: 'باقات Max',
+        labelEn: 'Claude Max',
+        descriptionAr: 'باقة Claude Max بأعلى حدود استخدام للمهام المكثفة والبرمجة.',
+        descriptionEn: 'Claude Max tier with maximum capacity for intensive coding and research.',
+      };
+    }
+    if (/\bteam\b/i.test(lower)) {
+      return {
+        id: 'team',
+        labelAr: 'فرق العمل Team',
+        labelEn: 'Team',
+        descriptionAr: 'اشتراك Claude Team مخصص للفرق والمشاريع المشتركة.',
+        descriptionEn: 'Claude Team workspace subscriptions for collaborative projects.',
+      };
+    }
+    return {
+      id: 'pro',
+      labelAr: 'باقات Pro',
+      labelEn: 'Claude Pro',
+      descriptionAr: 'اشتراك Claude Pro الرسمي للتحليل والبرمجة والكتابة الدقيقة.',
+      descriptionEn: 'Official Claude Pro subscriptions for accurate analysis, coding, and writing.',
+    };
+  }
+
+  // All API developer products — strict separation:
+  // 1) USD dollar balances ($10, $30, $100, $200...) ALWAYS go to `api-credits` (NEVER `token-packs`, even if raw title says "Token")
+  // 2) Fixed token-count packs (10M / 50M / 100M / 1B tokens) ALWAYS go to `token-packs`
+  // 3) Daily / unlimited quota plans (without fixed USD or token count) go to `unlimited-daily`
+  if (isApi) {
+    if (credit.currency === 'USD') {
+      return {
+        id: 'api-credits',
+        labelAr: 'أرصدة API',
+        labelEn: 'API Credits',
+        descriptionAr: 'أرصدة ومفاتيح API برمجية بقيمة رصيد محددة جاهزة للربط مع تطبيقاتك.',
+        descriptionEn: 'Fixed-balance developer API credits ready for your apps.',
+      };
+    }
+    if (credit.currency === 'CREDITS') {
+      return {
+        id: 'token-packs',
+        labelAr: 'باقات التوكنز (Tokens)',
+        labelEn: 'Token Packs',
+        descriptionAr: 'باقات محددة بعدد التوكنز (مثل 10 مليون / 50 مليون / 100 مليون توكن) بأسعار تنافسية.',
+        descriptionEn: 'Fixed token-quota developer API keys (e.g. 10M / 50M / 100M Tokens).',
+      };
+    }
+    if (duration.unit === 'day' || /\bunlimit(?:ed)?\b/i.test(lower)) {
+      return {
+        id: 'unlimited-daily',
+        labelAr: 'باقات يومية / غير محدودة',
+        labelEn: 'Daily / Unlimited',
+        descriptionAr: 'مفاتيح API عالية السعة لمدة يومية أو استخدام غير محدود للمشاريع المكثفة.',
+        descriptionEn: 'High-throughput daily or unlimited API keys for intensive workloads.',
+      };
+    }
+    return {
+      id: 'api-credits',
+      labelAr: 'أرصدة API',
+      labelEn: 'API Credits',
+      descriptionAr: 'أرصدة ومفاتيح API برمجية جاهزة للربط مع تطبيقاتك.',
+      descriptionEn: 'Developer API credit balances ready for your apps.',
+    };
+  }
+
+  // Entertainment & Music — align group strictly with actual accountType first so Shared profiles never sit in Codes
+  if (categoryId === 'entertainment' || categoryId === 'music') {
+    const accEn = params.accountType.en ?? '';
+    if (accEn.includes('Shared')) {
+      return {
+        id: 'shared',
+        labelAr: 'ملف مشترك',
+        labelEn: 'Shared Profile',
+        descriptionAr: 'ملف/شاشة ضمن اشتراك مشترك بأقل تكلفة ممكنة.',
+        descriptionEn: 'Budget-friendly profile/slot inside a shared subscription.',
+      };
+    }
+    if (accEn.includes('Code') || /\b(?:redeem|code|voucher|gift\s*card|key)\b/i.test(lower)) {
+      return {
+        id: 'codes',
+        labelAr: 'أكواد تفعيل',
+        labelEn: 'Activation Codes',
+        descriptionAr: 'أكواد تفعيل رقمية فورية تُفعَّل مباشرة على حسابك.',
+        descriptionEn: 'Instant digital redemption codes applied directly to your account.',
+      };
+    }
+    if (/\b(?:shared|chung|slot|profile|screen|1\s*device)\b/i.test(fullLower)) {
+      return {
+        id: 'shared',
+        labelAr: 'ملف مشترك',
+        labelEn: 'Shared Profile',
+        descriptionAr: 'ملف/شاشة ضمن اشتراك مشترك بأقل تكلفة ممكنة.',
+        descriptionEn: 'Budget-friendly profile/slot inside a shared subscription.',
+      };
+    }
+    return {
+      id: 'private',
+      labelAr: 'حساب خاص / ترقية',
+      labelEn: 'Private / Upgrade',
+      descriptionAr: 'حساب خاص بك بالكامل أو ترقية رسمية على حسابك الشخصي.',
+      descriptionEn: 'Dedicated private account or direct upgrade on your personal account.',
+    };
+  }
+
+  // General subscription tabs (Upgrade vs Private vs Shared vs Codes)
+  if (/\b(?:upgrade|own\s*email|chính\s*chủ|invite)\b/i.test(fullLower)) {
+    return {
+      id: 'upgrade',
+      labelAr: 'ترقية حسابك',
+      labelEn: 'Account Upgrade',
+      descriptionAr: 'تفعيل مباشر على بريدك أو حسابك الشخصي.',
+      descriptionEn: 'Direct activation or invite on your personal email/account.',
+    };
+  }
+  if (/\b(?:shared|chung|slot|profile)\b/i.test(fullLower)) {
+    return {
+      id: 'shared',
+      labelAr: 'حساب مشترك',
+      labelEn: 'Shared Account',
+      descriptionAr: 'خيار اقتصادي ضمن حساب مشترك.',
+      descriptionEn: 'Cost-effective shared account option.',
+    };
+  }
+  if (/\b(?:key|license|code|voucher|redeem)\b/i.test(fullLower)) {
+    return {
+      id: 'codes',
+      labelAr: 'مفاتيح وأكواد',
+      labelEn: 'Keys & Codes',
+      descriptionAr: 'مفتاح ترخيص أو كود تفعيل رقمي فوري.',
+      descriptionEn: 'Instant digital license key or activation code.',
+    };
+  }
+  return {
+    id: 'private',
+    labelAr: 'حساب خاص',
+    labelEn: 'Private Account',
+    descriptionAr: 'حساب خاص جاهز للاستخدام الفوري.',
+    descriptionEn: 'Dedicated private account ready to use.',
+  };
+}
+
+function buildHumanSummary(params: {
+  brandNameAr: string;
+  brandNameEn: string;
+  tier: string | null;
+  isApi: boolean;
+  isCursorPool: boolean;
+  accountType: { en: string | null; ar: string | null };
+  models: string[];
+  usageLimit: { ar: string | null; en: string | null };
+  duration: { value: number | null; unit: DurationUnit | null };
+  credit: { amount: number | null; currency: string | null };
+}): { ar: string; en: string } {
+  const { brandNameAr, brandNameEn, tier, isApi, isCursorPool, accountType, models, usageLimit, duration, credit } = params;
+  const durAr = formatDurationAfterPrepAr(duration.value, duration.unit);
+  const durEn = formatDurationEn(duration.value, duration.unit);
+
+  if (isCursorPool) {
+    return {
+      ar: `باقة Cursor Pool جاهزة تعمل داخل محرر Cursor عبر إضافة (Extension) مخصصة${usageLimit.ar ? ` — ${usageLimit.ar}` : ''}.`,
+      en: `Ready Cursor Pool package integrated inside Cursor IDE via a supported Extension${usageLimit.en ? ` — ${usageLimit.en}` : ''}.`,
+    };
+  }
+
+  if (isApi) {
+    const balanceAr =
+      credit.amount && credit.currency === 'USD'
+        ? `برصيد $${credit.amount}`
+        : credit.amount && credit.currency === 'CREDITS'
+          ? `بسعة ${formatCreditCountAr(credit.amount, true)}`
+          : '';
+    const balanceEn =
+      credit.amount && credit.currency === 'USD'
+        ? `with $${credit.amount} balance`
+        : credit.amount && credit.currency === 'CREDITS'
+          ? `with ${formatCreditCountEn(credit.amount, true).toLowerCase()}`
+          : '';
+    const modelNoteAr = models.length > 0 ? ` ويدعم ${models.slice(0, 3).join('، ')}` : '';
+    const modelNoteEn = models.length > 0 ? ` supporting ${models.slice(0, 3).join(', ')}` : '';
+    return {
+      ar: `مفتاح رصيد برمجي (API) للمطورين والتطبيقات — ليس اشتراك تطبيق عادي ${balanceAr}${modelNoteAr}.`.replace(/\s+/g, ' ').trim(),
+      en: `Developer API key/credit for apps & coding (not a consumer app account) ${balanceEn}${modelNoteEn}.`.replace(/\s+/g, ' ').trim(),
+    };
+  }
+
+  const labelAr = tier ? `${brandNameAr} ${tier}` : brandNameAr;
+  const labelEn = tier ? `${brandNameEn} ${tier}` : brandNameEn;
+  const accEn = accountType.en ?? '';
+  const creditNoteAr =
+    credit.amount && credit.currency === 'CREDITS'
+      ? ` برصيد ${formatCreditCountAr(credit.amount, false)}`
+      : '';
+  const creditNoteEn =
+    credit.amount && credit.currency === 'CREDITS'
+      ? ` with ${formatCreditCountEn(credit.amount, false)}`
+      : '';
+
+  if (accEn.includes('Admin & Family')) {
+    return {
+      ar: `حساب Admin عائلي متكامل لخدمة ${labelAr} يتيح لك إدارة الأعضاء وتوزيع المقاعد والرصيد العائلي${creditNoteAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+      en: `Complete Admin & Family Manager account for ${labelEn} letting you invite members and manage shared seats & quota${creditNoteEn}${durEn ? ` for ${durEn}` : ''}.`,
+    };
+  }
+  if (accEn.includes('Upgrade')) {
+    return {
+      ar: `ترقية مباشرة على حسابك الشخصي لتفعيل مزايا ${labelAr}${creditNoteAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+      en: `Direct upgrade on your personal account unlocking ${labelEn} features${creditNoteEn}${durEn ? ` for ${durEn}` : ''}.`,
+    };
+  }
+  if (accEn.includes('Shared')) {
+    return {
+      ar: `مقعد/ملف مشترك في اشتراك ${labelAr} بسعر اقتصادي${creditNoteAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+      en: `Budget-friendly shared profile/seat for ${labelEn}${creditNoteEn}${durEn ? ` valid for ${durEn}` : ''}.`,
+    };
+  }
+  if (accEn.includes('Code')) {
+    return {
+      ar: `كود أو مفتاح تفعيل فوري لخدمة ${labelAr}${creditNoteAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+      en: `Instant digital activation code/license for ${labelEn}${creditNoteEn}${durEn ? ` valid for ${durEn}` : ''}.`,
+    };
+  }
+  return {
+    ar: `حساب ${labelAr} خاص وجاهز للاستخدام الفوري${creditNoteAr}${durAr ? ` لمدة ${durAr}` : ''}.`,
+    en: `Dedicated private ${labelEn} account ready for immediate use${creditNoteEn}${durEn ? ` for ${durEn}` : ''}.`,
+  };
+}
+
+function buildUsageGuide(params: {
+  brandNameAr: string;
+  brandNameEn: string;
+  isApi: boolean;
+  isCursorPool: boolean;
+  accountType: { en: string | null; ar: string | null };
+  models: string[];
+  usageLimit: { ar: string | null; en: string | null };
+  importantNotice: { ar: string | null; en: string | null };
+  rawDesc: string;
+}): { guideAr: string; guideEn: string; activationAr: string; activationEn: string } {
+  const { brandNameAr, brandNameEn, isApi, isCursorPool, accountType, models, usageLimit, importantNotice, rawDesc } = params;
+  const accEn = accountType.en ?? '';
+
+  let meaningAr = '';
+  let meaningEn = '';
+  let stepsAr: string[] = [];
+  let stepsEn: string[] = [];
+  let activationAr = '';
+  let activationEn = '';
+
+  if (isCursorPool) {
+    meaningAr = 'باقة **Cursor Pool** عبارة عن حساب اشتراك جاهز يعمل داخل محرر Cursor عبر إضافة (Extension) مخصصة تمنحك سعة استخدام عالية بسعر أوفر.';
+    meaningEn = '**Cursor Pool** is a managed subscription plan integrated directly inside Cursor IDE via a supported Extension.';
+    activationAr = 'تستلم بيانات التفعيل وتعليمات تثبيت إضافة Cursor Pool عبر واتساب فور تأكيد الطلب.';
+    activationEn = 'You receive login credentials and Extension setup instructions via WhatsApp upon confirmation.';
+    stepsAr = [
+      'ثبّت الإضافة (Extension) المخصصة داخل محرر Cursor حسب التعليمات المرفقة بعد الطلب.',
+      'سجّل الدخول بالبيانات التي نصلك بها عبر متجر مولفيرس.',
+      'ابدأ الاستخدام مباشرة ضمن حد الباقة الموضح.',
+    ];
+    stepsEn = [
+      'Install the supported Cursor Pool Extension inside Cursor IDE.',
+      'Sign in with the credentials delivered via Mulverse Store.',
+      'Start coding immediately within your plan request quota.',
+    ];
+  } else if (isApi) {
+    meaningAr = `هذا المنتج **مفتاح / رصيد API برمجي للمطورين** لربط نماذج ${brandNameAr} مع تطبيقاتك أو أدوات البرمجة (وليس اشتراكاً لتطبيق أو موقع المحادثة العادي).`;
+    meaningEn = `This is a **Developer API Key / Credit** for connecting ${brandNameEn} models to apps and coding tools (not a consumer chat app subscription).`;
+    activationAr = 'تستلم مفتاح الـ API أو كود شحن الرصيد وإعدادات الربط فور تأكيد الطلب.';
+    activationEn = 'You receive your API key or credit redemption code and endpoint setup right after order confirmation.';
+    stepsAr = [
+      'بعد تأكيد الطلب، تستلم مفتاح الـ API (أو كود الرصيد) مع عنوان الربط (Base URL) عبر واتساب.',
+      'أضف المفتاح داخل تطبيقك أو أداة البرمجة (مثل Cursor / Cline / Continue / كودك الخاص).',
+      models.length > 0
+        ? `اختر أحد النماذج المدعومة في هذه الباقة: ${models.join('، ')}.`
+        : `اختر نموذج ${brandNameAr} المناسب وابدأ الإرسال البرمجي فوراً.`,
+    ];
+    stepsEn = [
+      'After order confirmation, receive your API key (or credit code) and Base URL via WhatsApp.',
+      'Paste the key into your app or coding tool (Cursor, Cline, SDK, etc.).',
+      models.length > 0
+        ? `Select any supported model included in this plan: ${models.join(', ')}.`
+        : `Select your preferred ${brandNameEn} model and start sending requests immediately.`,
+    ];
+  } else if (accEn.includes('Admin & Family')) {
+    meaningAr = `**حساب Admin عائلي (إدارة الأعضاء)** لخدمة ${brandNameAr} يمنحك صلاحية مدير العائلة الكاملة لإضافة الأعضاء وتوزيع المقاعد والتحكم بالرصيد العائلي المرتفع مباشرة من بريدك الأساسي.`;
+    meaningEn = `**Admin & Family Account** for ${brandNameEn} gives you full Family Manager control to invite seats/members and share high-capacity quota directly from your primary email.`;
+    activationAr = 'تستلم تفاصيل التفعيل وتوجيهات إنشاء وإدارة مجموعة العائلة فور تأكيد الطلب عبر واتساب أو البريد الإلكتروني.';
+    activationEn = 'You receive activation details and instructions to set up your Family Manager group right after order confirmation.';
+    stepsAr = [
+      'أكمل الطلب وزوّدنا بالبريد الإلكتروني الذي ترغب بجعله مديرًا لمجموعة العائلة.',
+      'بعد التفعيل، افتح إدارة العائلة لدعوة الأعضاء وإدارة المقاعد المشمولة في الباقة.',
+      'استمتع بكامل الحصة والرصيد العائلي طوال مدة الاشتراك.',
+    ];
+    stepsEn = [
+      'Complete checkout and provide the primary email you want to use as Family Manager.',
+      'Once activated, open Family settings to invite and manage your included seats.',
+      'Enjoy full Admin privileges and high-capacity family quota throughout the plan.',
+    ];
+  } else if (accEn.includes('Upgrade')) {
+    meaningAr = '**ترقية على حسابك الشخصي** تعني تفعيل الاشتراك مباشرة على بريدك الإلكتروني أو حسابك الحالي دون الحاجة لحساب جديد، مع الحفاظ على كامل ملفاتك ومحادثاتك.';
+    meaningEn = '**Personal Account Upgrade** activates the plan directly on your own email/account while keeping all your existing files and history.';
+    activationAr = 'أرسل بريدك الإلكتروني عند تأكيد الطلب، وسيتم إرسال دعوة رسمية أو تفعيل الترقية مباشرة على حسابك.';
+    activationEn = 'Provide your email during checkout; we send an official invite or apply the upgrade directly to your account.';
+    stepsAr = [
+      'أكمل الطلب وزوّدنا ببريدك الإلكتروني المسجّل في الخدمة.',
+      'تستلم دعوة انضمام رسمية أو إشعار تفعيل على بريدك الإلكتروني.',
+      `اقبل الدعوة أو افتح ${brandNameAr} لتجد المزايا مفعّلة فوراً على حسابك.`,
+    ];
+    stepsEn = [
+      'Complete checkout and provide the email registered on your account.',
+      'Accept the official invite or activation confirmation sent to your email.',
+      `Open ${brandNameEn} to enjoy full upgraded features immediately.`,
+    ];
+  } else if (accEn.includes('Shared')) {
+    meaningAr = '**حساب مشترك (ملف/مقعد مخصص)** يعني اشتراكاً بسعر اقتصادي تستخدم فيه ملفك أو مقعدك المخصص داخل حساب جماعي بدون تغيير كلمة المرور أو إعدادات الحساب.';
+    meaningEn = '**Shared Profile / Seat** gives you budget-friendly access via your dedicated slot/profile inside a shared plan without changing credentials.';
+    activationAr = 'تستلم بيانات الدخول وتحديد ملفك المخصص عبر واتساب فور تأكيد الطلب.';
+    activationEn = 'You receive login credentials and your designated profile via WhatsApp upon confirmation.';
+    stepsAr = [
+      `سجّل الدخول إلى ${brandNameAr} بالبيانات التي تصلك بعد تأكيد الطلب.`,
+      'استخدم ملفك المخصص فقط وتجنب تغيير كلمة المرور أو تعديل ملفات الآخرين.',
+      'التزم بعدد الأجهزة المسموح به للحفاظ على استقرار الاشتراك طوال المدة.',
+    ];
+    stepsEn = [
+      `Sign in to ${brandNameEn} using the credentials delivered after checkout.`,
+      'Use only your assigned profile and do not change the password or account settings.',
+      'Follow the device limit to keep uninterrupted access for the full validity.',
+    ];
+  } else if (accEn.includes('Code')) {
+    meaningAr = '**كود تفعيل فوري** هو رمز أو مفتاح ترخيص رقمي أصلي تدخله في صفحة التفعيل أو المتجر ليُضاف الاشتراك مباشرة إلى حسابك.';
+    meaningEn = '**Instant Activation Code** is a digital license key or voucher redeemed directly inside the service to activate your plan.';
+    activationAr = 'تستلم الكود الرقمي فور تأكيد الطلب لتفعيله مباشرة خلال ثوانٍ.';
+    activationEn = 'You receive the digital code right after confirmation to redeem in seconds.';
+    stepsAr = [
+      'بعد تأكيد الطلب، تستلم كود/مفتاح التفعيل الرقمي عبر واتساب.',
+      `افتح صفحة التفعيل (Redeem / Activate) داخل ${brandNameAr} وأدخل الكود.`,
+      'يُفعَّل الاشتراك فوراً على حسابك للمدة المحددة.',
+    ];
+    stepsEn = [
+      'Receive your digital activation key/code via WhatsApp after confirmation.',
+      `Open the Redeem / Activate page inside ${brandNameEn} and enter the code.`,
+      'Your plan activates immediately for the listed duration.',
+    ];
+  } else {
+    meaningAr = '**حساب خاص** يعني استلام حساب مستقل ومخصص لك بالكامل (إيميل وكلمة مرور) جاهز للاستخدام الفوري دون مشاركة مع أي شخص آخر.';
+    meaningEn = '**Private Account** means you receive a standalone account (email & password) exclusively for your personal use — never shared.';
+    activationAr = 'تستلم بيانات الحساب الخاص (البريد وكلمة المرور) فور تأكيد الطلب عبر واتساب.';
+    activationEn = 'You receive dedicated account credentials (email & password) via WhatsApp upon confirmation.';
+    stepsAr = [
+      'بعد تأكيد الطلب، تصلك بيانات الدخول الخاصة بك عبر واتساب.',
+      `افتح تطبيق أو موقع ${brandNameAr} وسجّل الدخول مباشرة.`,
+      'استمتع بكامل المزايا بخصوصية تامة طوال مدة الاشتراك.',
+    ];
+    stepsEn = [
+      'Receive your exclusive login credentials via WhatsApp after confirmation.',
+      `Open ${brandNameEn} and sign in directly.`,
+      'Enjoy full private access throughout the subscription period.',
+    ];
+  }
+
+  // Merge any extra sanitized technical notes (switching, limits, notice) without supplier leaks
+  const notesAr: string[] = [];
+  const notesEn: string[] = [];
+  if (usageLimit.ar && usageLimit.en) {
+    notesAr.push(`**حد الاستخدام:** ${usageLimit.ar}`);
+    notesEn.push(`**Usage limit:** ${usageLimit.en}`);
+  }
+  if (/can\s+switch\s+to|có\s+thể\s+(?:đổi|chuyển)\s+sang/i.test(rawDesc)) {
+    notesAr.push('يدعم التبديل التلقائي للنموذج البديل عند الضغط العالي لضمان استمرارية العمل.');
+    notesEn.push('Supports automatic fallback model switching under heavy load.');
+  }
+  if (importantNotice.ar && importantNotice.en) {
+    notesAr.push(importantNotice.ar);
+    notesEn.push(importantNotice.en);
+  }
+
+  const guideAr = [
+    meaningAr,
+    '',
+    '**خطوات الاستخدام:**',
+    ...stepsAr.map((s, i) => `${i + 1}. ${s}`),
+    ...(notesAr.length > 0 ? ['', ...notesAr.map((n) => `- ${n}`)] : []),
+  ].join('\n');
+
+  const guideEn = [
+    meaningEn,
+    '',
+    '**How to activate & use:**',
+    ...stepsEn.map((s, i) => `${i + 1}. ${s}`),
+    ...(notesEn.length > 0 ? ['', ...notesEn.map((n) => `- ${n}`)] : []),
+  ].join('\n');
+
+  return { guideAr, guideEn, activationAr, activationEn };
+}
+
+function extractImportantNotice(params: {
+  combined: string;
+  isApi: boolean;
+  isCursorPool: boolean;
+  warrantyKind: LocalWarrantyKind;
+}): { ar: string | null; en: string | null } {
+  const { combined, isApi, isCursorPool, warrantyKind } = params;
+  if (isCursorPool) {
+    return {
+      ar: 'ملاحظة مهمة: هذه الباقة من نوع Cursor Pool وتتطلب تثبيت الإضافة (Extension) المخصصة لتشغيلها داخل المحرر.',
+      en: 'Important: This is a Cursor Pool package and requires installing the supported Extension to run inside Cursor.',
+    };
+  }
+  if (isApi && /no\s*refund|does\s+not\s+support\s+refund|not\s+an\s+account/i.test(combined)) {
+    return {
+      ar: 'تنبيه مهم: هذا المنتج مفتاح API برمجي للمطورين وليس حساب تطبيق عادي، ولا يدعم الاسترداد عند الشراء بالخطأ.',
+      en: 'Important: This product is a developer API key (not a consumer account) and is non-refundable if purchased by mistake.',
+    };
+  }
+  if (warrantyKind === 'none' && /\bunlimit(?:ed)?\b/i.test(combined)) {
+    return {
+      ar: 'تنبيه: هذه باقة استخدام غير محدود عالية السعة وتُقدَّم بدون ضمان.',
+      en: 'Notice: This is a high-capacity unlimited tier offered without warranty.',
+    };
+  }
+  return { ar: null, en: null };
+}
+
+function extractTechnicalHighlights(
+  name: string,
+  rawDesc: string,
+  models: string[],
+  accountType: { en: string | null; ar: string | null },
+  duration: { value: number | null; unit: DurationUnit | null },
+  warranty: { labelAr: string; labelEn: string; kind: LocalWarrantyKind },
+  credit: { amount: number | null; currency: string | null },
+  usageLimit: { ar: string | null; en: string | null },
+  importantNotice: { ar: string | null; en: string | null },
+  isApi: boolean,
+  isCursorPool: boolean,
+): { ar: string[]; en: string[] } {
+  const ar: string[] = [];
+  const en: string[] = [];
+  const combined = `${name}\n${rawDesc}`;
+
+  // 1. Supported models + switching note (explicitly preserved per user request!)
+  if (models.length > 0) {
+    ar.push(`النماذج المدعومة: ${models.join('، ')}`);
+    en.push(`Supported models: ${models.join(', ')}`);
+  }
+  if (/can\s+switch\s+to|có\s+thể\s+(?:đổi|chuyển)\s+sang/i.test(combined)) {
+    const swM = combined.match(/(?:can\s+switch\s+to|có\s+thể\s+(?:đổi|chuyển)\s+sang)\s+([A-Za-z0-9\s/+-]{3,35})/i);
+    if (swM) {
+      const rawTarget = swM[1].replace(/\b(when|khi|if).*$/i, '').trim();
+      const cleanModel = rawTarget.match(
+        /\b(?:Qwen(?:\s*[\d.]+)?|Claude(?:\s*(?:Opus|Sonnet|Haiku)?\s*[\d.]+)?|Gemini(?:\s*[\d.]+)?|DeepSeek(?:\s*[VR][\d.]+)?|Kimi(?:\s*K[\d.]+)?|GPT-[\d.]+(?:\s*(?:Astra|Sol|Terra))?|Grok(?:\s*[\d.]+)?|Codex)\b/i,
+      )?.[0];
+      if (cleanModel) {
+        ar.push(`يدعم التبديل التلقائي إلى ${cleanModel} عند ضغط المسار أو الحاجة`);
+        en.push(`Supports switching to ${cleanModel} when available`);
+      } else {
+        ar.push('يدعم التبديل التلقائي لنموذج بديل متوافق عند ضغط المسار أو الحاجة');
+        en.push('Supports automatic switching to a compatible model under load');
+      }
+    }
+  }
+
+  // 2. Credit / Balance value (ONLY USD API credit for API products; token credits formatted cleanly in Arabic!)
+  if (isApi && credit.amount && credit.currency === 'USD') {
+    ar.push(`قيمة الرصيد: $${credit.amount} للاستخدام البرمجي`);
+    en.push(`Credit balance: $${credit.amount} developer usage`);
+  } else if (credit.amount && credit.currency === 'CREDITS') {
+    ar.push(`الرصيد المشمول: ${formatCreditCountAr(credit.amount, isApi)}`);
+    en.push(`Included balance: ${formatCreditCountEn(credit.amount, isApi)}`);
+  }
+  if (usageLimit.ar && usageLimit.en) {
+    ar.push(`حد الاستخدام: ${usageLimit.ar}`);
+    en.push(`Usage limit: ${usageLimit.en}`);
+  }
+
+  // 3. Activation & Delivery
+  if (isCursorPool) {
+    ar.push('طريقة التشغيل: تسجيل دخول عبر إضافة (Extension) مخصصة داخل محرر Cursor');
+    en.push('Setup: Account login via supported Cursor Pool Extension');
+  } else if (accountType.ar && accountType.en) {
+    ar.push(`طريقة التفعيل: ${accountType.ar}`);
+    en.push(`Activation: ${accountType.en}`);
+  }
+
+  // 4. Additional clean technical capabilities detected in description
+  if (/\b(?:coding|programming|lập trình|viết tính năng|sửa lỗi)\b/i.test(combined)) {
+    ar.push('مناسب للبرمجة ومراجعة الشيفرة وحل المشكلات التقنية');
+    en.push('Optimized for coding, debugging, and technical workflows');
+  }
+  if (/\b(?:multilingual|summariz|tóm tắt|đọc tài liệu)\b/i.test(combined)) {
+    ar.push('يدعم تلخيص المستندات والمحتوى متعدد اللغات');
+    en.push('Supports document summarization and multilingual content');
+  }
+  if (/\b(?:unlimited\s+devices|không\s+giới\s+hạn\s+thiết\s+bị)\b/i.test(combined)) {
+    ar.push('يدعم الاستخدام على أجهزة متعددة');
+    en.push('Supports multi-device usage');
+  }
+
+  // 5. Important notice or clean delivery confirmation
+  if (importantNotice.ar && importantNotice.en) {
+    ar.push(importantNotice.ar);
+    en.push(importantNotice.en);
+  } else if (isApi) {
+    ar.push('الاستلام: مفتاح أو كود رصيد رقمي عبر متجر مولفيرس');
+    en.push('Delivery: Digital API key or credit code via Mulverse Store');
+  } else if (warranty.kind !== 'none' && !duration.value) {
+    ar.push(`الضمان: ${warranty.labelAr}`);
+    en.push(`Warranty: ${warranty.labelEn}`);
+  }
+
+  return { ar, en };
+}
+
+/**
+ * Strips supplier URLs, Telegram channels, reseller names, and bot support instructions
+ * while keeping clean plain text if needed for audit comparison.
+ */
+export function stripSupplierLeakage(raw: string): string {
+  if (!raw) return '';
+  let text = raw;
+  for (const rx of SUPPLIER_LEAK_LINE_PATTERNS) {
+    text = text.replace(rx, '');
+  }
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s{2,}/g, ' ').trim())
+    .filter((line) => line.length > 2 && !/^(?:website|announcement|settings|limit|support|redeem code at|nhận hàng)\s*[:·-]?$/i.test(line))
+    .join(' · ')
+    .slice(0, 420);
+}
+
+/**
+ * Classifies, maps, sanitizes, and formats any raw supplier offer into clean bilingual
+ * Arabic & English metadata while enforcing strict API vs. subscription separation.
+ */
+export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): SanitizedOfferView {
+  const name = (offer.name || '').trim();
+  const desc = (offer.description || '').trim();
+  const combined = `${name}\n${desc}`;
+
+  // 1. Excluded synthetic tests / guides
+  if (offer.is_excluded) {
+    return buildExcluded(offer, offer.exclusion_reason || 'excluded_by_supplier');
+  }
+  for (const rule of EXCLUDED_PATTERNS) {
+    if (rule.rx.test(name)) {
+      return buildExcluded(offer, rule.reason);
+    }
+  }
+
+  // 2. Multi-brand combo detection (title + description!)
+  for (const combo of COMBO_PATTERNS) {
+    if (combo.rx.test(combined)) {
+      const dur = extractDuration(offer, combined);
+      const war = extractWarranty(offer, combined, dur);
+      const bulk = parseBulkDiscounts(offer.promotions_json);
+      const models = extractSupportedModels(name, desc);
+      const brandLabels = combo.brands
+        .map((s) => {
+          const b = BRAND_BY_SLUG.get(s);
+          return typeof b?.name === 'string' ? b.name : (b?.name?.en ?? s);
+        })
+        .join(' + ');
+      const durAr = formatDurationAr(dur.value, dur.unit);
+      const durEn = formatDurationEn(dur.value, dur.unit);
+      const titleAr = durAr ? `باقة كومبو ${brandLabels} — ${durAr}` : `باقة كومبو ${brandLabels}`;
+      const titleEn = durEn ? `${brandLabels} Combo Bundle — ${durEn}` : `${brandLabels} Combo Bundle`;
+      const usageLimit = extractUsageLimit(name, desc);
+      const highlights = extractTechnicalHighlights(
+        name,
+        desc,
+        models,
+        { ar: 'باقة مدمجة (أكثر من خدمة)', en: 'Multi-service combo bundle' },
+        dur,
+        war,
+        { amount: null, currency: null },
+        usageLimit,
+        { ar: null, en: null },
+        false,
+        false,
+      );
+      const shortSummaryAr = `باقة كومبو مجمّعة تشمل ${brandLabels} بسعر أوفر من الاشتراك المنفصل.`;
+      const shortSummaryEn = `Multi-brand combo bundle including ${brandLabels} at bundled savings.`;
+      return {
+        matchedProductSlug: null,
+        matchedCategoryId: 'ai',
+        isApiProduct: false,
+        isCombo: true,
+        comboBrands: combo.brands,
+        offerCategory: 'combo',
+        groupId: 'combo',
+        groupLabelAr: 'باقات كومبو',
+        groupLabelEn: 'Combo Bundles',
+        groupDescriptionAr: 'باقات مدمجة تجمع أكثر من خدمة بسعر مخفض.',
+        groupDescriptionEn: 'Multi-service bundles combining multiple apps at reduced cost.',
+        titleAr,
+        titleEn,
+        shortSummaryAr,
+        shortSummaryEn,
+        descriptionAr: shortSummaryAr,
+        descriptionEn: shortSummaryEn,
+        technicalHighlightsAr: highlights.ar,
+        technicalHighlightsEn: highlights.en,
+        usageLimitAr: usageLimit.ar,
+        usageLimitEn: usageLimit.en,
+        usageGuideAr: `**باقة كومبو مدمجة** تجمع ${brandLabels} معاً في طلب واحد.\n\n**خطوات الاستخدام:**\n1. بعد تأكيد الطلب تستلم تفاصيل تفعيل كل خدمة مشمولة في الباقة عبر واتساب.\n2. فعّل الخدمات حسب التعليمات المرفقة واستمتع بالاستخدام الفوري.`,
+        usageGuideEn: `**Combo Bundle** includes ${brandLabels} together in one order.\n\n**How to activate:**\n1. Receive activation instructions for all bundled services via WhatsApp after confirmation.\n2. Activate each included service and enjoy immediate access.`,
+        activationGuideAr: 'تستلم تفاصيل تفعيل جميع الخدمات المشمولة في باقة الكومبو عبر واتساب فور تأكيد الطلب.',
+        activationGuideEn: 'Receive activation details for all included bundle services via WhatsApp upon confirmation.',
+        importantNoticeAr: null,
+        importantNoticeEn: null,
+        supportedModels: models,
+        accountType: 'Combo Bundle',
+        accountTypeAr: 'باقة كومبو مدمجة',
+        activationMode: offer.activation_mode,
+        durationValue: dur.value,
+        durationUnit: dur.unit,
+        creditAmount: null,
+        creditCurrency: null,
+        warrantyKind: war.kind,
+        warrantyDays: war.days,
+        warrantyLabelAr: war.labelAr,
+        warrantyLabelEn: war.labelEn,
+        stockState: computeStockState(offer),
+        bulkDiscounts: bulk,
+        hasSupplierDiscount: hasDiscount(offer),
+        supplierDiscountPercent: computeSupplierDiscountPercent(offer),
+        isDeal: true,
+        dealBadgeAr: 'باقة كومبو',
+        dealBadgeEn: 'Combo Deal',
+        excludedReason: null,
+      };
+    }
+  }
+
+  // 3. False-positive API guards (Discord Nitro Token, Outlook IMAP/OAuth2/Graph API)
+  let forcedSlug: string | null = null;
+  let forceNonApi = false;
+  for (const g of FALSE_POSITIVE_API_GUARD) {
+    if (g.rx.test(combined)) {
+      forcedSlug = g.slug;
+      forceNonApi = true;
+      break;
+    }
+  }
+
+  // 3b. Cursor Pool (Extension) guard: Cursor Pool accounts belong in `cursor` under `Cursor Pool (Extension)` tab,
+  // unless the offer explicitly declares itself as a pure developer API key ("product is an API, not an account").
+  const isCursorPool =
+    /\bcursor\b/i.test(combined) && CURSOR_POOL_RX.test(combined) && !CURSOR_PURE_API_RX.test(combined);
+  if (isCursorPool) {
+    forcedSlug = 'cursor';
+    forceNonApi = true;
+  }
+
+  // 4. Detect API signal across BOTH title AND full description
+  const hasApiSignal =
+    !forceNonApi &&
+    (offer.product_classification === 'api_proxy_service' ||
+      STRONG_API_TITLE_RX.test(name) ||
+      STRONG_API_DESC_RX.test(desc));
+
+  // 5. Match against our official Mulverse brand slugs (150 curated brands)
+  let matchedSlug: string | null = forcedSlug;
+  let isApiProduct = false;
+
+  if (!matchedSlug) {
+    for (const rule of BRAND_RULES) {
+      // Check title first for precision, then full combined text for relays/hidden brand clues
+      if (rule.rx.test(name) || ((rule.slug === 'vibi-pro' || rule.slug === 'genvoice-pro') && rule.rx.test(combined))) {
+        if (rule.apiSlug && (hasApiSignal || rule.apiSlug === rule.slug)) {
+          matchedSlug = rule.apiSlug;
+          isApiProduct = true;
+        } else {
+          matchedSlug = rule.slug;
+          isApiProduct = BRAND_BY_SLUG.get(rule.slug)?.categoryId === 'api';
+        }
+        break;
+      }
+    }
+  }
+
+  // Secondary fallback: check description if title was generic (e.g. "API $100 1M" mentioning Claude/GPT inside description)
+  if (!matchedSlug) {
+    for (const rule of BRAND_RULES) {
+      if (rule.rx.test(desc)) {
+        if (rule.apiSlug && (hasApiSignal || rule.apiSlug === rule.slug)) {
+          matchedSlug = rule.apiSlug;
+          isApiProduct = true;
+        } else {
+          matchedSlug = rule.slug;
+          isApiProduct = BRAND_BY_SLUG.get(rule.slug)?.categoryId === 'api';
+        }
+        break;
+      }
+    }
+  }
+
+  // Guarantee strict separation: if matchedSlug is in `api` category, isApiProduct = true
+  const brand = matchedSlug ? BRAND_BY_SLUG.get(matchedSlug) : undefined;
+  const matchedCategoryId = brand?.categoryId ?? (isApiProduct ? 'api' : null);
+  if (matchedCategoryId === 'api') {
+    isApiProduct = true;
+  }
+
+  const dur = extractDuration(offer, combined);
+  const rawCredit = extractCreditAmount(name, desc);
+  // Strictly prevent USD API credit values (e.g. $100) from leaking onto consumer subscriptions like ChatGPT PRO!
+  const credit =
+    rawCredit.currency === 'USD' && !isApiProduct ? { amount: null, currency: null } : rawCredit;
+  const war = extractWarranty(offer, combined, dur);
+  const accType = isCursorPool
+    ? { en: 'Cursor Pool (Extension)', ar: 'حساب Cursor Pool عبر إضافة' }
+    : extractAccountType(name, combined, offer.activation_mode, isApiProduct);
+  const models = extractSupportedModels(name, desc);
+  const usageLimit = extractUsageLimit(name, desc);
+  const importantNotice = extractImportantNotice({
+    combined,
+    isApi: isApiProduct,
+    isCursorPool,
+    warrantyKind: war.kind,
+  });
+  const bulk = parseBulkDiscounts(offer.promotions_json);
+  const supDiscount = hasDiscount(offer);
+  const supDiscountPct = computeSupplierDiscountPercent(offer);
+  const hasTempPromo = TEMP_DEAL_RX.test(combined);
+
+  const brandNameEn = brand ? (typeof brand.name === 'string' ? brand.name : (brand.name.en ?? matchedSlug ?? name)) : name;
+  const brandNameAr = brand ? (typeof brand.name === 'string' ? brand.name : (brand.name.ar ?? brandNameEn)) : name;
+  const tier = extractPlanTier(name);
+  const durAr = formatDurationAr(dur.value, dur.unit);
+  const durEn = formatDurationEn(dur.value, dur.unit);
+  const group = resolveOfferGroup({
+    slug: matchedSlug,
+    categoryId: matchedCategoryId,
+    isApi: isApiProduct,
+    isCursorPool,
+    name,
+    combined,
+    tier,
+    duration: dur,
+    credit,
+    accountType: accType,
+  });
+
+  // Build clean bilingual package titles (natural Arabic token phrasing + clean RTL flow)
+  let titleAr: string;
+  let titleEn: string;
+  if (isCursorPool) {
+    const capPartAr = usageLimit.ar ? usageLimit.ar : 'Cursor Pool';
+    const capPartEn = usageLimit.en ? usageLimit.en : 'Cursor Pool';
+    titleAr = ['Cursor Pool', capPartAr, durAr].filter(Boolean).join(' — ');
+    titleEn = ['Cursor Pool', capPartEn, durEn].filter(Boolean).join(' — ');
+  } else if (isApiProduct) {
+    const creditPartEn =
+      credit.amount && credit.currency === 'USD'
+        ? `$${credit.amount} Credit`
+        : credit.amount && credit.currency === 'CREDITS'
+          ? formatCreditCountEn(credit.amount, true)
+          : /\bunlimit(?:ed)?\b/i.test(name)
+            ? 'Unlimited API'
+            : tier ?? 'API Balance';
+    const creditPartAr =
+      credit.amount && credit.currency === 'USD'
+        ? `رصيد $${credit.amount}`
+        : credit.amount && credit.currency === 'CREDITS'
+          ? `رصيد ${formatCreditCountAr(credit.amount, true)}`
+          : /\bunlimit(?:ed)?\b/i.test(name)
+            ? 'API غير محدود'
+            : tier
+              ? `باقة ${tier}`
+              : 'رصيد API';
+    titleAr = [brandNameAr, creditPartAr, durAr].filter(Boolean).join(' — ');
+    titleEn = [brandNameEn, creditPartEn, durEn].filter(Boolean).join(' — ');
+  } else {
+    const isAdminFam = accType.en?.includes('Admin & Family');
+    const brandWithTierAr = tier ? `${brandNameAr} ${tier}` : brandNameAr;
+    const brandWithTierEn = tier ? `${brandNameEn} ${tier}` : brandNameEn;
+    const labeledAr = isAdminFam ? `${brandWithTierAr} (حساب Admin عائلي)` : brandWithTierAr;
+    const labeledEn = isAdminFam ? `${brandWithTierEn} (Admin Family)` : brandWithTierEn;
+    const creditsAr = credit.amount && credit.currency === 'CREDITS' ? `رصيد ${formatCreditCountAr(credit.amount, false)}` : '';
+    const creditsEn = credit.amount && credit.currency === 'CREDITS' ? formatCreditCountEn(credit.amount, false) : '';
+    titleAr = [labeledAr, creditsAr, durAr || (!isAdminFam ? accType.ar : '')].filter(Boolean).join(' — ');
+    titleEn = [labeledEn, creditsEn, durEn || (!isAdminFam ? accType.en : '')].filter(Boolean).join(' — ');
+  }
+
+  const summary = buildHumanSummary({
+    brandNameAr,
+    brandNameEn,
+    tier,
+    isApi: isApiProduct,
+    isCursorPool,
+    accountType: accType,
+    models,
+    usageLimit,
+    duration: dur,
+    credit,
+  });
+
+  const usageGuide = buildUsageGuide({
+    brandNameAr,
+    brandNameEn,
+    isApi: isApiProduct,
+    isCursorPool,
+    accountType: accType,
+    models,
+    usageLimit,
+    importantNotice,
+    rawDesc: desc,
+  });
+
+  const highlights = extractTechnicalHighlights(
+    name,
+    desc,
+    models,
+    accType,
+    dur,
+    war,
+    credit,
+    usageLimit,
+    importantNotice,
+    isApiProduct,
+    isCursorPool,
+  );
+
+  let offerCategory: LocalOfferCategory = isApiProduct ? 'api' : 'standard';
+  if (bulk.length > 0) offerCategory = 'bulk_discount';
+  else if (supDiscount || hasTempPromo) offerCategory = 'supplier_discount';
+
+  const isDeal = supDiscount || bulk.length > 0 || hasTempPromo;
+  const dealBadgeAr = supDiscount && supDiscountPct
+    ? `خصم خاص -${supDiscountPct}%`
+    : bulk.length > 0
+      ? 'خصم كمية / جملة'
+      : hasTempPromo
+        ? 'عرض مؤقت'
+        : null;
+  const dealBadgeEn = supDiscount && supDiscountPct
+    ? `Special Deal -${supDiscountPct}%`
+    : bulk.length > 0
+      ? 'Bulk Discount'
+      : hasTempPromo
+        ? 'Limited Promo'
+        : null;
+
+  return {
+    matchedProductSlug: matchedSlug,
+    matchedCategoryId,
+    isApiProduct,
+    isCombo: false,
+    comboBrands: [],
+    offerCategory,
+    groupId: group?.id ?? null,
+    groupLabelAr: group?.labelAr ?? null,
+    groupLabelEn: group?.labelEn ?? null,
+    groupDescriptionAr: group?.descriptionAr ?? null,
+    groupDescriptionEn: group?.descriptionEn ?? null,
+    titleAr,
+    titleEn,
+    shortSummaryAr: summary.ar,
+    shortSummaryEn: summary.en,
+    descriptionAr: summary.ar,
+    descriptionEn: summary.en,
+    technicalHighlightsAr: highlights.ar,
+    technicalHighlightsEn: highlights.en,
+    usageLimitAr: usageLimit.ar,
+    usageLimitEn: usageLimit.en,
+    usageGuideAr: usageGuide.guideAr,
+    usageGuideEn: usageGuide.guideEn,
+    activationGuideAr: usageGuide.activationAr,
+    activationGuideEn: usageGuide.activationEn,
+    importantNoticeAr: importantNotice.ar,
+    importantNoticeEn: importantNotice.en,
+    supportedModels: models,
+    accountType: accType.en,
+    accountTypeAr: accType.ar,
+    activationMode: offer.activation_mode,
+    durationValue: dur.value,
+    durationUnit: dur.unit,
+    creditAmount: credit.amount,
+    creditCurrency: credit.currency,
+    warrantyKind: war.kind,
+    warrantyDays: war.days,
+    warrantyLabelAr: war.labelAr,
+    warrantyLabelEn: war.labelEn,
+    stockState: computeStockState(offer),
+    bulkDiscounts: bulk,
+    hasSupplierDiscount: supDiscount || hasTempPromo,
+    supplierDiscountPercent: supDiscountPct,
+    isDeal,
+    dealBadgeAr,
+    dealBadgeEn,
+    excludedReason: null,
+  };
+}
+
+function buildExcluded(offer: SupplierOfferRecord, reason: string): SanitizedOfferView {
+  return {
+    matchedProductSlug: null,
+    matchedCategoryId: null,
+    isApiProduct: false,
+    isCombo: false,
+    comboBrands: [],
+    offerCategory: 'excluded',
+    groupId: null,
+    groupLabelAr: null,
+    groupLabelEn: null,
+    groupDescriptionAr: null,
+    groupDescriptionEn: null,
+    titleAr: offer.name,
+    titleEn: offer.name,
+    shortSummaryAr: 'عرض مستبعد (اختباري أو غير مخصص للبيع)',
+    shortSummaryEn: 'Excluded non-sellable or test item',
+    descriptionAr: 'عرض مستبعد (اختباري أو غير مخصص للبيع)',
+    descriptionEn: 'Excluded non-sellable or test item',
+    technicalHighlightsAr: [],
+    technicalHighlightsEn: [],
+    usageLimitAr: null,
+    usageLimitEn: null,
+    usageGuideAr: '',
+    usageGuideEn: '',
+    activationGuideAr: '',
+    activationGuideEn: '',
+    importantNoticeAr: null,
+    importantNoticeEn: null,
+    supportedModels: [],
+    accountType: null,
+    accountTypeAr: null,
+    activationMode: offer.activation_mode,
+    durationValue: null,
+    durationUnit: null,
+    creditAmount: null,
+    creditCurrency: null,
+    warrantyKind: 'none',
+    warrantyDays: null,
+    warrantyLabelAr: 'غير متاح',
+    warrantyLabelEn: 'N/A',
+    stockState: 'out_of_stock',
+    bulkDiscounts: [],
+    hasSupplierDiscount: false,
+    supplierDiscountPercent: null,
+    isDeal: false,
+    dealBadgeAr: null,
+    dealBadgeEn: null,
+    excludedReason: reason,
+  };
+}
+
+function computeStockState(offer: SupplierOfferRecord): SanitizedOfferView['stockState'] {
+  if (!offer.is_available) return 'out_of_stock';
+  if (offer.stock_kind === 'on_demand') return 'on_demand';
+  if (offer.stock_kind === 'unlimited') return 'in_stock';
+  const qty = offer.stock_quantity ?? 0;
+  if (qty <= 0) return 'out_of_stock';
+  if (qty <= 5) return 'low_stock';
+  return 'in_stock';
+}
+
+function hasDiscount(offer: SupplierOfferRecord): boolean {
+  const pct = computeSupplierDiscountPercent(offer);
+  return pct !== null && pct >= 3;
+}
+
+function computeSupplierDiscountPercent(offer: SupplierOfferRecord): number | null {
+  const cost = Number(offer.wholesale_cost);
+  const ref = Number(offer.reference_retail_price ?? NaN);
+  if (!Number.isFinite(cost) || !Number.isFinite(ref) || cost <= 0 || ref <= cost) return null;
+  const pct = Math.round(((ref - cost) / ref) * 100);
+  return pct >= 1 && pct <= 95 ? pct : null;
+}

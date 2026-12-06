@@ -1,10 +1,17 @@
 <script lang="ts">
+import { page } from "$app/state";
 import { getText } from "@mulverse/catalog";
 import type { App, Category } from "@mulverse/catalog";
 import { onMount } from "svelte";
 import { formatStorePrice } from "#lib/catalog-format.js";
 import { getAppMetrics } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
+import {
+  type CurrencyPriceMatrix,
+  getStoreCurrency,
+  resolveOfferPricesForCurrency,
+  type StoreDisplayFxRates,
+} from "#lib/currency.svelte.js";
 import type { StoreLocale } from "#lib/i18n.js";
 import { setMascotMood } from "#lib/mascot.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -38,13 +45,32 @@ let tabHidden = $state(false);
 let isWideViewport = $state(true);
 
 const activePrimaryRow = $derived(
-  isWideViewport ? primaryRow.slice(0, 22) : primaryRow.slice(0, 14),
+  isWideViewport ? primaryRow.slice(0, 24) : primaryRow.slice(0, 12),
 );
 const activeSecondaryRow = $derived(
-  isWideViewport ? secondaryRow.slice(0, 22) : [],
+  isWideViewport ? secondaryRow.slice(0, 24) : secondaryRow.slice(0, 10),
 );
 const isPaused = $derived(collapsed || paused || !inViewport || tabHidden);
 
+$effect(() => {
+  if (paused || collapsed) {
+    previewApp = null;
+  } else if (typeof document !== "undefined") {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest(".orbit-logo-btn")) {
+      active.blur();
+    }
+    previewApp = null;
+  }
+});
+
+const activeCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
+const currencyMatrix = $derived(
+  page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
+);
 const previewMetrics = $derived(
   previewApp
     ? getAppMetrics(previewApp, {
@@ -54,8 +80,17 @@ const previewMetrics = $derived(
     : undefined,
 );
 const previewPrice = $derived(
-  previewMetrics?.startingOffer?.price
-    ? formatStorePrice(previewMetrics.startingOffer.price, locale)
+  previewApp && previewMetrics?.startingOffer
+    ? formatStorePrice(
+        resolveOfferPricesForCurrency({
+          appId: previewApp.id,
+          offer: previewMetrics.startingOffer,
+          targetCurrency: activeCurrency,
+          matrix: currencyMatrix,
+          fxRates,
+        }).price,
+        locale,
+      )
     : undefined,
 );
 
@@ -153,7 +188,7 @@ function handleLeave(): void {
 		</div>
 	{/if}
 
-	<div class="store-orbit-mask space-y-2.5 sm:space-y-3" dir="ltr">
+	<div class="store-orbit-mask mx-auto w-full max-w-[96rem] space-y-2.5 overflow-hidden sm:space-y-3" dir="ltr">
 		<div class="store-orbit-row overflow-hidden py-1">
 			<div class="store-orbit-track" style="--orbit-duration: 58s">
 				<div class="flex shrink-0 items-center gap-2.5 pe-2.5 sm:gap-3 sm:pe-3">
@@ -173,19 +208,19 @@ function handleLeave(): void {
 		</div>
 
 		{#if activeSecondaryRow.length > 0}
-			<div class="store-orbit-row hidden overflow-hidden py-1 sm:block">
+			<div class="store-orbit-row overflow-hidden py-1">
 				<div
 					class="store-orbit-track"
 					data-direction="reverse"
 					style="--orbit-duration: 66s"
 				>
-					<div class="flex shrink-0 items-center gap-3 pe-3">
+					<div class="flex shrink-0 items-center gap-2.5 pe-2.5 sm:gap-3 sm:pe-3">
 						{#each activeSecondaryRow as app (app.id)}
 							{@render orbitTile(app, false)}
 						{/each}
 					</div>
 					<div
-						class="store-orbit-duplicate flex shrink-0 items-center gap-3 pe-3"
+						class="store-orbit-duplicate flex shrink-0 items-center gap-2.5 pe-2.5 sm:gap-3 sm:pe-3"
 						aria-hidden="true"
 					>
 						{#each activeSecondaryRow as app (`dup-2-${app.id}`)}

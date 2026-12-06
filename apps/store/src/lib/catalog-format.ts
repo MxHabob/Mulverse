@@ -99,6 +99,13 @@ export function formatStorePrice(
     }).format(price.amount);
     return locale === "ar" ? `${formatted} ر.ي` : `${formatted} YER`;
   }
+  if (code === "SAR") {
+    const formatted = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: isWhole ? 0 : 2,
+      maximumFractionDigits: isWhole ? 0 : 2,
+    }).format(price.amount);
+    return locale === "ar" ? `${formatted} ر.س` : `${formatted} SAR`;
+  }
   // In Arabic interfaces, standard `$5.00` formatting reads much cleaner than `$US 5.00`
   if (code === "USD") {
     try {
@@ -120,6 +127,8 @@ export function formatStoreCreditAmount(
   locale: Locale,
 ): string | undefined {
   if (!creditValue) return undefined;
+  const cur = creditValue.currency.toUpperCase();
+  if (cur === "CREDITS" || cur === "TOKENS") return undefined;
   const isWhole = Number.isInteger(creditValue.amount);
   try {
     return new Intl.NumberFormat(locale === "ar" ? "en-US" : locale, {

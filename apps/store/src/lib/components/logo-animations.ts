@@ -19,7 +19,7 @@ export function getInternalLogoCss(slug: string): string {
   const delay = `${-phase}ms`;
   const d = (offsetMs: number) => `${-phase + offsetMs}ms`;
   const base = `
-    *{transform-box:fill-box;transform-origin:center}
+    svg *:not([transform]){transform-box:fill-box;transform-origin:center}
     @media(prefers-reduced-motion:reduce){*{animation:none!important;clip-path:none!important;stroke-dashoffset:0!important}}
   `;
 
@@ -56,6 +56,7 @@ export function getInternalLogoCss(slug: string): string {
       `;
 
     case "cursor":
+    case "cursor-api":
       return `${base}
         .cur-f1{animation:cur-glint 5s ease-in-out ${delay} infinite}
         .cur-f2{animation:cur-glint 5s ease-in-out ${d(260)} infinite}
@@ -94,6 +95,7 @@ export function getInternalLogoCss(slug: string): string {
       `;
 
     case "gemini":
+    case "gemini-api":
       return `${base}
         path{animation:gem-star 5.2s cubic-bezier(.22,1,.36,1) ${delay} infinite}
         path:nth-of-type(2){animation-name:gem-shimmer;animation-delay:${d(120)}}
@@ -104,6 +106,7 @@ export function getInternalLogoCss(slug: string): string {
       `;
 
     case "grok":
+    case "grok-api":
       return `${base}
         .gk-1{animation:gk-a 5.2s cubic-bezier(.22,1,.36,1) ${delay} infinite}
         .gk-2{animation:gk-b 5.2s cubic-bezier(.22,1,.36,1) ${delay} infinite}
@@ -252,6 +255,7 @@ export function getInternalLogoCss(slug: string): string {
       `;
 
     case "kimi":
+    case "kimi-api":
       return `${base}
         path:nth-of-type(1){animation:km-dot 4.8s cubic-bezier(.22,1,.36,1) ${delay} infinite}
         @keyframes km-dot{0%,64%,100%{transform:translate(0,0) scale(1)}76%{transform:translate(1.2px,-1.6px) scale(1.18)}88%{transform:translate(-.3px,.4px) scale(.94)}}
@@ -344,6 +348,7 @@ export function getInternalLogoCss(slug: string): string {
     case "expressvpn":
     case "surfshark":
     case "proton":
+    case "kaspersky":
       return `${base}
         path{animation:vpn-scan 5.6s cubic-bezier(.22,1,.36,1) ${delay} infinite}
         @keyframes vpn-scan{0%,64%,100%{transform:scale(1);opacity:1}76%{transform:scale(1.06);opacity:.82}88%{transform:scale(.98);opacity:1}}
@@ -387,14 +392,197 @@ export function getInternalLogoCss(slug: string): string {
       `;
 
     case "dreamina":
+      return `
+        @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+        svg{transform-origin:50% 50%;animation:dr-twk 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes dr-twk{0%,64%,100%{transform:scale(1) rotate(0deg);opacity:1}78%{transform:scale(1.06) rotate(5deg);opacity:.94}90%{transform:scale(.97) rotate(-2deg);opacity:1}}
+      `;
+
+    case "anthropic-api":
       return `${base}
-        svg>g{animation:dr-twk 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
-        @keyframes dr-twk{0%,64%,100%{transform:scale(1) rotate(0deg)}78%{transform:scale(1.07) rotate(8deg)}90%{transform:scale(.97) rotate(-3deg)}}
+        path{animation:ant-rise 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes ant-rise{0%,64%,100%{transform:translateY(0) scale(1)}78%{transform:translateY(-1.2px) scale(1.05)}89%{transform:translateY(.2px) scale(.98)}}
+      `;
+
+    case "muse-api":
+      return `${base}
+        path{animation:ms-api 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes ms-api{0%,62%,100%{transform:scale(1);opacity:1}76%{transform:scale(1.06);opacity:.82}89%{transform:scale(.98);opacity:1}}
+      `;
+
+    case "openrouter":
+      return `${base}
+        path{animation:or-route 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes or-route{0%,62%,100%{clip-path:inset(0 0 0 0)}68%{clip-path:inset(0 100% 0 0)}89%{clip-path:inset(0 0 0 0)}}
+      `;
+
+    case "resend":
+      return `${base}
+        path{animation:rs-send 5.2s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes rs-send{0%,64%,100%{transform:translateX(0);opacity:1}76%{transform:translateX(1.6px);opacity:.78}88%{transform:translateX(-.3px);opacity:1}}
+      `;
+
+    case "elevenreader":
+      return `${base}
+        path{animation:er-bloom 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes er-bloom{0%,64%,100%{transform:scale(1) translateY(0)}78%{transform:scale(1.07) translateY(-1.5px)}90%{transform:scale(.98) translateY(.3px)}}
+      `;
+
+    case "microsoft-copilot":
+      return `${base}
+        path{animation:cp-flow 5.6s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        path:nth-of-type(even){animation-delay:${d(180)}}
+        @keyframes cp-flow{0%,64%,100%{transform:scale(1) translateY(0)}78%{transform:scale(1.05) translateY(-.8px)}90%{transform:scale(.98) translateY(.2px)}}
+      `;
+
+    case "granola":
+      return `${base}
+        path{animation:gr-nod 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes gr-nod{0%,64%,100%{transform:rotate(0deg) scale(1)}78%{transform:rotate(-5deg) scale(1.04)}90%{transform:rotate(2deg) scale(.99)}}
+      `;
+
+    case "xbox":
+      return `${base}
+        path{animation:xb-pulse 5.2s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes xb-pulse{0%,64%,100%{transform:scale(1) rotate(0deg)}76%{transform:scale(1.07) rotate(-6deg)}88%{transform:scale(.98) rotate(2deg)}}
+      `;
+
+    case "apple-music":
+      return `${base}
+        path{animation:am-beat 4.8s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes am-beat{0%,62%,100%{transform:scale(1) rotate(0deg)}72%{transform:scale(1.05) rotate(-3deg)}84%{transform:scale(.98) rotate(1.5deg)}}
+      `;
+
+    case "coursera":
+      return `${base}
+        path{animation:co-turn 5.6s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes co-turn{0%,64%,100%{transform:rotate(0deg) scale(1)}78%{transform:rotate(-10deg) scale(1.05)}90%{transform:rotate(3deg) scale(.99)}}
+      `;
+
+    case "udemy":
+      return `${base}
+        path:nth-of-type(1){animation:ud-up 5s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes ud-up{0%,64%,100%{transform:translateY(0)}76%{transform:translateY(-16px)}88%{transform:translateY(3px)}}
+      `;
+
+    case "edx":
+    case "skillshare":
+      return `${base}
+        path{animation:ed-sweep 5.6s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes ed-sweep{0%,62%,100%{clip-path:inset(0 0 0 0)}68%{clip-path:inset(0 100% 0 0)}90%{clip-path:inset(0 0 0 0)}}
+      `;
+
+    case "kahoot":
+      return `${base}
+        path{animation:kh-pop 4.8s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes kh-pop{0%,62%,100%{transform:rotate(0deg) scale(1)}72%{transform:rotate(-7deg) scale(1.08)}84%{transform:rotate(4deg) scale(.97)}}
+      `;
+
+    case "framer":
+      return `${base}
+        path{animation:fr-step 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes fr-step{0%,62%,100%{transform:translateY(0) scale(1)}75%{transform:translateY(-1.4px) scale(1.05)}88%{transform:translateY(.4px) scale(.98)}}
+      `;
+
+    case "picsart":
+      return `${base}
+        path{animation:pa-spin 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes pa-spin{0%,64%,100%{transform:rotate(0deg) scale(1)}78%{transform:rotate(12deg) scale(1.06)}90%{transform:rotate(-3deg) scale(.98)}}
+      `;
+
+    case "mobbin":
+      return `${base}
+        path{animation:mb-slide 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes mb-slide{0%,64%,100%{transform:translateX(0) scale(1)}76%{transform:translateX(1.6px) scale(1.04)}88%{transform:translateX(-.6px) scale(.99)}}
+      `;
+
+    case "miro":
+      return `${base}
+        path:nth-of-type(2){animation:mr-skew 5.2s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes mr-skew{0%,64%,100%{transform:scale(1)}76%{transform:scale(1.08,.96)}88%{transform:scale(.97,1.02)}}
+      `;
+
+    case "ilovepdf":
+      return `${base}
+        path{animation:ip-beat 5s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes ip-beat{0%,62%,100%{transform:scale(1)}70%{transform:scale(1.09)}78%{transform:scale(.96)}86%{transform:scale(1.05)}}
+      `;
+
+    case "grammarly":
+      return `${base}
+        path:nth-of-type(2){animation:gr-check 5.2s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes gr-check{0%,64%,100%{transform:rotate(0deg) scale(1)}78%{transform:rotate(14deg) scale(1.06)}90%{transform:rotate(-3deg) scale(.98)}}
+      `;
+
+    case "jetbrains":
+      return `${base}
+        path{animation:jb-beam 5.6s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        path:nth-of-type(odd){animation-delay:${d(140)}}
+        @keyframes jb-beam{0%,64%,100%{opacity:1;transform:scale(1)}78%{opacity:.86;transform:scale(1.04)}90%{opacity:1;transform:scale(.99)}}
+      `;
+
+    case "linear":
+      return `${base}
+        path{animation:ln-turn 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes ln-turn{0%,64%,100%{transform:rotate(0deg) scale(1)}78%{transform:rotate(18deg) scale(1.05)}90%{transform:rotate(-4deg) scale(.98)}}
+      `;
+
+    case "readwise":
+      return `${base}
+        path{animation:rw-flip 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes rw-flip{0%,64%,100%{transform:scaleX(1)}76%{transform:scaleX(.86) translateY(-.8px)}88%{transform:scaleX(1.03)}}
+      `;
+
+    case "airtable":
+      return `${base}
+        path:nth-of-type(1){animation:at-top 5.2s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        path:nth-of-type(2){animation:at-side 5.2s cubic-bezier(.22,1,.36,1) ${d(120)} infinite}
+        path:nth-of-type(3){animation:at-side 5.2s cubic-bezier(.22,1,.36,1) ${d(240)} infinite}
+        @keyframes at-top{0%,64%,100%{transform:translateY(0)}76%{transform:translateY(-6px)}88%{transform:translateY(1px)}}
+        @keyframes at-side{0%,64%,100%{transform:scale(1)}76%{transform:scale(1.04)}88%{transform:scale(.98)}}
+      `;
+
+    case "warp-build":
+      return `${base}
+        path{animation:wp-dash 5s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes wp-dash{0%,64%,100%{transform:translateX(0) scale(1)}76%{transform:translateX(1.5px) scale(1.06)}88%{transform:translateX(-.4px) scale(.98)}}
+      `;
+
+    case "github-education":
+      return `${base}
+        path{animation:gh-bob 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes gh-bob{0%,64%,100%{transform:translateY(0) rotate(0deg)}76%{transform:translateY(-1.2px) rotate(-5deg)}88%{transform:translateY(.2px) rotate(2deg)}}
+      `;
+
+    case "google-one":
+      return `${base}
+        path{animation:g1-lift 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        path:nth-of-type(2){animation-delay:${d(90)}}
+        path:nth-of-type(3){animation-delay:${d(180)}}
+        path:nth-of-type(4){animation-delay:${d(270)}}
+        @keyframes g1-lift{0%,64%,100%{transform:translateY(0)}76%{transform:translateY(-4px)}88%{transform:translateY(1px)}}
+      `;
+
+    case "prime-video":
+    case "shahid-vip":
+    case "wordwall":
+    case "pdf2go":
+    case "vibi-pro":
+    case "genvoice-pro":
+      return `${base}
+        image{animation:img-breathe 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes img-breathe{0%,64%,100%{transform:translateY(0) scale(1)}78%{transform:translateY(-1.6px) scale(1.045)}90%{transform:translateY(.3px) scale(.99)}}
+      `;
+
+    case "antigravity":
+      return `${base}
+        .ag-mark{transform-box:view-box;transform-origin:12px 12px;animation:ag-float 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        @keyframes ag-float{0%,66%,100%{transform:translateY(0) scale(1)}78%{transform:translateY(-1.2px) scale(1.05)}89%{transform:translateY(.3px) scale(.98)}}
       `;
 
     default:
       return `${base}
-        path,circle,rect,g{animation:std-pop 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
+        path:not([transform]),circle:not([transform]),rect:not([transform]),g:not([transform]){animation:std-pop 5.4s cubic-bezier(.22,1,.36,1) ${delay} infinite}
         @keyframes std-pop{0%,66%,100%{transform:translateY(0) scale(1)}78%{transform:translateY(-1.2px) scale(1.05)}89%{transform:translateY(.3px) scale(.98)}}
       `;
   }

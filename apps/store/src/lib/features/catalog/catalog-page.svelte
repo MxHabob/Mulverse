@@ -14,6 +14,7 @@ import { fly } from "svelte/transition";
 import {
   filterAndSortStoreApps,
   findStoreApp,
+  hasActiveSupplierDeal,
   quickPickSlugs,
   type StoreSortKey,
   type StoreTypeFilter,
@@ -118,6 +119,9 @@ let previousFilterKey: string | undefined;
 
 const selectedApp = $derived(
   selectedSlug ? findStoreApp(apps, selectedSlug) : undefined,
+);
+const dealsCount = $derived(
+  apps.filter((app) => hasActiveSupplierDeal(app, isPreviewMode)).length,
 );
 const filteredApps = $derived(
   filterAndSortStoreApps(apps, {
@@ -357,15 +361,14 @@ function resetFilters(): void {
     <IndexCommand
       bind:query
       {selectedCategory}
-      {typeFilter}
       {sortKey}
       {viewMode}
       {categories}
+      {dealsCount}
       suggestions={typewriterSuggestions}
       {locale}
       paused={sheetOpen}
       onSelectCategory={selectCategory}
-      onSelectTypeFilter={selectTypeFilter}
       onSelectSort={(next) => (sortKey = next)}
       onSelectViewMode={(next) => (viewMode = next)}
       onResetFilters={resetFilters}

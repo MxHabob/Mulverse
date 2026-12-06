@@ -12,6 +12,8 @@ export const load: LayoutServerLoad = async ({ url, request, cookies }) => {
     isCatalogUnavailable,
     visitorCurrency,
     visitorCountry,
+    fxRates,
+    currencyMatrix,
   } = await resolveActiveStoreCatalog({
     hostname: url.hostname,
     headers: request.headers,
@@ -27,6 +29,8 @@ export const load: LayoutServerLoad = async ({ url, request, cookies }) => {
     isCatalogUnavailable,
     visitorCurrency,
     visitorCountry,
+    fxRates,
+    currencyMatrix,
     siteOrigin,
   };
 };

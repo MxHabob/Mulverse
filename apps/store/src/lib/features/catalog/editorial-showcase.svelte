@@ -1,17 +1,22 @@
 <script lang="ts">
+import { page } from "$app/state";
 import type { App, Category } from "@mulverse/catalog";
-import { getText } from "@mulverse/catalog";
+import { getCompareAtSavingsPercent, getText } from "@mulverse/catalog";
 import { ArrowRight, BadgeCheck } from "@mulverse/ui/icons";
 import {
   formatOriginBadge,
   formatStoreCreditAmount,
-  formatStoreDuration,
   formatStorePrice,
-  formatStoreWarranty,
   resolveAppDataOrigin,
 } from "#lib/catalog-format.js";
 import { getAppMetrics } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
+import {
+  type CurrencyPriceMatrix,
+  getStoreCurrency,
+  type StoreDisplayFxRates,
+  withOfferDisplayCurrency,
+} from "#lib/currency.svelte.js";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import type { StoreLocale } from "#lib/i18n.js";
 import { pulseMascot, setMascotMood } from "#lib/mascot.svelte.js";
@@ -46,6 +51,13 @@ const activeApp = $derived(
 const activeCategory = $derived(
   activeApp ? categoryLookup.get(activeApp.categoryId) : undefined,
 );
+const activeCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
+const currencyMatrix = $derived(
+  page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
+);
 const activeMetrics = $derived(
   activeApp
     ? getAppMetrics(activeApp, {
@@ -54,14 +66,34 @@ const activeMetrics = $derived(
       })
     : undefined,
 );
-const activePrice = $derived(
-  formatStorePrice(activeMetrics?.startingOffer?.price, locale),
+const activeOfferDisplay = $derived(
+  activeApp && activeMetrics?.startingOffer
+    ? withOfferDisplayCurrency({
+        appId: activeApp.id,
+        offer: activeMetrics.startingOffer,
+        targetCurrency: activeCurrency,
+        matrix: currencyMatrix,
+        fxRates,
+      })
+    : undefined,
 );
-const activeDuration = $derived(
-  formatStoreDuration(activeMetrics?.startingOffer?.duration, locale),
+const activePrice = $derived(
+  activeOfferDisplay ? formatStorePrice(activeOfferDisplay.price, locale) : undefined,
+);
+const activeCompareAt = $derived(
+  activeOfferDisplay?.compareAtPrice
+    ? formatStorePrice(activeOfferDisplay.compareAtPrice, locale)
+    : undefined,
+);
+const activeDiscountPercent = $derived(
+  activeOfferDisplay ? getCompareAtSavingsPercent(activeOfferDisplay) : 0,
 );
 const activeWarranty = $derived(
-  formatStoreWarranty(activeMetrics?.bestWarranty, locale),
+  activeMetrics?.startingOffer
+    ? locale === "ar"
+      ? "ضمان حسب كل باقة"
+      : "Warranty per plan"
+    : undefined,
 );
 const activeOrigin = $derived(
   activeApp ? resolveAppDataOrigin(activeApp) : "sample",
@@ -70,20 +102,42 @@ const activeOriginBadge = $derived(formatOriginBadge(activeOrigin, locale));
 
 const activePreviewLabels = $derived.by(() => {
   if (!activeApp) return [] as string[];
+  const dedupe = (items: string[]): string[] => {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const item of items) {
+      const clean = item.trim();
+      if (!clean) continue;
+      const key = clean.replace(/\s+/g, " ").toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(clean);
+      if (result.length >= 3) break;
+    }
+    return result;
+  };
   if (activeApp.offerGroups && activeApp.offerGroups.length > 0) {
-    return activeApp.offerGroups
-      .slice(0, 3)
-      .map((group) => getText(group.label, locale));
+    return dedupe(activeApp.offerGroups.map((group) => getText(group.label, locale)));
   }
   if (activeMetrics?.creditMin && activeMetrics?.creditMax) {
     const min = formatStoreCreditAmount(activeMetrics.creditMin, locale);
     const max = formatStoreCreditAmount(activeMetrics.creditMax, locale);
     if (min && max) return [min === max ? min : `${min} – ${max}`];
   }
-  return activeApp.subscriptions
-    .filter((sub) => sub.status === "active")
-    .slice(0, 3)
-    .map((sub) => getText(sub.name, locale));
+  return dedupe(
+    activeApp.subscriptions
+      .filter((sub) => sub.status === "active")
+      .map((sub) => getText(sub.name, locale)),
+  );
+});
+
+const maxShowcaseDiscount = $derived.by(() => {
+  let maxPct = 0;
+  for (const app of apps) {
+    const metrics = getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode });
+    if (metrics.maxSavingsPercent > maxPct) maxPct = metrics.maxSavingsPercent;
+  }
+  return maxPct;
 });
 
 function localized(value: Parameters<typeof getText>[0]): string {
@@ -126,6 +180,16 @@ function updateInkOrigin(event: PointerEvent): void {
 			<p class="text-[14px] text-foreground/65 sm:text-[15px]">
 				{m.store_most_used_subtitle({}, { locale })}
 			</p>
+			{#if maxShowcaseDiscount > 0}
+				<p class="inline-flex items-center gap-1.5 pt-0.5 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300">
+					<span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+					<span>
+						{locale === "ar"
+							? `عروض وخصومات افتتاح تصل إلى ${maxShowcaseDiscount}% على الاشتراكات`
+							: `Launch savings up to ${maxShowcaseDiscount}% across active plans`}
+					</span>
+				</p>
+			{/if}
 		</div>
 
 		<a
@@ -155,15 +219,27 @@ function updateInkOrigin(event: PointerEvent): void {
 				{#each apps as app (app.id)}
 					{@const isFocused = activeApp?.id === app.id}
 					{@const metrics = getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode })}
-					{@const price = formatStorePrice(metrics.startingOffer?.price, locale)}
-					{@const duration = formatStoreDuration(metrics.startingOffer?.duration, locale)}
+					{@const displayStarting = metrics.startingOffer
+						? withOfferDisplayCurrency({
+								appId: app.id,
+								offer: metrics.startingOffer,
+								targetCurrency: activeCurrency,
+								matrix: currencyMatrix,
+								fxRates,
+							})
+						: undefined}
+					{@const price = displayStarting ? formatStorePrice(displayStarting.price, locale) : undefined}
+					{@const compareAtPrice = displayStarting?.compareAtPrice
+						? formatStorePrice(displayStarting.compareAtPrice, locale)
+						: undefined}
+					{@const discountPercent = displayStarting ? getCompareAtSavingsPercent(displayStarting) : 0}
 					<button
 						type="button"
 						data-focused={isFocused ? "true" : "false"}
 						onpointerenter={() => previewApp(app)}
 						onfocus={() => previewApp(app)}
 						onclick={(event) => onSelectApp(app, event.currentTarget)}
-						class="roster-row group/row relative flex w-full cursor-pointer items-center justify-between gap-4 border-b border-[var(--store-hairline)] px-2 py-4 text-start transition-[background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:px-3 sm:py-4.5"
+						class="roster-row group/row relative flex w-full cursor-pointer flex-col items-stretch gap-2 border-b border-[var(--store-hairline)] px-2 py-4 text-start transition-[background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-3.5 sm:px-3"
 					>
 						<!-- Architectural Leading Drafting Beam -->
 						<span
@@ -171,7 +247,70 @@ function updateInkOrigin(event: PointerEvent): void {
 							aria-hidden="true"
 						></span>
 
-						<div class="flex min-w-0 flex-1 items-center gap-3.5 ps-2.5 sm:gap-4 sm:ps-3">
+						<!-- Mobile Clean Stacked Card (< lg): Full title right beside logo, crisp price, full 2-line readable description -->
+						<div class="flex w-full flex-col gap-2 ps-2.5 lg:hidden">
+							<div class="flex items-start justify-between gap-3">
+								<div class="flex min-w-0 flex-1 items-center gap-3">
+									<div
+										class="shrink-0 transition-transform duration-260 ease-out group-hover/row:-translate-y-0.5 group-hover/row:scale-[1.08] group-data-[focused=true]/row:scale-[1.04]"
+									>
+										<AppLogo {app} {locale} size={42} framed={false} decorative />
+									</div>
+									<div class="min-w-0 flex-1 text-start">
+										<span
+											class="roster-title block text-start text-[16px] font-semibold leading-snug tracking-[-0.015em] text-foreground transition-transform duration-250 ease-out rtl:tracking-normal"
+										>
+											<bdi dir="auto">{localized(app.name)}</bdi>
+										</span>
+									</div>
+								</div>
+
+								{#if price}
+									<div class="store-nums flex shrink-0 flex-col items-end whitespace-nowrap">
+										<div class="flex items-center gap-1.5">
+											<span class="text-[11px] font-medium text-foreground/52">
+												{m.store_starts_from({}, { locale })}
+											</span>
+											{#if discountPercent > 0}
+												<span
+													dir="ltr"
+													class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+												>
+													-{discountPercent}%
+												</span>
+											{/if}
+										</div>
+										<div class="mt-0.5 flex items-baseline gap-1.5">
+											<span dir="ltr" class="text-[15.5px] font-semibold tracking-[-0.015em] text-foreground">
+												<bdi>{price}</bdi>
+											</span>
+											{#if compareAtPrice}
+												<span dir="ltr" class="text-[11.5px] text-foreground/42 line-through">
+													<bdi>{compareAtPrice}</bdi>
+												</span>
+											{/if}
+										</div>
+									</div>
+								{/if}
+							</div>
+
+							<div class="flex items-end justify-between gap-3">
+								<p class="line-clamp-2 flex-1 text-[13px] leading-[1.55] text-foreground/68">
+									{localized(app.description)}
+								</p>
+								<span
+									class="roster-arrow-cue grid size-7 shrink-0 place-items-center"
+									aria-hidden="true"
+								>
+									<ArrowRight
+										class="size-4 transition-transform duration-220 group-hover/row:translate-x-0.5 rtl:rotate-180 rtl:group-hover/row:-translate-x-0.5"
+									/>
+								</span>
+							</div>
+						</div>
+
+						<!-- Desktop Roster Row (lg+) -->
+						<div class="hidden min-w-0 flex-1 items-center gap-3.5 ps-2.5 lg:flex sm:gap-4 sm:ps-3">
 							<div
 								class="shrink-0 transition-transform duration-260 ease-out group-hover/row:-translate-y-0.5 group-hover/row:scale-[1.08] group-data-[focused=true]/row:scale-[1.04]"
 							>
@@ -184,29 +323,37 @@ function updateInkOrigin(event: PointerEvent): void {
 								>
 									<bdi dir="auto">{localized(app.name)}</bdi>
 								</span>
-								<p class="mt-0.5 line-clamp-1 text-[13px] text-foreground/66 lg:hidden">
-									{localized(app.description)}
-								</p>
 							</div>
 						</div>
 
-						<!-- End Price + Kinetic Launch Cue -->
-						<div class="flex shrink-0 items-center gap-3 sm:gap-4">
+						<!-- End Price + Kinetic Launch Cue (Desktop lg+ — sleek single-line architectural rhythm with inline "يبدأ من") -->
+						<div class="hidden shrink-0 items-center gap-3 lg:flex sm:gap-3.5">
 							{#if price}
-								<div class="store-nums flex flex-col items-end whitespace-nowrap">
-									<span dir="ltr" class="text-[15px] font-semibold tracking-[-0.015em] text-foreground sm:text-[16px]">
+								<div class="store-nums flex items-baseline gap-2 whitespace-nowrap">
+									<span class="text-[11.5px] font-medium text-foreground/50">
+										{m.store_starts_from({}, { locale })}
+									</span>
+									<span dir="ltr" class="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
 										<bdi>{price}</bdi>
 									</span>
-									{#if duration}
-										<span class="text-[12px] text-foreground/60">
-											/ {duration}
+									{#if compareAtPrice}
+										<span dir="ltr" class="text-[11.5px] text-foreground/42 line-through">
+											<bdi>{compareAtPrice}</bdi>
+										</span>
+									{/if}
+									{#if discountPercent > 0}
+										<span
+											dir="ltr"
+											class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+										>
+											-{discountPercent}%
 										</span>
 									{/if}
 								</div>
 							{/if}
 
 							<span
-								class="roster-arrow-cue grid size-8 place-items-center"
+								class="roster-arrow-cue grid size-7.5 place-items-center"
 								aria-hidden="true"
 							>
 								<ArrowRight
@@ -299,7 +446,7 @@ function updateInkOrigin(event: PointerEvent): void {
 										{#if index > 0}
 											<span class="text-foreground/22" aria-hidden="true">·</span>
 										{/if}
-										<span dir="auto">{label}</span>
+										<span dir="auto"><bdi dir="auto">{label}</bdi></span>
 									{/each}
 								</div>
 							{/if}
@@ -308,10 +455,18 @@ function updateInkOrigin(event: PointerEvent): void {
 							<div class="mt-7 flex items-end justify-between gap-4 border-t border-[var(--store-hairline)] pt-5">
 								<div>
 									{#if activePrice}
-										<div class="flex items-center gap-2">
+										<div class="flex flex-wrap items-center gap-2">
 											<span class="text-[11.5px] font-medium text-foreground/58">
 												{m.store_starts_from({}, { locale })}
 											</span>
+											{#if activeDiscountPercent > 0}
+												<span
+													dir="ltr"
+													class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+												>
+													-{activeDiscountPercent}%
+												</span>
+											{/if}
 											{#if activeWarranty}
 												<span class="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--store-verified)]">
 													<BadgeCheck class="size-3.5 shrink-0" aria-hidden="true" />
@@ -323,9 +478,9 @@ function updateInkOrigin(event: PointerEvent): void {
 											<span dir="ltr" class="text-[1.35rem] font-bold tracking-[-0.02em] text-foreground">
 												<bdi>{activePrice}</bdi>
 											</span>
-											{#if activeDuration}
-												<span class="text-[12.5px] text-foreground/64">
-													/ {activeDuration}
+											{#if activeCompareAt}
+												<span dir="ltr" class="text-[13px] text-foreground/42 line-through">
+													<bdi>{activeCompareAt}</bdi>
 												</span>
 											{/if}
 										</div>

@@ -35,6 +35,17 @@ export const categories: readonly Category[] = [
     order: 3,
   },
   {
+    id: "gaming",
+    name: { ar: "الألعاب", en: "Gaming" },
+    description: {
+      ar: "اشتراكات وبطاقات أشهر منصات الألعاب للحاسوب والكونسول.",
+      en: "Subscriptions and gift cards for leading PC and console gaming platforms.",
+    },
+    accent: "#38d996",
+    kind: "apps",
+    order: 4,
+  },
+  {
     id: "music",
     name: { ar: "الموسيقى", en: "Music" },
     description: {
@@ -43,7 +54,7 @@ export const categories: readonly Category[] = [
     },
     accent: "#62e6b5",
     kind: "apps",
-    order: 4,
+    order: 5,
   },
   {
     id: "design",
@@ -54,7 +65,7 @@ export const categories: readonly Category[] = [
     },
     accent: "#ffb86b",
     kind: "apps",
-    order: 5,
+    order: 6,
   },
   {
     id: "productivity",
@@ -65,7 +76,7 @@ export const categories: readonly Category[] = [
     },
     accent: "#70c7ff",
     kind: "apps",
-    order: 6,
+    order: 7,
   },
   {
     id: "learning",
@@ -76,7 +87,7 @@ export const categories: readonly Category[] = [
     },
     accent: "#f48de0",
     kind: "apps",
-    order: 7,
+    order: 8,
   },
   {
     id: "security",
@@ -87,6 +98,6 @@ export const categories: readonly Category[] = [
     },
     accent: "#8fa4ff",
     kind: "apps",
-    order: 8,
+    order: 9,
   },
 ];

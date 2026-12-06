@@ -29,7 +29,7 @@ import {
   CircleAlert,
   Info,
   Minus,
-  X,
+  Package,
 } from "@mulverse/ui/icons";
 import { onDestroy, onMount, tick } from "svelte";
 import { cubicOut } from "svelte/easing";
@@ -41,14 +41,22 @@ import {
   formatStoreDuration,
   formatStorePrice,
   formatStoreSavedBadge,
+  formatStoreStock,
   formatStoreWarranty,
   resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
 import { findStoreApp } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
+import MarkdownContent from "#lib/components/markdown-content.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
 import WalletMark from "#lib/components/wallet-mark.svelte";
+import {
+  type CurrencyPriceMatrix,
+  getStoreCurrency,
+  type StoreDisplayFxRates,
+  withOfferDisplayCurrency,
+} from "#lib/currency.svelte.js";
 import {
   defaultStoreOrderConfig,
   getWalletNumber,
@@ -60,6 +68,7 @@ import {
   STORE_LOCALE_CHANGE_EVENT,
   type StoreLocale,
 } from "#lib/i18n.js";
+import { storeClient } from "#lib/client/store-client.js";
 import {
   buildWhatsappOrderUrl,
   evaluateOrderEligibility,
@@ -67,9 +76,7 @@ import {
   formatEligibilityStatusTitle,
   formatOrderInquiryMessage,
   formatOrderSummaryMessage,
-  formatReceiptFileSize,
   formatTransferDetailsText,
-  validateReceiptImageFile,
 } from "#lib/order/order-flow.js";
 import { m } from "#lib/paraglide/messages.js";
 
@@ -79,6 +86,8 @@ const enabledMethods = config.paymentMethods.filter((method) => method.enabled);
 let locale = $state<StoreLocale>(getStoreLocale());
 let reducedMotion = $state(false);
 let selectedOfferOverride = $state<string | null>(null);
+let tierAccordionValue = $state("");
+let detailsAccordionValue = $state("");
 let quantityOverride = $state<number | null>(null);
 let qtyDirection = $state<1 | -1>(1);
 let methodOverride = $state<string | null>(null);
@@ -87,12 +96,8 @@ let customerNote = $state("");
 let copiedKey = $state<string | null>(null);
 let copyResetTimer = 0;
 
-let receiptFile = $state<File | null>(null);
-let receiptPreviewUrl = $state<string | null>(null);
-let receiptError = $state<string | null>(null);
-let isDraggingReceipt = $state(false);
-let receiptInputEl = $state<HTMLInputElement | null>(null);
-let isMounted = $state(false);
+let isSubmittingOrder = $state(false);
+let signedOrderUrl = $state<string | null>(null);
 
 const appSlug = $derived(page.url.searchParams.get("app"));
 const urlOfferId = $derived(page.url.searchParams.get("offer"));
@@ -111,6 +116,13 @@ const urlMethodId = $derived.by(() => {
 const apps = $derived((page.data.apps as readonly App[] | undefined) ?? []);
 const isPreviewMode = $derived(Boolean(page.data.isPreviewMode));
 const allowSampleOrders = $derived(Boolean(page.data.allowSampleOrders));
+const activeCurrency = $derived(
+  getStoreCurrency(page.data.visitorCurrency as string | undefined),
+);
+const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
+const currencyMatrix = $derived(
+  page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
+);
 const app = $derived(appSlug ? findStoreApp(apps, appSlug) : undefined);
 const orderedOffers = $derived(
   (app?.subscriptions ?? []).toSorted(
@@ -122,6 +134,17 @@ const activeOfferId = $derived(
 );
 const subscription = $derived(
   orderedOffers.find((entry) => entry.id === activeOfferId) ?? orderedOffers[0],
+);
+const currencySubscription = $derived(
+  subscription && app
+    ? withOfferDisplayCurrency({
+        appId: app.id,
+        offer: subscription,
+        targetCurrency: activeCurrency,
+        matrix: currencyMatrix,
+        fxRates,
+      })
+    : subscription,
 );
 const subscriptionIsOrderable = $derived(
   Boolean(app && subscription && isOfferOrderable(app, subscription)),
@@ -141,17 +164,10 @@ const quantityState = $derived.by(() => {
   return subscription ? clampOrderQuantity(subscription, desired) : desired;
 });
 
-let lastNavigatedAppSlug: string | null = null;
-
-afterNavigate(({ to }) => {
+afterNavigate(() => {
   selectedOfferOverride = null;
   quantityOverride = null;
   methodOverride = null;
-  const nextSlug = to?.url.searchParams.get("app") ?? null;
-  if (lastNavigatedAppSlug !== null && nextSlug !== lastNavigatedAppSlug) {
-    removeReceiptFile();
-  }
-  lastNavigatedAppSlug = nextSlug;
 });
 
 const minQty = $derived(subscription ? getMinOrderQuantity(subscription) : 1);
@@ -159,15 +175,16 @@ const maxQty = $derived(
   subscription ? getMaxOrderQuantity(subscription) : undefined,
 );
 const calculation = $derived(
-  subscription &&
+  currencySubscription &&
     subscriptionIsOrderable &&
-    (resolveOfferDataOrigin(subscription) === "confirmed" ||
-      (isPreviewMode && resolveOfferDataOrigin(subscription) === "sample"))
-    ? calculateOfferTotal(subscription, quantityState)
+    (resolveOfferDataOrigin(currencySubscription) === "confirmed" ||
+      (isPreviewMode &&
+        resolveOfferDataOrigin(currencySubscription) === "sample"))
+    ? calculateOfferTotal(currencySubscription, quantityState)
     : undefined,
 );
 const displayCurrency = $derived(
-  (calculation?.currency ?? subscription?.price?.currency)?.toUpperCase(),
+  (calculation?.currency ?? currencySubscription?.price?.currency)?.toUpperCase(),
 );
 const eligibility = $derived(
   evaluateOrderEligibility({
@@ -207,6 +224,22 @@ const showSeparateDuration = $derived(
       !localized(subscription.name).includes(formattedDuration),
   ),
 );
+const selectedStockInfo = $derived(
+  subscription ? formatStoreStock(subscription, locale) : undefined,
+);
+const planDetailAttributes = $derived.by(() => {
+  const attrs = [
+    ...(subscription?.attributes ?? []),
+    ...(app?.attributes ?? []),
+  ];
+  const seen = new Set<string>();
+  return attrs.filter((attr) => {
+    if (attr.id === "category" || attr.id === "data-mode") return false;
+    if (seen.has(attr.id)) return false;
+    seen.add(attr.id);
+    return true;
+  });
+});
 const transferDetailsText = $derived(
   formatTransferDetailsText({
     method: selectedMethod,
@@ -216,17 +249,23 @@ const transferDetailsText = $derived(
     locale,
   }),
 );
+const activeOrderUrl = $derived(
+  signedOrderUrl ??
+    (app && subscription && typeof window !== "undefined"
+      ? `${window.location.origin}/order?a=${encodeURIComponent(app.slug)}&o=${encodeURIComponent(subscription.id)}&q=${quantityState}&c=${displayCurrency ?? activeCurrency}`
+      : undefined),
+);
 const whatsappMessage = $derived(
-  app && subscription
+  app && (currencySubscription ?? subscription)
     ? formatOrderSummaryMessage({
         app,
-        offer: subscription,
+        offer: (currencySubscription ?? subscription)!,
         calculation,
         quantity: quantityState,
         method: selectedMethod,
         accountHandle,
         note: customerNote,
-        hasReceiptImage: Boolean(receiptFile),
+        orderUrl: activeOrderUrl,
         allowSampleOrders,
         locale,
         config,
@@ -257,27 +296,7 @@ const whatsappInquiryUrl = $derived(
     ? buildWhatsappOrderUrl(config.whatsapp.phoneE164, whatsappInquiryMessage)
     : null,
 );
-const canShareReceiptFiles = $derived.by(() => {
-  if (!isMounted || !receiptFile) return false;
-  if (
-    typeof navigator === "undefined" ||
-    typeof navigator.share !== "function" ||
-    typeof navigator.canShare !== "function"
-  ) {
-    return false;
-  }
-  try {
-    return (
-      navigator.canShare({ files: [receiptFile], text: whatsappMessage }) ||
-      navigator.canShare({ files: [receiptFile] })
-    );
-  } catch {
-    return false;
-  }
-});
-
 onMount(() => {
-  isMounted = true;
   const updateLocale = () => {
     locale = getStoreLocale();
   };
@@ -290,7 +309,40 @@ onMount(() => {
     stopMotionObserver();
     window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
     window.clearTimeout(copyResetTimer);
-    revokeReceiptPreview();
+  };
+});
+
+$effect(() => {
+  if (typeof window === "undefined" || !app || !subscription) {
+    signedOrderUrl = null;
+    return;
+  }
+  const appSlugVal = app.slug;
+  const offerIdVal = subscription.id;
+  const qtyVal = quantityState;
+  const curVal = displayCurrency ?? activeCurrency;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => {
+    void storeClient
+      .createSignedOrderLink(
+        {
+          app: appSlugVal,
+          offer: offerIdVal,
+          qty: qtyVal,
+          currency: curVal,
+        },
+        { signal: controller.signal },
+      )
+      .then((data) => {
+        if (!controller.signal.aborted && data?.url) {
+          signedOrderUrl = data.url;
+        }
+      })
+      .catch(() => {});
+  }, 60);
+  return () => {
+    window.clearTimeout(timer);
+    controller.abort();
   };
 });
 
@@ -298,7 +350,6 @@ onDestroy(() => {
   if (typeof window !== "undefined") {
     window.clearTimeout(copyResetTimer);
   }
-  revokeReceiptPreview();
 });
 
 function syncUrlQuery(
@@ -320,73 +371,74 @@ function syncUrlQuery(
   });
 }
 
-function revokeReceiptPreview(): void {
-  if (receiptPreviewUrl) {
-    URL.revokeObjectURL(receiptPreviewUrl);
-    receiptPreviewUrl = null;
-  }
+function resetCheckoutAfterDispatch(): void {
+  accountHandle = "";
+  customerNote = "";
+  quantityOverride = null;
 }
 
-function applyReceiptFile(file: File | null | undefined): void {
-  if (!file) return;
-  const check = validateReceiptImageFile(file);
-  if (!check.valid) {
-    receiptError =
-      check.reason === "invalid-type"
-        ? m.checkout_receipt_invalid_type({}, { locale })
-        : m.checkout_receipt_too_large({}, { locale });
-    toast.error(receiptError);
+async function openWhatsappOrder(): Promise<void> {
+  if (
+    isSubmittingOrder ||
+    !app ||
+    !currencySubscription ||
+    !eligibility.canSubmitFinancialOrder
+  ) {
     return;
   }
-  revokeReceiptPreview();
-  receiptError = null;
-  receiptFile = file;
-  receiptPreviewUrl = URL.createObjectURL(file);
-}
 
-function handleReceiptInputChange(event: Event): void {
-  const input = event.currentTarget as HTMLInputElement;
-  applyReceiptFile(input.files?.[0]);
-}
-
-function handleReceiptDrop(event: DragEvent): void {
-  event.preventDefault();
-  isDraggingReceipt = false;
-  applyReceiptFile(event.dataTransfer?.files?.[0]);
-}
-
-function removeReceiptFile(): void {
-  revokeReceiptPreview();
-  receiptFile = null;
-  receiptError = null;
-  if (receiptInputEl) {
-    receiptInputEl.value = "";
-  }
-}
-
-function handleReceiptImageError(): void {
-  revokeReceiptPreview();
-  receiptFile = null;
-  receiptError = m.checkout_receipt_invalid_type({}, { locale });
-  if (receiptInputEl) {
-    receiptInputEl.value = "";
-  }
-  toast.error(receiptError);
-}
-
-async function shareReceiptAndOrder(): Promise<void> {
-  if (!receiptFile || !canShareReceiptFiles || !app) return;
+  isSubmittingOrder = true;
   try {
-    await navigator.share({
-      files: [receiptFile],
-      title: `${localized(app.name)} — ${m.store_brand({}, { locale })}`,
-      text: whatsappMessage,
-    });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      return;
+    let finalOrderUrl = signedOrderUrl ?? activeOrderUrl;
+    if (!signedOrderUrl) {
+      const signed = await storeClient
+        .createSignedOrderLink({
+          app: app.slug,
+          offer: currencySubscription.id,
+          qty: quantityState,
+          currency: displayCurrency ?? activeCurrency,
+        })
+        .catch(() => null);
+      if (signed?.url) {
+        finalOrderUrl = signed.url;
+        signedOrderUrl = signed.url;
+      }
     }
-    toast.error(m.checkout_receipt_share_failed({}, { locale }));
+
+    const finalMessage = formatOrderSummaryMessage({
+      app,
+      offer: currencySubscription,
+      quantity: quantityState,
+      calculation,
+      method: selectedMethod,
+      accountHandle,
+      note: customerNote,
+      orderUrl: finalOrderUrl,
+      allowSampleOrders: isPreviewMode && allowSampleOrders,
+      locale,
+      config,
+    });
+    const finalWaUrl = buildWhatsappOrderUrl(
+      config.whatsapp.phoneE164,
+      finalMessage,
+    );
+
+    toast.success(
+      locale === "ar"
+        ? "تم تجهيز الطلب الموثّق — جاري فتح واتساب..."
+        : "Verified order ready — opening WhatsApp...",
+    );
+
+    resetCheckoutAfterDispatch();
+
+    if (finalWaUrl && typeof window !== "undefined") {
+      const popup = window.open(finalWaUrl, "_blank", "noopener,noreferrer");
+      if (!popup) {
+        window.location.assign(finalWaUrl);
+      }
+    }
+  } finally {
+    isSubmittingOrder = false;
   }
 }
 
@@ -394,6 +446,8 @@ function switchOffer(offerId: string): void {
   const target = app?.subscriptions.find((entry) => entry.id === offerId);
   if (!target) return;
   selectedOfferOverride = offerId;
+  tierAccordionValue = "";
+  detailsAccordionValue = "";
   const clamped = clampOrderQuantity(target, quantityState);
   qtyDirection = 1;
   quantityOverride = clamped;
@@ -456,13 +510,22 @@ function formatTotalParts(
   amount: number,
   currency: string,
 ): { numberText: string; unitText: string | null } {
-  if (currency.trim().toUpperCase() === "YER") {
+  const upper = currency.trim().toUpperCase();
+  if (upper === "YER" || upper === "SAR") {
+    const isWhole = Number.isInteger(amount);
     return {
       numberText: new Intl.NumberFormat("en-US", {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: isWhole ? 0 : 2,
+        maximumFractionDigits: isWhole ? 0 : 2,
       }).format(amount),
-      unitText: locale === "ar" ? "ر.ي" : "YER",
+      unitText:
+        upper === "YER"
+          ? locale === "ar"
+            ? "ر.ي"
+            : "YER"
+          : locale === "ar"
+            ? "ر.س"
+            : "SAR",
     };
   }
   return {
@@ -487,9 +550,9 @@ function originStatusClasses(): string {
 </script>
 
 <svelte:head>
-	<title>{m.checkout_desk_brand({}, { locale })} — {m.store_title({}, { locale })}</title>
+	<title>{app ? localized(app.name) : m.checkout_title({}, { locale })} — {m.store_title({}, { locale })}</title>
 	<meta name="description" content={m.store_description({}, { locale })} />
-	<meta property="og:title" content={`${m.checkout_desk_brand({}, { locale })} — ${m.store_title({}, { locale })}`} />
+	<meta property="og:title" content={`${app ? localized(app.name) : m.checkout_title({}, { locale })} — ${m.store_title({}, { locale })}`} />
 	<meta property="og:description" content={m.store_description({}, { locale })} />
 </svelte:head>
 
@@ -502,7 +565,7 @@ function originStatusClasses(): string {
 
 	<main id="main-content" class="store-container flex-1 pb-20 pt-[calc(var(--store-header-height)+1.75rem)] sm:pt-[calc(var(--store-header-height)+2.5rem)]">
 		<div class="mx-auto w-full max-w-[74rem]">
-			<!-- 1. Architectural Order Desk Masthead -->
+			<!-- 1. Clean Checkout Header (Catalog Back) -->
 			<header class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--store-hairline)] pb-4">
 				<div class="flex flex-wrap items-center gap-3 sm:gap-4">
 					<button
@@ -513,19 +576,6 @@ function originStatusClasses(): string {
 						<ArrowRight class="size-3.5 bg-transparent rotate-180 rtl:rotate-0" aria-hidden="true" />
 						<span>{m.store_nav_apps({}, { locale })}</span>
 					</button>
-
-					<span class="hidden h-4 w-px bg-[var(--store-hairline-strong)] sm:inline-block" aria-hidden="true"></span>
-
-					<div class="flex items-baseline gap-2.5">
-						<span class="font-mono text-[12px] font-semibold tracking-[0.06em] text-foreground uppercase">
-							{m.checkout_desk_brand({}, { locale })}
-						</span>
-						{#if locale === "ar"}
-							<span class="hidden text-[12.5px] font-medium text-foreground/55 sm:inline">
-								· {m.checkout_desk_subtitle({}, { locale })}
-							</span>
-						{/if}
-					</div>
 				</div>
 			</header>
 
@@ -539,21 +589,21 @@ function originStatusClasses(): string {
 							<div class="flex items-start justify-between gap-4">
 								<div class="flex min-w-0 items-center gap-4 sm:gap-5">
 									<div class="shrink-0">
-										<AppLogo {app} {locale} size={52} framed={false} animated={false} decorative />
+										<AppLogo {app} {locale} size={52} framed={false} decorative />
 									</div>
 									<div class="min-w-0">
 										<div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
 											<h1 class="truncate text-[1.45rem] font-bold tracking-[-0.025em] text-foreground rtl:tracking-normal sm:text-[1.75rem]" dir="auto">
 												{localized(app.name)}
 											</h1>
-											{#if !isPreviewMode}
+											{#if !isPreviewMode && !eligibility.isOfferConfirmed}
 												<span class={`text-[12px] font-semibold ${originStatusClasses()}`}>
 													{formatOriginBadge(eligibility.offerOrigin, locale)}
 												</span>
 											{/if}
 										</div>
 
-										<p class="mt-0.5 text-[15px] font-medium text-foreground/82" dir="auto">
+										<p class="mt-0.5 text-[15px] font-medium text-foreground/82" dir={locale === "ar" ? "rtl" : "ltr"}>
 											{localized(subscription.name)}
 										</p>
 
@@ -577,44 +627,192 @@ function originStatusClasses(): string {
 								</div>
 							</div>
 
-							<!-- Inline Plan Switcher (compact, zero clutter) -->
-							{#if orderedOffers.length > 1}
-								<div class="border-t border-[var(--store-hairline)] pt-4">
-									<div class="scrollbar-none -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
-										{#each orderedOffers as candidate (candidate.id)}
-											{@const isSelected = candidate.id === subscription.id}
-											{@const creditLabel = formatStoreCreditAmount(candidate.creditValue, locale)}
-											{@const candidateOrigin = resolveOfferDataOrigin(candidate)}
-											{@const showCandidatePrice =
-												candidate.price !== undefined &&
-												(candidateOrigin === "confirmed" ||
-													(isPreviewMode && candidateOrigin === "sample"))}
-											{@const priceLabel = showCandidatePrice
-												? formatStorePrice(candidate.price, locale)
-												: undefined}
-											<button
-												type="button"
-												aria-pressed={isSelected}
-												onclick={() => switchOffer(candidate.id)}
-												class={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-[13px] font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
-													isSelected
-														? "border-foreground bg-foreground text-background font-semibold shadow-sm"
-														: "desk-glass-chip text-foreground/78 hover:text-foreground"
-												}`}
-											>
-												<span dir="auto" class="max-w-[12rem] truncate">
-													{creditLabel ?? localized(candidate.name)}
-												</span>
-												{#if priceLabel}
-													<span dir="ltr" class="store-nums font-semibold opacity-80">
-														{priceLabel}
+							<!-- Matching Frosted Accordions right at the Top: (1) Switch Tier + (2) Full Subscription Details & Availability -->
+							<div class="space-y-2.5">
+								{#if orderedOffers.length > 1}
+									<section class="desk-glass-panel rounded-2xl px-4" data-checkout-tier-accordion>
+										<Accordion type="single" bind:value={tierAccordionValue}>
+											<AccordionItem value="switch-plan" class="border-b-0">
+												<AccordionTrigger class="w-full py-3.5 text-[13.5px] font-semibold text-foreground hover:text-foreground hover:no-underline">
+													<span class="flex flex-wrap items-center gap-2">
+														<span>
+															{locale === "ar"
+																? "اختيار باقة أو فئة أخرى من"
+																: "Switch plan or tier for"}
+															{" "}<bdi dir="auto">{localized(app.name)}</bdi>
+														</span>
+														<span class="rounded-full bg-foreground/[0.07] px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground/70">
+															{orderedOffers.length}
+														</span>
 													</span>
+												</AccordionTrigger>
+												<AccordionContent class="pb-5">
+													<div class="grid grid-cols-1 gap-2">
+														{#each orderedOffers as candidate (candidate.id)}
+															{@const isSelected = candidate.id === subscription.id}
+															{@const candidateOrigin = resolveOfferDataOrigin(candidate)}
+															{@const showCandidatePrice =
+																candidate.price !== undefined &&
+																(candidateOrigin === "confirmed" ||
+																	(isPreviewMode && candidateOrigin === "sample"))}
+															{@const candidateCurrencyPrice =
+																showCandidatePrice && app
+																	? withOfferDisplayCurrency({
+																			appId: app.id,
+																			offer: candidate,
+																			targetCurrency: activeCurrency,
+																			matrix: currencyMatrix,
+																			fxRates,
+																		}).price
+																	: candidate.price}
+															{@const priceLabel = showCandidatePrice
+																? formatStorePrice(candidateCurrencyPrice, locale)
+																: undefined}
+															<button
+																type="button"
+																aria-pressed={isSelected}
+																onclick={() => switchOffer(candidate.id)}
+																class={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-start text-[13px] transition-all duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
+																	isSelected
+																		? "border-foreground bg-foreground font-semibold text-background shadow-sm"
+																		: "desk-glass-chip font-medium text-foreground/84 hover:text-foreground"
+																}`}
+															>
+																<span class="min-w-0 flex-1 leading-snug" dir={locale === "ar" ? "rtl" : "ltr"}>
+																	{localized(candidate.name)}
+																</span>
+																{#if priceLabel}
+																	<span dir="ltr" class="store-nums shrink-0 whitespace-nowrap font-semibold opacity-90">
+																		{priceLabel}
+																	</span>
+																{/if}
+															</button>
+														{/each}
+													</div>
+												</AccordionContent>
+											</AccordionItem>
+										</Accordion>
+									</section>
+								{/if}
+
+								<section class="desk-glass-panel rounded-2xl px-4" data-checkout-plan-details-accordion>
+									<Accordion type="single" bind:value={detailsAccordionValue}>
+										<AccordionItem value="plan-details" class="border-b-0">
+											<AccordionTrigger
+												data-checkout-plan-details-toggle
+												class="w-full py-3.5 text-[13.5px] font-semibold text-foreground hover:text-foreground hover:no-underline"
+											>
+												<span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+													<span>
+														{locale === "ar"
+															? "تفاصيل الباقة والاشتراك"
+															: "Subscription details"}
+													</span>
+													<span class="text-[11.5px] font-normal text-foreground/52">
+														· {locale === "ar" ? "الحالة وطريقة التفعيل" : "Availability & activation"}
+													</span>
+												</span>
+											</AccordionTrigger>
+											<AccordionContent data-checkout-plan-details-panel class="space-y-4 pb-5">
+												<dl class="grid grid-cols-1 gap-x-6 gap-y-3 border-b border-[var(--store-hairline)] pb-4 text-[13px] sm:grid-cols-2">
+													{#if formattedDuration}
+														<div>
+															<dt class="text-[11.5px] font-medium text-foreground/55">{m.checkout_duration({}, { locale })}</dt>
+															<dd class="mt-0.5 font-semibold text-foreground">{formattedDuration}</dd>
+														</div>
+													{/if}
+													{#if formattedWarranty}
+														<div>
+															<dt class="text-[11.5px] font-medium text-foreground/55">{m.checkout_warranty({}, { locale })}</dt>
+															<dd class="mt-0.5 inline-flex items-center gap-1 font-semibold text-[var(--store-verified)]">
+																<BadgeCheck class="size-3.5 shrink-0 bg-transparent" aria-hidden="true" />
+																<span>{formattedWarranty}</span>
+															</dd>
+														</div>
+													{/if}
+													{#if selectedStockInfo}
+														<div>
+															<dt class="text-[11.5px] font-medium text-foreground/55">
+																{locale === "ar" ? "الحالة والتوفر" : "Availability"}
+															</dt>
+															<dd
+																class={`mt-0.5 inline-flex items-center gap-1.5 font-semibold ${
+																	selectedStockInfo.state === "out-of-stock"
+																		? "text-destructive"
+																		: selectedStockInfo.state === "low-stock"
+																			? "text-amber-700 dark:text-amber-300"
+																			: "text-[var(--store-verified)]"
+																}`}
+															>
+																{#if selectedStockInfo.state === "low-stock" || selectedStockInfo.state === "out-of-stock"}
+																	<CircleAlert class="size-3.5 shrink-0 bg-transparent" aria-hidden="true" />
+																{:else}
+																	<Package class="size-3.5 shrink-0 bg-transparent" aria-hidden="true" />
+																{/if}
+																<span>{selectedStockInfo.label}</span>
+															</dd>
+														</div>
+													{/if}
+													{#each planDetailAttributes as attr (attr.id)}
+														<div class="sm:col-span-2">
+															<dt class="text-[11.5px] font-medium text-foreground/55">{localized(attr.label)}</dt>
+															<dd class="mt-0.5 font-medium text-foreground" dir="auto">{localized(attr.value)}</dd>
+														</div>
+													{/each}
+												</dl>
+
+												{#if subscription.description || app.description}
+													<p class="text-[13px] leading-[1.65] text-foreground/78" dir="auto">
+														{localized(subscription.description ?? app.description)}
+													</p>
 												{/if}
-											</button>
-										{/each}
-									</div>
-								</div>
-							{/if}
+
+												{#if subscription.features?.length}
+													<ul class="space-y-2">
+														{#each subscription.features as feature}
+															<li class="flex items-start gap-2 text-[13px] leading-[1.55] text-foreground/86">
+																<Check class="mt-0.5 size-3.5 shrink-0 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
+																<span dir="auto">{localized(feature)}</span>
+															</li>
+														{/each}
+													</ul>
+												{/if}
+
+												{#if subscription.details || subscription.fulfillment || subscription.terms || app.details}
+													<div class="space-y-2.5 border-t border-[var(--store-hairline)] pt-3.5 text-[12.5px] leading-[1.65] text-foreground/74">
+														<p class="text-[12.5px] font-semibold text-foreground">
+															{locale === "ar" ? "طريقة الاستخدام والتفعيل" : "How to Use & Activate"}
+														</p>
+														{#if subscription.details}
+															<MarkdownContent content={subscription.details} {locale} hideFirstHeading />
+														{:else if subscription.fulfillment}
+															<ul class="space-y-1 text-foreground/80">
+																{#if subscription.fulfillment.activation}
+																	<li>{localized(subscription.fulfillment.activation)}</li>
+																{/if}
+																{#if subscription.fulfillment.delivery}
+																	<li>{localized(subscription.fulfillment.delivery)}</li>
+																{/if}
+																{#if eligibility.isOfferConfirmed && subscription.fulfillment.compensation}
+																	<li>{localized(subscription.fulfillment.compensation)}</li>
+																{/if}
+															</ul>
+														{/if}
+														{#if subscription.terms}
+															<MarkdownContent content={subscription.terms} {locale} hideFirstHeading />
+														{/if}
+														{#if app.details}
+															<div class={subscription.terms || subscription.details ? "border-t border-[var(--store-hairline)] pt-2.5" : ""}>
+																<MarkdownContent content={app.details} {locale} hideFirstHeading />
+															</div>
+														{/if}
+													</div>
+												{/if}
+											</AccordionContent>
+										</AccordionItem>
+									</Accordion>
+								</section>
+							</div>
 
 							<!-- Precision Quantity & Bulk Tiers Bar -->
 							<div class="border-y border-[var(--store-hairline)] py-4">
@@ -719,6 +917,39 @@ function originStatusClasses(): string {
 							</div>
 						</section>
 
+						<!-- Architectural 3-Step Order Guide -->
+						<section class="space-y-3" aria-label={locale === "ar" ? "كيفية الطلب" : "How to order"}>
+							<h2 class="text-[14px] font-semibold tracking-[-0.01em] text-foreground/85 rtl:tracking-normal">
+								{locale === "ar" ? "كيفية الطلب" : "How to Order"}
+							</h2>
+							<ol class="desk-glass-panel grid grid-cols-1 divide-y divide-[var(--store-hairline)] overflow-hidden rounded-2xl sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
+								<li class="flex items-start gap-2.5 px-4 py-3.5">
+									<span class="store-nums font-mono text-[11px] font-bold text-foreground/45">01</span>
+									<span class="text-[12.5px] font-medium leading-snug text-foreground/82">
+										{locale === "ar"
+											? "اختر المحفظة وحوّل المبلغ"
+											: "Select wallet and transfer amount"}
+									</span>
+								</li>
+								<li class="flex items-start gap-2.5 px-4 py-3.5">
+									<span class="store-nums font-mono text-[11px] font-bold text-foreground/45">02</span>
+									<span class="text-[12.5px] font-medium leading-snug text-foreground/82">
+										{locale === "ar"
+											? "أرفق صورة سند التحويل"
+											: "Attach transfer receipt image"}
+									</span>
+								</li>
+								<li class="flex items-start gap-2.5 px-4 py-3.5">
+									<span class="store-nums font-mono text-[11px] font-bold text-foreground/45">03</span>
+									<span class="text-[12.5px] font-medium leading-snug text-foreground/82">
+										{locale === "ar"
+											? "إرسال الطلب والسند عبر واتساب للتفعيل"
+											: "Send order & receipt on WhatsApp to activate"}
+									</span>
+								</li>
+							</ol>
+						</section>
+
 						<!-- B. Local Transfer Method Console (Official Jaib & Jawali Vector Marks) -->
 						<section class="space-y-4">
 							<div class="flex items-baseline justify-between gap-3">
@@ -773,17 +1004,11 @@ function originStatusClasses(): string {
 											<div class="text-[15px] font-semibold text-foreground">
 												{localized(method.name)}
 											</div>
-											<div
-												class={`text-[12.5px] font-medium ${
-													isConfigured
-														? "text-[var(--store-verified)]"
-														: "text-foreground/58"
-												}`}
-											>
-												{isConfigured
-													? m.checkout_wallet_configured({}, { locale })
-													: m.checkout_wallet_pending({}, { locale })}
-											</div>
+											{#if !isConfigured}
+												<div class="text-[12.5px] font-medium text-foreground/58">
+													{m.checkout_wallet_pending({}, { locale })}
+												</div>
+											{/if}
 										</div>
 									</button>
 								{/each}
@@ -922,36 +1147,6 @@ function originStatusClasses(): string {
 														</div>
 													{/if}
 												</div>
-
-												{#if transferDetailsText}
-													<div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--store-hairline)] px-4 py-3">
-														<p class="text-[12px] text-foreground/60">
-															{hasOrderablePrice
-																? localized(selectedMethod.shortDescription)
-																: m.checkout_transfer_unconfirmed_note({}, { locale })}
-														</p>
-														<button
-															type="button"
-															onclick={() => {
-																if (transferDetailsText) {
-																	void copyText(
-																		"transfer-details",
-																		transferDetailsText,
-																		m.checkout_transfer_details_copied_toast({}, { locale }),
-																	);
-																}
-															}}
-															class="desk-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11.5px] font-semibold text-foreground"
-														>
-															{#if copiedKey === "transfer-details"}
-																<Check class="size-3 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
-																<span>{m.checkout_copied_action({}, { locale })}</span>
-															{:else}
-																<span>{m.checkout_copy_transfer_details({}, { locale })}</span>
-															{/if}
-														</button>
-													</div>
-												{/if}
 											</div>
 										{:else}
 											<p class="flex items-start gap-2.5 border-b border-[var(--store-hairline)] pb-4 text-[13px] leading-relaxed text-foreground/65">
@@ -964,130 +1159,21 @@ function originStatusClasses(): string {
 							{/if}
 						</section>
 
-						<!-- C. Mandatory Local Receipt Image Picker & Preview (Client-only — Zero Upload) -->
-						<section class="space-y-3">
-							<div class="flex flex-wrap items-center justify-between gap-2">
-								<div>
-									<h2 class="text-[15.5px] font-semibold tracking-[-0.01em] text-foreground rtl:tracking-normal">
-										{m.checkout_receipt_heading({}, { locale })}
-									</h2>
-									<p class="mt-0.5 text-[12.5px] leading-relaxed text-foreground/62">
-										{m.checkout_receipt_subheading({}, { locale })}
-									</p>
-								</div>
-								{#if receiptFile}
-									<span class="desk-glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold text-[var(--store-verified)]">
-										<Check class="size-3 bg-transparent" aria-hidden="true" />
-										<span>{m.checkout_receipt_ready_badge({}, { locale })}</span>
-									</span>
-								{:else}
-									<span class="desk-glass-pill inline-flex items-center rounded-full px-2.5 py-1 text-[11.5px] font-medium text-foreground/70">
-										{m.checkout_receipt_required_badge({}, { locale })}
-									</span>
-								{/if}
-							</div>
-
-							<input
-								bind:this={receiptInputEl}
-								type="file"
-								accept="image/png,image/jpeg,image/webp,image/gif,image/heic,image/heif,image/avif"
-								class="sr-only"
-								aria-label={m.checkout_receipt_select_cta({}, { locale })}
-								onchange={handleReceiptInputChange}
-							/>
-
-							{#if receiptFile && receiptPreviewUrl}
-								<div class="desk-glass-panel rounded-2xl p-4">
-									<div class="overflow-hidden rounded-xl border border-[var(--store-hairline)] bg-transparent">
-										<img
-											src={receiptPreviewUrl}
-											alt={m.checkout_receipt_preview_alt({}, { locale })}
-											class="max-h-56 w-full object-contain"
-											onerror={handleReceiptImageError}
-										/>
-									</div>
-
-									<div class="mt-3.5 flex flex-wrap items-center justify-between gap-3">
-										<div class="min-w-0">
-											<p class="truncate text-[13px] font-semibold text-foreground" dir="auto">
-												{receiptFile.name}
-											</p>
-											<p class="store-nums text-[11.5px] text-foreground/58">
-												{formatReceiptFileSize(receiptFile.size, locale)}
-											</p>
-										</div>
-
-										<div class="flex flex-wrap items-center gap-2">
-											<button
-												type="button"
-												onclick={() => receiptInputEl?.click()}
-												class="desk-glass-pill inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold text-foreground"
-											>
-												<span>{m.checkout_receipt_replace_cta({}, { locale })}</span>
-											</button>
-
-											<button
-												type="button"
-												onclick={removeReceiptFile}
-												class="desk-glass-pill inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[12px] font-semibold text-foreground/80 hover:text-foreground"
-											>
-												<X class="size-3.5 bg-transparent" aria-hidden="true" />
-												<span>{m.checkout_receipt_remove_cta({}, { locale })}</span>
-											</button>
-										</div>
-									</div>
-
-									{#if !eligibility.canSubmitFinancialOrder}
-										<p class="mt-3 border-t border-[var(--store-hairline)] pt-2.5 text-[12px] leading-relaxed text-foreground/62">
-											{m.checkout_receipt_unconfirmed_hint({}, { locale })}
-										</p>
-									{/if}
-								</div>
-							{:else}
-								<button
-									type="button"
-									onclick={() => receiptInputEl?.click()}
-									ondragover={(event) => {
-										event.preventDefault();
-										isDraggingReceipt = true;
-									}}
-									ondragleave={() => {
-										isDraggingReceipt = false;
-									}}
-									ondrop={handleReceiptDrop}
-									class={`desk-glass-panel flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border-dashed px-5 py-7 text-center transition-all duration-200 ${
-										isDraggingReceipt
-											? "border-foreground/55 scale-[1.005]"
-											: "hover:border-foreground/35"
-									}`}
-								>
-									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-6 bg-transparent text-foreground/65" aria-hidden="true">
-										<path d="M12 16V4m0 0-4 4m4-4 4 4" />
-										<path d="M4 16.5v1.75A1.75 1.75 0 0 0 5.75 20h12.5A1.75 1.75 0 0 0 20 18.25V16.5" />
-									</svg>
-									<span class="desk-glass-pill inline-flex h-9 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-foreground">
-										{m.checkout_receipt_select_cta({}, { locale })}
-									</span>
-									<span class="text-[12px] text-foreground/58">
-										{m.checkout_receipt_drop_hint({}, { locale })}
-									</span>
-								</button>
-							{/if}
-
-							{#if receiptError}
-								<p class="flex items-center gap-1.5 text-[12px] font-medium text-[var(--store-signal)]" role="alert">
-									<CircleAlert class="size-3.5 shrink-0" aria-hidden="true" />
-									<span>{receiptError}</span>
-								</p>
-							{/if}
-						</section>
-
-						<!-- D. Optional Activation Account & Note (Frosted disclosure) -->
+						<!-- C. Optional Activation Account & Note (Frosted disclosure) -->
 						<section class="desk-glass-panel rounded-2xl px-4">
 							<Accordion type="single">
 								<AccordionItem value="optional-note" class="border-b-0">
-									<AccordionTrigger class="py-3.5 text-[13.5px] font-semibold text-foreground hover:no-underline">
-										{m.checkout_optional_details_heading({}, { locale })}
+									<AccordionTrigger class="w-full py-3.5 text-[13.5px] font-semibold text-foreground hover:text-foreground hover:no-underline">
+										<span class="flex flex-wrap items-center gap-2">
+											<span>
+												{locale === "ar"
+													? "إضافة بيانات التفعيل أو ملاحظة"
+													: "Add activation details or a note"}
+											</span>
+											<span class="rounded-lg border border-[var(--store-hairline-strong)] bg-transparent px-2 py-0.5 text-[11px] font-medium text-foreground/72">
+												{locale === "ar" ? "اختياري" : "Optional"}
+											</span>
+										</span>
 									</AccordionTrigger>
 									<AccordionContent class="grid grid-cols-1 gap-4 pb-5 sm:grid-cols-2">
 										<div class="space-y-1.5">
@@ -1131,7 +1217,7 @@ function originStatusClasses(): string {
 							<!-- Balanced Product + Plan Identity Strip (Pure Transparent Logo) -->
 							<div class="relative flex items-center gap-3.5 border-b border-[var(--store-hairline)] pb-4">
 								<div class="shrink-0 bg-transparent">
-									<AppLogo {app} {locale} size={42} framed={false} animated={false} decorative />
+									<AppLogo {app} {locale} size={42} framed={false} decorative />
 								</div>
 								<div class="min-w-0 flex-1">
 									<div class="flex items-center justify-between gap-2">
@@ -1144,7 +1230,7 @@ function originStatusClasses(): string {
 											</span>
 										{/if}
 									</div>
-									<p class="mt-0.5 truncate text-[13px] font-medium text-foreground/72" dir="auto">
+									<p class="mt-0.5 truncate text-[13px] font-medium text-foreground/72" dir={locale === "ar" ? "rtl" : "ltr"}>
 										{localized(subscription.name)}
 									</p>
 								</div>
@@ -1194,9 +1280,9 @@ function originStatusClasses(): string {
 								{#if selectedMethod}
 									<div class="flex items-center justify-between gap-4 py-3.5">
 										<dt class="text-foreground/60">{m.checkout_step_transfer({}, { locale })}</dt>
-										<dd class="inline-flex items-center gap-2 font-semibold text-foreground">
-											<WalletMark methodId={selectedMethod.id} size={18} class="bg-transparent" />
+										<dd data-summary-wallet class="inline-flex items-center gap-2 font-semibold text-foreground ltr:flex-row-reverse">
 											<span>{localized(selectedMethod.name)}</span>
+											<WalletMark methodId={selectedMethod.id} size={18} class="bg-transparent" />
 										</dd>
 									</div>
 								{/if}
@@ -1245,67 +1331,36 @@ function originStatusClasses(): string {
 								</div>
 							</div>
 
-							<!-- Dispatch Console: Primary Submit (Requires Receipt) + Independent Inquiry + Copy Details -->
+							<!-- Dispatch Console: Primary Submit via WhatsApp + Independent Inquiry -->
 							<div class="relative mt-6 space-y-2.5">
 								{#if eligibility.canSubmitFinancialOrder && whatsappOrderUrl}
-									{#if receiptFile}
-										{#if canShareReceiptFiles}
-											<Button
-												type="button"
-												onclick={() => void shareReceiptAndOrder()}
-												class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground"
-											>
-												<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
-													<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
-												</svg>
-												<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
-												<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
-											</Button>
+									<Button
+										type="button"
+										data-checkout-submit-order
+										disabled={isSubmittingOrder}
+										onclick={() => void openWhatsappOrder()}
+										class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground disabled:cursor-wait disabled:opacity-75"
+									>
+										<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
+											<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
+										</svg>
+										<span>
+											{isSubmittingOrder
+												? locale === "ar"
+													? "جاري تجهيز الطلب..."
+													: "Preparing order..."
+												: locale === "ar"
+													? "إرسال الطلب عبر واتساب"
+													: "Send order via WhatsApp"}
+										</span>
+										<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
+									</Button>
 
-											<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
-												{m.checkout_receipt_share_ready_note({}, { locale })}
-												{" "}
-												<a
-													href={whatsappOrderUrl}
-													target="_blank"
-													rel="noopener noreferrer"
-													class="font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
-												>
-													{m.checkout_whatsapp_direct_link({}, { locale })}
-												</a>
-											</p>
-										{:else}
-											<Button
-												href={whatsappOrderUrl}
-												target="_blank"
-												rel="noopener noreferrer"
-												class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground"
-											>
-												<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
-													<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
-												</svg>
-												<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
-												<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
-											</Button>
-
-											<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
-												{m.checkout_receipt_manual_attach_note({}, { locale })}
-											</p>
-										{/if}
-									{:else}
-										<button
-											type="button"
-											disabled
-											aria-disabled="true"
-											class="desk-glass-pill inline-flex h-12 w-full cursor-not-allowed items-center justify-center rounded-full px-5 text-[14px] font-semibold text-foreground/42 opacity-85"
-										>
-											<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
-										</button>
-
-										<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
-											{m.checkout_receipt_missing_hint({}, { locale })}
-										</p>
-									{/if}
+									<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
+										{locale === "ar"
+											? "يفتح واتساب بتفاصيل طلبك الموثّق، ويمكنك إرفاق صورة سند التحويل مباشرة داخل المحادثة."
+											: "Opens WhatsApp with your verified order details so you can attach your transfer receipt directly in chat."}
+									</p>
 								{:else}
 									<!-- Honest Direct-Transfer Blocked Status (Distinct reasons: Stock vs Unconfirmed Price vs Incomplete Transfer Details) -->
 									<div class="flex items-start gap-2.5 rounded-xl border border-[var(--store-hairline-strong)] bg-transparent px-3.5 py-3 text-[12.5px] leading-[1.55] text-foreground/74 backdrop-blur-sm">
@@ -1347,29 +1402,6 @@ function originStatusClasses(): string {
 										<ArrowUpRight class="ms-1.5 size-3.5 bg-transparent rtl:-scale-x-100" aria-hidden="true" />
 									</Button>
 								{/if}
-
-								<!-- Direct Copy Order Summary Utility -->
-								<button
-									type="button"
-									onclick={() =>
-										copyText(
-											"wa-message",
-											whatsappMessage,
-											m.checkout_whatsapp_copied_toast({}, { locale }),
-										)}
-									class="desk-glass-pill inline-flex h-10.5 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-transparent px-4 text-[13px] font-medium text-foreground/82 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-								>
-									{#if copiedKey === "wa-message"}
-										<Check class="size-3.75 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
-										<span>{m.checkout_copied_action({}, { locale })}</span>
-									{:else}
-										<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-3.75 bg-transparent" aria-hidden="true">
-											<rect x="5.25" y="5.25" width="8" height="8" rx="1.5" />
-											<path d="M10.75 5.25V3.75a1.5 1.5 0 0 0-1.5-1.5h-5.5a1.5 1.5 0 0 0-1.5 1.5v5.5a1.5 1.5 0 0 0 1.5 1.5h1.5" />
-										</svg>
-										<span>{m.checkout_copy_order_summary({}, { locale })}</span>
-									{/if}
-								</button>
 							</div>
 						</div>
 					</aside>

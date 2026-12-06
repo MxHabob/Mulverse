@@ -46,57 +46,6 @@ export type OrderEligibility = {
   blockReasons: readonly OrderBlockReason[];
 };
 
-const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
-const ALLOWED_RASTER_MIME_TYPES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/jpg",
-  "image/webp",
-  "image/gif",
-  "image/heic",
-  "image/heif",
-  "image/avif",
-]);
-const ALLOWED_IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|gif|heic|heif|avif)$/i;
-
-export function validateReceiptImageFile(file: {
-  type: string;
-  name: string;
-  size: number;
-}):
-  | { valid: true }
-  | { valid: false; reason: "invalid-type" | "file-too-large" } {
-  const mime = file.type.trim().toLowerCase();
-  const isAllowedMime = mime !== "" && ALLOWED_RASTER_MIME_TYPES.has(mime);
-  const hasImageExtension =
-    mime === "" && ALLOWED_IMAGE_EXTENSIONS.test(file.name);
-  if (!isAllowedMime && !hasImageExtension) {
-    return { valid: false, reason: "invalid-type" };
-  }
-  if (
-    !Number.isFinite(file.size) ||
-    file.size <= 0 ||
-    file.size > MAX_RECEIPT_BYTES
-  ) {
-    return { valid: false, reason: "file-too-large" };
-  }
-  return { valid: true };
-}
-
-export function formatReceiptFileSize(
-  bytes: number,
-  locale: StoreLocale,
-): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 KB";
-  const kb = bytes / 1024;
-  if (kb < 1024) {
-    const value = Math.max(1, Math.round(kb));
-    return locale === "ar" ? `${value} ك.ب` : `${value} KB`;
-  }
-  const mb = (kb / 1024).toFixed(1);
-  return locale === "ar" ? `${mb} م.ب` : `${mb} MB`;
-}
-
 export function evaluateOrderEligibility(params: {
   app: App | undefined;
   offer: Subscription | undefined;
@@ -242,7 +191,7 @@ export function formatOrderSummaryMessage(params: {
   method: LocalTransferMethod | undefined;
   accountHandle?: string;
   note?: string;
-  hasReceiptImage?: boolean;
+  orderUrl?: string;
   allowSampleOrders?: boolean;
   locale: StoreLocale;
   config: StoreOrderConfig;
@@ -255,10 +204,10 @@ export function formatOrderSummaryMessage(params: {
     method,
     accountHandle = "",
     note = "",
-    hasReceiptImage = false,
+    orderUrl,
     allowSampleOrders = false,
     locale,
-    config,
+    config: _config,
   } = params;
 
   const origin = resolveOfferDataOrigin(offer);
@@ -276,16 +225,33 @@ export function formatOrderSummaryMessage(params: {
     offer.status === "active" &&
     isMethodReady;
 
-  const brandName = getText(config.whatsapp.businessName, locale);
+  function extractAccountTypeText(
+    offer: Subscription,
+    locale: StoreLocale,
+  ): string | undefined {
+    const attr = offer.attributes?.find((a) => a.id === "account-type");
+    if (attr) {
+      const value = getText(attr.value, locale).trim();
+      if (value) return value;
+    }
+    for (const feature of offer.features ?? []) {
+      const text = getText(feature, locale).trim();
+      const match = text.match(
+        /^(?:طريقة التفعيل|نوع الحساب|Account Type|Activation Method)\s*:\s*(.+)$/i,
+      );
+      if (match?.[1]) return match[1].trim();
+    }
+    return undefined;
+  }
+
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
+  const accountTypeText = extractAccountTypeText(offer, locale);
   const durationText = formatStoreDuration(offer.duration, locale);
   // Never emit unconfirmed warranties in customer summaries
   const warrantyText = isConfirmed
     ? formatStoreWarranty(offer.warranty, locale)
     : undefined;
-  const methodName = method ? getText(method.name, locale) : undefined;
-  const walletNumber = getWalletNumber(method);
   const currencyCode = (
     calculation?.currency ?? offer.price?.currency
   )?.toUpperCase();
@@ -316,12 +282,15 @@ export function formatOrderSummaryMessage(params: {
   if (locale === "ar") {
     const lines: string[] = [
       isTransferOrder
-        ? `طلب جديد — ${brandName}`
-        : `استفسار طلب — ${brandName}`,
+        ? "*مولفيرس — طلب جديد*"
+        : "*مولفيرس — استفسار طلب*",
       `────────────────────`,
     ];
-    lines.push(`• المنتج: ${appName}`);
+    lines.push(`• الخدمة: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
+    if (accountTypeText) {
+      lines.push(`• نوع الحساب / التفعيل: ${accountTypeText}`);
+    }
     if (durationText) lines.push(`• المدة: ${durationText}`);
     if (warrantyText) lines.push(`• الضمان: ${warrantyText}`);
     lines.push(`• الكمية: ${resolvedQuantity}`);
@@ -339,33 +308,27 @@ export function formatOrderSummaryMessage(params: {
     } else {
       lines.push(`• الإجمالي: قيد التأكيد`);
     }
-    if (methodName) {
-      lines.push(
-        walletNumber && isTransferOrder
-          ? `• المحفظة: ${methodName} (${walletNumber})`
-          : `• المحفظة: ${methodName}`,
-      );
-    }
     if (accountHandle.trim()) {
       lines.push(`• حساب / بريد التفعيل: ${accountHandle.trim()}`);
     }
     if (note.trim()) {
       lines.push(`• ملاحظة: ${note.trim()}`);
     }
+    if (orderUrl?.trim()) {
+      lines.push(`• رابط تفاصيل الطلب الموثّق:\n${orderUrl.trim()}`);
+    }
     lines.push(`────────────────────`);
     if (isTransferOrder) {
       lines.push(
-        hasReceiptImage
-          ? "تم اختيار صورة سند التحويل للمراجعة — الإرسال عبر واتساب لا يُعد تأكيدًا للدفع حتى التحقق اليدوي من الفريق."
-          : "يُرجى إرفاق صورة سند التحويل في هذه المحادثة — فتح واتساب لا يُعد تأكيدًا للدفع حتى مراجعة الفريق.",
+        "يُرجى إرفاق صورة سند التحويل في هذه المحادثة لتأكيد الطلب وتفعيله.",
       );
     } else if (!isInStock) {
       lines.push(
-        "ملاحظة: الخيار ظاهر حاليًا بنافد المخزون — يرجى تأكيد التوفر أو البدائل قبل أي تحويل مالي.",
+        "ملاحظة: الخيار ظاهر حاليًا بنافد المخزون — يرجى تأكيد التوفر أو البدائل.",
       );
     } else {
       lines.push(
-        "استفسار فقط (غير مؤكد تجاريًا) — يرجى تأكيد السعر النهائي وبيانات التحويل قبل أي تحويل مالي.",
+        "استفسار حول الباقة — يرجى تأكيد التوفر والسعر النهائي.",
       );
     }
     return lines.join("\n");
@@ -373,12 +336,13 @@ export function formatOrderSummaryMessage(params: {
 
   const lines: string[] = [
     isTransferOrder
-      ? `New Order — ${brandName}`
-      : `Order Inquiry — ${brandName}`,
+      ? "*Mulverse — New Order*"
+      : "*Mulverse — Order Inquiry*",
     `────────────────────`,
   ];
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
+  if (accountTypeText) lines.push(`• Account Type: ${accountTypeText}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
   if (warrantyText) lines.push(`• Warranty: ${warrantyText}`);
   lines.push(`• Quantity: ${resolvedQuantity}`);
@@ -396,33 +360,27 @@ export function formatOrderSummaryMessage(params: {
   } else {
     lines.push(`• Total: Pending confirmation`);
   }
-  if (methodName) {
-    lines.push(
-      walletNumber && isTransferOrder
-        ? `• Wallet: ${methodName} (${walletNumber})`
-        : `• Wallet: ${methodName}`,
-    );
-  }
   if (accountHandle.trim()) {
     lines.push(`• Activation handle/email: ${accountHandle.trim()}`);
   }
   if (note.trim()) {
     lines.push(`• Note: ${note.trim()}`);
   }
+  if (orderUrl?.trim()) {
+    lines.push(`• Verified order link:\n${orderUrl.trim()}`);
+  }
   lines.push(`────────────────────`);
   if (isTransferOrder) {
     lines.push(
-      hasReceiptImage
-        ? "Receipt image selected for verification — sending on WhatsApp does not confirm payment until reviewed by our team."
-        : "Please attach the transfer receipt image in this chat — opening WhatsApp does not confirm payment until verified by our team.",
+      "Please attach the transfer receipt image in this chat to confirm and activate your order.",
     );
   } else if (!isInStock) {
     lines.push(
-      "Note: This option is currently marked out of stock — please confirm restock availability or alternatives before any transfer.",
+      "Note: This option is currently marked out of stock — please confirm restock availability or alternatives.",
     );
   } else {
     lines.push(
-      "Inquiry only (unconfirmed offer) — please confirm final pricing and transfer details before any transfer.",
+      "Product inquiry — please confirm availability and final pricing.",
     );
   }
   return lines.join("\n");
@@ -446,22 +404,30 @@ export function formatOrderInquiryMessage(params: {
     accountHandle = "",
     note = "",
     locale,
-    config,
+    config: _config,
   } = params;
 
-  const brandName = getText(config.whatsapp.businessName, locale);
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
+  const offerRef = offer.id?.trim();
   const durationText = formatStoreDuration(offer.duration, locale);
   const methodName = method ? getText(method.name, locale) : undefined;
+  const walletNumber = getWalletNumber(method);
 
   if (locale === "ar") {
-    const lines = [`استفسار ومساعدة — ${brandName}`, `────────────────────`];
+    const lines = ["*مولفيرس — استفسار ومساعدة*", `────────────────────`];
     lines.push(`• المنتج: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
+    if (offerRef) lines.push(`• المرجع: ${offerRef}`);
     if (durationText) lines.push(`• المدة: ${durationText}`);
     lines.push(`• الكمية المطلوبة: ${Math.max(1, quantity)}`);
-    if (methodName) lines.push(`• المحفظة المختارة: ${methodName}`);
+    if (methodName) {
+      lines.push(
+        walletNumber
+          ? `• المحفظة المختارة: ${methodName} (${walletNumber})`
+          : `• المحفظة المختارة: ${methodName}`,
+      );
+    }
     if (accountHandle.trim()) {
       lines.push(`• حساب / بريد التفعيل: ${accountHandle.trim()}`);
     }
@@ -475,12 +441,19 @@ export function formatOrderInquiryMessage(params: {
     return lines.join("\n");
   }
 
-  const lines = [`Inquiry & Support — ${brandName}`, `────────────────────`];
+  const lines = ["*Mulverse — Inquiry & Support*", `────────────────────`];
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
+  if (offerRef) lines.push(`• Reference: ${offerRef}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
   lines.push(`• Requested quantity: ${Math.max(1, quantity)}`);
-  if (methodName) lines.push(`• Selected wallet: ${methodName}`);
+  if (methodName) {
+    lines.push(
+      walletNumber
+        ? `• Selected wallet: ${methodName} (${walletNumber})`
+        : `• Selected wallet: ${methodName}`,
+    );
+  }
   if (accountHandle.trim()) {
     lines.push(`• Activation handle/email: ${accountHandle.trim()}`);
   }

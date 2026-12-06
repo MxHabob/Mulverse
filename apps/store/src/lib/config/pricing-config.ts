@@ -1,23 +1,11 @@
 import type { PricingPolicyConfig, RoundingRule } from "@mulverse/catalog";
 
-export type CanbosoRuntimeSettings = {
-  /** Freshness window before background SWR refresh is triggered (ms). */
-  freshTtlMs: number;
-  /** Maximum age a stale snapshot may still be served while refreshing or on error (ms). */
-  staleTtlMs: number;
-  /** Upstream request timeout in milliseconds. */
-  timeoutMs: number;
-  /** Default supplier currency when API omits currency field. */
-  defaultSupplierCurrency: string;
-};
-
 export type CurrencyProfile = {
   rounding: RoundingRule;
   minProfit?: number;
 };
 
 export type StorePricingConfig = PricingPolicyConfig & {
-  canboso: CanbosoRuntimeSettings;
   /** Per-currency rounding and minimum profit rules. */
   currencyProfiles: Readonly<Record<string, CurrencyProfile>>;
   /** ISO 3166-1 alpha-2 country code -> display currency mapping. */
@@ -29,6 +17,12 @@ export type StorePricingConfig = PricingPolicyConfig & {
 /**
  * Central code-first pricing, FX conversion, Geo-IP currency mapping, and supplier override configuration.
  */
+export const STORE_DISPLAY_FX_DEFAULTS = {
+  usdToYer: 550,
+  sarToYer: 140,
+  usdToSar: 3.93,
+} as const;
+
 export const defaultStorePricingConfig: StorePricingConfig = {
   displayCurrency: "YER",
   fallbackVisitorCurrency: "USD",
@@ -69,21 +63,7 @@ export const defaultStorePricingConfig: StorePricingConfig = {
     // Example:
     // api: { markup: { kind: "percent", value: 8 } },
   },
-  productOverrides: {
-    // Keyed by Canboso product ID or SKU:
-    // "canboso-product-id": {
-    //   enabled: true,
-    //   markup: { kind: "percent", value: 15 },
-    //   appSlug: "chatgpt",
-    //   name: { ar: "اسم مخصص", en: "Custom Name" },
-    // },
-  },
-  canboso: {
-    freshTtlMs: 60_000,
-    staleTtlMs: 15 * 60_000,
-    timeoutMs: 8_000,
-    defaultSupplierCurrency: "USD",
-  },
+  productOverrides: {},
 };
 
 function parsePositiveNumber(raw: string | undefined): number | undefined {
@@ -143,19 +123,14 @@ export function resolveVisitorDisplayCurrency(options: {
 }
 
 /**
- * Resolves active pricing policy for a visitor, combining `.env` overrides
- * (`MULVERSE_USD_TO_YER_RATE`, `MULVERSE_USD_TO_SAR_RATE`, `MULVERSE_DEFAULT_MARKUP_PERCENT`)
- * with Geo-IP / cookie currency detection and per-currency rounding/minProfit profiles.
+ * Resolves visitor display currency and country from cookies and Geo-IP headers.
  */
 export function resolveStorePricingConfig(
   env: Record<string, string | undefined> = process.env,
   visitor: { headers?: Pick<Headers, "get">; preferredCurrency?: string } = {},
 ): StorePricingConfig & { visitorCountry?: string } {
   const usdToYer = parsePositiveNumber(env.MULVERSE_USD_TO_YER_RATE);
-  const usdToSar = parsePositiveNumber(env.MULVERSE_USD_TO_SAR_RATE);
-  const markupPercent = parsePositiveNumber(
-    env.MULVERSE_DEFAULT_MARKUP_PERCENT,
-  );
+  const profitPercent = parsePositiveNumber(env.MULVERSE_PROFIT_PERCENT);
 
   const { currency: displayCurrency, countryCode } =
     resolveVisitorDisplayCurrency({
@@ -176,11 +151,10 @@ export function resolveStorePricingConfig(
     exchangeRates: {
       ...defaultStorePricingConfig.exchangeRates,
       ...(usdToYer ? { USD_YER: usdToYer } : {}),
-      ...(usdToSar ? { USD_SAR: usdToSar } : {}),
     },
     defaultMarkup:
-      markupPercent !== undefined
-        ? { kind: "percent", value: markupPercent }
+      profitPercent !== undefined
+        ? { kind: "percent", value: profitPercent }
         : defaultStorePricingConfig.defaultMarkup,
   };
 }
