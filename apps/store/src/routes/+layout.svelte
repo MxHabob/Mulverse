@@ -28,6 +28,11 @@ const isPreviewMode = $derived(data.isPreviewMode);
 const canonicalUrl = $derived(
   buildCanonicalUrl(data.siteOrigin, page.url.pathname),
 );
+const ogUrl = $derived(
+  isCheckoutRoute || page.url.pathname.startsWith("/order")
+    ? `${canonicalUrl}${page.url.search}`
+    : canonicalUrl,
+);
 const ogImageUrl = $derived(
   buildCanonicalUrl(data.siteOrigin, STORE_OG_IMAGE_PATH),
 );
@@ -73,8 +78,12 @@ onMount(() => {
 	<link rel="canonical" href={canonicalUrl} />
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content={m.store_title({}, { locale })} />
-	<meta property="og:url" content={canonicalUrl} />
+	<meta property="og:url" content={ogUrl} />
 	<meta property="og:image" content={ogImageUrl} />
+	<meta property="og:image:type" content="image/png" />
+	<meta property="og:image:width" content="1024" />
+	<meta property="og:image:height" content="1024" />
+	<meta property="og:image:alt" content={m.store_title({}, { locale })} />
 	<meta property="og:locale" content={locale === "ar" ? "ar_YE" : "en_US"} />
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:image" content={ogImageUrl} />
