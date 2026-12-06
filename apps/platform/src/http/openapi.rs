@@ -4,7 +4,6 @@ use crate::application::activations::*;
 use crate::application::application_keys::*;
 use crate::application::applications::*;
 use crate::application::catalog::*;
-use crate::application::commerce::*;
 use crate::application::customers::*;
 use crate::application::deployments::*;
 use crate::application::employees::*;
@@ -22,9 +21,7 @@ use crate::domain::application_keys::*;
 use crate::domain::applications::*;
 use crate::domain::artifacts::*;
 use crate::domain::audit::*;
-use crate::domain::brand_catalog::*;
 use crate::domain::catalog::*;
-use crate::domain::commerce::*;
 use crate::domain::customers::*;
 use crate::domain::deployments::*;
 use crate::domain::employees::*;
@@ -197,53 +194,7 @@ use crate::http::handlers::*;
         releases::upload_artifact,
         audit::list_recent_audit,
         audit::list_application_audit,
-        audit::list_org_audit,
-        commerce::public_get_store_catalog,
-        commerce::get_commerce_overview,
-        commerce::list_commerce_audit,
-        commerce::retry_failed_syncs,
-        commerce::list_supplier_kinds,
-        commerce::list_supplier_accounts,
-        commerce::test_supplier_connection,
-        commerce::create_supplier_account,
-        commerce::update_supplier_account,
-        commerce::delete_supplier_account,
-        commerce::rotate_supplier_key,
-        commerce::revoke_supplier_key,
-        commerce::reset_supplier_cooldown,
-        commerce::sync_supplier_account,
-        commerce::sync_all_supplier_accounts,
-        commerce::list_account_snapshots,
-        commerce::list_offers,
-        commerce::get_offer_mapping_suggestions,
-        commerce::list_offer_changes,
-        commerce::get_brand_registry,
-        commerce::list_fx_rates,
-        commerce::list_fx_rate_history,
-        commerce::upsert_fx_rate,
-        commerce::delete_fx_rate,
-        commerce::list_pricing_rules,
-        commerce::upsert_pricing_rule,
-        commerce::delete_pricing_rule,
-        commerce::simulate_price,
-        commerce::compare_pricing_impact,
-        commerce::get_workspace_catalog,
-        commerce::import_storefront_catalog,
-        commerce::map_offer_to_catalog,
-        commerce::create_product,
-        commerce::update_product,
-        commerce::delete_product,
-        commerce::create_package,
-        commerce::update_package,
-        commerce::delete_package,
-        commerce::sync_package_fields,
-        commerce::attach_supplier_offer,
-        commerce::update_supplier_link,
-        commerce::detach_supplier_link,
-        commerce::preview_publish_diff,
-        commerce::list_publish_history,
-        commerce::publish_catalog,
-        commerce::rollback_catalog
+        audit::list_org_audit
     ),
     components(
         schemas(
@@ -284,31 +235,7 @@ use crate::http::handlers::*;
             TrialDeviceDto, RegisterTrialRequest, RefreshTrialRequest, UpdateTrialStatusRequest,
             UpdateTrialCustomerRequest,
             TrialChallengeDto,
-            AuditEvent, audit::AuditQuery,
-            SupplierKind, SupplierAuthMode, SupplierConnectionStatus,
-            OfferClassification, StockKind, DurationUnit, ActivationMode, OfferChangeKind,
-            SupplierAccountSummary, CreateSupplierAccountInput, RotateSupplierSecretInput,
-            TestSupplierConnectionInput, TestSupplierConnectionResult,
-            UpdateSupplierAccountInput, SupplierOfferRecord, SupplierOfferChangeRecord,
-            CatalogSyncDiffSummary, SyncOutcomeStatus, SyncAccountResult,
-            FxRateRecord, FxRateHistoryRecord, UpsertFxRateInput, ProfitMode, PricingRoundingMode,
-            PricingScopeType, OperationalExpenseMode, OperationalExpenseItem, OperationalExpenseLineItem,
-            PricingRuleRecord, UpsertPricingRuleInput, PriceSimulationInput, PriceCalculationBreakdown,
-            PricingImpactComparisonInput, PricingImpactRowDto, PricingImpactComparisonResult,
-            ProductSourceModel, FieldSourcePolicy, FieldProvenance, PackageAttributeDto,
-            CanonicalProductRecord, CreateCanonicalProductInput, UpdateCanonicalProductInput,
-            CanonicalPackageRecord, CreateCanonicalPackageInput, UpdateCanonicalPackageInput,
-            ImportStorefrontCatalogResult, OfferMappingCandidateProductDto, OfferMappingSuggestionsDto,
-            MapOfferMode, MapOfferToCatalogInput, MapOfferToCatalogResult, SyncCanonicalFieldsResult,
-            PackageSupplierLinkRole, PackageSupplierLinkRecord, AttachSupplierOfferInput,
-            UpdateSupplierLinkInput, PublishedSnapshotRecord, PublicStorePackageDto,
-            PublicStoreProductDto, PublicStoreCategoryDto, PublishedStoreCatalogDto,
-            BlockedPackageDiagnostic, PublishPackageDiffItem, PublishPreviewResult,
-            WorkspaceLinkedOfferDto, WorkspacePackageDto, WorkspaceProductDto,
-            CatalogCategoryMeta, CatalogBrandMeta, CatalogRegistryResponse,
-            commerce::CommerceOverviewDto, commerce::SupplierKindMetaDto,
-            commerce::SupplierSnapshotSummaryDto, commerce::SupplierOfferAdminDto,
-            commerce::PublishCatalogRequest, commerce::RollbackCatalogRequest
+            AuditEvent, audit::AuditQuery
         )
     ),
     modifiers(&ReleaseSecurityAddon),
@@ -328,8 +255,7 @@ use crate::http::handlers::*;
         (name = "activations", description = "Device seat activations and offline policies"),
         (name = "trials", description = "Centralized Orbis trial device registration and administration"),
         (name = "releases", description = "Release channels, artifacts, and updates"),
-        (name = "audit", description = "Immutable audit trails"),
-        (name = "commerce", description = "Mulverse Commerce Console supplier sync, pricing, packaging, and storefront publishing")
+        (name = "audit", description = "Immutable audit trails")
     )
 )]
 pub struct ApiDoc;

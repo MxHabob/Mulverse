@@ -1,7 +1,6 @@
 use axum::Router;
-use axum::http::HeaderValue;
-use axum::routing::{delete, get, post, put};
-use tower_http::cors::{AllowOrigin, Any, CorsLayer};
+use axum::routing::{get, post, put};
+use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 use utoipa::OpenApi;
 
@@ -9,32 +8,14 @@ use crate::http::handlers::*;
 use crate::http::state::AppState;
 
 pub fn build_router(state: AppState) -> Router {
-    let allowed_origins: Vec<HeaderValue> = state
-        .allowed_origins
-        .iter()
-        .filter_map(|origin| HeaderValue::from_str(origin).ok())
-        .collect();
-    let cors = if allowed_origins.is_empty() {
-        CorsLayer::new()
-            .allow_origin([
-                HeaderValue::from_static("http://127.0.0.1:3000"),
-                HeaderValue::from_static("http://localhost:3000"),
-                HeaderValue::from_static("http://127.0.0.1:3001"),
-                HeaderValue::from_static("http://localhost:3001"),
-            ])
-            .allow_methods(Any)
-            .allow_headers(Any)
-    } else {
-        CorsLayer::new()
-            .allow_origin(AllowOrigin::list(allowed_origins))
-            .allow_methods(Any)
-            .allow_headers(Any)
-    };
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods(Any)
+        .allow_headers(Any);
 
     let public_routes = Router::new()
         .route("/keys/active", get(public::get_active_public_key))
         .route("/keys/claim", post(application_keys::claim_key))
-        .route("/store/catalog", get(commerce::public_get_store_catalog))
         .route(
             "/orbis-institutions",
             get(institution_directory::search_orbis_institutions),
@@ -328,123 +309,6 @@ pub fn build_router(state: AppState) -> Router {
             "/activations/{id}/deactivate",
             post(activations::deactivate_activation),
         )
-        // Commerce Console
-        .route("/commerce/overview", get(commerce::get_commerce_overview))
-        .route("/commerce/audit", get(commerce::list_commerce_audit))
-        .route(
-            "/commerce/maintenance/retry-failed",
-            post(commerce::retry_failed_syncs),
-        )
-        .route(
-            "/commerce/suppliers/kinds",
-            get(commerce::list_supplier_kinds),
-        )
-        .route(
-            "/commerce/accounts",
-            get(commerce::list_supplier_accounts).post(commerce::create_supplier_account),
-        )
-        .route(
-            "/commerce/accounts/test-connection",
-            post(commerce::test_supplier_connection),
-        )
-        .route(
-            "/commerce/accounts/sync-all",
-            post(commerce::sync_all_supplier_accounts),
-        )
-        .route(
-            "/commerce/accounts/{id}",
-            put(commerce::update_supplier_account).delete(commerce::delete_supplier_account),
-        )
-        .route(
-            "/commerce/accounts/{id}/rotate-key",
-            post(commerce::rotate_supplier_key),
-        )
-        .route(
-            "/commerce/accounts/{id}/revoke-key",
-            post(commerce::revoke_supplier_key),
-        )
-        .route(
-            "/commerce/accounts/{id}/reset-cooldown",
-            post(commerce::reset_supplier_cooldown),
-        )
-        .route(
-            "/commerce/accounts/{id}/sync",
-            post(commerce::sync_supplier_account),
-        )
-        .route(
-            "/commerce/accounts/{id}/snapshots",
-            get(commerce::list_account_snapshots),
-        )
-        .route("/commerce/offers", get(commerce::list_offers))
-        .route(
-            "/commerce/offers/{id}/mapping-suggestions",
-            get(commerce::get_offer_mapping_suggestions),
-        )
-        .route("/commerce/offer-changes", get(commerce::list_offer_changes))
-        .route("/commerce/brands", get(commerce::get_brand_registry))
-        .route(
-            "/commerce/fx-rates",
-            get(commerce::list_fx_rates).put(commerce::upsert_fx_rate),
-        )
-        .route(
-            "/commerce/fx-rates/history",
-            get(commerce::list_fx_rate_history),
-        )
-        .route("/commerce/fx-rates/{id}", delete(commerce::delete_fx_rate))
-        .route(
-            "/commerce/pricing-rules",
-            get(commerce::list_pricing_rules).put(commerce::upsert_pricing_rule),
-        )
-        .route(
-            "/commerce/pricing-rules/{id}",
-            delete(commerce::delete_pricing_rule),
-        )
-        .route("/commerce/pricing/simulate", post(commerce::simulate_price))
-        .route(
-            "/commerce/pricing/compare",
-            post(commerce::compare_pricing_impact),
-        )
-        .route("/commerce/workspace", get(commerce::get_workspace_catalog))
-        .route(
-            "/commerce/catalog/import-storefront",
-            post(commerce::import_storefront_catalog),
-        )
-        .route(
-            "/commerce/catalog/map-offer",
-            post(commerce::map_offer_to_catalog),
-        )
-        .route("/commerce/products", post(commerce::create_product))
-        .route(
-            "/commerce/products/{id}",
-            put(commerce::update_product).delete(commerce::delete_product),
-        )
-        .route("/commerce/packages", post(commerce::create_package))
-        .route(
-            "/commerce/packages/{id}",
-            put(commerce::update_package).delete(commerce::delete_package),
-        )
-        .route(
-            "/commerce/packages/{id}/sync-fields",
-            post(commerce::sync_package_fields),
-        )
-        .route(
-            "/commerce/packages/{id}/links",
-            post(commerce::attach_supplier_offer),
-        )
-        .route(
-            "/commerce/links/{id}",
-            put(commerce::update_supplier_link).delete(commerce::detach_supplier_link),
-        )
-        .route(
-            "/commerce/publish/preview",
-            get(commerce::preview_publish_diff),
-        )
-        .route(
-            "/commerce/publish/history",
-            get(commerce::list_publish_history),
-        )
-        .route("/commerce/publish", post(commerce::publish_catalog))
-        .route("/commerce/rollback", post(commerce::rollback_catalog))
         // Releases
         .route("/releases/{id}", get(releases::get_release))
         .route("/releases/{id}/publish", post(releases::publish_release))
@@ -467,10 +331,6 @@ pub fn build_router(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             crate::http::middleware::auth::require_admin_auth,
-        ))
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            crate::http::middleware::auth::require_admin_loopback,
         ));
 
     let orbis_routes = Router::new()

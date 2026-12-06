@@ -43,13 +43,6 @@ pub fn verify_totp(secret_base32: &str, code: &str) -> bool {
     false
 }
 
-#[cfg(test)]
-pub fn current_totp_code_for_test(secret_base32: &str) -> String {
-    let secret = base32_decode(secret_base32).expect("valid base32 TOTP secret");
-    let step = (Utc::now().timestamp() / 30) as u64;
-    format!("{:06}", totp_at(&secret, step))
-}
-
 fn totp_at(secret: &[u8], counter: u64) -> u32 {
     let msg = counter.to_be_bytes();
     let mac = hmac_sha1(secret, &msg);
