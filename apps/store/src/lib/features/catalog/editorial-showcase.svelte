@@ -246,7 +246,7 @@ function updateInkOrigin(event: PointerEvent): void {
 						onpointerenter={() => previewApp(app)}
 						onfocus={() => previewApp(app)}
 						onclick={(event) => onSelectApp(app, event.currentTarget)}
-						class="roster-row group/row relative flex w-full cursor-pointer flex-col items-stretch gap-2 border-b border-[var(--store-hairline)] px-2 py-4 text-start transition-[background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring lg:flex-row lg:items-center lg:justify-between lg:gap-4 sm:px-3 sm:py-4.5"
+						class="roster-row group/row relative flex w-full cursor-pointer flex-col items-stretch gap-2 border-b border-[var(--store-hairline)] px-2 py-4 text-start transition-[background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-3.5 sm:px-3"
 					>
 						<!-- Architectural Leading Drafting Beam -->
 						<span
@@ -338,35 +338,28 @@ function updateInkOrigin(event: PointerEvent): void {
 							</div>
 						</div>
 
-						<!-- End Price + Kinetic Launch Cue (Desktop lg+) -->
-						<div class="hidden shrink-0 items-center gap-3 lg:flex sm:gap-4">
+						<!-- End Price + Kinetic Launch Cue (Desktop lg+ — sleek single-line architectural rhythm) -->
+						<div class="hidden shrink-0 items-center gap-3 lg:flex sm:gap-3.5">
 							{#if price}
-								<div class="store-nums flex flex-col items-end whitespace-nowrap">
-									<div class="flex items-center gap-1.5">
-										<span class="text-[11px] font-medium text-foreground/52">
-											{m.store_starts_from({}, { locale })}
+								<div class="store-nums flex items-baseline gap-2 whitespace-nowrap">
+									{#if discountPercent > 0}
+										<span
+											dir="ltr"
+											class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
+										>
+											-{discountPercent}%
 										</span>
-										{#if discountPercent > 0}
-											<span
-												dir="ltr"
-												class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
-											>
-												-{discountPercent}%
-											</span>
-										{/if}
-									</div>
-									<div class="mt-0.5 flex items-baseline gap-1.5">
-										<span dir="ltr" class="text-[15px] font-semibold tracking-[-0.015em] text-foreground sm:text-[16px]">
-											<bdi>{price}</bdi>
+									{/if}
+									<span dir="ltr" class="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+										<bdi>{price}</bdi>
+									</span>
+									{#if compareAtPrice}
+										<span dir="ltr" class="text-[11.5px] text-foreground/42 line-through">
+											<bdi>{compareAtPrice}</bdi>
 										</span>
-										{#if compareAtPrice}
-											<span dir="ltr" class="text-[11.5px] text-foreground/42 line-through">
-												<bdi>{compareAtPrice}</bdi>
-											</span>
-										{/if}
-									</div>
+									{/if}
 									{#if duration}
-										<span class="text-[12px] text-foreground/60">
+										<span class="text-[12px] text-foreground/56">
 											/ {duration}
 										</span>
 									{/if}
@@ -374,7 +367,7 @@ function updateInkOrigin(event: PointerEvent): void {
 							{/if}
 
 							<span
-								class="roster-arrow-cue grid size-8 place-items-center"
+								class="roster-arrow-cue grid size-7.5 place-items-center"
 								aria-hidden="true"
 							>
 								<ArrowRight
