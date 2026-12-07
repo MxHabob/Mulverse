@@ -403,16 +403,18 @@ describe("store environment & direct live supplier sync", () => {
     assert.ok(chatgptSub?.compareAtPrice);
     assert.ok((chatgptSub?.compareAtPrice?.amount ?? 0) > (chatgptSub?.price?.amount ?? 0));
 
-    // Verify branded supplier codes (mulverse-<supplier>) are attached while raw domains, keys, and Telegram links are never leaked
-    const serialized = JSON.stringify(first.catalog).toLowerCase();
-    assert.equal(serialized.includes("mulverse-canboso-1"), true);
-    assert.equal(serialized.includes("mulverse-storebat"), true);
-    assert.equal(serialized.includes("canboso.com"), false);
-    assert.equal(serialized.includes("batman.sarl"), false);
-    assert.equal(serialized.includes("cb_live_secret_1"), false);
-    assert.equal(serialized.includes("sb_live_secret_2"), false);
-    assert.equal(serialized.includes("t.me/"), false);
-    assert.equal(serialized.includes("api test product"), false);
+    // Verify obfuscated supplier codes (mulverse-<FIRST><LAST>) are attached while real supplier names, domains, keys, and Telegram links are never leaked
+    const serialized = JSON.stringify(first.catalog);
+    const serializedLower = serialized.toLowerCase();
+    assert.equal(serialized.includes("mulverse-CO1"), true);
+    assert.equal(serialized.includes("mulverse-ST"), true);
+    assert.equal(serializedLower.includes("canboso"), false);
+    assert.equal(serializedLower.includes("storebat"), false);
+    assert.equal(serializedLower.includes("batman.sarl"), false);
+    assert.equal(serializedLower.includes("cb_live_secret_1"), false);
+    assert.equal(serializedLower.includes("sb_live_secret_2"), false);
+    assert.equal(serializedLower.includes("t.me/"), false);
+    assert.equal(serializedLower.includes("api test product"), false);
 
     // Second request within fresh TTL must hit in-memory SWR cache with zero extra upstream calls
     const second = await resolveActiveStoreCatalog({

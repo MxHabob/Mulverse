@@ -88,14 +88,30 @@ function buildCacheKey(
   });
 }
 
+const SUPPLIER_OBFUSCATED_CODES: Record<string, string> = {
+  "acc-canboso-1": "CO1",
+  "acc-canboso-2": "CO2",
+  "acc-canboso-3": "CO3",
+  "acc-sajid": "SD",
+  "acc-storebat": "ST",
+  "acc-scoopy": "SY",
+  "acc-pai-world": "PD",
+  "acc-prodseller": "PR",
+};
+
 function formatSupplierBrandCode(accountId: string): string {
-  const clean = accountId
-    .trim()
-    .toLowerCase()
-    .replace(/^acc-/, "")
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `mulverse-${clean || "direct"}`;
+  const normalizedId = accountId.trim().toLowerCase();
+  const mapped = SUPPLIER_OBFUSCATED_CODES[normalizedId];
+  if (mapped) return `mulverse-${mapped}`;
+
+  const stripped = normalizedId.replace(/^acc-/, "");
+  const numSuffix = stripped.match(/(\d+)$/)?.[1] ?? "";
+  const letters = stripped.replace(/[^a-z]/g, "");
+  if (letters.length >= 2) {
+    const code = `${letters[0]}${letters[letters.length - 1]}`.toUpperCase();
+    return `mulverse-${code}${numSuffix}`;
+  }
+  return `mulverse-${(letters || "MV").toUpperCase()}${numSuffix}`;
 }
 
 function buildCuratedSnapshotFromOffers(params: {

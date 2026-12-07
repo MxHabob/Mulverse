@@ -392,7 +392,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
         {
           id: "supplier-code",
           label: { ar: "المزود", en: "Provider" },
-          value: { ar: "mulverse-sajid", en: "mulverse-sajid" },
+          value: { ar: "mulverse-SD", en: "mulverse-SD" },
         },
       ],
     };
@@ -404,7 +404,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       locale: "ar",
       config: defaultStoreOrderConfig,
     });
-    assert.ok(enrichedMsg.includes("• المزود: mulverse-sajid"));
+    assert.ok(enrichedMsg.includes("• المزود: mulverse-SD"));
     assert.ok(enrichedMsg.includes("نوع الحساب / التفعيل: حساب Admin عائلي"));
 
     const enrichedInquiry = formatOrderInquiryMessage({
@@ -415,7 +415,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       locale: "en",
       config: defaultStoreOrderConfig,
     });
-    assert.ok(enrichedInquiry.includes("• Provider: mulverse-sajid"));
+    assert.ok(enrichedInquiry.includes("• Provider: mulverse-SD"));
   });
 });
 
