@@ -72,12 +72,13 @@
 html {
   background-color: var(--canvas);
   font-family: var(--font-sans);
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scrollbar-width: none;
 }
 
 html::-webkit-scrollbar,
-body::-webkit-scrollbar {
+body::-webkit-scrollbar,
+::-webkit-scrollbar {
   width: 0;
   height: 0;
   display: none;
@@ -374,9 +375,6 @@ body {
 }
 
 .store-orbit-track {
-  display: flex;
-  width: max-content;
-  will-change: transform;
   animation: store-orbit-forward var(--orbit-duration, 44s) linear infinite;
 }
 

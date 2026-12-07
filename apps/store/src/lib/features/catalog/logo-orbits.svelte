@@ -190,7 +190,7 @@ function handleLeave(): void {
 
 	<div class="store-orbit-mask mx-auto w-full max-w-[96rem] space-y-2.5 overflow-hidden sm:space-y-3" dir="ltr">
 		<div class="store-orbit-row overflow-hidden py-1">
-			<div class="store-orbit-track" style="--orbit-duration: 58s">
+			<div class="store-orbit-track flex w-max" style="--orbit-duration: 58s">
 				<div class="flex shrink-0 items-center gap-2.5 pe-2.5 sm:gap-3 sm:pe-3">
 					{#each activePrimaryRow as app (app.id)}
 						{@render orbitTile(app, false)}
@@ -210,7 +210,7 @@ function handleLeave(): void {
 		{#if activeSecondaryRow.length > 0}
 			<div class="store-orbit-row overflow-hidden py-1">
 				<div
-					class="store-orbit-track"
+					class="store-orbit-track flex w-max"
 					data-direction="reverse"
 					style="--orbit-duration: 66s"
 				>
