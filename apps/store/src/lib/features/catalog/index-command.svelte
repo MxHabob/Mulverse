@@ -17,6 +17,7 @@ type Props = {
   query?: string;
   selectedCategory: string;
   sortKey: StoreSortKey;
+  inStockOnly?: boolean;
   viewMode: CatalogViewMode;
   categories: readonly Category[];
   dealsCount?: number;
@@ -25,6 +26,7 @@ type Props = {
   paused?: boolean;
   onSelectCategory: (categoryId: string, event?: MouseEvent) => void;
   onSelectSort: (sortKey: StoreSortKey) => void;
+  onToggleInStockOnly?: () => void;
   onSelectViewMode: (viewMode: CatalogViewMode) => void;
   onResetFilters: () => void;
   onSubmitQuery?: (originEl?: HTMLElement | null) => void;
@@ -34,6 +36,7 @@ let {
   query = $bindable(""),
   selectedCategory,
   sortKey,
+  inStockOnly = false,
   viewMode,
   categories,
   dealsCount = 0,
@@ -42,6 +45,7 @@ let {
   paused = false,
   onSelectCategory,
   onSelectSort,
+  onToggleInStockOnly,
   onSelectViewMode,
   onResetFilters,
   onSubmitQuery,
@@ -93,7 +97,9 @@ const sortItems = $derived<Array<{ value: StoreSortKey; label: string }>>([
 ]);
 
 const hasActiveFilter = $derived(
-  Boolean(query.trim() || selectedCategory || sortKey !== "featured"),
+  Boolean(
+    query.trim() || selectedCategory || sortKey !== "featured" || inStockOnly,
+  ),
 );
 
 // Search aperture & typewriter state
@@ -752,8 +758,35 @@ onMount(() => {
 			{/each}
 		</div>
 
-		<!-- End: Precision Crosshair Density Switcher + Reset -->
-		<div class="flex flex-wrap items-center gap-4 sm:gap-5">
+		<!-- End: In-Stock Toggle + Precision Crosshair Density Switcher + Reset -->
+		<div class="flex flex-wrap items-center gap-3 sm:gap-5">
+			{#if onToggleInStockOnly}
+				<button
+					type="button"
+					aria-pressed={inStockOnly}
+					data-active={inStockOnly ? "true" : "false"}
+					onclick={() => {
+						pulseMascot(260);
+						onToggleInStockOnly();
+					}}
+					class={`group/avail inline-flex h-8 cursor-pointer items-center gap-2 border px-2.5 text-[12.5px] leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+						inStockOnly
+							? "border-foreground bg-foreground font-semibold text-background"
+							: "border-[var(--store-hairline-strong)] bg-transparent font-medium text-foreground/72 hover:border-foreground hover:text-foreground"
+					}`}
+				>
+					<span
+						class={`size-1.5 rotate-45 transition-colors duration-200 ${
+							inStockOnly
+								? "bg-[var(--store-verified)]"
+								: "bg-[var(--store-verified)]/75 group-hover/avail:bg-[var(--store-verified)]"
+						}`}
+						aria-hidden="true"
+					></span>
+					<span>{locale === "ar" ? "المتوفر فقط" : "In stock only"}</span>
+				</button>
+			{/if}
+
 			<!-- Desktop Grid / Comparison List Switcher (Hairline Corner-Bracket Lock) -->
 			<div class="hidden items-center gap-1.5 sm:inline-flex">
 				<button

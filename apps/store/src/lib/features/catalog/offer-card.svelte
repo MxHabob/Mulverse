@@ -234,7 +234,7 @@ function badgeClasses(badge: string): string {
 									stockInfo.state === "out-of-stock"
 										? "text-destructive"
 										: stockInfo.state === "low-stock"
-											? "text-amber-700 dark:text-amber-300"
+											? "text-[var(--store-signal)]"
 											: "text-foreground/62"
 								}`}
 							>

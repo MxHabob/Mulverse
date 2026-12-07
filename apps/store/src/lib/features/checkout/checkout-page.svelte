@@ -572,27 +572,7 @@ function originStatusClasses(): string {
   }
   return "text-foreground/58";
 }
-const storeBrandName = $derived(
-  locale === "ar" ? "متجر مالفيرس" : "Mulverse Store",
-);
-const checkoutPageTitle = $derived(
-  app
-    ? `${localized(app.name)} — ${storeBrandName}`
-    : `${m.checkout_title({}, { locale })} — ${storeBrandName}`,
-);
-const checkoutPageDescription = $derived(
-  subscription
-    ? `${localized(subscription.name)} · ${m.store_description({}, { locale })}`
-    : m.store_description({}, { locale }),
-);
 </script>
-
-<svelte:head>
-	<title>{checkoutPageTitle}</title>
-	<meta name="description" content={checkoutPageDescription} />
-	<meta property="og:title" content={checkoutPageTitle} />
-	<meta property="og:description" content={checkoutPageDescription} />
-</svelte:head>
 
 <div
 	class="order-desk flex min-h-dvh flex-col bg-transparent text-foreground"
@@ -787,7 +767,7 @@ const checkoutPageDescription = $derived(
 																	selectedStockInfo.state === "out-of-stock"
 																		? "text-destructive"
 																		: selectedStockInfo.state === "low-stock"
-																			? "text-amber-700 dark:text-amber-300"
+																			? "text-[var(--store-signal)]"
 																			: "text-[var(--store-verified)]"
 																}`}
 															>
@@ -1356,10 +1336,7 @@ const checkoutPageDescription = $derived(
 												<span dir="ltr" class="text-[12.5px] font-medium text-foreground/45 line-through">
 													<bdi>{formattedCompareAtTotal}</bdi>
 												</span>
-												<span
-													dir="ltr"
-													class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
-												>
+												<span dir="ltr" class="store-badge-verified">
 													-{offerDiscountPercent}%
 												</span>
 											</div>

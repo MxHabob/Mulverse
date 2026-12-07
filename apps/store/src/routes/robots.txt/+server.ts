@@ -13,6 +13,8 @@ export const GET: RequestHandler = ({ url }) => {
         "User-agent: *",
         "Allow: /",
         "Disallow: /checkout",
+        "Disallow: /order",
+        "Disallow: /api/",
         `Sitemap: ${origin}/sitemap.xml`,
         "",
       ].join("\n")

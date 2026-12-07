@@ -1,9 +1,12 @@
+import { getText } from "@mulverse/catalog";
 import { brandAssets } from "@mulverse/catalog/brands";
 import type { Handle } from "@sveltejs/kit/hooks";
+import { defaultStoreOrderConfig } from "#lib/config/order-config.js";
 import {
   buildCanonicalUrl,
   STORE_OG_IMAGE_PATH,
 } from "#lib/config/site-config.js";
+import { m } from "#lib/paraglide/messages.js";
 import { getTextDirection } from "#lib/paraglide/runtime.js";
 import { paraglideMiddleware } from "#lib/paraglide/server.js";
 import {
@@ -76,16 +79,18 @@ function buildLinkPreviewResponse(url: URL, method: string): Response {
   const appName = resolvePreviewAppName(appSlug);
   const isOrderRoute = url.pathname.startsWith("/order");
 
-  const title = appName
-    ? `${appName} — متجر مالفيرس`
-    : "متجر مالفيرس — اشتراكاتك في مكان واحد";
+  const siteName = getText(defaultStoreOrderConfig.whatsapp.businessName, "ar");
+  const defaultTitle = m.store_title({}, { locale: "ar" });
+  const defaultDescription = m.store_description({}, { locale: "ar" });
+
+  const title = appName ? `${appName} — ${siteName}` : defaultTitle;
   const description = isOrderRoute
     ? appName
-      ? `تفاصيل طلب ${appName} الموثّق من متجر مالفيرس — اشتراكاتك الرقمية في مكان واحد.`
-      : "تفاصيل طلب موثّق من متجر مالفيرس — اشتراكاتك الرقمية في مكان واحد."
+      ? `تفاصيل طلب ${appName} الموثّق من ${siteName} — ${defaultDescription}`
+      : `تفاصيل طلب موثّق من ${siteName} — ${defaultDescription}`
     : appName
-      ? `اطلب باقات ${appName} الموثّقة بأسعار منافسة من متجر مالفيرس — اشتراكاتك الرقمية في مكان واحد.`
-      : "نجمع اشتراكات التطبيقات العالمية وأدوات الذكاء الاصطناعي ومفاتيح API في مكان واحد بروح مالفيرس.";
+      ? `اطلب باقات ${appName} الموثّقة من ${siteName} — ${defaultDescription}`
+      : defaultDescription;
 
   const html = `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -94,7 +99,7 @@ function buildLinkPreviewResponse(url: URL, method: string): Response {
 <title>${escapeHtmlAttr(title)}</title>
 <meta name="description" content="${escapeHtmlAttr(description)}" />
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="متجر مالفيرس" />
+<meta property="og:site_name" content="${escapeHtmlAttr(siteName)}" />
 <meta property="og:url" content="${escapeHtmlAttr(ogUrl)}" />
 <meta property="og:title" content="${escapeHtmlAttr(title)}" />
 <meta property="og:description" content="${escapeHtmlAttr(description)}" />
@@ -127,6 +132,7 @@ const handleParaglide: Handle = ({ event, resolve }) => {
   const userAgent = event.request.headers.get("user-agent") ?? "";
   const isPreviewPath =
     event.url.pathname === "/" ||
+    event.url.pathname.startsWith("/catalog") ||
     event.url.pathname.startsWith("/checkout") ||
     event.url.pathname.startsWith("/order");
 
@@ -159,7 +165,8 @@ const handleParaglide: Handle = ({ event, resolve }) => {
 
     if (
       !isCommercialProductionEnvironment() ||
-      event.url.pathname.startsWith("/checkout")
+      event.url.pathname.startsWith("/checkout") ||
+      event.url.pathname.startsWith("/order")
     ) {
       response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
     }

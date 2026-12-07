@@ -181,8 +181,8 @@ function updateInkOrigin(event: PointerEvent): void {
 				{m.store_most_used_subtitle({}, { locale })}
 			</p>
 			{#if maxShowcaseDiscount > 0}
-				<p class="inline-flex items-center gap-1.5 pt-0.5 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300">
-					<span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+				<p class="inline-flex items-center gap-2 pt-0.5 text-[12px] font-semibold text-[var(--store-verified)]">
+					<span class="size-1.5 rotate-45 bg-[var(--store-verified)]" aria-hidden="true"></span>
 					<span>
 						{locale === "ar"
 							? `عروض وخصومات افتتاح تصل إلى ${maxShowcaseDiscount}% على الاشتراكات`
@@ -273,10 +273,7 @@ function updateInkOrigin(event: PointerEvent): void {
 												{m.store_starts_from({}, { locale })}
 											</span>
 											{#if discountPercent > 0}
-												<span
-													dir="ltr"
-													class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
-												>
+												<span dir="ltr" class="store-badge-verified">
 													-{discountPercent}%
 												</span>
 											{/if}
@@ -293,7 +290,7 @@ function updateInkOrigin(event: PointerEvent): void {
 										</div>
 									</div>
 								{:else if rowOutOfStock}
-									<span class="shrink-0 rounded bg-destructive/10 px-2 py-0.5 text-[11.5px] font-semibold text-destructive">
+									<span class="store-badge-out shrink-0">
 										{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
 									</span>
 								{:else}
@@ -353,16 +350,13 @@ function updateInkOrigin(event: PointerEvent): void {
 										</span>
 									{/if}
 									{#if discountPercent > 0}
-										<span
-											dir="ltr"
-											class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
-										>
+										<span dir="ltr" class="store-badge-verified">
 											-{discountPercent}%
 										</span>
 									{/if}
 								</div>
 							{:else if rowOutOfStock}
-								<span class="rounded bg-destructive/10 px-2 py-0.5 text-[12px] font-semibold text-destructive">
+								<span class="store-badge-out">
 									{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
 								</span>
 							{:else}
@@ -481,10 +475,7 @@ function updateInkOrigin(event: PointerEvent): void {
 												{m.store_starts_from({}, { locale })}
 											</span>
 											{#if activeDiscountPercent > 0}
-												<span
-													dir="ltr"
-													class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
-												>
+												<span dir="ltr" class="store-badge-verified">
 													-{activeDiscountPercent}%
 												</span>
 											{/if}
@@ -506,7 +497,7 @@ function updateInkOrigin(event: PointerEvent): void {
 											{/if}
 										</div>
 									{:else if isAppOutOfStock(activeApp)}
-										<span class="inline-flex rounded bg-destructive/10 px-2.5 py-1 text-[12.5px] font-semibold text-destructive">
+										<span class="store-badge-out">
 											{locale === "ar" ? "منتهي مؤقتاً" : "Temporarily out of stock"}
 										</span>
 									{:else}

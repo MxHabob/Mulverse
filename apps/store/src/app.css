@@ -21,9 +21,11 @@
   --store-grid-line: oklch(0.08 0 0 / 4.5%);
   --store-dot-line: oklch(0.08 0 0 / 11.5%);
   --store-verified: oklch(0.45 0.11 156);
-  --store-verified-soft: transparent;
+  --store-verified-soft: oklch(0.45 0.11 156 / 9%);
+  --store-verified-border: oklch(0.45 0.11 156 / 24%);
   --store-signal: oklch(0.55 0.1 72);
-  --store-signal-soft: transparent;
+  --store-signal-soft: oklch(0.55 0.1 72 / 10%);
+  --store-signal-border: oklch(0.55 0.1 72 / 26%);
   --store-api: var(--foreground);
   --store-api-soft: transparent;
   --store-logo-plate: #f3f3f5;
@@ -55,9 +57,11 @@
   --store-grid-line: oklch(1 0 0 / 4%);
   --store-dot-line: oklch(1 0 0 / 9%);
   --store-verified: oklch(0.75 0.11 156);
-  --store-verified-soft: transparent;
+  --store-verified-soft: oklch(0.75 0.11 156 / 12%);
+  --store-verified-border: oklch(0.75 0.11 156 / 28%);
   --store-signal: oklch(0.8 0.1 75);
-  --store-signal-soft: transparent;
+  --store-signal-soft: oklch(0.8 0.1 75 / 13%);
+  --store-signal-border: oklch(0.8 0.1 75 / 28%);
   --store-api: var(--foreground);
   --store-api-soft: transparent;
   --store-logo-plate: #0b0b0e;
@@ -208,6 +212,35 @@ body {
   transform: translateY(0);
 }
 
+/* Semantic Architectural Status & Savings Badges (Strict Design-Token Geometry) */
+.store-badge-verified {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--store-verified-border);
+  border-radius: var(--radius-control);
+  background-color: var(--store-verified-soft);
+  padding: 0.1875rem 0.375rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.65625rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--store-verified);
+}
+
+.store-badge-out {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid color-mix(in oklch, var(--destructive) 26%, transparent);
+  border-radius: var(--radius-control);
+  background-color: color-mix(in oklch, var(--destructive) 9%, transparent);
+  padding: 0.1875rem 0.4375rem;
+  font-size: 0.71875rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--destructive);
+}
+
 /* Tabular commercial numbers */
 .store-nums {
   font-variant-numeric: tabular-nums lining-nums;
@@ -228,17 +261,6 @@ body {
 
 .mascot-eye-idle {
   animation: mascot-blink 5.4s ease-in-out infinite;
-}
-
-[data-tab-hidden="true"] .mascot-eye-idle,
-[data-tab-hidden="true"] .store-caret,
-[data-tab-hidden="true"] .atlas-serif-caret,
-[data-tab-hidden="true"] .store-orbit-track,
-[data-modal-open="true"] .mascot-eye-idle,
-[data-modal-open="true"] .store-caret,
-[data-modal-open="true"] .atlas-serif-caret,
-[data-modal-open="true"] .store-orbit-track {
-  animation-play-state: paused !important;
 }
 
 /* Crisp balanced overlay scrim without heavy full-screen backdrop blur */
@@ -364,7 +386,15 @@ body {
 
 .store-orbit-row:hover .store-orbit-track,
 .store-orbit-row:has(.orbit-logo-btn:focus-visible) .store-orbit-track,
-[data-orbit-paused="true"] .store-orbit-track {
+[data-orbit-paused="true"] .store-orbit-track,
+[data-tab-hidden="true"] .mascot-eye-idle,
+[data-tab-hidden="true"] .store-caret,
+[data-tab-hidden="true"] .atlas-serif-caret,
+[data-tab-hidden="true"] .store-orbit-track,
+[data-modal-open="true"] .mascot-eye-idle,
+[data-modal-open="true"] .store-caret,
+[data-modal-open="true"] .atlas-serif-caret,
+[data-modal-open="true"] .store-orbit-track {
   animation-play-state: paused;
 }
 

@@ -25,11 +25,13 @@ export const GET: RequestHandler = async ({ url, request, setHeaders }) => {
     setHeaders({ "cache-control": "no-store" });
   } else if (resolved.isCompleteSync === false) {
     setHeaders({
-      "cache-control": "public, max-age=10, s-maxage=15, stale-while-revalidate=30",
+      "cache-control":
+        "public, max-age=10, s-maxage=15, stale-while-revalidate=30",
     });
   } else {
     setHeaders({
-      "cache-control": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
+      "cache-control":
+        "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
     });
   }
 

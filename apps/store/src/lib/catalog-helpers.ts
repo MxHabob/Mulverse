@@ -1,9 +1,3 @@
-import {
-  getCompareAtSavingsPercent,
-  getText,
-  isOfferInStock,
-  isOfferOrderable,
-} from "@mulverse/catalog";
 import type {
   App,
   Category,
@@ -11,6 +5,12 @@ import type {
   Subscription,
   Text,
   Warranty,
+} from "@mulverse/catalog";
+import {
+  getCompareAtSavingsPercent,
+  getText,
+  isOfferInStock,
+  isOfferOrderable,
 } from "@mulverse/catalog";
 import type { StoreLocale } from "#lib/i18n.js";
 
@@ -282,7 +282,9 @@ export function hasActiveSupplierDeal(
       return false;
     }
     const taggedDeal = offer.attributes?.some((a) => a.id === "deal") ?? false;
-    const hasBulk = Boolean(offer.bulkDiscounts && offer.bulkDiscounts.length > 0);
+    const hasBulk = Boolean(
+      offer.bulkDiscounts && offer.bulkDiscounts.length > 0,
+    );
     return taggedDeal || hasBulk;
   });
 }
@@ -293,6 +295,7 @@ export function filterAndSortStoreApps(
     categories?: readonly Category[];
     categoryId?: string;
     typeFilter?: StoreTypeFilter;
+    inStockOnly?: boolean;
     query?: string;
     sort?: StoreSortKey;
     locale: StoreLocale;
@@ -308,6 +311,7 @@ export function filterAndSortStoreApps(
 
   const filtered = apps.filter((app) => {
     if (app.status === "draft") return false;
+    if (options.inStockOnly && !hasAppOrderableOffer(app)) return false;
     if (options.typeFilter && options.typeFilter !== "all") {
       const isApi = getAppMetrics(app, {
         categories: options.categories,

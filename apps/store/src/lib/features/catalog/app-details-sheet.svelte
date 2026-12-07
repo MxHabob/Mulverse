@@ -565,6 +565,7 @@ function handleDrawerTouchEnd(): void {
 					<!-- MOBILE HEADER: Ultra-Compact Pinned Top Bar (maximizes scrollable offer viewport) -->
 					{#if isMobileViewport}
 						<header
+							role="presentation"
 							class="portal-identity-surface shrink-0 touch-none select-none border-b border-[var(--store-hairline)] px-4 pb-2.5 pt-2 text-start"
 							ontouchstart={handleDrawerTouchStart}
 							ontouchmove={handleDrawerTouchMove}
@@ -748,7 +749,7 @@ function handleDrawerTouchEnd(): void {
 																	selectedStockInfo.state === "out-of-stock"
 																		? "text-destructive"
 																		: selectedStockInfo.state === "low-stock"
-																			? "text-amber-700 dark:text-amber-300"
+																			? "text-[var(--store-signal)]"
 																			: "text-foreground"
 																}`}
 															>
@@ -1317,10 +1318,7 @@ function handleDrawerTouchEnd(): void {
 																<span dir="ltr" class="text-[12.5px] text-foreground/45 line-through">
 																	<bdi>{formattedCompareAt}</bdi>
 																</span>
-																<span
-																	dir="ltr"
-																	class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
-																>
+																<span dir="ltr" class="store-badge-verified">
 																	-{savings}%
 																</span>
 															{/if}
@@ -1479,10 +1477,7 @@ function handleDrawerTouchEnd(): void {
 													{m.store_total_label({}, { locale })}
 												</span>
 												{#if selectedSavings > 0}
-													<span
-														dir="ltr"
-														class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
-													>
+													<span dir="ltr" class="store-badge-verified text-[10px]">
 														-{selectedSavings}%
 													</span>
 												{/if}
@@ -1509,7 +1504,7 @@ function handleDrawerTouchEnd(): void {
 												</span>
 											</div>
 										{:else if !isSelectedInStock}
-											<span class="rounded bg-destructive/10 px-2.5 py-1 text-[12.5px] font-semibold text-destructive">
+											<span class="store-badge-out">
 												{locale === "ar" ? "منتهي مؤقتاً" : "Temporarily out of stock"}
 											</span>
 										{:else}

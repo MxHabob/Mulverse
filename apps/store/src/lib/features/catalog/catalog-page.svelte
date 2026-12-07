@@ -106,6 +106,7 @@ let locale = $state<StoreLocale>(getStoreLocale());
 let query = $state("");
 let selectedCategory = $state("");
 let typeFilter = $state<StoreTypeFilter>("all");
+let inStockOnly = $state(false);
 let sortKey = $state<StoreSortKey>("featured");
 let viewMode = $state<CatalogViewMode>("grid");
 let renderedCount = $state(pageSize);
@@ -128,6 +129,7 @@ const filteredApps = $derived(
     categories,
     categoryId: selectedCategory || undefined,
     typeFilter,
+    inStockOnly,
     query,
     sort: sortKey,
     locale,
@@ -141,6 +143,7 @@ const useAsymmetricLead = $derived(
     !query.trim() &&
     !selectedCategory &&
     typeFilter === "all" &&
+    !inStockOnly &&
     sortKey === "featured" &&
     visibleApps.length >= 5,
 );
@@ -192,6 +195,13 @@ function syncFromUrl(
     query = "";
   }
 
+  const availableParam = searchParams.get("available");
+  if (availableParam === "1" || availableParam === "true") {
+    inStockOnly = true;
+  } else if (resetMissing) {
+    inStockOnly = false;
+  }
+
   const appSlug = searchParams.get("app")?.trim();
   if (appSlug && findStoreApp(apps, appSlug)) {
     originSnapshot = null;
@@ -202,7 +212,7 @@ function syncFromUrl(
 }
 
 $effect(() => {
-  const nextFilterKey = `${selectedCategory}::${typeFilter}::${query.trim()}::${sortKey}`;
+  const nextFilterKey = `${selectedCategory}::${typeFilter}::${inStockOnly ? "1" : "0"}::${query.trim()}::${sortKey}`;
   if (previousFilterKey !== undefined && previousFilterKey !== nextFilterKey) {
     renderedCount = pageSize;
   }
@@ -337,16 +347,10 @@ function resetFilters(): void {
   query = "";
   selectedCategory = "";
   typeFilter = "all";
+  inStockOnly = false;
   sortKey = "featured";
 }
 </script>
-
-<svelte:head>
-  <title>{m.catalog_title({}, { locale })}</title>
-  <meta name="description" content={m.catalog_description({}, { locale })} />
-  <meta property="og:title" content={m.catalog_title({}, { locale })} />
-  <meta property="og:description" content={m.catalog_description({}, { locale })} />
-</svelte:head>
 
 <div
   class="flex min-h-dvh flex-col bg-transparent text-foreground"
@@ -362,6 +366,7 @@ function resetFilters(): void {
       bind:query
       {selectedCategory}
       {sortKey}
+      {inStockOnly}
       {viewMode}
       {categories}
       {dealsCount}
@@ -370,6 +375,7 @@ function resetFilters(): void {
       paused={sheetOpen}
       onSelectCategory={selectCategory}
       onSelectSort={(next) => (sortKey = next)}
+      onToggleInStockOnly={() => (inStockOnly = !inStockOnly)}
       onSelectViewMode={(next) => (viewMode = next)}
       onResetFilters={resetFilters}
       onSubmitQuery={submitSearch}

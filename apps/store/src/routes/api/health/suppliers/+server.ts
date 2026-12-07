@@ -19,7 +19,9 @@ export const GET: RequestHandler = async ({ url, request, setHeaders }) => {
     bypassCatalogCache: refresh,
   });
 
-  const activeApps = resolved.catalog.apps.filter((app) => app.status !== "draft");
+  const activeApps = resolved.catalog.apps.filter(
+    (app) => app.status !== "draft",
+  );
   const totalPackages = activeApps.reduce(
     (sum, app) => sum + app.subscriptions.length,
     0,
