@@ -429,4 +429,89 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(second.visitorCurrency, "SAR");
     assert.equal(second.catalog.apps[0]?.subscriptions[0]?.price?.currency, "SAR");
   });
+
+  it("retains per-supplier last-known-good offers when one supplier fails on refresh so products never disappear", async () => {
+    clearLiveSupplierCache();
+    let failCanboso = false;
+
+    const flakyFetch = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("canboso.com")) {
+        if (failCanboso) {
+          return new Response("Gateway Timeout", { status: 504 });
+        }
+        return new Response(
+          JSON.stringify({
+            products: [
+              {
+                id: "cb-gpt-1",
+                name: "ChatGPT Plus 1 Month",
+                description: "Personal upgrade",
+                price: 5.0,
+                stock: 10,
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (url.includes("batman.sarl")) {
+        return new Response(
+          JSON.stringify({
+            products: [
+              {
+                id: "sb-claude-1",
+                name: "Claude Pro 1 Month",
+                description: "Private account",
+                price: 8.0,
+                stock: 6,
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("Not Found", { status: 404 });
+    }) as unknown as typeof fetch;
+
+    const prodEnv = {
+      VERCEL_ENV: "production",
+      CANBOSO_ACCOUNT_1_KEY: "cb_retain_key_1",
+      STOREBAT_KEY: "sb_retain_key_2",
+    };
+
+    const first = await resolveActiveStoreCatalog({
+      hostname: "store.mulverse.com",
+      env: prodEnv,
+      isDev: false,
+      fetchImpl: flakyFetch,
+      bypassCatalogCache: true,
+    });
+    assert.deepEqual(
+      first.catalog.apps.map((a) => a.slug).sort(),
+      ["chatgpt", "claude"],
+    );
+    assert.equal(first.suppliersSynced, 2);
+    assert.equal(first.isCompleteSync, true);
+
+    // Next sync: Canboso returns 504 while StoreBat succeeds -> Canboso's ChatGPT MUST remain retained!
+    failCanboso = true;
+    const second = await resolveActiveStoreCatalog({
+      hostname: "store.mulverse.com",
+      env: prodEnv,
+      isDev: false,
+      fetchImpl: flakyFetch,
+      bypassCatalogCache: true,
+    });
+    assert.deepEqual(
+      second.catalog.apps.map((a) => a.slug).sort(),
+      ["chatgpt", "claude"],
+    );
+    assert.equal(second.suppliersSynced, 2);
+    const canbosoHealth = second.supplierHealth?.find(
+      (s) => s.code === "mulverse-CO1",
+    );
+    assert.equal(canbosoHealth?.ok, true);
+    assert.equal(canbosoHealth?.fromCache, true);
+  });
 });

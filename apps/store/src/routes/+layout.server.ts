@@ -10,14 +10,12 @@ export const load: LayoutServerLoad = async ({
   cookies,
   setHeaders,
 }) => {
-  setHeaders({
-    "cache-control": "private, max-age=30, stale-while-revalidate=60",
-  });
   const {
     catalog,
     isPreviewMode,
     allowSampleOrders,
     isCatalogUnavailable,
+    isCompleteSync,
     visitorCurrency,
     visitorCountry,
     fxRates,
@@ -27,6 +25,15 @@ export const load: LayoutServerLoad = async ({
     headers: request.headers,
     preferredCurrency: cookies.get("mulverse_currency"),
   });
+
+  // Never let browsers hold a degraded partial-sync page in cache.
+  setHeaders({
+    "cache-control":
+      isCatalogUnavailable || isCompleteSync === false
+        ? "private, no-cache"
+        : "private, max-age=30, stale-while-revalidate=60",
+  });
+
   const siteOrigin = getStoreSiteOrigin(url.origin);
 
   return {
