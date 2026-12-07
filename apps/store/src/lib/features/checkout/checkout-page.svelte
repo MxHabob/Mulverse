@@ -20,6 +20,7 @@ import {
 } from "@mulverse/ui/components/ui/accordion";
 import { Button } from "@mulverse/ui/components/ui/button";
 import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Card } from "@mulverse/ui/components/ui/card";
 import { Input } from "@mulverse/ui/components/ui/input";
 import { Label } from "@mulverse/ui/components/ui/label";
 import { Textarea } from "@mulverse/ui/components/ui/textarea";
@@ -578,28 +579,26 @@ function originStatusClasses(): string {
 >
 	<StoreHeader />
 
-	<main id="main-content" class="mx-auto w-full flex-1 pb-20 pt-[calc(var(--store-header-height)+1.75rem)] [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pt-[calc(var(--store-header-height)+2.5rem)]">
-		<div class="mx-auto w-full max-w-[74rem]">
-			<!-- 1. Clean Checkout Header (Catalog Back) -->
-			<header class="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 pb-4">
-				<div class="flex flex-wrap items-center gap-3 sm:gap-4">
-					<button
-						type="button"
-						class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border/70 bg-background/50 px-3.5 py-2 text-[13px] font-medium text-foreground backdrop-blur-md transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-						onclick={() => goto(getLocalizedStoreHref("/catalog", locale))}
-					>
-						<ArrowRight class="size-3.5 bg-transparent rotate-180 rtl:rotate-0" aria-hidden="true" />
-						<span>{m.store_nav_apps({}, { locale })}</span>
-					</button>
-				</div>
+	<main id="main-content" class="mx-auto w-full flex-1 pb-20 pt-[calc(var(--store-header-height)+2rem)] [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pt-[calc(var(--store-header-height)+2.75rem)]">
+		<div class="w-full">
+			<!-- Checkout navigation -->
+			<header class="flex items-center">
+				<Button
+					variant="outline"
+					size="sm"
+					onclick={() => goto(getLocalizedStoreHref("/catalog", locale))}
+				>
+					<ArrowRight class="size-3.5 rotate-180 rtl:rotate-0" aria-hidden="true" />
+					{m.store_nav_apps({}, { locale })}
+				</Button>
 			</header>
 
 			{#if app && subscription}
-				<!-- 2. Two-Wing Architectural Order Desk Grid -->
-				<div class="mt-7 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-					<!-- START WING (7 cols): Product Configuration · Quantity · Local Transfer Wallets · Optional Notes -->
+				<!-- Checkout content -->
+				<div class="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 xl:gap-10">
+					<!-- Order details -->
 					<div class="space-y-8 lg:col-span-7">
-						<!-- A. Product & Plan Identity + Inline Switcher + Quantity -->
+						<!-- Product and plan -->
 						<section class="space-y-6">
 							<div class="flex items-start justify-between gap-4">
 								<div class="flex min-w-0 items-center gap-4 sm:gap-5">
@@ -641,10 +640,10 @@ function originStatusClasses(): string {
 								</div>
 							</div>
 
-							<!-- Matching Frosted Accordions right at the Top: (1) Switch Tier + (2) Full Subscription Details & Availability -->
-							<div class="space-y-2.5">
+							<!-- Plan selection and details -->
+							<div class="divide-y divide-border/60">
 								{#if orderedOffers.length > 1}
-									<section class="rounded-2xl border border-border/70 bg-card/70 px-4 shadow-sm backdrop-blur-xl" data-checkout-tier-accordion>
+									<div data-checkout-tier-accordion>
 										<Accordion type="single" bind:value={tierAccordionValue}>
 											<AccordionItem value="switch-plan" class="border-b-0">
 												<AccordionTrigger class="w-full py-3.5 text-[13.5px] font-semibold text-foreground hover:text-foreground hover:no-underline">
@@ -653,9 +652,9 @@ function originStatusClasses(): string {
 															{m.checkout_switch_plan_for({}, { locale })}
 															{" "}<bdi dir="auto">{localized(app.name)}</bdi>
 														</span>
-														<span class="rounded-full bg-foreground/[0.07] px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground/70">
+														<Badge variant="secondary" class="font-mono text-[11px]">
 															{orderedOffers.length}
-														</span>
+														</Badge>
 													</span>
 												</AccordionTrigger>
 												<AccordionContent class="pb-5">
@@ -682,15 +681,12 @@ function originStatusClasses(): string {
 																: undefined}
 															{@const candidateSupplier = candidate.attributes?.find((a) => a.id === "supplier-code")}
 															{@const candidateSupplierCode = candidateSupplier ? localized(candidateSupplier.value) : undefined}
-															<button
+															<Button
 																type="button"
+																variant={isSelected ? "secondary" : "ghost"}
 																aria-pressed={isSelected}
 																onclick={() => switchOffer(candidate.id)}
-																class={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-start text-[13px] transition-all duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
-																	isSelected
-																		? "border-foreground bg-foreground font-semibold text-background shadow-sm"
-																		: "rounded-lg border border-border/70 bg-background/40 font-medium text-foreground/84 backdrop-blur hover:bg-accent hover:text-foreground"
-																}`}
+																class="h-auto w-full justify-between px-3.5 py-2.5 text-start text-[13px]"
 															>
 																<span class="min-w-0 flex-1 leading-snug">
 																	<span class="block" dir={getStoreDirection(locale)}>
@@ -707,16 +703,16 @@ function originStatusClasses(): string {
 																		{priceLabel}
 																	</span>
 																{/if}
-															</button>
+															</Button>
 														{/each}
 													</div>
 												</AccordionContent>
 											</AccordionItem>
 										</Accordion>
-									</section>
+									</div>
 								{/if}
 
-								<section class="rounded-2xl border border-border/70 bg-card/70 px-4 shadow-sm backdrop-blur-xl" data-checkout-plan-details-accordion>
+								<div data-checkout-plan-details-accordion>
 									<Accordion type="single" bind:value={detailsAccordionValue}>
 										<AccordionItem value="plan-details" class="border-b-0">
 											<AccordionTrigger
@@ -830,26 +826,27 @@ function originStatusClasses(): string {
 											</AccordionContent>
 										</AccordionItem>
 									</Accordion>
-								</section>
+								</div>
 							</div>
 
-							<!-- Precision Quantity & Bulk Tiers Bar -->
+							<!-- Quantity and bulk pricing -->
 							<div class="border-y border-border/50 py-4">
 								<div class="flex flex-wrap items-center justify-between gap-4">
 									<div class="flex items-center gap-3.5">
 										<span class="text-[13.5px] font-semibold text-foreground">
 											{m.checkout_quantity({}, { locale })}
 										</span>
-										<div class="inline-flex items-center rounded-full border border-border/70 bg-background/50 p-1 backdrop-blur-md">
-											<button
-												type="button"
+										<div class="inline-flex items-center border border-border bg-background p-1">
+											<Button
+												variant="ghost"
+												size="icon"
+												class="size-8"
 												disabled={!eligibility.isInStock || quantityState <= minQty}
 												onclick={() => adjustQuantity(-1)}
 												aria-label={m.store_quantity_decrease({}, { locale })}
-												class="grid size-8.5 cursor-pointer place-items-center rounded-full bg-transparent text-foreground transition-colors hover:bg-foreground/[0.08] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
 											>
-												<Minus class="size-3.5 bg-transparent" />
-											</button>
+												<Minus class="size-3.5" />
+											</Button>
 
 											<div class="relative grid h-8 min-w-[2.75rem] place-items-center overflow-hidden">
 												{#key calculation?.quantity ?? quantityState}
@@ -866,17 +863,18 @@ function originStatusClasses(): string {
 												{/key}
 											</div>
 
-											<button
-												type="button"
+											<Button
+												variant="ghost"
+												size="icon"
+												class="size-8"
 												disabled={!eligibility.isInStock || (maxQty !== undefined && quantityState >= maxQty)}
 												onclick={() => adjustQuantity(1)}
 												aria-label={m.store_quantity_increase({}, { locale })}
-												class="grid size-8.5 cursor-pointer place-items-center rounded-full bg-transparent text-foreground transition-colors hover:bg-foreground/[0.08] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
 											>
 												<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="size-3.5 bg-transparent" aria-hidden="true">
 													<path d="M8 3.25v9.5M3.25 8h9.5" />
 												</svg>
-											</button>
+											</Button>
 										</div>
 									</div>
 
@@ -901,47 +899,45 @@ function originStatusClasses(): string {
 										</span>
 										{#each subscription.bulkDiscounts as tier (tier.minQuantity)}
 											{@const activeTier = (calculation?.quantity ?? quantityState) >= tier.minQuantity}
-											<button
+											<Button
 												type="button"
+												variant={activeTier ? "secondary" : "ghost"}
+												size="sm"
+												aria-pressed={activeTier}
 												disabled={!eligibility.isInStock}
 												onclick={() => setTargetQuantity(tier.minQuantity)}
-												class={`tabular-nums lining-nums cursor-pointer border px-2.5 py-1 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-													activeTier
-														? "border-foreground bg-transparent font-semibold text-foreground"
-														: "border-border/50 bg-transparent text-foreground/65 hover:border-border hover:text-foreground"
-												}`}
+												class="tabular-nums lining-nums"
 											>
 												{formatStoreBulkTier(tier, locale)}
-											</button>
+											</Button>
 										{/each}
 									</div>
 								{:else if subscription.creditValue !== undefined && (maxQty === undefined || maxQty >= 10)}
 									<div class="mt-3.5 flex items-center gap-1.5">
 										{#each [1, 5, 10] as preset (preset)}
-											<button
+											<Button
 												type="button"
+												variant={(calculation?.quantity ?? quantityState) === preset ? "secondary" : "ghost"}
+												size="sm"
+												aria-pressed={(calculation?.quantity ?? quantityState) === preset}
 												disabled={!eligibility.isInStock}
 												onclick={() => setTargetQuantity(preset)}
-												class={`tabular-nums lining-nums cursor-pointer border px-3 py-1 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-													(calculation?.quantity ?? quantityState) === preset
-														? "border-foreground bg-transparent text-foreground"
-														: "border-border/50 bg-transparent text-foreground/62 hover:border-border hover:text-foreground"
-												}`}
+												class="tabular-nums lining-nums"
 											>
 												×{preset}
-											</button>
+											</Button>
 										{/each}
 									</div>
 								{/if}
 							</div>
 						</section>
 
-						<!-- Architectural 3-Step Order Guide -->
+						<!-- Order steps -->
 						<section class="space-y-3" aria-label={m.checkout_how_to_order({}, { locale })}>
 							<h2 class="text-[14px] font-semibold tracking-[-0.01em] text-foreground/85 rtl:tracking-normal">
 								{m.checkout_how_to_order({}, { locale })}
 							</h2>
-							<ol class="grid grid-cols-1 divide-y divide-border/50 overflow-hidden rounded-2xl border border-border/70 bg-card/70 shadow-sm backdrop-blur-xl sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
+							<ol class="grid grid-cols-1 divide-y divide-border/60 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
 								<li class="flex items-start gap-2.5 px-4 py-3.5">
 									<span class="tabular-nums lining-nums font-mono text-[11px] font-bold text-foreground/45">01</span>
 									<span class="text-[12.5px] font-medium leading-snug text-foreground/82">
@@ -963,7 +959,7 @@ function originStatusClasses(): string {
 							</ol>
 						</section>
 
-						<!-- B. Local Transfer Method Console (Official Jaib & Jawali Vector Marks) -->
+						<!-- Transfer method and account details -->
 						<section class="space-y-4">
 							<div class="flex items-baseline justify-between gap-3">
 								<h2 class="text-[15.5px] font-semibold tracking-[-0.01em] text-foreground rtl:tracking-normal">
@@ -978,7 +974,7 @@ function originStatusClasses(): string {
 								onSelect={selectMethod}
 							/>
 
-							<!-- Selected Wallet Transfer Fields (Verified account numbers only — never fabricated) -->
+							<!-- Transfer details -->
 							{#if selectedMethod}
 								{#key selectedMethod.id}
 									<div
@@ -994,8 +990,7 @@ function originStatusClasses(): string {
 											{@const extraFields = (selectedMethod.fields ?? []).filter(
 												(field) => field.id !== "wallet-number" && Boolean(field.value?.trim()),
 											)}
-											<div 											class="overflow-hidden rounded-2xl border border-border/70 bg-card/70 shadow-sm backdrop-blur-xl">
-												<div class="grid grid-cols-1 divide-y divide-border/50 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
+											<div class="grid grid-cols-1 divide-y divide-border/60 border-y border-border/60 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
 													{#if walletNumber}
 														{@const copyId = `${selectedMethod.id}-wallet-number`}
 														<div class="flex items-center justify-between gap-2.5 px-4 py-3.5">
@@ -1007,15 +1002,16 @@ function originStatusClasses(): string {
 																	{walletNumber}
 																</p>
 															</div>
-															<button
-																type="button"
+															<Button
+																variant="ghost"
+																size="sm"
+																class="h-8 shrink-0"
 																onclick={() =>
 																	void copyText(
 																		copyId,
 																		walletNumber,
 																		m.checkout_copied_toast({ label: localized(selectedMethod.accountLabel) }, { locale }),
 																	)}
-																class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border/70 bg-background/50 px-3 text-[11.5px] font-semibold text-foreground backdrop-blur-md transition-colors hover:bg-accent"
 															>
 																{#if copiedKey === copyId}
 																	<Check class="size-3 bg-transparent text-primary" aria-hidden="true" />
@@ -1023,7 +1019,7 @@ function originStatusClasses(): string {
 																{:else}
 																	<span>{m.checkout_copy_action({}, { locale })}</span>
 																{/if}
-															</button>
+															</Button>
 														</div>
 													{/if}
 
@@ -1040,8 +1036,10 @@ function originStatusClasses(): string {
 																	</p>
 																</div>
 																{#if field.copyable}
-																	<button
-																		type="button"
+																	<Button
+																		variant="ghost"
+																		size="sm"
+																		class="h-8 shrink-0"
 																		onclick={() => {
 																			if (field.value) {
 																				void copyText(
@@ -1051,7 +1049,6 @@ function originStatusClasses(): string {
 																				);
 																			}
 																		}}
-																		class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border/70 bg-background/50 px-3 text-[11.5px] font-semibold text-foreground backdrop-blur-md transition-colors hover:bg-accent"
 																	>
 																		{#if copiedKey === copyId}
 																			<Check class="size-3 bg-transparent text-primary" aria-hidden="true" />
@@ -1059,7 +1056,7 @@ function originStatusClasses(): string {
 																		{:else}
 																			<span>{m.checkout_copy_action({}, { locale })}</span>
 																		{/if}
-																	</button>
+																	</Button>
 																{/if}
 															</div>
 														{/if}
@@ -1080,15 +1077,16 @@ function originStatusClasses(): string {
 																	{/if}
 																</p>
 															</div>
-															<button
-																type="button"
+															<Button
+																variant="ghost"
+																size="sm"
+																class="h-8 shrink-0"
 																onclick={() =>
 																	void copyText(
 																		"transfer-amount",
 																		formatCopyAmount(calculation.total),
 																		m.checkout_amount_copied_toast({ amount: formattedTotal }, { locale }),
 																	)}
-																class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border/70 bg-background/50 px-3 text-[11.5px] font-semibold text-foreground backdrop-blur-md transition-colors hover:bg-accent"
 															>
 																{#if copiedKey === "transfer-amount"}
 																	<Check class="size-3 bg-transparent text-primary" aria-hidden="true" />
@@ -1096,7 +1094,7 @@ function originStatusClasses(): string {
 																{:else}
 																	<span>{m.checkout_copy_amount_action({}, { locale })}</span>
 																{/if}
-															</button>
+															</Button>
 														</div>
 													{:else if walletNumber}
 														<div class="flex items-center justify-between gap-2.5 px-4 py-3.5">
@@ -1111,7 +1109,6 @@ function originStatusClasses(): string {
 														</div>
 													{/if}
 												</div>
-											</div>
 										{:else}
 											<p class="flex items-start gap-2.5 border-b border-border/50 pb-4 text-[13px] leading-relaxed text-foreground/65">
 												<Info class="mt-0.5 size-4 shrink-0 text-foreground/55" aria-hidden="true" />
@@ -1123,8 +1120,8 @@ function originStatusClasses(): string {
 							{/if}
 						</section>
 
-						<!-- C. Optional Activation Account & Note (Frosted disclosure) -->
-						<section class="rounded-2xl border border-border/70 bg-card/70 px-4 shadow-sm backdrop-blur-xl">
+						<!-- Optional activation details -->
+						<section class="border-t border-border/60">
 							<Accordion type="single">
 								<AccordionItem value="optional-note" class="border-b-0">
 									<AccordionTrigger class="w-full py-3.5 text-[13.5px] font-semibold text-foreground hover:text-foreground hover:no-underline">
@@ -1147,7 +1144,7 @@ function originStatusClasses(): string {
 												bind:value={accountHandle}
 												maxlength={160}
 												placeholder={m.checkout_account_placeholder({}, { locale })}
-												class="h-11 rounded-xl border-border bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
+												class="h-11 text-sm"
 											/>
 										</div>
 
@@ -1161,7 +1158,7 @@ function originStatusClasses(): string {
 												rows={1}
 												maxlength={500}
 												placeholder={m.checkout_note_placeholder({}, { locale })}
-												class="min-h-11 rounded-xl border-border bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
+												class="min-h-11 text-sm"
 											/>
 										</div>
 									</AccordionContent>
@@ -1170,12 +1167,13 @@ function originStatusClasses(): string {
 						</section>
 					</div>
 
-					<!-- END WING (5 cols, sticky): Sculptural Frosted-Glass Summary Card & Action Console -->
+					<!-- Order summary -->
 					<aside class="lg:sticky lg:top-[calc(var(--store-header-height)+1.5rem)] lg:col-span-5">
-						<div class="relative overflow-hidden rounded-[1.75rem] border border-border/80 bg-card/80 p-6 shadow-lg backdrop-blur-xl sm:p-7">
+						<Card class="p-0">
+							<div class="p-5 sm:p-6">
 
-							<!-- Balanced Product + Plan Identity Strip (Pure Transparent Logo) -->
-							<div class="relative flex items-center gap-3.5 border-b border-border/50 pb-4">
+							<!-- Product and plan -->
+							<div class="flex items-center gap-3.5">
 								<div class="shrink-0 bg-transparent">
 									<AppLogo {app} {locale} size={42} framed={false} decorative />
 								</div>
@@ -1185,7 +1183,7 @@ function originStatusClasses(): string {
 											{localized(app.name)}
 										</p>
 										{#if showSeparateDuration}
-											<span class="shrink-0 rounded-full border border-border/70 bg-background/50 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground/70 backdrop-blur-md">
+											<span class="shrink-0 border border-border px-2 py-0.5 font-mono text-[10.5px] font-medium text-foreground/70">
 												{formattedDuration}
 											</span>
 										{/if}
@@ -1197,9 +1195,9 @@ function originStatusClasses(): string {
 							</div>
 
 							<!-- Concise Summary Rows -->
-							<dl class="relative mt-1 divide-y divide-border/50 text-[13.5px]">
+							<dl class="mt-4 space-y-3 text-[13.5px]">
 								{#if formattedWarranty}
-									<div class="flex items-center justify-between gap-4 py-3.5">
+									<div class="flex items-center justify-between gap-4">
 										<dt class="text-foreground/60">{m.checkout_warranty({}, { locale })}</dt>
 										<dd class="inline-flex items-center gap-1 font-medium text-primary">
 											<BadgeCheck class="size-3.5 shrink-0 bg-transparent" aria-hidden="true" />
@@ -1208,7 +1206,7 @@ function originStatusClasses(): string {
 									</div>
 								{/if}
 
-								<div class="flex items-center justify-between gap-4 py-3.5">
+								<div class="flex items-center justify-between gap-4">
 									<dt class="text-foreground/60">{m.checkout_quantity({}, { locale })}</dt>
 									<dd class="tabular-nums lining-nums flex items-center gap-2 font-semibold text-foreground">
 										<span>×{calculation?.quantity ?? quantityState}</span>
@@ -1226,7 +1224,7 @@ function originStatusClasses(): string {
 								</div>
 
 								{#if calculation && calculation.discountAmount > 0}
-									<div class="flex items-center justify-between gap-4 py-3.5">
+									<div class="flex items-center justify-between gap-4">
 										<dt class="text-foreground/60">{m.store_bulk_heading({}, { locale })}</dt>
 										<dd class="tabular-nums lining-nums font-semibold text-primary">
 											<bdi>{formatStoreSavedBadge(
@@ -1238,7 +1236,7 @@ function originStatusClasses(): string {
 								{/if}
 
 								{#if selectedMethod}
-									<div class="flex items-center justify-between gap-4 py-3.5">
+									<div class="flex items-center justify-between gap-4">
 										<dt class="text-foreground/60">{m.checkout_step_transfer({}, { locale })}</dt>
 										<dd data-summary-wallet class="inline-flex items-center gap-2 font-semibold text-foreground ltr:flex-row-reverse">
 											<span>{localized(selectedMethod.name)}</span>
@@ -1248,7 +1246,7 @@ function originStatusClasses(): string {
 								{/if}
 							</dl>
 
-							<!-- Monumental Final Total + Currency -->
+							<!-- Total -->
 							<div class="relative mt-2 flex items-end justify-between gap-4 border-t border-border pt-4">
 								<div>
 									<span class="block text-[13px] font-semibold text-foreground/78">
@@ -1305,17 +1303,19 @@ function originStatusClasses(): string {
 								</div>
 							</div>
 
-							<!-- Dispatch Console: Primary Submit via WhatsApp + Independent Inquiry -->
-							<div class="relative mt-6 space-y-2.5">
+							<!-- Order actions -->
+							<div class="mt-6 space-y-2.5">
 								{#if eligibility.canSubmitFinancialOrder && whatsappOrderUrl}
 									<Button
 										type="button"
+										variant="default"
+										size="lg"
 										data-checkout-submit-order
 										disabled={isSubmittingOrder}
 										onclick={() => void openWhatsappOrder()}
-										class="mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14px] font-semibold text-background shadow-none hover:bg-foreground disabled:cursor-wait disabled:opacity-75"
+										class="group w-full"
 									>
-										<svg viewBox="0 0 24 24" fill="currentColor" class="me-2 size-4.5 shrink-0 bg-transparent" aria-hidden="true">
+										<svg viewBox="0 0 24 24" fill="currentColor" class="size-4.5 shrink-0" aria-hidden="true">
 											<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
 										</svg>
 										<span>
@@ -1323,15 +1323,14 @@ function originStatusClasses(): string {
 												? m.checkout_preparing_order({}, { locale })
 												: m.checkout_send_order_whatsapp({}, { locale })}
 										</span>
-										<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
+										<ArrowUpRight class="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
 									</Button>
 
 									<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
 										{m.checkout_order_whatsapp_description({}, { locale })}
 									</p>
 								{:else}
-									<!-- Honest Direct-Transfer Blocked Status (Distinct reasons: Stock vs Unconfirmed Price vs Incomplete Transfer Details) -->
-									<div class="flex items-start gap-2.5 rounded-xl border border-border bg-transparent px-3.5 py-3 text-[12.5px] leading-[1.55] text-foreground/74 backdrop-blur-sm">
+									<div class="flex items-start gap-2.5 border border-border px-3.5 py-3 text-[12.5px] leading-[1.55] text-foreground/74">
 										<CircleAlert class="mt-0.5 size-4 shrink-0 bg-transparent text-primary" aria-hidden="true" />
 										<div class="space-y-1">
 											<p class="font-semibold text-foreground">
@@ -1345,38 +1344,39 @@ function originStatusClasses(): string {
 										</div>
 									</div>
 
-									<button
-										type="button"
+									<Button
+										variant="outline"
+										size="lg"
 										disabled
 										aria-disabled="true"
-										class="inline-flex h-11 w-full cursor-not-allowed items-center justify-center rounded-full border border-border/70 bg-background/50 px-5 text-[13.5px] font-semibold text-foreground/42 opacity-85 backdrop-blur-md"
+										class="w-full"
 									>
 										<span>
 											{!eligibility.isInStock
 												? m.store_stock_out({}, { locale })
 												: m.checkout_whatsapp_send_cta({}, { locale })}
 										</span>
-									</button>
+									</Button>
 								{/if}
 
-								<!-- Independent Secondary Inquiry & Support CTA (No receipt required, transparent glass & icons) -->
+								<!-- Additional support -->
 								{#if whatsappInquiryUrl}
 									<Button
 										href={whatsappInquiryUrl}
 										target="_blank"
 										rel="noopener noreferrer"
-										variant="outline"
+										variant={eligibility.canSubmitFinancialOrder ? "outline" : "default"}
+										size="lg"
 										onclick={handleWhatsappInquiryClick}
-										class={eligibility.canSubmitFinancialOrder
-											? "h-10.5 w-full cursor-pointer rounded-full border border-border/70 bg-background/50 text-[13px] font-medium text-foreground/88 shadow-none backdrop-blur-md hover:bg-accent hover:text-foreground"
-											: "mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14.5px] font-semibold text-background shadow-none hover:bg-foreground"}
+										class="w-full"
 									>
 										<span>{m.checkout_whatsapp_support_cta({}, { locale })}</span>
-										<ArrowUpRight class="ms-1.5 size-3.5 bg-transparent rtl:-scale-x-100" aria-hidden="true" />
+										<ArrowUpRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
 									</Button>
 								{/if}
+								</div>
 							</div>
-						</div>
+						</Card>
 					</aside>
 				</div>
 			{:else}
@@ -1389,7 +1389,8 @@ function originStatusClasses(): string {
 					</p>
 					<div class="mt-7">
 						<Button
-							class="h-11 cursor-pointer rounded-full px-7 text-[13.5px] font-semibold"
+							size="lg"
+							class="px-7"
 							onclick={() => goto(getLocalizedStoreHref("/catalog", locale))}
 						>
 							{m.store_explore_full_catalog({}, { locale })}

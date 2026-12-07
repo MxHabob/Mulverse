@@ -62,7 +62,7 @@ describe("Single-Layout Store SEO resolver", () => {
     );
   });
 
-  it("resolves home route with indexable robots, wide OG image, and Organization + WebSite SearchAction JSON-LD", () => {
+  it("resolves the home route without a default share image", () => {
     const seo = resolveStoreRouteSeo({
       url: new URL("https://store.mulverse.com/ar"),
       locale: "ar",
@@ -72,12 +72,9 @@ describe("Single-Layout Store SEO resolver", () => {
     });
 
     assert.equal(seo.canonicalUrl, "https://store.mulverse.com/");
-    assert.equal(
-      seo.image,
-      "https://store.mulverse.com/brand/mulverse-og-wide.png",
-    );
-    assert.equal(seo.imageWidth, 1200);
-    assert.equal(seo.imageHeight, 630);
+    assert.equal(seo.image, undefined);
+    assert.equal(seo.imageWidth, undefined);
+    assert.equal(seo.imageHeight, undefined);
     assert.ok(seo.robots.includes("index, follow"));
     assert.ok(seo.jsonLd);
     const serialized = serializeJsonLd(seo.jsonLd!);
@@ -104,13 +101,14 @@ describe("Single-Layout Store SEO resolver", () => {
     );
     assert.equal(seo.ogUrl, seo.canonicalUrl);
     assert.equal(seo.ogType, "product");
-    assert.equal(seo.imageAlt, "ChatGPT");
+    assert.equal(seo.image, undefined);
     assert.ok(seo.robots.includes("index, follow"));
     assert.ok(seo.jsonLd);
     const serialized = serializeJsonLd(seo.jsonLd!);
     assert.ok(serialized.includes('"@type":"Product"'));
     assert.ok(serialized.includes("AggregateOffer"));
     assert.ok(serialized.includes("4350"));
+    assert.ok(!serialized.includes("mulverse-og-wide.png"));
     assert.ok(!serialized.includes("utm_source"));
   });
 
@@ -165,7 +163,7 @@ describe("Single-Layout Store SEO resolver", () => {
     assert.equal(seo.canonicalUrl, "https://store.mulverse.com/catalog");
   });
 
-  it("filters out-of-stock apps only when inStockOnly is enabled while keeping them at the bottom by default", () => {
+  it("keeps out-of-stock apps visible at the bottom without an availability-only filter", () => {
     const outOfStockApp: App = {
       ...sampleApps[0],
       id: "cursor",
@@ -185,29 +183,12 @@ describe("Single-Layout Store SEO resolver", () => {
       categories: sampleCategories,
       query: "",
       typeFilter: "all",
-      inStockOnly: false,
       sort: "featured",
       locale: "ar",
     });
     assert.deepEqual(
       allVisible.map((app) => app.id),
       ["chatgpt", "cursor"],
-    );
-
-    const availableOnly = filterAndSortStoreApps(
-      [outOfStockApp, sampleApps[0]],
-      {
-        categories: sampleCategories,
-        query: "",
-        typeFilter: "all",
-        inStockOnly: true,
-        sort: "featured",
-        locale: "ar",
-      },
-    );
-    assert.deepEqual(
-      availableOnly.map((app) => app.id),
-      ["chatgpt"],
     );
   });
 });

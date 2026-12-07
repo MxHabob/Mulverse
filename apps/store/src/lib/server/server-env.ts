@@ -29,27 +29,31 @@ function readLocalDotEnvOnce(): Record<string, string> {
     cachedLocalEnv = {};
     return cachedLocalEnv;
   }
-  const candidates = [
-    path.resolve(process.cwd(), ".env.local"),
-    path.resolve(process.cwd(), "apps/store/.env.local"),
+  const directories = [
+    process.cwd(),
+    path.resolve(process.cwd(), "apps/store"),
   ];
-  for (const candidate of candidates) {
+  const candidates = directories.flatMap((directory) => [
+    path.resolve(directory, ".env"),
+    path.resolve(directory, ".env.local"),
+  ]);
+  const local: Record<string, string> = {};
+  for (const candidate of new Set(candidates)) {
     try {
       if (fs.existsSync(candidate)) {
-        cachedLocalEnv = parseDotEnv(fs.readFileSync(candidate, "utf8"));
-        return cachedLocalEnv;
+        Object.assign(local, parseDotEnv(fs.readFileSync(candidate, "utf8")));
       }
     } catch {
       // ignore unreadable local env file
     }
   }
-  cachedLocalEnv = {};
-  return cachedLocalEnv;
+  cachedLocalEnv = local;
+  return local;
 }
 
 /**
  * Returns server-only environment variables (`process.env` takes precedence,
- * with local `.env.local` fallback during local preview/dev).
+ * with local `.env` and `.env.local` fallback during preview/dev).
  */
 export function getServerEnv(): Record<string, string | undefined> {
   const local = readLocalDotEnvOnce();

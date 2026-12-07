@@ -1,10 +1,5 @@
-import { getText } from "@mulverse/catalog";
 import { hasAppOrderableOffer } from "#lib/catalog-helpers.js";
-import { defaultStoreOrderConfig } from "#lib/config/order-config.js";
-import {
-  buildCanonicalUrl,
-  STORE_OG_IMAGE_PATH,
-} from "#lib/config/site-config.js";
+import { buildCanonicalUrl } from "#lib/config/site-config.js";
 import {
   getStoreSiteOrigin,
   isCommercialProductionEnvironment,
@@ -33,8 +28,6 @@ function escapeXml(value: string): string {
 export const GET: RequestHandler = async ({ url, request }) => {
   const isProd = isCommercialProductionEnvironment();
   const origin = getStoreSiteOrigin(url.origin);
-  const ogImageUrl = buildCanonicalUrl(origin, STORE_OG_IMAGE_PATH);
-  const imageTitle = `${getText(defaultStoreOrderConfig.whatsapp.businessName, "ar")} — ${getText(defaultStoreOrderConfig.whatsapp.businessName, "en")}`;
 
   const resolved = await resolveActiveStoreCatalog({
     hostname: url.hostname,
@@ -48,21 +41,13 @@ export const GET: RequestHandler = async ({ url, request }) => {
 
   for (const path of PUBLIC_STORE_PATHS) {
     const loc = buildCanonicalUrl(origin, path);
-    const includeImage = path === "/" || path === "/catalog";
-    const pathLastmod = includeImage ? lastmod : undefined;
+    const pathLastmod =
+      path === "/" || path === "/catalog" ? lastmod : undefined;
     entries.push(
       [
         "  <url>",
         `    <loc>${escapeXml(loc)}</loc>`,
         ...(pathLastmod ? [`    <lastmod>${pathLastmod}</lastmod>`] : []),
-        ...(includeImage
-          ? [
-              "    <image:image>",
-              `      <image:loc>${escapeXml(ogImageUrl)}</image:loc>`,
-              `      <image:title>${escapeXml(imageTitle)}</image:title>`,
-              "    </image:image>",
-            ]
-          : []),
         "  </url>",
       ].join("\n"),
     );
@@ -102,7 +87,7 @@ export const GET: RequestHandler = async ({ url, request }) => {
     }
   }
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entries.join("\n")}\n</urlset>\n`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`;
 
   return new Response(xml, {
     headers: {
