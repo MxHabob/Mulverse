@@ -6,7 +6,6 @@ import {
   buildCanonicalUrl,
   buildStoreProductUrl,
   STORE_CANONICAL_ORIGIN,
-  STORE_OG_IMAGE_PATH,
   stripStoreLocale,
 } from "#lib/config/site-config.js";
 import {
@@ -43,10 +42,10 @@ export type ResolvedStoreSeo = {
   canonicalUrl: string;
   ogUrl: string;
   ogType: "website" | "article" | "product";
-  image: string;
-  imageWidth: number;
-  imageHeight: number;
-  imageAlt: string;
+  image?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  imageAlt?: string;
   localeCode: "ar_YE" | "en_US";
   robots: string;
   jsonLd: Record<string, unknown> | null;
@@ -104,7 +103,6 @@ export function resolveStoreRouteSeo(params: {
   );
   const defaultTitle = m.store_title({}, { locale });
   const defaultDescription = m.store_description({}, { locale });
-  const defaultImage = buildCanonicalUrl(cleanOrigin, STORE_OG_IMAGE_PATH);
   const isCheckout =
     pathname === "/checkout" || pathname.startsWith("/checkout/");
   const isOrder = pathname === "/order" || pathname.startsWith("/order/");
@@ -214,7 +212,7 @@ export function resolveStoreRouteSeo(params: {
   const finalCanonicalUrl = override?.canonicalUrl ?? canonicalUrl;
   const finalOgUrl = override?.ogUrl ?? ogUrl;
   const finalNoindex = override?.noindex ?? noindex;
-  const finalImage = override?.image ?? defaultImage;
+  const finalImage = override?.image;
 
   return {
     title: finalTitle,
@@ -224,9 +222,11 @@ export function resolveStoreRouteSeo(params: {
     ogUrl: finalOgUrl,
     ogType: override?.ogType ?? ogType,
     image: finalImage,
-    imageWidth: override?.imageWidth ?? 1200,
-    imageHeight: override?.imageHeight ?? 630,
-    imageAlt: override?.imageAlt ?? productImageAlt ?? finalTitle,
+    imageWidth: finalImage ? override?.imageWidth ?? 1200 : undefined,
+    imageHeight: finalImage ? override?.imageHeight ?? 630 : undefined,
+    imageAlt: finalImage
+      ? override?.imageAlt ?? productImageAlt ?? finalTitle
+      : undefined,
     localeCode: locale === "ar" ? "ar_YE" : "en_US",
     robots: finalNoindex
       ? "noindex, nofollow, noarchive"

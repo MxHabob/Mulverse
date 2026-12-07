@@ -7,7 +7,7 @@ import { observeReducedMotion } from "@mulverse/ui";
 import { Button } from "@mulverse/ui/components/ui/button";
 import { Info } from "@mulverse/ui/icons";
 import type { Component } from "svelte";
-import { onMount } from "svelte";
+import { onMount, tick } from "svelte";
 import { flip } from "svelte/animate";
 import { cubicOut } from "svelte/easing";
 import { fly } from "svelte/transition";
@@ -21,8 +21,6 @@ import {
 } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import CatalogUnavailableNotice from "#lib/components/catalog-unavailable-notice.svelte";
-import StoreFooter from "#lib/components/store-footer.svelte";
-import StoreHeader from "#lib/components/store-header.svelte";
 import IndexCell from "#lib/features/catalog/index-cell.svelte";
 import IndexCommand, {
   type CatalogViewMode,
@@ -107,7 +105,6 @@ let locale = $state<StoreLocale>(getStoreLocale());
 let query = $state("");
 let selectedCategory = $state("");
 let typeFilter = $state<StoreTypeFilter>("all");
-let inStockOnly = $state(false);
 let sortKey = $state<StoreSortKey>("featured");
 let viewMode = $state<CatalogViewMode>("grid");
 let renderedCount = $state(pageSize);
@@ -130,7 +127,6 @@ const filteredApps = $derived(
     categories,
     categoryId: selectedCategory || undefined,
     typeFilter,
-    inStockOnly,
     query,
     sort: sortKey,
     locale,
@@ -144,7 +140,6 @@ const useAsymmetricLead = $derived(
     !query.trim() &&
     !selectedCategory &&
     typeFilter === "all" &&
-    !inStockOnly &&
     sortKey === "featured" &&
     visibleApps.length >= 5,
 );
@@ -196,13 +191,6 @@ function syncFromUrl(
     query = "";
   }
 
-  const availableParam = searchParams.get("available");
-  if (availableParam === "1" || availableParam === "true") {
-    inStockOnly = true;
-  } else if (resetMissing) {
-    inStockOnly = false;
-  }
-
   const appSlug = searchParams.get("app")?.trim();
   if (appSlug && findStoreApp(apps, appSlug)) {
     originSnapshot = null;
@@ -213,7 +201,7 @@ function syncFromUrl(
 }
 
 $effect(() => {
-  const nextFilterKey = `${selectedCategory}::${typeFilter}::${inStockOnly ? "1" : "0"}::${query.trim()}::${sortKey}`;
+  const nextFilterKey = `${selectedCategory}::${typeFilter}::${query.trim()}::${sortKey}`;
   if (previousFilterKey !== undefined && previousFilterKey !== nextFilterKey) {
     renderedCount = pageSize;
   }
@@ -345,22 +333,52 @@ function updateInkOrigin(event: PointerEvent): void {
   target.style.setProperty("--ink-y", `${event.clientY - bounds.top}px`);
 }
 
+function loadMoreOnScroll(node: HTMLElement) {
+  let isLoading = false;
+  const observer = new IntersectionObserver(
+    async ([entry]) => {
+      if (
+        !entry?.isIntersecting ||
+        isLoading ||
+        renderedCount >= filteredApps.length
+      ) {
+        return;
+      }
+
+      isLoading = true;
+      observer.unobserve(node);
+      renderedCount = Math.min(renderedCount + pageSize, filteredApps.length);
+      await tick();
+      isLoading = false;
+
+      if (renderedCount < filteredApps.length) {
+        observer.observe(node);
+      }
+    },
+    { rootMargin: "600px 0px" },
+  );
+  observer.observe(node);
+
+  return {
+    destroy() {
+      observer.disconnect();
+    },
+  };
+}
+
 function resetFilters(): void {
   query = "";
   selectedCategory = "";
   typeFilter = "all";
-  inStockOnly = false;
   sortKey = "featured";
 }
 </script>
 
 <div
-  class="flex min-h-dvh flex-col bg-transparent text-foreground"
+  class="flex flex-1 flex-col bg-transparent text-foreground"
   lang={locale}
   dir={getStoreDirection(locale)}
 >
-  <StoreHeader />
-
   <main id="main-content" class="flex-1">
     <h1 class="sr-only">{m.catalog_title({}, { locale })}</h1>
     <!-- Open Architectural Atlas Command Deck -->
@@ -368,7 +386,6 @@ function resetFilters(): void {
       bind:query
       {selectedCategory}
       {sortKey}
-      {inStockOnly}
       {viewMode}
       {categories}
       {dealsCount}
@@ -377,7 +394,6 @@ function resetFilters(): void {
       paused={sheetOpen}
       onSelectCategory={selectCategory}
       onSelectSort={(next) => (sortKey = next)}
-      onToggleInStockOnly={() => (inStockOnly = !inStockOnly)}
       onSelectViewMode={(next) => (viewMode = next)}
       onResetFilters={resetFilters}
       onSubmitQuery={submitSearch}
@@ -462,31 +478,10 @@ function resetFilters(): void {
 
         {#if visibleApps.length < filteredApps.length}
           <div
-            class="mt-10 flex flex-wrap items-center justify-center gap-3 text-center"
-          >
-            <Button
-              variant="secondary"
-              onpointerenter={updateInkOrigin}
-              class="mulverse-ink-pill h-11 cursor-pointer rounded-full border-0 bg-card px-7 text-[13.5px] font-medium text-foreground shadow-none"
-              onclick={() => {
-                renderedCount = Math.min(
-                  renderedCount + pageSize,
-                  filteredApps.length,
-                );
-              }}
-            >
-              {m.store_load_more({}, { locale })}
-            </Button>
-            <Button
-              variant="ghost"
-              class="h-11 cursor-pointer rounded-full px-5 text-[13.5px] font-medium text-foreground/68 hover:text-foreground"
-              onclick={() => {
-                renderedCount = filteredApps.length;
-              }}
-            >
-              {m.store_show_all({}, { locale })}
-            </Button>
-          </div>
+            use:loadMoreOnScroll
+            class="mt-10 h-px w-full"
+            aria-hidden="true"
+          ></div>
         {/if}
       {:else if isCatalogUnavailable}
         <CatalogUnavailableNotice {locale} />
@@ -546,14 +541,6 @@ function resetFilters(): void {
       {/if}
     </section>
   </main>
-
-  <StoreFooter
-    {locale}
-    {apps}
-    showPlayground={false}
-    paused={sheetOpen}
-    onSelectApp={openApp}
-  />
 
   {#if DetailsSheet}
     <DetailsSheet

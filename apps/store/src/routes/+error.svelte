@@ -2,8 +2,6 @@
 import { page } from "$app/state";
 import { Button } from "@mulverse/ui/components/ui/button";
 import { onMount } from "svelte";
-import StoreFooter from "#lib/components/store-footer.svelte";
-import StoreHeader from "#lib/components/store-header.svelte";
 import {
   getStoreDirection,
   getStoreLocale,
@@ -45,12 +43,10 @@ onMount(() => {
 </svelte:head>
 
 <div
-	class="flex min-h-dvh flex-col bg-transparent text-foreground"
+	class="flex flex-1 flex-col bg-transparent text-foreground"
 	lang={locale}
 	dir={getStoreDirection(locale)}
 >
-	<StoreHeader />
-
 	<main
 		id="main-content"
 		class="mx-auto flex w-full flex-1 items-center justify-center pb-24 pt-[calc(var(--store-header-height)+3rem)] [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))]"
@@ -83,5 +79,4 @@ onMount(() => {
 		</div>
 	</main>
 
-	<StoreFooter {locale} showPlayground={false} />
 </div>

@@ -178,14 +178,17 @@ onMount(() => {
 
 <!-- Mulverse Platform Header (Pure transparent floating navigation — zero background bar, border, or blur) -->
 <header
-	class="pointer-events-none fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] bg-transparent px-[5em] pb-[2em] pt-[2.2em] text-end text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[1.6em] max-[768px]:gap-2 max-[768px]:px-4 max-[768px]:pb-3 max-[768px]:pt-[max(0.75rem,env(safe-area-inset-top))] max-[768px]:text-[clamp(10.5px,2.9vw,13.5px)] max-[420px]:px-3"
+	class="pointer-events-none fixed inset-x-0 top-0 z-50 bg-transparent text-end text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase"
 >
+	<div
+		class="mx-auto grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-[clamp(14px,2vw,30px)] px-[5em] pb-[2em] pt-[2.2em] min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[1.6em] max-[768px]:gap-2 max-[768px]:px-4 max-[768px]:pb-3 max-[768px]:pt-[max(0.75rem,env(safe-area-inset-top))] max-[768px]:text-[clamp(10.5px,2.9vw,13.5px)] max-[420px]:px-3"
+	>
 
 	<!-- Original Interactive Mulverse Mascot Lockup -->
 	<Link
 		variant="muted"
 		href={getLocalizedStoreHref("/", locale)}
-		class="group relative z-[1] flex shrink-0 items-center gap-0 pointer-events-auto text-foreground no-underline hover:text-foreground hover:no-underline [--brand-size:3em] max-[768px]:[--brand-size:2.65em] max-[420px]:[--brand-size:2.45em] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[7px]"
+		class="group relative z-[1] flex shrink-0 items-center gap-0 pointer-events-auto justify-self-start text-foreground no-underline hover:text-foreground hover:no-underline [--brand-size:3em] max-[768px]:[--brand-size:2.65em] max-[420px]:[--brand-size:2.45em] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[7px]"
 		aria-label={m.store_brand_home({}, { locale })}
 		onpointerenter={() => (emphasized = true)}
 		onpointerleave={() => (emphasized = false)}
@@ -250,7 +253,7 @@ onMount(() => {
 
 	<!-- Center Navigation matching apps/labs exact proportions & 3D flip -->
 	<nav
-		class="relative z-[1] flex min-w-0 items-center gap-[clamp(14px,2vw,30px)] pointer-events-auto min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:text-[0.8em] max-[768px]:gap-3 max-[480px]:gap-2.5 max-[380px]:gap-2"
+		class="relative z-[1] flex min-w-0 items-center gap-[clamp(14px,2vw,30px)] pointer-events-auto justify-self-center min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:text-[0.8em] max-[768px]:gap-3 max-[480px]:gap-2.5 max-[380px]:gap-2"
 		aria-label={m.store_nav_label({}, { locale })}
 	>
 		<Link
@@ -300,10 +303,11 @@ onMount(() => {
 
 	<!-- End Utility Controls: Currency (YER/SAR/USD) + EN/AR + Animated Eclipse Theme Icon -->
 	<div
-		class="relative z-[1] flex shrink-0 items-center gap-[0.95em] pointer-events-auto min-[769px]:max-[1024px]:gap-[0.5em] max-[768px]:gap-2.5 max-[420px]:gap-2"
+		class="relative z-[1] flex shrink-0 items-center gap-[1.15em] pointer-events-auto justify-self-end min-[769px]:max-[1024px]:gap-[0.8em] max-[768px]:gap-3 max-[420px]:gap-2.5"
 	>
 		<CurrencySwitcher />
 		<LocaleSwitcher />
 		<ThemeSwitcher />
+	</div>
 	</div>
 </header>

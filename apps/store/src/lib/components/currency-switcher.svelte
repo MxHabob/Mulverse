@@ -13,10 +13,11 @@ import {
   setStoreCurrency,
   STORE_CURRENCY_OPTIONS,
 } from "#lib/currency.svelte.js";
-import { getStoreLocale } from "#lib/i18n.js";
+import { getStoreDirection, getStoreLocale } from "#lib/i18n.js";
 import { m } from "#lib/paraglide/messages.js";
 
 const locale = $derived(getStoreLocale());
+const direction = $derived(getStoreDirection(locale));
 const currentCurrency = $derived(
   getStoreCurrency(page.data.visitorCurrency as string | undefined),
 );
@@ -59,10 +60,11 @@ function selectCurrency(value: string): void {
   </DropdownMenuTrigger>
 
   <DropdownMenuContent
-    align="end"
-    sideOffset={8}
+    dir={direction}
+    align={direction === "rtl" ? "start" : "end"}
+    sideOffset={6}
     aria-label={m.store_currency_menu_label({}, { locale })}
-    class="min-w-[11.5rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-border bg-popover/96 py-1 shadow-[0_16px_44px_-16px_oklch(0_0_0/0.28)] backdrop-blur-xl sm:min-w-[12.25rem]"
+    class="min-w-[11.5rem] max-w-[calc(100vw-1.5rem)]"
   >
     <DropdownMenuRadioGroup
       value={currentCurrency}
@@ -73,7 +75,7 @@ function selectCurrency(value: string): void {
           value={item}
           closeOnSelect
           data-currency-option={item}
-          class="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-start text-[12.5px] leading-snug"
+          class="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-start text-[12.5px] leading-snug focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground"
         >
           <span class="whitespace-nowrap">
             {currencyNames[item]({}, { locale })}

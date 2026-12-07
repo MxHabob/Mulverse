@@ -36,20 +36,32 @@ const jsonLdScript = $derived(jsonLd ? buildJsonLdScriptTag(jsonLd) : "");
 	<meta property="og:url" content={ogUrl} />
 	<meta property="og:title" content={title} />
 	<meta property="og:description" content={description} />
-	<meta property="og:image" content={image} />
-	<meta property="og:image:secure_url" content={image} />
-	<meta property="og:image:type" content="image/png" />
-	<meta property="og:image:width" content={String(imageWidth)} />
-	<meta property="og:image:height" content={String(imageHeight)} />
-	<meta property="og:image:alt" content={imageAlt} />
+	{#if image}
+		<meta property="og:image" content={image} />
+		<meta property="og:image:secure_url" content={image} />
+		<meta property="og:image:type" content="image/png" />
+		{#if imageWidth}
+			<meta property="og:image:width" content={String(imageWidth)} />
+		{/if}
+		{#if imageHeight}
+			<meta property="og:image:height" content={String(imageHeight)} />
+		{/if}
+		{#if imageAlt}
+			<meta property="og:image:alt" content={imageAlt} />
+		{/if}
+	{/if}
 	<meta property="og:locale" content={localeCode} />
 
 	<!-- Twitter / X -->
-	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
 	<meta name="twitter:title" content={title} />
 	<meta name="twitter:description" content={description} />
-	<meta name="twitter:image" content={image} />
-	<meta name="twitter:image:alt" content={imageAlt} />
+	{#if image}
+		<meta name="twitter:image" content={image} />
+		{#if imageAlt}
+			<meta name="twitter:image:alt" content={imageAlt} />
+		{/if}
+	{/if}
 
 	{#if jsonLdScript}
 		{@html jsonLdScript}

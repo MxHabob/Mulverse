@@ -295,7 +295,6 @@ export function filterAndSortStoreApps(
     categories?: readonly Category[];
     categoryId?: string;
     typeFilter?: StoreTypeFilter;
-    inStockOnly?: boolean;
     query?: string;
     sort?: StoreSortKey;
     locale: StoreLocale;
@@ -311,7 +310,6 @@ export function filterAndSortStoreApps(
 
   const filtered = apps.filter((app) => {
     if (app.status === "draft") return false;
-    if (options.inStockOnly && !hasAppOrderableOffer(app)) return false;
     if (options.typeFilter && options.typeFilter !== "all") {
       const isApi = getAppMetrics(app, {
         categories: options.categories,

@@ -9,7 +9,6 @@ import {
   buildCanonicalUrl,
   buildStoreProductUrl,
   STORE_LOGO_IMAGE_PATH,
-  STORE_OG_IMAGE_PATH,
 } from "#lib/config/site-config.js";
 import type { StoreLocale } from "#lib/i18n.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -34,7 +33,6 @@ export function buildStoreHomeJsonLd(
   const homeUrl = buildCanonicalUrl(cleanOrigin, "/");
   const catalogUrl = buildCanonicalUrl(cleanOrigin, "/catalog");
   const logoUrl = buildCanonicalUrl(cleanOrigin, STORE_LOGO_IMAGE_PATH);
-  const ogImageUrl = buildCanonicalUrl(cleanOrigin, STORE_OG_IMAGE_PATH);
   const storeName = getText(
     defaultStoreOrderConfig.whatsapp.businessName,
     locale,
@@ -69,7 +67,6 @@ export function buildStoreHomeJsonLd(
           width: 256,
           height: 256,
         },
-        image: ogImageUrl,
         sameAs,
         ...(supportPhone
           ? {
@@ -90,7 +87,6 @@ export function buildStoreHomeJsonLd(
         name: storeName,
         description,
         url: homeUrl,
-        image: ogImageUrl,
         logo: logoUrl,
         currenciesAccepted: "YER, SAR, USD",
         ...(paymentAccepted ? { paymentAccepted } : {}),
@@ -129,7 +125,6 @@ export function buildCatalogJsonLd(params: {
 }): Record<string, unknown> {
   const { origin, apps, locale, pageTitle, pageDescription } = params;
   const cleanOrigin = origin.replace(/\/+$/, "");
-  const ogImageUrl = buildCanonicalUrl(cleanOrigin, STORE_OG_IMAGE_PATH);
   const homeUrl = buildCanonicalUrl(cleanOrigin, "/");
   const catalogUrl = buildCanonicalUrl(cleanOrigin, "/catalog");
 
@@ -159,7 +154,6 @@ export function buildCatalogJsonLd(params: {
         name: getText(app.name, locale),
         description: getText(app.description, locale),
         url: `${catalogUrl}?app=${encodeURIComponent(app.slug)}`,
-        image: ogImageUrl,
         brand: {
           "@type": "Brand",
           name: getText(app.name, "en"),
@@ -284,7 +278,6 @@ export function buildProductJsonLd(params: {
         "@id": productId,
         name,
         description,
-        image: buildCanonicalUrl(cleanOrigin, STORE_OG_IMAGE_PATH),
         sku: app.slug,
         brand: {
           "@type": "Brand",

@@ -25,6 +25,13 @@ import {
 import { Button } from "@mulverse/ui/components/ui/button";
 import { Badge } from "@mulverse/ui/components/ui/badge";
 import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@mulverse/ui/components/ui/dialog";
+import {
   ArrowRight,
   BadgeCheck,
   Check,
@@ -35,7 +42,6 @@ import {
   Share2,
   X,
 } from "@mulverse/ui/icons";
-import { Dialog as DialogPrimitive } from "@mulverse/ui/primitives";
 import { onMount, tick } from "svelte";
 import { cubicOut } from "svelte/easing";
 import { fly } from "svelte/transition";
@@ -563,24 +569,17 @@ function handleDrawerTouchEnd(): void {
 }
 </script>
 
-<DialogPrimitive.Root bind:open>
-	<DialogPrimitive.Portal>
-		<!-- Crisp balanced dimming scrim -->
-		<DialogPrimitive.Overlay
-			data-slot="store-dialog-overlay"
-			class="fixed inset-0 z-[var(--z-index-modal)] bg-overlay/80 transition-opacity duration-220 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 dark:bg-black/80"
-		/>
-
-		<DialogPrimitive.Content
-			data-slot="store-dialog-content"
-			dir={getStoreDirection(locale)}
-			onCloseAutoFocus={(event) => {
-				event.preventDefault();
-			}}
-			class={isMobileViewport
-				? "fixed inset-x-0 bottom-0 z-[var(--z-index-modal)] flex max-h-[94dvh] w-full flex-col outline-none"
-				: "pointer-events-none fixed inset-0 z-[var(--z-index-modal)] flex items-center justify-center p-4 outline-none sm:p-6"}
-		>
+<Dialog bind:open>
+	<DialogContent
+		dir={getStoreDirection(locale)}
+		showCloseButton={false}
+		onCloseAutoFocus={(event) => {
+			event.preventDefault();
+		}}
+		class={isMobileViewport
+			? "pointer-events-none fixed inset-0 z-[var(--z-index-modal)] flex w-auto max-w-none translate-x-0 translate-y-0 rtl:translate-x-0 flex-col items-center justify-end gap-0 rounded-none border-0 bg-transparent p-0 text-foreground shadow-none ring-0 outline-none"
+			: "pointer-events-none fixed inset-0 z-[var(--z-index-modal)] flex w-auto max-w-none translate-x-0 translate-y-0 rtl:translate-x-0 items-center justify-center gap-0 rounded-none border-0 bg-transparent p-4 text-foreground shadow-none ring-0 outline-none sm:p-6"}
+	>
 			{#if app}
 				<div
 					bind:this={panelEl}
@@ -591,17 +590,24 @@ function handleDrawerTouchEnd(): void {
 							? "transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);"
 							: undefined}
 					class={isMobileViewport
-						? "portal-shell pointer-events-auto relative flex max-h-[94dvh] w-full flex-col overflow-hidden overscroll-contain rounded-t-[1.75rem] border-t border-border bg-popover pb-[env(safe-area-inset-bottom)] text-foreground shadow-[0_-24px_64px_-20px_oklch(0_0_0/0.6)]"
-						: "portal-shell pointer-events-auto relative grid h-[min(86dvh,42rem)] max-h-[86dvh] w-[min(92vw,58rem)] grid-cols-12 overflow-hidden rounded-[1.5rem] border border-border bg-popover text-foreground shadow-[0_32px_84px_-24px_oklch(0_0_0/0.55)]"}
+						? "pointer-events-auto relative flex max-h-[94dvh] w-full flex-col overflow-hidden overscroll-contain rounded-t-xl border-t border-border bg-popover pb-[env(safe-area-inset-bottom)] text-foreground shadow-lg"
+						: "pointer-events-auto relative grid h-[min(86dvh,42rem)] max-h-[86dvh] w-[min(92vw,58rem)] grid-cols-12 overflow-hidden rounded-xl border border-border bg-popover text-foreground shadow-lg"}
 				>
 					<!-- Desktop Close Button -->
 					{#if !isMobileViewport}
-						<DialogPrimitive.Close
-							class="absolute end-4 top-4 z-30 grid size-8 cursor-pointer place-items-center rounded-full bg-card text-foreground/65 transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-							aria-label={m.store_close_details({}, { locale })}
-						>
-							<X class="size-4" />
-						</DialogPrimitive.Close>
+						<DialogClose>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="ghost"
+									size="icon-sm"
+									class="absolute end-4 top-4 z-30 bg-card text-foreground/65 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+									aria-label={m.store_close_details({}, { locale })}
+								>
+									<X class="size-4" />
+								</Button>
+							{/snippet}
+						</DialogClose>
 					{/if}
 
 					<!-- MOBILE HEADER: Ultra-Compact Pinned Top Bar (maximizes scrollable offer viewport) -->
@@ -628,9 +634,9 @@ function handleDrawerTouchEnd(): void {
 									</div>
 									<div class="min-w-0">
 										<div class="flex items-center gap-1.5">
-											<DialogPrimitive.Title class="truncate text-[16.5px] font-bold leading-tight tracking-[-0.02em] text-foreground rtl:tracking-normal">
+											<DialogTitle class="truncate text-[16.5px] font-bold leading-tight tracking-[-0.02em] text-foreground rtl:tracking-normal">
 												<span dir="auto">{localized(app.name)}</span>
-											</DialogPrimitive.Title>
+											</DialogTitle>
 											{#if isApiCreditApp}
 												<span class="shrink-0 font-mono text-[10.5px] font-semibold text-foreground/65">
 													· {m.store_api_badge({}, { locale })}
@@ -656,17 +662,24 @@ function handleDrawerTouchEnd(): void {
 									>
 										<Share2 class="size-4" aria-hidden="true" />
 									</Button>
-									<DialogPrimitive.Close
-										class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-border bg-muted text-foreground/80 transition-all hover:bg-secondary hover:text-foreground active:scale-95"
-										aria-label={m.store_close_details({}, { locale })}
-									>
-										<X class="size-4" />
-									</DialogPrimitive.Close>
+									<DialogClose>
+										{#snippet child({ props })}
+											<Button
+												{...props}
+												variant="outline"
+												size="icon"
+												class="size-9 shrink-0 bg-muted text-foreground/80 hover:bg-secondary hover:text-foreground active:scale-95"
+												aria-label={m.store_close_details({}, { locale })}
+											>
+												<X class="size-4" />
+											</Button>
+										{/snippet}
+									</DialogClose>
 								</div>
 							</div>
-							<DialogPrimitive.Description class="sr-only">
+							<DialogDescription class="sr-only">
 								{localized(app.description)}
-							</DialogPrimitive.Description>
+							</DialogDescription>
 						</header>
 					{/if}
 
@@ -723,12 +736,12 @@ function handleDrawerTouchEnd(): void {
 									</div>
 
 									<div class="mt-3 space-y-1">
-										<DialogPrimitive.Title class="text-[1.35rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal">
+										<DialogTitle class="text-[1.35rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal">
 											<span dir="auto">{localized(app.name)}</span>
-										</DialogPrimitive.Title>
-										<DialogPrimitive.Description class="text-[12.5px] leading-[1.5] text-foreground/72">
+										</DialogTitle>
+										<DialogDescription class="text-[12.5px] leading-[1.5] text-foreground/72">
 											{localized(app.description)}
-										</DialogPrimitive.Description>
+										</DialogDescription>
 									</div>
 								</div>
 
@@ -894,20 +907,9 @@ function handleDrawerTouchEnd(): void {
 									{/key}
 								{/if}
 
-								<!-- Quiet Transparent Origin Notice & Ordering/Warranty Links (always visible) -->
-								<div class="mx-5 mb-4 space-y-1.5 border-t border-border/50 pt-3 text-[11px] leading-[1.5] text-foreground/58">
-									<div class="flex items-start gap-1.5">
-										<Info class="mt-0.5 size-3.25 shrink-0 text-foreground/48" aria-hidden="true" />
-										<p>{originNoticeText()}</p>
-									</div>
-									<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5 text-[11px] font-bold text-foreground/82">
-										<a href={getLocalizedStoreHref("/how-to-order", locale)} class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
-											{m.store_policy_how_to_order({}, { locale })}
-										</a>
-										<a href={getLocalizedStoreHref("/warranty", locale)} class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
-											{m.store_policy_warranty({}, { locale })}
-										</a>
-									</div>
+								<!-- Keep the offer's commercial status visible without duplicating policy links. -->
+								<div class="mx-5 mb-4 text-[11px] leading-[1.5] text-foreground/58">
+									<p>{originNoticeText()}</p>
 								</div>
 							</div>
 						</aside>
@@ -1451,62 +1453,52 @@ function handleDrawerTouchEnd(): void {
 
 							<!-- MOBILE POLICY NOTICE FOOTER (Details moved to instant top card above plans so no long scrolling needed!) -->
 							{#if isMobileViewport && selectedOffer}
-								<div class="border-t border-border/50 px-5 py-4 text-[12px] leading-[1.55] text-foreground/60">
-									<div class="space-y-2">
-										<div class="flex items-start gap-2">
-											<Info class="mt-0.5 size-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
-											<p>{originNoticeText()}</p>
-										</div>
-										<div class="flex flex-wrap items-center gap-x-3 gap-y-1 ps-5.5 text-[12px] font-bold text-foreground/82">
-											<a href={getLocalizedStoreHref("/how-to-order", locale)} class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
-												{m.store_policy_how_to_order({}, { locale })}
-											</a>
-											<a href={getLocalizedStoreHref("/warranty", locale)} class="underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-foreground">
-												{m.store_policy_warranty({}, { locale })}
-											</a>
-										</div>
-									</div>
+								<div class="px-5 py-3 text-[11px] leading-[1.5] text-foreground/60">
+									<p>{originNoticeText()}</p>
 								</div>
 							{/if}
 						</div>
 
 						<!-- PINNED COMMERCIAL COMMAND DOCK (Desktop End Wing Footer & Mobile Sticky Footer) -->
-						<footer class="shrink-0 space-y-3 border-t border-border bg-popover px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 sm:space-y-2.5 sm:px-5 sm:py-3.5">
+						<footer class="shrink-0 space-y-3 bg-popover px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 sm:space-y-2.5 sm:px-5 sm:py-3.5">
 							{#if selectedOffer}
 								<div class="flex flex-wrap items-center justify-between gap-3">
 									<!-- Quantity Stepper + Quick API Presets -->
 									<div class="flex items-center gap-2.5">
 										<div class="inline-flex items-center rounded-full bg-muted p-1">
-											<button
-												type="button"
+											<Button
+												variant="ghost"
+												size="icon"
 												disabled={!isSelectedInStock || quantity <= minQty}
 												onclick={() => adjustQuantity(-1)}
 												aria-label={m.store_quantity_decrease({}, { locale })}
-												class="grid size-8 cursor-pointer place-items-center rounded-full text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-35"
+												class="cursor-pointer text-foreground hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-35"
 											>
 												<Minus class="size-3.5" />
-											</button>
+											</Button>
 											<span class="tabular-nums lining-nums min-w-[2.4rem] text-center text-[13.5px] font-semibold text-foreground">
 												{calculation?.quantity ?? quantity}
 											</span>
-											<button
-												type="button"
+											<Button
+												variant="ghost"
+												size="icon"
 												disabled={!isSelectedInStock || (maxQty !== undefined && quantity >= maxQty)}
 												onclick={() => adjustQuantity(1)}
 												aria-label={m.store_quantity_increase({}, { locale })}
-												class="grid size-8 cursor-pointer place-items-center rounded-full text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-35"
+												class="cursor-pointer text-foreground hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-35"
 											>
 												<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="size-3.5" aria-hidden="true">
 													<path d="M8 3.25v9.5M3.25 8h9.5" />
 												</svg>
-											</button>
+											</Button>
 										</div>
 
 										{#if isApiCreditApp && (maxQty === undefined || maxQty >= 10)}
 											<div class="flex items-center gap-1.5">
 												{#each [1, 5, 10] as preset (preset)}
-													<button
-														type="button"
+													<Button
+														variant="outline"
+														size="xs"
 														disabled={!isSelectedInStock}
 														onclick={() => setPresetQuantity(preset)}
 														class={`tabular-nums lining-nums cursor-pointer border px-2.5 py-1 text-[11.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
@@ -1516,7 +1508,7 @@ function handleDrawerTouchEnd(): void {
 														}`}
 													>
 														×{preset}
-													</button>
+													</Button>
 												{/each}
 											</div>
 										{/if}
@@ -1586,7 +1578,7 @@ function handleDrawerTouchEnd(): void {
 
 							<Button
 								onpointerenter={!isPrimaryActionDisabled ? updateInkOrigin : undefined}
-								class={`group h-12 w-full rounded-full text-[14.5px] font-semibold shadow-none sm:h-10.5 sm:text-[13.5px] ${
+								class={`group h-12 w-full text-[14.5px] font-semibold shadow-none sm:h-10.5 sm:text-[13.5px] ${
 									!isPrimaryActionDisabled
 										? "mulverse-ink-pill cursor-pointer"
 										: "cursor-not-allowed opacity-50"
@@ -1622,6 +1614,5 @@ function handleDrawerTouchEnd(): void {
 					</div>
 				</div>
 			{/if}
-		</DialogPrimitive.Content>
-	</DialogPrimitive.Portal>
-</DialogPrimitive.Root>
+	</DialogContent>
+</Dialog>
