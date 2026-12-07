@@ -11,6 +11,17 @@ import type {
 
 const BRAND_BY_SLUG = new Map(brandAssets.map((b) => [b.slug, b]));
 
+// Insert a Unicode Right-to-Left Mark (U+200F) after the em-dash so leading
+// digits in Arabic durations ("3 سنوات", "3 أشهر", "30 يومًا") stay bound to
+// the Arabic text instead of attaching to a preceding Latin brand name.
+const RTL_TITLE_JOINER = " — \u200F";
+
+function joinArabicTitleParts(
+  parts: readonly (string | null | undefined)[],
+): string {
+  return parts.filter(Boolean).join(RTL_TITLE_JOINER);
+}
+
 // Strictly excluded synthetic tests, API sandbox items, adult content, and non-product guides
 const EXCLUDED_PATTERNS: Array<{ rx: RegExp; reason: string }> = [
   { rx: /\b(?:ventebot|sales)\s+api\s+test\b/i, reason: 'synthetic_test_item' },
@@ -1308,7 +1319,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
         .join(' + ');
       const durAr = formatDurationAr(dur.value, dur.unit);
       const durEn = formatDurationEn(dur.value, dur.unit);
-      const titleAr = durAr ? `باقة كومبو ${brandLabels} — ${durAr}` : `باقة كومبو ${brandLabels}`;
+      const titleAr = durAr ? joinArabicTitleParts([`باقة كومبو ${brandLabels}`, durAr]) : `باقة كومبو ${brandLabels}`;
       const titleEn = durEn ? `${brandLabels} Combo Bundle — ${durEn}` : `${brandLabels} Combo Bundle`;
       const usageLimit = extractUsageLimit(name, desc);
       const highlights = extractTechnicalHighlights(
@@ -1494,7 +1505,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
   if (isCursorPool) {
     const capPartAr = usageLimit.ar ? usageLimit.ar : 'Cursor Pool';
     const capPartEn = usageLimit.en ? usageLimit.en : 'Cursor Pool';
-    titleAr = ['Cursor Pool', capPartAr, durAr].filter(Boolean).join(' — ');
+    titleAr = joinArabicTitleParts(['Cursor Pool', capPartAr, durAr]);
     titleEn = ['Cursor Pool', capPartEn, durEn].filter(Boolean).join(' — ');
   } else if (isApiProduct) {
     const creditPartEn =
@@ -1515,7 +1526,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
             : tier
               ? `باقة ${tier}`
               : 'رصيد API';
-    titleAr = [brandNameAr, creditPartAr, durAr].filter(Boolean).join(' — ');
+    titleAr = joinArabicTitleParts([brandNameAr, creditPartAr, durAr]);
     titleEn = [brandNameEn, creditPartEn, durEn].filter(Boolean).join(' — ');
   } else {
     const isAdminFam = accType.en?.includes('Admin & Family');
@@ -1525,7 +1536,7 @@ export function normalizeAndSanitizeOffer(offer: SupplierOfferRecord): Sanitized
     const labeledEn = isAdminFam ? `${brandWithTierEn} (Admin Family)` : brandWithTierEn;
     const creditsAr = credit.amount && credit.currency === 'CREDITS' ? `رصيد ${formatCreditCountAr(credit.amount, false)}` : '';
     const creditsEn = credit.amount && credit.currency === 'CREDITS' ? formatCreditCountEn(credit.amount, false) : '';
-    titleAr = [labeledAr, creditsAr, durAr || (!isAdminFam ? accType.ar : '')].filter(Boolean).join(' — ');
+    titleAr = joinArabicTitleParts([labeledAr, creditsAr, durAr || (!isAdminFam ? accType.ar : '')]);
     titleEn = [labeledEn, creditsEn, durEn || (!isAdminFam ? accType.en : '')].filter(Boolean).join(' — ');
   }
 

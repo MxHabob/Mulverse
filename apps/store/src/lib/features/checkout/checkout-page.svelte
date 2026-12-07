@@ -46,7 +46,7 @@ import {
   formatStoreWarranty,
   resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
-import { findStoreApp } from "#lib/catalog-helpers.js";
+import { findStoreApp, sortOffersByLowestPrice } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import MarkdownContent from "#lib/components/markdown-content.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
@@ -127,9 +127,7 @@ const currencyMatrix = $derived(
 );
 const app = $derived(appSlug ? findStoreApp(apps, appSlug) : undefined);
 const orderedOffers = $derived(
-  (app?.subscriptions ?? []).toSorted(
-    (left, right) => left.order - right.order,
-  ),
+  sortOffersByLowestPrice(app?.subscriptions ?? []),
 );
 const activeOfferId = $derived(
   selectedOfferOverride ?? urlOfferId ?? orderedOffers[0]?.id,
@@ -708,6 +706,8 @@ const checkoutPageDescription = $derived(
 															{@const priceLabel = showCandidatePrice
 																? formatStorePrice(candidateCurrencyPrice, locale)
 																: undefined}
+															{@const candidateSupplier = candidate.attributes?.find((a) => a.id === "supplier-code")}
+															{@const candidateSupplierCode = candidateSupplier ? localized(candidateSupplier.value) : undefined}
 															<button
 																type="button"
 																aria-pressed={isSelected}
@@ -718,8 +718,15 @@ const checkoutPageDescription = $derived(
 																		: "desk-glass-chip font-medium text-foreground/84 hover:text-foreground"
 																}`}
 															>
-																<span class="min-w-0 flex-1 leading-snug" dir={locale === "ar" ? "rtl" : "ltr"}>
-																	{localized(candidate.name)}
+																<span class="min-w-0 flex-1 leading-snug">
+																	<span class="block" dir={locale === "ar" ? "rtl" : "ltr"}>
+																		{localized(candidate.name)}
+																	</span>
+																	{#if candidateSupplierCode}
+																		<span dir="ltr" class="mt-0.5 block font-mono text-[10.5px] opacity-65">
+																			{candidateSupplierCode}
+																		</span>
+																	{/if}
 																</span>
 																{#if priceLabel}
 																	<span dir="ltr" class="store-nums shrink-0 whitespace-nowrap font-semibold opacity-90">
@@ -1436,7 +1443,13 @@ const checkoutPageDescription = $derived(
 										aria-disabled="true"
 										class="desk-glass-pill inline-flex h-11 w-full cursor-not-allowed items-center justify-center rounded-full px-5 text-[13.5px] font-semibold text-foreground/42 opacity-85"
 									>
-										<span>{m.checkout_whatsapp_send_cta({}, { locale })}</span>
+										<span>
+											{!eligibility.isInStock
+												? locale === "ar"
+													? "منتهي مؤقتاً"
+													: "Temporarily out of stock"
+												: m.checkout_whatsapp_send_cta({}, { locale })}
+										</span>
 									</button>
 								{/if}
 

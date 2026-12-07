@@ -42,6 +42,10 @@ const accountTypeText = $derived.by(() => {
   const attr = offer?.attributes?.find((a) => a.id === "account-type");
   return attr ? localized(attr.value) : undefined;
 });
+const supplierCodeText = $derived.by(() => {
+  const attr = offer?.attributes?.find((a) => a.id === "supplier-code");
+  return attr ? localized(attr.value) : undefined;
+});
 const durationText = $derived(formatStoreDuration(offer?.duration, locale));
 const warrantyText = $derived(formatStoreWarranty(offer?.warranty, locale));
 const stockInfo = $derived(offer ? formatStoreStock(offer, locale) : undefined);
@@ -160,8 +164,8 @@ const pageDescription = $derived(
 							<h2 class="truncate text-[1.35rem] font-bold text-foreground" dir="auto">
 								{localized(app.name)}
 							</h2>
-							<p class="mt-0.5 text-[14.5px] font-medium text-foreground/82" dir="auto">
-								{localized(offer.name)}
+							<p class="mt-0.5 text-[14.5px] font-medium text-foreground/82" dir={locale === "ar" ? "rtl" : "ltr"}>
+								<bdi dir={locale === "ar" ? "rtl" : "ltr"}>{localized(offer.name)}</bdi>
 							</p>
 						</div>
 					</div>
@@ -171,6 +175,13 @@ const pageDescription = $derived(
 							<dt class="text-foreground/60">{locale === "ar" ? "معرّف العرض الداخلي" : "Internal Offer ID"}</dt>
 							<dd class="font-mono text-[12px] font-semibold text-foreground" dir="ltr">{offer.id}</dd>
 						</div>
+
+						{#if supplierCodeText}
+							<div class="flex items-center justify-between gap-4 py-3.5">
+								<dt class="text-foreground/60">{locale === "ar" ? "المزود" : "Provider"}</dt>
+								<dd class="font-mono text-[12.5px] font-semibold text-foreground" dir="ltr">{supplierCodeText}</dd>
+							</div>
+						{/if}
 
 						{#if accountTypeText}
 							<div class="flex items-center justify-between gap-4 py-3.5">

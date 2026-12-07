@@ -98,13 +98,10 @@ function handleWindowKeyDown(event: KeyboardEvent): void {
       : `Currency (${activeMeta.menuNameEn})`}
     data-currency-trigger={currentCurrency}
     onclick={handleTriggerClick}
-    class="inline-flex h-auto min-h-0 cursor-pointer items-center gap-[0.26em] !border-0 !bg-transparent px-0 py-[6px] text-[1.18em] font-medium leading-none text-foreground shadow-none transition-[opacity,color,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:!bg-transparent hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
+    class="inline-flex h-auto min-h-0 cursor-pointer items-center gap-[0.26em] !border-0 !bg-transparent px-0 py-[6px] text-[1.24em] font-medium leading-none text-foreground shadow-none transition-[opacity,color,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:!bg-transparent hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px] max-[480px]:text-[1.16em]"
   >
     <span class="whitespace-nowrap">
       {locale === "ar" ? "العملة" : "Currency"}
-    </span>
-    <span class="font-mono text-[0.78em] font-semibold opacity-70">
-      {locale === "ar" ? activeMeta.triggerLabelAr : activeMeta.triggerLabelEn}
     </span>
     <svg
       viewBox="0 0 12 12"
@@ -129,7 +126,7 @@ function handleWindowKeyDown(event: KeyboardEvent): void {
       <div
         role="menu"
         aria-label={locale === "ar" ? "اختر العملة" : "Select currency"}
-        class="min-w-[12.25rem] overflow-hidden rounded-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)]/96 py-1 shadow-[0_16px_44px_-16px_oklch(0_0_0/0.28)] backdrop-blur-xl"
+        class="min-w-[11.5rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-[var(--store-hairline-strong)] bg-[var(--store-surface-modal)]/96 py-1 shadow-[0_16px_44px_-16px_oklch(0_0_0/0.28)] backdrop-blur-xl sm:min-w-[12.25rem]"
       >
         {#each STORE_CURRENCY_OPTIONS as item (item.code)}
           {@const active = currentCurrency === item.code}

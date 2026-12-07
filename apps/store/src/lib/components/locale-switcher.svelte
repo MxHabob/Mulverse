@@ -36,7 +36,7 @@ onMount(() => {
 
 <Button
 	variant="ghost"
-	class="inline-flex h-auto min-h-0 cursor-pointer items-center justify-center !border-0 !bg-transparent px-0 py-[6px] text-[1.34em] font-medium leading-none text-foreground shadow-none transition-[opacity,color,background-color,border-color,box-shadow,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:!bg-transparent hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
+	class="inline-flex h-auto min-h-0 cursor-pointer items-center justify-center !border-0 !bg-transparent px-0 py-[6px] text-[1.34em] font-medium leading-none text-foreground shadow-none transition-[opacity,color,background-color,border-color,box-shadow,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:!bg-transparent hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px] max-[480px]:text-[1.18em]"
 	aria-label={m.locale_switch_label({ language: targetLabel }, { locale })}
 	onclick={toggleLocale}
 >

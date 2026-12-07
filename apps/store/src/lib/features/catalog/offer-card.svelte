@@ -90,6 +90,10 @@ const formattedWarranty = $derived(
   isConfirmed ? formatStoreWarranty(offer.warranty, locale) : undefined,
 );
 const stockInfo = $derived(formatStoreStock(offer, locale));
+const supplierCode = $derived.by(() => {
+  const attr = offer.attributes?.find((a) => a.id === "supplier-code");
+  return attr ? getText(attr.value, locale).trim() : undefined;
+});
 const savingsPercent = $derived(
   isConfirmed ? getCompareAtSavingsPercent(offer) : 0,
 );
@@ -163,19 +167,21 @@ function badgeClasses(badge: string): string {
 					<span class="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground rtl:tracking-normal sm:text-[13.5px]">
 						<bdi dir={locale === "ar" ? "rtl" : "ltr"}>{offerName}</bdi>
 					</span>
-					{#each offer.badges ?? [] as badge (badge)}
-						<span
-							class={`inline-flex items-center px-1.5 py-0.5 text-[10.5px] font-medium leading-none ${badgeClasses(badge)}`}
-						>
-							{formatStoreOfferBadge(badge, locale)}
-						</span>
-					{/each}
+					{#if isAvailable}
+						{#each offer.badges ?? [] as badge (badge)}
+							<span
+								class={`inline-flex items-center px-1.5 py-0.5 text-[10.5px] font-medium leading-none ${badgeClasses(badge)}`}
+							>
+								{formatStoreOfferBadge(badge, locale)}
+							</span>
+						{/each}
+					{/if}
 					{#if !isPreviewMode && showOriginTag && !isConfirmed}
 						<span class="text-[11.5px] font-medium text-foreground/55">
 							· {formatOriginBadge(origin, locale)}
 						</span>
 					{/if}
-					{#if !isAvailable}
+					{#if !isAvailable && stockInfo?.state !== "out-of-stock"}
 						<span class="text-[11.5px] font-medium text-foreground/55">
 							· {appStatus === "coming-soon" || offer.status === "coming-soon"
 								? m.store_coming_soon({}, { locale })
@@ -193,7 +199,7 @@ function badgeClasses(badge: string): string {
 				{/if}
 
 				<!-- Clean Inline Typographic Spec Meta (Zero pill clutter) -->
-				{#if formattedDuration || formattedWarranty || stockInfo}
+				{#if formattedDuration || formattedWarranty || stockInfo || supplierCode}
 					<div class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] sm:mt-1.5 sm:gap-x-2 sm:text-[11.5px]">
 						{#if formattedDuration}
 							<span class="font-medium text-foreground/75">
@@ -238,6 +244,18 @@ function badgeClasses(badge: string): string {
 									<Package class="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
 								{/if}
 								<span>{stockInfo.label}</span>
+							</span>
+						{/if}
+
+						{#if supplierCode}
+							{#if formattedDuration || formattedWarranty || stockInfo}
+								<span class="text-foreground/22" aria-hidden="true">·</span>
+							{/if}
+							<span
+								dir="ltr"
+								class="rounded bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground/65"
+							>
+								{supplierCode}
 							</span>
 						{/if}
 					</div>

@@ -88,6 +88,32 @@ function buildCacheKey(
   });
 }
 
+const SUPPLIER_OBFUSCATED_CODES: Record<string, string> = {
+  "acc-canboso-1": "CO1",
+  "acc-canboso-2": "CO2",
+  "acc-canboso-3": "CO3",
+  "acc-sajid": "SD",
+  "acc-storebat": "ST",
+  "acc-scoopy": "SY",
+  "acc-pai-world": "PD",
+  "acc-prodseller": "PR",
+};
+
+function formatSupplierBrandCode(accountId: string): string {
+  const normalizedId = accountId.trim().toLowerCase();
+  const mapped = SUPPLIER_OBFUSCATED_CODES[normalizedId];
+  if (mapped) return `mulverse-${mapped}`;
+
+  const stripped = normalizedId.replace(/^acc-/, "");
+  const numSuffix = stripped.match(/(\d+)$/)?.[1] ?? "";
+  const letters = stripped.replace(/[^a-z]/g, "");
+  if (letters.length >= 2) {
+    const code = `${letters[0]}${letters[letters.length - 1]}`.toUpperCase();
+    return `mulverse-${code}${numSuffix}`;
+  }
+  return `mulverse-${(letters || "MV").toUpperCase()}${numSuffix}`;
+}
+
 function buildCuratedSnapshotFromOffers(params: {
   offers: SupplierOfferRecord[];
   pricing: LivePricingConfig;
@@ -260,6 +286,21 @@ function buildCuratedSnapshotFromOffers(params: {
       selected[selected.length - 1] = dealWinner;
     }
 
+    // Always order offers from lowest to highest price so the most affordable
+    // package appears first in both App Details and Checkout switchers.
+    selected.sort((a, b) => {
+      if (a.offer.is_available !== b.offer.is_available) {
+        return a.offer.is_available ? -1 : 1;
+      }
+      if (a.quote.sellPriceYer !== b.quote.sellPriceYer) {
+        return a.quote.sellPriceYer - b.quote.sellPriceYer;
+      }
+      if (a.quote.sellPriceUsd !== b.quote.sellPriceUsd) {
+        return a.quote.sellPriceUsd - b.quote.sellPriceUsd;
+      }
+      return a.san.titleEn.localeCompare(b.san.titleEn);
+    });
+
     const offerGroupsMap = new Map<
       string,
       {
@@ -336,7 +377,7 @@ function buildCuratedSnapshotFromOffers(params: {
         available: offer.is_available,
         min_quantity: offer.min_quantity ?? 1,
         max_quantity: offer.max_quantity ?? null,
-        featured: san.isDeal || idx === 0,
+        featured: idx === 0,
         display_order: idx + 1,
         features_ar: san.technicalHighlightsAr,
         features_en: san.technicalHighlightsEn,
@@ -347,6 +388,7 @@ function buildCuratedSnapshotFromOffers(params: {
         is_deal: san.isDeal,
         deal_badge_ar: san.dealBadgeAr,
         deal_badge_en: san.dealBadgeEn,
+        supplier_code: formatSupplierBrandCode(offer.supplier_account_id),
         bulk_discounts: san.bulkDiscounts
           .filter((b) => b.discountPercent || b.bonusUnits)
           .map((b) => ({

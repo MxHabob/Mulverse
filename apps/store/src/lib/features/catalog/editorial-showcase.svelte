@@ -9,7 +9,7 @@ import {
   formatStorePrice,
   resolveAppDataOrigin,
 } from "#lib/catalog-format.js";
-import { getAppMetrics } from "#lib/catalog-helpers.js";
+import { getAppMetrics, isAppOutOfStock } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import {
   type CurrencyPriceMatrix,
@@ -233,6 +233,7 @@ function updateInkOrigin(event: PointerEvent): void {
 						? formatStorePrice(displayStarting.compareAtPrice, locale)
 						: undefined}
 					{@const discountPercent = displayStarting ? getCompareAtSavingsPercent(displayStarting) : 0}
+					{@const rowOutOfStock = isAppOutOfStock(app)}
 					<button
 						type="button"
 						data-focused={isFocused ? "true" : "false"}
@@ -291,6 +292,16 @@ function updateInkOrigin(event: PointerEvent): void {
 											{/if}
 										</div>
 									</div>
+								{:else if rowOutOfStock}
+									<span class="shrink-0 rounded bg-destructive/10 px-2 py-0.5 text-[11.5px] font-semibold text-destructive">
+										{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
+									</span>
+								{:else}
+									<span class="shrink-0 text-[12px] font-medium text-foreground/55">
+										{app.status === "coming-soon"
+											? m.store_coming_soon({}, { locale })
+											: m.store_price_pending({}, { locale })}
+									</span>
 								{/if}
 							</div>
 
@@ -350,6 +361,16 @@ function updateInkOrigin(event: PointerEvent): void {
 										</span>
 									{/if}
 								</div>
+							{:else if rowOutOfStock}
+								<span class="rounded bg-destructive/10 px-2 py-0.5 text-[12px] font-semibold text-destructive">
+									{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
+								</span>
+							{:else}
+								<span class="text-[12.5px] font-medium text-foreground/55">
+									{app.status === "coming-soon"
+										? m.store_coming_soon({}, { locale })
+										: m.store_price_pending({}, { locale })}
+								</span>
 							{/if}
 
 							<span
@@ -484,6 +505,16 @@ function updateInkOrigin(event: PointerEvent): void {
 												</span>
 											{/if}
 										</div>
+									{:else if isAppOutOfStock(activeApp)}
+										<span class="inline-flex rounded bg-destructive/10 px-2.5 py-1 text-[12.5px] font-semibold text-destructive">
+											{locale === "ar" ? "منتهي مؤقتاً" : "Temporarily out of stock"}
+										</span>
+									{:else}
+										<span class="text-[13px] font-medium text-foreground/58">
+											{activeApp.status === "coming-soon"
+												? m.store_coming_soon({}, { locale })
+												: m.store_price_pending({}, { locale })}
+										</span>
 									{/if}
 								</div>
 

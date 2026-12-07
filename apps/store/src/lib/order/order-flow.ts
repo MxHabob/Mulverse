@@ -113,7 +113,10 @@ export function evaluateOrderEligibility(params: {
   };
 }
 
-const WHATSAPP_BRAND_HEADER = "✦ Mulverse | مالفيرس";
+// Start Arabic headers with an Arabic character after ✦ so Unicode Bidi aligns
+// the entire line flush-right in RTL WhatsApp bubbles (matching body & footer).
+const WHATSAPP_BRAND_HEADER_AR = "✦ مالفيرس | Mulverse";
+const WHATSAPP_BRAND_HEADER_EN = "✦ Mulverse | مالفيرس";
 // 16 box-drawing horizontal chars stay on a single line even inside narrow
 // WhatsApp link-preview bubbles on mobile screens.
 const WHATSAPP_DIVIDER = "────────────────";
@@ -140,13 +143,27 @@ export function buildWhatsappNativeUrl(
   return `whatsapp://send?phone=${digits}&text=${encodeURIComponent(trimmed)}`;
 }
 
+export function buildWhatsappWebUrl(
+  phoneE164: string | null | undefined,
+  message: string,
+): string | null {
+  const digits = normalizeWhatsappPhone(phoneE164);
+  if (!digits) return null;
+  const trimmed = message.trim();
+  if (!trimmed) return null;
+  return `https://web.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(trimmed)}`;
+}
+
 export function openWhatsappDirect(
   phoneE164: string | null | undefined,
   message: string,
 ): boolean {
-  const webUrl = buildWhatsappOrderUrl(phoneE164, message);
+  const fallbackUrl = buildWhatsappOrderUrl(phoneE164, message);
+  const desktopWebUrl = buildWhatsappWebUrl(phoneE164, message);
   const nativeUrl = buildWhatsappNativeUrl(phoneE164, message);
-  if (!webUrl || !nativeUrl || typeof window === "undefined") return false;
+  if (!fallbackUrl || !desktopWebUrl || !nativeUrl || typeof window === "undefined") {
+    return false;
+  }
 
   const ua = window.navigator.userAgent ?? "";
   const isMobile = /Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(
@@ -154,9 +171,11 @@ export function openWhatsappDirect(
   );
 
   if (!isMobile) {
-    const popup = window.open(webUrl, "_blank", "noopener,noreferrer");
+    // Open WhatsApp Web directly on desktop to skip the intermediate
+    // api.whatsapp.com landing page and OS xdg-open confirmation popup.
+    const popup = window.open(desktopWebUrl, "_blank", "noopener,noreferrer");
     if (!popup) {
-      window.location.assign(webUrl);
+      window.location.assign(desktopWebUrl);
     }
     return true;
   }
@@ -188,7 +207,7 @@ export function openWhatsappDirect(
     window.removeEventListener("pagehide", cleanup);
     window.removeEventListener("blur", cleanup);
     if (!appOpened && !document.hidden) {
-      window.location.assign(webUrl);
+      window.location.assign(fallbackUrl);
     }
   }, 1400);
 
@@ -316,9 +335,20 @@ export function formatOrderSummaryMessage(params: {
     return undefined;
   }
 
+  function extractSupplierCode(
+    offer: Subscription,
+    locale: StoreLocale,
+  ): string | undefined {
+    const attr = offer.attributes?.find((a) => a.id === "supplier-code");
+    if (!attr) return undefined;
+    const value = getText(attr.value, locale).trim();
+    return value || undefined;
+  }
+
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
   const accountTypeText = extractAccountTypeText(offer, locale);
+  const supplierCode = extractSupplierCode(offer, locale);
   const durationText = formatStoreDuration(offer.duration, locale);
   // Never emit unconfirmed warranties in customer summaries
   const warrantyText = isConfirmed
@@ -354,12 +384,15 @@ export function formatOrderSummaryMessage(params: {
   if (locale === "ar") {
     const lines: string[] = [
       isTransferOrder
-        ? `${WHATSAPP_BRAND_HEADER} — طلب جديد`
-        : `${WHATSAPP_BRAND_HEADER} — استفسار طلب`,
+        ? `${WHATSAPP_BRAND_HEADER_AR} — طلب جديد`
+        : `${WHATSAPP_BRAND_HEADER_AR} — استفسار طلب`,
       WHATSAPP_DIVIDER,
     ];
     lines.push(`• الخدمة: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
+    if (supplierCode) {
+      lines.push(`• المزود: ${supplierCode}`);
+    }
     if (accountTypeText) {
       lines.push(`• نوع الحساب / التفعيل: ${accountTypeText}`);
     }
@@ -408,12 +441,13 @@ export function formatOrderSummaryMessage(params: {
 
   const lines: string[] = [
     isTransferOrder
-      ? `${WHATSAPP_BRAND_HEADER} — New Order`
-      : `${WHATSAPP_BRAND_HEADER} — Order Inquiry`,
+      ? `${WHATSAPP_BRAND_HEADER_EN} — New Order`
+      : `${WHATSAPP_BRAND_HEADER_EN} — Order Inquiry`,
     WHATSAPP_DIVIDER,
   ];
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
+  if (supplierCode) lines.push(`• Provider: ${supplierCode}`);
   if (accountTypeText) lines.push(`• Account Type: ${accountTypeText}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
   if (warrantyText) lines.push(`• Warranty: ${warrantyText}`);
@@ -483,19 +517,22 @@ export function formatOrderInquiryMessage(params: {
 
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
-  const offerRef = offer.id?.trim();
+  const supplierAttr = offer.attributes?.find((a) => a.id === "supplier-code");
+  const supplierCode = supplierAttr
+    ? getText(supplierAttr.value, locale).trim()
+    : undefined;
   const durationText = formatStoreDuration(offer.duration, locale);
   const methodName = method ? getText(method.name, locale) : undefined;
   const walletNumber = getWalletNumber(method);
 
   if (locale === "ar") {
     const lines = [
-      `${WHATSAPP_BRAND_HEADER} — استفسار ومساعدة`,
+      `${WHATSAPP_BRAND_HEADER_AR} — استفسار ومساعدة`,
       WHATSAPP_DIVIDER,
     ];
     lines.push(`• المنتج: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
-    if (offerRef) lines.push(`• المرجع: ${offerRef}`);
+    if (supplierCode) lines.push(`• المزود: ${supplierCode}`);
     if (durationText) lines.push(`• المدة: ${durationText}`);
     lines.push(`• الكمية المطلوبة: ${Math.max(1, quantity)}`);
     if (methodName) {
@@ -522,12 +559,12 @@ export function formatOrderInquiryMessage(params: {
   }
 
   const lines = [
-    `${WHATSAPP_BRAND_HEADER} — Inquiry & Support`,
+    `${WHATSAPP_BRAND_HEADER_EN} — Inquiry & Support`,
     WHATSAPP_DIVIDER,
   ];
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
-  if (offerRef) lines.push(`• Reference: ${offerRef}`);
+  if (supplierCode) lines.push(`• Provider: ${supplierCode}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
   lines.push(`• Requested quantity: ${Math.max(1, quantity)}`);
   if (methodName) {

@@ -10,7 +10,7 @@ import {
   formatStorePrice,
   resolveAppDataOrigin,
 } from "#lib/catalog-format.js";
-import { getAppMetrics } from "#lib/catalog-helpers.js";
+import { getAppMetrics, isAppOutOfStock } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import {
   type CurrencyPriceMatrix,
@@ -121,6 +121,7 @@ const warrantyLabel = $derived(
     : undefined,
 );
 const isNonActive = $derived(app.status !== "active");
+const appOutOfStock = $derived(isAppOutOfStock(app));
 const dataOrigin = $derived(resolveAppDataOrigin(app));
 const originBadgeText = $derived(formatOriginBadge(dataOrigin, locale));
 
@@ -275,6 +276,10 @@ const variantPreview = $derived.by(() => {
 							{originBadgeText}
 						</span>
 					{/if}
+				{:else if appOutOfStock}
+					<span class="rounded bg-destructive/10 px-2 py-0.5 text-[12px] font-semibold text-destructive">
+						{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
+					</span>
 				{:else}
 					<span class="text-[12.5px] font-medium text-foreground/60">
 						{app.status === "coming-soon"
@@ -379,6 +384,10 @@ const variantPreview = $derived.by(() => {
 								</span>
 							{/if}
 						</div>
+					{:else if appOutOfStock}
+						<span class="rounded bg-destructive/10 px-2 py-0.5 text-[11.5px] font-semibold text-destructive">
+							{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
+						</span>
 					{:else}
 						<span class="text-[12px] font-medium text-foreground/60">
 							{app.status === "coming-soon"
@@ -665,6 +674,10 @@ const variantPreview = $derived.by(() => {
 							</span>
 						{/if}
 					</div>
+				{:else if appOutOfStock}
+					<span class="rounded bg-destructive/10 px-2 py-0.5 text-[12px] font-semibold text-destructive">
+						{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
+					</span>
 				{:else}
 					<span class="text-[12.5px] font-medium text-foreground/60">
 						{app.status === "coming-soon"

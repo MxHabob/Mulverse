@@ -45,6 +45,7 @@ import {
   resolveAppDataOrigin,
   resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
+import { sortOffersByLowestPrice } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import MarkdownContent from "#lib/components/markdown-content.svelte";
 import {
@@ -123,9 +124,7 @@ const category = $derived(
   app ? categories.find((entry) => entry.id === app.categoryId) : undefined,
 );
 const orderedOffers = $derived(
-  (app?.subscriptions ?? []).toSorted(
-    (left, right) => left.order - right.order,
-  ),
+  sortOffersByLowestPrice(app?.subscriptions ?? []),
 );
 const isApiCreditApp = $derived(
   orderedOffers.length > 0 &&
@@ -165,6 +164,9 @@ const canOrderSelected = $derived(
 );
 const isSelectedInStock = $derived(
   selectedOffer ? isOfferInStock(selectedOffer) : false,
+);
+const isPrimaryActionDisabled = $derived(
+  !selectedOffer || !canOrderSelected || !isSelectedInStock,
 );
 const minQty = $derived(selectedOffer ? getMinOrderQuantity(selectedOffer) : 1);
 const maxQty = $derived(
@@ -289,9 +291,6 @@ $effect(() => {
 
   selectedGroupId = "all";
   const defaultOffer =
-    orderedOffers.find(
-      (offer) => offer.featured && isOfferOrderable(app, offer),
-    ) ??
     orderedOffers.find((offer) => isOfferOrderable(app, offer)) ??
     orderedOffers[0];
   selectedOfferId = defaultOffer?.id;
@@ -1102,6 +1101,8 @@ function handleDrawerTouchEnd(): void {
 											{@const compareAtText = isConfirmedOffer ? formatStorePrice(displayOffer.compareAtPrice, locale) : undefined}
 											{@const tileSavings = isConfirmedOffer ? getCompareAtSavingsPercent(displayOffer) : 0}
 											{@const stock = formatStoreStock(offer, locale)}
+											{@const tileSupplier = offer.attributes?.find((a) => a.id === "supplier-code")}
+											{@const tileSupplierCode = tileSupplier ? localized(tileSupplier.value) : undefined}
 											<button
 												type="button"
 												role="radio"
@@ -1158,6 +1159,11 @@ function handleDrawerTouchEnd(): void {
 													{#if stock}
 														<div class="store-nums truncate text-[11.5px] text-foreground/60">
 															{stock.label}
+														</div>
+													{/if}
+													{#if tileSupplierCode}
+														<div dir="ltr" class="truncate font-mono text-[10px] font-medium text-foreground/52">
+															{tileSupplierCode}
 														</div>
 													{/if}
 												</div>
@@ -1241,6 +1247,8 @@ function handleDrawerTouchEnd(): void {
 											{@const savings = isConfirmedOffer ? getCompareAtSavingsPercent(displayOffer) : 0}
 											{@const inStock = isOfferInStock(offer)}
 											{@const isAvailable = app.status === "active" && offer.status === "active" && formattedPrice !== undefined && inStock}
+											{@const colSupplier = offer.attributes?.find((a) => a.id === "supplier-code")}
+											{@const colSupplierCode = colSupplier ? localized(colSupplier.value) : undefined}
 											<button
 												type="button"
 												role="radio"
@@ -1259,8 +1267,8 @@ function handleDrawerTouchEnd(): void {
 												<div class="space-y-3">
 													<div class="flex items-start justify-between gap-2">
 														<div>
-															<div class="text-[16px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal" dir="auto">
-																{localized(offer.name)}
+															<div class="text-[16px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal" dir={locale === "ar" ? "rtl" : "ltr"}>
+																<bdi dir={locale === "ar" ? "rtl" : "ltr"}>{localized(offer.name)}</bdi>
 															</div>
 															{#if formattedDuration}
 																<div class="mt-0.5 text-[12.5px] font-medium text-foreground/62">
@@ -1282,7 +1290,7 @@ function handleDrawerTouchEnd(): void {
 														</span>
 													</div>
 
-													{#if offer.badges?.length}
+													{#if isAvailable && offer.badges?.length}
 														<div class="flex flex-wrap gap-2">
 															{#each offer.badges as badge (badge)}
 																<span class="border border-[var(--store-hairline-strong)] bg-transparent px-2 py-0.5 text-[11px] font-medium text-foreground/78">
@@ -1334,6 +1342,11 @@ function handleDrawerTouchEnd(): void {
 														<div class="flex items-center gap-1 pt-0.5 text-[12px] font-medium text-[var(--store-verified)]">
 															<BadgeCheck class="size-3.5 shrink-0" aria-hidden="true" />
 															<span>{formattedWarranty}</span>
+														</div>
+													{/if}
+													{#if colSupplierCode}
+														<div dir="ltr" class="pt-0.5 font-mono text-[10.5px] font-medium text-foreground/52">
+															{colSupplierCode}
 														</div>
 													{/if}
 												</div>
@@ -1495,6 +1508,10 @@ function handleDrawerTouchEnd(): void {
 													<bdi>{formatMoney(calculation.total, calculation.currency)}</bdi>
 												</span>
 											</div>
+										{:else if !isSelectedInStock}
+											<span class="rounded bg-destructive/10 px-2.5 py-1 text-[12.5px] font-semibold text-destructive">
+												{locale === "ar" ? "منتهي مؤقتاً" : "Temporarily out of stock"}
+											</span>
 										{:else}
 											<span class="text-[12.5px] font-medium text-foreground/62">
 												{m.store_price_pending({}, { locale })}
@@ -1505,13 +1522,16 @@ function handleDrawerTouchEnd(): void {
 							{/if}
 
 							<Button
-								onpointerenter={selectedOffer ? updateInkOrigin : undefined}
-								class={`group h-12 w-full cursor-pointer rounded-full text-[14.5px] font-semibold shadow-none sm:h-10.5 sm:text-[13.5px] ${
-									selectedOffer ? "mulverse-ink-pill" : ""
+								onpointerenter={!isPrimaryActionDisabled ? updateInkOrigin : undefined}
+								class={`group h-12 w-full rounded-full text-[14.5px] font-semibold shadow-none sm:h-10.5 sm:text-[13.5px] ${
+									!isPrimaryActionDisabled
+										? "mulverse-ink-pill cursor-pointer"
+										: "cursor-not-allowed opacity-50"
 								}`}
-								disabled={!selectedOffer}
+								disabled={isPrimaryActionDisabled}
+								aria-disabled={isPrimaryActionDisabled}
 								onclick={() => {
-									if (selectedOffer) {
+									if (selectedOffer && !isPrimaryActionDisabled) {
 										pulseMascot(360);
 										onRequestOffer(app, selectedOffer.id, calculation?.quantity ?? quantity);
 									}
@@ -1520,10 +1540,16 @@ function handleDrawerTouchEnd(): void {
 								<span class="inline-flex items-center justify-center gap-2">
 									<span>
 										{selectedOffer
-											? m.store_request_offer({}, { locale })
+											? isSelectedInStock && canOrderSelected
+												? m.store_request_offer({}, { locale })
+												: !isSelectedInStock
+													? locale === "ar"
+														? "منتهي مؤقتاً"
+														: "Temporarily out of stock"
+													: m.store_offer_unavailable({}, { locale })
 											: m.store_offer_unavailable({}, { locale })}
 									</span>
-									{#if selectedOffer}
+									{#if !isPrimaryActionDisabled}
 										<ArrowRight
 											class="size-4 transition-transform duration-220 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
 											aria-hidden="true"

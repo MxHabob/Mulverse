@@ -16,10 +16,17 @@ import {
   normalizeWhatsappPhone,
   type StoreOrderConfig,
 } from "../config/order-config.js";
+import {
+  filterAndSortStoreApps,
+  getEditorialMostUsedApps,
+  isAppOutOfStock,
+  sortOffersByLowestPrice,
+} from "../catalog-helpers.js";
 import { createStoreClient } from "../client/store-client.js";
 import {
   buildWhatsappNativeUrl,
   buildWhatsappOrderUrl,
+  buildWhatsappWebUrl,
   evaluateOrderEligibility,
   formatOrderInquiryMessage,
   formatOrderSummaryMessage,
@@ -274,7 +281,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
 
     assert.ok(!arMessage.includes("MV-"));
-    assert.ok(arMessage.startsWith("✦ Mulverse | مالفيرس — طلب جديد\n────────────────\n"));
+    assert.ok(arMessage.startsWith("✦ مالفيرس | Mulverse — طلب جديد\n────────────────\n"));
     assert.ok(!arMessage.includes("────────────────────"));
     assert.ok(arMessage.includes("• الخدمة: ChatGPT"));
     assert.ok(!arMessage.includes("🤖"));
@@ -325,11 +332,11 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
     assert.ok(!inquiryMsg.includes("MV-"));
     assert.ok(
-      inquiryMsg.startsWith("✦ Mulverse | مالفيرس — استفسار ومساعدة\n────────────────\n"),
+      inquiryMsg.startsWith("✦ مالفيرس | Mulverse — استفسار ومساعدة\n────────────────\n"),
     );
     assert.ok(!inquiryMsg.includes("────────────────────"));
     assert.ok(!inquiryMsg.includes("🤖"));
-    assert.ok(inquiryMsg.includes("plus-ref-coming-soon-1m"));
+    assert.ok(!inquiryMsg.includes("المرجع"));
     assert.ok(inquiryMsg.includes(`• رابط الباقة:\n${sampleCheckoutUrl}`));
 
     const enInquiryMsg = formatOrderInquiryMessage({
@@ -344,6 +351,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(
       enInquiryMsg.startsWith("✦ Mulverse | مالفيرس — Inquiry & Support\n────────────────\n"),
     );
+    assert.ok(!enInquiryMsg.includes("Reference:"));
     assert.ok(enInquiryMsg.includes(`• Package link:\n${sampleCheckoutUrl}`));
 
     const transferBlock = formatTransferDetailsText({
@@ -358,6 +366,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
 
     assert.equal(buildWhatsappOrderUrl(null, arMessage), null);
     assert.equal(buildWhatsappNativeUrl(null, arMessage), null);
+    assert.equal(buildWhatsappWebUrl(null, arMessage), null);
     const waUrl = buildWhatsappOrderUrl(
       defaultStoreOrderConfig.whatsapp.phoneE164,
       arMessage,
@@ -368,12 +377,19 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       arMessage,
     );
     assert.ok(nativeUrl?.startsWith("whatsapp://send?phone=967773871345&text="));
+    const desktopWebUrl = buildWhatsappWebUrl(
+      defaultStoreOrderConfig.whatsapp.phoneE164,
+      arMessage,
+    );
+    assert.ok(
+      desktopWebUrl?.startsWith("https://web.whatsapp.com/send?phone=967773871345&text="),
+    );
     const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
-    assert.ok(decodedPayload.includes("✦ Mulverse | مالفيرس — طلب جديد"));
+    assert.ok(decodedPayload.includes("✦ مالفيرس | Mulverse — طلب جديد"));
     assert.ok(decodedPayload.includes(sampleSignedUrl));
     assert.ok(!decodedPayload.includes("773871345"));
 
-    // Account type attribute emitted when provided
+    // Account type and supplier-code attributes emitted when provided
     const enrichedOffer: Subscription = {
       ...confirmedOffer,
       attributes: [
@@ -381,6 +397,11 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
           id: "account-type",
           label: { ar: "نوع الحساب / التفعيل", en: "Account Type" },
           value: { ar: "حساب Admin عائلي (إدارة الأعضاء)", en: "Admin & Family Account" },
+        },
+        {
+          id: "supplier-code",
+          label: { ar: "المزود", en: "Provider" },
+          value: { ar: "mulverse-SD", en: "mulverse-SD" },
         },
       ],
     };
@@ -392,7 +413,18 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       locale: "ar",
       config: defaultStoreOrderConfig,
     });
+    assert.ok(enrichedMsg.includes("• المزود: mulverse-SD"));
     assert.ok(enrichedMsg.includes("نوع الحساب / التفعيل: حساب Admin عائلي"));
+
+    const enrichedInquiry = formatOrderInquiryMessage({
+      app: chatgpt,
+      offer: enrichedOffer,
+      quantity: 1,
+      method: jawali,
+      locale: "en",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(enrichedInquiry.includes("• Provider: mulverse-SD"));
   });
 });
 
@@ -580,5 +612,135 @@ describe("signed tamper-proof order link verification", () => {
     assert.equal(capturedUrl, "https://store.mulverse.com/api/order-link");
     assert.equal(capturedMethod, "POST");
     assert.equal(res?.url, "https://store.mulverse.com/order?k=abc.sig");
+  });
+});
+
+describe("offer price sorting", () => {
+  it("sorts available offers strictly from lowest price to highest price", () => {
+    const unsorted: Subscription[] = [
+      {
+        ...testReferenceOffer,
+        id: "chatgpt-business",
+        status: "active",
+        price: { amount: 13650, currency: "YER" },
+        order: 1,
+      },
+      {
+        ...testReferenceOffer,
+        id: "chatgpt-plus-7650",
+        status: "active",
+        price: { amount: 7650, currency: "YER" },
+        order: 2,
+      },
+      {
+        ...testReferenceOffer,
+        id: "chatgpt-oos-low",
+        status: "active",
+        stock: { kind: "out-of-stock" },
+        price: { amount: 1500, currency: "YER" },
+        order: 3,
+      },
+      {
+        ...testReferenceOffer,
+        id: "chatgpt-plus-4350",
+        status: "active",
+        price: { amount: 4350, currency: "YER" },
+        order: 4,
+      },
+      {
+        ...testReferenceOffer,
+        id: "chatgpt-3m-5250",
+        status: "active",
+        price: { amount: 5250, currency: "YER" },
+        order: 5,
+      },
+    ];
+
+    const sorted = sortOffersByLowestPrice(unsorted);
+    assert.deepEqual(
+      sorted.map((entry) => entry.id),
+      [
+        "chatgpt-plus-4350",
+        "chatgpt-3m-5250",
+        "chatgpt-plus-7650",
+        "chatgpt-business",
+        "chatgpt-oos-low",
+      ],
+    );
+  });
+
+  it("excludes out-of-stock apps from homepage most-used roster and pushes them below in-stock apps in catalog", () => {
+    const inStockChatgpt: App = {
+      ...testChatgptApp,
+      id: "chatgpt",
+      slug: "chatgpt",
+      order: 1,
+      subscriptions: [
+        {
+          ...testReferenceOffer,
+          id: "gpt-1",
+          status: "active",
+          stock: { kind: "available" },
+          price: { amount: 4350, currency: "YER" },
+          dataOrigin: "confirmed",
+        },
+      ],
+    };
+    const outOfStockNetflix: App = {
+      ...testChatgptApp,
+      id: "netflix",
+      slug: "netflix",
+      name: { ar: "Netflix", en: "Netflix" },
+      order: 2,
+      subscriptions: [
+        {
+          ...testReferenceOffer,
+          id: "nf-1",
+          status: "active",
+          stock: { kind: "out-of-stock" },
+          price: { amount: 3450, currency: "YER" },
+          dataOrigin: "confirmed",
+        },
+      ],
+    };
+    const inStockSpotify: App = {
+      ...testChatgptApp,
+      id: "spotify",
+      slug: "spotify",
+      name: { ar: "Spotify", en: "Spotify" },
+      order: 3,
+      subscriptions: [
+        {
+          ...testReferenceOffer,
+          id: "sp-1",
+          status: "active",
+          stock: { kind: "available" },
+          price: { amount: 1200, currency: "YER" },
+          dataOrigin: "confirmed",
+        },
+      ],
+    };
+
+    assert.equal(isAppOutOfStock(inStockChatgpt), false);
+    assert.equal(isAppOutOfStock(outOfStockNetflix), true);
+
+    const featured = getEditorialMostUsedApps([
+      inStockChatgpt,
+      outOfStockNetflix,
+      inStockSpotify,
+    ]);
+    assert.deepEqual(
+      featured.map((a) => a.slug),
+      ["chatgpt", "spotify"],
+    );
+
+    const catalogSorted = filterAndSortStoreApps(
+      [outOfStockNetflix, inStockSpotify, inStockChatgpt],
+      { locale: "ar", sort: "featured" },
+    );
+    assert.deepEqual(
+      catalogSorted.map((a) => a.slug),
+      ["chatgpt", "spotify", "netflix"],
+    );
   });
 });

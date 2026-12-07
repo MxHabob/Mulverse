@@ -9,6 +9,7 @@ import type {
   Warranty,
 } from "@mulverse/catalog";
 import { brandAssets, brandCategories } from "@mulverse/catalog/brands";
+import { sortOffersByLowestPrice } from "#lib/catalog-helpers.js";
 import { STORE_DISPLAY_FX_DEFAULTS } from "#lib/config/pricing-config.js";
 import {
   type CurrencyPriceMatrix,
@@ -59,6 +60,7 @@ type LocalApprovedPackage = {
   is_deal?: boolean;
   deal_badge_ar?: string | null;
   deal_badge_en?: string | null;
+  supplier_code?: string | null;
   bulk_discounts?: Array<{ min_quantity: number; percent?: number; bonus_units?: number }>;
 };
 
@@ -288,6 +290,14 @@ function mapLocalPackageToSubscription(
       value: mapped,
     });
   }
+  if (pkg.supplier_code?.trim()) {
+    const code = pkg.supplier_code.trim();
+    attributes.push({
+      id: "supplier-code",
+      label: { ar: "المزود", en: "Provider" },
+      value: { ar: code, en: code },
+    });
+  }
   if (pkg.is_deal) {
     attributes.push({
       id: "deal",
@@ -392,9 +402,9 @@ export function buildLocalApprovedCatalogBundle(
         pkgPairMap.set(sub.id, pairs);
       }
     }
-    subs.sort((a, b) => a.order - b.order);
-    if (subs.length > 0) {
-      packagesBySlug.set(prod.slug, subs);
+    const orderedSubs = sortOffersByLowestPrice(subs);
+    if (orderedSubs.length > 0) {
+      packagesBySlug.set(prod.slug, orderedSubs);
       rawPackagesBySlug.set(prod.slug, pkgPairMap);
     }
     if (prod.offer_groups && prod.offer_groups.length >= 2) {
