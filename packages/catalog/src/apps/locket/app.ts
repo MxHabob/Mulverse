@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#2e2206",
     foreground: "#F59E0B",
   },
-  searchTerms: ["locket","locket gold","لوكيت","صور","اجتماعي"],
+  searchTerms: ["locket", "locket gold", "لوكيت", "صور", "اجتماعي"],
   featured: false,
   order: 144,
 };

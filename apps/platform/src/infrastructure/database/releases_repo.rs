@@ -4,6 +4,7 @@ use crate::infrastructure::database::entities::{release_channels, releases};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
 };
+use std::collections::HashMap;
 use uuid::Uuid;
 
 pub struct PgReleaseRepository {
@@ -48,6 +49,7 @@ fn release_into_domain(row: releases::Model) -> Release {
         id: Uuid::parse_str(&row.id).unwrap(),
         application_id: Uuid::parse_str(&row.application_id).unwrap(),
         channel_id: Uuid::parse_str(&row.channel_id).unwrap(),
+        channel_name: None,
         version: row.version,
         version_major: row.version_major,
         version_minor: row.version_minor,
@@ -147,7 +149,29 @@ impl ReleaseRepository for PgReleaseRepository {
             .order_by_desc(releases::Column::VersionPatch)
             .all(&self.db)
             .await?;
-        Ok(rows.into_iter().map(release_into_domain).collect())
+        let channel_ids = rows
+            .iter()
+            .map(|row| row.channel_id.clone())
+            .collect::<Vec<_>>();
+        let channel_names = if channel_ids.is_empty() {
+            HashMap::new()
+        } else {
+            release_channels::Entity::find()
+                .filter(release_channels::Column::Id.is_in(channel_ids))
+                .all(&self.db)
+                .await?
+                .into_iter()
+                .map(|channel| (channel.id, channel.name))
+                .collect()
+        };
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                let mut release = release_into_domain(row);
+                release.channel_name = channel_names.get(&release.channel_id.to_string()).cloned();
+                release
+            })
+            .collect())
     }
 
     async fn list_releases_by_channel(&self, cid: Uuid) -> Result<Vec<Release>> {

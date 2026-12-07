@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "nintendo",
   slug: "nintendo",
-  aliases: ["nintendo-switch","eshop"],
+  aliases: ["nintendo-switch", "eshop"],
   name: {
     ar: "Nintendo",
     en: "Nintendo",
@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#360808",
     foreground: "#E60012",
   },
-  searchTerms: ["nintendo","nintendo switch","eshop","نينتندو","سويتش","ألعاب"],
+  searchTerms: [
+    "nintendo",
+    "nintendo switch",
+    "eshop",
+    "نينتندو",
+    "سويتش",
+    "ألعاب",
+  ],
   featured: false,
   order: 138,
 };

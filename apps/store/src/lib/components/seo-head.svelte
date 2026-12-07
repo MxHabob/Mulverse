@@ -16,9 +16,7 @@ let {
   imageHeight,
   imageAlt,
   localeCode,
-  alternateLocaleCode,
   robots,
-  keywords,
   jsonLd,
 }: Props = $props();
 
@@ -29,7 +27,6 @@ const jsonLdScript = $derived(jsonLd ? buildJsonLdScriptTag(jsonLd) : "");
 	<title>{title}</title>
 	<meta name="description" content={description} />
 	<meta name="robots" content={robots} />
-	<meta name="keywords" content={keywords} />
 	<meta name="application-name" content={siteName} />
 	<link rel="canonical" href={canonicalUrl} />
 
@@ -46,7 +43,6 @@ const jsonLdScript = $derived(jsonLd ? buildJsonLdScriptTag(jsonLd) : "");
 	<meta property="og:image:height" content={String(imageHeight)} />
 	<meta property="og:image:alt" content={imageAlt} />
 	<meta property="og:locale" content={localeCode} />
-	<meta property="og:locale:alternate" content={alternateLocaleCode} />
 
 	<!-- Twitter / X -->
 	<meta name="twitter:card" content="summary_large_image" />

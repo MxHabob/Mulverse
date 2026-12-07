@@ -967,6 +967,7 @@ mod tests {
             id: license_id,
             application_id,
             customer_id,
+            customer_name: None,
             application_customer_id: Uuid::new_v4(),
             edition_id: None,
             plan_id: None,

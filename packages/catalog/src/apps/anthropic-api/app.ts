@@ -19,7 +19,17 @@ export const appInfo: AppInfo = {
     background: "#35291f",
     foreground: "#D97757",
   },
-  searchTerms: ["claude api", "anthropic", "anthropic api", "api", "sonnet", "opus", "كلود api", "رصيد api", "مفاتيح api"],
+  searchTerms: [
+    "claude api",
+    "anthropic",
+    "anthropic api",
+    "api",
+    "sonnet",
+    "opus",
+    "كلود api",
+    "رصيد api",
+    "مفاتيح api",
+  ],
   featured: false,
   order: 65,
 };

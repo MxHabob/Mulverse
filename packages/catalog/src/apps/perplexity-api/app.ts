@@ -19,7 +19,13 @@ export const appInfo: AppInfo = {
     background: "#09262b",
     foreground: "#1FB8CD",
   },
-  searchTerms: ["perplexity api","sonar api","api","بيربلكسيتي api","رصيد api"],
+  searchTerms: [
+    "perplexity api",
+    "sonar api",
+    "api",
+    "بيربلكسيتي api",
+    "رصيد api",
+  ],
   featured: false,
   order: 105,
 };

@@ -1,49 +1,50 @@
 <script lang="ts">
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-  } from '@mulverse/ui/components/ui/dialog';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@mulverse/ui/components/ui/dialog";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
 
-  type Props = {
-    open?: boolean;
-    onDisable: (code: string) => Promise<void>;
-  };
+type Props = {
+  open?: boolean;
+  onDisable: (code: string) => Promise<void>;
+};
 
-  let { open = $bindable(false), onDisable }: Props = $props();
+let { open = $bindable(false), onDisable }: Props = $props();
 
-  let code = $state('');
-  let pending = $state(false);
-  let error = $state('');
+let code = $state("");
+let pending = $state(false);
+let error = $state("");
 
-  $effect(() => {
-    if (open) {
-      code = '';
-      error = '';
-    }
-  });
-
-  async function submit(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (pending) return;
-    error = '';
-    pending = true;
-    try {
-      await onDisable(code);
-      open = false;
-      code = '';
-    } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Invalid verification code.';
-    } finally {
-      pending = false;
-    }
+$effect(() => {
+  if (open) {
+    code = "";
+    error = "";
   }
+});
+
+async function submit(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  if (pending) return;
+  error = "";
+  pending = true;
+  try {
+    await onDisable(code);
+    open = false;
+    code = "";
+  } catch (cause) {
+    error =
+      cause instanceof Error ? cause.message : "Invalid verification code.";
+  } finally {
+    pending = false;
+  }
+}
 </script>
 
 <Dialog bind:open>

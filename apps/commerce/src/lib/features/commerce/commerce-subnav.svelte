@@ -1,57 +1,66 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { getContext } from 'svelte';
-  import {
-    ChevronRight,
-    Lock,
-    RefreshCw,
-    ShieldAlert,
-    ShieldCheck,
-  } from '@lucide/svelte';
-  import type { CommerceOverviewDto } from '#lib/commerce-sdk/index.js';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent } from '@mulverse/ui/components/ui/card';
-  import { Link } from '@mulverse/ui/components/ui/link';
-  import MulverseBrand from '#lib/components/mulverse-brand.svelte';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import { formatNumber } from './commerce-utils.js';
+import { goto } from "$app/navigation";
+import { getContext } from "svelte";
+import {
+  ChevronRight,
+  Lock,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+} from "@lucide/svelte";
+import type { CommerceOverviewDto } from "#lib/commerce-sdk/index.js";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Card, CardContent } from "@mulverse/ui/components/ui/card";
+import { Link } from "@mulverse/ui/components/ui/link";
+import MulverseBrand from "#lib/components/mulverse-brand.svelte";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import { m } from "#lib/paraglide/messages.js";
+import { formatNumber } from "./commerce-utils.js";
 
-  type Crumb = {
-    label: string;
-    href?: string;
-  };
+type Crumb = {
+  label: string;
+  href?: string;
+};
 
-  type Props = {
-    activeTab: 'suppliers' | 'offers' | 'compare' | 'catalog' | 'pricing' | 'publish';
-    overview?: CommerceOverviewDto;
-    accessDenied?: boolean;
-    onRefresh?: () => void;
-    refreshing?: boolean;
-    title?: string;
-    subtitle?: string;
-    breadcrumbs?: Crumb[];
-  };
+type Props = {
+  activeTab:
+    | "suppliers"
+    | "offers"
+    | "compare"
+    | "catalog"
+    | "pricing"
+    | "publish";
+  overview?: CommerceOverviewDto;
+  accessDenied?: boolean;
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  title?: string;
+  subtitle?: string;
+  breadcrumbs?: Crumb[];
+};
 
-  let {
-    activeTab: _activeTab,
-    overview,
-    accessDenied = false,
-    onRefresh,
-    refreshing = false,
-    title,
-    subtitle,
-    breadcrumbs = [],
-  }: Props = $props();
+let {
+  activeTab: _activeTab,
+  overview,
+  accessDenied = false,
+  onRefresh,
+  refreshing = false,
+  title,
+  subtitle,
+  breadcrumbs = [],
+}: Props = $props();
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const locale = $derived(dashboard.state.locale.current);
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const locale = $derived(dashboard.state.locale.current);
 
-  function tr(fn: () => string): string {
-    void locale;
-    return fn();
-  }
+function tr(fn: () => string): string {
+  void locale;
+  return fn();
+}
 </script>
 
 <header class="flex min-w-0 flex-col gap-3.5">

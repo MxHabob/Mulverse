@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#122909",
     foreground: "#66B538",
   },
-  searchTerms: ["ipvanish","ipvanish vpn","vpn","اي بي فانيش","أمان"],
+  searchTerms: ["ipvanish", "ipvanish vpn", "vpn", "اي بي فانيش", "أمان"],
   featured: false,
   order: 147,
 };

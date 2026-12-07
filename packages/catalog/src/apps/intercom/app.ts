@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "intercom",
   slug: "intercom",
-  aliases: ["fin-ai","intercom-fin"],
+  aliases: ["fin-ai", "intercom-fin"],
   name: {
     ar: "Intercom / Fin AI",
     en: "Intercom / Fin AI",
@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#0b2429",
     foreground: "#1F8DED",
   },
-  searchTerms: ["intercom","fin ai","fin ia","انتركوم","دعم عملاء","شات بوت"],
+  searchTerms: [
+    "intercom",
+    "fin ai",
+    "fin ia",
+    "انتركوم",
+    "دعم عملاء",
+    "شات بوت",
+  ],
   featured: false,
   order: 121,
 };

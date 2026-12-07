@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { page } from '$app/state';
-  import { goto } from '$app/navigation';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent } from '@mulverse/ui/components/ui/card';
-  import SupplierWorkspacePage from '#lib/features/commerce/supplier-workspace-page.svelte';
-  import { resolveSupplierKindParam } from '#lib/features/commerce/commerce-utils.js';
+import { page } from "$app/state";
+import { goto } from "$app/navigation";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Card, CardContent } from "@mulverse/ui/components/ui/card";
+import SupplierWorkspacePage from "#lib/features/commerce/supplier-workspace-page.svelte";
+import { resolveSupplierKindParam } from "#lib/features/commerce/commerce-utils.js";
 
-  const rawSupplier = $derived(page.params.supplier ?? '');
-  const resolvedKind = $derived(resolveSupplierKindParam(rawSupplier));
+const rawSupplier = $derived(page.params.supplier ?? "");
+const resolvedKind = $derived(resolveSupplierKindParam(rawSupplier));
 </script>
 
 {#if resolvedKind}

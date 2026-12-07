@@ -579,7 +579,7 @@ const logoDataUri = $derived(
 		framed
 			? usesWhitePlate
 				? "rounded-xl bg-white"
-				: "rounded-xl bg-[var(--store-logo-plate)]"
+				: "rounded-xl bg-muted"
 			: usesWhitePlate
 				? "rounded-xl bg-white"
 				: "bg-transparent"

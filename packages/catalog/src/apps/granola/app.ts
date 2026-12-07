@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#1e1e1e",
     foreground: "#111216",
   },
-  searchTerms: ["granola", "granola ai", "meeting notes", "notepad", "جرانولا", "تلخيص اجتماعات", "ذكاء اصطناعي"],
+  searchTerms: [
+    "granola",
+    "granola ai",
+    "meeting notes",
+    "notepad",
+    "جرانولا",
+    "تلخيص اجتماعات",
+    "ذكاء اصطناعي",
+  ],
   featured: false,
   order: 75,
 };

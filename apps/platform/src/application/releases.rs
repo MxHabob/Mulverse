@@ -257,6 +257,7 @@ impl ReleaseService {
             id: Uuid::new_v4(),
             application_id,
             channel_id: channel.id,
+            channel_name: None,
             version: req.version.trim().to_string(),
             version_major: major,
             version_minor: minor,
@@ -384,14 +385,37 @@ impl ReleaseService {
         req: CreateArtifactRequest,
     ) -> Result<ReleaseArtifact> {
         let release = self.get_release(release_id).await?;
-        let platform = req.platform.to_lowercase();
-        let architecture = req.architecture.to_lowercase();
+        let platform = req.platform.trim().to_lowercase();
+        let architecture = req.architecture.trim().to_lowercase();
+        let storage_path = validate_release_artifact_url(&req.storage_path)?;
+        let checksum_sha256 = validate_checksum_sha256(&req.checksum_sha256)?;
+        if req.file_size_bytes <= 0 {
+            return Err(AppError::validation(
+                "file_size_bytes must be greater than zero",
+            ));
+        }
+
+        let normalized_req = CreateArtifactRequest {
+            platform: platform.clone(),
+            architecture: architecture.clone(),
+            file_name: req.file_name.trim().to_owned(),
+            storage_path: storage_path.clone(),
+            checksum_sha256: checksum_sha256.clone(),
+            signature: req.signature.clone(),
+            file_size_bytes: req.file_size_bytes,
+        };
+
         if let Some(existing) = self
             .artifact_repo
             .find_by_platform(release.id, &platform, &architecture)
             .await?
         {
-            return Self::reuse_matching_artifact(existing, &req, &platform, &architecture);
+            return Self::reuse_matching_artifact(
+                existing,
+                &normalized_req,
+                &platform,
+                &architecture,
+            );
         }
 
         let now = Utc::now();
@@ -400,11 +424,11 @@ impl ReleaseService {
             release_id: release.id,
             platform: platform.clone(),
             architecture: architecture.clone(),
-            file_name: req.file_name.clone(),
-            storage_path: req.storage_path.clone(),
-            checksum_sha256: req.checksum_sha256.clone(),
-            signature: req.signature.clone(),
-            file_size_bytes: req.file_size_bytes,
+            file_name: normalized_req.file_name.clone(),
+            storage_path,
+            checksum_sha256,
+            signature: normalized_req.signature.clone(),
+            file_size_bytes: normalized_req.file_size_bytes,
             status: ArtifactStatus::Available,
             created_at: now,
         };
@@ -415,7 +439,12 @@ impl ReleaseService {
                 .find_by_platform(release.id, &platform, &architecture)
                 .await?
             {
-                return Self::reuse_matching_artifact(existing, &req, &platform, &architecture);
+                return Self::reuse_matching_artifact(
+                    existing,
+                    &normalized_req,
+                    &platform,
+                    &architecture,
+                );
             }
             return Err(create_error);
         }
@@ -534,6 +563,36 @@ impl ReleaseService {
             artifact: None,
         })
     }
+}
+
+fn validate_release_artifact_url(raw: &str) -> Result<String> {
+    let trimmed = raw.trim();
+    let parsed = url::Url::parse(trimmed).map_err(|_| {
+        AppError::validation(
+            "storage_path must be a valid HTTPS URL (e.g. https://updates.mulverse.com/...)",
+        )
+    })?;
+    let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
+    if parsed.scheme() != "https"
+        || (host != "updates.mulverse.com"
+            && host != "mulverse.com"
+            && !host.ends_with(".mulverse.com"))
+    {
+        return Err(AppError::validation(
+            "Release artifact URL must use HTTPS under updates.mulverse.com",
+        ));
+    }
+    Ok(parsed.to_string())
+}
+
+fn validate_checksum_sha256(raw: &str) -> Result<String> {
+    let normalized = raw.trim().to_ascii_lowercase();
+    if normalized.len() != 64 || !normalized.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(AppError::validation(
+            "checksum_sha256 must be a 64-character hexadecimal SHA-256 digest",
+        ));
+    }
+    Ok(normalized)
 }
 
 #[cfg(test)]

@@ -1,593 +1,689 @@
 <script lang="ts">
-  import { getContext } from 'svelte';
-  import { createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import {
-    AlertTriangle,
-    ArrowLeftRight,
-    Calculator,
-    Coins,
-    Edit3,
-    History,
-    Plus,
-    Trash2,
-    X,
-  } from '@lucide/svelte';
-  import type {
-    FxRateRecord,
-    OperationalExpenseItem,
-    OperationalExpenseMode,
-    PriceCalculationBreakdown,
-    PricingImpactComparisonResult,
-    PricingRoundingMode,
-    PricingRuleRecord,
-    PricingScopeType,
-    ProfitMode,
-    SupplierKind,
-  } from '#lib/commerce-sdk/index.js';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { Switch } from '@mulverse/ui/components/ui/switch';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import {
-    brandRegistryQueryOptions,
-    commerceAuditQueryOptions,
-    commerceOffersQueryOptions,
-    commerceOverviewQueryOptions,
-    fxRateHistoryQueryOptions,
-    fxRatesQueryOptions,
-    isCommerceForbidden,
-    pricingRulesQueryOptions,
-    runComparePricingImpact,
-    runDeleteFxRate,
-    runDeletePricingRule,
-    runSimulatePrice,
-    runUpsertFxRate,
-    runUpsertPricingRule,
-    supplierAccountsQueryOptions,
-    supplierKindsQueryOptions,
-    workspaceCatalogQueryOptions,
-  } from '#lib/commerce-queries.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import MulverseLoader from '#lib/components/mulverse-loader.svelte';
-  import CommerceSubnav from './commerce-subnav.svelte';
-  import {
-    formatNumber,
-    formatShortDate,
-    getSupplierIdentity,
-    profitModeLabel,
-    scopeLabel,
-  } from './commerce-utils.js';
+import { getContext } from "svelte";
+import { createQuery, useQueryClient } from "@tanstack/svelte-query";
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  Calculator,
+  Coins,
+  Edit3,
+  History,
+  Plus,
+  Trash2,
+  X,
+} from "@lucide/svelte";
+import type {
+  FxRateRecord,
+  OperationalExpenseItem,
+  OperationalExpenseMode,
+  PriceCalculationBreakdown,
+  PricingImpactComparisonResult,
+  PricingRoundingMode,
+  PricingRuleRecord,
+  PricingScopeType,
+  ProfitMode,
+  SupplierKind,
+} from "#lib/commerce-sdk/index.js";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@mulverse/ui/components/ui/card";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { Switch } from "@mulverse/ui/components/ui/switch";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import {
+  brandRegistryQueryOptions,
+  commerceAuditQueryOptions,
+  commerceOffersQueryOptions,
+  commerceOverviewQueryOptions,
+  fxRateHistoryQueryOptions,
+  fxRatesQueryOptions,
+  isCommerceForbidden,
+  pricingRulesQueryOptions,
+  runComparePricingImpact,
+  runDeleteFxRate,
+  runDeletePricingRule,
+  runSimulatePrice,
+  runUpsertFxRate,
+  runUpsertPricingRule,
+  supplierAccountsQueryOptions,
+  supplierKindsQueryOptions,
+  workspaceCatalogQueryOptions,
+} from "#lib/commerce-queries.js";
+import { m } from "#lib/paraglide/messages.js";
+import MulverseLoader from "#lib/components/mulverse-loader.svelte";
+import CommerceSubnav from "./commerce-subnav.svelte";
+import {
+  formatNumber,
+  formatShortDate,
+  getSupplierIdentity,
+  profitModeLabel,
+  scopeLabel,
+} from "./commerce-utils.js";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const queryClient = useQueryClient();
-  const locale = $derived(dashboard.state.locale.current);
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const queryClient = useQueryClient();
+const locale = $derived(dashboard.state.locale.current);
 
-  function tr(fn: () => string): string {
-    void locale;
-    return fn();
-  }
+function tr(fn: () => string): string {
+  void locale;
+  return fn();
+}
 
-  const overviewQuery = createQuery(() => commerceOverviewQueryOptions());
-  const fxQuery = createQuery(() => fxRatesQueryOptions());
-  const fxHistoryQuery = createQuery(() => fxRateHistoryQueryOptions());
-  const rulesQuery = createQuery(() => pricingRulesQueryOptions());
-  const auditQuery = createQuery(() => commerceAuditQueryOptions());
-  const offersQuery = createQuery(() =>
-    commerceOffersQueryOptions({ includeExcluded: false, limit: 5000 }),
-  );
-  const brandsQuery = createQuery(() => brandRegistryQueryOptions());
-  const kindsQuery = createQuery(() => supplierKindsQueryOptions());
-  const accountsQuery = createQuery(() => supplierAccountsQueryOptions());
-  const workspaceQuery = createQuery(() => workspaceCatalogQueryOptions('YER'));
+const overviewQuery = createQuery(() => commerceOverviewQueryOptions());
+const fxQuery = createQuery(() => fxRatesQueryOptions());
+const fxHistoryQuery = createQuery(() => fxRateHistoryQueryOptions());
+const rulesQuery = createQuery(() => pricingRulesQueryOptions());
+const auditQuery = createQuery(() => commerceAuditQueryOptions());
+const offersQuery = createQuery(() =>
+  commerceOffersQueryOptions({ includeExcluded: false, limit: 5000 }),
+);
+const brandsQuery = createQuery(() => brandRegistryQueryOptions());
+const kindsQuery = createQuery(() => supplierKindsQueryOptions());
+const accountsQuery = createQuery(() => supplierAccountsQueryOptions());
+const workspaceQuery = createQuery(() => workspaceCatalogQueryOptions("YER"));
 
-  const overview = $derived(overviewQuery.data);
-  const fxRates = $derived(fxQuery.data ?? []);
-  const fxHistory = $derived(fxHistoryQuery.data ?? []);
-  const rules = $derived(rulesQuery.data ?? []);
-  const pricingAuditEvents = $derived(
-    (auditQuery.data ?? []).filter(
+const overview = $derived(overviewQuery.data);
+const fxRates = $derived(fxQuery.data ?? []);
+const fxHistory = $derived(fxHistoryQuery.data ?? []);
+const rules = $derived(rulesQuery.data ?? []);
+const pricingAuditEvents = $derived(
+  (auditQuery.data ?? [])
+    .filter(
       (ev) =>
-        ev.event_type.includes('fx')
-        || ev.event_type.includes('pricing')
-        || ev.resource_type.includes('fx')
-        || ev.resource_type.includes('pricing'),
-    ).slice(0, 15),
-  );
-  const offers = $derived(offersQuery.data ?? []);
-  const categories = $derived(brandsQuery.data?.categories ?? []);
-  const kinds = $derived(kindsQuery.data ?? []);
-  const accounts = $derived(accountsQuery.data ?? []);
-  const workspace = $derived(workspaceQuery.data ?? []);
-  const allPackages = $derived(
-    workspace.flatMap((w) =>
-      w.packages.map((p) => ({
-        id: p.package.id,
-        label:
-          locale === 'ar'
-            ? `${w.product.name_ar} ← ${p.package.name_ar} (${p.package.slug})`
-            : `${w.product.name_en} -> ${p.package.name_en} (${p.package.slug})`,
-      })),
-    ),
-  );
+        ev.event_type.includes("fx") ||
+        ev.event_type.includes("pricing") ||
+        ev.resource_type.includes("fx") ||
+        ev.resource_type.includes("pricing"),
+    )
+    .slice(0, 15),
+);
+const offers = $derived(offersQuery.data ?? []);
+const categories = $derived(brandsQuery.data?.categories ?? []);
+const kinds = $derived(kindsQuery.data ?? []);
+const accounts = $derived(accountsQuery.data ?? []);
+const workspace = $derived(workspaceQuery.data ?? []);
+const allPackages = $derived(
+  workspace.flatMap((w) =>
+    w.packages.map((p) => ({
+      id: p.package.id,
+      label:
+        locale === "ar"
+          ? `${w.product.name_ar} ← ${p.package.name_ar} (${p.package.slug})`
+          : `${w.product.name_en} -> ${p.package.name_en} (${p.package.slug})`,
+    })),
+  ),
+);
 
-  const scopeRank: Record<PricingScopeType, number> = {
-    manual: 1,
-    package: 2,
-    product: 3,
-    offer: 4,
-    category: 5,
-    supplier: 6,
-    tier: 7,
-    global: 8,
-  };
+const scopeRank: Record<PricingScopeType, number> = {
+  manual: 1,
+  package: 2,
+  product: 3,
+  offer: 4,
+  category: 5,
+  supplier: 6,
+  tier: 7,
+  global: 8,
+};
 
-  const sortedRules = $derived(
-    [...rules].sort(
-      (a, b) => scopeRank[a.scope_type] - scopeRank[b.scope_type] || b.priority - a.priority,
-    ),
-  );
+const sortedRules = $derived(
+  [...rules].sort(
+    (a, b) =>
+      scopeRank[a.scope_type] - scopeRank[b.scope_type] ||
+      b.priority - a.priority,
+  ),
+);
 
-  const accessDenied = $derived(
-    isCommerceForbidden(overviewQuery.error) || isCommerceForbidden(fxQuery.error),
-  );
+const accessDenied = $derived(
+  isCommerceForbidden(overviewQuery.error) ||
+    isCommerceForbidden(fxQuery.error),
+);
 
-  // FX sheet
-  let fxOpen = $state(false);
-  let fxEditing = $state(false);
-  let fxFrom = $state('USD');
-  let fxTo = $state('YER');
-  let fxRateVal = $state('');
-  let fxEffectiveAt = $state('');
-  let fxActive = $state(true);
-  let fxNotes = $state('');
-  let fxError = $state('');
-  let savingFx = $state(false);
-  let showFxHistory = $state(false);
+// FX sheet
+let fxOpen = $state(false);
+let fxEditing = $state(false);
+let fxFrom = $state("USD");
+let fxTo = $state("YER");
+let fxRateVal = $state("");
+let fxEffectiveAt = $state("");
+let fxActive = $state(true);
+let fxNotes = $state("");
+let fxError = $state("");
+let savingFx = $state(false);
+let showFxHistory = $state(false);
 
-  // Pricing rule sheet
-  let ruleOpen = $state(false);
-  let ruleEditing = $state(false);
-  let ruleScope = $state<PricingScopeType>('global');
-  let ruleTarget = $state('*');
-  let rulePriority = $state('');
-  let ruleEnabled = $state(true);
-  let ruleDisplayCurrency = $state('YER');
-  let ruleProfitMode = $state<ProfitMode>('markup');
-  let ruleProfitValue = $state('20');
-  let ruleProfitFixed = $state('');
-  let ruleFixedExpense = $state('');
-  let rulePercentExpense = $state('');
-  let ruleTransferFee = $state('');
-  let rulePaymentFee = $state('');
-  let ruleWarrantyReserve = $state('');
-  let ruleOperationalExpenses = $state<OperationalExpenseItem[]>([]);
-  let ruleMinProfit = $state('');
-  let ruleRoundingStep = $state('50');
-  let ruleRoundingMode = $state<PricingRoundingMode>('ceil');
-  let ruleFixedSellPrice = $state('');
-  let ruleError = $state('');
-  let savingRule = $state(false);
+// Pricing rule sheet
+let ruleOpen = $state(false);
+let ruleEditing = $state(false);
+let ruleScope = $state<PricingScopeType>("global");
+let ruleTarget = $state("*");
+let rulePriority = $state("");
+let ruleEnabled = $state(true);
+let ruleDisplayCurrency = $state("YER");
+let ruleProfitMode = $state<ProfitMode>("markup");
+let ruleProfitValue = $state("20");
+let ruleProfitFixed = $state("");
+let ruleFixedExpense = $state("");
+let rulePercentExpense = $state("");
+let ruleTransferFee = $state("");
+let rulePaymentFee = $state("");
+let ruleWarrantyReserve = $state("");
+let ruleOperationalExpenses = $state<OperationalExpenseItem[]>([]);
+let ruleMinProfit = $state("");
+let ruleRoundingStep = $state("50");
+let ruleRoundingMode = $state<PricingRoundingMode>("ceil");
+let ruleFixedSellPrice = $state("");
+let ruleError = $state("");
+let savingRule = $state(false);
 
-  // Before/After Pricing Impact Comparison
-  let impactDisplayCurrency = $state('YER');
-  let impactFxFrom = $state('USD');
-  let impactFxTo = $state('YER');
-  let impactFxRate = $state('');
-  let impactRunning = $state(false);
-  let impactError = $state('');
-  let impactResult = $state<PricingImpactComparisonResult | null>(null);
+// Before/After Pricing Impact Comparison
+let impactDisplayCurrency = $state("YER");
+let impactFxFrom = $state("USD");
+let impactFxTo = $state("YER");
+let impactFxRate = $state("");
+let impactRunning = $state(false);
+let impactError = $state("");
+let impactResult = $state<PricingImpactComparisonResult | null>(null);
 
-  const ruleCurrencyLabel = $derived(ruleDisplayCurrency.trim().toUpperCase() || 'YER');
+const ruleCurrencyLabel = $derived(
+  ruleDisplayCurrency.trim().toUpperCase() || "YER",
+);
 
-  // Live Simulator
-  let simUseOffer = $state(false);
-  let simOfferId = $state('');
-  let simCost = $state('10');
-  let simCurrency = $state('USD');
-  let simDisplayCurrency = $state('YER');
-  let simPricePer = $state('1');
-  let simQuantity = $state('1');
-  let simCategory = $state('');
-  let simSupplier = $state<SupplierKind | ''>('');
-  let simRunning = $state(false);
-  let simError = $state('');
-  let simResult = $state<PriceCalculationBreakdown | null>(null);
+// Live Simulator
+let simUseOffer = $state(false);
+let simOfferId = $state("");
+let simCost = $state("10");
+let simCurrency = $state("USD");
+let simDisplayCurrency = $state("YER");
+let simPricePer = $state("1");
+let simQuantity = $state("1");
+let simCategory = $state("");
+let simSupplier = $state<SupplierKind | "">("");
+let simRunning = $state(false);
+let simError = $state("");
+let simResult = $state<PriceCalculationBreakdown | null>(null);
 
-  function roundingModeLabel(mode: PricingRoundingMode | string | null | undefined): string {
-    switch (mode) {
-      case 'ceil':
-        return locale === 'ar' ? 'للأعلى (Ceil)' : 'Ceil (Up)';
-      case 'floor':
-        return locale === 'ar' ? 'للأسفل (Floor)' : 'Floor (Down)';
-      default:
-        return locale === 'ar' ? 'أقرب قيمة' : 'Nearest';
-    }
+function roundingModeLabel(
+  mode: PricingRoundingMode | string | null | undefined,
+): string {
+  switch (mode) {
+    case "ceil":
+      return locale === "ar" ? "للأعلى (Ceil)" : "Ceil (Up)";
+    case "floor":
+      return locale === "ar" ? "للأسفل (Floor)" : "Floor (Down)";
+    default:
+      return locale === "ar" ? "أقرب قيمة" : "Nearest";
   }
+}
 
-  function resolveRuleTargetLabel(r: PricingRuleRecord): string {
-    if (r.scope_type === 'global' || r.scope_target_id === '*') {
-      return '*';
-    }
-    if (r.scope_type === 'supplier') {
-      if (r.scope_target_id.startsWith('account:')) {
-        const id = r.scope_target_id.slice('account:'.length);
-        const acc = accounts.find((a) => a.id === id);
-        if (acc) {
-          return `${getSupplierIdentity(acc.supplier_kind).name} · ${acc.account_label}`;
-        }
+function resolveRuleTargetLabel(r: PricingRuleRecord): string {
+  if (r.scope_type === "global" || r.scope_target_id === "*") {
+    return "*";
+  }
+  if (r.scope_type === "supplier") {
+    if (r.scope_target_id.startsWith("account:")) {
+      const id = r.scope_target_id.slice("account:".length);
+      const acc = accounts.find((a) => a.id === id);
+      if (acc) {
+        return `${getSupplierIdentity(acc.supplier_kind).name} · ${acc.account_label}`;
       }
-      const kind = kinds.find((k) => k.supplier_kind === r.scope_target_id);
-      if (kind) return kind.display_name;
     }
-    if (r.scope_type === 'category') {
-      const cat = categories.find((c) => c.id === r.scope_target_id);
-      if (cat) return `${locale === 'ar' ? cat.name_ar : cat.name_en} (${cat.id})`;
-    }
-    if (r.scope_type === 'product') {
-      const prod = workspace.find((w) => w.product.id === r.scope_target_id)?.product;
-      if (prod) return locale === 'ar' ? prod.name_ar : prod.name_en;
-    }
-    if (r.scope_type === 'package' || r.scope_type === 'manual') {
-      const pkg = allPackages.find((p) => p.id === r.scope_target_id);
-      if (pkg) return pkg.label;
-    }
-    if (r.scope_type === 'offer') {
-      const off = offers.find((o) => o.offer.id === r.scope_target_id);
-      if (off) return `${getSupplierIdentity(off.supplier_kind).name}: ${off.offer.name}`;
-    }
-    return r.scope_target_id;
+    const kind = kinds.find((k) => k.supplier_kind === r.scope_target_id);
+    if (kind) return kind.display_name;
+  }
+  if (r.scope_type === "category") {
+    const cat = categories.find((c) => c.id === r.scope_target_id);
+    if (cat)
+      return `${locale === "ar" ? cat.name_ar : cat.name_en} (${cat.id})`;
+  }
+  if (r.scope_type === "product") {
+    const prod = workspace.find(
+      (w) => w.product.id === r.scope_target_id,
+    )?.product;
+    if (prod) return locale === "ar" ? prod.name_ar : prod.name_en;
+  }
+  if (r.scope_type === "package" || r.scope_type === "manual") {
+    const pkg = allPackages.find((p) => p.id === r.scope_target_id);
+    if (pkg) return pkg.label;
+  }
+  if (r.scope_type === "offer") {
+    const off = offers.find((o) => o.offer.id === r.scope_target_id);
+    if (off)
+      return `${getSupplierIdentity(off.supplier_kind).name}: ${off.offer.name}`;
+  }
+  return r.scope_target_id;
+}
+
+function isValidNonNegativeDecimal(raw: string, allowZero = true): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n)) return false;
+  return allowZero ? n >= 0 : n > 0;
+}
+
+function openNewFx(): void {
+  fxEditing = false;
+  fxFrom = "USD";
+  fxTo = "YER";
+  fxRateVal = "";
+  fxEffectiveAt = "";
+  fxActive = true;
+  fxNotes = "";
+  fxError = "";
+  fxOpen = true;
+}
+
+function openEditFx(f: FxRateRecord): void {
+  fxEditing = true;
+  fxFrom = f.from_currency;
+  fxTo = f.to_currency;
+  fxRateVal = f.rate;
+  fxEffectiveAt = f.effective_at ? f.effective_at.slice(0, 16) : "";
+  fxActive = f.is_active;
+  fxNotes = f.notes ?? "";
+  fxError = "";
+  fxOpen = true;
+}
+
+async function submitFx(e: SubmitEvent): Promise<void> {
+  e.preventDefault();
+  fxError = "";
+  const fromCode = fxFrom.trim().toUpperCase();
+  const toCode = fxTo.trim().toUpperCase();
+  const rateNum = Number(fxRateVal.trim());
+  if (fromCode.length < 3 || toCode.length < 3) {
+    fxError =
+      locale === "ar"
+        ? "أدخل رمز عملة صالحاً من 3 أحرف على الأقل."
+        : "Enter valid currency codes (at least 3 letters).";
+    return;
+  }
+  if (fromCode === toCode) {
+    fxError =
+      locale === "ar"
+        ? "عملة المصدر والوجهة يجب أن تكونا مختلفتين."
+        : "Source and target currencies must differ.";
+    return;
+  }
+  if (!Number.isFinite(rateNum) || rateNum <= 0) {
+    fxError =
+      locale === "ar"
+        ? "سعر الصرف يجب أن يكون رقماً موجباً أكبر من صفر."
+        : "Exchange rate must be a positive number greater than 0.";
+    return;
   }
 
-  function isValidNonNegativeDecimal(raw: string, allowZero = true): boolean {
-    const trimmed = raw.trim();
-    if (!trimmed) return true;
-    const n = Number(trimmed);
-    if (!Number.isFinite(n)) return false;
-    return allowZero ? n >= 0 : n > 0;
-  }
-
-  function openNewFx(): void {
-    fxEditing = false;
-    fxFrom = 'USD';
-    fxTo = 'YER';
-    fxRateVal = '';
-    fxEffectiveAt = '';
-    fxActive = true;
-    fxNotes = '';
-    fxError = '';
-    fxOpen = true;
-  }
-
-  function openEditFx(f: FxRateRecord): void {
-    fxEditing = true;
-    fxFrom = f.from_currency;
-    fxTo = f.to_currency;
-    fxRateVal = f.rate;
-    fxEffectiveAt = f.effective_at ? f.effective_at.slice(0, 16) : '';
-    fxActive = f.is_active;
-    fxNotes = f.notes ?? '';
-    fxError = '';
-    fxOpen = true;
-  }
-
-  async function submitFx(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
-    fxError = '';
-    const fromCode = fxFrom.trim().toUpperCase();
-    const toCode = fxTo.trim().toUpperCase();
-    const rateNum = Number(fxRateVal.trim());
-    if (fromCode.length < 3 || toCode.length < 3) {
-      fxError = locale === 'ar'
-        ? 'أدخل رمز عملة صالحاً من 3 أحرف على الأقل.'
-        : 'Enter valid currency codes (at least 3 letters).';
+  let effectiveIso: string | null = null;
+  if (fxEffectiveAt.trim()) {
+    const parsed = new Date(fxEffectiveAt.trim());
+    if (Number.isNaN(parsed.getTime())) {
+      fxError =
+        locale === "ar"
+          ? "تاريخ السريان غير صالح."
+          : "Invalid effective timestamp.";
       return;
     }
-    if (fromCode === toCode) {
-      fxError = locale === 'ar'
-        ? 'عملة المصدر والوجهة يجب أن تكونا مختلفتين.'
-        : 'Source and target currencies must differ.';
-      return;
-    }
-    if (!Number.isFinite(rateNum) || rateNum <= 0) {
-      fxError = locale === 'ar'
-        ? 'سعر الصرف يجب أن يكون رقماً موجباً أكبر من صفر.'
-        : 'Exchange rate must be a positive number greater than 0.';
-      return;
-    }
-
-    let effectiveIso: string | null = null;
-    if (fxEffectiveAt.trim()) {
-      const parsed = new Date(fxEffectiveAt.trim());
-      if (Number.isNaN(parsed.getTime())) {
-        fxError = locale === 'ar' ? 'تاريخ السريان غير صالح.' : 'Invalid effective timestamp.';
-        return;
-      }
-      effectiveIso = parsed.toISOString();
-    }
-
-    savingFx = true;
-    try {
-      await runUpsertFxRate(queryClient, {
-        from_currency: fromCode,
-        to_currency: toCode,
-        rate: fxRateVal.trim(),
-        effective_at: effectiveIso,
-        is_active: fxActive,
-        notes: fxNotes.trim() || null,
-      });
-      fxOpen = false;
-      dashboard.notify(locale === 'ar' ? 'تم حفظ سعر الصرف وتسجيله في السجل.' : 'FX rate saved and recorded in history.');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر حفظ سعر الصرف.' : 'Failed to save FX rate.');
-      fxError = msg;
-      dashboard.notify(msg, 'error');
-    } finally {
-      savingFx = false;
-    }
+    effectiveIso = parsed.toISOString();
   }
 
-  async function handleDeleteFx(id: string): Promise<void> {
-    const ok = window.confirm(
-      locale === 'ar'
-        ? 'هل أنت متأكد من حذف سعر الصرف هذا؟ قد يؤثر ذلك على حساب الأسعار.'
-        : 'Are you sure you want to delete this exchange rate? This may affect price calculations.',
+  savingFx = true;
+  try {
+    await runUpsertFxRate(queryClient, {
+      from_currency: fromCode,
+      to_currency: toCode,
+      rate: fxRateVal.trim(),
+      effective_at: effectiveIso,
+      is_active: fxActive,
+      notes: fxNotes.trim() || null,
+    });
+    fxOpen = false;
+    dashboard.notify(
+      locale === "ar"
+        ? "تم حفظ سعر الصرف وتسجيله في السجل."
+        : "FX rate saved and recorded in history.",
     );
-    if (!ok) return;
-    try {
-      await runDeleteFxRate(queryClient, id);
-      dashboard.notify(locale === 'ar' ? 'تم حذف سعر الصرف.' : 'FX rate deleted.');
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر حذف سعر الصرف' : 'Failed to delete FX rate'),
-        'error',
-      );
-    }
+  } catch (err) {
+    const msg =
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر حفظ سعر الصرف."
+          : "Failed to save FX rate.";
+    fxError = msg;
+    dashboard.notify(msg, "error");
+  } finally {
+    savingFx = false;
   }
+}
 
-  function openNewRule(): void {
-    ruleEditing = false;
-    ruleScope = 'global';
-    ruleTarget = '*';
-    rulePriority = '';
-    ruleEnabled = true;
-    ruleDisplayCurrency = 'YER';
-    ruleProfitMode = 'markup';
-    ruleProfitValue = '20';
-    ruleProfitFixed = '';
-    ruleFixedExpense = '';
-    rulePercentExpense = '';
-    ruleTransferFee = '';
-    rulePaymentFee = '';
-    ruleWarrantyReserve = '';
-    ruleOperationalExpenses = [];
-    ruleMinProfit = '';
-    ruleRoundingStep = '50';
-    ruleRoundingMode = 'ceil';
-    ruleFixedSellPrice = '';
-    ruleError = '';
-    ruleOpen = true;
+async function handleDeleteFx(id: string): Promise<void> {
+  const ok = window.confirm(
+    locale === "ar"
+      ? "هل أنت متأكد من حذف سعر الصرف هذا؟ قد يؤثر ذلك على حساب الأسعار."
+      : "Are you sure you want to delete this exchange rate? This may affect price calculations.",
+  );
+  if (!ok) return;
+  try {
+    await runDeleteFxRate(queryClient, id);
+    dashboard.notify(
+      locale === "ar" ? "تم حذف سعر الصرف." : "FX rate deleted.",
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر حذف سعر الصرف"
+          : "Failed to delete FX rate",
+      "error",
+    );
   }
+}
 
-  function openEditRule(r: PricingRuleRecord): void {
-    ruleEditing = true;
-    ruleScope = r.scope_type;
-    ruleTarget = r.scope_target_id;
-    rulePriority = String(r.priority);
-    ruleEnabled = r.enabled;
-    ruleDisplayCurrency = r.display_currency;
-    ruleProfitMode = r.profit_mode;
-    ruleProfitValue = r.profit_value ?? '';
-    ruleProfitFixed = r.profit_fixed ?? '';
-    ruleFixedExpense = r.fixed_expense ?? '';
-    rulePercentExpense = r.percent_expense ?? '';
-    ruleTransferFee = r.transfer_fee_percent ?? '';
-    rulePaymentFee = r.payment_fee_percent ?? '';
-    ruleWarrantyReserve = r.warranty_reserve_percent ?? '';
-    ruleOperationalExpenses = (r.operational_expenses ?? []).map((item) => ({ ...item }));
-    ruleMinProfit = r.min_profit ?? '';
-    ruleRoundingStep = r.rounding_step ?? '';
-    ruleRoundingMode = r.rounding_mode ?? 'round';
-    ruleFixedSellPrice = r.fixed_sell_price ?? '';
-    ruleError = '';
-    ruleOpen = true;
+function openNewRule(): void {
+  ruleEditing = false;
+  ruleScope = "global";
+  ruleTarget = "*";
+  rulePriority = "";
+  ruleEnabled = true;
+  ruleDisplayCurrency = "YER";
+  ruleProfitMode = "markup";
+  ruleProfitValue = "20";
+  ruleProfitFixed = "";
+  ruleFixedExpense = "";
+  rulePercentExpense = "";
+  ruleTransferFee = "";
+  rulePaymentFee = "";
+  ruleWarrantyReserve = "";
+  ruleOperationalExpenses = [];
+  ruleMinProfit = "";
+  ruleRoundingStep = "50";
+  ruleRoundingMode = "ceil";
+  ruleFixedSellPrice = "";
+  ruleError = "";
+  ruleOpen = true;
+}
+
+function openEditRule(r: PricingRuleRecord): void {
+  ruleEditing = true;
+  ruleScope = r.scope_type;
+  ruleTarget = r.scope_target_id;
+  rulePriority = String(r.priority);
+  ruleEnabled = r.enabled;
+  ruleDisplayCurrency = r.display_currency;
+  ruleProfitMode = r.profit_mode;
+  ruleProfitValue = r.profit_value ?? "";
+  ruleProfitFixed = r.profit_fixed ?? "";
+  ruleFixedExpense = r.fixed_expense ?? "";
+  rulePercentExpense = r.percent_expense ?? "";
+  ruleTransferFee = r.transfer_fee_percent ?? "";
+  rulePaymentFee = r.payment_fee_percent ?? "";
+  ruleWarrantyReserve = r.warranty_reserve_percent ?? "";
+  ruleOperationalExpenses = (r.operational_expenses ?? []).map((item) => ({
+    ...item,
+  }));
+  ruleMinProfit = r.min_profit ?? "";
+  ruleRoundingStep = r.rounding_step ?? "";
+  ruleRoundingMode = r.rounding_mode ?? "round";
+  ruleFixedSellPrice = r.fixed_sell_price ?? "";
+  ruleError = "";
+  ruleOpen = true;
+}
+
+function addOperationalExpense(): void {
+  ruleOperationalExpenses = [
+    ...ruleOperationalExpenses,
+    { name: "", mode: "fixed", value: "" },
+  ];
+}
+
+function removeOperationalExpense(idx: number): void {
+  ruleOperationalExpenses = ruleOperationalExpenses.filter((_, i) => i !== idx);
+}
+
+function handleScopeChange(nextScope: PricingScopeType): void {
+  ruleScope = nextScope;
+  if (nextScope === "global") ruleTarget = "*";
+  else if (nextScope === "tier") ruleTarget = "max:10000";
+  else if (nextScope === "category") ruleTarget = categories[0]?.id ?? "ai";
+  else if (nextScope === "supplier")
+    ruleTarget = kinds[0]?.supplier_kind ?? "canboso";
+  else if (nextScope === "product") ruleTarget = workspace[0]?.product.id ?? "";
+  else if (nextScope === "offer") ruleTarget = offers[0]?.offer.id ?? "";
+  else if (nextScope === "package" || nextScope === "manual")
+    ruleTarget = allPackages[0]?.id ?? "";
+  else ruleTarget = "";
+}
+
+async function submitRule(e: SubmitEvent): Promise<void> {
+  e.preventDefault();
+  ruleError = "";
+
+  const curr = ruleDisplayCurrency.trim().toUpperCase();
+  if (curr.length < 3 || !ruleTarget.trim()) {
+    ruleError =
+      locale === "ar"
+        ? "حدّد الهدف وعملة العرض (3 أحرف على الأقل)."
+        : "Specify both scope target and display currency.";
+    return;
   }
-
-  function addOperationalExpense(): void {
-    ruleOperationalExpenses = [
-      ...ruleOperationalExpenses,
-      { name: '', mode: 'fixed', value: '' },
-    ];
-  }
-
-  function removeOperationalExpense(idx: number): void {
-    ruleOperationalExpenses = ruleOperationalExpenses.filter((_, i) => i !== idx);
-  }
-
-  function handleScopeChange(nextScope: PricingScopeType): void {
-    ruleScope = nextScope;
-    if (nextScope === 'global') ruleTarget = '*';
-    else if (nextScope === 'tier') ruleTarget = 'max:10000';
-    else if (nextScope === 'category') ruleTarget = categories[0]?.id ?? 'ai';
-    else if (nextScope === 'supplier') ruleTarget = kinds[0]?.supplier_kind ?? 'canboso';
-    else if (nextScope === 'product') ruleTarget = workspace[0]?.product.id ?? '';
-    else if (nextScope === 'offer') ruleTarget = offers[0]?.offer.id ?? '';
-    else if (nextScope === 'package' || nextScope === 'manual') ruleTarget = allPackages[0]?.id ?? '';
-    else ruleTarget = '';
-  }
-
-  async function submitRule(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
-    ruleError = '';
-
-    const curr = ruleDisplayCurrency.trim().toUpperCase();
-    if (curr.length < 3 || !ruleTarget.trim()) {
-      ruleError = locale === 'ar'
-        ? 'حدّد الهدف وعملة العرض (3 أحرف على الأقل).'
-        : 'Specify both scope target and display currency.';
-      return;
-    }
-    if (ruleScope === 'manual') {
-      if (!ruleFixedSellPrice.trim() || !isValidNonNegativeDecimal(ruleFixedSellPrice, false)) {
-        ruleError = locale === 'ar'
-          ? 'أدخل سعر بيع يدوياً ثابتاً أكبر من صفر.'
-          : 'Enter a manual fixed sell price greater than 0.';
-        return;
-      }
-    } else if (
-      !isValidNonNegativeDecimal(ruleProfitValue)
-      || !isValidNonNegativeDecimal(ruleProfitFixed)
-      || !isValidNonNegativeDecimal(ruleFixedExpense)
-      || !isValidNonNegativeDecimal(rulePercentExpense)
-      || !isValidNonNegativeDecimal(ruleTransferFee)
-      || !isValidNonNegativeDecimal(rulePaymentFee)
-      || !isValidNonNegativeDecimal(ruleWarrantyReserve)
-      || !isValidNonNegativeDecimal(ruleMinProfit)
+  if (ruleScope === "manual") {
+    if (
+      !ruleFixedSellPrice.trim() ||
+      !isValidNonNegativeDecimal(ruleFixedSellPrice, false)
     ) {
-      ruleError = locale === 'ar'
-        ? 'جميع قيم الربح والمصاريف يجب أن تكون أرقاماً صالحة غير سالبة.'
-        : 'All profit, fee, and expense fields must be valid non-negative numbers.';
+      ruleError =
+        locale === "ar"
+          ? "أدخل سعر بيع يدوياً ثابتاً أكبر من صفر."
+          : "Enter a manual fixed sell price greater than 0.";
       return;
     }
-    const cleanOps = ruleOperationalExpenses
-      .filter((o) => o.name.trim() && o.value.trim())
-      .map((o) => ({
-        name: o.name.trim(),
-        mode: o.mode as OperationalExpenseMode,
-        value: o.value.trim(),
-      }));
-    if (cleanOps.some((o) => !isValidNonNegativeDecimal(o.value))) {
-      ruleError = locale === 'ar'
-        ? 'جميع بنود المصاريف التشغيلية يجب أن تكون أرقاماً غير سالبة.'
-        : 'All operational expense items must be valid non-negative numbers.';
-      return;
-    }
-    if (ruleRoundingStep.trim() && !isValidNonNegativeDecimal(ruleRoundingStep, false)) {
-      ruleError = locale === 'ar'
-        ? 'خطوة التقريب يجب أن تكون رقماً موجباً أكبر من صفر.'
-        : 'Rounding step must be greater than 0 when set.';
-      return;
-    }
-
-    savingRule = true;
-    try {
-      await runUpsertPricingRule(queryClient, {
-        scope_type: ruleScope,
-        scope_target_id: ruleTarget.trim(),
-        priority: rulePriority.trim() ? Number(rulePriority) : null,
-        enabled: ruleEnabled,
-        profit_mode: ruleScope === 'manual' ? 'fixed' : ruleProfitMode,
-        profit_value: ruleScope === 'manual' ? null : ruleProfitValue.trim() || null,
-        profit_fixed: ruleScope === 'manual' ? null : ruleProfitFixed.trim() || null,
-        fixed_expense: ruleFixedExpense.trim() || null,
-        percent_expense: rulePercentExpense.trim() || null,
-        transfer_fee_percent: ruleTransferFee.trim() || null,
-        payment_fee_percent: rulePaymentFee.trim() || null,
-        warranty_reserve_percent: ruleWarrantyReserve.trim() || null,
-        operational_expenses: cleanOps,
-        min_profit: ruleMinProfit.trim() || null,
-        rounding_step: ruleRoundingStep.trim() || null,
-        rounding_mode: ruleRoundingStep.trim() ? ruleRoundingMode : null,
-        fixed_sell_price: ruleScope === 'manual' ? ruleFixedSellPrice.trim() : ruleFixedSellPrice.trim() || null,
-        fixed_sell_currency: (ruleScope === 'manual' ? ruleFixedSellPrice.trim() : ruleFixedSellPrice.trim())
-          ? curr
-          : null,
-        display_currency: curr,
-      });
-      ruleOpen = false;
-      dashboard.notify(locale === 'ar' ? 'تم حفظ قاعدة التسعير.' : 'Pricing rule saved.');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر حفظ قاعدة التسعير.' : 'Failed to save pricing rule.');
-      ruleError = msg;
-      dashboard.notify(msg, 'error');
-    } finally {
-      savingRule = false;
-    }
+  } else if (
+    !isValidNonNegativeDecimal(ruleProfitValue) ||
+    !isValidNonNegativeDecimal(ruleProfitFixed) ||
+    !isValidNonNegativeDecimal(ruleFixedExpense) ||
+    !isValidNonNegativeDecimal(rulePercentExpense) ||
+    !isValidNonNegativeDecimal(ruleTransferFee) ||
+    !isValidNonNegativeDecimal(rulePaymentFee) ||
+    !isValidNonNegativeDecimal(ruleWarrantyReserve) ||
+    !isValidNonNegativeDecimal(ruleMinProfit)
+  ) {
+    ruleError =
+      locale === "ar"
+        ? "جميع قيم الربح والمصاريف يجب أن تكون أرقاماً صالحة غير سالبة."
+        : "All profit, fee, and expense fields must be valid non-negative numbers.";
+    return;
+  }
+  const cleanOps = ruleOperationalExpenses
+    .filter((o) => o.name.trim() && o.value.trim())
+    .map((o) => ({
+      name: o.name.trim(),
+      mode: o.mode as OperationalExpenseMode,
+      value: o.value.trim(),
+    }));
+  if (cleanOps.some((o) => !isValidNonNegativeDecimal(o.value))) {
+    ruleError =
+      locale === "ar"
+        ? "جميع بنود المصاريف التشغيلية يجب أن تكون أرقاماً غير سالبة."
+        : "All operational expense items must be valid non-negative numbers.";
+    return;
+  }
+  if (
+    ruleRoundingStep.trim() &&
+    !isValidNonNegativeDecimal(ruleRoundingStep, false)
+  ) {
+    ruleError =
+      locale === "ar"
+        ? "خطوة التقريب يجب أن تكون رقماً موجباً أكبر من صفر."
+        : "Rounding step must be greater than 0 when set.";
+    return;
   }
 
-  async function handleDeleteRule(id: string): Promise<void> {
-    const ok = window.confirm(
-      locale === 'ar'
-        ? 'هل أنت متأكد من حذف قاعدة التسعير هذه؟'
-        : 'Are you sure you want to delete this pricing rule?',
+  savingRule = true;
+  try {
+    await runUpsertPricingRule(queryClient, {
+      scope_type: ruleScope,
+      scope_target_id: ruleTarget.trim(),
+      priority: rulePriority.trim() ? Number(rulePriority) : null,
+      enabled: ruleEnabled,
+      profit_mode: ruleScope === "manual" ? "fixed" : ruleProfitMode,
+      profit_value:
+        ruleScope === "manual" ? null : ruleProfitValue.trim() || null,
+      profit_fixed:
+        ruleScope === "manual" ? null : ruleProfitFixed.trim() || null,
+      fixed_expense: ruleFixedExpense.trim() || null,
+      percent_expense: rulePercentExpense.trim() || null,
+      transfer_fee_percent: ruleTransferFee.trim() || null,
+      payment_fee_percent: rulePaymentFee.trim() || null,
+      warranty_reserve_percent: ruleWarrantyReserve.trim() || null,
+      operational_expenses: cleanOps,
+      min_profit: ruleMinProfit.trim() || null,
+      rounding_step: ruleRoundingStep.trim() || null,
+      rounding_mode: ruleRoundingStep.trim() ? ruleRoundingMode : null,
+      fixed_sell_price:
+        ruleScope === "manual"
+          ? ruleFixedSellPrice.trim()
+          : ruleFixedSellPrice.trim() || null,
+      fixed_sell_currency: (
+        ruleScope === "manual"
+          ? ruleFixedSellPrice.trim()
+          : ruleFixedSellPrice.trim()
+      )
+        ? curr
+        : null,
+      display_currency: curr,
+    });
+    ruleOpen = false;
+    dashboard.notify(
+      locale === "ar" ? "تم حفظ قاعدة التسعير." : "Pricing rule saved.",
     );
-    if (!ok) return;
-    try {
-      await runDeletePricingRule(queryClient, id);
-      dashboard.notify(locale === 'ar' ? 'تم حذف قاعدة التسعير.' : 'Pricing rule removed.');
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر حذف القاعدة' : 'Failed to delete pricing rule'),
-        'error',
-      );
-    }
+  } catch (err) {
+    const msg =
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر حفظ قاعدة التسعير."
+          : "Failed to save pricing rule.";
+    ruleError = msg;
+    dashboard.notify(msg, "error");
+  } finally {
+    savingRule = false;
   }
+}
 
-  async function runSimulator(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
-    simRunning = true;
-    simError = '';
-    try {
-      simResult = await runSimulatePrice({
-        supplier_offer_id: simUseOffer && simOfferId ? simOfferId : null,
-        wholesale_cost: simUseOffer && simOfferId ? null : simCost.trim(),
-        wholesale_currency: simUseOffer && simOfferId ? null : simCurrency.trim().toUpperCase(),
-        price_per: Number(simPricePer) || 1,
-        quantity: Number(simQuantity) || 1,
-        display_currency: simDisplayCurrency.trim().toUpperCase(),
-        category_id: simCategory || null,
-        supplier_kind: (simSupplier || null) as SupplierKind | null,
-      });
-    } catch (err) {
-      simResult = null;
-      simError = err instanceof Error ? err.message : (locale === 'ar' ? 'فشلت محاكاة التسعير.' : 'Pricing simulation failed.');
-    } finally {
-      simRunning = false;
-    }
+async function handleDeleteRule(id: string): Promise<void> {
+  const ok = window.confirm(
+    locale === "ar"
+      ? "هل أنت متأكد من حذف قاعدة التسعير هذه؟"
+      : "Are you sure you want to delete this pricing rule?",
+  );
+  if (!ok) return;
+  try {
+    await runDeletePricingRule(queryClient, id);
+    dashboard.notify(
+      locale === "ar" ? "تم حذف قاعدة التسعير." : "Pricing rule removed.",
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر حذف القاعدة"
+          : "Failed to delete pricing rule",
+      "error",
+    );
   }
+}
 
-  async function runImpactComparison(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
-    impactError = '';
-    const rateTrimmed = impactFxRate.trim();
-    if (!rateTrimmed || !isValidNonNegativeDecimal(rateTrimmed, false)) {
-      impactError = locale === 'ar'
-        ? 'أدخل سعر صرف افتراضي موجب لمعاينة الأثر على الأسعار.'
-        : 'Enter a positive candidate FX rate to preview price impact.';
-      return;
-    }
-    impactRunning = true;
-    try {
-      impactResult = await runComparePricingImpact({
-        display_currency: impactDisplayCurrency.trim().toUpperCase(),
-        candidate_fx_rate: {
-          from_currency: impactFxFrom.trim().toUpperCase(),
-          to_currency: impactFxTo.trim().toUpperCase(),
-          rate: rateTrimmed,
-          is_active: true,
-        },
-        candidate_rule: null,
-      });
-    } catch (err) {
-      impactResult = null;
-      impactError = err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّرت معاينة الأثر.' : 'Impact comparison failed.');
-    } finally {
-      impactRunning = false;
-    }
+async function runSimulator(e: SubmitEvent): Promise<void> {
+  e.preventDefault();
+  simRunning = true;
+  simError = "";
+  try {
+    simResult = await runSimulatePrice({
+      supplier_offer_id: simUseOffer && simOfferId ? simOfferId : null,
+      wholesale_cost: simUseOffer && simOfferId ? null : simCost.trim(),
+      wholesale_currency:
+        simUseOffer && simOfferId ? null : simCurrency.trim().toUpperCase(),
+      price_per: Number(simPricePer) || 1,
+      quantity: Number(simQuantity) || 1,
+      display_currency: simDisplayCurrency.trim().toUpperCase(),
+      category_id: simCategory || null,
+      supplier_kind: (simSupplier || null) as SupplierKind | null,
+    });
+  } catch (err) {
+    simResult = null;
+    simError =
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "فشلت محاكاة التسعير."
+          : "Pricing simulation failed.";
+  } finally {
+    simRunning = false;
   }
+}
 
-  function refreshAll(): void {
-    void Promise.all([
-      fxQuery.refetch(),
-      fxHistoryQuery.refetch(),
-      rulesQuery.refetch(),
-      auditQuery.refetch(),
-      overviewQuery.refetch(),
-    ]);
+async function runImpactComparison(e: SubmitEvent): Promise<void> {
+  e.preventDefault();
+  impactError = "";
+  const rateTrimmed = impactFxRate.trim();
+  if (!rateTrimmed || !isValidNonNegativeDecimal(rateTrimmed, false)) {
+    impactError =
+      locale === "ar"
+        ? "أدخل سعر صرف افتراضي موجب لمعاينة الأثر على الأسعار."
+        : "Enter a positive candidate FX rate to preview price impact.";
+    return;
   }
+  impactRunning = true;
+  try {
+    impactResult = await runComparePricingImpact({
+      display_currency: impactDisplayCurrency.trim().toUpperCase(),
+      candidate_fx_rate: {
+        from_currency: impactFxFrom.trim().toUpperCase(),
+        to_currency: impactFxTo.trim().toUpperCase(),
+        rate: rateTrimmed,
+        is_active: true,
+      },
+      candidate_rule: null,
+    });
+  } catch (err) {
+    impactResult = null;
+    impactError =
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّرت معاينة الأثر."
+          : "Impact comparison failed.";
+  } finally {
+    impactRunning = false;
+  }
+}
+
+function refreshAll(): void {
+  void Promise.all([
+    fxQuery.refetch(),
+    fxHistoryQuery.refetch(),
+    rulesQuery.refetch(),
+    auditQuery.refetch(),
+    overviewQuery.refetch(),
+  ]);
+}
 </script>
 
 <section class="grid min-w-0 w-full gap-5">

@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Vector3 } from "three";
 
 export function readCssColor(name: string): Vector3 {
   const value = getComputedStyle(document.documentElement)
@@ -6,19 +6,19 @@ export function readCssColor(name: string): Vector3 {
     .trim();
   if (!value) throw new Error(`Missing color token: ${name}`);
 
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = 1;
   canvas.height = 1;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error(`Unable to resolve color token: ${name}`);
 
-  const sentinel = '#ff00ff';
+  const sentinel = "#ff00ff";
   context.fillStyle = sentinel;
   context.fillStyle = value;
   if (
-    context.fillStyle === sentinel
-    && value.toLowerCase() !== sentinel
-    && value.toLowerCase() !== 'magenta'
+    context.fillStyle === sentinel &&
+    value.toLowerCase() !== sentinel &&
+    value.toLowerCase() !== "magenta"
   ) {
     throw new Error(`Invalid color token: ${name}`);
   }

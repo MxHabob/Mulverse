@@ -76,7 +76,9 @@ const perSupplierCache = new Map<string, CachedSupplierSlot>();
 const inflightSyncs = new Map<string, Promise<CachedRawSync | null>>();
 const normalizedOfferCache = new Map<string, SanitizedOfferView>();
 
-function getMemoizedNormalizedOffer(offer: SupplierOfferRecord): SanitizedOfferView {
+function getMemoizedNormalizedOffer(
+  offer: SupplierOfferRecord,
+): SanitizedOfferView {
   const key = `${offer.id}|${offer.name}|${offer.description ?? ""}|${offer.wholesale_cost}|${offer.wholesale_currency}|${offer.stock_kind}|${offer.stock_quantity ?? ""}|${offer.is_available ? "1" : "0"}|${offer.warranty_summary ?? ""}`;
   const cached = normalizedOfferCache.get(key);
   if (cached) return cached;
@@ -199,7 +201,9 @@ function buildCuratedSnapshotFromOffers(params: {
         ? outOfStockByProduct.get(brand.slug)
         : undefined;
     const candidates =
-      liveCandidates && liveCandidates.length > 0 ? liveCandidates : oosCandidates;
+      liveCandidates && liveCandidates.length > 0
+        ? liveCandidates
+        : oosCandidates;
     if (!candidates || candidates.length === 0) continue;
 
     const productLimit =
@@ -338,7 +342,8 @@ function buildCuratedSnapshotFromOffers(params: {
       }
     >();
 
-    const packages: LocalApprovedSnapshotFile["products"][number]["packages"] = [];
+    const packages: LocalApprovedSnapshotFile["products"][number]["packages"] =
+      [];
 
     for (let idx = 0; idx < selected.length; idx++) {
       const { offer, san, quote } = selected[idx];
@@ -354,9 +359,10 @@ function buildCuratedSnapshotFromOffers(params: {
         }
       }
 
-      const pkgSlug = `${brand.slug}-${san.groupId ?? "plan"}-${idx + 1}-${offer.external_product_id.slice(0, 12)}`
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, "-");
+      const pkgSlug =
+        `${brand.slug}-${san.groupId ?? "plan"}-${idx + 1}-${offer.external_product_id.slice(0, 12)}`
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, "-");
 
       packages.push({
         id: `live-${brand.slug}-${idx + 1}`,
@@ -465,7 +471,10 @@ function getOrBuildCurrencyBundle(
 ): LiveSyncedCatalogBundle {
   const existing = cached.bundlesByCurrency.get(displayCurrency);
   if (existing) return existing;
-  const built = buildLocalApprovedCatalogBundle(cached.snapshot, displayCurrency);
+  const built = buildLocalApprovedCatalogBundle(
+    cached.snapshot,
+    displayCurrency,
+  );
   const bundle: LiveSyncedCatalogBundle = {
     catalog: built.catalog,
     fxRates: built.fxRates,
@@ -483,7 +492,9 @@ function getOrBuildCurrencyBundle(
 
 async function performLiveSupplierSync(options: {
   accounts: Array<{
-    account: ReturnType<typeof resolveConfiguredSupplierAccounts>[number]["account"];
+    account: ReturnType<
+      typeof resolveConfiguredSupplierAccounts
+    >[number]["account"];
     apiKey: string;
   }>;
   pricing: LivePricingConfig;
@@ -602,7 +613,10 @@ async function performLiveSupplierSync(options: {
   }
 
   const suppliersConfigured = options.accounts.length;
-  const minHealthyThreshold = Math.max(1, Math.ceil(suppliersConfigured * 0.75));
+  const minHealthyThreshold = Math.max(
+    1,
+    Math.ceil(suppliersConfigured * 0.75),
+  );
   const isCompleteSync = suppliersSynced >= minHealthyThreshold;
   const freshTtlMs = isCompleteSync ? FRESH_TTL_MS : PARTIAL_FRESH_TTL_MS;
 
@@ -639,12 +653,14 @@ async function performLiveSupplierSync(options: {
  * - Never spawns unawaited background promises that get frozen/aborted by Vercel Serverless lambdas.
  * - Uses a short recovery TTL on partial cold-start syncs so degraded snapshots self-heal within seconds.
  */
-export async function getLiveSyncedStoreCatalog(options: {
-  env?: Record<string, string | undefined>;
-  displayCurrency?: string;
-  fetchImpl?: typeof fetch;
-  bypassCache?: boolean;
-} = {}): Promise<LiveSyncedCatalogBundle | null> {
+export async function getLiveSyncedStoreCatalog(
+  options: {
+    env?: Record<string, string | undefined>;
+    displayCurrency?: string;
+    fetchImpl?: typeof fetch;
+    bypassCache?: boolean;
+  } = {},
+): Promise<LiveSyncedCatalogBundle | null> {
   const env = options.env ?? process.env;
   const accounts = resolveConfiguredSupplierAccounts(env);
   if (accounts.length === 0) return null;
@@ -669,7 +685,9 @@ export async function getLiveSyncedStoreCatalog(options: {
     }
   }
 
-  const pending = !options.bypassCache ? inflightSyncs.get(cacheKey) : undefined;
+  const pending = !options.bypassCache
+    ? inflightSyncs.get(cacheKey)
+    : undefined;
   if (pending) {
     const resolved = await pending;
     if (resolved) return getOrBuildCurrencyBundle(resolved, displayCurrency);

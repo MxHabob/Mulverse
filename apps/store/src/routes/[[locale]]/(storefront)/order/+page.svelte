@@ -19,6 +19,7 @@ import AppLogo from "#lib/components/app-logo.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
 import {
+  getLocalizedStoreHref,
   getStoreDirection,
   getStoreLocale,
   type StoreLocale,
@@ -67,8 +68,11 @@ const totalPriceText = $derived(
 );
 const checkoutHref = $derived(
   app && offer
-    ? `/checkout?app=${encodeURIComponent(app.slug)}&offer=${encodeURIComponent(offer.id)}${verification.quantity > 1 ? `&qty=${verification.quantity}` : ""}`
-    : "/catalog",
+    ? getLocalizedStoreHref(
+        `/checkout?app=${encodeURIComponent(app.slug)}&offer=${encodeURIComponent(offer.id)}${verification.quantity > 1 ? `&qty=${verification.quantity}` : ""}`,
+        locale,
+      )
+    : getLocalizedStoreHref("/catalog", locale),
 );
 </script>
 
@@ -81,14 +85,14 @@ const checkoutHref = $derived(
 
 	<main
 		id="main-content"
-		class="store-container flex-1 pb-20 pt-[calc(var(--store-header-height)+2rem)]"
+		class="mx-auto w-full flex-1 pb-20 pt-[calc(var(--store-header-height)+2rem)] [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))]"
 	>
 		<div class="mx-auto w-full max-w-2xl space-y-6">
-			<div class="flex items-center justify-between gap-4 border-b border-[var(--store-hairline)] pb-4">
+			<div class="flex items-center justify-between gap-4 border-b border-border/50 pb-4">
 				<button
 					type="button"
-					onclick={() => goto("/catalog")}
-					class="desk-glass-pill inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium text-foreground"
+					onclick={() => goto(getLocalizedStoreHref("/catalog", locale))}
+					class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border/70 bg-background/50 px-3.5 py-2 text-[13px] font-medium text-foreground backdrop-blur-md transition-colors hover:bg-accent"
 				>
 					<ArrowRight class="size-3.5 bg-transparent rotate-180 rtl:rotate-0" aria-hidden="true" />
 					<span>{m.store_nav_apps({}, { locale })}</span>
@@ -98,19 +102,15 @@ const checkoutHref = $derived(
 			{#if verification.validSignature && app && offer}
 				<div
 					data-verified-order="true"
-					class="flex items-start gap-3 border border-[var(--store-verified-border)] bg-[var(--store-verified-soft)] p-4 text-[var(--store-verified)]"
+					class="flex items-start gap-3 border border-primary/20 bg-primary/10 p-4 text-primary"
 				>
 					<Check class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
 					<div class="space-y-0.5">
 						<h1 class="text-[15px] font-bold">
-							{locale === "ar"
-								? "طلب موثّق ومطابق لكتالوج المتجر"
-								: "Verified Order — Matches Store Catalog"}
+							{m.checkout_verified_order_title({}, { locale })}
 						</h1>
 						<p class="text-[12.5px] opacity-85">
-							{locale === "ar"
-								? "جميع الأسعار والمواصفات والكمية أدناه محمية بتوقيع رقمي ومسترجعة من كتالوج مالفيرس المعتمد."
-								: "All pricing, specs, and quantities below are cryptographically signed and verified against Mulverse Store."}
+							{m.checkout_verified_order_description({}, { locale })}
 						</p>
 					</div>
 				</div>
@@ -122,49 +122,45 @@ const checkoutHref = $derived(
 					<CircleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
 					<div class="space-y-0.5">
 						<h1 class="text-[15px] font-bold">
-							{locale === "ar"
-								? "تحذير: رابط غير موثّق أو تم تعديله"
-								: "Warning: Unverified or Tampered Order Link"}
+							{m.checkout_unverified_order_title({}, { locale })}
 						</h1>
 						<p class="text-[12.5px] opacity-90">
-							{locale === "ar"
-								? "لم يطابق التوقيع الرقمي بيانات الكتالوج الأصلية. إذا ظهر منتج أدناه فأسعاره المعروضة مأخوذة مباشرة من الكتالوج الرسمي فقط."
-								: "The cryptographic signature did not match. Any displayed price below comes strictly from the official catalog."}
+							{m.checkout_unverified_order_description({}, { locale })}
 						</p>
 					</div>
 				</div>
 			{/if}
 
 			{#if app && offer}
-				<section class="desk-glass-ledger overflow-hidden rounded-3xl p-6 sm:p-7">
-					<div class="flex items-center gap-4 border-b border-[var(--store-hairline)] pb-5">
+				<section class="overflow-hidden rounded-3xl border border-border/80 bg-card/80 p-6 shadow-lg backdrop-blur-xl sm:p-7">
+					<div class="flex items-center gap-4 border-b border-border/50 pb-5">
 						<AppLogo {app} {locale} size={52} framed={false} decorative />
 						<div class="min-w-0 flex-1">
 							<h2 class="truncate text-[1.35rem] font-bold text-foreground" dir="auto">
 								{localized(app.name)}
 							</h2>
-							<p class="mt-0.5 text-[14.5px] font-medium text-foreground/82" dir={locale === "ar" ? "rtl" : "ltr"}>
-								<bdi dir={locale === "ar" ? "rtl" : "ltr"}>{localized(offer.name)}</bdi>
+							<p class="mt-0.5 text-[14.5px] font-medium text-foreground/82" dir={getStoreDirection(locale)}>
+								<bdi dir={getStoreDirection(locale)}>{localized(offer.name)}</bdi>
 							</p>
 						</div>
 					</div>
 
-					<dl class="mt-2 divide-y divide-[var(--store-hairline)] text-[13.5px]">
+					<dl class="mt-2 divide-y divide-border/50 text-[13.5px]">
 						<div class="flex items-center justify-between gap-4 py-3.5">
-							<dt class="text-foreground/60">{locale === "ar" ? "معرّف العرض الداخلي" : "Internal Offer ID"}</dt>
+							<dt class="text-foreground/60">{m.checkout_internal_offer_id({}, { locale })}</dt>
 							<dd class="font-mono text-[12px] font-semibold text-foreground" dir="ltr">{offer.id}</dd>
 						</div>
 
 						{#if supplierCodeText}
 							<div class="flex items-center justify-between gap-4 py-3.5">
-								<dt class="text-foreground/60">{locale === "ar" ? "المزود" : "Provider"}</dt>
+								<dt class="text-foreground/60">{m.checkout_provider({}, { locale })}</dt>
 								<dd class="font-mono text-[12.5px] font-semibold text-foreground" dir="ltr">{supplierCodeText}</dd>
 							</div>
 						{/if}
 
 						{#if accountTypeText}
 							<div class="flex items-center justify-between gap-4 py-3.5">
-								<dt class="text-foreground/60">{locale === "ar" ? "نوع الحساب / التفعيل" : "Account Type"}</dt>
+								<dt class="text-foreground/60">{m.checkout_account_type({}, { locale })}</dt>
 								<dd class="font-semibold text-foreground" dir="auto">{accountTypeText}</dd>
 							</div>
 						{/if}
@@ -183,7 +179,7 @@ const checkoutHref = $derived(
 									class={`inline-flex items-center gap-1 font-semibold ${
 										offer.warranty?.kind === "none"
 											? "text-foreground/65"
-											: "text-[var(--store-verified)]"
+											: "text-primary"
 									}`}
 								>
 									{#if offer.warranty?.kind !== "none"}
@@ -196,7 +192,7 @@ const checkoutHref = $derived(
 
 						{#if stockInfo}
 							<div class="flex items-center justify-between gap-4 py-3.5">
-								<dt class="text-foreground/60">{locale === "ar" ? "الحالة والتوفر" : "Availability"}</dt>
+								<dt class="text-foreground/60">{m.checkout_availability({}, { locale })}</dt>
 								<dd class="inline-flex items-center gap-1.5 font-semibold text-foreground">
 									<Package class="size-3.75 shrink-0 opacity-75" aria-hidden="true" />
 									<span>{stockInfo.label}</span>
@@ -206,7 +202,7 @@ const checkoutHref = $derived(
 
 						<div class="flex items-center justify-between gap-4 py-3.5">
 							<dt class="text-foreground/60">{m.checkout_quantity({}, { locale })}</dt>
-							<dd class="store-nums font-semibold text-foreground">
+							<dd class="tabular-nums lining-nums font-semibold text-foreground">
 								×{verification.quantity}
 								{#if unitPriceText && verification.quantity > 1}
 									<span class="ms-1 text-[12px] font-normal text-foreground/58">
@@ -218,7 +214,7 @@ const checkoutHref = $derived(
 
 						<div class="flex items-center justify-between gap-4 py-4">
 							<dt class="text-[14px] font-bold text-foreground">{m.checkout_price({}, { locale })}</dt>
-							<dd class="store-nums text-[1.4rem] font-bold text-foreground" dir="ltr">
+							<dd class="tabular-nums lining-nums text-[1.4rem] font-bold text-foreground" dir="ltr">
 								{#if totalPriceText}
 									<bdi>{totalPriceText}</bdi>
 									<span class="ms-1 font-mono text-[12px] text-foreground/60">({verification.currency})</span>
@@ -234,7 +230,7 @@ const checkoutHref = $derived(
 							href={checkoutHref}
 							class="h-11 flex-1 rounded-full bg-foreground text-[13.5px] font-semibold text-background hover:bg-foreground/90"
 						>
-							{locale === "ar" ? "فتح الباقة في صفحة الدفع" : "Open package in checkout"}
+							{m.checkout_open_package({}, { locale })}
 						</Button>
 					</div>
 				</section>

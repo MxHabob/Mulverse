@@ -19,7 +19,13 @@ export const appInfo: AppInfo = {
     background: "#072624",
     foreground: "#00C2A8",
   },
-  searchTerms: ["alight motion","alightmotion","الايت موشن","مونتاج","تصميم فيديو"],
+  searchTerms: [
+    "alight motion",
+    "alightmotion",
+    "الايت موشن",
+    "مونتاج",
+    "تصميم فيديو",
+  ],
   featured: true,
   order: 128,
 };

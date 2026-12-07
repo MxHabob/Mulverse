@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#0c1b3b",
     foreground: "#2563EB",
   },
-  searchTerms: ["speechify","tts","سبيتشيفاي","قراءة صوتية","ذكاء اصطناعي"],
+  searchTerms: ["speechify", "tts", "سبيتشيفاي", "قراءة صوتية", "ذكاء اصطناعي"],
   featured: false,
   order: 130,
 };

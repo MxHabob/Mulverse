@@ -1,115 +1,152 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import {
-    Building2,
-    ChevronsUpDown,
-    GitCompareArrows,
-    Languages,
-    Layers,
-    LogOut,
-    Menu,
-    Moon,
-    RefreshCw,
-    Scale,
-    Settings,
-    Sparkles,
-    Store,
-    Sun,
-    X,
-  } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-  } from '@mulverse/ui/components/ui/dropdown-menu';
-  import { Link } from '@mulverse/ui/components/ui/link';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import MulverseBrand from '#lib/components/mulverse-brand.svelte';
-  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import { resolveCommerceResource, type CommerceResource } from '#lib/routes.js';
+import { goto } from "$app/navigation";
+import {
+  Building2,
+  ChevronsUpDown,
+  GitCompareArrows,
+  Languages,
+  Layers,
+  LogOut,
+  Menu,
+  Moon,
+  RefreshCw,
+  Scale,
+  Settings,
+  Sparkles,
+  Store,
+  Sun,
+  X,
+} from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@mulverse/ui/components/ui/dropdown-menu";
+import { Link } from "@mulverse/ui/components/ui/link";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import MulverseBrand from "#lib/components/mulverse-brand.svelte";
+import type { DashboardLocale } from "#lib/core/dashboard-context.js";
+import { m } from "#lib/paraglide/messages.js";
+import { resolveCommerceResource, type CommerceResource } from "#lib/routes.js";
 
-  type Props = {
-    activePath: string;
-    locale: DashboardLocale;
-    userName: string;
-    syncing: boolean;
-    darkTheme: boolean;
-    onSync: () => void;
-    onTheme: () => void;
-    onLocale: () => void;
-    onLogout: () => void;
-  };
+type Props = {
+  activePath: string;
+  locale: DashboardLocale;
+  userName: string;
+  syncing: boolean;
+  darkTheme: boolean;
+  onSync: () => void;
+  onTheme: () => void;
+  onLocale: () => void;
+  onLogout: () => void;
+};
 
-  let {
-    activePath,
-    locale,
-    userName,
-    syncing,
-    darkTheme,
-    onSync,
-    onTheme,
-    onLocale,
-    onLogout,
-  }: Props = $props();
+let {
+  activePath,
+  locale,
+  userName,
+  syncing,
+  darkTheme,
+  onSync,
+  onTheme,
+  onLocale,
+  onLogout,
+}: Props = $props();
 
-  let mobileDrawerOpen = $state(false);
+let mobileDrawerOpen = $state(false);
 
-  $effect(() => {
-    activePath;
-    mobileDrawerOpen = false;
-  });
+$effect(() => {
+  activePath;
+  mobileDrawerOpen = false;
+});
 
-  function tr(fn: () => string): string {
-    void locale;
-    return fn();
-  }
+function tr(fn: () => string): string {
+  void locale;
+  return fn();
+}
 
-  type NavItem = {
-    href: string;
-    label: string;
-    resource: CommerceResource;
-    icon: typeof Building2;
-  };
+type NavItem = {
+  href: string;
+  label: string;
+  resource: CommerceResource;
+  icon: typeof Building2;
+};
 
-  const navGroups = $derived.by<{ label: string; highlight?: boolean; items: NavItem[] }[]>(() => {
-    void locale;
-    return [
-      {
-        label: m.dashboard_commerce_console(),
-        highlight: true,
-        items: [
-          { href: '/', label: m.dashboard_commerce_suppliers(), resource: 'commerce', icon: Building2 },
-          {
-            href: '/offers',
-            label: locale === 'ar' ? 'العروض والحملات' : 'Offers & Deals',
-            resource: 'commerce-offers',
-            icon: Sparkles,
-          },
-          { href: '/compare', label: m.dashboard_commerce_compare(), resource: 'commerce-compare', icon: GitCompareArrows },
-          { href: '/catalog', label: m.dashboard_commerce_catalog(), resource: 'commerce-catalog', icon: Layers },
-          { href: '/pricing', label: m.dashboard_commerce_pricing(), resource: 'commerce-pricing', icon: Scale },
-          { href: '/publish', label: m.dashboard_commerce_publish(), resource: 'commerce-publish', icon: Store },
-        ],
-      },
-      {
-        label: m.dashboard_account(),
-        items: [
-          { href: '/settings', label: m.dashboard_settings(), resource: 'settings', icon: Settings },
-        ],
-      },
-    ];
-  });
+const navGroups = $derived.by<
+  { label: string; highlight?: boolean; items: NavItem[] }[]
+>(() => {
+  void locale;
+  return [
+    {
+      label: m.dashboard_commerce_console(),
+      highlight: true,
+      items: [
+        {
+          href: "/",
+          label: m.dashboard_commerce_suppliers(),
+          resource: "commerce",
+          icon: Building2,
+        },
+        {
+          href: "/offers",
+          label: locale === "ar" ? "العروض والحملات" : "Offers & Deals",
+          resource: "commerce-offers",
+          icon: Sparkles,
+        },
+        {
+          href: "/compare",
+          label: m.dashboard_commerce_compare(),
+          resource: "commerce-compare",
+          icon: GitCompareArrows,
+        },
+        {
+          href: "/catalog",
+          label: m.dashboard_commerce_catalog(),
+          resource: "commerce-catalog",
+          icon: Layers,
+        },
+        {
+          href: "/pricing",
+          label: m.dashboard_commerce_pricing(),
+          resource: "commerce-pricing",
+          icon: Scale,
+        },
+        {
+          href: "/publish",
+          label: m.dashboard_commerce_publish(),
+          resource: "commerce-publish",
+          icon: Store,
+        },
+      ],
+    },
+    {
+      label: m.dashboard_account(),
+      items: [
+        {
+          href: "/settings",
+          label: m.dashboard_settings(),
+          resource: "settings",
+          icon: Settings,
+        },
+      ],
+    },
+  ];
+});
 
-  function isActive(resource: CommerceResource): boolean {
-    const resolved = resolveCommerceResource(activePath);
-    if (resource === 'commerce' && resolved === 'commerce-supplier') return true;
-    return resolved === resource;
-  }
+function isActive(resource: CommerceResource): boolean {
+  const resolved = resolveCommerceResource(activePath);
+  if (resource === "commerce" && resolved === "commerce-supplier") return true;
+  return resolved === resource;
+}
 </script>
 
 {#snippet navigationContent()}

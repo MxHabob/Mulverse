@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#0e3a78",
     foreground: "#1D85FF",
   },
-  searchTerms: ["genvoice", "genvoice pro", "genvoice.pro", "tts", "voice credits", "جين فويس", "توليد صوت"],
+  searchTerms: [
+    "genvoice",
+    "genvoice pro",
+    "genvoice.pro",
+    "tts",
+    "voice credits",
+    "جين فويس",
+    "توليد صوت",
+  ],
   featured: false,
   order: 77,
 };

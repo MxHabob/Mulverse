@@ -1,42 +1,42 @@
 <script lang="ts">
-  import type { SupplierKind } from '#lib/commerce-sdk/index.js';
-  import { getSupplierIdentity } from './commerce-utils.js';
+import type { SupplierKind } from "#lib/commerce-sdk/index.js";
+import { getSupplierIdentity } from "./commerce-utils.js";
 
-  type Props = {
-    kind: SupplierKind;
-    size?: 'xs' | 'sm' | 'md' | 'lg';
-    class?: string;
-  };
+type Props = {
+  kind: SupplierKind;
+  size?: "xs" | "sm" | "md" | "lg";
+  class?: string;
+};
 
-  let { kind, size = 'md', class: className = '' }: Props = $props();
+let { kind, size = "md", class: className = "" }: Props = $props();
 
-  const identity = $derived(getSupplierIdentity(kind));
-  let imageFailed = $state(false);
+const identity = $derived(getSupplierIdentity(kind));
+let imageFailed = $state(false);
 
-  $effect(() => {
-    kind;
-    imageFailed = false;
-  });
+$effect(() => {
+  kind;
+  imageFailed = false;
+});
 
-  const boxClass = $derived(
-    size === 'xs'
-      ? 'size-6 rounded-md text-[9px]'
-      : size === 'sm'
-        ? 'size-8 rounded-lg text-[11px]'
-        : size === 'lg'
-          ? 'size-12 rounded-2xl text-sm'
-          : 'size-10 rounded-xl text-xs',
-  );
+const boxClass = $derived(
+  size === "xs"
+    ? "size-6 rounded-md text-[9px]"
+    : size === "sm"
+      ? "size-8 rounded-lg text-[11px]"
+      : size === "lg"
+        ? "size-12 rounded-2xl text-sm"
+        : "size-10 rounded-xl text-xs",
+);
 
-  const imgClass = $derived(
-    size === 'xs'
-      ? 'size-4 rounded-[4px]'
-      : size === 'sm'
-        ? 'size-5 rounded-[5px]'
-        : size === 'lg'
-          ? 'size-8 rounded-lg'
-          : 'size-6 rounded-md',
-  );
+const imgClass = $derived(
+  size === "xs"
+    ? "size-4 rounded-[4px]"
+    : size === "sm"
+      ? "size-5 rounded-[5px]"
+      : size === "lg"
+        ? "size-8 rounded-lg"
+        : "size-6 rounded-md",
+);
 </script>
 
 <span

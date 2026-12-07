@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#1d093b",
     foreground: "#46178F",
   },
-  searchTerms: ["kahoot", "quiz", "classroom", "education", "كاهوت", "اختبارات", "تعلّم"],
+  searchTerms: [
+    "kahoot",
+    "quiz",
+    "classroom",
+    "education",
+    "كاهوت",
+    "اختبارات",
+    "تعلّم",
+  ],
   featured: false,
   order: 99,
 };

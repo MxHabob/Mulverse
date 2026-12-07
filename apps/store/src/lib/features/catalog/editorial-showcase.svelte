@@ -3,6 +3,7 @@ import { page } from "$app/state";
 import type { App, Category } from "@mulverse/catalog";
 import { getCompareAtSavingsPercent, getText } from "@mulverse/catalog";
 import { ArrowRight, BadgeCheck } from "@mulverse/ui/icons";
+import { Badge } from "@mulverse/ui/components/ui/badge";
 import {
   formatOriginBadge,
   formatStoreCreditAmount,
@@ -21,6 +22,7 @@ import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import type { StoreLocale } from "#lib/i18n.js";
 import { pulseMascot, setMascotMood } from "#lib/mascot.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { getLocalizedStoreHref } from "#lib/i18n.js";
 
 type Props = {
   apps: readonly App[];
@@ -78,7 +80,9 @@ const activeOfferDisplay = $derived(
     : undefined,
 );
 const activePrice = $derived(
-  activeOfferDisplay ? formatStorePrice(activeOfferDisplay.price, locale) : undefined,
+  activeOfferDisplay
+    ? formatStorePrice(activeOfferDisplay.price, locale)
+    : undefined,
 );
 const activeCompareAt = $derived(
   activeOfferDisplay?.compareAtPrice
@@ -90,9 +94,7 @@ const activeDiscountPercent = $derived(
 );
 const activeWarranty = $derived(
   activeMetrics?.startingOffer
-    ? locale === "ar"
-      ? "ضمان حسب كل باقة"
-      : "Warranty per plan"
+    ? m.store_warranty_per_plan({}, { locale })
     : undefined,
 );
 const activeOrigin = $derived(
@@ -117,7 +119,9 @@ const activePreviewLabels = $derived.by(() => {
     return result;
   };
   if (activeApp.offerGroups && activeApp.offerGroups.length > 0) {
-    return dedupe(activeApp.offerGroups.map((group) => getText(group.label, locale)));
+    return dedupe(
+      activeApp.offerGroups.map((group) => getText(group.label, locale)),
+    );
   }
   if (activeMetrics?.creditMin && activeMetrics?.creditMax) {
     const min = formatStoreCreditAmount(activeMetrics.creditMin, locale);
@@ -134,7 +138,10 @@ const activePreviewLabels = $derived.by(() => {
 const maxShowcaseDiscount = $derived.by(() => {
   let maxPct = 0;
   for (const app of apps) {
-    const metrics = getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode });
+    const metrics = getAppMetrics(app, {
+      categories,
+      includeSampleOffers: isPreviewMode,
+    });
     if (metrics.maxSavingsPercent > maxPct) maxPct = metrics.maxSavingsPercent;
   }
   return maxPct;
@@ -165,7 +172,7 @@ function updateInkOrigin(event: PointerEvent): void {
 <!-- Editorial Discovery Folio: Architectural Roster + Living Specimen Plinth + Atlas Gateway -->
 <section
 	id="store-featured"
-	class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pb-14 pt-10 sm:pb-20 sm:pt-16"
+	class="mx-auto w-full scroll-mt-[calc(var(--store-header-height)+1rem)] pb-14 pt-10 [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pb-20 sm:pt-16"
 	aria-labelledby="store-most-used-title"
 >
 	<!-- Editorial Section Masthead -->
@@ -181,19 +188,20 @@ function updateInkOrigin(event: PointerEvent): void {
 				{m.store_most_used_subtitle({}, { locale })}
 			</p>
 			{#if maxShowcaseDiscount > 0}
-				<p class="inline-flex items-center gap-2 pt-0.5 text-[12px] font-semibold text-[var(--store-verified)]">
-					<span class="size-1.5 rotate-45 bg-[var(--store-verified)]" aria-hidden="true"></span>
+				<p class="inline-flex items-center gap-2 pt-0.5 text-[12px] font-semibold text-primary">
+					<span class="size-1.5 rotate-45 bg-primary" aria-hidden="true"></span>
 					<span>
-						{locale === "ar"
-							? `عروض وخصومات افتتاح تصل إلى ${maxShowcaseDiscount}% على الاشتراكات`
-							: `Launch savings up to ${maxShowcaseDiscount}% across active plans`}
+						{m.store_discount_up_to(
+							{ percent: maxShowcaseDiscount },
+							{ locale },
+						)}
 					</span>
 				</p>
 			{/if}
 		</div>
 
 		<a
-			href="/catalog"
+			href={getLocalizedStoreHref("/catalog", locale)}
 			onclick={() => pulseMascot(320)}
 			class="group inline-flex shrink-0 items-center gap-2 text-[13.5px] font-medium text-foreground/78 no-underline transition-colors hover:text-foreground sm:text-[14.5px]"
 		>
@@ -215,7 +223,7 @@ function updateInkOrigin(event: PointerEvent): void {
 			role="presentation"
 			onpointerleave={handleRosterLeave}
 		>
-			<div class="border-t border-[var(--store-hairline)]">
+			<div class="border-t border-border/50">
 				{#each apps as app (app.id)}
 					{@const isFocused = activeApp?.id === app.id}
 					{@const metrics = getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode })}
@@ -240,7 +248,7 @@ function updateInkOrigin(event: PointerEvent): void {
 						onpointerenter={() => previewApp(app)}
 						onfocus={() => previewApp(app)}
 						onclick={(event) => onSelectApp(app, event.currentTarget)}
-						class="roster-row group/row relative flex w-full cursor-pointer flex-col items-stretch gap-2 border-b border-[var(--store-hairline)] px-2 py-4 text-start transition-[background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-3.5 sm:px-3"
+						class="roster-row group/row relative flex w-full cursor-pointer flex-col items-stretch gap-2 border-b border-border/50 px-2 py-4 text-start transition-[background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-3.5 sm:px-3"
 					>
 						<!-- Architectural Leading Drafting Beam -->
 						<span
@@ -267,15 +275,19 @@ function updateInkOrigin(event: PointerEvent): void {
 								</div>
 
 								{#if price}
-									<div class="store-nums flex shrink-0 flex-col items-end whitespace-nowrap">
+									<div class="tabular-nums lining-nums flex shrink-0 flex-col items-end whitespace-nowrap">
 										<div class="flex items-center gap-1.5">
 											<span class="text-[11px] font-medium text-foreground/52">
 												{m.store_starts_from({}, { locale })}
 											</span>
 											{#if discountPercent > 0}
-												<span dir="ltr" class="store-badge-verified">
+												<Badge
+													variant="success"
+													dir="ltr"
+													class="px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
+												>
 													-{discountPercent}%
-												</span>
+												</Badge>
 											{/if}
 										</div>
 										<div class="mt-0.5 flex items-baseline gap-1.5">
@@ -290,9 +302,12 @@ function updateInkOrigin(event: PointerEvent): void {
 										</div>
 									</div>
 								{:else if rowOutOfStock}
-									<span class="store-badge-out shrink-0">
-										{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
-									</span>
+									<Badge
+										variant="destructive"
+										class="shrink-0 border-destructive/25 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15]"
+									>
+										{m.store_stock_out({}, { locale })}
+									</Badge>
 								{:else}
 									<span class="shrink-0 text-[12px] font-medium text-foreground/55">
 										{app.status === "coming-soon"
@@ -337,7 +352,7 @@ function updateInkOrigin(event: PointerEvent): void {
 						<!-- End Price + Kinetic Launch Cue (Desktop lg+ — sleek single-line architectural rhythm with inline "يبدأ من") -->
 						<div class="hidden shrink-0 items-center gap-3 lg:flex sm:gap-3.5">
 							{#if price}
-								<div class="store-nums flex items-baseline gap-2 whitespace-nowrap">
+								<div class="tabular-nums lining-nums flex items-baseline gap-2 whitespace-nowrap">
 									<span class="text-[11.5px] font-medium text-foreground/50">
 										{m.store_starts_from({}, { locale })}
 									</span>
@@ -350,15 +365,19 @@ function updateInkOrigin(event: PointerEvent): void {
 										</span>
 									{/if}
 									{#if discountPercent > 0}
-										<span dir="ltr" class="store-badge-verified">
+										<Badge
+											variant="success"
+											dir="ltr"
+											class="px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
+										>
 											-{discountPercent}%
-										</span>
+										</Badge>
 									{/if}
 								</div>
 							{:else if rowOutOfStock}
-								<span class="store-badge-out">
-									{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
-								</span>
+								<Badge variant="destructive" class="border-destructive/25 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15]">
+									{m.store_stock_out({}, { locale })}
+								</Badge>
 							{:else}
 								<span class="text-[12.5px] font-medium text-foreground/55">
 									{app.status === "coming-soon"
@@ -389,7 +408,7 @@ function updateInkOrigin(event: PointerEvent): void {
 			>
 				<div
 					bind:this={plinthEl}
-					class="specimen-stage relative border-t border-[var(--store-hairline-strong)] bg-transparent pt-6 pb-2"
+					class="specimen-stage relative border-t border-border bg-transparent pt-6 pb-2"
 				>
 					<!-- Short Architectural Keystroke Index Bar on Top Rule -->
 					<span class="pointer-events-none absolute start-0 -top-px h-[2px] w-12 bg-foreground" aria-hidden="true"></span>
@@ -467,7 +486,7 @@ function updateInkOrigin(event: PointerEvent): void {
 							{/if}
 
 							<!-- Commercial Threshold & Seamless Launch to Product Portal -->
-							<div class="mt-7 flex items-end justify-between gap-4 border-t border-[var(--store-hairline)] pt-5">
+							<div class="mt-7 flex items-end justify-between gap-4 border-t border-border/50 pt-5">
 								<div>
 									{#if activePrice}
 										<div class="flex flex-wrap items-center gap-2">
@@ -475,18 +494,22 @@ function updateInkOrigin(event: PointerEvent): void {
 												{m.store_starts_from({}, { locale })}
 											</span>
 											{#if activeDiscountPercent > 0}
-												<span dir="ltr" class="store-badge-verified">
+												<Badge
+													variant="success"
+													dir="ltr"
+													class="px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
+												>
 													-{activeDiscountPercent}%
-												</span>
+												</Badge>
 											{/if}
 											{#if activeWarranty}
-												<span class="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--store-verified)]">
+												<span class="inline-flex items-center gap-1 text-[11.5px] font-medium text-primary">
 													<BadgeCheck class="size-3.5 shrink-0" aria-hidden="true" />
 													<span>{activeWarranty}</span>
 												</span>
 											{/if}
 										</div>
-										<div class="store-nums mt-0.5 flex items-baseline gap-1.5 whitespace-nowrap">
+										<div class="tabular-nums lining-nums mt-0.5 flex items-baseline gap-1.5 whitespace-nowrap">
 											<span dir="ltr" class="text-[1.35rem] font-bold tracking-[-0.02em] text-foreground">
 												<bdi>{activePrice}</bdi>
 											</span>
@@ -497,9 +520,9 @@ function updateInkOrigin(event: PointerEvent): void {
 											{/if}
 										</div>
 									{:else if isAppOutOfStock(activeApp)}
-										<span class="store-badge-out">
-											{locale === "ar" ? "منتهي مؤقتاً" : "Temporarily out of stock"}
-										</span>
+										<Badge variant="destructive" class="border-destructive/25 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15]">
+											{m.store_stock_out({}, { locale })}
+										</Badge>
 									{:else}
 										<span class="text-[13px] font-medium text-foreground/58">
 											{activeApp.status === "coming-soon"
@@ -530,7 +553,7 @@ function updateInkOrigin(event: PointerEvent): void {
 	</div>
 
 	<!-- Architectural Catalog Portal Threshold -->
-	<div class="mt-14 rounded-[24px] border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)] px-6 py-9 sm:mt-20 sm:px-10 sm:py-12">
+	<div class="mt-14 rounded-[24px] border border-border/50 bg-card px-6 py-9 sm:mt-20 sm:px-10 sm:py-12">
 		<div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
 			<div class="max-w-xl space-y-2.5">
 				<h2 class="text-[clamp(1.6rem,3.4vw,2.65rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground rtl:tracking-normal">
@@ -542,7 +565,7 @@ function updateInkOrigin(event: PointerEvent): void {
 			</div>
 
 			<a
-				href="/catalog"
+				href={getLocalizedStoreHref("/catalog", locale)}
 				onpointerenter={updateInkOrigin}
 				onclick={() => pulseMascot(400)}
 				class="mulverse-ink-pill group/portal inline-flex h-12 w-fit shrink-0 items-center gap-3 rounded-full bg-foreground px-7 text-sm font-medium text-background no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -556,10 +579,10 @@ function updateInkOrigin(event: PointerEvent): void {
 		</div>
 
 		<!-- Direct Open Realm Doors into /catalog?category=... (Pure monochrome icon + typography) -->
-		<div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-[var(--store-hairline)] pt-6">
+		<div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border/50 pt-6">
 			{#each categories as category (category.id)}
 				<a
-					href={`/catalog?category=${encodeURIComponent(category.id)}`}
+					href={getLocalizedStoreHref(`/catalog?category=${encodeURIComponent(category.id)}`, locale)}
 					onclick={() => pulseMascot(280)}
 					class="portal-door group/door inline-flex items-center gap-1.5 text-xs font-medium text-foreground/60 no-underline transition-colors duration-200 hover:text-foreground sm:text-[13px]"
 				>

@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#072c40",
     foreground: "#29B6F6",
   },
-  searchTerms: ["wordwall", "classroom", "games", "teachers", "وورد وول", "أنشطة تعليمية", "تعلّم"],
+  searchTerms: [
+    "wordwall",
+    "classroom",
+    "games",
+    "teachers",
+    "وورد وول",
+    "أنشطة تعليمية",
+    "تعلّم",
+  ],
   featured: false,
   order: 100,
 };

@@ -19,6 +19,7 @@ import {
   AccordionTrigger,
 } from "@mulverse/ui/components/ui/accordion";
 import { Button } from "@mulverse/ui/components/ui/button";
+import { Badge } from "@mulverse/ui/components/ui/badge";
 import { Input } from "@mulverse/ui/components/ui/input";
 import { Label } from "@mulverse/ui/components/ui/label";
 import { Textarea } from "@mulverse/ui/components/ui/textarea";
@@ -35,6 +36,7 @@ import {
 import { onDestroy, onMount, tick } from "svelte";
 import { cubicOut } from "svelte/easing";
 import { fly } from "svelte/transition";
+import { getLocalizedStoreHref } from "#lib/i18n.js";
 import {
   formatOriginBadge,
   formatStoreBulkTier,
@@ -52,6 +54,7 @@ import MarkdownContent from "#lib/components/markdown-content.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
 import WalletMark from "#lib/components/wallet-mark.svelte";
+import PaymentMethodSelector from "#lib/features/checkout/payment-method-selector.svelte";
 import {
   type CurrencyPriceMatrix,
   getStoreCurrency,
@@ -184,7 +187,9 @@ const calculation = $derived(
     : undefined,
 );
 const displayCurrency = $derived(
-  (calculation?.currency ?? currencySubscription?.price?.currency)?.toUpperCase(),
+  (
+    calculation?.currency ?? currencySubscription?.price?.currency
+  )?.toUpperCase(),
 );
 const offerDiscountPercent = $derived(
   currencySubscription ? getCompareAtSavingsPercent(currencySubscription) : 0,
@@ -265,7 +270,7 @@ const transferDetailsText = $derived(
 const activeOrderUrl = $derived(
   signedOrderUrl ??
     (app && subscription && typeof window !== "undefined"
-      ? `${window.location.origin}/order?a=${encodeURIComponent(app.slug)}&o=${encodeURIComponent(subscription.id)}&q=${quantityState}&c=${displayCurrency ?? activeCurrency}`
+      ? `${window.location.origin}${getLocalizedStoreHref(`/order?a=${encodeURIComponent(app.slug)}&o=${encodeURIComponent(subscription.id)}&q=${quantityState}&c=${displayCurrency ?? activeCurrency}`, locale)}`
       : undefined),
 );
 const checkoutShareUrl = $derived.by(() => {
@@ -280,7 +285,7 @@ const checkoutShareUrl = $derived.by(() => {
     offer: subscription.id,
   });
   if (quantityState > 1) params.set("qty", String(quantityState));
-  return `${cleanOrigin}/checkout?${params.toString()}`;
+  return `${cleanOrigin}${getLocalizedStoreHref(`/checkout?${params.toString()}`, locale)}`;
 });
 const whatsappMessage = $derived(
   app && (currencySubscription ?? subscription)
@@ -447,11 +452,7 @@ async function openWhatsappOrder(): Promise<void> {
       config,
     });
 
-    toast.success(
-      locale === "ar"
-        ? "تم تجهيز الطلب الموثّق — جاري فتح واتساب..."
-        : "Verified order ready — opening WhatsApp...",
-    );
+    toast.success(m.checkout_order_ready_to_whatsapp({}, { locale }));
 
     resetCheckoutAfterDispatch();
 
@@ -545,12 +546,8 @@ function formatTotalParts(
       }).format(amount),
       unitText:
         upper === "YER"
-          ? locale === "ar"
-            ? "ر.ي"
-            : "YER"
-          : locale === "ar"
-            ? "ر.س"
-            : "SAR",
+          ? m.store_currency_yer_short({}, { locale })
+          : m.store_currency_sar_short({}, { locale }),
     };
   }
   return {
@@ -565,10 +562,10 @@ function formatCopyAmount(amount: number): string {
 
 function originStatusClasses(): string {
   if (eligibility.isOfferConfirmed) {
-    return "text-[var(--store-verified)]";
+    return "text-primary";
   }
   if (eligibility.offerOrigin === "reference") {
-    return "desk-ink-text";
+    return "text-foreground";
   }
   return "text-foreground/58";
 }
@@ -581,15 +578,15 @@ function originStatusClasses(): string {
 >
 	<StoreHeader />
 
-	<main id="main-content" class="store-container flex-1 pb-20 pt-[calc(var(--store-header-height)+1.75rem)] sm:pt-[calc(var(--store-header-height)+2.5rem)]">
+	<main id="main-content" class="mx-auto w-full flex-1 pb-20 pt-[calc(var(--store-header-height)+1.75rem)] [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pt-[calc(var(--store-header-height)+2.5rem)]">
 		<div class="mx-auto w-full max-w-[74rem]">
 			<!-- 1. Clean Checkout Header (Catalog Back) -->
-			<header class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--store-hairline)] pb-4">
+			<header class="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 pb-4">
 				<div class="flex flex-wrap items-center gap-3 sm:gap-4">
 					<button
 						type="button"
-						class="desk-glass-pill inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-						onclick={() => goto("/catalog")}
+						class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border/70 bg-background/50 px-3.5 py-2 text-[13px] font-medium text-foreground backdrop-blur-md transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+						onclick={() => goto(getLocalizedStoreHref("/catalog", locale))}
 					>
 						<ArrowRight class="size-3.5 bg-transparent rotate-180 rtl:rotate-0" aria-hidden="true" />
 						<span>{m.store_nav_apps({}, { locale })}</span>
@@ -620,8 +617,7 @@ function originStatusClasses(): string {
 												</span>
 											{/if}
 										</div>
-
-										<p class="mt-0.5 text-[15px] font-medium text-foreground/82" dir={locale === "ar" ? "rtl" : "ltr"}>
+										<p class="mt-0.5 text-[15px] font-medium text-foreground/82" dir={getStoreDirection(locale)}>
 											{localized(subscription.name)}
 										</p>
 
@@ -634,7 +630,7 @@ function originStatusClasses(): string {
 													<span class="text-foreground/22" aria-hidden="true">·</span>
 												{/if}
 												{#if formattedWarranty}
-													<span class="inline-flex items-center gap-1 font-medium text-[var(--store-verified)]">
+													<span class="inline-flex items-center gap-1 font-medium text-primary">
 														<BadgeCheck class="size-3.75 shrink-0 bg-transparent" aria-hidden="true" />
 														<span>{formattedWarranty}</span>
 													</span>
@@ -648,15 +644,13 @@ function originStatusClasses(): string {
 							<!-- Matching Frosted Accordions right at the Top: (1) Switch Tier + (2) Full Subscription Details & Availability -->
 							<div class="space-y-2.5">
 								{#if orderedOffers.length > 1}
-									<section class="desk-glass-panel rounded-2xl px-4" data-checkout-tier-accordion>
+									<section class="rounded-2xl border border-border/70 bg-card/70 px-4 shadow-sm backdrop-blur-xl" data-checkout-tier-accordion>
 										<Accordion type="single" bind:value={tierAccordionValue}>
 											<AccordionItem value="switch-plan" class="border-b-0">
 												<AccordionTrigger class="w-full py-3.5 text-[13.5px] font-semibold text-foreground hover:text-foreground hover:no-underline">
 													<span class="flex flex-wrap items-center gap-2">
 														<span>
-															{locale === "ar"
-																? "اختيار باقة أو فئة أخرى من"
-																: "Switch plan or tier for"}
+															{m.checkout_switch_plan_for({}, { locale })}
 															{" "}<bdi dir="auto">{localized(app.name)}</bdi>
 														</span>
 														<span class="rounded-full bg-foreground/[0.07] px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground/70">
@@ -695,11 +689,11 @@ function originStatusClasses(): string {
 																class={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-start text-[13px] transition-all duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
 																	isSelected
 																		? "border-foreground bg-foreground font-semibold text-background shadow-sm"
-																		: "desk-glass-chip font-medium text-foreground/84 hover:text-foreground"
+																		: "rounded-lg border border-border/70 bg-background/40 font-medium text-foreground/84 backdrop-blur hover:bg-accent hover:text-foreground"
 																}`}
 															>
 																<span class="min-w-0 flex-1 leading-snug">
-																	<span class="block" dir={locale === "ar" ? "rtl" : "ltr"}>
+																	<span class="block" dir={getStoreDirection(locale)}>
 																		{localized(candidate.name)}
 																	</span>
 																	{#if candidateSupplierCode}
@@ -709,7 +703,7 @@ function originStatusClasses(): string {
 																	{/if}
 																</span>
 																{#if priceLabel}
-																	<span dir="ltr" class="store-nums shrink-0 whitespace-nowrap font-semibold opacity-90">
+																	<span dir="ltr" class="tabular-nums lining-nums shrink-0 whitespace-nowrap font-semibold opacity-90">
 																		{priceLabel}
 																	</span>
 																{/if}
@@ -722,7 +716,7 @@ function originStatusClasses(): string {
 									</section>
 								{/if}
 
-								<section class="desk-glass-panel rounded-2xl px-4" data-checkout-plan-details-accordion>
+								<section class="rounded-2xl border border-border/70 bg-card/70 px-4 shadow-sm backdrop-blur-xl" data-checkout-plan-details-accordion>
 									<Accordion type="single" bind:value={detailsAccordionValue}>
 										<AccordionItem value="plan-details" class="border-b-0">
 											<AccordionTrigger
@@ -731,17 +725,15 @@ function originStatusClasses(): string {
 											>
 												<span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
 													<span>
-														{locale === "ar"
-															? "تفاصيل الباقة والاشتراك"
-															: "Subscription details"}
+														{m.checkout_subscription_details({}, { locale })}
 													</span>
 													<span class="text-[11.5px] font-normal text-foreground/52">
-														· {locale === "ar" ? "الحالة وطريقة التفعيل" : "Availability & activation"}
+														· {m.checkout_availability_activation({}, { locale })}
 													</span>
 												</span>
 											</AccordionTrigger>
 											<AccordionContent data-checkout-plan-details-panel class="space-y-4 pb-5">
-												<dl class="grid grid-cols-1 gap-x-6 gap-y-3 border-b border-[var(--store-hairline)] pb-4 text-[13px] sm:grid-cols-2">
+												<dl class="grid grid-cols-1 gap-x-6 gap-y-3 border-b border-border/50 pb-4 text-[13px] sm:grid-cols-2">
 													{#if formattedDuration}
 														<div>
 															<dt class="text-[11.5px] font-medium text-foreground/55">{m.checkout_duration({}, { locale })}</dt>
@@ -751,7 +743,7 @@ function originStatusClasses(): string {
 													{#if formattedWarranty}
 														<div>
 															<dt class="text-[11.5px] font-medium text-foreground/55">{m.checkout_warranty({}, { locale })}</dt>
-															<dd class="mt-0.5 inline-flex items-center gap-1 font-semibold text-[var(--store-verified)]">
+															<dd class="mt-0.5 inline-flex items-center gap-1 font-semibold text-primary">
 																<BadgeCheck class="size-3.5 shrink-0 bg-transparent" aria-hidden="true" />
 																<span>{formattedWarranty}</span>
 															</dd>
@@ -760,15 +752,15 @@ function originStatusClasses(): string {
 													{#if selectedStockInfo}
 														<div>
 															<dt class="text-[11.5px] font-medium text-foreground/55">
-																{locale === "ar" ? "الحالة والتوفر" : "Availability"}
+																{m.checkout_availability({}, { locale })}
 															</dt>
 															<dd
 																class={`mt-0.5 inline-flex items-center gap-1.5 font-semibold ${
 																	selectedStockInfo.state === "out-of-stock"
 																		? "text-destructive"
 																		: selectedStockInfo.state === "low-stock"
-																			? "text-[var(--store-signal)]"
-																			: "text-[var(--store-verified)]"
+																			? "text-primary"
+																			: "text-primary"
 																}`}
 															>
 																{#if selectedStockInfo.state === "low-stock" || selectedStockInfo.state === "out-of-stock"}
@@ -798,7 +790,7 @@ function originStatusClasses(): string {
 													<ul class="space-y-2">
 														{#each subscription.features as feature}
 															<li class="flex items-start gap-2 text-[13px] leading-[1.55] text-foreground/86">
-																<Check class="mt-0.5 size-3.5 shrink-0 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
+																<Check class="mt-0.5 size-3.5 shrink-0 bg-transparent text-primary" aria-hidden="true" />
 																<span dir="auto">{localized(feature)}</span>
 															</li>
 														{/each}
@@ -806,9 +798,9 @@ function originStatusClasses(): string {
 												{/if}
 
 												{#if subscription.details || subscription.fulfillment || subscription.terms || app.details}
-													<div class="space-y-2.5 border-t border-[var(--store-hairline)] pt-3.5 text-[12.5px] leading-[1.65] text-foreground/74">
+													<div class="space-y-2.5 border-t border-border/50 pt-3.5 text-[12.5px] leading-[1.65] text-foreground/74">
 														<p class="text-[12.5px] font-semibold text-foreground">
-															{locale === "ar" ? "طريقة الاستخدام والتفعيل" : "How to Use & Activate"}
+															{m.checkout_how_to_activate({}, { locale })}
 														</p>
 														{#if subscription.details}
 															<MarkdownContent content={subscription.details} {locale} hideFirstHeading />
@@ -829,7 +821,7 @@ function originStatusClasses(): string {
 															<MarkdownContent content={subscription.terms} {locale} hideFirstHeading />
 														{/if}
 														{#if app.details}
-															<div class={subscription.terms || subscription.details ? "border-t border-[var(--store-hairline)] pt-2.5" : ""}>
+															<div class={subscription.terms || subscription.details ? "border-t border-border/50 pt-2.5" : ""}>
 																<MarkdownContent content={app.details} {locale} hideFirstHeading />
 															</div>
 														{/if}
@@ -842,13 +834,13 @@ function originStatusClasses(): string {
 							</div>
 
 							<!-- Precision Quantity & Bulk Tiers Bar -->
-							<div class="border-y border-[var(--store-hairline)] py-4">
+							<div class="border-y border-border/50 py-4">
 								<div class="flex flex-wrap items-center justify-between gap-4">
 									<div class="flex items-center gap-3.5">
 										<span class="text-[13.5px] font-semibold text-foreground">
 											{m.checkout_quantity({}, { locale })}
 										</span>
-										<div class="desk-glass-pill inline-flex items-center rounded-full p-1">
+										<div class="inline-flex items-center rounded-full border border-border/70 bg-background/50 p-1 backdrop-blur-md">
 											<button
 												type="button"
 												disabled={!eligibility.isInStock || quantityState <= minQty}
@@ -862,7 +854,7 @@ function originStatusClasses(): string {
 											<div class="relative grid h-8 min-w-[2.75rem] place-items-center overflow-hidden">
 												{#key calculation?.quantity ?? quantityState}
 													<span
-														class="store-nums col-start-1 row-start-1 text-[15px] font-bold text-foreground"
+														class="tabular-nums lining-nums col-start-1 row-start-1 text-[15px] font-bold text-foreground"
 														in:fly={{
 															y: reducedMotion ? 0 : qtyDirection * 8,
 															duration: reducedMotion ? 0 : 170,
@@ -888,7 +880,7 @@ function originStatusClasses(): string {
 										</div>
 									</div>
 
-									<div class="store-nums flex items-center gap-2 text-[13.5px] text-foreground/70">
+									<div class="tabular-nums lining-nums flex items-center gap-2 text-[13.5px] text-foreground/70">
 										<span>{m.store_unit_price_label({}, { locale })}:</span>
 										{#if calculation}
 											<span dir="ltr" class="font-semibold text-foreground">
@@ -913,10 +905,10 @@ function originStatusClasses(): string {
 												type="button"
 												disabled={!eligibility.isInStock}
 												onclick={() => setTargetQuantity(tier.minQuantity)}
-												class={`store-nums cursor-pointer border px-2.5 py-1 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+												class={`tabular-nums lining-nums cursor-pointer border px-2.5 py-1 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
 													activeTier
 														? "border-foreground bg-transparent font-semibold text-foreground"
-														: "border-[var(--store-hairline)] bg-transparent text-foreground/65 hover:border-[var(--store-hairline-strong)] hover:text-foreground"
+														: "border-border/50 bg-transparent text-foreground/65 hover:border-border hover:text-foreground"
 												}`}
 											>
 												{formatStoreBulkTier(tier, locale)}
@@ -930,10 +922,10 @@ function originStatusClasses(): string {
 												type="button"
 												disabled={!eligibility.isInStock}
 												onclick={() => setTargetQuantity(preset)}
-												class={`store-nums cursor-pointer border px-3 py-1 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+												class={`tabular-nums lining-nums cursor-pointer border px-3 py-1 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
 													(calculation?.quantity ?? quantityState) === preset
 														? "border-foreground bg-transparent text-foreground"
-														: "border-[var(--store-hairline)] bg-transparent text-foreground/62 hover:border-[var(--store-hairline-strong)] hover:text-foreground"
+														: "border-border/50 bg-transparent text-foreground/62 hover:border-border hover:text-foreground"
 												}`}
 											>
 												×{preset}
@@ -945,33 +937,27 @@ function originStatusClasses(): string {
 						</section>
 
 						<!-- Architectural 3-Step Order Guide -->
-						<section class="space-y-3" aria-label={locale === "ar" ? "كيفية الطلب" : "How to order"}>
+						<section class="space-y-3" aria-label={m.checkout_how_to_order({}, { locale })}>
 							<h2 class="text-[14px] font-semibold tracking-[-0.01em] text-foreground/85 rtl:tracking-normal">
-								{locale === "ar" ? "كيفية الطلب" : "How to Order"}
+								{m.checkout_how_to_order({}, { locale })}
 							</h2>
-							<ol class="desk-glass-panel grid grid-cols-1 divide-y divide-[var(--store-hairline)] overflow-hidden rounded-2xl sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
+							<ol class="grid grid-cols-1 divide-y divide-border/50 overflow-hidden rounded-2xl border border-border/70 bg-card/70 shadow-sm backdrop-blur-xl sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
 								<li class="flex items-start gap-2.5 px-4 py-3.5">
-									<span class="store-nums font-mono text-[11px] font-bold text-foreground/45">01</span>
+									<span class="tabular-nums lining-nums font-mono text-[11px] font-bold text-foreground/45">01</span>
 									<span class="text-[12.5px] font-medium leading-snug text-foreground/82">
-										{locale === "ar"
-											? "اختر المحفظة وحوّل المبلغ"
-											: "Select wallet and transfer amount"}
+										{m.checkout_order_step_choose_wallet({}, { locale })}
 									</span>
 								</li>
 								<li class="flex items-start gap-2.5 px-4 py-3.5">
-									<span class="store-nums font-mono text-[11px] font-bold text-foreground/45">02</span>
+									<span class="tabular-nums lining-nums font-mono text-[11px] font-bold text-foreground/45">02</span>
 									<span class="text-[12.5px] font-medium leading-snug text-foreground/82">
-										{locale === "ar"
-											? "أرفق صورة سند التحويل"
-											: "Attach transfer receipt image"}
+										{m.checkout_order_step_attach_receipt({}, { locale })}
 									</span>
 								</li>
 								<li class="flex items-start gap-2.5 px-4 py-3.5">
-									<span class="store-nums font-mono text-[11px] font-bold text-foreground/45">03</span>
+									<span class="tabular-nums lining-nums font-mono text-[11px] font-bold text-foreground/45">03</span>
 									<span class="text-[12.5px] font-medium leading-snug text-foreground/82">
-										{locale === "ar"
-											? "إرسال الطلب والسند عبر واتساب للتفعيل"
-											: "Send order & receipt on WhatsApp to activate"}
+										{m.checkout_order_step_send_whatsapp({}, { locale })}
 									</span>
 								</li>
 							</ol>
@@ -985,61 +971,12 @@ function originStatusClasses(): string {
 								</h2>
 							</div>
 
-							<div
-								role="radiogroup"
-								aria-label={m.checkout_wallet_heading({}, { locale })}
-								class="desk-glass-panel grid grid-cols-1 overflow-hidden rounded-2xl sm:grid-cols-2 sm:divide-x sm:divide-[var(--store-hairline)] sm:rtl:divide-x-reverse"
-							>
-								{#each enabledMethods as method (method.id)}
-									{@const isSelected = selectedMethod?.id === method.id}
-									{@const isConfigured = isPaymentMethodConfigured(method)}
-									<button
-										type="button"
-										role="radio"
-										aria-checked={isSelected}
-										data-selected={isSelected ? "true" : "false"}
-										style={`--wallet-accent:${method.accent};`}
-										onclick={() => selectMethod(method.id)}
-										class="desk-wallet-tile group relative flex cursor-pointer flex-col justify-between gap-4 border-b border-[var(--store-hairline)] p-5 text-start outline-none transition-[background-color] duration-220 last:border-b-0 sm:border-b-0 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-									>
-										<!-- Precision Top Wallet Brand Beam -->
-										<span
-											class="desk-wallet-beam pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
-											aria-hidden="true"
-										></span>
-
-										<div class="flex items-center justify-between gap-3">
-											<div class="desk-wallet-logo">
-												<WalletMark methodId={method.id} size={30} />
-											</div>
-
-											<span
-												class={`grid size-5 shrink-0 place-items-center rounded-full border transition-all duration-220 ${
-													isSelected
-														? "desk-wallet-check scale-100"
-														: "border-[var(--store-hairline-strong)] bg-transparent group-hover:border-foreground/45"
-												}`}
-												aria-hidden="true"
-											>
-												{#if isSelected}
-													<Check class="size-3 stroke-[3]" />
-												{/if}
-											</span>
-										</div>
-
-										<div class="space-y-0.5">
-											<div class="text-[15px] font-semibold text-foreground">
-												{localized(method.name)}
-											</div>
-											{#if !isConfigured}
-												<div class="text-[12.5px] font-medium text-foreground/58">
-													{m.checkout_wallet_pending({}, { locale })}
-												</div>
-											{/if}
-										</div>
-									</button>
-								{/each}
-							</div>
+							<PaymentMethodSelector
+								methods={enabledMethods}
+								selectedMethodId={selectedMethod?.id ?? null}
+								{locale}
+								onSelect={selectMethod}
+							/>
 
 							<!-- Selected Wallet Transfer Fields (Verified account numbers only — never fabricated) -->
 							{#if selectedMethod}
@@ -1057,8 +994,8 @@ function originStatusClasses(): string {
 											{@const extraFields = (selectedMethod.fields ?? []).filter(
 												(field) => field.id !== "wallet-number" && Boolean(field.value?.trim()),
 											)}
-											<div class="desk-glass-panel overflow-hidden rounded-2xl">
-												<div class="grid grid-cols-1 divide-y divide-[var(--store-hairline)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
+											<div 											class="overflow-hidden rounded-2xl border border-border/70 bg-card/70 shadow-sm backdrop-blur-xl">
+												<div class="grid grid-cols-1 divide-y divide-border/50 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
 													{#if walletNumber}
 														{@const copyId = `${selectedMethod.id}-wallet-number`}
 														<div class="flex items-center justify-between gap-2.5 px-4 py-3.5">
@@ -1066,7 +1003,7 @@ function originStatusClasses(): string {
 																<span class="block text-[11.5px] font-medium text-foreground/55">
 																	{localized(selectedMethod.accountLabel)}
 																</span>
-																<p class="store-nums mt-0.5 truncate text-[14px] font-bold text-foreground" dir="ltr">
+																<p class="tabular-nums lining-nums mt-0.5 truncate text-[14px] font-bold text-foreground" dir="ltr">
 																	{walletNumber}
 																</p>
 															</div>
@@ -1078,10 +1015,10 @@ function originStatusClasses(): string {
 																		walletNumber,
 																		m.checkout_copied_toast({ label: localized(selectedMethod.accountLabel) }, { locale }),
 																	)}
-																class="desk-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-[11.5px] font-semibold text-foreground"
+																class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border/70 bg-background/50 px-3 text-[11.5px] font-semibold text-foreground backdrop-blur-md transition-colors hover:bg-accent"
 															>
 																{#if copiedKey === copyId}
-																	<Check class="size-3 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
+																	<Check class="size-3 bg-transparent text-primary" aria-hidden="true" />
 																	<span>{m.checkout_copied_action({}, { locale })}</span>
 																{:else}
 																	<span>{m.checkout_copy_action({}, { locale })}</span>
@@ -1098,7 +1035,7 @@ function originStatusClasses(): string {
 																	<span class="block text-[11.5px] font-medium text-foreground/55">
 																		{localized(field.label)}
 																	</span>
-																	<p class="store-nums mt-0.5 truncate text-[14px] font-bold text-foreground" dir={field.dir ?? "auto"}>
+																	<p class="tabular-nums lining-nums mt-0.5 truncate text-[14px] font-bold text-foreground" dir={field.dir ?? "auto"}>
 																		{field.value}
 																	</p>
 																</div>
@@ -1114,10 +1051,10 @@ function originStatusClasses(): string {
 																				);
 																			}
 																		}}
-																		class="desk-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-[11.5px] font-semibold text-foreground"
+																		class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border/70 bg-background/50 px-3 text-[11.5px] font-semibold text-foreground backdrop-blur-md transition-colors hover:bg-accent"
 																	>
 																		{#if copiedKey === copyId}
-																			<Check class="size-3 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
+																			<Check class="size-3 bg-transparent text-primary" aria-hidden="true" />
 																			<span>{m.checkout_copied_action({}, { locale })}</span>
 																		{:else}
 																			<span>{m.checkout_copy_action({}, { locale })}</span>
@@ -1136,7 +1073,7 @@ function originStatusClasses(): string {
 																<span class="block text-[11.5px] font-medium text-foreground/55">
 																	{m.checkout_price({}, { locale })}
 																</span>
-																<p class="store-nums mt-0.5 truncate text-[14px] font-bold text-foreground">
+																<p class="tabular-nums lining-nums mt-0.5 truncate text-[14px] font-bold text-foreground">
 																	<bdi>{formattedTotal}</bdi>
 																	{#if !formattedTotal.toUpperCase().includes(upperCurrency)}
 																		{" "}<span class="text-[11.5px] font-semibold text-foreground/58 uppercase">({upperCurrency})</span>
@@ -1151,10 +1088,10 @@ function originStatusClasses(): string {
 																		formatCopyAmount(calculation.total),
 																		m.checkout_amount_copied_toast({ amount: formattedTotal }, { locale }),
 																	)}
-																class="desk-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-[11.5px] font-semibold text-foreground"
+																class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border/70 bg-background/50 px-3 text-[11.5px] font-semibold text-foreground backdrop-blur-md transition-colors hover:bg-accent"
 															>
 																{#if copiedKey === "transfer-amount"}
-																	<Check class="size-3 bg-transparent text-[var(--store-verified)]" aria-hidden="true" />
+																	<Check class="size-3 bg-transparent text-primary" aria-hidden="true" />
 																	<span>{m.checkout_copied_action({}, { locale })}</span>
 																{:else}
 																	<span>{m.checkout_copy_amount_action({}, { locale })}</span>
@@ -1176,7 +1113,7 @@ function originStatusClasses(): string {
 												</div>
 											</div>
 										{:else}
-											<p class="flex items-start gap-2.5 border-b border-[var(--store-hairline)] pb-4 text-[13px] leading-relaxed text-foreground/65">
+											<p class="flex items-start gap-2.5 border-b border-border/50 pb-4 text-[13px] leading-relaxed text-foreground/65">
 												<Info class="mt-0.5 size-4 shrink-0 text-foreground/55" aria-hidden="true" />
 												<span>{m.checkout_block_payment_unconfigured({}, { locale })}</span>
 											</p>
@@ -1187,18 +1124,16 @@ function originStatusClasses(): string {
 						</section>
 
 						<!-- C. Optional Activation Account & Note (Frosted disclosure) -->
-						<section class="desk-glass-panel rounded-2xl px-4">
+						<section class="rounded-2xl border border-border/70 bg-card/70 px-4 shadow-sm backdrop-blur-xl">
 							<Accordion type="single">
 								<AccordionItem value="optional-note" class="border-b-0">
 									<AccordionTrigger class="w-full py-3.5 text-[13.5px] font-semibold text-foreground hover:text-foreground hover:no-underline">
 										<span class="flex flex-wrap items-center gap-2">
 											<span>
-												{locale === "ar"
-													? "إضافة بيانات التفعيل أو ملاحظة"
-													: "Add activation details or a note"}
+												{m.checkout_add_activation_note({}, { locale })}
 											</span>
-											<span class="rounded-lg border border-[var(--store-hairline-strong)] bg-transparent px-2 py-0.5 text-[11px] font-medium text-foreground/72">
-												{locale === "ar" ? "اختياري" : "Optional"}
+											<span class="rounded-lg border border-border bg-transparent px-2 py-0.5 text-[11px] font-medium text-foreground/72">
+												{m.checkout_optional({}, { locale })}
 											</span>
 										</span>
 									</AccordionTrigger>
@@ -1212,7 +1147,7 @@ function originStatusClasses(): string {
 												bind:value={accountHandle}
 												maxlength={160}
 												placeholder={m.checkout_account_placeholder({}, { locale })}
-												class="h-11 rounded-xl border-[var(--store-hairline-strong)] bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
+												class="h-11 rounded-xl border-border bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
 											/>
 										</div>
 
@@ -1226,7 +1161,7 @@ function originStatusClasses(): string {
 												rows={1}
 												maxlength={500}
 												placeholder={m.checkout_note_placeholder({}, { locale })}
-												class="min-h-11 rounded-xl border-[var(--store-hairline-strong)] bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
+												class="min-h-11 rounded-xl border-border bg-transparent text-sm backdrop-blur-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
 											/>
 										</div>
 									</AccordionContent>
@@ -1237,12 +1172,10 @@ function originStatusClasses(): string {
 
 					<!-- END WING (5 cols, sticky): Sculptural Frosted-Glass Summary Card & Action Console -->
 					<aside class="lg:sticky lg:top-[calc(var(--store-header-height)+1.5rem)] lg:col-span-5">
-						<div class="desk-glass-ledger relative overflow-hidden rounded-[1.75rem] p-6 sm:p-7">
-							<!-- Subtle Glass Specular Top Edge Sheen -->
-							<span class="desk-glass-sheen pointer-events-none absolute inset-x-0 top-0 h-28" aria-hidden="true"></span>
+						<div class="relative overflow-hidden rounded-[1.75rem] border border-border/80 bg-card/80 p-6 shadow-lg backdrop-blur-xl sm:p-7">
 
 							<!-- Balanced Product + Plan Identity Strip (Pure Transparent Logo) -->
-							<div class="relative flex items-center gap-3.5 border-b border-[var(--store-hairline)] pb-4">
+							<div class="relative flex items-center gap-3.5 border-b border-border/50 pb-4">
 								<div class="shrink-0 bg-transparent">
 									<AppLogo {app} {locale} size={42} framed={false} decorative />
 								</div>
@@ -1252,23 +1185,23 @@ function originStatusClasses(): string {
 											{localized(app.name)}
 										</p>
 										{#if showSeparateDuration}
-											<span class="desk-glass-pill shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground/70">
+											<span class="shrink-0 rounded-full border border-border/70 bg-background/50 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground/70 backdrop-blur-md">
 												{formattedDuration}
 											</span>
 										{/if}
 									</div>
-									<p class="mt-0.5 truncate text-[13px] font-medium text-foreground/72" dir={locale === "ar" ? "rtl" : "ltr"}>
+									<p class="mt-0.5 truncate text-[13px] font-medium text-foreground/72" dir={getStoreDirection(locale)}>
 										{localized(subscription.name)}
 									</p>
 								</div>
 							</div>
 
 							<!-- Concise Summary Rows -->
-							<dl class="relative mt-1 divide-y divide-[var(--store-hairline)] text-[13.5px]">
+							<dl class="relative mt-1 divide-y divide-border/50 text-[13.5px]">
 								{#if formattedWarranty}
 									<div class="flex items-center justify-between gap-4 py-3.5">
 										<dt class="text-foreground/60">{m.checkout_warranty({}, { locale })}</dt>
-										<dd class="inline-flex items-center gap-1 font-medium text-[var(--store-verified)]">
+										<dd class="inline-flex items-center gap-1 font-medium text-primary">
 											<BadgeCheck class="size-3.5 shrink-0 bg-transparent" aria-hidden="true" />
 											<span>{formattedWarranty}</span>
 										</dd>
@@ -1277,7 +1210,7 @@ function originStatusClasses(): string {
 
 								<div class="flex items-center justify-between gap-4 py-3.5">
 									<dt class="text-foreground/60">{m.checkout_quantity({}, { locale })}</dt>
-									<dd class="store-nums flex items-center gap-2 font-semibold text-foreground">
+									<dd class="tabular-nums lining-nums flex items-center gap-2 font-semibold text-foreground">
 										<span>×{calculation?.quantity ?? quantityState}</span>
 										{#if calculation && calculation.quantity > 1}
 											<span class="text-[12px] font-normal text-foreground/58">
@@ -1285,7 +1218,7 @@ function originStatusClasses(): string {
 											</span>
 										{/if}
 										{#if calculation && calculation.bonusUnits > 0}
-											<span class="desk-ink-text text-[12px]">
+											<span class="text-[12px] text-foreground">
 												+{calculation.bonusUnits}
 											</span>
 										{/if}
@@ -1295,7 +1228,7 @@ function originStatusClasses(): string {
 								{#if calculation && calculation.discountAmount > 0}
 									<div class="flex items-center justify-between gap-4 py-3.5">
 										<dt class="text-foreground/60">{m.store_bulk_heading({}, { locale })}</dt>
-										<dd class="store-nums font-semibold text-[var(--store-verified)]">
+										<dd class="tabular-nums lining-nums font-semibold text-primary">
 											<bdi>{formatStoreSavedBadge(
 												formatMoney(calculation.discountAmount, calculation.currency),
 												locale,
@@ -1316,7 +1249,7 @@ function originStatusClasses(): string {
 							</dl>
 
 							<!-- Monumental Final Total + Currency -->
-							<div class="relative mt-2 flex items-end justify-between gap-4 border-t border-[var(--store-hairline-strong)] pt-4">
+							<div class="relative mt-2 flex items-end justify-between gap-4 border-t border-border pt-4">
 								<div>
 									<span class="block text-[13px] font-semibold text-foreground/78">
 										{m.checkout_price({}, { locale })}
@@ -1332,13 +1265,17 @@ function originStatusClasses(): string {
 									{#if calculation}
 										{@const totalParts = formatTotalParts(calculation.total, calculation.currency)}
 										{#if formattedCompareAtTotal && offerDiscountPercent > 0}
-											<div class="store-nums mb-1 flex items-center justify-end gap-1.5">
+											<div class="tabular-nums lining-nums mb-1 flex items-center justify-end gap-1.5">
 												<span dir="ltr" class="text-[12.5px] font-medium text-foreground/45 line-through">
 													<bdi>{formattedCompareAtTotal}</bdi>
 												</span>
-												<span dir="ltr" class="store-badge-verified">
+												<Badge
+													variant="success"
+													dir="ltr"
+													class="px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
+												>
 													-{offerDiscountPercent}%
-												</span>
+												</Badge>
 											</div>
 										{/if}
 										{#key calculation.total}
@@ -1350,7 +1287,7 @@ function originStatusClasses(): string {
 													easing: cubicOut,
 												}}
 											>
-												<span dir="ltr" class="store-nums text-[2rem] tracking-[-0.03em] sm:text-[2.25rem]">
+												<span dir="ltr" class="tabular-nums lining-nums text-[2rem] tracking-[-0.03em] sm:text-[2.25rem]">
 													{totalParts.numberText}
 												</span>
 												{#if totalParts.unitText}
@@ -1383,25 +1320,19 @@ function originStatusClasses(): string {
 										</svg>
 										<span>
 											{isSubmittingOrder
-												? locale === "ar"
-													? "جاري تجهيز الطلب..."
-													: "Preparing order..."
-												: locale === "ar"
-													? "إرسال الطلب عبر واتساب"
-													: "Send order via WhatsApp"}
+												? m.checkout_preparing_order({}, { locale })
+												: m.checkout_send_order_whatsapp({}, { locale })}
 										</span>
 										<ArrowUpRight class="ms-1.5 size-4 bg-transparent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
 									</Button>
 
 									<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
-										{locale === "ar"
-											? "يفتح واتساب بتفاصيل طلبك الموثّق، ويمكنك إرفاق صورة سند التحويل مباشرة داخل المحادثة."
-											: "Opens WhatsApp with your verified order details so you can attach your transfer receipt directly in chat."}
+										{m.checkout_order_whatsapp_description({}, { locale })}
 									</p>
 								{:else}
 									<!-- Honest Direct-Transfer Blocked Status (Distinct reasons: Stock vs Unconfirmed Price vs Incomplete Transfer Details) -->
-									<div class="flex items-start gap-2.5 rounded-xl border border-[var(--store-hairline-strong)] bg-transparent px-3.5 py-3 text-[12.5px] leading-[1.55] text-foreground/74 backdrop-blur-sm">
-										<CircleAlert class="mt-0.5 size-4 shrink-0 bg-transparent text-[var(--store-signal)]" aria-hidden="true" />
+									<div class="flex items-start gap-2.5 rounded-xl border border-border bg-transparent px-3.5 py-3 text-[12.5px] leading-[1.55] text-foreground/74 backdrop-blur-sm">
+										<CircleAlert class="mt-0.5 size-4 shrink-0 bg-transparent text-primary" aria-hidden="true" />
 										<div class="space-y-1">
 											<p class="font-semibold text-foreground">
 												{primaryBlockTitle ?? m.checkout_whatsapp_send_blocked_cta({}, { locale })}
@@ -1418,13 +1349,11 @@ function originStatusClasses(): string {
 										type="button"
 										disabled
 										aria-disabled="true"
-										class="desk-glass-pill inline-flex h-11 w-full cursor-not-allowed items-center justify-center rounded-full px-5 text-[13.5px] font-semibold text-foreground/42 opacity-85"
+										class="inline-flex h-11 w-full cursor-not-allowed items-center justify-center rounded-full border border-border/70 bg-background/50 px-5 text-[13.5px] font-semibold text-foreground/42 opacity-85 backdrop-blur-md"
 									>
 										<span>
 											{!eligibility.isInStock
-												? locale === "ar"
-													? "منتهي مؤقتاً"
-													: "Temporarily out of stock"
+												? m.store_stock_out({}, { locale })
 												: m.checkout_whatsapp_send_cta({}, { locale })}
 										</span>
 									</button>
@@ -1439,7 +1368,7 @@ function originStatusClasses(): string {
 										variant="outline"
 										onclick={handleWhatsappInquiryClick}
 										class={eligibility.canSubmitFinancialOrder
-											? "desk-glass-pill h-10.5 w-full cursor-pointer rounded-full bg-transparent text-[13px] font-medium text-foreground/88 shadow-none hover:text-foreground"
+											? "h-10.5 w-full cursor-pointer rounded-full border border-border/70 bg-background/50 text-[13px] font-medium text-foreground/88 shadow-none backdrop-blur-md hover:bg-accent hover:text-foreground"
 											: "mulverse-ink-pill group h-12 w-full cursor-pointer rounded-full border border-foreground bg-foreground text-[14.5px] font-semibold text-background shadow-none hover:bg-foreground"}
 									>
 										<span>{m.checkout_whatsapp_support_cta({}, { locale })}</span>
@@ -1451,7 +1380,7 @@ function originStatusClasses(): string {
 					</aside>
 				</div>
 			{:else}
-				<div class="mx-auto mt-14 max-w-xl border-y border-[var(--store-hairline)] px-4 py-12 text-center">
+				<div class="mx-auto mt-14 max-w-xl border-y border-border/50 px-4 py-12 text-center">
 					<h1 class="text-xl font-bold text-foreground">
 						{m.checkout_offer_missing({}, { locale })}
 					</h1>
@@ -1461,7 +1390,7 @@ function originStatusClasses(): string {
 					<div class="mt-7">
 						<Button
 							class="h-11 cursor-pointer rounded-full px-7 text-[13.5px] font-semibold"
-							onclick={() => goto("/catalog")}
+							onclick={() => goto(getLocalizedStoreHref("/catalog", locale))}
 						>
 							{m.store_explore_full_catalog({}, { locale })}
 						</Button>
@@ -1473,142 +1402,3 @@ function originStatusClasses(): string {
 
 	<StoreFooter {locale} showPlayground={false} />
 </div>
-
-<style>
-	.desk-ink-text {
-		color: var(--foreground);
-	}
-
-	/* Frosted-Glass Surfaces (Adaptive Light & Deep Dark Monochrome Depth) */
-	.desk-glass-panel {
-		background-color: color-mix(in oklch, var(--canvas) 72%, transparent);
-		border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
-		backdrop-filter: blur(18px) saturate(155%);
-		-webkit-backdrop-filter: blur(18px) saturate(155%);
-		box-shadow:
-			inset 0 1px 0 color-mix(in oklch, #ffffff 65%, transparent),
-			0 12px 30px -18px color-mix(in oklch, #000000 10%, transparent);
-	}
-
-	:global(.dark) .desk-glass-panel {
-		background-color: color-mix(in oklch, #0c0c10 74%, transparent);
-		border-color: oklch(1 0 0 / 12%);
-		box-shadow:
-			inset 0 1px 0 oklch(1 0 0 / 10%),
-			0 16px 36px -18px oklch(0 0 0 / 55%);
-	}
-
-	.desk-glass-ledger {
-		background-color: color-mix(in oklch, var(--canvas) 68%, transparent);
-		border: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent);
-		backdrop-filter: blur(26px) saturate(175%);
-		-webkit-backdrop-filter: blur(26px) saturate(175%);
-		box-shadow:
-			inset 0 1px 0 color-mix(in oklch, #ffffff 80%, transparent),
-			0 24px 52px -20px color-mix(in oklch, #000000 14%, transparent);
-	}
-
-	:global(.dark) .desk-glass-ledger {
-		background-color: color-mix(in oklch, #0a0a0e 74%, transparent);
-		border-color: oklch(1 0 0 / 14%);
-		box-shadow:
-			inset 0 1px 0 oklch(1 0 0 / 13%),
-			0 28px 56px -18px oklch(0 0 0 / 68%);
-	}
-
-	.desk-glass-sheen {
-		background: radial-gradient(
-			ellipse 90% 60% at 50% 0%,
-			color-mix(in oklch, #ffffff 55%, transparent) 0%,
-			transparent 75%
-		);
-	}
-
-	:global(.dark) .desk-glass-sheen {
-		background: radial-gradient(
-			ellipse 90% 60% at 50% 0%,
-			oklch(1 0 0 / 8%) 0%,
-			transparent 75%
-		);
-	}
-
-	.desk-glass-pill {
-		background-color: color-mix(in oklch, var(--foreground) 4.5%, transparent);
-		border: 1px solid color-mix(in oklch, var(--foreground) 13%, transparent);
-		backdrop-filter: blur(12px);
-		-webkit-backdrop-filter: blur(12px);
-		transition:
-			background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-			border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	.desk-glass-pill:hover:not(:disabled) {
-		background-color: color-mix(in oklch, var(--foreground) 8%, transparent);
-		border-color: color-mix(in oklch, var(--foreground) 24%, transparent);
-	}
-
-	.desk-glass-chip {
-		background-color: color-mix(in oklch, var(--canvas) 55%, transparent);
-		border-color: color-mix(in oklch, var(--foreground) 12%, transparent);
-		backdrop-filter: blur(10px);
-		-webkit-backdrop-filter: blur(10px);
-	}
-
-	.desk-glass-chip:hover {
-		background-color: color-mix(in oklch, var(--foreground) 5%, transparent);
-		border-color: color-mix(in oklch, var(--foreground) 22%, transparent);
-	}
-
-	/* Wallet Selector Precision Motion (Transparent Glass Framing around Real Jaib & Jawali Marks) */
-	.desk-wallet-tile {
-		background-color: transparent;
-	}
-
-	.desk-wallet-tile:hover {
-		background-color: color-mix(in oklch, var(--foreground) 3%, transparent);
-	}
-
-	.desk-wallet-tile[data-selected="true"] {
-		background-color: color-mix(in oklch, var(--foreground) 5%, transparent);
-	}
-
-	.desk-wallet-beam {
-		background-color: var(--foreground);
-		transform-origin: left center;
-		transform: scaleX(0);
-		transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	:global([dir="rtl"]) .desk-wallet-beam {
-		transform-origin: right center;
-	}
-
-	.desk-wallet-tile[data-selected="true"] .desk-wallet-beam {
-		transform: scaleX(1);
-	}
-
-	.desk-wallet-logo {
-		transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	.desk-wallet-tile[data-selected="true"] .desk-wallet-logo,
-	.desk-wallet-tile:hover .desk-wallet-logo {
-		transform: translateY(-1px) scale(1.04);
-	}
-
-	.desk-wallet-check {
-		border-color: var(--foreground);
-		background-color: var(--foreground);
-		color: var(--canvas);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.desk-wallet-tile,
-		.desk-wallet-beam,
-		.desk-wallet-logo,
-		.desk-glass-pill {
-			transition: none !important;
-			transform: none !important;
-		}
-	}
-</style>

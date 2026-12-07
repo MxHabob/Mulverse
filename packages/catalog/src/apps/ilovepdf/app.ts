@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#360c0b",
     foreground: "#E5322D",
   },
-  searchTerms: ["ilovepdf", "i love pdf", "pdf editor", "pdf converter", "آي لوف pdf", "ملفات pdf"],
+  searchTerms: [
+    "ilovepdf",
+    "i love pdf",
+    "pdf editor",
+    "pdf converter",
+    "آي لوف pdf",
+    "ملفات pdf",
+  ],
   featured: false,
   order: 86,
 };

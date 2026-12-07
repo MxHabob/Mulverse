@@ -44,7 +44,9 @@ export const POST: RequestHandler = async ({ request, url }) => {
   });
 
   const app = getApp(appSlug, catalog);
-  const baseOffer = app ? getSubscription(app.slug, offerId, catalog) : undefined;
+  const baseOffer = app
+    ? getSubscription(app.slug, offerId, catalog)
+    : undefined;
   if (!app || !baseOffer) {
     return json({ error: "Product or package not found" }, { status: 404 });
   }

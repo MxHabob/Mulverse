@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "playstation",
   slug: "playstation",
-  aliases: ["psn","ps-plus","playstation-plus"],
+  aliases: ["psn", "ps-plus", "playstation-plus"],
   name: {
     ar: "PlayStation Plus",
     en: "PlayStation Plus",
@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#081c3d",
     foreground: "#0070D1",
   },
-  searchTerms: ["playstation","psn","ps plus","بلايستيشن","سوني","ألعاب"],
+  searchTerms: ["playstation", "psn", "ps plus", "بلايستيشن", "سوني", "ألعاب"],
   featured: true,
   order: 137,
 };

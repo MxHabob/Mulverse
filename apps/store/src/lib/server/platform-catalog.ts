@@ -130,12 +130,10 @@ for (const cat of brandCategories) {
   categoryById.set(cat.id.toLowerCase(), cat);
 }
 
-function findMatchingBrand(product: PublicStoreProductDto): BrandAsset | undefined {
-  const keys = [
-    product.brand_slug,
-    product.slug,
-    ...(product.aliases ?? []),
-  ];
+function findMatchingBrand(
+  product: PublicStoreProductDto,
+): BrandAsset | undefined {
+  const keys = [product.brand_slug, product.slug, ...(product.aliases ?? [])];
   for (const raw of keys) {
     const key = raw?.trim().toLowerCase();
     if (!key) continue;
@@ -146,10 +144,7 @@ function findMatchingBrand(product: PublicStoreProductDto): BrandAsset | undefin
 }
 
 function buildFallbackBrand(nameEn: string): Brand {
-  const words = nameEn
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  const words = nameEn.trim().split(/\s+/).filter(Boolean);
   const monogram =
     words.length >= 2
       ? `${words[0][0] ?? "M"}${words[1][0] ?? "V"}`.toUpperCase()
@@ -177,7 +172,9 @@ function buildMonogramSvg(brand: Brand): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="${bg}"/><text x="32" y="38" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="22" font-weight="700" fill="${fg}">${letters}</text></svg>`;
 }
 
-function parsePositiveDecimal(raw: string | null | undefined): number | undefined {
+function parsePositiveDecimal(
+  raw: string | null | undefined,
+): number | undefined {
   if (!raw) return undefined;
   const parsed = Number(raw.trim());
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
@@ -190,17 +187,32 @@ function mapActivationText(mode: string): Text | undefined {
     case "slot":
       return { ar: "ملف شخصي مخصص ضمن اشتراك", en: "Dedicated profile / slot" };
     case "account_upgrade":
-      return { ar: "ترقية على حسابك الشخصي", en: "Upgrade on your own account" };
+      return {
+        ar: "ترقية على حسابك الشخصي",
+        en: "Upgrade on your own account",
+      };
     case "email_service":
-      return { ar: "تفعيل عبر البريد الإلكتروني", en: "Email-based activation" };
+      return {
+        ar: "تفعيل عبر البريد الإلكتروني",
+        en: "Email-based activation",
+      };
     case "license_key":
-      return { ar: "مفتاح ترخيص رقمي أصلي", en: "Official license / redeem key" };
+      return {
+        ar: "مفتاح ترخيص رقمي أصلي",
+        en: "Official license / redeem key",
+      };
     case "instant_code":
-      return { ar: "كود رقمي للتسليم الفوري", en: "Instant digital redeem code" };
+      return {
+        ar: "كود رقمي للتسليم الفوري",
+        en: "Instant digital redeem code",
+      };
     case "token_topup":
       return { ar: "شحن رصيد / مفتاح API", en: "API credit / token top-up" };
     case "manual":
-      return { ar: "تفعيل يدوي عبر فريق مالفيرس", en: "Manual activation by Mulverse team" };
+      return {
+        ar: "تفعيل يدوي عبر فريق مالفيرس",
+        en: "Manual activation by Mulverse team",
+      };
     default:
       return undefined;
   }
@@ -213,7 +225,10 @@ function mapAccountTypeText(raw: string | null | undefined): Text | undefined {
     case "private":
       return { ar: "حساب خاص مستقل", en: "Private dedicated account" };
     case "shared":
-      return { ar: "حساب مشترك بملف منفصل", en: "Shared account (dedicated profile)" };
+      return {
+        ar: "حساب مشترك بملف منفصل",
+        en: "Shared account (dedicated profile)",
+      };
     case "family":
       return { ar: "دعوة عائلية / جماعية", en: "Family / team invite" };
     case "own_account":
@@ -233,12 +248,21 @@ function mapDeliveryText(
       case "instant":
       case "auto":
       case "auto_code":
-        return { ar: "تسليم فوري بعد تأكيد الدفع", en: "Fast delivery after payment confirmation" };
+        return {
+          ar: "تسليم فوري بعد تأكيد الدفع",
+          en: "Fast delivery after payment confirmation",
+        };
       case "manual":
       case "manual_whatsapp":
-        return { ar: "تسليم يدوي عبر واتساب مالفيرس", en: "Manual fulfillment via Mulverse WhatsApp" };
+        return {
+          ar: "تسليم يدوي عبر واتساب مالفيرس",
+          en: "Manual fulfillment via Mulverse WhatsApp",
+        };
       case "on_demand":
-        return { ar: "تجهيز عند الطلب خلال دقائق", en: "Fulfilled on demand shortly after confirmation" };
+        return {
+          ar: "تجهيز عند الطلب خلال دقائق",
+          en: "Fulfilled on demand shortly after confirmation",
+        };
       default:
         return { ar: trimmed, en: trimmed };
     }
@@ -257,8 +281,14 @@ function mapWarranty(pkg: PublicStorePackageDto): Warranty | undefined {
   const label: Text | undefined =
     pkg.warranty_label_ar || pkg.warranty_label_en
       ? {
-          ar: pkg.warranty_label_ar?.trim() || pkg.warranty_label_en?.trim() || "",
-          en: pkg.warranty_label_en?.trim() || pkg.warranty_label_ar?.trim() || "",
+          ar:
+            pkg.warranty_label_ar?.trim() ||
+            pkg.warranty_label_en?.trim() ||
+            "",
+          en:
+            pkg.warranty_label_en?.trim() ||
+            pkg.warranty_label_ar?.trim() ||
+            "",
         }
       : undefined;
   const duration =
@@ -275,11 +305,17 @@ function mapWarranty(pkg: PublicStorePackageDto): Warranty | undefined {
   if (kindRaw === "partial" || kindRaw === "replacement") {
     return { kind: "limited", duration, label };
   }
-  return duration ? { kind: "limited", duration, label } : { kind: "none", label };
+  return duration
+    ? { kind: "limited", duration, label }
+    : { kind: "none", label };
 }
 
 function mapStock(pkg: PublicStorePackageDto): Stock {
-  if (!pkg.available || pkg.stock_state === "out_of_stock" || pkg.stock_kind === "removed") {
+  if (
+    !pkg.available ||
+    pkg.stock_state === "out_of_stock" ||
+    pkg.stock_kind === "removed"
+  ) {
     return { kind: "out-of-stock" };
   }
   if (pkg.stock_state === "unlimited" || pkg.stock_kind === "unlimited") {
@@ -300,7 +336,9 @@ function mapStock(pkg: PublicStorePackageDto): Stock {
   return { kind: "available" };
 }
 
-function mapPackageToSubscription(pkg: PublicStorePackageDto): Subscription | null {
+function mapPackageToSubscription(
+  pkg: PublicStorePackageDto,
+): Subscription | null {
   const priceAmount = parsePositiveDecimal(pkg.price_amount);
   const priceCurrency = pkg.price_currency?.trim().toUpperCase();
   if (priceAmount === undefined || !priceCurrency) {
@@ -317,8 +355,14 @@ function mapPackageToSubscription(pkg: PublicStorePackageDto): Subscription | nu
   const reliabilityText: Text | undefined =
     pkg.reliability_note_ar || pkg.reliability_note_en
       ? {
-          ar: pkg.reliability_note_ar?.trim() || pkg.reliability_note_en?.trim() || "",
-          en: pkg.reliability_note_en?.trim() || pkg.reliability_note_ar?.trim() || "",
+          ar:
+            pkg.reliability_note_ar?.trim() ||
+            pkg.reliability_note_en?.trim() ||
+            "",
+          en:
+            pkg.reliability_note_en?.trim() ||
+            pkg.reliability_note_ar?.trim() ||
+            "",
         }
       : undefined;
 
@@ -371,7 +415,9 @@ function mapPackageToSubscription(pkg: PublicStorePackageDto): Subscription | nu
 
   const minQuantity = Math.max(1, Math.floor(pkg.min_quantity ?? 1));
   const configuredMax =
-    pkg.max_quantity !== null && pkg.max_quantity !== undefined && pkg.max_quantity >= minQuantity
+    pkg.max_quantity !== null &&
+    pkg.max_quantity !== undefined &&
+    pkg.max_quantity >= minQuantity
       ? Math.floor(pkg.max_quantity)
       : undefined;
   const maxQuantity =
@@ -426,7 +472,9 @@ function mapPackageToSubscription(pkg: PublicStorePackageDto): Subscription | nu
  * into the storefront `@mulverse/catalog` structure while preserving official Mulverse
  * brand SVG logos, colors, URLs, aliases, categories, and offer groups.
  */
-export function mapPublishedCatalogToStore(payload: PublishedStoreCatalogDto): Catalog {
+export function mapPublishedCatalogToStore(
+  payload: PublishedStoreCatalogDto,
+): Catalog {
   const apps: App[] = [];
   const usedCategoryIds = new Set<string>();
 
@@ -441,19 +489,22 @@ export function mapPublishedCatalogToStore(payload: PublishedStoreCatalogDto): C
 
     const matchedBrand = findMatchingBrand(prod);
     const mergedAliases = Array.from(
-      new Set([
-        ...(matchedBrand?.aliases ?? []),
-        ...(prod.aliases ?? []),
-      ].filter((a) => a && a.toLowerCase() !== prod.slug.toLowerCase())),
+      new Set(
+        [...(matchedBrand?.aliases ?? []), ...(prod.aliases ?? [])].filter(
+          (a) => a && a.toLowerCase() !== prod.slug.toLowerCase(),
+        ),
+      ),
     );
     const mergedSearchTerms = Array.from(
-      new Set([
-        ...(matchedBrand?.searchTerms ?? []),
-        prod.slug,
-        prod.name_en,
-        prod.name_ar,
-        ...mergedAliases,
-      ].filter(Boolean)),
+      new Set(
+        [
+          ...(matchedBrand?.searchTerms ?? []),
+          prod.slug,
+          prod.name_en,
+          prod.name_ar,
+          ...mergedAliases,
+        ].filter(Boolean),
+      ),
     );
 
     const brandMeta = matchedBrand?.brand ?? buildFallbackBrand(prod.name_en);
@@ -485,7 +536,9 @@ export function mapPublishedCatalogToStore(payload: PublishedStoreCatalogDto): C
       brand: brandMeta,
       offerGroups: activeOfferGroups,
       assets: {
-        logoSvg: matchedBrand?.logoSvg ?? (prod.image_url ? undefined : buildMonogramSvg(brandMeta)),
+        logoSvg:
+          matchedBrand?.logoSvg ??
+          (prod.image_url ? undefined : buildMonogramSvg(brandMeta)),
         images: prod.image_url
           ? [
               {
@@ -579,7 +632,10 @@ export async function fetchPublishedPlatformCatalog(options: {
 
   const requestPromise = (async (): Promise<PlatformCatalogFetchResult> => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? FETCH_TIMEOUT_MS);
+    const timer = setTimeout(
+      () => controller.abort(),
+      options.timeoutMs ?? FETCH_TIMEOUT_MS,
+    );
     try {
       const response = await fetchFn(endpoint, {
         method: "GET",
@@ -592,8 +648,13 @@ export async function fetchPublishedPlatformCatalog(options: {
           message: `Public catalog API returned HTTP ${response.status}`,
         };
       }
-      const payload = (await response.json()) as Partial<PublishedStoreCatalogDto>;
-      if (!payload || payload.available !== true || !Array.isArray(payload.products)) {
+      const payload =
+        (await response.json()) as Partial<PublishedStoreCatalogDto>;
+      if (
+        !payload ||
+        payload.available !== true ||
+        !Array.isArray(payload.products)
+      ) {
         return { status: "unpublished" };
       }
 
@@ -603,7 +664,9 @@ export async function fetchPublishedPlatformCatalog(options: {
         richPayload.products.some(
           (p) =>
             (Array.isArray(p.offer_groups) && p.offer_groups.length > 0) ||
-            p.packages?.some((k) => "guide_markdown_ar" in k || "compare_at_price" in k),
+            p.packages?.some(
+              (k) => "guide_markdown_ar" in k || "compare_at_price" in k,
+            ),
         );
 
       let catalog: Catalog;
@@ -615,7 +678,9 @@ export async function fetchPublishedPlatformCatalog(options: {
         fxRates = bundle.fxRates;
         currencyMatrix = bundle.currencyMatrix;
       } else {
-        catalog = mapPublishedCatalogToStore(payload as PublishedStoreCatalogDto);
+        catalog = mapPublishedCatalogToStore(
+          payload as PublishedStoreCatalogDto,
+        );
       }
       if (catalog.apps.length === 0) {
         return { status: "unpublished" };
@@ -639,7 +704,10 @@ export async function fetchPublishedPlatformCatalog(options: {
     } catch (err) {
       return {
         status: "error",
-        message: err instanceof Error ? err.message : "Failed to fetch published catalog",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Failed to fetch published catalog",
       };
     } finally {
       clearTimeout(timer);

@@ -8,9 +8,22 @@ function readDomTheme(): boolean {
   return document.documentElement.classList.contains("dark");
 }
 
+function readPreferredTheme(): boolean {
+  try {
+    const savedTheme = localStorage.getItem(STORAGE_KEY);
+    if (savedTheme === "dark") return true;
+    if (savedTheme === "light") return false;
+  } catch (error) {
+    console.error("Unable to read the saved store theme.", error);
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
 export function initStoreTheme(): () => void {
   if (typeof document === "undefined") return () => {};
-  isDarkState = readDomTheme();
+  const dark = readPreferredTheme();
+  document.documentElement.classList.toggle("dark", dark);
+  isDarkState = dark;
 
   if (initialized) return () => {};
   initialized = true;

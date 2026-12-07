@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#35100f",
     foreground: "#C92A2A",
   },
-  searchTerms: ["pdf2go", "pdf converter", "ocr", "pdf editor", "تحويل pdf", "ملفات pdf"],
+  searchTerms: [
+    "pdf2go",
+    "pdf converter",
+    "ocr",
+    "pdf editor",
+    "تحويل pdf",
+    "ملفات pdf",
+  ],
   featured: false,
   order: 90,
 };

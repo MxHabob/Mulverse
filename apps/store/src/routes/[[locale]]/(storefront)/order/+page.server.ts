@@ -9,11 +9,7 @@ import type { PageServerLoad } from "./$types";
 export const load: PageServerLoad = async ({ url, request, cookies }) => {
   const queryCurrency = extractOrderCurrencyFromUrl(url);
   const mergedEnv = getServerEnv();
-  const {
-    catalog,
-    currencyMatrix,
-    fxRates,
-  } = await resolveActiveStoreCatalog({
+  const { catalog, currencyMatrix, fxRates } = await resolveActiveStoreCatalog({
     hostname: url.hostname,
     isDev: Boolean(import.meta.env?.DEV),
     headers: request.headers,

@@ -2,248 +2,34 @@
 @source "./**/*.{svelte,ts,js}";
 
 :root {
-  color-scheme: only light;
-  --font-sans:
-    "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system,
-    sans-serif;
-
-  /* Mulverse Store — Pure Monochrome Architectural Surfaces (Isolated to apps/store) */
-  --canvas: #ffffff;
-  --background: #ffffff;
-  --effect-fluid-color: var(--brand-foreground);
-  --store-surface: var(--canvas);
-  --store-surface-elevated: #f6f6f8;
-  --store-surface-subtle: #f0f0f3;
-  --store-surface-hover: #e9e9ee;
-  --store-surface-modal: #ffffff;
-  --store-hairline: oklch(0.08 0 0 / 8.5%);
-  --store-hairline-strong: oklch(0.08 0 0 / 16%);
-  --store-grid-line: oklch(0.08 0 0 / 4.5%);
-  --store-dot-line: oklch(0.08 0 0 / 11.5%);
-  --store-verified: oklch(0.45 0.11 156);
-  --store-verified-soft: oklch(0.45 0.11 156 / 9%);
-  --store-verified-border: oklch(0.45 0.11 156 / 24%);
-  --store-signal: oklch(0.55 0.1 72);
-  --store-signal-soft: oklch(0.55 0.1 72 / 10%);
-  --store-signal-border: oklch(0.55 0.1 72 / 26%);
-  --store-api: var(--foreground);
-  --store-api-soft: transparent;
-  --store-logo-plate: #f3f3f5;
-  --store-logo-plate-border: transparent;
-  --store-logo-plate-shadow: none;
+  color-scheme: light;
   --store-header-height: clamp(4.25rem, 5.2vw, 5.25rem);
 }
 
-:root[dir="rtl"] {
-  --font-sans:
-    "IBM Plex Sans Arabic", "Inter Variable", system-ui, -apple-system,
-    sans-serif;
-  --leading-copy: 1.65;
-  --leading-heading: 1.18;
-}
-
-/* Deep Uniform Matte Black Dark Mode — Zero Gray Gradients, Pure Architectural Depth */
 :root.dark {
-  color-scheme: only dark;
-  --canvas: #040405;
-  --background: #040405;
-  --store-surface: #040405;
-  --store-surface-elevated: #08080a;
-  --store-surface-subtle: #0c0c0f;
-  --store-surface-hover: #121216;
-  --store-surface-modal: #060608;
-  --store-hairline: oklch(1 0 0 / 8.5%);
-  --store-hairline-strong: oklch(1 0 0 / 16.5%);
-  --store-grid-line: oklch(1 0 0 / 4%);
-  --store-dot-line: oklch(1 0 0 / 9%);
-  --store-verified: oklch(0.75 0.11 156);
-  --store-verified-soft: oklch(0.75 0.11 156 / 12%);
-  --store-verified-border: oklch(0.75 0.11 156 / 28%);
-  --store-signal: oklch(0.8 0.1 75);
-  --store-signal-soft: oklch(0.8 0.1 75 / 13%);
-  --store-signal-border: oklch(0.8 0.1 75 / 28%);
-  --store-api: var(--foreground);
-  --store-api-soft: transparent;
-  --store-logo-plate: #0b0b0e;
-  --store-logo-plate-border: transparent;
-  --store-logo-plate-shadow: none;
+  color-scheme: dark;
 }
 
 html {
-  background-color: var(--canvas);
-  font-family: var(--font-sans);
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scrollbar-width: none;
 }
 
 html::-webkit-scrollbar,
-body::-webkit-scrollbar {
+body::-webkit-scrollbar,
+::-webkit-scrollbar {
   width: 0;
   height: 0;
   display: none;
 }
 
 body {
-  margin: 0;
-  min-width: 20rem;
   min-height: 100dvh;
-  background-color: var(--canvas);
-  color: var(--foreground);
-  font-family: var(--font-sans);
 }
 
 ::selection {
   background: var(--selection);
   color: var(--foreground);
-}
-
-.store-shell {
-  position: relative;
-  min-height: 100dvh;
-  isolation: isolate;
-  background-color: var(--canvas);
-}
-
-/* Delicate Pinpoint Dot Field (Subtle tactile depth in both light & dark modes, zero heavy grid lines) */
-.store-shell::before {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  content: "";
-  background-image: radial-gradient(
-    circle at 1px 1px,
-    var(--store-dot-line) 1px,
-    transparent 0
-  );
-  background-size: 36px 36px;
-  opacity: 0.72;
-}
-
-:root.dark .store-shell::before {
-  opacity: 0.62;
-}
-
-/* Ultra-fine Matte Micro-Texture (No heavy fuzz or distracting grain over pure black) */
-.store-grain {
-  position: fixed;
-  z-index: var(--z-index-noise);
-  inset: 0;
-  pointer-events: none;
-  background-image: url("/other/noise.png");
-  background-repeat: repeat;
-  opacity: 0.12;
-}
-
-:root.dark .store-grain {
-  opacity: 0.032;
-}
-
-.store-content {
-  position: relative;
-  z-index: 1;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Container aligned with @mulverse/ui --layout-margin rhythm */
-.store-container {
-  width: 100%;
-  max-width: min(92rem, calc(100% - (2 * var(--layout-margin))));
-  margin-inline: auto;
-}
-
-/* Precision Architectural Square Drafting Grid exclusively behind the Hero */
-.store-hero-stage {
-  position: relative;
-  overflow: clip;
-}
-
-.store-hero-stage::before {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  content: "";
-  background-image:
-    linear-gradient(to right, var(--store-grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--store-grid-line) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-position: center top;
-  mask-image: radial-gradient(
-    ellipse 84% 76% at 50% 34%,
-    #000 16%,
-    transparent 82%
-  );
-  -webkit-mask-image: radial-gradient(
-    ellipse 84% 76% at 50% 34%,
-    #000 16%,
-    transparent 82%
-  );
-}
-
-.store-page-main {
-  width: 100%;
-  max-width: min(92rem, calc(100% - (2 * var(--layout-margin))));
-  margin-inline: auto;
-  padding-top: calc(var(--store-header-height) + 1.5rem);
-  padding-bottom: 4.5rem;
-}
-
-/* Skip link matching apps/web */
-.store-skip-link {
-  position: fixed;
-  z-index: var(--z-index-accessibility);
-  inset-block-start: 0.75rem;
-  inset-inline-start: 0.75rem;
-  transform: translateY(-200%);
-  border-radius: var(--radius-full);
-  background: var(--foreground);
-  color: var(--background);
-  padding: 0.625rem 1.125rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition: transform var(--duration-fast) var(--ease-standard);
-}
-
-.store-skip-link:focus-visible {
-  transform: translateY(0);
-}
-
-/* Semantic Architectural Status & Savings Badges (Strict Design-Token Geometry) */
-.store-badge-verified {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--store-verified-border);
-  border-radius: var(--radius-control);
-  background-color: var(--store-verified-soft);
-  padding: 0.1875rem 0.375rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.65625rem;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums lining-nums;
-  color: var(--store-verified);
-}
-
-.store-badge-out {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid color-mix(in oklch, var(--destructive) 26%, transparent);
-  border-radius: var(--radius-control);
-  background-color: color-mix(in oklch, var(--destructive) 9%, transparent);
-  padding: 0.1875rem 0.4375rem;
-  font-size: 0.71875rem;
-  font-weight: 600;
-  line-height: 1.15;
-  color: var(--destructive);
-}
-
-/* Tabular commercial numbers */
-.store-nums {
-  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* Mulverse Mascot natural periodic blink */
@@ -261,15 +47,6 @@ body {
 
 .mascot-eye-idle {
   animation: mascot-blink 5.4s ease-in-out infinite;
-}
-
-/* Crisp balanced overlay scrim without heavy full-screen backdrop blur */
-.store-modal-scrim {
-  background-color: oklch(0 0 0 / 44%);
-}
-
-:root.dark .store-modal-scrim {
-  background-color: oklch(0 0 0 / 78%);
 }
 
 /* Mulverse Monochrome Kinetic Ink-Fill Pill Button */
@@ -323,13 +100,6 @@ body {
   animation: store-caret-blink 1s steps(1, end) infinite;
 }
 
-/* Borderless tonal card surface */
-.store-card-surface {
-  position: relative;
-  background-color: var(--store-surface-elevated);
-  contain: layout style paint;
-}
-
 /* Smooth entrance for filtered card switches */
 @keyframes store-card-enter {
   from {
@@ -356,27 +126,7 @@ body {
   }
 }
 
-.store-orbit-mask {
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    #000 7%,
-    #000 93%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    #000 7%,
-    #000 93%,
-    transparent 100%
-  );
-}
-
 .store-orbit-track {
-  display: flex;
-  width: max-content;
-  will-change: transform;
   animation: store-orbit-forward var(--orbit-duration, 44s) linear infinite;
 }
 
@@ -398,51 +148,6 @@ body {
   animation-play-state: paused;
 }
 
-/* Horizontal fade mask for mobile category rail */
-.store-rail-fade {
-  mask-image: linear-gradient(
-    var(--inline-gradient),
-    #000 0%,
-    #000 90%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    var(--inline-gradient),
-    #000 0%,
-    #000 90%,
-    transparent 100%
-  );
-}
-
-@media (max-width: 767px) {
-  .store-grain {
-    display: none;
-  }
-
-  .store-shell::before {
-    position: absolute;
-  }
-}
-
-@media (min-width: 1024px) {
-  .store-rail-fade {
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
-}
-
-/* Content visibility optimization for large catalog grids */
-.store-card-item {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 108px;
-}
-
-@media (min-width: 640px) {
-  .store-card-item {
-    contain-intrinsic-size: auto 232px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -456,15 +161,6 @@ body {
 
   .mulverse-ink-pill::before {
     transition: none;
-  }
-
-  .store-orbit-row {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .store-orbit-row::-webkit-scrollbar {
-    display: none;
   }
 
   .store-orbit-track {

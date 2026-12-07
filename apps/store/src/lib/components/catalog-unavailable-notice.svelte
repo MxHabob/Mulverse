@@ -2,6 +2,7 @@
 import { Button } from "@mulverse/ui/components/ui/button";
 import { defaultStoreOrderConfig } from "#lib/config/order-config.js";
 import type { StoreLocale } from "#lib/i18n.js";
+import { m } from "#lib/paraglide/messages.js";
 import {
   buildWhatsappOrderUrl,
   openWhatsappDirect,
@@ -14,9 +15,7 @@ type Props = {
 let { locale }: Props = $props();
 
 const whatsappMessage = $derived(
-  locale === "ar"
-    ? "مرحباً، أرغب بالاستفسار عن الاشتراكات المتاحة حالياً."
-    : "Hello, I would like to inquire about currently available subscriptions.",
+  m.store_catalog_unavailable_whatsapp_message({}, { locale }),
 );
 const whatsappUrl = $derived(
   buildWhatsappOrderUrl(
@@ -40,12 +39,12 @@ function retryLoad(): void {
 }
 </script>
 
-<section class="store-container py-12 sm:py-16">
+<section class="mx-auto w-full py-12 [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:py-16">
   <div
-    class="mx-auto max-w-xl rounded-2xl border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)] px-6 py-10 text-center sm:px-8 sm:py-12"
+    class="mx-auto max-w-xl rounded-2xl border border-border/50 bg-card px-6 py-10 text-center sm:px-8 sm:py-12"
   >
     <div
-      class="mx-auto mb-4 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--store-hairline)] bg-background/60 text-foreground/80"
+      class="mx-auto mb-4 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border/50 bg-background/60 text-foreground/80"
       aria-hidden="true"
     >
       <svg
@@ -66,24 +65,20 @@ function retryLoad(): void {
     <h2
       class="text-xl font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal"
     >
-      {locale === "ar"
-        ? "يتم تحديث الباقات والأسعار حالياً"
-        : "Live catalog & pricing are updating"}
+      {m.store_catalog_refresh_title({}, { locale })}
     </h2>
 
     <p class="mt-2.5 text-[14.5px] leading-relaxed text-foreground/70">
-      {locale === "ar"
-        ? "نعمل حالياً على تحديث باقات وأسعار مالفيرس. يمكنك إعادة المحاولة بعد لحظات أو التواصل معنا عبر واتساب للطلب الفوري."
-        : "We are currently updating Mulverse plans and pricing. Please retry shortly or message us on WhatsApp for immediate assistance."}
+      {m.store_catalog_refresh_description({}, { locale })}
     </p>
 
     <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
       <Button
         variant="secondary"
-        class="h-10 cursor-pointer rounded-full border border-[var(--store-hairline)] bg-background px-6 text-[13.5px] font-medium text-foreground shadow-none hover:bg-background/80"
+        class="h-10 cursor-pointer rounded-full border border-border/50 bg-background px-6 text-[13.5px] font-medium text-foreground shadow-none hover:bg-background/80"
         onclick={retryLoad}
       >
-        {locale === "ar" ? "إعادة المحاولة" : "Retry"}
+        {m.store_retry({}, { locale })}
       </Button>
 
       {#if whatsappUrl}
@@ -94,7 +89,7 @@ function retryLoad(): void {
           onclick={handleWhatsappClick}
           class="inline-flex h-10 items-center justify-center rounded-full bg-foreground px-6 text-[13.5px] font-medium text-background transition-opacity hover:opacity-90"
         >
-          {locale === "ar" ? "تواصل عبر واتساب" : "Contact on WhatsApp"}
+          {m.store_contact_whatsapp({}, { locale })}
         </a>
       {/if}
     </div>

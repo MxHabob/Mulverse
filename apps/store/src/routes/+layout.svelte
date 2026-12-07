@@ -2,11 +2,15 @@
 import { page } from "$app/state";
 import { getText } from "@mulverse/catalog";
 import type { App, Category, Subscription } from "@mulverse/catalog";
-import { InteractionProvider, Toaster } from "@mulverse/ui";
+import {
+  InteractionProvider,
+  prefersReducedMotion,
+  ScrollProgress,
+  Toaster,
+} from "@mulverse/ui";
+import Lenis from "lenis";
 import { onMount } from "svelte";
-import FluidField from "#lib/components/graphics/fluid-field.svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
-import StoreScrollbar from "#lib/components/store-scrollbar.svelte";
 import {
   getStoreDirection,
   getStoreLocale,
@@ -26,13 +30,12 @@ let { children, data }: LayoutProps = $props();
 let locale = $state<StoreLocale>(getStoreLocale());
 let tabHidden = $state(false);
 let modalOpen = $state(false);
-const isCheckoutRoute = $derived(page.url.pathname.startsWith("/checkout"));
+let scrollProgress = $state(0);
+let scrollbarVisible = $state(false);
 const isPreviewMode = $derived(data.isPreviewMode);
 
 const verification = $derived(
-  page.data.verification as
-    | { app?: App; offer?: Subscription }
-    | undefined,
+  page.data.verification as { app?: App; offer?: Subscription } | undefined,
 );
 
 const seo = $derived(
@@ -53,6 +56,54 @@ const seo = $derived(
 
 onMount(() => {
   const stopTheme = initStoreTheme();
+  const lenis = prefersReducedMotion()
+    ? null
+    : new Lenis({
+        smoothWheel: true,
+        syncTouch: true,
+        syncTouchLerp: 0.12,
+        touchMultiplier: 1,
+        lerp: 0.12,
+        respectReducedMotion: prefersReducedMotion(),
+      });
+  let animationFrame = 0;
+  let scrollbarTimeout = 0;
+
+  const updateScrollbar = (scroll: number, limit: number): void => {
+    if (limit <= 1 || modalOpen || tabHidden) {
+      scrollbarVisible = false;
+      window.clearTimeout(scrollbarTimeout);
+      return;
+    }
+
+    scrollProgress = Math.min(1, Math.max(0, scroll / limit));
+    scrollbarVisible = true;
+    window.clearTimeout(scrollbarTimeout);
+    scrollbarTimeout = window.setTimeout(() => {
+      scrollbarVisible = false;
+    }, 1500);
+  };
+  const onLenisScroll = (event: Lenis): void => {
+    updateScrollbar(event.scroll, event.limit);
+  };
+  const onNativeScroll = (): void => {
+    const scrollLimit =
+      document.documentElement.scrollHeight - window.innerHeight;
+    updateScrollbar(window.scrollY, scrollLimit);
+  };
+  const raf = (time: number): void => {
+    lenis?.raf(time);
+    animationFrame = window.requestAnimationFrame(raf);
+  };
+
+  if (lenis) {
+    lenis.on("scroll", onLenisScroll);
+    animationFrame = window.requestAnimationFrame(raf);
+  } else {
+    window.addEventListener("scroll", onNativeScroll, { passive: true });
+    onNativeScroll();
+  }
+
   const syncDocumentLocale = () => {
     locale = getStoreLocale();
     document.documentElement.lang = locale;
@@ -64,17 +115,28 @@ onMount(() => {
   const onModalChange = (event: Event) => {
     const customEvent = event as CustomEvent<boolean>;
     modalOpen = Boolean(customEvent.detail);
+    if (modalOpen) {
+      lenis?.stop();
+    } else {
+      lenis?.start();
+    }
   };
   window.addEventListener("mulverse:store-modal", onModalChange);
 
   const onVisibilityChange = () => {
     tabHidden = document.hidden;
+    if (tabHidden) scrollbarVisible = false;
   };
   tabHidden = document.hidden;
   document.addEventListener("visibilitychange", onVisibilityChange);
 
   return () => {
     stopTheme();
+    window.cancelAnimationFrame(animationFrame);
+    window.clearTimeout(scrollbarTimeout);
+    lenis?.off("scroll", onLenisScroll);
+    lenis?.destroy();
+    window.removeEventListener("scroll", onNativeScroll);
     window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, syncDocumentLocale);
     window.removeEventListener("mulverse:store-modal", onModalChange);
     document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -82,27 +144,29 @@ onMount(() => {
 });
 </script>
 
-<SeoHead {...seo} />
+{#if page.status < 400}
+	<SeoHead {...seo} />
+{/if}
 
 <InteractionProvider>
 	<div
-		class="store-shell"
+		class="min-h-dvh"
 		data-tab-hidden={tabHidden ? "true" : undefined}
 		data-modal-open={modalOpen ? "true" : undefined}
 	>
-		<a class="store-skip-link" href="#main-content">
+		<a
+			class="fixed start-3 top-3 z-[var(--z-index-accessibility)] -translate-y-[200%] rounded-full bg-foreground px-4.5 py-2.5 text-[0.8125rem] font-medium text-background no-underline transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:translate-y-0"
+			href="#main-content"
+		>
 			{m.skip_to_content({}, { locale })}
 		</a>
-		<div class="store-content">
+		<div class="relative z-[1] flex min-h-dvh flex-col">
 			{@render children()}
 		</div>
-		{#if !isCheckoutRoute}
-			<FluidField paused={modalOpen} />
-		{/if}
-		<StoreScrollbar paused={modalOpen} />
-		{#if !isCheckoutRoute}
-			<div class="store-grain" aria-hidden="true"></div>
-		{/if}
 	</div>
+	<ScrollProgress
+		progress={scrollProgress}
+		visible={scrollbarVisible && !modalOpen && !tabHidden}
+	/>
 	<Toaster />
 </InteractionProvider>

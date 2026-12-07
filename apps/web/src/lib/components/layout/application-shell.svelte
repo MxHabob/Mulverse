@@ -5,6 +5,7 @@ import { onMount } from "svelte";
 import {
   InteractionProvider,
   prefersReducedMotion,
+  ScrollProgress,
   Toaster,
 } from "@mulverse/ui";
 import { products } from "@mulverse/content/products";
@@ -77,8 +78,8 @@ let pageStage = $state<HTMLDivElement | null>(null);
 let mainScroller: HTMLElement;
 let mainContainer: HTMLDivElement;
 let loaderOverlay = $state<HTMLDivElement | null>(null);
-let scrollbar: HTMLDivElement;
-let scrollbarThumb: HTMLSpanElement;
+let scrollbarProgress = $state(0);
+let scrollbarVisible = $state(false);
 let transitionPending = $state(false);
 let fadeTimer = 0;
 
@@ -103,6 +104,7 @@ onNavigate(async ({ from, to }) => {
 
   const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
   transitionPending = true;
+  scrollbarVisible = false;
   if (menuOpen) {
     menuOpen = false;
     await new Promise<void>((resolve) => window.setTimeout(resolve, 800));
@@ -121,7 +123,6 @@ onNavigate(async ({ from, to }) => {
         },
         defaults: { ease: "power2.inOut" },
       })
-      .to("#scrollbar", { autoAlpha: 0, duration: 0.5 }, 0)
       .to(
         document.querySelector(".app-header"),
         {
@@ -217,15 +218,11 @@ onMount(() => {
     updateScrollTriggers();
     if (!introComplete || menuOpen) return;
     const progress = event.limit ? event.scroll / event.limit : 0;
-    gsap.to(scrollbarThumb, {
-      top: `${Math.min(14, Math.max(0, progress * 14))}svh`,
-      duration: 0.3,
-      overwrite: "auto",
-    });
-    gsap.set("#scrollbar", { autoAlpha: 1 });
+    scrollbarProgress = Math.min(1, Math.max(0, progress));
+    scrollbarVisible = true;
     window.clearTimeout(fadeTimer);
     fadeTimer = window.setTimeout(() => {
-      gsap.to("#scrollbar", { autoAlpha: 0, duration: 0.5 });
+      scrollbarVisible = false;
     }, 1500);
   };
   const onNativeScroll = (): void => {
@@ -235,11 +232,11 @@ onMount(() => {
       maxScroll > 0
         ? Math.min(1, Math.max(0, mainScroller.scrollTop / maxScroll))
         : 0;
-    gsap.set(scrollbarThumb, { y: `${progress * 14}svh` });
-    gsap.set("#scrollbar", { autoAlpha: 1 });
+    scrollbarProgress = progress;
+    scrollbarVisible = true;
     window.clearTimeout(fadeTimer);
     fadeTimer = window.setTimeout(() => {
-      gsap.to("#scrollbar", { autoAlpha: 0, duration: 0.5 });
+      scrollbarVisible = false;
     }, 1500);
   };
 
@@ -250,7 +247,6 @@ onMount(() => {
 
   return () => {
     window.clearTimeout(fadeTimer);
-    gsap.killTweensOf([scrollbarThumb, "#scrollbar"]);
     smoothScroll?.off("scroll", onScroll);
     mainScroller?.removeEventListener("scroll", onNativeScroll);
     destroyScrollManager();
@@ -385,9 +381,7 @@ function toggleSiteAudio(enabled: boolean): void {
 			</div>
 		</main>
 	</div>
-	<div id="scrollbar" class="scrollbar" bind:this={scrollbar} aria-hidden="true">
-		<span bind:this={scrollbarThumb} class="scrollbar-thumb"></span>
-	</div>
+	<ScrollProgress progress={scrollbarProgress} visible={scrollbarVisible} />
 	<Loader
 		bind:overlay={loaderOverlay}
 		navigating={routeLoading}
@@ -444,30 +438,6 @@ function toggleSiteAudio(enabled: boolean): void {
 		min-height: 100svh;
 	}
 
-	.scrollbar {
-		position: fixed;
-		z-index: var(--z-index-scrollbar);
-		top: 40svh;
-		inset-inline-end: 6px;
-		width: 6px;
-		height: 20svh;
-		border-radius: 4px;
-		background: color-mix(in srgb, var(--canvas) 10%, transparent);
-		mix-blend-mode: difference;
-		opacity: 0;
-		pointer-events: none;
-	}
-
-	.scrollbar-thumb {
-		position: absolute;
-		top: 0;
-		inset-inline-start: 0;
-		width: 6px;
-		height: 6.5svh;
-		border-radius: 4px;
-		background: var(--canvas);
-	}
-
 	.skip-link {
 		position: fixed;
 		z-index: var(--z-index-accessibility);
@@ -484,17 +454,6 @@ function toggleSiteAudio(enabled: boolean): void {
 
 	.skip-link:focus {
 		transform: translateY(0);
-	}
-
-	@media (max-width: 811px) {
-		.scrollbar {
-			inset-inline-end: 3px;
-			width: 5px;
-		}
-
-		.scrollbar-thumb {
-			width: 5px;
-		}
 	}
 
 	@keyframes noise {

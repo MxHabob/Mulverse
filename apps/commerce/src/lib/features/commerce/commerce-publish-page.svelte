@@ -1,181 +1,212 @@
 <script lang="ts">
-  import { getContext } from 'svelte';
-  import { createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import {
-    AlertTriangle,
-    CheckCircle2,
-    GitCompareArrows,
-    History,
-    Rocket,
-    RotateCcw,
-  } from '@lucide/svelte';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import {
-    commerceOverviewQueryOptions,
-    isCommerceForbidden,
-    publishHistoryQueryOptions,
-    publishPreviewQueryOptions,
-    runPublishCatalog,
-    runRollbackCatalog,
-    workspaceCatalogQueryOptions,
-  } from '#lib/commerce-queries.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import MulverseLoader from '#lib/components/mulverse-loader.svelte';
-  import BrandMark from './brand-mark.svelte';
-  import CommerceSubnav from './commerce-subnav.svelte';
-  import {
-    activationLabel,
-    formatDurationText,
-    formatNumber,
-    formatPriceAmount,
-    formatShortDate,
-    getSupplierIdentity,
-  } from './commerce-utils.js';
+import { getContext } from "svelte";
+import { createQuery, useQueryClient } from "@tanstack/svelte-query";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  GitCompareArrows,
+  History,
+  Rocket,
+  RotateCcw,
+} from "@lucide/svelte";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@mulverse/ui/components/ui/card";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import {
+  commerceOverviewQueryOptions,
+  isCommerceForbidden,
+  publishHistoryQueryOptions,
+  publishPreviewQueryOptions,
+  runPublishCatalog,
+  runRollbackCatalog,
+  workspaceCatalogQueryOptions,
+} from "#lib/commerce-queries.js";
+import { m } from "#lib/paraglide/messages.js";
+import MulverseLoader from "#lib/components/mulverse-loader.svelte";
+import BrandMark from "./brand-mark.svelte";
+import CommerceSubnav from "./commerce-subnav.svelte";
+import {
+  activationLabel,
+  formatDurationText,
+  formatNumber,
+  formatPriceAmount,
+  formatShortDate,
+  getSupplierIdentity,
+} from "./commerce-utils.js";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const queryClient = useQueryClient();
-  const locale = $derived(dashboard.state.locale.current);
-  const darkTheme = $derived(dashboard.state.darkTheme);
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const queryClient = useQueryClient();
+const locale = $derived(dashboard.state.locale.current);
+const darkTheme = $derived(dashboard.state.darkTheme);
 
-  function tr(fn: () => string): string {
-    void locale;
-    return fn();
+function tr(fn: () => string): string {
+  void locale;
+  return fn();
+}
+
+let displayCurrency = $state("YER");
+let previewLang = $state<"ar" | "en">("ar");
+let selectedCategory = $state("");
+let publishNotes = $state("");
+let publishing = $state(false);
+let confirmPublish = $state(false);
+let rollbackConfirmVersion = $state<number | null>(null);
+let rollingBack = $state(false);
+
+$effect(() => {
+  displayCurrency;
+  confirmPublish = false;
+});
+
+const overviewQuery = createQuery(() => commerceOverviewQueryOptions());
+const previewQuery = createQuery(() =>
+  publishPreviewQueryOptions(displayCurrency),
+);
+const workspaceQuery = createQuery(() =>
+  workspaceCatalogQueryOptions(displayCurrency),
+);
+const historyQuery = createQuery(() => publishHistoryQueryOptions());
+
+const overview = $derived(overviewQuery.data);
+const preview = $derived(previewQuery.data);
+const workspace = $derived(workspaceQuery.data ?? []);
+const history = $derived(historyQuery.data ?? []);
+const accessDenied = $derived(
+  isCommerceForbidden(overviewQuery.error) ||
+    isCommerceForbidden(previewQuery.error),
+);
+
+// Admin-only financial verification lookup (never part of PublicStoreCatalogDto)
+const workspacePkgById = $derived.by(() => {
+  const map = new Map<string, (typeof workspace)[number]["packages"][number]>();
+  for (const prod of workspace) {
+    for (const pkg of prod.packages) {
+      map.set(pkg.package.id, pkg);
+    }
   }
+  return map;
+});
 
-  let displayCurrency = $state('YER');
-  let previewLang = $state<'ar' | 'en'>('ar');
-  let selectedCategory = $state('');
-  let publishNotes = $state('');
-  let publishing = $state(false);
-  let confirmPublish = $state(false);
-  let rollbackConfirmVersion = $state<number | null>(null);
-  let rollingBack = $state(false);
+const previewCategories = $derived(preview?.draft_catalog.categories ?? []);
+const previewProducts = $derived.by(() => {
+  const prods = preview?.draft_catalog.products ?? [];
+  return selectedCategory
+    ? prods.filter((p) => p.category_id === selectedCategory)
+    : prods;
+});
 
-  $effect(() => {
-    displayCurrency;
+async function handlePublish(): Promise<void> {
+  if (!confirmPublish) {
+    confirmPublish = true;
+    return;
+  }
+  publishing = true;
+  try {
+    const snap = await runPublishCatalog(
+      queryClient,
+      displayCurrency,
+      publishNotes.trim(),
+    );
     confirmPublish = false;
-  });
-
-  const overviewQuery = createQuery(() => commerceOverviewQueryOptions());
-  const previewQuery = createQuery(() => publishPreviewQueryOptions(displayCurrency));
-  const workspaceQuery = createQuery(() => workspaceCatalogQueryOptions(displayCurrency));
-  const historyQuery = createQuery(() => publishHistoryQueryOptions());
-
-  const overview = $derived(overviewQuery.data);
-  const preview = $derived(previewQuery.data);
-  const workspace = $derived(workspaceQuery.data ?? []);
-  const history = $derived(historyQuery.data ?? []);
-  const accessDenied = $derived(
-    isCommerceForbidden(overviewQuery.error) || isCommerceForbidden(previewQuery.error),
-  );
-
-  // Admin-only financial verification lookup (never part of PublicStoreCatalogDto)
-  const workspacePkgById = $derived.by(() => {
-    const map = new Map<string, (typeof workspace)[number]['packages'][number]>();
-    for (const prod of workspace) {
-      for (const pkg of prod.packages) {
-        map.set(pkg.package.id, pkg);
-      }
-    }
-    return map;
-  });
-
-  const previewCategories = $derived(preview?.draft_catalog.categories ?? []);
-  const previewProducts = $derived.by(() => {
-    const prods = preview?.draft_catalog.products ?? [];
-    return selectedCategory ? prods.filter((p) => p.category_id === selectedCategory) : prods;
-  });
-
-  async function handlePublish(): Promise<void> {
-    if (!confirmPublish) {
-      confirmPublish = true;
-      return;
-    }
-    publishing = true;
-    try {
-      const snap = await runPublishCatalog(queryClient, displayCurrency, publishNotes.trim());
-      confirmPublish = false;
-      publishNotes = '';
-      dashboard.notify(
-        locale === 'ar'
-          ? `تم نشر الإصدار v${snap.version} إلى المتجر العام بنجاح.`
-          : `Published storefront catalog snapshot v${snap.version}.`,
-      );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر نشر الكتالوج' : 'Failed to publish catalog snapshot'),
-        'error',
-      );
-    } finally {
-      publishing = false;
-    }
+    publishNotes = "";
+    dashboard.notify(
+      locale === "ar"
+        ? `تم نشر الإصدار v${snap.version} إلى المتجر العام بنجاح.`
+        : `Published storefront catalog snapshot v${snap.version}.`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر نشر الكتالوج"
+          : "Failed to publish catalog snapshot",
+      "error",
+    );
+  } finally {
+    publishing = false;
   }
+}
 
-  async function handleRollback(version: number): Promise<void> {
-    if (rollbackConfirmVersion !== version) {
-      rollbackConfirmVersion = version;
-      return;
-    }
-    rollingBack = true;
-    try {
-      const snap = await runRollbackCatalog(queryClient, version);
-      rollbackConfirmVersion = null;
-      dashboard.notify(
-        locale === 'ar'
-          ? `تم التراجع إلى النسخة v${version} (الإصدار الحالي v${snap.version}).`
-          : `Rolled back to v${version} as active snapshot v${snap.version}.`,
-      );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر التراجع إلى النسخة السابقة' : 'Failed to roll back snapshot'),
-        'error',
-      );
-    } finally {
-      rollingBack = false;
-    }
+async function handleRollback(version: number): Promise<void> {
+  if (rollbackConfirmVersion !== version) {
+    rollbackConfirmVersion = version;
+    return;
   }
+  rollingBack = true;
+  try {
+    const snap = await runRollbackCatalog(queryClient, version);
+    rollbackConfirmVersion = null;
+    dashboard.notify(
+      locale === "ar"
+        ? `تم التراجع إلى النسخة v${version} (الإصدار الحالي v${snap.version}).`
+        : `Rolled back to v${version} as active snapshot v${snap.version}.`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر التراجع إلى النسخة السابقة"
+          : "Failed to roll back snapshot",
+      "error",
+    );
+  } finally {
+    rollingBack = false;
+  }
+}
 
-  function localizePreviewStockState(
-    state: string | null | undefined,
-    available: boolean,
-    qty: number | null | undefined,
-    lang: 'ar' | 'en',
-  ): string {
-    if (!available || state === 'out_of_stock') {
-      return lang === 'ar' ? 'نفد المخزون' : 'Out of Stock';
-    }
-    switch (state) {
-      case 'unlimited':
-        return lang === 'ar' ? 'غير محدود' : 'Unlimited';
-      case 'on_demand':
-        return lang === 'ar' ? 'عند الطلب' : 'On Demand';
-      case 'low_stock':
-        return lang === 'ar'
-          ? `مخزون منخفض (${qty ?? 0})`
-          : `Low Stock (${qty ?? 0})`;
-      case 'in_stock':
-      case 'finite':
-      case 'available':
-      default:
-        return qty !== null && qty !== undefined
-          ? (lang === 'ar' ? `متاح (${qty})` : `In Stock (${qty})`)
-          : (lang === 'ar' ? 'متاح' : 'Available');
-    }
+function localizePreviewStockState(
+  state: string | null | undefined,
+  available: boolean,
+  qty: number | null | undefined,
+  lang: "ar" | "en",
+): string {
+  if (!available || state === "out_of_stock") {
+    return lang === "ar" ? "نفد المخزون" : "Out of Stock";
   }
+  switch (state) {
+    case "unlimited":
+      return lang === "ar" ? "غير محدود" : "Unlimited";
+    case "on_demand":
+      return lang === "ar" ? "عند الطلب" : "On Demand";
+    case "low_stock":
+      return lang === "ar"
+        ? `مخزون منخفض (${qty ?? 0})`
+        : `Low Stock (${qty ?? 0})`;
+    case "in_stock":
+    case "finite":
+    case "available":
+    default:
+      return qty !== null && qty !== undefined
+        ? lang === "ar"
+          ? `متاح (${qty})`
+          : `In Stock (${qty})`
+        : lang === "ar"
+          ? "متاح"
+          : "Available";
+  }
+}
 
-  function refreshAll(): void {
-    void Promise.all([
-      previewQuery.refetch(),
-      workspaceQuery.refetch(),
-      historyQuery.refetch(),
-      overviewQuery.refetch(),
-    ]);
-  }
+function refreshAll(): void {
+  void Promise.all([
+    previewQuery.refetch(),
+    workspaceQuery.refetch(),
+    historyQuery.refetch(),
+    overviewQuery.refetch(),
+  ]);
+}
 </script>
 
 <section class="grid min-w-0 w-full gap-5">

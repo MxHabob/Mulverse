@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "osn-plus",
   slug: "osn-plus",
-  aliases: ["osn","osn+"],
+  aliases: ["osn", "osn+"],
   name: {
     ar: "OSN+",
     en: "OSN+",
@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#082924",
     foreground: "#00D2A0",
   },
-  searchTerms: ["osn","osn+","osn plus","او اس ان","افلام","مسلسلات","عربي"],
+  searchTerms: [
+    "osn",
+    "osn+",
+    "osn plus",
+    "او اس ان",
+    "افلام",
+    "مسلسلات",
+    "عربي",
+  ],
   featured: false,
   order: 108,
 };

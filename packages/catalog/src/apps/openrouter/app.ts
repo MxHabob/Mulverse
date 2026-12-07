@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["openrouter", "openrouter api", "ai gateway", "llm api", "api", "اوبن راوتر", "رصيد api"],
+  searchTerms: [
+    "openrouter",
+    "openrouter api",
+    "ai gateway",
+    "llm api",
+    "api",
+    "اوبن راوتر",
+    "رصيد api",
+  ],
   featured: false,
   order: 71,
 };

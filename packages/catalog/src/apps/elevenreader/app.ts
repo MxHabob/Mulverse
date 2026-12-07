@@ -19,7 +19,16 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["elevenreader", "eleven reader", "elevenlabs reader", "tts", "audiobook", "إليفن ريدر", "قراءة صوتية", "ذكاء اصطناعي"],
+  searchTerms: [
+    "elevenreader",
+    "eleven reader",
+    "elevenlabs reader",
+    "tts",
+    "audiobook",
+    "إليفن ريدر",
+    "قراءة صوتية",
+    "ذكاء اصطناعي",
+  ],
   featured: false,
   order: 73,
 };

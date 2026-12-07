@@ -191,7 +191,6 @@ use crate::http::handlers::*;
         releases::withdraw_release,
         releases::add_artifact,
         releases::list_artifacts,
-        releases::upload_artifact,
         audit::list_recent_audit,
         audit::list_application_audit,
         audit::list_org_audit

@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#12151c",
     foreground: "#111216",
   },
-  searchTerms: ["midjourney","ميدجورني","توليد صور","ذكاء اصطناعي","تصميم"],
+  searchTerms: ["midjourney", "ميدجورني", "توليد صور", "ذكاء اصطناعي", "تصميم"],
   featured: true,
   order: 132,
 };

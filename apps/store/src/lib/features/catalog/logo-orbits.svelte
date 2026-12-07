@@ -173,7 +173,7 @@ function handleLeave(): void {
 >
 	{#if previewApp}
 		<div
-			class="pointer-events-none absolute -top-2 left-1/2 z-20 hidden -translate-x-1/2 -translate-y-full items-center gap-2 rounded-full bg-[var(--store-surface-elevated)]/95 px-3 py-1 text-xs backdrop-blur-sm sm:inline-flex"
+			class="pointer-events-none absolute -top-2 left-1/2 z-20 hidden -translate-x-1/2 -translate-y-full items-center gap-2 rounded-full bg-card/95 px-3 py-1 text-xs backdrop-blur-sm sm:inline-flex"
 			aria-live="polite"
 		>
 			<span class="font-semibold text-foreground" dir="auto">
@@ -181,16 +181,19 @@ function handleLeave(): void {
 			</span>
 			{#if previewPrice}
 				<span class="text-muted-foreground/60">·</span>
-				<span class="store-nums text-muted-foreground">
+				<span class="tabular-nums lining-nums text-muted-foreground">
 					{m.store_starts_from({}, { locale })} {previewPrice}
 				</span>
 			{/if}
 		</div>
 	{/if}
 
-	<div class="store-orbit-mask mx-auto w-full max-w-[96rem] space-y-2.5 overflow-hidden sm:space-y-3" dir="ltr">
+	<div
+		class="mx-auto w-full max-w-[96rem] mask-[linear-gradient(90deg,transparent_0%,black_7%,black_93%,transparent_100%)] space-y-2.5 overflow-hidden sm:space-y-3"
+		dir="ltr"
+	>
 		<div class="store-orbit-row overflow-hidden py-1">
-			<div class="store-orbit-track" style="--orbit-duration: 58s">
+			<div class="store-orbit-track flex w-max" style="--orbit-duration: 58s">
 				<div class="flex shrink-0 items-center gap-2.5 pe-2.5 sm:gap-3 sm:pe-3">
 					{#each activePrimaryRow as app (app.id)}
 						{@render orbitTile(app, false)}
@@ -210,7 +213,7 @@ function handleLeave(): void {
 		{#if activeSecondaryRow.length > 0}
 			<div class="store-orbit-row overflow-hidden py-1">
 				<div
-					class="store-orbit-track"
+					class="store-orbit-track flex w-max"
 					data-direction="reverse"
 					style="--orbit-duration: 66s"
 				>

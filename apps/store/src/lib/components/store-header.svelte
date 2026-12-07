@@ -7,6 +7,8 @@ import CurrencySwitcher from "#lib/components/currency-switcher.svelte";
 import LocaleSwitcher from "#lib/components/locale-switcher.svelte";
 import ThemeSwitcher from "#lib/components/theme-switcher.svelte";
 import {
+  getLocalizedStoreHref,
+  getStorePath,
   getStoreLocale,
   STORE_LOCALE_CHANGE_EVENT,
   type StoreLocale,
@@ -34,8 +36,10 @@ const isExpanded = $derived(emphasized || touchExpanded);
 const isHappy = $derived(emphasized || touchExpanded || mascotMood === "happy");
 const isCurious = $derived(!isHappy && mascotMood === "curious");
 const isWink = $derived(!isHappy && mascotMood === "wink");
-const isStoreHome = $derived(page.url.pathname === "/");
-const isCatalogPage = $derived(page.url.pathname.startsWith("/catalog"));
+const isStoreHome = $derived(getStorePath(page.url.pathname) === "/");
+const isCatalogPage = $derived(
+  getStorePath(page.url.pathname).startsWith("/catalog"),
+);
 
 function handleBrandClick(event: MouseEvent): void {
   pulseMascot(650);
@@ -47,7 +51,10 @@ function handleBrandClick(event: MouseEvent): void {
     }, 1800);
   }
   onBrandClick?.();
-  if (window.location.pathname === "/" && !window.location.search) {
+  if (
+    getStorePath(window.location.pathname) === "/" &&
+    !window.location.search
+  ) {
     event.preventDefault();
     window.scrollTo({
       top: 0,
@@ -177,7 +184,7 @@ onMount(() => {
 	<!-- Original Interactive Mulverse Mascot Lockup -->
 	<Link
 		variant="muted"
-		href="/"
+		href={getLocalizedStoreHref("/", locale)}
 		class="group relative z-[1] flex shrink-0 items-center gap-0 pointer-events-auto text-foreground no-underline hover:text-foreground hover:no-underline [--brand-size:3em] max-[768px]:[--brand-size:2.65em] max-[420px]:[--brand-size:2.45em] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[7px]"
 		aria-label={m.store_brand_home({}, { locale })}
 		onpointerenter={() => (emphasized = true)}
@@ -248,7 +255,7 @@ onMount(() => {
 	>
 		<Link
 			variant="muted"
-			href="/"
+			href={getLocalizedStoreHref("/", locale)}
 			aria-current={isStoreHome ? "page" : undefined}
 			class={`group/flip relative inline-flex shrink-0 items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline max-[480px]:text-[1.18em] ${
 				isStoreHome ? "font-semibold" : "font-normal opacity-75"
@@ -264,7 +271,7 @@ onMount(() => {
 		</Link>
 		<Link
 			variant="muted"
-			href="/catalog"
+			href={getLocalizedStoreHref("/catalog", locale)}
 			aria-current={isCatalogPage ? "page" : undefined}
 			class={`group/flip relative inline-flex shrink-0 items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] leading-none tracking-[0.02em] text-foreground no-underline transition-opacity duration-[180ms] hover:text-foreground hover:opacity-[0.62] hover:no-underline max-[480px]:text-[1.18em] ${
 				isCatalogPage ? "font-semibold" : "font-normal opacity-75"

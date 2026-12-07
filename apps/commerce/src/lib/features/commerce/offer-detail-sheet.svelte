@@ -1,96 +1,111 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import {
-    AlertTriangle,
-    ArrowUpRight,
-    ChevronDown,
-    Clock,
-    GitCompareArrows,
-    Layers,
-    PackageCheck,
-    ShieldCheck,
-    Sparkles,
-    Tag,
-    X,
-  } from '@lucide/svelte';
-  import type {
-    SupplierAccountSummary,
-    SupplierOfferAdminDto,
-  } from '#lib/commerce-sdk/index.js';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { m } from '#lib/paraglide/messages.js';
-  import BrandMark from './brand-mark.svelte';
-  import SupplierMark from './supplier-mark.svelte';
-  import {
-    activationLabel,
-    classificationBadgeVariant,
-    classificationLabel,
-    deliveryModeLabel,
-    formatDurationText,
-    formatFullDate,
-    formatNumber,
-    formatPriceAmount,
-    formatStockSummary,
-    getSupplierIdentity,
-    safeParseJson,
-    stockKindLabel,
-    type Locale,
-  } from './commerce-utils.js';
+import { goto } from "$app/navigation";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  ChevronDown,
+  Clock,
+  GitCompareArrows,
+  Layers,
+  PackageCheck,
+  ShieldCheck,
+  Sparkles,
+  Tag,
+  X,
+} from "@lucide/svelte";
+import type {
+  SupplierAccountSummary,
+  SupplierOfferAdminDto,
+} from "#lib/commerce-sdk/index.js";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { m } from "#lib/paraglide/messages.js";
+import BrandMark from "./brand-mark.svelte";
+import SupplierMark from "./supplier-mark.svelte";
+import {
+  activationLabel,
+  classificationBadgeVariant,
+  classificationLabel,
+  deliveryModeLabel,
+  formatDurationText,
+  formatFullDate,
+  formatNumber,
+  formatPriceAmount,
+  formatStockSummary,
+  getSupplierIdentity,
+  safeParseJson,
+  stockKindLabel,
+  type Locale,
+} from "./commerce-utils.js";
 
-  type Props = {
-    open?: boolean;
-    item: SupplierOfferAdminDto | null;
-    account?: SupplierAccountSummary | null;
-    locale: Locale;
-    darkTheme?: boolean;
-    onCurate?: (item: SupplierOfferAdminDto) => void;
-    onCompare?: (item: SupplierOfferAdminDto) => void;
-  };
+type Props = {
+  open?: boolean;
+  item: SupplierOfferAdminDto | null;
+  account?: SupplierAccountSummary | null;
+  locale: Locale;
+  darkTheme?: boolean;
+  onCurate?: (item: SupplierOfferAdminDto) => void;
+  onCompare?: (item: SupplierOfferAdminDto) => void;
+};
 
-  let {
-    open = $bindable(false),
-    item,
-    account = null,
-    locale,
-    darkTheme = false,
-    onCurate,
-    onCompare,
-  }: Props = $props();
+let {
+  open = $bindable(false),
+  item,
+  account = null,
+  locale,
+  darkTheme = false,
+  onCurate,
+  onCompare,
+}: Props = $props();
 
-  const supplierInfo = $derived(item ? getSupplierIdentity(item.supplier_kind) : null);
-  const stockMeta = $derived(item ? formatStockSummary(item.offer, locale) : null);
+const supplierInfo = $derived(
+  item ? getSupplierIdentity(item.supplier_kind) : null,
+);
+const stockMeta = $derived(
+  item ? formatStockSummary(item.offer, locale) : null,
+);
 
-  function tr(fn: () => string): string {
-    void locale;
-    return fn();
-  }
-  const parsedRequirements = $derived(item ? safeParseJson(item.offer.requirements_json) : null);
-  const parsedPromotions = $derived(item ? safeParseJson(item.offer.promotions_json) : null);
-  const parsedRawMetadata = $derived(item ? safeParseJson(item.offer.raw_metadata_json) : null);
+function tr(fn: () => string): string {
+  void locale;
+  return fn();
+}
+const parsedRequirements = $derived(
+  item ? safeParseJson(item.offer.requirements_json) : null,
+);
+const parsedPromotions = $derived(
+  item ? safeParseJson(item.offer.promotions_json) : null,
+);
+const parsedRawMetadata = $derived(
+  item ? safeParseJson(item.offer.raw_metadata_json) : null,
+);
 
-  function handleCompare(): void {
-    if (!item) return;
-    if (onCompare) {
-      onCompare(item);
-      open = false;
-      return;
-    }
+function handleCompare(): void {
+  if (!item) return;
+  if (onCompare) {
+    onCompare(item);
     open = false;
-    void goto(`/compare?pin=${encodeURIComponent(item.offer.id)}`);
+    return;
   }
+  open = false;
+  void goto(`/compare?pin=${encodeURIComponent(item.offer.id)}`);
+}
 
-  function handleCurate(): void {
-    if (!item || item.offer.is_excluded) return;
-    if (onCurate) {
-      onCurate(item);
-      open = false;
-      return;
-    }
+function handleCurate(): void {
+  if (!item || item.offer.is_excluded) return;
+  if (onCurate) {
+    onCurate(item);
     open = false;
-    void goto(`/catalog?curate=${encodeURIComponent(item.offer.id)}`);
+    return;
   }
+  open = false;
+  void goto(`/catalog?curate=${encodeURIComponent(item.offer.id)}`);
+}
 </script>
 
 <Sheet bind:open>

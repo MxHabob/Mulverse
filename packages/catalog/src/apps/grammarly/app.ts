@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#082d25",
     foreground: "#15C39A",
   },
-  searchTerms: ["grammarly", "grammar", "writing assistant", "جرامرلي", "تدقيق لغوي", "كتابة"],
+  searchTerms: [
+    "grammarly",
+    "grammar",
+    "writing assistant",
+    "جرامرلي",
+    "تدقيق لغوي",
+    "كتابة",
+  ],
   featured: false,
   order: 87,
 };

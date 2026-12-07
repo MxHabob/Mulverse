@@ -1,271 +1,300 @@
 <script lang="ts">
-  import { getContext } from 'svelte';
-  import { createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { KeyRound, Plug, ShieldCheck, X } from '@lucide/svelte';
-  import type {
-    SupplierAccountSummary,
-    SupplierKind,
-    SupplierKindMetaDto,
-    TestSupplierConnectionResult,
-  } from '#lib/commerce-sdk/index.js';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { Switch } from '@mulverse/ui/components/ui/switch';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import {
-    accountSnapshotsQueryOptions,
-    runCreateSupplierAccount,
-    runRotateSupplierKey,
-    runTestSupplierConnection,
-    runUpdateSupplierAccount,
-  } from '#lib/commerce-queries.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import SupplierMark from './supplier-mark.svelte';
-  import {
-    authModeLabel,
-    formatLatency,
-    formatNumber,
-    formatShortDate,
-    getSupplierIdentity,
-    statusLabel,
-  } from './commerce-utils.js';
+import { getContext } from "svelte";
+import { createQuery, useQueryClient } from "@tanstack/svelte-query";
+import { KeyRound, Plug, ShieldCheck, X } from "@lucide/svelte";
+import type {
+  SupplierAccountSummary,
+  SupplierKind,
+  SupplierKindMetaDto,
+  TestSupplierConnectionResult,
+} from "#lib/commerce-sdk/index.js";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { Switch } from "@mulverse/ui/components/ui/switch";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import {
+  accountSnapshotsQueryOptions,
+  runCreateSupplierAccount,
+  runRotateSupplierKey,
+  runTestSupplierConnection,
+  runUpdateSupplierAccount,
+} from "#lib/commerce-queries.js";
+import { m } from "#lib/paraglide/messages.js";
+import SupplierMark from "./supplier-mark.svelte";
+import {
+  authModeLabel,
+  formatLatency,
+  formatNumber,
+  formatShortDate,
+  getSupplierIdentity,
+  statusLabel,
+} from "./commerce-utils.js";
 
-  type Props = {
-    kinds: SupplierKindMetaDto[];
-    onAccountCreated?: (account: SupplierAccountSummary) => void;
-  };
+type Props = {
+  kinds: SupplierKindMetaDto[];
+  onAccountCreated?: (account: SupplierAccountSummary) => void;
+};
 
-  let { kinds, onAccountCreated }: Props = $props();
+let { kinds, onAccountCreated }: Props = $props();
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const queryClient = useQueryClient();
-  const locale = $derived(dashboard.state.locale.current);
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const queryClient = useQueryClient();
+const locale = $derived(dashboard.state.locale.current);
 
-  function tr(fn: () => string): string {
-    void locale;
-    return fn();
+function tr(fn: () => string): string {
+  void locale;
+  return fn();
+}
+
+// Add account state
+let addOpen = $state(false);
+let addKind = $state<SupplierKind>("canboso");
+let addLabel = $state("");
+let addBaseUrl = $state("");
+let addCurrency = $state("USD");
+let addInterval = $state("300");
+let addTimeout = $state("10000");
+let addEnabled = $state(true);
+let addApiKey = $state("");
+let savingAdd = $state(false);
+let testingAdd = $state(false);
+let addTestResult = $state<TestSupplierConnectionResult | null>(null);
+
+// Edit account state
+let editAccount = $state<SupplierAccountSummary | null>(null);
+let editOpen = $state(false);
+let editLabel = $state("");
+let editBaseUrl = $state("");
+let editCurrency = $state("USD");
+let editInterval = $state("300");
+let editTimeout = $state("10000");
+let editEnabled = $state(true);
+let savingEdit = $state(false);
+let testingEdit = $state(false);
+let editTestResult = $state<TestSupplierConnectionResult | null>(null);
+
+// Rotate key state
+let keyAccount = $state<SupplierAccountSummary | null>(null);
+let keyOpen = $state(false);
+let keySecret = $state("");
+let keyEnable = $state(true);
+let savingKey = $state(false);
+let testingKey = $state(false);
+let keyTestResult = $state<TestSupplierConnectionResult | null>(null);
+
+// Snapshots drawer state
+let snapshotsAccount = $state<SupplierAccountSummary | null>(null);
+let snapshotsOpen = $state(false);
+const snapshotsQuery = createQuery(() =>
+  accountSnapshotsQueryOptions(snapshotsAccount?.id ?? ""),
+);
+const snapshots = $derived(snapshotsQuery.data ?? []);
+
+const selectedAddKindMeta = $derived(
+  kinds.find((k) => k.supplier_kind === addKind),
+);
+
+export function openAdd(preferredKind?: SupplierKind): void {
+  const targetKind = preferredKind ?? kinds[0]?.supplier_kind ?? "canboso";
+  const meta = kinds.find((k) => k.supplier_kind === targetKind);
+  addKind = targetKind;
+  addBaseUrl = meta?.default_base_url ?? "";
+  addLabel = "";
+  addCurrency = "USD";
+  addInterval = "300";
+  addTimeout = "10000";
+  addEnabled = true;
+  addApiKey = "";
+  addTestResult = null;
+  addOpen = true;
+}
+
+export function openEdit(acc: SupplierAccountSummary): void {
+  editAccount = acc;
+  editLabel = acc.account_label;
+  editBaseUrl = acc.base_url;
+  editCurrency = acc.default_currency;
+  editInterval = String(acc.sync_interval_secs);
+  editTimeout = String(acc.timeout_ms);
+  editEnabled = acc.enabled;
+  editTestResult = null;
+  editOpen = true;
+}
+
+export function openRotateKey(acc: SupplierAccountSummary): void {
+  keyAccount = acc;
+  keySecret = "";
+  keyEnable = true;
+  keyTestResult = null;
+  keyOpen = true;
+}
+
+export function openSnapshots(acc: SupplierAccountSummary): void {
+  snapshotsAccount = acc;
+  snapshotsOpen = true;
+}
+
+function handleKindSelect(kindValue: SupplierKind): void {
+  addKind = kindValue;
+  addTestResult = null;
+  const meta = kinds.find((k) => k.supplier_kind === kindValue);
+  if (meta) addBaseUrl = meta.default_base_url;
+}
+
+async function runConnectionProbe(
+  input: {
+    account_id?: string | null;
+    supplier_kind: SupplierKind;
+    base_url?: string | null;
+    timeout_ms?: number | null;
+    api_key?: string | null;
+  },
+  setTesting: (busy: boolean) => void,
+  setResult: (result: TestSupplierConnectionResult | null) => void,
+): Promise<void> {
+  setTesting(true);
+  setResult(null);
+  try {
+    const res = await runTestSupplierConnection(input);
+    setResult(res);
+    if (res.ok) {
+      dashboard.notify(
+        locale === "ar"
+          ? `نجح اختبار الاتصال (${formatLatency(res.latency_ms, locale)}) — ${formatNumber(res.product_count, locale)} عرض`
+          : `Connection verified (${formatLatency(res.latency_ms, locale)}) — ${formatNumber(res.product_count, locale)} offers`,
+      );
+    } else {
+      dashboard.notify(
+        res.error ??
+          (locale === "ar" ? "فشل اختبار الاتصال." : "Connection test failed."),
+        "error",
+      );
+    }
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذر اختبار الاتصال."
+          : "Connection test failed.",
+      "error",
+    );
+  } finally {
+    setTesting(false);
   }
+}
 
-  // Add account state
-  let addOpen = $state(false);
-  let addKind = $state<SupplierKind>('canboso');
-  let addLabel = $state('');
-  let addBaseUrl = $state('');
-  let addCurrency = $state('USD');
-  let addInterval = $state('300');
-  let addTimeout = $state('10000');
-  let addEnabled = $state(true);
-  let addApiKey = $state('');
-  let savingAdd = $state(false);
-  let testingAdd = $state(false);
-  let addTestResult = $state<TestSupplierConnectionResult | null>(null);
-
-  // Edit account state
-  let editAccount = $state<SupplierAccountSummary | null>(null);
-  let editOpen = $state(false);
-  let editLabel = $state('');
-  let editBaseUrl = $state('');
-  let editCurrency = $state('USD');
-  let editInterval = $state('300');
-  let editTimeout = $state('10000');
-  let editEnabled = $state(true);
-  let savingEdit = $state(false);
-  let testingEdit = $state(false);
-  let editTestResult = $state<TestSupplierConnectionResult | null>(null);
-
-  // Rotate key state
-  let keyAccount = $state<SupplierAccountSummary | null>(null);
-  let keyOpen = $state(false);
-  let keySecret = $state('');
-  let keyEnable = $state(true);
-  let savingKey = $state(false);
-  let testingKey = $state(false);
-  let keyTestResult = $state<TestSupplierConnectionResult | null>(null);
-
-  // Snapshots drawer state
-  let snapshotsAccount = $state<SupplierAccountSummary | null>(null);
-  let snapshotsOpen = $state(false);
-  const snapshotsQuery = createQuery(() =>
-    accountSnapshotsQueryOptions(snapshotsAccount?.id ?? ''),
-  );
-  const snapshots = $derived(snapshotsQuery.data ?? []);
-
-  const selectedAddKindMeta = $derived(kinds.find((k) => k.supplier_kind === addKind));
-
-  export function openAdd(preferredKind?: SupplierKind): void {
-    const targetKind = preferredKind ?? kinds[0]?.supplier_kind ?? 'canboso';
-    const meta = kinds.find((k) => k.supplier_kind === targetKind);
-    addKind = targetKind;
-    addBaseUrl = meta?.default_base_url ?? '';
-    addLabel = '';
-    addCurrency = 'USD';
-    addInterval = '300';
-    addTimeout = '10000';
-    addEnabled = true;
-    addApiKey = '';
+async function submitCreateAccount(e: SubmitEvent): Promise<void> {
+  e.preventDefault();
+  savingAdd = true;
+  try {
+    const created = await runCreateSupplierAccount(queryClient, {
+      supplier_kind: addKind,
+      account_label: addLabel.trim(),
+      base_url: addBaseUrl.trim() || null,
+      default_currency: addCurrency.trim() || "USD",
+      sync_interval_secs: Number(addInterval) || 300,
+      timeout_ms: Number(addTimeout) || 10000,
+      enabled: addEnabled,
+      api_key: addApiKey.trim() || null,
+    });
+    addApiKey = "";
     addTestResult = null;
-    addOpen = true;
+    addOpen = false;
+    onAccountCreated?.(created);
+    dashboard.notify(
+      locale === "ar"
+        ? `تمت إضافة حساب المورّد «${created.account_label}» وتشفيره بنجاح.`
+        : `Added supplier account "${created.account_label}" securely.`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذر الحفظ."
+          : "Failed to create account.",
+      "error",
+    );
+  } finally {
+    savingAdd = false;
   }
+}
 
-  export function openEdit(acc: SupplierAccountSummary): void {
-    editAccount = acc;
-    editLabel = acc.account_label;
-    editBaseUrl = acc.base_url;
-    editCurrency = acc.default_currency;
-    editInterval = String(acc.sync_interval_secs);
-    editTimeout = String(acc.timeout_ms);
-    editEnabled = acc.enabled;
-    editTestResult = null;
-    editOpen = true;
+async function submitEditAccount(e: SubmitEvent): Promise<void> {
+  e.preventDefault();
+  if (!editAccount) return;
+  savingEdit = true;
+  try {
+    await runUpdateSupplierAccount(queryClient, editAccount.id, {
+      account_label: editLabel.trim(),
+      base_url: editBaseUrl.trim(),
+      default_currency: editCurrency.trim(),
+      sync_interval_secs: Number(editInterval) || 300,
+      timeout_ms: Number(editTimeout) || 10000,
+      enabled: editEnabled,
+    });
+    editOpen = false;
+    dashboard.notify(
+      locale === "ar"
+        ? "تم تحديث إعدادات حساب المورّد."
+        : "Supplier account settings updated.",
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذر التحديث."
+          : "Update failed.",
+      "error",
+    );
+  } finally {
+    savingEdit = false;
   }
+}
 
-  export function openRotateKey(acc: SupplierAccountSummary): void {
-    keyAccount = acc;
-    keySecret = '';
-    keyEnable = true;
+async function submitRotateKey(e: SubmitEvent): Promise<void> {
+  e.preventDefault();
+  if (!keyAccount || !keySecret.trim()) return;
+  savingKey = true;
+  try {
+    await runRotateSupplierKey(queryClient, keyAccount.id, {
+      api_key: keySecret.trim(),
+      enable: keyEnable,
+    });
+    keySecret = "";
     keyTestResult = null;
-    keyOpen = true;
+    keyOpen = false;
+    dashboard.notify(
+      locale === "ar"
+        ? "تم تشفير المفتاح الجديد وحفظه داخل الخزنة بأمان."
+        : "New API key encrypted and saved in server vault.",
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذر حفظ المفتاح."
+          : "Key update failed.",
+      "error",
+    );
+  } finally {
+    savingKey = false;
   }
-
-  export function openSnapshots(acc: SupplierAccountSummary): void {
-    snapshotsAccount = acc;
-    snapshotsOpen = true;
-  }
-
-  function handleKindSelect(kindValue: SupplierKind): void {
-    addKind = kindValue;
-    addTestResult = null;
-    const meta = kinds.find((k) => k.supplier_kind === kindValue);
-    if (meta) addBaseUrl = meta.default_base_url;
-  }
-
-  async function runConnectionProbe(
-    input: {
-      account_id?: string | null;
-      supplier_kind: SupplierKind;
-      base_url?: string | null;
-      timeout_ms?: number | null;
-      api_key?: string | null;
-    },
-    setTesting: (busy: boolean) => void,
-    setResult: (result: TestSupplierConnectionResult | null) => void,
-  ): Promise<void> {
-    setTesting(true);
-    setResult(null);
-    try {
-      const res = await runTestSupplierConnection(input);
-      setResult(res);
-      if (res.ok) {
-        dashboard.notify(
-          locale === 'ar'
-            ? `نجح اختبار الاتصال (${formatLatency(res.latency_ms, locale)}) — ${formatNumber(res.product_count, locale)} عرض`
-            : `Connection verified (${formatLatency(res.latency_ms, locale)}) — ${formatNumber(res.product_count, locale)} offers`,
-        );
-      } else {
-        dashboard.notify(
-          res.error ?? (locale === 'ar' ? 'فشل اختبار الاتصال.' : 'Connection test failed.'),
-          'error',
-        );
-      }
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error
-          ? err.message
-          : (locale === 'ar' ? 'تعذر اختبار الاتصال.' : 'Connection test failed.'),
-        'error',
-      );
-    } finally {
-      setTesting(false);
-    }
-  }
-
-  async function submitCreateAccount(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
-    savingAdd = true;
-    try {
-      const created = await runCreateSupplierAccount(queryClient, {
-        supplier_kind: addKind,
-        account_label: addLabel.trim(),
-        base_url: addBaseUrl.trim() || null,
-        default_currency: addCurrency.trim() || 'USD',
-        sync_interval_secs: Number(addInterval) || 300,
-        timeout_ms: Number(addTimeout) || 10000,
-        enabled: addEnabled,
-        api_key: addApiKey.trim() || null,
-      });
-      addApiKey = '';
-      addTestResult = null;
-      addOpen = false;
-      onAccountCreated?.(created);
-      dashboard.notify(
-        locale === 'ar'
-          ? `تمت إضافة حساب المورّد «${created.account_label}» وتشفيره بنجاح.`
-          : `Added supplier account "${created.account_label}" securely.`,
-      );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذر الحفظ.' : 'Failed to create account.'),
-        'error',
-      );
-    } finally {
-      savingAdd = false;
-    }
-  }
-
-  async function submitEditAccount(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
-    if (!editAccount) return;
-    savingEdit = true;
-    try {
-      await runUpdateSupplierAccount(queryClient, editAccount.id, {
-        account_label: editLabel.trim(),
-        base_url: editBaseUrl.trim(),
-        default_currency: editCurrency.trim(),
-        sync_interval_secs: Number(editInterval) || 300,
-        timeout_ms: Number(editTimeout) || 10000,
-        enabled: editEnabled,
-      });
-      editOpen = false;
-      dashboard.notify(locale === 'ar' ? 'تم تحديث إعدادات حساب المورّد.' : 'Supplier account settings updated.');
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذر التحديث.' : 'Update failed.'),
-        'error',
-      );
-    } finally {
-      savingEdit = false;
-    }
-  }
-
-  async function submitRotateKey(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
-    if (!keyAccount || !keySecret.trim()) return;
-    savingKey = true;
-    try {
-      await runRotateSupplierKey(queryClient, keyAccount.id, {
-        api_key: keySecret.trim(),
-        enable: keyEnable,
-      });
-      keySecret = '';
-      keyTestResult = null;
-      keyOpen = false;
-      dashboard.notify(
-        locale === 'ar'
-          ? 'تم تشفير المفتاح الجديد وحفظه داخل الخزنة بأمان.'
-          : 'New API key encrypted and saved in server vault.',
-      );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذر حفظ المفتاح.' : 'Key update failed.'),
-        'error',
-      );
-    } finally {
-      savingKey = false;
-    }
-  }
+}
 </script>
 
 <!-- Add Supplier Account Sheet -->

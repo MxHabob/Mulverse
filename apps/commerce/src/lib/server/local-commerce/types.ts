@@ -1,4 +1,4 @@
-import type { AuditEvent } from '@mulverse/sdk';
+import type { AuditEvent } from "@mulverse/sdk";
 import type {
   ActivationMode,
   CanonicalPackageRecord,
@@ -14,17 +14,17 @@ import type {
   SupplierAuthMode,
   SupplierKind,
   SupplierOfferRecord,
-} from '#lib/commerce-sdk/index.js';
+} from "#lib/commerce-sdk/index.js";
 
-export type LocalWarrantyKind = 'full' | 'limited' | 'replacement' | 'none';
+export type LocalWarrantyKind = "full" | "limited" | "replacement" | "none";
 
 export type LocalOfferCategory =
-  | 'standard'
-  | 'api'
-  | 'combo'
-  | 'supplier_discount'
-  | 'bulk_discount'
-  | 'excluded';
+  | "standard"
+  | "api"
+  | "combo"
+  | "supplier_discount"
+  | "bulk_discount"
+  | "excluded";
 
 export type BulkDiscountTier = {
   minQuantity: number;
@@ -74,7 +74,7 @@ export type SanitizedOfferView = {
   warrantyDays: number | null;
   warrantyLabelAr: string;
   warrantyLabelEn: string;
-  stockState: 'in_stock' | 'low_stock' | 'on_demand' | 'out_of_stock';
+  stockState: "in_stock" | "low_stock" | "on_demand" | "out_of_stock";
   bulkDiscounts: BulkDiscountTier[];
   hasSupplierDiscount: boolean;
   supplierDiscountPercent: number | null;
@@ -110,7 +110,7 @@ export type LaunchCampaignConfig = {
       launchMarkupPercent?: number;
       campaignEnabled?: boolean;
       extraFeeFixedYer?: number;
-      profitMode?: 'percent' | 'fixed';
+      profitMode?: "percent" | "fixed";
       fixedProfitYer?: number;
     }
   >;
@@ -130,7 +130,7 @@ export type LocalPriceQuote = {
   extraExpensesYer: number;
   landedCostUsd: number;
   landedCostYer: number;
-  pricingTier: 'small' | 'large';
+  pricingTier: "small" | "large";
   officialMarkupPercent: number;
   activeMarkupPercent: number;
   launchCampaignActive: boolean;
@@ -172,7 +172,7 @@ export type LocalSupplierConfig = {
   lastLatencyMs: number | null;
   walletBalance: string | null;
   walletCurrency: string | null;
-  connectionStatus: SupplierAccountSummary['connection_status'];
+  connectionStatus: SupplierAccountSummary["connection_status"];
   createdAt: string;
   updatedAt: string;
 };

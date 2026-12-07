@@ -4,8 +4,10 @@ import { findStoreApp, sortOffersByLowestPrice } from "#lib/catalog-helpers.js";
 import { defaultStoreOrderConfig } from "#lib/config/order-config.js";
 import {
   buildCanonicalUrl,
+  buildStoreProductUrl,
   STORE_CANONICAL_ORIGIN,
   STORE_OG_IMAGE_PATH,
+  stripStoreLocale,
 } from "#lib/config/site-config.js";
 import {
   getStorePolicyDocument,
@@ -16,6 +18,7 @@ import { m } from "#lib/paraglide/messages.js";
 import {
   buildCatalogJsonLd,
   buildPolicyPageJsonLd,
+  buildProductJsonLd,
   buildStoreHomeJsonLd,
 } from "./structured-data.js";
 
@@ -30,7 +33,6 @@ export type StoreSeoOverride = {
   imageHeight?: number;
   imageAlt?: string;
   noindex?: boolean;
-  keywords?: string;
   jsonLd?: Record<string, unknown> | null;
 };
 
@@ -46,9 +48,7 @@ export type ResolvedStoreSeo = {
   imageHeight: number;
   imageAlt: string;
   localeCode: "ar_YE" | "en_US";
-  alternateLocaleCode: "ar_YE" | "en_US";
   robots: string;
-  keywords: string;
   jsonLd: Record<string, unknown> | null;
 };
 
@@ -97,7 +97,7 @@ export function resolveStoreRouteSeo(params: {
   } = params;
 
   const cleanOrigin = siteOrigin.replace(/\/+$/, "");
-  const pathname = url.pathname || "/";
+  const pathname = stripStoreLocale(url.pathname);
   const siteName = getText(
     defaultStoreOrderConfig.whatsapp.businessName,
     locale,
@@ -105,20 +105,18 @@ export function resolveStoreRouteSeo(params: {
   const defaultTitle = m.store_title({}, { locale });
   const defaultDescription = m.store_description({}, { locale });
   const defaultImage = buildCanonicalUrl(cleanOrigin, STORE_OG_IMAGE_PATH);
-  const defaultKeywords =
-    locale === "ar"
-      ? "متجر مالفيرس, مالفيرس, اشتراكات رقمية, ChatGPT Plus, Claude Pro, Gemini, Cursor, Canva Pro, Netflix, YouTube Premium, مفاتيح API, اشتراكات الذكاء الاصطناعي, اليمن, السعودية"
-      : "Mulverse Store, Mulverse, digital subscriptions, ChatGPT Plus, Claude Pro, Gemini, Cursor, Canva Pro, Netflix, YouTube Premium, developer API keys, AI subscriptions, Yemen, Saudi Arabia";
-
-  const isCheckout = pathname.startsWith("/checkout");
-  const isOrder = pathname.startsWith("/order");
-  const isCatalog = pathname.startsWith("/catalog");
+  const isCheckout =
+    pathname === "/checkout" || pathname.startsWith("/checkout/");
+  const isOrder = pathname === "/order" || pathname.startsWith("/order/");
+  const isCatalog = pathname === "/catalog" || pathname.startsWith("/catalog/");
   const slugSegment = pathname.replace(/^\/+|\/+$/g, "");
 
   let title: string = defaultTitle;
   let description: string = defaultDescription;
   let canonicalUrl = buildCanonicalUrl(cleanOrigin, pathname);
   let ogUrl = canonicalUrl;
+  let ogType: ResolvedStoreSeo["ogType"] = "website";
+  let productImageAlt: string | undefined;
   const noindex = isPreviewMode || isCheckout || isOrder;
   let jsonLd: Record<string, unknown> | null = null;
 
@@ -135,29 +133,44 @@ export function resolveStoreRouteSeo(params: {
       : undefined;
 
     if (matchedApp) {
-      title = `${getText(matchedApp.name, locale)} — ${siteName}`;
+      const appName = getText(matchedApp.name, locale);
+      title = `${appName} — ${siteName}`;
       description = getText(matchedApp.description, locale);
-      canonicalUrl = `${cleanOrigin}/catalog?app=${encodeURIComponent(matchedApp.slug)}`;
+      canonicalUrl = buildStoreProductUrl(cleanOrigin, matchedApp.slug);
       ogUrl = canonicalUrl;
+      ogType = "product";
+      productImageAlt = appName;
     } else if (matchedCategory) {
       title = `${getText(matchedCategory.name, locale)} — ${siteName}`;
       description = matchedCategory.description
         ? getText(matchedCategory.description, locale)
         : m.catalog_description({}, { locale });
-      canonicalUrl = `${cleanOrigin}/catalog?category=${encodeURIComponent(matchedCategory.id)}`;
+      canonicalUrl = `${buildCanonicalUrl(cleanOrigin, "/catalog")}?category=${encodeURIComponent(matchedCategory.id)}`;
       ogUrl = canonicalUrl;
     } else {
       title = m.catalog_title({}, { locale });
       description = m.catalog_description({}, { locale });
     }
 
-    jsonLd = buildCatalogJsonLd({
-      origin: cleanOrigin,
-      apps,
-      locale,
-      pageTitle: title,
-      pageDescription: description,
-    });
+    const catalogApps = matchedApp
+      ? [matchedApp]
+      : matchedCategory
+        ? apps.filter((app) => app.categoryId === matchedCategory.id)
+        : apps;
+
+    jsonLd = matchedApp
+      ? buildProductJsonLd({
+          origin: cleanOrigin,
+          app: matchedApp,
+          locale,
+        })
+      : buildCatalogJsonLd({
+          origin: cleanOrigin,
+          apps: catalogApps,
+          locale,
+          pageTitle: title,
+          pageDescription: description,
+        });
   } else if (isCheckout) {
     const appSlug = url.searchParams.get("app")?.trim();
     const offerId = url.searchParams.get("offer")?.trim();
@@ -209,17 +222,15 @@ export function resolveStoreRouteSeo(params: {
     siteName,
     canonicalUrl: finalCanonicalUrl,
     ogUrl: finalOgUrl,
-    ogType: override?.ogType ?? "website",
+    ogType: override?.ogType ?? ogType,
     image: finalImage,
     imageWidth: override?.imageWidth ?? 1200,
     imageHeight: override?.imageHeight ?? 630,
-    imageAlt: override?.imageAlt ?? finalTitle,
+    imageAlt: override?.imageAlt ?? productImageAlt ?? finalTitle,
     localeCode: locale === "ar" ? "ar_YE" : "en_US",
-    alternateLocaleCode: locale === "ar" ? "en_US" : "ar_YE",
     robots: finalNoindex
       ? "noindex, nofollow, noarchive"
       : "index, follow, max-image-preview:large, max-snippet:-1",
-    keywords: override?.keywords ?? defaultKeywords,
     jsonLd:
       override && "jsonLd" in override ? (override.jsonLd ?? null) : jsonLd,
   };

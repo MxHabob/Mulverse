@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["cursor api", "cursor pool", "cursor credits", "api", "كيرسر api", "رصيد api", "برمجة"],
+  searchTerms: [
+    "cursor api",
+    "cursor pool",
+    "cursor credits",
+    "api",
+    "كيرسر api",
+    "رصيد api",
+    "برمجة",
+  ],
   featured: false,
   order: 69,
 };

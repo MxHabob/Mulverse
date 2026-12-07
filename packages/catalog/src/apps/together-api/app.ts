@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "together-api",
   slug: "together-api",
-  aliases: ["together-ai","together"],
+  aliases: ["together-ai", "together"],
   name: {
     ar: "Together AI API",
     en: "Together AI API",
@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#0b1a3d",
     foreground: "#0F6FFF",
   },
-  searchTerms: ["together","together ai","together api","llama api","api","توغيذر api"],
+  searchTerms: [
+    "together",
+    "together ai",
+    "together api",
+    "llama api",
+    "api",
+    "توغيذر api",
+  ],
   featured: false,
   order: 106,
 };

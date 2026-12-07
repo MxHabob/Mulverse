@@ -23,7 +23,7 @@ import {
   resolveOfferPricesForCurrency,
   type StoreDisplayFxRates,
 } from "#lib/currency.svelte.js";
-import type { StoreLocale } from "#lib/i18n.js";
+import { getStoreDirection, type StoreLocale } from "#lib/i18n.js";
 import { m } from "#lib/paraglide/messages.js";
 
 type Props = {
@@ -115,9 +115,9 @@ const isPendingPrice = $derived(
 
 function badgeClasses(badge: string): string {
   if (badge === "vip" || badge === "best-seller") {
-    return "border border-[var(--store-hairline-strong)] bg-transparent text-foreground/85";
+    return "border border-border bg-transparent text-foreground/85";
   }
-  return "border border-[var(--store-hairline)] bg-transparent text-foreground/68";
+  return "border border-border/50 bg-transparent text-foreground/68";
 }
 </script>
 
@@ -135,13 +135,13 @@ function badgeClasses(badge: string): string {
 			onSelect();
 		}
 	}}
-	class={`portal-plan-row group relative cursor-pointer border-b border-[var(--store-hairline)] px-4 py-4 text-start outline-none transition-[background-color] duration-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:px-4.5 sm:py-3 ${
+	class={`group relative cursor-pointer border-b border-border/50 bg-transparent px-4 py-4 text-start outline-none transition-[background-color] duration-200 hover:bg-foreground/[0.025] data-[selected=true]:bg-foreground/[0.035] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:px-4.5 sm:py-3 ${
 		!isAvailable ? "opacity-75" : ""
 	}`}
 >
 	<!-- Precision Vertical Selection Beam -->
 	<span
-		class="portal-row-beam pointer-events-none absolute inset-y-0 start-0 w-[2.5px]"
+		class="pointer-events-none absolute inset-y-0 start-0 w-[2.5px] origin-top scale-y-0 bg-foreground transition-transform duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[selected=true]:scale-y-100 motion-reduce:transition-none"
 		aria-hidden="true"
 	></span>
 
@@ -152,8 +152,8 @@ function badgeClasses(badge: string): string {
 			<span
 				class={`mt-1 grid size-4.5 shrink-0 place-items-center rounded-full border transition-all duration-200 ${
 					selected
-						? "border-[var(--portal-ink,var(--primary))] bg-[var(--portal-ink,var(--primary))] text-[var(--canvas)]"
-						: "border-[var(--store-hairline-strong)] bg-transparent group-hover:border-foreground/45"
+						? "border-foreground bg-foreground text-background"
+						: "border-border bg-transparent group-hover:border-foreground/45"
 				}`}
 				aria-hidden="true"
 			>
@@ -165,7 +165,7 @@ function badgeClasses(badge: string): string {
 			<div class="min-w-0 flex-1">
 				<div class="flex flex-wrap items-center gap-1.5">
 					<span class="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground rtl:tracking-normal sm:text-[13.5px]">
-						<bdi dir={locale === "ar" ? "rtl" : "ltr"}>{offerName}</bdi>
+						<bdi dir={getStoreDirection(locale)}>{offerName}</bdi>
 					</span>
 					{#if isAvailable}
 						{#each offer.badges ?? [] as badge (badge)}
@@ -191,7 +191,6 @@ function badgeClasses(badge: string): string {
 						</span>
 					{/if}
 				</div>
-
 				{#if offerDescription}
 					<p class="mt-1 text-[13px] leading-[1.55] text-foreground/68 sm:mt-0.5 sm:text-[12px] sm:leading-[1.45]">
 						{offerDescription}
@@ -214,7 +213,7 @@ function badgeClasses(badge: string): string {
 							<span
 								class={`inline-flex items-center gap-1 font-medium ${
 									offer.warranty?.kind === "full"
-										? "text-[var(--store-verified)]"
+										? "text-primary"
 										: offer.warranty?.kind === "none"
 											? "text-foreground/55"
 											: "text-foreground/78"
@@ -230,11 +229,11 @@ function badgeClasses(badge: string): string {
 								<span class="text-foreground/22" aria-hidden="true">·</span>
 							{/if}
 							<span
-								class={`store-nums inline-flex items-center gap-1 font-medium ${
+								class={`tabular-nums lining-nums inline-flex items-center gap-1 font-medium ${
 									stockInfo.state === "out-of-stock"
 										? "text-destructive"
 										: stockInfo.state === "low-stock"
-											? "text-[var(--store-signal)]"
+											? "text-primary"
 											: "text-foreground/62"
 								}`}
 							>
@@ -264,7 +263,7 @@ function badgeClasses(badge: string): string {
 		</div>
 
 		<!-- End-Aligned Tabular Price Column -->
-		<div class="store-nums shrink-0 text-end">
+		<div class="tabular-nums lining-nums shrink-0 text-end">
 			{#if formattedPrice}
 				<div dir="ltr" class="text-[17px] font-bold tracking-[-0.02em] text-foreground sm:text-[15px]">
 					<bdi>{formattedPrice}</bdi>
@@ -276,7 +275,7 @@ function badgeClasses(badge: string): string {
 						</span>
 						<span
 							dir="ltr"
-							class="font-semibold text-[var(--store-verified)]"
+							class="font-semibold text-primary"
 						>
 							-{savingsPercent}%
 						</span>
@@ -307,10 +306,10 @@ function badgeClasses(badge: string): string {
 						onSelect();
 						onSelectBulkQuantity?.(tier.minQuantity);
 					}}
-					class={`store-nums inline-flex cursor-pointer items-center border px-2 py-0.5 text-[11.5px] font-medium transition-colors ${
+					class={`tabular-nums lining-nums inline-flex cursor-pointer items-center border px-2 py-0.5 text-[11.5px] font-medium transition-colors ${
 						isTierActive
 							? "border-foreground bg-transparent font-semibold text-foreground"
-							: "border-[var(--store-hairline)] bg-transparent text-foreground/65 hover:border-[var(--store-hairline-strong)] hover:text-foreground"
+							: "border-border/50 bg-transparent text-foreground/65 hover:border-border hover:text-foreground"
 					}`}
 				>
 					{formatStoreBulkTier(tier, locale)}
@@ -319,35 +318,3 @@ function badgeClasses(badge: string): string {
 		</div>
 	{/if}
 </div>
-
-<style>
-	.portal-plan-row {
-		background-color: transparent;
-	}
-
-	.portal-plan-row:hover {
-		background-color: color-mix(in oklch, var(--foreground) 2.5%, transparent);
-	}
-
-	.portal-plan-row[data-selected="true"] {
-		background-color: color-mix(in oklch, var(--foreground) 3.5%, transparent);
-	}
-
-	.portal-row-beam {
-		background-color: var(--foreground);
-		transform-origin: top center;
-		transform: scaleY(0);
-		transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	.portal-plan-row[data-selected="true"] .portal-row-beam {
-		transform: scaleY(1);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.portal-plan-row,
-		.portal-row-beam {
-			transition: none !important;
-		}
-	}
-</style>

@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["resend", "resend api", "email api", "smtp", "api", "ريسند", "بريد برمجي"],
+  searchTerms: [
+    "resend",
+    "resend api",
+    "email api",
+    "smtp",
+    "api",
+    "ريسند",
+    "بريد برمجي",
+  ],
   featured: false,
   order: 72,
 };

@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["grok api", "xai api", "grok", "api", "جروك api", "رصيد api", "مفاتيح api"],
+  searchTerms: [
+    "grok api",
+    "xai api",
+    "grok",
+    "api",
+    "جروك api",
+    "رصيد api",
+    "مفاتيح api",
+  ],
   featured: false,
   order: 66,
 };

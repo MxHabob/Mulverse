@@ -13,7 +13,6 @@ export type LocalTransferMethod = {
   code: string;
   name: Text;
   shortDescription: Text;
-  accent: string;
   enabled: boolean;
   /** Approved wallet/account number; sufficient on its own for transfer readiness. */
   accountNumber: string | null;
@@ -61,7 +60,6 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
         ar: "تحويل محلي عبر محفظة جيب وإرفاق صورة السند عبر واتساب.",
         en: "Local transfer via Jaib Wallet with receipt image attachment on WhatsApp.",
       },
-      accent: "#E4122C",
       enabled: true,
       accountNumber: SHARED_WALLET_ACCOUNT,
       accountLabel: {
@@ -90,7 +88,6 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
         ar: "تحويل محلي عبر محفظة جوالي وإرفاق صورة السند عبر واتساب.",
         en: "Local transfer via Jawali Wallet with receipt image attachment on WhatsApp.",
       },
-      accent: "#F39000",
       enabled: true,
       accountNumber: SHARED_WALLET_ACCOUNT,
       accountLabel: {

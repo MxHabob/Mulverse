@@ -19,7 +19,16 @@ export const appInfo: AppInfo = {
     background: "#042922",
     foreground: "#006D5C",
   },
-  searchTerms: ["kaspersky", "antivirus", "security", "malware", "vpn", "كاسبرسكي", "مكافحة فيروسات", "أمان"],
+  searchTerms: [
+    "kaspersky",
+    "antivirus",
+    "security",
+    "malware",
+    "vpn",
+    "كاسبرسكي",
+    "مكافحة فيروسات",
+    "أمان",
+  ],
   featured: false,
   order: 102,
 };

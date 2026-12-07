@@ -19,7 +19,16 @@ export const appInfo: AppInfo = {
     background: "#071f45",
     foreground: "#0056D2",
   },
-  searchTerms: ["coursera", "coursera plus", "courses", "certificates", "كورسيرا", "دورات", "شهادات", "تعلّم"],
+  searchTerms: [
+    "coursera",
+    "coursera plus",
+    "courses",
+    "certificates",
+    "كورسيرا",
+    "دورات",
+    "شهادات",
+    "تعلّم",
+  ],
   featured: false,
   order: 96,
 };

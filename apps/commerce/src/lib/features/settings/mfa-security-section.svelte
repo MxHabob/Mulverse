@@ -1,76 +1,87 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { ShieldCheck } from '@lucide/svelte';
-  import type { MulverseAuth } from '@mulverse/auth';
-  import type { MfaSetupResponse, User, UserSession } from '@mulverse/sdk';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import MfaDisableDialog from '#lib/features/settings/mfa-disable-dialog.svelte';
-  import MfaSetupDialog from '#lib/features/settings/mfa-setup-dialog.svelte';
+import { onMount } from "svelte";
+import { ShieldCheck } from "@lucide/svelte";
+import type { MulverseAuth } from "@mulverse/auth";
+import type { MfaSetupResponse, User, UserSession } from "@mulverse/sdk";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@mulverse/ui/components/ui/card";
+import MfaDisableDialog from "#lib/features/settings/mfa-disable-dialog.svelte";
+import MfaSetupDialog from "#lib/features/settings/mfa-setup-dialog.svelte";
 
-  type Props = {
-    auth: MulverseAuth;
-    user: User | null;
-    onNotify?: (message: string, kind?: 'success' | 'error') => void;
-  };
+type Props = {
+  auth: MulverseAuth;
+  user: User | null;
+  onNotify?: (message: string, kind?: "success" | "error") => void;
+};
 
-  let { auth, user, onNotify }: Props = $props();
+let { auth, user, onNotify }: Props = $props();
 
-  let setupData = $state<MfaSetupResponse | null>(null);
-  let setupDialogOpen = $state(false);
-  let disableDialogOpen = $state(false);
-  let mfaPending = $state(false);
-  let sessions = $state<UserSession[]>([]);
-  let sessionsLoading = $state(true);
+let setupData = $state<MfaSetupResponse | null>(null);
+let setupDialogOpen = $state(false);
+let disableDialogOpen = $state(false);
+let mfaPending = $state(false);
+let sessions = $state<UserSession[]>([]);
+let sessionsLoading = $state(true);
 
-  async function loadSessions(): Promise<void> {
-    sessionsLoading = true;
-    try {
-      sessions = await auth.listSessions();
-    } catch {
-      sessions = [];
-    } finally {
-      sessionsLoading = false;
-    }
+async function loadSessions(): Promise<void> {
+  sessionsLoading = true;
+  try {
+    sessions = await auth.listSessions();
+  } catch {
+    sessions = [];
+  } finally {
+    sessionsLoading = false;
   }
+}
 
-  onMount(() => {
-    void loadSessions();
-  });
+onMount(() => {
+  void loadSessions();
+});
 
-  async function beginMfaSetup(): Promise<void> {
-    mfaPending = true;
-    try {
-      setupData = await auth.setupMfa();
-      setupDialogOpen = true;
-    } catch (err) {
-      onNotify?.(err instanceof Error ? err.message : 'Could not start 2FA setup.', 'error');
-    } finally {
-      mfaPending = false;
-    }
+async function beginMfaSetup(): Promise<void> {
+  mfaPending = true;
+  try {
+    setupData = await auth.setupMfa();
+    setupDialogOpen = true;
+  } catch (err) {
+    onNotify?.(
+      err instanceof Error ? err.message : "Could not start 2FA setup.",
+      "error",
+    );
+  } finally {
+    mfaPending = false;
   }
+}
 
-  async function confirmMfaEnable(verificationCode: string): Promise<void> {
-    await auth.verifyMfaSetup(verificationCode);
-    setupData = null;
-    onNotify?.('Two-factor authentication enabled.', 'success');
-  }
+async function confirmMfaEnable(verificationCode: string): Promise<void> {
+  await auth.verifyMfaSetup(verificationCode);
+  setupData = null;
+  onNotify?.("Two-factor authentication enabled.", "success");
+}
 
-  async function handleDisableMfa(verificationCode: string): Promise<void> {
-    await auth.disableMfa(verificationCode);
-    onNotify?.('Two-factor authentication disabled.', 'success');
-  }
+async function handleDisableMfa(verificationCode: string): Promise<void> {
+  await auth.disableMfa(verificationCode);
+  onNotify?.("Two-factor authentication disabled.", "success");
+}
 
-  async function handleRevokeSession(id: string): Promise<void> {
-    try {
-      await auth.revokeSession(id);
-      sessions = sessions.filter((s) => s.id !== id);
-      onNotify?.('Session revoked.', 'success');
-    } catch (err) {
-      onNotify?.(err instanceof Error ? err.message : 'Could not revoke session.', 'error');
-    }
+async function handleRevokeSession(id: string): Promise<void> {
+  try {
+    await auth.revokeSession(id);
+    sessions = sessions.filter((s) => s.id !== id);
+    onNotify?.("Session revoked.", "success");
+  } catch (err) {
+    onNotify?.(
+      err instanceof Error ? err.message : "Could not revoke session.",
+      "error",
+    );
   }
+}
 </script>
 
 <Card class="gap-0 rounded-lg border-border bg-card">

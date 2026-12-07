@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#0f1e36",
     foreground: "#4285F4",
   },
-  searchTerms: ["gemini api", "google ai api", "google gemini api", "api", "جيميني api", "رصيد api", "مفاتيح api"],
+  searchTerms: [
+    "gemini api",
+    "google ai api",
+    "google gemini api",
+    "api",
+    "جيميني api",
+    "رصيد api",
+    "مفاتيح api",
+  ],
   featured: false,
   order: 67,
 };

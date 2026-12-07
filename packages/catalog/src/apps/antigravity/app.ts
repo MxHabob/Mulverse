@@ -3,8 +3,22 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "antigravity",
   slug: "antigravity",
-  aliases: ["google-antigravity", "antigravity-ultra", "antigravity-ide", "انتيجرافيتي", "أنتي جرافيتي"],
-  searchTerms: ["antigravity", "google antigravity", "antigravity ultra", "antigravity x20", "antigravity x5", "أنتي جرافيتي", "انتيجرافيتي"],
+  aliases: [
+    "google-antigravity",
+    "antigravity-ultra",
+    "antigravity-ide",
+    "انتيجرافيتي",
+    "أنتي جرافيتي",
+  ],
+  searchTerms: [
+    "antigravity",
+    "google antigravity",
+    "antigravity ultra",
+    "antigravity x20",
+    "antigravity x5",
+    "أنتي جرافيتي",
+    "انتيجرافيتي",
+  ],
   name: {
     ar: "Google Antigravity",
     en: "Google Antigravity",

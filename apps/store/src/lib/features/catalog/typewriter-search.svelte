@@ -207,7 +207,7 @@ function clearSearch(): void {
 
 <div bind:this={rootEl} class="mx-auto w-full max-w-[44rem]">
 	<div
-		class="group relative flex h-15 items-center rounded-2xl border border-[var(--store-hairline)] bg-[var(--store-surface-elevated)] transition-[border-color,box-shadow,background-color] duration-200 hover:border-[var(--store-hairline-strong)] hover:bg-[var(--store-surface-hover)] focus-within:border-foreground/35 focus-within:bg-[var(--store-surface-elevated)] focus-within:shadow-[0_0_0_3px_color-mix(in_oklch,var(--foreground)_8%,transparent)] sm:h-[4.25rem]"
+		class="group relative flex h-15 items-center rounded-2xl border border-border/50 bg-card transition-[border-color,box-shadow,background-color] duration-200 hover:border-border hover:bg-secondary focus-within:border-foreground/35 focus-within:bg-card focus-within:shadow-[0_0_0_3px_color-mix(in_oklch,var(--foreground)_8%,transparent)] sm:h-[4.25rem]"
 	>
 		<label class="sr-only" for="catalog-search">
 			{m.store_search_label({}, { locale })}
@@ -288,7 +288,7 @@ function clearSearch(): void {
 				</Button>
 			{:else}
 				<kbd
-					class="hidden items-center justify-center rounded-lg border border-[var(--store-hairline-strong)] bg-[var(--canvas)]/85 px-2.5 py-1 font-mono text-xs font-medium text-foreground/65 sm:inline-flex"
+					class="hidden items-center justify-center rounded-lg border border-border bg-[var(--canvas)]/85 px-2.5 py-1 font-mono text-xs font-medium text-foreground/65 sm:inline-flex"
 					title={m.store_search_shortcut({}, { locale })}
 				>
 					/

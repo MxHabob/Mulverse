@@ -10,6 +10,7 @@ import {
   type StorePolicySlug,
 } from "#lib/content/store-policies.js";
 import {
+  getLocalizedStoreHref,
   getStoreDirection,
   getStoreLocale,
   STORE_LOCALE_CHANGE_EVENT,
@@ -47,15 +48,15 @@ onMount(() => {
 
 	<main
 		id="main-content"
-		class="store-container flex-1 pb-20 pt-[calc(var(--store-header-height)+1.75rem)] sm:pt-[calc(var(--store-header-height)+2.5rem)]"
+		class="mx-auto w-full flex-1 pb-20 pt-[calc(var(--store-header-height)+1.75rem)] [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pt-[calc(var(--store-header-height)+2.5rem)]"
 	>
 		<div class="mx-auto w-full max-w-[54rem]">
 			<!-- Masthead matching Order Desk -->
-			<header class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--store-hairline)] pb-4">
+			<header class="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 pb-4">
 				<button
 					type="button"
-					class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--store-surface-elevated)] px-3.5 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-[var(--store-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-					onclick={() => goto("/catalog")}
+					class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-card px-3.5 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+					onclick={() => goto(getLocalizedStoreHref("/catalog", locale))}
 				>
 					<ArrowRight class="size-3.5 rotate-180 rtl:rotate-0" aria-hidden="true" />
 					<span>{m.store_nav_apps({}, { locale })}</span>
@@ -64,12 +65,12 @@ onMount(() => {
 				<nav class="flex flex-wrap items-center gap-2" aria-label={m.store_footer_policies({}, { locale })}>
 					{#each policyLinks as link (link.slug)}
 						<a
-							href={link.href}
+							href={getLocalizedStoreHref(link.href, locale)}
 							aria-current={link.slug === slug ? "page" : undefined}
 							class={`rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
 								link.slug === slug
 									? "bg-foreground text-background font-semibold"
-									: "text-foreground/65 hover:bg-[var(--store-surface-subtle)] hover:text-foreground"
+									: "text-foreground/65 hover:bg-muted hover:text-foreground"
 							}`}
 						>
 							{link.title}
@@ -79,7 +80,7 @@ onMount(() => {
 			</header>
 
 			<!-- Policy Header -->
-			<div class="mt-8 space-y-3 border-b border-[var(--store-hairline)] pb-7">
+			<div class="mt-8 space-y-3 border-b border-border/50 pb-7">
 				<p class="font-mono text-[11.5px] font-semibold tracking-[0.06em] text-foreground/55 uppercase">
 					{doc.eyebrow}
 				</p>
@@ -92,7 +93,7 @@ onMount(() => {
 			</div>
 
 			<!-- Structured Hairline Sections -->
-			<div class="divide-y divide-[var(--store-hairline)]">
+			<div class="divide-y divide-border/50">
 				{#each doc.sections as section (section.title)}
 					<section class="py-6 sm:py-7">
 						<h2 class="text-[16px] font-semibold tracking-[-0.01em] text-foreground rtl:tracking-normal">

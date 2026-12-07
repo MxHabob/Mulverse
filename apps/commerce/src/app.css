@@ -5,7 +5,9 @@
 
 :root {
   color-scheme: light;
-  --font-sans: "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --font-sans:
+    "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system,
+    sans-serif;
 
   /* Mulverse Store Architectural Monochrome Surfaces + Adaptive Frosted Glass */
   --canvas: #ffffff;
@@ -51,7 +53,9 @@
 }
 
 :root[dir="rtl"] {
-  --font-sans: "IBM Plex Sans Arabic", "Inter Variable", system-ui, -apple-system, sans-serif;
+  --font-sans:
+    "IBM Plex Sans Arabic", "Inter Variable", system-ui, -apple-system,
+    sans-serif;
   --leading-copy: 1.65;
   --leading-heading: 1.18;
 }
@@ -421,7 +425,8 @@ body::-webkit-scrollbar {
     color-mix(in oklch, var(--foreground) 18%, transparent) 0%,
     transparent 68%
   );
-  animation: mulverse-cosmic-aura-pulse 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: mulverse-cosmic-aura-pulse 2.6s cubic-bezier(0.4, 0, 0.2, 1)
+    infinite;
 }
 
 .mulverse-cosmic-base {

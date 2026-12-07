@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#0a290a",
     foreground: "#107C10",
   },
-  searchTerms: ["xbox", "xbox game pass", "game pass", "gaming", "إكس بوكس", "جيم باس", "ألعاب"],
+  searchTerms: [
+    "xbox",
+    "xbox game pass",
+    "game pass",
+    "gaming",
+    "إكس بوكس",
+    "جيم باس",
+    "ألعاب",
+  ],
   featured: false,
   order: 80,
 };

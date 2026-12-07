@@ -12,6 +12,7 @@ pub struct License {
     pub id: Uuid,
     pub application_id: Uuid,
     pub customer_id: Uuid,
+    pub customer_name: Option<String>,
     pub application_customer_id: Uuid,
     pub edition_id: Option<Uuid>,
     pub plan_id: Option<Uuid>,

@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#072b1c",
     foreground: "#00B67A",
   },
-  searchTerms: ["purevpn","pure vpn","vpn","بيور في بي ان","أمان"],
+  searchTerms: ["purevpn", "pure vpn", "vpn", "بيور في بي ان", "أمان"],
   featured: false,
   order: 145,
 };

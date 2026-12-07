@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#14161c",
     foreground: "#111216",
   },
-  searchTerms: ["posthog","analytics","بوست هوق","تحليلات"],
+  searchTerms: ["posthog", "analytics", "بوست هوق", "تحليلات"],
   featured: false,
   order: 119,
 };

@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#331205",
     foreground: "#FF5500",
   },
-  searchTerms: ["storytel","ستوري تل","كتب صوتية","بودكاست","تعلّم"],
+  searchTerms: ["storytel", "ستوري تل", "كتب صوتية", "بودكاست", "تعلّم"],
   featured: false,
   order: 115,
 };

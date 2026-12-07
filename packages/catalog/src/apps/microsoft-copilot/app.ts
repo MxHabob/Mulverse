@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#0e1d34",
     foreground: "#2B7FFF",
   },
-  searchTerms: ["microsoft copilot", "copilot pro", "ms copilot", "ai", "مايكروسوفت كوبايلوت", "كوبايلوت", "ذكاء اصطناعي"],
+  searchTerms: [
+    "microsoft copilot",
+    "copilot pro",
+    "ms copilot",
+    "ai",
+    "مايكروسوفت كوبايلوت",
+    "كوبايلوت",
+    "ذكاء اصطناعي",
+  ],
   featured: false,
   order: 74,
 };

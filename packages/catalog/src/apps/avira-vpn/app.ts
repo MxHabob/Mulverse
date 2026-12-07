@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "avira-vpn",
   slug: "avira-vpn",
-  aliases: ["avira","avira-phantom"],
+  aliases: ["avira", "avira-phantom"],
   name: {
     ar: "Avira VPN",
     en: "Avira VPN",
@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#33090a",
     foreground: "#E02027",
   },
-  searchTerms: ["avira","avira vpn","avira phantom","vpn","افيرا","أمان"],
+  searchTerms: ["avira", "avira vpn", "avira phantom", "vpn", "افيرا", "أمان"],
   featured: false,
   order: 149,
 };

@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "pia-vpn",
   slug: "pia-vpn",
-  aliases: ["private-internet-access","pia"],
+  aliases: ["private-internet-access", "pia"],
   name: {
     ar: "PIA VPN",
     en: "PIA VPN",
@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#0a290b",
     foreground: "#1E811F",
   },
-  searchTerms: ["pia","pia vpn","private internet access","vpn","أمان"],
+  searchTerms: ["pia", "pia vpn", "private internet access", "vpn", "أمان"],
   featured: false,
   order: 148,
 };

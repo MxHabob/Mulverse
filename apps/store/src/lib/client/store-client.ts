@@ -43,7 +43,9 @@ const CLIENT_CATALOG_TTL_MS = 2 * 60_000;
  */
 export function createStoreClient(options: StoreClientOptions = {}) {
   const baseUrl = options.baseUrl?.replace(/\/+$/, "") ?? "";
-  const fetchFn = options.fetchImpl ?? ((...args: Parameters<typeof fetch>) => globalThis.fetch(...args));
+  const fetchFn =
+    options.fetchImpl ??
+    ((...args: Parameters<typeof fetch>) => globalThis.fetch(...args));
   const catalogCache = new Map<
     string,
     { data: StoreCatalogApiResponse; fetchedAt: number }
@@ -61,7 +63,9 @@ export function createStoreClient(options: StoreClientOptions = {}) {
       method: init.method ?? "GET",
       headers: {
         Accept: "application/json",
-        ...(init.body !== undefined ? { "content-type": "application/json" } : {}),
+        ...(init.body !== undefined
+          ? { "content-type": "application/json" }
+          : {}),
       },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
       signal: init.signal,

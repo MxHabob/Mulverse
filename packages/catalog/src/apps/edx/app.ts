@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#02262B",
     foreground: "#02262B",
   },
-  searchTerms: ["edx", "courses", "university", "certificates", "إي دي إكس", "دورات", "تعلّم"],
+  searchTerms: [
+    "edx",
+    "courses",
+    "university",
+    "certificates",
+    "إي دي إكس",
+    "دورات",
+    "تعلّم",
+  ],
   featured: false,
   order: 98,
 };

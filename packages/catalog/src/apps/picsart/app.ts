@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#320733",
     foreground: "#C209C1",
   },
-  searchTerms: ["picsart", "picsart gold", "photo editor", "بيكس آرت", "تحرير صور", "تصميم"],
+  searchTerms: [
+    "picsart",
+    "picsart gold",
+    "photo editor",
+    "بيكس آرت",
+    "تحرير صور",
+    "تصميم",
+  ],
   featured: false,
   order: 83,
 };

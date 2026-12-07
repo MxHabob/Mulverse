@@ -1,31 +1,42 @@
 <script lang="ts">
-  import { getContext, type Snippet } from 'svelte';
-  import { fade } from 'svelte/transition';
-  import { AlertCircle, CheckCircle2, Languages, Moon, RefreshCw, Sun } from '@lucide/svelte';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent } from '@mulverse/ui/components/ui/card';
-  import { Toaster } from '@mulverse/ui/components/ui/toast';
-  import MulverseBrand from '#lib/components/mulverse-brand.svelte';
-  import MulverseLoader from '#lib/components/mulverse-loader.svelte';
-  import { DASHBOARD_CONTEXT, type DashboardContext, type DashboardState } from '#lib/core/dashboard-context.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import CommerceNavigation from './commerce-navigation.svelte';
+import { getContext, type Snippet } from "svelte";
+import { fade } from "svelte/transition";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Languages,
+  Moon,
+  RefreshCw,
+  Sun,
+} from "@lucide/svelte";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Card, CardContent } from "@mulverse/ui/components/ui/card";
+import { Toaster } from "@mulverse/ui/components/ui/toast";
+import MulverseBrand from "#lib/components/mulverse-brand.svelte";
+import MulverseLoader from "#lib/components/mulverse-loader.svelte";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+  type DashboardState,
+} from "#lib/core/dashboard-context.js";
+import { m } from "#lib/paraglide/messages.js";
+import CommerceNavigation from "./commerce-navigation.svelte";
 
-  type Props = {
-    children: Snippet;
-    state: DashboardState;
-    activePath: string;
-  };
+type Props = {
+  children: Snippet;
+  state: DashboardState;
+  activePath: string;
+};
 
-  let { children, state, activePath }: Props = $props();
+let { children, state, activePath }: Props = $props();
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const locale = $derived(state.locale.current);
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const locale = $derived(state.locale.current);
 
-  function tr(fn: () => string): string {
-    void locale;
-    return fn();
-  }
+function tr(fn: () => string): string {
+  void locale;
+  return fn();
+}
 </script>
 
 {#if !state.ready || !state.authenticated}
