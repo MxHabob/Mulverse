@@ -1267,8 +1267,8 @@ function handleDrawerTouchEnd(): void {
 												<div class="space-y-3">
 													<div class="flex items-start justify-between gap-2">
 														<div>
-															<div class="text-[16px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal" dir="auto">
-																{localized(offer.name)}
+															<div class="text-[16px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal" dir={locale === "ar" ? "rtl" : "ltr"}>
+																<bdi dir={locale === "ar" ? "rtl" : "ltr"}>{localized(offer.name)}</bdi>
 															</div>
 															{#if formattedDuration}
 																<div class="mt-0.5 text-[12.5px] font-medium text-foreground/62">

@@ -164,8 +164,8 @@ const pageDescription = $derived(
 							<h2 class="truncate text-[1.35rem] font-bold text-foreground" dir="auto">
 								{localized(app.name)}
 							</h2>
-							<p class="mt-0.5 text-[14.5px] font-medium text-foreground/82" dir="auto">
-								{localized(offer.name)}
+							<p class="mt-0.5 text-[14.5px] font-medium text-foreground/82" dir={locale === "ar" ? "rtl" : "ltr"}>
+								<bdi dir={locale === "ar" ? "rtl" : "ltr"}>{localized(offer.name)}</bdi>
 							</p>
 						</div>
 					</div>
