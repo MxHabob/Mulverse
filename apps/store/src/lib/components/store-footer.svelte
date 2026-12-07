@@ -722,7 +722,6 @@ onMount(() => {
 	@media (max-width: 811px) {
 		.store-app-footer {
 			grid-template-rows: auto;
-			min-height: auto;
 			padding-block: clamp(3rem, 12vw, 5rem) clamp(1.5rem, 6vw, 3rem);
 		}
 
