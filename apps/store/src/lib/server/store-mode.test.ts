@@ -403,9 +403,11 @@ describe("store environment & direct live supplier sync", () => {
     assert.ok(chatgptSub?.compareAtPrice);
     assert.ok((chatgptSub?.compareAtPrice?.amount ?? 0) > (chatgptSub?.price?.amount ?? 0));
 
-    // Verify strict sanitization: zero supplier names, keys, or Telegram links leaked to customer catalog
+    // Verify branded supplier codes (mulverse-<supplier>) are attached while raw domains, keys, and Telegram links are never leaked
     const serialized = JSON.stringify(first.catalog).toLowerCase();
-    assert.equal(serialized.includes("canboso"), false);
+    assert.equal(serialized.includes("mulverse-canboso-1"), true);
+    assert.equal(serialized.includes("mulverse-storebat"), true);
+    assert.equal(serialized.includes("canboso.com"), false);
     assert.equal(serialized.includes("batman.sarl"), false);
     assert.equal(serialized.includes("cb_live_secret_1"), false);
     assert.equal(serialized.includes("sb_live_secret_2"), false);

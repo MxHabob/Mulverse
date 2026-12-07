@@ -319,9 +319,20 @@ export function formatOrderSummaryMessage(params: {
     return undefined;
   }
 
+  function extractSupplierCode(
+    offer: Subscription,
+    locale: StoreLocale,
+  ): string | undefined {
+    const attr = offer.attributes?.find((a) => a.id === "supplier-code");
+    if (!attr) return undefined;
+    const value = getText(attr.value, locale).trim();
+    return value || undefined;
+  }
+
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
   const accountTypeText = extractAccountTypeText(offer, locale);
+  const supplierCode = extractSupplierCode(offer, locale);
   const durationText = formatStoreDuration(offer.duration, locale);
   // Never emit unconfirmed warranties in customer summaries
   const warrantyText = isConfirmed
@@ -363,6 +374,9 @@ export function formatOrderSummaryMessage(params: {
     ];
     lines.push(`• الخدمة: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
+    if (supplierCode) {
+      lines.push(`• المزود: ${supplierCode}`);
+    }
     if (accountTypeText) {
       lines.push(`• نوع الحساب / التفعيل: ${accountTypeText}`);
     }
@@ -417,6 +431,7 @@ export function formatOrderSummaryMessage(params: {
   ];
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
+  if (supplierCode) lines.push(`• Provider: ${supplierCode}`);
   if (accountTypeText) lines.push(`• Account Type: ${accountTypeText}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
   if (warrantyText) lines.push(`• Warranty: ${warrantyText}`);
@@ -486,6 +501,10 @@ export function formatOrderInquiryMessage(params: {
 
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
+  const supplierAttr = offer.attributes?.find((a) => a.id === "supplier-code");
+  const supplierCode = supplierAttr
+    ? getText(supplierAttr.value, locale).trim()
+    : undefined;
   const durationText = formatStoreDuration(offer.duration, locale);
   const methodName = method ? getText(method.name, locale) : undefined;
   const walletNumber = getWalletNumber(method);
@@ -497,6 +516,7 @@ export function formatOrderInquiryMessage(params: {
     ];
     lines.push(`• المنتج: ${appName}`);
     lines.push(`• الباقة: ${offerName}`);
+    if (supplierCode) lines.push(`• المزود: ${supplierCode}`);
     if (durationText) lines.push(`• المدة: ${durationText}`);
     lines.push(`• الكمية المطلوبة: ${Math.max(1, quantity)}`);
     if (methodName) {
@@ -528,6 +548,7 @@ export function formatOrderInquiryMessage(params: {
   ];
   lines.push(`• Product: ${appName}`);
   lines.push(`• Plan: ${offerName}`);
+  if (supplierCode) lines.push(`• Provider: ${supplierCode}`);
   if (durationText) lines.push(`• Duration: ${durationText}`);
   lines.push(`• Requested quantity: ${Math.max(1, quantity)}`);
   if (methodName) {

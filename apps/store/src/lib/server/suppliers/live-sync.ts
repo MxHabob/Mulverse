@@ -88,6 +88,16 @@ function buildCacheKey(
   });
 }
 
+function formatSupplierBrandCode(accountId: string): string {
+  const clean = accountId
+    .trim()
+    .toLowerCase()
+    .replace(/^acc-/, "")
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `mulverse-${clean || "direct"}`;
+}
+
 function buildCuratedSnapshotFromOffers(params: {
   offers: SupplierOfferRecord[];
   pricing: LivePricingConfig;
@@ -362,6 +372,7 @@ function buildCuratedSnapshotFromOffers(params: {
         is_deal: san.isDeal,
         deal_badge_ar: san.dealBadgeAr,
         deal_badge_en: san.dealBadgeEn,
+        supplier_code: formatSupplierBrandCode(offer.supplier_account_id),
         bulk_discounts: san.bulkDiscounts
           .filter((b) => b.discountPercent || b.bonusUnits)
           .map((b) => ({

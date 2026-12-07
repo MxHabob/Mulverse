@@ -38,6 +38,22 @@ function textVariants(value: Text): string[] {
       );
 }
 
+export function hasAppOrderableOffer(app: App): boolean {
+  return (
+    app.status === "active" &&
+    app.subscriptions.some((sub) => isOfferOrderable(app, sub))
+  );
+}
+
+export function isAppOutOfStock(app: App): boolean {
+  return (
+    app.status === "active" &&
+    app.subscriptions.length > 0 &&
+    !hasAppOrderableOffer(app) &&
+    app.subscriptions.some((sub) => !isOfferInStock(sub))
+  );
+}
+
 export function sortOffersByLowestPrice(
   offers: readonly Subscription[],
 ): Subscription[] {
@@ -318,6 +334,13 @@ export function filterAndSortStoreApps(
 
   const sortKey = options.sort ?? "featured";
   return filtered.toSorted((left, right) => {
+    if (sortKey !== "name") {
+      const leftInStock = hasAppOrderableOffer(left);
+      const rightInStock = hasAppOrderableOffer(right);
+      if (leftInStock !== rightInStock) {
+        return leftInStock ? -1 : 1;
+      }
+    }
     if (options.categoryId === "deals" && sortKey === "featured") {
       const leftSav = getAppMetrics(left, {
         categories: options.categories,
@@ -479,12 +502,38 @@ export function getEditorialMostUsedApps(apps: readonly App[]): App[] {
       bySlugOrAlias.set(alias, app);
     }
   }
-  const picked = editorialMostUsedSlugs
+  const picked: App[] = [];
+  const pickedIds = new Set<string>();
+
+  const tryAdd = (candidate: App | undefined) => {
+    if (!candidate || candidate.status === "draft") return;
+    if (pickedIds.has(candidate.id)) return;
+    if (!hasAppOrderableOffer(candidate)) return;
+    pickedIds.add(candidate.id);
+    picked.push(candidate);
+  };
+
+  for (const slug of editorialMostUsedSlugs) {
+    tryAdd(bySlugOrAlias.get(slug));
+  }
+
+  // If any curated flagship is temporarily out of stock, backfill with other
+  // live in-stock popular apps so the homepage roster stays rich and buyable.
+  if (picked.length < editorialMostUsedSlugs.length) {
+    for (const slug of curatedOrbitSlugsRow1) {
+      if (picked.length >= editorialMostUsedSlugs.length) break;
+      tryAdd(bySlugOrAlias.get(slug));
+    }
+  }
+
+  if (picked.length > 0) return picked;
+
+  const fallbackCurated = editorialMostUsedSlugs
     .map((slug) => bySlugOrAlias.get(slug))
     .filter(
       (entry): entry is App => entry !== undefined && entry.status !== "draft",
     );
-  return picked.length
-    ? picked
+  return fallbackCurated.length
+    ? fallbackCurated
     : apps.filter((app) => app.status !== "draft").slice(0, 9);
 }

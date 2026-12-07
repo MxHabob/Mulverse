@@ -16,7 +16,12 @@ import {
   normalizeWhatsappPhone,
   type StoreOrderConfig,
 } from "../config/order-config.js";
-import { sortOffersByLowestPrice } from "../catalog-helpers.js";
+import {
+  filterAndSortStoreApps,
+  getEditorialMostUsedApps,
+  isAppOutOfStock,
+  sortOffersByLowestPrice,
+} from "../catalog-helpers.js";
 import { createStoreClient } from "../client/store-client.js";
 import {
   buildWhatsappNativeUrl,
@@ -375,7 +380,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(decodedPayload.includes(sampleSignedUrl));
     assert.ok(!decodedPayload.includes("773871345"));
 
-    // Account type attribute emitted when provided
+    // Account type and supplier-code attributes emitted when provided
     const enrichedOffer: Subscription = {
       ...confirmedOffer,
       attributes: [
@@ -383,6 +388,11 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
           id: "account-type",
           label: { ar: "نوع الحساب / التفعيل", en: "Account Type" },
           value: { ar: "حساب Admin عائلي (إدارة الأعضاء)", en: "Admin & Family Account" },
+        },
+        {
+          id: "supplier-code",
+          label: { ar: "المزود", en: "Provider" },
+          value: { ar: "mulverse-sajid", en: "mulverse-sajid" },
         },
       ],
     };
@@ -394,7 +404,18 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       locale: "ar",
       config: defaultStoreOrderConfig,
     });
+    assert.ok(enrichedMsg.includes("• المزود: mulverse-sajid"));
     assert.ok(enrichedMsg.includes("نوع الحساب / التفعيل: حساب Admin عائلي"));
+
+    const enrichedInquiry = formatOrderInquiryMessage({
+      app: chatgpt,
+      offer: enrichedOffer,
+      quantity: 1,
+      method: jawali,
+      locale: "en",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(enrichedInquiry.includes("• Provider: mulverse-sajid"));
   });
 });
 
@@ -636,6 +657,81 @@ describe("offer price sorting", () => {
         "chatgpt-business",
         "chatgpt-oos-low",
       ],
+    );
+  });
+
+  it("excludes out-of-stock apps from homepage most-used roster and pushes them below in-stock apps in catalog", () => {
+    const inStockChatgpt: App = {
+      ...testChatgptApp,
+      id: "chatgpt",
+      slug: "chatgpt",
+      order: 1,
+      subscriptions: [
+        {
+          ...testReferenceOffer,
+          id: "gpt-1",
+          status: "active",
+          stock: { kind: "available" },
+          price: { amount: 4350, currency: "YER" },
+          dataOrigin: "confirmed",
+        },
+      ],
+    };
+    const outOfStockNetflix: App = {
+      ...testChatgptApp,
+      id: "netflix",
+      slug: "netflix",
+      name: { ar: "Netflix", en: "Netflix" },
+      order: 2,
+      subscriptions: [
+        {
+          ...testReferenceOffer,
+          id: "nf-1",
+          status: "active",
+          stock: { kind: "out-of-stock" },
+          price: { amount: 3450, currency: "YER" },
+          dataOrigin: "confirmed",
+        },
+      ],
+    };
+    const inStockSpotify: App = {
+      ...testChatgptApp,
+      id: "spotify",
+      slug: "spotify",
+      name: { ar: "Spotify", en: "Spotify" },
+      order: 3,
+      subscriptions: [
+        {
+          ...testReferenceOffer,
+          id: "sp-1",
+          status: "active",
+          stock: { kind: "available" },
+          price: { amount: 1200, currency: "YER" },
+          dataOrigin: "confirmed",
+        },
+      ],
+    };
+
+    assert.equal(isAppOutOfStock(inStockChatgpt), false);
+    assert.equal(isAppOutOfStock(outOfStockNetflix), true);
+
+    const featured = getEditorialMostUsedApps([
+      inStockChatgpt,
+      outOfStockNetflix,
+      inStockSpotify,
+    ]);
+    assert.deepEqual(
+      featured.map((a) => a.slug),
+      ["chatgpt", "spotify"],
+    );
+
+    const catalogSorted = filterAndSortStoreApps(
+      [outOfStockNetflix, inStockSpotify, inStockChatgpt],
+      { locale: "ar", sort: "featured" },
+    );
+    assert.deepEqual(
+      catalogSorted.map((a) => a.slug),
+      ["chatgpt", "spotify", "netflix"],
     );
   });
 });

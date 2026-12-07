@@ -60,6 +60,7 @@ type LocalApprovedPackage = {
   is_deal?: boolean;
   deal_badge_ar?: string | null;
   deal_badge_en?: string | null;
+  supplier_code?: string | null;
   bulk_discounts?: Array<{ min_quantity: number; percent?: number; bonus_units?: number }>;
 };
 
@@ -287,6 +288,14 @@ function mapLocalPackageToSubscription(
       id: "account-type",
       label: { ar: "نوع الحساب / التفعيل", en: "Account Type" },
       value: mapped,
+    });
+  }
+  if (pkg.supplier_code?.trim()) {
+    const code = pkg.supplier_code.trim();
+    attributes.push({
+      id: "supplier-code",
+      label: { ar: "المزود", en: "Provider" },
+      value: { ar: code, en: code },
     });
   }
   if (pkg.is_deal) {
