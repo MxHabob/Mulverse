@@ -736,6 +736,7 @@ export type License = {
   application_key_id?: string | null;
   created_at: string;
   customer_id: string;
+  customer_name?: string | null;
   edition_id?: string | null;
   id: string;
   issued_at: string;
@@ -995,6 +996,7 @@ export type RegisterTrialRequest = {
 export type Release = {
   application_id: string;
   channel_id: string;
+  channel_name?: string | null;
   created_at: string;
   id: string;
   /**
@@ -3998,54 +4000,6 @@ export type AddArtifactResponses = {
 
 export type AddArtifactResponse =
   AddArtifactResponses[keyof AddArtifactResponses];
-
-export type UploadArtifactData = {
-  body: string;
-  headers: {
-    /**
-     * URL-encoded UTF-8 artifact file name
-     */
-    "x-file-name": string;
-    /**
-     * Optional expected SHA-256
-     */
-    "x-checksum-sha256"?: string | null;
-    /**
-     * Base64-encoded Tauri signature
-     */
-    "x-signature-base64": string;
-  };
-  path: {
-    /**
-     * Release ID
-     */
-    id: string;
-    /**
-     * Target platform
-     */
-    platform: string;
-    /**
-     * Target architecture
-     */
-    architecture: string;
-  };
-  query?: never;
-  url: "/api/v1/admin/releases/{id}/artifacts/{platform}/{architecture}";
-};
-
-export type UploadArtifactResponses = {
-  /**
-   * Matching artifact already exists
-   */
-  200: ReleaseArtifact;
-  /**
-   * Artifact uploaded and attached
-   */
-  201: ReleaseArtifact;
-};
-
-export type UploadArtifactResponse =
-  UploadArtifactResponses[keyof UploadArtifactResponses];
 
 export type PublishReleaseData = {
   body?: never;

@@ -1,51 +1,62 @@
 <script lang="ts">
-  import { page } from '$app/state';
-  import { Check } from '@lucide/svelte';
-  import { acceptInvitation } from '@mulverse/sdk';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Link } from '@mulverse/ui/components/ui/link';
-  import MulverseBrand from '#lib/components/mulverse-brand.svelte';
-  import { extractErrorMessage } from '#lib/api.js';
-  import type { DashboardLocale } from '#lib/core/dashboard-context.js';
-  import InvitationAcceptanceForm, {
-    type AcceptInvitationValues,
-  } from '#lib/features/auth/invitation-acceptance-form.svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import { getLocale, getTextDirection, setLocale } from '#lib/paraglide/runtime.js';
+import { page } from "$app/state";
+import { Check } from "@lucide/svelte";
+import { acceptInvitation } from "@mulverse/sdk";
+import { Button } from "@mulverse/ui/components/ui/button";
+import { Link } from "@mulverse/ui/components/ui/link";
+import MulverseBrand from "#lib/components/mulverse-brand.svelte";
+import { extractErrorMessage } from "#lib/api.js";
+import type { DashboardLocale } from "#lib/core/dashboard-context.js";
+import InvitationAcceptanceForm, {
+  type AcceptInvitationValues,
+} from "#lib/features/auth/invitation-acceptance-form.svelte";
+import { m } from "#lib/paraglide/messages.js";
+import {
+  getLocale,
+  getTextDirection,
+  setLocale,
+} from "#lib/paraglide/runtime.js";
 
-  let locale = $state(getLocale() as DashboardLocale);
-  const token = page.url.searchParams.get('token') ?? '';
-  const email = page.url.searchParams.get('email') ?? '';
-  let done = $state(false);
+let locale = $state(getLocale() as DashboardLocale);
+const token = page.url.searchParams.get("token") ?? "";
+const email = page.url.searchParams.get("email") ?? "";
+let done = $state(false);
 
-  const copy = $derived.by(() => {
-    locale;
-    return {
-      title: done ? m.dashboard_invitation_accepted() : m.dashboard_accept_invitation(),
-      description: done ? m.dashboard_invitation_description() : m.dashboard_invitation_details(),
-      continue: m.dashboard_continue_to_sign_in(),
-      back: m.dashboard_back_to_sign_in(),
-      invalidInvitation: m.dashboard_invalid_invitation(),
-      invitationError: m.dashboard_invitation_error(),
-    };
-  });
+const copy = $derived.by(() => {
+  locale;
+  return {
+    title: done
+      ? m.dashboard_invitation_accepted()
+      : m.dashboard_accept_invitation(),
+    description: done
+      ? m.dashboard_invitation_description()
+      : m.dashboard_invitation_details(),
+    continue: m.dashboard_continue_to_sign_in(),
+    back: m.dashboard_back_to_sign_in(),
+    invalidInvitation: m.dashboard_invalid_invitation(),
+    invitationError: m.dashboard_invitation_error(),
+  };
+});
 
-  function toggleLocale(): void {
-    locale = locale === 'en' ? 'ar' : 'en';
-    setLocale(locale, { reload: false });
-    document.documentElement.lang = locale;
-    document.documentElement.dir = getTextDirection(locale);
+function toggleLocale(): void {
+  locale = locale === "en" ? "ar" : "en";
+  setLocale(locale, { reload: false });
+  document.documentElement.lang = locale;
+  document.documentElement.dir = getTextDirection(locale);
+}
+
+async function accept(values: AcceptInvitationValues): Promise<void> {
+  try {
+    const response = await acceptInvitation({ body: values });
+    if (response.error)
+      throw new Error(
+        extractErrorMessage(response.error, copy.invalidInvitation),
+      );
+    done = true;
+  } catch (reason) {
+    throw new Error(extractErrorMessage(reason, copy.invitationError));
   }
-
-  async function accept(values: AcceptInvitationValues): Promise<void> {
-    try {
-      const response = await acceptInvitation({ body: values });
-      if (response.error) throw new Error(extractErrorMessage(response.error, copy.invalidInvitation));
-      done = true;
-    } catch (reason) {
-      throw new Error(extractErrorMessage(reason, copy.invitationError));
-    }
-  }
+}
 </script>
 
 <svelte:head>

@@ -19,7 +19,16 @@ export const appInfo: AppInfo = {
     background: "#062436",
     foreground: "#01A4FF",
   },
-  searchTerms: ["warp", "warp terminal", "warp build", "terminal", "cli", "وارب", "طرفية", "برمجة"],
+  searchTerms: [
+    "warp",
+    "warp terminal",
+    "warp build",
+    "terminal",
+    "cli",
+    "وارب",
+    "طرفية",
+    "برمجة",
+  ],
   featured: false,
   order: 93,
 };

@@ -262,6 +262,7 @@ impl LicenseService {
             id: Uuid::new_v4(),
             application_id: req.application_id,
             customer_id: req.customer_id,
+            customer_name: None,
             application_customer_id: po.id,
             edition_id,
             plan_id: selected_plan_id,

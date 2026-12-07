@@ -19,7 +19,16 @@ export const appInfo: AppInfo = {
     background: "#062e24",
     foreground: "#00CF75",
   },
-  searchTerms: ["shahid", "shahid vip", "mbc shahid", "شاهد", "شاهد vip", "مسلسلات عربية", "أفلام", "بث مباشر"],
+  searchTerms: [
+    "shahid",
+    "shahid vip",
+    "mbc shahid",
+    "شاهد",
+    "شاهد vip",
+    "مسلسلات عربية",
+    "أفلام",
+    "بث مباشر",
+  ],
   featured: false,
   order: 79,
 };

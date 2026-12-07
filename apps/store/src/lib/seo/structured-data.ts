@@ -7,6 +7,7 @@ import {
 } from "#lib/config/order-config.js";
 import {
   buildCanonicalUrl,
+  buildStoreProductUrl,
   STORE_LOGO_IMAGE_PATH,
   STORE_OG_IMAGE_PATH,
 } from "#lib/config/site-config.js";
@@ -30,6 +31,8 @@ export function buildStoreHomeJsonLd(
   locale: StoreLocale,
 ): Record<string, unknown> {
   const cleanOrigin = origin.replace(/\/+$/, "");
+  const homeUrl = buildCanonicalUrl(cleanOrigin, "/");
+  const catalogUrl = buildCanonicalUrl(cleanOrigin, "/catalog");
   const logoUrl = buildCanonicalUrl(cleanOrigin, STORE_LOGO_IMAGE_PATH);
   const ogImageUrl = buildCanonicalUrl(cleanOrigin, STORE_OG_IMAGE_PATH);
   const storeName = getText(
@@ -51,13 +54,15 @@ export function buildStoreHomeJsonLd(
     "@graph": [
       {
         "@type": "Organization",
-        "@id": `${cleanOrigin}/#organization`,
+        "@id": "https://www.mulverse.com/#organization",
         name: mulverse.name,
+        description: mulverse.description,
+        knowsAbout: mulverse.services.map((service) => service.label),
         alternateName: [
           getText(defaultStoreOrderConfig.whatsapp.businessName, "ar"),
           getText(defaultStoreOrderConfig.whatsapp.businessName, "en"),
         ],
-        url: cleanOrigin,
+        url: "https://www.mulverse.com/",
         logo: {
           "@type": "ImageObject",
           url: logoUrl,
@@ -84,25 +89,29 @@ export function buildStoreHomeJsonLd(
         "@id": `${cleanOrigin}/#store`,
         name: storeName,
         description,
-        url: cleanOrigin,
+        url: homeUrl,
         image: ogImageUrl,
         logo: logoUrl,
         currenciesAccepted: "YER, SAR, USD",
         ...(paymentAccepted ? { paymentAccepted } : {}),
-        parentOrganization: { "@id": `${cleanOrigin}/#organization` },
+        parentOrganization: {
+          "@id": "https://www.mulverse.com/#organization",
+        },
       },
       {
         "@type": "WebSite",
         "@id": `${cleanOrigin}/#website`,
         name: storeName,
-        url: cleanOrigin,
+        url: homeUrl,
         inLanguage: locale === "ar" ? "ar" : "en",
-        publisher: { "@id": `${cleanOrigin}/#organization` },
+        publisher: {
+          "@id": "https://www.mulverse.com/#organization",
+        },
         potentialAction: {
           "@type": "SearchAction",
           target: {
             "@type": "EntryPoint",
-            urlTemplate: `${cleanOrigin}/catalog?q={search_term_string}`,
+            urlTemplate: `${catalogUrl}?q={search_term_string}`,
           },
           "query-input": "required name=search_term_string",
         },
@@ -121,6 +130,8 @@ export function buildCatalogJsonLd(params: {
   const { origin, apps, locale, pageTitle, pageDescription } = params;
   const cleanOrigin = origin.replace(/\/+$/, "");
   const ogImageUrl = buildCanonicalUrl(cleanOrigin, STORE_OG_IMAGE_PATH);
+  const homeUrl = buildCanonicalUrl(cleanOrigin, "/");
+  const catalogUrl = buildCanonicalUrl(cleanOrigin, "/catalog");
 
   const itemListElements: Record<string, unknown>[] = [];
 
@@ -147,7 +158,7 @@ export function buildCatalogJsonLd(params: {
         "@type": "Product",
         name: getText(app.name, locale),
         description: getText(app.description, locale),
-        url: `${cleanOrigin}/catalog?app=${encodeURIComponent(app.slug)}`,
+        url: `${catalogUrl}?app=${encodeURIComponent(app.slug)}`,
         image: ogImageUrl,
         brand: {
           "@type": "Brand",
@@ -172,8 +183,8 @@ export function buildCatalogJsonLd(params: {
     "@graph": [
       {
         "@type": "CollectionPage",
-        "@id": `${cleanOrigin}/catalog#webpage`,
-        url: `${cleanOrigin}/catalog`,
+        "@id": `${catalogUrl}#webpage`,
+        url: catalogUrl,
         name: pageTitle,
         description: pageDescription,
         inLanguage: locale === "ar" ? "ar" : "en",
@@ -189,13 +200,13 @@ export function buildCatalogJsonLd(params: {
               defaultStoreOrderConfig.whatsapp.businessName,
               locale,
             ),
-            item: `${cleanOrigin}/`,
+            item: homeUrl,
           },
           {
             "@type": "ListItem",
             position: 2,
             name: m.store_nav_apps({}, { locale }),
-            item: `${cleanOrigin}/catalog`,
+            item: catalogUrl,
           },
         ],
       },
@@ -213,6 +224,104 @@ export function buildCatalogJsonLd(params: {
   };
 }
 
+export function buildProductJsonLd(params: {
+  origin: string;
+  app: App;
+  locale: StoreLocale;
+}): Record<string, unknown> {
+  const { origin, app, locale } = params;
+  const cleanOrigin = origin.replace(/\/+$/, "");
+  const productUrl = buildStoreProductUrl(cleanOrigin, app.slug);
+  const productId = `${productUrl}#product`;
+  const catalogUrl = buildCanonicalUrl(cleanOrigin, "/catalog");
+  const homeUrl = buildCanonicalUrl(cleanOrigin, "/");
+  const name = getText(app.name, locale);
+  const description = getText(app.description, locale);
+  const pricesByCurrency = new Map<string, number[]>();
+
+  for (const subscription of app.subscriptions) {
+    const price = subscription.price;
+    if (
+      !price ||
+      !Number.isFinite(price.amount) ||
+      price.amount <= 0 ||
+      !isOfferOrderable(app, subscription)
+    ) {
+      continue;
+    }
+
+    const currency = price.currency.toUpperCase();
+    const prices = pricesByCurrency.get(currency) ?? [];
+    prices.push(price.amount);
+    pricesByCurrency.set(currency, prices);
+  }
+
+  const offers = [...pricesByCurrency].map(([currency, prices]) => ({
+    "@type": "AggregateOffer",
+    url: productUrl,
+    priceCurrency: currency,
+    lowPrice: String(Math.min(...prices)),
+    highPrice: String(Math.max(...prices)),
+    offerCount: prices.length,
+    availability: "https://schema.org/InStock",
+  }));
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${productUrl}#webpage`,
+        url: productUrl,
+        name,
+        description,
+        inLanguage: locale === "ar" ? "ar" : "en",
+        isPartOf: { "@id": `${cleanOrigin}/#website` },
+        mainEntity: { "@id": productId },
+      },
+      {
+        "@type": "Product",
+        "@id": productId,
+        name,
+        description,
+        image: buildCanonicalUrl(cleanOrigin, STORE_OG_IMAGE_PATH),
+        sku: app.slug,
+        brand: {
+          "@type": "Brand",
+          name: getText(app.name, "en"),
+        },
+        ...(offers.length > 0 ? { offers } : {}),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: getText(
+              defaultStoreOrderConfig.whatsapp.businessName,
+              locale,
+            ),
+            item: homeUrl,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: m.store_nav_apps({}, { locale }),
+            item: catalogUrl,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name,
+            item: productUrl,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export function buildPolicyPageJsonLd(params: {
   origin: string;
   path: string;
@@ -223,6 +332,7 @@ export function buildPolicyPageJsonLd(params: {
   const { origin, path, title, description, locale } = params;
   const cleanOrigin = origin.replace(/\/+$/, "");
   const pageUrl = buildCanonicalUrl(cleanOrigin, path);
+  const homeUrl = buildCanonicalUrl(cleanOrigin, "/");
 
   return {
     "@context": "https://schema.org",
@@ -246,7 +356,7 @@ export function buildPolicyPageJsonLd(params: {
               defaultStoreOrderConfig.whatsapp.businessName,
               locale,
             ),
-            item: `${cleanOrigin}/`,
+            item: homeUrl,
           },
           {
             "@type": "ListItem",

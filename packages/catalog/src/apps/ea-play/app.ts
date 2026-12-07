@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "ea-play",
   slug: "ea-play",
-  aliases: ["ea","electronic-arts"],
+  aliases: ["ea", "electronic-arts"],
   name: {
     ar: "EA Play",
     en: "EA Play",
@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#14161c",
     foreground: "#111216",
   },
-  searchTerms: ["ea play","ea","fifa","fc","اي ايه بلاي","فيفا","ألعاب"],
+  searchTerms: ["ea play", "ea", "fifa", "fc", "اي ايه بلاي", "فيفا", "ألعاب"],
   featured: false,
   order: 140,
 };

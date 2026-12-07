@@ -10,7 +10,6 @@ import type {
   DataOrigin,
   Duration,
   DurationUnit,
-  Locale,
   OfferBadgeKind,
   Price,
   StockState,
@@ -60,20 +59,6 @@ const durationLabels: Record<
   },
 };
 
-const arabicSingularDuration: Record<DurationUnit, string> = {
-  hour: "ساعة واحدة",
-  day: "يوم واحد",
-  month: "شهر واحد",
-  year: "سنة واحدة",
-};
-
-const arabicDualDuration: Record<DurationUnit, string> = {
-  hour: "ساعتان",
-  day: "يومان",
-  month: "شهران",
-  year: "سنتان",
-};
-
 function getDurationUnitLabel(
   unit: DurationUnit,
   count: number,
@@ -85,7 +70,7 @@ function getDurationUnitLabel(
 
 export function formatStorePrice(
   price: Price | undefined,
-  locale: Locale,
+  locale: StoreLocale,
 ): string | undefined {
   if (!price || !Number.isFinite(price.amount) || price.amount < 0) {
     return undefined;
@@ -97,14 +82,14 @@ export function formatStorePrice(
       minimumFractionDigits: isWhole ? 0 : 2,
       maximumFractionDigits: isWhole ? 0 : 2,
     }).format(price.amount);
-    return locale === "ar" ? `${formatted} ر.ي` : `${formatted} YER`;
+    return `${formatted} ${m.store_currency_yer_short({}, { locale })}`;
   }
   if (code === "SAR") {
     const formatted = new Intl.NumberFormat("en-US", {
       minimumFractionDigits: isWhole ? 0 : 2,
       maximumFractionDigits: isWhole ? 0 : 2,
     }).format(price.amount);
-    return locale === "ar" ? `${formatted} ر.س` : `${formatted} SAR`;
+    return `${formatted} ${m.store_currency_sar_short({}, { locale })}`;
   }
   // In Arabic interfaces, standard `$5.00` formatting reads much cleaner than `$US 5.00`
   if (code === "USD") {
@@ -124,7 +109,7 @@ export function formatStorePrice(
 
 export function formatStoreCreditAmount(
   creditValue: Price | undefined,
-  locale: Locale,
+  locale: StoreLocale,
 ): string | undefined {
   if (!creditValue) return undefined;
   const cur = creditValue.currency.toUpperCase();
@@ -144,15 +129,12 @@ export function formatStoreCreditAmount(
 
 export function formatStoreDuration(
   duration: Duration | undefined,
-  locale: Locale,
+  locale: StoreLocale,
 ): string | undefined {
   if (!duration || !Number.isInteger(duration.value) || duration.value <= 0) {
     return undefined;
   }
-  const messageLocale: StoreLocale = locale === "ar" ? "ar" : "en";
-  if (messageLocale === "ar") {
-    if (duration.value === 1) return arabicSingularDuration[duration.unit];
-    if (duration.value === 2) return arabicDualDuration[duration.unit];
+  if (locale === "ar") {
     const formattedNumber = new Intl.NumberFormat("en-US").format(
       duration.value,
     );

@@ -82,7 +82,7 @@ export const applicationResourcePages = {
     description: "Manage issued licenses and their validity.",
     columns: [
       { key: "id", label: "License ID", id: true },
-      { key: "customer_id", label: "Customer" },
+      { key: "customer_name", label: "Customer" },
       { key: "issued_at", label: "Issued", date: true },
       { key: "valid_until", label: "Valid until", date: true },
       { key: "status", label: "Status", status: true },
@@ -106,7 +106,7 @@ export const applicationResourcePages = {
     description: "Track application versions and delivery channels.",
     columns: [
       { key: "version", label: "Version" },
-      { key: "channel_id", label: "Channel" },
+      { key: "channel_name", label: "Channel" },
       { key: "created_at", label: "Created", date: true },
       { key: "published_at", label: "Published", date: true },
       { key: "status", label: "Status", status: true },

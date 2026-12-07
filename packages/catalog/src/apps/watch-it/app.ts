@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#2e1208",
     foreground: "#FF5A1F",
   },
-  searchTerms: ["watch it","watchit","واتش ات","مسلسلات مصرية","مسلسلات عربية","ترفيه"],
+  searchTerms: [
+    "watch it",
+    "watchit",
+    "واتش ات",
+    "مسلسلات مصرية",
+    "مسلسلات عربية",
+    "ترفيه",
+  ],
   featured: false,
   order: 109,
 };

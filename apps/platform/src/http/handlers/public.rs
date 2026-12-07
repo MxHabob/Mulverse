@@ -114,17 +114,21 @@ pub async fn public_check_updates(
 ) -> Result<impl IntoResponse> {
     let update = state.release_service.check_for_updates(req).await?;
     let artifact = update.artifact.map(|artifact| {
-        let download_url = state
-            .storage_service
-            .public_url(&artifact.storage_path)
-            .ok()
-            .flatten()
-            .unwrap_or_else(|| {
-                format!(
-                    "{}/api/v1/public/updates/artifacts/{}/download",
-                    state.public_base_url, artifact.id
-                )
-            });
+        let download_url = if artifact.storage_path.starts_with("https://") {
+            artifact.storage_path
+        } else {
+            state
+                .storage_service
+                .public_url(&artifact.storage_path)
+                .ok()
+                .flatten()
+                .unwrap_or_else(|| {
+                    format!(
+                        "{}/api/v1/public/updates/artifacts/{}/download",
+                        state.public_base_url, artifact.id
+                    )
+                })
+        };
         PublicUpdateArtifact {
             file_name: artifact.file_name,
             download_url,
@@ -187,17 +191,21 @@ pub async fn public_check_tauri_updates(
             artifact.id
         ))
     })?;
-    let url = state
-        .storage_service
-        .public_url(&artifact.storage_path)
-        .ok()
-        .flatten()
-        .unwrap_or_else(|| {
-            format!(
-                "{}/api/v1/public/updates/artifacts/{}/download",
-                state.public_base_url, artifact.id
-            )
-        });
+    let url = if artifact.storage_path.starts_with("https://") {
+        artifact.storage_path
+    } else {
+        state
+            .storage_service
+            .public_url(&artifact.storage_path)
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| {
+                format!(
+                    "{}/api/v1/public/updates/artifacts/{}/download",
+                    state.public_base_url, artifact.id
+                )
+            })
+    };
     let manifest = TauriUpdateManifest {
         version,
         notes: update.release_notes,

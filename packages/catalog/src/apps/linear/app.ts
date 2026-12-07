@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#151936",
     foreground: "#5E6AD2",
   },
-  searchTerms: ["linear", "issue tracker", "project management", "agile", "لينيار", "إدارة مشاريع"],
+  searchTerms: [
+    "linear",
+    "issue tracker",
+    "project management",
+    "agile",
+    "لينيار",
+    "إدارة مشاريع",
+  ],
   featured: false,
   order: 89,
 };

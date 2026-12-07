@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["github", "github education", "student pack", "developer", "جيت هب", "جيت هب للتعليم", "برمجة"],
+  searchTerms: [
+    "github",
+    "github education",
+    "student pack",
+    "developer",
+    "جيت هب",
+    "جيت هب للتعليم",
+    "برمجة",
+  ],
   featured: false,
   order: 94,
 };

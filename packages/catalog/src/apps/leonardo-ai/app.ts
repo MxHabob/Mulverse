@@ -19,7 +19,13 @@ export const appInfo: AppInfo = {
     background: "#221036",
     foreground: "#8B5CF6",
   },
-  searchTerms: ["leonardo","leonardo ai","ليوناردو","توليد صور","ذكاء اصطناعي"],
+  searchTerms: [
+    "leonardo",
+    "leonardo ai",
+    "ليوناردو",
+    "توليد صور",
+    "ذكاء اصطناعي",
+  ],
   featured: false,
   order: 127,
 };

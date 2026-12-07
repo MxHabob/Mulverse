@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#09291f",
     foreground: "#00C48C",
   },
-  searchTerms: ["customer.io","customer io","كستمر ايو","تسويق","أتمتة"],
+  searchTerms: ["customer.io", "customer io", "كستمر ايو", "تسويق", "أتمتة"],
   featured: false,
   order: 122,
 };

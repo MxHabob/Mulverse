@@ -19,7 +19,16 @@ export const appInfo: AppInfo = {
     background: "#1c1026",
     foreground: "#FF318C",
   },
-  searchTerms: ["jetbrains", "intellij", "pycharm", "webstorm", "phpstorm", "ide", "جيت برينز", "برمجة"],
+  searchTerms: [
+    "jetbrains",
+    "intellij",
+    "pycharm",
+    "webstorm",
+    "phpstorm",
+    "ide",
+    "جيت برينز",
+    "برمجة",
+  ],
   featured: false,
   order: 88,
 };

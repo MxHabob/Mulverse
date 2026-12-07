@@ -68,11 +68,8 @@ const stations = $derived<RealmStation[]>([
     ? [
         {
           id: "deals",
-          label: locale === "ar" ? "العروض" : "Deals",
-          description:
-            locale === "ar"
-              ? "عروض وتخفيضات Mulverse"
-              : "Mulverse Deals & Discounts",
+          label: m.store_deals_category({}, { locale }),
+          description: m.store_deals_category_description({}, { locale }),
           badgeCount: dealsCount,
         },
       ]
@@ -448,7 +445,7 @@ onMount(() => {
 <!-- Mulverse Living Digital Atlas — Precision Architectural Command Instrument -->
 <header
 	id="store-categories"
-	class="atlas-command store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pt-[calc(var(--store-header-height)+2rem)] pb-3 sm:pt-[calc(var(--store-header-height)+2.75rem)]"
+	class="atlas-command mx-auto w-full scroll-mt-[calc(var(--store-header-height)+1rem)] pt-[calc(var(--store-header-height)+2rem)] pb-3 [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pt-[calc(var(--store-header-height)+2.75rem)]"
 >
 	<!-- 1. Precision Optical Aperture Search Instrument (Pure Monochrome Geometry & Motion) -->
 	<div
@@ -458,7 +455,7 @@ onMount(() => {
 		data-hovered={isSearchHovered ? "true" : "false"}
 		onpointermove={handleSearchPointerMove}
 		onpointerleave={handleSearchPointerLeave}
-		class="atlas-aperture group relative flex items-center border-y border-[var(--store-hairline)] bg-transparent px-3.5 py-4 transition-[border-color] duration-300 sm:px-6 sm:py-5.5"
+		class="atlas-aperture group relative flex items-center border-y border-border/50 bg-transparent px-3.5 py-4 transition-[border-color] duration-300 hover:border-border data-[active=true]:border-border sm:px-6 sm:py-5.5"
 	>
 		<!-- Pointer-Tracking Specular Hairlines on Top & Bottom Architectural Rules -->
 		<span class="atlas-aperture-sheen atlas-aperture-sheen-top pointer-events-none absolute inset-x-0 -top-px h-px" aria-hidden="true"></span>
@@ -597,11 +594,11 @@ onMount(() => {
 					<ArrowRight class="size-3.5 transition-transform duration-200 group-hover/go:translate-x-0.5 rtl:rotate-180 rtl:group-hover/go:-translate-x-0.5" aria-hidden="true" />
 				</button>
 
-				<span class="h-4.5 w-px bg-[var(--store-hairline-strong)]" aria-hidden="true"></span>
+				<span class="h-4.5 w-px bg-border" aria-hidden="true"></span>
 
 				<button
 					type="button"
-					class="group/clear grid size-8.5 cursor-pointer place-items-center border border-[var(--store-hairline-strong)] bg-transparent text-foreground/65 transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:size-9"
+					class="group/clear grid size-8.5 cursor-pointer place-items-center border border-border bg-transparent text-foreground/65 transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:size-9"
 					aria-label={m.store_search_clear({}, { locale })}
 					onclick={clearSearch}
 				>
@@ -613,7 +610,7 @@ onMount(() => {
 					onclick={() => inputEl?.focus()}
 					title={m.store_search_shortcut({}, { locale })}
 					aria-label={m.store_search_shortcut({}, { locale })}
-					class="atlas-keycap hidden h-8.5 min-w-8.5 cursor-pointer items-center justify-center border border-[var(--store-hairline-strong)] bg-transparent px-2 font-mono text-[12px] font-medium text-foreground/58 transition-all duration-200 hover:border-foreground hover:text-foreground active:scale-95 sm:inline-flex"
+					class="atlas-keycap hidden h-8.5 min-w-8.5 cursor-pointer items-center justify-center border border-border bg-transparent px-2 font-mono text-[12px] font-medium text-foreground/58 transition-all duration-200 hover:border-foreground hover:text-foreground active:scale-95 sm:inline-flex"
 				>
 					/
 				</button>
@@ -623,14 +620,14 @@ onMount(() => {
 
 	<!-- 2. Open Horizontal Living Realm Rail (Vernier Caliper Beam + Animated Glyphs, Zero Boxes) -->
 	<nav
-		class="scrollbar-none store-rail-fade -mx-1 mt-4 overflow-x-auto px-1 sm:mt-5 lg:mx-0 lg:overflow-visible lg:px-0"
+		class="scrollbar-none -mx-1 mt-4 overflow-x-auto px-1 sm:mt-5 lg:mx-0 lg:overflow-visible lg:px-0"
 		aria-label={m.store_category_label({}, { locale })}
 	>
 		<div
 			bind:this={railEl}
 			role="presentation"
 			onpointerleave={handleRailLeave}
-			class="relative flex w-max min-w-full snap-x snap-mandatory items-center justify-between gap-2 border-b border-[var(--store-hairline)] pb-2.5 pt-0.5 sm:gap-2.5 lg:w-full lg:gap-1"
+			class="relative flex w-max min-w-full snap-x snap-mandatory items-center justify-between gap-2 border-b border-border/50 pb-2.5 pt-0.5 sm:gap-2.5 lg:w-full lg:gap-1"
 		>
 			<!-- Pointer Hover Tracker Line -->
 			<span
@@ -674,8 +671,8 @@ onMount(() => {
 							class={`inline-flex shrink-0 items-center justify-center transition-colors duration-250 ${
 								station.id === "deals"
 									? isSelected
-										? "text-[var(--store-verified)]"
-										: "text-[var(--store-verified)]/80 group-hover/realm:text-[var(--store-verified)]"
+										? "text-primary"
+										: "text-primary/80 group-hover/realm:text-primary"
 									: isSelected
 										? "text-foreground"
 										: "text-foreground/46 group-hover/realm:text-foreground"
@@ -728,7 +725,7 @@ onMount(() => {
 		<!-- Start: Kinetic Hairline Sort Control -->
 		<div
 			bind:this={sortTrackEl}
-			class="relative inline-flex items-center gap-4 border-b border-[var(--store-hairline)] pb-1.5"
+			class="relative inline-flex items-center gap-4 border-b border-border/50 pb-1.5"
 			role="group"
 			aria-label={m.store_sort_label({}, { locale })}
 		>
@@ -772,18 +769,18 @@ onMount(() => {
 					class={`group/avail inline-flex h-8 cursor-pointer items-center gap-2 border px-2.5 text-[12.5px] leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
 						inStockOnly
 							? "border-foreground bg-foreground font-semibold text-background"
-							: "border-[var(--store-hairline-strong)] bg-transparent font-medium text-foreground/72 hover:border-foreground hover:text-foreground"
+							: "border-border bg-transparent font-medium text-foreground/72 hover:border-foreground hover:text-foreground"
 					}`}
 				>
 					<span
 						class={`size-1.5 rotate-45 transition-colors duration-200 ${
 							inStockOnly
-								? "bg-[var(--store-verified)]"
-								: "bg-[var(--store-verified)]/75 group-hover/avail:bg-[var(--store-verified)]"
+								? "bg-primary"
+								: "bg-primary/75 group-hover/avail:bg-primary"
 						}`}
 						aria-hidden="true"
 					></span>
-					<span>{locale === "ar" ? "المتوفر فقط" : "In stock only"}</span>
+					<span>{m.store_in_stock_only({}, { locale })}</span>
 				</button>
 			{/if}
 
@@ -860,11 +857,6 @@ onMount(() => {
 	}
 
 	/* ── 1. Precision Optical Aperture Search Instrument ── */
-	.atlas-aperture:hover,
-	.atlas-aperture[data-active="true"] {
-		border-color: var(--store-hairline-strong);
-	}
-
 	.atlas-search-input:focus,
 	.atlas-search-input:focus-visible {
 		outline: none;

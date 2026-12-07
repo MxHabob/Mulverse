@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#1a1430",
     foreground: "#7C5CFF",
   },
-  searchTerms: ["muse api", "muse ai api", "video api", "api", "ميوز api", "رصيد api", "توليد فيديو"],
+  searchTerms: [
+    "muse api",
+    "muse ai api",
+    "video api",
+    "api",
+    "ميوز api",
+    "رصيد api",
+    "توليد فيديو",
+  ],
   featured: false,
   order: 68,
 };

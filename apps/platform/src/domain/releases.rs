@@ -25,6 +25,7 @@ pub struct Release {
     pub id: Uuid,
     pub application_id: Uuid,
     pub channel_id: Uuid,
+    pub channel_name: Option<String>,
     /// Full semantic version string.
     pub version: String,
     pub version_major: i32,

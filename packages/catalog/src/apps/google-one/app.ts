@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#0f213a",
     foreground: "#4285F4",
   },
-  searchTerms: ["google one", "google drive", "cloud storage", "جوجل ون", "تخزين سحابي", "جوجل درايف"],
+  searchTerms: [
+    "google one",
+    "google drive",
+    "cloud storage",
+    "جوجل ون",
+    "تخزين سحابي",
+    "جوجل درايف",
+  ],
   featured: false,
   order: 95,
 };

@@ -42,7 +42,9 @@ export type VerifiedOrderResult = {
   issuedAt?: number;
 };
 
-export function getOrderSigningSecret(env: Record<string, string | undefined> = process.env): string {
+export function getOrderSigningSecret(
+  env: Record<string, string | undefined> = process.env,
+): string {
   const configured = env.MULVERSE_ORDER_SIGNING_SECRET?.trim();
   if (configured && configured.length >= 16) return configured;
 
@@ -105,9 +107,10 @@ export function extractOrderCurrencyFromUrl(url: URL): string | null {
   const dotIdx = rawToken.indexOf(".");
   if (dotIdx <= 0) return null;
   try {
-    const decoded = Buffer.from(rawToken.slice(0, dotIdx), "base64url").toString(
-      "utf8",
-    );
+    const decoded = Buffer.from(
+      rawToken.slice(0, dotIdx),
+      "base64url",
+    ).toString("utf8");
     const parts = decoded.split("|");
     return parts[3] || null;
   } catch {
@@ -169,12 +172,21 @@ export function verifySignedOrderQuery(params: {
     const overrideQty = cleanParam("q");
     if (overrideQty) {
       const parsedOverride = Number.parseInt(overrideQty, 10);
-      if (Number.isFinite(parsedOverride) && parsedOverride > 0 && parsedOverride !== rawQty) {
+      if (
+        Number.isFinite(parsedOverride) &&
+        parsedOverride > 0 &&
+        parsedOverride !== rawQty
+      ) {
         rawQty = parsedOverride;
         forcedTamper = true;
       }
     }
-    if (cleanParam("a") || cleanParam("o") || cleanParam("c") || cleanParam("p")) {
+    if (
+      cleanParam("a") ||
+      cleanParam("o") ||
+      cleanParam("c") ||
+      cleanParam("p")
+    ) {
       forcedTamper = true;
     }
   } else {

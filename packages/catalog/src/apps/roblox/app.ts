@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#121418",
     foreground: "#111216",
   },
-  searchTerms: ["roblox","robux","روبلوكس","روبوكس","ألعاب"],
+  searchTerms: ["roblox", "robux", "روبلوكس", "روبوكس", "ألعاب"],
   featured: false,
   order: 139,
 };

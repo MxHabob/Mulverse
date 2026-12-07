@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "steam",
   slug: "steam",
-  aliases: ["steam-account","steam-wallet"],
+  aliases: ["steam-account", "steam-wallet"],
   name: {
     ar: "Steam",
     en: "Steam",
@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#0e1726",
     foreground: "#111216",
   },
-  searchTerms: ["steam","ستيم","ألعاب","العاب","gaming","pc"],
+  searchTerms: ["steam", "ستيم", "ألعاب", "العاب", "gaming", "pc"],
   featured: true,
   order: 136,
 };

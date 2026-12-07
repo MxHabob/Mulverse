@@ -37,8 +37,10 @@ function parseNonNegative(raw: string | undefined): number | undefined {
 export function resolveLivePricingConfig(
   env: Record<string, string | undefined> = process.env,
 ): LivePricingConfig {
-  const usdToYer = parsePositive(env.MULVERSE_USD_TO_YER_RATE) ?? DEFAULT_USD_TO_YER;
-  const sarToYer = parsePositive(env.MULVERSE_SAR_TO_YER_RATE) ?? DEFAULT_SAR_TO_YER;
+  const usdToYer =
+    parsePositive(env.MULVERSE_USD_TO_YER_RATE) ?? DEFAULT_USD_TO_YER;
+  const sarToYer =
+    parsePositive(env.MULVERSE_SAR_TO_YER_RATE) ?? DEFAULT_SAR_TO_YER;
   const usdToSar = Number((usdToYer / sarToYer).toFixed(2));
   const profitPercent =
     parseNonNegative(env.MULVERSE_PROFIT_PERCENT) ?? DEFAULT_PROFIT_PERCENT;
@@ -92,7 +94,8 @@ export function computeLiveOfferQuote(params: {
 }): LivePriceQuote {
   const cfg = params.config;
   const pricePer = Math.max(1, params.pricePer ?? 1);
-  const unitOriginal = Math.max(0, Number(params.wholesaleCost) || 0) / pricePer;
+  const unitOriginal =
+    Math.max(0, Number(params.wholesaleCost) || 0) / pricePer;
 
   const fxToUsd = resolveRateToUsd(params.wholesaleCurrency, cfg);
   const baseCostUsd = unitOriginal * fxToUsd;
@@ -123,7 +126,8 @@ export function computeLiveOfferQuote(params: {
 
   let sellPriceYer = officialPriceYer;
   if (eligibleForLaunchDiscount) {
-    const rawDiscountedYer = officialPriceYer * (1 - cfg.launchDiscountPercent / 100);
+    const rawDiscountedYer =
+      officialPriceYer * (1 - cfg.launchDiscountPercent / 100);
     const minSafeYer = baseCostYer * (1 + MIN_NET_PROFIT_FLOOR_PERCENT / 100);
     const protectedSellYer = Math.max(rawDiscountedYer, minSafeYer);
     const roundedSellYer = roundToStep(protectedSellYer, {

@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["vercel","vercel pro","فيرسل","استضافة","مطورين"],
+  searchTerms: ["vercel", "vercel pro", "فيرسل", "استضافة", "مطورين"],
   featured: false,
   order: 123,
 };

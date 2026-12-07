@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#2d0b14",
     foreground: "#FF2E51",
   },
-  searchTerms: ["yango","yango play","يانغو بلاي","ترفيه عربي","افلام","موسيقى"],
+  searchTerms: [
+    "yango",
+    "yango play",
+    "يانغو بلاي",
+    "ترفيه عربي",
+    "افلام",
+    "موسيقى",
+  ],
   featured: false,
   order: 113,
 };

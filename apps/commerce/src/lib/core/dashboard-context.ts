@@ -1,7 +1,7 @@
-import type { User } from '@mulverse/sdk';
+import type { User } from "@mulverse/sdk";
 
-export type ToastKind = 'success' | 'error';
-export type DashboardLocale = 'en' | 'ar';
+export type ToastKind = "success" | "error";
+export type DashboardLocale = "en" | "ar";
 
 export type DashboardState = {
   user: User | null;
@@ -23,4 +23,4 @@ export type DashboardContext = {
   logout: () => Promise<void>;
 };
 
-export const DASHBOARD_CONTEXT = Symbol('mulverse-commerce');
+export const DASHBOARD_CONTEXT = Symbol("mulverse-commerce");

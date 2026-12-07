@@ -13,12 +13,12 @@ import {
 import type { RequestHandler } from "./$types";
 
 const PUBLIC_STORE_PATHS = [
-  { path: "/", changefreq: "daily", priority: "1.0" },
-  { path: "/catalog", changefreq: "daily", priority: "0.9" },
-  { path: "/how-to-order", changefreq: "monthly", priority: "0.6" },
-  { path: "/warranty", changefreq: "monthly", priority: "0.6" },
-  { path: "/terms", changefreq: "monthly", priority: "0.5" },
-  { path: "/privacy", changefreq: "monthly", priority: "0.5" },
+  "/",
+  "/catalog",
+  "/how-to-order",
+  "/warranty",
+  "/terms",
+  "/privacy",
 ] as const;
 
 function escapeXml(value: string): string {
@@ -39,21 +39,22 @@ export const GET: RequestHandler = async ({ url, request }) => {
   const resolved = await resolveActiveStoreCatalog({
     hostname: url.hostname,
     headers: request.headers,
-  }).catch(() => null);
+  });
 
-  const lastmod = (resolved?.syncedAt ?? new Date().toISOString()).slice(0, 10);
+  const lastmod = resolved.syncedAt
+    ? new Date(resolved.syncedAt).toISOString().slice(0, 10)
+    : undefined;
   const entries: string[] = [];
 
-  for (const item of PUBLIC_STORE_PATHS) {
-    const loc = buildCanonicalUrl(origin, item.path);
-    const includeImage = item.path === "/" || item.path === "/catalog";
+  for (const path of PUBLIC_STORE_PATHS) {
+    const loc = buildCanonicalUrl(origin, path);
+    const includeImage = path === "/" || path === "/catalog";
+    const pathLastmod = includeImage ? lastmod : undefined;
     entries.push(
       [
         "  <url>",
         `    <loc>${escapeXml(loc)}</loc>`,
-        `    <lastmod>${lastmod}</lastmod>`,
-        `    <changefreq>${item.changefreq}</changefreq>`,
-        `    <priority>${item.priority}</priority>`,
+        ...(pathLastmod ? [`    <lastmod>${pathLastmod}</lastmod>`] : []),
         ...(includeImage
           ? [
               "    <image:image>",
@@ -67,7 +68,7 @@ export const GET: RequestHandler = async ({ url, request }) => {
     );
   }
 
-  if (resolved && !resolved.isCatalogUnavailable) {
+  if (!resolved.isCatalogUnavailable) {
     const activeApps = resolved.catalog.apps.filter(
       (app) => app.status === "active" && hasAppOrderableOffer(app),
     );
@@ -75,28 +76,26 @@ export const GET: RequestHandler = async ({ url, request }) => {
 
     for (const category of resolved.catalog.categories) {
       if (!usedCategories.has(category.id)) continue;
-      const loc = `${origin}/catalog?category=${encodeURIComponent(category.id)}`;
+      const path = `/catalog?category=${encodeURIComponent(category.id)}`;
+      const loc = buildCanonicalUrl(origin, path);
       entries.push(
         [
           "  <url>",
           `    <loc>${escapeXml(loc)}</loc>`,
-          `    <lastmod>${lastmod}</lastmod>`,
-          "    <changefreq>daily</changefreq>",
-          "    <priority>0.8</priority>",
+          ...(lastmod ? [`    <lastmod>${lastmod}</lastmod>`] : []),
           "  </url>",
         ].join("\n"),
       );
     }
 
     for (const app of activeApps) {
-      const loc = `${origin}/catalog?app=${encodeURIComponent(app.slug)}`;
+      const path = `/catalog?app=${encodeURIComponent(app.slug)}`;
+      const loc = buildCanonicalUrl(origin, path);
       entries.push(
         [
           "  <url>",
           `    <loc>${escapeXml(loc)}</loc>`,
-          `    <lastmod>${lastmod}</lastmod>`,
-          "    <changefreq>daily</changefreq>",
-          "    <priority>0.75</priority>",
+          ...(lastmod ? [`    <lastmod>${lastmod}</lastmod>`] : []),
           "  </url>",
         ].join("\n"),
       );

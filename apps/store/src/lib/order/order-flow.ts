@@ -113,12 +113,6 @@ export function evaluateOrderEligibility(params: {
   };
 }
 
-// Start Arabic headers with an Arabic character after ✦ so Unicode Bidi aligns
-// the entire line flush-right in RTL WhatsApp bubbles (matching body & footer).
-const WHATSAPP_BRAND_HEADER_AR = "✦ مالفيرس | Mulverse";
-const WHATSAPP_BRAND_HEADER_EN = "✦ Mulverse | مالفيرس";
-// 16 box-drawing horizontal chars stay on a single line even inside narrow
-// WhatsApp link-preview bubbles on mobile screens.
 const WHATSAPP_DIVIDER = "────────────────";
 
 export function buildWhatsappOrderUrl(
@@ -161,7 +155,12 @@ export function openWhatsappDirect(
   const fallbackUrl = buildWhatsappOrderUrl(phoneE164, message);
   const desktopWebUrl = buildWhatsappWebUrl(phoneE164, message);
   const nativeUrl = buildWhatsappNativeUrl(phoneE164, message);
-  if (!fallbackUrl || !desktopWebUrl || !nativeUrl || typeof window === "undefined") {
+  if (
+    !fallbackUrl ||
+    !desktopWebUrl ||
+    !nativeUrl ||
+    typeof window === "undefined"
+  ) {
     return false;
   }
 
@@ -259,18 +258,10 @@ export function formatTransferDetailsText(params: {
         )
       : m.store_price_pending({}, { locale });
 
-  if (locale === "ar") {
-    return [
-      `المحفظة: ${methodName}`,
-      `رقم المحفظة: ${walletNumber}`,
-      `المبلغ: ${amountLine}`,
-    ].join("\n");
-  }
-
   return [
-    `Wallet: ${methodName}`,
-    `Wallet number: ${walletNumber}`,
-    `Amount: ${amountLine}`,
+    m.store_wa_wallet({ wallet: methodName }, { locale }),
+    m.store_wa_wallet_number({ number: walletNumber }, { locale }),
+    m.store_wa_amount({ amount: amountLine }, { locale }),
   ].join("\n");
 }
 
@@ -381,113 +372,73 @@ export function formatOrderSummaryMessage(params: {
       : undefined;
   const resolvedQuantity = calculation?.quantity ?? Math.max(1, quantity);
 
-  if (locale === "ar") {
-    const lines: string[] = [
-      isTransferOrder
-        ? `${WHATSAPP_BRAND_HEADER_AR} — طلب جديد`
-        : `${WHATSAPP_BRAND_HEADER_AR} — استفسار طلب`,
-      WHATSAPP_DIVIDER,
-    ];
-    lines.push(`• الخدمة: ${appName}`);
-    lines.push(`• الباقة: ${offerName}`);
-    if (supplierCode) {
-      lines.push(`• المزود: ${supplierCode}`);
-    }
-    if (accountTypeText) {
-      lines.push(`• نوع الحساب / التفعيل: ${accountTypeText}`);
-    }
-    if (durationText) lines.push(`• المدة: ${durationText}`);
-    if (warrantyText) lines.push(`• الضمان: ${warrantyText}`);
-    lines.push(`• الكمية: ${resolvedQuantity}`);
-    if (calculation && calculation.bonusUnits > 0) {
-      lines.push(`• وحدات إضافية مجانية: +${calculation.bonusUnits}`);
-    }
-    if (unitPriceText && resolvedQuantity > 1) {
-      lines.push(`• سعر الوحدة: ${unitPriceText}`);
-    }
-    if (discountText) lines.push(`• خصم الكميات: -${discountText}`);
-    if (totalText && currencyCode) {
-      lines.push(
-        `• الإجمالي: ${formatTotalWithCurrencyCode(totalText, currencyCode)}`,
-      );
-    } else {
-      lines.push(`• الإجمالي: قيد التأكيد`);
-    }
-    if (accountHandle.trim()) {
-      lines.push(`• حساب / بريد التفعيل: ${accountHandle.trim()}`);
-    }
-    if (note.trim()) {
-      lines.push(`• ملاحظة: ${note.trim()}`);
-    }
-    if (orderUrl?.trim()) {
-      lines.push(`• رابط تفاصيل الطلب الموثّق:\n${orderUrl.trim()}`);
-    }
-    lines.push(WHATSAPP_DIVIDER);
-    if (isTransferOrder) {
-      lines.push(
-        "يُرجى إرفاق صورة سند التحويل في هذه المحادثة لتأكيد الطلب وتفعيله.",
-      );
-    } else if (!isInStock) {
-      lines.push(
-        "ملاحظة: الخيار ظاهر حاليًا بنافد المخزون — يرجى تأكيد التوفر أو البدائل.",
-      );
-    } else {
-      lines.push(
-        "استفسار حول الباقة — يرجى تأكيد التوفر والسعر النهائي.",
-      );
-    }
-    return lines.join("\n");
-  }
-
   const lines: string[] = [
     isTransferOrder
-      ? `${WHATSAPP_BRAND_HEADER_EN} — New Order`
-      : `${WHATSAPP_BRAND_HEADER_EN} — Order Inquiry`,
+      ? m.store_wa_order_new({}, { locale })
+      : m.store_wa_order_inquiry({}, { locale }),
     WHATSAPP_DIVIDER,
   ];
-  lines.push(`• Product: ${appName}`);
-  lines.push(`• Plan: ${offerName}`);
-  if (supplierCode) lines.push(`• Provider: ${supplierCode}`);
-  if (accountTypeText) lines.push(`• Account Type: ${accountTypeText}`);
-  if (durationText) lines.push(`• Duration: ${durationText}`);
-  if (warrantyText) lines.push(`• Warranty: ${warrantyText}`);
-  lines.push(`• Quantity: ${resolvedQuantity}`);
+  lines.push(m.store_wa_product({ product: appName }, { locale }));
+  lines.push(m.store_wa_plan({ plan: offerName }, { locale }));
+  if (supplierCode) {
+    lines.push(m.store_wa_provider({ provider: supplierCode }, { locale }));
+  }
+  if (accountTypeText) {
+    lines.push(m.store_wa_account_type({ type: accountTypeText }, { locale }));
+  }
+  if (durationText) {
+    lines.push(m.store_wa_duration({ duration: durationText }, { locale }));
+  }
+  if (warrantyText) {
+    lines.push(m.store_wa_warranty({ warranty: warrantyText }, { locale }));
+  }
+  lines.push(m.store_wa_quantity({ quantity: resolvedQuantity }, { locale }));
   if (calculation && calculation.bonusUnits > 0) {
-    lines.push(`• Bonus units: +${calculation.bonusUnits}`);
+    lines.push(
+      m.store_wa_bonus_units({ count: calculation.bonusUnits }, { locale }),
+    );
   }
   if (unitPriceText && resolvedQuantity > 1) {
-    lines.push(`• Unit price: ${unitPriceText}`);
+    lines.push(m.store_wa_unit_price({ price: unitPriceText }, { locale }));
   }
-  if (discountText) lines.push(`• Bulk savings: -${discountText}`);
+  if (discountText) {
+    lines.push(m.store_wa_bulk_savings({ amount: discountText }, { locale }));
+  }
   if (totalText && currencyCode) {
     lines.push(
-      `• Total: ${formatTotalWithCurrencyCode(totalText, currencyCode)}`,
+      m.store_wa_total(
+        {
+          amount: formatTotalWithCurrencyCode(totalText, currencyCode),
+        },
+        { locale },
+      ),
     );
   } else {
-    lines.push(`• Total: Pending confirmation`);
+    lines.push(m.store_wa_total_pending({}, { locale }));
   }
   if (accountHandle.trim()) {
-    lines.push(`• Activation handle/email: ${accountHandle.trim()}`);
+    lines.push(
+      m.store_wa_activation_handle(
+        { handle: accountHandle.trim() },
+        { locale },
+      ),
+    );
   }
   if (note.trim()) {
-    lines.push(`• Note: ${note.trim()}`);
+    lines.push(m.store_wa_note({ note: note.trim() }, { locale }));
   }
   if (orderUrl?.trim()) {
-    lines.push(`• Verified order link:\n${orderUrl.trim()}`);
+    lines.push(
+      m.store_wa_verified_order_link({ url: orderUrl.trim() }, { locale }),
+    );
   }
   lines.push(WHATSAPP_DIVIDER);
   if (isTransferOrder) {
-    lines.push(
-      "Please attach the transfer receipt image in this chat to confirm and activate your order.",
-    );
+    lines.push(m.store_wa_attach_receipt({}, { locale }));
   } else if (!isInStock) {
-    lines.push(
-      "Note: This option is currently marked out of stock — please confirm restock availability or alternatives.",
-    );
+    lines.push(m.store_wa_out_of_stock_note({}, { locale }));
   } else {
-    lines.push(
-      "Product inquiry — please confirm availability and final pricing.",
-    );
+    lines.push(m.store_wa_order_inquiry_prompt({}, { locale }));
   }
   return lines.join("\n");
 }
@@ -525,68 +476,47 @@ export function formatOrderInquiryMessage(params: {
   const methodName = method ? getText(method.name, locale) : undefined;
   const walletNumber = getWalletNumber(method);
 
-  if (locale === "ar") {
-    const lines = [
-      `${WHATSAPP_BRAND_HEADER_AR} — استفسار ومساعدة`,
-      WHATSAPP_DIVIDER,
-    ];
-    lines.push(`• المنتج: ${appName}`);
-    lines.push(`• الباقة: ${offerName}`);
-    if (supplierCode) lines.push(`• المزود: ${supplierCode}`);
-    if (durationText) lines.push(`• المدة: ${durationText}`);
-    lines.push(`• الكمية المطلوبة: ${Math.max(1, quantity)}`);
-    if (methodName) {
-      lines.push(
-        walletNumber
-          ? `• المحفظة المختارة: ${methodName} (${walletNumber})`
-          : `• المحفظة المختارة: ${methodName}`,
-      );
-    }
-    if (accountHandle.trim()) {
-      lines.push(`• حساب / بريد التفعيل: ${accountHandle.trim()}`);
-    }
-    if (note.trim()) {
-      lines.push(`• الاستفسار: ${note.trim()}`);
-    }
-    if (inquiryUrl?.trim()) {
-      lines.push(`• رابط الباقة:\n${inquiryUrl.trim()}`);
-    }
-    lines.push(WHATSAPP_DIVIDER);
-    lines.push(
-      "أحتاج مساعدة أو تأكيد التوفر والسعر وتفاصيل التحويل قبل إرسال الحوالة.",
-    );
-    return lines.join("\n");
+  const lines = [m.store_wa_inquiry_support({}, { locale }), WHATSAPP_DIVIDER];
+  lines.push(m.store_wa_product({ product: appName }, { locale }));
+  lines.push(m.store_wa_plan({ plan: offerName }, { locale }));
+  if (supplierCode) {
+    lines.push(m.store_wa_provider({ provider: supplierCode }, { locale }));
   }
-
-  const lines = [
-    `${WHATSAPP_BRAND_HEADER_EN} — Inquiry & Support`,
-    WHATSAPP_DIVIDER,
-  ];
-  lines.push(`• Product: ${appName}`);
-  lines.push(`• Plan: ${offerName}`);
-  if (supplierCode) lines.push(`• Provider: ${supplierCode}`);
-  if (durationText) lines.push(`• Duration: ${durationText}`);
-  lines.push(`• Requested quantity: ${Math.max(1, quantity)}`);
+  if (durationText) {
+    lines.push(m.store_wa_duration({ duration: durationText }, { locale }));
+  }
+  lines.push(
+    m.store_wa_requested_quantity(
+      { quantity: Math.max(1, quantity) },
+      { locale },
+    ),
+  );
   if (methodName) {
     lines.push(
       walletNumber
-        ? `• Selected wallet: ${methodName} (${walletNumber})`
-        : `• Selected wallet: ${methodName}`,
+        ? m.store_wa_selected_wallet_number(
+            { wallet: methodName, number: walletNumber },
+            { locale },
+          )
+        : m.store_wa_selected_wallet({ wallet: methodName }, { locale }),
     );
   }
   if (accountHandle.trim()) {
-    lines.push(`• Activation handle/email: ${accountHandle.trim()}`);
+    lines.push(
+      m.store_wa_activation_handle(
+        { handle: accountHandle.trim() },
+        { locale },
+      ),
+    );
   }
   if (note.trim()) {
-    lines.push(`• Question: ${note.trim()}`);
+    lines.push(m.store_wa_question({ question: note.trim() }, { locale }));
   }
   if (inquiryUrl?.trim()) {
-    lines.push(`• Package link:\n${inquiryUrl.trim()}`);
+    lines.push(m.store_wa_package_link({ url: inquiryUrl.trim() }, { locale }));
   }
   lines.push(WHATSAPP_DIVIDER);
-  lines.push(
-    "I would like help confirming availability, final pricing, or transfer details before transferring.",
-  );
+  lines.push(m.store_wa_inquiry_help({}, { locale }));
   return lines.join("\n");
 }
 

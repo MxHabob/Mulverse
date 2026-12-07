@@ -1,13 +1,14 @@
 use crate::domain::licenses::*;
 use crate::error::Result;
 use crate::infrastructure::database::entities::{
-    activations, entitlement_definitions, license_entitlements, license_limits, licenses,
-    limit_definitions,
+    activations, customers, entitlement_definitions, license_entitlements, license_limits,
+    licenses, limit_definitions,
 };
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter,
     QueryOrder, Set, TransactionTrait,
 };
+use std::collections::HashMap;
 use uuid::Uuid;
 
 pub struct PgLicenseRepository {
@@ -31,6 +32,7 @@ fn license_into_domain(row: licenses::Model) -> License {
         id: Uuid::parse_str(&row.id).unwrap(),
         application_id: Uuid::parse_str(&row.application_id).unwrap(),
         customer_id: Uuid::parse_str(&row.customer_id).unwrap(),
+        customer_name: None,
         application_customer_id: Uuid::parse_str(&row.application_customer_id).unwrap(),
         edition_id: row
             .edition_id
@@ -111,7 +113,31 @@ impl LicenseRepository for PgLicenseRepository {
             .order_by_desc(licenses::Column::CreatedAt)
             .all(&self.db)
             .await?;
-        Ok(rows.into_iter().map(license_into_domain).collect())
+        let customer_ids = rows
+            .iter()
+            .map(|row| row.customer_id.clone())
+            .collect::<Vec<_>>();
+        let customer_names = if customer_ids.is_empty() {
+            HashMap::new()
+        } else {
+            customers::Entity::find()
+                .filter(customers::Column::Id.is_in(customer_ids))
+                .all(&self.db)
+                .await?
+                .into_iter()
+                .map(|customer| (customer.id, customer.name))
+                .collect()
+        };
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                let mut license = license_into_domain(row);
+                license.customer_name = customer_names
+                    .get(&license.customer_id.to_string())
+                    .cloned();
+                license
+            })
+            .collect())
     }
 
     async fn list_by_customer(&self, oid: Uuid) -> Result<Vec<License>> {

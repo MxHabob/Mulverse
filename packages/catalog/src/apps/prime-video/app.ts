@@ -19,7 +19,16 @@ export const appInfo: AppInfo = {
     background: "#0c1f2e",
     foreground: "#00A8E1",
   },
-  searchTerms: ["prime video", "amazon prime", "streaming", "movies", "برايم فيديو", "امازون برايم", "أفلام", "مسلسلات"],
+  searchTerms: [
+    "prime video",
+    "amazon prime",
+    "streaming",
+    "movies",
+    "برايم فيديو",
+    "امازون برايم",
+    "أفلام",
+    "مسلسلات",
+  ],
   featured: false,
   order: 78,
 };

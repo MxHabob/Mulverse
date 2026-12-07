@@ -1,8 +1,4 @@
-import {
-  type Price,
-  roundToStep,
-  type Subscription,
-} from "@mulverse/catalog";
+import { type Price, roundToStep, type Subscription } from "@mulverse/catalog";
 import { STORE_DISPLAY_FX_DEFAULTS } from "#lib/config/pricing-config.js";
 
 export const STORE_DISPLAY_CURRENCIES = ["YER", "SAR", "USD"] as const;
@@ -25,53 +21,8 @@ export type CurrencyPriceMatrix = Record<
   Partial<Record<StoreDisplayCurrency, CurrencyPricePair>>
 >;
 
-export type StoreCurrencyMeta = {
-  code: StoreDisplayCurrency;
-  triggerLabelAr: string;
-  triggerLabelEn: string;
-  stripLabelAr: string;
-  stripLabelEn: string;
-  menuNameAr: string;
-  menuNameEn: string;
-  symbolAr: string;
-  symbolEn: string;
-};
-
-export const STORE_CURRENCY_OPTIONS: readonly StoreCurrencyMeta[] = [
-  {
-    code: "YER",
-    triggerLabelAr: "ر.ي",
-    triggerLabelEn: "YER",
-    stripLabelAr: "ر.ي يمني",
-    stripLabelEn: "YER",
-    menuNameAr: "ريال يمني",
-    menuNameEn: "Yemeni Rial",
-    symbolAr: "ر.ي",
-    symbolEn: "YER",
-  },
-  {
-    code: "SAR",
-    triggerLabelAr: "ر.س",
-    triggerLabelEn: "SAR",
-    stripLabelAr: "ر.س سعودي",
-    stripLabelEn: "SAR",
-    menuNameAr: "ريال سعودي",
-    menuNameEn: "Saudi Riyal",
-    symbolAr: "ر.س",
-    symbolEn: "SAR",
-  },
-  {
-    code: "USD",
-    triggerLabelAr: "$",
-    triggerLabelEn: "USD",
-    stripLabelAr: "$ دولار",
-    stripLabelEn: "USD",
-    menuNameAr: "دولار أمريكي",
-    menuNameEn: "US Dollar",
-    symbolAr: "$",
-    symbolEn: "$",
-  },
-];
+export const STORE_CURRENCY_OPTIONS: readonly StoreDisplayCurrency[] =
+  STORE_DISPLAY_CURRENCIES;
 
 export function normalizeStoreDisplayCurrency(
   value: string | null | undefined,
@@ -81,15 +32,6 @@ export function normalizeStoreDisplayCurrency(
     return upper;
   }
   return "YER";
-}
-
-export function getStoreCurrencyMeta(
-  currency: StoreDisplayCurrency,
-): StoreCurrencyMeta {
-  return (
-    STORE_CURRENCY_OPTIONS.find((item) => item.code === currency) ??
-    STORE_CURRENCY_OPTIONS[0]!
-  );
 }
 
 function roundMoney2(value: number): number {

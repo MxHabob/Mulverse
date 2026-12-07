@@ -226,8 +226,6 @@ import type {
   ListArtifactsResponse,
   AddArtifactData,
   AddArtifactResponse,
-  UploadArtifactData,
-  UploadArtifactResponse,
   PublishReleaseData,
   PublishReleaseResponse,
   WithdrawReleaseData,
@@ -2139,29 +2137,6 @@ export const addArtifact = <ThrowOnError extends boolean = false>(
     ...options,
     headers: {
       "Content-Type": "application/json",
-      ...options?.headers,
-    },
-  });
-};
-
-export const uploadArtifact = <ThrowOnError extends boolean = false>(
-  options: Options<UploadArtifactData, ThrowOnError>,
-) => {
-  return (options.client ?? _heyApiClient).put<
-    UploadArtifactResponse,
-    unknown,
-    ThrowOnError
-  >({
-    security: [
-      {
-        scheme: "bearer",
-        type: "http",
-      },
-    ],
-    url: "/api/v1/admin/releases/{id}/artifacts/{platform}/{architecture}",
-    ...options,
-    headers: {
-      "Content-Type": "application/octet-stream",
       ...options?.headers,
     },
   });

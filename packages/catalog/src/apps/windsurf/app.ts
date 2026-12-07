@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "windsurf",
   slug: "windsurf",
-  aliases: ["codeium","windsurf-pro"],
+  aliases: ["codeium", "windsurf-pro"],
   name: {
     ar: "Windsurf",
     en: "Windsurf",
@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#0b1a18",
     foreground: "#111216",
   },
-  searchTerms: ["windsurf","codeium","ويندسيرف","محرر كود","برمجة","ذكاء اصطناعي"],
+  searchTerms: [
+    "windsurf",
+    "codeium",
+    "ويندسيرف",
+    "محرر كود",
+    "برمجة",
+    "ذكاء اصطناعي",
+  ],
   featured: false,
   order: 133,
 };

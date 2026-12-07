@@ -267,7 +267,8 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(unconfirmedMessage.includes("استفسار"));
 
     // Confirmed offers include all required fields, optional signed link, and zero wallet/ref/disclaimer leaks
-    const sampleSignedUrl = "https://store.mulverse.com/order?a=chatgpt&o=plus-vip-gpay-1m&q=5&c=USD&t=1700000000&s=abc123sig";
+    const sampleSignedUrl =
+      "https://store.mulverse.com/order?a=chatgpt&o=plus-vip-gpay-1m&q=5&c=USD&t=1700000000&s=abc123sig";
     const arMessage = formatOrderSummaryMessage({
       app: chatgpt,
       offer: confirmedOffer,
@@ -281,7 +282,11 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
 
     assert.ok(!arMessage.includes("MV-"));
-    assert.ok(arMessage.startsWith("✦ مالفيرس | Mulverse — طلب جديد\n────────────────\n"));
+    assert.ok(
+      arMessage.startsWith(
+        "✦ مالفيرس | Mulverse — طلب جديد\n────────────────\n",
+      ),
+    );
     assert.ok(!arMessage.includes("────────────────────"));
     assert.ok(arMessage.includes("• الخدمة: ChatGPT"));
     assert.ok(!arMessage.includes("🤖"));
@@ -309,7 +314,11 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(!enMessage.includes("MV-"));
-    assert.ok(enMessage.startsWith("✦ Mulverse | مالفيرس — New Order\n────────────────\n"));
+    assert.ok(
+      enMessage.startsWith(
+        "✦ Mulverse | مالفيرس — New Order\n────────────────\n",
+      ),
+    );
     assert.ok(!enMessage.includes("────────────────────"));
     assert.ok(enMessage.includes("• Product: ChatGPT"));
     assert.ok(!enMessage.includes("🤖"));
@@ -332,7 +341,9 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
     assert.ok(!inquiryMsg.includes("MV-"));
     assert.ok(
-      inquiryMsg.startsWith("✦ مالفيرس | Mulverse — استفسار ومساعدة\n────────────────\n"),
+      inquiryMsg.startsWith(
+        "✦ مالفيرس | Mulverse — استفسار ومساعدة\n────────────────\n",
+      ),
     );
     assert.ok(!inquiryMsg.includes("────────────────────"));
     assert.ok(!inquiryMsg.includes("🤖"));
@@ -349,7 +360,9 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(
-      enInquiryMsg.startsWith("✦ Mulverse | مالفيرس — Inquiry & Support\n────────────────\n"),
+      enInquiryMsg.startsWith(
+        "✦ Mulverse | مالفيرس — Inquiry & Support\n────────────────\n",
+      ),
     );
     assert.ok(!enInquiryMsg.includes("Reference:"));
     assert.ok(enInquiryMsg.includes(`• Package link:\n${sampleCheckoutUrl}`));
@@ -376,13 +389,17 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       defaultStoreOrderConfig.whatsapp.phoneE164,
       arMessage,
     );
-    assert.ok(nativeUrl?.startsWith("whatsapp://send?phone=967773871345&text="));
+    assert.ok(
+      nativeUrl?.startsWith("whatsapp://send?phone=967773871345&text="),
+    );
     const desktopWebUrl = buildWhatsappWebUrl(
       defaultStoreOrderConfig.whatsapp.phoneE164,
       arMessage,
     );
     assert.ok(
-      desktopWebUrl?.startsWith("https://web.whatsapp.com/send?phone=967773871345&text="),
+      desktopWebUrl?.startsWith(
+        "https://web.whatsapp.com/send?phone=967773871345&text=",
+      ),
     );
     const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
     assert.ok(decodedPayload.includes("✦ مالفيرس | Mulverse — طلب جديد"));
@@ -396,7 +413,10 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
         {
           id: "account-type",
           label: { ar: "نوع الحساب / التفعيل", en: "Account Type" },
-          value: { ar: "حساب Admin عائلي (إدارة الأعضاء)", en: "Admin & Family Account" },
+          value: {
+            ar: "حساب Admin عائلي (إدارة الأعضاء)",
+            en: "Admin & Family Account",
+          },
         },
         {
           id: "supplier-code",
@@ -537,7 +557,9 @@ describe("signed tamper-proof order link verification", () => {
       categories: [],
       apps: [{ ...testChatgptApp, subscriptions: [confirmedOffer] }],
     };
-    const env = { MULVERSE_ORDER_SIGNING_SECRET: "test-secret-key-mulverse-2026" };
+    const env = {
+      MULVERSE_ORDER_SIGNING_SECRET: "test-secret-key-mulverse-2026",
+    };
     const sig = buildSignedOrderPath({
       appSlug: "chatgpt",
       offerId: confirmedOffer.id,
@@ -586,7 +608,10 @@ describe("signed tamper-proof order link verification", () => {
   it("requests signed order links cleanly through the unified browser storeClient", async () => {
     let capturedUrl = "";
     let capturedMethod = "";
-    const mockFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const mockFetch = (async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
       capturedUrl = String(input);
       capturedMethod = init?.method ?? "GET";
       return new Response(

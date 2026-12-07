@@ -16,9 +16,33 @@ export function getStoreDirection(
   return locale === "ar" ? "rtl" : "ltr";
 }
 
+export function getStorePath(pathname: string): string {
+  const path = pathname || "/";
+  const unlocalized = path.replace(/^\/(?:ar|en)(?=\/|$)/, "");
+  return unlocalized || "/";
+}
+
+export function getStoreLocaleFromPath(
+  pathname: string,
+): StoreLocale | undefined {
+  const locale = pathname.match(/^\/(ar|en)(?:\/|$)/)?.[1];
+  return locale === "ar" || locale === "en" ? locale : undefined;
+}
+
+export function getLocalizedStoreHref(
+  href: string,
+  _locale?: StoreLocale,
+): string {
+  const suffixIndex = href.search(/[?#]/);
+  const pathname = suffixIndex < 0 ? href : href.slice(0, suffixIndex);
+  const suffix = suffixIndex < 0 ? "" : href.slice(suffixIndex);
+
+  return pathname.startsWith("/") ? `${getStorePath(pathname)}${suffix}` : href;
+}
+
 export function setStoreLocale(locale: StoreLocale): void {
   activeLocale = locale;
-  setLocale(locale, { reload: false });
+  setLocale(locale);
 
   if (typeof document !== "undefined") {
     document.documentElement.lang = locale;

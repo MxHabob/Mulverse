@@ -317,10 +317,6 @@ pub fn build_router(state: AppState) -> Router {
             "/releases/{id}/artifacts",
             get(releases::list_artifacts).post(releases::add_artifact),
         )
-        .route(
-            "/releases/{id}/artifacts/{platform}/{architecture}",
-            put(releases::upload_artifact),
-        )
         // Audit
         .route("/audit", get(audit::list_recent_audit))
         .route(

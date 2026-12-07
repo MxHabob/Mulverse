@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#1b103b",
     foreground: "#673DE6",
   },
-  searchTerms: ["hostinger","hosting","هوستنجر","استضافة","مواقع"],
+  searchTerms: ["hostinger", "hosting", "هوستنجر", "استضافة", "مواقع"],
   featured: false,
   order: 117,
 };

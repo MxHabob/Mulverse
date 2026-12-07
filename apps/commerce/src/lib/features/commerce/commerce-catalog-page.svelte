@@ -1,997 +1,1141 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { page } from '$app/state';
-  import { getContext } from 'svelte';
-  import { createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import {
-    AlertTriangle,
-    ArrowUpDown,
-    CheckCircle2,
-    ChevronLeft,
-    ChevronRight,
-    Crown,
-    Download,
-    Edit3,
-    Eye,
-    EyeOff,
-    Link2,
-    Lock,
-    Plus,
-    RefreshCw,
-    Search,
-    Sparkles,
-    Trash2,
-    Unlink,
-    X,
-  } from '@lucide/svelte';
-  import { brandAssets } from '@mulverse/catalog/brands';
-  import type {
-    ActivationMode,
-    CanonicalPackageRecord,
-    CanonicalProductRecord,
-    DurationUnit,
-    FieldProvenance,
-    FieldSourcePolicy,
-    MapOfferMode,
-    OfferClassification,
-    OfferMappingSuggestionsDto,
-    PackageAttributeDto,
-    PackageSupplierLinkRole,
-    ProductSourceModel,
-    StockKind,
-    SupplierOfferAdminDto,
-  } from '#lib/commerce-sdk/index.js';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Label } from '@mulverse/ui/components/ui/label';
-  import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@mulverse/ui/components/ui/sheet';
-  import { Switch } from '@mulverse/ui/components/ui/switch';
-  import { Tabs, TabsContent, TabsList, TabsTrigger } from '@mulverse/ui/components/ui/tabs';
-  import { Textarea } from '@mulverse/ui/components/ui/textarea';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import {
-    brandRegistryQueryOptions,
-    commerceOffersQueryOptions,
-    commerceOverviewQueryOptions,
-    fetchOfferMappingSuggestions,
-    isCommerceForbidden,
-    runAttachSupplierOffer,
-    runCreatePackage,
-    runCreateProduct,
-    runDeletePackage,
-    runDeleteProduct,
-    runDetachSupplierLink,
-    runImportStorefrontCatalog,
-    runMapOfferToCatalog,
-    runSyncPackageFields,
-    runUpdatePackage,
-    runUpdateProduct,
-    runUpdateSupplierLink,
-    supplierAccountsQueryOptions,
-    workspaceCatalogQueryOptions,
-  } from '#lib/commerce-queries.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import MulverseLoader from '#lib/components/mulverse-loader.svelte';
-  import BrandMark from './brand-mark.svelte';
-  import CommerceSubnav from './commerce-subnav.svelte';
-  import OfferDetailSheet from './offer-detail-sheet.svelte';
-  import SupplierMark from './supplier-mark.svelte';
-  import {
-    activationLabel,
-    classificationBadgeVariant,
-    classificationLabel,
-    fieldPolicyLabel,
-    formatDurationText,
-    formatNumber,
-    formatPriceAmount,
-    formatShortDate,
-    formatStockSummary,
-    getSupplierIdentity,
-    linkRoleLabel,
-    slugifyInput,
-    sourceModelLabel,
-  } from './commerce-utils.js';
+import { goto } from "$app/navigation";
+import { page } from "$app/state";
+import { getContext } from "svelte";
+import { createQuery, useQueryClient } from "@tanstack/svelte-query";
+import {
+  AlertTriangle,
+  ArrowUpDown,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Crown,
+  Download,
+  Edit3,
+  Eye,
+  EyeOff,
+  Link2,
+  Lock,
+  Plus,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Trash2,
+  Unlink,
+  X,
+} from "@lucide/svelte";
+import { brandAssets } from "@mulverse/catalog/brands";
+import type {
+  ActivationMode,
+  CanonicalPackageRecord,
+  CanonicalProductRecord,
+  DurationUnit,
+  FieldProvenance,
+  FieldSourcePolicy,
+  MapOfferMode,
+  OfferClassification,
+  OfferMappingSuggestionsDto,
+  PackageAttributeDto,
+  PackageSupplierLinkRole,
+  ProductSourceModel,
+  StockKind,
+  SupplierOfferAdminDto,
+} from "#lib/commerce-sdk/index.js";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@mulverse/ui/components/ui/card";
+import { Input } from "@mulverse/ui/components/ui/input";
+import { Label } from "@mulverse/ui/components/ui/label";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
+import { Switch } from "@mulverse/ui/components/ui/switch";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@mulverse/ui/components/ui/tabs";
+import { Textarea } from "@mulverse/ui/components/ui/textarea";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import {
+  brandRegistryQueryOptions,
+  commerceOffersQueryOptions,
+  commerceOverviewQueryOptions,
+  fetchOfferMappingSuggestions,
+  isCommerceForbidden,
+  runAttachSupplierOffer,
+  runCreatePackage,
+  runCreateProduct,
+  runDeletePackage,
+  runDeleteProduct,
+  runDetachSupplierLink,
+  runImportStorefrontCatalog,
+  runMapOfferToCatalog,
+  runSyncPackageFields,
+  runUpdatePackage,
+  runUpdateProduct,
+  runUpdateSupplierLink,
+  supplierAccountsQueryOptions,
+  workspaceCatalogQueryOptions,
+} from "#lib/commerce-queries.js";
+import { m } from "#lib/paraglide/messages.js";
+import MulverseLoader from "#lib/components/mulverse-loader.svelte";
+import BrandMark from "./brand-mark.svelte";
+import CommerceSubnav from "./commerce-subnav.svelte";
+import OfferDetailSheet from "./offer-detail-sheet.svelte";
+import SupplierMark from "./supplier-mark.svelte";
+import {
+  activationLabel,
+  classificationBadgeVariant,
+  classificationLabel,
+  fieldPolicyLabel,
+  formatDurationText,
+  formatNumber,
+  formatPriceAmount,
+  formatShortDate,
+  formatStockSummary,
+  getSupplierIdentity,
+  linkRoleLabel,
+  slugifyInput,
+  sourceModelLabel,
+} from "./commerce-utils.js";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const queryClient = useQueryClient();
-  const locale = $derived(dashboard.state.locale.current);
-  const darkTheme = $derived(dashboard.state.darkTheme);
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const queryClient = useQueryClient();
+const locale = $derived(dashboard.state.locale.current);
+const darkTheme = $derived(dashboard.state.darkTheme);
 
-  function tr(fn: () => string): string {
-    void locale;
-    return fn();
-  }
+function tr(fn: () => string): string {
+  void locale;
+  return fn();
+}
 
-  let displayCurrency = $state('YER');
-  let activeSubTab = $state<'workspace' | 'explorer'>('workspace');
-  let workspaceSearch = $state('');
-  let workspaceCategoryFilter = $state('');
-  let workspaceSourceFilter = $state<ProductSourceModel | ''>('');
-  let workspacePage = $state(1);
-  let workspacePageSize = $state(12);
-  let expandedProvenancePkgId = $state('');
-  let importingStorefront = $state(false);
-  let syncingPackageId = $state('');
+let displayCurrency = $state("YER");
+let activeSubTab = $state<"workspace" | "explorer">("workspace");
+let workspaceSearch = $state("");
+let workspaceCategoryFilter = $state("");
+let workspaceSourceFilter = $state<ProductSourceModel | "">("");
+let workspacePage = $state(1);
+let workspacePageSize = $state(12);
+let expandedProvenancePkgId = $state("");
+let importingStorefront = $state(false);
+let syncingPackageId = $state("");
 
-  // Explorer filters (filtered & paginated client-side over synced snapshot for responsiveness)
-  let searchFilter = $state('');
-  let debouncedSearch = $state('');
-  let accountFilter = $state('');
-  let classificationFilter = $state<OfferClassification | ''>('');
-  let includeExcluded = $state(true);
-  let compareBrandSlug = $state<string>('');
-  let explorerPage = $state(1);
-  let explorerPageSize = $state(25);
+// Explorer filters (filtered & paginated client-side over synced snapshot for responsiveness)
+let searchFilter = $state("");
+let debouncedSearch = $state("");
+let accountFilter = $state("");
+let classificationFilter = $state<OfferClassification | "">("");
+let includeExcluded = $state(true);
+let compareBrandSlug = $state<string>("");
+let explorerPage = $state(1);
+let explorerPageSize = $state(25);
 
-  $effect(() => {
-    const value = searchFilter;
-    const timer = setTimeout(() => {
-      debouncedSearch = value;
-    }, 150);
-    return () => clearTimeout(timer);
-  });
+$effect(() => {
+  const value = searchFilter;
+  const timer = setTimeout(() => {
+    debouncedSearch = value;
+  }, 150);
+  return () => clearTimeout(timer);
+});
 
-  const overviewQuery = createQuery(() => commerceOverviewQueryOptions());
-  const brandsQuery = createQuery(() => brandRegistryQueryOptions());
-  const accountsQuery = createQuery(() => supplierAccountsQueryOptions());
-  const workspaceQuery = createQuery(() => workspaceCatalogQueryOptions(displayCurrency));
-  const offersQuery = createQuery(() =>
-    commerceOffersQueryOptions({
-      includeExcluded: true,
-      limit: 5000,
-    }),
-  );
+const overviewQuery = createQuery(() => commerceOverviewQueryOptions());
+const brandsQuery = createQuery(() => brandRegistryQueryOptions());
+const accountsQuery = createQuery(() => supplierAccountsQueryOptions());
+const workspaceQuery = createQuery(() =>
+  workspaceCatalogQueryOptions(displayCurrency),
+);
+const offersQuery = createQuery(() =>
+  commerceOffersQueryOptions({
+    includeExcluded: true,
+    limit: 5000,
+  }),
+);
 
-  const overview = $derived(overviewQuery.data);
-  const brands = $derived(brandsQuery.data?.brands ?? []);
-  const categories = $derived(brandsQuery.data?.categories ?? []);
-  const accounts = $derived(accountsQuery.data ?? []);
-  const workspace = $derived(workspaceQuery.data ?? []);
-  const offers = $derived(offersQuery.data ?? []);
+const overview = $derived(overviewQuery.data);
+const brands = $derived(brandsQuery.data?.brands ?? []);
+const categories = $derived(brandsQuery.data?.categories ?? []);
+const accounts = $derived(accountsQuery.data ?? []);
+const workspace = $derived(workspaceQuery.data ?? []);
+const offers = $derived(offersQuery.data ?? []);
 
-  const filteredWorkspace = $derived.by(() => {
-    const q = workspaceSearch.trim().toLowerCase();
-    return workspace.filter((item) => {
-      if (workspaceCategoryFilter && item.product.category_id !== workspaceCategoryFilter) {
-        return false;
-      }
-      if (workspaceSourceFilter && item.product.source_model !== workspaceSourceFilter) {
-        return false;
-      }
-      if (q) {
-        const hay = `${item.product.name_en} ${item.product.name_ar} ${item.product.slug} ${(item.product.aliases ?? []).join(' ')} ${item.product.category_id}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  });
-
-  const workspaceTotalPages = $derived(
-    Math.max(1, Math.ceil(filteredWorkspace.length / workspacePageSize)),
-  );
-  const pagedWorkspace = $derived(
-    filteredWorkspace.slice(
-      (workspacePage - 1) * workspacePageSize,
-      workspacePage * workspacePageSize,
-    ),
-  );
-
-  $effect(() => {
-    workspaceSearch;
-    workspaceCategoryFilter;
-    workspaceSourceFilter;
-    workspacePageSize;
-    workspacePage = 1;
-  });
-
-  function describeProvenance(prov: FieldProvenance | undefined): string {
-    if (!prov) return locale === 'ar' ? 'إدارة مالفيرس' : 'Mulverse Managed';
-    let sourceLabel = locale === 'ar' ? 'إدارة مالفيرس' : 'Mulverse Admin';
-    if (prov.source_supplier_account_id) {
-      const acc = accounts.find((a) => a.id === prov.source_supplier_account_id);
-      if (acc) {
-        sourceLabel = `${getSupplierIdentity(acc.supplier_kind).name} · ${acc.account_label}`;
-      } else if (prov.source_supplier_kind) {
-        sourceLabel = getSupplierIdentity(prov.source_supplier_kind).name;
-      }
+const filteredWorkspace = $derived.by(() => {
+  const q = workspaceSearch.trim().toLowerCase();
+  return workspace.filter((item) => {
+    if (
+      workspaceCategoryFilter &&
+      item.product.category_id !== workspaceCategoryFilter
+    ) {
+      return false;
     }
-    const ts = prov.last_synced_at ?? prov.locked_at;
-    const when = ts ? ` · ${formatShortDate(ts, locale)}` : '';
-    return `${sourceLabel} (${prov.sync_status})${when}`;
-  }
-
-  const filteredOffers = $derived.by(() => {
-    const q = debouncedSearch.trim().toLowerCase();
-    return offers.filter((item) => {
-      if (!includeExcluded && item.offer.is_excluded) return false;
-      if (accountFilter && item.offer.supplier_account_id !== accountFilter) return false;
-      if (classificationFilter && item.offer.product_classification !== classificationFilter) return false;
-      if (q) {
-        const hay = `${item.offer.name} ${item.offer.external_product_id} ${item.offer.description ?? ''} ${item.supplier_account_label} ${item.supplier_kind} ${item.suggested_brand_slug ?? ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  });
-
-  const explorerTotalPages = $derived(Math.max(1, Math.ceil(filteredOffers.length / explorerPageSize)));
-  const pagedExplorerOffers = $derived(
-    filteredOffers.slice((explorerPage - 1) * explorerPageSize, explorerPage * explorerPageSize),
-  );
-
-  $effect(() => {
-    debouncedSearch;
-    accountFilter;
-    classificationFilter;
-    includeExcluded;
-    explorerPageSize;
-    explorerPage = 1;
-  });
-
-  let detailOffer = $state<SupplierOfferAdminDto | null>(null);
-  let detailOpen = $state(false);
-  let consumedCurateParam = $state('');
-
-  $effect(() => {
-    const curateId = page.url.searchParams.get('curate') ?? '';
-    if (!curateId || curateId === consumedCurateParam || offers.length === 0) return;
-    const match = offers.find((o) => o.offer.id === curateId);
-    if (match) {
-      consumedCurateParam = curateId;
-      void openMapOfferSheet(match);
+    if (
+      workspaceSourceFilter &&
+      item.product.source_model !== workspaceSourceFilter
+    ) {
+      return false;
     }
+    if (q) {
+      const hay =
+        `${item.product.name_en} ${item.product.name_ar} ${item.product.slug} ${(item.product.aliases ?? []).join(" ")} ${item.product.category_id}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
   });
+});
 
-  const accessDenied = $derived(
-    isCommerceForbidden(overviewQuery.error) || isCommerceForbidden(workspaceQuery.error),
+const workspaceTotalPages = $derived(
+  Math.max(1, Math.ceil(filteredWorkspace.length / workspacePageSize)),
+);
+const pagedWorkspace = $derived(
+  filteredWorkspace.slice(
+    (workspacePage - 1) * workspacePageSize,
+    workspacePage * workspacePageSize,
+  ),
+);
+
+$effect(() => {
+  workspaceSearch;
+  workspaceCategoryFilter;
+  workspaceSourceFilter;
+  workspacePageSize;
+  workspacePage = 1;
+});
+
+function describeProvenance(prov: FieldProvenance | undefined): string {
+  if (!prov) return locale === "ar" ? "إدارة مالفيرس" : "Mulverse Managed";
+  let sourceLabel = locale === "ar" ? "إدارة مالفيرس" : "Mulverse Admin";
+  if (prov.source_supplier_account_id) {
+    const acc = accounts.find((a) => a.id === prov.source_supplier_account_id);
+    if (acc) {
+      sourceLabel = `${getSupplierIdentity(acc.supplier_kind).name} · ${acc.account_label}`;
+    } else if (prov.source_supplier_kind) {
+      sourceLabel = getSupplierIdentity(prov.source_supplier_kind).name;
+    }
+  }
+  const ts = prov.last_synced_at ?? prov.locked_at;
+  const when = ts ? ` · ${formatShortDate(ts, locale)}` : "";
+  return `${sourceLabel} (${prov.sync_status})${when}`;
+}
+
+const filteredOffers = $derived.by(() => {
+  const q = debouncedSearch.trim().toLowerCase();
+  return offers.filter((item) => {
+    if (!includeExcluded && item.offer.is_excluded) return false;
+    if (accountFilter && item.offer.supplier_account_id !== accountFilter)
+      return false;
+    if (
+      classificationFilter &&
+      item.offer.product_classification !== classificationFilter
+    )
+      return false;
+    if (q) {
+      const hay =
+        `${item.offer.name} ${item.offer.external_product_id} ${item.offer.description ?? ""} ${item.supplier_account_label} ${item.supplier_kind} ${item.suggested_brand_slug ?? ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+});
+
+const explorerTotalPages = $derived(
+  Math.max(1, Math.ceil(filteredOffers.length / explorerPageSize)),
+);
+const pagedExplorerOffers = $derived(
+  filteredOffers.slice(
+    (explorerPage - 1) * explorerPageSize,
+    explorerPage * explorerPageSize,
+  ),
+);
+
+$effect(() => {
+  debouncedSearch;
+  accountFilter;
+  classificationFilter;
+  includeExcluded;
+  explorerPageSize;
+  explorerPage = 1;
+});
+
+let detailOffer = $state<SupplierOfferAdminDto | null>(null);
+let detailOpen = $state(false);
+let consumedCurateParam = $state("");
+
+$effect(() => {
+  const curateId = page.url.searchParams.get("curate") ?? "";
+  if (!curateId || curateId === consumedCurateParam || offers.length === 0)
+    return;
+  const match = offers.find((o) => o.offer.id === curateId);
+  if (match) {
+    consumedCurateParam = curateId;
+    void openMapOfferSheet(match);
+  }
+});
+
+const accessDenied = $derived(
+  isCommerceForbidden(overviewQuery.error) ||
+    isCommerceForbidden(workspaceQuery.error),
+);
+
+const comparisonOffers = $derived.by(() => {
+  const target = compareBrandSlug.trim().toLowerCase();
+  const list = target
+    ? offers.filter(
+        (o) =>
+          o.suggested_brand_slug === target ||
+          o.offer.name.toLowerCase().includes(target),
+      )
+    : [];
+  return [...list].sort(
+    (a, b) => Number(a.offer.wholesale_cost) - Number(b.offer.wholesale_cost),
   );
+});
 
-  const comparisonOffers = $derived.by(() => {
-    const target = compareBrandSlug.trim().toLowerCase();
-    const list = target
-      ? offers.filter(
-          (o) =>
-            o.suggested_brand_slug === target
-            || o.offer.name.toLowerCase().includes(target),
-        )
-      : [];
-    return [...list].sort(
+// Product Form Sheet state
+let productSheetOpen = $state(false);
+let editingProduct = $state<CanonicalProductRecord | null>(null);
+let prodSlug = $state("");
+let prodBrandSlug = $state("");
+let prodCategoryId = $state("ai");
+let prodClassification = $state<OfferClassification>("standard_digital");
+let prodSourceModel = $state<ProductSourceModel>("hybrid");
+let prodAliases = $state("");
+let prodImageUrl = $state("");
+let prodNameAr = $state("");
+let prodNameEn = $state("");
+let prodDescAr = $state("");
+let prodDescEn = $state("");
+let prodStatus = $state<"ready" | "draft" | "archived">("ready");
+let prodVisible = $state(true);
+let prodFeatured = $state(false);
+let prodOrder = $state("100");
+let prodFieldPolicies = $state<Record<string, FieldSourcePolicy>>({});
+let savingProduct = $state(false);
+
+const PRODUCT_POLICY_FIELDS: Array<{ key: string; en: string; ar: string }> = [
+  { key: "name_ar", en: "Arabic Name", ar: "الاسم العربي" },
+  { key: "name_en", en: "English Name", ar: "الاسم الإنجليزي" },
+  { key: "description_ar", en: "Arabic Description", ar: "الوصف العربي" },
+  { key: "description_en", en: "English Description", ar: "الوصف الإنجليزي" },
+];
+
+// Package Form Sheet state
+let packageSheetOpen = $state(false);
+let editingPackage = $state<CanonicalPackageRecord | null>(null);
+let pkgProductId = $state("");
+let pkgSlug = $state("");
+let pkgNameAr = $state("");
+let pkgNameEn = $state("");
+let pkgDescAr = $state("");
+let pkgDescEn = $state("");
+let pkgDurVal = $state("");
+let pkgDurUnit = $state<DurationUnit | "">("");
+let pkgWarrantyKind = $state("full");
+let pkgWarrantyDays = $state("30");
+let pkgWarrantyLabelAr = $state("");
+let pkgWarrantyLabelEn = $state("");
+let pkgActivation = $state<ActivationMode>("account");
+let pkgSourceModel = $state<ProductSourceModel | "">("");
+let pkgAccountType = $state("");
+let pkgDeliveryMode = $state("");
+let pkgReliabilityAr = $state("");
+let pkgReliabilityEn = $state("");
+let pkgManualStockKind = $state<StockKind | "">("");
+let pkgManualStockQty = $state("");
+let pkgMinQty = $state("1");
+let pkgMaxQty = $state("");
+let pkgAttributes = $state<PackageAttributeDto[]>([]);
+let pkgFieldPolicies = $state<Record<string, FieldSourcePolicy>>({});
+let pkgLockEdited = $state(true);
+let pkgCreditAmount = $state("");
+let pkgCreditCurrency = $state("");
+let pkgStatus = $state<"ready" | "draft" | "archived">("ready");
+let pkgVisible = $state(true);
+let pkgFeatured = $state(false);
+let pkgOrder = $state("100");
+let savingPackage = $state(false);
+
+const PACKAGE_POLICY_FIELDS: Array<{ key: string; en: string; ar: string }> = [
+  { key: "description_en", en: "English Description", ar: "الوصف الإنجليزي" },
+  { key: "duration", en: "Duration", ar: "المدة" },
+  { key: "warranty", en: "Warranty", ar: "الضمان" },
+  { key: "activation_mode", en: "Activation Mode", ar: "طريقة التفعيل" },
+  { key: "delivery_mode", en: "Delivery Mode", ar: "طريقة التسليم" },
+  { key: "quantity", en: "Min / Max Qty", ar: "حدود الكمية" },
+  { key: "stock", en: "Stock & Availability", ar: "المخزون والتوفر" },
+  { key: "price", en: "Selling Price", ar: "سعر البيع" },
+];
+
+// Reviewed Offer Mapping Sheet (Duplicate-safe: link to existing Mulverse product or create new)
+let mapSheetOpen = $state(false);
+let mapOffer = $state<SupplierOfferAdminDto | null>(null);
+let mapSuggestions = $state<OfferMappingSuggestionsDto | null>(null);
+let mapLoading = $state(false);
+let mapMode = $state<MapOfferMode>("link_existing");
+let mapExistingProductId = $state("");
+let mapExistingPackageId = $state("");
+let mapRole = $state<PackageSupplierLinkRole>("primary");
+let mapPriority = $state("0");
+let mapNotes = $state("");
+let mapNewProdSlug = $state("");
+let mapNewProdBrandSlug = $state("");
+let mapNewProdCat = $state("ai");
+let mapNewProdNameAr = $state("");
+let mapNewProdNameEn = $state("");
+let mapNewPkgSlug = $state("");
+let mapNewPkgNameAr = $state("");
+let mapNewPkgNameEn = $state("");
+let mapNewPkgDurVal = $state("");
+let mapNewPkgDurUnit = $state<DurationUnit | "">("");
+let mapNewPkgActivation = $state<ActivationMode>("account");
+let savingMap = $state(false);
+
+const selectedMapProduct = $derived(
+  workspace.find((w) => w.product.id === mapExistingProductId) ?? null,
+);
+
+// Attach Offer Sheet state
+let attachSheetOpen = $state(false);
+let attachTargetProduct = $state<CanonicalProductRecord | null>(null);
+let attachTargetPackage = $state<CanonicalPackageRecord | null>(null);
+let attachOfferId = $state("");
+let attachRole = $state<PackageSupplierLinkRole>("primary");
+let attachPriority = $state("0");
+let attachNotes = $state("");
+let savingAttach = $state(false);
+
+const compatibleOffersForAttach = $derived.by(() => {
+  if (!attachTargetProduct || !attachTargetPackage) return [];
+  const targetIsProxy =
+    attachTargetProduct.product_classification === "api_proxy_service";
+  return offers
+    .filter((item) => !item.offer.is_excluded)
+    .filter((item) => {
+      const offerIsProxy =
+        item.offer.product_classification === "api_proxy_service";
+      return offerIsProxy === targetIsProxy;
+    })
+    .sort(
       (a, b) => Number(a.offer.wholesale_cost) - Number(b.offer.wholesale_cost),
     );
-  });
+});
 
-  // Product Form Sheet state
-  let productSheetOpen = $state(false);
-  let editingProduct = $state<CanonicalProductRecord | null>(null);
-  let prodSlug = $state('');
-  let prodBrandSlug = $state('');
-  let prodCategoryId = $state('ai');
-  let prodClassification = $state<OfferClassification>('standard_digital');
-  let prodSourceModel = $state<ProductSourceModel>('hybrid');
-  let prodAliases = $state('');
-  let prodImageUrl = $state('');
-  let prodNameAr = $state('');
-  let prodNameEn = $state('');
-  let prodDescAr = $state('');
-  let prodDescEn = $state('');
-  let prodStatus = $state<'ready' | 'draft' | 'archived'>('ready');
-  let prodVisible = $state(true);
-  let prodFeatured = $state(false);
-  let prodOrder = $state('100');
-  let prodFieldPolicies = $state<Record<string, FieldSourcePolicy>>({});
-  let savingProduct = $state(false);
-
-  const PRODUCT_POLICY_FIELDS: Array<{ key: string; en: string; ar: string }> = [
-    { key: 'name_ar', en: 'Arabic Name', ar: 'الاسم العربي' },
-    { key: 'name_en', en: 'English Name', ar: 'الاسم الإنجليزي' },
-    { key: 'description_ar', en: 'Arabic Description', ar: 'الوصف العربي' },
-    { key: 'description_en', en: 'English Description', ar: 'الوصف الإنجليزي' },
-  ];
-
-  // Package Form Sheet state
-  let packageSheetOpen = $state(false);
-  let editingPackage = $state<CanonicalPackageRecord | null>(null);
-  let pkgProductId = $state('');
-  let pkgSlug = $state('');
-  let pkgNameAr = $state('');
-  let pkgNameEn = $state('');
-  let pkgDescAr = $state('');
-  let pkgDescEn = $state('');
-  let pkgDurVal = $state('');
-  let pkgDurUnit = $state<DurationUnit | ''>('');
-  let pkgWarrantyKind = $state('full');
-  let pkgWarrantyDays = $state('30');
-  let pkgWarrantyLabelAr = $state('');
-  let pkgWarrantyLabelEn = $state('');
-  let pkgActivation = $state<ActivationMode>('account');
-  let pkgSourceModel = $state<ProductSourceModel | ''>('');
-  let pkgAccountType = $state('');
-  let pkgDeliveryMode = $state('');
-  let pkgReliabilityAr = $state('');
-  let pkgReliabilityEn = $state('');
-  let pkgManualStockKind = $state<StockKind | ''>('');
-  let pkgManualStockQty = $state('');
-  let pkgMinQty = $state('1');
-  let pkgMaxQty = $state('');
-  let pkgAttributes = $state<PackageAttributeDto[]>([]);
-  let pkgFieldPolicies = $state<Record<string, FieldSourcePolicy>>({});
-  let pkgLockEdited = $state(true);
-  let pkgCreditAmount = $state('');
-  let pkgCreditCurrency = $state('');
-  let pkgStatus = $state<'ready' | 'draft' | 'archived'>('ready');
-  let pkgVisible = $state(true);
-  let pkgFeatured = $state(false);
-  let pkgOrder = $state('100');
-  let savingPackage = $state(false);
-
-  const PACKAGE_POLICY_FIELDS: Array<{ key: string; en: string; ar: string }> = [
-    { key: 'description_en', en: 'English Description', ar: 'الوصف الإنجليزي' },
-    { key: 'duration', en: 'Duration', ar: 'المدة' },
-    { key: 'warranty', en: 'Warranty', ar: 'الضمان' },
-    { key: 'activation_mode', en: 'Activation Mode', ar: 'طريقة التفعيل' },
-    { key: 'delivery_mode', en: 'Delivery Mode', ar: 'طريقة التسليم' },
-    { key: 'quantity', en: 'Min / Max Qty', ar: 'حدود الكمية' },
-    { key: 'stock', en: 'Stock & Availability', ar: 'المخزون والتوفر' },
-    { key: 'price', en: 'Selling Price', ar: 'سعر البيع' },
-  ];
-
-  // Reviewed Offer Mapping Sheet (Duplicate-safe: link to existing Mulverse product or create new)
-  let mapSheetOpen = $state(false);
-  let mapOffer = $state<SupplierOfferAdminDto | null>(null);
-  let mapSuggestions = $state<OfferMappingSuggestionsDto | null>(null);
-  let mapLoading = $state(false);
-  let mapMode = $state<MapOfferMode>('link_existing');
-  let mapExistingProductId = $state('');
-  let mapExistingPackageId = $state('');
-  let mapRole = $state<PackageSupplierLinkRole>('primary');
-  let mapPriority = $state('0');
-  let mapNotes = $state('');
-  let mapNewProdSlug = $state('');
-  let mapNewProdBrandSlug = $state('');
-  let mapNewProdCat = $state('ai');
-  let mapNewProdNameAr = $state('');
-  let mapNewProdNameEn = $state('');
-  let mapNewPkgSlug = $state('');
-  let mapNewPkgNameAr = $state('');
-  let mapNewPkgNameEn = $state('');
-  let mapNewPkgDurVal = $state('');
-  let mapNewPkgDurUnit = $state<DurationUnit | ''>('');
-  let mapNewPkgActivation = $state<ActivationMode>('account');
-  let savingMap = $state(false);
-
-  const selectedMapProduct = $derived(
-    workspace.find((w) => w.product.id === mapExistingProductId) ?? null,
-  );
-
-  // Attach Offer Sheet state
-  let attachSheetOpen = $state(false);
-  let attachTargetProduct = $state<CanonicalProductRecord | null>(null);
-  let attachTargetPackage = $state<CanonicalPackageRecord | null>(null);
-  let attachOfferId = $state('');
-  let attachRole = $state<PackageSupplierLinkRole>('primary');
-  let attachPriority = $state('0');
-  let attachNotes = $state('');
-  let savingAttach = $state(false);
-
-  const compatibleOffersForAttach = $derived.by(() => {
-    if (!attachTargetProduct || !attachTargetPackage) return [];
-    const targetIsProxy = attachTargetProduct.product_classification === 'api_proxy_service';
-    return offers
-      .filter((item) => !item.offer.is_excluded)
-      .filter((item) => {
-        const offerIsProxy = item.offer.product_classification === 'api_proxy_service';
-        return offerIsProxy === targetIsProxy;
-      })
-      .sort((a, b) => Number(a.offer.wholesale_cost) - Number(b.offer.wholesale_cost));
-  });
-
-  function openCreateProduct(prefill?: SupplierOfferAdminDto): void {
-    editingProduct = null;
-    if (prefill) {
-      const matchedBrand = brands.find((b) => b.slug === prefill.suggested_brand_slug);
-      prodBrandSlug = matchedBrand?.slug ?? '';
-      prodCategoryId =
-        matchedBrand?.category_id
-        ?? (prefill.offer.product_classification === 'api_proxy_service' ? 'api' : 'ai');
-      prodClassification = prefill.offer.product_classification;
-      prodSourceModel = 'supplier_backed';
-      prodAliases = '';
-      prodImageUrl = '';
-      prodNameEn = matchedBrand?.name_en ?? prefill.offer.name;
-      prodNameAr = matchedBrand?.name_ar ?? prefill.offer.name;
-      prodSlug = slugifyInput(matchedBrand?.slug ?? prefill.offer.name);
-      prodDescEn = prefill.offer.description ?? '';
-      prodDescAr = prefill.offer.description ?? '';
-    } else {
-      prodBrandSlug = '';
-      prodCategoryId = 'ai';
-      prodClassification = 'standard_digital';
-      prodSourceModel = 'hybrid';
-      prodAliases = '';
-      prodImageUrl = '';
-      prodNameAr = '';
-      prodNameEn = '';
-      prodSlug = '';
-      prodDescAr = '';
-      prodDescEn = '';
-    }
-    prodStatus = 'ready';
-    prodVisible = true;
-    prodFeatured = false;
-    prodOrder = '100';
-    prodFieldPolicies = {};
-    productSheetOpen = true;
-  }
-
-  function openEditProduct(p: CanonicalProductRecord): void {
-    editingProduct = p;
-    prodSlug = p.slug;
-    prodBrandSlug = p.brand_slug ?? '';
-    prodCategoryId = p.category_id;
-    prodClassification = p.product_classification;
-    prodSourceModel = p.source_model ?? 'hybrid';
-    prodAliases = (p.aliases ?? []).join(', ');
-    prodImageUrl = p.image_url ?? '';
-    prodNameAr = p.name_ar;
-    prodNameEn = p.name_en;
-    prodDescAr = p.description_ar;
-    prodDescEn = p.description_en;
-    prodStatus = (p.status as 'ready' | 'draft' | 'archived') || 'ready';
-    prodVisible = p.is_visible;
-    prodFeatured = p.featured;
-    prodOrder = String(p.display_order);
-    prodFieldPolicies = { ...(p.field_policies ?? {}) };
-    productSheetOpen = true;
-  }
-
-  async function handleImportStorefront(): Promise<void> {
-    const ok = window.confirm(
-      locale === 'ar'
-        ? `تأكيد استيراد أو استعادة أي منتجات ناقصة من كتالوج المتجر (${brandAssets.length} منتج)؟`
-        : `Confirm importing or restoring any missing products from the Storefront catalog (${brandAssets.length} products)?`,
+function openCreateProduct(prefill?: SupplierOfferAdminDto): void {
+  editingProduct = null;
+  if (prefill) {
+    const matchedBrand = brands.find(
+      (b) => b.slug === prefill.suggested_brand_slug,
     );
-    if (!ok) return;
-    importingStorefront = true;
-    try {
-      const res = await runImportStorefrontCatalog(queryClient);
-      dashboard.notify(
-        locale === 'ar'
-          ? `تم استيراد ${formatNumber(res.imported_count, locale)} منتجاً جديداً وتخطي ${formatNumber(res.skipped_existing_count, locale)} منتجاً موجوداً (من أصل ${formatNumber(res.total_storefront_products, locale)}).`
-          : `Imported ${res.imported_count} storefront products (${res.skipped_existing_count} already existed out of ${res.total_storefront_products}).`,
-      );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر استيراد كتالوج المتجر' : 'Storefront import failed'),
-        'error',
-      );
-    } finally {
-      importingStorefront = false;
-    }
+    prodBrandSlug = matchedBrand?.slug ?? "";
+    prodCategoryId =
+      matchedBrand?.category_id ??
+      (prefill.offer.product_classification === "api_proxy_service"
+        ? "api"
+        : "ai");
+    prodClassification = prefill.offer.product_classification;
+    prodSourceModel = "supplier_backed";
+    prodAliases = "";
+    prodImageUrl = "";
+    prodNameEn = matchedBrand?.name_en ?? prefill.offer.name;
+    prodNameAr = matchedBrand?.name_ar ?? prefill.offer.name;
+    prodSlug = slugifyInput(matchedBrand?.slug ?? prefill.offer.name);
+    prodDescEn = prefill.offer.description ?? "";
+    prodDescAr = prefill.offer.description ?? "";
+  } else {
+    prodBrandSlug = "";
+    prodCategoryId = "ai";
+    prodClassification = "standard_digital";
+    prodSourceModel = "hybrid";
+    prodAliases = "";
+    prodImageUrl = "";
+    prodNameAr = "";
+    prodNameEn = "";
+    prodSlug = "";
+    prodDescAr = "";
+    prodDescEn = "";
   }
+  prodStatus = "ready";
+  prodVisible = true;
+  prodFeatured = false;
+  prodOrder = "100";
+  prodFieldPolicies = {};
+  productSheetOpen = true;
+}
 
-  async function openMapOfferSheet(item: SupplierOfferAdminDto): Promise<void> {
-    mapOffer = item;
-    mapSuggestions = null;
-    mapLoading = true;
-    mapRole = 'primary';
-    mapPriority = '0';
-    mapNotes = '';
-    mapExistingProductId = '';
-    mapExistingPackageId = '';
+function openEditProduct(p: CanonicalProductRecord): void {
+  editingProduct = p;
+  prodSlug = p.slug;
+  prodBrandSlug = p.brand_slug ?? "";
+  prodCategoryId = p.category_id;
+  prodClassification = p.product_classification;
+  prodSourceModel = p.source_model ?? "hybrid";
+  prodAliases = (p.aliases ?? []).join(", ");
+  prodImageUrl = p.image_url ?? "";
+  prodNameAr = p.name_ar;
+  prodNameEn = p.name_en;
+  prodDescAr = p.description_ar;
+  prodDescEn = p.description_en;
+  prodStatus = (p.status as "ready" | "draft" | "archived") || "ready";
+  prodVisible = p.is_visible;
+  prodFeatured = p.featured;
+  prodOrder = String(p.display_order);
+  prodFieldPolicies = { ...(p.field_policies ?? {}) };
+  productSheetOpen = true;
+}
 
-    const matchedBrand = brands.find((b) => b.slug === item.suggested_brand_slug);
-    mapNewProdBrandSlug = matchedBrand?.slug ?? '';
-    mapNewProdCat =
-      matchedBrand?.category_id
-      ?? (item.offer.product_classification === 'api_proxy_service' ? 'api' : 'ai');
-    mapNewProdNameEn = matchedBrand?.name_en ?? item.offer.name;
-    mapNewProdNameAr = matchedBrand?.name_ar ?? item.offer.name;
-    mapNewProdSlug = slugifyInput(matchedBrand?.slug ?? item.offer.name);
+async function handleImportStorefront(): Promise<void> {
+  const ok = window.confirm(
+    locale === "ar"
+      ? `تأكيد استيراد أو استعادة أي منتجات ناقصة من كتالوج المتجر (${brandAssets.length} منتج)؟`
+      : `Confirm importing or restoring any missing products from the Storefront catalog (${brandAssets.length} products)?`,
+  );
+  if (!ok) return;
+  importingStorefront = true;
+  try {
+    const res = await runImportStorefrontCatalog(queryClient);
+    dashboard.notify(
+      locale === "ar"
+        ? `تم استيراد ${formatNumber(res.imported_count, locale)} منتجاً جديداً وتخطي ${formatNumber(res.skipped_existing_count, locale)} منتجاً موجوداً (من أصل ${formatNumber(res.total_storefront_products, locale)}).`
+        : `Imported ${res.imported_count} storefront products (${res.skipped_existing_count} already existed out of ${res.total_storefront_products}).`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر استيراد كتالوج المتجر"
+          : "Storefront import failed",
+      "error",
+    );
+  } finally {
+    importingStorefront = false;
+  }
+}
 
-    const durLabel = item.offer.duration_value && item.offer.duration_unit
+async function openMapOfferSheet(item: SupplierOfferAdminDto): Promise<void> {
+  mapOffer = item;
+  mapSuggestions = null;
+  mapLoading = true;
+  mapRole = "primary";
+  mapPriority = "0";
+  mapNotes = "";
+  mapExistingProductId = "";
+  mapExistingPackageId = "";
+
+  const matchedBrand = brands.find((b) => b.slug === item.suggested_brand_slug);
+  mapNewProdBrandSlug = matchedBrand?.slug ?? "";
+  mapNewProdCat =
+    matchedBrand?.category_id ??
+    (item.offer.product_classification === "api_proxy_service" ? "api" : "ai");
+  mapNewProdNameEn = matchedBrand?.name_en ?? item.offer.name;
+  mapNewProdNameAr = matchedBrand?.name_ar ?? item.offer.name;
+  mapNewProdSlug = slugifyInput(matchedBrand?.slug ?? item.offer.name);
+
+  const durLabel =
+    item.offer.duration_value && item.offer.duration_unit
       ? `${item.offer.duration_value}-${item.offer.duration_unit}`
-      : 'plan';
-    mapNewPkgSlug = slugifyInput(`${item.offer.name}-${durLabel}`).slice(0, 64) || 'standard-plan';
-    mapNewPkgNameEn = item.offer.name;
-    mapNewPkgNameAr = item.offer.name;
-    mapNewPkgDurVal = item.offer.duration_value ? String(item.offer.duration_value) : '';
-    mapNewPkgDurUnit = item.offer.duration_unit ?? '';
-    mapNewPkgActivation = item.offer.activation_mode ?? 'account';
-    mapMode = workspace.length > 0 ? 'link_existing' : 'create_product';
-    mapSheetOpen = true;
+      : "plan";
+  mapNewPkgSlug =
+    slugifyInput(`${item.offer.name}-${durLabel}`).slice(0, 64) ||
+    "standard-plan";
+  mapNewPkgNameEn = item.offer.name;
+  mapNewPkgNameAr = item.offer.name;
+  mapNewPkgDurVal = item.offer.duration_value
+    ? String(item.offer.duration_value)
+    : "";
+  mapNewPkgDurUnit = item.offer.duration_unit ?? "";
+  mapNewPkgActivation = item.offer.activation_mode ?? "account";
+  mapMode = workspace.length > 0 ? "link_existing" : "create_product";
+  mapSheetOpen = true;
 
-    try {
-      const suggestions = await fetchOfferMappingSuggestions(item.offer.id);
-      mapSuggestions = suggestions;
-      if (suggestions.candidates.length > 0) {
-        mapMode = 'link_existing';
-        mapExistingProductId = suggestions.candidates[0].product_id;
-        mapExistingPackageId = suggestions.candidates[0].compatible_packages[0]?.id ?? '';
-      } else if (workspace.length > 0) {
-        mapMode = 'create_product';
-      }
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر تحليل مطابقة المنتج' : 'Could not analyze offer matches'),
-        'error',
-      );
-    } finally {
-      mapLoading = false;
+  try {
+    const suggestions = await fetchOfferMappingSuggestions(item.offer.id);
+    mapSuggestions = suggestions;
+    if (suggestions.candidates.length > 0) {
+      mapMode = "link_existing";
+      mapExistingProductId = suggestions.candidates[0].product_id;
+      mapExistingPackageId =
+        suggestions.candidates[0].compatible_packages[0]?.id ?? "";
+    } else if (workspace.length > 0) {
+      mapMode = "create_product";
     }
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر تحليل مطابقة المنتج"
+          : "Could not analyze offer matches",
+      "error",
+    );
+  } finally {
+    mapLoading = false;
   }
+}
 
-  async function submitMapOfferForm(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
-    if (!mapOffer) return;
-    savingMap = true;
-    const durVal = mapNewPkgDurVal.trim() ? Number(mapNewPkgDurVal) : null;
-    const durUnit = mapNewPkgDurUnit ? (mapNewPkgDurUnit as DurationUnit) : null;
-    const needsNewPkg = mapMode === 'create_product' || !mapExistingPackageId;
-    try {
-      const res = await runMapOfferToCatalog(queryClient, {
-        supplier_offer_id: mapOffer.offer.id,
-        mode: mapMode,
-        existing_product_id: mapMode === 'link_existing' ? mapExistingProductId || null : null,
-        existing_package_id: mapMode === 'link_existing' ? mapExistingPackageId || null : null,
-        new_product: mapMode === 'create_product'
+async function submitMapOfferForm(e: SubmitEvent): Promise<void> {
+  e.preventDefault();
+  if (!mapOffer) return;
+  savingMap = true;
+  const durVal = mapNewPkgDurVal.trim() ? Number(mapNewPkgDurVal) : null;
+  const durUnit = mapNewPkgDurUnit ? (mapNewPkgDurUnit as DurationUnit) : null;
+  const needsNewPkg = mapMode === "create_product" || !mapExistingPackageId;
+  try {
+    const res = await runMapOfferToCatalog(queryClient, {
+      supplier_offer_id: mapOffer.offer.id,
+      mode: mapMode,
+      existing_product_id:
+        mapMode === "link_existing" ? mapExistingProductId || null : null,
+      existing_package_id:
+        mapMode === "link_existing" ? mapExistingPackageId || null : null,
+      new_product:
+        mapMode === "create_product"
           ? {
               slug: mapNewProdSlug.trim(),
               brand_slug: mapNewProdBrandSlug || null,
               category_id: mapNewProdCat,
               product_classification: mapOffer.offer.product_classification,
-              source_model: 'supplier_backed',
+              source_model: "supplier_backed",
               name_ar: mapNewProdNameAr.trim(),
               name_en: mapNewProdNameEn.trim(),
-              description_ar: mapOffer.offer.description?.trim() || mapNewProdNameAr.trim(),
-              description_en: mapOffer.offer.description?.trim() || mapNewProdNameEn.trim(),
-              status: 'ready',
+              description_ar:
+                mapOffer.offer.description?.trim() || mapNewProdNameAr.trim(),
+              description_en:
+                mapOffer.offer.description?.trim() || mapNewProdNameEn.trim(),
+              status: "ready",
               is_visible: true,
               featured: false,
               display_order: 100,
             }
           : null,
-        new_package: needsNewPkg
-          ? {
-              canonical_product_id: mapExistingProductId || '00000000-0000-0000-0000-000000000000',
-              slug: mapNewPkgSlug.trim(),
-              name_ar: mapNewPkgNameAr.trim(),
-              name_en: mapNewPkgNameEn.trim(),
-              description_ar: null,
-              description_en: mapOffer.offer.description?.trim() || null,
-              duration_value: durVal,
-              duration_unit: durUnit,
-              warranty_kind: mapOffer.offer.warranty_kind || (mapOffer.offer.warranty_days ? 'full' : 'none'),
-              warranty_days: mapOffer.offer.warranty_days ?? null,
-              warranty_label_ar: null,
-              warranty_label_en: mapOffer.offer.warranty_summary ?? null,
-              activation_mode: mapNewPkgActivation,
-              source_model: 'supplier_backed',
-              delivery_mode: mapOffer.offer.delivery_mode ?? null,
-              min_quantity: mapOffer.offer.min_quantity || 1,
-              max_quantity: mapOffer.offer.max_quantity ?? null,
-              is_visible: true,
-              status: 'ready',
-              featured: false,
-              display_order: 100,
-            }
+      new_package: needsNewPkg
+        ? {
+            canonical_product_id:
+              mapExistingProductId || "00000000-0000-0000-0000-000000000000",
+            slug: mapNewPkgSlug.trim(),
+            name_ar: mapNewPkgNameAr.trim(),
+            name_en: mapNewPkgNameEn.trim(),
+            description_ar: null,
+            description_en: mapOffer.offer.description?.trim() || null,
+            duration_value: durVal,
+            duration_unit: durUnit,
+            warranty_kind:
+              mapOffer.offer.warranty_kind ||
+              (mapOffer.offer.warranty_days ? "full" : "none"),
+            warranty_days: mapOffer.offer.warranty_days ?? null,
+            warranty_label_ar: null,
+            warranty_label_en: mapOffer.offer.warranty_summary ?? null,
+            activation_mode: mapNewPkgActivation,
+            source_model: "supplier_backed",
+            delivery_mode: mapOffer.offer.delivery_mode ?? null,
+            min_quantity: mapOffer.offer.min_quantity || 1,
+            max_quantity: mapOffer.offer.max_quantity ?? null,
+            is_visible: true,
+            status: "ready",
+            featured: false,
+            display_order: 100,
+          }
+        : null,
+      role: mapRole,
+      priority: Number(mapPriority) || 0,
+      notes: mapNotes.trim() || null,
+    });
+    mapSheetOpen = false;
+    activeSubTab = "workspace";
+    dashboard.notify(
+      locale === "ar"
+        ? `تم ربط العرض بمنتج "${res.product.name_ar}" ← باقة "${res.package.name_ar}".`
+        : `Mapped offer to "${res.product.name_en}" -> "${res.package.name_en}".`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر ربط العرض بالكتالوج"
+          : "Failed to map offer",
+      "error",
+    );
+  } finally {
+    savingMap = false;
+  }
+}
+
+async function handleSyncPackageFields(pkgId: string): Promise<void> {
+  syncingPackageId = pkgId;
+  try {
+    const res = await runSyncPackageFields(queryClient, pkgId);
+    dashboard.notify(
+      locale === "ar"
+        ? `تمت مزامنة ${res.fields_updated} حقل من المورد مع حفظ ${res.fields_preserved_locked} حقل مقفل يدوياً.`
+        : `Synced ${res.fields_updated} supplier-managed field(s); preserved ${res.fields_preserved_locked} manually locked field(s).`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّرت مزامنة حقول الباقة"
+          : "Package field sync failed",
+      "error",
+    );
+  } finally {
+    syncingPackageId = "";
+  }
+}
+
+function addPackageAttribute(): void {
+  pkgAttributes = [
+    ...pkgAttributes,
+    { id: "", label_ar: "", label_en: "", value_ar: "", value_en: "" },
+  ];
+}
+
+function removePackageAttribute(idx: number): void {
+  pkgAttributes = pkgAttributes.filter((_, i) => i !== idx);
+}
+
+function handleBrandPickerChange(slug: string): void {
+  prodBrandSlug = slug;
+  const found = brands.find((b) => b.slug === slug);
+  if (found && !editingProduct) {
+    prodCategoryId = found.category_id;
+    prodNameAr = prodNameAr || found.name_ar;
+    prodNameEn = prodNameEn || found.name_en;
+    prodSlug = prodSlug || found.slug;
+    if (found.is_api_brand) prodClassification = "api_proxy_service";
+  }
+}
+
+async function submitProductForm(e: SubmitEvent): Promise<void> {
+  e.preventDefault();
+  savingProduct = true;
+  const parsedAliases = prodAliases
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const cleanProdPolicies =
+    Object.keys(prodFieldPolicies).length > 0 ? prodFieldPolicies : null;
+  try {
+    if (editingProduct) {
+      await runUpdateProduct(queryClient, editingProduct.id, {
+        brand_slug: prodBrandSlug || null,
+        category_id: prodCategoryId,
+        product_classification: prodClassification,
+        source_model: prodSourceModel,
+        aliases: parsedAliases,
+        image_url: prodImageUrl.trim() || null,
+        name_ar: prodNameAr.trim(),
+        name_en: prodNameEn.trim(),
+        description_ar: prodDescAr.trim(),
+        description_en: prodDescEn.trim(),
+        status: prodStatus,
+        is_visible: prodVisible,
+        featured: prodFeatured,
+        display_order: Number(prodOrder) || 100,
+        field_policies: cleanProdPolicies,
+      });
+      dashboard.notify(
+        locale === "ar" ? "تم تحديث المنتج." : "Canonical product updated.",
+      );
+    } else {
+      await runCreateProduct(queryClient, {
+        slug: prodSlug.trim(),
+        brand_slug: prodBrandSlug || null,
+        category_id: prodCategoryId,
+        product_classification: prodClassification,
+        source_model: prodSourceModel,
+        aliases: parsedAliases,
+        image_url: prodImageUrl.trim() || null,
+        name_ar: prodNameAr.trim(),
+        name_en: prodNameEn.trim(),
+        description_ar: prodDescAr.trim(),
+        description_en: prodDescEn.trim(),
+        status: prodStatus,
+        is_visible: prodVisible,
+        featured: prodFeatured,
+        display_order: Number(prodOrder) || 100,
+        field_policies: cleanProdPolicies,
+      });
+      dashboard.notify(
+        locale === "ar"
+          ? "تم إنشاء المنتج المعتمد."
+          : "Canonical product created.",
+      );
+    }
+    productSheetOpen = false;
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر حفظ المنتج"
+          : "Failed to save product",
+      "error",
+    );
+  } finally {
+    savingProduct = false;
+  }
+}
+
+function openCreatePackage(product: CanonicalProductRecord): void {
+  editingPackage = null;
+  pkgProductId = product.id;
+  pkgSlug = "";
+  pkgNameAr = "";
+  pkgNameEn = "";
+  pkgDescAr = "";
+  pkgDescEn = "";
+  pkgDurVal = "1";
+  pkgDurUnit = "month";
+  pkgWarrantyKind = "full";
+  pkgWarrantyDays = "30";
+  pkgWarrantyLabelAr = "";
+  pkgWarrantyLabelEn = "";
+  pkgActivation =
+    product.product_classification === "api_proxy_service"
+      ? "token_topup"
+      : "account";
+  pkgSourceModel = "";
+  pkgAccountType = "";
+  pkgDeliveryMode = "";
+  pkgReliabilityAr = "";
+  pkgReliabilityEn = "";
+  pkgManualStockKind = product.source_model === "manual" ? "on_demand" : "";
+  pkgManualStockQty = "";
+  pkgMinQty = "1";
+  pkgMaxQty = "";
+  pkgAttributes = [];
+  pkgFieldPolicies = {};
+  pkgLockEdited = false;
+  pkgCreditAmount = "";
+  pkgCreditCurrency =
+    product.product_classification === "api_proxy_service" ? "USD" : "";
+  pkgStatus = "ready";
+  pkgVisible = true;
+  pkgFeatured = false;
+  pkgOrder = "100";
+  packageSheetOpen = true;
+}
+
+function openEditPackage(pkg: CanonicalPackageRecord): void {
+  editingPackage = pkg;
+  pkgProductId = pkg.canonical_product_id;
+  pkgSlug = pkg.slug;
+  pkgNameAr = pkg.name_ar;
+  pkgNameEn = pkg.name_en;
+  pkgDescAr = pkg.description_ar ?? "";
+  pkgDescEn = pkg.description_en ?? "";
+  pkgDurVal = pkg.duration_value ? String(pkg.duration_value) : "";
+  pkgDurUnit = pkg.duration_unit ?? "";
+  pkgWarrantyKind = pkg.warranty_kind;
+  pkgWarrantyDays =
+    pkg.warranty_days !== null && pkg.warranty_days !== undefined
+      ? String(pkg.warranty_days)
+      : "";
+  pkgWarrantyLabelAr = pkg.warranty_label_ar ?? "";
+  pkgWarrantyLabelEn = pkg.warranty_label_en ?? "";
+  pkgActivation = pkg.activation_mode;
+  pkgSourceModel = pkg.source_model ?? "";
+  pkgAccountType = pkg.account_type ?? "";
+  pkgDeliveryMode = pkg.delivery_mode ?? "";
+  pkgReliabilityAr = pkg.reliability_note_ar ?? "";
+  pkgReliabilityEn = pkg.reliability_note_en ?? "";
+  pkgManualStockKind = pkg.manual_stock_kind ?? "";
+  pkgManualStockQty =
+    pkg.manual_stock_quantity !== null &&
+    pkg.manual_stock_quantity !== undefined
+      ? String(pkg.manual_stock_quantity)
+      : "";
+  pkgMinQty = String(pkg.min_quantity ?? 1);
+  pkgMaxQty =
+    pkg.max_quantity !== null && pkg.max_quantity !== undefined
+      ? String(pkg.max_quantity)
+      : "";
+  pkgAttributes = (pkg.attributes ?? []).map((a) => ({ ...a }));
+  pkgFieldPolicies = { ...(pkg.field_policies ?? {}) };
+  pkgLockEdited = true;
+  pkgCreditAmount = pkg.credit_amount ?? "";
+  pkgCreditCurrency = pkg.credit_currency ?? "";
+  pkgStatus = (pkg.status as "ready" | "draft" | "archived") || "ready";
+  pkgVisible = pkg.is_visible;
+  pkgFeatured = pkg.featured;
+  pkgOrder = String(pkg.display_order);
+  packageSheetOpen = true;
+}
+
+async function submitPackageForm(e: SubmitEvent): Promise<void> {
+  e.preventDefault();
+  savingPackage = true;
+  const durationValue = pkgDurVal.trim() ? Number(pkgDurVal) : null;
+  const durationUnit = pkgDurUnit ? (pkgDurUnit as DurationUnit) : null;
+  const cleanAttributes = pkgAttributes
+    .filter((a) => a.id.trim() && a.label_en.trim() && a.value_en.trim())
+    .map((a) => ({
+      id: a.id.trim(),
+      label_ar: a.label_ar.trim() || a.label_en.trim(),
+      label_en: a.label_en.trim(),
+      value_ar: a.value_ar.trim() || a.value_en.trim(),
+      value_en: a.value_en.trim(),
+    }));
+  const cleanPolicies =
+    Object.keys(pkgFieldPolicies).length > 0 ? pkgFieldPolicies : null;
+  try {
+    if (editingPackage) {
+      await runUpdatePackage(queryClient, editingPackage.id, {
+        name_ar: pkgNameAr.trim(),
+        name_en: pkgNameEn.trim(),
+        description_ar: pkgDescAr.trim() || null,
+        description_en: pkgDescEn.trim() || null,
+        duration_value: durationValue,
+        duration_unit: durationUnit,
+        warranty_kind: pkgWarrantyKind,
+        warranty_days: pkgWarrantyDays.trim() ? Number(pkgWarrantyDays) : null,
+        warranty_label_ar: pkgWarrantyLabelAr.trim() || null,
+        warranty_label_en: pkgWarrantyLabelEn.trim() || null,
+        activation_mode: pkgActivation,
+        source_model: pkgSourceModel || null,
+        account_type: pkgAccountType.trim() || null,
+        delivery_mode: pkgDeliveryMode.trim() || null,
+        reliability_note_ar: pkgReliabilityAr.trim() || null,
+        reliability_note_en: pkgReliabilityEn.trim() || null,
+        manual_stock_kind: pkgManualStockKind || null,
+        manual_stock_quantity: pkgManualStockQty.trim()
+          ? Number(pkgManualStockQty)
           : null,
-        role: mapRole,
-        priority: Number(mapPriority) || 0,
-        notes: mapNotes.trim() || null,
+        min_quantity: Number(pkgMinQty) || 1,
+        max_quantity: pkgMaxQty.trim() ? Number(pkgMaxQty) : null,
+        attributes: cleanAttributes,
+        field_policies: cleanPolicies,
+        lock_edited_fields: pkgLockEdited,
+        credit_amount: pkgCreditAmount.trim() || null,
+        credit_currency: pkgCreditCurrency.trim() || null,
+        status: pkgStatus,
+        is_visible: pkgVisible,
+        featured: pkgFeatured,
+        display_order: Number(pkgOrder) || 100,
       });
-      mapSheetOpen = false;
-      activeSubTab = 'workspace';
       dashboard.notify(
-        locale === 'ar'
-          ? `تم ربط العرض بمنتج "${res.product.name_ar}" ← باقة "${res.package.name_ar}".`
-          : `Mapped offer to "${res.product.name_en}" -> "${res.package.name_en}".`,
+        locale === "ar" ? "تم تحديث الباقة." : "Package updated.",
       );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر ربط العرض بالكتالوج' : 'Failed to map offer'),
-        'error',
-      );
-    } finally {
-      savingMap = false;
-    }
-  }
-
-  async function handleSyncPackageFields(pkgId: string): Promise<void> {
-    syncingPackageId = pkgId;
-    try {
-      const res = await runSyncPackageFields(queryClient, pkgId);
-      dashboard.notify(
-        locale === 'ar'
-          ? `تمت مزامنة ${res.fields_updated} حقل من المورد مع حفظ ${res.fields_preserved_locked} حقل مقفل يدوياً.`
-          : `Synced ${res.fields_updated} supplier-managed field(s); preserved ${res.fields_preserved_locked} manually locked field(s).`,
-      );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّرت مزامنة حقول الباقة' : 'Package field sync failed'),
-        'error',
-      );
-    } finally {
-      syncingPackageId = '';
-    }
-  }
-
-  function addPackageAttribute(): void {
-    pkgAttributes = [
-      ...pkgAttributes,
-      { id: '', label_ar: '', label_en: '', value_ar: '', value_en: '' },
-    ];
-  }
-
-  function removePackageAttribute(idx: number): void {
-    pkgAttributes = pkgAttributes.filter((_, i) => i !== idx);
-  }
-
-  function handleBrandPickerChange(slug: string): void {
-    prodBrandSlug = slug;
-    const found = brands.find((b) => b.slug === slug);
-    if (found && !editingProduct) {
-      prodCategoryId = found.category_id;
-      prodNameAr = prodNameAr || found.name_ar;
-      prodNameEn = prodNameEn || found.name_en;
-      prodSlug = prodSlug || found.slug;
-      if (found.is_api_brand) prodClassification = 'api_proxy_service';
-    }
-  }
-
-  async function submitProductForm(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
-    savingProduct = true;
-    const parsedAliases = prodAliases
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const cleanProdPolicies = Object.keys(prodFieldPolicies).length > 0 ? prodFieldPolicies : null;
-    try {
-      if (editingProduct) {
-        await runUpdateProduct(queryClient, editingProduct.id, {
-          brand_slug: prodBrandSlug || null,
-          category_id: prodCategoryId,
-          product_classification: prodClassification,
-          source_model: prodSourceModel,
-          aliases: parsedAliases,
-          image_url: prodImageUrl.trim() || null,
-          name_ar: prodNameAr.trim(),
-          name_en: prodNameEn.trim(),
-          description_ar: prodDescAr.trim(),
-          description_en: prodDescEn.trim(),
-          status: prodStatus,
-          is_visible: prodVisible,
-          featured: prodFeatured,
-          display_order: Number(prodOrder) || 100,
-          field_policies: cleanProdPolicies,
-        });
-        dashboard.notify(locale === 'ar' ? 'تم تحديث المنتج.' : 'Canonical product updated.');
-      } else {
-        await runCreateProduct(queryClient, {
-          slug: prodSlug.trim(),
-          brand_slug: prodBrandSlug || null,
-          category_id: prodCategoryId,
-          product_classification: prodClassification,
-          source_model: prodSourceModel,
-          aliases: parsedAliases,
-          image_url: prodImageUrl.trim() || null,
-          name_ar: prodNameAr.trim(),
-          name_en: prodNameEn.trim(),
-          description_ar: prodDescAr.trim(),
-          description_en: prodDescEn.trim(),
-          status: prodStatus,
-          is_visible: prodVisible,
-          featured: prodFeatured,
-          display_order: Number(prodOrder) || 100,
-          field_policies: cleanProdPolicies,
-        });
-        dashboard.notify(locale === 'ar' ? 'تم إنشاء المنتج المعتمد.' : 'Canonical product created.');
-      }
-      productSheetOpen = false;
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر حفظ المنتج' : 'Failed to save product'),
-        'error',
-      );
-    } finally {
-      savingProduct = false;
-    }
-  }
-
-  function openCreatePackage(product: CanonicalProductRecord): void {
-    editingPackage = null;
-    pkgProductId = product.id;
-    pkgSlug = '';
-    pkgNameAr = '';
-    pkgNameEn = '';
-    pkgDescAr = '';
-    pkgDescEn = '';
-    pkgDurVal = '1';
-    pkgDurUnit = 'month';
-    pkgWarrantyKind = 'full';
-    pkgWarrantyDays = '30';
-    pkgWarrantyLabelAr = '';
-    pkgWarrantyLabelEn = '';
-    pkgActivation = product.product_classification === 'api_proxy_service' ? 'token_topup' : 'account';
-    pkgSourceModel = '';
-    pkgAccountType = '';
-    pkgDeliveryMode = '';
-    pkgReliabilityAr = '';
-    pkgReliabilityEn = '';
-    pkgManualStockKind = product.source_model === 'manual' ? 'on_demand' : '';
-    pkgManualStockQty = '';
-    pkgMinQty = '1';
-    pkgMaxQty = '';
-    pkgAttributes = [];
-    pkgFieldPolicies = {};
-    pkgLockEdited = false;
-    pkgCreditAmount = '';
-    pkgCreditCurrency = product.product_classification === 'api_proxy_service' ? 'USD' : '';
-    pkgStatus = 'ready';
-    pkgVisible = true;
-    pkgFeatured = false;
-    pkgOrder = '100';
-    packageSheetOpen = true;
-  }
-
-  function openEditPackage(pkg: CanonicalPackageRecord): void {
-    editingPackage = pkg;
-    pkgProductId = pkg.canonical_product_id;
-    pkgSlug = pkg.slug;
-    pkgNameAr = pkg.name_ar;
-    pkgNameEn = pkg.name_en;
-    pkgDescAr = pkg.description_ar ?? '';
-    pkgDescEn = pkg.description_en ?? '';
-    pkgDurVal = pkg.duration_value ? String(pkg.duration_value) : '';
-    pkgDurUnit = pkg.duration_unit ?? '';
-    pkgWarrantyKind = pkg.warranty_kind;
-    pkgWarrantyDays = pkg.warranty_days !== null && pkg.warranty_days !== undefined ? String(pkg.warranty_days) : '';
-    pkgWarrantyLabelAr = pkg.warranty_label_ar ?? '';
-    pkgWarrantyLabelEn = pkg.warranty_label_en ?? '';
-    pkgActivation = pkg.activation_mode;
-    pkgSourceModel = pkg.source_model ?? '';
-    pkgAccountType = pkg.account_type ?? '';
-    pkgDeliveryMode = pkg.delivery_mode ?? '';
-    pkgReliabilityAr = pkg.reliability_note_ar ?? '';
-    pkgReliabilityEn = pkg.reliability_note_en ?? '';
-    pkgManualStockKind = pkg.manual_stock_kind ?? '';
-    pkgManualStockQty = pkg.manual_stock_quantity !== null && pkg.manual_stock_quantity !== undefined ? String(pkg.manual_stock_quantity) : '';
-    pkgMinQty = String(pkg.min_quantity ?? 1);
-    pkgMaxQty = pkg.max_quantity !== null && pkg.max_quantity !== undefined ? String(pkg.max_quantity) : '';
-    pkgAttributes = (pkg.attributes ?? []).map((a) => ({ ...a }));
-    pkgFieldPolicies = { ...(pkg.field_policies ?? {}) };
-    pkgLockEdited = true;
-    pkgCreditAmount = pkg.credit_amount ?? '';
-    pkgCreditCurrency = pkg.credit_currency ?? '';
-    pkgStatus = (pkg.status as 'ready' | 'draft' | 'archived') || 'ready';
-    pkgVisible = pkg.is_visible;
-    pkgFeatured = pkg.featured;
-    pkgOrder = String(pkg.display_order);
-    packageSheetOpen = true;
-  }
-
-  async function submitPackageForm(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
-    savingPackage = true;
-    const durationValue = pkgDurVal.trim() ? Number(pkgDurVal) : null;
-    const durationUnit = pkgDurUnit ? (pkgDurUnit as DurationUnit) : null;
-    const cleanAttributes = pkgAttributes
-      .filter((a) => a.id.trim() && a.label_en.trim() && a.value_en.trim())
-      .map((a) => ({
-        id: a.id.trim(),
-        label_ar: a.label_ar.trim() || a.label_en.trim(),
-        label_en: a.label_en.trim(),
-        value_ar: a.value_ar.trim() || a.value_en.trim(),
-        value_en: a.value_en.trim(),
-      }));
-    const cleanPolicies = Object.keys(pkgFieldPolicies).length > 0 ? pkgFieldPolicies : null;
-    try {
-      if (editingPackage) {
-        await runUpdatePackage(queryClient, editingPackage.id, {
-          name_ar: pkgNameAr.trim(),
-          name_en: pkgNameEn.trim(),
-          description_ar: pkgDescAr.trim() || null,
-          description_en: pkgDescEn.trim() || null,
-          duration_value: durationValue,
-          duration_unit: durationUnit,
-          warranty_kind: pkgWarrantyKind,
-          warranty_days: pkgWarrantyDays.trim() ? Number(pkgWarrantyDays) : null,
-          warranty_label_ar: pkgWarrantyLabelAr.trim() || null,
-          warranty_label_en: pkgWarrantyLabelEn.trim() || null,
-          activation_mode: pkgActivation,
-          source_model: pkgSourceModel || null,
-          account_type: pkgAccountType.trim() || null,
-          delivery_mode: pkgDeliveryMode.trim() || null,
-          reliability_note_ar: pkgReliabilityAr.trim() || null,
-          reliability_note_en: pkgReliabilityEn.trim() || null,
-          manual_stock_kind: pkgManualStockKind || null,
-          manual_stock_quantity: pkgManualStockQty.trim() ? Number(pkgManualStockQty) : null,
-          min_quantity: Number(pkgMinQty) || 1,
-          max_quantity: pkgMaxQty.trim() ? Number(pkgMaxQty) : null,
-          attributes: cleanAttributes,
-          field_policies: cleanPolicies,
-          lock_edited_fields: pkgLockEdited,
-          credit_amount: pkgCreditAmount.trim() || null,
-          credit_currency: pkgCreditCurrency.trim() || null,
-          status: pkgStatus,
-          is_visible: pkgVisible,
-          featured: pkgFeatured,
-          display_order: Number(pkgOrder) || 100,
-        });
-        dashboard.notify(locale === 'ar' ? 'تم تحديث الباقة.' : 'Package updated.');
-      } else {
-        await runCreatePackage(queryClient, {
-          canonical_product_id: pkgProductId,
-          slug: pkgSlug.trim(),
-          name_ar: pkgNameAr.trim(),
-          name_en: pkgNameEn.trim(),
-          description_ar: pkgDescAr.trim() || null,
-          description_en: pkgDescEn.trim() || null,
-          duration_value: durationValue,
-          duration_unit: durationUnit,
-          warranty_kind: pkgWarrantyKind,
-          warranty_days: pkgWarrantyDays.trim() ? Number(pkgWarrantyDays) : null,
-          warranty_label_ar: pkgWarrantyLabelAr.trim() || null,
-          warranty_label_en: pkgWarrantyLabelEn.trim() || null,
-          activation_mode: pkgActivation,
-          source_model: pkgSourceModel || null,
-          account_type: pkgAccountType.trim() || null,
-          delivery_mode: pkgDeliveryMode.trim() || null,
-          reliability_note_ar: pkgReliabilityAr.trim() || null,
-          reliability_note_en: pkgReliabilityEn.trim() || null,
-          manual_stock_kind: pkgManualStockKind || null,
-          manual_stock_quantity: pkgManualStockQty.trim() ? Number(pkgManualStockQty) : null,
-          min_quantity: Number(pkgMinQty) || 1,
-          max_quantity: pkgMaxQty.trim() ? Number(pkgMaxQty) : null,
-          attributes: cleanAttributes,
-          field_policies: cleanPolicies,
-          credit_amount: pkgCreditAmount.trim() || null,
-          credit_currency: pkgCreditCurrency.trim() || null,
-          status: pkgStatus,
-          is_visible: pkgVisible,
-          featured: pkgFeatured,
-          display_order: Number(pkgOrder) || 100,
-        });
-        dashboard.notify(locale === 'ar' ? 'تمت إضافة الباقة.' : 'Package created.');
-      }
-      packageSheetOpen = false;
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر حفظ الباقة' : 'Failed to save package'),
-        'error',
-      );
-    } finally {
-      savingPackage = false;
-    }
-  }
-
-  function openAttachSheet(product: CanonicalProductRecord, pkg: CanonicalPackageRecord): void {
-    attachTargetProduct = product;
-    attachTargetPackage = pkg;
-    attachOfferId = '';
-    attachRole = 'primary';
-    attachPriority = '0';
-    attachNotes = '';
-    attachSheetOpen = true;
-  }
-
-  async function submitAttachForm(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
-    if (!attachTargetPackage || !attachOfferId) return;
-    savingAttach = true;
-    try {
-      await runAttachSupplierOffer(queryClient, attachTargetPackage.id, {
-        supplier_offer_id: attachOfferId,
-        role: attachRole,
-        priority: Number(attachPriority) || 0,
-        is_active: true,
-        notes: attachNotes.trim() || null,
+    } else {
+      await runCreatePackage(queryClient, {
+        canonical_product_id: pkgProductId,
+        slug: pkgSlug.trim(),
+        name_ar: pkgNameAr.trim(),
+        name_en: pkgNameEn.trim(),
+        description_ar: pkgDescAr.trim() || null,
+        description_en: pkgDescEn.trim() || null,
+        duration_value: durationValue,
+        duration_unit: durationUnit,
+        warranty_kind: pkgWarrantyKind,
+        warranty_days: pkgWarrantyDays.trim() ? Number(pkgWarrantyDays) : null,
+        warranty_label_ar: pkgWarrantyLabelAr.trim() || null,
+        warranty_label_en: pkgWarrantyLabelEn.trim() || null,
+        activation_mode: pkgActivation,
+        source_model: pkgSourceModel || null,
+        account_type: pkgAccountType.trim() || null,
+        delivery_mode: pkgDeliveryMode.trim() || null,
+        reliability_note_ar: pkgReliabilityAr.trim() || null,
+        reliability_note_en: pkgReliabilityEn.trim() || null,
+        manual_stock_kind: pkgManualStockKind || null,
+        manual_stock_quantity: pkgManualStockQty.trim()
+          ? Number(pkgManualStockQty)
+          : null,
+        min_quantity: Number(pkgMinQty) || 1,
+        max_quantity: pkgMaxQty.trim() ? Number(pkgMaxQty) : null,
+        attributes: cleanAttributes,
+        field_policies: cleanPolicies,
+        credit_amount: pkgCreditAmount.trim() || null,
+        credit_currency: pkgCreditCurrency.trim() || null,
+        status: pkgStatus,
+        is_visible: pkgVisible,
+        featured: pkgFeatured,
+        display_order: Number(pkgOrder) || 100,
       });
-      attachSheetOpen = false;
-      dashboard.notify(locale === 'ar' ? 'تم ربط عرض المورد بالباقة.' : 'Supplier offer linked.');
-    } catch (err) {
       dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذّر ربط عرض المورد بسبب التوافق' : 'Compatibility validation rejected link'),
-        'error',
+        locale === "ar" ? "تمت إضافة الباقة." : "Package created.",
       );
-    } finally {
-      savingAttach = false;
     }
-  }
-
-  async function toggleProductVisibility(p: CanonicalProductRecord): Promise<void> {
-    try {
-      await runUpdateProduct(queryClient, p.id, { is_visible: !p.is_visible });
-    } catch (err) {
-      dashboard.notify(err instanceof Error ? err.message : 'Failed', 'error');
-    }
-  }
-
-  async function togglePackageVisibility(pkg: CanonicalPackageRecord): Promise<void> {
-    try {
-      await runUpdatePackage(queryClient, pkg.id, { is_visible: !pkg.is_visible });
-    } catch (err) {
-      dashboard.notify(err instanceof Error ? err.message : 'Failed', 'error');
-    }
-  }
-
-  async function setLinkRole(linkId: string, role: PackageSupplierLinkRole): Promise<void> {
-    try {
-      const priority = role === 'primary' ? 0 : role === 'backup' ? 10 : 50;
-      await runUpdateSupplierLink(queryClient, linkId, { role, priority, is_active: true });
-      dashboard.notify(
-        locale === 'ar'
-          ? `تم تحديث دور المورد إلى: ${linkRoleLabel(role, locale)}.`
-          : `Updated supplier role to ${linkRoleLabel(role, locale)}.`,
-      );
-    } catch (err) {
-      dashboard.notify(err instanceof Error ? err.message : 'Failed', 'error');
-    }
-  }
-
-  async function handleDetachLink(linkId: string): Promise<void> {
-    const ok = window.confirm(
-      locale === 'ar'
-        ? 'هل أنت متأكد من فك ارتباط هذا العرض بالمورد؟'
-        : 'Are you sure you want to unlink this supplier offer?',
+    packageSheetOpen = false;
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر حفظ الباقة"
+          : "Failed to save package",
+      "error",
     );
-    if (!ok) return;
-    try {
-      await runDetachSupplierLink(queryClient, linkId);
-      dashboard.notify(locale === 'ar' ? 'تم فك ارتباط المورد.' : 'Supplier offer unlinked.');
-    } catch (err) {
-      dashboard.notify(err instanceof Error ? err.message : 'Failed', 'error');
-    }
+  } finally {
+    savingPackage = false;
   }
+}
 
-  async function handleDeleteProduct(id: string): Promise<void> {
-    const ok = window.confirm(
-      locale === 'ar'
-        ? `هل أنت متأكد من حذف هذا المنتج وجميع باقاته؟ يمكنك استعادته لاحقًا من زر استيراد كتالوج المتجر (${brandAssets.length}).`
-        : `Are you sure you want to delete this product and its packages? You can restore it later via Import Storefront (${brandAssets.length}).`,
+function openAttachSheet(
+  product: CanonicalProductRecord,
+  pkg: CanonicalPackageRecord,
+): void {
+  attachTargetProduct = product;
+  attachTargetPackage = pkg;
+  attachOfferId = "";
+  attachRole = "primary";
+  attachPriority = "0";
+  attachNotes = "";
+  attachSheetOpen = true;
+}
+
+async function submitAttachForm(e: SubmitEvent): Promise<void> {
+  e.preventDefault();
+  if (!attachTargetPackage || !attachOfferId) return;
+  savingAttach = true;
+  try {
+    await runAttachSupplierOffer(queryClient, attachTargetPackage.id, {
+      supplier_offer_id: attachOfferId,
+      role: attachRole,
+      priority: Number(attachPriority) || 0,
+      is_active: true,
+      notes: attachNotes.trim() || null,
+    });
+    attachSheetOpen = false;
+    dashboard.notify(
+      locale === "ar" ? "تم ربط عرض المورد بالباقة." : "Supplier offer linked.",
     );
-    if (!ok) return;
-    try {
-      await runDeleteProduct(queryClient, id);
-      dashboard.notify(locale === 'ar' ? 'تم حذف المنتج.' : 'Product removed.');
-    } catch (err) {
-      dashboard.notify(err instanceof Error ? err.message : 'Failed', 'error');
-    }
-  }
-
-  async function handleDeletePackage(id: string): Promise<void> {
-    const ok = window.confirm(
-      locale === 'ar'
-        ? 'هل أنت متأكد من حذف هذه الباقة نهائيًا؟'
-        : 'Are you sure you want to delete this package?',
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذّر ربط عرض المورد بسبب التوافق"
+          : "Compatibility validation rejected link",
+      "error",
     );
-    if (!ok) return;
-    try {
-      await runDeletePackage(queryClient, id);
-      dashboard.notify(locale === 'ar' ? 'تم حذف الباقة.' : 'Package removed.');
-    } catch (err) {
-      dashboard.notify(err instanceof Error ? err.message : 'Failed', 'error');
-    }
+  } finally {
+    savingAttach = false;
   }
+}
 
-  function localizeWorkflowStatus(status: string): string {
-    switch (status) {
-      case 'ready':
-        return locale === 'ar' ? 'جاهز للنشر' : 'Ready for Publish';
-      case 'draft':
-        return locale === 'ar' ? 'مسودة' : 'Draft';
-      case 'archived':
-        return locale === 'ar' ? 'مؤرشف' : 'Archived';
-      default:
-        return status;
-    }
+async function toggleProductVisibility(
+  p: CanonicalProductRecord,
+): Promise<void> {
+  try {
+    await runUpdateProduct(queryClient, p.id, { is_visible: !p.is_visible });
+  } catch (err) {
+    dashboard.notify(err instanceof Error ? err.message : "Failed", "error");
   }
+}
 
-  function refreshAll(): void {
-    void Promise.all([workspaceQuery.refetch(), offersQuery.refetch(), overviewQuery.refetch()]);
+async function togglePackageVisibility(
+  pkg: CanonicalPackageRecord,
+): Promise<void> {
+  try {
+    await runUpdatePackage(queryClient, pkg.id, {
+      is_visible: !pkg.is_visible,
+    });
+  } catch (err) {
+    dashboard.notify(err instanceof Error ? err.message : "Failed", "error");
   }
+}
+
+async function setLinkRole(
+  linkId: string,
+  role: PackageSupplierLinkRole,
+): Promise<void> {
+  try {
+    const priority = role === "primary" ? 0 : role === "backup" ? 10 : 50;
+    await runUpdateSupplierLink(queryClient, linkId, {
+      role,
+      priority,
+      is_active: true,
+    });
+    dashboard.notify(
+      locale === "ar"
+        ? `تم تحديث دور المورد إلى: ${linkRoleLabel(role, locale)}.`
+        : `Updated supplier role to ${linkRoleLabel(role, locale)}.`,
+    );
+  } catch (err) {
+    dashboard.notify(err instanceof Error ? err.message : "Failed", "error");
+  }
+}
+
+async function handleDetachLink(linkId: string): Promise<void> {
+  const ok = window.confirm(
+    locale === "ar"
+      ? "هل أنت متأكد من فك ارتباط هذا العرض بالمورد؟"
+      : "Are you sure you want to unlink this supplier offer?",
+  );
+  if (!ok) return;
+  try {
+    await runDetachSupplierLink(queryClient, linkId);
+    dashboard.notify(
+      locale === "ar" ? "تم فك ارتباط المورد." : "Supplier offer unlinked.",
+    );
+  } catch (err) {
+    dashboard.notify(err instanceof Error ? err.message : "Failed", "error");
+  }
+}
+
+async function handleDeleteProduct(id: string): Promise<void> {
+  const ok = window.confirm(
+    locale === "ar"
+      ? `هل أنت متأكد من حذف هذا المنتج وجميع باقاته؟ يمكنك استعادته لاحقًا من زر استيراد كتالوج المتجر (${brandAssets.length}).`
+      : `Are you sure you want to delete this product and its packages? You can restore it later via Import Storefront (${brandAssets.length}).`,
+  );
+  if (!ok) return;
+  try {
+    await runDeleteProduct(queryClient, id);
+    dashboard.notify(locale === "ar" ? "تم حذف المنتج." : "Product removed.");
+  } catch (err) {
+    dashboard.notify(err instanceof Error ? err.message : "Failed", "error");
+  }
+}
+
+async function handleDeletePackage(id: string): Promise<void> {
+  const ok = window.confirm(
+    locale === "ar"
+      ? "هل أنت متأكد من حذف هذه الباقة نهائيًا؟"
+      : "Are you sure you want to delete this package?",
+  );
+  if (!ok) return;
+  try {
+    await runDeletePackage(queryClient, id);
+    dashboard.notify(locale === "ar" ? "تم حذف الباقة." : "Package removed.");
+  } catch (err) {
+    dashboard.notify(err instanceof Error ? err.message : "Failed", "error");
+  }
+}
+
+function localizeWorkflowStatus(status: string): string {
+  switch (status) {
+    case "ready":
+      return locale === "ar" ? "جاهز للنشر" : "Ready for Publish";
+    case "draft":
+      return locale === "ar" ? "مسودة" : "Draft";
+    case "archived":
+      return locale === "ar" ? "مؤرشف" : "Archived";
+    default:
+      return status;
+  }
+}
+
+function refreshAll(): void {
+  void Promise.all([
+    workspaceQuery.refetch(),
+    offersQuery.refetch(),
+    overviewQuery.refetch(),
+  ]);
+}
 </script>
 
 <section class="grid min-w-0 w-full gap-5">

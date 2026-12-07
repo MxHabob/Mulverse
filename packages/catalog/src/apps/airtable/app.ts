@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#0b2436",
     foreground: "#18BFFF",
   },
-  searchTerms: ["airtable", "database", "spreadsheet", "no code", "إيرتيبل", "قواعد بيانات", "جداول"],
+  searchTerms: [
+    "airtable",
+    "database",
+    "spreadsheet",
+    "no code",
+    "إيرتيبل",
+    "قواعد بيانات",
+    "جداول",
+  ],
   featured: false,
   order: 92,
 };

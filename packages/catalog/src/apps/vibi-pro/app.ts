@@ -19,7 +19,17 @@ export const appInfo: AppInfo = {
     background: "#073437",
     foreground: "#D4AF6A",
   },
-  searchTerms: ["vibi", "vibi pro", "vibi.pro", "tts", "voice credits", "elevenlabs", "minimax", "فيبي برو", "توليد صوت"],
+  searchTerms: [
+    "vibi",
+    "vibi pro",
+    "vibi.pro",
+    "tts",
+    "voice credits",
+    "elevenlabs",
+    "minimax",
+    "فيبي برو",
+    "توليد صوت",
+  ],
   featured: false,
   order: 76,
 };

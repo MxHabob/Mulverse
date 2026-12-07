@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["readwise", "readwise reader", "highlights", "reading", "ريدوايز", "اقتباسات", "قراءة"],
+  searchTerms: [
+    "readwise",
+    "readwise reader",
+    "highlights",
+    "reading",
+    "ريدوايز",
+    "اقتباسات",
+    "قراءة",
+  ],
   featured: false,
   order: 91,
 };

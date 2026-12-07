@@ -61,7 +61,11 @@ type LocalApprovedPackage = {
   deal_badge_ar?: string | null;
   deal_badge_en?: string | null;
   supplier_code?: string | null;
-  bulk_discounts?: Array<{ min_quantity: number; percent?: number; bonus_units?: number }>;
+  bulk_discounts?: Array<{
+    min_quantity: number;
+    percent?: number;
+    bonus_units?: number;
+  }>;
 };
 
 type LocalApprovedOfferGroup = {
@@ -93,11 +97,20 @@ export type LocalApprovedSnapshotFile = {
 export type { StoreDisplayCurrency };
 
 function mapLocalWarranty(pkg: LocalApprovedPackage): Warranty | undefined {
-  const kind = pkg.warranty_kind === "full" ? "full" : pkg.warranty_kind === "limited" ? "limited" : "none";
-  if (kind === "none" && !pkg.warranty_label_ar && !pkg.warranty_label_en) return undefined;
+  const kind =
+    pkg.warranty_kind === "full"
+      ? "full"
+      : pkg.warranty_kind === "limited"
+        ? "limited"
+        : "none";
+  if (kind === "none" && !pkg.warranty_label_ar && !pkg.warranty_label_en)
+    return undefined;
   return {
     kind,
-    duration: pkg.warranty_days && pkg.warranty_days > 0 ? { value: pkg.warranty_days, unit: "day" } : undefined,
+    duration:
+      pkg.warranty_days && pkg.warranty_days > 0
+        ? { value: pkg.warranty_days, unit: "day" }
+        : undefined,
     label:
       pkg.warranty_label_ar || pkg.warranty_label_en
         ? {
@@ -233,7 +246,11 @@ function mapLocalPackageToSubscription(
 ): Subscription | null {
   const pairs = computePackageCurrencyMap(pkg, fxRates);
   const selectedPair = pairs?.[displayCurrency];
-  if (!selectedPair || !Number.isFinite(selectedPair.price) || selectedPair.price <= 0) {
+  if (
+    !selectedPair ||
+    !Number.isFinite(selectedPair.price) ||
+    selectedPair.price <= 0
+  ) {
     return null;
   }
   const currency =
@@ -251,9 +268,14 @@ function mapLocalPackageToSubscription(
     ? { kind: "out-of-stock" }
     : pkg.stock_kind === "unlimited"
       ? { kind: "unlimited" }
-      : pkg.stock_kind === "finite" && typeof pkg.available_quantity === "number"
+      : pkg.stock_kind === "finite" &&
+          typeof pkg.available_quantity === "number"
         ? pkg.available_quantity > 0
-          ? { kind: "limited", quantity: pkg.available_quantity, lowStockThreshold: 5 }
+          ? {
+              kind: "limited",
+              quantity: pkg.available_quantity,
+              lowStockThreshold: 5,
+            }
           : { kind: "out-of-stock" }
         : { kind: "available" };
 
@@ -261,9 +283,17 @@ function mapLocalPackageToSubscription(
   for (const b of pkg.bulk_discounts ?? []) {
     if (b.min_quantity < 2) continue;
     if (b.percent && b.percent > 0) {
-      bulkDiscounts.push({ minQuantity: b.min_quantity, type: "percent", value: b.percent });
+      bulkDiscounts.push({
+        minQuantity: b.min_quantity,
+        type: "percent",
+        value: b.percent,
+      });
     } else if (b.bonus_units && b.bonus_units > 0) {
-      bulkDiscounts.push({ minQuantity: b.min_quantity, type: "bonus-units", value: b.bonus_units });
+      bulkDiscounts.push({
+        minQuantity: b.min_quantity,
+        type: "bonus-units",
+        value: b.bonus_units,
+      });
     }
   }
 
@@ -327,7 +357,9 @@ function mapLocalPackageToSubscription(
     price: { amount, currency },
     compareAtPrice,
     creditValue:
-      Number.isFinite(creditAmt) && creditAmt > 0 && pkg.credit_currency?.toUpperCase() === "USD"
+      Number.isFinite(creditAmt) &&
+      creditAmt > 0 &&
+      pkg.credit_currency?.toUpperCase() === "USD"
         ? { amount: creditAmt, currency: "USD" }
         : undefined,
     warranty: mapLocalWarranty(pkg),
@@ -394,7 +426,11 @@ export function buildLocalApprovedCatalogBundle(
       Partial<Record<StoreDisplayCurrency, CurrencyPricePair>>
     >();
     for (const p of prod.packages ?? []) {
-      const sub = mapLocalPackageToSubscription(p, displayCurrency, snapshot.fx_rates);
+      const sub = mapLocalPackageToSubscription(
+        p,
+        displayCurrency,
+        snapshot.fx_rates,
+      );
       if (!sub) continue;
       subs.push(sub);
       const pairs = computePackageCurrencyMap(p, snapshot.fx_rates);
@@ -415,7 +451,10 @@ export function buildLocalApprovedCatalogBundle(
           label: { ar: g.label_ar, en: g.label_en },
           description:
             g.description_ar || g.description_en
-              ? { ar: g.description_ar || g.description_en || "", en: g.description_en || g.description_ar || "" }
+              ? {
+                  ar: g.description_ar || g.description_en || "",
+                  en: g.description_en || g.description_ar || "",
+                }
               : undefined,
           order: idx + 1,
         })),
@@ -466,5 +505,6 @@ export function buildCatalogWithLocalApprovedOverlay(
   displayCurrency: StoreDisplayCurrency = "YER",
   options: { includeUnpricedBrands?: boolean } = {},
 ): Catalog {
-  return buildLocalApprovedCatalogBundle(snapshot, displayCurrency, options).catalog;
+  return buildLocalApprovedCatalogBundle(snapshot, displayCurrency, options)
+    .catalog;
 }

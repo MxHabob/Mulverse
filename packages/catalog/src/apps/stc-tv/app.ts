@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "stc-tv",
   slug: "stc-tv",
-  aliases: ["stctv","jawwy-tv","stc"],
+  aliases: ["stctv", "jawwy-tv", "stc"],
   name: {
     ar: "stc tv",
     en: "stc tv",
@@ -19,7 +19,16 @@ export const appInfo: AppInfo = {
     background: "#26083b",
     foreground: "#4F008C",
   },
-  searchTerms: ["stc","stc tv","stctv","jawwy tv","اس تي سي","جاوي تي في","عربي","ترفيه"],
+  searchTerms: [
+    "stc",
+    "stc tv",
+    "stctv",
+    "jawwy tv",
+    "اس تي سي",
+    "جاوي تي في",
+    "عربي",
+    "ترفيه",
+  ],
   featured: true,
   order: 107,
 };

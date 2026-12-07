@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#260c29",
     foreground: "#4A154B",
   },
-  searchTerms: ["slack","slack pro","سلاك","فرق عمل","شركات"],
+  searchTerms: ["slack", "slack pro", "سلاك", "فرق عمل", "شركات"],
   featured: false,
   order: 126,
 };

@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#0b1a30",
     foreground: "#1783FF",
   },
-  searchTerms: ["kimi api", "moonshot api", "kimi", "api", "كيمي api", "رصيد api", "رموز api"],
+  searchTerms: [
+    "kimi api",
+    "moonshot api",
+    "kimi",
+    "api",
+    "كيمي api",
+    "رصيد api",
+    "رموز api",
+  ],
   featured: false,
   order: 70,
 };

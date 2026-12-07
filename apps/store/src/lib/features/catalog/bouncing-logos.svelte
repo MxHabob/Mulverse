@@ -550,7 +550,7 @@ onMount(() => {
 
 	{#if hoveredApp}
 		<div
-			class="pointer-events-none absolute bottom-6 left-1/2 z-[3] inline-flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--store-hairline-strong)] bg-[color-mix(in_oklch,var(--canvas)_90%,transparent)] px-3.5 py-1.5 text-[13px] font-medium text-foreground backdrop-blur-md"
+			class="pointer-events-none absolute bottom-6 left-1/2 z-[3] inline-flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-[color-mix(in_oklch,var(--canvas)_90%,transparent)] px-3.5 py-1.5 text-[13px] font-medium text-foreground backdrop-blur-md"
 			aria-live="polite"
 		>
 			<AppLogo app={hoveredApp} {locale} size={18} framed={false} decorative />

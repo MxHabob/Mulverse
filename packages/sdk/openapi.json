@@ -4185,111 +4185,6 @@
         ]
       }
     },
-    "/api/v1/admin/releases/{id}/artifacts/{platform}/{architecture}": {
-      "put": {
-        "tags": [
-          "releases"
-        ],
-        "operationId": "upload_artifact",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Release ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "platform",
-            "in": "path",
-            "description": "Target platform",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "architecture",
-            "in": "path",
-            "description": "Target architecture",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-file-name",
-            "in": "header",
-            "description": "URL-encoded UTF-8 artifact file name",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-checksum-sha256",
-            "in": "header",
-            "description": "Optional expected SHA-256",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          },
-          {
-            "name": "x-signature-base64",
-            "in": "header",
-            "description": "Base64-encoded Tauri signature",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/octet-stream": {
-              "schema": {
-                "type": "string"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Matching artifact already exists",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReleaseArtifact"
-                }
-              }
-            }
-          },
-          "201": {
-            "description": "Artifact uploaded and attached",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReleaseArtifact"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "releaseBearer": []
-          }
-        ]
-      }
-    },
     "/api/v1/admin/releases/{id}/publish": {
       "post": {
         "tags": [
@@ -8482,6 +8377,12 @@
             "type": "string",
             "format": "uuid"
           },
+          "customer_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "edition_id": {
             "type": [
               "string",
@@ -9452,6 +9353,12 @@
           "channel_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "channel_name": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "created_at": {
             "type": "string",

@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#18183b",
     foreground: "#5D5CDE",
   },
-  searchTerms: ["poe","poe ai","بو","ذكاء اصطناعي"],
+  searchTerms: ["poe", "poe ai", "بو", "ذكاء اصطناعي"],
   featured: false,
   order: 134,
 };

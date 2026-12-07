@@ -18,6 +18,7 @@ export {
   Menu,
   Package,
   Search,
+  Share2,
   ChevronUp,
   X,
 } from "@lucide/svelte";

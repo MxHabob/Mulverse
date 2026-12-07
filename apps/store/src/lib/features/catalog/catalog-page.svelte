@@ -28,6 +28,7 @@ import IndexCommand, {
   type CatalogViewMode,
 } from "#lib/features/catalog/index-command.svelte";
 import {
+  getLocalizedStoreHref,
   getStoreDirection,
   getStoreLocale,
   STORE_LOCALE_CHANGE_EVENT,
@@ -289,13 +290,14 @@ function openCheckout(
   subscriptionId: string,
   quantity: number,
 ): void {
-  const url = new URL("/checkout", page.url.href);
-  url.searchParams.set("app", app.slug);
-  url.searchParams.set("offer", subscriptionId);
+  const search = new URLSearchParams({
+    app: app.slug,
+    offer: subscriptionId,
+  });
   if (quantity > 1) {
-    url.searchParams.set("qty", String(quantity));
+    search.set("qty", String(quantity));
   }
-  void goto(`${url.pathname}${url.search}`);
+  void goto(getLocalizedStoreHref(`/checkout?${search}`, locale));
 }
 
 function selectCategory(categoryId: string, event?: MouseEvent): void {
@@ -384,12 +386,12 @@ function resetFilters(): void {
     <!-- Living Architectural Atlas Specimen Matrix (Grid or Comparison Ledger) -->
     <section
       id="store-apps"
-      class="store-container scroll-mt-[calc(var(--store-header-height)+1rem)] pb-18 pt-5 sm:pt-7"
+      class="mx-auto w-full scroll-mt-[calc(var(--store-header-height)+1rem)] pb-18 pt-5 [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pt-7"
       aria-label={m.store_nav_apps({}, { locale })}
     >
       {#if filteredApps.length > 0}
         {#key viewMode}
-          <div class="overflow-hidden border-t border-[var(--store-hairline)]">
+          <div class="overflow-hidden border-t border-border/50">
             {#if viewMode === "list"}
               <div class="atlas-matrix store-grid-animate flex flex-col">
                 {#each visibleApps as app (app.id)}
@@ -465,7 +467,7 @@ function resetFilters(): void {
             <Button
               variant="secondary"
               onpointerenter={updateInkOrigin}
-              class="mulverse-ink-pill h-11 cursor-pointer rounded-full border-0 bg-[var(--store-surface-elevated)] px-7 text-[13.5px] font-medium text-foreground shadow-none"
+              class="mulverse-ink-pill h-11 cursor-pointer rounded-full border-0 bg-card px-7 text-[13.5px] font-medium text-foreground shadow-none"
               onclick={() => {
                 renderedCount = Math.min(
                   renderedCount + pageSize,
@@ -490,7 +492,7 @@ function resetFilters(): void {
         <CatalogUnavailableNotice {locale} />
       {:else}
         <div
-          class="mx-auto max-w-2xl border-y border-[var(--store-hairline)] px-4 py-14 text-center"
+          class="mx-auto max-w-2xl border-y border-border/50 px-4 py-14 text-center"
         >
           <h2 class="text-xl font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal">
             {m.store_no_results_title({}, { locale })}
@@ -503,7 +505,7 @@ function resetFilters(): void {
             {#each quickPicks.slice(0, 4) as app (app.id)}
               <button
                 type="button"
-                class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--store-surface-elevated)] px-3.5 py-2 text-[13.5px] font-medium text-foreground/85 transition-colors hover:bg-[var(--store-surface-hover)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-card px-3.5 py-2 text-[13.5px] font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 onclick={(event) => openApp(app, event.currentTarget)}
               >
                 <AppLogo {app} {locale} size={20} framed={false} decorative />
@@ -516,7 +518,7 @@ function resetFilters(): void {
             <Button
               variant="secondary"
               onpointerenter={updateInkOrigin}
-              class="mulverse-ink-pill h-10 cursor-pointer rounded-full border-0 bg-[var(--store-surface-elevated)] px-6 text-[13.5px] font-medium text-foreground shadow-none"
+              class="mulverse-ink-pill h-10 cursor-pointer rounded-full border-0 bg-card px-6 text-[13.5px] font-medium text-foreground shadow-none"
               onclick={resetFilters}
             >
               {m.store_clear_filters({}, { locale })}
@@ -527,7 +529,7 @@ function resetFilters(): void {
 
       {#if !isPreviewMode && apps.every((app) => app.subscriptions.every((s) => s.dataOrigin !== "confirmed"))}
         <div
-          class="mt-12 flex items-start gap-2.5 border-t border-[var(--store-hairline)] pt-5 text-[13px] text-foreground/65 sm:items-center"
+          class="mt-12 flex items-start gap-2.5 border-t border-border/50 pt-5 text-[13px] text-foreground/65 sm:items-center"
         >
           <Info
             class="mt-0.5 size-4 shrink-0 text-foreground/55 sm:mt-0"

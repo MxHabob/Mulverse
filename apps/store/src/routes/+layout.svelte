@@ -8,9 +8,8 @@ import {
   ScrollProgress,
   Toaster,
 } from "@mulverse/ui";
-import { onMount } from "svelte";
 import Lenis from "lenis";
-import FluidField from "#lib/components/graphics/fluid-field.svelte";
+import { onMount } from "svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
 import {
   getStoreDirection,
@@ -33,13 +32,10 @@ let tabHidden = $state(false);
 let modalOpen = $state(false);
 let scrollProgress = $state(0);
 let scrollbarVisible = $state(false);
-const isCheckoutRoute = $derived(page.url.pathname.startsWith("/checkout"));
 const isPreviewMode = $derived(data.isPreviewMode);
 
 const verification = $derived(
-  page.data.verification as
-    | { app?: App; offer?: Subscription }
-    | undefined,
+  page.data.verification as { app?: App; offer?: Subscription } | undefined,
 );
 
 const seo = $derived(
@@ -148,30 +144,29 @@ onMount(() => {
 });
 </script>
 
-<SeoHead {...seo} />
+{#if page.status < 400}
+	<SeoHead {...seo} />
+{/if}
 
 <InteractionProvider>
 	<div
-		class="store-shell"
+		class="min-h-dvh"
 		data-tab-hidden={tabHidden ? "true" : undefined}
 		data-modal-open={modalOpen ? "true" : undefined}
 	>
-		<a class="store-skip-link" href="#main-content">
+		<a
+			class="fixed start-3 top-3 z-[var(--z-index-accessibility)] -translate-y-[200%] rounded-full bg-foreground px-4.5 py-2.5 text-[0.8125rem] font-medium text-background no-underline transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:translate-y-0"
+			href="#main-content"
+		>
 			{m.skip_to_content({}, { locale })}
 		</a>
-		<div class="store-content">
+		<div class="relative z-[1] flex min-h-dvh flex-col">
 			{@render children()}
 		</div>
-		{#if !isCheckoutRoute}
-			<FluidField paused={modalOpen} />
-		{/if}
-		<ScrollProgress
-			progress={scrollProgress}
-			visible={scrollbarVisible && !modalOpen && !tabHidden}
-		/>
-		{#if !isCheckoutRoute}
-			<div class="store-grain" aria-hidden="true"></div>
-		{/if}
 	</div>
+	<ScrollProgress
+		progress={scrollProgress}
+		visible={scrollbarVisible && !modalOpen && !tabHidden}
+	/>
 	<Toaster />
 </InteractionProvider>

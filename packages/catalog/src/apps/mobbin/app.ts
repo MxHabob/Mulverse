@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["mobbin", "ui ux", "design patterns", "inspiration", "موبين", "واجهات", "تصميم"],
+  searchTerms: [
+    "mobbin",
+    "ui ux",
+    "design patterns",
+    "inspiration",
+    "موبين",
+    "واجهات",
+    "تصميم",
+  ],
   featured: false,
   order: 84,
 };

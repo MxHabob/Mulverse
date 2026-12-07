@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#082b24",
     foreground: "#00A884",
   },
-  searchTerms: ["abjjad","abjad","أبجد","ابجد","كتب عربية","روايات","قراءة"],
+  searchTerms: [
+    "abjjad",
+    "abjad",
+    "أبجد",
+    "ابجد",
+    "كتب عربية",
+    "روايات",
+    "قراءة",
+  ],
   featured: false,
   order: 114,
 };

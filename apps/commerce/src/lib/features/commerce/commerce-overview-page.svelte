@@ -1,368 +1,435 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { getContext } from 'svelte';
-  import { createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import {
-    Activity,
-    AlertTriangle,
-    ArrowUpRight,
-    Clock,
-    Edit3,
-    History,
-    KeyRound,
-    Plus,
-    RefreshCw,
-    RotateCcw,
-    Search,
-    ShieldOff,
-    Trash2,
-  } from '@lucide/svelte';
-  import type {
-    SupplierAccountSummary,
-    SupplierConnectionStatus,
-    SupplierKind,
-  } from '#lib/commerce-sdk/index.js';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Tabs, TabsContent, TabsList, TabsTrigger } from '@mulverse/ui/components/ui/tabs';
-  import MulverseLoader from '#lib/components/mulverse-loader.svelte';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import {
-    commerceAuditQueryOptions,
-    commerceOverviewQueryOptions,
-    isCommerceForbidden,
-    offerChangesQueryOptions,
-    runDeleteSupplierAccount,
-    runResetSupplierCooldown,
-    runRetryFailedSyncs,
-    runRevokeSupplierKey,
-    runSyncAllSuppliers,
-    runSyncSupplierAccount,
-    supplierAccountsQueryOptions,
-    supplierKindsQueryOptions,
-  } from '#lib/commerce-queries.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import AccountVaultSheets from './account-vault-sheets.svelte';
-  import CommerceSubnav from './commerce-subnav.svelte';
-  import SupplierMark from './supplier-mark.svelte';
-  import {
-    authModeLabel,
-    changeKindLabel,
-    formatLatency,
-    formatNumber,
-    formatShortDate,
-    getSupplierIdentity,
-    readRememberedSupplierAccount,
-    rememberSupplierAccount,
-    statusBadgeVariant,
-    statusLabel,
-    SUPPLIER_ORDER,
-  } from './commerce-utils.js';
+import { goto } from "$app/navigation";
+import { getContext } from "svelte";
+import { createQuery, useQueryClient } from "@tanstack/svelte-query";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowUpRight,
+  Clock,
+  Edit3,
+  History,
+  KeyRound,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  ShieldOff,
+  Trash2,
+} from "@lucide/svelte";
+import type {
+  SupplierAccountSummary,
+  SupplierConnectionStatus,
+  SupplierKind,
+} from "#lib/commerce-sdk/index.js";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@mulverse/ui/components/ui/card";
+import { Input } from "@mulverse/ui/components/ui/input";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@mulverse/ui/components/ui/tabs";
+import MulverseLoader from "#lib/components/mulverse-loader.svelte";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import {
+  commerceAuditQueryOptions,
+  commerceOverviewQueryOptions,
+  isCommerceForbidden,
+  offerChangesQueryOptions,
+  runDeleteSupplierAccount,
+  runResetSupplierCooldown,
+  runRetryFailedSyncs,
+  runRevokeSupplierKey,
+  runSyncAllSuppliers,
+  runSyncSupplierAccount,
+  supplierAccountsQueryOptions,
+  supplierKindsQueryOptions,
+} from "#lib/commerce-queries.js";
+import { m } from "#lib/paraglide/messages.js";
+import AccountVaultSheets from "./account-vault-sheets.svelte";
+import CommerceSubnav from "./commerce-subnav.svelte";
+import SupplierMark from "./supplier-mark.svelte";
+import {
+  authModeLabel,
+  changeKindLabel,
+  formatLatency,
+  formatNumber,
+  formatShortDate,
+  getSupplierIdentity,
+  readRememberedSupplierAccount,
+  rememberSupplierAccount,
+  statusBadgeVariant,
+  statusLabel,
+  SUPPLIER_ORDER,
+} from "./commerce-utils.js";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const queryClient = useQueryClient();
-  const locale = $derived(dashboard.state.locale.current);
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const queryClient = useQueryClient();
+const locale = $derived(dashboard.state.locale.current);
 
-  function tr(fn: () => string): string {
-    void locale;
-    return fn();
+function tr(fn: () => string): string {
+  void locale;
+  return fn();
+}
+
+const overviewQuery = createQuery(() => commerceOverviewQueryOptions());
+const kindsQuery = createQuery(() => supplierKindsQueryOptions());
+const accountsQuery = createQuery(() => supplierAccountsQueryOptions());
+const changesQuery = createQuery(() => offerChangesQueryOptions());
+const auditQuery = createQuery(() => commerceAuditQueryOptions());
+
+const overview = $derived(overviewQuery.data);
+const kinds = $derived(kindsQuery.data ?? []);
+const accounts = $derived(accountsQuery.data ?? []);
+const changes = $derived(changesQuery.data ?? []);
+const auditEvents = $derived(auditQuery.data ?? []);
+
+const accessDenied = $derived(
+  isCommerceForbidden(overviewQuery.error) ||
+    isCommerceForbidden(accountsQuery.error),
+);
+
+const initialKpiLoading = $derived(
+  (overviewQuery.isLoading && !overview) ||
+    (accountsQuery.isLoading && accounts.length === 0),
+);
+const directoryError = $derived(
+  !accessDenied && (accountsQuery.isError || kindsQuery.isError),
+);
+
+let vaultSheets: AccountVaultSheets | undefined = $state();
+let directorySearch = $state("");
+let directoryFilter = $state<"all" | "active" | "ready">("all");
+let busyId = $state<string | null>(null);
+let bulkBusy = $state(false);
+let confirmDeleteId = $state<string | null>(null);
+
+type SupplierDirectoryGroup = {
+  kind: SupplierKind;
+  accounts: SupplierAccountSummary[];
+  defaultBaseUrl: string;
+  authMode: string;
+  totalOffers: number;
+  availableOffers: number;
+  excludedOffers: number;
+  finiteStockTotal: number;
+  nonFiniteOpenCount: number;
+  currencies: string[];
+  aggregateStatus: SupplierConnectionStatus;
+  latestSuccessAt: string | null;
+  avgLatencyMs: number | null;
+  hasErrors: boolean;
+};
+
+function computeAggregateStatus(
+  accs: SupplierAccountSummary[],
+): SupplierConnectionStatus {
+  if (accs.length === 0) return "unconfigured";
+  if (accs.some((a) => a.connection_status === "error")) return "error";
+  if (accs.some((a) => a.connection_status === "rate_limited"))
+    return "rate_limited";
+  if (accs.some((a) => a.connection_status === "degraded")) return "degraded";
+  if (accs.every((a) => a.connection_status === "healthy")) return "healthy";
+  return "unconfigured";
+}
+
+const supplierGroups = $derived.by<SupplierDirectoryGroup[]>(() => {
+  const kindMap = new Map(kinds.map((k) => [k.supplier_kind, k]));
+  const byKind = new Map<SupplierKind, SupplierAccountSummary[]>();
+  for (const acc of accounts) {
+    const list = byKind.get(acc.supplier_kind) ?? [];
+    list.push(acc);
+    byKind.set(acc.supplier_kind, list);
   }
 
-  const overviewQuery = createQuery(() => commerceOverviewQueryOptions());
-  const kindsQuery = createQuery(() => supplierKindsQueryOptions());
-  const accountsQuery = createQuery(() => supplierAccountsQueryOptions());
-  const changesQuery = createQuery(() => offerChangesQueryOptions());
-  const auditQuery = createQuery(() => commerceAuditQueryOptions());
-
-  const overview = $derived(overviewQuery.data);
-  const kinds = $derived(kindsQuery.data ?? []);
-  const accounts = $derived(accountsQuery.data ?? []);
-  const changes = $derived(changesQuery.data ?? []);
-  const auditEvents = $derived(auditQuery.data ?? []);
-
-  const accessDenied = $derived(
-    isCommerceForbidden(overviewQuery.error) || isCommerceForbidden(accountsQuery.error),
+  const orderedKinds = SUPPLIER_ORDER.filter(
+    (k) => kindMap.has(k) || byKind.has(k),
   );
+  return orderedKinds.map((kind) => {
+    const meta = kindMap.get(kind);
+    const list = [...(byKind.get(kind) ?? [])].sort((a, b) =>
+      a.account_label.localeCompare(b.account_label),
+    );
+    const currencySet = new Set<string>();
+    let totalOffers = 0;
+    let availableOffers = 0;
+    let excludedOffers = 0;
+    let finiteStockTotal = 0;
+    let nonFiniteOpenCount = 0;
+    let latestSuccessAt: string | null = null;
+    const latencies: number[] = [];
 
-  const initialKpiLoading = $derived(
-    (overviewQuery.isLoading && !overview) || (accountsQuery.isLoading && accounts.length === 0),
-  );
-  const directoryError = $derived(
-    !accessDenied && (accountsQuery.isError || kindsQuery.isError),
-  );
-
-  let vaultSheets: AccountVaultSheets | undefined = $state();
-  let directorySearch = $state('');
-  let directoryFilter = $state<'all' | 'active' | 'ready'>('all');
-  let busyId = $state<string | null>(null);
-  let bulkBusy = $state(false);
-  let confirmDeleteId = $state<string | null>(null);
-
-  type SupplierDirectoryGroup = {
-    kind: SupplierKind;
-    accounts: SupplierAccountSummary[];
-    defaultBaseUrl: string;
-    authMode: string;
-    totalOffers: number;
-    availableOffers: number;
-    excludedOffers: number;
-    finiteStockTotal: number;
-    nonFiniteOpenCount: number;
-    currencies: string[];
-    aggregateStatus: SupplierConnectionStatus;
-    latestSuccessAt: string | null;
-    avgLatencyMs: number | null;
-    hasErrors: boolean;
-  };
-
-  function computeAggregateStatus(accs: SupplierAccountSummary[]): SupplierConnectionStatus {
-    if (accs.length === 0) return 'unconfigured';
-    if (accs.some((a) => a.connection_status === 'error')) return 'error';
-    if (accs.some((a) => a.connection_status === 'rate_limited')) return 'rate_limited';
-    if (accs.some((a) => a.connection_status === 'degraded')) return 'degraded';
-    if (accs.every((a) => a.connection_status === 'healthy')) return 'healthy';
-    return 'unconfigured';
-  }
-
-  const supplierGroups = $derived.by<SupplierDirectoryGroup[]>(() => {
-    const kindMap = new Map(kinds.map((k) => [k.supplier_kind, k]));
-    const byKind = new Map<SupplierKind, SupplierAccountSummary[]>();
-    for (const acc of accounts) {
-      const list = byKind.get(acc.supplier_kind) ?? [];
-      list.push(acc);
-      byKind.set(acc.supplier_kind, list);
-    }
-
-    const orderedKinds = SUPPLIER_ORDER.filter((k) => kindMap.has(k) || byKind.has(k));
-    return orderedKinds.map((kind) => {
-      const meta = kindMap.get(kind);
-      const list = [...(byKind.get(kind) ?? [])].sort((a, b) =>
-        a.account_label.localeCompare(b.account_label),
-      );
-      const currencySet = new Set<string>();
-      let totalOffers = 0;
-      let availableOffers = 0;
-      let excludedOffers = 0;
-      let finiteStockTotal = 0;
-      let nonFiniteOpenCount = 0;
-      let latestSuccessAt: string | null = null;
-      const latencies: number[] = [];
-
-      for (const acc of list) {
-        totalOffers += acc.product_count;
-        availableOffers += acc.available_product_count;
-        excludedOffers += acc.excluded_product_count;
-        finiteStockTotal += acc.finite_stock_total;
-        nonFiniteOpenCount += acc.non_finite_available_count;
-        for (const c of acc.offer_currencies) currencySet.add(c);
-        if (acc.wallet_currency) currencySet.add(acc.wallet_currency);
-        if (acc.last_latency_ms != null) latencies.push(acc.last_latency_ms);
-        if (acc.last_success_at && (!latestSuccessAt || acc.last_success_at > latestSuccessAt)) {
-          latestSuccessAt = acc.last_success_at;
-        }
+    for (const acc of list) {
+      totalOffers += acc.product_count;
+      availableOffers += acc.available_product_count;
+      excludedOffers += acc.excluded_product_count;
+      finiteStockTotal += acc.finite_stock_total;
+      nonFiniteOpenCount += acc.non_finite_available_count;
+      for (const c of acc.offer_currencies) currencySet.add(c);
+      if (acc.wallet_currency) currencySet.add(acc.wallet_currency);
+      if (acc.last_latency_ms != null) latencies.push(acc.last_latency_ms);
+      if (
+        acc.last_success_at &&
+        (!latestSuccessAt || acc.last_success_at > latestSuccessAt)
+      ) {
+        latestSuccessAt = acc.last_success_at;
       }
+    }
 
-      return {
-        kind,
-        accounts: list,
-        defaultBaseUrl: list[0]?.base_url ?? meta?.default_base_url ?? '',
-        authMode: meta ? authModeLabel(meta.default_auth_mode) : (list[0] ? authModeLabel(list[0].auth_mode) : '—'),
-        totalOffers,
-        availableOffers,
-        excludedOffers,
-        finiteStockTotal,
-        nonFiniteOpenCount,
-        currencies: [...currencySet].sort(),
-        aggregateStatus: computeAggregateStatus(list),
-        latestSuccessAt,
-        avgLatencyMs:
-          latencies.length > 0
-            ? Math.round(latencies.reduce((acc, n) => acc + n, 0) / latencies.length)
-            : null,
-        hasErrors: list.some((a) => Boolean(a.last_error)),
-      };
-    });
+    return {
+      kind,
+      accounts: list,
+      defaultBaseUrl: list[0]?.base_url ?? meta?.default_base_url ?? "",
+      authMode: meta
+        ? authModeLabel(meta.default_auth_mode)
+        : list[0]
+          ? authModeLabel(list[0].auth_mode)
+          : "—",
+      totalOffers,
+      availableOffers,
+      excludedOffers,
+      finiteStockTotal,
+      nonFiniteOpenCount,
+      currencies: [...currencySet].sort(),
+      aggregateStatus: computeAggregateStatus(list),
+      latestSuccessAt,
+      avgLatencyMs:
+        latencies.length > 0
+          ? Math.round(
+              latencies.reduce((acc, n) => acc + n, 0) / latencies.length,
+            )
+          : null,
+      hasErrors: list.some((a) => Boolean(a.last_error)),
+    };
   });
+});
 
-  const activeGroups = $derived.by(() => {
-    const q = directorySearch.trim().toLowerCase();
-    return supplierGroups.filter((g) => {
-      if (g.accounts.length === 0) return false;
-      if (directoryFilter === 'ready') return false;
-      if (!q) return true;
-      const id = getSupplierIdentity(g.kind);
-      return (
-        id.name.toLowerCase().includes(q)
-        || g.kind.includes(q)
-        || id.domain.toLowerCase().includes(q)
-        || g.currencies.some((c) => c.toLowerCase().includes(q))
-        || g.accounts.some((a) => a.account_label.toLowerCase().includes(q))
-      );
-    });
+const activeGroups = $derived.by(() => {
+  const q = directorySearch.trim().toLowerCase();
+  return supplierGroups.filter((g) => {
+    if (g.accounts.length === 0) return false;
+    if (directoryFilter === "ready") return false;
+    if (!q) return true;
+    const id = getSupplierIdentity(g.kind);
+    return (
+      id.name.toLowerCase().includes(q) ||
+      g.kind.includes(q) ||
+      id.domain.toLowerCase().includes(q) ||
+      g.currencies.some((c) => c.toLowerCase().includes(q)) ||
+      g.accounts.some((a) => a.account_label.toLowerCase().includes(q))
+    );
   });
+});
 
-  const unconfiguredGroups = $derived.by(() => {
-    const q = directorySearch.trim().toLowerCase();
-    return supplierGroups.filter((g) => {
-      if (g.accounts.length > 0) return false;
-      if (directoryFilter === 'active') return false;
-      if (!q) return true;
-      const id = getSupplierIdentity(g.kind);
-      return id.name.toLowerCase().includes(q) || g.kind.includes(q) || id.domain.toLowerCase().includes(q);
-    });
+const unconfiguredGroups = $derived.by(() => {
+  const q = directorySearch.trim().toLowerCase();
+  return supplierGroups.filter((g) => {
+    if (g.accounts.length > 0) return false;
+    if (directoryFilter === "active") return false;
+    if (!q) return true;
+    const id = getSupplierIdentity(g.kind);
+    return (
+      id.name.toLowerCase().includes(q) ||
+      g.kind.includes(q) ||
+      id.domain.toLowerCase().includes(q)
+    );
   });
+});
 
-  const totalOffersAll = $derived(accounts.reduce((sum, a) => sum + a.product_count, 0));
-  const totalFiniteStockAll = $derived(accounts.reduce((sum, a) => sum + a.finite_stock_total, 0));
-  const totalOpenStockAll = $derived(accounts.reduce((sum, a) => sum + a.non_finite_available_count, 0));
-  const activeSupplierCount = $derived(supplierGroups.filter((g) => g.accounts.length > 0).length);
+const totalOffersAll = $derived(
+  accounts.reduce((sum, a) => sum + a.product_count, 0),
+);
+const totalFiniteStockAll = $derived(
+  accounts.reduce((sum, a) => sum + a.finite_stock_total, 0),
+);
+const totalOpenStockAll = $derived(
+  accounts.reduce((sum, a) => sum + a.non_finite_available_count, 0),
+);
+const activeSupplierCount = $derived(
+  supplierGroups.filter((g) => g.accounts.length > 0).length,
+);
 
-  function openSupplierWorkspace(kind: SupplierKind, accountId?: string): void {
-    const remembered = accountId || readRememberedSupplierAccount(kind);
-    if (remembered) {
-      rememberSupplierAccount(kind, remembered);
-      void goto(`/suppliers/${encodeURIComponent(kind)}?account=${encodeURIComponent(remembered)}`);
-      return;
-    }
-    void goto(`/suppliers/${encodeURIComponent(kind)}`);
+function openSupplierWorkspace(kind: SupplierKind, accountId?: string): void {
+  const remembered = accountId || readRememberedSupplierAccount(kind);
+  if (remembered) {
+    rememberSupplierAccount(kind, remembered);
+    void goto(
+      `/suppliers/${encodeURIComponent(kind)}?account=${encodeURIComponent(remembered)}`,
+    );
+    return;
   }
+  void goto(`/suppliers/${encodeURIComponent(kind)}`);
+}
 
-  async function handleSyncOne(acc: SupplierAccountSummary): Promise<void> {
-    busyId = acc.id;
-    try {
-      const res = await runSyncSupplierAccount(queryClient, acc.id, true);
-      if (res.error) {
-        dashboard.notify(`${acc.account_label}: ${res.error}`, 'error');
-      } else {
-        const count = res.product_count ?? 0;
-        dashboard.notify(
-          locale === 'ar'
-            ? `تمت مزامنة ${acc.account_label}: ${formatNumber(count, locale)} عرض (${formatLatency(res.latency_ms, locale)})`
-            : `Synced ${acc.account_label}: ${formatNumber(count, locale)} offers (${formatLatency(res.latency_ms, locale)}).`,
-        );
-      }
-    } catch (err) {
+async function handleSyncOne(acc: SupplierAccountSummary): Promise<void> {
+  busyId = acc.id;
+  try {
+    const res = await runSyncSupplierAccount(queryClient, acc.id, true);
+    if (res.error) {
+      dashboard.notify(`${acc.account_label}: ${res.error}`, "error");
+    } else {
+      const count = res.product_count ?? 0;
       dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'فشلت المزامنة.' : 'Sync failed.'),
-        'error',
+        locale === "ar"
+          ? `تمت مزامنة ${acc.account_label}: ${formatNumber(count, locale)} عرض (${formatLatency(res.latency_ms, locale)})`
+          : `Synced ${acc.account_label}: ${formatNumber(count, locale)} offers (${formatLatency(res.latency_ms, locale)}).`,
       );
-    } finally {
-      busyId = null;
     }
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "فشلت المزامنة."
+          : "Sync failed.",
+      "error",
+    );
+  } finally {
+    busyId = null;
   }
+}
 
-  async function handleSyncAll(): Promise<void> {
-    bulkBusy = true;
-    try {
-      const results = await runSyncAllSuppliers(queryClient, true);
-      const ok = results.filter((r) => !r.error).length;
-      dashboard.notify(
-        locale === 'ar'
-          ? `اكتملت المزامنة: ${formatNumber(ok, locale)} من أصل ${formatNumber(results.length, locale)} حساب`
-          : `Sync completed: ${ok}/${results.length} supplier accounts succeeded.`,
-      );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'فشلت مزامنة الموردين.' : 'Sync all failed.'),
-        'error',
-      );
-    } finally {
-      bulkBusy = false;
-    }
+async function handleSyncAll(): Promise<void> {
+  bulkBusy = true;
+  try {
+    const results = await runSyncAllSuppliers(queryClient, true);
+    const ok = results.filter((r) => !r.error).length;
+    dashboard.notify(
+      locale === "ar"
+        ? `اكتملت المزامنة: ${formatNumber(ok, locale)} من أصل ${formatNumber(results.length, locale)} حساب`
+        : `Sync completed: ${ok}/${results.length} supplier accounts succeeded.`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "فشلت مزامنة الموردين."
+          : "Sync all failed.",
+      "error",
+    );
+  } finally {
+    bulkBusy = false;
   }
+}
 
-  async function handleRetryFailed(): Promise<void> {
-    bulkBusy = true;
-    try {
-      const results = await runRetryFailedSyncs(queryClient);
-      dashboard.notify(
-        locale === 'ar'
-          ? `تمت إعادة محاولة ${formatNumber(results.length, locale)} حساب متعثر.`
-          : `Retried ${results.length} failing supplier account(s).`,
-      );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذرت إعادة المحاولة.' : 'Retry failed.'),
-        'error',
-      );
-    } finally {
-      bulkBusy = false;
-    }
+async function handleRetryFailed(): Promise<void> {
+  bulkBusy = true;
+  try {
+    const results = await runRetryFailedSyncs(queryClient);
+    dashboard.notify(
+      locale === "ar"
+        ? `تمت إعادة محاولة ${formatNumber(results.length, locale)} حساب متعثر.`
+        : `Retried ${results.length} failing supplier account(s).`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذرت إعادة المحاولة."
+          : "Retry failed.",
+      "error",
+    );
+  } finally {
+    bulkBusy = false;
   }
+}
 
-  async function handleRevokeKey(acc: SupplierAccountSummary): Promise<void> {
-    busyId = acc.id;
-    try {
-      await runRevokeSupplierKey(queryClient, acc.id);
-      dashboard.notify(
-        locale === 'ar'
-          ? `تم سحب المفتاح وتعطيل حساب ${acc.account_label}.`
-          : `Revoked secret key and disabled "${acc.account_label}".`,
-      );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذر سحب المفتاح.' : 'Revoke failed.'),
-        'error',
-      );
-    } finally {
-      busyId = null;
-    }
+async function handleRevokeKey(acc: SupplierAccountSummary): Promise<void> {
+  busyId = acc.id;
+  try {
+    await runRevokeSupplierKey(queryClient, acc.id);
+    dashboard.notify(
+      locale === "ar"
+        ? `تم سحب المفتاح وتعطيل حساب ${acc.account_label}.`
+        : `Revoked secret key and disabled "${acc.account_label}".`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذر سحب المفتاح."
+          : "Revoke failed.",
+      "error",
+    );
+  } finally {
+    busyId = null;
   }
+}
 
-  async function handleResetCooldown(acc: SupplierAccountSummary): Promise<void> {
-    busyId = acc.id;
-    try {
-      await runResetSupplierCooldown(queryClient, acc.id);
-      dashboard.notify(
-        locale === 'ar'
-          ? `تم تصفير التهدئة لحساب ${acc.account_label}.`
-          : `Cleared rate-limit cooldown for "${acc.account_label}".`,
-      );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذر تصفير التهدئة.' : 'Reset failed.'),
-        'error',
-      );
-    } finally {
-      busyId = null;
-    }
+async function handleResetCooldown(acc: SupplierAccountSummary): Promise<void> {
+  busyId = acc.id;
+  try {
+    await runResetSupplierCooldown(queryClient, acc.id);
+    dashboard.notify(
+      locale === "ar"
+        ? `تم تصفير التهدئة لحساب ${acc.account_label}.`
+        : `Cleared rate-limit cooldown for "${acc.account_label}".`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذر تصفير التهدئة."
+          : "Reset failed.",
+      "error",
+    );
+  } finally {
+    busyId = null;
   }
+}
 
-  async function handleDelete(acc: SupplierAccountSummary): Promise<void> {
-    if (confirmDeleteId !== acc.id) {
-      confirmDeleteId = acc.id;
-      return;
-    }
-    busyId = acc.id;
-    try {
-      await runDeleteSupplierAccount(queryClient, acc.id);
-      confirmDeleteId = null;
-      dashboard.notify(
-        locale === 'ar'
-          ? `تم حذف حساب ${acc.account_label}.`
-          : `Deleted supplier account "${acc.account_label}".`,
-      );
-    } catch (err) {
-      dashboard.notify(
-        err instanceof Error ? err.message : (locale === 'ar' ? 'تعذر حذف الحساب.' : 'Delete failed.'),
-        'error',
-      );
-    } finally {
-      busyId = null;
-    }
+async function handleDelete(acc: SupplierAccountSummary): Promise<void> {
+  if (confirmDeleteId !== acc.id) {
+    confirmDeleteId = acc.id;
+    return;
   }
+  busyId = acc.id;
+  try {
+    await runDeleteSupplierAccount(queryClient, acc.id);
+    confirmDeleteId = null;
+    dashboard.notify(
+      locale === "ar"
+        ? `تم حذف حساب ${acc.account_label}.`
+        : `Deleted supplier account "${acc.account_label}".`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error
+        ? err.message
+        : locale === "ar"
+          ? "تعذر حذف الحساب."
+          : "Delete failed.",
+      "error",
+    );
+  } finally {
+    busyId = null;
+  }
+}
 
-  function refreshAll(): void {
-    void Promise.all([
-      overviewQuery.refetch(),
-      kindsQuery.refetch(),
-      accountsQuery.refetch(),
-      changesQuery.refetch(),
-      auditQuery.refetch(),
-    ]);
-  }
+function refreshAll(): void {
+  void Promise.all([
+    overviewQuery.refetch(),
+    kindsQuery.refetch(),
+    accountsQuery.refetch(),
+    changesQuery.refetch(),
+    auditQuery.refetch(),
+  ]);
+}
 </script>
 
 <section class="grid min-w-0 w-full gap-6">

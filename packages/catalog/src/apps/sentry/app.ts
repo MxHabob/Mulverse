@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#1b152b",
     foreground: "#111216",
   },
-  searchTerms: ["sentry","error tracking","سنتري","مراقبة اخطاء","مطورين"],
+  searchTerms: ["sentry", "error tracking", "سنتري", "مراقبة اخطاء", "مطورين"],
   featured: false,
   order: 120,
 };

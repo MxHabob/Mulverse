@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "disney-plus",
   slug: "disney-plus",
-  aliases: ["disney","disney+"],
+  aliases: ["disney", "disney+"],
   name: {
     ar: "Disney+",
     en: "Disney+",
@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#08193d",
     foreground: "#113CCF",
   },
-  searchTerms: ["disney","disney+","disney plus","ديزني","ديزني بلس","مارفل","افلام"],
+  searchTerms: [
+    "disney",
+    "disney+",
+    "disney plus",
+    "ديزني",
+    "ديزني بلس",
+    "مارفل",
+    "افلام",
+  ],
   featured: true,
   order: 141,
 };

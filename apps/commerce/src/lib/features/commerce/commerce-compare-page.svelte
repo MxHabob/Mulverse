@@ -1,387 +1,457 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { page } from '$app/state';
-  import { getContext } from 'svelte';
-  import { createQuery } from '@tanstack/svelte-query';
-  import {
-    AlertTriangle,
-    CheckCircle2,
-    ChevronLeft,
-    ChevronRight,
-    Eye,
-    GitCompareArrows,
-    Layers,
-    Pin,
-    PinOff,
-    Search,
-    ShieldAlert,
-    Sparkles,
-    X,
-  } from '@lucide/svelte';
-  import type {
-    SupplierAccountSummary,
-    SupplierKind,
-    SupplierOfferAdminDto,
-  } from '#lib/commerce-sdk/index.js';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { Tabs, TabsContent, TabsList, TabsTrigger } from '@mulverse/ui/components/ui/tabs';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import {
-    commerceOffersQueryOptions,
-    commerceOverviewQueryOptions,
-    isCommerceForbidden,
-    supplierAccountsQueryOptions,
-  } from '#lib/commerce-queries.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import MulverseLoader from '#lib/components/mulverse-loader.svelte';
-  import BrandMark from './brand-mark.svelte';
-  import CommerceSubnav from './commerce-subnav.svelte';
-  import OfferDetailSheet from './offer-detail-sheet.svelte';
-  import SupplierMark from './supplier-mark.svelte';
-  import {
-    activationLabel,
-    classificationBadgeVariant,
-    classificationLabel,
-    deliveryModeLabel,
-    formatDurationText,
-    formatNumber,
-    formatPriceAmount,
-    formatShortDate,
-    formatStockSummary,
-    formatWarrantyBadge,
-    getSupplierIdentity,
-    numericCost,
-    SUPPLIER_ORDER,
-  } from './commerce-utils.js';
+import { goto } from "$app/navigation";
+import { page } from "$app/state";
+import { getContext } from "svelte";
+import { createQuery } from "@tanstack/svelte-query";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  GitCompareArrows,
+  Layers,
+  Pin,
+  PinOff,
+  Search,
+  ShieldAlert,
+  Sparkles,
+  X,
+} from "@lucide/svelte";
+import type {
+  SupplierAccountSummary,
+  SupplierKind,
+  SupplierOfferAdminDto,
+} from "#lib/commerce-sdk/index.js";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@mulverse/ui/components/ui/card";
+import { Input } from "@mulverse/ui/components/ui/input";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@mulverse/ui/components/ui/tabs";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import {
+  commerceOffersQueryOptions,
+  commerceOverviewQueryOptions,
+  isCommerceForbidden,
+  supplierAccountsQueryOptions,
+} from "#lib/commerce-queries.js";
+import { m } from "#lib/paraglide/messages.js";
+import MulverseLoader from "#lib/components/mulverse-loader.svelte";
+import BrandMark from "./brand-mark.svelte";
+import CommerceSubnav from "./commerce-subnav.svelte";
+import OfferDetailSheet from "./offer-detail-sheet.svelte";
+import SupplierMark from "./supplier-mark.svelte";
+import {
+  activationLabel,
+  classificationBadgeVariant,
+  classificationLabel,
+  deliveryModeLabel,
+  formatDurationText,
+  formatNumber,
+  formatPriceAmount,
+  formatShortDate,
+  formatStockSummary,
+  formatWarrantyBadge,
+  getSupplierIdentity,
+  numericCost,
+  SUPPLIER_ORDER,
+} from "./commerce-utils.js";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const locale = $derived(dashboard.state.locale.current);
-  const darkTheme = $derived(dashboard.state.darkTheme);
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const locale = $derived(dashboard.state.locale.current);
+const darkTheme = $derived(dashboard.state.darkTheme);
 
-  function tr(fn: () => string): string {
-    void locale;
-    return fn();
+function tr(fn: () => string): string {
+  void locale;
+  return fn();
+}
+
+const overviewQuery = createQuery(() => commerceOverviewQueryOptions());
+const accountsQuery = createQuery(() => supplierAccountsQueryOptions());
+const offersQuery = createQuery(() =>
+  commerceOffersQueryOptions({ includeExcluded: false, limit: 5000 }),
+);
+
+const overview = $derived(overviewQuery.data);
+const accounts = $derived(accountsQuery.data ?? []);
+const allOffers = $derived(offersQuery.data ?? []);
+
+const accountById = $derived(
+  new Map<string, SupplierAccountSummary>(accounts.map((a) => [a.id, a])),
+);
+const offerById = $derived(
+  new Map<string, SupplierOfferAdminDto>(allOffers.map((o) => [o.offer.id, o])),
+);
+
+const accessDenied = $derived(
+  isCommerceForbidden(overviewQuery.error) ||
+    isCommerceForbidden(offersQuery.error),
+);
+
+// Pinned comparison matrix state (max 6 side-by-side columns)
+let pinnedIds = $state<string[]>([]);
+let activeTab = $state<"families" | "unmatched">("families");
+let selectedFamily = $state("");
+let familySearch = $state("");
+let searchText = $state("");
+let debouncedSearch = $state("");
+let supplierFilter = $state<SupplierKind | "">("");
+let currencyFilter = $state("");
+let onlyAvailable = $state(false);
+let sortBy = $state<"price_asc" | "price_desc" | "supplier" | "stock_desc">(
+  "price_asc",
+);
+let familyPage = $state(1);
+let unmatchedPage = $state(1);
+const pageSize = 25;
+
+$effect(() => {
+  const value = searchText;
+  const timer = setTimeout(() => {
+    debouncedSearch = value;
+  }, 150);
+  return () => clearTimeout(timer);
+});
+
+let detailOffer = $state<SupplierOfferAdminDto | null>(null);
+let detailOpen = $state(false);
+let consumedUrlParams = $state("");
+
+// Sync deep-link query params (?pin=..., ?brand=..., ?supplier=...)
+$effect(() => {
+  const key = page.url.search;
+  if (key === consumedUrlParams || allOffers.length === 0) return;
+  consumedUrlParams = key;
+
+  const pin = page.url.searchParams.get("pin");
+  const brand = page.url.searchParams.get("brand");
+  const sup = page.url.searchParams.get("supplier");
+
+  if (sup && SUPPLIER_ORDER.includes(sup as SupplierKind)) {
+    supplierFilter = sup as SupplierKind;
   }
 
-  const overviewQuery = createQuery(() => commerceOverviewQueryOptions());
-  const accountsQuery = createQuery(() => supplierAccountsQueryOptions());
-  const offersQuery = createQuery(() =>
-    commerceOffersQueryOptions({ includeExcluded: false, limit: 5000 }),
-  );
-
-  const overview = $derived(overviewQuery.data);
-  const accounts = $derived(accountsQuery.data ?? []);
-  const allOffers = $derived(offersQuery.data ?? []);
-
-  const accountById = $derived(new Map<string, SupplierAccountSummary>(accounts.map((a) => [a.id, a])));
-  const offerById = $derived(new Map<string, SupplierOfferAdminDto>(allOffers.map((o) => [o.offer.id, o])));
-
-  const accessDenied = $derived(
-    isCommerceForbidden(overviewQuery.error) || isCommerceForbidden(offersQuery.error),
-  );
-
-  // Pinned comparison matrix state (max 6 side-by-side columns)
-  let pinnedIds = $state<string[]>([]);
-  let activeTab = $state<'families' | 'unmatched'>('families');
-  let selectedFamily = $state('');
-  let familySearch = $state('');
-  let searchText = $state('');
-  let debouncedSearch = $state('');
-  let supplierFilter = $state<SupplierKind | ''>('');
-  let currencyFilter = $state('');
-  let onlyAvailable = $state(false);
-  let sortBy = $state<'price_asc' | 'price_desc' | 'supplier' | 'stock_desc'>('price_asc');
-  let familyPage = $state(1);
-  let unmatchedPage = $state(1);
-  const pageSize = 25;
-
-  $effect(() => {
-    const value = searchText;
-    const timer = setTimeout(() => {
-      debouncedSearch = value;
-    }, 150);
-    return () => clearTimeout(timer);
-  });
-
-  let detailOffer = $state<SupplierOfferAdminDto | null>(null);
-  let detailOpen = $state(false);
-  let consumedUrlParams = $state('');
-
-  // Sync deep-link query params (?pin=..., ?brand=..., ?supplier=...)
-  $effect(() => {
-    const key = page.url.search;
-    if (key === consumedUrlParams || allOffers.length === 0) return;
-    consumedUrlParams = key;
-
-    const pin = page.url.searchParams.get('pin');
-    const brand = page.url.searchParams.get('brand');
-    const sup = page.url.searchParams.get('supplier');
-
-    if (sup && SUPPLIER_ORDER.includes(sup as SupplierKind)) {
-      supplierFilter = sup as SupplierKind;
+  if (pin && offerById.has(pin)) {
+    const target = offerById.get(pin);
+    if (!pinnedIds.includes(pin)) {
+      pinnedIds = [...pinnedIds, pin].slice(0, 6);
     }
-
-    if (pin && offerById.has(pin)) {
-      const target = offerById.get(pin);
-      if (!pinnedIds.includes(pin)) {
-        pinnedIds = [...pinnedIds, pin].slice(0, 6);
-      }
-      if (target?.suggested_brand_slug) {
-        selectedFamily = target.suggested_brand_slug;
-        activeTab = 'families';
-      } else {
-        activeTab = 'unmatched';
-        if (target) searchText = target.offer.name.slice(0, 24);
-      }
-    } else if (brand) {
-      selectedFamily = brand;
-      activeTab = 'families';
-    }
-  });
-
-  const pinnedOffers = $derived(
-    pinnedIds
-      .map((id) => offerById.get(id))
-      .filter((x): x is SupplierOfferAdminDto => Boolean(x)),
-  );
-
-  // Compatibility diagnostics across pinned offers (strict commercial comparison!)
-  const compatibilityReport = $derived.by(() => {
-    if (pinnedOffers.length < 2) return null;
-    const currencies = [...new Set(pinnedOffers.map((p) => p.offer.wholesale_currency))];
-    const durations = [
-      ...new Set(
-        pinnedOffers.map((p) => `${p.offer.duration_value ?? 'none'}:${p.offer.duration_unit ?? 'none'}`),
-      ),
-    ];
-    const activations = [...new Set(pinnedOffers.map((p) => p.offer.activation_mode))];
-    const classifications = [...new Set(pinnedOffers.map((p) => p.offer.product_classification))];
-    const deliveries = [...new Set(pinnedOffers.map((p) => p.offer.delivery_mode ?? 'unspecified'))];
-    const warranties = [
-      ...new Set(
-        pinnedOffers.map(
-          (p) => `${p.offer.warranty_days ?? 'none'}:${p.offer.warranty_kind ?? ''}:${p.offer.warranty_summary ?? ''}`,
-        ),
-      ),
-    ];
-
-    // Lowest price ONLY when all comparable available items share a currency
-    const lowestByCurrency = new Map<string, { min: number; ids: Set<string> }>();
-    for (const p of pinnedOffers) {
-      if (!p.offer.is_available || p.offer.is_excluded) continue;
-      const c = p.offer.wholesale_currency;
-      const cost = numericCost(p.offer.wholesale_cost);
-      if (!Number.isFinite(cost)) continue;
-      const cur = lowestByCurrency.get(c);
-      if (!cur || cost < cur.min) {
-        lowestByCurrency.set(c, { min: cost, ids: new Set([p.offer.id]) });
-      } else if (cost === cur.min) {
-        cur.ids.add(p.offer.id);
-      }
-    }
-
-    const bestOfferIds = new Set<string>();
-    for (const [currency, entry] of lowestByCurrency.entries()) {
-      const sameCurrencyAvailableCount = pinnedOffers.filter(
-        (p) => p.offer.is_available && !p.offer.is_excluded && p.offer.wholesale_currency === currency,
-      ).length;
-      if (sameCurrencyAvailableCount >= 2) {
-        for (const id of entry.ids) bestOfferIds.add(id);
-      }
-    }
-
-    const warnings: Array<{ en: string; ar: string }> = [];
-    if (classifications.length > 1) {
-      warnings.push({
-        en: 'Different product classifications (e.g. Digital Subscription vs API Proxy or Official Credit) — do not merge under one package.',
-        ar: 'تصنيفات منتجات مختلفة (مثل اشتراك رقمي مقابل خدمة API بروكسي أو رصيد رسمي) — لا يجوز دمجها في باقة واحدة.',
-      });
-    }
-    if (durations.length > 1) {
-      warnings.push({
-        en: 'Duration differs across pinned offers — verify exact subscription length before comparing prices.',
-        ar: 'المدة تختلف بين العروض المثبتة — تحقق من طول الاشتراك الفعلي قبل مقارنة السعر.',
-      });
-    }
-    if (activations.length > 1) {
-      warnings.push({
-        en: 'Activation method differs (e.g. Full Account vs Shared Seat vs Code) — commercial value is not equivalent.',
-        ar: 'طريقة التفعيل تختلف (مثل حساب كامل مقابل مقعد مشترك أو كود) — القيمة التجارية غير متكافئة.',
-      });
-    }
-    if (currencies.length > 1) {
-      warnings.push({
-        en: `Mixed supplier currencies (${currencies.join(', ')}) — apply active FX rates before comparing nominal numbers.`,
-        ar: `عملات موردين متعددة (${currencies.join('، ')}) — طبّق أسعار الصرف المعتمدة قبل مقارنة الأرقام الاسمية.`,
-      });
-    }
-    if (warranties.length > 1) {
-      warnings.push({
-        en: 'Warranty coverage differs across pinned offers — review warranty terms and descriptions.',
-        ar: 'شروط الضمان تختلف بين العروض المثبتة — راجع مدة الضمان والوصف بعناية.',
-      });
-    }
-
-    return {
-      sameCurrency: currencies.length === 1,
-      sameDuration: durations.length === 1,
-      sameActivation: activations.length === 1,
-      sameDelivery: deliveries.length === 1,
-      sameClassification: classifications.length === 1,
-      sameWarranty: warranties.length === 1,
-      warnings,
-      bestOfferIds,
-    };
-  });
-
-  const activeSuppliersInData = $derived(
-    SUPPLIER_ORDER.filter((k) => allOffers.some((o) => o.supplier_kind === k)),
-  );
-  const activeCurrenciesInData = $derived(
-    [...new Set(allOffers.map((o) => o.offer.wholesale_currency))].sort(),
-  );
-
-  // Build recognized product families (ONLY grouping offers that matched a real brand slug)
-  type BrandFamilyGroup = {
-    slug: string;
-    offers: SupplierOfferAdminDto[];
-    supplierKinds: SupplierKind[];
-    availableCount: number;
-    currencies: string[];
-  };
-
-  const brandFamilies = $derived.by<BrandFamilyGroup[]>(() => {
-    const map = new Map<string, SupplierOfferAdminDto[]>();
-    for (const item of allOffers) {
-      if (!item.suggested_brand_slug) continue;
-      const list = map.get(item.suggested_brand_slug) ?? [];
-      list.push(item);
-      map.set(item.suggested_brand_slug, list);
-    }
-    const groups: BrandFamilyGroup[] = [];
-    for (const [slug, offers] of map.entries()) {
-      const kindsSet = new Set(offers.map((o) => o.supplier_kind));
-      const currenciesSet = new Set(offers.map((o) => o.offer.wholesale_currency));
-      groups.push({
-        slug,
-        offers,
-        supplierKinds: [...kindsSet],
-        availableCount: offers.filter((o) => o.offer.is_available).length,
-        currencies: [...currenciesSet].sort(),
-      });
-    }
-    return groups.sort(
-      (a, b) => b.supplierKinds.length - a.supplierKinds.length || b.offers.length - a.offers.length,
-    );
-  });
-
-  const visibleFamilies = $derived.by(() => {
-    const q = familySearch.trim().toLowerCase();
-    return brandFamilies.filter((f) => (!q ? true : f.slug.toLowerCase().includes(q)));
-  });
-
-  $effect(() => {
-    if (!selectedFamily && brandFamilies.length > 0) {
-      selectedFamily = brandFamilies[0].slug;
-    }
-  });
-
-  function applyOfferFilters(list: SupplierOfferAdminDto[]): SupplierOfferAdminDto[] {
-    const q = debouncedSearch.trim().toLowerCase();
-    const filtered = list.filter((item) => {
-      if (supplierFilter && item.supplier_kind !== supplierFilter) return false;
-      if (currencyFilter && item.offer.wholesale_currency !== currencyFilter) return false;
-      if (onlyAvailable && !item.offer.is_available) return false;
-      if (q) {
-        const hay = `${item.offer.name} ${item.offer.external_product_id} ${item.offer.description ?? ''} ${item.supplier_account_label} ${item.supplier_kind}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    return [...filtered].sort((a, b) => {
-      switch (sortBy) {
-        case 'price_desc':
-          return numericCost(b.offer.wholesale_cost) - numericCost(a.offer.wholesale_cost);
-        case 'supplier':
-          return (
-            a.supplier_kind.localeCompare(b.supplier_kind)
-            || a.supplier_account_label.localeCompare(b.supplier_account_label)
-          );
-        case 'stock_desc': {
-          const sa = a.offer.is_available ? (a.offer.stock_quantity ?? 1_000_000) : -1;
-          const sb = b.offer.is_available ? (b.offer.stock_quantity ?? 1_000_000) : -1;
-          return sb - sa;
-        }
-        default:
-          return (
-            a.offer.wholesale_currency.localeCompare(b.offer.wholesale_currency)
-            || numericCost(a.offer.wholesale_cost) - numericCost(b.offer.wholesale_cost)
-          );
-      }
-    });
-  }
-
-  const activeFamilyGroup = $derived(
-    brandFamilies.find((f) => f.slug === selectedFamily) ?? brandFamilies[0] ?? null,
-  );
-  const activeFamilyOffers = $derived(
-    activeFamilyGroup ? applyOfferFilters(activeFamilyGroup.offers) : [],
-  );
-  const familyTotalPages = $derived(Math.max(1, Math.ceil(activeFamilyOffers.length / pageSize)));
-  const activeFamilyPaged = $derived(
-    activeFamilyOffers.slice((familyPage - 1) * pageSize, familyPage * pageSize),
-  );
-
-  // Unmatched offers kept strictly separate until manually reviewed!
-  const unmatchedAll = $derived(allOffers.filter((item) => !item.suggested_brand_slug));
-  const unmatchedFiltered = $derived(applyOfferFilters(unmatchedAll));
-  const unmatchedTotalPages = $derived(Math.max(1, Math.ceil(unmatchedFiltered.length / pageSize)));
-  const unmatchedPaged = $derived(
-    unmatchedFiltered.slice((unmatchedPage - 1) * pageSize, unmatchedPage * pageSize),
-  );
-
-  $effect(() => {
-    debouncedSearch;
-    supplierFilter;
-    currencyFilter;
-    onlyAvailable;
-    sortBy;
-    familyPage = 1;
-    unmatchedPage = 1;
-  });
-
-  $effect(() => {
-    selectedFamily;
-    familyPage = 1;
-  });
-
-  function togglePin(id: string): void {
-    if (pinnedIds.includes(id)) {
-      pinnedIds = pinnedIds.filter((x) => x !== id);
-    } else if (pinnedIds.length >= 6) {
-      dashboard.notify(
-        locale === 'ar'
-          ? 'يمكن تثبيت حتى 6 عروض في مصفوفة المقارنة في وقت واحد.'
-          : 'You can pin up to 6 offers side-by-side at once.',
-        'error',
-      );
+    if (target?.suggested_brand_slug) {
+      selectedFamily = target.suggested_brand_slug;
+      activeTab = "families";
     } else {
-      pinnedIds = [...pinnedIds, id];
+      activeTab = "unmatched";
+      if (target) searchText = target.offer.name.slice(0, 24);
+    }
+  } else if (brand) {
+    selectedFamily = brand;
+    activeTab = "families";
+  }
+});
+
+const pinnedOffers = $derived(
+  pinnedIds
+    .map((id) => offerById.get(id))
+    .filter((x): x is SupplierOfferAdminDto => Boolean(x)),
+);
+
+// Compatibility diagnostics across pinned offers (strict commercial comparison!)
+const compatibilityReport = $derived.by(() => {
+  if (pinnedOffers.length < 2) return null;
+  const currencies = [
+    ...new Set(pinnedOffers.map((p) => p.offer.wholesale_currency)),
+  ];
+  const durations = [
+    ...new Set(
+      pinnedOffers.map(
+        (p) =>
+          `${p.offer.duration_value ?? "none"}:${p.offer.duration_unit ?? "none"}`,
+      ),
+    ),
+  ];
+  const activations = [
+    ...new Set(pinnedOffers.map((p) => p.offer.activation_mode)),
+  ];
+  const classifications = [
+    ...new Set(pinnedOffers.map((p) => p.offer.product_classification)),
+  ];
+  const deliveries = [
+    ...new Set(pinnedOffers.map((p) => p.offer.delivery_mode ?? "unspecified")),
+  ];
+  const warranties = [
+    ...new Set(
+      pinnedOffers.map(
+        (p) =>
+          `${p.offer.warranty_days ?? "none"}:${p.offer.warranty_kind ?? ""}:${p.offer.warranty_summary ?? ""}`,
+      ),
+    ),
+  ];
+
+  // Lowest price ONLY when all comparable available items share a currency
+  const lowestByCurrency = new Map<string, { min: number; ids: Set<string> }>();
+  for (const p of pinnedOffers) {
+    if (!p.offer.is_available || p.offer.is_excluded) continue;
+    const c = p.offer.wholesale_currency;
+    const cost = numericCost(p.offer.wholesale_cost);
+    if (!Number.isFinite(cost)) continue;
+    const cur = lowestByCurrency.get(c);
+    if (!cur || cost < cur.min) {
+      lowestByCurrency.set(c, { min: cost, ids: new Set([p.offer.id]) });
+    } else if (cost === cur.min) {
+      cur.ids.add(p.offer.id);
     }
   }
 
-  function openDetails(item: SupplierOfferAdminDto): void {
-    detailOffer = item;
-    detailOpen = true;
+  const bestOfferIds = new Set<string>();
+  for (const [currency, entry] of lowestByCurrency.entries()) {
+    const sameCurrencyAvailableCount = pinnedOffers.filter(
+      (p) =>
+        p.offer.is_available &&
+        !p.offer.is_excluded &&
+        p.offer.wholesale_currency === currency,
+    ).length;
+    if (sameCurrencyAvailableCount >= 2) {
+      for (const id of entry.ids) bestOfferIds.add(id);
+    }
   }
 
-  function refreshAll(): void {
-    void Promise.all([overviewQuery.refetch(), accountsQuery.refetch(), offersQuery.refetch()]);
+  const warnings: Array<{ en: string; ar: string }> = [];
+  if (classifications.length > 1) {
+    warnings.push({
+      en: "Different product classifications (e.g. Digital Subscription vs API Proxy or Official Credit) — do not merge under one package.",
+      ar: "تصنيفات منتجات مختلفة (مثل اشتراك رقمي مقابل خدمة API بروكسي أو رصيد رسمي) — لا يجوز دمجها في باقة واحدة.",
+    });
   }
+  if (durations.length > 1) {
+    warnings.push({
+      en: "Duration differs across pinned offers — verify exact subscription length before comparing prices.",
+      ar: "المدة تختلف بين العروض المثبتة — تحقق من طول الاشتراك الفعلي قبل مقارنة السعر.",
+    });
+  }
+  if (activations.length > 1) {
+    warnings.push({
+      en: "Activation method differs (e.g. Full Account vs Shared Seat vs Code) — commercial value is not equivalent.",
+      ar: "طريقة التفعيل تختلف (مثل حساب كامل مقابل مقعد مشترك أو كود) — القيمة التجارية غير متكافئة.",
+    });
+  }
+  if (currencies.length > 1) {
+    warnings.push({
+      en: `Mixed supplier currencies (${currencies.join(", ")}) — apply active FX rates before comparing nominal numbers.`,
+      ar: `عملات موردين متعددة (${currencies.join("، ")}) — طبّق أسعار الصرف المعتمدة قبل مقارنة الأرقام الاسمية.`,
+    });
+  }
+  if (warranties.length > 1) {
+    warnings.push({
+      en: "Warranty coverage differs across pinned offers — review warranty terms and descriptions.",
+      ar: "شروط الضمان تختلف بين العروض المثبتة — راجع مدة الضمان والوصف بعناية.",
+    });
+  }
+
+  return {
+    sameCurrency: currencies.length === 1,
+    sameDuration: durations.length === 1,
+    sameActivation: activations.length === 1,
+    sameDelivery: deliveries.length === 1,
+    sameClassification: classifications.length === 1,
+    sameWarranty: warranties.length === 1,
+    warnings,
+    bestOfferIds,
+  };
+});
+
+const activeSuppliersInData = $derived(
+  SUPPLIER_ORDER.filter((k) => allOffers.some((o) => o.supplier_kind === k)),
+);
+const activeCurrenciesInData = $derived(
+  [...new Set(allOffers.map((o) => o.offer.wholesale_currency))].sort(),
+);
+
+// Build recognized product families (ONLY grouping offers that matched a real brand slug)
+type BrandFamilyGroup = {
+  slug: string;
+  offers: SupplierOfferAdminDto[];
+  supplierKinds: SupplierKind[];
+  availableCount: number;
+  currencies: string[];
+};
+
+const brandFamilies = $derived.by<BrandFamilyGroup[]>(() => {
+  const map = new Map<string, SupplierOfferAdminDto[]>();
+  for (const item of allOffers) {
+    if (!item.suggested_brand_slug) continue;
+    const list = map.get(item.suggested_brand_slug) ?? [];
+    list.push(item);
+    map.set(item.suggested_brand_slug, list);
+  }
+  const groups: BrandFamilyGroup[] = [];
+  for (const [slug, offers] of map.entries()) {
+    const kindsSet = new Set(offers.map((o) => o.supplier_kind));
+    const currenciesSet = new Set(
+      offers.map((o) => o.offer.wholesale_currency),
+    );
+    groups.push({
+      slug,
+      offers,
+      supplierKinds: [...kindsSet],
+      availableCount: offers.filter((o) => o.offer.is_available).length,
+      currencies: [...currenciesSet].sort(),
+    });
+  }
+  return groups.sort(
+    (a, b) =>
+      b.supplierKinds.length - a.supplierKinds.length ||
+      b.offers.length - a.offers.length,
+  );
+});
+
+const visibleFamilies = $derived.by(() => {
+  const q = familySearch.trim().toLowerCase();
+  return brandFamilies.filter((f) =>
+    !q ? true : f.slug.toLowerCase().includes(q),
+  );
+});
+
+$effect(() => {
+  if (!selectedFamily && brandFamilies.length > 0) {
+    selectedFamily = brandFamilies[0].slug;
+  }
+});
+
+function applyOfferFilters(
+  list: SupplierOfferAdminDto[],
+): SupplierOfferAdminDto[] {
+  const q = debouncedSearch.trim().toLowerCase();
+  const filtered = list.filter((item) => {
+    if (supplierFilter && item.supplier_kind !== supplierFilter) return false;
+    if (currencyFilter && item.offer.wholesale_currency !== currencyFilter)
+      return false;
+    if (onlyAvailable && !item.offer.is_available) return false;
+    if (q) {
+      const hay =
+        `${item.offer.name} ${item.offer.external_product_id} ${item.offer.description ?? ""} ${item.supplier_account_label} ${item.supplier_kind}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  return [...filtered].sort((a, b) => {
+    switch (sortBy) {
+      case "price_desc":
+        return (
+          numericCost(b.offer.wholesale_cost) -
+          numericCost(a.offer.wholesale_cost)
+        );
+      case "supplier":
+        return (
+          a.supplier_kind.localeCompare(b.supplier_kind) ||
+          a.supplier_account_label.localeCompare(b.supplier_account_label)
+        );
+      case "stock_desc": {
+        const sa = a.offer.is_available
+          ? (a.offer.stock_quantity ?? 1_000_000)
+          : -1;
+        const sb = b.offer.is_available
+          ? (b.offer.stock_quantity ?? 1_000_000)
+          : -1;
+        return sb - sa;
+      }
+      default:
+        return (
+          a.offer.wholesale_currency.localeCompare(
+            b.offer.wholesale_currency,
+          ) ||
+          numericCost(a.offer.wholesale_cost) -
+            numericCost(b.offer.wholesale_cost)
+        );
+    }
+  });
+}
+
+const activeFamilyGroup = $derived(
+  brandFamilies.find((f) => f.slug === selectedFamily) ??
+    brandFamilies[0] ??
+    null,
+);
+const activeFamilyOffers = $derived(
+  activeFamilyGroup ? applyOfferFilters(activeFamilyGroup.offers) : [],
+);
+const familyTotalPages = $derived(
+  Math.max(1, Math.ceil(activeFamilyOffers.length / pageSize)),
+);
+const activeFamilyPaged = $derived(
+  activeFamilyOffers.slice((familyPage - 1) * pageSize, familyPage * pageSize),
+);
+
+// Unmatched offers kept strictly separate until manually reviewed!
+const unmatchedAll = $derived(
+  allOffers.filter((item) => !item.suggested_brand_slug),
+);
+const unmatchedFiltered = $derived(applyOfferFilters(unmatchedAll));
+const unmatchedTotalPages = $derived(
+  Math.max(1, Math.ceil(unmatchedFiltered.length / pageSize)),
+);
+const unmatchedPaged = $derived(
+  unmatchedFiltered.slice(
+    (unmatchedPage - 1) * pageSize,
+    unmatchedPage * pageSize,
+  ),
+);
+
+$effect(() => {
+  debouncedSearch;
+  supplierFilter;
+  currencyFilter;
+  onlyAvailable;
+  sortBy;
+  familyPage = 1;
+  unmatchedPage = 1;
+});
+
+$effect(() => {
+  selectedFamily;
+  familyPage = 1;
+});
+
+function togglePin(id: string): void {
+  if (pinnedIds.includes(id)) {
+    pinnedIds = pinnedIds.filter((x) => x !== id);
+  } else if (pinnedIds.length >= 6) {
+    dashboard.notify(
+      locale === "ar"
+        ? "يمكن تثبيت حتى 6 عروض في مصفوفة المقارنة في وقت واحد."
+        : "You can pin up to 6 offers side-by-side at once.",
+      "error",
+    );
+  } else {
+    pinnedIds = [...pinnedIds, id];
+  }
+}
+
+function openDetails(item: SupplierOfferAdminDto): void {
+  detailOffer = item;
+  detailOpen = true;
+}
+
+function refreshAll(): void {
+  void Promise.all([
+    overviewQuery.refetch(),
+    accountsQuery.refetch(),
+    offersQuery.refetch(),
+  ]);
+}
 </script>
 
 <section class="grid min-w-0 w-full gap-5">

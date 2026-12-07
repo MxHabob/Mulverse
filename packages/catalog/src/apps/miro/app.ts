@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#2b2404",
     foreground: "#FFDD33",
   },
-  searchTerms: ["miro", "whiteboard", "brainstorming", "diagrams", "ميرو", "سبورة", "تخطيط"],
+  searchTerms: [
+    "miro",
+    "whiteboard",
+    "brainstorming",
+    "diagrams",
+    "ميرو",
+    "سبورة",
+    "تخطيط",
+  ],
   featured: false,
   order: 85,
 };

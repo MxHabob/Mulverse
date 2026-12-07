@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["framer", "web design", "no code", "prototype", "فريمر", "تصميم مواقع"],
+  searchTerms: [
+    "framer",
+    "web design",
+    "no code",
+    "prototype",
+    "فريمر",
+    "تصميم مواقع",
+  ],
   featured: false,
   order: 82,
 };

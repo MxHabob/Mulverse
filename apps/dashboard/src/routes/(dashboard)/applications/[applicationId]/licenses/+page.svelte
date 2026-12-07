@@ -5,7 +5,7 @@ import ResourceListPage from "#lib/features/resources/resource-list-page.svelte"
 const applicationId = $derived(page.params.applicationId ?? "");
 const columns = [
   { key: "id", label: "License ID", id: true },
-  { key: "customer_id", label: "Customer" },
+  { key: "customer_name", label: "Customer" },
   { key: "issued_at", label: "Issued", date: true },
   { key: "valid_until", label: "Valid until", date: true },
   { key: "status", label: "Status", status: true },

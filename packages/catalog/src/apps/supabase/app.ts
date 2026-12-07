@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#09261b",
     foreground: "#3FCF8E",
   },
-  searchTerms: ["supabase","postgres","سوبابيس","قواعد بيانات","برمجة"],
+  searchTerms: ["supabase", "postgres", "سوبابيس", "قواعد بيانات", "برمجة"],
   featured: false,
   order: 124,
 };

@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#2b0c3b",
     foreground: "#A855F7",
   },
-  searchTerms: ["anghami","anghami plus","أنغامي","انغامي","موسيقى عربية","اغاني"],
+  searchTerms: [
+    "anghami",
+    "anghami plus",
+    "أنغامي",
+    "انغامي",
+    "موسيقى عربية",
+    "اغاني",
+  ],
   featured: true,
   order: 112,
 };

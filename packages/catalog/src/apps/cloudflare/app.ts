@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#2e1808",
     foreground: "#F38020",
   },
-  searchTerms: ["cloudflare","cdn","كلاودفلير","حماية مواقع","سحابة"],
+  searchTerms: ["cloudflare", "cdn", "كلاودفلير", "حماية مواقع", "سحابة"],
   featured: false,
   order: 125,
 };

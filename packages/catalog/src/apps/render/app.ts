@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["render","render credits","رندر","استضافة سحابية","برمجة"],
+  searchTerms: ["render", "render credits", "رندر", "استضافة سحابية", "برمجة"],
   featured: false,
   order: 118,
 };

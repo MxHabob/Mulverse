@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "photoroom",
   slug: "photoroom",
-  aliases: ["photoroom-max","photoroom-pro"],
+  aliases: ["photoroom-max", "photoroom-pro"],
   name: {
     ar: "Photoroom",
     en: "Photoroom",
@@ -19,7 +19,13 @@ export const appInfo: AppInfo = {
     background: "#191233",
     foreground: "#111216",
   },
-  searchTerms: ["photoroom","photoroom max","فوتو روم","ازالة الخلفية","تصميم صور"],
+  searchTerms: [
+    "photoroom",
+    "photoroom max",
+    "فوتو روم",
+    "ازالة الخلفية",
+    "تصميم صور",
+  ],
   featured: false,
   order: 129,
 };

@@ -1,30 +1,30 @@
 <script lang="ts">
-  import { Logo } from '@mulverse/ui/components/ui/logo';
+import { Logo } from "@mulverse/ui/components/ui/logo";
 
-  type Variant = 'page' | 'section' | 'inline';
-  type Size = 'sm' | 'md' | 'lg';
+type Variant = "page" | "section" | "inline";
+type Size = "sm" | "md" | "lg";
 
-  type Props = {
-    variant?: Variant;
-    size?: Size;
-    label?: string;
-    showWordmark?: boolean;
-    class?: string;
-  };
+type Props = {
+  variant?: Variant;
+  size?: Size;
+  label?: string;
+  showWordmark?: boolean;
+  class?: string;
+};
 
-  let {
-    variant = 'section',
-    size = 'md',
-    label = '',
-    showWordmark: _showWordmark = false,
-    class: className = '',
-  }: Props = $props();
+let {
+  variant = "section",
+  size = "md",
+  label = "",
+  showWordmark: _showWordmark = false,
+  class: className = "",
+}: Props = $props();
 
-  const logoSizeClasses: Record<Size, string> = {
-    sm: 'h-5 w-auto',
-    md: 'h-8 w-auto',
-    lg: 'h-11 w-auto',
-  };
+const logoSizeClasses: Record<Size, string> = {
+  sm: "h-5 w-auto",
+  md: "h-8 w-auto",
+  lg: "h-11 w-auto",
+};
 </script>
 
 {#snippet cosmicSymbol(sz: Size)}

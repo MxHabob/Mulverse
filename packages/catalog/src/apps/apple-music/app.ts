@@ -19,7 +19,15 @@ export const appInfo: AppInfo = {
     background: "#360a14",
     foreground: "#FA243C",
   },
-  searchTerms: ["apple music", "music", "streaming", "lossless", "آبل ميوزك", "ابل ميوزك", "موسيقى"],
+  searchTerms: [
+    "apple music",
+    "music",
+    "streaming",
+    "lossless",
+    "آبل ميوزك",
+    "ابل ميوزك",
+    "موسيقى",
+  ],
   featured: false,
   order: 81,
 };

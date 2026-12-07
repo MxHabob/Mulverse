@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "mistral-api",
   slug: "mistral-api",
-  aliases: ["mistral","codestral"],
+  aliases: ["mistral", "codestral"],
   name: {
     ar: "Mistral API",
     en: "Mistral API",
@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#2b1608",
     foreground: "#FA520F",
   },
-  searchTerms: ["mistral","mistral api","codestral","api","ميسترال","رصيد api"],
+  searchTerms: [
+    "mistral",
+    "mistral api",
+    "codestral",
+    "api",
+    "ميسترال",
+    "رصيد api",
+  ],
   featured: false,
   order: 104,
 };

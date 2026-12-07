@@ -114,7 +114,8 @@ export function isAllowedReadOnlySupplierPath(
 export function resolveConfiguredSupplierAccounts(
   env: Record<string, string | undefined> = process.env,
 ): Array<{ account: LiveSupplierAccount; apiKey: string }> {
-  const configured: Array<{ account: LiveSupplierAccount; apiKey: string }> = [];
+  const configured: Array<{ account: LiveSupplierAccount; apiKey: string }> =
+    [];
   for (const account of DEFAULT_SUPPLIER_ACCOUNTS) {
     const primary = env[account.envKeyName]?.trim();
     const fallback = account.fallbackEnvKeyName
@@ -171,7 +172,10 @@ function extractText(val: unknown): string | null {
   if (val && typeof val === "object") {
     const o = val as Record<string, unknown>;
     const pick =
-      o.en ?? o.vi ?? o.ar ?? Object.values(o).find((v) => typeof v === "string");
+      o.en ??
+      o.vi ??
+      o.ar ??
+      Object.values(o).find((v) => typeof v === "string");
     if (typeof pick === "string") return pick.trim() || null;
   }
   return null;
@@ -214,7 +218,9 @@ function parseCanbosoOffers(
 ): RawFetchedSupplierOffer[] {
   const out: RawFetchedSupplierOffer[] = [];
   for (const raw of items) {
-    const id = String(raw.productId ?? raw.id ?? raw._id ?? raw.sku ?? "").trim();
+    const id = String(
+      raw.productId ?? raw.id ?? raw._id ?? raw.sku ?? "",
+    ).trim();
     const name = extractText(raw.name ?? raw.title);
     if (!id || !name) continue;
     const priceObj =
@@ -233,7 +239,11 @@ function parseCanbosoOffers(
         ? (raw.availability as Record<string, unknown>)
         : null;
     const qtyRaw = Number(
-      qtyObj?.available ?? raw.stock ?? raw.quantity ?? raw.availableStock ?? Number.NaN,
+      qtyObj?.available ??
+        raw.stock ??
+        raw.quantity ??
+        raw.availableStock ??
+        Number.NaN,
     );
     const hasQty = Number.isFinite(qtyRaw) && qtyRaw >= 0;
     const isAvail =
@@ -288,7 +298,9 @@ function parseNexaOffers(
     const inputType = String(raw.input_type ?? "").trim();
     const isLinkBoost = inputType === "link";
     const qtyRaw =
-      raw.stock !== null && raw.stock !== undefined ? Number(raw.stock) : Number.NaN;
+      raw.stock !== null && raw.stock !== undefined
+        ? Number(raw.stock)
+        : Number.NaN;
     const hasQty = Number.isFinite(qtyRaw) && qtyRaw >= 0;
     const activationMode: ActivationMode =
       inputType === "accounts"
@@ -338,7 +350,9 @@ function parseStoreBatOffers(
     const deliveryType = String(raw.delivery_type ?? "").trim();
     const isTest = raw.api_test === true || deliveryType === "api_test";
     const qtyRaw =
-      raw.stock !== null && raw.stock !== undefined ? Number(raw.stock) : Number.NaN;
+      raw.stock !== null && raw.stock !== undefined
+        ? Number(raw.stock)
+        : Number.NaN;
     const hasQty = Number.isFinite(qtyRaw) && qtyRaw >= 0;
     const warDays = Number.isFinite(Number(raw.warranty_days))
       ? Number(raw.warranty_days)
@@ -362,7 +376,8 @@ function parseStoreBatOffers(
       durationUnit: null,
       warrantyKind: warDays && warDays > 0 ? "full" : null,
       warrantyDays: warDays,
-      warrantySummary: warDays && warDays > 0 ? `${warDays} days warranty` : null,
+      warrantySummary:
+        warDays && warDays > 0 ? `${warDays} days warranty` : null,
       activationMode:
         deliveryType === "stock"
           ? "instant_code"
@@ -502,7 +517,10 @@ export function clearSupplierCircuitBreaker(): void {
   supplierCircuits.clear();
 }
 
-export function isSupplierCircuitOpen(accountId: string, now = Date.now()): boolean {
+export function isSupplierCircuitOpen(
+  accountId: string,
+  now = Date.now(),
+): boolean {
   const entry = supplierCircuits.get(accountId);
   return Boolean(entry && entry.openUntil > now);
 }
@@ -518,7 +536,8 @@ function recordSupplierFailure(
 ): void {
   const prev = supplierCircuits.get(accountId);
   const consecutiveFailures = (prev?.consecutiveFailures ?? 0) + 1;
-  const shouldOpen = immediateTrip || consecutiveFailures >= CIRCUIT_FAILURE_THRESHOLD;
+  const shouldOpen =
+    immediateTrip || consecutiveFailures >= CIRCUIT_FAILURE_THRESHOLD;
   supplierCircuits.set(accountId, {
     consecutiveFailures,
     openUntil: shouldOpen ? Date.now() + CIRCUIT_COOLDOWN_MS : 0,

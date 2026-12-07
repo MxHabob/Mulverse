@@ -1,318 +1,376 @@
 <script lang="ts">
-  import { getContext, onMount } from 'svelte';
-  import {
-    Check,
-    ChevronDown,
-    ChevronUp,
-    Code2,
-    Eye,
-    EyeOff,
-    Layers,
-    PackageCheck,
-    Percent,
-    RefreshCw,
-    Search,
-    ShieldCheck,
-    Sparkles,
-    Store,
-    Tag,
-  } from '@lucide/svelte';
-  import { Badge } from '@mulverse/ui/components/ui/badge';
-  import { Button } from '@mulverse/ui/components/ui/button';
-  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@mulverse/ui/components/ui/card';
-  import { Input } from '@mulverse/ui/components/ui/input';
-  import { DASHBOARD_CONTEXT, type DashboardContext } from '#lib/core/dashboard-context.js';
-  import type { LaunchCampaignConfig } from '#lib/server/local-commerce/types.js';
-  import type { OffersHubDealItem, ProductComparisonRow } from '#lib/server/local-commerce/store.js';
-  import BrandMark from './brand-mark.svelte';
-  import CommerceSubnav from './commerce-subnav.svelte';
-  import SupplierMark from './supplier-mark.svelte';
+import { getContext, onMount } from "svelte";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Code2,
+  Eye,
+  EyeOff,
+  Layers,
+  PackageCheck,
+  Percent,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Store,
+  Tag,
+} from "@lucide/svelte";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import { Button } from "@mulverse/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@mulverse/ui/components/ui/card";
+import { Input } from "@mulverse/ui/components/ui/input";
+import {
+  DASHBOARD_CONTEXT,
+  type DashboardContext,
+} from "#lib/core/dashboard-context.js";
+import type { LaunchCampaignConfig } from "#lib/server/local-commerce/types.js";
+import type {
+  OffersHubDealItem,
+  ProductComparisonRow,
+} from "#lib/server/local-commerce/store.js";
+import BrandMark from "./brand-mark.svelte";
+import CommerceSubnav from "./commerce-subnav.svelte";
+import SupplierMark from "./supplier-mark.svelte";
 
-  type OffersHubData = {
-    usdToYer: number;
-    campaign: LaunchCampaignConfig;
-    stats: {
-      totalOffers: number;
-      availableOffers: number;
-      supplierDiscountCount: number;
-      bulkDiscountCount: number;
-      comboCount: number;
-      unmatchedCount: number;
-      approvedCount: number;
-      approvedProductsCount: number;
-      apiProductCount: number;
-      totalProducts: number;
-      publishedVersion: number | null;
-    };
-    supplierDeals: OffersHubDealItem[];
-    bulkDeals: OffersHubDealItem[];
-    comboDeals: OffersHubDealItem[];
-    unmatchedOffers: OffersHubDealItem[];
-    comparisons: ProductComparisonRow[];
+type OffersHubData = {
+  usdToYer: number;
+  campaign: LaunchCampaignConfig;
+  stats: {
+    totalOffers: number;
+    availableOffers: number;
+    supplierDiscountCount: number;
+    bulkDiscountCount: number;
+    comboCount: number;
+    unmatchedCount: number;
+    approvedCount: number;
+    approvedProductsCount: number;
+    apiProductCount: number;
+    totalProducts: number;
+    publishedVersion: number | null;
   };
+  supplierDeals: OffersHubDealItem[];
+  bulkDeals: OffersHubDealItem[];
+  comboDeals: OffersHubDealItem[];
+  unmatchedOffers: OffersHubDealItem[];
+  comparisons: ProductComparisonRow[];
+};
 
-  type ActiveSection = 'compare' | 'campaign' | 'supplier-deals' | 'bulk-deals' | 'combos' | 'new-products';
+type ActiveSection =
+  | "compare"
+  | "campaign"
+  | "supplier-deals"
+  | "bulk-deals"
+  | "combos"
+  | "new-products";
 
-  const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
-  const locale = $derived(dashboard.state.locale.current);
-  const darkTheme = $derived(dashboard.state.darkTheme);
-  const isAr = $derived(locale === 'ar');
+const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const locale = $derived(dashboard.state.locale.current);
+const darkTheme = $derived(dashboard.state.darkTheme);
+const isAr = $derived(locale === "ar");
 
-  let loading = $state(true);
-  let savingCampaign = $state(false);
-  let exporting = $state(false);
-  let curating = $state(false);
-  let busyOfferId = $state<string | null>(null);
-  let data = $state<OffersHubData | null>(null);
-  let errorMsg = $state<string | null>(null);
+let loading = $state(true);
+let savingCampaign = $state(false);
+let exporting = $state(false);
+let curating = $state(false);
+let busyOfferId = $state<string | null>(null);
+let data = $state<OffersHubData | null>(null);
+let errorMsg = $state<string | null>(null);
 
-  let activeSection = $state<ActiveSection>('compare');
-  let searchQuery = $state('');
-  let categoryFilter = $state('all');
-  let typeFilter = $state<'all' | 'subscriptions' | 'api'>('all');
-  let availableOnly = $state(true);
-  let expandedSlug = $state<string | null>('chatgpt');
-  let showRawForOffer = $state<string | null>(null);
+let activeSection = $state<ActiveSection>("compare");
+let searchQuery = $state("");
+let categoryFilter = $state("all");
+let typeFilter = $state<"all" | "subscriptions" | "api">("all");
+let availableOnly = $state(true);
+let expandedSlug = $state<string | null>("chatgpt");
+let showRawForOffer = $state<string | null>(null);
 
-  // Editable tiered campaign & FX controls (<= $8: 35%, > $8: 25%, launch: 10%)
-  let fxUsdYer = $state(550);
-  let campaignEnabled = $state(true);
-  let smallThresholdUsd = $state(8);
-  let smallOfficialPct = $state(35);
-  let largeOfficialPct = $state(25);
-  let launchPct = $state(10);
-  let extraFeePct = $state(0);
-  let extraFeeFixedYer = $state(0);
-  let minProfitYer = $state(150);
+// Editable tiered campaign & FX controls (<= $8: 35%, > $8: 25%, launch: 10%)
+let fxUsdYer = $state(550);
+let campaignEnabled = $state(true);
+let smallThresholdUsd = $state(8);
+let smallOfficialPct = $state(35);
+let largeOfficialPct = $state(25);
+let launchPct = $state(10);
+let extraFeePct = $state(0);
+let extraFeeFixedYer = $state(0);
+let minProfitYer = $state(150);
 
-  async function loadHub(): Promise<void> {
-    loading = true;
-    errorMsg = null;
-    try {
-      const res = await fetch('/local-api/offers-hub');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const payload = (await res.json()) as OffersHubData;
-      data = payload;
-      fxUsdYer = payload.usdToYer;
-      campaignEnabled = payload.campaign.enabled;
-      smallThresholdUsd = payload.campaign.smallTicketThresholdUsd ?? 8;
-      smallOfficialPct = payload.campaign.smallTicketOfficialMarkupPercent ?? 35;
-      largeOfficialPct = payload.campaign.largeTicketOfficialMarkupPercent ?? payload.campaign.officialMarkupPercent ?? 25;
-      launchPct = payload.campaign.launchMarkupPercent;
-      extraFeePct = payload.campaign.defaultExtraFeePercent;
-      extraFeeFixedYer = payload.campaign.defaultExtraFeeFixedYer;
-      minProfitYer = payload.campaign.minNetProfitYer;
-    } catch (err) {
-      errorMsg = err instanceof Error ? err.message : 'Failed to load offers hub';
-    } finally {
-      loading = false;
-    }
+async function loadHub(): Promise<void> {
+  loading = true;
+  errorMsg = null;
+  try {
+    const res = await fetch("/local-api/offers-hub");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const payload = (await res.json()) as OffersHubData;
+    data = payload;
+    fxUsdYer = payload.usdToYer;
+    campaignEnabled = payload.campaign.enabled;
+    smallThresholdUsd = payload.campaign.smallTicketThresholdUsd ?? 8;
+    smallOfficialPct = payload.campaign.smallTicketOfficialMarkupPercent ?? 35;
+    largeOfficialPct =
+      payload.campaign.largeTicketOfficialMarkupPercent ??
+      payload.campaign.officialMarkupPercent ??
+      25;
+    launchPct = payload.campaign.launchMarkupPercent;
+    extraFeePct = payload.campaign.defaultExtraFeePercent;
+    extraFeeFixedYer = payload.campaign.defaultExtraFeeFixedYer;
+    minProfitYer = payload.campaign.minNetProfitYer;
+  } catch (err) {
+    errorMsg = err instanceof Error ? err.message : "Failed to load offers hub";
+  } finally {
+    loading = false;
   }
+}
 
-  async function saveCampaignSettings(): Promise<void> {
-    const ok = window.confirm(
-      isAr
-        ? `تأكيد تحديث التسعير العام (سعر الصرف ${fxUsdYer} ر.ي · هامش ${smallOfficialPct}%/${largeOfficialPct}% · افتتاح ${launchPct}%) وتحديث ملف المتجر؟`
-        : `Confirm updating global pricing (${fxUsdYer} YER · ${smallOfficialPct}%/${largeOfficialPct}% · launch ${launchPct}%) and syncing Store snapshot?`,
-    );
-    if (!ok) return;
-    savingCampaign = true;
-    try {
-      const res = await fetch('/local-api/launch-campaign', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          enabled: campaignEnabled,
-          usdToYer: Number(fxUsdYer) || 550,
-          smallTicketThresholdUsd: Number(smallThresholdUsd) || 8,
-          smallTicketOfficialMarkupPercent: Number(smallOfficialPct),
-          largeTicketOfficialMarkupPercent: Number(largeOfficialPct),
-          officialMarkupPercent: Number(largeOfficialPct),
-          launchMarkupPercent: Number(launchPct),
-          defaultExtraFeePercent: Number(extraFeePct) || 0,
-          defaultExtraFeeFixedYer: Number(extraFeeFixedYer) || 0,
-          minNetProfitYer: Number(minProfitYer) || 0,
-        }),
-      });
-      if (!res.ok) throw new Error('Failed to save pricing & launch settings');
-      await loadHub();
-      dashboard.notify(
-        isAr
-          ? 'تم حفظ سعر الصرف والتسعير المتدرج (35% / 25% / 10%) وتحديث ملف المتجر تلقائيًا.'
-          : 'Saved FX rate, tiered margins (35% / 25% / 10%), and refreshed Store snapshot.',
-      );
-    } catch (err) {
-      dashboard.notify(err instanceof Error ? err.message : 'Save failed', 'error');
-    } finally {
-      savingCampaign = false;
-    }
-  }
-
-  async function autoCurateAndExport(): Promise<void> {
-    const totalCatalogCount = data?.stats.totalProducts ?? 150;
-    const ok = window.confirm(
-      isAr
-        ? `هل تريد إعادة ترتيب واعتماد أفضل الباقات تلقائيًا لكل الـ ${totalCatalogCount} منتج وتصديرها للمتجر الآن؟`
-        : `Auto-curate the best non-duplicate packages across all ${totalCatalogCount} products and export to the Store now?`,
-    );
-    if (!ok) return;
-    curating = true;
-    try {
-      const res = await fetch('/local-api/auto-curate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ resetExisting: false, maxPerProduct: 14 }),
-      });
-      const body = (await res.json()) as {
-        error?: string;
-        productsCovered?: number;
-        packagesApproved?: number;
-        dealsIncluded?: number;
-        exportedVersion?: number | null;
-      };
-      if (!res.ok) throw new Error(body.error || 'Auto-curation failed');
-      await loadHub();
-      dashboard.notify(
-        isAr
-          ? `تم الترتيب والاعتماد التلقائي (${body.productsCovered} منتج · ${body.packagesApproved} باقة · ${body.dealsIncluded} عرض) وتصدير v${body.exportedVersion}.`
-          : `Auto-curated ${body.productsCovered} products (${body.packagesApproved} packages · ${body.dealsIncluded} deals) & exported v${body.exportedVersion}.`,
-      );
-    } catch (err) {
-      dashboard.notify(err instanceof Error ? err.message : 'Auto-curation failed', 'error');
-    } finally {
-      curating = false;
-    }
-  }
-
-  async function toggleApproval(item: OffersHubDealItem, productSlug?: string): Promise<void> {
-    busyOfferId = item.offerId;
-    try {
-      const res = await fetch('/local-api/approvals/toggle', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          offerId: item.offerId,
-          productSlug: productSlug ?? item.sanitized.matchedProductSlug,
-          approved: !item.isApproved,
-        }),
-      });
-      const body = (await res.json()) as { error?: string; approved?: boolean };
-      if (!res.ok) throw new Error(body.error || 'Approval update failed');
-      await loadHub();
-      dashboard.notify(
-        body.approved
-          ? isAr
-            ? 'تمت إضافة العرض لقائمة الاعتماد للمتجر.'
-            : 'Offer approved for storefront export.'
-          : isAr
-            ? 'تمت إزالة العرض من قائمة الاعتماد.'
-            : 'Offer removed from storefront approvals.',
-      );
-    } catch (err) {
-      dashboard.notify(err instanceof Error ? err.message : 'Action failed', 'error');
-    } finally {
-      busyOfferId = null;
-    }
-  }
-
-  async function exportApprovedToStore(): Promise<void> {
-    const ok = window.confirm(
-      isAr
-        ? `تأكيد تصدير الاختيارات الحالية (${data?.stats.approvedCount ?? 0} باقة) لتحديث المتجر المحلي؟`
-        : `Confirm exporting current approvals (${data?.stats.approvedCount ?? 0} packages) to update the local Storefront?`,
-    );
-    if (!ok) return;
-    exporting = true;
-    try {
-      const res = await fetch('/local-api/export-storefront', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          notes: isAr
-            ? `اعتماد محلي (${fxUsdYer} ر.ي · ${campaignEnabled ? `${launchPct}% افتتاح` : `${smallOfficialPct}%/${largeOfficialPct}% رسمي`})`
-            : `Local approval (${fxUsdYer} YER · ${campaignEnabled ? `${launchPct}% launch` : `${smallOfficialPct}%/${largeOfficialPct}% official`})`,
-        }),
-      });
-      const body = (await res.json()) as {
-        error?: string;
-        version?: number;
-        productsCount?: number;
-        packagesCount?: number;
-      };
-      if (!res.ok) throw new Error(body.error || 'Export failed');
-      await loadHub();
-      dashboard.notify(
-        isAr
-          ? `تم تصدير النسخة v${body.version} إلى المتجر (${body.productsCount} منتج · ${body.packagesCount} باقة نظيفة).`
-          : `Exported v${body.version} to Store (${body.productsCount} products · ${body.packagesCount} clean packages).`,
-      );
-    } catch (err) {
-      dashboard.notify(err instanceof Error ? err.message : 'Export failed', 'error');
-    } finally {
-      exporting = false;
-    }
-  }
-
-  function fmtYer(n: number): string {
-    return `${Math.round(n).toLocaleString('en-US')} ${isAr ? 'ر.ي' : 'YER'}`;
-  }
-
-  function fmtUsd(n: number): string {
-    return `$${n.toFixed(2)}`;
-  }
-
-  const categories = [
-    { id: 'all', ar: 'الكل', en: 'All' },
-    { id: 'api', ar: 'مفاتيح API', en: 'API Keys' },
-    { id: 'ai', ar: 'الذكاء الاصطناعي', en: 'AI' },
-    { id: 'productivity', ar: 'الإنتاجية', en: 'Productivity' },
-    { id: 'design', ar: 'التصميم', en: 'Design' },
-    { id: 'learning', ar: 'التعلّم', en: 'Learning' },
-    { id: 'entertainment', ar: 'الترفيه', en: 'Entertainment' },
-    { id: 'gaming', ar: 'الألعاب', en: 'Gaming' },
-    { id: 'music', ar: 'الموسيقى', en: 'Music' },
-    { id: 'security', ar: 'الأمان', en: 'Security' },
-  ];
-
-  const filteredComparisons = $derived.by(() => {
-    if (!data) return [];
-    const q = searchQuery.trim().toLowerCase();
-    return data.comparisons.filter((row) => {
-      if (categoryFilter !== 'all' && row.categoryId !== categoryFilter) return false;
-      if (typeFilter === 'api' && !row.isApi) return false;
-      if (typeFilter === 'subscriptions' && row.isApi) return false;
-      if (availableOnly && row.availableCount === 0) return false;
-      if (q) {
-        const hay = `${row.slug} ${row.nameAr} ${row.nameEn} ${row.categoryId}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
+async function saveCampaignSettings(): Promise<void> {
+  const ok = window.confirm(
+    isAr
+      ? `تأكيد تحديث التسعير العام (سعر الصرف ${fxUsdYer} ر.ي · هامش ${smallOfficialPct}%/${largeOfficialPct}% · افتتاح ${launchPct}%) وتحديث ملف المتجر؟`
+      : `Confirm updating global pricing (${fxUsdYer} YER · ${smallOfficialPct}%/${largeOfficialPct}% · launch ${launchPct}%) and syncing Store snapshot?`,
+  );
+  if (!ok) return;
+  savingCampaign = true;
+  try {
+    const res = await fetch("/local-api/launch-campaign", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        enabled: campaignEnabled,
+        usdToYer: Number(fxUsdYer) || 550,
+        smallTicketThresholdUsd: Number(smallThresholdUsd) || 8,
+        smallTicketOfficialMarkupPercent: Number(smallOfficialPct),
+        largeTicketOfficialMarkupPercent: Number(largeOfficialPct),
+        officialMarkupPercent: Number(largeOfficialPct),
+        launchMarkupPercent: Number(launchPct),
+        defaultExtraFeePercent: Number(extraFeePct) || 0,
+        defaultExtraFeeFixedYer: Number(extraFeeFixedYer) || 0,
+        minNetProfitYer: Number(minProfitYer) || 0,
+      }),
     });
-  });
-
-  // Live tiered simulator previews: $3 (small <= $8 -> 35%) and $15 (large > $8 -> 25%)
-  function simulateUsd(usd: number) {
-    const fx = Number(fxUsdYer) || 550;
-    const costYer = usd * fx;
-    const extraYer = costYer * ((Number(extraFeePct) || 0) / 100) + (Number(extraFeeFixedYer) || 0);
-    const landed = costYer + extraYer;
-    const isSmall = usd <= (Number(smallThresholdUsd) || 8);
-    const offPct = isSmall ? Number(smallOfficialPct) || 35 : Number(largeOfficialPct) || 25;
-    const official = Math.ceil((landed * (1 + offPct / 100)) / 50) * 50;
-    const rawActive = campaignEnabled
-      ? Math.max(landed * (1 + (Number(launchPct) || 10) / 100), landed + (Number(minProfitYer) || 0))
-      : official;
-    const active = Math.ceil(rawActive / 50) * 50;
-    const finalOff = campaignEnabled ? Math.max(official, active) : active;
-    const profit = Math.round(active - landed);
-    const savings = campaignEnabled && finalOff > active ? Math.round(((finalOff - active) / finalOff) * 100) : 0;
-    return { usd, isSmall, offPct, costYer: Math.round(costYer), landed: Math.round(landed), official: finalOff, active, profit, savings };
+    if (!res.ok) throw new Error("Failed to save pricing & launch settings");
+    await loadHub();
+    dashboard.notify(
+      isAr
+        ? "تم حفظ سعر الصرف والتسعير المتدرج (35% / 25% / 10%) وتحديث ملف المتجر تلقائيًا."
+        : "Saved FX rate, tiered margins (35% / 25% / 10%), and refreshed Store snapshot.",
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error ? err.message : "Save failed",
+      "error",
+    );
+  } finally {
+    savingCampaign = false;
   }
+}
 
-  const smallPreview = $derived(simulateUsd(3));
-  const largePreview = $derived(simulateUsd(15));
+async function autoCurateAndExport(): Promise<void> {
+  const totalCatalogCount = data?.stats.totalProducts ?? 150;
+  const ok = window.confirm(
+    isAr
+      ? `هل تريد إعادة ترتيب واعتماد أفضل الباقات تلقائيًا لكل الـ ${totalCatalogCount} منتج وتصديرها للمتجر الآن؟`
+      : `Auto-curate the best non-duplicate packages across all ${totalCatalogCount} products and export to the Store now?`,
+  );
+  if (!ok) return;
+  curating = true;
+  try {
+    const res = await fetch("/local-api/auto-curate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resetExisting: false, maxPerProduct: 14 }),
+    });
+    const body = (await res.json()) as {
+      error?: string;
+      productsCovered?: number;
+      packagesApproved?: number;
+      dealsIncluded?: number;
+      exportedVersion?: number | null;
+    };
+    if (!res.ok) throw new Error(body.error || "Auto-curation failed");
+    await loadHub();
+    dashboard.notify(
+      isAr
+        ? `تم الترتيب والاعتماد التلقائي (${body.productsCovered} منتج · ${body.packagesApproved} باقة · ${body.dealsIncluded} عرض) وتصدير v${body.exportedVersion}.`
+        : `Auto-curated ${body.productsCovered} products (${body.packagesApproved} packages · ${body.dealsIncluded} deals) & exported v${body.exportedVersion}.`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error ? err.message : "Auto-curation failed",
+      "error",
+    );
+  } finally {
+    curating = false;
+  }
+}
 
-  onMount(loadHub);
+async function toggleApproval(
+  item: OffersHubDealItem,
+  productSlug?: string,
+): Promise<void> {
+  busyOfferId = item.offerId;
+  try {
+    const res = await fetch("/local-api/approvals/toggle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        offerId: item.offerId,
+        productSlug: productSlug ?? item.sanitized.matchedProductSlug,
+        approved: !item.isApproved,
+      }),
+    });
+    const body = (await res.json()) as { error?: string; approved?: boolean };
+    if (!res.ok) throw new Error(body.error || "Approval update failed");
+    await loadHub();
+    dashboard.notify(
+      body.approved
+        ? isAr
+          ? "تمت إضافة العرض لقائمة الاعتماد للمتجر."
+          : "Offer approved for storefront export."
+        : isAr
+          ? "تمت إزالة العرض من قائمة الاعتماد."
+          : "Offer removed from storefront approvals.",
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error ? err.message : "Action failed",
+      "error",
+    );
+  } finally {
+    busyOfferId = null;
+  }
+}
+
+async function exportApprovedToStore(): Promise<void> {
+  const ok = window.confirm(
+    isAr
+      ? `تأكيد تصدير الاختيارات الحالية (${data?.stats.approvedCount ?? 0} باقة) لتحديث المتجر المحلي؟`
+      : `Confirm exporting current approvals (${data?.stats.approvedCount ?? 0} packages) to update the local Storefront?`,
+  );
+  if (!ok) return;
+  exporting = true;
+  try {
+    const res = await fetch("/local-api/export-storefront", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        notes: isAr
+          ? `اعتماد محلي (${fxUsdYer} ر.ي · ${campaignEnabled ? `${launchPct}% افتتاح` : `${smallOfficialPct}%/${largeOfficialPct}% رسمي`})`
+          : `Local approval (${fxUsdYer} YER · ${campaignEnabled ? `${launchPct}% launch` : `${smallOfficialPct}%/${largeOfficialPct}% official`})`,
+      }),
+    });
+    const body = (await res.json()) as {
+      error?: string;
+      version?: number;
+      productsCount?: number;
+      packagesCount?: number;
+    };
+    if (!res.ok) throw new Error(body.error || "Export failed");
+    await loadHub();
+    dashboard.notify(
+      isAr
+        ? `تم تصدير النسخة v${body.version} إلى المتجر (${body.productsCount} منتج · ${body.packagesCount} باقة نظيفة).`
+        : `Exported v${body.version} to Store (${body.productsCount} products · ${body.packagesCount} clean packages).`,
+    );
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error ? err.message : "Export failed",
+      "error",
+    );
+  } finally {
+    exporting = false;
+  }
+}
+
+function fmtYer(n: number): string {
+  return `${Math.round(n).toLocaleString("en-US")} ${isAr ? "ر.ي" : "YER"}`;
+}
+
+function fmtUsd(n: number): string {
+  return `$${n.toFixed(2)}`;
+}
+
+const categories = [
+  { id: "all", ar: "الكل", en: "All" },
+  { id: "api", ar: "مفاتيح API", en: "API Keys" },
+  { id: "ai", ar: "الذكاء الاصطناعي", en: "AI" },
+  { id: "productivity", ar: "الإنتاجية", en: "Productivity" },
+  { id: "design", ar: "التصميم", en: "Design" },
+  { id: "learning", ar: "التعلّم", en: "Learning" },
+  { id: "entertainment", ar: "الترفيه", en: "Entertainment" },
+  { id: "gaming", ar: "الألعاب", en: "Gaming" },
+  { id: "music", ar: "الموسيقى", en: "Music" },
+  { id: "security", ar: "الأمان", en: "Security" },
+];
+
+const filteredComparisons = $derived.by(() => {
+  if (!data) return [];
+  const q = searchQuery.trim().toLowerCase();
+  return data.comparisons.filter((row) => {
+    if (categoryFilter !== "all" && row.categoryId !== categoryFilter)
+      return false;
+    if (typeFilter === "api" && !row.isApi) return false;
+    if (typeFilter === "subscriptions" && row.isApi) return false;
+    if (availableOnly && row.availableCount === 0) return false;
+    if (q) {
+      const hay =
+        `${row.slug} ${row.nameAr} ${row.nameEn} ${row.categoryId}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+});
+
+// Live tiered simulator previews: $3 (small <= $8 -> 35%) and $15 (large > $8 -> 25%)
+function simulateUsd(usd: number) {
+  const fx = Number(fxUsdYer) || 550;
+  const costYer = usd * fx;
+  const extraYer =
+    costYer * ((Number(extraFeePct) || 0) / 100) +
+    (Number(extraFeeFixedYer) || 0);
+  const landed = costYer + extraYer;
+  const isSmall = usd <= (Number(smallThresholdUsd) || 8);
+  const offPct = isSmall
+    ? Number(smallOfficialPct) || 35
+    : Number(largeOfficialPct) || 25;
+  const official = Math.ceil((landed * (1 + offPct / 100)) / 50) * 50;
+  const rawActive = campaignEnabled
+    ? Math.max(
+        landed * (1 + (Number(launchPct) || 10) / 100),
+        landed + (Number(minProfitYer) || 0),
+      )
+    : official;
+  const active = Math.ceil(rawActive / 50) * 50;
+  const finalOff = campaignEnabled ? Math.max(official, active) : active;
+  const profit = Math.round(active - landed);
+  const savings =
+    campaignEnabled && finalOff > active
+      ? Math.round(((finalOff - active) / finalOff) * 100)
+      : 0;
+  return {
+    usd,
+    isSmall,
+    offPct,
+    costYer: Math.round(costYer),
+    landed: Math.round(landed),
+    official: finalOff,
+    active,
+    profit,
+    savings,
+  };
+}
+
+const smallPreview = $derived(simulateUsd(3));
+const largePreview = $derived(simulateUsd(15));
+
+onMount(loadHub);
 </script>
 
 <div class="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-12">

@@ -1,6 +1,5 @@
 <div align="center">
   <a href="https://mulverse.com">
-    <img src="logo.png" alt="Mulverse Logo" width="100" height="100" />
   </a>
 
   <h1>Mulverse</h1>

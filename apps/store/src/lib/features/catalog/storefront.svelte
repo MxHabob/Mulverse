@@ -17,6 +17,7 @@ import EditorialShowcase from "#lib/features/catalog/editorial-showcase.svelte";
 import LogoOrbits from "#lib/features/catalog/logo-orbits.svelte";
 import TypewriterSearch from "#lib/features/catalog/typewriter-search.svelte";
 import {
+  getLocalizedStoreHref,
   getStoreDirection,
   getStoreLocale,
   STORE_LOCALE_CHANGE_EVENT,
@@ -166,21 +167,21 @@ function openCheckout(
   subscriptionId: string,
   quantity: number,
 ): void {
-  const url = new URL("/checkout", page.url.href);
-  url.searchParams.set("app", app.slug);
-  url.searchParams.set("offer", subscriptionId);
+  const search = new URLSearchParams({
+    app: app.slug,
+    offer: subscriptionId,
+  });
   if (quantity > 1) {
-    url.searchParams.set("qty", String(quantity));
+    search.set("qty", String(quantity));
   }
-  void goto(`${url.pathname}${url.search}`);
+  void goto(getLocalizedStoreHref(`/checkout?${search}`, locale));
 }
 
 function submitHeroSearch(): void {
   const trimmed = heroQuery.trim();
   if (!trimmed) return;
-  const url = new URL("/catalog", page.url.href);
-  url.searchParams.set("q", trimmed);
-  void goto(`${url.pathname}${url.search}`);
+  const search = new URLSearchParams({ q: trimmed });
+  void goto(getLocalizedStoreHref(`/catalog?${search}`, locale));
 }
 </script>
 
@@ -193,8 +194,8 @@ function submitHeroSearch(): void {
 
 	<main id="main-content" class="flex-1">
 		<!-- Minimalist Centered Editorial Hero -->
-		<section class="store-hero-stage pb-8 pt-[calc(var(--store-header-height)+3.25rem)] sm:pb-11 sm:pt-[calc(var(--store-header-height)+4.5rem)] lg:pb-14 lg:pt-[calc(var(--store-header-height)+5.5rem)]">
-			<div class="store-container relative z-[1] flex flex-col items-center text-center">
+		<section class="relative overflow-clip pb-8 pt-[calc(var(--store-header-height)+3.25rem)] sm:pb-11 sm:pt-[calc(var(--store-header-height)+4.5rem)] lg:pb-14 lg:pt-[calc(var(--store-header-height)+5.5rem)]">
+			<div class="mx-auto flex w-full flex-col items-center text-center [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))]">
 				<h1 class="text-[clamp(2.55rem,7.2vw,5.4rem)] font-medium leading-[1.06] tracking-[var(--tracking-display)] text-foreground rtl:tracking-normal">
 					<span class="block">{m.store_heading_line_one({}, { locale })}</span>
 					<span class="block font-bold">

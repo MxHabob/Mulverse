@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "starzplay",
   slug: "starzplay",
-  aliases: ["starz","starzplay-arabia"],
+  aliases: ["starz", "starzplay-arabia"],
   name: {
     ar: "STARZPLAY",
     en: "STARZPLAY",
@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#081c20",
     foreground: "#111216",
   },
-  searchTerms: ["starzplay","starz","ستارز بلاي","رياضة","افلام","مسلسلات"],
+  searchTerms: [
+    "starzplay",
+    "starz",
+    "ستارز بلاي",
+    "رياضة",
+    "افلام",
+    "مسلسلات",
+  ],
   featured: false,
   order: 110,
 };

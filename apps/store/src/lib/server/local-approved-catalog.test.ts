@@ -19,8 +19,16 @@ describe("local approved catalog overlay", () => {
         {
           slug: "qwen-api",
           offer_groups: [
-            { id: "api-credits", label_ar: "أرصدة API", label_en: "API Credits" },
-            { id: "token-packs", label_ar: "باقات التوكنز (Tokens)", label_en: "Token Packs" },
+            {
+              id: "api-credits",
+              label_ar: "أرصدة API",
+              label_en: "API Credits",
+            },
+            {
+              id: "token-packs",
+              label_ar: "باقات التوكنز (Tokens)",
+              label_en: "Token Packs",
+            },
           ],
           packages: [
             {
@@ -55,8 +63,10 @@ describe("local approved catalog overlay", () => {
               deal_badge_en: "Supplier Deal -15%",
               features_ar: ["النماذج المدعومة: Qwen 3.8 Max، DeepSeek"],
               features_en: ["Supported models: Qwen 3.8 Max, DeepSeek"],
-              usage_guide_ar: "**مفتاح API للمطورين**\n1. استلم المفتاح عبر واتساب.",
-              usage_guide_en: "**Developer API Key**\n1. Receive your key via WhatsApp.",
+              usage_guide_ar:
+                "**مفتاح API للمطورين**\n1. استلم المفتاح عبر واتساب.",
+              usage_guide_en:
+                "**Developer API Key**\n1. Receive your key via WhatsApp.",
               bulk_discounts: [{ min_quantity: 5, percent: 5 }],
             },
           ],
@@ -66,9 +76,13 @@ describe("local approved catalog overlay", () => {
 
     const yerCatalog = buildCatalogWithLocalApprovedOverlay(snapshot, "YER");
     assert.equal(yerCatalog.apps.length, 1);
-    const allBrandsCatalog = buildCatalogWithLocalApprovedOverlay(snapshot, "YER", {
-      includeUnpricedBrands: true,
-    });
+    const allBrandsCatalog = buildCatalogWithLocalApprovedOverlay(
+      snapshot,
+      "YER",
+      {
+        includeUnpricedBrands: true,
+      },
+    );
     assert.equal(allBrandsCatalog.apps.length, 151);
     const qwen = yerCatalog.apps.find((a) => a.slug === "qwen-api");
     assert.ok(qwen);

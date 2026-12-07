@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#0d2914",
     foreground: "#68BC71",
   },
-  searchTerms: ["adguard","adguard vpn","vpn","ادجارد","حجب اعلانات","أمان"],
+  searchTerms: [
+    "adguard",
+    "adguard vpn",
+    "vpn",
+    "ادجارد",
+    "حجب اعلانات",
+    "أمان",
+  ],
   featured: false,
   order: 146,
 };

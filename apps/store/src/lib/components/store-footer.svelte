@@ -1,11 +1,12 @@
 <script lang="ts">
 import { page } from "$app/state";
+import { mulverse } from "@mulverse/content/company";
 import { Button, Input, Link, prefersReducedMotion } from "@mulverse/ui";
 import type { App } from "@mulverse/catalog";
 import { onMount } from "svelte";
 import BouncingLogos from "#lib/features/catalog/bouncing-logos.svelte";
 import { getStorePolicyLinks } from "#lib/content/store-policies.js";
-import type { StoreLocale } from "#lib/i18n.js";
+import { getLocalizedStoreHref, type StoreLocale } from "#lib/i18n.js";
 import { pulseMascot } from "#lib/mascot.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 
@@ -33,11 +34,11 @@ let {
 
 const year = new Date().getFullYear();
 
-const socialLinks: readonly FooterLink[] = [
-  { title: "Discord", href: "https://discord.gg/e64gRQZhP", external: true },
-  { title: "GitHub", href: "https://github.com/mulverseco", external: true },
-  { title: "X", href: "https://x.com/mulverseco", external: true },
-];
+const socialLinks: readonly FooterLink[] = mulverse.socialLinks.map((link) => ({
+  title: link.name,
+  href: link.url,
+  external: true,
+}));
 
 const sitemapLinks = $derived<FooterLink[]>([
   { title: m.store_nav_store({}, { locale }), href: "/" },
@@ -113,7 +114,7 @@ onMount(() => {
 {#if showPlayground}
 	<section
 		bind:this={preFooterEl}
-		class="store-prefooter"
+		class="store-prefooter border-t border-border/50"
 		data-revealed={preFooterRevealed ? "true" : "false"}
 		aria-labelledby="store-prefooter-title"
 	>
@@ -129,7 +130,7 @@ onMount(() => {
 	</section>
 {/if}
 
-<footer class="store-footer-wrap">
+<footer class="store-footer-wrap border-t border-border/50">
 	<section
 		id="contact"
 		bind:this={siteFooterEl}
@@ -138,7 +139,7 @@ onMount(() => {
 		role="contentinfo"
 	>
 		<div class="footer-company footer-reveal-item" style="--reveal-delay: 0ms">
-			<p class="footer-company-name">Mulverse</p>
+			<p class="footer-company-name">{mulverse.name}</p>
 			<p>{m.store_footer_category({}, { locale })}</p>
 			<p>{m.store_footer_tagline({}, { locale })}</p>
 			<div class="footer-nav-columns">
@@ -147,7 +148,7 @@ onMount(() => {
 						<Link
 							class="store-footer-link"
 							variant="secondary"
-							href={link.href}
+							href={link.external ? link.href : getLocalizedStoreHref(link.href, locale)}
 							target={link.external ? "_blank" : undefined}
 							rel={link.external ? "noopener noreferrer" : undefined}
 						>
@@ -161,7 +162,7 @@ onMount(() => {
 						<Link
 							class="store-footer-link"
 							variant="secondary"
-							href={link.href}
+							href={getLocalizedStoreHref(link.href, locale)}
 						>
 							{link.title}
 						</Link>
@@ -263,7 +264,7 @@ onMount(() => {
 
 		<div class="footer-bottom footer-reveal-item" style="--reveal-delay: 200ms">
 			<p class="footer-meta copyright">
-				<span dir="ltr">© {year} Mulverse</span>
+				<span dir="ltr">© {year} {mulverse.name}</span>
 				<span aria-hidden="true">·</span>
 				{m.store_footer_rights({}, { locale })}
 			</p>
@@ -311,7 +312,6 @@ onMount(() => {
 		overflow: hidden;
 		margin: 0;
 		padding: clamp(3rem, 7vw, 5rem) var(--layout-margin);
-		border-top: 1px solid var(--store-hairline);
 		background: var(--canvas);
 		color: var(--foreground);
 	}
@@ -360,7 +360,6 @@ onMount(() => {
 		margin-top: auto;
 		width: 100%;
 		overflow: hidden;
-		border-top: 1px solid var(--store-hairline);
 		background: var(--canvas);
 		color: var(--foreground);
 	}

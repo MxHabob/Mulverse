@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "x-premium",
   slug: "x-premium",
-  aliases: ["twitter","x-twitter"],
+  aliases: ["twitter", "x-twitter"],
   name: {
     ar: "X (Twitter)",
     en: "X (Twitter)",
@@ -19,7 +19,7 @@ export const appInfo: AppInfo = {
     background: "#111216",
     foreground: "#111216",
   },
-  searchTerms: ["x","twitter","x premium","تويتر","اكس","سوشيال"],
+  searchTerms: ["x", "twitter", "x premium", "تويتر", "اكس", "سوشيال"],
   featured: false,
   order: 143,
 };

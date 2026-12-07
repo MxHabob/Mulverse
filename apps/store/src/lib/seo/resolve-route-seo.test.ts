@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { type App, type Category, outOfStock } from "@mulverse/catalog";
 import { filterAndSortStoreApps } from "#lib/catalog-helpers.js";
+import { getLocalizedStoreHref } from "#lib/i18n.js";
 import { resolveStoreRouteSeo } from "./resolve-route-seo.js";
 import { serializeJsonLd } from "./structured-data.js";
 
@@ -46,9 +47,24 @@ const sampleApps: App[] = [
 ];
 
 describe("Single-Layout Store SEO resolver", () => {
+  it("keeps internal links language-free while preserving external URLs", () => {
+    assert.equal(
+      getLocalizedStoreHref("/catalog?app=chatgpt#details", "en"),
+      "/catalog?app=chatgpt#details",
+    );
+    assert.equal(
+      getLocalizedStoreHref("/ar/catalog?app=chatgpt", "ar"),
+      "/catalog?app=chatgpt",
+    );
+    assert.equal(
+      getLocalizedStoreHref("https://example.com/en/catalog", "en"),
+      "https://example.com/en/catalog",
+    );
+  });
+
   it("resolves home route with indexable robots, wide OG image, and Organization + WebSite SearchAction JSON-LD", () => {
     const seo = resolveStoreRouteSeo({
-      url: new URL("https://store.mulverse.com/"),
+      url: new URL("https://store.mulverse.com/ar"),
       locale: "ar",
       siteOrigin: "https://store.mulverse.com",
       apps: sampleApps,
@@ -72,7 +88,9 @@ describe("Single-Layout Store SEO resolver", () => {
 
   it("resolves dynamic /catalog?app=chatgpt with product title, canonical URL, and Product AggregateOffer JSON-LD", () => {
     const seo = resolveStoreRouteSeo({
-      url: new URL("https://store.mulverse.com/catalog?app=chatgpt"),
+      url: new URL(
+        "https://store.mulverse.com/ar/catalog?app=chatgpt&utm_source=share",
+      ),
       locale: "ar",
       siteOrigin: "https://store.mulverse.com",
       apps: sampleApps,
@@ -84,17 +102,22 @@ describe("Single-Layout Store SEO resolver", () => {
       seo.canonicalUrl,
       "https://store.mulverse.com/catalog?app=chatgpt",
     );
+    assert.equal(seo.ogUrl, seo.canonicalUrl);
+    assert.equal(seo.ogType, "product");
+    assert.equal(seo.imageAlt, "ChatGPT");
     assert.ok(seo.robots.includes("index, follow"));
     assert.ok(seo.jsonLd);
     const serialized = serializeJsonLd(seo.jsonLd!);
+    assert.ok(serialized.includes('"@type":"Product"'));
     assert.ok(serialized.includes("AggregateOffer"));
     assert.ok(serialized.includes("4350"));
+    assert.ok(!serialized.includes("utm_source"));
   });
 
   it("marks /checkout and /order as noindex while preserving unique per-product ogUrl for WhatsApp previews", () => {
     const checkoutSeo = resolveStoreRouteSeo({
       url: new URL(
-        "https://store.mulverse.com/checkout?app=chatgpt&offer=chatgpt-plus-1m",
+        "https://store.mulverse.com/ar/checkout?app=chatgpt&offer=chatgpt-plus-1m",
       ),
       locale: "ar",
       siteOrigin: "https://store.mulverse.com",
@@ -114,7 +137,7 @@ describe("Single-Layout Store SEO resolver", () => {
 
   it("supports clean page.data.seo overrides for future routes", () => {
     const overridden = resolveStoreRouteSeo({
-      url: new URL("https://store.mulverse.com/warranty"),
+      url: new URL("https://store.mulverse.com/en/warranty"),
       locale: "en",
       siteOrigin: "https://store.mulverse.com",
       override: {
@@ -128,6 +151,18 @@ describe("Single-Layout Store SEO resolver", () => {
     assert.equal(overridden.description, "Custom description");
     assert.equal(overridden.robots, "noindex, nofollow, noarchive");
     assert.ok(overridden.jsonLd);
+  });
+
+  it("canonicalizes unknown catalog filters to the clean catalog landing page", () => {
+    const seo = resolveStoreRouteSeo({
+      url: new URL("https://store.mulverse.com/en/catalog?category=unknown"),
+      locale: "en",
+      siteOrigin: "https://store.mulverse.com",
+      apps: sampleApps,
+      categories: sampleCategories,
+    });
+
+    assert.equal(seo.canonicalUrl, "https://store.mulverse.com/catalog");
   });
 
   it("filters out-of-stock apps only when inStockOnly is enabled while keeping them at the bottom by default", () => {

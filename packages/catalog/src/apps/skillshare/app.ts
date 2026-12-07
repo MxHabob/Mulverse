@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#002333",
     foreground: "#002333",
   },
-  searchTerms: ["skillshare", "creative classes", "design courses", "سكيل شير", "دورات إبداعية", "تعلّم"],
+  searchTerms: [
+    "skillshare",
+    "creative classes",
+    "design courses",
+    "سكيل شير",
+    "دورات إبداعية",
+    "تعلّم",
+  ],
   featured: false,
   order: 101,
 };

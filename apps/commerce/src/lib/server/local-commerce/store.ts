@@ -1,8 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
-import { brandAssets, brandCategories } from '@mulverse/catalog/brands';
-import type { AuditEvent } from '@mulverse/sdk';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
+import { brandAssets, brandCategories } from "@mulverse/catalog/brands";
+import type { AuditEvent } from "@mulverse/sdk";
 import type {
   CanonicalPackageRecord,
   CanonicalProductRecord,
@@ -21,8 +27,8 @@ import type {
   SupplierOfferRecord,
   SyncAccountResult,
   WorkspaceProductDto,
-} from '#lib/commerce-sdk/index.js';
-import { normalizeAndSanitizeOffer } from './normalizer.js';
+} from "#lib/commerce-sdk/index.js";
+import { normalizeAndSanitizeOffer } from "./normalizer.js";
 import {
   computeLocalOfferQuote,
   createDefaultFxRates,
@@ -36,8 +42,8 @@ import {
   resolveSarToYer,
   resolveUsdToYer,
   toSdkBreakdown,
-} from './pricing.js';
-import { fetchLiveSupplierCatalog } from './supplier-clients.js';
+} from "./pricing.js";
+import { fetchLiveSupplierCatalog } from "./supplier-clients.js";
 import type {
   LaunchCampaignConfig,
   LocalApprovalSelection,
@@ -45,21 +51,27 @@ import type {
   LocalPriceQuote,
   LocalSupplierConfig,
   SanitizedOfferView,
-} from './types.js';
+} from "./types.js";
 
-const DATA_DIR = resolve(process.cwd(), '.local-commerce-data');
-const STATE_PATH = resolve(DATA_DIR, 'state.json');
-const SECRETS_PATH = resolve(DATA_DIR, 'secrets.local.json');
-const SEED_OFFERS_PATH = resolve(DATA_DIR, 'seed-offers.json');
-export const APPROVED_CATALOG_PATH = resolve(DATA_DIR, 'approved-catalog.json');
+const DATA_DIR = resolve(process.cwd(), ".local-commerce-data");
+const STATE_PATH = resolve(DATA_DIR, "state.json");
+const SECRETS_PATH = resolve(DATA_DIR, "secrets.local.json");
+const SEED_OFFERS_PATH = resolve(DATA_DIR, "seed-offers.json");
+export const APPROVED_CATALOG_PATH = resolve(DATA_DIR, "approved-catalog.json");
 
 function resolveStoreBundledSnapshotPath(): string | null {
   const candidates = [
-    resolve(process.cwd(), '../store/src/lib/server/data/approved-catalog.json'),
-    resolve(process.cwd(), 'apps/store/src/lib/server/data/approved-catalog.json'),
+    resolve(
+      process.cwd(),
+      "../store/src/lib/server/data/approved-catalog.json",
+    ),
+    resolve(
+      process.cwd(),
+      "apps/store/src/lib/server/data/approved-catalog.json",
+    ),
   ];
   for (const candidate of candidates) {
-    const parent = resolve(candidate, '..');
+    const parent = resolve(candidate, "..");
     if (existsSync(parent)) return candidate;
   }
   return null;
@@ -67,49 +79,49 @@ function resolveStoreBundledSnapshotPath(): string | null {
 
 export function writeApprovedSnapshotFiles(payloadJson: string): void {
   ensureDataDir();
-  writeFileSync(APPROVED_CATALOG_PATH, payloadJson, 'utf-8');
+  writeFileSync(APPROVED_CATALOG_PATH, payloadJson, "utf-8");
   const bundledPath = resolveStoreBundledSnapshotPath();
   if (bundledPath) {
-    writeFileSync(bundledPath, payloadJson, 'utf-8');
+    writeFileSync(bundledPath, payloadJson, "utf-8");
   }
 }
 
 const ACTIVE_LOCAL_SUPPLIER_KINDS: readonly SupplierKindMetaDto[] = [
   {
-    supplier_kind: 'canboso',
-    display_name: 'Canboso',
-    default_base_url: 'https://canboso.com',
-    default_auth_mode: 'header_x_buyer_key',
+    supplier_kind: "canboso",
+    display_name: "Canboso",
+    default_base_url: "https://canboso.com",
+    default_auth_mode: "header_x_buyer_key",
   },
   {
-    supplier_kind: 'sajid_official',
-    display_name: 'Sajid Official',
-    default_base_url: 'https://sajidofficial.com',
-    default_auth_mode: 'header_x_api_key',
+    supplier_kind: "sajid_official",
+    display_name: "Sajid Official",
+    default_base_url: "https://sajidofficial.com",
+    default_auth_mode: "header_x_api_key",
   },
   {
-    supplier_kind: 'store_bat',
-    display_name: 'StoreBat (VenteBot)',
-    default_base_url: 'https://batman.sarl',
-    default_auth_mode: 'header_x_reseller_key',
+    supplier_kind: "store_bat",
+    display_name: "StoreBat (VenteBot)",
+    default_base_url: "https://batman.sarl",
+    default_auth_mode: "header_x_reseller_key",
   },
   {
-    supplier_kind: 'scoopy',
-    display_name: 'Scoopy',
-    default_base_url: 'https://scoopyvn.shop/api/shop/v1',
-    default_auth_mode: 'header_bearer_or_x_api_key',
+    supplier_kind: "scoopy",
+    display_name: "Scoopy",
+    default_base_url: "https://scoopyvn.shop/api/shop/v1",
+    default_auth_mode: "header_bearer_or_x_api_key",
   },
   {
-    supplier_kind: 'pai_world',
-    display_name: 'P-AI World',
-    default_base_url: 'https://p-ai.world',
-    default_auth_mode: 'header_x_api_key',
+    supplier_kind: "pai_world",
+    display_name: "P-AI World",
+    default_base_url: "https://p-ai.world",
+    default_auth_mode: "header_x_api_key",
   },
   {
-    supplier_kind: 'prod_seller',
-    display_name: 'ProdSeller',
-    default_base_url: 'https://prodseller.com/v1',
-    default_auth_mode: 'header_x_api_key',
+    supplier_kind: "prod_seller",
+    display_name: "ProdSeller",
+    default_base_url: "https://prodseller.com/v1",
+    default_auth_mode: "header_x_api_key",
   },
 ];
 
@@ -120,83 +132,83 @@ function createDefaultAccounts(): LocalSupplierConfig[] {
     kind: SupplierKind;
     label: string;
     url: string;
-    auth: LocalSupplierConfig['authMode'];
+    auth: LocalSupplierConfig["authMode"];
     cur: string;
     envKey: string;
   }> = [
-      {
-        id: 'acc-canboso-1',
-        kind: 'canboso',
-        label: 'Canboso Account 1',
-        url: 'https://canboso.com',
-        auth: 'header_x_buyer_key',
-        cur: 'USD',
-        envKey: 'CANBOSO_ACCOUNT_1_KEY',
-      },
-      {
-        id: 'acc-canboso-2',
-        kind: 'canboso',
-        label: 'Canboso Account 2',
-        url: 'https://canboso.com',
-        auth: 'header_x_buyer_key',
-        cur: 'USD',
-        envKey: 'CANBOSO_ACCOUNT_2_KEY',
-      },
-      {
-        id: 'acc-canboso-3',
-        kind: 'canboso',
-        label: 'Canboso Account 3',
-        url: 'https://canboso.com',
-        auth: 'header_x_buyer_key',
-        cur: 'VND',
-        envKey: 'CANBOSO_ACCOUNT_3_KEY',
-      },
-      {
-        id: 'acc-sajid',
-        kind: 'sajid_official',
-        label: 'Sajid Official',
-        url: 'https://sajidofficial.com',
-        auth: 'header_x_api_key',
-        cur: 'USD',
-        envKey: 'SAJID_OFFICIAL_KEY',
-      },
-      {
-        id: 'acc-storebat',
-        kind: 'store_bat',
-        label: 'StoreBat',
-        url: 'https://batman.sarl',
-        auth: 'header_x_reseller_key',
-        cur: 'USD',
-        envKey: 'STOREBAT_KEY',
-      },
-      {
-        id: 'acc-scoopy',
-        kind: 'scoopy',
-        label: 'Scoopy',
-        url: 'https://scoopyvn.shop/api/shop/v1',
-        auth: 'header_bearer_or_x_api_key',
-        cur: 'VND',
-        envKey: 'SCOOPY_KEY',
-      },
-      {
-        id: 'acc-pai-world',
-        kind: 'pai_world',
-        label: 'P-AI World',
-        url: 'https://p-ai.world',
-        auth: 'header_x_api_key',
-        cur: 'USD',
-        envKey: 'PAI_WORLD_KEY',
-      },
-      {
-        id: 'acc-prodseller',
-        kind: 'prod_seller',
-        label: 'ProdSeller',
-        url: 'https://prodseller.com/v1',
-        auth: 'header_x_api_key',
-        cur: 'USDT',
-        envKey: 'PRODSELLER_KEY',
-      },
-    ];
+    {
+      id: "acc-canboso-1",
+      kind: "canboso",
+      label: "Canboso Account 1",
+      url: "https://canboso.com",
+      auth: "header_x_buyer_key",
+      cur: "USD",
+      envKey: "CANBOSO_ACCOUNT_1_KEY",
+    },
+    {
+      id: "acc-canboso-2",
+      kind: "canboso",
+      label: "Canboso Account 2",
+      url: "https://canboso.com",
+      auth: "header_x_buyer_key",
+      cur: "USD",
+      envKey: "CANBOSO_ACCOUNT_2_KEY",
+    },
+    {
+      id: "acc-canboso-3",
+      kind: "canboso",
+      label: "Canboso Account 3",
+      url: "https://canboso.com",
+      auth: "header_x_buyer_key",
+      cur: "VND",
+      envKey: "CANBOSO_ACCOUNT_3_KEY",
+    },
+    {
+      id: "acc-sajid",
+      kind: "sajid_official",
+      label: "Sajid Official",
+      url: "https://sajidofficial.com",
+      auth: "header_x_api_key",
+      cur: "USD",
+      envKey: "SAJID_OFFICIAL_KEY",
+    },
+    {
+      id: "acc-storebat",
+      kind: "store_bat",
+      label: "StoreBat",
+      url: "https://batman.sarl",
+      auth: "header_x_reseller_key",
+      cur: "USD",
+      envKey: "STOREBAT_KEY",
+    },
+    {
+      id: "acc-scoopy",
+      kind: "scoopy",
+      label: "Scoopy",
+      url: "https://scoopyvn.shop/api/shop/v1",
+      auth: "header_bearer_or_x_api_key",
+      cur: "VND",
+      envKey: "SCOOPY_KEY",
+    },
+    {
+      id: "acc-pai-world",
+      kind: "pai_world",
+      label: "P-AI World",
+      url: "https://p-ai.world",
+      auth: "header_x_api_key",
+      cur: "USD",
+      envKey: "PAI_WORLD_KEY",
+    },
+    {
+      id: "acc-prodseller",
+      kind: "prod_seller",
+      label: "ProdSeller",
+      url: "https://prodseller.com/v1",
+      auth: "header_x_api_key",
+      cur: "USDT",
+      envKey: "PRODSELLER_KEY",
+    },
+  ];
   return defs.map((d) => ({
     id: d.id,
     supplierKind: d.kind,
@@ -214,7 +226,7 @@ function createDefaultAccounts(): LocalSupplierConfig[] {
     lastLatencyMs: null,
     walletBalance: null,
     walletCurrency: d.cur,
-    connectionStatus: 'unconfigured',
+    connectionStatus: "unconfigured",
     createdAt: now,
     updatedAt: now,
   }));
@@ -223,10 +235,18 @@ function createDefaultAccounts(): LocalSupplierConfig[] {
 function buildCanonicalProductsFromRegistry(): CanonicalProductRecord[] {
   const now = new Date().toISOString();
   return brandAssets.map((b, idx) => {
-    const nameAr = typeof b.name === 'string' ? b.name : (b.name.ar ?? b.name.en ?? b.slug);
-    const nameEn = typeof b.name === 'string' ? b.name : (b.name.en ?? b.name.ar ?? b.slug);
-    const descAr = typeof b.description === 'string' ? b.description : (b.description.ar ?? b.description.en ?? '');
-    const descEn = typeof b.description === 'string' ? b.description : (b.description.en ?? b.description.ar ?? '');
+    const nameAr =
+      typeof b.name === "string" ? b.name : (b.name.ar ?? b.name.en ?? b.slug);
+    const nameEn =
+      typeof b.name === "string" ? b.name : (b.name.en ?? b.name.ar ?? b.slug);
+    const descAr =
+      typeof b.description === "string"
+        ? b.description
+        : (b.description.ar ?? b.description.en ?? "");
+    const descEn =
+      typeof b.description === "string"
+        ? b.description
+        : (b.description.en ?? b.description.ar ?? "");
     return {
       id: `prod-${b.slug}`,
       slug: b.slug,
@@ -237,13 +257,14 @@ function buildCanonicalProductsFromRegistry(): CanonicalProductRecord[] {
       description_ar: descAr,
       description_en: descEn,
       category_id: b.categoryId,
-      product_classification: b.categoryId === 'api' ? 'api_proxy_service' : 'standard_digital',
-      status: 'ready',
+      product_classification:
+        b.categoryId === "api" ? "api_proxy_service" : "standard_digital",
+      status: "ready",
       is_visible: true,
       featured: Boolean(b.featured),
       display_order: b.order ?? idx + 1,
       image_url: null,
-      source_model: 'supplier_backed',
+      source_model: "supplier_backed",
       created_at: now,
       updated_at: now,
     };
@@ -254,54 +275,54 @@ function createDefaultPricingRules(): PricingRuleRecord[] {
   const now = new Date().toISOString();
   return [
     {
-      id: 'rule-global-launch-yer',
-      scope_type: 'global',
-      scope_target_id: 'global',
-      display_currency: 'YER',
-      profit_mode: 'markup',
-      profit_value: '10',
+      id: "rule-global-launch-yer",
+      scope_type: "global",
+      scope_target_id: "global",
+      display_currency: "YER",
+      profit_mode: "markup",
+      profit_value: "10",
       profit_fixed: null,
       fixed_sell_price: null,
       fixed_sell_currency: null,
-      fixed_expense: '0',
-      percent_expense: '0',
-      payment_fee_percent: '0',
-      transfer_fee_percent: '0',
-      warranty_reserve_percent: '0',
-      min_profit: '150',
-      rounding_mode: 'ceil',
-      rounding_step: '50',
+      fixed_expense: "0",
+      percent_expense: "0",
+      payment_fee_percent: "0",
+      transfer_fee_percent: "0",
+      warranty_reserve_percent: "0",
+      min_profit: "150",
+      rounding_mode: "ceil",
+      rounding_step: "50",
       priority: 10,
       enabled: true,
       created_at: now,
       updated_at: now,
-      created_by: 'local-operator',
-      updated_by: 'local-operator',
+      created_by: "local-operator",
+      updated_by: "local-operator",
     },
     {
-      id: 'rule-global-official-yer',
-      scope_type: 'global',
-      scope_target_id: 'official',
-      display_currency: 'YER',
-      profit_mode: 'markup',
-      profit_value: '20',
+      id: "rule-global-official-yer",
+      scope_type: "global",
+      scope_target_id: "official",
+      display_currency: "YER",
+      profit_mode: "markup",
+      profit_value: "20",
       profit_fixed: null,
       fixed_sell_price: null,
       fixed_sell_currency: null,
-      fixed_expense: '0',
-      percent_expense: '0',
-      payment_fee_percent: '0',
-      transfer_fee_percent: '0',
-      warranty_reserve_percent: '0',
-      min_profit: '150',
-      rounding_mode: 'ceil',
-      rounding_step: '50',
+      fixed_expense: "0",
+      percent_expense: "0",
+      payment_fee_percent: "0",
+      transfer_fee_percent: "0",
+      warranty_reserve_percent: "0",
+      min_profit: "150",
+      rounding_mode: "ceil",
+      rounding_step: "50",
       priority: 20,
       enabled: true,
       created_at: now,
       updated_at: now,
-      created_by: 'local-operator',
-      updated_by: 'local-operator',
+      created_by: "local-operator",
+      updated_by: "local-operator",
     },
   ];
 }
@@ -313,7 +334,10 @@ function ensureDataDir(): void {
 function readSecrets(): Record<string, string> {
   if (!existsSync(SECRETS_PATH)) return {};
   try {
-    return JSON.parse(readFileSync(SECRETS_PATH, 'utf-8')) as Record<string, string>;
+    return JSON.parse(readFileSync(SECRETS_PATH, "utf-8")) as Record<
+      string,
+      string
+    >;
   } catch {
     return {};
   }
@@ -321,20 +345,32 @@ function readSecrets(): Record<string, string> {
 
 function writeSecrets(secrets: Record<string, string>): void {
   ensureDataDir();
-  writeFileSync(SECRETS_PATH, JSON.stringify(secrets, null, 2), { encoding: 'utf-8', mode: 0o600 });
+  writeFileSync(SECRETS_PATH, JSON.stringify(secrets, null, 2), {
+    encoding: "utf-8",
+    mode: 0o600,
+  });
 }
 
-export function resolveAccountApiKey(account: LocalSupplierConfig): string | null {
+export function resolveAccountApiKey(
+  account: LocalSupplierConfig,
+): string | null {
   const fromEnv = process.env[account.envKeyName]?.trim();
   if (fromEnv) return fromEnv;
-  if (account.supplierKind === 'canboso' && process.env.CANBOSO_API_KEY?.trim() && account.id === 'acc-canboso-1') {
+  if (
+    account.supplierKind === "canboso" &&
+    process.env.CANBOSO_API_KEY?.trim() &&
+    account.id === "acc-canboso-1"
+  ) {
     return process.env.CANBOSO_API_KEY.trim();
   }
   const secrets = readSecrets();
   return secrets[account.id]?.trim() || null;
 }
 
-export function setAccountApiKey(accountId: string, apiKey: string | null): void {
+export function setAccountApiKey(
+  accountId: string,
+  apiKey: string | null,
+): void {
   const secrets = readSecrets();
   if (!apiKey || !apiKey.trim()) {
     delete secrets[accountId];
@@ -354,32 +390,41 @@ let cachedStore: LocalCommerceStoreData | null = null;
 let cachedStateMtimeMs = 0;
 const sanitizedCache = new Map<string, SanitizedOfferView>();
 
-function loadSeedOffersIfPresent(accounts: LocalSupplierConfig[]): SupplierOfferRecord[] {
+function loadSeedOffersIfPresent(
+  accounts: LocalSupplierConfig[],
+): SupplierOfferRecord[] {
   if (!existsSync(SEED_OFFERS_PATH)) return [];
   try {
-    const raw = JSON.parse(readFileSync(SEED_OFFERS_PATH, 'utf-8')) as Array<
-      SupplierOfferRecord & { supplier_account_label?: string; supplier_kind?: string }
+    const raw = JSON.parse(readFileSync(SEED_OFFERS_PATH, "utf-8")) as Array<
+      SupplierOfferRecord & {
+        supplier_account_label?: string;
+        supplier_kind?: string;
+      }
     >;
-    const byLabel = new Map(accounts.map((a) => [a.accountLabel.toLowerCase(), a]));
+    const byLabel = new Map(
+      accounts.map((a) => [a.accountLabel.toLowerCase(), a]),
+    );
     const byKind = new Map(accounts.map((a) => [a.supplierKind, a]));
     const now = new Date().toISOString();
     const mapped: SupplierOfferRecord[] = [];
     for (const item of raw) {
       const normalizedKind =
-        item.supplier_kind === 'storebat'
-          ? 'store_bat'
-          : item.supplier_kind === 'prodseller'
-            ? 'prod_seller'
+        item.supplier_kind === "storebat"
+          ? "store_bat"
+          : item.supplier_kind === "prodseller"
+            ? "prod_seller"
             : (item.supplier_kind as SupplierKind | undefined);
       const acc =
-        (item.supplier_account_label ? byLabel.get(item.supplier_account_label.toLowerCase()) : undefined) ??
+        (item.supplier_account_label
+          ? byLabel.get(item.supplier_account_label.toLowerCase())
+          : undefined) ??
         (normalizedKind ? byKind.get(normalizedKind) : undefined);
       if (!acc) continue;
       mapped.push({
         ...item,
         supplier_account_id: acc.id,
       });
-      acc.connectionStatus = 'healthy';
+      acc.connectionStatus = "healthy";
       acc.lastSyncAt = acc.lastSyncAt ?? now;
       acc.lastSuccessAt = acc.lastSuccessAt ?? now;
     }
@@ -403,7 +448,9 @@ export function getLocalStore(): LocalCommerceStoreData {
   ensureDataDir();
   if (existsSync(STATE_PATH)) {
     try {
-      const parsed = JSON.parse(readFileSync(STATE_PATH, 'utf-8')) as LocalCommerceStoreData;
+      const parsed = JSON.parse(
+        readFileSync(STATE_PATH, "utf-8"),
+      ) as LocalCommerceStoreData;
       // Ensure any newly added products from @mulverse/catalog/brands (all 150) are present and categories stay synced
       const existingBySlug = new Map(parsed.products.map((p) => [p.slug, p]));
       for (const prod of buildCanonicalProductsFromRegistry()) {
@@ -419,16 +466,30 @@ export function getLocalStore(): LocalCommerceStoreData {
       } else {
         // Migrate v1-v3 -> v4 official campaign & FX rates (1 USD = 550 YER, 1 SAR = 140 YER, 1 USD = 3.93 SAR)
         if ((parsed.schemaVersion ?? 1) < 4) {
-          parsed.launchCampaign.smallTicketThresholdUsd = DEFAULT_SMALL_TICKET_THRESHOLD_USD;
-          parsed.launchCampaign.smallTicketOfficialMarkupPercent = DEFAULT_SMALL_OFFICIAL_MARKUP;
-          parsed.launchCampaign.largeTicketOfficialMarkupPercent = DEFAULT_LARGE_OFFICIAL_MARKUP;
-          parsed.launchCampaign.officialMarkupPercent = DEFAULT_LARGE_OFFICIAL_MARKUP;
-          parsed.launchCampaign.nameAr = 'حملة الافتتاح — هامش 10% (بدل 35% للصغير و25% للكبير)';
-          parsed.launchCampaign.nameEn = 'Launch Campaign — 10% Intro Margin (vs 35% Small / 25% Large Official)';
+          parsed.launchCampaign.smallTicketThresholdUsd =
+            DEFAULT_SMALL_TICKET_THRESHOLD_USD;
+          parsed.launchCampaign.smallTicketOfficialMarkupPercent =
+            DEFAULT_SMALL_OFFICIAL_MARKUP;
+          parsed.launchCampaign.largeTicketOfficialMarkupPercent =
+            DEFAULT_LARGE_OFFICIAL_MARKUP;
+          parsed.launchCampaign.officialMarkupPercent =
+            DEFAULT_LARGE_OFFICIAL_MARKUP;
+          parsed.launchCampaign.nameAr =
+            "حملة الافتتاح — هامش 10% (بدل 35% للصغير و25% للكبير)";
+          parsed.launchCampaign.nameEn =
+            "Launch Campaign — 10% Intro Margin (vs 35% Small / 25% Large Official)";
           const nowIso = new Date().toISOString();
-          const upsertRate = (id: string, from: string, to: string, rate: number, notes: string) => {
+          const upsertRate = (
+            id: string,
+            from: string,
+            to: string,
+            rate: number,
+            notes: string,
+          ) => {
             const existing = parsed.fxRates.find(
-              (r) => r.from_currency.toUpperCase() === from && r.to_currency.toUpperCase() === to,
+              (r) =>
+                r.from_currency.toUpperCase() === from &&
+                r.to_currency.toUpperCase() === to,
             );
             if (existing) {
               existing.rate = String(rate);
@@ -446,14 +507,38 @@ export function getLocalStore(): LocalCommerceStoreData {
                 notes,
                 created_at: nowIso,
                 updated_at: nowIso,
-                updated_by: 'local-operator',
+                updated_by: "local-operator",
               });
             }
           };
-          upsertRate('fx-usd-yer', 'USD', 'YER', DEFAULT_USD_TO_YER, 'Official USD to Yemeni Rial rate (1 USD = 550 YER)');
-          upsertRate('fx-usdt-yer', 'USDT', 'YER', DEFAULT_USD_TO_YER, 'USDT pegged 1:1 with USD (550 YER)');
-          upsertRate('fx-sar-yer', 'SAR', 'YER', DEFAULT_SAR_TO_YER, 'Official Saudi Riyal to Yemeni Rial rate (1 SAR = 140 YER)');
-          upsertRate('fx-usd-sar', 'USD', 'SAR', DEFAULT_USD_TO_SAR, 'Consistent USD to SAR rate (550 / 140 = 3.93 SAR)');
+          upsertRate(
+            "fx-usd-yer",
+            "USD",
+            "YER",
+            DEFAULT_USD_TO_YER,
+            "Official USD to Yemeni Rial rate (1 USD = 550 YER)",
+          );
+          upsertRate(
+            "fx-usdt-yer",
+            "USDT",
+            "YER",
+            DEFAULT_USD_TO_YER,
+            "USDT pegged 1:1 with USD (550 YER)",
+          );
+          upsertRate(
+            "fx-sar-yer",
+            "SAR",
+            "YER",
+            DEFAULT_SAR_TO_YER,
+            "Official Saudi Riyal to Yemeni Rial rate (1 SAR = 140 YER)",
+          );
+          upsertRate(
+            "fx-usd-sar",
+            "USD",
+            "SAR",
+            DEFAULT_USD_TO_SAR,
+            "Consistent USD to SAR rate (550 / 140 = 3.93 SAR)",
+          );
           parsed.schemaVersion = 4;
           saveLocalStore(parsed);
         }
@@ -462,7 +547,10 @@ export function getLocalStore(): LocalCommerceStoreData {
       if (parsed.offers.length === 0 && existsSync(SEED_OFFERS_PATH)) {
         parsed.offers = loadSeedOffersIfPresent(parsed.accounts);
         if (parsed.approvals.length === 0) {
-          autoCurateAllProducts(parsed, { resetExisting: false, autoExport: true });
+          autoCurateAllProducts(parsed, {
+            resetExisting: false,
+            autoExport: true,
+          });
         } else {
           saveLocalStore(parsed);
         }
@@ -470,7 +558,7 @@ export function getLocalStore(): LocalCommerceStoreData {
       cachedStore = parsed;
       try {
         cachedStateMtimeMs = statSync(STATE_PATH).mtimeMs;
-      } catch { }
+      } catch {}
       return parsed;
     } catch {
       // Fall through to clean initialize
@@ -505,14 +593,16 @@ export function getLocalStore(): LocalCommerceStoreData {
 
 export function saveLocalStore(data: LocalCommerceStoreData): void {
   ensureDataDir();
-  writeFileSync(STATE_PATH, JSON.stringify(data, null, 2), 'utf-8');
+  writeFileSync(STATE_PATH, JSON.stringify(data, null, 2), "utf-8");
   cachedStore = data;
   try {
     cachedStateMtimeMs = statSync(STATE_PATH).mtimeMs;
-  } catch { }
+  } catch {}
 }
 
-export function restoreMissingCanonicalProducts(store: LocalCommerceStoreData): {
+export function restoreMissingCanonicalProducts(
+  store: LocalCommerceStoreData,
+): {
   importedCount: number;
   skippedCount: number;
   totalProducts: number;
@@ -532,13 +622,21 @@ export function restoreMissingCanonicalProducts(store: LocalCommerceStoreData): 
     }
   }
   const orderMap = new Map(brandAssets.map((b, i) => [b.slug, i]));
-  store.products.sort((a, b) => (orderMap.get(a.slug) ?? 999) - (orderMap.get(b.slug) ?? 999));
+  store.products.sort(
+    (a, b) => (orderMap.get(a.slug) ?? 999) - (orderMap.get(b.slug) ?? 999),
+  );
   if (importedCount > 0 || updatedCategories > 0) {
-    appendAudit(store, 'restore_storefront_catalog', 'catalog', 'all-canonical', {
-      importedCount,
-      updatedCategories,
-      totalProducts: store.products.length,
-    });
+    appendAudit(
+      store,
+      "restore_storefront_catalog",
+      "catalog",
+      "all-canonical",
+      {
+        importedCount,
+        updatedCategories,
+        totalProducts: store.products.length,
+      },
+    );
     saveLocalStore(store);
   }
   return {
@@ -553,8 +651,10 @@ export function resetLocalStoreCache(): void {
   sanitizedCache.clear();
 }
 
-export function getSanitizedOffer(offer: SupplierOfferRecord): SanitizedOfferView {
-  const key = `${offer.id}:${offer.last_seen_at}:${offer.wholesale_cost}:${offer.stock_quantity ?? ''}:${offer.is_available}`;
+export function getSanitizedOffer(
+  offer: SupplierOfferRecord,
+): SanitizedOfferView {
+  const key = `${offer.id}:${offer.last_seen_at}:${offer.wholesale_cost}:${offer.stock_quantity ?? ""}:${offer.is_available}`;
   const hit = sanitizedCache.get(key);
   if (hit) return hit;
   const view = normalizeAndSanitizeOffer(offer);
@@ -573,8 +673,8 @@ export function appendAudit(
     id: randomUUID(),
     event_type: `commerce.${action}`,
     action,
-    actor_id: 'local-operator',
-    actor_type: 'operator',
+    actor_id: "local-operator",
+    actor_type: "operator",
     resource_type: resourceType,
     resource_id: resourceId,
     details: details ? JSON.stringify(details) : null,
@@ -588,17 +688,25 @@ export function listSupplierKindMetas(): SupplierKindMetaDto[] {
   return [...ACTIVE_LOCAL_SUPPLIER_KINDS];
 }
 
-export function buildAccountSummaries(store: LocalCommerceStoreData): SupplierAccountSummary[] {
+export function buildAccountSummaries(
+  store: LocalCommerceStoreData,
+): SupplierAccountSummary[] {
   return store.accounts.map((acc) => {
-    const accOffers = store.offers.filter((o) => o.supplier_account_id === acc.id);
+    const accOffers = store.offers.filter(
+      (o) => o.supplier_account_id === acc.id,
+    );
     const available = accOffers.filter((o) => o.is_available && !o.is_excluded);
     const excluded = accOffers.filter((o) => o.is_excluded);
     const finiteTotal = available.reduce(
-      (sum, o) => sum + (o.stock_kind === 'finite' && o.stock_quantity ? o.stock_quantity : 0),
+      (sum, o) =>
+        sum +
+        (o.stock_kind === "finite" && o.stock_quantity ? o.stock_quantity : 0),
       0,
     );
-    const nonFinite = available.filter((o) => o.stock_kind !== 'finite').length;
-    const currencies = Array.from(new Set(accOffers.map((o) => o.wholesale_currency).filter(Boolean))).sort();
+    const nonFinite = available.filter((o) => o.stock_kind !== "finite").length;
+    const currencies = Array.from(
+      new Set(accOffers.map((o) => o.wholesale_currency).filter(Boolean)),
+    ).sort();
     const key = resolveAccountApiKey(acc);
 
     return {
@@ -612,13 +720,20 @@ export function buildAccountSummaries(store: LocalCommerceStoreData): SupplierAc
       has_api_key: Boolean(key),
       api_key_hint: maskHint(key),
       encryption_key_version: 1,
-      connection_status: key ? (acc.connectionStatus === 'unconfigured' ? 'healthy' : acc.connectionStatus) : accOffers.length > 0 ? 'healthy' : 'unconfigured',
+      connection_status: key
+        ? acc.connectionStatus === "unconfigured"
+          ? "healthy"
+          : acc.connectionStatus
+        : accOffers.length > 0
+          ? "healthy"
+          : "unconfigured",
       product_count: accOffers.length,
       available_product_count: available.length,
       excluded_product_count: excluded.length,
       finite_stock_total: finiteTotal,
       non_finite_available_count: nonFinite,
-      offer_currencies: currencies.length > 0 ? currencies : [acc.defaultCurrency],
+      offer_currencies:
+        currencies.length > 0 ? currencies : [acc.defaultCurrency],
       sync_interval_secs: acc.syncIntervalSecs,
       timeout_ms: acc.timeoutMs,
       last_sync_at: acc.lastSyncAt,
@@ -634,23 +749,35 @@ export function buildAccountSummaries(store: LocalCommerceStoreData): SupplierAc
   });
 }
 
-export function buildOverview(store: LocalCommerceStoreData): CommerceOverviewDto {
+export function buildOverview(
+  store: LocalCommerceStoreData,
+): CommerceOverviewDto {
   const summaries = buildAccountSummaries(store);
-  const availOffers = store.offers.filter((o) => o.is_available && !o.is_excluded).length;
+  const availOffers = store.offers.filter(
+    (o) => o.is_available && !o.is_excluded,
+  ).length;
   const exclOffers = store.offers.filter((o) => o.is_excluded).length;
-  const latestPub = store.publishedSnapshots.find((s) => s.is_active) ?? store.publishedSnapshots[0] ?? null;
+  const latestPub =
+    store.publishedSnapshots.find((s) => s.is_active) ??
+    store.publishedSnapshots[0] ??
+    null;
 
   return {
     total_accounts: summaries.length,
     enabled_accounts: summaries.filter((a) => a.enabled).length,
-    healthy_accounts: summaries.filter((a) => a.connection_status === 'healthy').length,
-    failing_accounts: summaries.filter((a) => a.connection_status === 'error').length,
-    rate_limited_accounts: summaries.filter((a) => a.connection_status === 'rate_limited').length,
+    healthy_accounts: summaries.filter((a) => a.connection_status === "healthy")
+      .length,
+    failing_accounts: summaries.filter((a) => a.connection_status === "error")
+      .length,
+    rate_limited_accounts: summaries.filter(
+      (a) => a.connection_status === "rate_limited",
+    ).length,
     total_offers: store.offers.length,
     available_offers: availOffers,
     excluded_offers: exclOffers,
     total_products: store.products.length,
-    total_packages: store.packages.length + store.approvals.filter((a) => a.approved).length,
+    total_packages:
+      store.packages.length + store.approvals.filter((a) => a.approved).length,
     active_fx_rates: store.fxRates.filter((f) => f.is_active).length,
     active_pricing_rules: store.pricingRules.filter((r) => r.enabled).length,
     recent_changes_count: store.auditEvents.length,
@@ -674,13 +801,15 @@ export async function syncLocalAccount(
   const now = new Date().toISOString();
   const apiKey = resolveAccountApiKey(acc);
   if (!apiKey) {
-    const existingCount = store.offers.filter((o) => o.supplier_account_id === acc.id).length;
+    const existingCount = store.offers.filter(
+      (o) => o.supplier_account_id === acc.id,
+    ).length;
     return {
       account_id: acc.id,
       account_label: acc.accountLabel,
       supplier_kind: acc.supplierKind,
-      connection_status: existingCount > 0 ? 'healthy' : 'unconfigured',
-      status: 'skipped_disabled',
+      connection_status: existingCount > 0 ? "healthy" : "unconfigured",
+      status: "skipped_disabled",
       synced_at: now,
       pages_fetched: 0,
       product_count: existingCount,
@@ -697,15 +826,15 @@ export async function syncLocalAccount(
   acc.updatedAt = now;
 
   if (!res.ok) {
-    acc.connectionStatus = 'error';
-    acc.lastError = res.error ?? 'Unknown sync error';
+    acc.connectionStatus = "error";
+    acc.lastError = res.error ?? "Unknown sync error";
     saveLocalStore(store);
     return {
       account_id: acc.id,
       account_label: acc.accountLabel,
       supplier_kind: acc.supplierKind,
-      connection_status: 'error',
-      status: 'error',
+      connection_status: "error",
+      status: "error",
       synced_at: now,
       pages_fetched: res.pagesFetched,
       latency_ms: res.latencyMs,
@@ -724,7 +853,9 @@ export async function syncLocalAccount(
   let added = 0;
   let updated = 0;
   const freshIds = new Set<string>();
-  const keptOther = store.offers.filter((o) => o.supplier_account_id !== acc.id);
+  const keptOther = store.offers.filter(
+    (o) => o.supplier_account_id !== acc.id,
+  );
   const nextForAccount: SupplierOfferRecord[] = [];
 
   for (const raw of res.offers) {
@@ -738,7 +869,7 @@ export async function syncLocalAccount(
       name: raw.name,
       description: raw.description,
       category_hint: raw.categoryHint,
-      product_classification: raw.productClassification ?? 'standard_digital',
+      product_classification: raw.productClassification ?? "standard_digital",
       wholesale_cost: raw.wholesaleCost,
       wholesale_currency: raw.wholesaleCurrency,
       reference_retail_price: raw.referenceRetailPrice,
@@ -763,7 +894,11 @@ export async function syncLocalAccount(
       last_seen_at: now,
     };
     if (!prev) added += 1;
-    else if (prev.wholesale_cost !== rec.wholesale_cost || prev.stock_quantity !== rec.stock_quantity || prev.is_available !== rec.is_available) {
+    else if (
+      prev.wholesale_cost !== rec.wholesale_cost ||
+      prev.stock_quantity !== rec.stock_quantity ||
+      prev.is_available !== rec.is_available
+    ) {
       updated += 1;
     }
     nextForAccount.push(rec);
@@ -774,26 +909,35 @@ export async function syncLocalAccount(
   for (const [extId, prev] of existingByExt.entries()) {
     if (!freshIds.has(extId)) {
       removed += 1;
-      nextForAccount.push({ ...prev, is_available: false, stock_quantity: prev.stock_kind === 'finite' ? 0 : prev.stock_quantity });
+      nextForAccount.push({
+        ...prev,
+        is_available: false,
+        stock_quantity: prev.stock_kind === "finite" ? 0 : prev.stock_quantity,
+      });
     }
   }
 
   store.offers = [...keptOther, ...nextForAccount];
-  acc.connectionStatus = 'healthy';
+  acc.connectionStatus = "healthy";
   acc.lastSuccessAt = now;
   acc.lastError = null;
   acc.walletBalance = res.walletBalance;
   acc.walletCurrency = res.walletCurrency;
   sanitizedCache.clear();
-  appendAudit(store, 'sync_account', 'supplier_account', acc.id, { added, updated, removed, total: res.offers.length });
+  appendAudit(store, "sync_account", "supplier_account", acc.id, {
+    added,
+    updated,
+    removed,
+    total: res.offers.length,
+  });
   saveLocalStore(store);
 
   return {
     account_id: acc.id,
     account_label: acc.accountLabel,
     supplier_kind: acc.supplierKind,
-    connection_status: 'healthy',
-    status: 'synced_updated',
+    connection_status: "healthy",
+    status: "synced_updated",
     synced_at: now,
     pages_fetched: res.pagesFetched,
     product_count: res.offers.length,
@@ -827,24 +971,33 @@ export function buildOfferAdminDtos(
   } = {},
 ): SupplierOfferAdminDto[] {
   const accMap = new Map(store.accounts.map((a) => [a.id, a]));
-  const q = (filters.search ?? '').trim().toLowerCase();
+  const q = (filters.search ?? "").trim().toLowerCase();
   const limit = filters.limit ?? 2000;
   const out: SupplierOfferAdminDto[] = [];
 
   for (const offer of store.offers) {
     const acc = accMap.get(offer.supplier_account_id);
     if (!acc) continue;
-    if (filters.accountId && offer.supplier_account_id !== filters.accountId) continue;
-    if (filters.supplierKind && acc.supplierKind !== filters.supplierKind) continue;
+    if (filters.accountId && offer.supplier_account_id !== filters.accountId)
+      continue;
+    if (filters.supplierKind && acc.supplierKind !== filters.supplierKind)
+      continue;
     if (filters.availableOnly && !offer.is_available) continue;
 
     const san = getSanitizedOffer(offer);
-    if (!filters.includeExcluded && (offer.is_excluded || san.offerCategory === 'excluded')) continue;
-    if (filters.brandSlug && san.matchedProductSlug !== filters.brandSlug) continue;
-    if (filters.offerCategory && san.offerCategory !== filters.offerCategory) continue;
+    if (
+      !filters.includeExcluded &&
+      (offer.is_excluded || san.offerCategory === "excluded")
+    )
+      continue;
+    if (filters.brandSlug && san.matchedProductSlug !== filters.brandSlug)
+      continue;
+    if (filters.offerCategory && san.offerCategory !== filters.offerCategory)
+      continue;
 
     if (q) {
-      const hay = `${offer.name} ${offer.description ?? ''} ${san.titleAr} ${san.titleEn} ${san.matchedProductSlug ?? ''} ${acc.accountLabel}`.toLowerCase();
+      const hay =
+        `${offer.name} ${offer.description ?? ""} ${san.titleAr} ${san.titleEn} ${san.matchedProductSlug ?? ""} ${acc.accountLabel}`.toLowerCase();
       if (!hay.includes(q)) continue;
     }
 
@@ -860,15 +1013,21 @@ export function buildOfferAdminDtos(
   return out;
 }
 
-export function buildWorkspaceProducts(store: LocalCommerceStoreData): WorkspaceProductDto[] {
+export function buildWorkspaceProducts(
+  store: LocalCommerceStoreData,
+): WorkspaceProductDto[] {
   const offerMap = new Map(store.offers.map((o) => [o.id, o]));
   const accMap = new Map(store.accounts.map((a) => [a.id, a]));
 
   return store.products.map((product) => {
     // Combine manually created packages + local approvals for this product
-    const pkgs = store.packages.filter((p) => p.canonical_product_id === product.id);
+    const pkgs = store.packages.filter(
+      (p) => p.canonical_product_id === product.id,
+    );
     const wsPackages = pkgs.map((pkg) => {
-      const pkgLinks = store.links.filter((l) => l.canonical_package_id === pkg.id);
+      const pkgLinks = store.links.filter(
+        (l) => l.canonical_package_id === pkg.id,
+      );
       const linkedOffers = pkgLinks
         .map((link) => {
           const offer = offerMap.get(link.supplier_offer_id);
@@ -884,26 +1043,31 @@ export function buildWorkspaceProducts(store: LocalCommerceStoreData): Workspace
         })
         .filter((x): x is NonNullable<typeof x> => x !== null);
 
-      const primary = linkedOffers.find((l) => l.offer.is_available) ?? linkedOffers[0];
+      const primary =
+        linkedOffers.find((l) => l.offer.is_available) ?? linkedOffers[0];
       const pricingPreview = primary
         ? toSdkBreakdown(
-          computeLocalOfferQuote({
-            wholesaleCost: Number(primary.offer.wholesale_cost),
-            wholesaleCurrency: primary.offer.wholesale_currency,
-            pricePer: primary.offer.price_per,
-            productSlug: product.slug,
-            fxRates: store.fxRates,
-            campaign: store.launchCampaign,
-          }),
-          'YER',
-        )
+            computeLocalOfferQuote({
+              wholesaleCost: Number(primary.offer.wholesale_cost),
+              wholesaleCurrency: primary.offer.wholesale_currency,
+              pricePer: primary.offer.price_per,
+              productSlug: product.slug,
+              fxRates: store.fxRates,
+              campaign: store.launchCampaign,
+            }),
+            "YER",
+          )
         : null;
 
       return {
         package: pkg,
         linked_offers: linkedOffers,
         pricing_preview: pricingPreview,
-        pricing_error: primary ? (primary.offer.is_available ? null : 'Linked supplier offer is out of stock') : 'No supplier offer linked',
+        pricing_error: primary
+          ? primary.offer.is_available
+            ? null
+            : "Linked supplier offer is out of stock"
+          : "No supplier offer linked",
       };
     });
 
@@ -958,7 +1122,7 @@ export function buildOffersHubPayload(store: LocalCommerceStoreData) {
     const acc = accMap.get(offer.supplier_account_id);
     if (!acc) continue;
     const san = getSanitizedOffer(offer);
-    if (offer.is_excluded || san.offerCategory === 'excluded') continue;
+    if (offer.is_excluded || san.offerCategory === "excluded") continue;
 
     const approval = approvalByOffer.get(offer.id);
     const quote = computeLocalOfferQuote({
@@ -1003,8 +1167,17 @@ export function buildOffersHubPayload(store: LocalCommerceStoreData) {
   };
 
   const supplierDeals = allItems
-    .filter((i) => i.isAvailable && (i.sanitized.hasSupplierDiscount || i.sanitized.isDeal) && !i.sanitized.isCombo)
-    .sort((a, b) => (b.sanitized.supplierDiscountPercent ?? 0) - (a.sanitized.supplierDiscountPercent ?? 0))
+    .filter(
+      (i) =>
+        i.isAvailable &&
+        (i.sanitized.hasSupplierDiscount || i.sanitized.isDeal) &&
+        !i.sanitized.isCombo,
+    )
+    .sort(
+      (a, b) =>
+        (b.sanitized.supplierDiscountPercent ?? 0) -
+        (a.sanitized.supplierDiscountPercent ?? 0),
+    )
     .slice(0, 160);
 
   const bulkDeals = allItems
@@ -1018,12 +1191,19 @@ export function buildOffersHubPayload(store: LocalCommerceStoreData) {
 
   // Unmatched / New supplier products not matching any of our 102 catalog brands
   const unmatchedOffers = allItems
-    .filter((i) => i.isAvailable && !i.sanitized.matchedProductSlug && !i.sanitized.isCombo)
+    .filter(
+      (i) =>
+        i.isAvailable &&
+        !i.sanitized.matchedProductSlug &&
+        !i.sanitized.isCombo,
+    )
     .sort(sortByAvailAndPrice)
     .slice(0, 200);
 
   const comparisons: ProductComparisonRow[] = store.products.map((prod) => {
-    const list = (byProduct.get(prod.slug) ?? []).slice().sort(sortByAvailAndPrice);
+    const list = (byProduct.get(prod.slug) ?? [])
+      .slice()
+      .sort(sortByAvailAndPrice);
     const avail = list.filter((i) => i.isAvailable);
     const suppliers = new Set(avail.map((i) => i.supplierAccountLabel));
     return {
@@ -1031,7 +1211,7 @@ export function buildOffersHubPayload(store: LocalCommerceStoreData) {
       nameAr: prod.name_ar,
       nameEn: prod.name_en,
       categoryId: prod.category_id,
-      isApi: prod.category_id === 'api',
+      isApi: prod.category_id === "api",
       offerCount: list.length,
       availableCount: avail.length,
       supplierCount: suppliers.size,
@@ -1053,10 +1233,13 @@ export function buildOffersHubPayload(store: LocalCommerceStoreData) {
       comboCount: comboDeals.length,
       unmatchedCount: unmatchedOffers.length,
       approvedCount: store.approvals.filter((a) => a.approved).length,
-      approvedProductsCount: new Set(store.approvals.filter((a) => a.approved).map((a) => a.productSlug)).size,
+      approvedProductsCount: new Set(
+        store.approvals.filter((a) => a.approved).map((a) => a.productSlug),
+      ).size,
       apiProductCount: comparisons.filter((c) => c.isApi).length,
       totalProducts: comparisons.length,
-      publishedVersion: store.publishedSnapshots.find((s) => s.is_active)?.version ?? null,
+      publishedVersion:
+        store.publishedSnapshots.find((s) => s.is_active)?.version ?? null,
     },
     supplierDeals,
     bulkDeals,
@@ -1074,7 +1257,11 @@ export function buildOffersHubPayload(store: LocalCommerceStoreData) {
  */
 export function autoCurateAllProducts(
   store: LocalCommerceStoreData,
-  options: { resetExisting?: boolean; autoExport?: boolean; maxPerProduct?: number } = {},
+  options: {
+    resetExisting?: boolean;
+    autoExport?: boolean;
+    maxPerProduct?: number;
+  } = {},
 ): {
   productsCovered: number;
   packagesApproved: number;
@@ -1086,25 +1273,37 @@ export function autoCurateAllProducts(
 
   // Preserve manual disables unless resetExisting = true
   const manuallyDisabledOfferIds = new Set(
-    options.resetExisting ? [] : store.approvals.filter((a) => !a.approved).map((a) => a.primaryOfferId),
+    options.resetExisting
+      ? []
+      : store.approvals.filter((a) => !a.approved).map((a) => a.primaryOfferId),
   );
   const existingCustomByOffer = new Map(
-    options.resetExisting ? [] : store.approvals.map((a) => [a.primaryOfferId, a]),
+    options.resetExisting
+      ? []
+      : store.approvals.map((a) => [a.primaryOfferId, a]),
   );
 
   const byProduct = new Map<
     string,
-    Array<{ offer: SupplierOfferRecord; san: SanitizedOfferView; quote: LocalPriceQuote }>
+    Array<{
+      offer: SupplierOfferRecord;
+      san: SanitizedOfferView;
+      quote: LocalPriceQuote;
+    }>
   >();
   const outOfStockByProduct = new Map<
     string,
-    Array<{ offer: SupplierOfferRecord; san: SanitizedOfferView; quote: LocalPriceQuote }>
+    Array<{
+      offer: SupplierOfferRecord;
+      san: SanitizedOfferView;
+      quote: LocalPriceQuote;
+    }>
   >();
 
   for (const offer of store.offers) {
     if (offer.is_excluded) continue;
     const san = getSanitizedOffer(offer);
-    if (san.offerCategory === 'excluded' || !san.matchedProductSlug) continue;
+    if (san.offerCategory === "excluded" || !san.matchedProductSlug) continue;
     const quote = computeLocalOfferQuote({
       wholesaleCost: Number(offer.wholesale_cost),
       wholesaleCurrency: offer.wholesale_currency,
@@ -1131,26 +1330,54 @@ export function autoCurateAllProducts(
 
   for (const prod of store.products) {
     const liveCandidates = byProduct.get(prod.slug);
-    const oosCandidates = !liveCandidates || liveCandidates.length === 0 ? outOfStockByProduct.get(prod.slug) : undefined;
-    const candidates = liveCandidates && liveCandidates.length > 0 ? liveCandidates : oosCandidates;
+    const oosCandidates =
+      !liveCandidates || liveCandidates.length === 0
+        ? outOfStockByProduct.get(prod.slug)
+        : undefined;
+    const candidates =
+      liveCandidates && liveCandidates.length > 0
+        ? liveCandidates
+        : oosCandidates;
     if (!candidates || candidates.length === 0) continue;
-    const productLimit = liveCandidates && liveCandidates.length > 0 ? maxPerProduct : Math.min(4, maxPerProduct);
+    const productLimit =
+      liveCandidates && liveCandidates.length > 0
+        ? maxPerProduct
+        : Math.min(4, maxPerProduct);
 
     // Deduplicate by (groupId, title/credit/duration bucket, warranty vs no-warranty)
     // so each product displays clean diverse tiers (e.g. Plus/Business/Pro, $10/$30/$50/$100, 1M/3M/12M)
     const buckets = new Map<
       string,
-      Array<{ offer: SupplierOfferRecord; san: SanitizedOfferView; quote: LocalPriceQuote }>
+      Array<{
+        offer: SupplierOfferRecord;
+        san: SanitizedOfferView;
+        quote: LocalPriceQuote;
+      }>
     >();
 
     for (const c of candidates) {
-      const creditKey = c.san.creditAmount ? `${c.san.creditCurrency}:${c.san.creditAmount}` : 'nocred';
-      const durKey = c.san.durationValue && c.san.durationUnit ? `${c.san.durationValue}${c.san.durationUnit}` : 'nodur';
-      const warKey = c.san.warrantyKind === 'full' ? 'full' : c.san.warrantyKind === 'none' ? 'none' : 'part';
-      const limKey = c.san.usageLimitEn ? c.san.usageLimitEn.toLowerCase().slice(0, 24) : '';
-      const groupKey = c.san.groupId ?? 'default';
+      const creditKey = c.san.creditAmount
+        ? `${c.san.creditCurrency}:${c.san.creditAmount}`
+        : "nocred";
+      const durKey =
+        c.san.durationValue && c.san.durationUnit
+          ? `${c.san.durationValue}${c.san.durationUnit}`
+          : "nodur";
+      const warKey =
+        c.san.warrantyKind === "full"
+          ? "full"
+          : c.san.warrantyKind === "none"
+            ? "none"
+            : "part";
+      const limKey = c.san.usageLimitEn
+        ? c.san.usageLimitEn.toLowerCase().slice(0, 24)
+        : "";
+      const groupKey = c.san.groupId ?? "default";
       // Keep distinct titles/tiers apart while collapsing identical offers from different suppliers
-      const titleNorm = c.san.titleEn.toLowerCase().replace(/[^a-z0-9$]+/g, '-').slice(0, 48);
+      const titleNorm = c.san.titleEn
+        .toLowerCase()
+        .replace(/[^a-z0-9$]+/g, "-")
+        .slice(0, 48);
       const sig = `${groupKey}|${creditKey}|${durKey}|${warKey}|${limKey || titleNorm}`;
       const list = buckets.get(sig) ?? [];
       list.push(c);
@@ -1159,15 +1386,25 @@ export function autoCurateAllProducts(
 
     // Pick best (cheapest reliable) primary + backup supplier offer per unique bucket
     const winners: Array<{
-      primary: { offer: SupplierOfferRecord; san: SanitizedOfferView; quote: LocalPriceQuote };
-      backup: { offer: SupplierOfferRecord; san: SanitizedOfferView; quote: LocalPriceQuote } | null;
+      primary: {
+        offer: SupplierOfferRecord;
+        san: SanitizedOfferView;
+        quote: LocalPriceQuote;
+      };
+      backup: {
+        offer: SupplierOfferRecord;
+        san: SanitizedOfferView;
+        quote: LocalPriceQuote;
+      } | null;
     }> = [];
 
     for (const group of buckets.values()) {
       group.sort((a, b) => {
         // Prefer offers with explicit warranty & healthy stock, then cheapest YER price
-        const stockA = a.offer.stock_kind === 'finite' ? (a.offer.stock_quantity ?? 0) : 999;
-        const stockB = b.offer.stock_kind === 'finite' ? (b.offer.stock_quantity ?? 0) : 999;
+        const stockA =
+          a.offer.stock_kind === "finite" ? (a.offer.stock_quantity ?? 0) : 999;
+        const stockB =
+          b.offer.stock_kind === "finite" ? (b.offer.stock_quantity ?? 0) : 999;
         const lowA = stockA > 0 && stockA < 2 ? 1 : 0;
         const lowB = stockB > 0 && stockB < 2 ? 1 : 0;
         if (lowA !== lowB) return lowA - lowB;
@@ -1175,7 +1412,10 @@ export function autoCurateAllProducts(
       });
       const primary = group[0];
       const backup =
-        group.find((g) => g.offer.supplier_account_id !== primary.offer.supplier_account_id) ??
+        group.find(
+          (g) =>
+            g.offer.supplier_account_id !== primary.offer.supplier_account_id,
+        ) ??
         group[1] ??
         null;
       winners.push({ primary, backup });
@@ -1183,10 +1423,14 @@ export function autoCurateAllProducts(
 
     // Sort winners cleanly: ensure supplier deals & warranted tiers surface, ordered by group then credit/price
     winners.sort((a, b) => {
-      const gA = a.primary.san.groupId ?? '';
-      const gB = b.primary.san.groupId ?? '';
+      const gA = a.primary.san.groupId ?? "";
+      const gB = b.primary.san.groupId ?? "";
       if (gA !== gB) return gA.localeCompare(gB);
-      if (a.primary.san.creditAmount && b.primary.san.creditAmount && a.primary.san.creditAmount !== b.primary.san.creditAmount) {
+      if (
+        a.primary.san.creditAmount &&
+        b.primary.san.creditAmount &&
+        a.primary.san.creditAmount !== b.primary.san.creditAmount
+      ) {
         return a.primary.san.creditAmount - b.primary.san.creditAmount;
       }
       return a.primary.quote.sellPriceYer - b.primary.quote.sellPriceYer;
@@ -1196,7 +1440,7 @@ export function autoCurateAllProducts(
     // or USD Credits, Token Packs, Daily/Unlimited) is always represented inside maxPerProduct!
     const winnersByGroup = new Map<string, typeof winners>();
     for (const w of winners) {
-      const g = w.primary.san.groupId ?? 'default';
+      const g = w.primary.san.groupId ?? "default";
       const arr = winnersByGroup.get(g) ?? [];
       arr.push(w);
       winnersByGroup.set(g, arr);
@@ -1236,13 +1480,15 @@ export function autoCurateAllProducts(
       coveredSlugs.add(prod.slug);
 
       nextApprovals.push({
-        id: prev?.id ?? `auto-${prod.slug}-${idx + 1}-${primary.offer.id.slice(0, 8)}`,
+        id:
+          prev?.id ??
+          `auto-${prod.slug}-${idx + 1}-${primary.offer.id.slice(0, 8)}`,
         productSlug: prod.slug,
         packageSlug:
           prev?.packageSlug ??
-          `${prod.slug}-${primary.san.groupId ?? 'plan'}-${idx + 1}-${primary.offer.external_product_id.slice(0, 12)}`
+          `${prod.slug}-${primary.san.groupId ?? "plan"}-${idx + 1}-${primary.offer.external_product_id.slice(0, 12)}`
             .toLowerCase()
-            .replace(/[^a-z0-9-]+/g, '-'),
+            .replace(/[^a-z0-9-]+/g, "-"),
         primaryOfferId: primary.offer.id,
         backupOfferId: backup?.offer.id ?? null,
         customNameAr: prev?.customNameAr ?? null,
@@ -1270,7 +1516,7 @@ export function autoCurateAllProducts(
   }
 
   store.approvals = nextApprovals;
-  appendAudit(store, 'auto_curate_catalog', 'catalog', 'all-102', {
+  appendAudit(store, "auto_curate_catalog", "catalog", "all-102", {
     productsCovered: coveredSlugs.size,
     packagesApproved: nextApprovals.filter((a) => a.approved).length,
     dealsIncluded,
@@ -1305,15 +1551,25 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
 } {
   const offerMap = new Map(store.offers.map((o) => [o.id, o]));
   const prodBySlug = new Map(store.products.map((p) => [p.slug, p]));
-  const activeVersion = store.publishedSnapshots.find((s) => s.is_active)?.version ?? null;
+  const activeVersion =
+    store.publishedSnapshots.find((s) => s.is_active)?.version ?? null;
   const nextVersion = (store.publishedSnapshots[0]?.version ?? 0) + 1;
 
   const grouped = new Map<string, PublicStorePackageDto[]>();
   const productGroupsMap = new Map<
     string,
-    Map<string, { id: string; label_ar: string; label_en: string; description_ar: string | null; description_en: string | null }>
+    Map<
+      string,
+      {
+        id: string;
+        label_ar: string;
+        label_en: string;
+        description_ar: string | null;
+        description_en: string | null;
+      }
+    >
   >();
-  const blocked: PublishPreviewResult['blocked_packages'] = [];
+  const blocked: PublishPreviewResult["blocked_packages"] = [];
 
   for (const sel of store.approvals) {
     if (!sel.approved) continue;
@@ -1322,16 +1578,22 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
 
     // Live stock failover: Primary -> Backup -> Out of stock
     const primary = offerMap.get(sel.primaryOfferId);
-    const backup = sel.backupOfferId ? offerMap.get(sel.backupOfferId) : undefined;
+    const backup = sel.backupOfferId
+      ? offerMap.get(sel.backupOfferId)
+      : undefined;
     const effective =
-      primary && primary.is_available ? primary : backup && backup.is_available ? backup : primary;
+      primary && primary.is_available
+        ? primary
+        : backup && backup.is_available
+          ? backup
+          : primary;
 
     if (!effective) {
       blocked.push({
         package_id: sel.id,
         product_slug: sel.productSlug,
         package_slug: sel.packageSlug,
-        reason: 'Primary supplier offer missing',
+        reason: "Primary supplier offer missing",
       });
       continue;
     }
@@ -1379,37 +1641,59 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       is_deal?: boolean;
       deal_badge_ar?: string | null;
       deal_badge_en?: string | null;
-      bulk_discounts?: Array<{ min_quantity: number; percent?: number; bonus_units?: number }>;
+      bulk_discounts?: Array<{
+        min_quantity: number;
+        percent?: number;
+        bonus_units?: number;
+      }>;
     } = {
       id: sel.id,
       slug: sel.packageSlug,
       group_id: san.groupId,
       name_ar: sel.customNameAr?.trim() || san.titleAr,
       name_en: sel.customNameEn?.trim() || san.titleEn,
-      description_ar: sel.customDescriptionAr?.trim() || san.shortSummaryAr || san.descriptionAr,
-      description_en: sel.customDescriptionEn?.trim() || san.shortSummaryEn || san.descriptionEn,
+      description_ar:
+        sel.customDescriptionAr?.trim() ||
+        san.shortSummaryAr ||
+        san.descriptionAr,
+      description_en:
+        sel.customDescriptionEn?.trim() ||
+        san.shortSummaryEn ||
+        san.descriptionEn,
       duration_value: san.durationValue,
       duration_unit: san.durationUnit,
       account_type: san.accountType,
       activation_mode: san.activationMode,
       delivery_mode: null,
-      warranty_kind: san.warrantyKind === 'replacement' ? 'limited' : san.warrantyKind,
+      warranty_kind:
+        san.warrantyKind === "replacement" ? "limited" : san.warrantyKind,
       warranty_days: san.warrantyDays,
       warranty_label_ar: san.warrantyLabelAr,
       warranty_label_en: san.warrantyLabelEn,
-      credit_amount: san.creditAmount !== null ? String(san.creditAmount) : null,
+      credit_amount:
+        san.creditAmount !== null ? String(san.creditAmount) : null,
       credit_currency: san.creditCurrency,
       price_amount: String(quote.sellPriceYer),
-      price_currency: 'YER',
-      compare_at_price: quote.launchCampaignActive && quote.officialPriceYer > quote.sellPriceYer ? String(quote.officialPriceYer) : null,
+      price_currency: "YER",
+      compare_at_price:
+        quote.launchCampaignActive &&
+        quote.officialPriceYer > quote.sellPriceYer
+          ? String(quote.officialPriceYer)
+          : null,
       price_sar: String(quote.sellPriceSar),
       compare_at_price_sar:
-        quote.launchCampaignActive && quote.officialPriceSar > quote.sellPriceSar ? String(quote.officialPriceSar) : null,
+        quote.launchCampaignActive &&
+        quote.officialPriceSar > quote.sellPriceSar
+          ? String(quote.officialPriceSar)
+          : null,
       price_usd: quote.sellPriceUsd.toFixed(2),
       compare_at_price_usd:
-        quote.launchCampaignActive && quote.officialPriceUsd > quote.sellPriceUsd ? quote.officialPriceUsd.toFixed(2) : null,
-      stock_kind: effective.is_available ? effective.stock_kind : 'finite',
-      stock_state: effective.is_available ? san.stockState : 'out_of_stock',
+        quote.launchCampaignActive &&
+        quote.officialPriceUsd > quote.sellPriceUsd
+          ? quote.officialPriceUsd.toFixed(2)
+          : null,
+      stock_kind: effective.is_available ? effective.stock_kind : "finite",
+      stock_state: effective.is_available ? san.stockState : "out_of_stock",
       available_quantity: effective.is_available ? effective.stock_quantity : 0,
       available: effective.is_available,
       min_quantity: effective.min_quantity ?? 1,
@@ -1427,12 +1711,12 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       deal_badge_en: san.dealBadgeEn,
       bulk_discounts: sel.includeBulkDiscounts
         ? san.bulkDiscounts
-          .filter((b) => b.discountPercent || b.bonusUnits)
-          .map((b) => ({
-            min_quantity: b.minQuantity,
-            percent: b.discountPercent,
-            bonus_units: b.bonusUnits,
-          }))
+            .filter((b) => b.discountPercent || b.bonusUnits)
+            .map((b) => ({
+              min_quantity: b.minQuantity,
+              percent: b.discountPercent,
+              bonus_units: b.bonusUnits,
+            }))
         : [],
     };
 
@@ -1459,7 +1743,8 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
     if (!pkgs || pkgs.length === 0) continue;
     usedCats.add(prod.category_id);
     const gm = productGroupsMap.get(prod.slug);
-    const offerGroups = gm && gm.size >= 2 ? Array.from(gm.values()) : undefined;
+    const offerGroups =
+      gm && gm.size >= 2 ? Array.from(gm.values()) : undefined;
     products.push({
       id: prod.id,
       slug: prod.slug,
@@ -1483,12 +1768,18 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
     .filter((c) => usedCats.has(c.id))
     .map((c) => ({
       id: c.id,
-      name_ar: typeof c.name === 'string' ? c.name : (c.name.ar ?? c.id),
-      name_en: typeof c.name === 'string' ? c.name : (c.name.en ?? c.id),
-      description_ar: typeof c.description === 'string' ? c.description : (c.description?.ar ?? ''),
-      description_en: typeof c.description === 'string' ? c.description : (c.description?.en ?? ''),
+      name_ar: typeof c.name === "string" ? c.name : (c.name.ar ?? c.id),
+      name_en: typeof c.name === "string" ? c.name : (c.name.en ?? c.id),
+      description_ar:
+        typeof c.description === "string"
+          ? c.description
+          : (c.description?.ar ?? ""),
+      description_en:
+        typeof c.description === "string"
+          ? c.description
+          : (c.description?.en ?? ""),
       accent: c.accent,
-      kind: c.kind ?? 'apps',
+      kind: c.kind ?? "apps",
       order: c.order,
     }));
 
@@ -1501,7 +1792,11 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
     fx_rates: {
       usd_to_yer: resolveUsdToYer(store.fxRates),
       sar_to_yer: resolveSarToYer(store.fxRates),
-      usd_to_sar: Number((resolveUsdToYer(store.fxRates) / resolveSarToYer(store.fxRates)).toFixed(2)),
+      usd_to_sar: Number(
+        (
+          resolveUsdToYer(store.fxRates) / resolveSarToYer(store.fxRates)
+        ).toFixed(2),
+      ),
     },
     categories,
     products,
@@ -1512,7 +1807,9 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
   const prevPackagesMap = new Map<string, PublicStorePackageDto>();
   if (activeSnap?.catalog_payload_json) {
     try {
-      const parsedPrev = JSON.parse(activeSnap.catalog_payload_json) as PublishedStoreCatalogDto;
+      const parsedPrev = JSON.parse(
+        activeSnap.catalog_payload_json,
+      ) as PublishedStoreCatalogDto;
       for (const prevProd of parsedPrev.products ?? []) {
         for (const prevPkg of prevProd.packages ?? []) {
           prevPackagesMap.set(`${prevProd.slug}::${prevPkg.slug}`, prevPkg);
@@ -1523,7 +1820,7 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
     }
   }
 
-  const changes: PublishPreviewResult['changes'] = [];
+  const changes: PublishPreviewResult["changes"] = [];
   const nextKeys = new Set<string>();
   for (const prod of products) {
     for (const pkg of prod.packages) {
@@ -1532,7 +1829,7 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       const prevPkg = prevPackagesMap.get(key);
       if (!prevPkg) {
         changes.push({
-          change: 'added',
+          change: "added",
           currency: pkg.price_currency,
           product_slug: prod.slug,
           package_slug: pkg.slug,
@@ -1542,8 +1839,16 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
       } else {
         const changed =
           prevPkg.price_amount !== pkg.price_amount ||
-          (prevPkg as PublicStorePackageDto & { compare_at_price?: string | null }).compare_at_price !==
-            (pkg as PublicStorePackageDto & { compare_at_price?: string | null }).compare_at_price ||
+          (
+            prevPkg as PublicStorePackageDto & {
+              compare_at_price?: string | null;
+            }
+          ).compare_at_price !==
+            (
+              pkg as PublicStorePackageDto & {
+                compare_at_price?: string | null;
+              }
+            ).compare_at_price ||
           prevPkg.available !== pkg.available ||
           prevPkg.available_quantity !== pkg.available_quantity ||
           prevPkg.name_ar !== pkg.name_ar ||
@@ -1551,7 +1856,7 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
           prevPkg.warranty_label_ar !== pkg.warranty_label_ar;
         if (changed) {
           changes.push({
-            change: 'modified',
+            change: "modified",
             currency: pkg.price_currency,
             product_slug: prod.slug,
             package_slug: pkg.slug,
@@ -1566,9 +1871,9 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
   if (prevPackagesMap.size > 0) {
     for (const [key, prevPkg] of prevPackagesMap.entries()) {
       if (!nextKeys.has(key)) {
-        const productSlug = key.split('::')[0] ?? '';
+        const productSlug = key.split("::")[0] ?? "";
         changes.push({
-          change: 'removed',
+          change: "removed",
           currency: prevPkg.price_currency,
           product_slug: productSlug,
           package_slug: prevPkg.slug,
@@ -1592,7 +1897,10 @@ export function buildApprovedStorefrontCatalog(store: LocalCommerceStoreData): {
   return { catalog, preview };
 }
 
-export function publishApprovedCatalogToFile(store: LocalCommerceStoreData, notes?: string | null) {
+export function publishApprovedCatalogToFile(
+  store: LocalCommerceStoreData,
+  notes?: string | null,
+) {
   const { catalog, preview } = buildApprovedStorefrontCatalog(store);
   const now = new Date().toISOString();
   const payloadJson = JSON.stringify(catalog, null, 2);
@@ -1605,11 +1913,13 @@ export function publishApprovedCatalogToFile(store: LocalCommerceStoreData, note
   const record = {
     id: randomUUID(),
     version: preview.next_version,
-    status: 'published',
+    status: "published",
     is_active: true,
     published_at: now,
-    published_by: 'local-operator',
-    notes: notes ?? `Local approved snapshot (${preview.ready_products_count} products, ${preview.ready_packages_count} packages)`,
+    published_by: "local-operator",
+    notes:
+      notes ??
+      `Local approved snapshot (${preview.ready_products_count} products, ${preview.ready_packages_count} packages)`,
     catalog_payload_json: payloadJson,
     diff_summary_json: JSON.stringify({
       ready_products: preview.ready_products_count,
@@ -1626,11 +1936,17 @@ export function publishApprovedCatalogToFile(store: LocalCommerceStoreData, note
     rolled_back_from_version: null,
   };
   store.publishedSnapshots.unshift(record);
-  appendAudit(store, 'publish_local_snapshot', 'published_snapshot', record.id, {
-    version: record.version,
-    products: preview.ready_products_count,
-    packages: preview.ready_packages_count,
-  });
+  appendAudit(
+    store,
+    "publish_local_snapshot",
+    "published_snapshot",
+    record.id,
+    {
+      version: record.version,
+      products: preview.ready_products_count,
+      packages: preview.ready_packages_count,
+    },
+  );
   saveLocalStore(store);
 
   return { record, preview, filePath: APPROVED_CATALOG_PATH };

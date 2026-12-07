@@ -19,7 +19,13 @@ export const appInfo: AppInfo = {
     background: "#0e2915",
     foreground: "#499557",
   },
-  searchTerms: ["quillbot","كويل بوت","إعادة صياغة","كتابة اكاديمية","تعلّم"],
+  searchTerms: [
+    "quillbot",
+    "كويل بوت",
+    "إعادة صياغة",
+    "كتابة اكاديمية",
+    "تعلّم",
+  ],
   featured: false,
   order: 135,
 };

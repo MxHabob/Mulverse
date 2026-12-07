@@ -12,7 +12,10 @@ import {
   isSupplierCircuitOpen,
 } from "./suppliers/adapters.js";
 import { clearLiveSupplierCache } from "./suppliers/live-sync.js";
-import { computeLiveOfferQuote, resolveLivePricingConfig } from "./suppliers/pricing.js";
+import {
+  computeLiveOfferQuote,
+  resolveLivePricingConfig,
+} from "./suppliers/pricing.js";
 
 describe("store environment & direct live supplier sync", () => {
   beforeEach(() => {
@@ -134,15 +137,24 @@ describe("store environment & direct live supplier sync", () => {
 
   it("enforces strictly read-only supplier product paths and blocks purchase/order paths", () => {
     assert.equal(
-      isAllowedReadOnlySupplierPath("canboso", "/api/v2/telegram-buyer/products"),
+      isAllowedReadOnlySupplierPath(
+        "canboso",
+        "/api/v2/telegram-buyer/products",
+      ),
       true,
     );
     assert.equal(
       isAllowedReadOnlySupplierPath("canboso", "/api/v2/telegram-buyer/orders"),
       false,
     );
-    assert.equal(isAllowedReadOnlySupplierPath("store_bat", "/api/reseller/products"), true);
-    assert.equal(isAllowedReadOnlySupplierPath("store_bat", "/api/reseller/purchase"), false);
+    assert.equal(
+      isAllowedReadOnlySupplierPath("store_bat", "/api/reseller/products"),
+      true,
+    );
+    assert.equal(
+      isAllowedReadOnlySupplierPath("store_bat", "/api/reseller/purchase"),
+      false,
+    );
     assert.equal(isAllowedReadOnlySupplierPath("scoopy", "/products"), true);
     assert.equal(isAllowedReadOnlySupplierPath("scoopy", "/orders"), false);
   });
@@ -236,14 +248,29 @@ describe("store environment & direct live supplier sync", () => {
       new Headers(country ? { "x-vercel-ip-country": country } : {});
 
     // No Geo-IP -> YER default
-    assert.equal(resolveVisitorDisplayCurrency({ headers: headersFor() }).currency, "YER");
+    assert.equal(
+      resolveVisitorDisplayCurrency({ headers: headersFor() }).currency,
+      "YER",
+    );
     // Yemen -> YER
-    assert.equal(resolveVisitorDisplayCurrency({ headers: headersFor("YE") }).currency, "YER");
+    assert.equal(
+      resolveVisitorDisplayCurrency({ headers: headersFor("YE") }).currency,
+      "YER",
+    );
     // Saudi Arabia -> SAR
-    assert.equal(resolveVisitorDisplayCurrency({ headers: headersFor("SA") }).currency, "SAR");
+    assert.equal(
+      resolveVisitorDisplayCurrency({ headers: headersFor("SA") }).currency,
+      "SAR",
+    );
     // Outside YE/SA -> USD (including AE, US)
-    assert.equal(resolveVisitorDisplayCurrency({ headers: headersFor("US") }).currency, "USD");
-    assert.equal(resolveVisitorDisplayCurrency({ headers: headersFor("AE") }).currency, "USD");
+    assert.equal(
+      resolveVisitorDisplayCurrency({ headers: headersFor("US") }).currency,
+      "USD",
+    );
+    assert.equal(
+      resolveVisitorDisplayCurrency({ headers: headersFor("AE") }).currency,
+      "USD",
+    );
     // User cookie preference overrides Geo-IP
     assert.equal(
       resolveVisitorDisplayCurrency({
@@ -312,7 +339,10 @@ describe("store environment & direct live supplier sync", () => {
     let fetchCalls = 0;
     const seenHeaders: Record<string, string | null> = {};
 
-    const mockFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const mockFetch = (async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
       fetchCalls += 1;
       const url = String(input);
       const headers = new Headers(init?.headers);
@@ -399,9 +429,13 @@ describe("store environment & direct live supplier sync", () => {
     assert.deepEqual(slugs, ["chatgpt", "claude"]);
 
     // Verify compareAtPrice is emitted for discounted >=$2 offers
-    const chatgptSub = first.catalog.apps.find((a) => a.slug === "chatgpt")?.subscriptions[0];
+    const chatgptSub = first.catalog.apps.find((a) => a.slug === "chatgpt")
+      ?.subscriptions[0];
     assert.ok(chatgptSub?.compareAtPrice);
-    assert.ok((chatgptSub?.compareAtPrice?.amount ?? 0) > (chatgptSub?.price?.amount ?? 0));
+    assert.ok(
+      (chatgptSub?.compareAtPrice?.amount ?? 0) >
+        (chatgptSub?.price?.amount ?? 0),
+    );
 
     // Verify obfuscated supplier codes (mulverse-<FIRST><LAST>) are attached while real supplier names, domains, keys, and Telegram links are never leaked
     const serialized = JSON.stringify(first.catalog);
@@ -427,7 +461,10 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(second.source, "live-suppliers");
     assert.equal(fetchCalls, 2);
     assert.equal(second.visitorCurrency, "SAR");
-    assert.equal(second.catalog.apps[0]?.subscriptions[0]?.price?.currency, "SAR");
+    assert.equal(
+      second.catalog.apps[0]?.subscriptions[0]?.price?.currency,
+      "SAR",
+    );
   });
 
   it("retains per-supplier last-known-good offers when one supplier fails on refresh so products never disappear", async () => {
@@ -487,10 +524,10 @@ describe("store environment & direct live supplier sync", () => {
       fetchImpl: flakyFetch,
       bypassCatalogCache: true,
     });
-    assert.deepEqual(
-      first.catalog.apps.map((a) => a.slug).sort(),
-      ["chatgpt", "claude"],
-    );
+    assert.deepEqual(first.catalog.apps.map((a) => a.slug).sort(), [
+      "chatgpt",
+      "claude",
+    ]);
     assert.equal(first.suppliersSynced, 2);
     assert.equal(first.isCompleteSync, true);
 
@@ -503,10 +540,10 @@ describe("store environment & direct live supplier sync", () => {
       fetchImpl: flakyFetch,
       bypassCatalogCache: true,
     });
-    assert.deepEqual(
-      second.catalog.apps.map((a) => a.slug).sort(),
-      ["chatgpt", "claude"],
-    );
+    assert.deepEqual(second.catalog.apps.map((a) => a.slug).sort(), [
+      "chatgpt",
+      "claude",
+    ]);
     assert.equal(second.suppliersSynced, 2);
     const canbosoHealth = second.supplierHealth?.find(
       (s) => s.code === "mulverse-CO1",
