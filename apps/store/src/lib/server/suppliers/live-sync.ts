@@ -23,13 +23,31 @@ import type {
   SupplierOfferRecord,
 } from "./types.js";
 
+export type SupplierSyncHealthEntry = {
+  code: string;
+  ok: boolean;
+  fromCache: boolean;
+  offerCount: number;
+  latencyMs: number;
+  status: string;
+};
+
 export type LiveSyncedCatalogBundle = {
   catalog: Catalog;
   fxRates: StoreDisplayFxRates;
   currencyMatrix: CurrencyPriceMatrix;
   syncedAt: string;
   suppliersSynced: number;
+  suppliersConfigured: number;
+  isCompleteSync: boolean;
   totalOffers: number;
+  supplierHealth: readonly SupplierSyncHealthEntry[];
+};
+
+type CachedSupplierSlot = {
+  offers: SupplierOfferRecord[];
+  fetchedAtMs: number;
+  latencyMs: number;
 };
 
 type CachedRawSync = {
@@ -37,17 +55,24 @@ type CachedRawSync = {
   syncedAtMs: number;
   syncedAtIso: string;
   suppliersSynced: number;
+  suppliersConfigured: number;
+  isCompleteSync: boolean;
+  freshTtlMs: number;
   totalOffers: number;
+  supplierHealth: SupplierSyncHealthEntry[];
   bundlesByCurrency: Map<StoreDisplayCurrency, LiveSyncedCatalogBundle>;
 };
 
 const FRESH_TTL_MS = 5 * 60_000;
-const STALE_TTL_MS = 60 * 60_000;
-const SUPPLIER_TIMEOUT_MS = 5_000;
+const PARTIAL_FRESH_TTL_MS = 15_000;
+const STALE_TTL_MS = 6 * 60 * 60_000;
+const SUPPLIER_RETENTION_MS = 6 * 60 * 60_000;
+const SUPPLIER_TIMEOUT_MS = 9_500;
 const MAX_OFFERS_PER_PRODUCT = 14;
 const MAX_NORMALIZED_CACHE_ENTRIES = 10_000;
 
 const syncCache = new Map<string, CachedRawSync>();
+const perSupplierCache = new Map<string, CachedSupplierSlot>();
 const inflightSyncs = new Map<string, Promise<CachedRawSync | null>>();
 const normalizedOfferCache = new Map<string, SanitizedOfferView>();
 
@@ -65,6 +90,7 @@ function getMemoizedNormalizedOffer(offer: SupplierOfferRecord): SanitizedOfferV
 
 export function clearLiveSupplierCache(): void {
   syncCache.clear();
+  perSupplierCache.clear();
   inflightSyncs.clear();
   normalizedOfferCache.clear();
   clearSupplierCircuitBreaker();
@@ -424,6 +450,15 @@ function buildCuratedSnapshotFromOffers(params: {
   };
 }
 
+function sanitizeHealthStatus(error: string | undefined): string {
+  if (!error) return "error";
+  const httpMatch = error.match(/HTTP\s+(\d{3})/i);
+  if (httpMatch) return `http_${httpMatch[1]}`;
+  if (/timeout|abort/i.test(error)) return "timeout";
+  if (/circuit open/i.test(error)) return "cooldown";
+  return "network_error";
+}
+
 function getOrBuildCurrencyBundle(
   cached: CachedRawSync,
   displayCurrency: StoreDisplayCurrency,
@@ -437,7 +472,10 @@ function getOrBuildCurrencyBundle(
     currencyMatrix: built.currencyMatrix,
     syncedAt: cached.syncedAtIso,
     suppliersSynced: cached.suppliersSynced,
+    suppliersConfigured: cached.suppliersConfigured,
+    isCompleteSync: cached.isCompleteSync,
     totalOffers: cached.totalOffers,
+    supplierHealth: cached.supplierHealth,
   };
   cached.bundlesByCurrency.set(displayCurrency, bundle);
   return bundle;
@@ -464,15 +502,20 @@ async function performLiveSupplierSync(options: {
     ),
   );
 
+  const now = Date.now();
   const allOffers: SupplierOfferRecord[] = [];
+  const supplierHealth: SupplierSyncHealthEntry[] = [];
   let suppliersSynced = 0;
 
-  for (const result of settled) {
-    if (result.status !== "fulfilled" || !result.value.ok) continue;
-    suppliersSynced += 1;
-    const fetched = result.value;
-    for (const raw of fetched.offers) {
-      allOffers.push({
+  for (let i = 0; i < options.accounts.length; i++) {
+    const { account, apiKey } = options.accounts[i];
+    const slotKey = `${account.id}:${apiKey.slice(-6)}`;
+    const code = formatSupplierBrandCode(account.id);
+    const result = settled[i];
+
+    if (result.status === "fulfilled" && result.value.ok) {
+      const fetched = result.value;
+      const mappedOffers: SupplierOfferRecord[] = fetched.offers.map((raw) => ({
         id: `${fetched.accountId}:${raw.externalProductId}`,
         supplier_account_id: fetched.accountId,
         external_product_id: raw.externalProductId,
@@ -499,6 +542,57 @@ async function performLiveSupplierSync(options: {
         raw_payload_json: raw.rawPayloadJson,
         is_excluded: Boolean(raw.isExcluded),
         exclusion_reason: raw.exclusionReason ?? null,
+      }));
+
+      if (mappedOffers.length > 0) {
+        perSupplierCache.set(slotKey, {
+          offers: mappedOffers,
+          fetchedAtMs: now,
+          latencyMs: fetched.latencyMs,
+        });
+      }
+
+      suppliersSynced += 1;
+      allOffers.push(...mappedOffers);
+      supplierHealth.push({
+        code,
+        ok: true,
+        fromCache: false,
+        offerCount: mappedOffers.length,
+        latencyMs: fetched.latencyMs,
+        status: "ok",
+      });
+      continue;
+    }
+
+    // Supplier failed or timed out in this cycle: retain its last-known-good
+    // offers so a slow/flaky supplier never vanishes from the storefront.
+    const errText =
+      result.status === "fulfilled"
+        ? result.value.error
+        : result.reason instanceof Error
+          ? result.reason.message
+          : "Network error";
+    const retained = perSupplierCache.get(slotKey);
+    if (retained && now - retained.fetchedAtMs <= SUPPLIER_RETENTION_MS) {
+      suppliersSynced += 1;
+      allOffers.push(...retained.offers);
+      supplierHealth.push({
+        code,
+        ok: true,
+        fromCache: true,
+        offerCount: retained.offers.length,
+        latencyMs: result.status === "fulfilled" ? result.value.latencyMs : 0,
+        status: `cached_after_${sanitizeHealthStatus(errText)}`,
+      });
+    } else {
+      supplierHealth.push({
+        code,
+        ok: false,
+        fromCache: false,
+        offerCount: 0,
+        latencyMs: result.status === "fulfilled" ? result.value.latencyMs : 0,
+        status: sanitizeHealthStatus(errText),
       });
     }
   }
@@ -506,6 +600,11 @@ async function performLiveSupplierSync(options: {
   if (suppliersSynced === 0 || allOffers.length === 0) {
     return null;
   }
+
+  const suppliersConfigured = options.accounts.length;
+  const minHealthyThreshold = Math.max(1, Math.ceil(suppliersConfigured * 0.75));
+  const isCompleteSync = suppliersSynced >= minHealthyThreshold;
+  const freshTtlMs = isCompleteSync ? FRESH_TTL_MS : PARTIAL_FRESH_TTL_MS;
 
   const syncedAtMs = Date.now();
   const syncedAtIso = new Date(syncedAtMs).toISOString();
@@ -524,16 +623,21 @@ async function performLiveSupplierSync(options: {
     syncedAtMs,
     syncedAtIso,
     suppliersSynced,
+    suppliersConfigured,
+    isCompleteSync,
+    freshTtlMs,
     totalOffers: allOffers.length,
+    supplierHealth,
     bundlesByCurrency: new Map(),
   };
 }
 
 /**
- * Direct live supplier catalog sync with Stale-While-Revalidate (SWR) + Single-Flight caching.
- * - Syncs all configured suppliers directly in parallel via read-only GET endpoints.
- * - Normalizes, sanitizes, prices (FX + tax + tiered margins), and curates in memory.
- * - Zero dependency on static `approved-catalog.json` files.
+ * Direct live supplier catalog sync with Per-Supplier Last-Known-Good Retention + Single-Flight caching.
+ * - Syncs all configured suppliers in parallel via read-only GET endpoints with automatic retry.
+ * - Retains each supplier's last-known-good offers independently so transient failures never drop suppliers.
+ * - Never spawns unawaited background promises that get frozen/aborted by Vercel Serverless lambdas.
+ * - Uses a short recovery TTL on partial cold-start syncs so degraded snapshots self-heal within seconds.
  */
 export async function getLiveSyncedStoreCatalog(options: {
   env?: Record<string, string | undefined>;
@@ -546,7 +650,6 @@ export async function getLiveSyncedStoreCatalog(options: {
   if (accounts.length === 0) return null;
 
   const pricing = resolveLivePricingConfig(env);
-  const freshTtlMs = FRESH_TTL_MS;
   const staleTtlMs = STALE_TTL_MS;
   const timeoutMs = SUPPLIER_TIMEOUT_MS;
   const maxPerProduct = MAX_OFFERS_PER_PRODUCT;
@@ -561,28 +664,7 @@ export async function getLiveSyncedStoreCatalog(options: {
 
   if (existing) {
     const age = now - existing.syncedAtMs;
-    if (age <= freshTtlMs) {
-      return getOrBuildCurrencyBundle(existing, displayCurrency);
-    }
-    if (age <= staleTtlMs) {
-      if (!inflightSyncs.has(cacheKey)) {
-        const bgPromise = performLiveSupplierSync({
-          accounts,
-          pricing,
-          timeoutMs,
-          maxPerProduct,
-          fetchImpl: options.fetchImpl,
-        })
-          .then((fresh) => {
-            if (fresh) syncCache.set(cacheKey, fresh);
-            return fresh;
-          })
-          .catch(() => null)
-          .finally(() => {
-            inflightSyncs.delete(cacheKey);
-          });
-        inflightSyncs.set(cacheKey, bgPromise);
-      }
+    if (age <= existing.freshTtlMs) {
       return getOrBuildCurrencyBundle(existing, displayCurrency);
     }
   }
@@ -591,7 +673,9 @@ export async function getLiveSyncedStoreCatalog(options: {
   if (pending) {
     const resolved = await pending;
     if (resolved) return getOrBuildCurrencyBundle(resolved, displayCurrency);
-    if (existing) return getOrBuildCurrencyBundle(existing, displayCurrency);
+    if (existing && now - existing.syncedAtMs <= staleTtlMs) {
+      return getOrBuildCurrencyBundle(existing, displayCurrency);
+    }
     return null;
   }
 
@@ -620,7 +704,7 @@ export async function getLiveSyncedStoreCatalog(options: {
   if (fresh) {
     return getOrBuildCurrencyBundle(fresh, displayCurrency);
   }
-  if (existing) {
+  if (existing && now - existing.syncedAtMs <= staleTtlMs) {
     return getOrBuildCurrencyBundle(existing, displayCurrency);
   }
   return null;

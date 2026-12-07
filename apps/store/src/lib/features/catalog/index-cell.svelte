@@ -247,10 +247,7 @@ const variantPreview = $derived.by(() => {
 			<div class="flex flex-col items-end">
 				{#if startingPrice}
 					{#if discountBadgeLabel}
-						<span
-							dir="auto"
-							class="mb-0.5 rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
-						>
+						<span dir="auto" class="store-badge-verified mb-0.5">
 							{discountBadgeLabel}
 						</span>
 					{/if}
@@ -277,7 +274,7 @@ const variantPreview = $derived.by(() => {
 						</span>
 					{/if}
 				{:else if appOutOfStock}
-					<span class="rounded bg-destructive/10 px-2 py-0.5 text-[12px] font-semibold text-destructive">
+					<span class="store-badge-out">
 						{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
 					</span>
 				{:else}
@@ -363,10 +360,7 @@ const variantPreview = $derived.by(() => {
 								{m.store_starts_from({}, { locale })}
 							</span>
 							{#if discountBadgeLabel}
-								<span
-									dir="auto"
-									class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
-								>
+								<span dir="auto" class="store-badge-verified text-[10px]">
 									{discountBadgeLabel}
 								</span>
 							{/if}
@@ -385,7 +379,7 @@ const variantPreview = $derived.by(() => {
 							{/if}
 						</div>
 					{:else if appOutOfStock}
-						<span class="rounded bg-destructive/10 px-2 py-0.5 text-[11.5px] font-semibold text-destructive">
+						<span class="store-badge-out">
 							{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
 						</span>
 					{:else}
@@ -644,10 +638,7 @@ const variantPreview = $derived.by(() => {
 							{m.store_starts_from({}, { locale })}
 						</span>
 						{#if discountBadgeLabel}
-							<span
-								dir="auto"
-								class="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-emerald-700 dark:text-emerald-300"
-							>
+							<span dir="auto" class="store-badge-verified">
 								{discountBadgeLabel}
 							</span>
 						{/if}
@@ -675,7 +666,7 @@ const variantPreview = $derived.by(() => {
 						{/if}
 					</div>
 				{:else if appOutOfStock}
-					<span class="rounded bg-destructive/10 px-2 py-0.5 text-[12px] font-semibold text-destructive">
+					<span class="store-badge-out">
 						{locale === "ar" ? "منتهي مؤقتاً" : "Out of stock"}
 					</span>
 				{:else}

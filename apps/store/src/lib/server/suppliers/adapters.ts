@@ -486,8 +486,9 @@ function parseProdSellerOffers(
   return out;
 }
 
-const CIRCUIT_COOLDOWN_MS = 15 * 60_000;
-const CIRCUIT_FAILURE_THRESHOLD = 2;
+const CIRCUIT_COOLDOWN_MS = 2 * 60_000;
+const CIRCUIT_FAILURE_THRESHOLD = 3;
+const RETRYABLE_HTTP_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
 type CircuitEntry = {
   consecutiveFailures: number;
@@ -534,6 +535,7 @@ export async function fetchLiveSupplierProducts(options: {
   account: LiveSupplierAccount;
   apiKey: string;
   timeoutMs?: number;
+  maxRetries?: number;
   fetchImpl?: typeof fetch;
 }): Promise<SupplierFetchResult> {
   const started = Date.now();
@@ -564,75 +566,104 @@ export async function fetchLiveSupplierProducts(options: {
 
   const url = `${account.baseUrl.replace(/\/+$/, "")}${relPath}`;
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
-  const controller = new AbortController();
-  const timer = setTimeout(
-    () => controller.abort(),
-    Math.max(2_000, options.timeoutMs ?? 5_000),
-  );
+  const perAttemptTimeoutMs = Math.max(2_000, options.timeoutMs ?? 9_500);
+  const maxAttempts = 1 + Math.max(0, options.maxRetries ?? 1);
+  let lastError = "Network error";
 
-  try {
-    const res = await fetchFn(url, {
-      method: "GET",
-      headers: buildAuthHeaders(account.authMode, apiKey),
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      const errMsg = `HTTP ${res.status} from ${account.supplierKind}`;
-      recordSupplierFailure(account.id, errMsg, res.status === 401 || res.status === 403);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), perAttemptTimeoutMs);
+
+    try {
+      const res = await fetchFn(url, {
+        method: "GET",
+        headers: buildAuthHeaders(account.authMode, apiKey),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+
+      if (!res.ok) {
+        lastError = `HTTP ${res.status} from ${account.supplierKind}`;
+        if (RETRYABLE_HTTP_STATUSES.has(res.status) && attempt < maxAttempts) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          continue;
+        }
+        // Only trip circuit immediately on 401 (invalid API key). Transient 403/5xx
+        // requires consecutive failures so temporary WAF/edge blips recover quickly.
+        recordSupplierFailure(account.id, lastError, res.status === 401);
+        return {
+          accountId: account.id,
+          supplierKind: account.supplierKind,
+          ok: false,
+          offers: [],
+          latencyMs: Date.now() - started,
+          error: lastError,
+        };
+      }
+
+      const payload = (await res.json()) as unknown;
+      const rawItems = extractList(payload);
+      let offers: RawFetchedSupplierOffer[];
+      switch (account.supplierKind) {
+        case "canboso":
+          offers = parseCanbosoOffers(rawItems, account.defaultCurrency);
+          break;
+        case "sajid_official":
+        case "pai_world":
+          offers = parseNexaOffers(rawItems, account.defaultCurrency);
+          break;
+        case "store_bat":
+          offers = parseStoreBatOffers(rawItems);
+          break;
+        case "scoopy":
+          offers = parseScoopyOffers(rawItems);
+          break;
+        case "prod_seller":
+          offers = parseProdSellerOffers(rawItems);
+          break;
+        default:
+          offers = [];
+      }
+
+      recordSupplierSuccess(account.id);
+      return {
+        accountId: account.id,
+        supplierKind: account.supplierKind,
+        ok: true,
+        offers,
+        latencyMs: Date.now() - started,
+      };
+    } catch (err) {
+      clearTimeout(timer);
+      lastError =
+        err instanceof Error && err.name === "AbortError"
+          ? `Timeout after ${perAttemptTimeoutMs}ms`
+          : err instanceof Error
+            ? err.message
+            : "Network error";
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        continue;
+      }
+      recordSupplierFailure(account.id, lastError, false);
       return {
         accountId: account.id,
         supplierKind: account.supplierKind,
         ok: false,
         offers: [],
         latencyMs: Date.now() - started,
-        error: errMsg,
+        error: lastError,
       };
     }
-
-    const payload = (await res.json()) as unknown;
-    const rawItems = extractList(payload);
-    let offers: RawFetchedSupplierOffer[];
-    switch (account.supplierKind) {
-      case "canboso":
-        offers = parseCanbosoOffers(rawItems, account.defaultCurrency);
-        break;
-      case "sajid_official":
-      case "pai_world":
-        offers = parseNexaOffers(rawItems, account.defaultCurrency);
-        break;
-      case "store_bat":
-        offers = parseStoreBatOffers(rawItems);
-        break;
-      case "scoopy":
-        offers = parseScoopyOffers(rawItems);
-        break;
-      case "prod_seller":
-        offers = parseProdSellerOffers(rawItems);
-        break;
-      default:
-        offers = [];
-    }
-
-    recordSupplierSuccess(account.id);
-    return {
-      accountId: account.id,
-      supplierKind: account.supplierKind,
-      ok: true,
-      offers,
-      latencyMs: Date.now() - started,
-    };
-  } catch (err) {
-    const errMsg = err instanceof Error ? err.message : "Network error";
-    recordSupplierFailure(account.id, errMsg, false);
-    return {
-      accountId: account.id,
-      supplierKind: account.supplierKind,
-      ok: false,
-      offers: [],
-      latencyMs: Date.now() - started,
-      error: errMsg,
-    };
-  } finally {
-    clearTimeout(timer);
   }
+
+  recordSupplierFailure(account.id, lastError, false);
+  return {
+    accountId: account.id,
+    supplierKind: account.supplierKind,
+    ok: false,
+    offers: [],
+    latencyMs: Date.now() - started,
+    error: lastError,
+  };
 }

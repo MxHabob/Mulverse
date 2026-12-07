@@ -18,6 +18,7 @@ import {
   clearLiveSupplierCache,
   getLiveSyncedStoreCatalog,
   hasConfiguredSuppliers,
+  type SupplierSyncHealthEntry,
 } from "#lib/server/suppliers/live-sync.js";
 
 export type StoreCatalogSource =
@@ -35,6 +36,9 @@ export type ResolvedStoreCatalog = {
   snapshotVersion?: number;
   syncedAt?: string;
   suppliersSynced?: number;
+  suppliersConfigured?: number;
+  isCompleteSync?: boolean;
+  supplierHealth?: readonly SupplierSyncHealthEntry[];
   visitorCurrency: string;
   visitorCountry?: string;
   fxRates: StoreDisplayFxRates;
@@ -104,6 +108,9 @@ export function createStoreCatalogClient() {
             isCatalogUnavailable: false,
             syncedAt: liveSynced.syncedAt,
             suppliersSynced: liveSynced.suppliersSynced,
+            suppliersConfigured: liveSynced.suppliersConfigured,
+            isCompleteSync: liveSynced.isCompleteSync,
+            supplierHealth: liveSynced.supplierHealth,
             visitorCurrency: pricingConfig.displayCurrency,
             visitorCountry: pricingConfig.visitorCountry,
             fxRates: liveSynced.fxRates,

@@ -70,28 +70,7 @@ const checkoutHref = $derived(
     ? `/checkout?app=${encodeURIComponent(app.slug)}&offer=${encodeURIComponent(offer.id)}${verification.quantity > 1 ? `&qty=${verification.quantity}` : ""}`
     : "/catalog",
 );
-const storeBrandName = $derived(
-  locale === "ar" ? "متجر مالفيرس" : "Mulverse Store",
-);
-const pageTitle = $derived(
-  app
-    ? `${localized(app.name)} — ${storeBrandName}`
-    : m.store_title({}, { locale }),
-);
-const pageDescription = $derived(
-  offer
-    ? `${localized(offer.name)} · ${m.store_description({}, { locale })}`
-    : m.store_description({}, { locale }),
-);
 </script>
-
-<svelte:head>
-	<title>{pageTitle}</title>
-	<meta name="description" content={pageDescription} />
-	<meta property="og:title" content={pageTitle} />
-	<meta property="og:description" content={pageDescription} />
-	<meta name="robots" content="noindex, nofollow, noarchive" />
-</svelte:head>
 
 <div
 	class="flex min-h-dvh flex-col bg-transparent text-foreground"
@@ -119,7 +98,7 @@ const pageDescription = $derived(
 			{#if verification.validSignature && app && offer}
 				<div
 					data-verified-order="true"
-					class="flex items-start gap-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-emerald-800 dark:text-emerald-200"
+					class="flex items-start gap-3 border border-[var(--store-verified-border)] bg-[var(--store-verified-soft)] p-4 text-[var(--store-verified)]"
 				>
 					<Check class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
 					<div class="space-y-0.5">
@@ -138,7 +117,7 @@ const pageDescription = $derived(
 			{:else}
 				<div
 					data-verified-order="false"
-					class="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-destructive"
+					class="flex items-start gap-3 border border-destructive/35 bg-destructive/10 p-4 text-destructive"
 				>
 					<CircleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
 					<div class="space-y-0.5">

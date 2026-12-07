@@ -1,13 +1,12 @@
 <script lang="ts">
 import { page } from "$app/state";
+import { getText } from "@mulverse/catalog";
+import type { App, Category, Subscription } from "@mulverse/catalog";
 import { InteractionProvider, Toaster } from "@mulverse/ui";
 import { onMount } from "svelte";
 import FluidField from "#lib/components/graphics/fluid-field.svelte";
+import SeoHead from "#lib/components/seo-head.svelte";
 import StoreScrollbar from "#lib/components/store-scrollbar.svelte";
-import {
-  buildCanonicalUrl,
-  STORE_OG_IMAGE_PATH,
-} from "#lib/config/site-config.js";
 import {
   getStoreDirection,
   getStoreLocale,
@@ -15,6 +14,10 @@ import {
   type StoreLocale,
 } from "#lib/i18n.js";
 import { m } from "#lib/paraglide/messages.js";
+import {
+  resolveStoreRouteSeo,
+  type StoreSeoOverride,
+} from "#lib/seo/resolve-route-seo.js";
 import { initStoreTheme } from "#lib/theme.svelte.js";
 import "../app.css";
 import type { LayoutProps } from "./$types";
@@ -25,21 +28,27 @@ let tabHidden = $state(false);
 let modalOpen = $state(false);
 const isCheckoutRoute = $derived(page.url.pathname.startsWith("/checkout"));
 const isPreviewMode = $derived(data.isPreviewMode);
-const canonicalUrl = $derived(
-  buildCanonicalUrl(data.siteOrigin, page.url.pathname),
+
+const verification = $derived(
+  page.data.verification as
+    | { app?: App; offer?: Subscription }
+    | undefined,
 );
-const ogUrl = $derived(
-  isCheckoutRoute || page.url.pathname.startsWith("/order")
-    ? `${canonicalUrl}${page.url.search}`
-    : canonicalUrl,
-);
-const ogImageUrl = $derived(
-  buildCanonicalUrl(data.siteOrigin, STORE_OG_IMAGE_PATH),
-);
-const robotsContent = $derived(
-  isPreviewMode || isCheckoutRoute
-    ? "noindex, nofollow, noarchive"
-    : "index, follow",
+
+const seo = $derived(
+  resolveStoreRouteSeo({
+    url: page.url,
+    locale,
+    siteOrigin: data.siteOrigin,
+    isPreviewMode,
+    apps: data.apps as readonly App[] | undefined,
+    categories: data.categories as readonly Category[] | undefined,
+    orderApp: verification?.app,
+    orderOfferName: verification?.offer
+      ? getText(verification.offer.name, locale)
+      : undefined,
+    override: page.data.seo as StoreSeoOverride | undefined,
+  }),
 );
 
 onMount(() => {
@@ -73,22 +82,7 @@ onMount(() => {
 });
 </script>
 
-<svelte:head>
-	<meta name="robots" content={robotsContent} />
-	<link rel="canonical" href={canonicalUrl} />
-	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content={m.store_title({}, { locale })} />
-	<meta property="og:url" content={ogUrl} />
-	<meta property="og:image" content={ogImageUrl} />
-	<meta property="og:image:secure_url" content={ogImageUrl} />
-	<meta property="og:image:type" content="image/png" />
-	<meta property="og:image:width" content="1200" />
-	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content={m.store_title({}, { locale })} />
-	<meta property="og:locale" content={locale === "ar" ? "ar_YE" : "en_US"} />
-	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:image" content={ogImageUrl} />
-</svelte:head>
+<SeoHead {...seo} />
 
 <InteractionProvider>
 	<div

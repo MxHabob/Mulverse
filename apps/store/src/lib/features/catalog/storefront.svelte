@@ -184,13 +184,6 @@ function submitHeroSearch(): void {
 }
 </script>
 
-<svelte:head>
-	<title>{m.store_title({}, { locale })}</title>
-	<meta name="description" content={m.store_description({}, { locale })} />
-	<meta property="og:title" content={m.store_title({}, { locale })} />
-	<meta property="og:description" content={m.store_description({}, { locale })} />
-</svelte:head>
-
 <div
 	class="flex min-h-dvh flex-col bg-transparent text-foreground"
 	lang={locale}

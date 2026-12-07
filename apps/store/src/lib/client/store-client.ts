@@ -1,4 +1,22 @@
-import type { StoreDisplayCurrency } from "#lib/currency-helpers.js";
+import type { App, Category } from "@mulverse/catalog";
+import type {
+  CurrencyPriceMatrix,
+  StoreDisplayCurrency,
+  StoreDisplayFxRates,
+} from "#lib/currency-helpers.js";
+
+export type StoreCatalogApiResponse = {
+  apps: App[];
+  categories: Category[];
+  currency: StoreDisplayCurrency;
+  fxRates: StoreDisplayFxRates;
+  currencyMatrix: CurrencyPriceMatrix;
+  isCatalogUnavailable: boolean;
+  syncedAt: string | null;
+  suppliersSynced: number;
+  suppliersConfigured: number;
+  isCompleteSync: boolean;
+};
 
 export type SignedOrderLinkRequest = {
   app: string;
@@ -17,6 +35,8 @@ export type StoreClientOptions = {
   fetchImpl?: typeof fetch;
 };
 
+const CLIENT_CATALOG_TTL_MS = 2 * 60_000;
+
 /**
  * Unified browser-side HTTP client for all Mulverse Store endpoints.
  * Components should use `storeClient` instead of raw inline `fetch()` calls.
@@ -24,6 +44,10 @@ export type StoreClientOptions = {
 export function createStoreClient(options: StoreClientOptions = {}) {
   const baseUrl = options.baseUrl?.replace(/\/+$/, "") ?? "";
   const fetchFn = options.fetchImpl ?? ((...args: Parameters<typeof fetch>) => globalThis.fetch(...args));
+  const catalogCache = new Map<
+    string,
+    { data: StoreCatalogApiResponse; fetchedAt: number }
+  >();
 
   async function requestJson<TResponse>(
     path: string,
@@ -47,6 +71,27 @@ export function createStoreClient(options: StoreClientOptions = {}) {
   }
 
   return {
+    async getCatalog(
+      currency: StoreDisplayCurrency,
+      requestOptions: { signal?: AbortSignal; bypassCache?: boolean } = {},
+    ): Promise<StoreCatalogApiResponse | null> {
+      const key = currency.toUpperCase();
+      if (!requestOptions.bypassCache) {
+        const cached = catalogCache.get(key);
+        if (cached && Date.now() - cached.fetchedAt <= CLIENT_CATALOG_TTL_MS) {
+          return cached.data;
+        }
+      }
+      const data = await requestJson<StoreCatalogApiResponse>(
+        `/api/catalog?currency=${encodeURIComponent(key)}`,
+        { signal: requestOptions.signal },
+      );
+      if (data && !data.isCatalogUnavailable) {
+        catalogCache.set(key, { data, fetchedAt: Date.now() });
+      }
+      return data;
+    },
+
     createSignedOrderLink(
       payload: SignedOrderLinkRequest,
       requestOptions: { signal?: AbortSignal } = {},

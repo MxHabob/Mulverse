@@ -171,7 +171,7 @@ onMount(() => {
 
 <!-- Mulverse Platform Header (Pure transparent floating navigation — zero background bar, border, or blur) -->
 <header
-	class="pointer-events-none fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] bg-transparent px-[5em] pb-[2em] pt-[2.2em] text-end text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[1.6em] max-[768px]:gap-2 max-[768px]:bg-[var(--canvas)]/92 max-[768px]:backdrop-blur-md max-[768px]:px-4 max-[768px]:pb-3 max-[768px]:pt-[max(0.75rem,env(safe-area-inset-top))] max-[768px]:text-[clamp(10.5px,2.9vw,13.5px)] max-[420px]:px-3"
+	class="pointer-events-none fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] bg-transparent px-[5em] pb-[2em] pt-[2.2em] text-end text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[1.6em] max-[768px]:gap-2 max-[768px]:px-4 max-[768px]:pb-3 max-[768px]:pt-[max(0.75rem,env(safe-area-inset-top))] max-[768px]:text-[clamp(10.5px,2.9vw,13.5px)] max-[420px]:px-3"
 >
 
 	<!-- Original Interactive Mulverse Mascot Lockup -->
