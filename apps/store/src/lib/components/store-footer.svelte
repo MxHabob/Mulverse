@@ -13,7 +13,6 @@ import { m } from "#lib/paraglide/messages.js";
 type Props = {
   locale: StoreLocale;
   apps?: readonly App[];
-  showPlayground?: boolean;
   paused?: boolean;
   onSelectApp?: (app: App, originEl?: HTMLElement | null) => void;
 };
@@ -27,7 +26,6 @@ type FooterLink = {
 let {
   locale,
   apps = (page.data.apps as readonly App[] | undefined) ?? [],
-  showPlayground = false,
   paused = false,
   onSelectApp,
 }: Props = $props();
@@ -111,24 +109,22 @@ onMount(() => {
 });
 </script>
 
-{#if showPlayground}
-	<section
-		bind:this={preFooterEl}
-		class="store-prefooter border-t border-border/50"
-		data-revealed={preFooterRevealed ? "true" : "false"}
-		aria-labelledby="store-prefooter-title"
-	>
-		<div class="store-prefooter-copy">
-			<div id="store-prefooter-title" class="store-prefooter-heading">
-				<h2>{m.store_prefooter_line_one({}, { locale })}</h2>
-				<h2>{m.store_prefooter_line_two({}, { locale })}</h2>
-			</div>
-			<p>{m.store_prefooter_prompt({}, { locale })}</p>
+<section
+	bind:this={preFooterEl}
+	class="store-prefooter border-t border-border/50"
+	data-revealed={preFooterRevealed ? "true" : "false"}
+	aria-labelledby="store-prefooter-title"
+>
+	<div class="store-prefooter-copy">
+		<div id="store-prefooter-title" class="store-prefooter-heading">
+			<h2>{m.store_prefooter_line_one({}, { locale })}</h2>
+			<h2>{m.store_prefooter_line_two({}, { locale })}</h2>
 		</div>
+		<p>{m.store_prefooter_prompt({}, { locale })}</p>
+	</div>
 
-		<BouncingLogos {apps} {locale} {paused} {onSelectApp} />
-	</section>
-{/if}
+	<BouncingLogos {apps} {locale} {paused} {onSelectApp} />
+</section>
 
 <footer class="store-footer-wrap border-t border-border/50">
 	<section
@@ -304,20 +300,21 @@ onMount(() => {
 	.store-prefooter {
 		position: relative;
 		width: 100%;
-		min-height: clamp(28rem, 72svh, 44rem);
+		height: 100svh;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		overflow: hidden;
 		margin: 0;
-		padding: clamp(3rem, 7vw, 5rem) var(--layout-margin);
+		padding: 0;
 		background: var(--canvas);
 		color: var(--foreground);
 	}
 
 	.store-prefooter-copy {
-		position: relative;
+		position: absolute;
+		inset: 0;
 		z-index: 2;
 		display: flex;
 		flex-direction: column;
@@ -357,7 +354,6 @@ onMount(() => {
 	}
 
 	.store-footer-wrap {
-		margin-top: auto;
 		width: 100%;
 		overflow: hidden;
 		background: var(--canvas);
@@ -371,6 +367,7 @@ onMount(() => {
 		grid-template-columns: repeat(var(--layout-columns-count), minmax(0, 1fr));
 		gap: var(--layout-column-gap);
 		grid-template-rows: 1fr auto;
+		min-height: 100svh;
 		padding-inline: var(--layout-margin);
 		padding-block: clamp(4.5rem, 12svh, 9rem) clamp(1.75rem, 4svh, 3rem);
 		background: var(--canvas);
@@ -723,12 +720,9 @@ onMount(() => {
 	}
 
 	@media (max-width: 811px) {
-		.store-prefooter {
-			min-height: clamp(22rem, 58svh, 32rem);
-		}
-
 		.store-app-footer {
 			grid-template-rows: auto;
+			min-height: auto;
 			padding-block: clamp(3rem, 12vw, 5rem) clamp(1.5rem, 6vw, 3rem);
 		}
 

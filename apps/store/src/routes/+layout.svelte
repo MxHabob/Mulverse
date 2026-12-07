@@ -1,4 +1,5 @@
 <script lang="ts">
+import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import { getText } from "@mulverse/catalog";
 import type { App, Category, Subscription } from "@mulverse/catalog";
@@ -11,7 +12,10 @@ import {
 import Lenis from "lenis";
 import { onMount } from "svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
+import StoreFooter from "#lib/components/store-footer.svelte";
+import StoreHeader from "#lib/components/store-header.svelte";
 import {
+  getLocalizedStoreHref,
   getStoreDirection,
   getStoreLocale,
   STORE_LOCALE_CHANGE_EVENT,
@@ -53,6 +57,15 @@ const seo = $derived(
     override: page.data.seo as StoreSeoOverride | undefined,
   }),
 );
+
+function openFooterApp(app: App): void {
+  void goto(
+    getLocalizedStoreHref(
+      `/catalog?app=${encodeURIComponent(app.slug)}`,
+      locale,
+    ),
+  );
+}
 
 onMount(() => {
   const stopTheme = initStoreTheme();
@@ -161,7 +174,14 @@ onMount(() => {
 			{m.skip_to_content({}, { locale })}
 		</a>
 		<div class="relative z-[1] flex min-h-dvh flex-col">
+			<StoreHeader />
 			{@render children()}
+			<StoreFooter
+				{locale}
+				apps={data.apps as readonly App[] | undefined}
+				paused={modalOpen}
+				onSelectApp={openFooterApp}
+			/>
 		</div>
 	</div>
 	<ScrollProgress

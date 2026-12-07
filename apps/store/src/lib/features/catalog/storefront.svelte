@@ -11,8 +11,6 @@ import {
   getOrbitRows,
 } from "#lib/catalog-helpers.js";
 import CatalogUnavailableNotice from "#lib/components/catalog-unavailable-notice.svelte";
-import StoreFooter from "#lib/components/store-footer.svelte";
-import StoreHeader from "#lib/components/store-header.svelte";
 import EditorialShowcase from "#lib/features/catalog/editorial-showcase.svelte";
 import LogoOrbits from "#lib/features/catalog/logo-orbits.svelte";
 import TypewriterSearch from "#lib/features/catalog/typewriter-search.svelte";
@@ -186,12 +184,10 @@ function submitHeroSearch(): void {
 </script>
 
 <div
-	class="flex min-h-dvh flex-col bg-transparent text-foreground"
+	class="flex flex-1 flex-col bg-transparent text-foreground"
 	lang={locale}
 	dir={getStoreDirection(locale)}
 >
-	<StoreHeader />
-
 	<main id="main-content" class="flex-1">
 		<!-- Minimalist Centered Editorial Hero -->
 		<section class="relative overflow-clip pb-8 pt-[calc(var(--store-header-height)+3.25rem)] sm:pb-11 sm:pt-[calc(var(--store-header-height)+4.5rem)] lg:pb-14 lg:pt-[calc(var(--store-header-height)+5.5rem)]">
@@ -245,14 +241,6 @@ function submitHeroSearch(): void {
 			/>
 		{/if}
 	</main>
-
-	<StoreFooter
-		{locale}
-		{apps}
-		showPlayground={true}
-		paused={sheetOpen}
-		onSelectApp={openApp}
-	/>
 
 	{#if DetailsSheet}
 		<DetailsSheet

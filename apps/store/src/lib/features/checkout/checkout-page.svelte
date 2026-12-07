@@ -52,8 +52,6 @@ import {
 import { findStoreApp, sortOffersByLowestPrice } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import MarkdownContent from "#lib/components/markdown-content.svelte";
-import StoreFooter from "#lib/components/store-footer.svelte";
-import StoreHeader from "#lib/components/store-header.svelte";
 import WalletMark from "#lib/components/wallet-mark.svelte";
 import PaymentMethodSelector from "#lib/features/checkout/payment-method-selector.svelte";
 import {
@@ -573,12 +571,10 @@ function originStatusClasses(): string {
 </script>
 
 <div
-	class="order-desk flex min-h-dvh flex-col bg-transparent text-foreground"
+	class="order-desk flex flex-1 flex-col bg-transparent text-foreground"
 	lang={locale}
 	dir={getStoreDirection(locale)}
 >
-	<StoreHeader />
-
 	<main id="main-content" class="mx-auto w-full flex-1 pb-20 pt-[calc(var(--store-header-height)+2rem)] [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pt-[calc(var(--store-header-height)+2.75rem)]">
 		<div class="w-full">
 			<!-- Checkout navigation -->
@@ -1401,5 +1397,4 @@ function originStatusClasses(): string {
 		</div>
 	</main>
 
-	<StoreFooter {locale} showPlayground={false} />
 </div>

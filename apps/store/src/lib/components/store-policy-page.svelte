@@ -2,8 +2,6 @@
 import { goto } from "$app/navigation";
 import { ArrowRight } from "@mulverse/ui/icons";
 import { onMount } from "svelte";
-import StoreFooter from "#lib/components/store-footer.svelte";
-import StoreHeader from "#lib/components/store-header.svelte";
 import {
   getStorePolicyDocument,
   getStorePolicyLinks,
@@ -40,12 +38,10 @@ onMount(() => {
 </script>
 
 <div
-	class="flex min-h-dvh flex-col bg-transparent text-foreground"
+	class="flex flex-1 flex-col bg-transparent text-foreground"
 	lang={locale}
 	dir={getStoreDirection(locale)}
 >
-	<StoreHeader />
-
 	<main
 		id="main-content"
 		class="mx-auto w-full flex-1 pb-20 pt-[calc(var(--store-header-height)+1.75rem)] [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pt-[calc(var(--store-header-height)+2.5rem)]"
@@ -115,5 +111,4 @@ onMount(() => {
 		</div>
 	</main>
 
-	<StoreFooter {locale} showPlayground={false} />
 </div>

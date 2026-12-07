@@ -21,8 +21,6 @@ import {
 } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import CatalogUnavailableNotice from "#lib/components/catalog-unavailable-notice.svelte";
-import StoreFooter from "#lib/components/store-footer.svelte";
-import StoreHeader from "#lib/components/store-header.svelte";
 import IndexCell from "#lib/features/catalog/index-cell.svelte";
 import IndexCommand, {
   type CatalogViewMode,
@@ -377,12 +375,10 @@ function resetFilters(): void {
 </script>
 
 <div
-  class="flex min-h-dvh flex-col bg-transparent text-foreground"
+  class="flex flex-1 flex-col bg-transparent text-foreground"
   lang={locale}
   dir={getStoreDirection(locale)}
 >
-  <StoreHeader />
-
   <main id="main-content" class="flex-1">
     <h1 class="sr-only">{m.catalog_title({}, { locale })}</h1>
     <!-- Open Architectural Atlas Command Deck -->
@@ -545,14 +541,6 @@ function resetFilters(): void {
       {/if}
     </section>
   </main>
-
-  <StoreFooter
-    {locale}
-    {apps}
-    showPlayground={false}
-    paused={sheetOpen}
-    onSelectApp={openApp}
-  />
 
   {#if DetailsSheet}
     <DetailsSheet
