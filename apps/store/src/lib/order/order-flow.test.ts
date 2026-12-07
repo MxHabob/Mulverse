@@ -26,6 +26,7 @@ import { createStoreClient } from "../client/store-client.js";
 import {
   buildWhatsappNativeUrl,
   buildWhatsappOrderUrl,
+  buildWhatsappWebUrl,
   evaluateOrderEligibility,
   formatOrderInquiryMessage,
   formatOrderSummaryMessage,
@@ -365,6 +366,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
 
     assert.equal(buildWhatsappOrderUrl(null, arMessage), null);
     assert.equal(buildWhatsappNativeUrl(null, arMessage), null);
+    assert.equal(buildWhatsappWebUrl(null, arMessage), null);
     const waUrl = buildWhatsappOrderUrl(
       defaultStoreOrderConfig.whatsapp.phoneE164,
       arMessage,
@@ -375,6 +377,13 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       arMessage,
     );
     assert.ok(nativeUrl?.startsWith("whatsapp://send?phone=967773871345&text="));
+    const desktopWebUrl = buildWhatsappWebUrl(
+      defaultStoreOrderConfig.whatsapp.phoneE164,
+      arMessage,
+    );
+    assert.ok(
+      desktopWebUrl?.startsWith("https://web.whatsapp.com/send?phone=967773871345&text="),
+    );
     const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
     assert.ok(decodedPayload.includes("✦ مالفيرس | Mulverse — طلب جديد"));
     assert.ok(decodedPayload.includes(sampleSignedUrl));

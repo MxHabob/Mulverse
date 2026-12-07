@@ -143,13 +143,27 @@ export function buildWhatsappNativeUrl(
   return `whatsapp://send?phone=${digits}&text=${encodeURIComponent(trimmed)}`;
 }
 
+export function buildWhatsappWebUrl(
+  phoneE164: string | null | undefined,
+  message: string,
+): string | null {
+  const digits = normalizeWhatsappPhone(phoneE164);
+  if (!digits) return null;
+  const trimmed = message.trim();
+  if (!trimmed) return null;
+  return `https://web.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(trimmed)}`;
+}
+
 export function openWhatsappDirect(
   phoneE164: string | null | undefined,
   message: string,
 ): boolean {
-  const webUrl = buildWhatsappOrderUrl(phoneE164, message);
+  const fallbackUrl = buildWhatsappOrderUrl(phoneE164, message);
+  const desktopWebUrl = buildWhatsappWebUrl(phoneE164, message);
   const nativeUrl = buildWhatsappNativeUrl(phoneE164, message);
-  if (!webUrl || !nativeUrl || typeof window === "undefined") return false;
+  if (!fallbackUrl || !desktopWebUrl || !nativeUrl || typeof window === "undefined") {
+    return false;
+  }
 
   const ua = window.navigator.userAgent ?? "";
   const isMobile = /Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(
@@ -157,9 +171,11 @@ export function openWhatsappDirect(
   );
 
   if (!isMobile) {
-    const popup = window.open(webUrl, "_blank", "noopener,noreferrer");
+    // Open WhatsApp Web directly on desktop to skip the intermediate
+    // api.whatsapp.com landing page and OS xdg-open confirmation popup.
+    const popup = window.open(desktopWebUrl, "_blank", "noopener,noreferrer");
     if (!popup) {
-      window.location.assign(webUrl);
+      window.location.assign(desktopWebUrl);
     }
     return true;
   }
@@ -191,7 +207,7 @@ export function openWhatsappDirect(
     window.removeEventListener("pagehide", cleanup);
     window.removeEventListener("blur", cleanup);
     if (!appOpened && !document.hidden) {
-      window.location.assign(webUrl);
+      window.location.assign(fallbackUrl);
     }
   }, 1400);
 
