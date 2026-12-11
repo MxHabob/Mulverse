@@ -160,14 +160,6 @@ pub fn build_router(state: AppState) -> Router {
             post(application_keys::generate_keys_batch),
         )
         .route(
-            "/applications/{application_id}/channels",
-            get(releases::list_channels).post(releases::create_channel),
-        )
-        .route(
-            "/applications/{application_id}/releases",
-            get(releases::list_releases).post(releases::create_release),
-        )
-        .route(
             "/applications/{application_id}/licenses",
             get(licenses::list_licenses_by_application),
         )
@@ -309,14 +301,6 @@ pub fn build_router(state: AppState) -> Router {
             "/activations/{id}/deactivate",
             post(activations::deactivate_activation),
         )
-        // Releases
-        .route("/releases/{id}", get(releases::get_release))
-        .route("/releases/{id}/publish", post(releases::publish_release))
-        .route("/releases/{id}/withdraw", post(releases::withdraw_release))
-        .route(
-            "/releases/{id}/artifacts",
-            get(releases::list_artifacts).post(releases::add_artifact),
-        )
         // Audit
         .route("/audit", get(audit::list_recent_audit))
         .route(
@@ -328,6 +312,24 @@ pub fn build_router(state: AppState) -> Router {
             state.clone(),
             crate::http::middleware::auth::require_admin_auth,
         ));
+
+    let release_routes = Router::new()
+        .route(
+            "/applications/{application_id}/channels",
+            get(releases::list_channels).post(releases::create_channel),
+        )
+        .route(
+            "/applications/{application_id}/releases",
+            get(releases::list_releases).post(releases::create_release),
+        )
+        // Releases
+        .route("/releases/{id}", get(releases::get_release))
+        .route("/releases/{id}/publish", post(releases::publish_release))
+        .route("/releases/{id}/withdraw", post(releases::withdraw_release))
+        .route(
+            "/releases/{id}/artifacts",
+            get(releases::list_artifacts).post(releases::add_artifact),
+        );
 
     let orbis_routes = Router::new()
         .route("/connection", get(orbis::connection))
@@ -350,7 +352,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/health", get(health::health_check))
         .route("/ready", get(health::readiness_check))
         .nest("/api/v1/public", public_routes)
-        .nest("/api/v1/admin", admin_routes)
+        .nest("/api/v1/admin", admin_routes.merge(release_routes))
         .nest("/api/v1/orbis", orbis_routes)
         .layer(cors)
         .layer(TraceLayer::new_for_http())
