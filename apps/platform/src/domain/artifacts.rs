@@ -11,6 +11,10 @@ pub struct ReleaseArtifact {
     pub id: Uuid,
     pub release_id: Uuid,
     /// Target platform. Example: "windows", "linux", "macos", "android", "web".
+    #[serde(default)]
+    pub component: String,
+    #[serde(default)]
+    pub format: String,
     pub platform: String,
     /// Target architecture. Example: "x86_64", "aarch64", "universal".
     pub architecture: String,
@@ -68,6 +72,8 @@ pub trait ArtifactRepository: Send + Sync {
         release_id: Uuid,
         platform: &str,
         architecture: &str,
+        component: &str,
+        format: Option<&str>,
     ) -> crate::error::Result<Option<ReleaseArtifact>>;
     async fn update(&self, artifact: &ReleaseArtifact) -> crate::error::Result<()>;
 }

@@ -66,6 +66,16 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::plan_entitlements::Entity);
     ensure_entity!(db, schema, entities::plan_limits::Entity);
 
+    let tx = db.begin().await?;
+    tx.execute_unprepared(
+        "ALTER TABLE release_artifacts
+           ADD COLUMN IF NOT EXISTS component TEXT NOT NULL DEFAULT '',
+           ADD COLUMN IF NOT EXISTS format TEXT NOT NULL DEFAULT '';
+         CREATE UNIQUE INDEX IF NOT EXISTS idx_release_artifact_target
+           ON release_artifacts (release_id, component, platform, architecture, format);
+         DROP INDEX IF EXISTS idx_release_artifacts_release_platform_architecture;",
+    ).await?;
+    tx.commit().await?;
     ensure_composite_indexes(db).await?;
     run_schema_migrations(db).await?;
     seed::run(db).await?;
@@ -603,15 +613,6 @@ async fn ensure_composite_indexes(db: &DatabaseConnection) -> Result<(), sea_orm
             .col(entities::releases::Column::VersionMajor)
             .col(entities::releases::Column::VersionMinor)
             .col(entities::releases::Column::VersionPatch)
-            .if_not_exists()
-            .to_owned(),
-        Index::create()
-            .name("idx_release_artifacts_release_platform_architecture")
-            .table(entities::release_artifacts::Entity)
-            .col(entities::release_artifacts::Column::ReleaseId)
-            .col(entities::release_artifacts::Column::Platform)
-            .col(entities::release_artifacts::Column::Architecture)
-            .unique()
             .if_not_exists()
             .to_owned(),
         Index::create()
