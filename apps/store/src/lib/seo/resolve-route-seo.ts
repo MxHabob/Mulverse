@@ -222,10 +222,10 @@ export function resolveStoreRouteSeo(params: {
     ogUrl: finalOgUrl,
     ogType: override?.ogType ?? ogType,
     image: finalImage,
-    imageWidth: finalImage ? override?.imageWidth ?? 1200 : undefined,
-    imageHeight: finalImage ? override?.imageHeight ?? 630 : undefined,
+    imageWidth: finalImage ? (override?.imageWidth ?? 1200) : undefined,
+    imageHeight: finalImage ? (override?.imageHeight ?? 630) : undefined,
     imageAlt: finalImage
-      ? override?.imageAlt ?? productImageAlt ?? finalTitle
+      ? (override?.imageAlt ?? productImageAlt ?? finalTitle)
       : undefined,
     localeCode: locale === "ar" ? "ar_YE" : "en_US",
     robots: finalNoindex

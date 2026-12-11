@@ -2,7 +2,8 @@ use crate::domain::releases::*;
 use crate::error::Result;
 use crate::infrastructure::database::entities::{release_artifacts, release_channels, releases};
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
+    QuerySelect, Set,
 };
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -206,7 +207,13 @@ impl ReleaseRepository for PgReleaseRepository {
         Ok(row.map(release_into_domain))
     }
 
-    async fn find_latest_desktop_release(&self, pid: Uuid, channel_key: &str, platform: &str, architecture: &str) -> Result<Option<Release>> {
+    async fn find_latest_desktop_release(
+        &self,
+        pid: Uuid,
+        channel_key: &str,
+        platform: &str,
+        architecture: &str,
+    ) -> Result<Option<Release>> {
         let channel = release_channels::Entity::find()
             .filter(release_channels::Column::ApplicationId.eq(pid.to_string()))
             .filter(release_channels::Column::StableKey.eq(channel_key))

@@ -124,7 +124,11 @@ pub trait ReleaseRepository: Send + Sync {
         channel_key: &str,
     ) -> crate::error::Result<Option<Release>>;
     async fn find_latest_desktop_release(
-        &self, application_id: Uuid, channel_key: &str, platform: &str, architecture: &str,
+        &self,
+        application_id: Uuid,
+        channel_key: &str,
+        platform: &str,
+        architecture: &str,
     ) -> crate::error::Result<Option<Release>>;
     async fn update_release(&self, release: &Release) -> crate::error::Result<()>;
 }

@@ -74,7 +74,8 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
          CREATE UNIQUE INDEX IF NOT EXISTS idx_release_artifact_target
            ON release_artifacts (release_id, component, platform, architecture, format);
          DROP INDEX IF EXISTS idx_release_artifacts_release_platform_architecture;",
-    ).await?;
+    )
+    .await?;
     tx.commit().await?;
     ensure_composite_indexes(db).await?;
     run_schema_migrations(db).await?;

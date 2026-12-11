@@ -442,7 +442,13 @@ impl ReleaseService {
 
         if let Some(existing) = self
             .artifact_repo
-            .find_by_platform(release.id, &platform, &architecture, &component, Some(&format))
+            .find_by_platform(
+                release.id,
+                &platform,
+                &architecture,
+                &component,
+                Some(&format),
+            )
             .await?
         {
             return Self::reuse_matching_artifact(
@@ -473,7 +479,13 @@ impl ReleaseService {
         if let Err(create_error) = self.artifact_repo.create(&artifact).await {
             if let Some(existing) = self
                 .artifact_repo
-                .find_by_platform(release.id, &platform, &architecture, &component, Some(&format))
+                .find_by_platform(
+                    release.id,
+                    &platform,
+                    &architecture,
+                    &component,
+                    Some(&format),
+                )
                 .await?
             {
                 return Self::reuse_matching_artifact(
@@ -550,7 +562,9 @@ impl ReleaseService {
         let latest = self
             .release_repo
             .find_latest_desktop_release(
-                application.id, channel_key, &req.platform.to_lowercase(),
+                application.id,
+                channel_key,
+                &req.platform.to_lowercase(),
                 &req.architecture.to_lowercase(),
             )
             .await?;
@@ -582,11 +596,20 @@ impl ReleaseService {
                         None,
                     )
                     .await?;
-                if artifact.as_ref().is_none_or(|value| value.status != ArtifactStatus::Available) {
-                    artifact = self.artifact_repo.find_by_platform(
-                        latest_rel.id, &req.platform.to_lowercase(),
-                        &req.architecture.to_lowercase(), "", Some(""),
-                    ).await?;
+                if artifact
+                    .as_ref()
+                    .is_none_or(|value| value.status != ArtifactStatus::Available)
+                {
+                    artifact = self
+                        .artifact_repo
+                        .find_by_platform(
+                            latest_rel.id,
+                            &req.platform.to_lowercase(),
+                            &req.architecture.to_lowercase(),
+                            "",
+                            Some(""),
+                        )
+                        .await?;
                 }
                 if let Some(artifact) =
                     artifact.filter(|artifact| artifact.status == ArtifactStatus::Available)
