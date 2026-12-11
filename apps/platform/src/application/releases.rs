@@ -29,6 +29,10 @@ pub struct CreateReleaseRequest {
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct CreateArtifactRequest {
+    #[serde(default)]
+    pub component: String,
+    #[serde(default)]
+    pub format: String,
     pub platform: String,
     pub architecture: String,
     pub file_name: String,
@@ -305,6 +309,14 @@ impl ReleaseService {
     }
 
     pub async fn publish_release(&self, id: Uuid) -> Result<Release> {
+        self.publish_release_with_artifacts(id, None).await
+    }
+
+    pub async fn publish_release_with_artifacts(
+        &self,
+        id: Uuid,
+        artifact_ids: Option<&[Uuid]>,
+    ) -> Result<Release> {
         let mut release = self
             .release_repo
             .find_release_by_id(id)
@@ -317,6 +329,25 @@ impl ReleaseService {
             return Err(AppError::conflict(
                 "A withdrawn release cannot be published",
             ));
+        }
+
+        if let Some(expected) = artifact_ids {
+            use std::collections::HashSet;
+
+            let available: HashSet<_> = self
+                .artifact_repo
+                .list_by_release(id)
+                .await?
+                .into_iter()
+                .filter(|artifact| artifact.status == ArtifactStatus::Available)
+                .map(|artifact| artifact.id)
+                .collect();
+            let expected: HashSet<_> = expected.iter().copied().collect();
+            if expected.is_empty() || !expected.is_subset(&available) {
+                return Err(AppError::conflict(
+                    "The release is missing required artifacts",
+                ));
+            }
         }
 
         let now = Utc::now();
@@ -395,7 +426,11 @@ impl ReleaseService {
             ));
         }
 
+        let component = req.component.trim().to_lowercase();
+        let format = req.format.trim().to_lowercase();
         let normalized_req = CreateArtifactRequest {
+            component: component.clone(),
+            format: format.clone(),
             platform: platform.clone(),
             architecture: architecture.clone(),
             file_name: req.file_name.trim().to_owned(),
@@ -407,7 +442,7 @@ impl ReleaseService {
 
         if let Some(existing) = self
             .artifact_repo
-            .find_by_platform(release.id, &platform, &architecture)
+            .find_by_platform(release.id, &platform, &architecture, &component, Some(&format))
             .await?
         {
             return Self::reuse_matching_artifact(
@@ -422,6 +457,8 @@ impl ReleaseService {
         let artifact = ReleaseArtifact {
             id: Uuid::new_v4(),
             release_id: release.id,
+            component: component.clone(),
+            format: format.clone(),
             platform: platform.clone(),
             architecture: architecture.clone(),
             file_name: normalized_req.file_name.clone(),
@@ -436,7 +473,7 @@ impl ReleaseService {
         if let Err(create_error) = self.artifact_repo.create(&artifact).await {
             if let Some(existing) = self
                 .artifact_repo
-                .find_by_platform(release.id, &platform, &architecture)
+                .find_by_platform(release.id, &platform, &architecture, &component, Some(&format))
                 .await?
             {
                 return Self::reuse_matching_artifact(
@@ -474,6 +511,9 @@ impl ReleaseService {
         if existing.file_name == req.file_name
             && existing.platform == platform
             && existing.architecture == architecture
+            && existing.component == req.component
+            && existing.format == req.format
+            && existing.storage_path == req.storage_path
             && existing.checksum_sha256 == req.checksum_sha256
             && existing.signature == req.signature
             && existing.file_size_bytes == req.file_size_bytes
@@ -509,7 +549,10 @@ impl ReleaseService {
         let channel_key = req.channel.as_deref().unwrap_or("stable");
         let latest = self
             .release_repo
-            .find_latest_release(application.id, channel_key)
+            .find_latest_desktop_release(
+                application.id, channel_key, &req.platform.to_lowercase(),
+                &req.architecture.to_lowercase(),
+            )
             .await?;
 
         let current_parsed = Self::parse_semver(&req.current_version).ok();
@@ -529,14 +572,22 @@ impl ReleaseService {
             };
 
             if has_newer {
-                let artifact = self
+                let mut artifact = self
                     .artifact_repo
                     .find_by_platform(
                         latest_rel.id,
                         &req.platform.to_lowercase(),
                         &req.architecture.to_lowercase(),
+                        "desktop",
+                        None,
                     )
                     .await?;
+                if artifact.as_ref().is_none_or(|value| value.status != ArtifactStatus::Available) {
+                    artifact = self.artifact_repo.find_by_platform(
+                        latest_rel.id, &req.platform.to_lowercase(),
+                        &req.architecture.to_lowercase(), "", Some(""),
+                    ).await?;
+                }
                 if let Some(artifact) =
                     artifact.filter(|artifact| artifact.status == ArtifactStatus::Available)
                 {
@@ -608,6 +659,8 @@ mod tests {
         let existing = ReleaseArtifact {
             id: Uuid::new_v4(),
             release_id: Uuid::new_v4(),
+            component: String::new(),
+            format: String::new(),
             platform: "windows".to_string(),
             architecture: "x86_64".to_string(),
             file_name: "Orbis.nsis.zip".to_string(),
@@ -619,10 +672,12 @@ mod tests {
             created_at: Utc::now(),
         };
         let matching_request = CreateArtifactRequest {
+            component: String::new(),
+            format: String::new(),
             platform: "WINDOWS".to_string(),
             architecture: "X86_64".to_string(),
             file_name: existing.file_name.clone(),
-            storage_path: "retry-upload".to_string(),
+            storage_path: existing.storage_path.clone(),
             checksum_sha256: existing.checksum_sha256.clone(),
             signature: existing.signature.clone(),
             file_size_bytes: existing.file_size_bytes,

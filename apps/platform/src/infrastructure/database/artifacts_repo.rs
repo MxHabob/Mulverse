@@ -29,6 +29,8 @@ impl ArtifactRepository for PgArtifactRepository {
         ActiveModel {
             id: Set(a.id.to_string()),
             release_id: Set(a.release_id.to_string()),
+            component: Set(a.component.clone()),
+            format: Set(a.format.clone()),
             platform: Set(a.platform.clone()),
             architecture: Set(a.architecture.clone()),
             file_name: Set(a.file_name.clone()),
@@ -67,13 +69,18 @@ impl ArtifactRepository for PgArtifactRepository {
         rid: Uuid,
         platform: &str,
         arch: &str,
+        component: &str,
+        format: Option<&str>,
     ) -> Result<Option<ReleaseArtifact>> {
-        let model = Entity::find()
+        let mut query = Entity::find()
             .filter(Column::ReleaseId.eq(rid.to_string()))
             .filter(Column::Platform.eq(platform))
             .filter(Column::Architecture.eq(arch))
-            .one(&self.pool)
-            .await?;
+            .filter(Column::Component.eq(component));
+        if let Some(format) = format {
+            query = query.filter(Column::Format.eq(format));
+        }
+        let model = query.order_by_asc(Column::Format).one(&self.pool).await?;
         Ok(model.map(Model::into_domain))
     }
 
@@ -97,6 +104,8 @@ impl Model {
         ReleaseArtifact {
             id: Uuid::parse_str(&self.id).unwrap(),
             release_id: Uuid::parse_str(&self.release_id).unwrap(),
+            component: self.component,
+            format: self.format,
             platform: self.platform,
             architecture: self.architecture,
             file_name: self.file_name,

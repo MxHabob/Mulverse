@@ -1,8 +1,8 @@
 use crate::domain::releases::*;
 use crate::error::Result;
-use crate::infrastructure::database::entities::{release_channels, releases};
+use crate::infrastructure::database::entities::{release_artifacts, release_channels, releases};
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -195,6 +195,35 @@ impl ReleaseRepository for PgReleaseRepository {
             return Ok(None);
         };
         let row = releases::Entity::find()
+            .filter(releases::Column::ApplicationId.eq(pid.to_string()))
+            .filter(releases::Column::ChannelId.eq(channel.id))
+            .filter(releases::Column::Status.eq("published"))
+            .order_by_desc(releases::Column::VersionMajor)
+            .order_by_desc(releases::Column::VersionMinor)
+            .order_by_desc(releases::Column::VersionPatch)
+            .one(&self.db)
+            .await?;
+        Ok(row.map(release_into_domain))
+    }
+
+    async fn find_latest_desktop_release(&self, pid: Uuid, channel_key: &str, platform: &str, architecture: &str) -> Result<Option<Release>> {
+        let channel = release_channels::Entity::find()
+            .filter(release_channels::Column::ApplicationId.eq(pid.to_string()))
+            .filter(release_channels::Column::StableKey.eq(channel_key))
+            .one(&self.db)
+            .await?;
+        let Some(channel) = channel else {
+            return Ok(None);
+        };
+        let compatible = release_artifacts::Entity::find()
+            .select_only()
+            .column(release_artifacts::Column::ReleaseId)
+            .filter(release_artifacts::Column::Platform.eq(platform))
+            .filter(release_artifacts::Column::Architecture.eq(architecture))
+            .filter(release_artifacts::Column::Component.is_in(["desktop", ""]))
+            .filter(release_artifacts::Column::Status.eq("available"));
+        let row = releases::Entity::find()
+            .filter(releases::Column::Id.in_subquery(sea_orm::QueryTrait::into_query(compatible)))
             .filter(releases::Column::ApplicationId.eq(pid.to_string()))
             .filter(releases::Column::ChannelId.eq(channel.id))
             .filter(releases::Column::Status.eq("published"))
