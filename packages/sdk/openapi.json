@@ -4238,6 +4238,43 @@
         ]
       }
     },
+    "/api/v1/admin/releases/{id}/restore": {
+      "post": {
+        "tags": [
+          "releases"
+        ],
+        "operationId": "restore_release",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Release ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Release restored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "releaseBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/releases/{id}/withdraw": {
       "post": {
         "tags": [

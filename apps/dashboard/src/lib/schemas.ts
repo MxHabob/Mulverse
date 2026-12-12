@@ -381,7 +381,17 @@ export const artifactUploadSchema = z.object({
   storage_path: z
     .string()
     .trim()
-    .url("Enter a valid HTTPS artifact URL"),
+    .url("Enter a valid HTTPS artifact URL")
+    .refine((value) => {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase();
+      return (
+        url.protocol === "https:" &&
+        (host === "updates.mulverse.com" ||
+          host === "mulverse.com" ||
+          host.endsWith(".mulverse.com"))
+      );
+    }, "Artifact URL must use HTTPS on a Mulverse domain"),
   checksum_sha256: z
     .string()
     .trim()

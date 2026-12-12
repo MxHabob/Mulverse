@@ -191,6 +191,27 @@ pub async fn withdraw_release(
 
 #[utoipa::path(
     post,
+    path = "/api/v1/admin/releases/{id}/restore",
+    tag = "releases",
+    security(("releaseBearer" = [])),
+    params(
+        ("id" = Uuid, Path, description = "Release ID")
+    ),
+    responses(
+        (status = 200, description = "Release restored", body = Release)
+    )
+)]
+pub async fn restore_release(
+    _auth: ReleaseAutomationAuth,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse> {
+    let release = state.release_service.restore_release(id).await?;
+    Ok(Json(release))
+}
+
+#[utoipa::path(
+    post,
     path = "/api/v1/admin/releases/{id}/artifacts",
     tag = "releases",
     security(("releaseBearer" = [])),

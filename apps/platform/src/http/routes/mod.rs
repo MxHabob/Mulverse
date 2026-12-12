@@ -326,6 +326,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/releases/{id}", get(releases::get_release))
         .route("/releases/{id}/publish", post(releases::publish_release))
         .route("/releases/{id}/withdraw", post(releases::withdraw_release))
+        .route("/releases/{id}/restore", post(releases::restore_release))
         .route(
             "/releases/{id}/artifacts",
             get(releases::list_artifacts).post(releases::add_artifact),

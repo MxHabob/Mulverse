@@ -79,6 +79,7 @@ import {
   assignMemberRole,
   removeMemberRole,
   publishRelease,
+  restoreRelease,
   withdrawRelease,
   updateApplication,
   updateCompanyDepartment,
@@ -1646,6 +1647,14 @@ export function withdrawReleaseMutationOptions(queryClient: QueryClient) {
   return {
     mutationFn: (id: string) =>
       unwrap(withdrawRelease({ path: { id } }), "Could not withdraw release."),
+    onSuccess: () => invalidateDashboard(queryClient),
+  };
+}
+
+export function restoreReleaseMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      unwrap(restoreRelease({ path: { id } }), "Could not restore release."),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
