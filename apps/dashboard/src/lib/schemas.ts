@@ -352,6 +352,15 @@ export type CreateReleaseFormValues = z.infer<typeof createReleaseSchema>;
 export type CreateReleaseFormInput = z.input<typeof createReleaseSchema>;
 
 export const artifactUploadSchema = z.object({
+  component: z.enum(["desktop", "mobile", "web", "api", "cli"] as const),
+  format: z
+    .string()
+    .trim()
+    .min(1, "Format is required")
+    .regex(
+      /^[a-z0-9][a-z0-9_.-]*$/,
+      "Use lowercase letters, numbers, dots, hyphens, or underscores",
+    ),
   platform: z
     .string()
     .trim()
@@ -368,6 +377,19 @@ export const artifactUploadSchema = z.object({
       /^[a-z0-9][a-z0-9_-]*$/,
       "Use lowercase letters, numbers, hyphens, or underscores",
     ),
+  file_name: z.string().trim().min(1, "File name is required"),
+  storage_path: z
+    .string()
+    .trim()
+    .url("Enter a valid HTTPS artifact URL"),
+  checksum_sha256: z
+    .string()
+    .trim()
+    .regex(/^[a-f0-9]{64}$/, "Checksum must be 64 hexadecimal characters"),
+  file_size_bytes: z
+    .number()
+    .int()
+    .positive("File size must be greater than zero"),
   signature: z.string().optional(),
 });
 

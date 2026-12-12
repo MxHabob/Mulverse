@@ -4,6 +4,12 @@ import { Button } from "@mulverse/ui/components/ui/button";
 import { Input } from "@mulverse/ui/components/ui/input";
 import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
 import { Textarea } from "@mulverse/ui/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
 import { m } from "#lib/paraglide/messages.js";
 import { getFieldError } from "#lib/shared/form-errors.js";
 import FormField from "#lib/shared/components/form-field.svelte";
@@ -15,15 +21,20 @@ import {
 
 type Props = {
   loading: boolean;
-  onSubmit: (file: File, values: ArtifactUploadFormValues) => Promise<void>;
+  onSubmit: (values: ArtifactUploadFormValues) => Promise<void>;
 };
 
 let { loading, onSubmit }: Props = $props();
-let file = $state<File | null>(null);
 let submitError = $state("");
 const defaultValues: ArtifactUploadFormInput = {
+  component: "desktop",
+  format: "exe",
   platform: "windows",
   architecture: "x86_64",
+  file_name: "",
+  storage_path: "",
+  checksum_sha256: "",
+  file_size_bytes: 0,
   signature: "",
 };
 const form = createForm(() => ({
@@ -32,12 +43,7 @@ const form = createForm(() => ({
   onSubmit: async ({ value }) => {
     submitError = "";
     try {
-      if (!file) throw new Error(m.dashboard_release_file_required());
-      if (file.size === 0) throw new Error(m.dashboard_release_file_empty());
-      if (file.size > 2 * 1024 * 1024 * 1024)
-        throw new Error(m.dashboard_release_file_too_large());
-      await onSubmit(file, artifactUploadSchema.parse(value));
-      file = null;
+      await onSubmit(artifactUploadSchema.parse(value));
     } catch (reason) {
       submitError =
         reason instanceof Error
@@ -55,19 +61,37 @@ function submit(event: SubmitEvent): void {
 </script>
 
 <form class="flex flex-col gap-0 border-t border-border" onsubmit={submit}>
-  <div class="grid gap-4 p-4">
+  <div class="grid grid-cols-2 gap-3 p-4">
     {#if submitError}<p class="m-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{submitError}</p>{/if}
-    <FormField label={m.dashboard_release_file()} id="artifact-file">
-      <Input
-        id="artifact-file"
-        type="file"
-        required
-        accept="*/*"
-        aria-label={m.dashboard_release_file()}
-        onchange={(event) => file = event.currentTarget.files?.[0] ?? null}
-      />
-      {#if file}<span class="text-[11px] text-muted-foreground">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</span>{/if}
-    </FormField>
+    <form.Field name="component">
+      {#snippet children(field)}
+        <FormField label={m.dashboard_release_component()} id="artifact-component" error={getFieldError(field.state.meta.errors)}>
+          <Select type="single" value={field.state.value} items={[
+            { value: "desktop", label: "Desktop" },
+            { value: "mobile", label: "Mobile" },
+            { value: "web", label: "Web" },
+            { value: "api", label: "API" },
+            { value: "cli", label: "CLI" },
+          ]} onValueChange={(value) => field.handleChange((value ?? "desktop") as "desktop" | "mobile" | "web" | "api" | "cli")}>
+            <SelectTrigger id="artifact-component" class="w-full"><span>{field.state.value}</span></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="desktop" label="Desktop">Desktop</SelectItem>
+              <SelectItem value="mobile" label="Mobile">Mobile</SelectItem>
+              <SelectItem value="web" label="Web">Web</SelectItem>
+              <SelectItem value="api" label="API">API</SelectItem>
+              <SelectItem value="cli" label="CLI">CLI</SelectItem>
+            </SelectContent>
+          </Select>
+        </FormField>
+      {/snippet}
+    </form.Field>
+    <form.Field name="format">
+      {#snippet children(field)}
+        <FormField label={m.dashboard_release_format()} id="artifact-format" error={getFieldError(field.state.meta.errors)}>
+          <Input id="artifact-format" required value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} placeholder="exe" />
+        </FormField>
+      {/snippet}
+    </form.Field>
     <form.Field name="platform">
       {#snippet children(field)}
         <FormField label={m.dashboard_release_platform()} id="artifact-platform" error={getFieldError(field.state.meta.errors)}>
@@ -82,6 +106,38 @@ function submit(event: SubmitEvent): void {
         </FormField>
       {/snippet}
     </form.Field>
+    <form.Field name="file_name">
+      {#snippet children(field)}
+        <FormField label={m.dashboard_release_file_name()} id="artifact-file-name" error={getFieldError(field.state.meta.errors)}>
+          <Input id="artifact-file-name" required value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} placeholder="Orbis-1.2.31-windows-x86_64-setup.exe" />
+        </FormField>
+      {/snippet}
+    </form.Field>
+    <form.Field name="file_size_bytes">
+      {#snippet children(field)}
+        <FormField label={m.dashboard_release_file_size()} id="artifact-size" error={getFieldError(field.state.meta.errors)}>
+          <Input id="artifact-size" type="number" min="1" value={String(field.state.value ?? "")} oninput={(event) => field.handleChange(Number(event.currentTarget.value))} onblur={field.handleBlur} placeholder="16777216" />
+        </FormField>
+      {/snippet}
+    </form.Field>
+    <div class="col-span-2">
+      <form.Field name="storage_path">
+        {#snippet children(field)}
+          <FormField label={m.dashboard_release_storage_path()} id="artifact-storage-path" error={getFieldError(field.state.meta.errors)}>
+            <Input id="artifact-storage-path" required value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} placeholder="https://updates.mulverse.com/orbis/releases/v1.2.31/file.exe" />
+          </FormField>
+        {/snippet}
+      </form.Field>
+    </div>
+    <div class="col-span-2">
+      <form.Field name="checksum_sha256">
+        {#snippet children(field)}
+          <FormField label={m.dashboard_release_checksum()} id="artifact-checksum" error={getFieldError(field.state.meta.errors)}>
+            <Input id="artifact-checksum" required value={field.state.value} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} placeholder="64 hexadecimal characters" />
+          </FormField>
+        {/snippet}
+      </form.Field>
+    </div>
     <form.Field name="signature">
       {#snippet children(field)}
         <FormField label={m.dashboard_release_signature()} id="artifact-signature" description={m.dashboard_optional()}>
