@@ -928,6 +928,8 @@ async fn test_release_management_and_update_resolution() {
         .add_artifact(
             rel_v110.id,
             CreateArtifactRequest {
+                component: String::new(),
+                format: String::new(),
                 platform: "windows".to_string(),
                 architecture: "x86_64".to_string(),
                 file_name: "Orbis_Setup_1.1.0.exe".to_string(),

@@ -4203,6 +4203,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublishReleaseRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Release published",
@@ -6756,12 +6772,18 @@
           "checksum_sha256": {
             "type": "string"
           },
+          "component": {
+            "type": "string"
+          },
           "file_name": {
             "type": "string"
           },
           "file_size_bytes": {
             "type": "integer",
             "format": "int64"
+          },
+          "format": {
+            "type": "string"
           },
           "platform": {
             "type": "string"
@@ -9220,6 +9242,21 @@
           }
         }
       },
+      "PublishReleaseRequest": {
+        "type": "object",
+        "required": [
+          "artifact_ids"
+        ],
+        "properties": {
+          "artifact_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "RefreshTrialRequest": {
         "type": "object",
         "required": [
@@ -9446,6 +9483,10 @@
             "type": "string",
             "description": "SHA-256 checksum for integrity verification."
           },
+          "component": {
+            "type": "string",
+            "description": "Target platform. Example: \"windows\", \"linux\", \"macos\", \"android\", \"web\"."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
@@ -9457,13 +9498,15 @@
             "type": "integer",
             "format": "int64"
           },
+          "format": {
+            "type": "string"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
           },
           "platform": {
-            "type": "string",
-            "description": "Target platform. Example: \"windows\", \"linux\", \"macos\", \"android\", \"web\"."
+            "type": "string"
           },
           "release_id": {
             "type": "string",
