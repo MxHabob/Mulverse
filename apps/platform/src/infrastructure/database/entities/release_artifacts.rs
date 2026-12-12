@@ -7,6 +7,8 @@ pub struct Model {
     pub id: String,
     #[sea_orm(indexed)]
     pub release_id: String,
+    pub component: String,
+    pub format: String,
     pub platform: String,
     pub architecture: String,
     pub file_name: String,

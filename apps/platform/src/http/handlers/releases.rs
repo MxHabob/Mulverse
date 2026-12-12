@@ -132,9 +132,15 @@ pub async fn get_release(
     Ok(Json(release))
 }
 
+#[derive(serde::Deserialize, utoipa::ToSchema)]
+pub struct PublishReleaseRequest {
+    pub artifact_ids: Vec<Uuid>,
+}
+
 #[utoipa::path(
     post,
     path = "/api/v1/admin/releases/{id}/publish",
+    request_body = Option<PublishReleaseRequest>,
     tag = "releases",
     security(("releaseBearer" = [])),
     params(
@@ -148,8 +154,17 @@ pub async fn publish_release(
     _auth: ReleaseAutomationAuth,
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
+    manifest: Option<Json<PublishReleaseRequest>>,
 ) -> Result<impl IntoResponse> {
-    let release = state.release_service.publish_release(id).await?;
+    let release = state
+        .release_service
+        .publish_release_with_artifacts(
+            id,
+            manifest
+                .as_ref()
+                .map(|manifest| manifest.artifact_ids.as_slice()),
+        )
+        .await?;
     Ok(Json(release))
 }
 

@@ -2158,6 +2158,10 @@ export const publishRelease = <ThrowOnError extends boolean = false>(
     ],
     url: "/api/v1/admin/releases/{id}/publish",
     ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
   });
 };
 

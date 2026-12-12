@@ -329,8 +329,10 @@ export type CreateApplicationRequest = {
 export type CreateArtifactRequest = {
   architecture: string;
   checksum_sha256: string;
+  component?: string;
   file_name: string;
   file_size_bytes: number;
+  format?: string;
   platform: string;
   signature?: string | null;
   storage_path: string;
@@ -962,6 +964,10 @@ export type PublicUpdateCheckResponse = {
   update_available: boolean;
 };
 
+export type PublishReleaseRequest = {
+  artifact_ids: Array<string>;
+};
+
 export type RefreshTrialRequest = {
   app_version: string;
   application_id: string;
@@ -1030,13 +1036,15 @@ export type ReleaseArtifact = {
    * SHA-256 checksum for integrity verification.
    */
   checksum_sha256: string;
-  created_at: string;
-  file_name: string;
-  file_size_bytes: number;
-  id: string;
   /**
    * Target platform. Example: "windows", "linux", "macos", "android", "web".
    */
+  component?: string;
+  created_at: string;
+  file_name: string;
+  file_size_bytes: number;
+  format?: string;
+  id: string;
   platform: string;
   release_id: string;
   /**
@@ -4002,7 +4010,7 @@ export type AddArtifactResponse =
   AddArtifactResponses[keyof AddArtifactResponses];
 
 export type PublishReleaseData = {
-  body?: never;
+  body?: null | PublishReleaseRequest;
   path: {
     /**
      * Release ID
