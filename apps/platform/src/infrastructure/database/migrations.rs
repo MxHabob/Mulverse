@@ -71,6 +71,8 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
         "ALTER TABLE release_artifacts
            ADD COLUMN IF NOT EXISTS component TEXT NOT NULL DEFAULT '',
            ADD COLUMN IF NOT EXISTS format TEXT NOT NULL DEFAULT '';
+         ALTER TABLE release_artifacts
+           DROP CONSTRAINT IF EXISTS release_artifacts_release_id_platform_architecture_key;
          CREATE UNIQUE INDEX IF NOT EXISTS idx_release_artifact_target
            ON release_artifacts (release_id, component, platform, architecture, format);
          DROP INDEX IF EXISTS idx_release_artifacts_release_platform_architecture;",
