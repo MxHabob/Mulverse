@@ -54,6 +54,7 @@ import {
   updateEditionMutationOptions,
   publishReleaseMutationOptions,
   withdrawReleaseMutationOptions,
+  restoreReleaseMutationOptions,
   type ResourceCreateOptions,
   type DashboardRecord,
   type DashboardResource,
@@ -162,6 +163,9 @@ const publishReleaseMutation = createMutation(() =>
 );
 const withdrawReleaseMutation = createMutation(() =>
   withdrawReleaseMutationOptions(queryClient),
+);
+const restoreReleaseMutation = createMutation(() =>
+  restoreReleaseMutationOptions(queryClient),
 );
 const deleteCustomerMutation = createMutation(() =>
   deleteResourceMutationOptions(queryClient, "customers", applicationId),
@@ -306,7 +310,7 @@ let releaseActionTarget = $state<{
   id: string;
   version: string;
   status: "draft" | "published" | "withdrawn";
-  action: "publish" | "withdraw";
+  action: "publish" | "withdraw" | "restore";
 } | null>(null);
 let releaseActionOpen = $state(false);
 let releaseActionPending = $state(false);
@@ -608,6 +612,14 @@ const gridColumns = $derived<GridColumnDef[]>([
                       visible: (row: DashboardRecord) =>
                         textValue(row.status) === "published",
                     },
+                    {
+                      id: "restore",
+                      icon: "Refresh",
+                      label: m.dashboard_restore_release(),
+                      variant: "ghost" as const,
+                      visible: (row: DashboardRecord) =>
+                        textValue(row.status) === "withdrawn",
+                    },
                   ]
                 : []),
               ...(resource === "customers" && !applicationId
@@ -830,17 +842,25 @@ function handleGridAction(event: GridActionEvent): void {
       releaseArtifactsTarget = {
         id,
         version: textValue(event.row.version),
-        status: (textValue(event.row.status) ||
-          "draft") as "draft" | "published" | "withdrawn",
+        status: (textValue(event.row.status) || "draft") as
+          | "draft"
+          | "published"
+          | "withdrawn",
       };
       releaseArtifactsOpen = true;
       return;
     }
-    if (event.actionId !== "publish" && event.actionId !== "withdraw") return;
+    if (
+      event.actionId !== "publish" &&
+      event.actionId !== "withdraw" &&
+      event.actionId !== "restore"
+    )
+      return;
     const status = textValue(event.row.status);
     if (
       (event.actionId === "publish" && status !== "draft") ||
-      (event.actionId === "withdraw" && status !== "published")
+      (event.actionId === "withdraw" && status !== "published") ||
+      (event.actionId === "restore" && status !== "withdrawn")
     ) {
       dashboard.notify(m.dashboard_release_action_invalid(), "error");
       return;
@@ -1350,9 +1370,12 @@ async function confirmReleaseAction(): Promise<void> {
         artifactIds,
       });
       dashboard.notify(m.dashboard_release_published(), "success");
-    } else {
+    } else if (releaseActionTarget.action === "withdraw") {
       await withdrawReleaseMutation.mutateAsync(releaseActionTarget.id);
       dashboard.notify(m.dashboard_release_withdrawn(), "success");
+    } else {
+      await restoreReleaseMutation.mutateAsync(releaseActionTarget.id);
+      dashboard.notify(m.dashboard_release_restored(), "success");
     }
     releaseActionOpen = false;
     releaseActionTarget = null;
@@ -1465,13 +1488,22 @@ function escapeCsvValue(value: string): string {
         id: releaseArtifactsTarget?.id ?? "",
         artifactIds,
       });
+      if (releaseArtifactsTarget) releaseArtifactsTarget.status = "published";
       dashboard.notify(m.dashboard_release_published(), "success");
     }}
     onWithdraw={async () => {
       await withdrawReleaseMutation.mutateAsync(
         releaseArtifactsTarget?.id ?? "",
       );
+      if (releaseArtifactsTarget) releaseArtifactsTarget.status = "withdrawn";
       dashboard.notify(m.dashboard_release_withdrawn(), "success");
+    }}
+    onRestore={async () => {
+      await restoreReleaseMutation.mutateAsync(
+        releaseArtifactsTarget?.id ?? "",
+      );
+      if (releaseArtifactsTarget) releaseArtifactsTarget.status = "published";
+      dashboard.notify(m.dashboard_release_restored(), "success");
     }}
     onClose={() => {
       releaseArtifactsOpen = false;
@@ -1483,9 +1515,9 @@ function escapeCsvValue(value: string): string {
 {#if releaseActionTarget}
   <ResourceDeleteDialog
     bind:open={releaseActionOpen}
-    title={releaseActionTarget.action === "publish" ? m.dashboard_publish_release() : m.dashboard_withdraw_release()}
-    description={releaseActionTarget.action === "publish" ? m.dashboard_confirm_publish_release() : m.dashboard_confirm_withdraw_release()}
-    confirmLabel={releaseActionTarget.action === "publish" ? m.dashboard_publish_release() : m.dashboard_withdraw_release()}
+    title={releaseActionTarget.action === "publish" ? m.dashboard_publish_release() : releaseActionTarget.action === "restore" ? m.dashboard_restore_release() : m.dashboard_withdraw_release()}
+    description={releaseActionTarget.action === "publish" ? m.dashboard_confirm_publish_release() : releaseActionTarget.action === "restore" ? m.dashboard_confirm_restore_release() : m.dashboard_confirm_withdraw_release()}
+    confirmLabel={releaseActionTarget.action === "publish" ? m.dashboard_publish_release() : releaseActionTarget.action === "restore" ? m.dashboard_restore_release() : m.dashboard_withdraw_release()}
     pending={releaseActionPending}
     error={releaseActionError}
     onConfirm={() => void confirmReleaseAction()}

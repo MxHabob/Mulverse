@@ -189,6 +189,7 @@ use crate::http::handlers::*;
         releases::get_release,
         releases::publish_release,
         releases::withdraw_release,
+        releases::restore_release,
         releases::add_artifact,
         releases::list_artifacts,
         audit::list_recent_audit,

@@ -4031,6 +4031,28 @@ export type PublishReleaseResponses = {
 export type PublishReleaseResponse =
   PublishReleaseResponses[keyof PublishReleaseResponses];
 
+export type RestoreReleaseData = {
+  body?: never;
+  path: {
+    /**
+     * Release ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/releases/{id}/restore";
+};
+
+export type RestoreReleaseResponses = {
+  /**
+   * Release restored
+   */
+  200: Release;
+};
+
+export type RestoreReleaseResponse =
+  RestoreReleaseResponses[keyof RestoreReleaseResponses];
+
 export type WithdrawReleaseData = {
   body?: never;
   path: {

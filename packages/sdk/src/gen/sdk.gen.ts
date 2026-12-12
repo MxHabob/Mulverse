@@ -228,6 +228,8 @@ import type {
   AddArtifactResponse,
   PublishReleaseData,
   PublishReleaseResponse,
+  RestoreReleaseData,
+  RestoreReleaseResponse,
   WithdrawReleaseData,
   WithdrawReleaseResponse,
   ListTrialDevicesData,
@@ -2162,6 +2164,25 @@ export const publishRelease = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options?.headers,
     },
+  });
+};
+
+export const restoreRelease = <ThrowOnError extends boolean = false>(
+  options: Options<RestoreReleaseData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    RestoreReleaseResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/releases/{id}/restore",
+    ...options,
   });
 };
 

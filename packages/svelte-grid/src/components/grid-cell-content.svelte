@@ -96,6 +96,9 @@ type IconKey =
   | "check"
   | "building"
   | "shield"
+  | "package"
+  | "upload"
+  | "ban"
   | "more";
 
 function resolveActionIcon(action: ActionItem): IconKey | null {
@@ -107,6 +110,9 @@ function resolveActionIcon(action: ActionItem): IconKey | null {
   if (icon === "Eye" || id === "preview" || id === "view") return "eye";
   if (icon === "Download" || id === "download") return "download";
   if (icon === "Refresh" || id === "restore") return "refresh";
+  if (icon === "Package" || id === "artifacts") return "package";
+  if (icon === "Upload" || id === "publish") return "upload";
+  if (icon === "Ban" || id === "withdraw") return "ban";
   if (icon === "ArchiveBox" || id === "archive") return "archive";
   if (
     icon === "User" ||
@@ -277,6 +283,7 @@ const rawValue = $derived(getCellValue(row, col));
           class="orbis-action-btn orbis-action-{action.variant || 'ghost'} {!action.icon && action.label ? 'orbis-action-labeled' : ''}"
           disabled={action.disabled?.(row)}
           title={action.label || action.id}
+          aria-label={action.label || action.id}
           onclick={(e) => {
             e.stopPropagation();
             onAction?.({
@@ -300,6 +307,12 @@ const rawValue = $derived(getCellValue(row, col));
             <svg class="orbis-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
           {:else if iconKind === "download"}
             <svg class="orbis-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" /></svg>
+          {:else if iconKind === "package"}
+            <svg class="orbis-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 8 9 5 9-5" /><path d="M3 8v9l9 5 9-5V8" /><path d="M12 13v9" /></svg>
+          {:else if iconKind === "upload"}
+            <svg class="orbis-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M4 20h16" /></svg>
+          {:else if iconKind === "ban"}
+            <svg class="orbis-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="m5.6 5.6 12.8 12.8" /></svg>
           {:else if iconKind === "refresh"}
             <svg class="orbis-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7v5h-5" /><path d="M4 17v-5h5" /><path d="M5.64 9A8 8 0 0 1 19 7l1 5" /><path d="M4 12l1 5a8 8 0 0 0 13.36-2" /></svg>
           {:else if iconKind === "archive"}

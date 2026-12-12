@@ -395,6 +395,47 @@ impl ReleaseService {
         Ok(release)
     }
 
+    pub async fn restore_release(&self, id: Uuid) -> Result<Release> {
+        let mut release = self.get_release(id).await?;
+        if release.status == ReleaseStatus::Published {
+            return Ok(release);
+        }
+        if release.status != ReleaseStatus::Withdrawn {
+            return Err(AppError::conflict(
+                "Only a withdrawn release can be restored",
+            ));
+        }
+
+        let has_available_artifact = self
+            .artifact_repo
+            .list_by_release(id)
+            .await?
+            .iter()
+            .any(|artifact| artifact.status == ArtifactStatus::Available);
+        if !has_available_artifact {
+            return Err(AppError::conflict(
+                "A release needs an available artifact before it can be restored",
+            ));
+        }
+
+        release.status = ReleaseStatus::Published;
+        release.withdrawn_at = None;
+        release.published_at.get_or_insert_with(Utc::now);
+        self.release_repo.update_release(&release).await?;
+
+        let audit = AuditEvent::new(
+            "RELEASE_RESTORED",
+            "Release",
+            release.id.to_string(),
+            "RESTORE",
+        )
+        .with_application(release.application_id)
+        .with_details(format!("Restored release {}", release.version));
+        let _ = self.audit_repo.create(&audit).await;
+
+        Ok(release)
+    }
+
     pub async fn get_release(&self, id: Uuid) -> Result<Release> {
         self.release_repo
             .find_release_by_id(id)

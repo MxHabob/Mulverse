@@ -60,9 +60,9 @@ function submit(event: SubmitEvent): void {
 }
 </script>
 
-<form class="flex flex-col gap-0 border-t border-border" onsubmit={submit}>
-  <div class="grid grid-cols-2 gap-3 p-4">
-    {#if submitError}<p class="m-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{submitError}</p>{/if}
+<form class="flex min-h-0 flex-1 flex-col gap-0 border-t border-border" onsubmit={submit}>
+  <div class="grid min-h-0 flex-1 grid-cols-2 content-start gap-2.5 p-3">
+    {#if submitError}<p class="col-span-2 m-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{submitError}</p>{/if}
     <form.Field name="component">
       {#snippet children(field)}
         <FormField label={m.dashboard_release_component()} id="artifact-component" error={getFieldError(field.state.meta.errors)}>
@@ -138,15 +138,17 @@ function submit(event: SubmitEvent): void {
         {/snippet}
       </form.Field>
     </div>
-    <form.Field name="signature">
-      {#snippet children(field)}
-        <FormField label={m.dashboard_release_signature()} id="artifact-signature" description={m.dashboard_optional()}>
-          <Textarea id="artifact-signature" rows={3} value={field.state.value ?? ''} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
-        </FormField>
-      {/snippet}
-    </form.Field>
+    <div class="col-span-2">
+      <form.Field name="signature">
+        {#snippet children(field)}
+          <FormField label={m.dashboard_release_signature()} id="artifact-signature" description={m.dashboard_optional()}>
+            <Textarea id="artifact-signature" rows={2} value={field.state.value ?? ''} oninput={(event) => field.handleChange(event.currentTarget.value)} onblur={field.handleBlur} />
+          </FormField>
+        {/snippet}
+      </form.Field>
+    </div>
   </div>
-  <SheetFooter class="shrink-0 flex-row items-center justify-end gap-2 border-t border-border bg-popover px-4 py-3">
+  <SheetFooter class="shrink-0 flex-row items-center justify-end gap-2 border-t border-border bg-popover px-4 py-2.5">
     <Button type="submit" loading={loading} loadingLabel={m.dashboard_uploading()}>{m.dashboard_upload_release_artifact()}</Button>
   </SheetFooter>
 </form>
