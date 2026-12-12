@@ -64,6 +64,7 @@ import {
   type CreateKind,
 } from "#lib/core/dashboard-context.js";
 import { getContext } from "svelte";
+import { listArtifacts } from "@mulverse/sdk";
 import ResourceCreateSheet, {
   type CreatableResource,
   type ResourceCreateSubmission,
@@ -295,10 +296,21 @@ let trialEditTarget = $state<{
 let trialEditSheetOpen = $state(false);
 let licenseEditTarget = $state<{ id: string } | null>(null);
 let licenseEditSheetOpen = $state(false);
-let releaseArtifactsTarget = $state<{ id: string; version: string } | null>(
-  null,
-);
+let releaseArtifactsTarget = $state<{
+  id: string;
+  version: string;
+  status: "draft" | "published" | "withdrawn";
+} | null>(null);
 let releaseArtifactsOpen = $state(false);
+let releaseActionTarget = $state<{
+  id: string;
+  version: string;
+  status: "draft" | "published" | "withdrawn";
+  action: "publish" | "withdraw";
+} | null>(null);
+let releaseActionOpen = $state(false);
+let releaseActionPending = $state(false);
+let releaseActionError = $state("");
 let customerEditTarget = $state<{
   id: string;
   name: string;
@@ -815,32 +827,32 @@ function handleGridAction(event: GridActionEvent): void {
   }
   if (resource === "releases") {
     if (event.actionId === "artifacts" || isDblClick) {
-      releaseArtifactsTarget = { id, version: textValue(event.row.version) };
+      releaseArtifactsTarget = {
+        id,
+        version: textValue(event.row.version),
+        status: (textValue(event.row.status) ||
+          "draft") as "draft" | "published" | "withdrawn",
+      };
       releaseArtifactsOpen = true;
       return;
     }
     if (event.actionId !== "publish" && event.actionId !== "withdraw") return;
     const status = textValue(event.row.status);
-    void (async () => {
-      try {
-        if (event.actionId === "publish" && status === "draft") {
-          await publishReleaseMutation.mutateAsync(id);
-          dashboard.notify(m.dashboard_release_published(), "success");
-        } else if (event.actionId === "withdraw" && status === "published") {
-          await withdrawReleaseMutation.mutateAsync(id);
-          dashboard.notify(m.dashboard_release_withdrawn(), "success");
-        } else {
-          dashboard.notify(m.dashboard_release_action_invalid(), "error");
-        }
-      } catch (reason) {
-        dashboard.notify(
-          reason instanceof Error
-            ? reason.message
-            : m.dashboard_release_action_failed(),
-          "error",
-        );
-      }
-    })();
+    if (
+      (event.actionId === "publish" && status !== "draft") ||
+      (event.actionId === "withdraw" && status !== "published")
+    ) {
+      dashboard.notify(m.dashboard_release_action_invalid(), "error");
+      return;
+    }
+    releaseActionTarget = {
+      id,
+      version: textValue(event.row.version),
+      status: status as "draft" | "published" | "withdrawn",
+      action: event.actionId,
+    };
+    releaseActionError = "";
+    releaseActionOpen = true;
     return;
   }
   if (resource === "trials" && (event.actionId === "edit" || isDblClick)) {
@@ -1319,6 +1331,41 @@ async function refresh(): Promise<void> {
   await resourceQuery.refetch();
 }
 
+async function confirmReleaseAction(): Promise<void> {
+  if (!releaseActionTarget || releaseActionPending) return;
+  releaseActionPending = true;
+  releaseActionError = "";
+  try {
+    if (releaseActionTarget.action === "publish") {
+      const response = await listArtifacts({
+        path: { id: releaseActionTarget.id },
+      });
+      if (response.error)
+        throw new Error(m.dashboard_release_artifacts_load_failed());
+      const artifactIds = (response.data ?? [])
+        .filter((artifact) => artifact.status === "available")
+        .map((artifact) => artifact.id);
+      await publishReleaseMutation.mutateAsync({
+        id: releaseActionTarget.id,
+        artifactIds,
+      });
+      dashboard.notify(m.dashboard_release_published(), "success");
+    } else {
+      await withdrawReleaseMutation.mutateAsync(releaseActionTarget.id);
+      dashboard.notify(m.dashboard_release_withdrawn(), "success");
+    }
+    releaseActionOpen = false;
+    releaseActionTarget = null;
+  } catch (reason) {
+    releaseActionError =
+      reason instanceof Error
+        ? reason.message
+        : m.dashboard_release_action_failed();
+  } finally {
+    releaseActionPending = false;
+  }
+}
+
 function exportCsv(): void {
   const records = [
     pageCopy.columns.map((column) => column.label),
@@ -1412,9 +1459,41 @@ function escapeCsvValue(value: string): string {
     bind:open={releaseArtifactsOpen}
     releaseId={releaseArtifactsTarget.id}
     version={releaseArtifactsTarget.version}
+    status={releaseArtifactsTarget.status}
+    onPublish={async (artifactIds) => {
+      await publishReleaseMutation.mutateAsync({
+        id: releaseArtifactsTarget?.id ?? "",
+        artifactIds,
+      });
+      dashboard.notify(m.dashboard_release_published(), "success");
+    }}
+    onWithdraw={async () => {
+      await withdrawReleaseMutation.mutateAsync(
+        releaseArtifactsTarget?.id ?? "",
+      );
+      dashboard.notify(m.dashboard_release_withdrawn(), "success");
+    }}
     onClose={() => {
       releaseArtifactsOpen = false;
       releaseArtifactsTarget = null;
+    }}
+  />
+{/if}
+
+{#if releaseActionTarget}
+  <ResourceDeleteDialog
+    bind:open={releaseActionOpen}
+    title={releaseActionTarget.action === "publish" ? m.dashboard_publish_release() : m.dashboard_withdraw_release()}
+    description={releaseActionTarget.action === "publish" ? m.dashboard_confirm_publish_release() : m.dashboard_confirm_withdraw_release()}
+    confirmLabel={releaseActionTarget.action === "publish" ? m.dashboard_publish_release() : m.dashboard_withdraw_release()}
+    pending={releaseActionPending}
+    error={releaseActionError}
+    onConfirm={() => void confirmReleaseAction()}
+    onClose={() => {
+      if (releaseActionPending) return;
+      releaseActionOpen = false;
+      releaseActionTarget = null;
+      releaseActionError = "";
     }}
   />
 {/if}

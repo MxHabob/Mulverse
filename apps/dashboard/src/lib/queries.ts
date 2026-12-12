@@ -1630,8 +1630,14 @@ export function createReleaseMutationOptions(
 
 export function publishReleaseMutationOptions(queryClient: QueryClient) {
   return {
-    mutationFn: (id: string) =>
-      unwrap(publishRelease({ path: { id } }), "Could not publish release."),
+    mutationFn: ({ id, artifactIds }: { id: string; artifactIds: string[] }) =>
+      unwrap(
+        publishRelease({
+          path: { id },
+          body: { artifact_ids: artifactIds },
+        }),
+        "Could not publish release.",
+      ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
 }
