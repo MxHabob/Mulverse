@@ -160,7 +160,9 @@ pub async fn publish_release(
         .release_service
         .publish_release_with_artifacts(
             id,
-            manifest.as_ref().map(|manifest| manifest.artifact_ids.as_slice()),
+            manifest
+                .as_ref()
+                .map(|manifest| manifest.artifact_ids.as_slice()),
         )
         .await?;
     Ok(Json(release))
