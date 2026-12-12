@@ -69,12 +69,19 @@ function submit(event: SubmitEvent): void {
     <form.Field name="channel_id">
       {#snippet children(field)}
         <FormField label={m.dashboard_column_channel()} id="release-channel" error={getFieldError(field.state.meta.errors)}>
-          <Select type="single" value={field.state.value} items={channels} onValueChange={(value) => field.handleChange(value ?? '')}>
-            <SelectTrigger id="release-channel" class="w-full"><span>{channels.find((item) => item.value === field.state.value)?.label ?? m.dashboard_select_channel()}</span></SelectTrigger>
-            <SelectContent>
-              {#each channels as item (item.value)}<SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>{/each}
-            </SelectContent>
-          </Select>
+          <div class="flex items-center gap-2">
+            <div class="min-w-0 flex-1">
+              <Select type="single" value={field.state.value} items={channels} onValueChange={(value) => field.handleChange(value ?? '')}>
+                <SelectTrigger id="release-channel" class="w-full"><span>{channels.find((item) => item.value === field.state.value)?.label ?? m.dashboard_select_channel()}</span></SelectTrigger>
+                <SelectContent>
+                  {#each channels as item (item.value)}<SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>{/each}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button type="button" variant="outline" size="sm" class="shrink-0" onclick={onCreateChannel}>
+              {m.dashboard_create_channel()}
+            </Button>
+          </div>
         </FormField>
       {/snippet}
     </form.Field>
