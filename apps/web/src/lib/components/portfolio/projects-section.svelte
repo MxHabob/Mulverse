@@ -1,9 +1,11 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import { products } from "@mulverse/content/products";
 import {
   PRODUCT_COPY,
   PRODUCT_PLATFORM_LABELS,
 } from "#lib/content/product-copy.js";
+import { gsap } from "#lib/motion/gsap.js";
 import { Link, prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
 import CtaButton from "./cta-button.svelte";
@@ -14,6 +16,7 @@ type Props = {
 
 let { allProjects = false }: Props = $props();
 const projects = products;
+let showcaseRoot: HTMLElement | undefined = $state();
 
 const titleText = $derived(
   allProjects ? m.projects_heading() : m.products_section_heading(),
@@ -55,6 +58,40 @@ function revealTitle(node: HTMLElement) {
     },
   };
 }
+
+onMount(() => {
+  if (allProjects || prefersReducedMotion() || !showcaseRoot) return;
+  const scroller = document.getElementById("main-content") ?? undefined;
+  const context = gsap.context(() => {
+    const frames =
+      showcaseRoot?.querySelectorAll<HTMLElement>(".featured-image") ?? [];
+    for (const frame of frames) {
+      const inner = frame.querySelector<HTMLElement>(
+        "img, .architecture-artwork",
+      );
+      if (!inner) continue;
+      gsap.fromTo(
+        inner,
+        { yPercent: -6, scale: 1.09 },
+        {
+          yPercent: 6,
+          scale: 1.09,
+          ease: "none",
+          scrollTrigger: {
+            trigger: frame,
+            scroller,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        },
+      );
+    }
+  }, showcaseRoot);
+
+  return () => context.revert();
+});
 </script>
 
 {#if allProjects}
@@ -112,7 +149,7 @@ function revealTitle(node: HTMLElement) {
 	</div>
 </section>
 {:else}
-<section id="products" class="products-showcase">
+<section id="products" class="products-showcase" bind:this={showcaseRoot}>
 	<div class="featured-heading layout-grid-inner">
 		<h2 class="title" class:arabicTitle={titleIsArabic} aria-label={titleText}>
 			{#if titleIsArabic}
@@ -156,32 +193,34 @@ function revealTitle(node: HTMLElement) {
 								<span class="architecture-watermark">{project.title}</span>
 								<svg class="architecture-svg" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice">
 									{#if project.id === 'orbis'}
-										<circle cx="320" cy="200" r="150" class="svg-stroke-soft" />
-										<circle cx="320" cy="200" r="96" class="svg-stroke-accent" />
+										<g class="plate-orbis-orbit">
+											<circle cx="320" cy="200" r="150" class="svg-stroke-soft svg-dashed" />
+											<circle cx="320" cy="200" r="96" class="svg-stroke-accent" />
+											<circle cx="224" cy="144" r="5" class="svg-dot" />
+											<circle cx="416" cy="256" r="5" class="svg-dot" />
+										</g>
 										<circle cx="320" cy="200" r="40" class="svg-stroke-soft" />
 										<line x1="170" y1="200" x2="470" y2="200" class="svg-stroke-soft" />
 										<line x1="320" y1="50" x2="320" y2="350" class="svg-stroke-soft" />
-										<circle cx="224" cy="144" r="5" class="svg-dot" />
-										<circle cx="416" cy="256" r="5" class="svg-dot" />
 									{:else if project.id === 'pharsy'}
-										<g transform="translate(155, 84)">
-											<rect x="44" y="34" width="248" height="168" rx="14" class="svg-stroke-soft" />
-											<rect x="20" y="54" width="248" height="168" rx="14" class="svg-stroke-accent" />
-											<rect x="68" y="14" width="248" height="168" rx="14" class="svg-stroke-soft" />
+										<g transform="translate(155, 84)" class="plate-pharsy-planes">
+											<rect x="44" y="34" width="248" height="168" rx="14" class="svg-stroke-soft plane-back" />
+											<rect x="20" y="54" width="248" height="168" rx="14" class="svg-stroke-accent plane-mid" />
+											<rect x="68" y="14" width="248" height="168" rx="14" class="svg-stroke-soft plane-front" />
 											<line x1="96" y1="68" x2="288" y2="68" class="svg-stroke-soft" />
 											<line x1="96" y1="104" x2="246" y2="104" class="svg-stroke-accent" />
 										</g>
 									{:else if project.id === 'safar'}
-										<path d="M70 290 Q 250 70, 570 150" class="svg-stroke-accent" />
+										<path d="M70 290 Q 250 70, 570 150" class="svg-stroke-accent plate-safar-arc" />
 										<path d="M110 320 Q 315 168, 525 268" class="svg-stroke-soft" />
-										<circle cx="155" cy="214" r="5" class="svg-dot" />
-										<circle cx="325" cy="142" r="6" class="svg-dot" />
-										<circle cx="496" cy="154" r="5" class="svg-dot" />
+										<circle cx="155" cy="214" r="5" class="svg-dot plate-node" />
+										<circle cx="325" cy="142" r="6" class="svg-dot plate-node" />
+										<circle cx="496" cy="154" r="5" class="svg-dot plate-node" />
 									{:else}
 										<circle cx="320" cy="200" r="136" class="svg-stroke-soft" />
-										<path d="M84 205 L182 205 L218 142 L258 262 L304 152 L344 234 L386 180 L432 205 L556 205" class="svg-stroke-accent" />
-										<circle cx="304" cy="152" r="5" class="svg-dot" />
-										<circle cx="386" cy="180" r="5" class="svg-dot" />
+										<path d="M84 205 L182 205 L218 142 L258 262 L304 152 L344 234 L386 180 L432 205 L556 205" class="svg-stroke-accent plate-painfx-wave" />
+										<circle cx="304" cy="152" r="5" class="svg-dot plate-node" />
+										<circle cx="386" cy="180" r="5" class="svg-dot plate-node" />
 									{/if}
 								</svg>
 							</div>
@@ -388,8 +427,15 @@ function revealTitle(node: HTMLElement) {
 	.featured-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
 		column-gap: calc(var(--layout-column-gap) * 1.5);
 		row-gap: calc(var(--layout-column-gap) * 3.5);
+	}
+
+	@media (min-width: 812px) {
+		:global(.featured-grid > .featured-card:nth-child(even)) {
+			margin-top: calc(var(--layout-column-gap) * 2.5);
+		}
 	}
 
 	:global(.featured-card) {
@@ -476,6 +522,96 @@ function revealTitle(node: HTMLElement) {
 
 	.svg-dot {
 		fill: var(--brand-foreground);
+	}
+
+	.svg-dashed {
+		stroke-dasharray: 5 8;
+	}
+
+	.plate-orbis-orbit {
+		transform-origin: 320px 200px;
+		animation: orbis-rotate 34s linear infinite;
+	}
+
+	.plane-front {
+		animation: pharsy-float 7s ease-in-out infinite;
+	}
+
+	.plane-mid {
+		animation: pharsy-float 7s ease-in-out -3.5s infinite;
+	}
+
+	.plate-safar-arc {
+		stroke-dasharray: 10 8;
+		animation: safar-route 22s linear infinite;
+	}
+
+	.plate-painfx-wave {
+		stroke-dasharray: 760;
+		animation: painfx-pulse 6s ease-in-out infinite;
+	}
+
+	.plate-node {
+		animation: node-breathe 3.8s ease-in-out infinite;
+	}
+
+	@keyframes orbis-rotate {
+		from {
+			transform: rotate(0deg);
+		}
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	@keyframes pharsy-float {
+		0%,
+		100% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(-6px);
+		}
+	}
+
+	@keyframes safar-route {
+		from {
+			stroke-dashoffset: 180;
+		}
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+
+	@keyframes painfx-pulse {
+		0%,
+		100% {
+			opacity: 0.65;
+		}
+		50% {
+			opacity: 1;
+		}
+	}
+
+	@keyframes node-breathe {
+		0%,
+		100% {
+			opacity: 0.65;
+		}
+		50% {
+			opacity: 1;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.plate-orbis-orbit,
+		.plane-front,
+		.plane-mid,
+		.plate-safar-arc,
+		.plate-painfx-wave,
+		.plate-node {
+			animation: none;
+		}
 	}
 
 	.featured-arrow {

@@ -31,6 +31,8 @@ onMount(() => {
     );
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     renderer.domElement.setAttribute("aria-hidden", "true");
     renderer.domElement.style.cssText =
       "position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none";
@@ -38,91 +40,118 @@ onMount(() => {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, 16 / 9, 0.1, 100);
-    camera.position.set(0, 0, 7.2);
+    camera.position.set(0, 0, 7.0);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 1.35);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
+    const ambient = new THREE.AmbientLight(0xffffff, 1.45);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.2);
     keyLight.position.set(-4, 5, 6);
-    const accentLight = new THREE.PointLight(0x4b74ff, 22, 14);
-    accentLight.position.set(3.2, -1.8, 3.2);
-    scene.add(ambient, keyLight, accentLight);
+    const accentLight = new THREE.PointLight(0x4b74ff, 34, 16);
+    accentLight.position.set(3.4, -1.6, 3.2);
+    const horizonLight = new THREE.PointLight(0xffffff, 22, 14);
+    horizonLight.position.set(-2.8, 2.6, -2.0);
+    scene.add(ambient, keyLight, accentLight, horizonLight);
 
     const systemGroup = new THREE.Group();
     scene.add(systemGroup);
 
-    // Core refractive sphere
-    const coreGeometry = new THREE.SphereGeometry(0.95, 48, 36);
+    // Core refractive glass planetoid
+    const coreGeometry = new THREE.SphereGeometry(0.92, 48, 36);
     const coreMaterial = new THREE.MeshPhysicalMaterial({
-      color: 0xd9dce6,
-      metalness: 0.12,
-      roughness: 0.12,
-      transmission: 0.72,
-      thickness: 2.2,
-      ior: 1.45,
+      color: 0xe6e8f0,
+      metalness: 0.15,
+      roughness: 0.08,
+      transmission: 0.78,
+      thickness: 2.6,
+      ior: 1.5,
       clearcoat: 1,
-      clearcoatRoughness: 0.08,
+      clearcoatRoughness: 0.06,
     });
     const coreMesh = new THREE.Mesh(coreGeometry, coreMaterial);
     systemGroup.add(coreMesh);
 
-    // Inner wire lattice
-    const latticeGeometry = new THREE.IcosahedronGeometry(1.16, 1);
+    // Inner counter-rotating geodesic lattice
+    const latticeGeometry = new THREE.IcosahedronGeometry(1.18, 1);
     const latticeMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       wireframe: true,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.18,
     });
     const latticeMesh = new THREE.Mesh(latticeGeometry, latticeMaterial);
     systemGroup.add(latticeMesh);
 
-    // Harmonic orbital rings with small orbiting satellite spheres
+    // Outer subtle equatorial halo band
+    const equatorGeo = new THREE.TorusGeometry(1.42, 0.012, 10, 120);
+    const equatorMat = new THREE.MeshStandardMaterial({
+      color: 0x4b74ff,
+      emissive: 0x2f5bea,
+      emissiveIntensity: 0.45,
+      roughness: 0.2,
+      metalness: 0.85,
+    });
+    const equatorMesh = new THREE.Mesh(equatorGeo, equatorMat);
+    equatorMesh.rotation.set(1.32, 0.18, 0);
+    systemGroup.add(equatorMesh);
+
+    // Precessing gyroscopic orbits with specular moons
     const ringConfigs = [
-      { radius: 1.85, tiltX: 1.18, tiltY: 0.25, speed: 0.22 },
-      { radius: 2.38, tiltX: -0.92, tiltY: 0.55, speed: -0.16 },
-      { radius: 2.95, tiltX: 0.65, tiltY: -0.78, speed: 0.11 },
+      { radius: 1.85, tiltX: 1.18, tiltY: 0.25, speed: 0.28, satSize: 0.085 },
+      { radius: 2.34, tiltX: -0.92, tiltY: 0.55, speed: -0.21, satSize: 0.07 },
+      { radius: 2.86, tiltX: 0.65, tiltY: -0.78, speed: 0.15, satSize: 0.065 },
+      { radius: 3.35, tiltX: -0.45, tiltY: -1.1, speed: -0.1, satSize: 0.05 },
     ];
-    const satelliteGeometry = new THREE.SphereGeometry(0.085, 16, 12);
+    const satelliteGeometry = new THREE.SphereGeometry(1, 18, 14);
     const satelliteMaterial = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.25,
-      metalness: 0.65,
+      roughness: 0.2,
+      metalness: 0.72,
     });
     const ringMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.26,
     });
 
     const ringNodes: {
       group: InstanceType<typeof THREE.Group>;
       speed: number;
+      tiltX: number;
       geo: InstanceType<typeof THREE.TorusGeometry>;
     }[] = [];
 
     for (const cfg of ringConfigs) {
       const ringGroup = new THREE.Group();
       ringGroup.rotation.set(cfg.tiltX, cfg.tiltY, 0);
-      const torusGeo = new THREE.TorusGeometry(cfg.radius, 0.008, 8, 96);
+      const torusGeo = new THREE.TorusGeometry(cfg.radius, 0.0085, 8, 112);
       const torus = new THREE.Mesh(torusGeo, ringMaterial);
+
       const satA = new THREE.Mesh(satelliteGeometry, satelliteMaterial);
+      satA.scale.setScalar(cfg.satSize);
       satA.position.set(cfg.radius, 0, 0);
+
       const satB = new THREE.Mesh(satelliteGeometry, satelliteMaterial);
+      satB.scale.setScalar(cfg.satSize * 0.75);
       satB.position.set(-cfg.radius, 0, 0);
+
       ringGroup.add(torus, satA, satB);
       systemGroup.add(ringGroup);
-      ringNodes.push({ group: ringGroup, speed: cfg.speed, geo: torusGeo });
+      ringNodes.push({
+        group: ringGroup,
+        speed: cfg.speed,
+        tiltX: cfg.tiltX,
+        geo: torusGeo,
+      });
     }
 
-    // Cosmic particle dust field
-    const dustCount = mobileLayout ? 420 : 880;
+    // Helical cosmic stardust field
+    const dustCount = mobileLayout ? 600 : 1200;
     const dustPositions = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i += 1) {
-      const theta = ((i * 137.5) % 360) * (Math.PI / 180);
-      const r = 1.3 + (((i * 29.7) % 100) / 100) * 3.8;
-      const y = ((((i * 53.3) % 100) / 100) - 0.5) * 2.4;
+      const theta = ((i * 137.508) % 360) * (Math.PI / 180);
+      const r = 1.2 + (((i * 29.7) % 100) / 100) * 4.4;
+      const y = ((((i * 53.3) % 100) / 100) - 0.5) * 3.0;
       dustPositions[i * 3] = Math.cos(theta) * r;
-      dustPositions[i * 3 + 1] = y;
+      dustPositions[i * 3 + 1] = y + Math.sin(theta * 2) * 0.24;
       dustPositions[i * 3 + 2] = Math.sin(theta) * r;
     }
     const dustGeometry = new THREE.BufferGeometry();
@@ -132,9 +161,9 @@ onMount(() => {
     );
     const dustMaterial = new THREE.PointsMaterial({
       color: 0xffffff,
-      size: 0.022,
+      size: 0.024,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.56,
       depthWrite: false,
     });
     const dustPoints = new THREE.Points(dustGeometry, dustMaterial);
@@ -159,11 +188,15 @@ onMount(() => {
       if (disposed || !inView || document.hidden) return;
       const elapsed = (now - startTime) * 0.001;
 
-      latticeMesh.rotation.y = elapsed * 0.14;
-      latticeMesh.rotation.x = Math.sin(elapsed * 0.2) * 0.18;
-      dustPoints.rotation.y = -elapsed * 0.05;
+      systemGroup.rotation.y = Math.sin(elapsed * 0.14) * 0.16;
+      latticeMesh.rotation.y = elapsed * 0.18;
+      latticeMesh.rotation.x = Math.sin(elapsed * 0.24) * 0.22;
+      equatorMesh.rotation.z = -elapsed * 0.35;
+      dustPoints.rotation.y = -elapsed * 0.065;
+
       for (const ring of ringNodes) {
         ring.group.rotation.z = elapsed * ring.speed;
+        ring.group.rotation.x = ring.tiltX + Math.sin(elapsed * 0.3) * 0.08;
       }
 
       renderer.render(scene, camera);
@@ -208,6 +241,8 @@ onMount(() => {
       coreMaterial.dispose();
       latticeGeometry.dispose();
       latticeMaterial.dispose();
+      equatorGeo.dispose();
+      equatorMat.dispose();
       satelliteGeometry.dispose();
       satelliteMaterial.dispose();
       ringMaterial.dispose();
@@ -230,9 +265,9 @@ onMount(() => {
 
 <div class="portrait-universe" bind:this={host} aria-hidden="true">
 	<svg class="universe-fallback" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
-		<circle cx="320" cy="180" r="140" />
-		<circle cx="320" cy="180" r="95" />
-		<circle cx="320" cy="180" r="46" />
+		<circle cx="320" cy="180" r="145" />
+		<circle cx="320" cy="180" r="98" />
+		<circle cx="320" cy="180" r="48" />
 	</svg>
 </div>
 
@@ -250,7 +285,7 @@ onMount(() => {
 		inset: 0;
 		width: 100%;
 		height: 100%;
-		opacity: 0.22;
+		opacity: 0.24;
 	}
 
 	.universe-fallback circle {

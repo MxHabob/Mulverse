@@ -8,6 +8,9 @@ import PortraitUniverse from "./portrait-universe.svelte";
 
 let section: HTMLElement;
 let quote: HTMLParagraphElement;
+let titleLineOne: HTMLSpanElement;
+let titleLineTwo: HTMLSpanElement;
+let portraitFrame: HTMLDivElement;
 
 function appearTitle(node: HTMLElement) {
   Array.from(node.children).forEach((child, index) => {
@@ -48,7 +51,54 @@ onMount(() => {
   const setup = (): void => {
     context?.revert();
     if (mobile.matches || prefersReducedMotion()) return;
+    const scroller = document.getElementById("main-content") ?? undefined;
+    const dir = document.documentElement.dir === "rtl" ? -1 : 1;
     context = gsap.context(() => {
+      gsap.fromTo(
+        titleLineOne,
+        { xPercent: 0 },
+        {
+          xPercent: dir * -4,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            scroller,
+            start: "top bottom",
+            end: "center top",
+            scrub: true,
+          },
+        },
+      );
+      gsap.fromTo(
+        titleLineTwo,
+        { xPercent: 0 },
+        {
+          xPercent: dir * 4,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            scroller,
+            start: "top bottom",
+            end: "center top",
+            scrub: true,
+          },
+        },
+      );
+      gsap.fromTo(
+        portraitFrame,
+        { scale: 0.93 },
+        {
+          scale: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: portraitFrame,
+            scroller,
+            start: "top bottom",
+            end: "center center",
+            scrub: true,
+          },
+        },
+      );
       gsap.fromTo(
         quote,
         { y: "-4rem" },
@@ -57,7 +107,7 @@ onMount(() => {
           ease: "none",
           scrollTrigger: {
             trigger: section,
-            scroller: document.getElementById("main-content") ?? undefined,
+            scroller,
             start: "top bottom",
             end: "bottom top",
             scrub: true,
@@ -80,9 +130,8 @@ onMount(() => {
 <section class="about-section" id="about" bind:this={section}>
 	<div class="about-heading">
 		<h2 class="about-title title-animation" use:appearTitle>
-			{#each [m.about_title_line_one(), m.about_title_line_two()] as line (line)}
-				<span class="title-mask"><span>{line}</span></span>
-			{/each}
+			<span class="title-mask" bind:this={titleLineOne}><span>{m.about_title_line_one()}</span></span>
+			<span class="title-mask" bind:this={titleLineTwo}><span>{m.about_title_line_two()}</span></span>
 		</h2>
 	</div>
 
@@ -90,7 +139,7 @@ onMount(() => {
 		<p class="about-quote title-animation" bind:this={quote} use:appearTitle>
 			<span class="title-mask"><span>{m.about_quote()}</span></span>
 		</p>
-		<div class="portrait" role="img" aria-label={m.orbit_label()}>
+		<div class="portrait" bind:this={portraitFrame} role="img" aria-label={m.orbit_label()}>
 			<PortraitUniverse />
 		</div>
 		<div class="about-description">

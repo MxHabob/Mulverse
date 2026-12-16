@@ -5,19 +5,20 @@ import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 import CtaButton from "./cta-button.svelte";
-import { revealWords } from "./motion.js";
+import { reveal, revealWords } from "./motion.js";
 import type { AboutCategory, CustomShape } from "./about-work-section.types.js";
 
-type ObjectOptions = {
+type ReactorOptions = {
   shape: CustomShape;
-  active: boolean;
+  progress: number;
 };
 
 let root: HTMLElement;
-let chapters: (HTMLElement | undefined)[] = [];
-let visualHost: HTMLDivElement;
+let watermark: HTMLSpanElement;
+let theater: HTMLElement;
 let activeIndex = $state(0);
-let context: gsap.Context | undefined;
+let scrollProgress = $state(0);
+let manualLockUntil = 0;
 
 const categories = $derived<AboutCategory[]>([
   {
@@ -126,19 +127,18 @@ function splitWords(text: string): string[] {
   return text.trim().split(/\s+/u).filter(Boolean);
 }
 
-function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
-  if (prefersReducedMotion()) {
-    return {
-      update() {},
-      destroy() {},
-    };
-  }
+function selectAct(index: number): void {
+  manualLockUntil = Date.now() + 1200;
+  activeIndex = index;
+}
 
+function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) {
+  const reduced = prefersReducedMotion();
   let disposed = false;
   let frame = 0;
   let options = initialOptions;
   let cleanupScene = (): void => {};
-  let updateScene: (next: ObjectOptions) => void = (next) => {
+  let updateScene: (next: ReactorOptions) => void = (next) => {
     options = next;
   };
 
@@ -167,63 +167,132 @@ function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    camera.position.z = 5.4;
+    camera.position.z = 5.9;
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 3.0);
-    keyLight.position.set(-3, 5, 5);
-    const rimLight = new THREE.PointLight(0x4b74ff, 28, 14);
-    rimLight.position.set(3.5, -2.5, 3);
-    scene.add(ambientLight, keyLight, rimLight);
+    const ambientLight = new THREE.AmbientLight(0xd9e2ff, 1.45);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.2);
+    keyLight.position.set(-3.2, 4.8, 5.2);
+    const cobaltRim = new THREE.PointLight(0x3a6cff, 34, 15);
+    cobaltRim.position.set(3.6, -2.4, 3.2);
+    const iceRim = new THREE.PointLight(0xc2d4ff, 16, 12);
+    iceRim.position.set(-3.4, -2.8, 2.5);
+    scene.add(ambientLight, keyLight, cobaltRim, iceRim);
 
-    const makeGeometry = (shape: CustomShape) => {
-      if (shape === "sphere") return new THREE.IcosahedronGeometry(1.58, 2);
+    const makeCoreGeometry = (shape: CustomShape) => {
+      if (shape === "sphere") return new THREE.IcosahedronGeometry(1.32, 2);
       if (shape === "block")
-        return new RoundedBoxGeometry(2.45, 2.45, 2.45, 6, 0.28);
-      return new THREE.TorusKnotGeometry(1.08, 0.32, 128, 24, 2, 3);
+        return new RoundedBoxGeometry(2.02, 2.02, 2.02, 6, 0.26);
+      return new THREE.TorusKnotGeometry(0.92, 0.28, 128, 24, 2, 3);
     };
 
-    const material = new THREE.MeshPhysicalMaterial({
-      color: 0x5c606d,
-      roughness: 0.18,
-      metalness: 0.28,
+    const coreMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0x454d63,
+      roughness: 0.16,
+      metalness: 0.34,
       clearcoat: 1,
-      clearcoatRoughness: 0.1,
+      clearcoatRoughness: 0.08,
+      iridescence: 0.55,
+      iridescenceIOR: 1.35,
     });
 
-    const wireMaterial = new THREE.MeshBasicMaterial({
+    const cageMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       wireframe: true,
       transparent: true,
       opacity: 0.14,
     });
 
-    const coreMesh = new THREE.Mesh(makeGeometry(options.shape), material);
-    const wireMesh = new THREE.Mesh(coreMesh.geometry, wireMaterial);
-    wireMesh.scale.setScalar(1.08);
+    const coreMesh = new THREE.Mesh(makeCoreGeometry(options.shape), coreMaterial);
+    const cageMesh = new THREE.Mesh(coreMesh.geometry, cageMaterial);
+    cageMesh.scale.setScalar(1.08);
 
-    const group = new THREE.Group();
-    group.add(coreMesh, wireMesh);
-    group.rotation.x = 0.24;
-    scene.add(group);
+    const equatorGeo = new THREE.TorusGeometry(2.02, 0.015, 16, 120);
+    const equatorMat = new THREE.MeshBasicMaterial({
+      color: 0x5c85ff,
+      transparent: true,
+      opacity: 0.72,
+    });
+    const equatorRing = new THREE.Mesh(equatorGeo, equatorMat);
+    equatorRing.rotation.x = Math.PI * 0.41;
+
+    const satelliteGeo = new THREE.TorusGeometry(1.68, 0.011, 12, 96);
+    const satelliteMat = new THREE.MeshBasicMaterial({
+      color: 0xe6ecff,
+      transparent: true,
+      opacity: 0.36,
+    });
+    const satelliteRing = new THREE.Mesh(satelliteGeo, satelliteMat);
+    satelliteRing.rotation.y = Math.PI * 0.34;
+    satelliteRing.rotation.x = -Math.PI * 0.24;
+
+    const dustCount = 340;
+    const dustPositions = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i += 1) {
+      const angle = (i / dustCount) * Math.PI * 2 * 3;
+      const radius = 1.9 + ((i * 37) % 100) * 0.014;
+      const elevation = Math.sin(i * 1.7) * 0.55;
+      dustPositions[i * 3] = Math.cos(angle) * radius;
+      dustPositions[i * 3 + 1] = elevation;
+      dustPositions[i * 3 + 2] = Math.sin(angle) * radius;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(dustPositions, 3),
+    );
+    const dustMat = new THREE.PointsMaterial({
+      color: 0xb7cbff,
+      size: 0.028,
+      transparent: true,
+      opacity: 0.65,
+    });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+
+    const coreGroup = new THREE.Group();
+    coreGroup.add(coreMesh, cageMesh);
+
+    const reactorGroup = new THREE.Group();
+    reactorGroup.add(coreGroup, equatorRing, satelliteRing, dustPoints);
+    reactorGroup.rotation.x = 0.22;
+    scene.add(reactorGroup);
 
     let inView = false;
     let lastFrame = 0;
+    let morphPulse = 1;
+
+    const drawFrame = (time: number): void => {
+      const scrollSpin = options.progress * Math.PI * 1.6;
+      const t = time * 0.00055;
+      coreGroup.rotation.y = t + scrollSpin;
+      coreGroup.rotation.z = Math.sin(t * 1.2) * 0.14;
+      equatorRing.rotation.z = -t * 0.8 + scrollSpin * 0.45;
+      satelliteRing.rotation.z = t * 1.15 - scrollSpin * 0.65;
+      dustPoints.rotation.y = t * 0.35 + scrollSpin * 0.25;
+
+      if (morphPulse < 1) {
+        morphPulse = Math.min(1, morphPulse + 0.06);
+        const s = 0.88 + 0.12 * (1 - (1 - morphPulse) ** 3);
+        coreGroup.scale.setScalar(s);
+      }
+      renderer.render(scene, camera);
+    };
 
     const render = (time: number): void => {
       frame = 0;
-      if (disposed || !inView || !options.active) return;
-      if (time - lastFrame > 24) {
-        group.rotation.y += 0.004;
-        group.rotation.z = Math.sin(time * 0.0006) * 0.12;
-        renderer.render(scene, camera);
+      if (disposed || !inView || reduced) return;
+      if (time - lastFrame > 22) {
+        drawFrame(time);
         lastFrame = time;
       }
       frame = window.requestAnimationFrame(render);
     };
 
     const startRendering = (): void => {
-      if (!disposed && inView && options.active && !frame) {
+      if (reduced) {
+        drawFrame(0);
+        return;
+      }
+      if (!disposed && inView && !frame) {
         frame = window.requestAnimationFrame(render);
       }
     };
@@ -235,7 +304,7 @@ function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      renderer.render(scene, camera);
+      drawFrame(performance.now());
     });
     resizeObserver.observe(node);
 
@@ -251,14 +320,18 @@ function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
 
     updateScene = (nextOptions) => {
       if (nextOptions.shape !== options.shape) {
-        const nextGeo = makeGeometry(nextOptions.shape);
+        const nextGeo = makeCoreGeometry(nextOptions.shape);
         coreMesh.geometry.dispose();
         coreMesh.geometry = nextGeo;
-        wireMesh.geometry = nextGeo;
+        cageMesh.geometry = nextGeo;
+        morphPulse = 0;
       }
       options = nextOptions;
-      renderer.render(scene, camera);
-      startRendering();
+      if (reduced || !inView) {
+        drawFrame(performance.now());
+      } else {
+        startRendering();
+      }
     };
 
     cleanupScene = () => {
@@ -266,8 +339,14 @@ function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       coreMesh.geometry.dispose();
-      material.dispose();
-      wireMaterial.dispose();
+      coreMaterial.dispose();
+      cageMaterial.dispose();
+      equatorGeo.dispose();
+      equatorMat.dispose();
+      satelliteGeo.dispose();
+      satelliteMat.dispose();
+      dustGeo.dispose();
+      dustMat.dispose();
       renderer.dispose();
     };
 
@@ -277,7 +356,7 @@ function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
   void init();
 
   return {
-    update(nextOptions: ObjectOptions) {
+    update(nextOptions: ReactorOptions) {
       updateScene(nextOptions);
     },
     destroy() {
@@ -287,82 +366,64 @@ function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
   };
 }
 
-function bindChapter(node: HTMLElement, index: number) {
-  chapters[index] = node;
-  return {
-    destroy() {
-      chapters[index] = undefined;
-    },
-  };
-}
-
-function activate(index: number): void {
-  if (index === activeIndex) return;
-  activeIndex = index;
-  if (!visualHost || prefersReducedMotion()) return;
-
-  const animate = (): void => {
-    gsap.fromTo(
-      visualHost,
-      { scale: 0.94, autoAlpha: 0.72 },
-      {
-        scale: 1,
-        autoAlpha: 1,
-        duration: 0.55,
-        ease: "power3.out",
-        overwrite: true,
-      },
-    );
-  };
-  if (context) context.add(animate);
-  else animate();
-}
-
 onMount(() => {
-  const mobile = window.matchMedia("(max-width: 900px)");
+  if (prefersReducedMotion()) return;
 
-  const setupScrollTriggers = (): void => {
-    context?.revert();
-    context = undefined;
-    if (mobile.matches) return;
+  const matchMedia = gsap.matchMedia();
+  const scroller = document.getElementById("main-content") ?? undefined;
 
-    context = gsap.context(() => {
-      const syncActiveChapter = (): void => {
-        const center = window.innerHeight * 0.48;
-        const index = chapters.findIndex((chapter) => {
-          if (!chapter) return false;
-          const bounds = chapter.getBoundingClientRect();
-          return bounds.top <= center && bounds.bottom > center;
+  matchMedia.add("(min-width: 900px)", () => {
+    const dir = document.documentElement.dir === "rtl" ? -1 : 1;
+    const context = gsap.context(() => {
+      if (watermark) {
+        gsap.fromTo(
+          watermark,
+          { xPercent: dir * -10 },
+          {
+            xPercent: dir * 10,
+            ease: "none",
+            scrollTrigger: {
+              trigger: root,
+              scroller,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          },
+        );
+      }
+
+      if (theater) {
+        ScrollTrigger.create({
+          trigger: theater,
+          scroller,
+          start: "top top",
+          end: () => `+=${Math.round((scroller?.clientHeight ?? window.innerHeight) * 2.1)}`,
+          pin: true,
+          pinSpacing: true,
+          scrub: 0.65,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            scrollProgress = self.progress;
+            if (Date.now() < manualLockUntil) return;
+            const nextIndex = Math.min(2, Math.floor(self.progress * 3));
+            if (nextIndex !== activeIndex) activeIndex = nextIndex;
+          },
         });
-        if (index >= 0) activate(index);
-      };
-
-      ScrollTrigger.create({
-        trigger: root,
-        scroller: document.getElementById("main-content") ?? undefined,
-        start: "top bottom",
-        end: "bottom top",
-        onUpdate: syncActiveChapter,
-        onRefresh: syncActiveChapter,
-        invalidateOnRefresh: true,
-      });
-      syncActiveChapter();
+      }
     }, root);
-  };
 
-  setupScrollTriggers();
-  mobile.addEventListener("change", setupScrollTriggers);
+    return () => context.revert();
+  });
 
-  return () => {
-    mobile.removeEventListener("change", setupScrollTriggers);
-    context?.revert();
-    context = undefined;
-  };
+  return () => matchMedia.revert();
 });
 </script>
 
 <section id="custom-software" class="custom-section" bind:this={root}>
-	<span class="custom-watermark" aria-hidden="true">{m.custom_eyebrow()}</span>
+	<span class="custom-watermark" bind:this={watermark} aria-hidden="true">{m.custom_eyebrow()}</span>
 
 	<header class="custom-header layout-grid-inner">
 		<h2 class="custom-title" use:revealWords={{ once: true }}>
@@ -370,42 +431,54 @@ onMount(() => {
 				<span data-word>{word}{index < splitWords(m.custom_heading()).length - 1 ? ' ' : ''}</span>
 			{/each}
 		</h2>
-		<p class="custom-intro">{m.custom_intro()}</p>
+		<p class="custom-intro" use:reveal>{m.custom_intro()}</p>
 	</header>
 
-	<div class="custom-monograph layout-block-inner">
-		<div class="visual-column" aria-hidden="true">
-			<div class="visual-sticky">
-				<div class="sculpture-space" bind:this={visualHost}>
+	<div class="custom-theater" bind:this={theater}>
+		<div class="theater-stage layout-block-inner">
+			<div class="reactor-column" aria-hidden="true">
+				<div class="reactor-space">
 					<canvas
-						class="sculpture-canvas"
-						use:sculptObject={{
+						class="reactor-canvas"
+						use:cosmicReactor={{
 							shape: activeCategory.shape,
-							active: true,
+							progress: scrollProgress,
 						}}
 					></canvas>
 				</div>
-				<p class="sculpture-caption">{activeCategory.label}</p>
 			</div>
-		</div>
 
-		<div class="chapters-column">
-			{#each categories as category, index (category.id)}
-				<div
-					class="chapter-block"
-					class:is-active={index === activeIndex}
-					use:bindChapter={index}
-				>
-					<p class="chapter-kicker">{category.label}</p>
-					<h3 class="chapter-title">{category.title}</h3>
-					<p class="chapter-desc">{category.description}</p>
+			<div class="acts-column">
+				<div class="acts-rail" aria-hidden="true">
+					<span class="acts-rail-track"></span>
+					<span
+						class="acts-rail-beam"
+						style={`--beam-progress: ${Math.max(0.16, scrollProgress || (activeIndex + 1) / 3)}`}
+					></span>
 				</div>
-			{/each}
+
+				<div class="acts-deck" role="tablist" aria-label={m.custom_eyebrow()}>
+					{#each categories as category, index (category.id)}
+						<button
+							type="button"
+							role="tab"
+							aria-selected={activeIndex === index}
+							class="act-item"
+							class:is-active={activeIndex === index}
+							onclick={() => selectAct(index)}
+						>
+							<span class="act-kicker">{category.label}</span>
+							<h3 class="act-title">{category.title}</h3>
+							<p class="act-desc">{category.description}</p>
+						</button>
+					{/each}
+				</div>
+			</div>
 		</div>
 	</div>
 
 	<div class="capabilities-index layout-block-inner">
-		<ol class="discipline-list">
+		<ol class="discipline-list" use:reveal>
 			{#each allCapabilities as item (item.title)}
 				<li class="discipline-row layout-grid-inner">
 					<span class="discipline-pillar">{item.pillar}</span>
@@ -417,8 +490,8 @@ onMount(() => {
 	</div>
 
 	<div class="journey-strip layout-block-inner">
-		<p class="journey-kicker">{m.custom_journey_heading()}</p>
-		<div class="journey-row">
+		<p class="journey-kicker" use:reveal>{m.custom_journey_heading()}</p>
+		<div class="journey-row" use:reveal>
 			{#each journeySteps as step (step.title)}
 				<div class="journey-item">
 					<h4 class="journey-title">{step.title}</h4>
@@ -444,18 +517,25 @@ onMount(() => {
 		position: relative;
 		isolation: isolate;
 		overflow: clip;
-		padding: calc(var(--layout-column-gap) * 3) 0
-			calc(var(--layout-column-gap) * 3.5);
-		background: var(--canvas);
+		padding: calc(var(--layout-column-gap) * 4) 0
+			calc(var(--layout-column-gap) * 4);
+		background:
+			radial-gradient(
+				ellipse at 50% 0%,
+				color-mix(in srgb, var(--brand-primary) 12%, transparent),
+				transparent 56%
+			),
+			var(--effect-fluid-background);
+		color: var(--foreground-inverse);
 	}
 
 	.custom-watermark {
 		position: absolute;
 		z-index: -1;
-		top: 3%;
-		inset-inline-start: -0.02em;
-		color: color-mix(in srgb, var(--foreground) 4%, transparent);
-		font-size: clamp(7rem, 20vw, 24rem);
+		top: 1.5%;
+		inset-inline-start: -0.04em;
+		color: color-mix(in srgb, var(--foreground-inverse) 4.5%, transparent);
+		font-size: clamp(6rem, 18vw, 22rem);
 		font-weight: var(--font-weight-semibold);
 		letter-spacing: -0.07em;
 		line-height: 0.85;
@@ -467,18 +547,18 @@ onMount(() => {
 	:global(html[dir='rtl']) .custom-watermark,
 	:global(html[dir='rtl']) .custom-title,
 	:global(html[dir='rtl']) .custom-intro,
-	:global(html[dir='rtl']) .chapter-kicker,
-	:global(html[dir='rtl']) .chapter-title,
+	:global(html[dir='rtl']) .act-kicker,
+	:global(html[dir='rtl']) .act-title,
 	:global(html[dir='rtl']) .discipline-pillar,
 	:global(html[dir='rtl']) .discipline-title,
 	:global(html[dir='rtl']) .journey-kicker,
-	:global(html[dir='rtl']) .sculpture-caption {
+	:global(html[dir='rtl']) .journey-title {
 		letter-spacing: 0;
 	}
 
 	.custom-header {
 		align-items: end;
-		row-gap: calc(var(--layout-column-gap) * 0.8);
+		row-gap: calc(var(--layout-column-gap) * 0.9);
 		padding-bottom: calc(var(--layout-column-gap) * 2.5);
 	}
 
@@ -489,6 +569,7 @@ onMount(() => {
 		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
 		line-height: var(--leading-display);
+		color: var(--foreground-inverse);
 	}
 
 	.custom-title [data-word] {
@@ -496,109 +577,154 @@ onMount(() => {
 	}
 
 	.custom-intro {
-		grid-column: 11 / -1;
-		max-width: 26rem;
+		grid-column: 10 / -1;
 		margin: 0;
-		margin-inline-start: auto;
-		font-size: var(--text-label);
-		font-weight: var(--font-weight-medium);
-		letter-spacing: var(--tracking-label);
+		padding-top: calc(var(--layout-column-gap) * 0.35);
+		color: color-mix(in srgb, var(--foreground-inverse) 72%, transparent);
+		font-size: var(--text-body);
 		line-height: var(--leading-copy);
-		text-transform: uppercase;
 	}
 
-	.custom-monograph {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: calc(var(--layout-column-gap) * 1.5);
-		align-items: start;
-	}
-
-	.visual-column {
+	.custom-theater {
 		position: relative;
-		align-self: stretch;
-	}
-
-	.visual-sticky {
-		position: sticky;
-		top: calc(var(--nav-height) + 2rem);
+		width: 100%;
+		min-height: 82svh;
 		display: flex;
-		flex-direction: column;
 		align-items: center;
-		gap: 1.25rem;
 	}
 
-	.sculpture-space {
+	.theater-stage {
+		display: grid;
+		grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.1fr);
+		align-items: center;
+		gap: calc(var(--layout-column-gap) * 2.4);
+		width: 100%;
+		padding-block: calc(var(--layout-column-gap) * 2);
+	}
+
+	.reactor-column {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 0;
+	}
+
+	.reactor-space {
 		position: relative;
-		width: min(32vw, 30rem);
+		width: 100%;
+		max-width: clamp(22rem, 38vw, 38rem);
 		aspect-ratio: 1;
-		border-radius: 50%;
-		background: radial-gradient(
-			circle at 50% 45%,
-			color-mix(in srgb, var(--effect-wave-secondary) 32%, transparent),
-			color-mix(in srgb, var(--effect-wave-primary) 10%, transparent) 55%,
-			transparent 74%
-		);
 	}
 
-	.sculpture-canvas {
+	.reactor-canvas {
 		display: block;
 		width: 100%;
 		height: 100%;
 	}
 
-	.sculpture-caption {
-		margin: 0;
-		color: var(--muted-foreground);
-		font-size: var(--text-meta);
-		font-weight: var(--font-weight-medium);
-		letter-spacing: var(--tracking-label);
-		text-transform: uppercase;
+	.acts-column {
+		position: relative;
+		display: flex;
+		align-items: stretch;
+		gap: calc(var(--layout-column-gap) * 1.3);
+		min-width: 0;
 	}
 
-	.chapters-column {
+	.acts-rail {
+		position: relative;
+		width: 2px;
+		flex: 0 0 2px;
+		margin-block: 0.4rem;
+		overflow: hidden;
+		background: color-mix(in srgb, var(--foreground-inverse) 14%, transparent);
+	}
+
+	.acts-rail-track {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.acts-rail-beam {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to bottom,
+			var(--brand-primary),
+			color-mix(in srgb, var(--foreground-inverse) 90%, var(--brand-primary))
+		);
+		transform-origin: top center;
+		transform: scaleY(var(--beam-progress, 0.33));
+		transition: transform 0.25s ease-out;
+	}
+
+	.acts-deck {
 		display: flex;
 		flex-direction: column;
+		gap: calc(var(--layout-column-gap) * 1.6);
+		min-width: 0;
 	}
 
-	.chapter-block {
-		display: flex;
-		min-height: 52svh;
-		flex-direction: column;
-		justify-content: center;
-		gap: 0.95rem;
-		padding-block: calc(var(--layout-column-gap) * 1.4);
-		opacity: 0.55;
-		transition: opacity var(--duration-slow) var(--ease-standard);
+	.act-item {
+		display: block;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--foreground-inverse);
+		text-align: start;
+		cursor: pointer;
+		opacity: 0.28;
+		transform: translateY(6px);
+		transition:
+			opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+			transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
-	.chapter-block.is-active {
+	.act-item:hover {
+		opacity: 0.62;
+	}
+
+	.act-item.is-active {
 		opacity: 1;
+		transform: translateY(0);
 	}
 
-	.chapter-kicker {
-		margin: 0;
-		color: var(--muted-foreground);
+	.act-item:focus-visible {
+		outline: 2px solid var(--brand-primary);
+		outline-offset: 8px;
+		border-radius: 4px;
+	}
+
+	.act-kicker {
+		display: block;
+		margin: 0 0 0.55rem;
+		color: var(--brand-primary);
 		font-size: var(--text-meta);
-		font-weight: var(--font-weight-medium);
+		font-weight: var(--font-weight-semibold);
 		letter-spacing: var(--tracking-label);
 		text-transform: uppercase;
+		transition: color 0.3s ease;
 	}
 
-	.chapter-title {
+	.act-item.is-active .act-kicker {
+		color: color-mix(in srgb, var(--brand-primary) 72%, var(--foreground-inverse));
+	}
+
+	.act-title {
 		margin: 0;
-		font-size: var(--text-heading);
+		font-size: clamp(1.45rem, 2.25vw, 2.35rem);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-heading);
-		line-height: var(--leading-heading);
+		line-height: 1.15;
+		color: var(--foreground-inverse);
 	}
 
-	.chapter-desc {
-		margin: 0;
+	.act-desc {
+		margin: 0.65rem 0 0;
 		max-width: 34rem;
-		color: var(--muted-foreground);
-		font-size: var(--text-lead);
-		font-weight: var(--font-weight-regular);
+		color: color-mix(in srgb, var(--foreground-inverse) 74%, transparent);
+		font-size: var(--text-body);
 		line-height: var(--leading-copy);
 	}
 
@@ -610,23 +736,26 @@ onMount(() => {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		border-top: 1px solid var(--border);
+		border-top: 1px solid color-mix(in srgb, var(--foreground-inverse) 14%, transparent);
 	}
 
 	.discipline-row {
 		align-items: baseline;
-		padding-block: clamp(1.15rem, 2vw, 1.85rem);
-		border-bottom: 1px solid var(--border);
-		transition: border-color var(--duration-normal) var(--ease-standard);
+		padding-inline: 0;
+		padding-block: calc(var(--layout-column-gap) * 1.1);
+		border-bottom: 1px solid color-mix(in srgb, var(--foreground-inverse) 14%, transparent);
+		transition:
+			border-color 0.35s ease,
+			transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	.discipline-row:hover {
-		border-bottom-color: var(--foreground);
+		border-bottom-color: color-mix(in srgb, var(--foreground-inverse) 42%, transparent);
 	}
 
 	.discipline-pillar {
 		grid-column: 1 / 4;
-		color: var(--muted-foreground);
+		color: color-mix(in srgb, var(--brand-primary) 72%, var(--foreground-inverse));
 		font-size: var(--text-meta);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-label);
@@ -634,28 +763,29 @@ onMount(() => {
 	}
 
 	.discipline-title {
-		grid-column: 4 / 10;
-		font-size: clamp(1.15rem, 1.8vw, 1.65rem);
+		grid-column: 4 / 8;
+		font-size: var(--text-label);
 		font-weight: var(--font-weight-medium);
-		letter-spacing: var(--tracking-heading);
-		line-height: var(--leading-heading);
+		color: var(--foreground-inverse);
 	}
 
 	.discipline-desc {
-		grid-column: 10 / -1;
-		color: var(--muted-foreground);
+		grid-column: 8 / -1;
+		color: color-mix(in srgb, var(--foreground-inverse) 68%, transparent);
 		font-size: var(--text-body);
 		line-height: var(--leading-copy);
 	}
 
 	.journey-strip {
-		margin-top: calc(var(--layout-column-gap) * 2.8);
+		margin-top: calc(var(--layout-column-gap) * 4);
+		padding-top: calc(var(--layout-column-gap) * 2.2);
+		border-top: 1px solid color-mix(in srgb, var(--foreground-inverse) 14%, transparent);
 	}
 
 	.journey-kicker {
-		margin: 0 0 calc(var(--layout-column-gap) * 0.9);
-		color: var(--muted-foreground);
-		font-size: var(--text-label);
+		margin: 0 0 calc(var(--layout-column-gap) * 1.3);
+		color: color-mix(in srgb, var(--foreground-inverse) 62%, transparent);
+		font-size: var(--text-meta);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-label);
 		text-transform: uppercase;
@@ -664,27 +794,25 @@ onMount(() => {
 	.journey-row {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: clamp(1.25rem, 2.5vw, 2.5rem);
+		gap: calc(var(--layout-column-gap) * 1.4);
 	}
 
 	.journey-item {
-		display: flex;
-		flex-direction: column;
-		gap: 0.45rem;
-		padding-top: 1.1rem;
-		border-top: 1px solid var(--border);
+		padding-top: 1rem;
+		border-top: 1px solid color-mix(in srgb, var(--foreground-inverse) 20%, transparent);
 	}
 
 	.journey-title {
 		margin: 0;
 		font-size: var(--text-lead);
-		font-weight: var(--font-weight-semibold);
-		line-height: var(--leading-heading);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-heading);
+		color: var(--foreground-inverse);
 	}
 
 	.journey-desc {
-		margin: 0;
-		color: var(--muted-foreground);
+		margin: 0.45rem 0 0;
+		color: color-mix(in srgb, var(--foreground-inverse) 70%, transparent);
 		font-size: var(--text-body);
 		line-height: var(--leading-copy);
 	}
@@ -692,44 +820,56 @@ onMount(() => {
 	.custom-cta-wrap {
 		display: flex;
 		justify-content: center;
-		padding-top: calc(var(--layout-column-gap) * 2.4);
+		margin-top: calc(var(--layout-column-gap) * 3.2);
 	}
 
-	@media (max-width: 900px) {
+	.custom-cta-wrap :global(.btn-posnawr) {
+		--black: var(--effect-fluid-background);
+		border-color: var(--foreground-inverse);
+		background-color: var(--foreground-inverse);
+		color: var(--effect-fluid-background);
+	}
+
+	.custom-cta-wrap :global(.btn-posnawr:hover),
+	.custom-cta-wrap :global(.btn-posnawr:focus-visible) {
+		border-color: var(--brand-primary);
+		background-color: var(--foreground-inverse);
+		color: var(--brand-foreground);
+	}
+
+	@media (max-width: 899px) {
 		.custom-title,
-		.custom-intro {
-			grid-column: 1 / -1;
-			max-width: none;
-			margin: 0;
-		}
-
-		.custom-monograph {
-			grid-template-columns: 1fr;
-		}
-
-		.visual-sticky {
-			position: relative;
-			top: 0;
-		}
-
-		.sculpture-space {
-			width: min(68vw, 22rem);
-		}
-
-		.chapter-block {
-			min-height: 0;
-			opacity: 1;
-			padding-block: 1.5rem;
-		}
-
+		.custom-intro,
 		.discipline-pillar,
 		.discipline-title,
 		.discipline-desc {
 			grid-column: 1 / -1;
 		}
 
+		.custom-theater {
+			min-height: auto;
+		}
+
+		.theater-stage {
+			grid-template-columns: minmax(0, 1fr);
+			gap: calc(var(--layout-column-gap) * 1.5);
+		}
+
+		.reactor-space {
+			max-width: 19rem;
+		}
+
+		.acts-rail {
+			display: none;
+		}
+
+		.act-item {
+			opacity: 1;
+			transform: none;
+		}
+
 		.discipline-row {
-			row-gap: 0.4rem;
+			row-gap: 0.35rem;
 		}
 
 		.journey-row {
@@ -737,9 +877,9 @@ onMount(() => {
 		}
 	}
 
-	@media (max-width: 600px) {
+	@media (max-width: 560px) {
 		.journey-row {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 </style>
