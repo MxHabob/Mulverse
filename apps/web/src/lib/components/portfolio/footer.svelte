@@ -4,7 +4,6 @@ import { goto } from "$app/navigation";
 import { onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
 import { Button, Input, Link } from "@mulverse/ui";
-import { Logo } from "@mulverse/ui/components/ui/logo";
 import type Lenis from "lenis";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
@@ -178,7 +177,6 @@ onMount(() => {
 	aria-labelledby="pre-footer-title"
 >
 	<div class="pre-footer-copy" use:revealWords={{ once: true }}>
-		<p class="pre-footer-eyebrow">{m.prefooter_eyebrow()}</p>
 		<div id="pre-footer-title">
 			{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
 				{#if line}
@@ -205,10 +203,7 @@ onMount(() => {
 <footer class="footer-reveal">
 	<section id="contact" class="app-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
 		<div class="footer-company" data-footer-reveal>
-			<div class="footer-brand-row">
-				<Logo size="sm" class="footer-brand-logo" />
-				<p class="footer-company-name">{mulverse.name}</p>
-			</div>
+			<p class="footer-company-name">{mulverse.name}</p>
 			<p>{m.company_category()}</p>
 			<p>{m.company_tagline()}</p>
 			<nav class="footer-sitemap" aria-label={m.footer_sitemap()}>
@@ -354,19 +349,6 @@ onMount(() => {
 		text-align: center;
 	}
 
-	.pre-footer-eyebrow {
-		margin: 0;
-		color: var(--brand-primary);
-		font-size: var(--text-label);
-		font-weight: var(--font-weight-semibold);
-		letter-spacing: var(--tracking-label);
-		text-transform: uppercase;
-	}
-
-	:global(html[dir='rtl']) .pre-footer-eyebrow {
-		letter-spacing: 0;
-	}
-
 	.pre-footer-copy h2 {
 		margin: 0;
 		font-size: var(--text-display);
@@ -400,19 +382,6 @@ onMount(() => {
 
 	.pre-footer :global(.fruit-field) {
 		z-index: 1;
-	}
-
-	.footer-brand-row {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.65rem;
-		margin-bottom: 0.25rem;
-	}
-
-	:global(.footer-brand-logo) {
-		height: 1.15rem;
-		width: auto;
-		color: var(--foreground);
 	}
 
 	.footer-reveal {

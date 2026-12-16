@@ -1,5 +1,4 @@
 <script lang="ts">
-import { gsap } from "#lib/motion/gsap.js";
 import { products } from "@mulverse/content/products";
 import {
   PRODUCT_COPY,
@@ -74,51 +73,6 @@ function revealTitle(node: HTMLElement) {
     },
   };
 }
-
-function productTilt(node: HTMLElement) {
-  if (prefersReducedMotion()) return;
-
-  const image = node.matches(".featured-image")
-    ? node
-    : node.querySelector<HTMLElement>(".featured-image");
-  if (!image) return;
-
-  const rotateXTo = gsap.quickTo(image, "rotationX", {
-    duration: 0.45,
-    ease: "power3.out",
-  });
-  const rotateYTo = gsap.quickTo(image, "rotationY", {
-    duration: 0.45,
-    ease: "power3.out",
-  });
-  const onPointerMove = (event: PointerEvent): void => {
-    if (event.pointerType !== "mouse") return;
-    const bounds = image.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) return;
-
-    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-    gsap.set(image, { transformPerspective: 1100 });
-    rotateYTo(x * 4);
-    rotateXTo(y * -4);
-  };
-  const resetTilt = (): void => {
-    rotateXTo(0);
-    rotateYTo(0);
-  };
-
-  image.addEventListener("pointermove", onPointerMove);
-  image.addEventListener("pointerleave", resetTilt);
-
-  return {
-    destroy() {
-      image.removeEventListener("pointermove", onPointerMove);
-      image.removeEventListener("pointerleave", resetTilt);
-      gsap.killTweensOf(image);
-      image.style.removeProperty("transform");
-    },
-  };
-}
 </script>
 
 {#if allProjects}
@@ -149,7 +103,7 @@ function productTilt(node: HTMLElement) {
 				aria-label={m.view_product({ product: project.title })}
 				data-sveltekit-reset={false}
 			>
-				<div class="featured-image" use:productTilt>
+				<div class="featured-image">
 					<img src={project.image} alt={project.title} loading={index < 2 ? 'eager' : 'lazy'} />
 				</div>
 				<div class="featured-meta">
@@ -179,7 +133,6 @@ function productTilt(node: HTMLElement) {
 <section id="products" class="products-showcase">
 	<div class="featured-heading layout-grid-inner">
 		<div class="products-heading-left">
-			<p class="products-eyebrow">{m.products_section_eyebrow()}</p>
 			<h2 class="title" class:arabicTitle={titleIsArabic} aria-label={titleText}>
 				{#if titleIsArabic}
 					<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{titleText}</span>
@@ -228,18 +181,7 @@ function productTilt(node: HTMLElement) {
 					<div
 						class="featured-image"
 						class:is-architecture={copy.visualMode === 'architecture'}
-						style={`--card-primary: ${project.primary}; --card-secondary: ${project.secondary};`}
-						use:productTilt
 					>
-						<div class="card-badges" aria-hidden="true">
-							<span class="card-status-pill">{m.product_status_ready()}</span>
-							<span class="card-platform-group">
-								{#each project.platforms as platform (platform)}
-									<span class="card-platform-pill">{PRODUCT_PLATFORM_LABELS[platform]()}</span>
-								{/each}
-							</span>
-						</div>
-
 						{#if copy.visualMode === 'screenshot'}
 							<img
 								src={project.image}
@@ -251,8 +193,8 @@ function productTilt(node: HTMLElement) {
 								<svg class="architecture-svg" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice">
 									<defs>
 										<radialGradient id={`grad-${project.id}`} cx="72%" cy="28%" r="65%">
-											<stop offset="0%" stop-color="var(--card-primary)" stop-opacity="0.45" />
-											<stop offset="100%" stop-color="var(--card-secondary)" stop-opacity="0" />
+											<stop offset="0%" stop-color="var(--brand-primary)" stop-opacity="0.22" />
+											<stop offset="100%" stop-color="transparent" stop-opacity="0" />
 										</radialGradient>
 									</defs>
 									<rect width="640" height="400" fill={`url(#grad-${project.id})`} />
@@ -293,7 +235,9 @@ function productTilt(node: HTMLElement) {
 						{/if}
 					</div>
 					<div class="featured-meta">
-						<p class="featured-category">{copy.category()}</p>
+						<p class="featured-category">
+							{copy.category()} · {project.platforms.map((platform) => PRODUCT_PLATFORM_LABELS[platform]()).join(' · ')}
+						</p>
 						<h3 class="featured-name" aria-label={project.title}>
 							<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
 								<path d="M4 16h23M17 5l11 11-11 11" />
@@ -301,12 +245,6 @@ function productTilt(node: HTMLElement) {
 							<span>{project.title}</span>
 						</h3>
 						<p class="featured-summary">{copy.summary()}</p>
-						<span class="featured-explore">
-							<span>{m.product_explore_cta()}</span>
-							<svg viewBox="0 0 24 24" aria-hidden="true">
-								<path d="M5 12h14m-6-6 6 6-6 6" />
-							</svg>
-						</span>
 					</div>
 				</Link>
 			{/each}
@@ -374,16 +312,6 @@ function productTilt(node: HTMLElement) {
 		gap: 0.65rem;
 	}
 
-	.products-eyebrow {
-		margin: 0;
-		color: var(--brand-primary);
-		font-size: var(--text-label);
-		font-weight: var(--font-weight-semibold);
-		letter-spacing: var(--tracking-label);
-		text-transform: uppercase;
-	}
-
-	:global(html[dir='rtl']) .products-eyebrow,
 	:global(html[dir='rtl']) .featured-intro,
 	:global(html[dir='rtl']) .featured-category {
 		letter-spacing: 0;
@@ -560,77 +488,24 @@ function productTilt(node: HTMLElement) {
 		position: relative;
 		aspect-ratio: 1.54;
 		overflow: hidden;
-		border: 1px solid var(--border);
-		border-radius: clamp(0.75rem, 1.4vw, 1.35rem);
-		background: color-mix(in srgb, var(--foreground) 6%, var(--canvas));
-		transform-style: preserve-3d;
-		will-change: transform;
+		border-radius: calc(var(--layout-column-gap) * 0.28);
+		background: color-mix(in srgb, var(--foreground) 8%, var(--canvas));
 	}
 
 	.featured-image.is-architecture {
 		background: linear-gradient(
 			145deg,
-			color-mix(in srgb, var(--card-secondary) 82%, #07080d),
-			#07080d 85%
+			var(--effect-wave-secondary),
+			var(--effect-wave-primary) 54%,
+			var(--effect-wave-tertiary)
 		);
 		color: var(--brand-foreground);
-		border-color: color-mix(in srgb, var(--brand-foreground) 12%, transparent);
 	}
 
 	.featured-image img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: transform 0.6s var(--ease-standard);
-	}
-
-	:global(.featured-card:hover) .featured-image img {
-		transform: scale(1.025);
-	}
-
-	.card-badges {
-		position: absolute;
-		z-index: 2;
-		inset-block-start: 0.85rem;
-		inset-inline: 0.85rem;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		pointer-events: none;
-	}
-
-	.card-status-pill,
-	.card-platform-pill {
-		padding: 0.22rem 0.6rem;
-		border-radius: var(--radius-full);
-		font-size: var(--text-meta);
-		font-weight: var(--font-weight-medium);
-		backdrop-filter: blur(8px);
-	}
-
-	.card-status-pill {
-		background: color-mix(in srgb, var(--brand-background) 74%, transparent);
-		border: 1px solid color-mix(in srgb, var(--brand-foreground) 18%, transparent);
-		color: var(--brand-foreground);
-	}
-
-	.card-platform-group {
-		display: inline-flex;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-	}
-
-	.card-platform-pill {
-		background: color-mix(in srgb, var(--brand-foreground) 85%, transparent);
-		color: var(--brand-text);
-	}
-
-	.featured-image.is-architecture .card-platform-pill {
-		background: color-mix(in srgb, var(--brand-foreground) 12%, transparent);
-		color: var(--brand-foreground);
-		border: 1px solid color-mix(in srgb, var(--brand-foreground) 16%, transparent);
 	}
 
 	.architecture-artwork {
@@ -650,26 +525,23 @@ function productTilt(node: HTMLElement) {
 
 	.svg-stroke-soft {
 		fill: none;
-		stroke: color-mix(in srgb, var(--brand-foreground) 16%, transparent);
+		stroke: color-mix(in srgb, var(--brand-foreground) 22%, transparent);
 		stroke-width: 1.5;
 	}
 
 	.svg-stroke-accent {
 		fill: none;
-		stroke: var(--card-primary, var(--brand-primary));
-		stroke-width: 2.2;
+		stroke: color-mix(in srgb, var(--brand-foreground) 72%, transparent);
+		stroke-width: 2;
 	}
 
 	.svg-stroke-strong {
 		fill: none;
-		stroke: color-mix(in srgb, var(--brand-foreground) 42%, transparent);
+		stroke: color-mix(in srgb, var(--brand-foreground) 44%, transparent);
 		stroke-width: 1.75;
 	}
 
-	.svg-dot-accent {
-		fill: var(--card-primary, var(--brand-primary));
-	}
-
+	.svg-dot-accent,
 	.svg-dot-strong {
 		fill: var(--brand-foreground);
 	}
@@ -680,11 +552,11 @@ function productTilt(node: HTMLElement) {
 		font-size: clamp(1.35rem, 2.5vw, 2.2rem);
 		font-weight: var(--font-weight-semibold);
 		letter-spacing: var(--tracking-heading);
-		color: color-mix(in srgb, var(--brand-foreground) 92%, transparent);
+		color: var(--brand-foreground);
 		padding: 0.45rem 1.1rem;
-		border: 1px solid color-mix(in srgb, var(--brand-foreground) 18%, transparent);
+		border: 1px solid color-mix(in srgb, var(--brand-foreground) 24%, transparent);
 		border-radius: var(--radius-full);
-		background: color-mix(in srgb, var(--brand-background) 55%, transparent);
+		background: color-mix(in srgb, var(--effect-wave-tertiary) 62%, transparent);
 		backdrop-filter: blur(8px);
 	}
 
@@ -748,32 +620,6 @@ function productTilt(node: HTMLElement) {
 		color: var(--muted-foreground);
 		font-size: var(--text-body);
 		line-height: var(--leading-copy);
-	}
-
-	.featured-explore {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.45rem;
-		margin-top: 0.35rem;
-		color: var(--foreground);
-		font-size: var(--text-label);
-		font-weight: var(--font-weight-semibold);
-		transition: color var(--duration-normal) var(--ease-standard);
-	}
-
-	:global(.featured-card:hover) .featured-explore {
-		color: var(--brand-primary);
-	}
-
-	.featured-explore svg {
-		width: 1rem;
-		height: 1rem;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.75;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-		transform: scaleX(var(--inline-direction));
 	}
 
 	.featured-name .char {

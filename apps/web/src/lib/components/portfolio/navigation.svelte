@@ -4,7 +4,6 @@ import { goto } from "$app/navigation";
 import { onDestroy, onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
 import { Button, Link, prefersReducedMotion } from "@mulverse/ui";
-import { Logo } from "@mulverse/ui/components/ui/logo";
 import type Lenis from "lenis";
 import { gsap } from "#lib/motion/gsap.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
@@ -16,12 +15,6 @@ import AudioToggle from "./audio-toggle.svelte";
 type MenuLink = {
   title: string;
   href?: string;
-  hash?: string;
-};
-
-type HeaderAnchor = {
-  title: string;
-  href: string;
   hash?: string;
 };
 
@@ -46,16 +39,6 @@ let {
   onToggleAudio,
   onContact,
 }: Props = $props();
-
-const headerAnchors: HeaderAnchor[] = [
-  { title: m.nav_products(), href: "/#products", hash: "#products" },
-  {
-    title: m.nav_custom_software(),
-    href: "/#custom-software",
-    hash: "#custom-software",
-  },
-  { title: m.nav_about(), href: "/about" },
-];
 
 const sitemapLinks: MenuLink[] = [
   { title: m.nav_home(), href: "/" },
@@ -93,7 +76,7 @@ onMount(() => {
   isDark = document.documentElement.classList.contains("dark");
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", isDark ? "#000000" : "#ffffff");
+    ?.setAttribute("content", isDark ? "#1b1a1e" : "#f5f4f6");
 });
 
 function openMenu(): void {
@@ -120,7 +103,7 @@ function toggleTheme(): void {
   } catch {}
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", isDark ? "#000000" : "#ffffff");
+    ?.setAttribute("content", isDark ? "#1b1a1e" : "#f5f4f6");
 }
 
 function goToBottom(): void {
@@ -393,23 +376,8 @@ onDestroy(() => timeline?.kill());
 			data-sveltekit-reset={false}
 			onclick={goToTop}
 		>
-			<Logo size="sm" class="header-logo" />
-			<span class="wordmark-title">{mulverse.name}</span>
+			<h4 class="wordmark-title">{mulverse.name}</h4>
 		</Link>
-
-		<nav class="header-anchors" aria-label={m.footer_sitemap()}>
-			{#each headerAnchors as anchor (anchor.title)}
-				<a
-					class="header-anchor-link"
-					class:active={anchor.hash ? false : page.url.pathname === anchor.href}
-					href={anchor.href}
-					data-sveltekit-reset={false}
-					onclick={(event) => handleAnchorNavigation(event, anchor, false)}
-				>
-					{anchor.title}
-				</a>
-			{/each}
-		</nav>
 
 		<div class="right-container">
 			<Button
@@ -669,50 +637,15 @@ onDestroy(() => timeline?.kill());
 	}
 
 	:global(.wordmark-link) {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.65rem;
+		gap: 0;
 		border-radius: 0;
 		color: var(--black);
 		text-decoration: none;
 	}
 
-	:global(.header-logo) {
-		height: clamp(1.1rem, 1.35vw, 1.35rem);
-		width: auto;
-		color: currentColor;
-	}
-
 	:global(.wordmark-link:hover) {
 		color: var(--black);
 		text-decoration: none;
-	}
-
-	.header-anchors {
-		display: inline-flex;
-		align-items: center;
-		gap: clamp(1rem, 1.8vw, 2rem);
-		pointer-events: auto;
-		padding: 0.35rem 1.1rem;
-		border: 1px solid color-mix(in srgb, var(--black) 10%, transparent);
-		border-radius: var(--radius-full);
-		background: color-mix(in srgb, var(--canvas) 74%, transparent);
-		backdrop-filter: blur(10px);
-	}
-
-	.header-anchor-link {
-		position: relative;
-		color: var(--black);
-		font-size: var(--text-label);
-		font-weight: var(--font-weight-medium);
-		text-decoration: none;
-		white-space: nowrap;
-		transition: color var(--duration-normal) var(--ease-standard);
-	}
-
-	.header-anchor-link:hover,
-	.header-anchor-link.active {
-		color: var(--brand-primary);
 	}
 
 	.right-container {
@@ -729,20 +662,8 @@ onDestroy(() => timeline?.kill());
 
 	.app-header.has-dark-backdrop :global(.wordmark-link),
 	.app-header.has-dark-backdrop :global(.wordmark-link:hover),
-	.app-header.has-dark-backdrop :global(.wordmark-title),
-	.app-header.has-dark-backdrop .header-anchor-link {
-		color: var(--brand-foreground);
-	}
-
-	.app-header.has-dark-backdrop .header-anchors {
-		border-color: color-mix(in srgb, var(--brand-foreground) 16%, transparent);
-		background: color-mix(in srgb, var(--brand-background) 60%, transparent);
-	}
-
-	.app-header.has-dark-backdrop :global(.header-control) {
-		color: var(--brand-foreground);
-		border-color: color-mix(in srgb, var(--brand-foreground) 24%, transparent);
-		background: color-mix(in srgb, var(--brand-background) 40%, transparent);
+	.app-header.has-dark-backdrop :global(.wordmark-title) {
+		color: var(--foreground-inverse);
 	}
 
 	.right-container {
@@ -1020,12 +941,6 @@ onDestroy(() => timeline?.kill());
 
 	.perspective-root:hover .perspective-text p:nth-of-type(2) {
 		opacity: 1;
-	}
-
-	@media (max-width: 1120px) {
-		.header-anchors {
-			display: none;
-		}
 	}
 
 	@media (max-width: 811px) {

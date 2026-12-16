@@ -400,7 +400,6 @@ onMount(() => {
 <section id="custom-software" class="custom-section" bind:this={root}>
 	<div class="custom-header layout-grid-inner">
 		<div class="custom-heading-left">
-			<p class="custom-eyebrow">{m.custom_eyebrow()}</p>
 			<h2 class="custom-title">{m.custom_heading()}</h2>
 		</div>
 		<div class="custom-heading-right">
@@ -435,7 +434,7 @@ onMount(() => {
 						<canvas
 							class="sculpture-canvas"
 							use:sculptObject={{
-								color: activeCategory.color,
+								color: '#4a4e5c',
 								shape: activeCategory.shape,
 								active: true,
 							}}
@@ -444,9 +443,6 @@ onMount(() => {
 
 					<div class="sculpture-hud">
 						<div class="sculpture-hud-meta">
-							<span class="sculpture-index">
-								0{safeActiveIndex + 1} / 0{visibleCategories.length}
-							</span>
 							<span class="sculpture-label">{activeCategory.label}</span>
 						</div>
 						<p class="sculpture-title">{activeCategory.title}</p>
@@ -482,10 +478,8 @@ onMount(() => {
 					class="pillar-card"
 					class:is-active={index === safeActiveIndex}
 					use:bindArticle={index}
-					onmouseenter={() => activate(index)}
 				>
 					<div class="pillar-head">
-						<span class="pillar-index">0{index + 1}</span>
 						<span class="pillar-tag">{category.label}</span>
 					</div>
 					<h3 class="pillar-title">{category.title}</h3>
@@ -542,9 +536,8 @@ onMount(() => {
 		</div>
 
 		<div class="journey-grid">
-			{#each journeySteps as step (step.num)}
+			{#each journeySteps as step (step.title)}
 				<div class="journey-card">
-					<span class="journey-num">{step.num}</span>
 					<h4 class="journey-title">{step.title}</h4>
 					<p class="journey-desc">{step.desc}</p>
 				</div>
@@ -575,17 +568,15 @@ onMount(() => {
 		gap: 0.65rem;
 	}
 
-	.custom-eyebrow,
 	.journey-heading {
 		margin: 0;
-		color: var(--brand-primary);
+		color: var(--muted-foreground);
 		font-size: var(--text-label);
 		font-weight: var(--font-weight-semibold);
 		letter-spacing: var(--tracking-label);
 		text-transform: uppercase;
 	}
 
-	:global(html[dir='rtl']) .custom-eyebrow,
 	:global(html[dir='rtl']) .journey-heading,
 	:global(html[dir='rtl']) .sculpture-label,
 	:global(html[dir='rtl']) .pillar-tag {
@@ -671,15 +662,20 @@ onMount(() => {
 		min-height: clamp(24rem, 36vw, 35rem);
 		padding: clamp(1.25rem, 2vw, 1.85rem);
 		overflow: hidden;
-		border: 1px solid color-mix(in srgb, var(--brand-foreground) 12%, transparent);
+		border: 1px solid color-mix(in srgb, var(--brand-foreground) 14%, transparent);
 		border-radius: clamp(1rem, 2vw, 1.75rem);
 		background:
 			radial-gradient(
 				circle at 75% 24%,
-				color-mix(in srgb, var(--object-color, var(--brand-primary)) 32%, transparent),
+				color-mix(in srgb, var(--effect-mesh-accent-1) 18%, transparent),
 				transparent 52%
 			),
-			linear-gradient(155deg, #0b0d14 0%, #06070b 65%, #030305 100%);
+			linear-gradient(
+				145deg,
+				var(--effect-wave-secondary),
+				var(--effect-wave-primary) 54%,
+				var(--effect-wave-tertiary)
+			);
 		color: var(--brand-foreground);
 	}
 
@@ -728,12 +724,6 @@ onMount(() => {
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-	}
-
-	.sculpture-index {
-		font-size: var(--text-meta);
-		font-weight: var(--font-weight-bold);
-		color: var(--brand-primary);
 	}
 
 	.sculpture-label {
@@ -790,27 +780,18 @@ onMount(() => {
 		padding: clamp(1.25rem, 2.2vw, 2rem);
 		border: 1px solid var(--border);
 		border-radius: clamp(0.85rem, 1.5vw, 1.35rem);
-		background: color-mix(in srgb, var(--canvas) 95%, var(--foreground));
-		transition:
-			border-color var(--duration-normal) var(--ease-standard),
-			box-shadow var(--duration-normal) var(--ease-standard);
+		background: var(--canvas);
+		transition: border-color var(--duration-normal) var(--ease-standard);
 	}
 
 	.pillar-card.is-active {
-		border-color: var(--brand-primary);
-		box-shadow: var(--shadow-sm);
+		border-color: var(--foreground);
 	}
 
 	.pillar-head {
 		display: flex;
 		align-items: center;
 		gap: 0.65rem;
-	}
-
-	.pillar-index {
-		font-size: var(--text-meta);
-		font-weight: var(--font-weight-bold);
-		color: var(--brand-primary);
 	}
 
 	.pillar-tag {
@@ -889,8 +870,8 @@ onMount(() => {
 	.pillar-detail-box {
 		padding: 1rem 1.15rem;
 		border-radius: 0.85rem;
-		border: 1px solid color-mix(in srgb, var(--brand-primary) 28%, var(--border));
-		background: color-mix(in srgb, var(--brand-primary) 6%, var(--canvas));
+		border: 1px solid var(--border);
+		background: var(--secondary);
 	}
 
 	.detail-title {
@@ -932,16 +913,11 @@ onMount(() => {
 		display: flex;
 		flex-direction: column;
 		gap: 0.4rem;
-		padding: clamp(1rem, 1.5vw, 1.4rem);
-		border: 1px solid var(--border);
-		border-radius: 0.85rem;
-		background: var(--canvas);
-	}
-
-	.journey-num {
-		font-size: var(--text-meta);
-		font-weight: var(--font-weight-bold);
-		color: var(--brand-primary);
+		padding: 1.1rem 0 0.25rem;
+		border: 0;
+		border-top: 1px solid var(--border);
+		border-radius: 0;
+		background: transparent;
 	}
 
 	.journey-title {

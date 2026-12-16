@@ -107,7 +107,6 @@ onMount(() => {
   let spawnTimer = 0;
   let lastFrame = performance.now();
   let visible = false;
-  let previousPointer: { x: number; y: number } | undefined;
   let disposed = false;
 
   const resize = (): void => {
@@ -147,62 +146,6 @@ onMount(() => {
     if (sprites.length > 26) sprites.splice(0, sprites.length - 26);
   };
 
-  const distanceToSegment = (
-    point: { x: number; y: number },
-    start: { x: number; y: number },
-    end: { x: number; y: number },
-  ): number => {
-    const dx = end.x - start.x;
-    const dy = end.y - start.y;
-    const lengthSquared = dx * dx + dy * dy;
-    const projection = lengthSquared
-      ? Math.min(
-          1,
-          Math.max(
-            0,
-            ((point.x - start.x) * dx + (point.y - start.y) * dy) /
-              lengthSquared,
-          ),
-        )
-      : 0;
-    return Math.hypot(
-      point.x - (start.x + projection * dx),
-      point.y - (start.y + projection * dy),
-    );
-  };
-
-  const onPointerMove = (event: PointerEvent): void => {
-    const bounds = canvas.getBoundingClientRect();
-    const point = {
-      x: event.clientX - bounds.left,
-      y: event.clientY - bounds.top,
-    };
-    if (previousPointer) {
-      for (const sprite of sprites) {
-        if (
-          !sprite.sliced &&
-          distanceToSegment(
-            { x: sprite.x, y: sprite.y },
-            previousPointer,
-            point,
-          ) <
-            sprite.size * 0.52
-        ) {
-          sprite.sliced = true;
-          sprite.slicedAt = performance.now();
-          sprite.vy = Math.min(sprite.vy, 90);
-          sprite.rotationSpeed += (Math.random() - 0.5) * 7;
-        }
-      }
-    }
-    previousPointer = point;
-  };
-
-  const onPointerDown = (event: PointerEvent): void => {
-    const bounds = canvas.getBoundingClientRect();
-    spawn(event.clientX - bounds.left, event.clientY - bounds.top);
-  };
-
   const render = (now: number): void => {
     frame = 0;
     if (disposed || !visible || document.hidden) return;
@@ -215,36 +158,17 @@ onMount(() => {
     }
 
     context.clearRect(0, 0, width, height);
-    sprites = sprites.filter(
-      (sprite) => !sprite.sliced || now - sprite.slicedAt < 550,
-    );
+    sprites = sprites.filter((sprite) => sprite.y < height + sprite.size * 2);
     for (const sprite of sprites) {
       sprite.vy += 680 * delta;
       sprite.x += sprite.vx * delta;
       sprite.y += sprite.vy * delta;
       sprite.rotation += sprite.rotationSpeed * delta;
 
-      const slicedProgress = sprite.sliced
-        ? Math.min(1, (now - sprite.slicedAt) / 550)
-        : 0;
-      const alpha = sprite.sliced ? Math.max(0, 0.72 * (1 - slicedProgress)) : 0.42;
-
       context.save();
       context.translate(sprite.x, sprite.y);
       context.rotate(sprite.rotation);
-      if (sprite.sliced) {
-        const splitOffset = slicedProgress * 18;
-        context.save();
-        context.translate(-splitOffset, -splitOffset * 0.4);
-        drawShape(context, sprite, palette, alpha);
-        context.restore();
-        context.save();
-        context.translate(splitOffset, splitOffset * 0.4);
-        drawShape(context, sprite, palette, alpha);
-        context.restore();
-      } else {
-        drawShape(context, sprite, palette, alpha);
-      }
+      drawShape(context, sprite, palette, 0.25);
       context.restore();
     }
 
@@ -286,8 +210,6 @@ onMount(() => {
   });
   resizeObserver.observe(host);
   intersectionObserver.observe(host);
-  canvas.addEventListener("pointermove", onPointerMove, { passive: true });
-  canvas.addEventListener("pointerdown", onPointerDown, { passive: true });
   document.addEventListener("visibilitychange", onVisibility);
   resize();
   start();
@@ -298,8 +220,6 @@ onMount(() => {
     themeObserver.disconnect();
     resizeObserver.disconnect();
     intersectionObserver.disconnect();
-    canvas.removeEventListener("pointermove", onPointerMove);
-    canvas.removeEventListener("pointerdown", onPointerDown);
     document.removeEventListener("visibilitychange", onVisibility);
   };
 });
@@ -316,11 +236,11 @@ onMount(() => {
 		inset: 0;
 		width: 100%;
 		height: 100%;
+		pointer-events: none;
 	}
 
 	canvas {
 		z-index: 1;
 		display: block;
-		touch-action: pan-y;
 	}
 </style>

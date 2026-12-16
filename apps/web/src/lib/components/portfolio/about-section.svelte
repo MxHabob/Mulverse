@@ -1,7 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { prefersReducedMotion } from "@mulverse/ui";
-import { Logo } from "@mulverse/ui/components/ui/logo";
 import { products, type ProductId } from "@mulverse/content/products";
 import {
   PRODUCT_COPY,
@@ -70,21 +69,21 @@ const activeNode = $derived(
 
 const engagementPaths = $derived([
   {
-    index: m.path_one_index(),
+    id: "products",
     title: m.path_one_title(),
     desc: m.path_one_desc(),
     cta: m.path_one_cta(),
     target: "#products",
   },
   {
-    index: m.path_two_index(),
+    id: "scratch",
     title: m.path_two_title(),
     desc: m.path_two_desc(),
     cta: m.path_two_cta(),
     target: "#custom-software",
   },
   {
-    index: m.path_three_index(),
+    id: "modernize",
     title: m.path_three_title(),
     desc: m.path_three_desc(),
     cta: m.path_three_cta(),
@@ -185,8 +184,8 @@ onMount(() => {
 			<div class="stage-topbar">
 				<span class="stage-label">{m.orbit_label()}</span>
 				<div class="stage-legend">
-					<span class="legend-chip legend-products">{m.orbit_products_ring()} (06)</span>
-					<span class="legend-chip legend-custom">{m.orbit_custom_ring()} (02)</span>
+					<span class="legend-chip legend-products">{m.orbit_products_ring()}</span>
+					<span class="legend-chip legend-custom">{m.orbit_custom_ring()}</span>
 				</div>
 			</div>
 
@@ -211,7 +210,10 @@ onMount(() => {
 
 				<div class="orbit-core" aria-hidden="true">
 					<div class="orbit-core-badge">
-						<Logo size="sm" class="orbit-core-logo" />
+						<svg class="orbit-core-glyph" viewBox="0 0 24 24" aria-hidden="true">
+							<circle cx="12" cy="12" r="9" />
+							<circle cx="12" cy="12" r="3" />
+						</svg>
 					</div>
 				</div>
 
@@ -285,13 +287,12 @@ onMount(() => {
 	<div class="engagement-paths" aria-label={m.paths_heading()}>
 		<p class="paths-heading">{m.paths_heading()}</p>
 		<div class="paths-grid">
-			{#each engagementPaths as item (item.index)}
+			{#each engagementPaths as item (item.id)}
 				<button
 					type="button"
 					class="path-card"
 					onclick={() => scrollToSection(item.target)}
 				>
-					<span class="path-index">{item.index}</span>
 					<h3 class="path-title">{item.title}</h3>
 					<p class="path-desc">{item.desc}</p>
 					<span class="path-cta">
@@ -380,20 +381,20 @@ onMount(() => {
 		min-height: clamp(23rem, 32vw, 31rem);
 		padding: clamp(1.25rem, 2.2vw, 2rem);
 		overflow: hidden;
-		border: 1px solid color-mix(in srgb, var(--brand-foreground) 12%, transparent);
+		border: 1px solid color-mix(in srgb, var(--brand-foreground) 14%, transparent);
 		border-radius: calc(var(--layout-column-gap) * 0.65);
 		background:
 			radial-gradient(
-				circle at 75% 24%,
-				color-mix(in srgb, var(--brand-primary) 26%, transparent),
+				ellipse at 72% 28%,
+				color-mix(in srgb, var(--effect-mesh-accent-1) 20%, transparent),
 				transparent 45%
 			),
-			radial-gradient(
-				circle at 22% 82%,
-				color-mix(in srgb, var(--brand-primary) 16%, transparent),
-				transparent 42%
-			),
-			linear-gradient(155deg, #0b0d14 0%, #07080d 55%, #030305 100%);
+			linear-gradient(
+				145deg,
+				var(--effect-wave-secondary),
+				var(--effect-wave-primary) 54%,
+				var(--effect-wave-tertiary)
+			);
 		color: var(--brand-foreground);
 	}
 
@@ -464,8 +465,8 @@ onMount(() => {
 	}
 
 	.legend-custom {
-		border-color: color-mix(in srgb, var(--brand-primary) 55%, transparent);
-		background: color-mix(in srgb, var(--brand-primary) 18%, transparent);
+		border-color: color-mix(in srgb, var(--brand-foreground) 32%, transparent);
+		background: color-mix(in srgb, var(--brand-foreground) 12%, transparent);
 	}
 
 	.stage-matrix {
@@ -548,7 +549,7 @@ onMount(() => {
 	}
 
 	.node-dot-custom {
-		background: var(--brand-primary);
+		background: color-mix(in srgb, var(--brand-foreground) 72%, transparent);
 	}
 
 	.orbit-node.active .node-dot {
@@ -563,22 +564,19 @@ onMount(() => {
 	.orbit-core-badge {
 		display: grid;
 		place-items: center;
-		width: clamp(3.4rem, 4.5vw, 4.5rem);
-		height: clamp(3.4rem, 4.5vw, 4.5rem);
+		width: clamp(3.2rem, 4.2vw, 4.2rem);
+		height: clamp(3.2rem, 4.2vw, 4.2rem);
 		border-radius: 50%;
-		border: 1px solid color-mix(in srgb, var(--brand-primary) 65%, transparent);
-		background: radial-gradient(
-			circle,
-			color-mix(in srgb, var(--brand-primary) 34%, #0d101b),
-			#06070b
-		);
-		box-shadow: 0 0 36px -8px color-mix(in srgb, var(--brand-primary) 70%, transparent);
+		border: 1px solid color-mix(in srgb, var(--brand-foreground) 32%, transparent);
+		background: color-mix(in srgb, var(--effect-wave-tertiary) 75%, transparent);
 	}
 
-	:global(.orbit-core-logo) {
-		height: 1.05rem;
-		width: auto;
-		color: var(--brand-foreground);
+	.orbit-core-glyph {
+		width: 1.35rem;
+		height: 1.35rem;
+		fill: none;
+		stroke: var(--brand-foreground);
+		stroke-width: 1.5;
 	}
 
 	.stage-inspector {
@@ -590,9 +588,9 @@ onMount(() => {
 		justify-content: space-between;
 		gap: 1rem;
 		padding: clamp(0.9rem, 1.5vw, 1.35rem);
-		border: 1px solid color-mix(in srgb, var(--brand-foreground) 14%, transparent);
+		border: 1px solid color-mix(in srgb, var(--brand-foreground) 18%, transparent);
 		border-radius: 0.85rem;
-		background: color-mix(in srgb, var(--brand-background) 78%, transparent);
+		background: color-mix(in srgb, var(--effect-wave-tertiary) 68%, transparent);
 		backdrop-filter: blur(12px);
 	}
 
@@ -607,7 +605,7 @@ onMount(() => {
 		font-size: var(--text-meta);
 		letter-spacing: var(--tracking-label);
 		text-transform: uppercase;
-		color: color-mix(in srgb, var(--brand-primary) 72%, var(--brand-foreground));
+		color: color-mix(in srgb, var(--brand-foreground) 80%, transparent);
 	}
 
 	.inspector-title {
@@ -716,42 +714,32 @@ onMount(() => {
 	.paths-grid {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: clamp(0.85rem, 1.5vw, 1.5rem);
+		gap: clamp(1rem, 2vw, 2rem);
 	}
 
 	.path-card {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 0.65rem;
-		padding: clamp(1.15rem, 1.8vw, 1.65rem);
-		border: 1px solid var(--border);
-		border-radius: 0.85rem;
-		background: color-mix(in srgb, var(--canvas) 94%, var(--foreground));
+		gap: 0.55rem;
+		padding: 1.1rem 0 0.25rem;
+		border: 0;
+		border-top: 1px solid var(--border);
+		border-radius: 0;
+		background: transparent;
 		color: var(--foreground);
 		text-align: start;
 		cursor: pointer;
-		transition:
-			border-color var(--duration-normal) var(--ease-standard),
-			transform var(--duration-normal) var(--ease-standard),
-			box-shadow var(--duration-normal) var(--ease-standard);
+		transition: border-color var(--duration-normal) var(--ease-standard);
 	}
 
 	.path-card:hover {
-		border-color: var(--brand-primary);
-		transform: translateY(-2px);
-		box-shadow: var(--shadow-sm);
-	}
-
-	.path-index {
-		font-size: var(--text-meta);
-		font-weight: var(--font-weight-bold);
-		color: var(--brand-primary);
+		border-top-color: var(--foreground);
 	}
 
 	.path-title {
 		margin: 0;
-		font-size: clamp(1.15rem, 1.5vw, 1.4rem);
+		font-size: clamp(1.1rem, 1.45vw, 1.35rem);
 		font-weight: var(--font-weight-semibold);
 		line-height: var(--leading-heading);
 	}
@@ -768,7 +756,7 @@ onMount(() => {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.45rem;
-		padding-top: 0.25rem;
+		padding-top: 0.2rem;
 		font-size: var(--text-label);
 		font-weight: var(--font-weight-semibold);
 		color: var(--foreground);

@@ -16,7 +16,7 @@ const formatVisiblePercent = (percent: number): string =>
 type Props = {
   navigating: boolean;
   overlay?: HTMLDivElement | null;
-  onProgressComplete: (immediate?: boolean) => void;
+  onProgressComplete: () => void;
 };
 
 let {
@@ -48,16 +48,9 @@ onMount(() => {
     );
   };
 
-  let seenIntro = false;
-  try {
-    seenIntro = window.sessionStorage.getItem("mulverse:intro-seen") === "1";
-  } catch {
-    seenIntro = false;
-  }
-
-  if (prefersReducedMotion() || seenIntro) {
+  if (prefersReducedMotion()) {
     setProgress(100);
-    onProgressComplete(true);
+    onProgressComplete();
     return;
   }
 
@@ -66,35 +59,32 @@ onMount(() => {
     value: 100,
     roundProps: "value",
     snap: { value: 1 },
-    duration: 1.0,
+    duration: 2.0,
     ease: "power2.inOut",
     onUpdate: () => {
       setProgress(progress.value);
     },
     onComplete: () => {
-      try {
-        window.sessionStorage.setItem("mulverse:intro-seen", "1");
-      } catch {}
-      onProgressComplete(false);
+      onProgressComplete();
 
       const counterLine = document.createElement("span");
       counterLine.textContent = progressCounter.textContent;
       progressCounter.replaceChildren(counterLine);
 
       gsap.to(nameLine, {
-        yPercent: -120,
-        duration: 0.55,
+        top: "-12vw",
+        duration: 0.75,
         ease: "power4.inOut",
       });
-      gsap.to(shortNameElement, { opacity: 1, duration: 0.2 });
+      gsap.to(shortNameElement, { opacity: 1 });
       gsap.to(shortNameText, {
-        yPercent: 0,
-        duration: 0.55,
+        top: "0px",
+        duration: 0.75,
         ease: "power4.inOut",
       });
       gsap.to(counterLine, {
-        yPercent: -120,
-        duration: 0.55,
+        top: "-12vw",
+        duration: 0.75,
         ease: "power4.inOut",
       });
     },
@@ -162,7 +152,7 @@ onMount(() => {
 	}
 
 	.name-short .name-line {
-		transform: translateY(115%);
+		top: 12vw;
 	}
 
 	.loader-counter {

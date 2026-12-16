@@ -12,6 +12,7 @@ import {
   Quaternion,
   Scene,
   SphereGeometry,
+  SRGBColorSpace,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -22,7 +23,7 @@ import { readCssColor } from "../read-css-color.js";
 function readMeshTokenColor(token: string, fallbackHex: string): Color {
   try {
     const vec = readCssColor(token);
-    return new Color().setRGB(vec.x, vec.y, vec.z);
+    return new Color().setRGB(vec.x, vec.y, vec.z, SRGBColorSpace);
   } catch {
     return new Color(fallbackHex);
   }
