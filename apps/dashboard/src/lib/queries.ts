@@ -115,8 +115,8 @@ import {
   type Department,
   type DepartmentResources,
   type Employee,
-  type GeneratedOrbisApiKey,
-  type OrbisApiKeyInfo,
+  type GeneratedServiceApiKey,
+  type ServiceApiKeyInfo,
   type OrganizationOverview,
   type Customer,
   type License,
@@ -1978,7 +1978,7 @@ export function serviceApiKeysQueryOptions(
       applicationCustomerId,
     ] as const,
     queryFn: () =>
-      unwrap<OrbisApiKeyInfo[]>(
+      unwrap<ServiceApiKeyInfo[]>(
         listApiKeys({
           path: {
             customer_id: customerId,
@@ -2021,16 +2021,27 @@ export function issueServiceApiKeyMutationOptions(queryClient: QueryClient) {
     mutationFn: ({
       customerId,
       applicationCustomerId,
+      name,
+      licenseId,
+      scopes,
     }: {
       customerId: string;
       applicationCustomerId: string;
+      name?: string;
+      licenseId?: string | null;
+      scopes?: string[];
     }) =>
-      unwrap<GeneratedOrbisApiKey>(
+      unwrap<GeneratedServiceApiKey>(
         issueApiKey({
           path: {
             customer_id: customerId,
             application_customer_id: applicationCustomerId,
           },
+          body: {
+            name: name?.trim() || undefined,
+            license_id: licenseId || undefined,
+            scopes: scopes && scopes.length > 0 ? scopes : undefined,
+          } as never,
         }),
         "Could not issue service API key.",
       ),

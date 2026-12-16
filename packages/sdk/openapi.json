@@ -1836,13 +1836,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Orbis API key metadata; secret values are never returned",
+            "description": "Service API key metadata; secret values are never returned",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/OrbisApiKeyInfo"
+                    "$ref": "#/components/schemas/ServiceApiKeyInfo"
                   }
                 }
               }
@@ -1884,11 +1884,11 @@
         ],
         "responses": {
           "201": {
-            "description": "One-time Orbis management key",
+            "description": "One-time Service API key",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GeneratedOrbisApiKey"
+                  "$ref": "#/components/schemas/GeneratedServiceApiKey"
                 }
               }
             }
@@ -4646,7 +4646,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrbisConnection"
+                  "$ref": "#/components/schemas/ServiceConnection"
                 }
               }
             }
@@ -8199,12 +8199,15 @@
           }
         }
       },
-      "GeneratedOrbisApiKey": {
+      "GeneratedServiceApiKey": {
         "type": "object",
         "required": [
           "id",
           "customer_id",
           "application_customer_id",
+          "name",
+          "key_prefix",
+          "scopes",
           "created_at",
           "raw_key"
         ],
@@ -8221,12 +8224,38 @@
             "type": "string",
             "format": "uuid"
           },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
           },
+          "key_prefix": {
+            "type": "string"
+          },
+          "license_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
           "raw_key": {
             "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -8393,6 +8422,40 @@
           },
           "raw_invite_token": {
             "type": "string"
+          }
+        }
+      },
+      "IssueServiceApiKeyPayload": {
+        "type": "object",
+        "properties": {
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "license_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -8866,61 +8929,6 @@
           },
           "secret": {
             "type": "string"
-          }
-        }
-      },
-      "OrbisApiKeyInfo": {
-        "type": "object",
-        "required": [
-          "id",
-          "customer_id",
-          "application_customer_id",
-          "created_at"
-        ],
-        "properties": {
-          "application_customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "revoked_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          }
-        }
-      },
-      "OrbisConnection": {
-        "type": "object",
-        "required": [
-          "connected",
-          "customer_id",
-          "application_customer_id"
-        ],
-        "properties": {
-          "application_customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "connected": {
-            "type": "boolean"
-          },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
           }
         }
       },
@@ -9733,6 +9741,135 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ServiceApiKeyInfo": {
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "application_customer_id",
+          "name",
+          "key_prefix",
+          "scopes",
+          "created_at"
+        ],
+        "properties": {
+          "application_customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key_prefix": {
+            "type": "string"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "license_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ServiceConnection": {
+        "type": "object",
+        "required": [
+          "connected",
+          "customer_id",
+          "application_customer_id",
+          "scopes",
+          "entitlements"
+        ],
+        "properties": {
+          "application_customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceKeyEntitlementDto"
+            }
+          },
+          "license_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ServiceKeyEntitlementDto": {
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
