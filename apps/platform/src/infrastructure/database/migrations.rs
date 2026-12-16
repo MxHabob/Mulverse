@@ -44,7 +44,12 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::deployment_endpoints::Entity);
     db.execute_unprepared("ALTER TABLE IF EXISTS orbis_api_keys RENAME TO service_api_keys;")
         .await?;
-    ensure_entity!(db, schema, entities::service_api_keys::Entity);
+    let service_api_keys_table = schema
+        .create_table_from_entity(entities::service_api_keys::Entity)
+        .if_not_exists()
+        .to_owned();
+    db.execute(db.get_database_backend().build(&service_api_keys_table))
+        .await?;
     db.execute_unprepared(
         "ALTER TABLE service_api_keys
            ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT 'Default Key',
@@ -55,6 +60,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
            ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ NULL;",
     )
     .await?;
+    ensure_entity!(db, schema, entities::service_api_keys::Entity);
     ensure_entity!(db, schema, entities::employees::Entity);
     ensure_entity!(db, schema, entities::permissions::Entity);
     ensure_entity!(db, schema, entities::release_channels::Entity);
