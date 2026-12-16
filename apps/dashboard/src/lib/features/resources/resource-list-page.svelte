@@ -253,6 +253,8 @@ const createOptionsError = $derived(
           ? m.dashboard_action_failed()
           : "",
 );
+const baseOptionsLoading = $derived(createOptionsQuery.isLoading);
+const planDetailsLoading = $derived(planDetailsQuery.isLoading);
 const createOptionsLoading = $derived(
   (Boolean(
     creatableResource &&
@@ -260,11 +262,11 @@ const createOptionsLoading = $derived(
         creatableResource,
       ),
   ) &&
-    createOptionsQuery.isPending) ||
+    baseOptionsLoading) ||
     (resource === "plans" &&
       planSheetMode === "edit" &&
       Boolean(planEditTarget) &&
-      planDetailsQuery.isPending),
+      planDetailsLoading),
 );
 const rows = $derived(resourceQuery.data ?? []);
 const loading = $derived(resourceQuery.isPending);
@@ -1561,7 +1563,7 @@ function escapeCsvValue(value: string): string {
     status={trialEditTarget.status}
     customerId={trialEditTarget.customerId}
     customers={createOptions.customers.map((item) => ({ value: item.id, label: item.name }))}
-    customersLoading={createOptionsQuery.isPending}
+    customersLoading={createOptionsQuery.isLoading}
     customersError={createOptionsError}
     onUpdateStatus={updateTrialStatus}
     onUpdateCustomer={updateTrialCustomer}

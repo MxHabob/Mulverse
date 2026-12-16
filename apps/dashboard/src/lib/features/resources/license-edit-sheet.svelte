@@ -73,7 +73,7 @@ const error = $derived(
       <Button variant="ghost" size="icon" aria-label={m.dashboard_close_dialog()} onclick={onClose}><X size={15} /></Button>
     </SheetHeader>
     {#if open}
-      {#if detailsQuery.isPending}
+      {#if detailsQuery.isLoading}
         <div class="grid flex-1 content-start gap-4 p-4" aria-label={m.dashboard_loading_license_details()} aria-busy="true">
           {#each [1, 2, 3, 4] as item (item)}
             <div class="grid gap-2"><div class="h-4 w-24 animate-pulse rounded bg-muted"></div><div class="h-9 animate-pulse rounded-md border border-border bg-muted"></div></div>
@@ -85,7 +85,7 @@ const error = $derived(
         <LicenseEditForm
           details={detailsQuery.data}
           activations={activationsQuery.data ?? []}
-          activationsLoading={activationsQuery.isPending}
+          activationsLoading={activationsQuery.isLoading}
           activationsError={activationsQuery.error instanceof Error ? activationsQuery.error.message : ''}
           {editions}
           {plans}

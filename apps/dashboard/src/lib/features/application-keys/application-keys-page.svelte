@@ -53,14 +53,10 @@ let showForm = $state(false);
 let formMode = $state<FormMode>("create");
 let editingKeyId = $state("");
 const keyQuery = createQuery(() => applicationKeysQueryOptions(applicationId));
-const keyOptionsQuery = createQuery(() => ({
-  ...applicationKeyOptionsQueryOptions(applicationId),
-  enabled: showForm && formMode === "create" && Boolean(applicationId),
-}));
-const customersQuery = createQuery(() => ({
-  ...resourceQueryOptions("customers", ""),
-  enabled: showForm,
-}));
+const keyOptionsQuery = createQuery(() =>
+  applicationKeyOptionsQueryOptions(applicationId),
+);
+const customersQuery = createQuery(() => resourceQueryOptions("customers", ""));
 const generateMutation = createMutation(() =>
   generateApplicationKeyMutationOptions(queryClient, applicationId),
 );
@@ -198,6 +194,11 @@ const pageTitle = $derived.by(() => {
   return m.dashboard_application_keys();
 });
 const isPending = $derived(keyQuery.isPending);
+const keyOptionsLoading = $derived(keyOptionsQuery.isLoading);
+const customersLoading = $derived(customersQuery.isLoading);
+const optionsLoading = $derived(
+  (formMode === "create" && keyOptionsLoading) || customersLoading,
+);
 const errorMessage = $derived(
   keyQuery.error instanceof Error
     ? keyQuery.error.message
@@ -429,7 +430,7 @@ function escapeCsvValue(value: string): string {
   customers={customerItems}
   editions={editionItems}
   plans={planItems}
-  loadingOptions={(formMode === 'create' && keyOptionsQuery.isPending) || customersQuery.isPending}
+  loadingOptions={optionsLoading}
   optionsError={(formMode === 'create' && keyOptionsQuery.isError) || customersQuery.isError}
   initialValues={initialFormValues}
   onSubmit={submitKey}
