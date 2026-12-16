@@ -429,7 +429,12 @@ onMount(() => {
 	.infinite-item.stroke {
 		color: transparent;
 		text-shadow: none;
-		-webkit-text-stroke: 0.12vw rgb(0 0 0 / 20%);
+		-webkit-text-stroke: 0.12vw color-mix(in srgb, var(--foreground) 24%, transparent);
+	}
+
+	:global(html[dir='rtl']) .infinite-item.stroke {
+		color: color-mix(in srgb, var(--foreground) 32%, transparent);
+		-webkit-text-stroke: 0;
 	}
 
 	.hero-intro-mobile {

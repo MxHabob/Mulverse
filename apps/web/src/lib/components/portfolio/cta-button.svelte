@@ -165,9 +165,12 @@ function updateHoverOrigin(event: PointerEvent): void {
 			transition-duration: 0.2s;
 		}
 
-		:global(.btn-posnawr:hover .label-classic),
-		:global(.btn-posnawr:hover .arrow-classic) {
+		:global(.btn-posnawr:hover .label-classic) {
 			transform: none;
+		}
+
+		:global(.btn-posnawr:hover .arrow-classic) {
+			transform: scaleX(var(--inline-direction)) rotate(-90deg);
 		}
 	}
 </style>

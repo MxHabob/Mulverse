@@ -171,13 +171,17 @@ function projectButton(node: HTMLElement) {
 						<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
 							<path d="M4 16h23M17 5l11 11-11 11" />
 						</svg>
-						<span class="titleReveal" use:revealTitle aria-hidden="true">
-							{#each [...project.title] as character, characterIndex (`all-${project.id}-${characterIndex}`)}
-								<span class="char" style={`--i: ${characterIndex}`}>
-									{character === ' ' ? '\u00a0' : character}
-								</span>
-							{/each}
-						</span>
+						{#if /[\u0600-\u06ff]/u.test(project.title)}
+							<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{project.title}</span>
+						{:else}
+							<span class="titleReveal" use:revealTitle aria-hidden="true">
+								{#each [...project.title] as character, characterIndex (`all-${project.id}-${characterIndex}`)}
+									<span class="char" style={`--i: ${characterIndex}`}>
+										{character === ' ' ? '\u00a0' : character}
+									</span>
+								{/each}
+							</span>
+						{/if}
 					</h2>
 				</div>
 			</Link>
@@ -221,13 +225,17 @@ function projectButton(node: HTMLElement) {
 						<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
 							<path d="M4 16h23M17 5l11 11-11 11" />
 						</svg>
-						<span class="titleReveal" use:revealTitle aria-hidden="true">
-							{#each [...project.title] as character, index (`${project.id}-${index}`)}
-								<span class="char" style={`--i: ${index}`}>
-									{character === ' ' ? '\u00a0' : character}
-								</span>
-							{/each}
-						</span>
+						{#if /[\u0600-\u06ff]/u.test(project.title)}
+							<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{project.title}</span>
+						{:else}
+							<span class="titleReveal" use:revealTitle aria-hidden="true">
+								{#each [...project.title] as character, index (`${project.id}-${index}`)}
+									<span class="char" style={`--i: ${index}`}>
+										{character === ' ' ? '\u00a0' : character}
+									</span>
+								{/each}
+							</span>
+						{/if}
 					</h2>
 				</div>
 			</Link>
@@ -314,7 +322,9 @@ function projectButton(node: HTMLElement) {
 	.featured-intro {
 		grid-column: 11 / -1;
 		max-width: 24rem;
-		margin: 0 0 0.45vw auto;
+		margin: 0;
+		margin-inline-start: auto;
+		margin-block-end: 0.45vw;
 		font-size: var(--text-label);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-label);
@@ -326,7 +336,7 @@ function projectButton(node: HTMLElement) {
 		position: relative;
 		grid-column: auto;
 		width: auto;
-		font-size: clamp(7.5rem, 17vw, var(--text-decorative));
+		font-size: clamp(4.5rem, 14vw, var(--text-decorative));
 		font-weight: var(--font-weight-regular);
 		line-height: 0.82;
 		white-space: nowrap;
@@ -729,12 +739,12 @@ function projectButton(node: HTMLElement) {
 		}
 
 		:global(.btnPosnawr:hover .labelClassic) {
-			transform: translate3d(calc(var(--layout-column-gap) * -0.3), 0, 0);
+			transform: translate3d(calc(var(--inline-direction) * var(--layout-column-gap) * -0.3), 0, 0);
 		}
 
 		:global(.btnPosnawr:hover .arrowClassic) {
-			transform: translate3d(calc(var(--layout-column-gap) * -1.2), 0, 0)
-				rotate(-90deg);
+			transform: translate3d(calc(var(--inline-direction) * var(--layout-column-gap) * -1.2), 0, 0)
+				scaleX(var(--inline-direction)) rotate(-90deg);
 		}
 	}
 </style>

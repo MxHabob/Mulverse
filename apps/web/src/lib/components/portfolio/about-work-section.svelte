@@ -53,7 +53,8 @@ function drawObjectTexture(
 
   context.globalAlpha = 0.8;
   context.fillStyle = "#111111";
-  context.font = 'italic 74px "Inter Variable", sans-serif';
+  context.font =
+    'italic 74px "Inter Variable", "IBM Plex Sans Arabic", sans-serif';
   for (let row = 0; row < 5; row += 1) {
     const y = 60 + row * 112;
     const offset = row % 2 ? -120 : 0;
