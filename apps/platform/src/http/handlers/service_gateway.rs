@@ -5,7 +5,7 @@ use axum::{
     response::IntoResponse,
 };
 use chrono::{DateTime, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -13,40 +13,78 @@ use crate::application::deployments::{
     CreateDeploymentEndpointRequest, CreateDeploymentRequest, DeploymentActor,
     UpdateDeploymentEndpointRequest, UpdateDeploymentRequest,
 };
+use crate::application::service_api_keys::IssueServiceApiKeyRequest;
 use crate::domain::deployments::{ApplicationDeployment, DeploymentStatus};
-use crate::domain::orbis_api_keys::OrbisApiKey;
+use crate::domain::service_api_keys::ServiceApiKey;
 use crate::error::{AppError, Result};
 use crate::http::middleware::auth::AuthUser;
 use crate::http::state::AppState;
 
+#[derive(Deserialize, ToSchema, Default)]
+pub struct IssueServiceApiKeyPayload {
+    pub name: Option<String>,
+    pub license_id: Option<Uuid>,
+    pub scopes: Option<Vec<String>>,
+    pub expires_at: Option<DateTime<Utc>>,
+}
+
 #[derive(Serialize, ToSchema)]
-pub struct GeneratedOrbisApiKey {
+pub struct GeneratedServiceApiKey {
     pub id: Uuid,
     pub customer_id: Uuid,
     pub application_customer_id: Uuid,
+    pub name: String,
+    pub key_prefix: String,
+    pub license_id: Option<Uuid>,
+    pub scopes: Vec<String>,
     pub created_at: DateTime<Utc>,
+    pub expires_at: Option<DateTime<Utc>>,
     pub raw_key: String,
 }
 
 #[derive(Serialize, ToSchema)]
-pub struct OrbisApiKeyInfo {
+pub struct ServiceApiKeyInfo {
     pub id: Uuid,
     pub customer_id: Uuid,
     pub application_customer_id: Uuid,
+    pub name: String,
+    pub key_prefix: String,
+    pub license_id: Option<Uuid>,
+    pub scopes: Vec<String>,
     pub created_at: DateTime<Utc>,
+    pub expires_at: Option<DateTime<Utc>>,
+    pub last_used_at: Option<DateTime<Utc>>,
     pub revoked_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Serialize, ToSchema)]
-pub struct OrbisConnection {
+pub struct ServiceKeyEntitlementDto {
+    pub key: String,
+    pub value: Option<String>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ServiceConnection {
     pub connected: bool,
     pub customer_id: Uuid,
     pub application_customer_id: Uuid,
+    pub license_id: Option<Uuid>,
+    pub scopes: Vec<String>,
+    pub entitlements: Vec<ServiceKeyEntitlementDto>,
 }
 
-pub struct OrbisApiKeyAuth(pub OrbisApiKey);
+pub struct ServiceApiKeyAuth(pub ServiceApiKey);
 
-impl FromRequestParts<AppState> for OrbisApiKeyAuth {
+fn require_scope(key: &ServiceApiKey, scope: &str) -> Result<()> {
+    if !key.has_scope(scope) {
+        return Err(AppError::forbidden(format!(
+            "API key lacks required scope '{scope}'"
+        )));
+    }
+    Ok(())
+}
+
+impl FromRequestParts<AppState> for ServiceApiKeyAuth {
     type Rejection = AppError;
 
     async fn from_request_parts(
@@ -62,7 +100,7 @@ impl FromRequestParts<AppState> for OrbisApiKeyAuth {
             .filter(|value| !value.is_empty())
             .ok_or_else(|| AppError::unauthorized("Missing Orbis API key"))?;
         Ok(Self(
-            state.orbis_api_key_service.authenticate(raw_key).await?,
+            state.service_api_key_service.authenticate(raw_key).await?,
         ))
     }
 }
@@ -76,25 +114,42 @@ impl FromRequestParts<AppState> for OrbisApiKeyAuth {
         ("application_customer_id" = Uuid, Path, description = "Customer/application relationship ID")
     ),
     security(("sessionBearer" = [])),
-    responses((status = 201, description = "One-time Orbis management key", body = GeneratedOrbisApiKey))
+    responses((status = 201, description = "One-time Service API key", body = GeneratedServiceApiKey))
 )]
 pub async fn issue_api_key(
     auth: AuthUser,
     State(state): State<AppState>,
     Path((customer_id, application_customer_id)): Path<(Uuid, Uuid)>,
+    body: Option<Json<IssueServiceApiKeyPayload>>,
 ) -> Result<impl IntoResponse> {
     require_platform_admin(&state, &auth).await?;
+    let payload = body.map(|Json(p)| p).unwrap_or_default();
     let generated = state
-        .orbis_api_key_service
-        .issue(customer_id, application_customer_id, auth.user.id)
+        .service_api_key_service
+        .issue(
+            customer_id,
+            application_customer_id,
+            auth.user.id,
+            IssueServiceApiKeyRequest {
+                name: payload.name,
+                license_id: payload.license_id,
+                scopes: payload.scopes,
+                expires_at: payload.expires_at,
+            },
+        )
         .await?;
     Ok((
         StatusCode::CREATED,
-        Json(GeneratedOrbisApiKey {
+        Json(GeneratedServiceApiKey {
             id: generated.id,
             customer_id: generated.customer_id,
             application_customer_id: generated.application_customer_id,
+            name: generated.name,
+            key_prefix: generated.key_prefix,
+            license_id: generated.license_id,
+            scopes: generated.scopes,
             created_at: generated.created_at,
+            expires_at: generated.expires_at,
             raw_key: generated.raw_key,
         }),
     ))
@@ -109,7 +164,7 @@ pub async fn issue_api_key(
         ("application_customer_id" = Uuid, Path, description = "Customer/application relationship ID")
     ),
     security(("sessionBearer" = [])),
-    responses((status = 200, description = "Orbis API key metadata; secret values are never returned", body = Vec<OrbisApiKeyInfo>))
+    responses((status = 200, description = "Service API key metadata; secret values are never returned", body = Vec<ServiceApiKeyInfo>))
 )]
 pub async fn list_api_keys(
     auth: AuthUser,
@@ -118,16 +173,22 @@ pub async fn list_api_keys(
 ) -> Result<impl IntoResponse> {
     require_platform_admin(&state, &auth).await?;
     let keys = state
-        .orbis_api_key_service
+        .service_api_key_service
         .list_for_application_customer(customer_id, application_customer_id)
         .await?;
     Ok(Json(
         keys.into_iter()
-            .map(|key| OrbisApiKeyInfo {
+            .map(|key| ServiceApiKeyInfo {
                 id: key.id,
                 customer_id: key.customer_id,
                 application_customer_id: key.application_customer_id,
+                name: key.name,
+                key_prefix: key.key_prefix,
+                license_id: key.license_id,
+                scopes: key.scopes,
                 created_at: key.created_at,
+                expires_at: key.expires_at,
+                last_used_at: key.last_used_at,
                 revoked_at: key.revoked_at,
             })
             .collect::<Vec<_>>(),
@@ -148,7 +209,10 @@ pub async fn revoke_api_key(
     Path(id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
     require_platform_admin(&state, &auth).await?;
-    state.orbis_api_key_service.revoke(id, auth.user.id).await?;
+    state
+        .service_api_key_service
+        .revoke(id, auth.user.id)
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -157,14 +221,28 @@ pub async fn revoke_api_key(
     path = "/api/v1/orbis/connection",
     tag = "Orbis customer management",
     security(("orbisBearer" = [])),
-    responses((status = 200, description = "The customer key is valid", body = OrbisConnection))
+    responses((status = 200, description = "The customer key is valid", body = ServiceConnection))
 )]
-pub async fn connection(OrbisApiKeyAuth(key): OrbisApiKeyAuth) -> Json<OrbisConnection> {
-    Json(OrbisConnection {
+pub async fn connection(
+    ServiceApiKeyAuth(key): ServiceApiKeyAuth,
+    State(state): State<AppState>,
+) -> Result<Json<ServiceConnection>> {
+    let ctx = state.service_api_key_service.resolve_context(&key).await?;
+    Ok(Json(ServiceConnection {
         connected: true,
-        customer_id: key.customer_id,
-        application_customer_id: key.application_customer_id,
-    })
+        customer_id: ctx.customer_id,
+        application_customer_id: ctx.application_customer_id,
+        license_id: ctx.license_id,
+        scopes: ctx.scopes,
+        entitlements: ctx
+            .entitlements
+            .into_iter()
+            .map(|e| ServiceKeyEntitlementDto {
+                key: e.key,
+                value: e.value,
+            })
+            .collect(),
+    }))
 }
 
 #[utoipa::path(
@@ -176,10 +254,11 @@ pub async fn connection(OrbisApiKeyAuth(key): OrbisApiKeyAuth) -> Json<OrbisConn
     responses((status = 201, description = "Customer deployment created", body = ApplicationDeployment))
 )]
 pub async fn create_deployment(
-    OrbisApiKeyAuth(key): OrbisApiKeyAuth,
+    ServiceApiKeyAuth(key): ServiceApiKeyAuth,
     State(state): State<AppState>,
     Json(request): Json<CreateDeploymentRequest>,
 ) -> Result<impl IntoResponse> {
+    require_scope(&key, "deployments:write")?;
     let deployment = state
         .deployment_service
         .create(
@@ -187,7 +266,7 @@ pub async fn create_deployment(
             key.application_customer_id,
             DeploymentActor {
                 id: key.id,
-                actor_type: "orbis_api_key",
+                actor_type: "service_api_key",
             },
             request,
         )
@@ -205,11 +284,12 @@ pub async fn create_deployment(
     responses((status = 200, description = "Customer deployment updated", body = ApplicationDeployment))
 )]
 pub async fn update_deployment(
-    OrbisApiKeyAuth(key): OrbisApiKeyAuth,
+    ServiceApiKeyAuth(key): ServiceApiKeyAuth,
     State(state): State<AppState>,
     Path(deployment_id): Path<Uuid>,
     Json(request): Json<UpdateDeploymentRequest>,
 ) -> Result<impl IntoResponse> {
+    require_scope(&key, "deployments:write")?;
     let deployment = ensure_owned_deployment(&state, &key, deployment_id).await?;
     let updated = state
         .deployment_service
@@ -217,7 +297,7 @@ pub async fn update_deployment(
             deployment_id,
             DeploymentActor {
                 id: key.id,
-                actor_type: "orbis_api_key",
+                actor_type: "service_api_key",
             },
             UpdateDeploymentRequest {
                 name: request.name,
@@ -240,7 +320,7 @@ pub async fn update_deployment(
     responses((status = 200, description = "Deployments belonging to the linked customer", body = Vec<ApplicationDeployment>))
 )]
 pub async fn list_deployments(
-    OrbisApiKeyAuth(key): OrbisApiKeyAuth,
+    ServiceApiKeyAuth(key): ServiceApiKeyAuth,
     State(state): State<AppState>,
 ) -> Result<impl IntoResponse> {
     Ok(Json(
@@ -261,7 +341,7 @@ pub async fn list_deployments(
     responses((status = 200, description = "Endpoints belonging to the linked deployment", body = Vec<crate::domain::deployments::DeploymentEndpoint>))
 )]
 pub async fn list_endpoints(
-    OrbisApiKeyAuth(key): OrbisApiKeyAuth,
+    ServiceApiKeyAuth(key): ServiceApiKeyAuth,
     State(state): State<AppState>,
     Path(deployment_id): Path<Uuid>,
 ) -> Result<impl IntoResponse> {
@@ -285,7 +365,7 @@ pub async fn list_endpoints(
     responses((status = 201, description = "Pending customer endpoint created", body = crate::domain::deployments::DeploymentEndpoint))
 )]
 pub async fn create_endpoint(
-    OrbisApiKeyAuth(key): OrbisApiKeyAuth,
+    ServiceApiKeyAuth(key): ServiceApiKeyAuth,
     State(state): State<AppState>,
     Path(deployment_id): Path<Uuid>,
     Json(request): Json<CreateDeploymentEndpointRequest>,
@@ -298,7 +378,7 @@ pub async fn create_endpoint(
             deployment_id,
             DeploymentActor {
                 id: key.id,
-                actor_type: "orbis_api_key",
+                actor_type: "service_api_key",
             },
             request,
         )
@@ -317,7 +397,7 @@ pub async fn create_endpoint(
     responses((status = 200, description = "Customer endpoint updated", body = crate::domain::deployments::DeploymentEndpoint))
 )]
 pub async fn update_endpoint(
-    OrbisApiKeyAuth(key): OrbisApiKeyAuth,
+    ServiceApiKeyAuth(key): ServiceApiKeyAuth,
     State(state): State<AppState>,
     Path(endpoint_id): Path<Uuid>,
     Json(request): Json<UpdateDeploymentEndpointRequest>,
@@ -344,7 +424,7 @@ pub async fn update_endpoint(
                 endpoint_id,
                 DeploymentActor {
                     id: key.id,
-                    actor_type: "orbis_api_key",
+                    actor_type: "service_api_key",
                 },
                 request,
             )
@@ -354,7 +434,7 @@ pub async fn update_endpoint(
 
 async fn ensure_owned_deployment(
     state: &AppState,
-    key: &OrbisApiKey,
+    key: &ServiceApiKey,
     deployment_id: Uuid,
 ) -> Result<ApplicationDeployment> {
     let deployment = state.deployment_service.get(deployment_id).await?;

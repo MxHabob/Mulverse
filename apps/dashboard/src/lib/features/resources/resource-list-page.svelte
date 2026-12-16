@@ -1125,7 +1125,6 @@ function getCreatableResource(
     case "entitlements":
     case "limits":
     case "licenses":
-    case "releases":
       return value;
     default:
       return undefined;

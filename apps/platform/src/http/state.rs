@@ -10,9 +10,9 @@ use crate::application::deployments::DeploymentService;
 use crate::application::employees::EmployeeService;
 use crate::application::entitlements::EntitlementService;
 use crate::application::licenses::LicenseService;
-use crate::application::orbis_api_keys::OrbisApiKeyService;
 use crate::application::rbac::RbacService;
 use crate::application::releases::ReleaseService;
+use crate::application::service_api_keys::ServiceApiKeyService;
 use crate::application::trials::TrialService;
 use crate::application::users::UserService;
 use crate::domain::signing::SigningService;
@@ -27,7 +27,7 @@ pub struct AppState {
     pub rbac_service: Arc<RbacService>,
     pub catalog_service: Arc<CatalogService>,
     pub deployment_service: Arc<DeploymentService>,
-    pub orbis_api_key_service: Arc<OrbisApiKeyService>,
+    pub service_api_key_service: Arc<ServiceApiKeyService>,
     pub entitlement_service: Arc<EntitlementService>,
     pub application_key_service: Arc<ApplicationKeyService>,
     pub license_service: Arc<LicenseService>,

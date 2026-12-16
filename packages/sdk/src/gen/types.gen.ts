@@ -673,12 +673,17 @@ export type GeneratedKeyResponse = {
   raw_key: string;
 };
 
-export type GeneratedOrbisApiKey = {
+export type GeneratedServiceApiKey = {
   application_customer_id: string;
   created_at: string;
   customer_id: string;
+  expires_at?: string | null;
   id: string;
+  key_prefix: string;
+  license_id?: string | null;
+  name: string;
   raw_key: string;
+  scopes: Array<string>;
 };
 
 export type GoogleOAuthCallbackRequest = {
@@ -725,6 +730,13 @@ export type InviteMemberRequest = {
 export type InviteMemberResponse = {
   invitation: CustomerInvitation;
   raw_invite_token: string;
+};
+
+export type IssueServiceApiKeyPayload = {
+  expires_at?: string | null;
+  license_id?: string | null;
+  name?: string | null;
+  scopes?: Array<string> | null;
 };
 
 /**
@@ -869,20 +881,6 @@ export type MfaCodeRequest = {
 export type MfaSetupResponse = {
   otpauth_uri: string;
   secret: string;
-};
-
-export type OrbisApiKeyInfo = {
-  application_customer_id: string;
-  created_at: string;
-  customer_id: string;
-  id: string;
-  revoked_at?: string | null;
-};
-
-export type OrbisConnection = {
-  application_customer_id: string;
-  connected: boolean;
-  customer_id: string;
 };
 
 export type OrbisInstitution = {
@@ -1105,6 +1103,34 @@ export type Role = {
   name: string;
   slug: string;
   updated_at: string;
+};
+
+export type ServiceApiKeyInfo = {
+  application_customer_id: string;
+  created_at: string;
+  customer_id: string;
+  expires_at?: string | null;
+  id: string;
+  key_prefix: string;
+  last_used_at?: string | null;
+  license_id?: string | null;
+  name: string;
+  revoked_at?: string | null;
+  scopes: Array<string>;
+};
+
+export type ServiceConnection = {
+  application_customer_id: string;
+  connected: boolean;
+  customer_id: string;
+  entitlements: Array<ServiceKeyEntitlementDto>;
+  license_id?: string | null;
+  scopes: Array<string>;
+};
+
+export type ServiceKeyEntitlementDto = {
+  key: string;
+  value?: string | null;
 };
 
 /**
@@ -2470,9 +2496,9 @@ export type ListApiKeysData = {
 
 export type ListApiKeysResponses = {
   /**
-   * Orbis API key metadata; secret values are never returned
+   * Service API key metadata; secret values are never returned
    */
-  200: Array<OrbisApiKeyInfo>;
+  200: Array<ServiceApiKeyInfo>;
 };
 
 export type ListApiKeysResponse =
@@ -2496,9 +2522,9 @@ export type IssueApiKeyData = {
 
 export type IssueApiKeyResponses = {
   /**
-   * One-time Orbis management key
+   * One-time Service API key
    */
-  201: GeneratedOrbisApiKey;
+  201: GeneratedServiceApiKey;
 };
 
 export type IssueApiKeyResponse =
@@ -4290,7 +4316,7 @@ export type ConnectionResponses = {
   /**
    * The customer key is valid
    */
-  200: OrbisConnection;
+  200: ServiceConnection;
 };
 
 export type ConnectionResponse = ConnectionResponses[keyof ConnectionResponses];

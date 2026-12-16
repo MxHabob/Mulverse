@@ -2021,9 +2021,15 @@ export function issueServiceApiKeyMutationOptions(queryClient: QueryClient) {
     mutationFn: ({
       customerId,
       applicationCustomerId,
+      name,
+      licenseId,
+      scopes,
     }: {
       customerId: string;
       applicationCustomerId: string;
+      name?: string;
+      licenseId?: string | null;
+      scopes?: string[];
     }) =>
       unwrap<GeneratedOrbisApiKey>(
         issueApiKey({
@@ -2031,6 +2037,11 @@ export function issueServiceApiKeyMutationOptions(queryClient: QueryClient) {
             customer_id: customerId,
             application_customer_id: applicationCustomerId,
           },
+          body: {
+            name: name?.trim() || undefined,
+            license_id: licenseId || undefined,
+            scopes: scopes && scopes.length > 0 ? scopes : undefined,
+          } as never,
         }),
         "Could not issue service API key.",
       ),
