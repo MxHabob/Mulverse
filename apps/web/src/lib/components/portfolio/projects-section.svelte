@@ -336,7 +336,7 @@ function projectButton(node: HTMLElement) {
 		position: relative;
 		grid-column: auto;
 		width: auto;
-		font-size: clamp(4.5rem, 14vw, var(--text-decorative));
+		font-size: clamp(7.5rem, 17vw, var(--text-decorative));
 		font-weight: var(--font-weight-regular);
 		line-height: 0.82;
 		white-space: nowrap;
