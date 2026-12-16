@@ -1,10 +1,13 @@
 <script lang="ts">
 import { page } from "$app/state";
-import { onDestroy } from "svelte";
+import { goto } from "$app/navigation";
+import { onDestroy, onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
 import { Button, Link, prefersReducedMotion } from "@mulverse/ui";
+import { Logo } from "@mulverse/ui/components/ui/logo";
 import type Lenis from "lenis";
 import { gsap } from "#lib/motion/gsap.js";
+import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale, setLocale } from "#lib/paraglide/runtime.js";
 import CtaButton from "./cta-button.svelte";
@@ -13,6 +16,13 @@ import AudioToggle from "./audio-toggle.svelte";
 type MenuLink = {
   title: string;
   href?: string;
+  hash?: string;
+};
+
+type HeaderAnchor = {
+  title: string;
+  href: string;
+  hash?: string;
 };
 
 type Props = {
@@ -37,10 +47,25 @@ let {
   onContact,
 }: Props = $props();
 
+const headerAnchors: HeaderAnchor[] = [
+  { title: m.nav_products(), href: "/#products", hash: "#products" },
+  {
+    title: m.nav_custom_software(),
+    href: "/#custom-software",
+    hash: "#custom-software",
+  },
+  { title: m.nav_about(), href: "/about" },
+];
+
 const sitemapLinks: MenuLink[] = [
   { title: m.nav_home(), href: "/" },
+  { title: m.nav_products(), href: "/p" },
+  {
+    title: m.nav_custom_software(),
+    href: "/#custom-software",
+    hash: "#custom-software",
+  },
   { title: m.nav_about(), href: "/about" },
-  { title: m.nav_projects(), href: "/p" },
   { title: m.nav_contact() },
 ];
 
@@ -54,13 +79,22 @@ const labUrl = "https://labs.mulverse.com/";
 let currentLocale = $state(getLocale());
 const targetLocale = $derived(currentLocale === "en" ? "ar" : "en");
 const targetLanguageName = $derived(
-  targetLocale === "ar" ? m.language_arabic() : m.language_english(),
+  targetLocale === "ar"
+    ? m.language_arabic_autonym()
+    : m.language_english_autonym(),
 );
 
 let menu = $state<HTMLElement | null>(null);
 let header = $state<HTMLElement | null>(null);
 let timeline: gsap.core.Timeline | undefined;
 let isDark = $state(false);
+
+onMount(() => {
+  isDark = document.documentElement.classList.contains("dark");
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", isDark ? "#000000" : "#ffffff");
+});
 
 function openMenu(): void {
   if (!ready) return;
@@ -81,14 +115,48 @@ function switchLanguage(): void {
 function toggleTheme(): void {
   const root = document.documentElement;
   isDark = root.classList.toggle("dark");
+  try {
+    window.localStorage.setItem("mulverse-theme", isDark ? "dark" : "light");
+  } catch {}
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", isDark ? "#1b1a1e" : "#f5f4f6");
+    ?.setAttribute("content", isDark ? "#000000" : "#ffffff");
 }
 
 function goToBottom(): void {
   onToggle(false);
   onContact();
+}
+
+function handleAnchorNavigation(
+  event: MouseEvent,
+  link: { href?: string; hash?: string },
+  fromDrawer = false,
+): void {
+  if (!link.href) return;
+
+  if (link.hash) {
+    event.preventDefault();
+    if (page.url.pathname === "/") {
+      if (fromDrawer) {
+        closeMenu();
+        window.setTimeout(() => scrollToSection(link.hash!, lenis), 260);
+      } else {
+        scrollToSection(link.hash, lenis);
+      }
+      return;
+    }
+
+    if (fromDrawer) {
+      closeMenu();
+    }
+    void goto(link.href);
+    return;
+  }
+
+  if (fromDrawer && isActiveLink(link)) {
+    closeMenu();
+  }
 }
 
 function goToTop(): void {
@@ -115,7 +183,7 @@ function handleContactKeydown(event: KeyboardEvent): void {
   }
 }
 
-function isActiveLink(link: MenuLink): boolean {
+function isActiveLink(link: { href?: string }): boolean {
   if (!link.href) return false;
   if (link.href === "/p") {
     return (
@@ -211,6 +279,8 @@ onDestroy(() => timeline?.kill());
 							href={link.href}
 							aria-label={m.nav_go_to({ label: link.title })}
 							data-sveltekit-reset={false}
+							onclick={(event: MouseEvent) =>
+								handleAnchorNavigation(event, link, true)}
 						>
 							<span>{link.title}</span>
 						</Link>
@@ -323,8 +393,23 @@ onDestroy(() => timeline?.kill());
 			data-sveltekit-reset={false}
 			onclick={goToTop}
 		>
-			<h4 class="wordmark-title">{mulverse.name}</h4>
+			<Logo size="sm" class="header-logo" />
+			<span class="wordmark-title">{mulverse.name}</span>
 		</Link>
+
+		<nav class="header-anchors" aria-label={m.footer_sitemap()}>
+			{#each headerAnchors as anchor (anchor.title)}
+				<a
+					class="header-anchor-link"
+					class:active={anchor.hash ? false : page.url.pathname === anchor.href}
+					href={anchor.href}
+					data-sveltekit-reset={false}
+					onclick={(event) => handleAnchorNavigation(event, anchor, false)}
+				>
+					{anchor.title}
+				</a>
+			{/each}
+		</nav>
 
 		<div class="right-container">
 			<Button
@@ -339,8 +424,12 @@ onDestroy(() => timeline?.kill());
 			<AudioToggle enabled={siteAudioEnabled} onToggle={onToggleAudio} />
 			<div class="contact-cta">
 				<CtaButton
-					href="mailto:hello@mulverse.com"
+					href="#contact"
 					label={m.nav_lets_talk()}
+					onclick={(event) => {
+						event.preventDefault();
+						goToBottom();
+					}}
 				/>
 			</div>
 
@@ -444,7 +533,7 @@ onDestroy(() => timeline?.kill());
 
 	.menu-list-heading {
 		margin: 0;
-		color: var(--accentColor);
+		color: var(--muted-foreground);
 		font-size: var(--text-nav);
 		font-weight: var(--font-weight-bold);
 		line-height: var(--leading-heading);
@@ -580,15 +669,50 @@ onDestroy(() => timeline?.kill());
 	}
 
 	:global(.wordmark-link) {
-		gap: 0;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.65rem;
 		border-radius: 0;
 		color: var(--black);
 		text-decoration: none;
 	}
 
+	:global(.header-logo) {
+		height: clamp(1.1rem, 1.35vw, 1.35rem);
+		width: auto;
+		color: currentColor;
+	}
+
 	:global(.wordmark-link:hover) {
 		color: var(--black);
 		text-decoration: none;
+	}
+
+	.header-anchors {
+		display: inline-flex;
+		align-items: center;
+		gap: clamp(1rem, 1.8vw, 2rem);
+		pointer-events: auto;
+		padding: 0.35rem 1.1rem;
+		border: 1px solid color-mix(in srgb, var(--black) 10%, transparent);
+		border-radius: var(--radius-full);
+		background: color-mix(in srgb, var(--canvas) 74%, transparent);
+		backdrop-filter: blur(10px);
+	}
+
+	.header-anchor-link {
+		position: relative;
+		color: var(--black);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
+		text-decoration: none;
+		white-space: nowrap;
+		transition: color var(--duration-normal) var(--ease-standard);
+	}
+
+	.header-anchor-link:hover,
+	.header-anchor-link.active {
+		color: var(--brand-primary);
 	}
 
 	.right-container {
@@ -605,8 +729,20 @@ onDestroy(() => timeline?.kill());
 
 	.app-header.has-dark-backdrop :global(.wordmark-link),
 	.app-header.has-dark-backdrop :global(.wordmark-link:hover),
-	.app-header.has-dark-backdrop :global(.wordmark-title) {
-		color: var(--foreground-inverse);
+	.app-header.has-dark-backdrop :global(.wordmark-title),
+	.app-header.has-dark-backdrop .header-anchor-link {
+		color: var(--brand-foreground);
+	}
+
+	.app-header.has-dark-backdrop .header-anchors {
+		border-color: color-mix(in srgb, var(--brand-foreground) 16%, transparent);
+		background: color-mix(in srgb, var(--brand-background) 60%, transparent);
+	}
+
+	.app-header.has-dark-backdrop :global(.header-control) {
+		color: var(--brand-foreground);
+		border-color: color-mix(in srgb, var(--brand-foreground) 24%, transparent);
+		background: color-mix(in srgb, var(--brand-background) 40%, transparent);
 	}
 
 	.right-container {
@@ -886,6 +1022,12 @@ onDestroy(() => timeline?.kill());
 		opacity: 1;
 	}
 
+	@media (max-width: 1120px) {
+		.header-anchors {
+			display: none;
+		}
+	}
+
 	@media (max-width: 811px) {
 		.app-header {
 			padding: 12px 16px 0;
@@ -910,8 +1052,18 @@ onDestroy(() => timeline?.kill());
 			display: block;
 		}
 
-		.menu-list:nth-child(3) {
-			display: none;
+		.menu-social-list {
+			flex-direction: row;
+			flex-wrap: wrap;
+			gap: 0.75rem 1.25rem;
+		}
+
+		.menu-social-list .menu-list-heading {
+			width: 100%;
+		}
+
+		.menu-social-list .menu-list-item span {
+			font-size: var(--text-nav);
 		}
 
 		.menu-list-item span {

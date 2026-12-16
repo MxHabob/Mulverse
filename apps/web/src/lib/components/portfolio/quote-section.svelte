@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
+import { prefersReducedMotion } from "@mulverse/ui";
+import { gsap } from "#lib/motion/gsap.js";
 import { m } from "#lib/paraglide/messages.js";
 
 let section: HTMLElement;
@@ -8,6 +9,7 @@ let quote: HTMLHeadingElement;
 const words = m.company_vision().split(" ");
 
 onMount(() => {
+  if (prefersReducedMotion()) return;
   const context = gsap.context(() => {
     const quoteWords = quote.querySelectorAll<HTMLElement>(".quote-word");
     gsap.set(quoteWords, { opacity: 0 });
@@ -64,8 +66,10 @@ onMount(() => {
 	.quote-section {
 		position: relative;
 		width: 100%;
-		height: 300svh;
+		height: 185svh;
+		min-height: 100svh;
 		background: var(--canvas);
+		border-top: 1px solid var(--border);
 	}
 
 	.quote-text {
@@ -94,6 +98,10 @@ onMount(() => {
 	.quote-word {
 		display: inline-block;
 		transform-style: preserve-3d;
+	}
+
+	:global(html[dir='rtl']) .quote-text {
+		letter-spacing: 0;
 	}
 
 	@media (max-width: 811px) {

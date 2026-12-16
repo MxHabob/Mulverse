@@ -2,7 +2,9 @@
 import { onMount, tick } from "svelte";
 import { prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
-import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
+import { gsap } from "#lib/motion/gsap.js";
+import { scrollToSection } from "#lib/motion/scroll-manager.js";
+import CtaButton from "./cta-button.svelte";
 import FloatingMeshes from "./floating-meshes.svelte";
 
 type GridPosition = {
@@ -12,8 +14,8 @@ type GridPosition = {
 };
 
 let hero: HTMLElement;
-let marquee: HTMLDivElement;
-let marqueeTrack: HTMLDivElement;
+let marquee: HTMLButtonElement;
+let marqueeTrack: HTMLSpanElement;
 let isMobile = $state(false);
 let isMaskHidden = $state(false);
 let cells = $state<GridPosition[]>(desktopPositions());
@@ -224,12 +226,35 @@ onMount(() => {
 <section class="hero" id="home" bind:this={hero}>
 	<div class="hero-heading layout-grid-inner">
 		<div class="hero-title">
-			<h2>{m.hero_infinite_solutions()}</h2>
-			<h2 class="title-bold">{m.hero_one_universe()}</h2>
+			<p class="hero-eyebrow">{m.hero_eyebrow()}</p>
+			<h1 class="hero-headline">
+				<span>{m.hero_infinite_solutions()}</span>
+				<span class="title-bold">{m.hero_one_universe()}</span>
+			</h1>
 		</div>
-		<h6 class="hero-intro">
-			{m.home_description()}
-		</h6>
+		<div class="hero-copy-block">
+			<p class="hero-intro">{m.home_description()}</p>
+			<p class="hero-capabilities">{m.hero_capabilities_line()}</p>
+			<div class="hero-actions">
+				<CtaButton
+					href="#products"
+					label={m.hero_cta_products()}
+					onclick={(event) => {
+						event.preventDefault();
+						scrollToSection("#products");
+					}}
+				/>
+				<CtaButton
+					href="#custom-software"
+					tone="outline"
+					label={m.hero_cta_custom()}
+					onclick={(event) => {
+						event.preventDefault();
+						scrollToSection("#custom-software");
+					}}
+				/>
+			</div>
+		</div>
 	</div>
 
 	<div class="hero-art" role="presentation">
@@ -277,47 +302,49 @@ onMount(() => {
 		</div>
 	</div>
 
-	{#if isMobile}
-		<h6 class="hero-intro-mobile">
-			{m.home_description()}
-		</h6>
-	{/if}
-
-	<div class="infinite-container" bind:this={marquee} aria-hidden="true">
-		<div class="infinite-track" bind:this={marqueeTrack}>
+	<button
+		type="button"
+		class="infinite-container"
+		bind:this={marquee}
+		aria-label={m.hero_scroll_down()}
+		onclick={() => scrollToSection("#about")}
+	>
+		<span class="infinite-track" bind:this={marqueeTrack} aria-hidden="true">
 			{#each Array.from({ length: 5 }) as _, index (index)}
-				<div class:stroke={index % 2 === 0} class="infinite-item">
+				<span class:stroke={index % 2 === 0} class="infinite-item">
 					<span>{m.hero_scroll_down()}</span>
-				</div>
+				</span>
 			{/each}
-		</div>
-	</div>
+		</span>
+	</button>
 </section>
 
 <style>
 	.hero {
-		--hero-marquee-height: calc(var(--layout-column-gap) * 2);
+		--hero-marquee-height: clamp(2.5rem, 4.8vw, 4.5rem);
 		position: relative;
 		z-index: 4;
 		display: flex;
+		min-height: 100svh;
 		height: 100svh;
 		flex-direction: column;
-		padding: calc(var(--layout-column-gap) + 3.1vw) var(--layout-margin)
-			calc(var(--layout-column-gap) * 2);
+		padding: calc(var(--layout-column-gap) + 2.8vw) var(--layout-margin)
+			var(--hero-marquee-height);
 		background: transparent;
 		box-shadow:
-			inset 0 calc(var(--layout-column-gap) + 3.2vw) 0 0 var(--canvas),
+			inset 0 calc(var(--layout-column-gap) + 2.9vw) 0 0 var(--canvas),
 			inset calc(var(--layout-margin) * -1.05) 0 0 0 var(--canvas),
-			inset 0 calc(var(--layout-column-gap) * -1.0065 * 2) 0 0 var(--canvas),
+			inset 0 calc(var(--hero-marquee-height) * -1.0065) 0 0 var(--canvas),
 			inset calc(var(--layout-margin) * 1.05) 0 0 0 var(--canvas);
 	}
 
 	.hero-heading {
 		position: relative;
 		z-index: 1;
-		align-items: center;
-		flex: 0 1 auto;
-		padding: var(--layout-column-gap) 0;
+		align-items: start;
+		flex: 0 0 auto;
+		row-gap: clamp(0.85rem, 1.5vw, 1.25rem);
+		padding: clamp(0.75rem, 1.6vw, 1.5rem) 0 clamp(1rem, 2.2vw, 1.85rem);
 		background: var(--canvas);
 		box-shadow: 0 0 0 calc(var(--layout-column-gap) * 0.04) var(--canvas);
 	}
@@ -325,27 +352,76 @@ onMount(() => {
 	.hero-title {
 		display: flex;
 		flex-direction: column;
-		grid-column: 1 / 9;
+		gap: clamp(0.4rem, 0.9vw, 0.75rem);
+		grid-column: 1 / 10;
 	}
 
-	.hero-title h2 {
+	.hero-eyebrow {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
 		margin: 0;
-		font-size: var(--text-hero);
+		color: var(--muted-foreground);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+	}
+
+	:global(html[dir='rtl']) .hero-eyebrow {
+		letter-spacing: 0;
+	}
+
+	.hero-eyebrow::before {
+		width: 0.45rem;
+		height: 0.45rem;
+		border-radius: 50%;
+		background: var(--brand-primary);
+		content: '';
+		flex: 0 0 auto;
+	}
+
+	.hero-headline {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		font-size: clamp(2rem, 4.35vw, 4.4rem);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-heading);
-		line-height: var(--leading-heading);
+		line-height: var(--leading-display);
 	}
 
 	.title-bold {
 		font-weight: var(--font-weight-bold);
 	}
 
+	.hero-copy-block {
+		grid-column: 10 / 17;
+		display: flex;
+		flex-direction: column;
+		gap: clamp(0.6rem, 1vw, 0.85rem);
+	}
+
 	.hero-intro {
-		grid-column: 11 / 17;
 		margin: 0;
 		font-size: var(--text-lead);
 		font-weight: var(--font-weight-medium);
 		line-height: var(--leading-copy);
+	}
+
+	.hero-capabilities {
+		margin: 0;
+		color: var(--muted-foreground);
+		font-size: var(--text-body);
+		line-height: var(--leading-copy);
+	}
+
+	.hero-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		padding-top: 0.25rem;
 	}
 
 	.hero-art {
@@ -354,8 +430,8 @@ onMount(() => {
 		overflow: hidden;
 		flex: 1 1 auto;
 		width: 100%;
-		height: 1px;
-		border-radius: var(--layout-column-gap);
+		min-height: clamp(12rem, 30svh, 30rem);
+		border-radius: clamp(1.25rem, 3.2vw, 3.5rem);
 		background: transparent;
 		box-shadow: 0 0 0 1vw var(--canvas);
 	}
@@ -396,9 +472,15 @@ onMount(() => {
 		z-index: 1;
 		inset-inline: var(--layout-margin);
 		bottom: 0;
+		display: block;
+		width: calc(100% - (2 * var(--layout-margin)));
 		height: var(--hero-marquee-height);
 		overflow: hidden;
+		padding: 0;
+		border: 0;
 		background: var(--canvas);
+		color: inherit;
+		cursor: pointer;
 	}
 
 	.infinite-track {
@@ -411,6 +493,7 @@ onMount(() => {
 
 	.infinite-item {
 		position: relative;
+		display: block;
 		flex: 0 0 33%;
 		padding: 0;
 		line-height: 1;
@@ -426,6 +509,10 @@ onMount(() => {
 		text-transform: uppercase;
 	}
 
+	:global(html[dir='rtl']) .infinite-item span {
+		letter-spacing: 0;
+	}
+
 	.infinite-item.stroke {
 		color: transparent;
 		text-shadow: none;
@@ -437,56 +524,49 @@ onMount(() => {
 		-webkit-text-stroke: 0;
 	}
 
-	.hero-intro-mobile {
-		display: none;
+	@media (max-height: 760px) {
+		.hero {
+			height: auto;
+			min-height: 100svh;
+		}
 	}
 
 	@media (max-width: 811px) {
 		.hero {
-			height: 100svh;
-			padding: calc(var(--layout-column-gap) + 6.5vw) var(--layout-margin)
-				calc(var(--layout-column-gap) * 2);
+			height: auto;
+			min-height: 100svh;
+			padding: calc(var(--nav-height) + 2rem) var(--layout-margin)
+				var(--hero-marquee-height);
 			box-shadow:
-				inset 0 calc(var(--layout-column-gap) + 6.6vw) 0 0 var(--canvas),
+				inset 0 calc(var(--nav-height) + 2.1rem) 0 0 var(--canvas),
 				inset calc(var(--layout-margin) * -1.1001) 0 0 0 var(--canvas),
-				inset 0 calc(var(--layout-column-gap) * -1.04 * 2) 0 0 var(--canvas),
+				inset 0 calc(var(--hero-marquee-height) * -1.04) 0 0 var(--canvas),
 				inset calc(var(--layout-margin) * 1.1001) 0 0 0 var(--canvas);
 		}
 
 		.hero-heading {
-			padding: var(--layout-column-gap) 0;
+			padding: 0.75rem 0 1.25rem;
 		}
 
 		.hero-title {
 			grid-column: 1 / -1;
 		}
 
-		.hero-title h2 {
+		.hero-headline {
 			font-size: var(--text-hero);
-			line-height: var(--leading-heading);
+			line-height: var(--leading-display);
 		}
 
-		.hero-intro {
-			display: none;
+		.hero-copy-block {
+			grid-column: 1 / -1;
 		}
 
 		.hero-art {
 			flex: 1 1 auto;
-			min-height: 0;
+			min-height: clamp(12.5rem, 30svh, 19rem);
 			height: auto;
 			border-radius: calc(var(--layout-column-gap) * 0.5);
 			box-shadow: 0 0 0 2vw var(--canvas);
-		}
-
-		.hero-intro-mobile {
-			display: block;
-			margin: 0;
-			padding-top: var(--layout-column-gap);
-			background: var(--canvas);
-			box-shadow: 0 0 0 calc(var(--layout-column-gap) * 0.04) var(--canvas);
-			font-size: var(--text-lead);
-			font-weight: var(--font-weight-medium);
-			line-height: var(--leading-copy);
 		}
 
 		.infinite-item span {

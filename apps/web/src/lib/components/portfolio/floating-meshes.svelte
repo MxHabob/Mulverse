@@ -17,7 +17,7 @@ onMount(() => {
     const generation = ++mountGeneration;
     disposeScene();
     disposeScene = () => {};
-    if (prefersReducedMotion() || mobileMedia.matches) return;
+    if (prefersReducedMotion()) return;
 
     try {
       const { createFloatingMeshScene } = await import(

@@ -1,70 +1,152 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { Button, prefersReducedMotion } from "@mulverse/ui";
+import { prefersReducedMotion } from "@mulverse/ui";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
-import { revealWords } from "./motion.js";
-import type { AboutCategory, AboutOption } from "./about-work-section.types.js";
+import { scrollToSection } from "#lib/motion/scroll-manager.js";
+import { m } from "#lib/paraglide/messages.js";
+import CtaButton from "./cta-button.svelte";
+import type {
+  AboutCategory,
+  CustomEngagementMode,
+  CustomShape,
+} from "./about-work-section.types.js";
 
 type ObjectOptions = {
-  label: string;
   color: string;
-  shape: "sphere" | "block";
+  shape: CustomShape;
   active: boolean;
 };
 
 type Props = {
-  title: string;
-  variant: "services" | "process";
-  categories: AboutCategory[];
+  categories?: AboutCategory[];
 };
 
-let { title, variant, categories }: Props = $props();
+let { categories: overrideCategories }: Props = $props();
 let root: HTMLElement;
 let articles: (HTMLElement | undefined)[] = [];
-let desktopObject: HTMLDivElement;
+let visualCard: HTMLDivElement;
+let activeMode = $state<CustomEngagementMode>("all");
 let activeIndex = $state(0);
-let hoveredOption = $state<AboutOption | null>(null);
+let selectedOptionByCategory = $state<Record<string, number>>({});
 let context: gsap.Context | undefined;
 
-function drawObjectTexture(
-  context: CanvasRenderingContext2D,
-  options: ObjectOptions,
-): void {
-  const { width, height } = context.canvas;
-  const gradient = context.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, options.color);
-  gradient.addColorStop(0.5, options.color);
-  gradient.addColorStop(1, "#141414");
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, width, height);
+const defaultCategories = $derived<AboutCategory[]>([
+  {
+    id: "applications",
+    label: m.custom_pillar_one_label(),
+    title: m.custom_pillar_one_title(),
+    color: "#2f5bea",
+    description: m.custom_pillar_one_desc(),
+    shape: "sphere",
+    modes: ["new"],
+    options: [
+      {
+        title: m.custom_pillar_one_opt1_title(),
+        description: m.custom_pillar_one_opt1_desc(),
+      },
+      {
+        title: m.custom_pillar_one_opt2_title(),
+        description: m.custom_pillar_one_opt2_desc(),
+      },
+      {
+        title: m.custom_pillar_one_opt3_title(),
+        description: m.custom_pillar_one_opt3_desc(),
+      },
+    ],
+  },
+  {
+    id: "systems-apis",
+    label: m.custom_pillar_two_label(),
+    title: m.custom_pillar_two_title(),
+    color: "#3f6bf2",
+    description: m.custom_pillar_two_desc(),
+    shape: "block",
+    modes: ["new", "modernize"],
+    options: [
+      {
+        title: m.custom_pillar_two_opt1_title(),
+        description: m.custom_pillar_two_opt1_desc(),
+      },
+      {
+        title: m.custom_pillar_two_opt2_title(),
+        description: m.custom_pillar_two_opt2_desc(),
+      },
+      {
+        title: m.custom_pillar_two_opt3_title(),
+        description: m.custom_pillar_two_opt3_desc(),
+      },
+    ],
+  },
+  {
+    id: "modernization",
+    label: m.custom_pillar_three_label(),
+    title: m.custom_pillar_three_title(),
+    color: "#1b44c9",
+    description: m.custom_pillar_three_desc(),
+    shape: "torus",
+    modes: ["modernize"],
+    options: [
+      {
+        title: m.custom_pillar_three_opt1_title(),
+        description: m.custom_pillar_three_opt1_desc(),
+      },
+      {
+        title: m.custom_pillar_three_opt2_title(),
+        description: m.custom_pillar_three_opt2_desc(),
+      },
+      {
+        title: m.custom_pillar_three_opt3_title(),
+        description: m.custom_pillar_three_opt3_desc(),
+      },
+    ],
+  },
+]);
 
-  context.globalAlpha = 0.22;
-  for (let row = 0; row < 7; row += 1) {
-    const x = (row * 173) % width;
-    const y = (row * 97) % height;
-    const glow = context.createRadialGradient(x, y, 0, x, y, width * 0.3);
-    glow.addColorStop(0, "#ffffff");
-    glow.addColorStop(1, "transparent");
-    context.fillStyle = glow;
-    context.fillRect(0, 0, width, height);
-  }
+const allCategories = $derived(overrideCategories ?? defaultCategories);
 
-  context.globalAlpha = 0.8;
-  context.fillStyle = "#111111";
-  context.font = 'italic 74px "Inter Variable", sans-serif';
-  for (let row = 0; row < 5; row += 1) {
-    const y = 60 + row * 112;
-    const offset = row % 2 ? -120 : 0;
-    for (let column = -1; column < 5; column += 1) {
-      context.fillText(options.label, column * 250 + offset, y);
-    }
-  }
-  context.globalAlpha = 1;
-}
+const visibleCategories = $derived.by(() => {
+  const mode = activeMode;
+  return mode === "all"
+    ? allCategories
+    : allCategories.filter((cat) => cat.modes.includes(mode));
+});
 
-function magicObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
+const safeActiveIndex = $derived(
+  Math.min(activeIndex, Math.max(0, visibleCategories.length - 1)),
+);
+
+const activeCategory = $derived(visibleCategories[safeActiveIndex] ?? allCategories[0]);
+
+const modeTabs = $derived<{ id: CustomEngagementMode; label: string }[]>([
+  { id: "all", label: m.custom_mode_all() },
+  { id: "new", label: m.custom_mode_new() },
+  { id: "modernize", label: m.custom_mode_modernize() },
+]);
+
+const journeySteps = $derived([
+  {
+    num: m.custom_journey_step1_num(),
+    title: m.custom_journey_step1_title(),
+    desc: m.custom_journey_step1_desc(),
+  },
+  {
+    num: m.custom_journey_step2_num(),
+    title: m.custom_journey_step2_title(),
+    desc: m.custom_journey_step2_desc(),
+  },
+  {
+    num: m.custom_journey_step3_num(),
+    title: m.custom_journey_step3_title(),
+    desc: m.custom_journey_step3_desc(),
+  },
+  {
+    num: m.custom_journey_step4_num(),
+    title: m.custom_journey_step4_title(),
+    desc: m.custom_journey_step4_desc(),
+  },
+]);
+
+function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
   if (prefersReducedMotion()) {
     return {
       update() {},
@@ -72,119 +154,150 @@ function magicObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
     };
   }
 
-  const renderer = new THREE.WebGLRenderer({
-    canvas: node,
-    alpha: true,
-    antialias: true,
-    powerPreference: "low-power",
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-  camera.position.z = 5;
-
-  const ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
-  const keyLight = new THREE.DirectionalLight(0xffffff, 3);
-  keyLight.position.set(-3, 5, 5);
-  const fillLight = new THREE.PointLight(0xffffff, 30);
-  fillLight.position.set(4, -2, 4);
-  scene.add(ambientLight, keyLight, fillLight);
-
-  const textureCanvas = document.createElement("canvas");
-  textureCanvas.width = 1024;
-  textureCanvas.height = 512;
-  const context = textureCanvas.getContext("2d");
-  if (!context)
-    throw new Error("Unable to create the About section texture canvas.");
-  drawObjectTexture(context, initialOptions);
-
-  const texture = new THREE.CanvasTexture(textureCanvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const material = new THREE.MeshPhysicalMaterial({
-    map: texture,
-    roughness: 0.36,
-    metalness: 0.16,
-    clearcoat: 0.8,
-    clearcoatRoughness: 0.18,
-  });
-  const geometry =
-    initialOptions.shape === "sphere"
-      ? new THREE.SphereGeometry(1.65, 64, 48)
-      : new RoundedBoxGeometry(2.8, 2.8, 2.8, 7, 0.2);
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.rotation.x = 0.12;
-  scene.add(mesh);
-
-  let options = initialOptions;
-  let inView = false;
+  let disposed = false;
   let frame = 0;
-  let lastFrame = 0;
-
-  const render = (time: number): void => {
-    frame = 0;
-    if (!inView || !options.active) return;
-    if (time - lastFrame > 30) {
-      mesh.rotation.y += 0.0025;
-      renderer.render(scene, camera);
-      lastFrame = time;
-    }
-    frame = window.requestAnimationFrame(render);
+  let options = initialOptions;
+  let cleanupScene = (): void => {};
+  let updateScene: (next: ObjectOptions) => void = (next) => {
+    options = next;
   };
-  const startRendering = (): void => {
-    if (inView && options.active && !frame)
-      frame = window.requestAnimationFrame(render);
-  };
-  const resizeObserver = new ResizeObserver(([entry]) => {
-    if (!entry) return;
-    const { width, height } = entry.contentRect;
-    if (!width || !height) return;
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
-  });
-  resizeObserver.observe(node);
 
-  const intersectionObserver = new IntersectionObserver(([entry]) => {
-    inView = Boolean(entry?.isIntersecting);
-    if (inView) startRendering();
-    else if (frame) {
-      window.cancelAnimationFrame(frame);
+  const init = async (): Promise<void> => {
+    const [THREE, { RoundedBoxGeometry }] = await Promise.all([
+      import("three"),
+      import("three/addons/geometries/RoundedBoxGeometry.js"),
+    ]);
+    if (disposed) return;
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas: node,
+      alpha: true,
+      antialias: true,
+      powerPreference: "low-power",
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    camera.position.z = 5.4;
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.4);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.2);
+    keyLight.position.set(-3, 5, 5);
+    const accentLight = new THREE.PointLight(0x2f5bea, 42);
+    accentLight.position.set(3.5, -2, 3.5);
+    scene.add(ambientLight, keyLight, accentLight);
+
+    const makeGeometry = (shape: CustomShape) => {
+      if (shape === "sphere") return new THREE.IcosahedronGeometry(1.62, 2);
+      if (shape === "block") return new RoundedBoxGeometry(2.55, 2.55, 2.55, 6, 0.28);
+      return new THREE.TorusKnotGeometry(1.12, 0.34, 128, 24, 2, 3);
+    };
+
+    const material = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(options.color),
+      roughness: 0.24,
+      metalness: 0.22,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.12,
+    });
+
+    const wireMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.14,
+    });
+
+    const coreMesh = new THREE.Mesh(makeGeometry(options.shape), material);
+    const wireMesh = new THREE.Mesh(coreMesh.geometry, wireMaterial);
+    wireMesh.scale.setScalar(1.06);
+
+    const group = new THREE.Group();
+    group.add(coreMesh, wireMesh);
+    group.rotation.x = 0.24;
+    scene.add(group);
+
+    let inView = false;
+    let lastFrame = 0;
+
+    const render = (time: number): void => {
       frame = 0;
-    }
-  });
-  intersectionObserver.observe(node);
+      if (disposed || !inView || !options.active) return;
+      if (time - lastFrame > 24) {
+        group.rotation.y += 0.0045;
+        group.rotation.z = Math.sin(time * 0.0007) * 0.12;
+        renderer.render(scene, camera);
+        lastFrame = time;
+      }
+      frame = window.requestAnimationFrame(render);
+    };
 
-  return {
-    update(nextOptions: ObjectOptions) {
-      const textureChanged =
-        nextOptions.label !== options.label ||
-        nextOptions.color !== options.color;
-      if (textureChanged) {
-        drawObjectTexture(context, nextOptions);
-        texture.needsUpdate = true;
+    const startRendering = (): void => {
+      if (!disposed && inView && options.active && !frame) {
+        frame = window.requestAnimationFrame(render);
+      }
+    };
+
+    const resizeObserver = new ResizeObserver(([entry]) => {
+      if (!entry || disposed) return;
+      const { width, height } = entry.contentRect;
+      if (!width || !height) return;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+    });
+    resizeObserver.observe(node);
+
+    const intersectionObserver = new IntersectionObserver(([entry]) => {
+      inView = Boolean(entry?.isIntersecting);
+      if (inView) startRendering();
+      else if (frame) {
+        window.cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    });
+    intersectionObserver.observe(node);
+
+    updateScene = (nextOptions) => {
+      if (nextOptions.color !== options.color) {
+        material.color.set(nextOptions.color);
       }
       if (nextOptions.shape !== options.shape) {
-        mesh.geometry.dispose();
-        mesh.geometry =
-          nextOptions.shape === "sphere"
-            ? new THREE.SphereGeometry(1.65, 64, 48)
-            : new RoundedBoxGeometry(2.8, 2.8, 2.8, 7, 0.2);
+        const nextGeo = makeGeometry(nextOptions.shape);
+        coreMesh.geometry.dispose();
+        coreMesh.geometry = nextGeo;
+        wireMesh.geometry = nextGeo;
       }
       options = nextOptions;
+      renderer.render(scene, camera);
       startRendering();
-    },
-    destroy() {
+    };
+
+    cleanupScene = () => {
       if (frame) window.cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
-      mesh.geometry.dispose();
+      coreMesh.geometry.dispose();
       material.dispose();
-      texture.dispose();
+      wireMaterial.dispose();
       renderer.dispose();
+    };
+
+    startRendering();
+  };
+
+  void init();
+
+  return {
+    update(nextOptions: ObjectOptions) {
+      updateScene(nextOptions);
+    },
+    destroy() {
+      disposed = true;
+      cleanupScene();
     },
   };
 }
@@ -201,27 +314,19 @@ function bindArticle(node: HTMLElement, index: number) {
 function activate(index: number): void {
   if (index === activeIndex) return;
   activeIndex = index;
-  if (!desktopObject) return;
+  if (!visualCard || prefersReducedMotion()) return;
 
-  if (prefersReducedMotion()) {
-    gsap.set(desktopObject, { xPercent: 0, yPercent: 0, autoAlpha: 1 });
-    return;
-  }
-
-  const initial =
-    variant === "services"
-      ? { yPercent: -100, xPercent: 0 }
-      : { yPercent: 0, xPercent: -100 };
+  const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
   const animate = (): void => {
     gsap.fromTo(
-      desktopObject,
-      { ...initial, autoAlpha: 0 },
+      visualCard,
+      { xPercent: inlineDirection * -6, yPercent: 4, scale: 0.96 },
       {
         xPercent: 0,
         yPercent: 0,
-        autoAlpha: 1,
-        duration: 1,
-        ease: "bounce.out",
+        scale: 1,
+        duration: 0.45,
+        ease: "power3.out",
         overwrite: true,
       },
     );
@@ -230,8 +335,26 @@ function activate(index: number): void {
   else animate();
 }
 
+function selectMode(mode: CustomEngagementMode): void {
+  activeMode = mode;
+  activeIndex = 0;
+  window.setTimeout(() => ScrollTrigger.refresh(), 50);
+}
+
+function getSelectedOptionIndex(category: AboutCategory): number {
+  const index = selectedOptionByCategory[category.id] ?? 0;
+  return Math.min(index, Math.max(0, category.options.length - 1));
+}
+
+function setSelectedOption(categoryId: string, optionIndex: number): void {
+  selectedOptionByCategory = {
+    ...selectedOptionByCategory,
+    [categoryId]: optionIndex,
+  };
+}
+
 onMount(() => {
-  const mobile = window.matchMedia("(max-width: 811px)");
+  const mobile = window.matchMedia("(max-width: 900px)");
 
   const setupScrollTriggers = (): void => {
     context?.revert();
@@ -240,8 +363,9 @@ onMount(() => {
 
     context = gsap.context(() => {
       const syncActiveCategory = (): void => {
-        const center = window.innerHeight * 0.5;
-        const index = articles.findIndex((article) => {
+        const center = window.innerHeight * 0.48;
+        const visibleArticles = articles.slice(0, visibleCategories.length);
+        const index = visibleArticles.findIndex((article) => {
           if (!article) return false;
           const bounds = article.getBoundingClientRect();
           return bounds.top <= center && bounds.bottom > center;
@@ -249,7 +373,6 @@ onMount(() => {
         if (index >= 0) activate(index);
       };
 
-      gsap.set(desktopObject, { xPercent: 0, yPercent: 0, autoAlpha: 1 });
       ScrollTrigger.create({
         trigger: root,
         scroller: document.getElementById("main-content") ?? undefined,
@@ -274,104 +397,202 @@ onMount(() => {
 });
 </script>
 
-<section class="work-section" class:services-section={variant === 'services'} bind:this={root}>
-	<div class="work-heading" use:revealWords>
-		<h2>
-			{#each title.split(' ') as word, index (`${index}-${word}`)}
-				<span data-word>{word}{index < title.split(' ').length - 1 ? ' ' : ''}</span>
-			{/each}
-		</h2>
+<section id="custom-software" class="custom-section" bind:this={root}>
+	<div class="custom-header layout-grid-inner">
+		<div class="custom-heading-left">
+			<p class="custom-eyebrow">{m.custom_eyebrow()}</p>
+			<h2 class="custom-title">{m.custom_heading()}</h2>
+		</div>
+		<div class="custom-heading-right">
+			<p class="custom-intro">{m.custom_intro()}</p>
+			<div class="custom-modes" role="tablist" aria-label={m.custom_eyebrow()}>
+				{#each modeTabs as tab (tab.id)}
+					<button
+						type="button"
+						role="tab"
+						class="custom-mode-tab"
+						class:active={activeMode === tab.id}
+						aria-selected={activeMode === tab.id}
+						onclick={() => selectMode(tab.id)}
+					>
+						{tab.label}
+					</button>
+				{/each}
+			</div>
+		</div>
 	</div>
-	<div class="work-layout">
-		<div class="visual-column" aria-hidden="true">
+
+	<div class="custom-layout layout-block-inner">
+		<div class="visual-column">
 			<div class="visual-sticky">
 				<div
-					class="work-object"
-					class:sphere={variant === 'services'}
-					class:block={variant === 'process'}
-					bind:this={desktopObject}
-					style:--object-color={categories[activeIndex].color}
+					class="sculpture-stage"
+					bind:this={visualCard}
+					style:--object-color={activeCategory.color}
 				>
-					<canvas
-						class="object-canvas"
-						use:magicObject={{
-							label: categories[activeIndex].label,
-							color: categories[activeIndex].color,
-							shape: variant === 'services' ? 'sphere' : 'block',
-							active: true
-						}}
-					></canvas>
+					<div class="sculpture-canvas-wrap" aria-hidden="true">
+						<div class="sculpture-glow"></div>
+						<canvas
+							class="sculpture-canvas"
+							use:sculptObject={{
+								color: activeCategory.color,
+								shape: activeCategory.shape,
+								active: true,
+							}}
+						></canvas>
+					</div>
+
+					<div class="sculpture-hud">
+						<div class="sculpture-hud-meta">
+							<span class="sculpture-index">
+								0{safeActiveIndex + 1} / 0{visibleCategories.length}
+							</span>
+							<span class="sculpture-label">{activeCategory.label}</span>
+						</div>
+						<p class="sculpture-title">{activeCategory.title}</p>
+						<div class="sculpture-pills">
+							{#each visibleCategories as cat, idx (cat.id)}
+								<button
+									type="button"
+									class="sculpture-dot"
+									class:active={idx === safeActiveIndex}
+									aria-label={cat.label}
+									onclick={() => {
+										activate(idx);
+										articles[idx]?.scrollIntoView({
+											behavior: prefersReducedMotion() ? "auto" : "smooth",
+											block: "center",
+										});
+									}}
+								>
+									{cat.label}
+								</button>
+							{/each}
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="category-column">
-			{#each categories as category, index (category.title)}
-				<article class="category" use:bindArticle={index}>
-					<div class="mobile-object" aria-hidden="true" style:--object-color={category.color}>
-						<div class="work-object" class:sphere={variant === 'services'} class:block={variant === 'process'}>
-							<canvas
-								class="object-canvas"
-								use:magicObject={{
-									label: category.label,
-									color: category.color,
-									shape: variant === 'services' ? 'sphere' : 'block',
-									active: true
-								}}
-							></canvas>
-						</div>
+		<div class="pillar-column">
+			{#each visibleCategories as category, index (category.id)}
+				{@const selectedOptIdx = getSelectedOptionIndex(category)}
+				{@const selectedOpt = category.options[selectedOptIdx] ?? category.options[0]}
+				<article
+					class="pillar-card"
+					class:is-active={index === safeActiveIndex}
+					use:bindArticle={index}
+					onmouseenter={() => activate(index)}
+				>
+					<div class="pillar-head">
+						<span class="pillar-index">0{index + 1}</span>
+						<span class="pillar-tag">{category.label}</span>
 					</div>
-					<div class="category-copy">
-						<h3>{category.title}</h3>
-						<p class="category-description">{category.description}</p>
-						<div class="options">
-							{#each category.options as option (option.title)}
-								<Button
-									class="option"
-									variant="ghost"
-									size="sm"
-									type="button"
-									onpointerenter={() => (hoveredOption = option)}
-									onpointerleave={() => (hoveredOption = null)}
-									onfocus={() => (hoveredOption = option)}
-									onblur={() => (hoveredOption = null)}
-								>
+					<h3 class="pillar-title">{category.title}</h3>
+					<p class="pillar-desc">{category.description}</p>
+
+					<div class="pillar-options" role="group" aria-label={category.label}>
+						{#each category.options as option, optIdx (option.title)}
+							<button
+								type="button"
+								class="pillar-option-btn"
+								class:active={selectedOptIdx === optIdx}
+								aria-expanded={selectedOptIdx === optIdx}
+								onclick={() => {
+									activate(index);
+									setSelectedOption(category.id, optIdx);
+								}}
+								onfocus={() => {
+									activate(index);
+									setSelectedOption(category.id, optIdx);
+								}}
+							>
+								<span class="option-title-wrap">
 									<svg class="option-arrow" viewBox="0 0 16 16" aria-hidden="true">
 										<path d="M1 8h13M8 2l6 6-6 6" />
 									</svg>
 									<span>{option.title}</span>
-								</Button>
-							{/each}
-						</div>
+								</span>
+							</button>
+						{/each}
 					</div>
+
+					{#if selectedOpt}
+						<div class="pillar-detail-box">
+							<p class="detail-title">{selectedOpt.title}</p>
+							<p class="detail-desc">{selectedOpt.description}</p>
+						</div>
+					{/if}
 				</article>
 			{/each}
 		</div>
 	</div>
 
-	<div class="hover-detail" class:visible={hoveredOption !== null} aria-hidden={hoveredOption === null}>
-		<p>{hoveredOption ? hoveredOption.title : ''}</p>
-		<p>{hoveredOption ? hoveredOption.description : ''}</p>
+	<div class="journey-strip layout-block-inner">
+		<div class="journey-head">
+			<p class="journey-heading">{m.custom_journey_heading()}</p>
+			<CtaButton
+				href="#contact"
+				label={m.custom_cta()}
+				onclick={(event) => {
+					event.preventDefault();
+					scrollToSection("#contact");
+				}}
+			/>
+		</div>
+
+		<div class="journey-grid">
+			{#each journeySteps as step (step.num)}
+				<div class="journey-card">
+					<span class="journey-num">{step.num}</span>
+					<h4 class="journey-title">{step.title}</h4>
+					<p class="journey-desc">{step.desc}</p>
+				</div>
+			{/each}
+		</div>
 	</div>
 </section>
 
 <style>
-	.work-section {
+	.custom-section {
 		position: relative;
-		overflow: clip;
-		padding: calc(var(--layout-column-gap) * 2) 0
-			calc(var(--layout-column-gap) * 5);
-		background: transparent;
-	}
-
-	.work-heading {
-		position: relative;
-		z-index: 1;
-		padding: 0 var(--layout-margin) calc(var(--layout-column-gap) * 2);
+		padding: calc(var(--layout-column-gap) * 2.5) 0
+			calc(var(--layout-column-gap) * 3);
 		background: var(--canvas);
+		border-top: 1px solid var(--border);
 	}
 
-	.work-heading h2 {
+	.custom-header {
+		align-items: start;
+		row-gap: 1.5rem;
+		padding-bottom: calc(var(--layout-column-gap) * 1.6);
+	}
+
+	.custom-heading-left {
+		grid-column: 1 / 9;
+		display: flex;
+		flex-direction: column;
+		gap: 0.65rem;
+	}
+
+	.custom-eyebrow,
+	.journey-heading {
+		margin: 0;
+		color: var(--brand-primary);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+	}
+
+	:global(html[dir='rtl']) .custom-eyebrow,
+	:global(html[dir='rtl']) .journey-heading,
+	:global(html[dir='rtl']) .sculpture-label,
+	:global(html[dir='rtl']) .pillar-tag {
+		letter-spacing: 0;
+	}
+
+	.custom-title {
 		margin: 0;
 		font-size: var(--text-display);
 		font-weight: var(--font-weight-medium);
@@ -379,294 +600,395 @@ onMount(() => {
 		line-height: var(--leading-display);
 	}
 
-	.work-heading h2 [data-word] {
-		display: inline-block;
+	.custom-heading-right {
+		grid-column: 10 / 17;
+		display: flex;
+		flex-direction: column;
+		gap: 1.1rem;
 	}
 
-	.work-layout {
+	.custom-intro {
+		margin: 0;
+		color: var(--muted-foreground);
+		font-size: var(--text-lead);
+		line-height: var(--leading-copy);
+	}
+
+	.custom-modes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.55rem;
+	}
+
+	.custom-mode-tab {
+		padding: 0.55rem 1.05rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-full);
+		background: transparent;
+		color: var(--muted-foreground);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
+		cursor: pointer;
+		transition:
+			background-color var(--duration-normal) var(--ease-standard),
+			border-color var(--duration-normal) var(--ease-standard),
+			color var(--duration-normal) var(--ease-standard);
+	}
+
+	.custom-mode-tab:hover {
+		border-color: var(--foreground);
+		color: var(--foreground);
+	}
+
+	.custom-mode-tab.active {
+		border-color: var(--foreground);
+		background: var(--foreground);
+		color: var(--background);
+	}
+
+	.custom-layout {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+		gap: clamp(1.5rem, 3vw, 3.5rem);
+		align-items: start;
 	}
 
 	.visual-column {
 		position: relative;
-		grid-column: 1;
-		grid-row: 1;
-	}
-
-	.services-section .visual-column {
-		grid-column: 2;
+		align-self: stretch;
 	}
 
 	.visual-sticky {
 		position: sticky;
-		top: 0;
-		width: 100%;
-		height: 100svh;
+		top: calc(var(--nav-height) + 1.5rem);
 	}
 
-	.visual-sticky .work-object {
-		position: absolute;
-		top: 5vw;
-		inset-inline-start: 20%;
-	}
-
-	.visual-sticky .work-object.block {
-		inset-inline-start: 0;
-	}
-
-	.work-object {
+	.sculpture-stage {
 		position: relative;
-		display: grid;
-		width: min(27vw, 27rem);
-		aspect-ratio: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		min-height: clamp(24rem, 36vw, 35rem);
+		padding: clamp(1.25rem, 2vw, 1.85rem);
 		overflow: hidden;
-		place-items: center;
+		border: 1px solid color-mix(in srgb, var(--brand-foreground) 12%, transparent);
+		border-radius: clamp(1rem, 2vw, 1.75rem);
 		background:
-			radial-gradient(ellipse at 30% 22%, rgb(255 255 255 / 90%) 0 2%, transparent 18%),
-			radial-gradient(ellipse at 35% 30%, color-mix(in srgb, var(--object-color), white 28%), transparent 48%),
-			radial-gradient(ellipse at 66% 70%, rgb(0 0 0 / 70%), transparent 53%),
-			linear-gradient(135deg, var(--object-color), color-mix(in srgb, var(--object-color), black 35%));
-		box-shadow:
-			inset -1.5vw -1vw 2.6vw rgb(0 0 0 / 38%),
-			inset 0.8vw 0.5vw 1.4vw rgb(255 255 255 / 30%),
-			0 2vw 5vw rgb(0 0 0 / 12%);
+			radial-gradient(
+				circle at 75% 24%,
+				color-mix(in srgb, var(--object-color, var(--brand-primary)) 32%, transparent),
+				transparent 52%
+			),
+			linear-gradient(155deg, #0b0d14 0%, #06070b 65%, #030305 100%);
+		color: var(--brand-foreground);
 	}
 
-	.object-canvas {
+	.sculpture-canvas-wrap {
+		position: relative;
+		flex: 1 1 auto;
+		min-height: clamp(14rem, 22vw, 22rem);
+		display: grid;
+		place-items: center;
+	}
+
+	.sculpture-glow {
 		position: absolute;
-		inset: 0;
+		width: 65%;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: radial-gradient(
+			circle,
+			color-mix(in srgb, var(--object-color, var(--brand-primary)) 44%, transparent),
+			transparent 70%
+		);
+		filter: blur(18px);
+		pointer-events: none;
+	}
+
+	.sculpture-canvas {
+		position: relative;
+		z-index: 1;
 		display: block;
 		width: 100%;
 		height: 100%;
 	}
 
-	.work-object.sphere {
-		border-radius: 50%;
-	}
-
-	.work-object.block {
-		width: min(27vw, 27rem);
-		border-radius: clamp(1rem, 2.5vw, 2.8rem);
-	}
-
-	.category-column {
-		grid-column: 2;
-		grid-row: 1;
-		background: var(--canvas);
-		box-shadow: 0 0 0 calc(var(--layout-column-gap) * 5) var(--canvas);
-	}
-
-	.services-section .category-column {
-		grid-column: 1;
-	}
-
-	.category {
-		display: flex;
-		min-height: 75svh;
-		flex-direction: column;
-		gap: calc(var(--layout-column-gap) * 2);
-		padding: calc(var(--layout-column-gap) * 4) 0;
-	}
-
-	.category-copy {
-		display: flex;
-		width: 100%;
-		flex-direction: column;
-		gap: calc(var(--layout-column-gap) * 2);
-	}
-
-	.category h3 {
-		margin: 0;
-		font-size: var(--text-lead);
-		font-weight: var(--font-weight-medium);
-		line-height: var(--leading-copy);
-	}
-
-	.category-description {
-		max-width: 80%;
-		margin: 0;
-		font-size: var(--text-body);
-		font-weight: var(--font-weight-medium);
-		line-height: var(--leading-copy);
-	}
-
-	.options {
-		z-index: 1;
+	.sculpture-hud {
+		position: relative;
+		z-index: 2;
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--layout-column-gap);
+		gap: 0.55rem;
+		padding-top: 1rem;
+		border-top: 1px solid color-mix(in srgb, var(--brand-foreground) 12%, transparent);
 	}
 
-	:global(.option) {
+	.sculpture-hud-meta {
 		display: flex;
 		align-items: center;
-		gap: calc(var(--layout-column-gap) * 0.5);
-		border: 0;
-		padding: 0;
-		background: transparent;
-		color: inherit;
-		font-size: var(--text-body);
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.sculpture-index {
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-bold);
+		color: var(--brand-primary);
+	}
+
+	.sculpture-label {
+		font-size: var(--text-meta);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+		color: color-mix(in srgb, var(--brand-foreground) 72%, transparent);
+	}
+
+	.sculpture-title {
+		margin: 0;
+		font-size: clamp(1rem, 1.35vw, 1.25rem);
 		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-heading);
+	}
+
+	.sculpture-pills {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+		padding-top: 0.25rem;
+	}
+
+	.sculpture-dot {
+		padding: 0.28rem 0.7rem;
+		border: 1px solid color-mix(in srgb, var(--brand-foreground) 18%, transparent);
+		border-radius: var(--radius-full);
+		background: transparent;
+		color: color-mix(in srgb, var(--brand-foreground) 72%, transparent);
+		font-size: var(--text-meta);
+		cursor: pointer;
+		transition:
+			background-color var(--duration-normal) var(--ease-standard),
+			border-color var(--duration-normal) var(--ease-standard),
+			color var(--duration-normal) var(--ease-standard);
+	}
+
+	.sculpture-dot.active {
+		border-color: var(--brand-primary);
+		background: var(--brand-primary);
+		color: var(--brand-foreground);
+	}
+
+	.pillar-column {
+		display: flex;
+		flex-direction: column;
+		gap: clamp(1.25rem, 2.2vw, 2rem);
+	}
+
+	.pillar-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.9rem;
+		padding: clamp(1.25rem, 2.2vw, 2rem);
+		border: 1px solid var(--border);
+		border-radius: clamp(0.85rem, 1.5vw, 1.35rem);
+		background: color-mix(in srgb, var(--canvas) 95%, var(--foreground));
+		transition:
+			border-color var(--duration-normal) var(--ease-standard),
+			box-shadow var(--duration-normal) var(--ease-standard);
+	}
+
+	.pillar-card.is-active {
+		border-color: var(--brand-primary);
+		box-shadow: var(--shadow-sm);
+	}
+
+	.pillar-head {
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+	}
+
+	.pillar-index {
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-bold);
+		color: var(--brand-primary);
+	}
+
+	.pillar-tag {
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+		color: var(--muted-foreground);
+	}
+
+	.pillar-title {
+		margin: 0;
+		font-size: clamp(1.25rem, 1.85vw, 1.75rem);
+		font-weight: var(--font-weight-semibold);
+		line-height: var(--leading-heading);
+	}
+
+	.pillar-desc {
+		margin: 0;
+		color: var(--muted-foreground);
+		font-size: var(--text-body);
 		line-height: var(--leading-copy);
+	}
+
+	.pillar-options {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		padding-top: 0.25rem;
+	}
+
+	.pillar-option-btn {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.5rem 0.9rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-full);
+		background: var(--canvas);
+		color: var(--foreground);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
 		text-align: start;
 		cursor: pointer;
+		transition:
+			background-color var(--duration-normal) var(--ease-standard),
+			border-color var(--duration-normal) var(--ease-standard),
+			color var(--duration-normal) var(--ease-standard);
+	}
+
+	.pillar-option-btn:hover {
+		border-color: var(--foreground);
+	}
+
+	.pillar-option-btn.active {
+		border-color: var(--brand-primary);
+		background: var(--brand-primary);
+		color: var(--brand-foreground);
+	}
+
+	.option-title-wrap {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
 	}
 
 	.option-arrow {
-		width: 0.8vw;
-		height: 0.8vw;
+		width: 0.85rem;
+		height: 0.85rem;
 		flex: 0 0 auto;
 		fill: none;
 		stroke: currentColor;
-		stroke-width: 1.5;
+		stroke-width: 1.65;
 		transform: scaleX(var(--inline-direction));
-		transition: transform 350ms ease;
 	}
 
-	:global(.option:hover) .option-arrow,
-	:global(.option:focus-visible) .option-arrow {
-		transform: translateX(calc(var(--inline-direction) * 0.25em)) scaleX(var(--inline-direction));
+	.pillar-detail-box {
+		padding: 1rem 1.15rem;
+		border-radius: 0.85rem;
+		border: 1px solid color-mix(in srgb, var(--brand-primary) 28%, var(--border));
+		background: color-mix(in srgb, var(--brand-primary) 6%, var(--canvas));
 	}
 
-	:global(.option:focus-visible) {
-		outline: 1px solid currentColor;
-		outline-offset: 0.3em;
+	.detail-title {
+		margin: 0 0 0.25rem;
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-semibold);
+		line-height: var(--leading-heading);
 	}
 
-	.mobile-object {
-		display: none;
-	}
-
-	.hover-detail {
-		position: fixed;
-		z-index: 3;
-		inset-inline-end: var(--layout-margin);
-		bottom: calc(var(--layout-column-gap) * 2);
-		display: flex;
-		width: 25%;
-		flex-direction: column;
-		gap: calc(var(--layout-column-gap) * 0.5);
-		padding: calc(var(--layout-column-gap) * 0.5);
-		color: var(--foreground-inverse);
-		mix-blend-mode: difference;
-		opacity: 0;
-		pointer-events: none;
-		transform: translateY(1rem);
-		transition:
-			opacity 300ms ease,
-			transform 300ms ease;
-	}
-
-	.hover-detail.visible {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-	.hover-detail p {
+	.detail-desc {
 		margin: 0;
+		color: var(--muted-foreground);
 		font-size: var(--text-body);
 		line-height: var(--leading-copy);
 	}
 
-	.hover-detail p:first-child {
-		font-weight: var(--font-weight-semibold);
+	.journey-strip {
+		margin-top: calc(var(--layout-column-gap) * 2);
+		padding-top: calc(var(--layout-column-gap) * 1.4);
+		border-top: 1px solid var(--border);
 	}
 
-	@media (max-width: 811px) {
-		.work-section {
-			padding-top: calc(var(--layout-column-gap) * 2);
-			padding-bottom: calc(var(--layout-column-gap) * 2);
+	.journey-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 1.35rem;
+	}
+
+	.journey-grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: clamp(0.85rem, 1.3vw, 1.25rem);
+	}
+
+	.journey-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		padding: clamp(1rem, 1.5vw, 1.4rem);
+		border: 1px solid var(--border);
+		border-radius: 0.85rem;
+		background: var(--canvas);
+	}
+
+	.journey-num {
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-bold);
+		color: var(--brand-primary);
+	}
+
+	.journey-title {
+		margin: 0;
+		font-size: var(--text-lead);
+		font-weight: var(--font-weight-semibold);
+		line-height: var(--leading-heading);
+	}
+
+	.journey-desc {
+		margin: 0;
+		color: var(--muted-foreground);
+		font-size: var(--text-body);
+		line-height: var(--leading-copy);
+	}
+
+	@media (max-width: 1024px) {
+		.custom-heading-left,
+		.custom-heading-right {
+			grid-column: 1 / -1;
 		}
 
-		.work-heading {
-			padding-bottom: calc(var(--layout-column-gap) * 2);
+		.custom-layout {
+			grid-template-columns: 1fr;
 		}
 
-		.work-heading h2 {
-			font-size: var(--text-display);
-			line-height: var(--leading-display);
-		}
-
-		.work-layout {
-			display: block;
-		}
-
-		.visual-column {
-			display: none;
-		}
-
-		.category-column,
-		.services-section .category-column {
-			background: transparent;
-			box-shadow: none;
-		}
-
-		.category {
-			min-height: 0;
-			gap: 0;
-			padding: 0;
-		}
-
-		.mobile-object {
+		.visual-sticky {
 			position: relative;
-			display: grid;
-			width: 100%;
-			height: 79vw;
-			place-items: center;
-			overflow: hidden;
-			border-radius: calc(var(--layout-column-gap) * 0.5);
-			box-shadow: 0 0 0 calc(var(--layout-column-gap) * 0.5) var(--canvas);
-			background: transparent;
+			top: 0;
 		}
 
-		.work-object,
-		.work-object.block {
-			width: 48vw;
-			max-width: 24rem;
-			box-shadow:
-				inset -5vw -4vw 10vw rgb(0 0 0 / 38%),
-				inset 3vw 2vw 6vw rgb(255 255 255 / 30%),
-				0 2vw 5vw rgb(0 0 0 / 12%);
+		.sculpture-stage {
+			min-height: 20rem;
 		}
 
-		.work-object.block {
-			width: 72vw;
+		.sculpture-canvas-wrap {
+			min-height: 13rem;
 		}
 
-		.category-copy {
-			gap: calc(var(--layout-column-gap) * 2);
-			padding: calc(var(--layout-column-gap) * 2) 0;
-			background: var(--canvas);
+		.journey-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
+	}
 
-		.category h3 {
-			font-size: var(--text-lead);
-			line-height: var(--leading-copy);
-		}
-
-		.category-description,
-		:global(.option),
-		.hover-detail p {
-			max-width: 100%;
-			font-size: var(--text-body);
-			line-height: var(--leading-copy);
-		}
-
-		.options {
-			gap: var(--layout-column-gap);
-		}
-
-		.option-arrow {
-			width: 1.8vw;
-			height: 1.8vw;
-		}
-
-		.hover-detail {
-			inset-inline-end: var(--layout-margin);
-			bottom: var(--layout-column-gap);
-			width: 50%;
+	@media (max-width: 640px) {
+		.journey-grid {
+			grid-template-columns: 1fr;
 		}
 	}
 </style>

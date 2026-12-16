@@ -528,6 +528,23 @@ onMount(() => {
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
+    const themeObserver = new MutationObserver(() => {
+      const nextColor = readCssColor("--effect-fluid-color");
+      const nextBg = readCssColor("--effect-fluid-background");
+      fluidColor.setRGB(nextColor.x, nextColor.y, nextColor.z);
+      fluidBackground.setRGB(nextBg.x, nextBg.y, nextBg.z);
+      materials.splat.uniforms.uColor.value.set(
+        fluidColor.r,
+        fluidColor.g,
+        fluidColor.b,
+      );
+      uniforms.uPostColor.value.copy(fluidColor);
+      uniforms.uBackgroundColor.value.copy(fluidBackground);
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
     pointerTarget.addEventListener("pointermove", onPointerMove, {
       passive: true,
     });
@@ -537,6 +554,7 @@ onMount(() => {
     disposeScene = () => {
       if (frame) cancelAnimationFrame(frame);
       resizeObserver.disconnect();
+      themeObserver.disconnect();
       pointerTarget.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       geometry.dispose();

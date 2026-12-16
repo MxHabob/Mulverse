@@ -16,7 +16,7 @@ const formatVisiblePercent = (percent: number): string =>
 type Props = {
   navigating: boolean;
   overlay?: HTMLDivElement | null;
-  onProgressComplete: () => void;
+  onProgressComplete: (immediate?: boolean) => void;
 };
 
 let {
@@ -27,7 +27,7 @@ let {
 let fullNameLine: HTMLSpanElement | undefined = $state();
 let shortName: HTMLDivElement | undefined = $state();
 let shortNameLine: HTMLSpanElement | undefined = $state();
-let counter: HTMLHeadingElement | undefined = $state();
+let counter: HTMLParagraphElement | undefined = $state();
 let progressTween: gsap.core.Tween | undefined;
 
 onMount(() => {
@@ -48,9 +48,16 @@ onMount(() => {
     );
   };
 
-  if (prefersReducedMotion()) {
+  let seenIntro = false;
+  try {
+    seenIntro = window.sessionStorage.getItem("mulverse:intro-seen") === "1";
+  } catch {
+    seenIntro = false;
+  }
+
+  if (prefersReducedMotion() || seenIntro) {
     setProgress(100);
-    onProgressComplete();
+    onProgressComplete(true);
     return;
   }
 
@@ -59,32 +66,35 @@ onMount(() => {
     value: 100,
     roundProps: "value",
     snap: { value: 1 },
-    duration: 5,
+    duration: 1.0,
     ease: "power2.inOut",
     onUpdate: () => {
       setProgress(progress.value);
     },
     onComplete: () => {
-      onProgressComplete();
+      try {
+        window.sessionStorage.setItem("mulverse:intro-seen", "1");
+      } catch {}
+      onProgressComplete(false);
 
       const counterLine = document.createElement("span");
       counterLine.textContent = progressCounter.textContent;
       progressCounter.replaceChildren(counterLine);
 
       gsap.to(nameLine, {
-        top: "-12vw",
-        duration: 1,
+        yPercent: -120,
+        duration: 0.55,
         ease: "power4.inOut",
       });
-      gsap.to(shortNameElement, { opacity: 1 });
+      gsap.to(shortNameElement, { opacity: 1, duration: 0.2 });
       gsap.to(shortNameText, {
-        top: "0px",
-        duration: 1,
+        yPercent: 0,
+        duration: 0.55,
         ease: "power4.inOut",
       });
       gsap.to(counterLine, {
-        top: "-12vw",
-        duration: 1,
+        yPercent: -120,
+        duration: 0.55,
         ease: "power4.inOut",
       });
     },
@@ -96,21 +106,21 @@ onMount(() => {
 
 <div bind:this={overlay} id="loader" class="loader-overlay" aria-live="polite">
 	{#if navigating}
-		<h2 class="name-full">{m.loading_experience()}</h2>
+		<p class="name-full">{m.loading_experience()}</p>
 	{:else}
-		<h2 class="name-full">
+		<p class="name-full">
 			<span bind:this={fullNameLine} class="name-line">{mulverse.name}</span>
-		</h2>
+		</p>
 		<div bind:this={shortName} class="name-short" aria-hidden="true">
 			<span bind:this={shortNameLine} class="name-line">{m.company_tagline()}</span>
 		</div>
-		<h1
+		<p
 			bind:this={counter}
 			class="loader-counter"
 			aria-label={m.loader_progress({ percent: formatPercent(0) })}
 		>
 			{formatVisiblePercent(0)}
-		</h1>
+		</p>
 	{/if}
 </div>
 
@@ -152,7 +162,7 @@ onMount(() => {
 	}
 
 	.name-short .name-line {
-		top: 12vw;
+		transform: translateY(115%);
 	}
 
 	.loader-counter {

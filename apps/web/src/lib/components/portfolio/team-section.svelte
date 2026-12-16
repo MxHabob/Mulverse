@@ -746,6 +746,7 @@ $effect(() => {
 	}
 
 	:global(html[dir='rtl']) .team-section .team-header h2,
+	:global(html[dir='rtl']) .team-section .team-member-label,
 	:global(html[dir='rtl']) .team-section .team-member h3,
 	:global(html[dir='rtl']) .team-section .team-role,
 	:global(html[dir='rtl']) .team-section .team-copy,

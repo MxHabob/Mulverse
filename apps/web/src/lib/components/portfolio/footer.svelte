@@ -1,10 +1,15 @@
 <script lang="ts">
+import { page } from "$app/state";
+import { goto } from "$app/navigation";
 import { onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
 import { Button, Input, Link } from "@mulverse/ui";
+import { Logo } from "@mulverse/ui/components/ui/logo";
 import type Lenis from "lenis";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
+import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
+import CtaButton from "./cta-button.svelte";
 import { revealWords } from "./motion.js";
 import FruitNinja from "./fruit-ninja.svelte";
 
@@ -15,6 +20,7 @@ type Props = {
 type FooterLink = {
   title: string;
   href: string;
+  hash?: string;
 };
 
 let { lenis }: Props = $props();
@@ -24,8 +30,24 @@ let newsletterStatus = $state<"idle" | "unavailable">("idle");
 
 const sitemapLinks: FooterLink[] = [
   { title: m.nav_home(), href: "/" },
+  { title: m.nav_products(), href: "/p" },
+  {
+    title: m.footer_custom_software(),
+    href: "/#custom-software",
+    hash: "#custom-software",
+  },
   { title: m.nav_about(), href: "/about" },
 ];
+
+function handleFooterLinkClick(event: MouseEvent, link: FooterLink): void {
+  if (!link.hash) return;
+  event.preventDefault();
+  if (page.url.pathname === "/") {
+    scrollToSection(link.hash, lenis);
+    return;
+  }
+  void goto(link.href);
+}
 
 const socialLinks: FooterLink[] = mulverse.socialLinks
   .filter((link) => link.name !== "Website")
@@ -156,6 +178,7 @@ onMount(() => {
 	aria-labelledby="pre-footer-title"
 >
 	<div class="pre-footer-copy" use:revealWords={{ once: true }}>
+		<p class="pre-footer-eyebrow">{m.prefooter_eyebrow()}</p>
 		<div id="pre-footer-title">
 			{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
 				{#if line}
@@ -163,7 +186,18 @@ onMount(() => {
 				{/if}
 			{/each}
 		</div>
-		<p>{@render animatedWords(m.footer_products_prompt())}</p>
+		<p class="pre-footer-prompt">{@render animatedWords(m.footer_products_prompt())}</p>
+		<div class="pre-footer-actions">
+			<CtaButton
+				href="mailto:business@mulverse.com"
+				label={m.prefooter_cta_project()}
+			/>
+			<CtaButton
+				tone="outline"
+				href="/p"
+				label={m.prefooter_cta_products()}
+			/>
+		</div>
 	</div>
 	<FruitNinja />
 </section>
@@ -171,12 +205,22 @@ onMount(() => {
 <footer class="footer-reveal">
 	<section id="contact" class="app-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
 		<div class="footer-company" data-footer-reveal>
-			<p class="footer-company-name">{mulverse.name}</p>
+			<div class="footer-brand-row">
+				<Logo size="sm" class="footer-brand-logo" />
+				<p class="footer-company-name">{mulverse.name}</p>
+			</div>
 			<p>{m.company_category()}</p>
 			<p>{m.company_tagline()}</p>
 			<nav class="footer-sitemap" aria-label={m.footer_sitemap()}>
 				{#each sitemapLinks as link (link.title)}
-					<Link class="footer-link" variant="secondary" href={link.href} aria-label={m.nav_go_to({ label: link.title })} data-sveltekit-reset={false}>
+					<Link
+						class="footer-link"
+						variant="secondary"
+						href={link.href}
+						aria-label={m.nav_go_to({ label: link.title })}
+						data-sveltekit-reset={false}
+						onclick={(event: MouseEvent) => handleFooterLinkClick(event, link)}
+					>
 						{link.title}
 					</Link>
 				{/each}
@@ -287,42 +331,88 @@ onMount(() => {
 	.pre-footer {
 		position: relative;
 		width: 100%;
-		height: 100svh;
+		height: clamp(34rem, 78svh, 54rem);
 		overflow: hidden;
 		margin: 0;
 		padding: 0;
+		border-top: 1px solid var(--border);
 		background: var(--canvas);
 		color: var(--foreground);
 	}
 
 	.pre-footer-copy {
-		position: absolute;
-		z-index: 0;
-		inset: 0;
+		position: relative;
+		z-index: 2;
+		height: 100%;
+		padding-inline: var(--layout-margin);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: calc(var(--layout-column-gap) * 4);
+		gap: clamp(1rem, 2.2vw, 2rem);
 		pointer-events: none;
 		text-align: center;
 	}
 
+	.pre-footer-eyebrow {
+		margin: 0;
+		color: var(--brand-primary);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+	}
+
+	:global(html[dir='rtl']) .pre-footer-eyebrow {
+		letter-spacing: 0;
+	}
+
 	.pre-footer-copy h2 {
+		margin: 0;
 		font-size: var(--text-display);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-display);
 		line-height: var(--leading-display);
 	}
 
-	.pre-footer-copy > p {
+	:global(html[dir='rtl']) .pre-footer-copy h2 {
+		letter-spacing: 0;
+	}
+
+	.pre-footer-prompt {
+		margin: 0;
+		max-width: 34rem;
+		color: var(--muted-foreground);
 		font-size: var(--text-lead);
 		font-weight: var(--font-weight-medium);
 		line-height: var(--leading-copy);
 	}
 
+	.pre-footer-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.85rem;
+		padding-top: 0.4rem;
+		pointer-events: auto;
+	}
+
 	.pre-footer :global(.fruit-field) {
 		z-index: 1;
+	}
+
+	.footer-brand-row {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.65rem;
+		margin-bottom: 0.25rem;
+	}
+
+	:global(.footer-brand-logo) {
+		height: 1.15rem;
+		width: auto;
+		color: var(--foreground);
 	}
 
 	.footer-reveal {
@@ -662,8 +752,8 @@ onMount(() => {
 			line-height: var(--leading-display);
 		}
 
-		.pre-footer-copy > p {
-			font-size: var(--text-lead);
+		.pre-footer-prompt {
+			font-size: var(--text-body);
 			line-height: var(--leading-copy);
 		}
 
