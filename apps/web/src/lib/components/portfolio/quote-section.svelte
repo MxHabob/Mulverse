@@ -66,10 +66,9 @@ onMount(() => {
 	.quote-section {
 		position: relative;
 		width: 100%;
-		height: 185svh;
+		height: 220svh;
 		min-height: 100svh;
 		background: var(--canvas);
-		border-top: 1px solid var(--border);
 	}
 
 	.quote-text {

@@ -3,7 +3,6 @@ import { products } from "@mulverse/content/products";
 import {
   PRODUCT_COPY,
   PRODUCT_PLATFORM_LABELS,
-  type ProductDomainFilter,
 } from "#lib/content/product-copy.js";
 import { Link, prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
@@ -14,24 +13,7 @@ type Props = {
 };
 
 let { allProjects = false }: Props = $props();
-let activeDomain = $state<ProductDomainFilter>("all");
-
-const filterTabs = $derived<{ id: ProductDomainFilter; label: string }[]>([
-  { id: "all", label: m.products_filter_all() },
-  { id: "ai", label: m.products_filter_ai() },
-  { id: "operations", label: m.products_filter_operations() },
-  { id: "vertical", label: m.products_filter_vertical() },
-]);
-
-const projects = $derived(
-  allProjects
-    ? products
-    : activeDomain === "all"
-      ? products
-      : products.filter(
-          (product) => PRODUCT_COPY[product.id].domain === activeDomain,
-        ),
-);
+const projects = products;
 
 const titleText = $derived(
   allProjects ? m.projects_heading() : m.products_section_heading(),
@@ -132,39 +114,20 @@ function revealTitle(node: HTMLElement) {
 {:else}
 <section id="products" class="products-showcase">
 	<div class="featured-heading layout-grid-inner">
-		<div class="products-heading-left">
-			<h2 class="title" class:arabicTitle={titleIsArabic} aria-label={titleText}>
-				{#if titleIsArabic}
-					<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{titleText}</span>
-				{:else}
-					<span class="titleReveal" use:revealTitle aria-hidden="true">
-						{#each titleCharacters as character, index}
-							<span class="char" style={`--i: ${index}`}>{character}</span>
-						{/each}
-					</span>
-				{/if}
-			</h2>
-		</div>
+		<h2 class="title" class:arabicTitle={titleIsArabic} aria-label={titleText}>
+			{#if titleIsArabic}
+				<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{titleText}</span>
+			{:else}
+				<span class="titleReveal" use:revealTitle aria-hidden="true">
+					{#each titleCharacters as character, index}
+						<span class="char" style={`--i: ${index}`}>{character}</span>
+					{/each}
+				</span>
+			{/if}
+		</h2>
 		<p class="featured-intro">
 			{m.products_section_intro()}
 		</p>
-	</div>
-
-	<div class="layout-block-inner">
-		<div class="products-filter-bar" role="tablist" aria-label={m.products_section_heading()}>
-			{#each filterTabs as tab (tab.id)}
-				<button
-					type="button"
-					role="tab"
-					class="products-filter-tab"
-					class:active={activeDomain === tab.id}
-					aria-selected={activeDomain === tab.id}
-					onclick={() => (activeDomain = tab.id)}
-				>
-					{tab.label}
-				</button>
-			{/each}
-		</div>
 	</div>
 
 	<div class="featured-work layout-block-inner">
@@ -190,47 +153,37 @@ function revealTitle(node: HTMLElement) {
 							/>
 						{:else}
 							<div class="architecture-artwork" aria-hidden="true">
+								<span class="architecture-watermark">{project.title}</span>
 								<svg class="architecture-svg" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice">
-									<defs>
-										<radialGradient id={`grad-${project.id}`} cx="72%" cy="28%" r="65%">
-											<stop offset="0%" stop-color="var(--brand-primary)" stop-opacity="0.22" />
-											<stop offset="100%" stop-color="transparent" stop-opacity="0" />
-										</radialGradient>
-									</defs>
-									<rect width="640" height="400" fill={`url(#grad-${project.id})`} />
 									{#if project.id === 'orbis'}
-										<circle cx="320" cy="200" r="145" class="svg-stroke-soft" />
-										<circle cx="320" cy="200" r="90" class="svg-stroke-accent" />
-										<circle cx="320" cy="200" r="36" class="svg-stroke-strong" />
-										<line x1="175" y1="200" x2="465" y2="200" class="svg-stroke-soft" />
-										<line x1="320" y1="55" x2="320" y2="345" class="svg-stroke-soft" />
-										<circle cx="230" cy="145" r="7" class="svg-dot-accent" />
-										<circle cx="410" cy="145" r="7" class="svg-dot-accent" />
-										<circle cx="410" cy="255" r="7" class="svg-dot-strong" />
-										<circle cx="230" cy="255" r="7" class="svg-dot-accent" />
+										<circle cx="320" cy="200" r="150" class="svg-stroke-soft" />
+										<circle cx="320" cy="200" r="96" class="svg-stroke-accent" />
+										<circle cx="320" cy="200" r="40" class="svg-stroke-soft" />
+										<line x1="170" y1="200" x2="470" y2="200" class="svg-stroke-soft" />
+										<line x1="320" y1="50" x2="320" y2="350" class="svg-stroke-soft" />
+										<circle cx="224" cy="144" r="5" class="svg-dot" />
+										<circle cx="416" cy="256" r="5" class="svg-dot" />
 									{:else if project.id === 'pharsy'}
-										<g transform="translate(150, 82)">
-											<rect x="40" y="30" width="260" height="175" rx="18" class="svg-stroke-soft" />
-											<rect x="16" y="54" width="260" height="175" rx="18" class="svg-stroke-accent" />
-											<rect x="64" y="8" width="260" height="175" rx="18" class="svg-stroke-strong" />
-											<line x1="94" y1="62" x2="294" y2="62" class="svg-stroke-soft" />
-											<line x1="94" y1="100" x2="250" y2="100" class="svg-stroke-accent" />
-											<line x1="94" y1="138" x2="215" y2="138" class="svg-stroke-soft" />
+										<g transform="translate(155, 84)">
+											<rect x="44" y="34" width="248" height="168" rx="14" class="svg-stroke-soft" />
+											<rect x="20" y="54" width="248" height="168" rx="14" class="svg-stroke-accent" />
+											<rect x="68" y="14" width="248" height="168" rx="14" class="svg-stroke-soft" />
+											<line x1="96" y1="68" x2="288" y2="68" class="svg-stroke-soft" />
+											<line x1="96" y1="104" x2="246" y2="104" class="svg-stroke-accent" />
 										</g>
 									{:else if project.id === 'safar'}
-										<path d="M80 285 Q 245 75, 560 155" class="svg-stroke-accent" />
-										<path d="M110 315 Q 315 170, 520 265" class="svg-stroke-soft" />
-										<circle cx="155" cy="215" r="8" class="svg-dot-strong" />
-										<circle cx="325" cy="145" r="9" class="svg-dot-accent" />
-										<circle cx="495" cy="155" r="8" class="svg-dot-strong" />
+										<path d="M70 290 Q 250 70, 570 150" class="svg-stroke-accent" />
+										<path d="M110 320 Q 315 168, 525 268" class="svg-stroke-soft" />
+										<circle cx="155" cy="214" r="5" class="svg-dot" />
+										<circle cx="325" cy="142" r="6" class="svg-dot" />
+										<circle cx="496" cy="154" r="5" class="svg-dot" />
 									{:else}
-										<circle cx="320" cy="200" r="130" class="svg-stroke-soft" />
-										<path d="M90 205 L185 205 L220 140 L260 265 L305 155 L345 235 L385 180 L430 205 L550 205" class="svg-stroke-accent" />
-										<circle cx="305" cy="155" r="7" class="svg-dot-accent" />
-										<circle cx="385" cy="180" r="7" class="svg-dot-strong" />
+										<circle cx="320" cy="200" r="136" class="svg-stroke-soft" />
+										<path d="M84 205 L182 205 L218 142 L258 262 L304 152 L344 234 L386 180 L432 205 L556 205" class="svg-stroke-accent" />
+										<circle cx="304" cy="152" r="5" class="svg-dot" />
+										<circle cx="386" cy="180" r="5" class="svg-dot" />
 									{/if}
 								</svg>
-								<span class="architecture-monogram">{project.title}</span>
 							</div>
 						{/if}
 					</div>
@@ -242,7 +195,17 @@ function revealTitle(node: HTMLElement) {
 							<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
 								<path d="M4 16h23M17 5l11 11-11 11" />
 							</svg>
-							<span>{project.title}</span>
+							{#if /[\u0600-\u06ff]/u.test(project.title)}
+								<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{project.title}</span>
+							{:else}
+								<span class="titleReveal" use:revealTitle aria-hidden="true">
+									{#each [...project.title] as character, index (`${project.id}-${index}`)}
+										<span class="char" style={`--i: ${index}`}>
+											{character === ' ' ? '\u00a0' : character}
+										</span>
+									{/each}
+								</span>
+							{/if}
 						</h3>
 						<p class="featured-summary">{copy.summary()}</p>
 					</div>
@@ -299,31 +262,18 @@ function revealTitle(node: HTMLElement) {
 
 	.featured-heading {
 		align-items: end;
-		row-gap: 1.25rem;
-		padding-top: calc(var(--layout-column-gap) * 2.4);
-		padding-bottom: calc(var(--layout-column-gap) * 1.1);
+		padding-top: calc(var(--layout-column-gap) * 3);
+		padding-bottom: calc(var(--layout-column-gap) * 1.5);
 		background: var(--canvas);
 	}
 
-	.products-heading-left {
-		grid-column: 1 / 10;
-		display: flex;
-		flex-direction: column;
-		gap: 0.65rem;
-	}
-
-	:global(html[dir='rtl']) .featured-intro,
-	:global(html[dir='rtl']) .featured-category {
-		letter-spacing: 0;
-	}
-
 	.featured-heading .title {
-		grid-column: auto;
+		grid-column: 1 / 10;
 		padding: 0;
 		font-size: var(--text-display);
-		font-weight: var(--font-weight-medium);
+		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
-		line-height: 1.02;
+		line-height: 0.98;
 	}
 
 	.featured-heading .title.arabicTitle {
@@ -331,48 +281,21 @@ function revealTitle(node: HTMLElement) {
 	}
 
 	.featured-intro {
-		grid-column: 10 / -1;
-		max-width: 28rem;
+		grid-column: 11 / -1;
+		max-width: 24rem;
 		margin: 0;
 		margin-inline-start: auto;
-		color: var(--muted-foreground);
-		font-size: var(--text-body);
-		font-weight: var(--font-weight-regular);
-		line-height: var(--leading-copy);
-	}
-
-	.products-filter-bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.55rem;
-		padding-bottom: 0.5rem;
-	}
-
-	.products-filter-tab {
-		padding: 0.55rem 1.05rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-full);
-		background: transparent;
-		color: var(--muted-foreground);
+		margin-block-end: 0.45vw;
 		font-size: var(--text-label);
 		font-weight: var(--font-weight-medium);
-		cursor: pointer;
-		transition:
-			background-color var(--duration-normal) var(--ease-standard),
-			border-color var(--duration-normal) var(--ease-standard),
-			color var(--duration-normal) var(--ease-standard);
+		letter-spacing: var(--tracking-label);
+		line-height: var(--leading-copy);
+		text-transform: uppercase;
 	}
 
-	.products-filter-tab:hover {
-		border-color: var(--foreground);
-		color: var(--foreground);
-	}
-
-	.products-filter-tab.active {
-		border-color: var(--foreground);
-		background: var(--foreground);
-		color: var(--background);
+	:global(html[dir='rtl']) .featured-intro,
+	:global(html[dir='rtl']) .featured-category {
+		letter-spacing: 0;
 	}
 
 	.title.allProjectsTitle {
@@ -457,18 +380,16 @@ function revealTitle(node: HTMLElement) {
 	}
 
 	.featured-work {
-		padding-top: calc(var(--layout-column-gap) * 0.9);
-		padding-bottom: calc(var(--layout-column-gap) * 3);
+		padding-top: calc(var(--layout-column-gap) * 1.5);
+		padding-bottom: calc(var(--layout-column-gap) * 4);
 		background: var(--canvas);
 	}
 
 	.featured-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		column-gap: calc(var(--layout-column-gap) * 1.1);
-		row-gap: calc(var(--layout-column-gap) * 2.1);
-		perspective: 1400px;
-		perspective-origin: 50% 40%;
+		column-gap: calc(var(--layout-column-gap) * 1.5);
+		row-gap: calc(var(--layout-column-gap) * 3.5);
 	}
 
 	:global(.featured-card) {
@@ -477,7 +398,6 @@ function revealTitle(node: HTMLElement) {
 		color: var(--foreground);
 		font: inherit;
 		text-decoration: none;
-		transform-style: preserve-3d;
 	}
 
 	:global(.featured-card:hover) {
@@ -493,12 +413,18 @@ function revealTitle(node: HTMLElement) {
 	}
 
 	.featured-image.is-architecture {
-		background: linear-gradient(
-			145deg,
-			var(--effect-wave-secondary),
-			var(--effect-wave-primary) 54%,
-			var(--effect-wave-tertiary)
-		);
+		background:
+			radial-gradient(
+				ellipse at 70% 25%,
+				color-mix(in srgb, var(--effect-mesh-accent-1) 18%, transparent),
+				transparent 48%
+			),
+			linear-gradient(
+				145deg,
+				var(--effect-wave-secondary),
+				var(--effect-wave-primary) 54%,
+				var(--effect-wave-tertiary)
+			);
 		color: var(--brand-foreground);
 	}
 
@@ -514,6 +440,19 @@ function revealTitle(node: HTMLElement) {
 		height: 100%;
 		display: grid;
 		place-items: center;
+		overflow: hidden;
+	}
+
+	.architecture-watermark {
+		position: relative;
+		z-index: 1;
+		font-size: clamp(3.5rem, 8vw, 7.5rem);
+		font-weight: var(--font-weight-bold);
+		letter-spacing: var(--tracking-display);
+		line-height: 0.9;
+		color: color-mix(in srgb, var(--brand-foreground) 16%, transparent);
+		text-transform: uppercase;
+		user-select: none;
 	}
 
 	.architecture-svg {
@@ -526,38 +465,17 @@ function revealTitle(node: HTMLElement) {
 	.svg-stroke-soft {
 		fill: none;
 		stroke: color-mix(in srgb, var(--brand-foreground) 22%, transparent);
-		stroke-width: 1.5;
+		stroke-width: 1.25;
 	}
 
 	.svg-stroke-accent {
 		fill: none;
-		stroke: color-mix(in srgb, var(--brand-foreground) 72%, transparent);
-		stroke-width: 2;
+		stroke: color-mix(in srgb, var(--brand-foreground) 65%, transparent);
+		stroke-width: 1.65;
 	}
 
-	.svg-stroke-strong {
-		fill: none;
-		stroke: color-mix(in srgb, var(--brand-foreground) 44%, transparent);
-		stroke-width: 1.75;
-	}
-
-	.svg-dot-accent,
-	.svg-dot-strong {
+	.svg-dot {
 		fill: var(--brand-foreground);
-	}
-
-	.architecture-monogram {
-		position: relative;
-		z-index: 1;
-		font-size: clamp(1.35rem, 2.5vw, 2.2rem);
-		font-weight: var(--font-weight-semibold);
-		letter-spacing: var(--tracking-heading);
-		color: var(--brand-foreground);
-		padding: 0.45rem 1.1rem;
-		border: 1px solid color-mix(in srgb, var(--brand-foreground) 24%, transparent);
-		border-radius: var(--radius-full);
-		background: color-mix(in srgb, var(--effect-wave-tertiary) 62%, transparent);
-		backdrop-filter: blur(8px);
 	}
 
 	.featured-arrow {
@@ -589,17 +507,14 @@ function revealTitle(node: HTMLElement) {
 	}
 
 	.featured-meta {
-		padding-top: 1rem;
-		display: flex;
-		flex-direction: column;
-		gap: 0.35rem;
+		padding-top: calc(var(--layout-column-gap) * 0.55);
 	}
 
 	.featured-category {
-		margin: 0;
+		margin: 0 0 calc(var(--layout-column-gap) * 0.3);
 		color: var(--muted-foreground);
 		font-size: var(--text-meta);
-		font-weight: var(--font-weight-semibold);
+		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-label);
 		line-height: var(--leading-copy);
 		text-transform: uppercase;
@@ -609,17 +524,18 @@ function revealTitle(node: HTMLElement) {
 		display: flex;
 		align-items: center;
 		margin: 0;
-		font-size: clamp(1.35rem, 2.35vw, 2.2rem);
-		font-weight: var(--font-weight-semibold);
+		font-size: var(--text-card);
+		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-heading);
-		line-height: var(--leading-heading);
+		line-height: var(--leading-display);
 	}
 
 	.featured-summary {
-		margin: 0.15rem 0 0;
+		margin: 0.45rem 0 0;
 		color: var(--muted-foreground);
 		font-size: var(--text-body);
 		line-height: var(--leading-copy);
+		max-width: 34rem;
 	}
 
 	.featured-name .char {
@@ -638,8 +554,6 @@ function revealTitle(node: HTMLElement) {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		column-gap: calc(var(--layout-column-gap) * 1.5);
 		row-gap: calc(var(--layout-column-gap) * 4);
-		perspective: 1400px;
-		perspective-origin: 50% 40%;
 	}
 
 	:global(.all-project-card .featured-image) {
@@ -651,8 +565,8 @@ function revealTitle(node: HTMLElement) {
 		display: flex;
 		width: 100%;
 		justify-content: center;
-		padding: calc(var(--layout-column-gap) * 2) 0
-			calc(var(--layout-column-gap) * 0.5);
+		padding: calc(var(--layout-column-gap) * 3.5) 0
+			var(--layout-column-gap);
 		background-color: var(--canvas);
 	}
 
@@ -664,38 +578,37 @@ function revealTitle(node: HTMLElement) {
 		}
 
 		.featured-heading {
-			padding-top: calc(var(--layout-column-gap) * 2);
-			padding-bottom: 1rem;
-		}
-
-		.products-heading-left,
-		.featured-heading .title,
-		.featured-intro {
-			grid-column: 1 / -1;
-			max-width: none;
-			margin: 0;
+			padding-top: calc(var(--layout-column-gap) * 2.5);
+			padding-bottom: var(--layout-column-gap);
 		}
 
 		.featured-heading .title {
+			grid-column: 1 / -1;
 			font-size: var(--text-display);
 			line-height: var(--leading-display);
 		}
 
+		.featured-intro {
+			grid-column: 1 / -1;
+			max-width: 85%;
+			margin: 0;
+			font-size: var(--text-label);
+		}
+
 		.featured-work {
-			padding-top: 1rem;
-			padding-bottom: calc(var(--layout-column-gap) * 2.5);
+			padding-top: var(--layout-column-gap);
+			padding-bottom: calc(var(--layout-column-gap) * 3);
 		}
 
 		.featured-grid,
 		.all-projects-grid {
 			grid-template-columns: minmax(0, 1fr);
-			row-gap: calc(var(--layout-column-gap) * 2);
+			row-gap: calc(var(--layout-column-gap) * 2.2);
 		}
 
 		.featured-image {
 			aspect-ratio: 1.35;
 			border-radius: calc(var(--layout-column-gap) * 0.5);
-			transform: none !important;
 		}
 
 		.featured-arrow {
@@ -706,7 +619,16 @@ function revealTitle(node: HTMLElement) {
 		}
 
 		.featured-meta {
-			padding-top: 0.85rem;
+			padding-top: calc(var(--layout-column-gap) * 0.6);
+		}
+
+		.featured-category {
+			margin-bottom: calc(var(--layout-column-gap) * 0.25);
+			font-size: var(--text-meta);
+		}
+
+		.featured-name {
+			font-size: var(--text-card);
 		}
 
 		.all-projects-section {

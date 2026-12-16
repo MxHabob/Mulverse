@@ -190,11 +190,6 @@ onMount(() => {
 				href="mailto:business@mulverse.com"
 				label={m.prefooter_cta_project()}
 			/>
-			<CtaButton
-				tone="outline"
-				href="/p"
-				label={m.prefooter_cta_products()}
-			/>
 		</div>
 	</div>
 	<FruitNinja />

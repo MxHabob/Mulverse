@@ -17,9 +17,9 @@ import { m } from "#lib/paraglide/messages.js";
 <div id="top" class="web-home">
 	<HomeSection />
 	<AboutSection />
+	<QuoteSection />
 	<ProjectsSection />
 	<AboutWorkSection />
-	<QuoteSection />
 </div>
 
 <style>

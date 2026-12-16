@@ -5,32 +5,21 @@ import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 import CtaButton from "./cta-button.svelte";
-import type {
-  AboutCategory,
-  CustomEngagementMode,
-  CustomShape,
-} from "./about-work-section.types.js";
+import { revealWords } from "./motion.js";
+import type { AboutCategory, CustomShape } from "./about-work-section.types.js";
 
 type ObjectOptions = {
-  color: string;
   shape: CustomShape;
   active: boolean;
 };
 
-type Props = {
-  categories?: AboutCategory[];
-};
-
-let { categories: overrideCategories }: Props = $props();
 let root: HTMLElement;
-let articles: (HTMLElement | undefined)[] = [];
-let visualCard: HTMLDivElement;
-let activeMode = $state<CustomEngagementMode>("all");
+let chapters: (HTMLElement | undefined)[] = [];
+let visualHost: HTMLDivElement;
 let activeIndex = $state(0);
-let selectedOptionByCategory = $state<Record<string, number>>({});
 let context: gsap.Context | undefined;
 
-const defaultCategories = $derived<AboutCategory[]>([
+const categories = $derived<AboutCategory[]>([
   {
     id: "applications",
     label: m.custom_pillar_one_label(),
@@ -102,49 +91,40 @@ const defaultCategories = $derived<AboutCategory[]>([
   },
 ]);
 
-const allCategories = $derived(overrideCategories ?? defaultCategories);
-
-const visibleCategories = $derived.by(() => {
-  const mode = activeMode;
-  return mode === "all"
-    ? allCategories
-    : allCategories.filter((cat) => cat.modes.includes(mode));
-});
-
-const safeActiveIndex = $derived(
-  Math.min(activeIndex, Math.max(0, visibleCategories.length - 1)),
+const allCapabilities = $derived(
+  categories.flatMap((category) =>
+    category.options.map((option) => ({
+      pillar: category.label,
+      title: option.title,
+      description: option.description,
+    })),
+  ),
 );
-
-const activeCategory = $derived(visibleCategories[safeActiveIndex] ?? allCategories[0]);
-
-const modeTabs = $derived<{ id: CustomEngagementMode; label: string }[]>([
-  { id: "all", label: m.custom_mode_all() },
-  { id: "new", label: m.custom_mode_new() },
-  { id: "modernize", label: m.custom_mode_modernize() },
-]);
 
 const journeySteps = $derived([
   {
-    num: m.custom_journey_step1_num(),
     title: m.custom_journey_step1_title(),
     desc: m.custom_journey_step1_desc(),
   },
   {
-    num: m.custom_journey_step2_num(),
     title: m.custom_journey_step2_title(),
     desc: m.custom_journey_step2_desc(),
   },
   {
-    num: m.custom_journey_step3_num(),
     title: m.custom_journey_step3_title(),
     desc: m.custom_journey_step3_desc(),
   },
   {
-    num: m.custom_journey_step4_num(),
     title: m.custom_journey_step4_title(),
     desc: m.custom_journey_step4_desc(),
   },
 ]);
+
+const activeCategory = $derived(categories[activeIndex] ?? categories[0]);
+
+function splitWords(text: string): string[] {
+  return text.trim().split(/\s+/u).filter(Boolean);
+}
 
 function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
   if (prefersReducedMotion()) {
@@ -169,38 +149,46 @@ function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
     ]);
     if (disposed) return;
 
-    const renderer = new THREE.WebGLRenderer({
-      canvas: node,
-      alpha: true,
-      antialias: true,
-      powerPreference: "low-power",
-    });
+    let renderer: InstanceType<typeof THREE.WebGLRenderer>;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas: node,
+        alpha: true,
+        antialias: true,
+        powerPreference: "low-power",
+      });
+    } catch {
+      return;
+    }
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
     camera.position.z = 5.4;
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.4);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 3.2);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.0);
     keyLight.position.set(-3, 5, 5);
-    const accentLight = new THREE.PointLight(0x2f5bea, 42);
-    accentLight.position.set(3.5, -2, 3.5);
-    scene.add(ambientLight, keyLight, accentLight);
+    const rimLight = new THREE.PointLight(0x4b74ff, 28, 14);
+    rimLight.position.set(3.5, -2.5, 3);
+    scene.add(ambientLight, keyLight, rimLight);
 
     const makeGeometry = (shape: CustomShape) => {
-      if (shape === "sphere") return new THREE.IcosahedronGeometry(1.62, 2);
-      if (shape === "block") return new RoundedBoxGeometry(2.55, 2.55, 2.55, 6, 0.28);
-      return new THREE.TorusKnotGeometry(1.12, 0.34, 128, 24, 2, 3);
+      if (shape === "sphere") return new THREE.IcosahedronGeometry(1.58, 2);
+      if (shape === "block")
+        return new RoundedBoxGeometry(2.45, 2.45, 2.45, 6, 0.28);
+      return new THREE.TorusKnotGeometry(1.08, 0.32, 128, 24, 2, 3);
     };
 
     const material = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(options.color),
-      roughness: 0.24,
-      metalness: 0.22,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.12,
+      color: 0x5c606d,
+      roughness: 0.18,
+      metalness: 0.28,
+      clearcoat: 1,
+      clearcoatRoughness: 0.1,
     });
 
     const wireMaterial = new THREE.MeshBasicMaterial({
@@ -212,7 +200,7 @@ function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
 
     const coreMesh = new THREE.Mesh(makeGeometry(options.shape), material);
     const wireMesh = new THREE.Mesh(coreMesh.geometry, wireMaterial);
-    wireMesh.scale.setScalar(1.06);
+    wireMesh.scale.setScalar(1.08);
 
     const group = new THREE.Group();
     group.add(coreMesh, wireMesh);
@@ -226,8 +214,8 @@ function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
       frame = 0;
       if (disposed || !inView || !options.active) return;
       if (time - lastFrame > 24) {
-        group.rotation.y += 0.0045;
-        group.rotation.z = Math.sin(time * 0.0007) * 0.12;
+        group.rotation.y += 0.004;
+        group.rotation.z = Math.sin(time * 0.0006) * 0.12;
         renderer.render(scene, camera);
         lastFrame = time;
       }
@@ -262,9 +250,6 @@ function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
     intersectionObserver.observe(node);
 
     updateScene = (nextOptions) => {
-      if (nextOptions.color !== options.color) {
-        material.color.set(nextOptions.color);
-      }
       if (nextOptions.shape !== options.shape) {
         const nextGeo = makeGeometry(nextOptions.shape);
         coreMesh.geometry.dispose();
@@ -302,11 +287,11 @@ function sculptObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
   };
 }
 
-function bindArticle(node: HTMLElement, index: number) {
-  articles[index] = node;
+function bindChapter(node: HTMLElement, index: number) {
+  chapters[index] = node;
   return {
     destroy() {
-      articles[index] = undefined;
+      chapters[index] = undefined;
     },
   };
 }
@@ -314,18 +299,16 @@ function bindArticle(node: HTMLElement, index: number) {
 function activate(index: number): void {
   if (index === activeIndex) return;
   activeIndex = index;
-  if (!visualCard || prefersReducedMotion()) return;
+  if (!visualHost || prefersReducedMotion()) return;
 
-  const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
   const animate = (): void => {
     gsap.fromTo(
-      visualCard,
-      { xPercent: inlineDirection * -6, yPercent: 4, scale: 0.96 },
+      visualHost,
+      { scale: 0.94, autoAlpha: 0.72 },
       {
-        xPercent: 0,
-        yPercent: 0,
         scale: 1,
-        duration: 0.45,
+        autoAlpha: 1,
+        duration: 0.55,
         ease: "power3.out",
         overwrite: true,
       },
@@ -333,24 +316,6 @@ function activate(index: number): void {
   };
   if (context) context.add(animate);
   else animate();
-}
-
-function selectMode(mode: CustomEngagementMode): void {
-  activeMode = mode;
-  activeIndex = 0;
-  window.setTimeout(() => ScrollTrigger.refresh(), 50);
-}
-
-function getSelectedOptionIndex(category: AboutCategory): number {
-  const index = selectedOptionByCategory[category.id] ?? 0;
-  return Math.min(index, Math.max(0, category.options.length - 1));
-}
-
-function setSelectedOption(categoryId: string, optionIndex: number): void {
-  selectedOptionByCategory = {
-    ...selectedOptionByCategory,
-    [categoryId]: optionIndex,
-  };
 }
 
 onMount(() => {
@@ -362,12 +327,11 @@ onMount(() => {
     if (mobile.matches) return;
 
     context = gsap.context(() => {
-      const syncActiveCategory = (): void => {
+      const syncActiveChapter = (): void => {
         const center = window.innerHeight * 0.48;
-        const visibleArticles = articles.slice(0, visibleCategories.length);
-        const index = visibleArticles.findIndex((article) => {
-          if (!article) return false;
-          const bounds = article.getBoundingClientRect();
+        const index = chapters.findIndex((chapter) => {
+          if (!chapter) return false;
+          const bounds = chapter.getBoundingClientRect();
           return bounds.top <= center && bounds.bottom > center;
         });
         if (index >= 0) activate(index);
@@ -378,11 +342,11 @@ onMount(() => {
         scroller: document.getElementById("main-content") ?? undefined,
         start: "top bottom",
         end: "bottom top",
-        onUpdate: syncActiveCategory,
-        onRefresh: syncActiveCategory,
+        onUpdate: syncActiveChapter,
+        onRefresh: syncActiveChapter,
         invalidateOnRefresh: true,
       });
-      syncActiveCategory();
+      syncActiveChapter();
     }, root);
   };
 
@@ -398,133 +362,71 @@ onMount(() => {
 </script>
 
 <section id="custom-software" class="custom-section" bind:this={root}>
-	<div class="custom-header layout-grid-inner">
-		<div class="custom-heading-left">
-			<h2 class="custom-title">{m.custom_heading()}</h2>
-		</div>
-		<div class="custom-heading-right">
-			<p class="custom-intro">{m.custom_intro()}</p>
-			<div class="custom-modes" role="tablist" aria-label={m.custom_eyebrow()}>
-				{#each modeTabs as tab (tab.id)}
-					<button
-						type="button"
-						role="tab"
-						class="custom-mode-tab"
-						class:active={activeMode === tab.id}
-						aria-selected={activeMode === tab.id}
-						onclick={() => selectMode(tab.id)}
-					>
-						{tab.label}
-					</button>
-				{/each}
-			</div>
-		</div>
-	</div>
+	<span class="custom-watermark" aria-hidden="true">{m.custom_eyebrow()}</span>
 
-	<div class="custom-layout layout-block-inner">
-		<div class="visual-column">
+	<header class="custom-header layout-grid-inner">
+		<h2 class="custom-title" use:revealWords={{ once: true }}>
+			{#each splitWords(m.custom_heading()) as word, index (index)}
+				<span data-word>{word}{index < splitWords(m.custom_heading()).length - 1 ? ' ' : ''}</span>
+			{/each}
+		</h2>
+		<p class="custom-intro">{m.custom_intro()}</p>
+	</header>
+
+	<div class="custom-monograph layout-block-inner">
+		<div class="visual-column" aria-hidden="true">
 			<div class="visual-sticky">
-				<div
-					class="sculpture-stage"
-					bind:this={visualCard}
-					style:--object-color={activeCategory.color}
-				>
-					<div class="sculpture-canvas-wrap" aria-hidden="true">
-						<div class="sculpture-glow"></div>
-						<canvas
-							class="sculpture-canvas"
-							use:sculptObject={{
-								color: '#4a4e5c',
-								shape: activeCategory.shape,
-								active: true,
-							}}
-						></canvas>
-					</div>
-
-					<div class="sculpture-hud">
-						<div class="sculpture-hud-meta">
-							<span class="sculpture-label">{activeCategory.label}</span>
-						</div>
-						<p class="sculpture-title">{activeCategory.title}</p>
-						<div class="sculpture-pills">
-							{#each visibleCategories as cat, idx (cat.id)}
-								<button
-									type="button"
-									class="sculpture-dot"
-									class:active={idx === safeActiveIndex}
-									aria-label={cat.label}
-									onclick={() => {
-										activate(idx);
-										articles[idx]?.scrollIntoView({
-											behavior: prefersReducedMotion() ? "auto" : "smooth",
-											block: "center",
-										});
-									}}
-								>
-									{cat.label}
-								</button>
-							{/each}
-						</div>
-					</div>
+				<div class="sculpture-space" bind:this={visualHost}>
+					<canvas
+						class="sculpture-canvas"
+						use:sculptObject={{
+							shape: activeCategory.shape,
+							active: true,
+						}}
+					></canvas>
 				</div>
+				<p class="sculpture-caption">{activeCategory.label}</p>
 			</div>
 		</div>
 
-		<div class="pillar-column">
-			{#each visibleCategories as category, index (category.id)}
-				{@const selectedOptIdx = getSelectedOptionIndex(category)}
-				{@const selectedOpt = category.options[selectedOptIdx] ?? category.options[0]}
-				<article
-					class="pillar-card"
-					class:is-active={index === safeActiveIndex}
-					use:bindArticle={index}
+		<div class="chapters-column">
+			{#each categories as category, index (category.id)}
+				<div
+					class="chapter-block"
+					class:is-active={index === activeIndex}
+					use:bindChapter={index}
 				>
-					<div class="pillar-head">
-						<span class="pillar-tag">{category.label}</span>
-					</div>
-					<h3 class="pillar-title">{category.title}</h3>
-					<p class="pillar-desc">{category.description}</p>
-
-					<div class="pillar-options" role="group" aria-label={category.label}>
-						{#each category.options as option, optIdx (option.title)}
-							<button
-								type="button"
-								class="pillar-option-btn"
-								class:active={selectedOptIdx === optIdx}
-								aria-expanded={selectedOptIdx === optIdx}
-								onclick={() => {
-									activate(index);
-									setSelectedOption(category.id, optIdx);
-								}}
-								onfocus={() => {
-									activate(index);
-									setSelectedOption(category.id, optIdx);
-								}}
-							>
-								<span class="option-title-wrap">
-									<svg class="option-arrow" viewBox="0 0 16 16" aria-hidden="true">
-										<path d="M1 8h13M8 2l6 6-6 6" />
-									</svg>
-									<span>{option.title}</span>
-								</span>
-							</button>
-						{/each}
-					</div>
-
-					{#if selectedOpt}
-						<div class="pillar-detail-box">
-							<p class="detail-title">{selectedOpt.title}</p>
-							<p class="detail-desc">{selectedOpt.description}</p>
-						</div>
-					{/if}
-				</article>
+					<p class="chapter-kicker">{category.label}</p>
+					<h3 class="chapter-title">{category.title}</h3>
+					<p class="chapter-desc">{category.description}</p>
+				</div>
 			{/each}
 		</div>
 	</div>
 
+	<div class="capabilities-index layout-block-inner">
+		<ol class="discipline-list">
+			{#each allCapabilities as item (item.title)}
+				<li class="discipline-row layout-grid-inner">
+					<span class="discipline-pillar">{item.pillar}</span>
+					<span class="discipline-title">{item.title}</span>
+					<span class="discipline-desc">{item.description}</span>
+				</li>
+			{/each}
+		</ol>
+	</div>
+
 	<div class="journey-strip layout-block-inner">
-		<div class="journey-head">
-			<p class="journey-heading">{m.custom_journey_heading()}</p>
+		<p class="journey-kicker">{m.custom_journey_heading()}</p>
+		<div class="journey-row">
+			{#each journeySteps as step (step.title)}
+				<div class="journey-item">
+					<h4 class="journey-title">{step.title}</h4>
+					<p class="journey-desc">{step.desc}</p>
+				</div>
+			{/each}
+		</div>
+		<div class="custom-cta-wrap">
 			<CtaButton
 				href="#contact"
 				label={m.custom_cta()}
@@ -534,113 +436,81 @@ onMount(() => {
 				}}
 			/>
 		</div>
-
-		<div class="journey-grid">
-			{#each journeySteps as step (step.title)}
-				<div class="journey-card">
-					<h4 class="journey-title">{step.title}</h4>
-					<p class="journey-desc">{step.desc}</p>
-				</div>
-			{/each}
-		</div>
 	</div>
 </section>
 
 <style>
 	.custom-section {
 		position: relative;
-		padding: calc(var(--layout-column-gap) * 2.5) 0
-			calc(var(--layout-column-gap) * 3);
+		isolation: isolate;
+		overflow: clip;
+		padding: calc(var(--layout-column-gap) * 3) 0
+			calc(var(--layout-column-gap) * 3.5);
 		background: var(--canvas);
-		border-top: 1px solid var(--border);
 	}
 
-	.custom-header {
-		align-items: start;
-		row-gap: 1.5rem;
-		padding-bottom: calc(var(--layout-column-gap) * 1.6);
-	}
-
-	.custom-heading-left {
-		grid-column: 1 / 9;
-		display: flex;
-		flex-direction: column;
-		gap: 0.65rem;
-	}
-
-	.journey-heading {
-		margin: 0;
-		color: var(--muted-foreground);
-		font-size: var(--text-label);
+	.custom-watermark {
+		position: absolute;
+		z-index: -1;
+		top: 3%;
+		inset-inline-start: -0.02em;
+		color: color-mix(in srgb, var(--foreground) 4%, transparent);
+		font-size: clamp(7rem, 20vw, 24rem);
 		font-weight: var(--font-weight-semibold);
-		letter-spacing: var(--tracking-label);
+		letter-spacing: -0.07em;
+		line-height: 0.85;
+		pointer-events: none;
+		white-space: nowrap;
 		text-transform: uppercase;
 	}
 
-	:global(html[dir='rtl']) .journey-heading,
-	:global(html[dir='rtl']) .sculpture-label,
-	:global(html[dir='rtl']) .pillar-tag {
+	:global(html[dir='rtl']) .custom-watermark,
+	:global(html[dir='rtl']) .custom-title,
+	:global(html[dir='rtl']) .custom-intro,
+	:global(html[dir='rtl']) .chapter-kicker,
+	:global(html[dir='rtl']) .chapter-title,
+	:global(html[dir='rtl']) .discipline-pillar,
+	:global(html[dir='rtl']) .discipline-title,
+	:global(html[dir='rtl']) .journey-kicker,
+	:global(html[dir='rtl']) .sculpture-caption {
 		letter-spacing: 0;
 	}
 
+	.custom-header {
+		align-items: end;
+		row-gap: calc(var(--layout-column-gap) * 0.8);
+		padding-bottom: calc(var(--layout-column-gap) * 2.5);
+	}
+
 	.custom-title {
+		grid-column: 1 / 10;
 		margin: 0;
 		font-size: var(--text-display);
-		font-weight: var(--font-weight-medium);
+		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
 		line-height: var(--leading-display);
 	}
 
-	.custom-heading-right {
-		grid-column: 10 / 17;
-		display: flex;
-		flex-direction: column;
-		gap: 1.1rem;
+	.custom-title [data-word] {
+		display: inline-block;
 	}
 
 	.custom-intro {
+		grid-column: 11 / -1;
+		max-width: 26rem;
 		margin: 0;
-		color: var(--muted-foreground);
-		font-size: var(--text-lead);
-		line-height: var(--leading-copy);
-	}
-
-	.custom-modes {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.55rem;
-	}
-
-	.custom-mode-tab {
-		padding: 0.55rem 1.05rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-full);
-		background: transparent;
-		color: var(--muted-foreground);
+		margin-inline-start: auto;
 		font-size: var(--text-label);
 		font-weight: var(--font-weight-medium);
-		cursor: pointer;
-		transition:
-			background-color var(--duration-normal) var(--ease-standard),
-			border-color var(--duration-normal) var(--ease-standard),
-			color var(--duration-normal) var(--ease-standard);
+		letter-spacing: var(--tracking-label);
+		line-height: var(--leading-copy);
+		text-transform: uppercase;
 	}
 
-	.custom-mode-tab:hover {
-		border-color: var(--foreground);
-		color: var(--foreground);
-	}
-
-	.custom-mode-tab.active {
-		border-color: var(--foreground);
-		background: var(--foreground);
-		color: var(--background);
-	}
-
-	.custom-layout {
+	.custom-monograph {
 		display: grid;
-		grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-		gap: clamp(1.5rem, 3vw, 3.5rem);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: calc(var(--layout-column-gap) * 1.5);
 		align-items: start;
 	}
 
@@ -651,273 +521,158 @@ onMount(() => {
 
 	.visual-sticky {
 		position: sticky;
-		top: calc(var(--nav-height) + 1.5rem);
-	}
-
-	.sculpture-stage {
-		position: relative;
+		top: calc(var(--nav-height) + 2rem);
 		display: flex;
 		flex-direction: column;
-		justify-content: space-between;
-		min-height: clamp(24rem, 36vw, 35rem);
-		padding: clamp(1.25rem, 2vw, 1.85rem);
-		overflow: hidden;
-		border: 1px solid color-mix(in srgb, var(--brand-foreground) 14%, transparent);
-		border-radius: clamp(1rem, 2vw, 1.75rem);
-		background:
-			radial-gradient(
-				circle at 75% 24%,
-				color-mix(in srgb, var(--effect-mesh-accent-1) 18%, transparent),
-				transparent 52%
-			),
-			linear-gradient(
-				145deg,
-				var(--effect-wave-secondary),
-				var(--effect-wave-primary) 54%,
-				var(--effect-wave-tertiary)
-			);
-		color: var(--brand-foreground);
+		align-items: center;
+		gap: 1.25rem;
 	}
 
-	.sculpture-canvas-wrap {
+	.sculpture-space {
 		position: relative;
-		flex: 1 1 auto;
-		min-height: clamp(14rem, 22vw, 22rem);
-		display: grid;
-		place-items: center;
-	}
-
-	.sculpture-glow {
-		position: absolute;
-		width: 65%;
+		width: min(32vw, 30rem);
 		aspect-ratio: 1;
 		border-radius: 50%;
 		background: radial-gradient(
-			circle,
-			color-mix(in srgb, var(--object-color, var(--brand-primary)) 44%, transparent),
-			transparent 70%
+			circle at 50% 45%,
+			color-mix(in srgb, var(--effect-wave-secondary) 32%, transparent),
+			color-mix(in srgb, var(--effect-wave-primary) 10%, transparent) 55%,
+			transparent 74%
 		);
-		filter: blur(18px);
-		pointer-events: none;
 	}
 
 	.sculpture-canvas {
-		position: relative;
-		z-index: 1;
 		display: block;
 		width: 100%;
 		height: 100%;
 	}
 
-	.sculpture-hud {
-		position: relative;
-		z-index: 2;
-		display: flex;
-		flex-direction: column;
-		gap: 0.55rem;
-		padding-top: 1rem;
-		border-top: 1px solid color-mix(in srgb, var(--brand-foreground) 12%, transparent);
-	}
-
-	.sculpture-hud-meta {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-	}
-
-	.sculpture-label {
-		font-size: var(--text-meta);
-		letter-spacing: var(--tracking-label);
-		text-transform: uppercase;
-		color: color-mix(in srgb, var(--brand-foreground) 72%, transparent);
-	}
-
-	.sculpture-title {
+	.sculpture-caption {
 		margin: 0;
-		font-size: clamp(1rem, 1.35vw, 1.25rem);
+		color: var(--muted-foreground);
+		font-size: var(--text-meta);
 		font-weight: var(--font-weight-medium);
-		line-height: var(--leading-heading);
-	}
-
-	.sculpture-pills {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.45rem;
-		padding-top: 0.25rem;
-	}
-
-	.sculpture-dot {
-		padding: 0.28rem 0.7rem;
-		border: 1px solid color-mix(in srgb, var(--brand-foreground) 18%, transparent);
-		border-radius: var(--radius-full);
-		background: transparent;
-		color: color-mix(in srgb, var(--brand-foreground) 72%, transparent);
-		font-size: var(--text-meta);
-		cursor: pointer;
-		transition:
-			background-color var(--duration-normal) var(--ease-standard),
-			border-color var(--duration-normal) var(--ease-standard),
-			color var(--duration-normal) var(--ease-standard);
-	}
-
-	.sculpture-dot.active {
-		border-color: var(--brand-primary);
-		background: var(--brand-primary);
-		color: var(--brand-foreground);
-	}
-
-	.pillar-column {
-		display: flex;
-		flex-direction: column;
-		gap: clamp(1.25rem, 2.2vw, 2rem);
-	}
-
-	.pillar-card {
-		display: flex;
-		flex-direction: column;
-		gap: 0.9rem;
-		padding: clamp(1.25rem, 2.2vw, 2rem);
-		border: 1px solid var(--border);
-		border-radius: clamp(0.85rem, 1.5vw, 1.35rem);
-		background: var(--canvas);
-		transition: border-color var(--duration-normal) var(--ease-standard);
-	}
-
-	.pillar-card.is-active {
-		border-color: var(--foreground);
-	}
-
-	.pillar-head {
-		display: flex;
-		align-items: center;
-		gap: 0.65rem;
-	}
-
-	.pillar-tag {
-		font-size: var(--text-meta);
-		font-weight: var(--font-weight-semibold);
 		letter-spacing: var(--tracking-label);
 		text-transform: uppercase;
-		color: var(--muted-foreground);
 	}
 
-	.pillar-title {
+	.chapters-column {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.chapter-block {
+		display: flex;
+		min-height: 52svh;
+		flex-direction: column;
+		justify-content: center;
+		gap: 0.95rem;
+		padding-block: calc(var(--layout-column-gap) * 1.4);
+		opacity: 0.55;
+		transition: opacity var(--duration-slow) var(--ease-standard);
+	}
+
+	.chapter-block.is-active {
+		opacity: 1;
+	}
+
+	.chapter-kicker {
 		margin: 0;
-		font-size: clamp(1.25rem, 1.85vw, 1.75rem);
-		font-weight: var(--font-weight-semibold);
+		color: var(--muted-foreground);
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+	}
+
+	.chapter-title {
+		margin: 0;
+		font-size: var(--text-heading);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-heading);
 		line-height: var(--leading-heading);
 	}
 
-	.pillar-desc {
+	.chapter-desc {
 		margin: 0;
+		max-width: 34rem;
 		color: var(--muted-foreground);
-		font-size: var(--text-body);
+		font-size: var(--text-lead);
+		font-weight: var(--font-weight-regular);
 		line-height: var(--leading-copy);
 	}
 
-	.pillar-options {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-		padding-top: 0.25rem;
+	.capabilities-index {
+		margin-top: calc(var(--layout-column-gap) * 2.5);
 	}
 
-	.pillar-option-btn {
-		display: inline-flex;
-		align-items: center;
-		padding: 0.5rem 0.9rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-full);
-		background: var(--canvas);
-		color: var(--foreground);
-		font-size: var(--text-label);
+	.discipline-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--border);
+	}
+
+	.discipline-row {
+		align-items: baseline;
+		padding-block: clamp(1.15rem, 2vw, 1.85rem);
+		border-bottom: 1px solid var(--border);
+		transition: border-color var(--duration-normal) var(--ease-standard);
+	}
+
+	.discipline-row:hover {
+		border-bottom-color: var(--foreground);
+	}
+
+	.discipline-pillar {
+		grid-column: 1 / 4;
+		color: var(--muted-foreground);
+		font-size: var(--text-meta);
 		font-weight: var(--font-weight-medium);
-		text-align: start;
-		cursor: pointer;
-		transition:
-			background-color var(--duration-normal) var(--ease-standard),
-			border-color var(--duration-normal) var(--ease-standard),
-			color var(--duration-normal) var(--ease-standard);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
 	}
 
-	.pillar-option-btn:hover {
-		border-color: var(--foreground);
-	}
-
-	.pillar-option-btn.active {
-		border-color: var(--brand-primary);
-		background: var(--brand-primary);
-		color: var(--brand-foreground);
-	}
-
-	.option-title-wrap {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.45rem;
-	}
-
-	.option-arrow {
-		width: 0.85rem;
-		height: 0.85rem;
-		flex: 0 0 auto;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.65;
-		transform: scaleX(var(--inline-direction));
-	}
-
-	.pillar-detail-box {
-		padding: 1rem 1.15rem;
-		border-radius: 0.85rem;
-		border: 1px solid var(--border);
-		background: var(--secondary);
-	}
-
-	.detail-title {
-		margin: 0 0 0.25rem;
-		font-size: var(--text-body);
-		font-weight: var(--font-weight-semibold);
+	.discipline-title {
+		grid-column: 4 / 10;
+		font-size: clamp(1.15rem, 1.8vw, 1.65rem);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-heading);
 		line-height: var(--leading-heading);
 	}
 
-	.detail-desc {
-		margin: 0;
+	.discipline-desc {
+		grid-column: 10 / -1;
 		color: var(--muted-foreground);
 		font-size: var(--text-body);
 		line-height: var(--leading-copy);
 	}
 
 	.journey-strip {
-		margin-top: calc(var(--layout-column-gap) * 2);
-		padding-top: calc(var(--layout-column-gap) * 1.4);
-		border-top: 1px solid var(--border);
+		margin-top: calc(var(--layout-column-gap) * 2.8);
 	}
 
-	.journey-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		margin-bottom: 1.35rem;
+	.journey-kicker {
+		margin: 0 0 calc(var(--layout-column-gap) * 0.9);
+		color: var(--muted-foreground);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
 	}
 
-	.journey-grid {
+	.journey-row {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: clamp(0.85rem, 1.3vw, 1.25rem);
+		gap: clamp(1.25rem, 2.5vw, 2.5rem);
 	}
 
-	.journey-card {
+	.journey-item {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
-		padding: 1.1rem 0 0.25rem;
-		border: 0;
+		gap: 0.45rem;
+		padding-top: 1.1rem;
 		border-top: 1px solid var(--border);
-		border-radius: 0;
-		background: transparent;
 	}
 
 	.journey-title {
@@ -934,13 +689,21 @@ onMount(() => {
 		line-height: var(--leading-copy);
 	}
 
-	@media (max-width: 1024px) {
-		.custom-heading-left,
-		.custom-heading-right {
+	.custom-cta-wrap {
+		display: flex;
+		justify-content: center;
+		padding-top: calc(var(--layout-column-gap) * 2.4);
+	}
+
+	@media (max-width: 900px) {
+		.custom-title,
+		.custom-intro {
 			grid-column: 1 / -1;
+			max-width: none;
+			margin: 0;
 		}
 
-		.custom-layout {
+		.custom-monograph {
 			grid-template-columns: 1fr;
 		}
 
@@ -949,21 +712,33 @@ onMount(() => {
 			top: 0;
 		}
 
-		.sculpture-stage {
-			min-height: 20rem;
+		.sculpture-space {
+			width: min(68vw, 22rem);
 		}
 
-		.sculpture-canvas-wrap {
-			min-height: 13rem;
+		.chapter-block {
+			min-height: 0;
+			opacity: 1;
+			padding-block: 1.5rem;
 		}
 
-		.journey-grid {
+		.discipline-pillar,
+		.discipline-title,
+		.discipline-desc {
+			grid-column: 1 / -1;
+		}
+
+		.discipline-row {
+			row-gap: 0.4rem;
+		}
+
+		.journey-row {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 
-	@media (max-width: 640px) {
-		.journey-grid {
+	@media (max-width: 600px) {
+		.journey-row {
 			grid-template-columns: 1fr;
 		}
 	}
