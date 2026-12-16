@@ -72,7 +72,7 @@ async function remove(roleId: string): Promise<void> {
       <Button variant="ghost" size="icon" aria-label={m.dashboard_close_dialog()} onclick={onClose}><X size={15} /></Button>
     </SheetHeader>
     <div class="p-4">
-      {#if memberRolesQuery.isPending}
+      {#if memberRolesQuery.isLoading}
         <div class="h-20 animate-pulse rounded-md bg-muted" aria-busy="true"></div>
       {:else if memberRolesQuery.error}
         <p class="m-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">
