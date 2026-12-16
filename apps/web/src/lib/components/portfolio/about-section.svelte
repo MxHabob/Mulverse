@@ -78,13 +78,12 @@ onMount(() => {
 				<span class="title-mask"><span>{m.about_quote()}</span></span>
 			</p>
 			<div class="portrait">
-				<iframe
-					src="https://player.vimeo.com/video/761102167?title=0&byline=0&controls=0&app_id=122963"
-					title={m.about_reel_video_title()}
-					allow="autoplay; fullscreen; picture-in-picture"
-					allowfullscreen
+				<img
+					src="/portfolio/orbis/ecosystem.png"
+					alt={m.about_reel_video_title()}
 					loading="lazy"
-				></iframe>
+					decoding="async"
+				/>
 			</div>
 		<div class="about-description">
 				<p>{m.about_description()}</p>
@@ -172,12 +171,12 @@ onMount(() => {
 			);
 	}
 
-	.portrait iframe {
+	.portrait img {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
-		border: 0;
+		object-fit: cover;
 	}
 
 	.about-description {
