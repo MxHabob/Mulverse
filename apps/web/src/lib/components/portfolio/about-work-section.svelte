@@ -6,7 +6,11 @@ import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 import CtaButton from "./cta-button.svelte";
 import { reveal, revealWords } from "./motion.js";
-import type { AboutCategory, CustomShape } from "./about-work-section.types.js";
+import type {
+  AboutCategory,
+  CustomEngagementMode,
+  CustomShape,
+} from "./about-work-section.types.js";
 
 type ReactorOptions = {
   shape: CustomShape;
@@ -17,6 +21,7 @@ let root: HTMLElement;
 let watermark: HTMLSpanElement;
 let theater: HTMLElement;
 let activeIndex = $state(0);
+let engagementMode = $state<CustomEngagementMode>("all");
 let scrollProgress = $state(0);
 let manualLockUntil = 0;
 
@@ -98,9 +103,24 @@ const allCapabilities = $derived(
       pillar: category.label,
       title: option.title,
       description: option.description,
+      modes: category.modes,
     })),
   ),
 );
+
+const engagementModes = $derived<
+  { id: CustomEngagementMode; label: string }[]
+>([
+  { id: "all", label: m.custom_mode_all() },
+  { id: "new", label: m.custom_mode_new() },
+  { id: "modernize", label: m.custom_mode_modernize() },
+]);
+
+function selectMode(mode: CustomEngagementMode): void {
+  engagementMode = mode;
+  if (mode === "new") selectAct(0);
+  else if (mode === "modernize") selectAct(2);
+}
 
 const journeySteps = $derived([
   {
@@ -251,8 +271,30 @@ function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) 
     const coreGroup = new THREE.Group();
     coreGroup.add(coreMesh, cageMesh);
 
+    const orbiterGeo = new THREE.SphereGeometry(0.082, 16, 12);
+    const orbiterMat = new THREE.MeshStandardMaterial({
+      color: 0x7aa2ff,
+      emissive: 0x2f5bea,
+      emissiveIntensity: 0.9,
+      roughness: 0.16,
+      metalness: 0.5,
+    });
+    const orbiterMesh = new THREE.Mesh(orbiterGeo, orbiterMat);
+    orbiterMesh.position.set(2.02, 0, 0);
+    equatorRing.add(orbiterMesh);
+
+    const shockGeo = new THREE.RingGeometry(1.18, 1.24, 72);
+    const shockMat = new THREE.MeshBasicMaterial({
+      color: 0x6b90ff,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0,
+    });
+    const shockRing = new THREE.Mesh(shockGeo, shockMat);
+    shockRing.rotation.x = Math.PI * 0.25;
+
     const reactorGroup = new THREE.Group();
-    reactorGroup.add(coreGroup, equatorRing, satelliteRing, dustPoints);
+    reactorGroup.add(coreGroup, equatorRing, satelliteRing, dustPoints, shockRing);
     reactorGroup.rotation.x = 0.22;
     scene.add(reactorGroup);
 
@@ -270,9 +312,13 @@ function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) 
       dustPoints.rotation.y = t * 0.35 + scrollSpin * 0.25;
 
       if (morphPulse < 1) {
-        morphPulse = Math.min(1, morphPulse + 0.06);
-        const s = 0.88 + 0.12 * (1 - (1 - morphPulse) ** 3);
-        coreGroup.scale.setScalar(s);
+        morphPulse = Math.min(1, morphPulse + 0.055);
+        const eased = 1 - (1 - morphPulse) ** 3;
+        coreGroup.scale.setScalar(0.88 + 0.12 * eased);
+        shockRing.scale.setScalar(0.82 + 1.85 * eased);
+        shockMat.opacity = (1 - morphPulse) * 0.72;
+      } else {
+        shockMat.opacity = 0;
       }
       renderer.render(scene, camera);
     };
@@ -345,6 +391,10 @@ function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) 
       equatorMat.dispose();
       satelliteGeo.dispose();
       satelliteMat.dispose();
+      orbiterGeo.dispose();
+      orbiterMat.dispose();
+      shockGeo.dispose();
+      shockMat.dispose();
       dustGeo.dispose();
       dustMat.dispose();
       renderer.dispose();
@@ -422,7 +472,12 @@ onMount(() => {
 });
 </script>
 
-<section id="custom-software" class="custom-section" bind:this={root}>
+<section
+	id="custom-software"
+	class="custom-section"
+	data-dark-surface="true"
+	bind:this={root}
+>
 	<span class="custom-watermark" bind:this={watermark} aria-hidden="true">{m.custom_eyebrow()}</span>
 
 	<header class="custom-header layout-grid-inner">
@@ -478,9 +533,24 @@ onMount(() => {
 	</div>
 
 	<div class="capabilities-index layout-block-inner">
+		<div class="lens-bar" role="tablist" aria-label={m.custom_eyebrow()}>
+			{#each engagementModes as mode (mode.id)}
+				<button
+					type="button"
+					role="tab"
+					aria-selected={engagementMode === mode.id}
+					class="lens-tab"
+					class:is-active={engagementMode === mode.id}
+					onclick={() => selectMode(mode.id)}
+				>
+					<span>{mode.label}</span>
+				</button>
+			{/each}
+		</div>
 		<ol class="discipline-list" use:reveal>
 			{#each allCapabilities as item (item.title)}
-				<li class="discipline-row layout-grid-inner">
+				{@const matched = engagementMode === 'all' || item.modes.includes(engagementMode)}
+				<li class="discipline-row layout-grid-inner" class:is-dimmed={!matched}>
 					<span class="discipline-pillar">{item.pillar}</span>
 					<span class="discipline-title">{item.title}</span>
 					<span class="discipline-desc">{item.description}</span>
@@ -490,6 +560,7 @@ onMount(() => {
 	</div>
 
 	<div class="journey-strip layout-block-inner">
+		<span class="journey-signal-beam" aria-hidden="true"></span>
 		<p class="journey-kicker" use:reveal>{m.custom_journey_heading()}</p>
 		<div class="journey-row" use:reveal>
 			{#each journeySteps as step (step.title)}
@@ -732,6 +803,63 @@ onMount(() => {
 		margin-top: calc(var(--layout-column-gap) * 2.5);
 	}
 
+	.lens-bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: calc(var(--layout-column-gap) * 1.4);
+		margin-bottom: calc(var(--layout-column-gap) * 1.3);
+	}
+
+	.lens-tab {
+		position: relative;
+		padding: 0 0 0.5rem;
+		border: 0;
+		background: transparent;
+		color: color-mix(in srgb, var(--foreground-inverse) 48%, transparent);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+		cursor: pointer;
+		transition: color 0.3s ease;
+	}
+
+	:global(html[dir='rtl']) .lens-tab {
+		letter-spacing: 0;
+		text-transform: none;
+	}
+
+	.lens-tab::after {
+		position: absolute;
+		inset-inline: 0;
+		bottom: 0;
+		height: 2px;
+		content: "";
+		background: var(--brand-primary);
+		transform: scaleX(0);
+		transform-origin: left center;
+		transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	:global(html[dir='rtl']) .lens-tab::after {
+		transform-origin: right center;
+	}
+
+	.lens-tab:hover,
+	.lens-tab.is-active {
+		color: var(--foreground-inverse);
+	}
+
+	.lens-tab.is-active::after {
+		transform: scaleX(1);
+	}
+
+	.lens-tab:focus-visible {
+		outline: 2px solid var(--brand-primary);
+		outline-offset: 6px;
+		border-radius: 3px;
+	}
+
 	.discipline-list {
 		margin: 0;
 		padding: 0;
@@ -745,11 +873,17 @@ onMount(() => {
 		padding-block: calc(var(--layout-column-gap) * 1.1);
 		border-bottom: 1px solid color-mix(in srgb, var(--foreground-inverse) 14%, transparent);
 		transition:
+			opacity 0.4s ease,
 			border-color 0.35s ease,
 			transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
+	.discipline-row.is-dimmed {
+		opacity: 0.24;
+	}
+
 	.discipline-row:hover {
+		opacity: 1;
 		border-bottom-color: color-mix(in srgb, var(--foreground-inverse) 42%, transparent);
 	}
 
@@ -777,9 +911,49 @@ onMount(() => {
 	}
 
 	.journey-strip {
+		position: relative;
+		overflow: hidden;
 		margin-top: calc(var(--layout-column-gap) * 4);
 		padding-top: calc(var(--layout-column-gap) * 2.2);
 		border-top: 1px solid color-mix(in srgb, var(--foreground-inverse) 14%, transparent);
+	}
+
+	.journey-signal-beam {
+		position: absolute;
+		top: 0;
+		inset-inline-start: 0;
+		width: 28%;
+		height: 2px;
+		background: linear-gradient(
+			90deg,
+			transparent,
+			var(--brand-primary),
+			var(--foreground-inverse),
+			transparent
+		);
+		animation: journey-beam 5.5s ease-in-out infinite;
+	}
+
+	@keyframes journey-beam {
+		0% {
+			transform: translateX(calc(var(--inline-direction) * -100%));
+			opacity: 0;
+		}
+		20%,
+		80% {
+			opacity: 0.9;
+		}
+		100% {
+			transform: translateX(calc(var(--inline-direction) * 420%));
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.journey-signal-beam {
+			animation: none;
+			display: none;
+		}
 	}
 
 	.journey-kicker {

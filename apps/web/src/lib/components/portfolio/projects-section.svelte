@@ -22,11 +22,6 @@ const titleText = $derived(
   allProjects ? m.projects_heading() : m.products_section_heading(),
 );
 const titleIsArabic = $derived(/[\u0600-\u06ff]/u.test(titleText));
-const projectCount = $derived(
-  new Intl.NumberFormat(titleIsArabic ? "ar" : "en", {
-    minimumIntegerDigits: 2,
-  }).format(projects.length),
-);
 const titleCharacters = $derived(
   [...titleText].map((character) => (character === " " ? "\u00a0" : character)),
 );
@@ -60,7 +55,7 @@ function revealTitle(node: HTMLElement) {
 }
 
 onMount(() => {
-  if (allProjects || prefersReducedMotion() || !showcaseRoot) return;
+  if (prefersReducedMotion() || !showcaseRoot) return;
   const scroller = document.getElementById("main-content") ?? undefined;
   const context = gsap.context(() => {
     const frames =
@@ -94,7 +89,66 @@ onMount(() => {
 });
 </script>
 
+{#snippet productVisual(project: (typeof projects)[number], eager = false)}
+	{@const copy = PRODUCT_COPY[project.id]}
+	<div
+		class="featured-image"
+		class:is-architecture={copy.visualMode === 'architecture'}
+	>
+		{#if copy.visualMode === 'screenshot'}
+			<img
+				src={project.image}
+				alt={copy.mediaAlt?.[0]?.() ?? project.title}
+				loading={eager ? 'eager' : 'lazy'}
+			/>
+		{:else}
+			<div class="architecture-artwork" aria-hidden="true">
+				<span class="architecture-watermark">{project.title}</span>
+				<svg class="architecture-svg" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice">
+					{#if project.id === 'orbis'}
+						<g class="plate-orbis-orbit">
+							<circle cx="320" cy="200" r="168" class="svg-stroke-soft svg-dashed" />
+							<circle cx="320" cy="200" r="134" class="svg-stroke-soft" />
+							<circle cx="320" cy="200" r="88" class="svg-stroke-accent" />
+							<circle cx="224" cy="144" r="5" class="svg-dot" />
+							<circle cx="416" cy="256" r="5" class="svg-dot" />
+						</g>
+						<circle cx="320" cy="200" r="36" class="svg-stroke-soft" />
+						<line x1="150" y1="200" x2="490" y2="200" class="svg-stroke-soft" />
+						<line x1="320" y1="30" x2="320" y2="370" class="svg-stroke-soft" />
+					{:else if project.id === 'pharsy'}
+						<g transform="translate(155, 84)" class="plate-pharsy-planes">
+							<rect x="44" y="34" width="248" height="168" rx="14" class="svg-stroke-soft plane-back" />
+							<rect x="20" y="54" width="248" height="168" rx="14" class="svg-stroke-accent plane-mid" />
+							<rect x="68" y="14" width="248" height="168" rx="14" class="svg-stroke-soft plane-front" />
+							<line x1="96" y1="68" x2="288" y2="68" class="svg-stroke-soft" />
+							<line x1="96" y1="104" x2="246" y2="104" class="svg-stroke-accent" />
+							<line x1="96" y1="138" x2="210" y2="138" class="svg-stroke-soft" />
+						</g>
+					{:else if project.id === 'safar'}
+						<path d="M70 290 Q 250 70, 570 150" class="svg-stroke-accent plate-safar-arc" />
+						<path d="M110 320 Q 315 168, 525 268" class="svg-stroke-soft" />
+						<circle cx="155" cy="214" r="5" class="svg-dot plate-node" />
+						<circle cx="325" cy="142" r="6" class="svg-dot plate-node" />
+						<circle cx="496" cy="154" r="5" class="svg-dot plate-node" />
+						<circle r="4.5" class="svg-dot">
+							<animateMotion dur="7.5s" repeatCount="indefinite" path="M70 290 Q 250 70, 570 150" />
+						</circle>
+					{:else}
+						<circle cx="320" cy="200" r="142" class="svg-stroke-soft" />
+						<circle cx="320" cy="200" r="96" class="svg-stroke-soft svg-dashed" />
+						<path d="M84 205 L182 205 L218 142 L258 262 L304 152 L344 234 L386 180 L432 205 L556 205" class="svg-stroke-accent plate-painfx-wave" />
+						<circle cx="304" cy="152" r="5" class="svg-dot plate-node" />
+						<circle cx="386" cy="180" r="5" class="svg-dot plate-node" />
+					{/if}
+				</svg>
+			</div>
+		{/if}
+	</div>
+{/snippet}
+
 {#if allProjects}
+<div bind:this={showcaseRoot} class="all-projects-wrap">
 <section
 	class="titleContainer allProjectsTitleContainer layout-block-inner"
 >
@@ -102,9 +156,8 @@ onMount(() => {
 		<h1 class="title allProjectsTitle" aria-label={titleText}>
 			{titleText}
 		</h1>
-		<div class="all-projects-index" role="img" aria-label={m.projects_count({ count: projects.length })}>
-			<span class="all-projects-count" aria-hidden="true">{projectCount}</span>
-			<svg class="all-projects-scroll-mark" viewBox="0 0 32 32" aria-hidden="true">
+		<div class="all-projects-index" aria-hidden="true">
+			<svg class="all-projects-scroll-mark" viewBox="0 0 32 32">
 				<path d="M4 4 28 28M28 28V8M28 28H8" />
 			</svg>
 		</div>
@@ -114,6 +167,7 @@ onMount(() => {
 <section class="all-projects-section layout-block-inner">
 	<div class="all-projects-grid">
 		{#each projects as project, index (project.id)}
+			{@const copy = PRODUCT_COPY[project.id]}
 			<Link
 				class="featured-card all-project-card"
 				variant="secondary"
@@ -122,11 +176,11 @@ onMount(() => {
 				aria-label={m.view_product({ product: project.title })}
 				data-sveltekit-reset={false}
 			>
-				<div class="featured-image">
-					<img src={project.image} alt={project.title} loading={index < 2 ? 'eager' : 'lazy'} />
-				</div>
+				{@render productVisual(project, index < 2)}
 				<div class="featured-meta">
-					<p class="featured-category">{PRODUCT_COPY[project.id].category()}</p>
+					<p class="featured-category">
+						{copy.category()} · {project.platforms.map((platform) => PRODUCT_PLATFORM_LABELS[platform]()).join(' · ')}
+					</p>
 					<h2 class="featured-name" aria-label={project.title}>
 						<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
 							<path d="M4 16h23M17 5l11 11-11 11" />
@@ -143,11 +197,13 @@ onMount(() => {
 							</span>
 						{/if}
 					</h2>
+					<p class="featured-summary">{copy.summary()}</p>
 				</div>
 			</Link>
 		{/each}
 	</div>
 </section>
+</div>
 {:else}
 <section id="products" class="products-showcase" bind:this={showcaseRoot}>
 	<div class="featured-heading layout-grid-inner">
@@ -169,7 +225,7 @@ onMount(() => {
 
 	<div class="featured-work layout-block-inner">
 		<div class="featured-grid">
-			{#each projects as project (project.id)}
+			{#each projects as project, index (project.id)}
 				{@const copy = PRODUCT_COPY[project.id]}
 				<Link
 					class="featured-card"
@@ -178,54 +234,7 @@ onMount(() => {
 					aria-label={m.view_product({ product: project.title })}
 					data-sveltekit-reset={false}
 				>
-					<div
-						class="featured-image"
-						class:is-architecture={copy.visualMode === 'architecture'}
-					>
-						{#if copy.visualMode === 'screenshot'}
-							<img
-								src={project.image}
-								alt={copy.mediaAlt?.[0]?.() ?? project.title}
-								loading="lazy"
-							/>
-						{:else}
-							<div class="architecture-artwork" aria-hidden="true">
-								<span class="architecture-watermark">{project.title}</span>
-								<svg class="architecture-svg" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice">
-									{#if project.id === 'orbis'}
-										<g class="plate-orbis-orbit">
-											<circle cx="320" cy="200" r="150" class="svg-stroke-soft svg-dashed" />
-											<circle cx="320" cy="200" r="96" class="svg-stroke-accent" />
-											<circle cx="224" cy="144" r="5" class="svg-dot" />
-											<circle cx="416" cy="256" r="5" class="svg-dot" />
-										</g>
-										<circle cx="320" cy="200" r="40" class="svg-stroke-soft" />
-										<line x1="170" y1="200" x2="470" y2="200" class="svg-stroke-soft" />
-										<line x1="320" y1="50" x2="320" y2="350" class="svg-stroke-soft" />
-									{:else if project.id === 'pharsy'}
-										<g transform="translate(155, 84)" class="plate-pharsy-planes">
-											<rect x="44" y="34" width="248" height="168" rx="14" class="svg-stroke-soft plane-back" />
-											<rect x="20" y="54" width="248" height="168" rx="14" class="svg-stroke-accent plane-mid" />
-											<rect x="68" y="14" width="248" height="168" rx="14" class="svg-stroke-soft plane-front" />
-											<line x1="96" y1="68" x2="288" y2="68" class="svg-stroke-soft" />
-											<line x1="96" y1="104" x2="246" y2="104" class="svg-stroke-accent" />
-										</g>
-									{:else if project.id === 'safar'}
-										<path d="M70 290 Q 250 70, 570 150" class="svg-stroke-accent plate-safar-arc" />
-										<path d="M110 320 Q 315 168, 525 268" class="svg-stroke-soft" />
-										<circle cx="155" cy="214" r="5" class="svg-dot plate-node" />
-										<circle cx="325" cy="142" r="6" class="svg-dot plate-node" />
-										<circle cx="496" cy="154" r="5" class="svg-dot plate-node" />
-									{:else}
-										<circle cx="320" cy="200" r="136" class="svg-stroke-soft" />
-										<path d="M84 205 L182 205 L218 142 L258 262 L304 152 L344 234 L386 180 L432 205 L556 205" class="svg-stroke-accent plate-painfx-wave" />
-										<circle cx="304" cy="152" r="5" class="svg-dot plate-node" />
-										<circle cx="386" cy="180" r="5" class="svg-dot plate-node" />
-									{/if}
-								</svg>
-							</div>
-						{/if}
-					</div>
+					{@render productVisual(project, index < 2)}
 					<div class="featured-meta">
 						<p class="featured-category">
 							{copy.category()} · {project.platforms.map((platform) => PRODUCT_PLATFORM_LABELS[platform]()).join(' · ')}
@@ -351,15 +360,7 @@ onMount(() => {
 	.all-projects-index {
 		display: flex;
 		flex: 0 0 auto;
-		flex-direction: column;
 		align-items: center;
-		gap: calc(var(--layout-column-gap) * 2);
-	}
-
-	.all-projects-count {
-		font-size: clamp(2rem, 4vw, 4.5rem);
-		font-weight: var(--font-weight-regular);
-		line-height: 1;
 	}
 
 	.all-projects-scroll-mark {
@@ -688,13 +689,39 @@ onMount(() => {
 	.all-projects-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
 		column-gap: calc(var(--layout-column-gap) * 1.5);
 		row-gap: calc(var(--layout-column-gap) * 4);
 	}
 
+	@media (min-width: 812px) {
+		:global(.all-projects-grid > .featured-card:nth-child(even)) {
+			margin-top: calc(var(--layout-column-gap) * 2.5);
+		}
+	}
+
+	.featured-image::after {
+		position: absolute;
+		inset: 0;
+		content: "";
+		pointer-events: none;
+		background: linear-gradient(
+			115deg,
+			transparent 22%,
+			rgb(255 255 255 / 12%) 50%,
+			transparent 78%
+		);
+		transform: translateX(-125%);
+		transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	:global(.featured-card:hover) .featured-image::after,
+	:global(.featured-card:focus-visible) .featured-image::after {
+		transform: translateX(125%);
+	}
+
 	:global(.all-project-card .featured-image) {
-		border-radius: calc(var(--layout-column-gap) * 0.7);
-		background: #101115;
+		border-radius: calc(var(--layout-column-gap) * 0.28);
 	}
 
 	.buttonContainer {
@@ -775,14 +802,6 @@ onMount(() => {
 		.title.allProjectsTitle {
 			font-size: var(--text-display);
 			line-height: var(--leading-display);
-		}
-
-		.all-projects-index {
-			gap: calc(var(--layout-column-gap) * 0.6);
-		}
-
-		.all-projects-count {
-			font-size: clamp(1.5rem, 7vw, 2.5rem);
 		}
 
 		.all-projects-scroll-mark {

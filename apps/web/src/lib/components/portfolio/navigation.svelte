@@ -71,12 +71,46 @@ let menu = $state<HTMLElement | null>(null);
 let header = $state<HTMLElement | null>(null);
 let timeline: gsap.core.Timeline | undefined;
 let isDark = $state(false);
+let overDarkSection = $state(false);
+
+function syncDarkSurface(): void {
+  const darkSections = document.querySelectorAll<HTMLElement>(
+    '[data-dark-surface="true"]',
+  );
+  let intersecting = false;
+  for (const el of darkSections) {
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= 76 && rect.bottom > 44) {
+      intersecting = true;
+      break;
+    }
+  }
+  overDarkSection = intersecting;
+}
 
 onMount(() => {
   isDark = document.documentElement.classList.contains("dark");
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", isDark ? "#1b1a1e" : "#f5f4f6");
+
+  const scroller = document.getElementById("main-content");
+  syncDarkSurface();
+  scroller?.addEventListener("scroll", syncDarkSurface, { passive: true });
+  return () => {
+    scroller?.removeEventListener("scroll", syncDarkSurface);
+  };
+});
+
+$effect(() => {
+  void page.url.pathname;
+  const activeLenis = lenis;
+  syncDarkSurface();
+  if (!activeLenis) return;
+  activeLenis.on("scroll", syncDarkSurface);
+  return () => {
+    activeLenis.off("scroll", syncDarkSurface);
+  };
 });
 
 function openMenu(): void {
@@ -365,7 +399,7 @@ onDestroy(() => timeline?.kill());
 <header
 	bind:this={header}
 	class="app-header"
-	class:has-dark-backdrop={page.route.id === '/about'}
+	class:has-dark-backdrop={page.route.id === '/about' || overDarkSection}
 >
 	<div class="inner-header">
 		<Link
@@ -664,6 +698,29 @@ onDestroy(() => timeline?.kill());
 	.app-header.has-dark-backdrop :global(.wordmark-link:hover),
 	.app-header.has-dark-backdrop :global(.wordmark-title) {
 		color: var(--foreground-inverse);
+		transition: color 0.3s ease;
+	}
+
+	.app-header.has-dark-backdrop :global(.header-control) {
+		border-color: color-mix(in srgb, var(--foreground-inverse) 30%, transparent);
+		background: transparent;
+		color: var(--foreground-inverse);
+		transition:
+			color 0.3s ease,
+			border-color 0.3s ease;
+	}
+
+	.app-header.has-dark-backdrop :global(.header-control:hover) {
+		border-color: var(--foreground-inverse);
+		background: color-mix(in srgb, var(--foreground-inverse) 10%, transparent);
+		color: var(--foreground-inverse);
+	}
+
+	.app-header.has-dark-backdrop .contact-cta :global(.btn-posnawr) {
+		--black: var(--effect-fluid-background);
+		border-color: var(--foreground-inverse);
+		background-color: var(--foreground-inverse);
+		color: var(--effect-fluid-background);
 	}
 
 	.right-container {

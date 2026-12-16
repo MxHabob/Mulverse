@@ -106,6 +106,20 @@ onMount(() => {
       roughness: 0.2,
       metalness: 0.72,
     });
+    const cobaltMoonMaterial = new THREE.MeshStandardMaterial({
+      color: 0x6b90ff,
+      emissive: 0x2f5bea,
+      emissiveIntensity: 0.85,
+      roughness: 0.14,
+      metalness: 0.55,
+    });
+    const equatorMoonA = new THREE.Mesh(satelliteGeometry, cobaltMoonMaterial);
+    equatorMoonA.scale.setScalar(0.11);
+    equatorMoonA.position.set(1.42, 0, 0);
+    const equatorMoonB = new THREE.Mesh(satelliteGeometry, satelliteMaterial);
+    equatorMoonB.scale.setScalar(0.085);
+    equatorMoonB.position.set(-1.42, 0, 0);
+    equatorMesh.add(equatorMoonA, equatorMoonB);
     const ringMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
@@ -245,6 +259,7 @@ onMount(() => {
       equatorMat.dispose();
       satelliteGeometry.dispose();
       satelliteMaterial.dispose();
+      cobaltMoonMaterial.dispose();
       ringMaterial.dispose();
       for (const ring of ringNodes) ring.geo.dispose();
       dustGeometry.dispose();
