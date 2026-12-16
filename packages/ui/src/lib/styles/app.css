@@ -1,10 +1,6 @@
 @import "tw-animate-css";
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
-@import "@fontsource/ibm-plex-sans-arabic/400.css";
-@import "@fontsource/ibm-plex-sans-arabic/500.css";
-@import "@fontsource/ibm-plex-sans-arabic/600.css";
-@import "@fontsource/ibm-plex-sans-arabic/700.css";
 
 @custom-variant dark (&:is(.dark *));
 @source "../**/*.{svelte,ts,js}";
@@ -151,7 +147,7 @@
   --foreground: var(--brand-text);
   --neutral-silver: var(--brand-neutral);
   --selection: oklch(0.82 0.075 264);
-  --font-sans: "Inter Variable", "IBM Plex Sans Arabic", sans-serif;
+  --font-sans: "Inter Variable", sans-serif;
   --effect-fluid-background: var(--brand-background);
   --effect-wave-primary: oklch(0.55 0 0);
   --effect-wave-secondary: oklch(0.72 0 0);
@@ -312,7 +308,7 @@
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", "IBM Plex Sans Arabic", sans-serif;
+  --font-sans: "Inter Variable", sans-serif;
   --color-ring: var(--ring);
 
   --color-input: var(--input);

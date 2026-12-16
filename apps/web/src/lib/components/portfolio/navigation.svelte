@@ -401,9 +401,10 @@ onDestroy(() => timeline?.kill());
 		box-sizing: border-box;
 		width: 100%;
 		height: inherit;
-		overflow-y: auto;
-		gap: clamp(1rem, 2.4vh, 2rem);
-		padding-block: clamp(1.25rem, 2.5vw, 2rem);
+		overflow-y: scroll;
+		gap: clamp(1.5rem, 4vh, 3rem);
+		padding-block: calc(var(--nav-height) + clamp(1rem, 3vw, 2rem))
+			clamp(1.5rem, 4vh, 3rem);
 		padding-inline: var(--layout-margin);
 		color: var(--white);
 		scrollbar-width: none;
@@ -452,7 +453,7 @@ onDestroy(() => timeline?.kill());
 	.menu-list-item {
 		position: relative;
 		width: fit-content;
-		margin-bottom: clamp(0.4rem, 1vh, 0.85rem);
+		margin-bottom: var(--layout-columns-gap);
 		font-weight: var(--font-weight-regular);
 		text-indent: 0;
 		cursor: pointer;
@@ -559,27 +560,10 @@ onDestroy(() => timeline?.kill());
 		z-index: var(--z-index-dropdown);
 		width: 100%;
 		box-sizing: border-box;
-		padding: clamp(12px, 1.25vw, 22px) clamp(24px, 3.333vw, 64px);
-		background: linear-gradient(
-			to bottom,
-			color-mix(in srgb, var(--canvas) 94%, transparent) 0%,
-			color-mix(in srgb, var(--canvas) 78%, transparent) 68%,
-			transparent 100%
-		);
-		backdrop-filter: blur(8px);
-		-webkit-backdrop-filter: blur(8px);
+		padding: clamp(12px, 1.25vw, 22px) clamp(24px, 3.333vw, 64px) 0;
 		opacity: 0;
 		pointer-events: none;
 		scale: 1;
-	}
-
-	.app-header.has-dark-backdrop {
-		background: linear-gradient(
-			to bottom,
-			color-mix(in srgb, var(--effect-fluid-background) 92%, transparent) 0%,
-			color-mix(in srgb, var(--effect-fluid-background) 72%, transparent) 68%,
-			transparent 100%
-		);
 	}
 
 	.inner-header {
@@ -661,9 +645,9 @@ onDestroy(() => timeline?.kill());
 		display: grid;
 		width: min(100%, 30rem);
 		align-self: flex-start;
-		gap: 0.65rem;
+		gap: 0.75rem;
 		margin-block-start: auto;
-		padding-block-start: 0.5rem;
+		padding-block-start: var(--layout-columns-gap);
 	}
 
 	:global(.menu-appearance-toggle) {
@@ -774,7 +758,7 @@ onDestroy(() => timeline?.kill());
 		width: 100%;
 		min-height: 4.6vw;
 		gap: var(--layout-columns-gap);
-		margin-block-start: clamp(0.75rem, 1.8vh, 1.5rem);
+		margin-block-start: calc(var(--layout-columns-gap) * 1.5);
 		padding: 0.7vw 1vw;
 		border: 1px solid color-mix(in srgb, var(--fillColor) 32%, transparent);
 		border-inline-start: 3px solid var(--fillColor);
@@ -904,7 +888,7 @@ onDestroy(() => timeline?.kill());
 
 	@media (max-width: 811px) {
 		.app-header {
-			padding: 12px 16px;
+			padding: 12px 16px 0;
 		}
 
 		.menu {
