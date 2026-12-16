@@ -115,8 +115,8 @@ import {
   type Department,
   type DepartmentResources,
   type Employee,
-  type GeneratedOrbisApiKey,
-  type OrbisApiKeyInfo,
+  type GeneratedServiceApiKey,
+  type ServiceApiKeyInfo,
   type OrganizationOverview,
   type Customer,
   type License,
@@ -1978,7 +1978,7 @@ export function serviceApiKeysQueryOptions(
       applicationCustomerId,
     ] as const,
     queryFn: () =>
-      unwrap<OrbisApiKeyInfo[]>(
+      unwrap<ServiceApiKeyInfo[]>(
         listApiKeys({
           path: {
             customer_id: customerId,
@@ -2031,7 +2031,7 @@ export function issueServiceApiKeyMutationOptions(queryClient: QueryClient) {
       licenseId?: string | null;
       scopes?: string[];
     }) =>
-      unwrap<GeneratedOrbisApiKey>(
+      unwrap<GeneratedServiceApiKey>(
         issueApiKey({
           path: {
             customer_id: customerId,
