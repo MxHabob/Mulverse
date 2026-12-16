@@ -18,8 +18,6 @@ type ReactorOptions = {
 };
 
 let root: HTMLElement;
-let watermark: HTMLSpanElement;
-let theater: HTMLElement;
 let activeIndex = $state(0);
 let engagementMode = $state<CustomEngagementMode>("all");
 let scrollProgress = $state(0);
@@ -97,14 +95,15 @@ const categories = $derived<AboutCategory[]>([
   },
 ]);
 
-const allCapabilities = $derived(
+const filteredCapabilities = $derived(
   categories.flatMap((category) =>
-    category.options.map((option) => ({
-      pillar: category.label,
-      title: option.title,
-      description: option.description,
-      modes: category.modes,
-    })),
+    engagementMode === "all" || category.modes.includes(engagementMode)
+      ? category.options.map((option) => ({
+          pillar: category.label,
+          title: option.title,
+          description: option.description,
+        }))
+      : [],
   ),
 );
 
@@ -115,12 +114,6 @@ const engagementModes = $derived<
   { id: "new", label: m.custom_mode_new() },
   { id: "modernize", label: m.custom_mode_modernize() },
 ]);
-
-function selectMode(mode: CustomEngagementMode): void {
-  engagementMode = mode;
-  if (mode === "new") selectAct(0);
-  else if (mode === "modernize") selectAct(2);
-}
 
 const journeySteps = $derived([
   {
@@ -147,9 +140,15 @@ function splitWords(text: string): string[] {
   return text.trim().split(/\s+/u).filter(Boolean);
 }
 
-function selectAct(index: number): void {
-  manualLockUntil = Date.now() + 1200;
+function selectPillar(index: number): void {
+  manualLockUntil = Date.now() + 1400;
   activeIndex = index;
+}
+
+function selectMode(mode: CustomEngagementMode): void {
+  engagementMode = mode;
+  if (mode === "new") selectPillar(0);
+  else if (mode === "modernize") selectPillar(2);
 }
 
 function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) {
@@ -187,70 +186,86 @@ function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) 
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    camera.position.z = 5.9;
+    camera.position.z = 5.8;
 
-    const ambientLight = new THREE.AmbientLight(0xd9e2ff, 1.45);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 3.2);
-    keyLight.position.set(-3.2, 4.8, 5.2);
-    const cobaltRim = new THREE.PointLight(0x3a6cff, 34, 15);
-    cobaltRim.position.set(3.6, -2.4, 3.2);
-    const iceRim = new THREE.PointLight(0xc2d4ff, 16, 12);
-    iceRim.position.set(-3.4, -2.8, 2.5);
-    scene.add(ambientLight, keyLight, cobaltRim, iceRim);
+    const ambientLight = new THREE.AmbientLight(0xeef3ff, 1.75);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.1);
+    keyLight.position.set(-3, 4.5, 5);
+    const cobaltRim = new THREE.PointLight(0x3a6cff, 30, 15);
+    cobaltRim.position.set(3.5, -2.5, 3);
+    const silverRim = new THREE.PointLight(0xffffff, 18, 14);
+    silverRim.position.set(-3.2, -2.2, 2.5);
+    scene.add(ambientLight, keyLight, cobaltRim, silverRim);
 
     const makeCoreGeometry = (shape: CustomShape) => {
-      if (shape === "sphere") return new THREE.IcosahedronGeometry(1.32, 2);
+      if (shape === "sphere") return new THREE.IcosahedronGeometry(1.28, 2);
       if (shape === "block")
-        return new RoundedBoxGeometry(2.02, 2.02, 2.02, 6, 0.26);
-      return new THREE.TorusKnotGeometry(0.92, 0.28, 128, 24, 2, 3);
+        return new RoundedBoxGeometry(1.94, 1.94, 1.94, 6, 0.25);
+      return new THREE.TorusKnotGeometry(0.88, 0.27, 128, 24, 2, 3);
     };
 
     const coreMaterial = new THREE.MeshPhysicalMaterial({
-      color: 0x454d63,
-      roughness: 0.16,
-      metalness: 0.34,
+      color: 0xffffff,
+      roughness: 0.14,
+      metalness: 0.22,
       clearcoat: 1,
       clearcoatRoughness: 0.08,
-      iridescence: 0.55,
-      iridescenceIOR: 1.35,
+      iridescence: 0.45,
+      iridescenceIOR: 1.32,
+      transparent: true,
+      opacity: 0.9,
     });
 
     const cageMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       wireframe: true,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.18,
     });
 
     const coreMesh = new THREE.Mesh(makeCoreGeometry(options.shape), coreMaterial);
     const cageMesh = new THREE.Mesh(coreMesh.geometry, cageMaterial);
     cageMesh.scale.setScalar(1.08);
 
-    const equatorGeo = new THREE.TorusGeometry(2.02, 0.015, 16, 120);
-    const equatorMat = new THREE.MeshBasicMaterial({
-      color: 0x5c85ff,
-      transparent: true,
-      opacity: 0.72,
+    const equatorGeo = new THREE.TorusGeometry(1.92, 0.015, 16, 120);
+    const equatorMat = new THREE.MeshStandardMaterial({
+      color: 0x4b74ff,
+      emissive: 0x2f5bea,
+      emissiveIntensity: 0.55,
+      roughness: 0.2,
+      metalness: 0.85,
     });
     const equatorRing = new THREE.Mesh(equatorGeo, equatorMat);
     equatorRing.rotation.x = Math.PI * 0.41;
 
-    const satelliteGeo = new THREE.TorusGeometry(1.68, 0.011, 12, 96);
+    const satelliteGeo = new THREE.TorusGeometry(1.56, 0.01, 12, 96);
     const satelliteMat = new THREE.MeshBasicMaterial({
-      color: 0xe6ecff,
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.44,
     });
     const satelliteRing = new THREE.Mesh(satelliteGeo, satelliteMat);
     satelliteRing.rotation.y = Math.PI * 0.34;
     satelliteRing.rotation.x = -Math.PI * 0.24;
 
-    const dustCount = 340;
+    const orbiterGeo = new THREE.SphereGeometry(0.085, 16, 12);
+    const orbiterMat = new THREE.MeshStandardMaterial({
+      color: 0x7aa2ff,
+      emissive: 0x2f5bea,
+      emissiveIntensity: 0.9,
+      roughness: 0.16,
+      metalness: 0.5,
+    });
+    const orbiterMesh = new THREE.Mesh(orbiterGeo, orbiterMat);
+    orbiterMesh.position.set(1.92, 0, 0);
+    equatorRing.add(orbiterMesh);
+
+    const dustCount = 300;
     const dustPositions = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i += 1) {
       const angle = (i / dustCount) * Math.PI * 2 * 3;
-      const radius = 1.9 + ((i * 37) % 100) * 0.014;
-      const elevation = Math.sin(i * 1.7) * 0.55;
+      const radius = 1.75 + ((i * 37) % 100) * 0.014;
+      const elevation = Math.sin(i * 1.7) * 0.5;
       dustPositions[i * 3] = Math.cos(angle) * radius;
       dustPositions[i * 3 + 1] = elevation;
       dustPositions[i * 3 + 2] = Math.sin(angle) * radius;
@@ -261,29 +276,14 @@ function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) 
       new THREE.BufferAttribute(dustPositions, 3),
     );
     const dustMat = new THREE.PointsMaterial({
-      color: 0xb7cbff,
-      size: 0.028,
+      color: 0xffffff,
+      size: 0.026,
       transparent: true,
       opacity: 0.65,
     });
     const dustPoints = new THREE.Points(dustGeo, dustMat);
 
-    const coreGroup = new THREE.Group();
-    coreGroup.add(coreMesh, cageMesh);
-
-    const orbiterGeo = new THREE.SphereGeometry(0.082, 16, 12);
-    const orbiterMat = new THREE.MeshStandardMaterial({
-      color: 0x7aa2ff,
-      emissive: 0x2f5bea,
-      emissiveIntensity: 0.9,
-      roughness: 0.16,
-      metalness: 0.5,
-    });
-    const orbiterMesh = new THREE.Mesh(orbiterGeo, orbiterMat);
-    orbiterMesh.position.set(2.02, 0, 0);
-    equatorRing.add(orbiterMesh);
-
-    const shockGeo = new THREE.RingGeometry(1.18, 1.24, 72);
+    const shockGeo = new THREE.RingGeometry(1.12, 1.18, 72);
     const shockMat = new THREE.MeshBasicMaterial({
       color: 0x6b90ff,
       side: THREE.DoubleSide,
@@ -292,6 +292,9 @@ function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) 
     });
     const shockRing = new THREE.Mesh(shockGeo, shockMat);
     shockRing.rotation.x = Math.PI * 0.25;
+
+    const coreGroup = new THREE.Group();
+    coreGroup.add(coreMesh, cageMesh);
 
     const reactorGroup = new THREE.Group();
     reactorGroup.add(coreGroup, equatorRing, satelliteRing, dustPoints, shockRing);
@@ -303,7 +306,7 @@ function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) 
     let morphPulse = 1;
 
     const drawFrame = (time: number): void => {
-      const scrollSpin = options.progress * Math.PI * 1.6;
+      const scrollSpin = options.progress * Math.PI * 1.4;
       const t = time * 0.00055;
       coreGroup.rotation.y = t + scrollSpin;
       coreGroup.rotation.z = Math.sin(t * 1.2) * 0.14;
@@ -315,8 +318,8 @@ function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) 
         morphPulse = Math.min(1, morphPulse + 0.055);
         const eased = 1 - (1 - morphPulse) ** 3;
         coreGroup.scale.setScalar(0.88 + 0.12 * eased);
-        shockRing.scale.setScalar(0.82 + 1.85 * eased);
-        shockMat.opacity = (1 - morphPulse) * 0.72;
+        shockRing.scale.setScalar(0.82 + 1.8 * eased);
+        shockMat.opacity = (1 - morphPulse) * 0.68;
       } else {
         shockMat.opacity = 0;
       }
@@ -418,117 +421,79 @@ function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) 
 
 onMount(() => {
   if (prefersReducedMotion()) return;
-
-  const matchMedia = gsap.matchMedia();
   const scroller = document.getElementById("main-content") ?? undefined;
-
-  matchMedia.add("(min-width: 900px)", () => {
-    const dir = document.documentElement.dir === "rtl" ? -1 : 1;
-    const context = gsap.context(() => {
-      if (watermark) {
-        gsap.fromTo(
-          watermark,
-          { xPercent: dir * -10 },
-          {
-            xPercent: dir * 10,
-            ease: "none",
-            scrollTrigger: {
-              trigger: root,
-              scroller,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-              invalidateOnRefresh: true,
-            },
-          },
-        );
-      }
-
-      if (theater) {
-        ScrollTrigger.create({
-          trigger: theater,
-          scroller,
-          start: "top top",
-          end: () => `+=${Math.round((scroller?.clientHeight ?? window.innerHeight) * 2.1)}`,
-          pin: true,
-          pinSpacing: true,
-          scrub: 0.65,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            scrollProgress = self.progress;
-            if (Date.now() < manualLockUntil) return;
-            const nextIndex = Math.min(2, Math.floor(self.progress * 3));
-            if (nextIndex !== activeIndex) activeIndex = nextIndex;
-          },
-        });
-      }
-    }, root);
-
-    return () => context.revert();
+  const trigger = ScrollTrigger.create({
+    trigger: root,
+    scroller,
+    start: "top 60%",
+    end: "bottom 50%",
+    onUpdate: (self) => {
+      scrollProgress = self.progress;
+      if (Date.now() < manualLockUntil) return;
+      const stageProgress = Math.min(1, self.progress * 1.45);
+      const nextIndex = Math.min(2, Math.floor(stageProgress * 3));
+      if (nextIndex !== activeIndex) activeIndex = nextIndex;
+    },
   });
 
-  return () => matchMedia.revert();
+  return () => trigger.kill();
 });
 </script>
 
-<section
-	id="custom-software"
-	class="custom-section"
-	data-dark-surface="true"
-	bind:this={root}
->
-	<span class="custom-watermark" bind:this={watermark} aria-hidden="true">{m.custom_eyebrow()}</span>
+<section id="custom-software" class="custom-section" bind:this={root}>
+	<div class="custom-divider layout-block-inner" aria-hidden="true"></div>
 
 	<header class="custom-header layout-grid-inner">
-		<h2 class="custom-title" use:revealWords={{ once: true }}>
-			{#each splitWords(m.custom_heading()) as word, index (index)}
-				<span data-word>{word}{index < splitWords(m.custom_heading()).length - 1 ? ' ' : ''}</span>
-			{/each}
-		</h2>
+		<div class="custom-headline-group">
+			<p class="custom-kicker" use:reveal>{m.custom_eyebrow()}</p>
+			<h2 class="custom-title" use:revealWords={{ once: true }}>
+				{#each splitWords(m.custom_heading()) as word, index (index)}
+					<span data-word>{word}{index < splitWords(m.custom_heading()).length - 1 ? ' ' : ''}</span>
+				{/each}
+			</h2>
+		</div>
 		<p class="custom-intro" use:reveal>{m.custom_intro()}</p>
 	</header>
 
-	<div class="custom-theater" bind:this={theater}>
-		<div class="theater-stage layout-block-inner">
-			<div class="reactor-column" aria-hidden="true">
-				<div class="reactor-space">
-					<canvas
-						class="reactor-canvas"
-						use:cosmicReactor={{
-							shape: activeCategory.shape,
-							progress: scrollProgress,
-						}}
-					></canvas>
-				</div>
+	<div class="custom-monograph layout-grid-inner">
+		<div class="reactor-column">
+			<div class="reactor-frame" aria-hidden="true">
+				<canvas
+					class="reactor-canvas"
+					use:cosmicReactor={{
+						shape: activeCategory.shape,
+						progress: scrollProgress,
+					}}
+				></canvas>
+				<span class="reactor-caption">{activeCategory.label}</span>
 			</div>
+		</div>
 
-			<div class="acts-column">
-				<div class="acts-rail" aria-hidden="true">
-					<span class="acts-rail-track"></span>
-					<span
-						class="acts-rail-beam"
-						style={`--beam-progress: ${Math.max(0.16, scrollProgress || (activeIndex + 1) / 3)}`}
-					></span>
-				</div>
-
-				<div class="acts-deck" role="tablist" aria-label={m.custom_eyebrow()}>
-					{#each categories as category, index (category.id)}
-						<button
-							type="button"
-							role="tab"
-							aria-selected={activeIndex === index}
-							class="act-item"
-							class:is-active={activeIndex === index}
-							onclick={() => selectAct(index)}
-						>
-							<span class="act-kicker">{category.label}</span>
-							<h3 class="act-title">{category.title}</h3>
-							<p class="act-desc">{category.description}</p>
-						</button>
-					{/each}
-				</div>
-			</div>
+		<div class="pillars-column" role="tablist" aria-label={m.custom_eyebrow()}>
+			{#each categories as category, index (category.id)}
+				{@const active = activeIndex === index}
+				<button
+					type="button"
+					role="tab"
+					aria-selected={active}
+					class="pillar-item"
+					class:is-active={active}
+					onclick={() => selectPillar(index)}
+				>
+					<span class="pillar-label">{category.label}</span>
+					<h3 class="pillar-title">{category.title}</h3>
+					<div class="pillar-body" class:is-open={active}>
+						<div class="pillar-body-inner">
+							<p class="pillar-desc">{category.description}</p>
+							<ul class="pillar-specs">
+								{#each category.options as opt (opt.title)}
+									<li>{opt.title}</li>
+								{/each}
+							</ul>
+						</div>
+					</div>
+				</button>
+			{/each}
 		</div>
 	</div>
 
@@ -547,10 +512,9 @@ onMount(() => {
 				</button>
 			{/each}
 		</div>
-		<ol class="discipline-list" use:reveal>
-			{#each allCapabilities as item (item.title)}
-				{@const matched = engagementMode === 'all' || item.modes.includes(engagementMode)}
-				<li class="discipline-row layout-grid-inner" class:is-dimmed={!matched}>
+		<ol class="discipline-list">
+			{#each filteredCapabilities as item (item.title)}
+				<li class="discipline-row layout-grid-inner">
 					<span class="discipline-pillar">{item.pillar}</span>
 					<span class="discipline-title">{item.title}</span>
 					<span class="discipline-desc">{item.description}</span>
@@ -586,44 +550,27 @@ onMount(() => {
 <style>
 	.custom-section {
 		position: relative;
-		isolation: isolate;
-		overflow: clip;
-		padding: calc(var(--layout-column-gap) * 4) 0
-			calc(var(--layout-column-gap) * 4);
-		background:
-			radial-gradient(
-				ellipse at 50% 0%,
-				color-mix(in srgb, var(--brand-primary) 12%, transparent),
-				transparent 56%
-			),
-			var(--effect-fluid-background);
-		color: var(--foreground-inverse);
+		padding: calc(var(--layout-column-gap) * 2) 0
+			calc(var(--layout-column-gap) * 3.5);
+		background: var(--canvas);
+		color: var(--foreground);
 	}
 
-	.custom-watermark {
-		position: absolute;
-		z-index: -1;
-		top: 1.5%;
-		inset-inline-start: -0.04em;
-		color: color-mix(in srgb, var(--foreground-inverse) 4.5%, transparent);
-		font-size: clamp(6rem, 18vw, 22rem);
-		font-weight: var(--font-weight-semibold);
-		letter-spacing: -0.07em;
-		line-height: 0.85;
-		pointer-events: none;
-		white-space: nowrap;
-		text-transform: uppercase;
+	.custom-divider {
+		height: 1px;
+		margin-bottom: calc(var(--layout-column-gap) * 3);
+		background: var(--border);
 	}
 
-	:global(html[dir='rtl']) .custom-watermark,
+	:global(html[dir='rtl']) .custom-kicker,
 	:global(html[dir='rtl']) .custom-title,
-	:global(html[dir='rtl']) .custom-intro,
-	:global(html[dir='rtl']) .act-kicker,
-	:global(html[dir='rtl']) .act-title,
+	:global(html[dir='rtl']) .pillar-label,
+	:global(html[dir='rtl']) .pillar-title,
 	:global(html[dir='rtl']) .discipline-pillar,
 	:global(html[dir='rtl']) .discipline-title,
 	:global(html[dir='rtl']) .journey-kicker,
-	:global(html[dir='rtl']) .journey-title {
+	:global(html[dir='rtl']) .journey-title,
+	:global(html[dir='rtl']) .reactor-caption {
 		letter-spacing: 0;
 	}
 
@@ -633,14 +580,26 @@ onMount(() => {
 		padding-bottom: calc(var(--layout-column-gap) * 2.5);
 	}
 
-	.custom-title {
+	.custom-headline-group {
 		grid-column: 1 / 10;
+	}
+
+	.custom-kicker {
+		margin: 0 0 0.75rem;
+		color: var(--brand-primary);
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+	}
+
+	.custom-title {
 		margin: 0;
 		font-size: var(--text-display);
 		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
-		line-height: var(--leading-display);
-		color: var(--foreground-inverse);
+		line-height: 0.98;
+		color: var(--foreground);
 	}
 
 	.custom-title [data-word] {
@@ -648,43 +607,50 @@ onMount(() => {
 	}
 
 	.custom-intro {
-		grid-column: 10 / -1;
+		grid-column: 11 / -1;
+		max-width: 24rem;
 		margin: 0;
-		padding-top: calc(var(--layout-column-gap) * 0.35);
-		color: color-mix(in srgb, var(--foreground-inverse) 72%, transparent);
-		font-size: var(--text-body);
+		margin-inline-start: auto;
+		margin-block-end: 0.35vw;
+		color: var(--muted-foreground);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
 		line-height: var(--leading-copy);
 	}
 
-	.custom-theater {
-		position: relative;
-		width: 100%;
-		min-height: 82svh;
-		display: flex;
-		align-items: center;
-	}
-
-	.theater-stage {
-		display: grid;
-		grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.1fr);
-		align-items: center;
-		gap: calc(var(--layout-column-gap) * 2.4);
-		width: 100%;
-		padding-block: calc(var(--layout-column-gap) * 2);
+	.custom-monograph {
+		align-items: start;
+		row-gap: calc(var(--layout-column-gap) * 1.5);
 	}
 
 	.reactor-column {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		min-width: 0;
+		grid-column: 1 / 8;
+		position: sticky;
+		top: calc(var(--nav-height) + var(--layout-column-gap) * 1.5);
 	}
 
-	.reactor-space {
+	.reactor-frame {
 		position: relative;
-		width: 100%;
-		max-width: clamp(22rem, 38vw, 38rem);
-		aspect-ratio: 1;
+		aspect-ratio: 1.08;
+		overflow: hidden;
+		border-radius: calc(var(--layout-column-gap) * 0.45);
+		background:
+			radial-gradient(
+				ellipse at 70% 25%,
+				color-mix(in srgb, var(--effect-mesh-accent-1) 24%, transparent),
+				transparent 46%
+			),
+			radial-gradient(
+				ellipse at 25% 75%,
+				color-mix(in srgb, var(--effect-mesh-glass) 18%, transparent),
+				transparent 40%
+			),
+			linear-gradient(
+				145deg,
+				var(--effect-wave-secondary),
+				var(--effect-wave-primary) 54%,
+				var(--effect-wave-tertiary)
+			);
 	}
 
 	.reactor-canvas {
@@ -693,84 +659,66 @@ onMount(() => {
 		height: 100%;
 	}
 
-	.acts-column {
-		position: relative;
-		display: flex;
-		align-items: stretch;
-		gap: calc(var(--layout-column-gap) * 1.3);
-		min-width: 0;
-	}
-
-	.acts-rail {
-		position: relative;
-		width: 2px;
-		flex: 0 0 2px;
-		margin-block: 0.4rem;
-		overflow: hidden;
-		background: color-mix(in srgb, var(--foreground-inverse) 14%, transparent);
-	}
-
-	.acts-rail-track {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-
-	.acts-rail-beam {
+	.reactor-caption {
 		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			to bottom,
-			var(--brand-primary),
-			color-mix(in srgb, var(--foreground-inverse) 90%, var(--brand-primary))
-		);
-		transform-origin: top center;
-		transform: scaleY(var(--beam-progress, 0.33));
-		transition: transform 0.25s ease-out;
+		inset-inline-start: clamp(1rem, 1.5vw, 1.6rem);
+		bottom: clamp(0.9rem, 1.3vw, 1.35rem);
+		color: color-mix(in srgb, var(--brand-foreground) 85%, transparent);
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+		pointer-events: none;
 	}
 
-	.acts-deck {
+	.pillars-column {
+		grid-column: 9 / -1;
 		display: flex;
 		flex-direction: column;
-		gap: calc(var(--layout-column-gap) * 1.6);
-		min-width: 0;
+		border-top: 1px solid var(--border);
 	}
 
-	.act-item {
+	.pillar-item {
+		position: relative;
 		display: block;
 		width: 100%;
-		padding: 0;
+		padding: calc(var(--layout-column-gap) * 1.15) 0;
+		padding-inline-start: calc(var(--layout-column-gap) * 1.1);
 		border: 0;
+		border-bottom: 1px solid var(--border);
 		background: transparent;
-		color: var(--foreground-inverse);
+		color: var(--foreground);
 		text-align: start;
 		cursor: pointer;
-		opacity: 0.28;
-		transform: translateY(6px);
-		transition:
-			opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-			transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+		transition: padding-inline-start 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
-	.act-item:hover {
-		opacity: 0.62;
+	.pillar-item::before {
+		position: absolute;
+		inset-inline-start: 0;
+		top: 0;
+		bottom: 0;
+		width: 2px;
+		content: "";
+		background: var(--brand-primary);
+		transform: scaleY(0);
+		transform-origin: center top;
+		transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
-	.act-item.is-active {
-		opacity: 1;
-		transform: translateY(0);
+	.pillar-item.is-active::before {
+		transform: scaleY(1);
 	}
 
-	.act-item:focus-visible {
-		outline: 2px solid var(--brand-primary);
-		outline-offset: 8px;
-		border-radius: 4px;
+	.pillar-item:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 4px;
 	}
 
-	.act-kicker {
+	.pillar-label {
 		display: block;
-		margin: 0 0 0.55rem;
-		color: var(--brand-primary);
+		margin-bottom: 0.45rem;
+		color: var(--muted-foreground);
 		font-size: var(--text-meta);
 		font-weight: var(--font-weight-semibold);
 		letter-spacing: var(--tracking-label);
@@ -778,50 +726,86 @@ onMount(() => {
 		transition: color 0.3s ease;
 	}
 
-	.act-item.is-active .act-kicker {
-		color: color-mix(in srgb, var(--brand-primary) 72%, var(--foreground-inverse));
+	.pillar-item.is-active .pillar-label {
+		color: var(--brand-primary);
 	}
 
-	.act-title {
+	.pillar-title {
 		margin: 0;
-		font-size: clamp(1.45rem, 2.25vw, 2.35rem);
+		font-size: clamp(1.25rem, 1.9vw, 2rem);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-heading);
-		line-height: 1.15;
-		color: var(--foreground-inverse);
+		line-height: 1.2;
+		color: color-mix(in srgb, var(--foreground) 72%, transparent);
+		transition: color 0.3s ease;
 	}
 
-	.act-desc {
-		margin: 0.65rem 0 0;
-		max-width: 34rem;
-		color: color-mix(in srgb, var(--foreground-inverse) 74%, transparent);
+	.pillar-item.is-active .pillar-title,
+	.pillar-item:hover .pillar-title {
+		color: var(--foreground);
+	}
+
+	.pillar-body {
+		display: grid;
+		grid-template-rows: 0fr;
+		transition: grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.pillar-body.is-open {
+		grid-template-rows: 1fr;
+	}
+
+	.pillar-body-inner {
+		overflow: hidden;
+	}
+
+	.pillar-desc {
+		margin: 0.75rem 0 0;
+		color: var(--muted-foreground);
 		font-size: var(--text-body);
 		line-height: var(--leading-copy);
 	}
 
+	.pillar-specs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
+		margin: 0.9rem 0 0;
+		padding: 0;
+		list-style: none;
+		color: var(--foreground);
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-medium);
+	}
+
+	.pillar-specs li::before {
+		content: "— ";
+		color: var(--brand-primary);
+	}
+
 	.capabilities-index {
-		margin-top: calc(var(--layout-column-gap) * 2.5);
+		margin-top: calc(var(--layout-column-gap) * 3.5);
 	}
 
 	.lens-bar {
 		display: flex;
 		flex-wrap: wrap;
 		gap: calc(var(--layout-column-gap) * 1.4);
-		margin-bottom: calc(var(--layout-column-gap) * 1.3);
+		margin-bottom: calc(var(--layout-column-gap) * 1.1);
 	}
 
 	.lens-tab {
 		position: relative;
-		padding: 0 0 0.5rem;
+		padding: 0 0 0.55rem;
 		border: 0;
 		background: transparent;
-		color: color-mix(in srgb, var(--foreground-inverse) 48%, transparent);
+		color: var(--muted-foreground);
 		font-size: var(--text-label);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-label);
 		text-transform: uppercase;
 		cursor: pointer;
-		transition: color 0.3s ease;
+		transition: color 0.25s ease;
 	}
 
 	:global(html[dir='rtl']) .lens-tab {
@@ -838,7 +822,7 @@ onMount(() => {
 		background: var(--brand-primary);
 		transform: scaleX(0);
 		transform-origin: left center;
-		transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+		transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	:global(html[dir='rtl']) .lens-tab::after {
@@ -847,7 +831,7 @@ onMount(() => {
 
 	.lens-tab:hover,
 	.lens-tab.is-active {
-		color: var(--foreground-inverse);
+		color: var(--foreground);
 	}
 
 	.lens-tab.is-active::after {
@@ -855,43 +839,34 @@ onMount(() => {
 	}
 
 	.lens-tab:focus-visible {
-		outline: 2px solid var(--brand-primary);
-		outline-offset: 6px;
-		border-radius: 3px;
+		outline: 2px solid var(--ring);
+		outline-offset: 5px;
 	}
 
 	.discipline-list {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		border-top: 1px solid color-mix(in srgb, var(--foreground-inverse) 14%, transparent);
+		border-top: 1px solid var(--border);
 	}
 
 	.discipline-row {
 		align-items: baseline;
 		padding-inline: 0;
-		padding-block: calc(var(--layout-column-gap) * 1.1);
-		border-bottom: 1px solid color-mix(in srgb, var(--foreground-inverse) 14%, transparent);
-		transition:
-			opacity 0.4s ease,
-			border-color 0.35s ease,
-			transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	.discipline-row.is-dimmed {
-		opacity: 0.24;
+		padding-block: calc(var(--layout-column-gap) * 1.05);
+		border-bottom: 1px solid var(--border);
+		transition: border-color 0.3s ease;
 	}
 
 	.discipline-row:hover {
-		opacity: 1;
-		border-bottom-color: color-mix(in srgb, var(--foreground-inverse) 42%, transparent);
+		border-bottom-color: var(--foreground);
 	}
 
 	.discipline-pillar {
 		grid-column: 1 / 4;
-		color: color-mix(in srgb, var(--brand-primary) 72%, var(--foreground-inverse));
+		color: var(--brand-primary);
 		font-size: var(--text-meta);
-		font-weight: var(--font-weight-medium);
+		font-weight: var(--font-weight-semibold);
 		letter-spacing: var(--tracking-label);
 		text-transform: uppercase;
 	}
@@ -900,12 +875,12 @@ onMount(() => {
 		grid-column: 4 / 8;
 		font-size: var(--text-label);
 		font-weight: var(--font-weight-medium);
-		color: var(--foreground-inverse);
+		color: var(--foreground);
 	}
 
 	.discipline-desc {
 		grid-column: 8 / -1;
-		color: color-mix(in srgb, var(--foreground-inverse) 68%, transparent);
+		color: var(--muted-foreground);
 		font-size: var(--text-body);
 		line-height: var(--leading-copy);
 	}
@@ -913,22 +888,21 @@ onMount(() => {
 	.journey-strip {
 		position: relative;
 		overflow: hidden;
-		margin-top: calc(var(--layout-column-gap) * 4);
-		padding-top: calc(var(--layout-column-gap) * 2.2);
-		border-top: 1px solid color-mix(in srgb, var(--foreground-inverse) 14%, transparent);
+		margin-top: calc(var(--layout-column-gap) * 3.5);
+		padding-top: calc(var(--layout-column-gap) * 2);
+		border-top: 1px solid var(--border);
 	}
 
 	.journey-signal-beam {
 		position: absolute;
 		top: 0;
 		inset-inline-start: 0;
-		width: 28%;
+		width: 24%;
 		height: 2px;
 		background: linear-gradient(
 			90deg,
 			transparent,
 			var(--brand-primary),
-			var(--foreground-inverse),
 			transparent
 		);
 		animation: journey-beam 5.5s ease-in-out infinite;
@@ -944,23 +918,16 @@ onMount(() => {
 			opacity: 0.9;
 		}
 		100% {
-			transform: translateX(calc(var(--inline-direction) * 420%));
+			transform: translateX(calc(var(--inline-direction) * 440%));
 			opacity: 0;
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.journey-signal-beam {
-			animation: none;
-			display: none;
-		}
-	}
-
 	.journey-kicker {
-		margin: 0 0 calc(var(--layout-column-gap) * 1.3);
-		color: color-mix(in srgb, var(--foreground-inverse) 62%, transparent);
+		margin: 0 0 calc(var(--layout-column-gap) * 1.25);
+		color: var(--muted-foreground);
 		font-size: var(--text-meta);
-		font-weight: var(--font-weight-medium);
+		font-weight: var(--font-weight-semibold);
 		letter-spacing: var(--tracking-label);
 		text-transform: uppercase;
 	}
@@ -973,7 +940,7 @@ onMount(() => {
 
 	.journey-item {
 		padding-top: 1rem;
-		border-top: 1px solid color-mix(in srgb, var(--foreground-inverse) 20%, transparent);
+		border-top: 1px solid var(--border);
 	}
 
 	.journey-title {
@@ -981,12 +948,12 @@ onMount(() => {
 		font-size: var(--text-lead);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-heading);
-		color: var(--foreground-inverse);
+		color: var(--foreground);
 	}
 
 	.journey-desc {
 		margin: 0.45rem 0 0;
-		color: color-mix(in srgb, var(--foreground-inverse) 70%, transparent);
+		color: var(--muted-foreground);
 		font-size: var(--text-body);
 		line-height: var(--leading-copy);
 	}
@@ -994,52 +961,40 @@ onMount(() => {
 	.custom-cta-wrap {
 		display: flex;
 		justify-content: center;
-		margin-top: calc(var(--layout-column-gap) * 3.2);
+		margin-top: calc(var(--layout-column-gap) * 3);
 	}
 
-	.custom-cta-wrap :global(.btn-posnawr) {
-		--black: var(--effect-fluid-background);
-		border-color: var(--foreground-inverse);
-		background-color: var(--foreground-inverse);
-		color: var(--effect-fluid-background);
-	}
-
-	.custom-cta-wrap :global(.btn-posnawr:hover),
-	.custom-cta-wrap :global(.btn-posnawr:focus-visible) {
-		border-color: var(--brand-primary);
-		background-color: var(--foreground-inverse);
-		color: var(--brand-foreground);
+	@media (prefers-reduced-motion: reduce) {
+		.journey-signal-beam {
+			animation: none;
+			display: none;
+		}
 	}
 
 	@media (max-width: 899px) {
-		.custom-title,
+		.custom-headline-group,
 		.custom-intro,
+		.reactor-column,
+		.pillars-column,
 		.discipline-pillar,
 		.discipline-title,
 		.discipline-desc {
 			grid-column: 1 / -1;
 		}
 
-		.custom-theater {
-			min-height: auto;
+		.custom-intro {
+			max-width: 85%;
+			margin-inline-start: 0;
 		}
 
-		.theater-stage {
-			grid-template-columns: minmax(0, 1fr);
-			gap: calc(var(--layout-column-gap) * 1.5);
+		.reactor-column {
+			position: relative;
+			top: 0;
 		}
 
-		.reactor-space {
-			max-width: 19rem;
-		}
-
-		.acts-rail {
-			display: none;
-		}
-
-		.act-item {
-			opacity: 1;
-			transform: none;
+		.reactor-frame {
+			aspect-ratio: 1.25;
+			border-radius: calc(var(--layout-column-gap) * 0.5);
 		}
 
 		.discipline-row {

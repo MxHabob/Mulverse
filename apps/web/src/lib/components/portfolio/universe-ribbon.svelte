@@ -159,10 +159,10 @@ onMount(() => {
 
 	:global(.ribbon-product-link) {
 		color: var(--foreground);
-		font-size: clamp(1.75rem, 3.6vw, 4.2rem);
+		font-size: clamp(1.35rem, 2.5vw, 2.75rem);
 		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-heading);
-		line-height: 1;
+		line-height: 1.05;
 		text-decoration: none;
 		white-space: nowrap;
 		transition: color 0.3s ease;

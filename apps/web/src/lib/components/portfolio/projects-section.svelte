@@ -435,7 +435,7 @@ onMount(() => {
 
 	@media (min-width: 812px) {
 		:global(.featured-grid > .featured-card:nth-child(even)) {
-			margin-top: calc(var(--layout-column-gap) * 2.5);
+			margin-top: calc(var(--layout-column-gap) * 1.8);
 		}
 	}
 
@@ -696,7 +696,7 @@ onMount(() => {
 
 	@media (min-width: 812px) {
 		:global(.all-projects-grid > .featured-card:nth-child(even)) {
-			margin-top: calc(var(--layout-column-gap) * 2.5);
+			margin-top: calc(var(--layout-column-gap) * 1.8);
 		}
 	}
 
