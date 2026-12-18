@@ -7568,6 +7568,12 @@
               "null"
             ]
           },
+          "custom_domain": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "customer_size": {
             "type": [
               "string",
@@ -10178,6 +10184,12 @@
       "UpdateCustomerRequest": {
         "type": "object",
         "properties": {
+          "custom_domain": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "name": {
             "type": [
               "string",
