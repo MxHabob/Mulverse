@@ -16,6 +16,7 @@ use crate::application::service_api_keys::ServiceApiKeyService;
 use crate::application::trials::TrialService;
 use crate::application::users::UserService;
 use crate::domain::signing::SigningService;
+use crate::infrastructure::dns::cloudflare::CloudflareDnsClient;
 use crate::infrastructure::storage::StorageService;
 
 #[derive(Clone)]
@@ -37,6 +38,8 @@ pub struct AppState {
     pub audit_service: Arc<AuditService>,
     pub signing_service: Arc<dyn SigningService>,
     pub storage_service: Arc<dyn StorageService>,
+    pub cloudflare_dns: Option<Arc<CloudflareDnsClient>>,
+    pub orbis_lan_base_domain: String,
     pub release_api_token: Option<String>,
     pub public_base_url: String,
     pub google_client_id: Option<String>,

@@ -238,6 +238,14 @@ async fn main() {
         signing_service.clone(),
     ));
 
+    let cloudflare_dns =
+        mulverse_platform::infrastructure::dns::cloudflare::CloudflareDnsClient::from_optional(
+            config.cloudflare_api_token.clone(),
+            config.cloudflare_zone_id.clone(),
+            Some(config.orbis_lan_base_domain.clone()),
+        )
+        .map(Arc::new);
+
     // HTTP
     let app_state = http::state::AppState {
         application_service,
@@ -257,6 +265,8 @@ async fn main() {
         audit_service,
         signing_service,
         storage_service,
+        cloudflare_dns,
+        orbis_lan_base_domain: config.orbis_lan_base_domain,
         release_api_token: config.release_api_token,
         public_base_url: config.public_base_url,
         google_client_id: config.google_client_id,

@@ -15,6 +15,9 @@ pub struct AppConfig {
     pub cloudflare_r2_access_key_id: Option<String>,
     pub cloudflare_r2_secret_access_key: Option<String>,
     pub cloudflare_r2_public_base_url: String,
+    pub cloudflare_api_token: Option<String>,
+    pub cloudflare_zone_id: Option<String>,
+    pub orbis_lan_base_domain: String,
     /// Bearer token used by release automation.
     pub release_api_token: Option<String>,
     /// Public HTTPS origin used in Tauri updater download URLs.
@@ -53,6 +56,18 @@ impl AppConfig {
                 .unwrap_or_else(|_| "https://updates.mulverse.com".to_string())
                 .trim_end_matches('/')
                 .to_string(),
+            cloudflare_api_token: std::env::var("CLOUDFLARE_API_TOKEN")
+                .ok()
+                .filter(|v| !v.trim().is_empty()),
+            cloudflare_zone_id: std::env::var("CLOUDFLARE_ZONE_ID")
+                .ok()
+                .filter(|v| !v.trim().is_empty()),
+            orbis_lan_base_domain: std::env::var("ORBIS_LAN_BASE_DOMAIN")
+                .unwrap_or_else(|_| "lan.mulverse.com".to_string())
+                .trim()
+                .trim_start_matches("*.")
+                .trim_matches('.')
+                .to_ascii_lowercase(),
             release_api_token: std::env::var("MULVERSE_RELEASE_API_TOKEN").ok(),
             public_base_url: std::env::var("MULVERSE_PUBLIC_BASE_URL")
                 .unwrap_or_else(|_| "https://api.mulverse.com".to_string())
