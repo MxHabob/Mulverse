@@ -24,6 +24,7 @@ pub struct UpdateCustomerRequest {
     pub slug: Option<String>,
     pub status: Option<CustomerStatus>,
     pub profile: Option<CustomerProfile>,
+    pub custom_domain: Option<String>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -257,6 +258,48 @@ impl CustomerService {
         if let Some(profile) = req.profile {
             Self::validate_claimed_profile(&profile)?;
             org.profile = Some(profile);
+        }
+        if let Some(raw_domain) = req.custom_domain {
+            let host = raw_domain
+                .trim()
+                .trim_start_matches("https://")
+                .trim_start_matches("http://")
+                .split('/')
+                .next()
+                .unwrap_or("")
+                .split(':')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_ascii_lowercase();
+            let normalized = if host.is_empty() {
+                None
+            } else {
+                if host.len() > 253
+                    || !host.contains('.')
+                    || host.ends_with(".local")
+                    || host.parse::<std::net::Ipv4Addr>().is_ok()
+                {
+                    return Err(AppError::validation(
+                        "Custom domain must be a valid public DNS hostname (e.g. school.example.com)",
+                    ));
+                }
+                Some(host)
+            };
+            let profile = org.profile.get_or_insert_with(|| CustomerProfile {
+                name_ar: None,
+                institution_type: "school".to_string(),
+                customer_size: None,
+                educational_track: None,
+                country_code: None,
+                country_name: None,
+                region_name: None,
+                city: None,
+                latitude: None,
+                longitude: None,
+                custom_domain: None,
+            });
+            profile.custom_domain = normalized;
         }
         org.updated_at = Utc::now();
 

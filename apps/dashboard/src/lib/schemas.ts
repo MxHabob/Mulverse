@@ -425,6 +425,7 @@ export const updateCustomerSchema = z.object({
     .min(2, "Slug is required")
     .regex(/^[a-z0-9-]+$/, "Slug must be lowercase alphanumeric and hyphens"),
   status: z.enum(["active", "suspended", "terminated"] as const),
+  custom_domain: z.string().trim(),
 });
 
 export type UpdateCustomerFormValues = z.infer<typeof updateCustomerSchema>;

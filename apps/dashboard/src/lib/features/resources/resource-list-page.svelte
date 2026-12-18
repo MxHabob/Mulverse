@@ -322,6 +322,7 @@ let customerEditTarget = $state<{
   name: string;
   slug: string;
   status: string;
+  custom_domain?: string | null;
 } | null>(null);
 let customerEditOpen = $state(false);
 let departmentResourcesTarget = $state<{ id: string; name: string } | null>(
@@ -830,11 +831,20 @@ function handleGridAction(event: GridActionEvent): void {
     !applicationId &&
     (event.actionId === "edit" || isDblClick)
   ) {
+    const rawProfile = event.row.profile;
+    const customDomain =
+      rawProfile &&
+      typeof rawProfile === "object" &&
+      "custom_domain" in rawProfile &&
+      typeof rawProfile.custom_domain === "string"
+        ? rawProfile.custom_domain
+        : null;
     customerEditTarget = {
       id,
       name: textValue(event.row.name),
       slug: textValue(event.row.slug),
       status: textValue(event.row.status),
+      custom_domain: customDomain,
     };
     customerEditOpen = true;
     return;

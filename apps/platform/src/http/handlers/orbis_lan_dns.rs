@@ -90,7 +90,7 @@ async fn resolve_authorized_customer_slug(
     state: &AppState,
     license_id: Uuid,
     installation_id: &str,
-) -> Result<(Uuid, String)> {
+) -> Result<(Uuid, String, Option<String>)> {
     let trimmed_install = installation_id.trim();
     if trimmed_install.is_empty() {
         return Err(AppError::validation("installation_id is required"));
@@ -114,7 +114,12 @@ async fn resolve_authorized_customer_slug(
         .get_customer(details.license.customer_id)
         .await?;
     let slug = validate_dns_slug(&customer.slug)?;
-    Ok((customer.id, slug))
+    let profile_custom_domain = customer
+        .profile
+        .as_ref()
+        .and_then(|p| p.custom_domain.clone())
+        .filter(|s| !s.trim().is_empty());
+    Ok((customer.id, slug, profile_custom_domain))
 }
 
 async fn find_existing_custom_domain(
@@ -197,13 +202,14 @@ pub async fn register_lan_dns(
     }
     let lan_ip = parsed_ip.to_string();
 
-    let (customer_id, slug) =
+    let (customer_id, slug, profile_custom_domain) =
         resolve_authorized_customer_slug(&state, req.license_id, &req.installation_id).await?;
 
     if let Some(raw_custom) = req
         .custom_domain
         .as_deref()
         .filter(|s| !s.trim().is_empty())
+        .or(profile_custom_domain.as_deref())
     {
         let custom_host = validate_custom_domain(raw_custom)?;
         return Ok((
@@ -272,7 +278,7 @@ pub async fn upsert_acme_challenge(
         .filter(|v| !v.is_empty())
         .ok_or_else(|| AppError::validation("txt_value is required"))?;
 
-    let (_customer_id, slug) =
+    let (_customer_id, slug, _) =
         resolve_authorized_customer_slug(&state, req.license_id, &req.installation_id).await?;
 
     let cf = state.cloudflare_dns.as_ref().ok_or_else(|| {
@@ -302,7 +308,7 @@ pub async fn delete_acme_challenge(
     State(state): State<AppState>,
     Json(req): Json<AcmeChallengeRequest>,
 ) -> Result<impl IntoResponse> {
-    let (_customer_id, slug) =
+    let (_customer_id, slug, _) =
         resolve_authorized_customer_slug(&state, req.license_id, &req.installation_id).await?;
 
     let cf = state.cloudflare_dns.as_ref().ok_or_else(|| {
