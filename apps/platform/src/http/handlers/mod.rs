@@ -11,6 +11,7 @@ pub mod entitlements;
 pub mod health;
 pub mod institution_directory;
 pub mod licenses;
+pub mod orbis_lan_dns;
 pub mod public;
 pub mod rbac;
 pub mod releases;

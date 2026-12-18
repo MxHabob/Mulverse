@@ -48,6 +48,14 @@ pub fn build_router(state: AppState) -> Router {
             "/orbis-institutions",
             get(institution_directory::search_orbis_institutions),
         )
+        .route(
+            "/orbis/lan-dns/register",
+            post(orbis_lan_dns::register_lan_dns),
+        )
+        .route(
+            "/orbis/lan-dns/acme-challenge",
+            post(orbis_lan_dns::upsert_acme_challenge).delete(orbis_lan_dns::delete_acme_challenge),
+        )
         .route("/licenses/activate", post(public::public_activate))
         .route("/licenses/refresh", post(public::public_refresh))
         .route("/licenses/deactivate", post(public::public_deactivate))
