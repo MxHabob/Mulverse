@@ -892,6 +892,7 @@ mod tests {
             city: Some("Riyadh".to_owned()),
             latitude: None,
             longitude: None,
+            custom_domain: None,
         };
         let mut fields = vec![
             "register".to_owned(),
