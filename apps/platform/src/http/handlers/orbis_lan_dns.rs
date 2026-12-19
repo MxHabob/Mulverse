@@ -1,6 +1,9 @@
 use std::net::Ipv4Addr;
 
 use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
+use base64::Engine;
+use chrono::Utc;
+use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -17,6 +20,9 @@ pub struct RegisterOrbisLanDnsRequest {
     pub lan_ip: String,
     pub port: Option<u16>,
     pub custom_domain: Option<String>,
+    pub device_public_key: Option<String>,
+    pub timestamp: Option<i64>,
+    pub device_signature: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -34,6 +40,71 @@ pub struct AcmeChallengeRequest {
     pub installation_id: String,
     pub fqdn: String,
     pub txt_value: Option<String>,
+    pub device_public_key: Option<String>,
+    pub timestamp: Option<i64>,
+    pub device_signature: Option<String>,
+}
+
+fn verify_lan_dns_pop(
+    action: &str,
+    license_id: Uuid,
+    installation_id: &str,
+    target: &str,
+    device_public_key: Option<&str>,
+    timestamp: Option<i64>,
+    device_signature: Option<&str>,
+) -> Result<()> {
+    let require_pop = matches!(
+        std::env::var("MULVERSE_REQUIRE_LAN_DNS_POP")
+            .ok()
+            .as_deref(),
+        Some("1" | "true" | "TRUE" | "yes")
+    );
+
+    let (Some(pub_b64), Some(ts), Some(sig_b64)) = (device_public_key, timestamp, device_signature)
+    else {
+        if require_pop {
+            return Err(AppError::forbidden(
+                "Ed25519 device proof-of-possession is required for LAN DNS operations",
+            ));
+        }
+        return Ok(());
+    };
+
+    let now = Utc::now().timestamp();
+    if (now - ts).abs() > 300 {
+        return Err(AppError::forbidden(
+            "LAN DNS proof-of-possession timestamp is expired or too far in the future",
+        ));
+    }
+
+    let pub_bytes = base64::engine::general_purpose::STANDARD
+        .decode(pub_b64.trim())
+        .map_err(|_| AppError::validation("Invalid device_public_key encoding"))?;
+    let pub_arr: [u8; 32] = pub_bytes
+        .try_into()
+        .map_err(|_| AppError::validation("device_public_key must be 32 bytes"))?;
+    let verifying_key = VerifyingKey::from_bytes(&pub_arr)
+        .map_err(|_| AppError::validation("Invalid Ed25519 device_public_key"))?;
+
+    let sig_bytes = base64::engine::general_purpose::STANDARD
+        .decode(sig_b64.trim())
+        .map_err(|_| AppError::validation("Invalid device_signature encoding"))?;
+    let sig_arr: [u8; 64] = sig_bytes
+        .try_into()
+        .map_err(|_| AppError::validation("device_signature must be 64 bytes"))?;
+    let signature = Signature::from_bytes(&sig_arr);
+
+    let message = format!(
+        "mulverse-lan-dns-v1\n{action}\n{license_id}\n{}\n{}\n{ts}",
+        installation_id.trim(),
+        target.trim()
+    );
+    verifying_key
+        .verify(message.as_bytes(), &signature)
+        .map_err(|_| AppError::forbidden("Invalid LAN DNS Ed25519 device signature"))?;
+
+    Ok(())
 }
 
 fn validate_dns_slug(raw: &str) -> Result<String> {
@@ -205,13 +276,28 @@ pub async fn register_lan_dns(
     let (customer_id, slug, profile_custom_domain) =
         resolve_authorized_customer_slug(&state, req.license_id, &req.installation_id).await?;
 
-    if let Some(raw_custom) = req
-        .custom_domain
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-        .or(profile_custom_domain.as_deref())
-    {
+    verify_lan_dns_pop(
+        "register",
+        req.license_id,
+        &req.installation_id,
+        &lan_ip,
+        req.device_public_key.as_deref(),
+        req.timestamp,
+        req.device_signature.as_deref(),
+    )?;
+
+    if let Some(raw_custom) = profile_custom_domain.as_deref() {
         let custom_host = validate_custom_domain(raw_custom)?;
+        if let Some(req_custom) = req
+            .custom_domain
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            && validate_custom_domain(req_custom)? != custom_host
+        {
+            return Err(AppError::forbidden(
+                "Requested custom_domain does not match the authorized customer profile domain",
+            ));
+        }
         return Ok((
             StatusCode::OK,
             Json(RegisterOrbisLanDnsResponse {
@@ -281,6 +367,16 @@ pub async fn upsert_acme_challenge(
     let (_customer_id, slug, _) =
         resolve_authorized_customer_slug(&state, req.license_id, &req.installation_id).await?;
 
+    verify_lan_dns_pop(
+        "upsert-acme",
+        req.license_id,
+        &req.installation_id,
+        &req.fqdn,
+        req.device_public_key.as_deref(),
+        req.timestamp,
+        req.device_signature.as_deref(),
+    )?;
+
     let cf = state.cloudflare_dns.as_ref().ok_or_else(|| {
         AppError::internal("Cloudflare LAN DNS is not configured on Mulverse Platform")
     })?;
@@ -310,6 +406,16 @@ pub async fn delete_acme_challenge(
 ) -> Result<impl IntoResponse> {
     let (_customer_id, slug, _) =
         resolve_authorized_customer_slug(&state, req.license_id, &req.installation_id).await?;
+
+    verify_lan_dns_pop(
+        "delete-acme",
+        req.license_id,
+        &req.installation_id,
+        &req.fqdn,
+        req.device_public_key.as_deref(),
+        req.timestamp,
+        req.device_signature.as_deref(),
+    )?;
 
     let cf = state.cloudflare_dns.as_ref().ok_or_else(|| {
         AppError::internal("Cloudflare LAN DNS is not configured on Mulverse Platform")
