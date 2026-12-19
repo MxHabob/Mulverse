@@ -126,6 +126,7 @@ use crate::http::handlers::*;
         customers::attach_application_to_org,
         customers::list_org_applications,
         customers::list_application_customers,
+        customers::get_fleet_overview,
         deployments::list_all,
         deployments::list_for_customer,
         deployments::create,
@@ -236,7 +237,12 @@ use crate::http::handlers::*;
             TrialDeviceDto, RegisterTrialRequest, RefreshTrialRequest, UpdateTrialStatusRequest,
             UpdateTrialCustomerRequest,
             TrialChallengeDto,
-            AuditEvent, audit::AuditQuery
+            AuditEvent, audit::AuditQuery,
+            customers::FleetOverviewResponse,
+            customers::FleetSummary,
+            customers::FleetApplicationSummary,
+            customers::FleetInstallationItem,
+            customers::FleetCustomerItem
         )
     ),
     modifiers(&ReleaseSecurityAddon),

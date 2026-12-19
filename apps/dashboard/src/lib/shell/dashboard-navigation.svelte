@@ -101,6 +101,11 @@ const workspaceGroups = $derived.by(() => {
           resource: "customers",
         },
         {
+          href: "/fleet",
+          label: m.dashboard_fleet_nav(),
+          resource: "fleet",
+        },
+        {
           href: "/deployments",
           label: m.dashboard_deployments(),
           resource: "deployments",
