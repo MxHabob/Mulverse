@@ -1,4 +1,5 @@
-import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
+import { prefersReducedMotion } from "@mulverse/ui";
+import { gsap } from "#lib/motion/gsap.js";
 
 type RevealOptions = {
   footer?: boolean;
@@ -6,6 +7,11 @@ type RevealOptions = {
 };
 
 export function reveal(node: HTMLElement, options: RevealOptions = {}) {
+  if (prefersReducedMotion()) {
+    return {
+      destroy() {},
+    };
+  }
   const children = Array.from(node.children);
   const targets = options.footer
     ? children
@@ -49,6 +55,11 @@ export function revealWords(
   node: HTMLElement,
   options: { once?: boolean } = {},
 ) {
+  if (prefersReducedMotion()) {
+    return {
+      destroy() {},
+    };
+  }
   const words = node.querySelectorAll<HTMLElement>("[data-word]");
   const context = gsap.context(() => {
     gsap.fromTo(

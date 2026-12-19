@@ -86,6 +86,11 @@ const rows = [
 		text-transform: uppercase;
 	}
 
+	:global(html[dir='rtl']) .brands-intro h2,
+	:global(html[dir='rtl']) .brands-intro p {
+		letter-spacing: 0;
+	}
+
 	.brand-marquees {
 		display: grid;
 		gap: clamp(8rem, 11vw, 12rem);

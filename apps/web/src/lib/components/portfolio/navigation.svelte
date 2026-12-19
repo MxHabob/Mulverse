@@ -1,10 +1,12 @@
 <script lang="ts">
 import { page } from "$app/state";
-import { onDestroy } from "svelte";
+import { goto } from "$app/navigation";
+import { onDestroy, onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
 import { Button, Link, prefersReducedMotion } from "@mulverse/ui";
 import type Lenis from "lenis";
 import { gsap } from "#lib/motion/gsap.js";
+import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale, setLocale } from "#lib/paraglide/runtime.js";
 import CtaButton from "./cta-button.svelte";
@@ -13,6 +15,7 @@ import AudioToggle from "./audio-toggle.svelte";
 type MenuLink = {
   title: string;
   href?: string;
+  hash?: string;
 };
 
 type Props = {
@@ -39,8 +42,13 @@ let {
 
 const sitemapLinks: MenuLink[] = [
   { title: m.nav_home(), href: "/" },
+  { title: m.nav_products(), href: "/p" },
+  {
+    title: m.nav_custom_software(),
+    href: "/#custom-software",
+    hash: "#custom-software",
+  },
   { title: m.nav_about(), href: "/about" },
-  { title: m.nav_projects(), href: "/p" },
   { title: m.nav_contact() },
 ];
 
@@ -54,13 +62,22 @@ const labUrl = "https://labs.mulverse.com/";
 let currentLocale = $state(getLocale());
 const targetLocale = $derived(currentLocale === "en" ? "ar" : "en");
 const targetLanguageName = $derived(
-  targetLocale === "ar" ? m.language_arabic() : m.language_english(),
+  targetLocale === "ar"
+    ? m.language_arabic_autonym()
+    : m.language_english_autonym(),
 );
 
 let menu = $state<HTMLElement | null>(null);
 let header = $state<HTMLElement | null>(null);
 let timeline: gsap.core.Timeline | undefined;
 let isDark = $state(false);
+
+onMount(() => {
+  isDark = document.documentElement.classList.contains("dark");
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", isDark ? "#1b1a1e" : "#f5f4f6");
+});
 
 function openMenu(): void {
   if (!ready) return;
@@ -81,6 +98,9 @@ function switchLanguage(): void {
 function toggleTheme(): void {
   const root = document.documentElement;
   isDark = root.classList.toggle("dark");
+  try {
+    window.localStorage.setItem("mulverse-theme", isDark ? "dark" : "light");
+  } catch {}
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", isDark ? "#1b1a1e" : "#f5f4f6");
@@ -89,6 +109,37 @@ function toggleTheme(): void {
 function goToBottom(): void {
   onToggle(false);
   onContact();
+}
+
+function handleAnchorNavigation(
+  event: MouseEvent,
+  link: { href?: string; hash?: string },
+  fromDrawer = false,
+): void {
+  if (!link.href) return;
+
+  if (link.hash) {
+    event.preventDefault();
+    if (page.url.pathname === "/") {
+      if (fromDrawer) {
+        closeMenu();
+        window.setTimeout(() => scrollToSection(link.hash!, lenis), 260);
+      } else {
+        scrollToSection(link.hash, lenis);
+      }
+      return;
+    }
+
+    if (fromDrawer) {
+      closeMenu();
+    }
+    void goto(link.href);
+    return;
+  }
+
+  if (fromDrawer && isActiveLink(link)) {
+    closeMenu();
+  }
 }
 
 function goToTop(): void {
@@ -115,7 +166,7 @@ function handleContactKeydown(event: KeyboardEvent): void {
   }
 }
 
-function isActiveLink(link: MenuLink): boolean {
+function isActiveLink(link: { href?: string }): boolean {
   if (!link.href) return false;
   if (link.href === "/p") {
     return (
@@ -211,6 +262,8 @@ onDestroy(() => timeline?.kill());
 							href={link.href}
 							aria-label={m.nav_go_to({ label: link.title })}
 							data-sveltekit-reset={false}
+							onclick={(event: MouseEvent) =>
+								handleAnchorNavigation(event, link, true)}
 						>
 							<span>{link.title}</span>
 						</Link>
@@ -339,8 +392,12 @@ onDestroy(() => timeline?.kill());
 			<AudioToggle enabled={siteAudioEnabled} onToggle={onToggleAudio} />
 			<div class="contact-cta">
 				<CtaButton
-					href="mailto:hello@mulverse.com"
+					href="#contact"
 					label={m.nav_lets_talk()}
+					onclick={(event) => {
+						event.preventDefault();
+						goToBottom();
+					}}
 				/>
 			</div>
 
@@ -444,7 +501,7 @@ onDestroy(() => timeline?.kill());
 
 	.menu-list-heading {
 		margin: 0;
-		color: var(--accentColor);
+		color: var(--muted-foreground);
 		font-size: var(--text-nav);
 		font-weight: var(--font-weight-bold);
 		line-height: var(--leading-heading);
@@ -607,6 +664,29 @@ onDestroy(() => timeline?.kill());
 	.app-header.has-dark-backdrop :global(.wordmark-link:hover),
 	.app-header.has-dark-backdrop :global(.wordmark-title) {
 		color: var(--foreground-inverse);
+		transition: color 0.3s ease;
+	}
+
+	.app-header.has-dark-backdrop :global(.header-control) {
+		border-color: color-mix(in srgb, var(--foreground-inverse) 30%, transparent);
+		background: transparent;
+		color: var(--foreground-inverse);
+		transition:
+			color 0.3s ease,
+			border-color 0.3s ease;
+	}
+
+	.app-header.has-dark-backdrop :global(.header-control:hover) {
+		border-color: var(--foreground-inverse);
+		background: color-mix(in srgb, var(--foreground-inverse) 10%, transparent);
+		color: var(--foreground-inverse);
+	}
+
+	.app-header.has-dark-backdrop .contact-cta :global(.btn-posnawr) {
+		--black: var(--effect-fluid-background);
+		border-color: var(--foreground-inverse);
+		background-color: var(--foreground-inverse);
+		color: var(--effect-fluid-background);
 	}
 
 	.right-container {
@@ -910,8 +990,18 @@ onDestroy(() => timeline?.kill());
 			display: block;
 		}
 
-		.menu-list:nth-child(3) {
-			display: none;
+		.menu-social-list {
+			flex-direction: row;
+			flex-wrap: wrap;
+			gap: 0.75rem 1.25rem;
+		}
+
+		.menu-social-list .menu-list-heading {
+			width: 100%;
+		}
+
+		.menu-social-list .menu-list-item span {
+			font-size: var(--text-nav);
 		}
 
 		.menu-list-item span {

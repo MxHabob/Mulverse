@@ -38,6 +38,16 @@ html {
   text-size-adjust: 100%;
 }
 
+:root[dir="rtl"] {
+  --font-sans:
+    "Inter Variable", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma,
+    sans-serif;
+}
+
+:root[dir="rtl"] body {
+  font-feature-settings: "kern" 1;
+}
+
 html::-webkit-scrollbar,
 body::-webkit-scrollbar,
 .main-content::-webkit-scrollbar,

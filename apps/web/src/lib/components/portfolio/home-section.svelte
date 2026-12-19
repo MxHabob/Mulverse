@@ -2,7 +2,7 @@
 import { onMount, tick } from "svelte";
 import { prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
-import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
+import { gsap } from "#lib/motion/gsap.js";
 import FloatingMeshes from "./floating-meshes.svelte";
 
 type GridPosition = {
@@ -223,13 +223,13 @@ onMount(() => {
 
 <section class="hero" id="home" bind:this={hero}>
 	<div class="hero-heading layout-grid-inner">
-		<div class="hero-title">
-			<h2>{m.hero_infinite_solutions()}</h2>
-			<h2 class="title-bold">{m.hero_one_universe()}</h2>
-		</div>
-		<h6 class="hero-intro">
+		<h1 class="hero-title">
+			<span>{m.hero_infinite_solutions()}</span>
+			<span class="title-bold">{m.hero_one_universe()}</span>
+		</h1>
+		<p class="hero-intro">
 			{m.home_description()}
-		</h6>
+		</p>
 	</div>
 
 	<div class="hero-art" role="presentation">
@@ -278,9 +278,9 @@ onMount(() => {
 	</div>
 
 	{#if isMobile}
-		<h6 class="hero-intro-mobile">
+		<p class="hero-intro-mobile">
 			{m.home_description()}
-		</h6>
+		</p>
 	{/if}
 
 	<div class="infinite-container" bind:this={marquee} aria-hidden="true">
@@ -326,9 +326,6 @@ onMount(() => {
 		display: flex;
 		flex-direction: column;
 		grid-column: 1 / 9;
-	}
-
-	.hero-title h2 {
 		margin: 0;
 		font-size: var(--text-hero);
 		font-weight: var(--font-weight-medium);
@@ -426,10 +423,19 @@ onMount(() => {
 		text-transform: uppercase;
 	}
 
+	:global(html[dir='rtl']) .infinite-item span {
+		letter-spacing: 0;
+	}
+
 	.infinite-item.stroke {
 		color: transparent;
 		text-shadow: none;
-		-webkit-text-stroke: 0.12vw rgb(0 0 0 / 20%);
+		-webkit-text-stroke: 0.12vw color-mix(in srgb, var(--foreground) 24%, transparent);
+	}
+
+	:global(html[dir='rtl']) .infinite-item.stroke {
+		color: color-mix(in srgb, var(--foreground) 32%, transparent);
+		-webkit-text-stroke: 0;
 	}
 
 	.hero-intro-mobile {
@@ -454,9 +460,6 @@ onMount(() => {
 
 		.hero-title {
 			grid-column: 1 / -1;
-		}
-
-		.hero-title h2 {
 			font-size: var(--text-hero);
 			line-height: var(--leading-heading);
 		}
