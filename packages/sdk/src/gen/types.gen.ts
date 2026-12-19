@@ -505,6 +505,7 @@ export type CustomerProfile = {
   city?: string | null;
   country_code?: string | null;
   country_name?: string | null;
+  custom_domain?: string | null;
   customer_size?: string | null;
   educational_track?: string | null;
   institution_type: string;
@@ -1237,6 +1238,7 @@ export type UpdateApplicationRequest = {
 };
 
 export type UpdateCustomerRequest = {
+  custom_domain?: string | null;
   name?: string | null;
   profile?: null | CustomerProfile;
   slug?: string | null;

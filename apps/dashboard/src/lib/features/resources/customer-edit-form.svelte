@@ -18,7 +18,13 @@ import FormField from "#lib/shared/components/form-field.svelte";
 import { getFieldError } from "#lib/shared/form-errors.js";
 
 type Props = {
-  customer: { id: string; name: string; slug: string; status: string };
+  customer: {
+    id: string;
+    name: string;
+    slug: string;
+    status: string;
+    custom_domain?: string | null;
+  };
   onSubmit: (id: string, values: UpdateCustomerFormValues) => Promise<void>;
   onCancel: () => void;
 };
@@ -39,6 +45,7 @@ const form = createForm(() => ({
     status: (["active", "suspended", "terminated"].includes(customer.status)
       ? customer.status
       : "active") as UpdateCustomerFormValues["status"],
+    custom_domain: customer.custom_domain ?? "",
   },
   validators: { onSubmit: updateCustomerSchema },
   onSubmit: async ({ value }) => {
@@ -84,6 +91,19 @@ function submit(event: SubmitEvent): void {
             <SelectTrigger id="customer-edit-status" class="w-full"><span>{statusOptions.find((item) => item.value === field.state.value)?.label ?? m.dashboard_active()}</span></SelectTrigger>
             <SelectContent>{#each statusOptions as item (item.value)}<SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>{/each}</SelectContent>
           </Select>
+        </FormField>
+      {/snippet}
+    </form.Field>
+    <form.Field name="custom_domain">
+      {#snippet children(field)}
+        <FormField label="Custom Domain (Optional)" id="customer-edit-domain" error={getFieldError(field.state.meta.errors)}>
+          <Input
+            id="customer-edit-domain"
+            placeholder="school.example.com"
+            value={field.state.value}
+            oninput={(event) => field.handleChange(event.currentTarget.value)}
+            onblur={field.handleBlur}
+          />
         </FormField>
       {/snippet}
     </form.Field>
