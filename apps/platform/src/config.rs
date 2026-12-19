@@ -5,16 +5,8 @@ pub struct AppConfig {
     pub database_url: String,
     /// Directory where signing key material is stored (encrypted at rest).
     pub signing_key_dir: String,
-    /// Persistent directory where release artifacts are stored.
+    /// Persistent directory where local release artifacts are stored.
     pub artifact_storage_dir: String,
-    /// Storage backend selected for uploaded release artifacts.
-    pub artifact_storage_provider: String,
-    pub artifact_staging_dir: String,
-    pub cloudflare_account_id: Option<String>,
-    pub cloudflare_r2_bucket: Option<String>,
-    pub cloudflare_r2_access_key_id: Option<String>,
-    pub cloudflare_r2_secret_access_key: Option<String>,
-    pub cloudflare_r2_public_base_url: String,
     pub cloudflare_api_token: Option<String>,
     pub cloudflare_zone_id: Option<String>,
     pub orbis_lan_base_domain: String,
@@ -42,20 +34,6 @@ impl AppConfig {
                 .unwrap_or_else(|_| "./keys".to_string()),
             artifact_storage_dir: std::env::var("MULVERSE_ARTIFACT_STORAGE_DIR")
                 .unwrap_or_else(|_| "./artifact-storage".to_string()),
-            artifact_storage_provider: std::env::var("MULVERSE_ARTIFACT_STORAGE_PROVIDER")
-                .unwrap_or_else(|_| "local".to_string())
-                .trim()
-                .to_ascii_lowercase(),
-            artifact_staging_dir: std::env::var("MULVERSE_ARTIFACT_STAGING_DIR")
-                .unwrap_or_else(|_| "./artifact-staging".to_string()),
-            cloudflare_account_id: std::env::var("CLOUDFLARE_ACCOUNT_ID").ok(),
-            cloudflare_r2_bucket: std::env::var("CLOUDFLARE_R2_BUCKET").ok(),
-            cloudflare_r2_access_key_id: std::env::var("CLOUDFLARE_R2_ACCESS_KEY_ID").ok(),
-            cloudflare_r2_secret_access_key: std::env::var("CLOUDFLARE_R2_SECRET_ACCESS_KEY").ok(),
-            cloudflare_r2_public_base_url: std::env::var("CLOUDFLARE_R2_PUBLIC_BASE_URL")
-                .unwrap_or_else(|_| "https://updates.mulverse.com".to_string())
-                .trim_end_matches('/')
-                .to_string(),
             cloudflare_api_token: std::env::var("CLOUDFLARE_API_TOKEN")
                 .ok()
                 .filter(|v| !v.trim().is_empty()),
