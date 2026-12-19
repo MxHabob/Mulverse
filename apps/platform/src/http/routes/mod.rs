@@ -231,6 +231,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/keys/{id}/revoke", post(application_keys::revoke_key))
         // Customers, Employees, Roles, Memberships
+        .route("/fleet", get(customers::get_fleet_overview))
         .route(
             "/customers",
             get(customers::list_customers).post(customers::create_customer),

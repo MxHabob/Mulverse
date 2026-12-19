@@ -298,6 +298,9 @@ impl CustomerService {
                 latitude: None,
                 longitude: None,
                 custom_domain: None,
+                admin_name: None,
+                admin_email: None,
+                admin_phone: None,
             });
             profile.custom_domain = normalized;
         }
@@ -316,6 +319,56 @@ impl CustomerService {
         let _ = self.audit_repo.create(&audit).await;
 
         Ok(org)
+    }
+
+    /// Merges telemetry/bootstrap profile metadata (including admin contact details)
+    /// reported by an active Orbis instance without overwriting existing custom_domain.
+    pub async fn sync_profile_from_client(
+        &self,
+        customer_id: Uuid,
+        incoming: CustomerProfile,
+    ) -> Result<()> {
+        let Some(mut org) = self.org_repo.find_by_id(customer_id).await? else {
+            return Ok(());
+        };
+        let mut merged = org.profile.take().unwrap_or_else(|| incoming.clone());
+        if incoming.name_ar.is_some() {
+            merged.name_ar = incoming.name_ar;
+        }
+        if !incoming.institution_type.trim().is_empty() {
+            merged.institution_type = incoming.institution_type;
+        }
+        if incoming.customer_size.is_some() {
+            merged.customer_size = incoming.customer_size;
+        }
+        if incoming.educational_track.is_some() {
+            merged.educational_track = incoming.educational_track;
+        }
+        if incoming.country_code.is_some() {
+            merged.country_code = incoming.country_code;
+        }
+        if incoming.country_name.is_some() {
+            merged.country_name = incoming.country_name;
+        }
+        if incoming.region_name.is_some() {
+            merged.region_name = incoming.region_name;
+        }
+        if incoming.city.is_some() {
+            merged.city = incoming.city;
+        }
+        if incoming.admin_name.is_some() {
+            merged.admin_name = incoming.admin_name;
+        }
+        if incoming.admin_email.is_some() {
+            merged.admin_email = incoming.admin_email;
+        }
+        if incoming.admin_phone.is_some() {
+            merged.admin_phone = incoming.admin_phone;
+        }
+        org.profile = Some(merged);
+        org.updated_at = Utc::now();
+        self.org_repo.update(&org).await?;
+        Ok(())
     }
 
     pub async fn delete_customer(&self, id: Uuid) -> Result<Customer> {

@@ -173,6 +173,7 @@ async fn resolve_authorized_customer_slug(
             license_id,
             installation_id: trimmed_install.to_string(),
             app_version: None,
+            organization_profile: None,
         })
         .await?;
 

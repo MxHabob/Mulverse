@@ -7,6 +7,7 @@ use crate::domain::activations::{Activation, ActivationRepository, ActivationSta
 use crate::domain::application_keys::{ApplicationKeyRepository, ApplicationKeyStatus};
 use crate::domain::audit::{AuditEvent, AuditRepository};
 use crate::domain::catalog::CatalogRepository;
+use crate::domain::customers::CustomerProfile;
 use crate::domain::licenses::{License, LicenseRepository, LicenseStatus};
 use crate::domain::signing::{
     EntitlementGrant, EntitlementPayload, LimitGrant, SignedEntitlement, SigningService,
@@ -23,6 +24,8 @@ pub struct ActivateRequest {
     pub platform: String,
     pub app_version: Option<String>,
     pub machine_label: Option<String>,
+    #[serde(default)]
+    pub organization_profile: Option<CustomerProfile>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -36,6 +39,8 @@ pub struct VerifyOrRefreshRequest {
     pub license_id: Uuid,
     pub installation_id: String,
     pub app_version: Option<String>,
+    #[serde(default)]
+    pub organization_profile: Option<CustomerProfile>,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -521,6 +526,12 @@ impl ActivationService {
 
     pub async fn list_by_license(&self, license_id: Uuid) -> Result<Vec<Activation>> {
         self.activation_repo.list_by_license(license_id).await
+    }
+
+    pub async fn list_by_application(&self, application_id: Uuid) -> Result<Vec<Activation>> {
+        self.activation_repo
+            .list_by_application(application_id)
+            .await
     }
 }
 
@@ -1009,6 +1020,7 @@ mod tests {
             platform: "windows".to_string(),
             app_version: None,
             machine_label: None,
+            organization_profile: None,
         };
 
         let result = service.activate(request).await;
@@ -1033,6 +1045,7 @@ mod tests {
                 platform: "windows".to_string(),
                 app_version: None,
                 machine_label: None,
+                organization_profile: None,
             })
             .await;
         assert!(
@@ -1051,6 +1064,7 @@ mod tests {
                 platform: "windows".to_string(),
                 app_version: None,
                 machine_label: None,
+                organization_profile: None,
             })
             .await;
         assert!(
