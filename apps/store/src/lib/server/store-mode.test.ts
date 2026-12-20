@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
+import { brandAssets } from "@mulverse/catalog/brands";
 import { resolveVisitorDisplayCurrency } from "#lib/config/pricing-config.js";
 import {
   getActiveStoreCatalog,
@@ -45,7 +46,7 @@ describe("store environment & direct live supplier sync", () => {
     });
     assert.equal(active.isPreviewMode, false);
     assert.equal(active.allowSampleOrders, false);
-    assert.equal(active.catalog.apps.length, 151);
+    assert.equal(active.catalog.apps.length, brandAssets.length);
   });
 
   it("blocks selling default/sample plans in Vercel preview and built public environments by default", () => {
@@ -107,7 +108,7 @@ describe("store environment & direct live supplier sync", () => {
     });
     assert.equal(localDev.isPreviewMode, true);
     assert.equal(localDev.allowSampleOrders, true);
-    assert.equal(localDev.catalog.apps.length, 151);
+    assert.equal(localDev.catalog.apps.length, brandAssets.length);
 
     const localDevOptOut = getActiveStoreCatalog({
       hostname: "127.0.0.1",
@@ -366,7 +367,7 @@ describe("store environment & direct live supplier sync", () => {
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
-      if (url.includes("batman.sarl")) {
+      if (url.includes("storebat.sarl") || url.includes("batman.sarl")) {
         seenHeaders.storebat = headers.get("x-reseller-key");
         return new Response(
           JSON.stringify({
@@ -425,8 +426,12 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(seenHeaders.storebat, "sb_live_secret_2");
     assert.equal(fetchCalls, 2);
 
-    const slugs = first.catalog.apps.map((a) => a.slug).sort();
-    assert.deepEqual(slugs, ["chatgpt", "claude"]);
+    assert.equal(first.catalog.apps.length, brandAssets.length);
+    const liveSlugs = first.catalog.apps
+      .filter((a) => a.subscriptions.length > 0)
+      .map((a) => a.slug)
+      .sort();
+    assert.deepEqual(liveSlugs, ["chatgpt", "claude"]);
 
     // Verify compareAtPrice is emitted for discounted >=$2 offers
     const chatgptSub = first.catalog.apps.find((a) => a.slug === "chatgpt")
@@ -445,6 +450,7 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(serializedLower.includes("canboso"), false);
     assert.equal(serializedLower.includes("storebat"), false);
     assert.equal(serializedLower.includes("batman.sarl"), false);
+    assert.equal(serializedLower.includes("storebat.sarl"), false);
     assert.equal(serializedLower.includes("cb_live_secret_1"), false);
     assert.equal(serializedLower.includes("sb_live_secret_2"), false);
     assert.equal(serializedLower.includes("t.me/"), false);
@@ -462,7 +468,8 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(fetchCalls, 2);
     assert.equal(second.visitorCurrency, "SAR");
     assert.equal(
-      second.catalog.apps[0]?.subscriptions[0]?.price?.currency,
+      second.catalog.apps.find((a) => a.slug === "chatgpt")?.subscriptions[0]
+        ?.price?.currency,
       "SAR",
     );
   });
@@ -492,7 +499,7 @@ describe("store environment & direct live supplier sync", () => {
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
-      if (url.includes("batman.sarl")) {
+      if (url.includes("storebat.sarl") || url.includes("batman.sarl")) {
         return new Response(
           JSON.stringify({
             products: [
@@ -524,10 +531,13 @@ describe("store environment & direct live supplier sync", () => {
       fetchImpl: flakyFetch,
       bypassCatalogCache: true,
     });
-    assert.deepEqual(first.catalog.apps.map((a) => a.slug).sort(), [
-      "chatgpt",
-      "claude",
-    ]);
+    assert.deepEqual(
+      first.catalog.apps
+        .filter((a) => a.subscriptions.length > 0)
+        .map((a) => a.slug)
+        .sort(),
+      ["chatgpt", "claude"],
+    );
     assert.equal(first.suppliersSynced, 2);
     assert.equal(first.isCompleteSync, true);
 
@@ -540,10 +550,13 @@ describe("store environment & direct live supplier sync", () => {
       fetchImpl: flakyFetch,
       bypassCatalogCache: true,
     });
-    assert.deepEqual(second.catalog.apps.map((a) => a.slug).sort(), [
-      "chatgpt",
-      "claude",
-    ]);
+    assert.deepEqual(
+      second.catalog.apps
+        .filter((a) => a.subscriptions.length > 0)
+        .map((a) => a.slug)
+        .sort(),
+      ["chatgpt", "claude"],
+    );
     assert.equal(second.suppliersSynced, 2);
     const canbosoHealth = second.supplierHealth?.find(
       (s) => s.code === "mulverse-CO1",

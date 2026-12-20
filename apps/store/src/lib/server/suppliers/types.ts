@@ -118,6 +118,7 @@ export type SanitizedOfferView = {
   warrantyLabelEn: string;
   stockState: "in_stock" | "low_stock" | "on_demand" | "out_of_stock";
   bulkDiscounts: BulkDiscountTier[];
+  variantKey?: string | null;
   hasSupplierDiscount: boolean;
   supplierDiscountPercent: number | null;
   isDeal: boolean;

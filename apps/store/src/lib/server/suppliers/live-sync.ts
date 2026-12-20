@@ -68,7 +68,7 @@ const PARTIAL_FRESH_TTL_MS = 15_000;
 const STALE_TTL_MS = 6 * 60 * 60_000;
 const SUPPLIER_RETENTION_MS = 6 * 60 * 60_000;
 const SUPPLIER_TIMEOUT_MS = 9_500;
-const MAX_OFFERS_PER_PRODUCT = 14;
+const MAX_OFFERS_PER_PRODUCT = 500;
 const MAX_NORMALIZED_CACHE_ENTRIES = 10_000;
 
 const syncCache = new Map<string, CachedRawSync>();
@@ -79,7 +79,7 @@ const normalizedOfferCache = new Map<string, SanitizedOfferView>();
 function getMemoizedNormalizedOffer(
   offer: SupplierOfferRecord,
 ): SanitizedOfferView {
-  const key = `${offer.id}|${offer.name}|${offer.description ?? ""}|${offer.wholesale_cost}|${offer.wholesale_currency}|${offer.stock_kind}|${offer.stock_quantity ?? ""}|${offer.is_available ? "1" : "0"}|${offer.warranty_summary ?? ""}`;
+  const key = `${offer.id}|${offer.name}|${offer.description ?? ""}|${offer.wholesale_cost}|${offer.wholesale_currency}|${offer.reference_retail_price ?? ""}|${offer.promotions_json ?? ""}|${offer.stock_kind}|${offer.stock_quantity ?? ""}|${offer.is_available ? "1" : "0"}|${offer.warranty_summary ?? ""}`;
   const cached = normalizedOfferCache.get(key);
   if (cached) return cached;
   if (normalizedOfferCache.size >= MAX_NORMALIZED_CACHE_ENTRIES) {
@@ -206,10 +206,7 @@ function buildCuratedSnapshotFromOffers(params: {
         : oosCandidates;
     if (!candidates || candidates.length === 0) continue;
 
-    const productLimit =
-      liveCandidates && liveCandidates.length > 0
-        ? maxPerProduct
-        : Math.min(4, maxPerProduct);
+    const productLimit = maxPerProduct;
 
     const buckets = new Map<
       string,
@@ -228,21 +225,18 @@ function buildCuratedSnapshotFromOffers(params: {
         c.san.durationValue && c.san.durationUnit
           ? `${c.san.durationValue}${c.san.durationUnit}`
           : "nodur";
-      const warKey =
-        c.san.warrantyKind === "full"
-          ? "full"
-          : c.san.warrantyKind === "none"
-            ? "none"
-            : "part";
+      const warKey = `${c.san.warrantyKind}:${c.san.warrantyDays ?? "na"}`;
+      const accKey = c.san.accountType ?? "std";
       const limKey = c.san.usageLimitEn
-        ? c.san.usageLimitEn.toLowerCase().slice(0, 24)
+        ? c.san.usageLimitEn.toLowerCase().slice(0, 32)
         : "";
+      const varKey = c.san.variantKey ? c.san.variantKey.slice(0, 48) : "";
       const groupKey = c.san.groupId ?? "default";
       const titleNorm = c.san.titleEn
         .toLowerCase()
         .replace(/[^a-z0-9$]+/g, "-")
-        .slice(0, 48);
-      const sig = `${groupKey}|${creditKey}|${durKey}|${warKey}|${limKey || titleNorm}`;
+        .slice(0, 64);
+      const sig = `${groupKey}|${accKey}|${creditKey}|${durKey}|${warKey}|${limKey}|${varKey}|${titleNorm}`;
       const list = buckets.get(sig) ?? [];
       list.push(c);
       buckets.set(sig, list);
@@ -299,9 +293,8 @@ function buildCuratedSnapshotFromOffers(params: {
       for (const q of groupQueues) {
         if (round < q.length && selected.length < productLimit) {
           const item = q[round];
-          const rowSig = `${item.san.titleAr}|${item.quote.sellPriceYer}|${item.san.warrantyLabelAr}`;
-          if (!seenRows.has(rowSig)) {
-            seenRows.add(rowSig);
+          if (!seenRows.has(item.offer.id)) {
+            seenRows.add(item.offer.id);
             selected.push(item);
           }
           addedAny = true;
@@ -474,6 +467,7 @@ function getOrBuildCurrencyBundle(
   const built = buildLocalApprovedCatalogBundle(
     cached.snapshot,
     displayCurrency,
+    { includeUnpricedBrands: true },
   );
   const bundle: LiveSyncedCatalogBundle = {
     catalog: built.catalog,

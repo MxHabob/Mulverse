@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { brandAssets } from "@mulverse/catalog/brands";
 import { hasActiveSupplierDeal } from "#lib/catalog-helpers.js";
 import { withOfferDisplayCurrency } from "#lib/currency-helpers.js";
 import {
@@ -83,7 +84,7 @@ describe("local approved catalog overlay", () => {
         includeUnpricedBrands: true,
       },
     );
-    assert.equal(allBrandsCatalog.apps.length, 151);
+    assert.equal(allBrandsCatalog.apps.length, brandAssets.length);
     const qwen = yerCatalog.apps.find((a) => a.slug === "qwen-api");
     assert.ok(qwen);
     assert.equal(qwen.offerGroups?.length, 2);

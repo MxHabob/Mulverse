@@ -44,30 +44,63 @@ const FALSE_POSITIVE_API_GUARD: Array<{ slug: string; rx: RegExp }> = [
   },
 ];
 
-// Multi-brand combo detectors (check BOTH title AND description!)
-const COMBO_PATTERNS: Array<{ rx: RegExp; brands: string[] }> = [
+// Multi-brand combo detectors (evaluated on title `name` to avoid false-positive matches from long guides)
+const COMBO_PATTERNS: Array<{
+  rx: RegExp;
+  brands: string[];
+  targetSlug: string;
+  categoryId: string;
+  isApi?: boolean;
+}> = [
+  {
+    rx: /^\s*cursor.*\bgrok\b/i,
+    brands: ["cursor", "grok"],
+    targetSlug: "cursor",
+    categoryId: "ai",
+  },
   {
     rx: /\bcursor\b.*\bgrok\b|\bgrok\b.*\bcursor\b|2\s*in\s*1\s*combo/i,
-    brands: ["cursor", "grok"],
+    brands: ["grok", "cursor"],
+    targetSlug: "grok",
+    categoryId: "ai",
   },
   {
     rx: /\bchatgpt\b.*\bclaude\b.*\bdeepseek\b/i,
     brands: ["chatgpt", "claude", "deepseek-api"],
+    targetSlug: "chatgpt",
+    categoryId: "ai",
   },
-  { rx: /\bchatgpt\b\s*[+&/]\s*\bclaude\b/i, brands: ["chatgpt", "claude"] },
+  {
+    rx: /\bchatgpt\b\s*[+&/]\s*\bclaude\b/i,
+    brands: ["chatgpt", "claude"],
+    targetSlug: "chatgpt",
+    categoryId: "ai",
+  },
   {
     rx: /\bdeepseek\b\s*[+&/]\s*\bkimi\b|\bkimi\b\s*[+&/]\s*\bdeepseek\b/i,
-    brands: ["deepseek-api", "kimi-api"],
+    brands: ["kimi-api", "deepseek-api"],
+    targetSlug: "kimi-api",
+    categoryId: "api",
+    isApi: true,
   },
   {
     rx: /\bcapcut\b.*\bgmail\b.*\byoutube\b/i,
     brands: ["capcut", "gmail", "youtube"],
+    targetSlug: "capcut",
+    categoryId: "design",
   },
   {
     rx: /\bgemini\b.*\bgmail\b.*\byoutube\b/i,
     brands: ["gemini", "gmail", "youtube"],
+    targetSlug: "gemini",
+    categoryId: "ai",
   },
-  { rx: /\bgemini\b\s*[+&]\s*\bveo\s*3\b/i, brands: ["gemini", "veo3"] },
+  {
+    rx: /\bgemini\b\s*[+&]\s*\bveo\s*3\b/i,
+    brands: ["gemini", "veo3"],
+    targetSlug: "gemini",
+    categoryId: "ai",
+  },
 ];
 
 // Cursor Pool / Extension account packages belong in consumer `cursor` under the `Cursor Pool` tab,
@@ -80,7 +113,7 @@ const CURSOR_PURE_API_RX =
 
 // Temporary / promotional deal signals from suppliers
 const TEMP_DEAL_RX =
-  /\b(?:flash\s*sale|limited\s*time|special\s*offer|hot\s*deal|promo(?:tion)?|discount|black\s*friday|weekend\s*sale|bonus\s*\d+|khuyến\s*mãi|giảm\s*giá|ưu\s*đãi)\b/i;
+  /\b(?:flash\s*sale|limited\s*time|special\s*offer|hot\s*deal|promo(?:tion)?|discount|black\s*friday|weekend\s*sale|bonus\s*\d+|1-month\s+offer|combo|khuyến\s*mãi|giảm\s*giá|ưu\s*đãi)\b|-\s*\$?\d+\$?\s*off|\b\d+\$\s*off\b|خصم\s*\d+|عرض\s*(?:خاص|مؤقت)/i;
 
 // Strong developer API signal across title OR description
 const STRONG_API_TITLE_RX =
@@ -98,12 +131,17 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   },
   { slug: "genvoice-pro", rx: /\bgenvoice\.?pro\b/i },
 
-  // Standalone APIs (Codex API placed strictly before ChatGPT / API GPT, excluding SMS/OTP rentals)
+  // Standalone APIs & OTP Verification (Codex API placed strictly before ChatGPT / API GPT, excluding SMS/OTP rentals)
+  {
+    slug: "codex-otp",
+    rx: /\bcodex\b.*\b(?:otp|verify\s*phone)\b|\b(?:rent\s+codex|codex\/gpt\s+otp)\b/i,
+  },
   {
     slug: "codex-api",
     apiSlug: "codex-api",
     rx: /^(?!.*\b(?:otp|sms|phone\s*verif|thue\s*so|thuê\s*số|thue\s*mail|thuê\s*mail|xac\s*minh|xác\s*minh|rent\s+otp|rent\s+codex)\b).*(?:\b(?:codex\s*api|api\s*codex|zapi\s*codex|token\s*codex|credit\s*(?:api|zapi)?\s*codex|codex\s*astra|codex\s*(?:token|credit|key))\b)/i,
   },
+  { slug: "langsmith", rx: /\b(?:langsmith|langchain)\b/i },
   { slug: "openrouter", apiSlug: "openrouter", rx: /\bopenrouter\b/i },
   { slug: "resend", apiSlug: "resend", rx: /\bresend\b/i },
   { slug: "deepseek-api", apiSlug: "deepseek-api", rx: /\bdeepseek\b/i },
@@ -134,7 +172,11 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
     rx: /\b(?:chatgpt|chat\s*gpt|openai|api\s*gpt|gpt\s*api|gpt[-\s]?(?:4|5|6))\b/i,
   },
   { slug: "claude", apiSlug: "anthropic-api", rx: /\b(?:claude|anthropic)\b/i },
-  { slug: "gemini", apiSlug: "gemini-api", rx: /\bgemini\b/i },
+  {
+    slug: "gemini",
+    apiSlug: "gemini-api",
+    rx: /\bgemini\b|\bgoogle\s*ai\s*(?:pro|ultra|plus)\b/i,
+  },
   { slug: "grok", apiSlug: "grok-api", rx: /\b(?:grok|supergrok|xai)\b/i },
   { slug: "cursor", apiSlug: "cursor-api", rx: /\bcursor\b/i },
   { slug: "kimi", apiSlug: "kimi-api", rx: /\b(?:kimi|moonshot)\b/i },
@@ -148,13 +190,18 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: "github", rx: /\bgithub\b/i },
   {
     slug: "microsoft-copilot",
-    rx: /\b(?:microsoft\s*copilot|ms\s*copilot|copilot\s*pro)\b/i,
+    rx: /\b(?:microsoft\s*copilot|ms\s*copilot|copilot\s*(?:pro|premium))\b/i,
   },
   { slug: "apple-music", rx: /\bapple\s*music\b/i },
+  { slug: "youtube-music", rx: /\b(?:youtube\s*music|yt\s*music)\b/i },
+  { slug: "vidiq", rx: /\bvidiq\b/i },
   { slug: "google-one", rx: /\bgoogle\s*one\b/i },
 
   // Remaining AI & Creative
-  { slug: "veo3", rx: /\bveo\s*[34]\b/i },
+  { slug: "veo3", rx: /\bveo\s*[34]\b|\bultra\s*random\s*credit\b/i },
+  { slug: "arize", rx: /\barize(?:\s*pro)?\b/i },
+  { slug: "pangram", rx: /\bpangram(?:\s*(?:pro|professional))?\b/i },
+  { slug: "ploy", rx: /\bploy\b/i },
   { slug: "manus", rx: /\bmanus\b/i },
   { slug: "genspark", rx: /\bgenspark\b/i },
   { slug: "lovable", rx: /\blovable\b/i },
@@ -162,7 +209,7 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: "heygen", rx: /\bheygen\b/i },
   { slug: "kling", rx: /\bkling\b/i },
   { slug: "minimax", rx: /\bminimax\b/i },
-  { slug: "higgsfield", rx: /\bhiggsfield\b/i },
+  { slug: "higgsfield", rx: /\bhiggsfield\b|\bhigg\b/i },
   { slug: "wispr-flow", rx: /\b(?:wispr|wisper|whisper)\s*flow\b/i },
   { slug: "granola", rx: /\bgranola\b/i },
   { slug: "leonardo-ai", rx: /\bleonardo(?:\s*ai)?\b/i },
@@ -178,6 +225,8 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
     slug: "adobe",
     rx: /\b(?:adobe|photoshop|illustrator|premiere|after\s*effects|creative\s*cloud)\b/i,
   },
+  { slug: "supercut-pro", rx: /\bsupercut(?:\s*pro)?\b/i },
+  { slug: "magic-patterns", rx: /\bmagic\s*patterns\b/i },
   { slug: "capcut", rx: /\bcap\s*cut\b/i },
   { slug: "canva", rx: /\b(?:canva|cavan)\b/i },
   { slug: "figma", rx: /\bfigma\b/i },
@@ -222,9 +271,10 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   },
   {
     slug: "x-premium",
-    rx: /\bx\s*premium\b|\btwitter\s*(?:blue|premium)\b|\baccount\s+x\b|tài\s+khoản\s+x\b/i,
+    rx: /\bx\s*premium\b|\btwitter\s*(?:blue|premium)\b|\b(?:stock|account)\s+x\b|tài\s+khoản\s+x\b/i,
   },
   { slug: "locket", rx: /\blocket(?:\s*gold)?\b/i },
+  { slug: "fpt-play", rx: /\bfpt\s*play\b/i },
   { slug: "youtube", rx: /\byoutube\b/i },
   { slug: "netflix", rx: /\bnetflix\b/i },
   { slug: "crunchyroll", rx: /\bcrunchyroll\b/i },
@@ -246,6 +296,7 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: "kahoot", rx: /\bkahoot\b/i },
   { slug: "wordwall", rx: /\bwordwall\b/i },
   { slug: "skillshare", rx: /\bskillshare\b/i },
+  { slug: "waking-up", rx: /\bwaking\s*up\b/i },
   { slug: "abjjad", rx: /\babjjad\b|أبجد/i },
   { slug: "storytel", rx: /\bstorytel\b/i },
 
@@ -287,12 +338,19 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   { slug: "readwise", rx: /\breadwise\b/i },
   { slug: "airtable", rx: /\bairtable\b/i },
   { slug: "warp-build", rx: /\bwarp\b/i },
+  { slug: "jam", rx: /\bjam\s*(?:team|pro|dev)?\b|\bjam\.dev\b/i },
+  { slug: "mercury", rx: /\bmercury\s*(?:personal|business|pro)?\b/i },
+  { slug: "stripe-atlas", rx: /\bstripe\s*atlas\b/i },
+  { slug: "tradingview", rx: /\btrading\s*view\b/i },
 
   // Security, VPN & Connectivity
   { slug: "nordvpn", rx: /\bnord\s*vpn\b/i },
   { slug: "expressvpn", rx: /\bexpress\s*vpn\b/i },
   { slug: "surfshark", rx: /\bsurfshark\b/i },
   { slug: "proton", rx: /\bproton(?:\s*vpn|\s*unlimited|\s*mail|\s*pass)?\b/i },
+  { slug: "hotspot-shield", rx: /\bhotspot\s*shield\b/i },
+  { slug: "v2ray", rx: /\bv2ray\b|\bvless\b/i },
+  { slug: "rotating-proxy", rx: /\brotat(?:ing)?\s*prox(?:y|ies)\b/i },
   { slug: "hma-vpn", rx: /\b(?:hma|hide\s*my\s*ass)\b/i },
   { slug: "purevpn", rx: /\bpure\s*vpn\b/i },
   { slug: "adguard-vpn", rx: /\badguard(?:\s*vpn)?\b/i },
@@ -376,10 +434,11 @@ function extractCreditAmount(
   desc: string,
 ): { amount: number | null; currency: string | null } {
   const combined = `${name} ${desc}`;
-  // Match `$10`, `200$`, `$300`, `$1,000` without misreading `200$ 1 tháng` as `$1`!
-  const usdM =
-    name.match(/(?<!\d)\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)\b/) ??
-    name.match(/\b(\d+(?:,\d{3})*(?:\.\d+)?)\s*\$/);
+  // Match `$10`, `200$`, `$300`, `$1,000` without misreading `200$ 1 tháng` as `$1` or `-200$ off` as credit!
+  const usdM = !/-\s*\$?\d+\$?\s*off\b/i.test(name)
+    ? (name.match(/(?<!\d)\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)\b/) ??
+      name.match(/\b(\d+(?:,\d{3})*(?:\.\d+)?)\s*\$/))
+    : null;
   if (usdM) {
     const val = Number(usdM[1].replace(/,/g, ""));
     if (Number.isFinite(val) && val > 0 && val <= 100000) {
@@ -392,6 +451,9 @@ function extractCreditAmount(
     ) ??
     name.match(
       /\b(\d+(?:\.\d+)?)\s*([mb])\s*(?:(?:zapi|api|codex|claude|deepseek|qwen|gpt|gemini|kimi|grok)\b|\s*\/)/i,
+    ) ??
+    name.match(
+      /\b(?:token|tokens|credit|credits)\b[^\n]{0,20}\b(\d+(?:\.\d+)?)\s*([kmb])\b/i,
     );
   if (creditM) {
     const mult =
@@ -404,6 +466,15 @@ function extractCreditAmount(
       amount: Math.round(Number(creditM[1]) * mult),
       currency: "CREDITS",
     };
+  }
+  const plainCreditsM = name.match(
+    /\b(\d{3,6}(?:,\d{3})*)\s*(?:credits?|cre)\b(?!\s*\/\s*day)/i,
+  );
+  if (plainCreditsM) {
+    const val = Number(plainCreditsM[1].replace(/,/g, ""));
+    if (Number.isFinite(val) && val >= 100) {
+      return { amount: Math.round(val), currency: "CREDITS" };
+    }
   }
   return { amount: null, currency: null };
 }
@@ -455,20 +526,40 @@ function extractWarranty(
             : null
       : null;
 
-  let days: number | null = offer.warranty_days ?? null;
+  let days: number | null =
+    offer.warranty_days && offer.warranty_days > 0 ? offer.warranty_days : null;
   if (days === null) {
-    const wd = lower.match(
-      /(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,3})\s*(?:day|days|d|ngày|ngay)\b/i,
-    );
-    const wm = lower.match(
-      /(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,2})\s*(?:month|months|m|tháng|thang)\b/i,
-    );
+    const wd =
+      lower.match(
+        /(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,3})\s*(?:day|days|d|ngày|ngay)\b/i,
+      ) ??
+      lower.match(
+        /\b(\d{1,3})\s*[-\s]?(?:day|days|d)\s*(?:full\s*)?(?:warranty|coverage|die\s*warranty)\b/i,
+      ) ??
+      lower.match(
+        /\b(?:w\s*(\d{1,3})\s*d|(\d{1,3})\s*d\s*w|bh\s*(\d{1,3})\s*d)\b/i,
+      );
+    const wm =
+      lower.match(
+        /(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,2})\s*(?:month|months|m|tháng|thang)\b/i,
+      ) ??
+      lower.match(/\b(\d{1,2})\s*[-\s]?months?\s*(?:warranty|coverage)\b/i);
     const wy = lower.match(
       /(?:warranty|bh|bảo hành|bao hanh)[^\d]{0,12}(\d{1,2})\s*(?:year|years|y|năm|nam)\b/i,
     );
-    if (wd) days = Number(wd[1]);
-    else if (wm) days = Number(wm[1]) * 30;
-    else if (wy) days = Number(wy[1]) * 365;
+    const wh = lower.match(
+      /\b(\d{1,2})\s*[-\s]?hours?\s*(?:warranty|coverage)\b|\bbh\s*(\d{1,2})\s*h\b/i,
+    );
+    if (wd) {
+      days = Number(wd[1] ?? wd[2] ?? wd[3]);
+    } else if (wm) {
+      days = Number(wm[1]) * 30;
+    } else if (wy) {
+      days = Number(wy[1]) * 365;
+    } else if (wh) {
+      const h = Number(wh[1] ?? wh[2]);
+      if (Number.isFinite(h) && h > 0) days = Math.max(1, Math.round(h / 24));
+    }
   }
 
   // Never allow template warranty days (e.g. 180d/365d) to exceed the offer's actual duration
@@ -476,15 +567,25 @@ function extractWarranty(
     days = durationDays;
   }
 
+  const hasExplicitShorterPeriod =
+    days !== null &&
+    days > 0 &&
+    durationDays !== null &&
+    days < Math.floor(durationDays * 0.9);
+
   const isFull =
-    /\b(?:full\s*warranty|bhf|bh\s*full|bảo hành full|full\s*time|lifetime\s*warranty)\b/i.test(
+    !hasExplicitShorterPeriod &&
+    (/\b(?:full\s*warranty|full\s*coverage|fw|bhf|bh\s*full|bảo hành full|full\s*time|lifetime\s*warranty)\b/i.test(
       lower,
-    ) || offer.warranty_kind?.toLowerCase() === "full";
+    ) ||
+      offer.warranty_kind?.toLowerCase() === "full");
   const isReplace = /\b(?:replace|replacement|1\s*đổi\s*1|1\s*to\s*1)\b/i.test(
     lower,
   );
   const isLimited =
-    /\b(?:partial|limited\s*warranty|bh\s*\d+|warranty\s*\d+)\b/i.test(lower) ||
+    /\b(?:partial|limited\s*warranty|bh\s*\d+|warranty\s*\d+|\d+\s*d\s*w|\bw\s*\d+\s*d)\b/i.test(
+      lower,
+    ) ||
     offer.warranty_kind?.toLowerCase() === "limited" ||
     (days !== null && days > 0);
 
@@ -599,6 +700,12 @@ function formatCreditCountAr(amount: number, isApi: boolean): string {
     const v = +(amount / 1e6).toFixed(0);
     return `${v} مليون ${unit}`;
   }
+  if (amount >= 1000 && amount < 10000 && amount % 1000 !== 0) {
+    return `${amount.toLocaleString("en-US")} ${unit}`;
+  }
+  if (amount < 1000) {
+    return `${amount} ${unit}`;
+  }
   const v = +(amount / 1e3).toFixed(0);
   if (v === 1) return `1,000 ${unit}`;
   if (v >= 3 && v <= 10) return `${v} آلاف ${unit}`;
@@ -609,10 +716,17 @@ function formatCreditCountEn(amount: number, isApi: boolean): string {
   const unit = isApi ? "Tokens" : "Credits";
   if (amount >= 1e9) return `${+(amount / 1e9).toFixed(1)}B ${unit}`;
   if (amount >= 1e6) return `${+(amount / 1e6).toFixed(0)}M ${unit}`;
+  if (amount >= 1000 && amount < 10000 && amount % 1000 !== 0) {
+    return `${amount.toLocaleString("en-US")} ${unit}`;
+  }
+  if (amount < 1000) return `${amount} ${unit}`;
   return `${+(amount / 1e3).toFixed(0)}K ${unit}`;
 }
 
-function parseBulkDiscounts(promotionsJson: unknown): BulkDiscountTier[] {
+function parseBulkDiscounts(
+  promotionsJson: unknown,
+  wholesaleCost?: number,
+): BulkDiscountTier[] {
   if (!promotionsJson) return [];
   try {
     const parsed =
@@ -633,7 +747,7 @@ function parseBulkDiscounts(promotionsJson: unknown): BulkDiscountTier[] {
       if (!item || typeof item !== "object") continue;
       const minQty = Number(
         item.minQty ??
-          item.min_quantity ??
+          item.min_qty ??
           item.minQuantity ??
           item.quantity ??
           item.min ??
@@ -643,9 +757,24 @@ function parseBulkDiscounts(promotionsJson: unknown): BulkDiscountTier[] {
       const unitPrice = Number(
         item.unit_price ?? item.price ?? item.price_usd ?? NaN,
       );
-      const pct = Number(
+      let pct = Number(
         item.percent ?? item.discount_percent ?? item.discount ?? NaN,
       );
+      if (
+        (!Number.isFinite(pct) || pct <= 0) &&
+        Number.isFinite(unitPrice) &&
+        unitPrice > 0 &&
+        typeof wholesaleCost === "number" &&
+        Number.isFinite(wholesaleCost) &&
+        wholesaleCost > unitPrice
+      ) {
+        const computedPct = Math.round(
+          ((wholesaleCost - unitPrice) / wholesaleCost) * 100,
+        );
+        if (computedPct >= 1 && computedPct <= 95) {
+          pct = computedPct;
+        }
+      }
       const bonus = Number(
         item.bonusQty ?? item.bonus_units ?? item.bonus ?? NaN,
       );
@@ -733,9 +862,12 @@ function formatDurationEn(
 
 function extractPlanTier(name: string): string | null {
   const m = name.match(
-    /\b(Ultra|Pro\+|Pro|Plus|Business|Team|Enterprise|Max|Super|Premium|Family|Individual|Student|Education|Gold|VIP|Starter|Creator|Scale|Standard|Basic|All\s*Apps|All\s*Products)\b/i,
+    /\b(Ultra(?:\s*X\d+)?|Pro\+|Pro|Plus|Business|Team|Enterprise|Max|Super|Premium|Family|Individual|Student|Education|Bronze|Silver|Gold|One\s*Event|V\.?Vip\s*[12]?|VIP(?:\s*PRO)?|Starter|Creator|Scale|Standard|Basic|Lite|Boost|Career|Unlimited|1\s*App|All\s*Apps|All\s*Products|Admin)\b/i,
   );
-  return m ? m[1] : null;
+  if (m) return m[1].replace(/\s+/g, " ").trim();
+  if (/\b(?:chatgpt|chat\s*gpt)\s+go\b/i.test(name)) return "Go";
+  if (/-\s*200\$\s*off/i.test(name)) return "$200 Off";
+  return null;
 }
 
 function canonicalizeModelName(raw: string): string {
@@ -810,11 +942,16 @@ function extractUsageLimit(
   const partsEn: string[] = [];
 
   const reqDay = combined.match(
-    /\b(\d{2,6}(?:,\d{3})*)\s*(?:requests?|chats?|credits?)\s*\/\s*day\b/i,
+    /\b(\d{2,6}(?:,\d{3})*)\s*(requests?|chats?|credits?)\s*\/\s*day\b/i,
   );
   if (reqDay) {
-    partsAr.push(`${reqDay[1]} طلب يومياً`);
-    partsEn.push(`${reqDay[1]} requests/day`);
+    const isCredits = /^credit/i.test(reqDay[2]);
+    partsAr.push(
+      isCredits ? `${reqDay[1]} كريدت/يوم` : `${reqDay[1]} طلب يومياً`,
+    );
+    partsEn.push(
+      isCredits ? `${reqDay[1]} credits/day` : `${reqDay[1]} requests/day`,
+    );
   }
   const totalChats = !reqDay
     ? combined.match(/\b(\d{2,6}(?:,\d{3})*)\s*(?:chats?|requests?)\b/i)
@@ -822,6 +959,60 @@ function extractUsageLimit(
   if (totalChats) {
     partsAr.push(`${totalChats[1]} طلب / محادثة`);
     partsEn.push(`${totalChats[1]} requests / chats`);
+  }
+  const videos = name.match(/\b(\d{2,6}(?:,\d{3})*)\s*(?:\d+s\s*)?videos?\b/i);
+  if (videos) {
+    partsAr.push(`${videos[1]} فيديو`);
+    partsEn.push(`${videos[1]} Videos`);
+  }
+  const members = name.match(
+    /\b(\d+(?:\.\d+)?[km]?)\s*(?:members?|followers?)\b/i,
+  );
+  if (members) {
+    const isFollowers = /follower/i.test(members[0]);
+    partsAr.push(
+      isFollowers
+        ? `${members[1].toUpperCase()} متابع`
+        : `${members[1].toUpperCase()} عضو`,
+    );
+    partsEn.push(
+      isFollowers
+        ? `${members[1].toUpperCase()} Followers`
+        : `${members[1].toUpperCase()} Members`,
+    );
+  }
+  const seats = name.match(
+    /\b(?:adds?\s*)?(\d{1,5})x?\s*(seats?|slots?|invitations?|invites?|tvs?|users?)\b/i,
+  );
+  if (seats && !/^\d+x$/i.test(seats[0])) {
+    const val = seats[1];
+    const kind = seats[2].toLowerCase();
+    if (kind.startsWith("invite")) {
+      partsAr.push(`${val} دعوة`);
+      partsEn.push(`${val} Invites`);
+    } else if (kind.startsWith("tv")) {
+      partsAr.push(`${val} ${Number(val) === 1 ? "شاشة TV" : "شاشات TV"}`);
+      partsEn.push(`${val} ${Number(val) === 1 ? "TV" : "TVs"}`);
+    } else if (kind.startsWith("user")) {
+      partsAr.push(`${val} مستخدم`);
+      partsEn.push(`${val} Users`);
+    } else if (kind.startsWith("slot")) {
+      partsAr.push(`${val} مقاعد`);
+      partsEn.push(`${val} Slots`);
+    } else {
+      partsAr.push(`${val} مقاعد`);
+      partsEn.push(`${val} Seats`);
+    }
+  }
+  const images = name.match(/\b(\d{2,5})\s*images?\b/i);
+  if (images) {
+    partsAr.push(`${images[1]} صورة`);
+    partsEn.push(`${images[1]} Images`);
+  }
+  const gb = name.match(/\b(\d{1,4})\s*gb\b/i);
+  if (gb) {
+    partsAr.push(`${gb[1]}GB`);
+    partsEn.push(`${gb[1]}GB`);
   }
   const rpm = combined.match(/\b(\d{1,4})\s*rpm\b/i);
   if (rpm) {
@@ -835,6 +1026,32 @@ function extractUsageLimit(
 
   if (partsAr.length === 0) return { ar: null, en: null };
   return { ar: partsAr.join(" · "), en: partsEn.join(" · ") };
+}
+
+function extractOfferSpecTag(name: string, isApi: boolean): string | null {
+  const tags: string[] = [];
+  if (isApi) {
+    if (/\bzapi\b/i.test(name)) tags.push("ZAPI");
+    else if (/\bastra\b/i.test(name)) tags.push("Astra");
+  }
+  if (/\bx2\s*quota\b/i.test(name)) tags.push("X2 Quota");
+  else if (/\bx100\b/i.test(name)) tags.push("X100");
+  else if (/\bx50\b/i.test(name)) tags.push("X50");
+  const usdQuota = !isApi ? name.match(/\$(100|200|500)\b/) : null;
+  if (usdQuota && !/-\s*200\$/i.test(name)) tags.push(`$${usdQuota[1]}`);
+  if (/\bauto\s*spam\b/i.test(name)) tags.push("Auto Spam");
+  if (/\botp\b/i.test(name)) tags.push("OTP");
+  const yearRange = name.match(/\b(200\d|201[\dx])[-~](20[12]\d)\b/i);
+  if (yearRange) tags.push(`${yearRange[1]}-${yearRange[2]}`);
+  else if (/\bold\b/i.test(name) && /\bgmail|telegram\b/i.test(name))
+    tags.push("Old");
+  else if (/\bfresh\b/i.test(name)) tags.push("Fresh");
+  if (/\busa?\b/i.test(name) && /\bgmail|tiktok|stock\b/i.test(name))
+    tags.push("USA");
+  else if (/\bvietnam(?:ese)?\b/i.test(name)) tags.push("VN");
+  if (/\bapple\s*pay\b/i.test(name)) tags.push("Apple Pay");
+  else if (/\bupi\b/i.test(name)) tags.push("UPI");
+  return tags.length > 0 ? tags.join(" · ") : null;
 }
 
 type OfferGroupMeta = {
@@ -1632,14 +1849,28 @@ export function normalizeAndSanitizeOffer(
     }
   }
 
-  // 2. Multi-brand combo detection (title + description!)
+  // 2. Multi-brand combo detection (check title `name` cleanly so guides don't trigger false combos)
   for (const combo of COMBO_PATTERNS) {
-    if (combo.rx.test(combined)) {
+    if (combo.rx.test(name)) {
+      const effectiveBrands = [...combo.brands];
+      if (
+        /\bx\s*premium\b|\+x\b/i.test(name) &&
+        !effectiveBrands.includes("x-premium")
+      ) {
+        effectiveBrands.push("x-premium");
+      }
+      const isComboApi = Boolean(combo.isApi);
       const dur = extractDuration(offer, combined);
       const war = extractWarranty(offer, combined, dur);
-      const bulk = parseBulkDiscounts(offer.promotions_json);
+      const credit = isComboApi
+        ? extractCreditAmount(name, desc)
+        : { amount: null, currency: null };
+      const bulk = parseBulkDiscounts(
+        offer.promotions_json,
+        Number(offer.wholesale_cost),
+      );
       const models = extractSupportedModels(name, desc);
-      const brandLabels = combo.brands
+      const brandLabels = effectiveBrands
         .map((s) => {
           const b = BRAND_BY_SLUG.get(s);
           return typeof b?.name === "string" ? b.name : (b?.name?.en ?? s);
@@ -1647,12 +1878,23 @@ export function normalizeAndSanitizeOffer(
         .join(" + ");
       const durAr = formatDurationAr(dur.value, dur.unit);
       const durEn = formatDurationEn(dur.value, dur.unit);
-      const titleAr = durAr
-        ? joinArabicTitleParts([`باقة كومبو ${brandLabels}`, durAr])
-        : `باقة كومبو ${brandLabels}`;
-      const titleEn = durEn
-        ? `${brandLabels} Combo Bundle — ${durEn}`
-        : `${brandLabels} Combo Bundle`;
+      const creditAr =
+        credit.amount && credit.currency === "CREDITS"
+          ? `رصيد ${formatCreditCountAr(credit.amount, isComboApi)}`
+          : null;
+      const creditEn =
+        credit.amount && credit.currency === "CREDITS"
+          ? formatCreditCountEn(credit.amount, isComboApi)
+          : null;
+      const comboTier = extractPlanTier(name);
+      const titleAr = joinArabicTitleParts([
+        `باقة كومبو ${brandLabels}`,
+        creditAr,
+        durAr,
+      ]);
+      const titleEn = [`${brandLabels} Combo Bundle`, creditEn, durEn]
+        .filter(Boolean)
+        .join(" — ");
       const usageLimit = extractUsageLimit(name, desc);
       const highlights = extractTechnicalHighlights(
         name,
@@ -1661,20 +1903,29 @@ export function normalizeAndSanitizeOffer(
         { ar: "باقة مدمجة (أكثر من خدمة)", en: "Multi-service combo bundle" },
         dur,
         war,
-        { amount: null, currency: null },
+        credit,
         usageLimit,
         { ar: null, en: null },
-        false,
+        isComboApi,
         false,
       );
       const shortSummaryAr = `باقة كومبو مجمّعة تشمل ${brandLabels} بسعر أوفر من الاشتراك المنفصل.`;
       const shortSummaryEn = `Multi-brand combo bundle including ${brandLabels} at bundled savings.`;
+      const comboVariantKey = [
+        effectiveBrands.join("+"),
+        comboTier ?? "",
+        credit.amount ?? "",
+        usageLimit.en ?? "",
+      ]
+        .filter(Boolean)
+        .join("|")
+        .toLowerCase();
       return {
-        matchedProductSlug: null,
-        matchedCategoryId: "ai",
-        isApiProduct: false,
+        matchedProductSlug: combo.targetSlug,
+        matchedCategoryId: combo.categoryId,
+        isApiProduct: isComboApi,
         isCombo: true,
-        comboBrands: combo.brands,
+        comboBrands: effectiveBrands,
         offerCategory: "combo",
         groupId: "combo",
         groupLabelAr: "باقات كومبو",
@@ -1706,14 +1957,15 @@ export function normalizeAndSanitizeOffer(
         activationMode: offer.activation_mode,
         durationValue: dur.value,
         durationUnit: dur.unit,
-        creditAmount: null,
-        creditCurrency: null,
+        creditAmount: credit.amount,
+        creditCurrency: credit.currency,
         warrantyKind: war.kind,
         warrantyDays: war.days,
         warrantyLabelAr: war.labelAr,
         warrantyLabelEn: war.labelEn,
         stockState: computeStockState(offer),
         bulkDiscounts: bulk,
+        variantKey: comboVariantKey || null,
         hasSupplierDiscount: hasDiscount(offer),
         supplierDiscountPercent: computeSupplierDiscountPercent(offer),
         isDeal: true,
@@ -1819,10 +2071,14 @@ export function normalizeAndSanitizeOffer(
     isCursorPool,
     warrantyKind: war.kind,
   });
-  const bulk = parseBulkDiscounts(offer.promotions_json);
+  const bulk = parseBulkDiscounts(
+    offer.promotions_json,
+    Number(offer.wholesale_cost),
+  );
   const supDiscount = hasDiscount(offer);
   const supDiscountPct = computeSupplierDiscountPercent(offer);
   const hasTempPromo = TEMP_DEAL_RX.test(combined);
+  const specTag = extractOfferSpecTag(name, isApiProduct);
 
   const brandNameEn = brand
     ? typeof brand.name === "string"
@@ -1853,6 +2109,10 @@ export function normalizeAndSanitizeOffer(
   // Build clean bilingual package titles (natural Arabic token phrasing + clean RTL flow)
   let titleAr: string;
   let titleEn: string;
+  const gatewaySuffix =
+    isApiProduct && specTag && /\b(?:ZAPI|Astra)\b/i.test(specTag)
+      ? ` (${specTag.match(/\b(?:ZAPI|Astra)\b/i)?.[0]})`
+      : "";
   if (isCursorPool) {
     const capPartAr = usageLimit.ar ? usageLimit.ar : "Cursor Pool";
     const capPartEn = usageLimit.en ? usageLimit.en : "Cursor Pool";
@@ -1877,18 +2137,50 @@ export function normalizeAndSanitizeOffer(
             : tier
               ? `باقة ${tier}`
               : "رصيد API";
-    titleAr = joinArabicTitleParts([brandNameAr, creditPartAr, durAr]);
-    titleEn = [brandNameEn, creditPartEn, durEn].filter(Boolean).join(" — ");
+    const apiLimitPartAr =
+      usageLimit.ar && !credit.amount
+        ? usageLimit.ar
+        : usageLimit.ar && /\/يوم/i.test(usageLimit.ar)
+          ? usageLimit.ar
+          : "";
+    const apiLimitPartEn =
+      usageLimit.en && !credit.amount
+        ? usageLimit.en
+        : usageLimit.en && /\/day/i.test(usageLimit.en)
+          ? usageLimit.en
+          : "";
+    titleAr = joinArabicTitleParts([
+      `${brandNameAr}${gatewaySuffix}`,
+      creditPartAr,
+      apiLimitPartAr,
+      durAr,
+    ]);
+    titleEn = [
+      `${brandNameEn}${gatewaySuffix}`,
+      creditPartEn,
+      apiLimitPartEn,
+      durEn,
+    ]
+      .filter(Boolean)
+      .join(" — ");
   } else {
     const isAdminFam = accType.en?.includes("Admin & Family");
-    const brandWithTierAr = tier ? `${brandNameAr} ${tier}` : brandNameAr;
-    const brandWithTierEn = tier ? `${brandNameEn} ${tier}` : brandNameEn;
+    const tierMatchesSub =
+      tier && !brandNameEn.toLowerCase().includes(tier.toLowerCase());
+    const brandWithTierAr = tierMatchesSub
+      ? `${brandNameAr} ${tier}`
+      : brandNameAr;
+    const brandWithTierEn = tierMatchesSub
+      ? `${brandNameEn} ${tier}`
+      : brandNameEn;
+    const nonApiSpecSuffix =
+      specTag && !/ZAPI|Astra/i.test(specTag) ? ` (${specTag})` : "";
     const labeledAr = isAdminFam
       ? `${brandWithTierAr} (حساب Admin عائلي)`
-      : brandWithTierAr;
+      : `${brandWithTierAr}${nonApiSpecSuffix}`;
     const labeledEn = isAdminFam
       ? `${brandWithTierEn} (Admin Family)`
-      : brandWithTierEn;
+      : `${brandWithTierEn}${nonApiSpecSuffix}`;
     const creditsAr =
       credit.amount && credit.currency === "CREDITS"
         ? `رصيد ${formatCreditCountAr(credit.amount, false)}`
@@ -1900,9 +2192,15 @@ export function normalizeAndSanitizeOffer(
     titleAr = joinArabicTitleParts([
       labeledAr,
       creditsAr,
+      usageLimit.ar,
       durAr || (!isAdminFam ? accType.ar : ""),
     ]);
-    titleEn = [labeledEn, creditsEn, durEn || (!isAdminFam ? accType.en : "")]
+    titleEn = [
+      labeledEn,
+      creditsEn,
+      usageLimit.en,
+      durEn || (!isAdminFam ? accType.en : ""),
+    ]
       .filter(Boolean)
       .join(" — ");
   }
@@ -2010,6 +2308,11 @@ export function normalizeAndSanitizeOffer(
     warrantyLabelEn: war.labelEn,
     stockState: computeStockState(offer),
     bulkDiscounts: bulk,
+    variantKey:
+      [tier ?? "", specTag ?? "", usageLimit.en ?? ""]
+        .filter(Boolean)
+        .join("|")
+        .toLowerCase() || null,
     hasSupplierDiscount: supDiscount || hasTempPromo,
     supplierDiscountPercent: supDiscountPct,
     isDeal,
@@ -2065,6 +2368,7 @@ function buildExcluded(
     warrantyLabelEn: "N/A",
     stockState: "out_of_stock",
     bulkDiscounts: [],
+    variantKey: null,
     hasSupplierDiscount: false,
     supplierDiscountPercent: null,
     isDeal: false,
@@ -2088,7 +2392,7 @@ function computeStockState(
 
 function hasDiscount(offer: SupplierOfferRecord): boolean {
   const pct = computeSupplierDiscountPercent(offer);
-  return pct !== null && pct >= 3;
+  return pct !== null && pct >= 2;
 }
 
 function computeSupplierDiscountPercent(

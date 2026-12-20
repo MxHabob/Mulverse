@@ -50,6 +50,8 @@ const monochromeDarkSlugs = new Set([
   "ea-play",
   "max-hbo",
   "x-premium",
+  "pangram",
+  "tradingview",
 ]);
 
 const denseSquareSlugs = new Set([
@@ -103,6 +105,8 @@ const lightColorOverrides: Record<string, string> = {
   "ea-play": "#111216",
   "max-hbo": "#111216",
   "x-premium": "#111216",
+  pangram: "#111216",
+  tradingview: "#131722",
 };
 
 const darkColorOverrides: Record<string, string> = {
@@ -149,6 +153,8 @@ const darkColorOverrides: Record<string, string> = {
   "ea-play": "#F5F7FC",
   "max-hbo": "#F5F7FC",
   "x-premium": "#F5F7FC",
+  pangram: "#F5F7FC",
+  tradingview: "#F5F7FC",
 };
 
 const darkBrandContrastOverrides: Record<string, string> = {
@@ -159,6 +165,7 @@ const darkBrandContrastOverrides: Record<string, string> = {
   coursera: "#3B82F6",
   "stc-tv": "#C084FC",
   "pia-vpn": "#4ADE80",
+  langsmith: "#34D399",
 };
 
 const preparedUriCache = new Map<string, string>();
