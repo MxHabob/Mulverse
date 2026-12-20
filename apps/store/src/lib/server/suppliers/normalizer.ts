@@ -496,15 +496,30 @@ function extractWarranty(
   labelAr: string;
   labelEn: string;
 } {
-  const text = `${offer.warranty_kind ?? ""} ${offer.warranty_summary ?? ""} ${combined}`;
+  const nameLower = (offer.name || "").toLowerCase();
+  const summaryLower = (offer.warranty_summary || "").toLowerCase();
+  const descLower = (offer.description || "").toLowerCase();
+  const text = `${offer.warranty_summary ?? ""} ${combined}`;
   const lower = text.toLowerCase();
 
-  // Explicit no-warranty signals (Vietnamese KBH = Không bảo hành, No warranty, No refund)
-  if (
-    /\b(?:kbh|không bảo hành|khong bao hanh|no\s*warranty|without\s*warranty|none)\b/i.test(
-      lower,
-    )
-  ) {
+  const hasExplicitWarrantyInName =
+    /\b(?:full\s*warranty|full\s*coverage|fw|bhf|bh\s*full|lifetime\s*warranty|\d+\s*[-\s]?(?:d|day|days|h|hour|hours|month|months)\s*(?:full\s*)?(?:warranty|coverage|die\s*warranty)|w\s*\d+\s*d|\d+\s*d\s*w|bh\s*\d+\s*[dh]|warranty\s*\d+)\b/i.test(
+      nameLower,
+    );
+
+  // Explicit no-warranty signals (check title/summary explicitly; only clear no-warranty phrases in desc when title doesn't contradict)
+  const explicitNoWarrantyInNameOrSummary =
+    /\b(?:kbh|không bảo hành|khong bao hanh|no\s*warranty|without\s*warranty|is\s+not\s+guaranteed)\b/i.test(
+      `${nameLower} ${summaryLower}`,
+    ) ||
+    (!hasExplicitWarrantyInName && /^\s*none\s*$/i.test(summaryLower));
+  const explicitNoWarrantyInDesc =
+    !hasExplicitWarrantyInName &&
+    /\b(?:kbh|không bảo hành|khong bao hanh|no\s*warranty|without\s*warranty|is\s+not\s+guaranteed)\b/i.test(
+      descLower,
+    );
+
+  if (explicitNoWarrantyInNameOrSummary || explicitNoWarrantyInDesc) {
     return {
       kind: "none",
       days: 0,
@@ -1049,6 +1064,11 @@ function extractOfferSpecTag(name: string, isApi: boolean): string | null {
   if (/\busa?\b/i.test(name) && /\bgmail|tiktok|stock\b/i.test(name))
     tags.push("USA");
   else if (/\bvietnam(?:ese)?\b/i.test(name)) tags.push("VN");
+  if (/\bs3d\b/i.test(name)) tags.push("S3D");
+  else if (/\bcreative\s*cloud\b/i.test(name)) tags.push("Creative Cloud");
+  if (/\blive\s*studio\b/i.test(name)) tags.push("LiveStudio");
+  else if (/\bhas\s*live\b/i.test(name) && /\btiktok\b/i.test(name))
+    tags.push("Live");
   if (/\bapple\s*pay\b/i.test(name)) tags.push("Apple Pay");
   else if (/\bupi\b/i.test(name)) tags.push("UPI");
   return tags.length > 0 ? tags.join(" · ") : null;
