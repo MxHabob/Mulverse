@@ -1,672 +1,1014 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { Button, prefersReducedMotion } from "@mulverse/ui";
+import { prefersReducedMotion } from "@mulverse/ui";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
-import { revealWords } from "./motion.js";
-import type { AboutCategory, AboutOption } from "./about-work-section.types.js";
+import { scrollToSection } from "#lib/motion/scroll-manager.js";
+import { m } from "#lib/paraglide/messages.js";
+import CtaButton from "./cta-button.svelte";
+import { reveal, revealWords } from "./motion.js";
+import type {
+  AboutCategory,
+  CustomEngagementMode,
+  CustomShape,
+} from "./about-work-section.types.js";
 
-type ObjectOptions = {
-  label: string;
-  color: string;
-  shape: "sphere" | "block";
-  active: boolean;
+type ReactorOptions = {
+  shape: CustomShape;
+  progress: number;
 };
 
-type Props = {
-  title: string;
-  variant: "services" | "process";
-  categories: AboutCategory[];
-};
-
-let { title, variant, categories }: Props = $props();
 let root: HTMLElement;
-let articles: (HTMLElement | undefined)[] = [];
-let desktopObject: HTMLDivElement;
 let activeIndex = $state(0);
-let hoveredOption = $state<AboutOption | null>(null);
-let context: gsap.Context | undefined;
+let engagementMode = $state<CustomEngagementMode>("all");
+let scrollProgress = $state(0);
+let manualLockUntil = 0;
 
-function drawObjectTexture(
-  context: CanvasRenderingContext2D,
-  options: ObjectOptions,
-): void {
-  const { width, height } = context.canvas;
-  const gradient = context.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, options.color);
-  gradient.addColorStop(0.5, options.color);
-  gradient.addColorStop(1, "#141414");
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, width, height);
+const categories = $derived<AboutCategory[]>([
+  {
+    id: "applications",
+    label: m.custom_pillar_one_label(),
+    title: m.custom_pillar_one_title(),
+    color: "#2f5bea",
+    description: m.custom_pillar_one_desc(),
+    shape: "sphere",
+    modes: ["new"],
+    options: [
+      {
+        title: m.custom_pillar_one_opt1_title(),
+        description: m.custom_pillar_one_opt1_desc(),
+      },
+      {
+        title: m.custom_pillar_one_opt2_title(),
+        description: m.custom_pillar_one_opt2_desc(),
+      },
+      {
+        title: m.custom_pillar_one_opt3_title(),
+        description: m.custom_pillar_one_opt3_desc(),
+      },
+    ],
+  },
+  {
+    id: "systems-apis",
+    label: m.custom_pillar_two_label(),
+    title: m.custom_pillar_two_title(),
+    color: "#3f6bf2",
+    description: m.custom_pillar_two_desc(),
+    shape: "block",
+    modes: ["new", "modernize"],
+    options: [
+      {
+        title: m.custom_pillar_two_opt1_title(),
+        description: m.custom_pillar_two_opt1_desc(),
+      },
+      {
+        title: m.custom_pillar_two_opt2_title(),
+        description: m.custom_pillar_two_opt2_desc(),
+      },
+      {
+        title: m.custom_pillar_two_opt3_title(),
+        description: m.custom_pillar_two_opt3_desc(),
+      },
+    ],
+  },
+  {
+    id: "modernization",
+    label: m.custom_pillar_three_label(),
+    title: m.custom_pillar_three_title(),
+    color: "#1b44c9",
+    description: m.custom_pillar_three_desc(),
+    shape: "torus",
+    modes: ["modernize"],
+    options: [
+      {
+        title: m.custom_pillar_three_opt1_title(),
+        description: m.custom_pillar_three_opt1_desc(),
+      },
+      {
+        title: m.custom_pillar_three_opt2_title(),
+        description: m.custom_pillar_three_opt2_desc(),
+      },
+      {
+        title: m.custom_pillar_three_opt3_title(),
+        description: m.custom_pillar_three_opt3_desc(),
+      },
+    ],
+  },
+]);
 
-  context.globalAlpha = 0.22;
-  for (let row = 0; row < 7; row += 1) {
-    const x = (row * 173) % width;
-    const y = (row * 97) % height;
-    const glow = context.createRadialGradient(x, y, 0, x, y, width * 0.3);
-    glow.addColorStop(0, "#ffffff");
-    glow.addColorStop(1, "transparent");
-    context.fillStyle = glow;
-    context.fillRect(0, 0, width, height);
-  }
+const filteredCapabilities = $derived(
+  categories.flatMap((category) =>
+    engagementMode === "all" || category.modes.includes(engagementMode)
+      ? category.options.map((option) => ({
+          pillar: category.label,
+          title: option.title,
+          description: option.description,
+        }))
+      : [],
+  ),
+);
 
-  context.globalAlpha = 0.8;
-  context.fillStyle = "#111111";
-  context.font = 'italic 74px "Inter Variable", sans-serif';
-  for (let row = 0; row < 5; row += 1) {
-    const y = 60 + row * 112;
-    const offset = row % 2 ? -120 : 0;
-    for (let column = -1; column < 5; column += 1) {
-      context.fillText(options.label, column * 250 + offset, y);
-    }
-  }
-  context.globalAlpha = 1;
+const engagementModes = $derived<
+  { id: CustomEngagementMode; label: string }[]
+>([
+  { id: "all", label: m.custom_mode_all() },
+  { id: "new", label: m.custom_mode_new() },
+  { id: "modernize", label: m.custom_mode_modernize() },
+]);
+
+const journeySteps = $derived([
+  {
+    title: m.custom_journey_step1_title(),
+    desc: m.custom_journey_step1_desc(),
+  },
+  {
+    title: m.custom_journey_step2_title(),
+    desc: m.custom_journey_step2_desc(),
+  },
+  {
+    title: m.custom_journey_step3_title(),
+    desc: m.custom_journey_step3_desc(),
+  },
+  {
+    title: m.custom_journey_step4_title(),
+    desc: m.custom_journey_step4_desc(),
+  },
+]);
+
+const activeCategory = $derived(categories[activeIndex] ?? categories[0]);
+
+function splitWords(text: string): string[] {
+  return text.trim().split(/\s+/u).filter(Boolean);
 }
 
-function magicObject(node: HTMLCanvasElement, initialOptions: ObjectOptions) {
-  if (prefersReducedMotion()) {
-    return {
-      update() {},
-      destroy() {},
-    };
-  }
+function selectPillar(index: number): void {
+  manualLockUntil = Date.now() + 1400;
+  activeIndex = index;
+}
 
-  const renderer = new THREE.WebGLRenderer({
-    canvas: node,
-    alpha: true,
-    antialias: true,
-    powerPreference: "low-power",
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+function selectMode(mode: CustomEngagementMode): void {
+  engagementMode = mode;
+  if (mode === "new") selectPillar(0);
+  else if (mode === "modernize") selectPillar(2);
+}
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-  camera.position.z = 5;
-
-  const ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
-  const keyLight = new THREE.DirectionalLight(0xffffff, 3);
-  keyLight.position.set(-3, 5, 5);
-  const fillLight = new THREE.PointLight(0xffffff, 30);
-  fillLight.position.set(4, -2, 4);
-  scene.add(ambientLight, keyLight, fillLight);
-
-  const textureCanvas = document.createElement("canvas");
-  textureCanvas.width = 1024;
-  textureCanvas.height = 512;
-  const context = textureCanvas.getContext("2d");
-  if (!context)
-    throw new Error("Unable to create the About section texture canvas.");
-  drawObjectTexture(context, initialOptions);
-
-  const texture = new THREE.CanvasTexture(textureCanvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const material = new THREE.MeshPhysicalMaterial({
-    map: texture,
-    roughness: 0.36,
-    metalness: 0.16,
-    clearcoat: 0.8,
-    clearcoatRoughness: 0.18,
-  });
-  const geometry =
-    initialOptions.shape === "sphere"
-      ? new THREE.SphereGeometry(1.65, 64, 48)
-      : new RoundedBoxGeometry(2.8, 2.8, 2.8, 7, 0.2);
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.rotation.x = 0.12;
-  scene.add(mesh);
-
-  let options = initialOptions;
-  let inView = false;
+function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) {
+  const reduced = prefersReducedMotion();
+  let disposed = false;
   let frame = 0;
-  let lastFrame = 0;
-
-  const render = (time: number): void => {
-    frame = 0;
-    if (!inView || !options.active) return;
-    if (time - lastFrame > 30) {
-      mesh.rotation.y += 0.0025;
-      renderer.render(scene, camera);
-      lastFrame = time;
-    }
-    frame = window.requestAnimationFrame(render);
+  let options = initialOptions;
+  let cleanupScene = (): void => {};
+  let updateScene: (next: ReactorOptions) => void = (next) => {
+    options = next;
   };
-  const startRendering = (): void => {
-    if (inView && options.active && !frame)
-      frame = window.requestAnimationFrame(render);
-  };
-  const resizeObserver = new ResizeObserver(([entry]) => {
-    if (!entry) return;
-    const { width, height } = entry.contentRect;
-    if (!width || !height) return;
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
-  });
-  resizeObserver.observe(node);
 
-  const intersectionObserver = new IntersectionObserver(([entry]) => {
-    inView = Boolean(entry?.isIntersecting);
-    if (inView) startRendering();
-    else if (frame) {
-      window.cancelAnimationFrame(frame);
-      frame = 0;
+  const init = async (): Promise<void> => {
+    const [THREE, { RoundedBoxGeometry }] = await Promise.all([
+      import("three"),
+      import("three/addons/geometries/RoundedBoxGeometry.js"),
+    ]);
+    if (disposed) return;
+
+    let renderer: InstanceType<typeof THREE.WebGLRenderer>;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas: node,
+        alpha: true,
+        antialias: true,
+        powerPreference: "low-power",
+      });
+    } catch {
+      return;
     }
-  });
-  intersectionObserver.observe(node);
 
-  return {
-    update(nextOptions: ObjectOptions) {
-      const textureChanged =
-        nextOptions.label !== options.label ||
-        nextOptions.color !== options.color;
-      if (textureChanged) {
-        drawObjectTexture(context, nextOptions);
-        texture.needsUpdate = true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    camera.position.z = 5.8;
+
+    const ambientLight = new THREE.AmbientLight(0xeef3ff, 1.75);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.1);
+    keyLight.position.set(-3, 4.5, 5);
+    const cobaltRim = new THREE.PointLight(0x3a6cff, 30, 15);
+    cobaltRim.position.set(3.5, -2.5, 3);
+    const silverRim = new THREE.PointLight(0xffffff, 18, 14);
+    silverRim.position.set(-3.2, -2.2, 2.5);
+    scene.add(ambientLight, keyLight, cobaltRim, silverRim);
+
+    const makeCoreGeometry = (shape: CustomShape) => {
+      if (shape === "sphere") return new THREE.IcosahedronGeometry(1.28, 2);
+      if (shape === "block")
+        return new RoundedBoxGeometry(1.94, 1.94, 1.94, 6, 0.25);
+      return new THREE.TorusKnotGeometry(0.88, 0.27, 128, 24, 2, 3);
+    };
+
+    const coreMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      roughness: 0.14,
+      metalness: 0.22,
+      clearcoat: 1,
+      clearcoatRoughness: 0.08,
+      iridescence: 0.45,
+      iridescenceIOR: 1.32,
+      transparent: true,
+      opacity: 0.9,
+    });
+
+    const cageMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.18,
+    });
+
+    const coreMesh = new THREE.Mesh(makeCoreGeometry(options.shape), coreMaterial);
+    const cageMesh = new THREE.Mesh(coreMesh.geometry, cageMaterial);
+    cageMesh.scale.setScalar(1.08);
+
+    const equatorGeo = new THREE.TorusGeometry(1.92, 0.015, 16, 120);
+    const equatorMat = new THREE.MeshStandardMaterial({
+      color: 0x4b74ff,
+      emissive: 0x2f5bea,
+      emissiveIntensity: 0.55,
+      roughness: 0.2,
+      metalness: 0.85,
+    });
+    const equatorRing = new THREE.Mesh(equatorGeo, equatorMat);
+    equatorRing.rotation.x = Math.PI * 0.41;
+
+    const satelliteGeo = new THREE.TorusGeometry(1.56, 0.01, 12, 96);
+    const satelliteMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.44,
+    });
+    const satelliteRing = new THREE.Mesh(satelliteGeo, satelliteMat);
+    satelliteRing.rotation.y = Math.PI * 0.34;
+    satelliteRing.rotation.x = -Math.PI * 0.24;
+
+    const orbiterGeo = new THREE.SphereGeometry(0.085, 16, 12);
+    const orbiterMat = new THREE.MeshStandardMaterial({
+      color: 0x7aa2ff,
+      emissive: 0x2f5bea,
+      emissiveIntensity: 0.9,
+      roughness: 0.16,
+      metalness: 0.5,
+    });
+    const orbiterMesh = new THREE.Mesh(orbiterGeo, orbiterMat);
+    orbiterMesh.position.set(1.92, 0, 0);
+    equatorRing.add(orbiterMesh);
+
+    const dustCount = 300;
+    const dustPositions = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i += 1) {
+      const angle = (i / dustCount) * Math.PI * 2 * 3;
+      const radius = 1.75 + ((i * 37) % 100) * 0.014;
+      const elevation = Math.sin(i * 1.7) * 0.5;
+      dustPositions[i * 3] = Math.cos(angle) * radius;
+      dustPositions[i * 3 + 1] = elevation;
+      dustPositions[i * 3 + 2] = Math.sin(angle) * radius;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(dustPositions, 3),
+    );
+    const dustMat = new THREE.PointsMaterial({
+      color: 0xffffff,
+      size: 0.026,
+      transparent: true,
+      opacity: 0.65,
+    });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+
+    const shockGeo = new THREE.RingGeometry(1.12, 1.18, 72);
+    const shockMat = new THREE.MeshBasicMaterial({
+      color: 0x6b90ff,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0,
+    });
+    const shockRing = new THREE.Mesh(shockGeo, shockMat);
+    shockRing.rotation.x = Math.PI * 0.25;
+
+    const coreGroup = new THREE.Group();
+    coreGroup.add(coreMesh, cageMesh);
+
+    const reactorGroup = new THREE.Group();
+    reactorGroup.add(coreGroup, equatorRing, satelliteRing, dustPoints, shockRing);
+    reactorGroup.rotation.x = 0.22;
+    scene.add(reactorGroup);
+
+    let inView = false;
+    let lastFrame = 0;
+    let morphPulse = 1;
+
+    const drawFrame = (time: number): void => {
+      const scrollSpin = options.progress * Math.PI * 1.4;
+      const t = time * 0.00055;
+      coreGroup.rotation.y = t + scrollSpin;
+      coreGroup.rotation.z = Math.sin(t * 1.2) * 0.14;
+      equatorRing.rotation.z = -t * 0.8 + scrollSpin * 0.45;
+      satelliteRing.rotation.z = t * 1.15 - scrollSpin * 0.65;
+      dustPoints.rotation.y = t * 0.35 + scrollSpin * 0.25;
+
+      if (morphPulse < 1) {
+        morphPulse = Math.min(1, morphPulse + 0.055);
+        const eased = 1 - (1 - morphPulse) ** 3;
+        coreGroup.scale.setScalar(0.88 + 0.12 * eased);
+        shockRing.scale.setScalar(0.82 + 1.8 * eased);
+        shockMat.opacity = (1 - morphPulse) * 0.68;
+      } else {
+        shockMat.opacity = 0;
       }
+      renderer.render(scene, camera);
+    };
+
+    const render = (time: number): void => {
+      frame = 0;
+      if (disposed || !inView || reduced) return;
+      if (time - lastFrame > 22) {
+        drawFrame(time);
+        lastFrame = time;
+      }
+      frame = window.requestAnimationFrame(render);
+    };
+
+    const startRendering = (): void => {
+      if (reduced) {
+        drawFrame(0);
+        return;
+      }
+      if (!disposed && inView && !frame) {
+        frame = window.requestAnimationFrame(render);
+      }
+    };
+
+    const resizeObserver = new ResizeObserver(([entry]) => {
+      if (!entry || disposed) return;
+      const { width, height } = entry.contentRect;
+      if (!width || !height) return;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      drawFrame(performance.now());
+    });
+    resizeObserver.observe(node);
+
+    const intersectionObserver = new IntersectionObserver(([entry]) => {
+      inView = Boolean(entry?.isIntersecting);
+      if (inView) startRendering();
+      else if (frame) {
+        window.cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    });
+    intersectionObserver.observe(node);
+
+    updateScene = (nextOptions) => {
       if (nextOptions.shape !== options.shape) {
-        mesh.geometry.dispose();
-        mesh.geometry =
-          nextOptions.shape === "sphere"
-            ? new THREE.SphereGeometry(1.65, 64, 48)
-            : new RoundedBoxGeometry(2.8, 2.8, 2.8, 7, 0.2);
+        const nextGeo = makeCoreGeometry(nextOptions.shape);
+        coreMesh.geometry.dispose();
+        coreMesh.geometry = nextGeo;
+        cageMesh.geometry = nextGeo;
+        morphPulse = 0;
       }
       options = nextOptions;
-      startRendering();
-    },
-    destroy() {
+      if (reduced || !inView) {
+        drawFrame(performance.now());
+      } else {
+        startRendering();
+      }
+    };
+
+    cleanupScene = () => {
       if (frame) window.cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
-      mesh.geometry.dispose();
-      material.dispose();
-      texture.dispose();
+      coreMesh.geometry.dispose();
+      coreMaterial.dispose();
+      cageMaterial.dispose();
+      equatorGeo.dispose();
+      equatorMat.dispose();
+      satelliteGeo.dispose();
+      satelliteMat.dispose();
+      orbiterGeo.dispose();
+      orbiterMat.dispose();
+      shockGeo.dispose();
+      shockMat.dispose();
+      dustGeo.dispose();
+      dustMat.dispose();
       renderer.dispose();
-    },
-  };
-}
+    };
 
-function bindArticle(node: HTMLElement, index: number) {
-  articles[index] = node;
+    startRendering();
+  };
+
+  void init();
+
   return {
+    update(nextOptions: ReactorOptions) {
+      updateScene(nextOptions);
+    },
     destroy() {
-      articles[index] = undefined;
+      disposed = true;
+      cleanupScene();
     },
   };
-}
-
-function activate(index: number): void {
-  if (index === activeIndex) return;
-  activeIndex = index;
-  if (!desktopObject) return;
-
-  if (prefersReducedMotion()) {
-    gsap.set(desktopObject, { xPercent: 0, yPercent: 0, autoAlpha: 1 });
-    return;
-  }
-
-  const initial =
-    variant === "services"
-      ? { yPercent: -100, xPercent: 0 }
-      : { yPercent: 0, xPercent: -100 };
-  const animate = (): void => {
-    gsap.fromTo(
-      desktopObject,
-      { ...initial, autoAlpha: 0 },
-      {
-        xPercent: 0,
-        yPercent: 0,
-        autoAlpha: 1,
-        duration: 1,
-        ease: "bounce.out",
-        overwrite: true,
-      },
-    );
-  };
-  if (context) context.add(animate);
-  else animate();
 }
 
 onMount(() => {
-  const mobile = window.matchMedia("(max-width: 811px)");
+  if (prefersReducedMotion()) return;
+  const scroller = document.getElementById("main-content") ?? undefined;
+  const trigger = ScrollTrigger.create({
+    trigger: root,
+    scroller,
+    start: "top 60%",
+    end: "bottom 50%",
+    onUpdate: (self) => {
+      scrollProgress = self.progress;
+      if (Date.now() < manualLockUntil) return;
+      const stageProgress = Math.min(1, self.progress * 1.45);
+      const nextIndex = Math.min(2, Math.floor(stageProgress * 3));
+      if (nextIndex !== activeIndex) activeIndex = nextIndex;
+    },
+  });
 
-  const setupScrollTriggers = (): void => {
-    context?.revert();
-    context = undefined;
-    if (mobile.matches) return;
-
-    context = gsap.context(() => {
-      const syncActiveCategory = (): void => {
-        const center = window.innerHeight * 0.5;
-        const index = articles.findIndex((article) => {
-          if (!article) return false;
-          const bounds = article.getBoundingClientRect();
-          return bounds.top <= center && bounds.bottom > center;
-        });
-        if (index >= 0) activate(index);
-      };
-
-      gsap.set(desktopObject, { xPercent: 0, yPercent: 0, autoAlpha: 1 });
-      ScrollTrigger.create({
-        trigger: root,
-        scroller: document.getElementById("main-content") ?? undefined,
-        start: "top bottom",
-        end: "bottom top",
-        onUpdate: syncActiveCategory,
-        onRefresh: syncActiveCategory,
-        invalidateOnRefresh: true,
-      });
-      syncActiveCategory();
-    }, root);
-  };
-
-  setupScrollTriggers();
-  mobile.addEventListener("change", setupScrollTriggers);
-
-  return () => {
-    mobile.removeEventListener("change", setupScrollTriggers);
-    context?.revert();
-    context = undefined;
-  };
+  return () => trigger.kill();
 });
 </script>
 
-<section class="work-section" class:services-section={variant === 'services'} bind:this={root}>
-	<div class="work-heading" use:revealWords>
-		<h2>
-			{#each title.split(' ') as word, index (`${index}-${word}`)}
-				<span data-word>{word}{index < title.split(' ').length - 1 ? ' ' : ''}</span>
-			{/each}
-		</h2>
-	</div>
-	<div class="work-layout">
-		<div class="visual-column" aria-hidden="true">
-			<div class="visual-sticky">
-				<div
-					class="work-object"
-					class:sphere={variant === 'services'}
-					class:block={variant === 'process'}
-					bind:this={desktopObject}
-					style:--object-color={categories[activeIndex].color}
-				>
-					<canvas
-						class="object-canvas"
-						use:magicObject={{
-							label: categories[activeIndex].label,
-							color: categories[activeIndex].color,
-							shape: variant === 'services' ? 'sphere' : 'block',
-							active: true
-						}}
-					></canvas>
-				</div>
+<section id="custom-software" class="custom-section" bind:this={root}>
+	<div class="custom-divider layout-block-inner" aria-hidden="true"></div>
+
+	<header class="custom-header layout-grid-inner">
+		<div class="custom-headline-group">
+			<p class="custom-kicker" use:reveal>{m.custom_eyebrow()}</p>
+			<h2 class="custom-title" use:revealWords={{ once: true }}>
+				{#each splitWords(m.custom_heading()) as word, index (index)}
+					<span data-word>{word}{index < splitWords(m.custom_heading()).length - 1 ? ' ' : ''}</span>
+				{/each}
+			</h2>
+		</div>
+		<p class="custom-intro" use:reveal>{m.custom_intro()}</p>
+	</header>
+
+	<div class="custom-monograph layout-grid-inner">
+		<div class="reactor-column">
+			<div class="reactor-frame" aria-hidden="true">
+				<canvas
+					class="reactor-canvas"
+					use:cosmicReactor={{
+						shape: activeCategory.shape,
+						progress: scrollProgress,
+					}}
+				></canvas>
+				<span class="reactor-caption">{activeCategory.label}</span>
 			</div>
 		</div>
 
-		<div class="category-column">
-			{#each categories as category, index (category.title)}
-				<article class="category" use:bindArticle={index}>
-					<div class="mobile-object" aria-hidden="true" style:--object-color={category.color}>
-						<div class="work-object" class:sphere={variant === 'services'} class:block={variant === 'process'}>
-							<canvas
-								class="object-canvas"
-								use:magicObject={{
-									label: category.label,
-									color: category.color,
-									shape: variant === 'services' ? 'sphere' : 'block',
-									active: true
-								}}
-							></canvas>
+		<div class="pillars-column" role="tablist" aria-label={m.custom_eyebrow()}>
+			{#each categories as category, index (category.id)}
+				{@const active = activeIndex === index}
+				<button
+					type="button"
+					role="tab"
+					aria-selected={active}
+					class="pillar-item"
+					class:is-active={active}
+					onclick={() => selectPillar(index)}
+				>
+					<span class="pillar-label">{category.label}</span>
+					<h3 class="pillar-title">{category.title}</h3>
+					<div class="pillar-body" class:is-open={active}>
+						<div class="pillar-body-inner">
+							<p class="pillar-desc">{category.description}</p>
+							<ul class="pillar-specs">
+								{#each category.options as opt (opt.title)}
+									<li>{opt.title}</li>
+								{/each}
+							</ul>
 						</div>
 					</div>
-					<div class="category-copy">
-						<h3>{category.title}</h3>
-						<p class="category-description">{category.description}</p>
-						<div class="options">
-							{#each category.options as option (option.title)}
-								<Button
-									class="option"
-									variant="ghost"
-									size="sm"
-									type="button"
-									onpointerenter={() => (hoveredOption = option)}
-									onpointerleave={() => (hoveredOption = null)}
-									onfocus={() => (hoveredOption = option)}
-									onblur={() => (hoveredOption = null)}
-								>
-									<svg class="option-arrow" viewBox="0 0 16 16" aria-hidden="true">
-										<path d="M1 8h13M8 2l6 6-6 6" />
-									</svg>
-									<span>{option.title}</span>
-								</Button>
-							{/each}
-						</div>
-					</div>
-				</article>
+				</button>
 			{/each}
 		</div>
 	</div>
 
-	<div class="hover-detail" class:visible={hoveredOption !== null} aria-hidden={hoveredOption === null}>
-		<p>{hoveredOption ? hoveredOption.title : ''}</p>
-		<p>{hoveredOption ? hoveredOption.description : ''}</p>
+	<div class="capabilities-index layout-block-inner">
+		<div class="lens-bar" role="tablist" aria-label={m.custom_eyebrow()}>
+			{#each engagementModes as mode (mode.id)}
+				<button
+					type="button"
+					role="tab"
+					aria-selected={engagementMode === mode.id}
+					class="lens-tab"
+					class:is-active={engagementMode === mode.id}
+					onclick={() => selectMode(mode.id)}
+				>
+					<span>{mode.label}</span>
+				</button>
+			{/each}
+		</div>
+		<ol class="discipline-list">
+			{#each filteredCapabilities as item (item.title)}
+				<li class="discipline-row layout-grid-inner">
+					<span class="discipline-pillar">{item.pillar}</span>
+					<span class="discipline-title">{item.title}</span>
+					<span class="discipline-desc">{item.description}</span>
+				</li>
+			{/each}
+		</ol>
+	</div>
+
+	<div class="journey-strip layout-block-inner">
+		<span class="journey-signal-beam" aria-hidden="true"></span>
+		<p class="journey-kicker" use:reveal>{m.custom_journey_heading()}</p>
+		<div class="journey-row" use:reveal>
+			{#each journeySteps as step (step.title)}
+				<div class="journey-item">
+					<h4 class="journey-title">{step.title}</h4>
+					<p class="journey-desc">{step.desc}</p>
+				</div>
+			{/each}
+		</div>
+		<div class="custom-cta-wrap">
+			<CtaButton
+				href="#contact"
+				label={m.custom_cta()}
+				onclick={(event) => {
+					event.preventDefault();
+					scrollToSection("#contact");
+				}}
+			/>
+		</div>
 	</div>
 </section>
 
 <style>
-	.work-section {
+	.custom-section {
 		position: relative;
-		overflow: clip;
 		padding: calc(var(--layout-column-gap) * 2) 0
-			calc(var(--layout-column-gap) * 5);
-		background: transparent;
-	}
-
-	.work-heading {
-		position: relative;
-		z-index: 1;
-		padding: 0 var(--layout-margin) calc(var(--layout-column-gap) * 2);
+			calc(var(--layout-column-gap) * 3.5);
 		background: var(--canvas);
+		color: var(--foreground);
 	}
 
-	.work-heading h2 {
+	.custom-divider {
+		height: 1px;
+		margin-bottom: calc(var(--layout-column-gap) * 3);
+		background: var(--border);
+	}
+
+	:global(html[dir='rtl']) .custom-kicker,
+	:global(html[dir='rtl']) .custom-title,
+	:global(html[dir='rtl']) .pillar-label,
+	:global(html[dir='rtl']) .pillar-title,
+	:global(html[dir='rtl']) .discipline-pillar,
+	:global(html[dir='rtl']) .discipline-title,
+	:global(html[dir='rtl']) .journey-kicker,
+	:global(html[dir='rtl']) .journey-title,
+	:global(html[dir='rtl']) .reactor-caption {
+		letter-spacing: 0;
+	}
+
+	.custom-header {
+		align-items: end;
+		row-gap: calc(var(--layout-column-gap) * 0.9);
+		padding-bottom: calc(var(--layout-column-gap) * 2.5);
+	}
+
+	.custom-headline-group {
+		grid-column: 1 / 10;
+	}
+
+	.custom-kicker {
+		margin: 0 0 0.75rem;
+		color: var(--brand-primary);
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+	}
+
+	.custom-title {
 		margin: 0;
 		font-size: var(--text-display);
-		font-weight: var(--font-weight-medium);
+		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
-		line-height: var(--leading-display);
+		line-height: 0.98;
+		color: var(--foreground);
 	}
 
-	.work-heading h2 [data-word] {
+	.custom-title [data-word] {
 		display: inline-block;
 	}
 
-	.work-layout {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	.custom-intro {
+		grid-column: 11 / -1;
+		max-width: 24rem;
+		margin: 0;
+		margin-inline-start: auto;
+		margin-block-end: 0.35vw;
+		color: var(--muted-foreground);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
 	}
 
-	.visual-column {
-		position: relative;
-		grid-column: 1;
-		grid-row: 1;
+	.custom-monograph {
+		align-items: start;
+		row-gap: calc(var(--layout-column-gap) * 1.5);
 	}
 
-	.services-section .visual-column {
-		grid-column: 2;
-	}
-
-	.visual-sticky {
+	.reactor-column {
+		grid-column: 1 / 8;
 		position: sticky;
-		top: 0;
-		width: 100%;
-		height: 100svh;
+		top: calc(var(--nav-height) + var(--layout-column-gap) * 1.5);
 	}
 
-	.visual-sticky .work-object {
-		position: absolute;
-		top: 5vw;
-		inset-inline-start: 20%;
-	}
-
-	.visual-sticky .work-object.block {
-		inset-inline-start: 0;
-	}
-
-	.work-object {
+	.reactor-frame {
 		position: relative;
-		display: grid;
-		width: min(27vw, 27rem);
-		aspect-ratio: 1;
+		aspect-ratio: 1.08;
 		overflow: hidden;
-		place-items: center;
+		border-radius: calc(var(--layout-column-gap) * 0.45);
 		background:
-			radial-gradient(ellipse at 30% 22%, rgb(255 255 255 / 90%) 0 2%, transparent 18%),
-			radial-gradient(ellipse at 35% 30%, color-mix(in srgb, var(--object-color), white 28%), transparent 48%),
-			radial-gradient(ellipse at 66% 70%, rgb(0 0 0 / 70%), transparent 53%),
-			linear-gradient(135deg, var(--object-color), color-mix(in srgb, var(--object-color), black 35%));
-		box-shadow:
-			inset -1.5vw -1vw 2.6vw rgb(0 0 0 / 38%),
-			inset 0.8vw 0.5vw 1.4vw rgb(255 255 255 / 30%),
-			0 2vw 5vw rgb(0 0 0 / 12%);
+			radial-gradient(
+				ellipse at 70% 25%,
+				color-mix(in srgb, var(--effect-mesh-accent-1) 24%, transparent),
+				transparent 46%
+			),
+			radial-gradient(
+				ellipse at 25% 75%,
+				color-mix(in srgb, var(--effect-mesh-glass) 18%, transparent),
+				transparent 40%
+			),
+			linear-gradient(
+				145deg,
+				var(--effect-wave-secondary),
+				var(--effect-wave-primary) 54%,
+				var(--effect-wave-tertiary)
+			);
 	}
 
-	.object-canvas {
-		position: absolute;
-		inset: 0;
+	.reactor-canvas {
 		display: block;
 		width: 100%;
 		height: 100%;
 	}
 
-	.work-object.sphere {
-		border-radius: 50%;
+	.reactor-caption {
+		position: absolute;
+		inset-inline-start: clamp(1rem, 1.5vw, 1.6rem);
+		bottom: clamp(0.9rem, 1.3vw, 1.35rem);
+		color: color-mix(in srgb, var(--brand-foreground) 85%, transparent);
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+		pointer-events: none;
 	}
 
-	.work-object.block {
-		width: min(27vw, 27rem);
-		border-radius: clamp(1rem, 2.5vw, 2.8rem);
-	}
-
-	.category-column {
-		grid-column: 2;
-		grid-row: 1;
-		background: var(--canvas);
-		box-shadow: 0 0 0 calc(var(--layout-column-gap) * 5) var(--canvas);
-	}
-
-	.services-section .category-column {
-		grid-column: 1;
-	}
-
-	.category {
+	.pillars-column {
+		grid-column: 9 / -1;
 		display: flex;
-		min-height: 75svh;
 		flex-direction: column;
-		gap: calc(var(--layout-column-gap) * 2);
-		padding: calc(var(--layout-column-gap) * 4) 0;
+		border-top: 1px solid var(--border);
 	}
 
-	.category-copy {
-		display: flex;
+	.pillar-item {
+		position: relative;
+		display: block;
 		width: 100%;
-		flex-direction: column;
-		gap: calc(var(--layout-column-gap) * 2);
+		padding: calc(var(--layout-column-gap) * 1.15) 0;
+		padding-inline-start: calc(var(--layout-column-gap) * 1.1);
+		border: 0;
+		border-bottom: 1px solid var(--border);
+		background: transparent;
+		color: var(--foreground);
+		text-align: start;
+		cursor: pointer;
+		transition: padding-inline-start 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
-	.category h3 {
+	.pillar-item::before {
+		position: absolute;
+		inset-inline-start: 0;
+		top: 0;
+		bottom: 0;
+		width: 2px;
+		content: "";
+		background: var(--brand-primary);
+		transform: scaleY(0);
+		transform-origin: center top;
+		transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.pillar-item.is-active::before {
+		transform: scaleY(1);
+	}
+
+	.pillar-item:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 4px;
+	}
+
+	.pillar-label {
+		display: block;
+		margin-bottom: 0.45rem;
+		color: var(--muted-foreground);
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+		transition: color 0.3s ease;
+	}
+
+	.pillar-item.is-active .pillar-label {
+		color: var(--brand-primary);
+	}
+
+	.pillar-title {
+		margin: 0;
+		font-size: clamp(1.25rem, 1.9vw, 2rem);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-heading);
+		line-height: 1.2;
+		color: color-mix(in srgb, var(--foreground) 72%, transparent);
+		transition: color 0.3s ease;
+	}
+
+	.pillar-item.is-active .pillar-title,
+	.pillar-item:hover .pillar-title {
+		color: var(--foreground);
+	}
+
+	.pillar-body {
+		display: grid;
+		grid-template-rows: 0fr;
+		transition: grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.pillar-body.is-open {
+		grid-template-rows: 1fr;
+	}
+
+	.pillar-body-inner {
+		overflow: hidden;
+	}
+
+	.pillar-desc {
+		margin: 0.75rem 0 0;
+		color: var(--muted-foreground);
+		font-size: var(--text-body);
+		line-height: var(--leading-copy);
+	}
+
+	.pillar-specs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
+		margin: 0.9rem 0 0;
+		padding: 0;
+		list-style: none;
+		color: var(--foreground);
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-medium);
+	}
+
+	.pillar-specs li::before {
+		content: "— ";
+		color: var(--brand-primary);
+	}
+
+	.capabilities-index {
+		margin-top: calc(var(--layout-column-gap) * 3.5);
+	}
+
+	.lens-bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: calc(var(--layout-column-gap) * 1.4);
+		margin-bottom: calc(var(--layout-column-gap) * 1.1);
+	}
+
+	.lens-tab {
+		position: relative;
+		padding: 0 0 0.55rem;
+		border: 0;
+		background: transparent;
+		color: var(--muted-foreground);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+		cursor: pointer;
+		transition: color 0.25s ease;
+	}
+
+	:global(html[dir='rtl']) .lens-tab {
+		letter-spacing: 0;
+		text-transform: none;
+	}
+
+	.lens-tab::after {
+		position: absolute;
+		inset-inline: 0;
+		bottom: 0;
+		height: 2px;
+		content: "";
+		background: var(--brand-primary);
+		transform: scaleX(0);
+		transform-origin: left center;
+		transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	:global(html[dir='rtl']) .lens-tab::after {
+		transform-origin: right center;
+	}
+
+	.lens-tab:hover,
+	.lens-tab.is-active {
+		color: var(--foreground);
+	}
+
+	.lens-tab.is-active::after {
+		transform: scaleX(1);
+	}
+
+	.lens-tab:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 5px;
+	}
+
+	.discipline-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--border);
+	}
+
+	.discipline-row {
+		align-items: baseline;
+		padding-inline: 0;
+		padding-block: calc(var(--layout-column-gap) * 1.05);
+		border-bottom: 1px solid var(--border);
+		transition: border-color 0.3s ease;
+	}
+
+	.discipline-row:hover {
+		border-bottom-color: var(--foreground);
+	}
+
+	.discipline-pillar {
+		grid-column: 1 / 4;
+		color: var(--brand-primary);
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+	}
+
+	.discipline-title {
+		grid-column: 4 / 8;
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
+		color: var(--foreground);
+	}
+
+	.discipline-desc {
+		grid-column: 8 / -1;
+		color: var(--muted-foreground);
+		font-size: var(--text-body);
+		line-height: var(--leading-copy);
+	}
+
+	.journey-strip {
+		position: relative;
+		overflow: hidden;
+		margin-top: calc(var(--layout-column-gap) * 3.5);
+		padding-top: calc(var(--layout-column-gap) * 2);
+		border-top: 1px solid var(--border);
+	}
+
+	.journey-signal-beam {
+		position: absolute;
+		top: 0;
+		inset-inline-start: 0;
+		width: 24%;
+		height: 2px;
+		background: linear-gradient(
+			90deg,
+			transparent,
+			var(--brand-primary),
+			transparent
+		);
+		animation: journey-beam 5.5s ease-in-out infinite;
+	}
+
+	@keyframes journey-beam {
+		0% {
+			transform: translateX(calc(var(--inline-direction) * -100%));
+			opacity: 0;
+		}
+		20%,
+		80% {
+			opacity: 0.9;
+		}
+		100% {
+			transform: translateX(calc(var(--inline-direction) * 440%));
+			opacity: 0;
+		}
+	}
+
+	.journey-kicker {
+		margin: 0 0 calc(var(--layout-column-gap) * 1.25);
+		color: var(--muted-foreground);
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+	}
+
+	.journey-row {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: calc(var(--layout-column-gap) * 1.4);
+	}
+
+	.journey-item {
+		padding-top: 1rem;
+		border-top: 1px solid var(--border);
+	}
+
+	.journey-title {
 		margin: 0;
 		font-size: var(--text-lead);
 		font-weight: var(--font-weight-medium);
-		line-height: var(--leading-copy);
+		letter-spacing: var(--tracking-heading);
+		color: var(--foreground);
 	}
 
-	.category-description {
-		max-width: 80%;
-		margin: 0;
-		font-size: var(--text-body);
-		font-weight: var(--font-weight-medium);
-		line-height: var(--leading-copy);
-	}
-
-	.options {
-		z-index: 1;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--layout-column-gap);
-	}
-
-	:global(.option) {
-		display: flex;
-		align-items: center;
-		gap: calc(var(--layout-column-gap) * 0.5);
-		border: 0;
-		padding: 0;
-		background: transparent;
-		color: inherit;
-		font-size: var(--text-body);
-		font-weight: var(--font-weight-medium);
-		line-height: var(--leading-copy);
-		text-align: start;
-		cursor: pointer;
-	}
-
-	.option-arrow {
-		width: 0.8vw;
-		height: 0.8vw;
-		flex: 0 0 auto;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.5;
-		transform: scaleX(var(--inline-direction));
-		transition: transform 350ms ease;
-	}
-
-	:global(.option:hover) .option-arrow,
-	:global(.option:focus-visible) .option-arrow {
-		transform: translateX(calc(var(--inline-direction) * 0.25em)) scaleX(var(--inline-direction));
-	}
-
-	:global(.option:focus-visible) {
-		outline: 1px solid currentColor;
-		outline-offset: 0.3em;
-	}
-
-	.mobile-object {
-		display: none;
-	}
-
-	.hover-detail {
-		position: fixed;
-		z-index: 3;
-		inset-inline-end: var(--layout-margin);
-		bottom: calc(var(--layout-column-gap) * 2);
-		display: flex;
-		width: 25%;
-		flex-direction: column;
-		gap: calc(var(--layout-column-gap) * 0.5);
-		padding: calc(var(--layout-column-gap) * 0.5);
-		color: var(--foreground-inverse);
-		mix-blend-mode: difference;
-		opacity: 0;
-		pointer-events: none;
-		transform: translateY(1rem);
-		transition:
-			opacity 300ms ease,
-			transform 300ms ease;
-	}
-
-	.hover-detail.visible {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-	.hover-detail p {
-		margin: 0;
+	.journey-desc {
+		margin: 0.45rem 0 0;
+		color: var(--muted-foreground);
 		font-size: var(--text-body);
 		line-height: var(--leading-copy);
 	}
 
-	.hover-detail p:first-child {
-		font-weight: var(--font-weight-semibold);
+	.custom-cta-wrap {
+		display: flex;
+		justify-content: center;
+		margin-top: calc(var(--layout-column-gap) * 3);
 	}
 
-	@media (max-width: 811px) {
-		.work-section {
-			padding-top: calc(var(--layout-column-gap) * 2);
-			padding-bottom: calc(var(--layout-column-gap) * 2);
-		}
-
-		.work-heading {
-			padding-bottom: calc(var(--layout-column-gap) * 2);
-		}
-
-		.work-heading h2 {
-			font-size: var(--text-display);
-			line-height: var(--leading-display);
-		}
-
-		.work-layout {
-			display: block;
-		}
-
-		.visual-column {
+	@media (prefers-reduced-motion: reduce) {
+		.journey-signal-beam {
+			animation: none;
 			display: none;
 		}
+	}
 
-		.category-column,
-		.services-section .category-column {
-			background: transparent;
-			box-shadow: none;
+	@media (max-width: 899px) {
+		.custom-headline-group,
+		.custom-intro,
+		.reactor-column,
+		.pillars-column,
+		.discipline-pillar,
+		.discipline-title,
+		.discipline-desc {
+			grid-column: 1 / -1;
 		}
 
-		.category {
-			min-height: 0;
-			gap: 0;
-			padding: 0;
+		.custom-intro {
+			max-width: 85%;
+			margin-inline-start: 0;
 		}
 
-		.mobile-object {
+		.reactor-column {
 			position: relative;
-			display: grid;
-			width: 100%;
-			height: 79vw;
-			place-items: center;
-			overflow: hidden;
+			top: 0;
+		}
+
+		.reactor-frame {
+			aspect-ratio: 1.25;
 			border-radius: calc(var(--layout-column-gap) * 0.5);
-			box-shadow: 0 0 0 calc(var(--layout-column-gap) * 0.5) var(--canvas);
-			background: transparent;
 		}
 
-		.work-object,
-		.work-object.block {
-			width: 48vw;
-			max-width: 24rem;
-			box-shadow:
-				inset -5vw -4vw 10vw rgb(0 0 0 / 38%),
-				inset 3vw 2vw 6vw rgb(255 255 255 / 30%),
-				0 2vw 5vw rgb(0 0 0 / 12%);
+		.discipline-row {
+			row-gap: 0.35rem;
 		}
 
-		.work-object.block {
-			width: 72vw;
+		.journey-row {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
+	}
 
-		.category-copy {
-			gap: calc(var(--layout-column-gap) * 2);
-			padding: calc(var(--layout-column-gap) * 2) 0;
-			background: var(--canvas);
-		}
-
-		.category h3 {
-			font-size: var(--text-lead);
-			line-height: var(--leading-copy);
-		}
-
-		.category-description,
-		:global(.option),
-		.hover-detail p {
-			max-width: 100%;
-			font-size: var(--text-body);
-			line-height: var(--leading-copy);
-		}
-
-		.options {
-			gap: var(--layout-column-gap);
-		}
-
-		.option-arrow {
-			width: 1.8vw;
-			height: 1.8vw;
-		}
-
-		.hover-detail {
-			inset-inline-end: var(--layout-margin);
-			bottom: var(--layout-column-gap);
-			width: 50%;
+	@media (max-width: 560px) {
+		.journey-row {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 </style>

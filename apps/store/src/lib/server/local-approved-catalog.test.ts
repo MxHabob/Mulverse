@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { hasActiveSupplierDeal } from "#lib/catalog-helpers.js";
+import { brandAssets } from "@mulverse/catalog/brands";
+import {
+  getAppSupplierDealSummary,
+  getBestSupplierDealOffer,
+  hasActiveSupplierDeal,
+} from "#lib/catalog-helpers.js";
 import { withOfferDisplayCurrency } from "#lib/currency-helpers.js";
 import {
   buildCatalogWithLocalApprovedOverlay,
@@ -83,7 +88,7 @@ describe("local approved catalog overlay", () => {
         includeUnpricedBrands: true,
       },
     );
-    assert.equal(allBrandsCatalog.apps.length, 151);
+    assert.equal(allBrandsCatalog.apps.length, brandAssets.length);
     const qwen = yerCatalog.apps.find((a) => a.slug === "qwen-api");
     assert.ok(qwen);
     assert.equal(qwen.offerGroups?.length, 2);
@@ -96,6 +101,15 @@ describe("local approved catalog overlay", () => {
     assert.equal(qwen.subscriptions[0]?.bulkDiscounts?.[0]?.minQuantity, 5);
     assert.ok(qwen.subscriptions[0]?.details?.content);
     assert.equal(hasActiveSupplierDeal(qwen), true);
+    assert.equal(
+      getAppSupplierDealSummary(qwen, "ar")?.label,
+      "عرض مورد -15%",
+    );
+    assert.equal(
+      getAppSupplierDealSummary(qwen, "en")?.label,
+      "Supplier Deal -15%",
+    );
+    assert.ok(!qwen.subscriptions[0]?.badges?.includes("new"));
 
     const sarCatalog = buildCatalogWithLocalApprovedOverlay(snapshot, "SAR");
     const qwenSar = sarCatalog.apps.find((a) => a.slug === "qwen-api");
@@ -159,5 +173,154 @@ describe("local approved catalog overlay", () => {
     });
     assert.equal(usdConverted.price?.currency, "USD");
     assert.equal(usdConverted.price?.amount, 0.6);
+  });
+
+  it("adds new supplier deals immediately and removes deals as soon as supplier stops or stock hits zero", () => {
+    const baseSnapshot = {
+      available: true,
+      fx_rates: { usd_to_yer: 590, sar_to_yer: 145, usd_to_sar: 4.07 },
+    };
+
+    const withLiveDeal = buildLocalApprovedCatalogBundle(
+      {
+        ...baseSnapshot,
+        products: [
+          {
+            slug: "cursor",
+            packages: [
+              {
+                id: "std-plan",
+                slug: "cursor-std",
+                name_ar: "Cursor Pro — شهر",
+                name_en: "Cursor Pro — 1 Month",
+                price_amount: "1650",
+                price_currency: "YER",
+                available: true,
+                stock_kind: "unlimited",
+                min_quantity: 1,
+                display_order: 1,
+                is_deal: false,
+              },
+              {
+                id: "deal-plan",
+                slug: "cursor-deal",
+                name_ar: "Cursor Pro — عرض خاص",
+                name_en: "Cursor Pro — Special Deal",
+                price_amount: "24350",
+                compare_at_price: "32450",
+                price_currency: "YER",
+                available: true,
+                stock_kind: "finite",
+                available_quantity: 4,
+                min_quantity: 1,
+                display_order: 2,
+                is_deal: true,
+                deal_badge_ar: "خصم خاص -15%",
+                deal_badge_en: "Special Deal -15%",
+              },
+            ],
+          },
+        ],
+      },
+      "YER",
+    );
+
+    const cursorActive = withLiveDeal.catalog.apps.find(
+      (a) => a.slug === "cursor",
+    );
+    assert.ok(cursorActive);
+    assert.equal(hasActiveSupplierDeal(cursorActive), true);
+    const dealMatch = getBestSupplierDealOffer(cursorActive, "ar");
+    assert.ok(dealMatch);
+    assert.equal(dealMatch.offer.id, "cursor-deal");
+    assert.equal(dealMatch.offer.price?.amount, 24350);
+    assert.equal(dealMatch.offer.compareAtPrice?.amount, 32450);
+    assert.equal(dealMatch.dealKind, "supplier_discount");
+
+    // 1) Deal goes out of stock at supplier -> disappears immediately from deals even though std-plan stays active
+    const oosDealBundle = buildLocalApprovedCatalogBundle(
+      {
+        ...baseSnapshot,
+        products: [
+          {
+            slug: "cursor",
+            packages: [
+              {
+                id: "std-plan",
+                slug: "cursor-std",
+                name_ar: "Cursor Pro — شهر",
+                name_en: "Cursor Pro — 1 Month",
+                price_amount: "1650",
+                price_currency: "YER",
+                available: true,
+                stock_kind: "unlimited",
+                min_quantity: 1,
+                display_order: 1,
+                is_deal: false,
+              },
+              {
+                id: "deal-plan",
+                slug: "cursor-deal",
+                name_ar: "Cursor Pro — عرض خاص",
+                name_en: "Cursor Pro — Special Deal",
+                price_amount: "24350",
+                compare_at_price: "32450",
+                price_currency: "YER",
+                available: false,
+                stock_kind: "finite",
+                available_quantity: 0,
+                min_quantity: 1,
+                display_order: 2,
+                is_deal: true,
+                deal_badge_ar: "خصم خاص -15%",
+                deal_badge_en: "Special Deal -15%",
+              },
+            ],
+          },
+        ],
+      },
+      "YER",
+    );
+    const cursorOosDeal = oosDealBundle.catalog.apps.find(
+      (a) => a.slug === "cursor",
+    );
+    assert.ok(cursorOosDeal);
+    assert.equal(hasActiveSupplierDeal(cursorOosDeal), false);
+    assert.equal(getBestSupplierDealOffer(cursorOosDeal, "ar"), undefined);
+
+    // 2) Supplier ends the deal promo -> disappears immediately from deals
+    const promoEndedBundle = buildLocalApprovedCatalogBundle(
+      {
+        ...baseSnapshot,
+        products: [
+          {
+            slug: "cursor",
+            packages: [
+              {
+                id: "deal-plan",
+                slug: "cursor-deal",
+                name_ar: "Cursor Pro — عادي",
+                name_en: "Cursor Pro — Standard",
+                price_amount: "24350",
+                price_currency: "YER",
+                available: true,
+                stock_kind: "finite",
+                available_quantity: 4,
+                min_quantity: 1,
+                display_order: 1,
+                is_deal: false,
+              },
+            ],
+          },
+        ],
+      },
+      "YER",
+    );
+    const cursorEnded = promoEndedBundle.catalog.apps.find(
+      (a) => a.slug === "cursor",
+    );
+    assert.ok(cursorEnded);
+    assert.equal(hasActiveSupplierDeal(cursorEnded), false);
+    assert.equal(getBestSupplierDealOffer(cursorEnded, "ar"), undefined);
   });
 });

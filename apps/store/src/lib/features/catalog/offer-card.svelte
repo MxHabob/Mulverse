@@ -1,7 +1,9 @@
 <script lang="ts">
 import { page } from "$app/state";
 import {
+  getApplicableBulkDiscount,
   getCompareAtSavingsPercent,
+  getMaxOrderQuantity,
   getText,
   isOfferInStock,
 } from "@mulverse/catalog";
@@ -94,6 +96,10 @@ const supplierCode = $derived.by(() => {
   const attr = offer.attributes?.find((a) => a.id === "supplier-code");
   return attr ? getText(attr.value, locale).trim() : undefined;
 });
+const supplierDealBadge = $derived.by(() => {
+  const attr = offer.attributes?.find((a) => a.id === "deal");
+  return attr ? getText(attr.value, locale).trim() : undefined;
+});
 const savingsPercent = $derived(
   isConfirmed ? getCompareAtSavingsPercent(offer) : 0,
 );
@@ -101,6 +107,16 @@ const visibleBulkDiscounts = $derived(
   isConfirmed && formattedPrice !== undefined
     ? (offer.bulkDiscounts ?? [])
     : [],
+);
+const maxOrderQty = $derived(getMaxOrderQuantity(offer));
+const activeBulkTier = $derived(
+  selected
+    ? getApplicableBulkDiscount(visibleBulkDiscounts, activeQuantity)
+    : undefined,
+);
+const hasStockLimitedBulkTiers = $derived(
+  maxOrderQty !== undefined &&
+    visibleBulkDiscounts.some((tier) => tier.minQuantity > maxOrderQty),
 );
 const inStock = $derived(isOfferInStock(offer));
 const isAvailable = $derived(
@@ -168,6 +184,13 @@ function badgeClasses(badge: string): string {
 						<bdi dir={getStoreDirection(locale)}>{offerName}</bdi>
 					</span>
 					{#if isAvailable}
+						{#if supplierDealBadge}
+							<span
+								class="inline-flex items-center border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10.5px] font-semibold leading-none text-foreground"
+							>
+								{supplierDealBadge}
+							</span>
+						{/if}
 						{#each offer.badges ?? [] as badge (badge)}
 							<span
 								class={`inline-flex items-center px-1.5 py-0.5 text-[10.5px] font-medium leading-none ${badgeClasses(badge)}`}
@@ -231,7 +254,7 @@ function badgeClasses(badge: string): string {
 							<span
 								class={`tabular-nums lining-nums inline-flex items-center gap-1 font-medium ${
 									stockInfo.state === "out-of-stock"
-										? "text-destructive"
+										? "text-primary"
 										: stockInfo.state === "low-stock"
 											? "text-primary"
 											: "text-foreground/62"
@@ -293,28 +316,47 @@ function badgeClasses(badge: string): string {
 
 	<!-- Interactive Bulk / Volume Discount Tiers (Confirmed offers only) -->
 	{#if visibleBulkDiscounts.length > 0}
-		<div class="mt-3 flex flex-wrap items-center gap-1.5 ps-7.5">
-			<span class="me-1 text-[11.5px] font-medium text-foreground/55">
-				{m.store_bulk_heading({}, { locale })}:
-			</span>
-			{#each visibleBulkDiscounts as tier (tier.minQuantity)}
-				{@const isTierActive = selected && activeQuantity >= tier.minQuantity}
-				<button
-					type="button"
-					onclick={(event) => {
-						event.stopPropagation();
-						onSelect();
-						onSelectBulkQuantity?.(tier.minQuantity);
-					}}
-					class={`tabular-nums lining-nums inline-flex cursor-pointer items-center border px-2 py-0.5 text-[11.5px] font-medium transition-colors ${
-						isTierActive
-							? "border-foreground bg-transparent font-semibold text-foreground"
-							: "border-border/50 bg-transparent text-foreground/65 hover:border-border hover:text-foreground"
-					}`}
-				>
-					{formatStoreBulkTier(tier, locale)}
-				</button>
-			{/each}
+		<div class="mt-3 space-y-1.5 ps-7.5">
+			<div class="flex flex-wrap items-center gap-1.5">
+				<span class="me-1 text-[11.5px] font-medium text-foreground/55">
+					{m.store_bulk_heading({}, { locale })}:
+				</span>
+				{#each visibleBulkDiscounts as tier (tier.minQuantity)}
+					{@const exceedsStock = maxOrderQty !== undefined && tier.minQuantity > maxOrderQty}
+					{@const isTierActive = activeBulkTier?.minQuantity === tier.minQuantity}
+					<button
+						type="button"
+						disabled={!isAvailable || exceedsStock}
+						aria-pressed={isTierActive}
+						title={exceedsStock && maxOrderQty !== undefined
+							? m.store_bulk_stock_limit({ count: maxOrderQty }, { locale })
+							: undefined}
+						onclick={(event) => {
+							event.stopPropagation();
+							if (!isAvailable || exceedsStock) return;
+							if (onSelectBulkQuantity) {
+								onSelectBulkQuantity(tier.minQuantity);
+							} else {
+								onSelect();
+							}
+						}}
+						class={`tabular-nums lining-nums inline-flex items-center border px-2 py-0.5 text-[11.5px] font-medium transition-colors ${
+							exceedsStock || !isAvailable
+								? "cursor-not-allowed border-dashed border-border/45 bg-transparent text-foreground/35 opacity-60"
+								: isTierActive
+									? "cursor-pointer border-foreground bg-foreground text-background font-semibold"
+									: "cursor-pointer border-border/50 bg-transparent text-foreground/70 hover:border-border hover:text-foreground"
+						}`}
+					>
+						{formatStoreBulkTier(tier, locale)}
+					</button>
+				{/each}
+			</div>
+			{#if hasStockLimitedBulkTiers && maxOrderQty !== undefined}
+				<p class="text-[11px] font-medium text-foreground/50">
+					{m.store_bulk_stock_limit({ count: maxOrderQty }, { locale })}
+				</p>
+			{/if}
 		</div>
 	{/if}
 </div>

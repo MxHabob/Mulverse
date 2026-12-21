@@ -5,12 +5,14 @@ import type { App, Category } from "@mulverse/catalog";
 import type { Component } from "svelte";
 import { onMount } from "svelte";
 import {
-  editorialMostUsedSlugs,
+  filterAndSortStoreApps,
   findStoreApp,
   getEditorialMostUsedApps,
   getOrbitRows,
+  getSearchSuggestionApps,
 } from "#lib/catalog-helpers.js";
 import CatalogUnavailableNotice from "#lib/components/catalog-unavailable-notice.svelte";
+import DealsGridShowcase from "#lib/features/catalog/deals-grid-showcase.svelte";
 import EditorialShowcase from "#lib/features/catalog/editorial-showcase.svelte";
 import LogoOrbits from "#lib/features/catalog/logo-orbits.svelte";
 import TypewriterSearch from "#lib/features/catalog/typewriter-search.svelte";
@@ -32,6 +34,7 @@ type DetailsSheetComponent = Component<
   {
     app: App | undefined;
     categories?: readonly Category[];
+    initialOfferId?: string;
     isPreviewMode?: boolean;
     locale: StoreLocale;
     open?: boolean;
@@ -60,15 +63,21 @@ const isCatalogUnavailable = $derived(
 );
 const orbitRows = $derived(getOrbitRows(apps));
 const mostUsedApps = $derived(getEditorialMostUsedApps(apps));
-const typewriterSuggestions = $derived(
-  editorialMostUsedSlugs
-    .map((slug) => findStoreApp(apps, slug))
-    .filter((entry): entry is App => entry !== undefined),
-);
+const typewriterSuggestions = $derived(getSearchSuggestionApps(apps));
 
 let locale = $state<StoreLocale>(getStoreLocale());
+const dealShowcaseApps = $derived(
+  filterAndSortStoreApps(apps, {
+    categories,
+    categoryId: "deals",
+    sort: "featured",
+    locale,
+    includeSampleOffers: isPreviewMode,
+  }),
+);
 let heroQuery = $state("");
 let selectedSlug = $state<string | undefined>(undefined);
+let preferredOfferId = $state<string | undefined>(undefined);
 let sheetOpen = $state(false);
 let originSnapshot = $state<ModalOriginSnapshot | null>(null);
 let DetailsSheet = $state<DetailsSheetComponent | null>(null);
@@ -89,9 +98,11 @@ function ensureDetailsSheetLoaded(): void {
 
 function syncFromUrl(searchParams: Pick<URLSearchParams, "get">): void {
   const appSlug = searchParams.get("app")?.trim();
+  const offerId = searchParams.get("offer")?.trim() || undefined;
   if (appSlug && findStoreApp(apps, appSlug)) {
     originSnapshot = null;
     ensureDetailsSheetLoaded();
+    preferredOfferId = offerId;
     selectedSlug = appSlug;
     sheetOpen = true;
   }
@@ -107,7 +118,7 @@ $effect(() => {
     const active = document.activeElement;
     if (
       active instanceof HTMLElement &&
-      active.closest(".orbit-logo-btn, #store-featured button")
+      active.closest(".orbit-logo-btn, #store-featured button, #store-deals button")
     ) {
       active.blur();
     }
@@ -143,7 +154,11 @@ function toRectBox(rect: DOMRect) {
   };
 }
 
-function openApp(app: App, originEl?: HTMLElement | null): void {
+function openApp(
+  app: App,
+  originEl?: HTMLElement | null,
+  offerId?: string,
+): void {
   if (originEl) {
     const logoEl =
       originEl.querySelector<HTMLElement>("[data-app-logo]") ??
@@ -156,6 +171,7 @@ function openApp(app: App, originEl?: HTMLElement | null): void {
     originSnapshot = null;
   }
   ensureDetailsSheetLoaded();
+  preferredOfferId = offerId;
   selectedSlug = app.slug;
   sheetOpen = true;
 }
@@ -231,14 +247,27 @@ function submitHeroSearch(): void {
 				onSelect={openApp}
 			/>
 
-			<!-- Editorial Discovery Folio + Architectural Portal to /catalog -->
+			<!-- Editorial Discovery Folio + Special Offers Showcase + Architectural Portal to /catalog -->
 			<EditorialShowcase
 				apps={mostUsedApps}
 				{categories}
 				{isPreviewMode}
 				{locale}
+				showPortal={dealShowcaseApps.length === 0}
 				onSelectApp={openApp}
 			/>
+
+			{#if dealShowcaseApps.length > 0}
+				<DealsGridShowcase
+					sectionId="store-deals"
+					apps={dealShowcaseApps}
+					{categories}
+					{isPreviewMode}
+					{locale}
+					showPortal={true}
+					onSelectApp={openApp}
+				/>
+			{/if}
 		{/if}
 	</main>
 
@@ -246,6 +275,7 @@ function submitHeroSearch(): void {
 		<DetailsSheet
 			app={selectedApp}
 			{categories}
+			initialOfferId={preferredOfferId}
 			{isPreviewMode}
 			{locale}
 			bind:open={sheetOpen}

@@ -39,17 +39,31 @@ type BakedSprite = {
 
 const flagshipOrder = [
   "chatgpt",
-  "youtube",
   "claude",
-  "netflix",
-  "spotify",
-  "figma",
-  "canva",
-  "api-gpt",
-  "adobe",
   "gemini",
-  "notion",
+  "antigravity",
   "cursor",
+  "canva",
+  "shahid-vip",
+  "netflix",
+  "youtube",
+  "capcut",
+  "deepseek-api",
+  "codex-api",
+  "spotify",
+  "prime-video",
+  "elevenlabs",
+  "midjourney",
+  "perplexity",
+  "proton",
+  "nordvpn",
+  "figma",
+  "adobe",
+  "api-gpt",
+  "notion",
+  "pixverse",
+  "krea",
+  "aws",
 ];
 
 let { apps, locale, paused = false, onSelectApp }: Props = $props();
@@ -68,7 +82,7 @@ const staticShowcaseApps = $derived.by(() => {
     if (found) picked.push(found);
   }
   for (const app of apps) {
-    if (picked.length >= 16) break;
+    if (picked.length >= 28) break;
     if (!picked.some((entry) => entry.id === app.id)) {
       picked.push(app);
     }

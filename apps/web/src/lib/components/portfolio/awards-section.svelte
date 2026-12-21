@@ -127,6 +127,11 @@ const awardCountFormat = new Intl.NumberFormat(getLocale(), {
 		grid-column: 13 / -1;
 	}
 
+	:global(html[dir='rtl']) .awards-watermark,
+	:global(html[dir='rtl']) .awards-intro h2 {
+		letter-spacing: 0;
+	}
+
 	@media (max-width: 811px) {
 		.awards-section {
 			padding-block: 2rem 4rem;

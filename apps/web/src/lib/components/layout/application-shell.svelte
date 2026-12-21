@@ -16,6 +16,7 @@ import {
   destroyScrollManager,
   initScrollManager,
   refreshScrollTriggers,
+  scrollToSection,
   updateScrollTriggers,
 } from "#lib/motion/scroll-manager.js";
 import Background from "#lib/components/graphics/background.svelte";
@@ -107,7 +108,7 @@ onNavigate(async ({ from, to }) => {
   scrollbarVisible = false;
   if (menuOpen) {
     menuOpen = false;
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 800));
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 450));
   }
 
   lenis?.stop();
@@ -127,7 +128,7 @@ onNavigate(async ({ from, to }) => {
         document.querySelector(".app-header"),
         {
           autoAlpha: 0,
-          duration: 0.5,
+          duration: 0.35,
           onComplete: () => {
             gsap.set(".app-header", { x: 0, top: 0, scale: 1 });
             gsap.set(loaderOverlay, {
@@ -141,30 +142,39 @@ onNavigate(async ({ from, to }) => {
         },
         0,
       )
-      .to(stage, { height: "90svh", opacity: 1, duration: 0.5 }, 0)
+      .to(stage, { height: "90svh", opacity: 1, duration: 0.35 }, 0)
       .to(
         mainScroller,
         {
           scale: 0.9,
           border: "2px solid var(--canvas)",
           borderRadius: "1.3888888889vw",
-          duration: 0.5,
+          duration: 0.35,
         },
         0,
       )
       .to(
         mainScroller,
-        { xPercent: -100 * inlineDirection, duration: 0.5 },
-        0.5,
+        { xPercent: -100 * inlineDirection, duration: 0.38 },
+        0.32,
       )
-      .to(loaderOverlay, { xPercent: 0, duration: 0.5 }, 0.5);
+      .to(loaderOverlay, { xPercent: 0, duration: 0.38 }, 0.32);
   });
 });
 
 afterNavigate(({ from, to }) => {
   const stage = pageStage;
   const overlay = loaderOverlay;
-  if (!from || !to || !transitionPending || !stage || !overlay) return;
+  if (!from || !to) return;
+
+  const targetHash = to.url.hash;
+  if (!transitionPending || !stage || !overlay) {
+    if (targetHash) {
+      requestAnimationFrame(() => scrollToSection(targetHash, lenis));
+    }
+    return;
+  }
+
   const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
   gsap.set(mainScroller, {
     xPercent: 100 * inlineDirection,
@@ -184,32 +194,35 @@ afterNavigate(({ from, to }) => {
         routeLoading = false;
         lenis?.start();
         refreshScrollTriggers();
+        if (targetHash) {
+          requestAnimationFrame(() => scrollToSection(targetHash, lenis));
+        }
       },
     })
-    .to(overlay, { xPercent: -100 * inlineDirection, duration: 0.5 }, 2.5)
-    .to(stage, { height: "90svh", duration: 0.01 }, 2.5)
-    .to(mainScroller, { xPercent: 0, duration: 0.5 }, 2.5)
-    .to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.5 }, 3)
+    .to(overlay, { xPercent: -100 * inlineDirection, duration: 0.42 }, 0.9)
+    .to(stage, { height: "90svh", duration: 0.01 }, 0.9)
+    .to(mainScroller, { xPercent: 0, duration: 0.42 }, 0.9)
+    .to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.42 }, 1.28)
     .fromTo(
       document.querySelector(".app-header"),
       { autoAlpha: 0 },
-      { autoAlpha: 1, duration: 0.45 },
-      3.3,
+      { autoAlpha: 1, duration: 0.38 },
+      1.45,
     )
     .to(
       stage,
       {
         height: "100dvh",
-        duration: 0.5,
+        duration: 0.42,
       },
-      3,
+      1.28,
     )
     .set(
       mainScroller,
       { clearProps: "transform", border: "none", pointerEvents: "auto" },
-      3.3,
+      1.7,
     )
-    .set(overlay, { xPercent: 100 * inlineDirection, autoAlpha: 0 }, 3);
+    .set(overlay, { xPercent: 100 * inlineDirection, autoAlpha: 0 }, 1.28);
 });
 
 onMount(() => {
@@ -275,6 +288,9 @@ function handleIntroProgressComplete(): void {
     gsap.set(overlay, { autoAlpha: 0 });
     lenis?.start();
     refreshScrollTriggers();
+    if (window.location.hash) {
+      requestAnimationFrame(() => scrollToSection(window.location.hash, lenis));
+    }
     return;
   }
 
@@ -298,53 +314,46 @@ function handleIntroProgressComplete(): void {
         introComplete = true;
         lenis?.start();
         refreshScrollTriggers();
+        if (window.location.hash) {
+          requestAnimationFrame(() =>
+            scrollToSection(window.location.hash, lenis),
+          );
+        }
       },
     })
     .to(
       overlay,
-      { scale: 0.9, borderRadius: "1.3888888889vw", duration: 0.5 },
-      0.8,
+      { scale: 0.9, borderRadius: "1.3888888889vw", duration: 0.4 },
+      0.5,
     )
-    .to(overlay, { xPercent: -100 * inlineDirection, duration: 0.5 }, 1.7)
-    .to(mainScroller, { xPercent: 0, duration: 0.5 }, 1.7)
-    .to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.5 }, 2.2)
+    .to(overlay, { xPercent: -100 * inlineDirection, duration: 0.42 }, 1.05)
+    .to(mainScroller, { xPercent: 0, duration: 0.42 }, 1.05)
+    .to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.42 }, 1.45)
     .to(
       document.querySelector(".app-header"),
-      { autoAlpha: 1, duration: 0.5 },
-      2.3,
+      { autoAlpha: 1, duration: 0.4 },
+      1.55,
     )
     .to(
       stage,
       {
         height: "100dvh",
-        duration: 0.5,
+        duration: 0.42,
       },
-      2.2,
+      1.45,
     )
     .set(
       mainScroller,
       { clearProps: "transform", border: "none", pointerEvents: "auto" },
-      2.7,
+      1.9,
     )
-    .set(overlay, { autoAlpha: 0 }, 2.2);
+    .set(overlay, { autoAlpha: 0 }, 1.45);
 }
 
 function scrollToContact(): void {
-  const contact = document.getElementById("contact");
-  if (!lenis) {
-    contact?.scrollIntoView({
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
-    });
-    return;
-  }
   window.setTimeout(() => {
-    lenis?.scrollTo("#contact", {
-      duration: 1.5,
-      force: true,
-      easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
-      onComplete: () => lenis?.start(),
-    });
-  }, 850);
+    scrollToSection("#contact", lenis);
+  }, 180);
 }
 
 function toggleSiteAudio(enabled: boolean): void {

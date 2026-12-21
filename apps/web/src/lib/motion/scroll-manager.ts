@@ -1,5 +1,5 @@
-import Lenis from "lenis";
 import { prefersReducedMotion } from "@mulverse/ui";
+import Lenis from "lenis";
 import { gsap, ScrollTrigger } from "./gsap.js";
 
 let instance: Lenis | null = null;
@@ -63,4 +63,49 @@ export function destroyScrollManager(): void {
     instance = null;
   }
   owner = null;
+}
+
+export function scrollToSection(
+  target: string | number,
+  lenisInstance: Lenis | null = instance,
+): void {
+  if (typeof window === "undefined") return;
+  const reduced = prefersReducedMotion();
+
+  if (typeof target === "string" && target.startsWith("#")) {
+    const element = document.querySelector<HTMLElement>(target);
+    if (!element) return;
+
+    if (lenisInstance && !reduced) {
+      lenisInstance.start();
+      lenisInstance.scrollTo(element, {
+        duration: 1.15,
+        force: true,
+        easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
+      });
+      return;
+    }
+
+    element.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    });
+    return;
+  }
+
+  if (lenisInstance && !reduced) {
+    lenisInstance.start();
+    lenisInstance.scrollTo(target, {
+      duration: 1.15,
+      force: true,
+      easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
+    });
+    return;
+  }
+
+  const scroller = document.getElementById("main-content");
+  scroller?.scrollTo({
+    top: typeof target === "number" ? target : 0,
+    behavior: reduced ? "auto" : "smooth",
+  });
 }

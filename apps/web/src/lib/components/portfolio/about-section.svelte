@@ -2,11 +2,15 @@
 import { onMount } from "svelte";
 import { prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
-import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
+import { gsap } from "#lib/motion/gsap.js";
 import CtaButton from "./cta-button.svelte";
+import PortraitUniverse from "./portrait-universe.svelte";
 
 let section: HTMLElement;
 let quote: HTMLParagraphElement;
+let titleLineOne: HTMLSpanElement;
+let titleLineTwo: HTMLSpanElement;
+let portraitFrame: HTMLDivElement;
 
 function appearTitle(node: HTMLElement) {
   Array.from(node.children).forEach((child, index) => {
@@ -15,11 +19,23 @@ function appearTitle(node: HTMLElement) {
     }
   });
 
-  const observer = new IntersectionObserver(([entry]) => {
-    if (entry && entry.boundingClientRect.top > 0) {
-      node.classList.toggle("visible", entry.isIntersecting);
-    }
-  });
+  if (prefersReducedMotion()) {
+    node.classList.add("visible");
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry) return;
+      if (
+        entry.isIntersecting ||
+        entry.boundingClientRect.top < window.innerHeight * 0.9
+      ) {
+        node.classList.add("visible");
+      }
+    },
+    { threshold: 0.1 },
+  );
   observer.observe(node);
 
   return {
@@ -35,16 +51,63 @@ onMount(() => {
   const setup = (): void => {
     context?.revert();
     if (mobile.matches || prefersReducedMotion()) return;
+    const scroller = document.getElementById("main-content") ?? undefined;
+    const dir = document.documentElement.dir === "rtl" ? -1 : 1;
     context = gsap.context(() => {
       gsap.fromTo(
-        quote,
-        { top: "-20vw" },
+        titleLineOne,
+        { xPercent: 0 },
         {
-          top: "20vw",
+          xPercent: dir * -4,
           ease: "none",
           scrollTrigger: {
             trigger: section,
-            scroller: document.getElementById("main-content") ?? undefined,
+            scroller,
+            start: "top bottom",
+            end: "center top",
+            scrub: true,
+          },
+        },
+      );
+      gsap.fromTo(
+        titleLineTwo,
+        { xPercent: 0 },
+        {
+          xPercent: dir * 4,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            scroller,
+            start: "top bottom",
+            end: "center top",
+            scrub: true,
+          },
+        },
+      );
+      gsap.fromTo(
+        portraitFrame,
+        { scale: 0.93 },
+        {
+          scale: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: portraitFrame,
+            scroller,
+            start: "top bottom",
+            end: "center center",
+            scrub: true,
+          },
+        },
+      );
+      gsap.fromTo(
+        quote,
+        { y: "-4rem" },
+        {
+          y: "4rem",
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            scroller,
             start: "top bottom",
             end: "bottom top",
             scrub: true,
@@ -66,39 +129,33 @@ onMount(() => {
 
 <section class="about-section" id="about" bind:this={section}>
 	<div class="about-heading">
-			<h2 class="about-title title-animation" use:appearTitle>
-						{#each [m.about_title_line_one(), m.about_title_line_two()] as line (line)}
-						<span class="title-mask"><span>{line}</span></span>
-					{/each}
+		<h2 class="about-title title-animation" use:appearTitle>
+			<span class="title-mask" bind:this={titleLineOne}><span>{m.about_title_line_one()}</span></span>
+			<span class="title-mask" bind:this={titleLineTwo}><span>{m.about_title_line_two()}</span></span>
 		</h2>
 	</div>
 
 	<div class="about-content page-grid">
-			<p class="about-quote title-animation" bind:this={quote} use:appearTitle>
-				<span class="title-mask"><span>{m.about_quote()}</span></span>
-			</p>
-			<div class="portrait">
-				<iframe
-					src="https://player.vimeo.com/video/761102167?title=0&byline=0&controls=0&app_id=122963"
-					title={m.about_reel_video_title()}
-					allow="autoplay; fullscreen; picture-in-picture"
-					allowfullscreen
-					loading="lazy"
-				></iframe>
-			</div>
+		<p class="about-quote title-animation" bind:this={quote} use:appearTitle>
+			<span class="title-mask"><span>{m.about_quote()}</span></span>
+		</p>
+		<div class="portrait" bind:this={portraitFrame} role="img" aria-label={m.orbit_label()}>
+			<PortraitUniverse />
+		</div>
 		<div class="about-description">
-				<p>{m.about_description()}</p>
-				<div class="text-link">
-					<CtaButton href="/about" label={m.about_button()} />
-				</div>
+			<p>{m.about_description()}</p>
+			<p class="about-bridge">{m.about_custom_bridge()}</p>
+			<div class="text-link">
+				<CtaButton href="/about" label={m.about_button()} />
 			</div>
+		</div>
 	</div>
 </section>
 
 <style>
 	.about-section {
 		position: relative;
-		padding: calc(var(--layout-column-gap) * 6) var(--layout-margin)
+		padding: calc(var(--layout-column-gap) * 5) var(--layout-margin)
 			calc(var(--layout-column-gap) * 2);
 		background: var(--canvas);
 		box-shadow: 0 0 0 calc(var(--layout-column-gap) * 0.5) var(--canvas);
@@ -117,6 +174,10 @@ onMount(() => {
 		line-height: var(--leading-display);
 	}
 
+	:global(html[dir='rtl']) .about-title {
+		letter-spacing: 0;
+	}
+
 	.title-animation > .title-mask {
 		display: block;
 		overflow: hidden;
@@ -133,6 +194,12 @@ onMount(() => {
 		transform: translateY(0) skewY(0);
 	}
 
+	@media (prefers-reduced-motion: reduce) {
+		.title-animation > .title-mask > span {
+			transform: none;
+		}
+	}
+
 	.about-content {
 		margin-top: calc(var(--layout-column-gap) * 2);
 		align-items: center;
@@ -147,6 +214,10 @@ onMount(() => {
 		line-height: var(--leading-copy);
 	}
 
+	:global(html[dir='rtl']) .about-quote {
+		font-style: normal;
+	}
+
 	.portrait {
 		position: relative;
 		grid-column: 9 / 17;
@@ -156,54 +227,59 @@ onMount(() => {
 		background:
 			radial-gradient(
 				ellipse at 70% 30%,
-				color-mix(in srgb, var(--effect-mesh-accent-1) 48%, transparent),
-				transparent 30%
+				color-mix(in srgb, var(--effect-mesh-accent-1) 24%, transparent),
+				transparent 44%
 			),
 			radial-gradient(
 				ellipse at 30% 70%,
-				color-mix(in srgb, var(--effect-mesh-glass) 22%, transparent),
-				transparent 32%
+				color-mix(in srgb, var(--effect-mesh-glass) 18%, transparent),
+				transparent 38%
 			),
 			linear-gradient(
 				145deg,
-				var(--effect-fluid-background),
-				var(--effect-wave-secondary) 55%,
-				#08080a
+				var(--effect-wave-secondary),
+				var(--effect-wave-primary) 54%,
+				var(--effect-wave-tertiary)
 			);
-	}
-
-	.portrait iframe {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		border: 0;
 	}
 
 	.about-description {
 		grid-column: 9 / 15;
+		display: flex;
+		flex-direction: column;
+		gap: 1.15rem;
 		font-size: var(--text-lead);
 		font-weight: var(--font-weight-medium);
 		line-height: var(--leading-copy);
 	}
 
+	.about-description p {
+		margin: 0;
+	}
+
+	.about-bridge {
+		color: var(--muted-foreground);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-regular);
+	}
+
 	.text-link {
-			width: max-content;
-			margin-top: var(--layout-column-gap);
+		width: max-content;
+		margin-top: calc(var(--layout-column-gap) * 0.5);
 	}
 
 	@media (max-width: 811px) {
-			.about-section {
-				padding-top: calc(var(--layout-column-gap) * 4);
-			}
+		.about-section {
+			padding-top: calc(var(--layout-column-gap) * 4);
+		}
 
-			.about-title {
-				font-size: var(--text-display);
-				line-height: var(--leading-display);
-			}
+		.about-title {
+			font-size: var(--text-display);
+			line-height: var(--leading-display);
+		}
 
 		.about-content {
-				row-gap: var(--layout-column-gap);
+			row-gap: var(--layout-column-gap);
 		}
 
 		.portrait {
@@ -213,18 +289,17 @@ onMount(() => {
 		}
 
 		.about-quote {
-				grid-row: 2;
-				grid-column: 2 / 6;
-				margin-top: var(--layout-column-gap);
-				font-size: var(--text-body);
+			grid-row: 2;
+			grid-column: 2 / 6;
+			margin-top: var(--layout-column-gap);
+			font-size: var(--text-body);
 		}
 
 		.about-description {
-				grid-row: 3;
-				grid-column: 1 / -1;
-				margin-top: var(--layout-column-gap);
-				font-size: var(--text-lead);
-			}
-
+			grid-row: 3;
+			grid-column: 1 / -1;
+			margin-top: var(--layout-column-gap);
+			font-size: var(--text-lead);
+		}
 	}
 </style>

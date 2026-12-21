@@ -11,6 +11,7 @@ import {
 } from "@mulverse/ui";
 import Lenis from "lenis";
 import { onMount } from "svelte";
+import FluidField from "#lib/components/graphics/fluid-field.svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
 import StoreHeader from "#lib/components/store-header.svelte";
@@ -37,6 +38,7 @@ let modalOpen = $state(false);
 let scrollProgress = $state(0);
 let scrollbarVisible = $state(false);
 const isPreviewMode = $derived(data.isPreviewMode);
+const isCheckoutRoute = $derived(page.url.pathname.includes("/checkout"));
 
 const verification = $derived(
   page.data.verification as { app?: App; offer?: Subscription } | undefined,
@@ -188,5 +190,8 @@ onMount(() => {
 		progress={scrollProgress}
 		visible={scrollbarVisible && !modalOpen && !tabHidden}
 	/>
+	{#if !isCheckoutRoute}
+		<FluidField paused={modalOpen} />
+	{/if}
 	<Toaster />
 </InteractionProvider>

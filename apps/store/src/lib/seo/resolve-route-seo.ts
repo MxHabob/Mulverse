@@ -1,5 +1,11 @@
 import type { App, Category } from "@mulverse/catalog";
 import { getText } from "@mulverse/catalog";
+import {
+  formatStoreDuration,
+  formatStorePrice,
+  formatStoreWarranty,
+  resolveOfferDataOrigin,
+} from "#lib/catalog-format.js";
 import { findStoreApp, sortOffersByLowestPrice } from "#lib/catalog-helpers.js";
 import { defaultStoreOrderConfig } from "#lib/config/order-config.js";
 import {
@@ -124,20 +130,55 @@ export function resolveStoreRouteSeo(params: {
     jsonLd = buildStoreHomeJsonLd(cleanOrigin, locale);
   } else if (isCatalog) {
     const appSlug = url.searchParams.get("app")?.trim();
+    const offerId = url.searchParams.get("offer")?.trim();
     const categoryId = url.searchParams.get("category")?.trim();
     const matchedApp = appSlug ? findStoreApp(apps, appSlug) : undefined;
+    const matchedOffer =
+      matchedApp && offerId
+        ? matchedApp.subscriptions.find(
+            (sub) => sub.id === offerId && sub.status !== "unavailable",
+          )
+        : undefined;
     const matchedCategory = categoryId
       ? categories.find((entry) => entry.id === categoryId)
       : undefined;
 
     if (matchedApp) {
       const appName = getText(matchedApp.name, locale);
-      title = `${appName} — ${siteName}`;
-      description = getText(matchedApp.description, locale);
+      const baseDescription = getText(matchedApp.description, locale);
       canonicalUrl = buildStoreProductUrl(cleanOrigin, matchedApp.slug);
-      ogUrl = canonicalUrl;
+      ogUrl = matchedOffer
+        ? buildStoreProductUrl(cleanOrigin, matchedApp.slug, matchedOffer.id)
+        : canonicalUrl;
       ogType = "product";
       productImageAlt = appName;
+
+      if (matchedOffer) {
+        const offerName = getText(matchedOffer.name, locale);
+        title = `${appName} · ${offerName} — ${siteName}`;
+        const canDisplayPrice =
+          resolveOfferDataOrigin(matchedOffer) === "confirmed" || isPreviewMode;
+        const pricePart = canDisplayPrice
+          ? formatStorePrice(matchedOffer.price, locale)
+          : undefined;
+        const durationPart = formatStoreDuration(matchedOffer.duration, locale);
+        const warrantyPart =
+          resolveOfferDataOrigin(matchedOffer) === "confirmed"
+            ? formatStoreWarranty(matchedOffer.warranty, locale)
+            : undefined;
+        const parts = [
+          pricePart,
+          durationPart,
+          warrantyPart,
+          baseDescription,
+        ].filter((part): part is string =>
+          Boolean(part && part.trim().length > 0),
+        );
+        description = parts.join(" · ");
+      } else {
+        title = `${appName} — ${siteName}`;
+        description = baseDescription;
+      }
     } else if (matchedCategory) {
       title = `${getText(matchedCategory.name, locale)} — ${siteName}`;
       description = matchedCategory.description

@@ -1,9 +1,9 @@
 import { roundToStep } from "@mulverse/catalog";
 import type { LivePriceQuote, LivePricingConfig } from "./types.js";
 
-export const DEFAULT_USD_TO_YER = 550;
-export const DEFAULT_SAR_TO_YER = 140;
-export const DEFAULT_PROFIT_PERCENT = 40;
+export const DEFAULT_USD_TO_YER = 590;
+export const DEFAULT_SAR_TO_YER = 145;
+export const DEFAULT_PROFIT_PERCENT = 45;
 export const DEFAULT_LAUNCH_DISCOUNT_PERCENT = 25;
 
 export const MICRO_TIER_MAX_USD = 2;

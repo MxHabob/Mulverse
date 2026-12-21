@@ -1,7 +1,11 @@
 <script lang="ts">
 import { page } from "$app/state";
 import type { App, Category } from "@mulverse/catalog";
-import { getCompareAtSavingsPercent, getText } from "@mulverse/catalog";
+import {
+  getCompareAtSavingsPercent,
+  getText,
+  isOfferOrderable,
+} from "@mulverse/catalog";
 import { ArrowRight, BadgeCheck } from "@mulverse/ui/icons";
 import { Badge } from "@mulverse/ui/components/ui/badge";
 import {
@@ -11,7 +15,11 @@ import {
   formatStorePrice,
   resolveAppDataOrigin,
 } from "#lib/catalog-format.js";
-import { getAppMetrics, isAppOutOfStock } from "#lib/catalog-helpers.js";
+import {
+  getAppMetrics,
+  getBestSupplierDealOffer,
+  isAppOutOfStock,
+} from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import {
   type CurrencyPriceMatrix,
@@ -29,10 +37,15 @@ type Props = {
   categoryAccent: string;
   categories?: readonly Category[];
   isPreviewMode?: boolean;
+  isDealsView?: boolean;
   locale: StoreLocale;
   featured?: boolean;
   mode?: "grid" | "list";
-  onOpen: (app: App, originEl?: HTMLElement | null) => void;
+  onOpen: (
+    app: App,
+    originEl?: HTMLElement | null,
+    preferredOfferId?: string,
+  ) => void;
 };
 
 let {
@@ -41,6 +54,7 @@ let {
   categoryAccent,
   categories,
   isPreviewMode = false,
+  isDealsView = false,
   locale,
   featured = false,
   mode = "grid",
@@ -59,11 +73,15 @@ const currencyMatrix = $derived(
 const metrics = $derived(
   getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode }),
 );
+const bestDealMatch = $derived(
+  isDealsView ? getBestSupplierDealOffer(app, locale, isPreviewMode) : undefined,
+);
+const primaryOffer = $derived(bestDealMatch?.offer ?? metrics.startingOffer);
 const startingOfferDisplay = $derived(
-  metrics.startingOffer
+  primaryOffer
     ? withOfferDisplayCurrency({
         appId: app.id,
-        offer: metrics.startingOffer,
+        offer: primaryOffer,
         targetCurrency: activeCurrency,
         matrix: currencyMatrix,
         fxRates,
@@ -87,7 +105,7 @@ const maxAppDiscountPercent = $derived.by(() => {
   if (startingDiscountPercent > 0) return startingDiscountPercent;
   let best = 0;
   for (const sub of app.subscriptions) {
-    if (sub.status !== "active") continue;
+    if (metrics.activeOfferCount > 0 ? !isOfferOrderable(app, sub) : sub.status !== "active") continue;
     const disp = withOfferDisplayCurrency({
       appId: app.id,
       offer: sub,
@@ -106,6 +124,12 @@ const discountBadgeLabel = $derived(
     : maxAppDiscountPercent > 0
       ? m.store_discount_up_to({ percent: maxAppDiscountPercent }, { locale })
       : null,
+);
+const supplierDealBadgeLabel = $derived(
+  isDealsView ? (bestDealMatch?.label ?? null) : null,
+);
+const activeBadgeLabel = $derived(
+  isDealsView ? supplierDealBadgeLabel : discountBadgeLabel,
 );
 const creditRangeLabel = $derived.by(() => {
   if (!metrics.creditMin || !metrics.creditMax) return undefined;
@@ -133,7 +157,7 @@ const variantPreview = $derived.by(() => {
   const seen = new Set<string>();
   const labels: string[] = [];
   for (const sub of app.subscriptions) {
-    if (sub.status !== "active") continue;
+    if (metrics.activeOfferCount > 0 ? !isOfferOrderable(app, sub) : sub.status !== "active") continue;
     const dur = formatStoreDuration(sub.duration, locale);
     if (dur && !seen.has(dur)) {
       seen.add(dur);
@@ -152,7 +176,7 @@ const variantPreview = $derived.by(() => {
 		data-api={metrics.isApiCategory ? "true" : "false"}
 		data-realm={app.categoryId}
 		data-accent={categoryAccent}
-		onclick={(event) => onOpen(app, event.currentTarget)}
+		onclick={(event) => onOpen(app, event.currentTarget, bestDealMatch?.offer.id)}
 		aria-label={`${m.store_open_details({}, { locale })} ${appName}`}
 		class="atlas-specimen atlas-list-row group/cell relative flex w-full cursor-pointer items-center justify-between gap-4 border-b border-border/50 px-3 py-4.5 text-start outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid sm:grid-cols-12 sm:items-center sm:gap-5 sm:px-5 sm:py-5"
 	>
@@ -168,9 +192,9 @@ const variantPreview = $derived.by(() => {
 				<AppLogo {app} {locale} size={46} framed={false} decorative />
 			</div>
 			<div class="min-w-0 flex-1">
-				<div class="flex items-center gap-2">
+				<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
 					<h2
-						class="atlas-title truncate text-start text-[16px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal"
+						class="atlas-title text-start text-[16px] font-semibold leading-snug tracking-[-0.015em] text-foreground rtl:tracking-normal"
 					>
 						<bdi dir="auto">{appName}</bdi>
 					</h2>
@@ -191,7 +215,7 @@ const variantPreview = $derived.by(() => {
 						</span>
 					{/if}
 				</div>
-				<p class="mt-1 line-clamp-1 text-[13.5px] text-foreground/66">
+				<p class="mt-1 text-[13.5px] leading-relaxed text-foreground/66">
 					{appDescription}
 				</p>
 			</div>
@@ -199,11 +223,11 @@ const variantPreview = $derived.by(() => {
 
 		<!-- Realm + Structured Plan Tokens / API Credit Spectrum -->
 		<div class="hidden min-w-0 flex-col gap-1.5 sm:col-span-4 sm:flex">
-			<div class="flex items-center gap-2 text-[12.5px] font-medium text-foreground/64">
+			<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] font-medium text-foreground/64">
 				<span class="inline-flex shrink-0 text-foreground/55 transition-colors duration-200 group-hover/cell:text-foreground">
 					<AtlasGlyph categoryId={app.categoryId} size={14} />
 				</span>
-				<span class="truncate">{categoryName}</span>
+				<span>{categoryName}</span>
 				{#if warrantyLabel}
 					<span class="text-foreground/22" aria-hidden="true">·</span>
 					<span
@@ -243,13 +267,15 @@ const variantPreview = $derived.by(() => {
 		>
 			<div class="flex flex-col items-end">
 				{#if startingPrice}
-					{#if discountBadgeLabel}
+					{#if activeBadgeLabel}
 						<Badge
 							variant="success"
 							dir="auto"
-							class="mb-0.5 px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
+							class={isDealsView
+								? "mb-0.5 px-1.5 py-[0.1875rem] text-[10.5px] font-semibold tabular-nums lining-nums"
+								: "mb-0.5 px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"}
 						>
-							{discountBadgeLabel}
+							{activeBadgeLabel}
 						</Badge>
 					{/if}
 					<div
@@ -275,15 +301,13 @@ const variantPreview = $derived.by(() => {
 						</span>
 					{/if}
 				{:else if appOutOfStock}
-					<Badge variant="destructive" class="border-destructive/25 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15]">
+					<Badge variant="outline" class="border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15">
 						{m.store_stock_out({}, { locale })}
 					</Badge>
 				{:else}
-					<span class="text-[12.5px] font-medium text-foreground/60">
-						{app.status === "coming-soon"
-							? m.store_coming_soon({}, { locale })
-							: m.store_price_pending({}, { locale })}
-					</span>
+					<Badge variant="outline" class="border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15">
+						{m.store_coming_soon({}, { locale })}
+					</Badge>
 				{/if}
 			</div>
 
@@ -304,7 +328,7 @@ const variantPreview = $derived.by(() => {
 		data-api={metrics.isApiCategory ? "true" : "false"}
 		data-realm={app.categoryId}
 		data-featured={featured ? "true" : "false"}
-		onclick={(event) => onOpen(app, event.currentTarget)}
+		onclick={(event) => onOpen(app, event.currentTarget, bestDealMatch?.offer.id)}
 		aria-label={`${m.store_open_details({}, { locale })} ${appName}`}
 		class={`atlas-specimen group/cell relative flex h-full w-full cursor-pointer flex-col items-stretch justify-between gap-2.5 border-b border-border/50 px-1.5 py-4 text-start outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:gap-0 sm:border-e ${
 			featured
@@ -360,13 +384,15 @@ const variantPreview = $derived.by(() => {
 							<span class="text-[11px] font-medium text-foreground/55">
 								{m.store_starts_from({}, { locale })}
 							</span>
-							{#if discountBadgeLabel}
+							{#if activeBadgeLabel}
 								<Badge
 									variant="success"
 									dir="auto"
-									class="px-1.5 py-[0.1875rem] font-mono tabular-nums lining-nums"
+									class={isDealsView
+										? "px-1.5 py-[0.1875rem] text-[10.5px] font-semibold tabular-nums lining-nums"
+										: "px-1.5 py-[0.1875rem] font-mono tabular-nums lining-nums"}
 								>
-									{discountBadgeLabel}
+									{activeBadgeLabel}
 								</Badge>
 							{/if}
 						</div>
@@ -384,21 +410,19 @@ const variantPreview = $derived.by(() => {
 							{/if}
 						</div>
 					{:else if appOutOfStock}
-						<Badge variant="destructive" class="border-destructive/25 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15]">
+						<Badge variant="outline" class="border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15">
 							{m.store_stock_out({}, { locale })}
 						</Badge>
 					{:else}
-						<span class="text-[12px] font-medium text-foreground/60">
-							{app.status === "coming-soon"
-								? m.store_coming_soon({}, { locale })
-								: m.store_price_pending({}, { locale })}
-						</span>
+						<Badge variant="outline" class="border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15">
+							{m.store_coming_soon({}, { locale })}
+						</Badge>
 					{/if}
 				</div>
 			</div>
 
-			<!-- Row 2: Full-width 2-line readable description -->
-			<p class="line-clamp-2 text-[13px] leading-[1.55] text-foreground/68">
+			<!-- Row 2: Full readable description -->
+			<p class="text-[13px] leading-[1.55] text-foreground/68">
 				{appDescription}
 			</p>
 
@@ -462,7 +486,7 @@ const variantPreview = $derived.by(() => {
 									<span class="inline-flex shrink-0 text-foreground/52 transition-colors duration-200 group-hover/cell:text-foreground">
 										<AtlasGlyph categoryId={app.categoryId} size={14} />
 									</span>
-									<span class="truncate">
+									<span>
 										{metrics.isApiCategory
 											? m.catalog_api_credits_tag({}, { locale })
 											: categoryName}
@@ -480,7 +504,7 @@ const variantPreview = $derived.by(() => {
 
 							<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 								<h2
-									class="atlas-title truncate text-start text-[16.5px] font-semibold tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.45rem] sm:leading-tight"
+									class="atlas-title text-start text-[16.5px] font-semibold leading-snug tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.45rem] sm:leading-tight"
 								>
 									<bdi dir="auto">{appName}</bdi>
 								</h2>
@@ -495,21 +519,21 @@ const variantPreview = $derived.by(() => {
 							</div>
 
 							<!-- Mobile compact description & meta -->
-							<p class="mt-0.5 line-clamp-1 text-[13px] text-foreground/68 sm:hidden">
+							<p class="mt-0.5 text-[13px] leading-snug text-foreground/68 sm:hidden">
 								{appDescription}
 							</p>
-							<div class="mt-1 flex items-center gap-1.5 text-[12px] text-foreground/60 sm:hidden">
+							<div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-foreground/60 sm:hidden">
 								<span class="inline-flex shrink-0 text-foreground/52">
 									<AtlasGlyph categoryId={app.categoryId} size={12} />
 								</span>
-								<span class="truncate">
+								<span>
 									{metrics.isApiCategory
 										? (creditRangeLabel ?? m.catalog_api_credits_tag({}, { locale }))
 										: categoryName}
 								</span>
 								{#if warrantyLabel}
 									<span class="text-foreground/22" aria-hidden="true">·</span>
-									<span class="truncate font-medium text-foreground/72">
+									<span class="font-medium text-foreground/72">
 										{warrantyLabel}
 									</span>
 								{/if}
@@ -520,7 +544,7 @@ const variantPreview = $derived.by(() => {
 
 				<!-- Desktop Editorial Description & Plan Architecture Tokens -->
 				<div class="hidden flex-col gap-3 sm:flex">
-					<p class="line-clamp-2 max-w-[52ch] text-[14.5px] leading-[1.65] text-foreground/70">
+					<p class="max-w-[52ch] text-[14.5px] leading-[1.65] text-foreground/70">
 						{appDescription}
 					</p>
 
@@ -562,11 +586,11 @@ const variantPreview = $derived.by(() => {
 							</span>
 							<span class="text-foreground/22" aria-hidden="true">·</span>
 						{/if}
-						<span class="inline-flex max-w-[12rem] items-center gap-1.5 text-[12.5px] font-medium text-foreground/60 transition-colors duration-200 group-hover/cell:text-foreground">
+						<span class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-foreground/60 transition-colors duration-200 group-hover/cell:text-foreground">
 							<span class="inline-flex shrink-0 text-foreground/50 transition-colors duration-200 group-hover/cell:text-foreground">
 								<AtlasGlyph categoryId={app.categoryId} size={14} />
 							</span>
-							<span class="truncate">
+							<span>
 								{metrics.isApiCategory
 									? m.catalog_api_credits_tag({}, { locale })
 									: categoryName}
@@ -579,7 +603,7 @@ const variantPreview = $derived.by(() => {
 				<div class="min-w-0 flex-1">
 					<div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
 						<h2
-							class="atlas-title truncate text-start text-[16px] font-semibold tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.2rem] sm:leading-snug"
+							class="atlas-title text-start text-[16px] font-semibold leading-snug tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.2rem] sm:leading-snug"
 						>
 							<bdi dir="auto">{appName}</bdi>
 						</h2>
@@ -593,7 +617,7 @@ const variantPreview = $derived.by(() => {
 						{/if}
 					</div>
 
-					<p class="mt-1 line-clamp-1 text-[13px] leading-[1.6] text-foreground/68 sm:mt-1.5 sm:line-clamp-2 sm:text-[13.75px]">
+					<p class="mt-1 text-[13px] leading-[1.6] text-foreground/68 sm:mt-1.5 sm:text-[13.75px]">
 						{appDescription}
 					</p>
 
@@ -612,18 +636,18 @@ const variantPreview = $derived.by(() => {
 					{/if}
 
 					<!-- Mobile Compact Meta -->
-					<div class="mt-1 flex items-center gap-1.5 text-[12px] text-foreground/60 sm:hidden">
+					<div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-foreground/60 sm:hidden">
 						<span class="inline-flex shrink-0 text-foreground/50">
 							<AtlasGlyph categoryId={app.categoryId} size={12} />
 						</span>
-						<span class="truncate">
+						<span>
 							{metrics.isApiCategory
 								? (creditRangeLabel ?? m.catalog_api_credits_tag({}, { locale }))
 								: categoryName}
 						</span>
 						{#if warrantyLabel}
 							<span class="text-foreground/22" aria-hidden="true">·</span>
-							<span class="truncate font-medium text-foreground/72">
+							<span class="font-medium text-foreground/72">
 								{warrantyLabel}
 							</span>
 						{/if}
@@ -642,13 +666,15 @@ const variantPreview = $derived.by(() => {
 						<span class="text-[11.5px] font-medium text-foreground/58">
 							{m.store_starts_from({}, { locale })}
 						</span>
-						{#if discountBadgeLabel}
+						{#if activeBadgeLabel}
 							<Badge
 								variant="success"
 								dir="auto"
-								class="px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
+								class={isDealsView
+									? "px-1.5 py-[0.1875rem] text-[10.5px] font-semibold tabular-nums lining-nums"
+									: "px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"}
 							>
-								{discountBadgeLabel}
+								{activeBadgeLabel}
 							</Badge>
 						{/if}
 						{#if !isPreviewMode && dataOrigin === "reference"}
@@ -675,15 +701,13 @@ const variantPreview = $derived.by(() => {
 						{/if}
 					</div>
 				{:else if appOutOfStock}
-					<Badge variant="destructive" class="border-destructive/25 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15]">
+					<Badge variant="outline" class="border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15">
 						{m.store_stock_out({}, { locale })}
 					</Badge>
 				{:else}
-					<span class="text-[12.5px] font-medium text-foreground/60">
-						{app.status === "coming-soon"
-							? m.store_coming_soon({}, { locale })
-							: m.store_price_pending({}, { locale })}
-					</span>
+					<Badge variant="outline" class="border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15">
+						{m.store_coming_soon({}, { locale })}
+					</Badge>
 				{/if}
 			</div>
 
