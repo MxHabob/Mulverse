@@ -350,6 +350,58 @@ export function hasActiveSupplierDeal(
   });
 }
 
+export type SupplierDealOfferMatch = {
+  offer: Subscription;
+  label: string;
+  score: number;
+  dealKind: "supplier_discount" | "bulk_discount";
+};
+
+export function getBestSupplierDealOffer(
+  app: App,
+  locale: StoreLocale,
+  includeSampleOffers = false,
+): SupplierDealOfferMatch | undefined {
+  let best: SupplierDealOfferMatch | undefined;
+  for (const offer of app.subscriptions) {
+    if (
+      !isOfferOrderable(app, offer) ||
+      (offer.dataOrigin !== "confirmed" &&
+        !(includeSampleOffers && offer.dataOrigin === "sample"))
+    ) {
+      continue;
+    }
+    const candidate = scoreOfferSupplierDeal(offer, locale);
+    if (!candidate) continue;
+    const dealAttr = offer.attributes?.find((a) => a.id === "deal");
+    const hasBulk = Boolean(
+      offer.bulkDiscounts && offer.bulkDiscounts.length > 0,
+    );
+    if (!dealAttr && !hasBulk) continue;
+    const dealValueText = dealAttr
+      ? textVariants(dealAttr.value).join(" ")
+      : "";
+    const hasPercentDeal = /%/.test(dealValueText);
+    const dealKind: SupplierDealOfferMatch["dealKind"] =
+      hasBulk && !hasPercentDeal ? "bulk_discount" : "supplier_discount";
+    if (
+      !best ||
+      candidate.score > best.score ||
+      (candidate.score === best.score &&
+        (offer.price?.amount ?? Number.POSITIVE_INFINITY) <
+          (best.offer.price?.amount ?? Number.POSITIVE_INFINITY))
+    ) {
+      best = {
+        offer,
+        label: candidate.label,
+        score: candidate.score,
+        dealKind,
+      };
+    }
+  }
+  return best;
+}
+
 const GLOBAL_POPULARITY_ORDER = [
   // Flagship everyday consumer & developer stars (All / Global order)
   "chatgpt",

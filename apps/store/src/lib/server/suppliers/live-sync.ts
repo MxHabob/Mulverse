@@ -63,7 +63,7 @@ type CachedRawSync = {
   bundlesByCurrency: Map<StoreDisplayCurrency, LiveSyncedCatalogBundle>;
 };
 
-const FRESH_TTL_MS = 5 * 60_000;
+const FRESH_TTL_MS = 2 * 60_000;
 const PARTIAL_FRESH_TTL_MS = 15_000;
 const STALE_TTL_MS = 6 * 60 * 60_000;
 const SUPPLIER_RETENTION_MS = 6 * 60 * 60_000;

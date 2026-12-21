@@ -378,7 +378,7 @@ onMount(() => {
       uCurlValue: new Uniform(1),
       dt: new Uniform(0.016),
       uDissipation: new Uniform(1),
-      uIntensity: new Uniform(0.02),
+      uIntensity: new Uniform(0.052),
       uBackgroundColor: new Uniform(fluidBackground),
     };
 
@@ -523,8 +523,10 @@ onMount(() => {
       renderer.clear();
       renderer.render(simulationScene, simulationCamera);
 
-      if (performance.now() - lastPointerAt < 2000) {
+      if (!paused && !document.hidden && performance.now() - lastPointerAt < 2600) {
         frame = requestAnimationFrame(renderFrame);
+      } else {
+        frame = 0;
       }
     };
 
@@ -534,7 +536,8 @@ onMount(() => {
         frame = 0;
       } else if (
         !document.hidden &&
-        performance.now() - lastPointerAt < 2000 &&
+        !paused &&
+        performance.now() - lastPointerAt < 2600 &&
         !frame
       ) {
         frame = requestAnimationFrame(renderFrame);

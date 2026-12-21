@@ -34,6 +34,7 @@ type DetailsSheetComponent = Component<
   {
     app: App | undefined;
     categories?: readonly Category[];
+    initialOfferId?: string;
     isPreviewMode?: boolean;
     locale: StoreLocale;
     open?: boolean;
@@ -76,6 +77,7 @@ const dealShowcaseApps = $derived(
 );
 let heroQuery = $state("");
 let selectedSlug = $state<string | undefined>(undefined);
+let preferredOfferId = $state<string | undefined>(undefined);
 let sheetOpen = $state(false);
 let originSnapshot = $state<ModalOriginSnapshot | null>(null);
 let DetailsSheet = $state<DetailsSheetComponent | null>(null);
@@ -150,7 +152,11 @@ function toRectBox(rect: DOMRect) {
   };
 }
 
-function openApp(app: App, originEl?: HTMLElement | null): void {
+function openApp(
+  app: App,
+  originEl?: HTMLElement | null,
+  offerId?: string,
+): void {
   if (originEl) {
     const logoEl =
       originEl.querySelector<HTMLElement>("[data-app-logo]") ??
@@ -163,6 +169,7 @@ function openApp(app: App, originEl?: HTMLElement | null): void {
     originSnapshot = null;
   }
   ensureDetailsSheetLoaded();
+  preferredOfferId = offerId;
   selectedSlug = app.slug;
   sheetOpen = true;
 }
@@ -266,6 +273,7 @@ function submitHeroSearch(): void {
 		<DetailsSheet
 			app={selectedApp}
 			{categories}
+			initialOfferId={preferredOfferId}
 			{isPreviewMode}
 			{locale}
 			bind:open={sheetOpen}

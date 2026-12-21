@@ -31,7 +31,7 @@ export const GET: RequestHandler = async ({ url, request, setHeaders }) => {
   } else {
     setHeaders({
       "cache-control":
-        "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
+        "public, max-age=30, s-maxage=120, stale-while-revalidate=300",
     });
   }
 

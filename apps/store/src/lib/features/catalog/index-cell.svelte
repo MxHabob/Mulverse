@@ -17,7 +17,7 @@ import {
 } from "#lib/catalog-format.js";
 import {
   getAppMetrics,
-  getAppSupplierDealSummary,
+  getBestSupplierDealOffer,
   isAppOutOfStock,
 } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
@@ -69,11 +69,15 @@ const currencyMatrix = $derived(
 const metrics = $derived(
   getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode }),
 );
+const bestDealMatch = $derived(
+  isDealsView ? getBestSupplierDealOffer(app, locale, isPreviewMode) : undefined,
+);
+const primaryOffer = $derived(bestDealMatch?.offer ?? metrics.startingOffer);
 const startingOfferDisplay = $derived(
-  metrics.startingOffer
+  primaryOffer
     ? withOfferDisplayCurrency({
         appId: app.id,
-        offer: metrics.startingOffer,
+        offer: primaryOffer,
         targetCurrency: activeCurrency,
         matrix: currencyMatrix,
         fxRates,
@@ -118,9 +122,7 @@ const discountBadgeLabel = $derived(
       : null,
 );
 const supplierDealBadgeLabel = $derived(
-  isDealsView
-    ? (getAppSupplierDealSummary(app, locale, isPreviewMode)?.label ?? null)
-    : null,
+  isDealsView ? (bestDealMatch?.label ?? null) : null,
 );
 const activeBadgeLabel = $derived(
   isDealsView ? supplierDealBadgeLabel : discountBadgeLabel,

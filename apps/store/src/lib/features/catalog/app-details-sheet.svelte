@@ -85,6 +85,7 @@ export type ModalOriginSnapshot = {
 type Props = {
   app: App | undefined;
   categories?: readonly Category[];
+  initialOfferId?: string;
   isPreviewMode?: boolean;
   locale: StoreLocale;
   open?: boolean;
@@ -95,6 +96,7 @@ type Props = {
 let {
   app,
   categories = [],
+  initialOfferId,
   isPreviewMode = false,
   locale,
   open = $bindable(false),
@@ -328,7 +330,15 @@ $effect(() => {
 
   selectedGroupId = "all";
   showOutOfStockSection = false;
+  const preferredOffer =
+    initialOfferId !== undefined
+      ? orderedOffers.find(
+          (offer) =>
+            offer.id === initialOfferId && isOfferOrderable(app, offer),
+        )
+      : undefined;
   const defaultOffer =
+    preferredOffer ??
     orderedOffers.find((offer) => isOfferOrderable(app, offer)) ??
     orderedOffers[0];
   selectedOfferId = defaultOffer?.id;
