@@ -19,7 +19,14 @@ export const appInfo: AppInfo = {
     background: "#232F3E",
     foreground: "#FF9900",
   },
-  searchTerms: ["aws", "amazon web services", "cloud", "credits", "سحابة", "أمازون"],
+  searchTerms: [
+    "aws",
+    "amazon web services",
+    "cloud",
+    "credits",
+    "سحابة",
+    "أمازون",
+  ],
   featured: false,
   order: 169,
 };

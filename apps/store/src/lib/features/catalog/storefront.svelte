@@ -118,7 +118,9 @@ $effect(() => {
     const active = document.activeElement;
     if (
       active instanceof HTMLElement &&
-      active.closest(".orbit-logo-btn, #store-featured button, #store-deals button")
+      active.closest(
+        ".orbit-logo-btn, #store-featured button, #store-deals button",
+      )
     ) {
       active.blur();
     }

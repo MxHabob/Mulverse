@@ -523,7 +523,11 @@ onMount(() => {
       renderer.clear();
       renderer.render(simulationScene, simulationCamera);
 
-      if (!paused && !document.hidden && performance.now() - lastPointerAt < 2600) {
+      if (
+        !paused &&
+        !document.hidden &&
+        performance.now() - lastPointerAt < 2600
+      ) {
         frame = requestAnimationFrame(renderFrame);
       } else {
         frame = 0;

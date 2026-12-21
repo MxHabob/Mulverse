@@ -133,7 +133,9 @@ onMount(() => {
         x: originX ?? Math.random() * Math.max(1, width - size) + size / 2,
         y: originY ?? height + size,
         vx: (Math.random() - 0.5) * 110,
-        vy: -(height * (originY !== undefined ? 0.48 : 0.72 + Math.random() * 0.35)),
+        vy: -(
+          height * (originY !== undefined ? 0.48 : 0.72 + Math.random() * 0.35)
+        ),
         size,
         rotation: Math.random() * Math.PI * 2,
         rotationSpeed: (Math.random() - 0.5) * 2.2,

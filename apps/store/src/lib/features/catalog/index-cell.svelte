@@ -74,7 +74,9 @@ const metrics = $derived(
   getAppMetrics(app, { categories, includeSampleOffers: isPreviewMode }),
 );
 const bestDealMatch = $derived(
-  isDealsView ? getBestSupplierDealOffer(app, locale, isPreviewMode) : undefined,
+  isDealsView
+    ? getBestSupplierDealOffer(app, locale, isPreviewMode)
+    : undefined,
 );
 const primaryOffer = $derived(bestDealMatch?.offer ?? metrics.startingOffer);
 const startingOfferDisplay = $derived(
@@ -105,7 +107,12 @@ const maxAppDiscountPercent = $derived.by(() => {
   if (startingDiscountPercent > 0) return startingDiscountPercent;
   let best = 0;
   for (const sub of app.subscriptions) {
-    if (metrics.activeOfferCount > 0 ? !isOfferOrderable(app, sub) : sub.status !== "active") continue;
+    if (
+      metrics.activeOfferCount > 0
+        ? !isOfferOrderable(app, sub)
+        : sub.status !== "active"
+    )
+      continue;
     const disp = withOfferDisplayCurrency({
       appId: app.id,
       offer: sub,
@@ -157,7 +164,12 @@ const variantPreview = $derived.by(() => {
   const seen = new Set<string>();
   const labels: string[] = [];
   for (const sub of app.subscriptions) {
-    if (metrics.activeOfferCount > 0 ? !isOfferOrderable(app, sub) : sub.status !== "active") continue;
+    if (
+      metrics.activeOfferCount > 0
+        ? !isOfferOrderable(app, sub)
+        : sub.status !== "active"
+    )
+      continue;
     const dur = formatStoreDuration(sub.duration, locale);
     if (dur && !seen.has(dur)) {
       seen.add(dur);

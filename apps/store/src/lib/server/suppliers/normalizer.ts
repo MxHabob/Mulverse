@@ -691,7 +691,9 @@ function extractAccountType(
   rawPayloadJson?: string | null,
 ): { en: string | null; ar: string | null } {
   if (isApi) {
-    if (/\b(?:redeem|voucher|mã)\b|\b(?:credit|top-?up)\s*code\b/i.test(combined)) {
+    if (
+      /\b(?:redeem|voucher|mã)\b|\b(?:credit|top-?up)\s*code\b/i.test(combined)
+    ) {
       return { en: "API Credit Code", ar: "كود رصيد API للمطورين" };
     }
     if (/\b(?:extension|pool)\b/i.test(combined)) {
@@ -1338,10 +1340,7 @@ function resolveOfferGroup(params: {
           "Budget-friendly profile/slot inside a shared subscription.",
       };
     }
-    if (
-      accEn.includes("Code") ||
-      EXPLICIT_KEY_OR_REDEEM_TITLE_RX.test(name)
-    ) {
+    if (accEn.includes("Code") || EXPLICIT_KEY_OR_REDEEM_TITLE_RX.test(name)) {
       return {
         id: "codes",
         labelAr: "أكواد تفعيل",

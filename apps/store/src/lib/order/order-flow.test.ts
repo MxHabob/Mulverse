@@ -795,14 +795,27 @@ describe("bulk discount active tier selection and stock bounding", () => {
 
     const maxQty = getMaxOrderQuantity(bulkOffer);
     assert.equal(maxQty, 18);
-    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 4), undefined);
-    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 5)?.minQuantity, 5);
-    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 18)?.minQuantity, 10);
+    assert.equal(
+      getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 4),
+      undefined,
+    );
+    assert.equal(
+      getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 5)?.minQuantity,
+      5,
+    );
+    assert.equal(
+      getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 18)?.minQuantity,
+      10,
+    );
 
     // Clamping a tier above stock bounds quantity to available stock (18) -> tier 10+ applies cleanly
     const clampedFrom80 = clampOrderQuantity(bulkOffer, 80);
     assert.equal(clampedFrom80, 18);
-    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, clampedFrom80)?.minQuantity, 10);
+    assert.equal(
+      getApplicableBulkDiscount(bulkOffer.bulkDiscounts, clampedFrom80)
+        ?.minQuantity,
+      10,
+    );
 
     const calc = calculateOfferTotal(bulkOffer, 10);
     assert.equal(calc?.quantity, 10);
@@ -858,11 +871,22 @@ describe("popularity sorting, Shahid placement, orbits, and search suggestions",
 
     const customNew = makeEntertainment("iqiyi", 174);
     const rows = getOrbitRows([youtube, netflix, shahid, prime, customNew]);
-    const combinedOrbits = new Set([...rows.primary, ...rows.secondary].map((a) => a.slug));
+    const combinedOrbits = new Set(
+      [...rows.primary, ...rows.secondary].map((a) => a.slug),
+    );
     assert.equal(combinedOrbits.has("shahid-vip"), true);
     assert.equal(combinedOrbits.has("iqiyi"), true);
 
-    const suggestions = getSearchSuggestionApps([youtube, netflix, shahid, prime, customNew]);
-    assert.equal(suggestions.some((a) => a.slug === "shahid-vip"), true);
+    const suggestions = getSearchSuggestionApps([
+      youtube,
+      netflix,
+      shahid,
+      prime,
+      customNew,
+    ]);
+    assert.equal(
+      suggestions.some((a) => a.slug === "shahid-vip"),
+      true,
+    );
   });
 });

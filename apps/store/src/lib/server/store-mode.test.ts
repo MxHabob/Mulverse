@@ -643,7 +643,10 @@ describe("store environment & direct live supplier sync", () => {
     assert.ok(chatgpt);
     // Active ChatGPT Plus wins over duplicate OOS ChatGPT Plus, while distinct OOS ChatGPT Pro is preserved at the end
     assert.equal(chatgpt.subscriptions.length, 2);
-    assert.equal(chatgpt.subscriptions[0]?.stock?.kind !== "out-of-stock", true);
+    assert.equal(
+      chatgpt.subscriptions[0]?.stock?.kind !== "out-of-stock",
+      true,
+    );
     assert.equal(chatgpt.subscriptions[1]?.stock?.kind, "out-of-stock");
 
     const coursera = res.catalog.apps.find((a) => a.slug === "coursera");

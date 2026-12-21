@@ -101,10 +101,7 @@ describe("local approved catalog overlay", () => {
     assert.equal(qwen.subscriptions[0]?.bulkDiscounts?.[0]?.minQuantity, 5);
     assert.ok(qwen.subscriptions[0]?.details?.content);
     assert.equal(hasActiveSupplierDeal(qwen), true);
-    assert.equal(
-      getAppSupplierDealSummary(qwen, "ar")?.label,
-      "عرض مورد -15%",
-    );
+    assert.equal(getAppSupplierDealSummary(qwen, "ar")?.label, "عرض مورد -15%");
     assert.equal(
       getAppSupplierDealSummary(qwen, "en")?.label,
       "Supplier Deal -15%",

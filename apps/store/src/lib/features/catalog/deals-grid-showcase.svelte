@@ -4,10 +4,7 @@ import { getText } from "@mulverse/catalog";
 import type { App, Category } from "@mulverse/catalog";
 import { Badge } from "@mulverse/ui/components/ui/badge";
 import { ArrowRight } from "@mulverse/ui/icons";
-import {
-  formatStoreDuration,
-  formatStorePrice,
-} from "#lib/catalog-format.js";
+import { formatStoreDuration, formatStorePrice } from "#lib/catalog-format.js";
 import {
   getBestSupplierDealOffer,
   type SupplierDealOfferMatch,
