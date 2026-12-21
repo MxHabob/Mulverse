@@ -350,6 +350,183 @@ export function hasActiveSupplierDeal(
   });
 }
 
+const GLOBAL_POPULARITY_ORDER = [
+  // Flagship everyday consumer & developer stars (All / Global order)
+  "chatgpt",
+  "claude",
+  "gemini",
+  "antigravity",
+  "cursor",
+  "canva",
+  "youtube",
+  "netflix",
+  "shahid-vip",
+  "prime-video",
+  "capcut",
+  "deepseek-api",
+  "codex-api",
+  "api-gpt",
+  "elevenlabs",
+  "grok",
+  "perplexity",
+  "spotify",
+  "microsoft-365",
+  "adobe",
+  "figma",
+  "notion",
+  "nordvpn",
+  "proton",
+  "midjourney",
+
+  // AI category stars
+  "manus",
+  "veo3",
+  "sora",
+  "kling",
+  "runway",
+  "heygen",
+  "kimi",
+  "minimax",
+  "lovable",
+  "openart",
+  "pixverse",
+  "krea",
+  "higgsfield",
+  "genspark",
+  "qwen",
+  "wispr-flow",
+  "domoai",
+  "akool",
+  "windsurf",
+  "bolt",
+  "v0",
+  "pika",
+  "hailuo",
+
+  // Entertainment stars (YouTube -> Netflix -> Shahid -> Prime Video first!)
+  "disney-plus",
+  "osn-plus",
+  "crunchyroll",
+  "watch-it",
+  "viu",
+  "tod",
+  "apple",
+  "tiktok",
+  "discord",
+  "telegram",
+  "x-premium",
+  "yango-play",
+  "starzplay",
+  "facebook",
+  "iqiyi",
+  "vieon",
+  "galaxy-play",
+  "stc-tv",
+  "fpt-play",
+  "locket",
+
+  // Design & Creativity stars
+  "freepik",
+  "autodesk",
+  "gamma",
+  "picsart",
+  "dreamina",
+  "framer",
+  "meitu",
+  "wink",
+  "xingtu",
+  "photoroom",
+  "mobbin",
+  "supercut-pro",
+  "magic-patterns",
+  "miro",
+
+  // Productivity & Developer stars
+  "windows",
+  "grammarly",
+  "zoom",
+  "linkedin",
+  "gmail",
+  "outlook",
+  "icloud",
+  "aws",
+  "tradingview",
+  "n8n",
+  "replit",
+  "railway",
+  "ilovepdf",
+  "pdf2go",
+  "jetbrains",
+  "linear",
+  "driver-booster",
+
+  // API stars
+  "anthropic-api",
+  "gemini-api",
+  "grok-api",
+  "qwen-api",
+  "kimi-api",
+  "cursor-api",
+  "openrouter",
+  "together-api",
+  "mistral-api",
+  "perplexity-api",
+  "muse-api",
+  "resend",
+
+  // Music stars
+  "youtube-music",
+  "apple-music",
+  "anghami",
+  "suno",
+
+  // Security & VPN stars
+  "expressvpn",
+  "surfshark",
+  "adguard-vpn",
+  "kaspersky",
+  "hma-vpn",
+  "ipvanish",
+  "hotspot-shield",
+  "gpm-login",
+  "v2ray",
+  "rotating-proxy",
+  "purevpn",
+  "pia-vpn",
+  "avira-vpn",
+  "global-esim",
+
+  // Learning & Gaming stars
+  "duolingo",
+  "coursera",
+  "udemy",
+  "quizlet",
+  "scribd",
+  "edx",
+  "kahoot",
+  "wordwall",
+  "waking-up",
+  "skillshare",
+  "abjjad",
+  "storytel",
+  "quillbot",
+  "xbox",
+  "playstation",
+  "steam",
+  "ea-play",
+  "roblox",
+  "nintendo",
+] as const;
+
+const POPULARITY_RANK_BY_SLUG = new Map<string, number>(
+  GLOBAL_POPULARITY_ORDER.map((slug, index) => [slug, index]),
+);
+
+function getFeaturedPopularityRank(app: App): number {
+  const rank = POPULARITY_RANK_BY_SLUG.get(app.slug);
+  return rank !== undefined ? rank : 10_000 + app.order;
+}
+
 export function filterAndSortStoreApps(
   apps: readonly App[],
   options: {
@@ -446,6 +623,10 @@ export function filterAndSortStoreApps(
         options.locale,
       );
       if (nameDiff !== 0) return nameDiff;
+    } else if (sortKey === "featured") {
+      const rankDiff =
+        getFeaturedPopularityRank(left) - getFeaturedPopularityRank(right);
+      if (rankDiff !== 0) return rankDiff;
     }
     return left.order - right.order;
   });
@@ -467,10 +648,12 @@ const curatedOrbitSlugsRow1 = [
   "antigravity",
   "cursor",
   "canva",
+  "shahid-vip",
   "netflix",
   "youtube",
   "capcut",
   "deepseek-api",
+  "codex-api",
   "spotify",
   "grok",
   "elevenlabs",
@@ -486,6 +669,12 @@ const curatedOrbitSlugsRow1 = [
   "veo3",
   "suno",
   "dreamina",
+  "prime-video",
+  "pixverse",
+  "krea",
+  "aws",
+  "tradingview",
+  "iqiyi",
 ] as const;
 
 const curatedOrbitSlugsRow2 = [
@@ -514,38 +703,57 @@ const curatedOrbitSlugsRow2 = [
   "zoom",
   "linkedin",
   "outlook",
+  "openart",
+  "higgsfield",
+  "domoai",
+  "akool",
+  "apple-music",
+  "vieon",
+  "galaxy-play",
+  "driver-booster",
 ] as const;
 
 export function getOrbitRows(apps: readonly App[]): {
   primary: App[];
   secondary: App[];
 } {
-  const bySlug = new Map(apps.map((app) => [app.slug, app]));
-  const pick = (slugs: readonly string[]): App[] =>
-    slugs
-      .map((slug) => bySlug.get(slug))
-      .filter((entry): entry is App => entry !== undefined);
+  const activeCatalogApps = apps.filter((app) => app.status !== "draft");
+  const bySlug = new Map(activeCatalogApps.map((app) => [app.slug, app]));
+  const seenIds = new Set<string>();
 
-  const primary = pick(curatedOrbitSlugsRow1);
-  const secondary = pick(curatedOrbitSlugsRow2);
-  const pickedSlugs = new Set([
-    ...primary.map((a) => a.slug),
-    ...secondary.map((a) => a.slug),
-  ]);
-  const uncurated = apps.filter((a) => !pickedSlugs.has(a.slug));
+  const pickUnique = (slugs: readonly string[]): App[] => {
+    const picked: App[] = [];
+    for (const slug of slugs) {
+      const entry = bySlug.get(slug);
+      if (entry && !seenIds.has(entry.id)) {
+        seenIds.add(entry.id);
+        picked.push(entry);
+      }
+    }
+    return picked;
+  };
 
-  const mergedPrimary = primary.length
-    ? [...primary, ...uncurated].slice(0, 25)
-    : apps.slice(0, 25);
-  const mergedSecondary = secondary.length
-    ? secondary
-    : apps.length > 25
-      ? apps.slice(25, 50)
-      : [];
+  const primary = pickUnique(curatedOrbitSlugsRow1);
+  const secondary = pickUnique(curatedOrbitSlugsRow2);
+
+  // Include all remaining active/in-stock & newly added apps evenly across both opposing rows
+  const uncurated = activeCatalogApps
+    .filter((app) => !seenIds.has(app.id))
+    .toSorted((left, right) => {
+      const leftInStock = hasAppOrderableOffer(left);
+      const rightInStock = hasAppOrderableOffer(right);
+      if (leftInStock !== rightInStock) return leftInStock ? -1 : 1;
+      return getFeaturedPopularityRank(left) - getFeaturedPopularityRank(right);
+    });
+
+  for (let index = 0; index < uncurated.length; index += 1) {
+    if (index % 2 === 0) primary.push(uncurated[index]);
+    else secondary.push(uncurated[index]);
+  }
 
   return {
-    primary: mergedPrimary,
-    secondary: mergedSecondary,
+    primary,
+    secondary,
   };
 }
 
@@ -565,10 +773,65 @@ export const editorialMostUsedSlugs = [
   "cursor",
   "deepseek-api",
   "canva",
+  "shahid-vip",
   "netflix",
   "youtube",
   "capcut",
 ] as const;
+
+const searchTypewriterOrder = [
+  ...editorialMostUsedSlugs,
+  "codex-api",
+  "prime-video",
+  "midjourney",
+  "elevenlabs",
+  "perplexity",
+  "grok",
+  "spotify",
+  "proton",
+  "nordvpn",
+  "adobe",
+  "figma",
+  "notion",
+  "microsoft-365",
+  "pixverse",
+  "krea",
+  "openart",
+  "kling",
+  "aws",
+  "zoom",
+  "duolingo",
+  "tradingview",
+  "iqiyi",
+] as const;
+
+export function getSearchSuggestionApps(apps: readonly App[]): App[] {
+  const bySlugOrAlias = new Map<string, App>();
+  for (const app of apps) {
+    if (app.status === "draft") continue;
+    bySlugOrAlias.set(app.slug, app);
+    for (const alias of app.aliases ?? []) {
+      bySlugOrAlias.set(alias, app);
+    }
+  }
+  const picked: App[] = [];
+  const pickedIds = new Set<string>();
+  for (const slug of searchTypewriterOrder) {
+    const entry = bySlugOrAlias.get(slug);
+    if (entry && !pickedIds.has(entry.id)) {
+      pickedIds.add(entry.id);
+      picked.push(entry);
+    }
+  }
+  for (const app of apps) {
+    if (app.status === "draft" || pickedIds.has(app.id)) continue;
+    if (!hasAppOrderableOffer(app)) continue;
+    if (picked.length >= 40) break;
+    pickedIds.add(app.id);
+    picked.push(app);
+  }
+  return picked;
+}
 
 export function getEditorialMostUsedApps(apps: readonly App[]): App[] {
   const bySlugOrAlias = new Map<string, App>();

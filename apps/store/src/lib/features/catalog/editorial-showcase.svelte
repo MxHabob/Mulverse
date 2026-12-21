@@ -348,15 +348,15 @@ function updateInkOrigin(event: PointerEvent): void {
 									</div>
 								{:else if rowOutOfStock}
 									<Badge
-										variant="destructive"
-										class="shrink-0 border-destructive/25 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15]"
+										variant="outline"
+										class="shrink-0 border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15"
 									>
 										{m.store_stock_out({}, { locale })}
 									</Badge>
 								{:else}
 									<Badge
 										variant="outline"
-										class="shrink-0 border-border/80 bg-secondary/45 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15] text-foreground/72"
+										class="shrink-0 border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15"
 									>
 										{m.store_coming_soon({}, { locale })}
 									</Badge>
@@ -423,11 +423,11 @@ function updateInkOrigin(event: PointerEvent): void {
 									{/if}
 								</div>
 							{:else if rowOutOfStock}
-								<Badge variant="destructive" class="border-destructive/25 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15]">
+								<Badge variant="outline" class="border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15">
 									{m.store_stock_out({}, { locale })}
 								</Badge>
 							{:else}
-								<Badge variant="outline" class="border-border/80 bg-secondary/45 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15] text-foreground/72">
+								<Badge variant="outline" class="border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15">
 									{m.store_coming_soon({}, { locale })}
 								</Badge>
 							{/if}
@@ -568,11 +568,11 @@ function updateInkOrigin(event: PointerEvent): void {
 											{/if}
 										</div>
 									{:else if isAppOutOfStock(activeApp)}
-										<Badge variant="destructive" class="border-destructive/25 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15]">
+										<Badge variant="outline" class="border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15">
 											{m.store_stock_out({}, { locale })}
 										</Badge>
 									{:else}
-										<Badge variant="outline" class="border-border/80 bg-secondary/45 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15] text-foreground/72">
+										<Badge variant="outline" class="border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15">
 											{m.store_coming_soon({}, { locale })}
 										</Badge>
 									{/if}

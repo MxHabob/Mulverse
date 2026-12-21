@@ -254,7 +254,7 @@ function badgeClasses(badge: string): string {
 							<span
 								class={`tabular-nums lining-nums inline-flex items-center gap-1 font-medium ${
 									stockInfo.state === "out-of-stock"
-										? "text-destructive"
+										? "text-primary"
 										: stockInfo.state === "low-stock"
 											? "text-primary"
 											: "text-foreground/62"

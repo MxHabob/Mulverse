@@ -398,11 +398,7 @@ function parseStoreBatOffers(
       warrantySummary:
         warDays && warDays > 0 ? `${warDays} days warranty` : null,
       activationMode:
-        deliveryType === "stock"
-          ? "instant_code"
-          : deliveryType === "activation"
-            ? "account_upgrade"
-            : "unspecified",
+        deliveryType === "activation" ? "account_upgrade" : "unspecified",
       deliveryMode: deliveryType || null,
       pricePer: 1,
       minQuantity: 1,
@@ -504,11 +500,7 @@ function parseProdSellerOffers(
       warrantyKind: null,
       warrantyDays: null,
       warrantySummary: null,
-      activationMode: requiresEmail
-        ? "email_service"
-        : deliveryType === "instant"
-          ? "instant_code"
-          : "manual",
+      activationMode: requiresEmail ? "email_service" : "manual",
       deliveryMode: deliveryType,
       pricePer: 1,
       minQuantity: 1,
@@ -542,9 +534,7 @@ function parseAiToolifyOffers(
       ? "email_service"
       : ptype === "slot"
         ? "slot"
-        : ptype === "digital"
-          ? "instant_code"
-          : "unspecified";
+        : "unspecified";
     out.push({
       externalProductId: id,
       name,

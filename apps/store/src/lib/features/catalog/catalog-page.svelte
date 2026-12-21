@@ -14,6 +14,7 @@ import { fly } from "svelte/transition";
 import {
   filterAndSortStoreApps,
   findStoreApp,
+  getSearchSuggestionApps,
   hasActiveSupplierDeal,
   quickPickSlugs,
   type StoreSortKey,
@@ -83,21 +84,7 @@ const quickPicks = $derived(
     .map((slug) => findStoreApp(apps, slug))
     .filter((entry): entry is App => entry !== undefined),
 );
-const typewriterSuggestions = $derived(
-  [
-    "chatgpt",
-    "claude",
-    "gemini",
-    "cursor",
-    "api-gpt",
-    "canva",
-    "netflix",
-    "youtube",
-    "capcut",
-  ]
-    .map((slug) => findStoreApp(apps, slug))
-    .filter((entry): entry is App => entry !== undefined),
-);
+const typewriterSuggestions = $derived(getSearchSuggestionApps(apps));
 
 const pageSize = 20;
 

@@ -45,10 +45,16 @@ let tabHidden = $state(false);
 let isWideViewport = $state(true);
 
 const activePrimaryRow = $derived(
-  isWideViewport ? primaryRow.slice(0, 24) : primaryRow.slice(0, 12),
+  isWideViewport ? primaryRow.slice(0, 64) : primaryRow.slice(0, 28),
 );
 const activeSecondaryRow = $derived(
-  isWideViewport ? secondaryRow.slice(0, 24) : secondaryRow.slice(0, 10),
+  isWideViewport ? secondaryRow.slice(0, 64) : secondaryRow.slice(0, 28),
+);
+const primaryOrbitDuration = $derived(
+  Math.max(46, Math.round(activePrimaryRow.length * 2.15)),
+);
+const secondaryOrbitDuration = $derived(
+  Math.max(52, Math.round(activeSecondaryRow.length * 2.25)),
 );
 const isPaused = $derived(collapsed || paused || !inViewport || tabHidden);
 
@@ -193,7 +199,7 @@ function handleLeave(): void {
 		dir="ltr"
 	>
 		<div class="store-orbit-row overflow-hidden py-1">
-			<div class="store-orbit-track flex w-max" style="--orbit-duration: 58s">
+			<div class="store-orbit-track flex w-max" style={`--orbit-duration: ${primaryOrbitDuration}s`}>
 				<div class="flex shrink-0 items-center gap-2.5 pe-2.5 sm:gap-3 sm:pe-3">
 					{#each activePrimaryRow as app (app.id)}
 						{@render orbitTile(app, false)}
@@ -215,7 +221,7 @@ function handleLeave(): void {
 				<div
 					class="store-orbit-track flex w-max"
 					data-direction="reverse"
-					style="--orbit-duration: 66s"
+					style={`--orbit-duration: ${secondaryOrbitDuration}s`}
 				>
 					<div class="flex shrink-0 items-center gap-2.5 pe-2.5 sm:gap-3 sm:pe-3">
 						{#each activeSecondaryRow as app (app.id)}

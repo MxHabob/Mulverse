@@ -134,7 +134,7 @@ const BRAND_RULES: Array<{ slug: string; apiSlug?: string; rx: RegExp }> = [
   // Standalone APIs & OTP Verification (Codex API placed strictly before ChatGPT / API GPT, excluding SMS/OTP rentals)
   {
     slug: "codex-otp",
-    rx: /\bcodex\b.*\b(?:otp|verify\s*phone)\b|\b(?:rent\s+codex|codex\/gpt\s+otp)\b/i,
+    rx: /\bcodex\b.*\b(?:otp|verify\s*phone)\b|\b(?:otp|sms)\b.*\bcodex\b|\b(?:rent\s+codex|codex\/gpt\s+otp)\b/i,
   },
   {
     slug: "codex-api",
@@ -664,16 +664,34 @@ function extractWarranty(
 }
 
 const ADMIN_FAMILY_NAME_RX =
-  /\b(?:admin\b.*\bfam(?:ily)?|full\s*fam(?:ily)?|fam(?:ily)?\s*ultra|4-?slot|family\s*manager)\b/i;
+  /\b(?:admin\b.*\bfam(?:ily)?|admin\b.*\b(?:invites?|invitations?|seats?|members?)\b|full\s*fam(?:ily)?|fam(?:ily)?\s*ultra|4-?slot|family\s*manager)\b/i;
+
+const CODE_BOILERPLATE_RX =
+  /\b(?:order|qr|2fa|otp|auth(?:entication)?|verification|verify|security|recovery|login|pass|zip|postal|discount|promo|secret|access)\s*code\b|\bcode\s*(?:sent\s*to|from)\s*(?:email|mail)\b|\b(?:passcode|passkey|shortcut\s*key)\b/gi;
+
+const CREDENTIAL_ACCOUNT_RX =
+  /(?:\b(?:email|mail|user(?:name)?)\s*[:|/]\s*pass(?:word)?\b|\baccount\s*\+\s*(?:login|password)\b|\bfull\s*mail\s*access\b|\bdo\s+not\s+change\s+(?:the\s+)?(?:mail|email|password)\b|\bpre-?provided\s+account\b|\baccount\s+is\s+(?:checked|for)\b|\bcustomer\s+sends\s+(?:to\s+)?us\s+account\b|\blogin:\s*account\.)/i;
+
+const EXPLICIT_KEY_OR_REDEEM_TITLE_RX =
+  /\b(?:redeem|activation\s*key|license(?:\s*key)?|product\s*key|cd\s*key|voucher|gift\s*card|otp\s*number)\b|^\s*\[(?:cdk|key)\]|^\s*key\b|\bchatgpt\s+go\s+code\b/i;
+
+const EXPLICIT_KEY_OR_REDEEM_DESC_RX =
+  /\b(?:redeem(?:able)?\s*(?:link|code|key)|redemption\s*link|activation\s*key|license\s*key|product\s*key|cd\s*key|voucher(?:\s*code)?|gift\s*card|official\s*(?:redeem|genuine)\s*code|active\s*code)\b/i;
+
+function isRawAccountProductType(rawPayloadJson?: string | null): boolean {
+  if (!rawPayloadJson) return false;
+  return /"productType"\s*:\s*"account"/i.test(rawPayloadJson);
+}
 
 function extractAccountType(
   name: string,
   combined: string,
   activationMode: ActivationMode,
   isApi: boolean,
+  rawPayloadJson?: string | null,
 ): { en: string | null; ar: string | null } {
   if (isApi) {
-    if (/\b(?:redeem|code|voucher|mã)\b/i.test(combined)) {
+    if (/\b(?:redeem|voucher|mã)\b|\b(?:credit|top-?up)\s*code\b/i.test(combined)) {
       return { en: "API Credit Code", ar: "كود رصيد API للمطورين" };
     }
     if (/\b(?:extension|pool)\b/i.test(combined)) {
@@ -688,7 +706,7 @@ function extractAccountType(
     };
   }
   if (
-    /\b(?:upgrade|own\s*email|chính\s*chủ|chinh\s*chu|invite|family\s*invite)\b/i.test(
+    /\b(?:upgrade|own\s*email|chính\s*chủ|chinh\s*chu|family\s*invite|customer\s+sends\s+(?:to\s+)?us\s+account)\b/i.test(
       combined,
     )
   ) {
@@ -698,13 +716,21 @@ function extractAccountType(
     return { en: "Shared Profile / Seat", ar: "حساب مشترك (ملف/مقعد مخصص)" };
   }
   if (
-    /\b(?:private|riêng|individual|personal|own\s*account)\b/i.test(combined)
+    EXPLICIT_KEY_OR_REDEEM_TITLE_RX.test(name) ||
+    activationMode === "instant_code"
+  ) {
+    return { en: "Instant Activation Code", ar: "كود تفعيل فوري" };
+  }
+  if (
+    /\b(?:private|riêng|individual|personal|own\s*account)\b/i.test(combined) ||
+    CREDENTIAL_ACCOUNT_RX.test(combined)
   ) {
     return { en: "Private Account", ar: "حساب خاص" };
   }
+  const cleanCombined = combined.replace(CODE_BOILERPLATE_RX, " ");
   if (
-    /\b(?:redeem|key|license|voucher|code|mã)\b/i.test(combined) ||
-    activationMode === "instant_code"
+    !isRawAccountProductType(rawPayloadJson) &&
+    EXPLICIT_KEY_OR_REDEEM_DESC_RX.test(cleanCombined)
   ) {
     return { en: "Instant Activation Code", ar: "كود تفعيل فوري" };
   }
@@ -963,6 +989,7 @@ function extractSupportedModels(name: string, desc: string): string[] {
 function extractUsageLimit(
   name: string,
   desc: string,
+  isApi = false,
 ): { ar: string | null; en: string | null } {
   const combined = `${name}\n${desc}`;
   const partsAr: string[] = [];
@@ -1046,7 +1073,12 @@ function extractUsageLimit(
     partsAr.push(`سرعة حتى ${rpm[1]} طلب/دقيقة`);
     partsEn.push(`Up to ${rpm[1]} RPM`);
   }
-  if (/\bunlimit(?:ed)?\s*(?:token|api|usage|requests?)?\b/i.test(name)) {
+  if (
+    /\bunlimit(?:ed)?\s+(?:tokens?|api|usage|requests?|credits?|prompts?|chats?|generations?)\b/i.test(
+      name,
+    ) ||
+    (isApi && /\bunlimit(?:ed)?\b/i.test(name))
+  ) {
     partsAr.push("استخدام غير محدود خلال المدة");
     partsEn.push("Unlimited usage during validity");
   }
@@ -1308,7 +1340,7 @@ function resolveOfferGroup(params: {
     }
     if (
       accEn.includes("Code") ||
-      /\b(?:redeem|code|voucher|gift\s*card|key)\b/i.test(lower)
+      EXPLICIT_KEY_OR_REDEEM_TITLE_RX.test(name)
     ) {
       return {
         id: "codes",
@@ -1341,8 +1373,9 @@ function resolveOfferGroup(params: {
     };
   }
 
-  // General subscription tabs (Upgrade vs Private vs Shared vs Codes)
-  if (/\b(?:upgrade|own\s*email|chính\s*chủ|invite)\b/i.test(fullLower)) {
+  const accEn = params.accountType.en ?? "";
+  // General subscription tabs (Upgrade vs Admin vs Private vs Shared vs Codes)
+  if (accEn.includes("Upgrade")) {
     return {
       id: "upgrade",
       labelAr: "ترقية حسابك",
@@ -1352,7 +1385,7 @@ function resolveOfferGroup(params: {
         "Direct activation or invite on your personal email/account.",
     };
   }
-  if (/\b(?:shared|chung|slot|profile)\b/i.test(fullLower)) {
+  if (accEn.includes("Shared")) {
     return {
       id: "shared",
       labelAr: "حساب مشترك",
@@ -1361,7 +1394,7 @@ function resolveOfferGroup(params: {
       descriptionEn: "Cost-effective shared account option.",
     };
   }
-  if (/\b(?:key|license|code|voucher|redeem)\b/i.test(fullLower)) {
+  if (accEn.includes("Code")) {
     return {
       id: "codes",
       labelAr: "مفاتيح وأكواد",
@@ -2094,9 +2127,15 @@ export function normalizeAndSanitizeOffer(
   const war = extractWarranty(offer, combined, dur);
   const accType = isCursorPool
     ? { en: "Cursor Pool (Extension)", ar: "حساب Cursor Pool عبر إضافة" }
-    : extractAccountType(name, combined, offer.activation_mode, isApiProduct);
+    : extractAccountType(
+        name,
+        combined,
+        offer.activation_mode,
+        isApiProduct,
+        offer.raw_payload_json,
+      );
   const models = extractSupportedModels(name, desc);
-  const usageLimit = extractUsageLimit(name, desc);
+  const usageLimit = extractUsageLimit(name, desc, isApiProduct);
   const importantNotice = extractImportantNotice({
     combined,
     isApi: isApiProduct,

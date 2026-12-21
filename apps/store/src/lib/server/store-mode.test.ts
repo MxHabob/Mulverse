@@ -13,6 +13,7 @@ import {
   isSupplierCircuitOpen,
 } from "./suppliers/adapters.js";
 import { clearLiveSupplierCache } from "./suppliers/live-sync.js";
+import { normalizeAndSanitizeOffer } from "./suppliers/normalizer.js";
 import {
   computeLiveOfferQuote,
   resolveLivePricingConfig,
@@ -648,5 +649,52 @@ describe("store environment & direct live supplier sync", () => {
     const coursera = res.catalog.apps.find((a) => a.slug === "coursera");
     assert.equal(coursera?.subscriptions.length, 1);
     assert.equal(coursera?.subscriptions[0]?.stock?.kind, "limited");
+  });
+
+  it("classifies Proton Unlimited and Canva Admin credential accounts accurately instead of instant codes", () => {
+    const proton = normalizeAndSanitizeOffer({
+      id: "acc-aitoolify:172",
+      supplier_account_id: "acc-aitoolify",
+      external_product_id: "172",
+      name: "Proton Unlimited Bundles 1 Month FW",
+      description:
+        "Login: account.proton.me/login Full Mail Access: xxxx@proton.me DO NOT CHANGE MAIL",
+      category_hint: "digital",
+      wholesale_cost: "2.50",
+      wholesale_currency: "USDT",
+      reference_retail_price: "3.00",
+      stock_kind: "finite",
+      stock_quantity: 3,
+      is_available: true,
+      activation_mode: "unspecified",
+      delivery_mode: "digital",
+      price_per: 1,
+      min_quantity: 1,
+      is_excluded: false,
+    });
+    assert.equal(proton.matchedProductSlug, "proton");
+    assert.equal(proton.accountType, "Private Account");
+    assert.equal(proton.usageLimitAr, null);
+    assert.equal(proton.titleAr.includes("استخدام غير محدود"), false);
+
+    const canvaAdmin = normalizeAndSanitizeOffer({
+      id: "acc-prodseller:canva-admin",
+      supplier_account_id: "acc-prodseller",
+      external_product_id: "canva-admin",
+      name: "Canva Pro Admin (500 invitations)",
+      description: "Full email access provided Format: Email | Password",
+      category_hint: "design",
+      wholesale_cost: "1.99",
+      wholesale_currency: "USDT",
+      stock_kind: "on_demand",
+      is_available: true,
+      activation_mode: "manual",
+      delivery_mode: "instant",
+      price_per: 1,
+      min_quantity: 1,
+      is_excluded: false,
+    });
+    assert.equal(canvaAdmin.matchedProductSlug, "canva");
+    assert.equal(canvaAdmin.accountType, "Admin & Family Account");
   });
 });

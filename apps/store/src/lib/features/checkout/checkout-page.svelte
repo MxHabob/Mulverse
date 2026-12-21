@@ -750,7 +750,7 @@ function originStatusClasses(): string {
 															<dd
 																class={`mt-0.5 inline-flex items-center gap-1.5 font-semibold ${
 																	selectedStockInfo.state === "out-of-stock"
-																		? "text-destructive"
+																		? "text-primary"
 																		: selectedStockInfo.state === "low-stock"
 																			? "text-primary"
 																			: "text-primary"

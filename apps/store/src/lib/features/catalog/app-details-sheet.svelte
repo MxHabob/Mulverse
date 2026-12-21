@@ -842,7 +842,7 @@ function handleDrawerTouchEnd(): void {
 															<dd
 																class={`tabular-nums lining-nums mt-0.5 inline-flex items-center gap-1.5 text-[12px] font-semibold ${
 																	selectedStockInfo.state === "out-of-stock"
-																		? "text-destructive"
+																		? "text-primary"
 																		: selectedStockInfo.state === "low-stock"
 																			? "text-primary"
 																			: "text-foreground"
@@ -1650,8 +1650,8 @@ function handleDrawerTouchEnd(): void {
 											</div>
 										{:else if !isSelectedInStock}
 											<Badge
-												variant="destructive"
-												class="border-destructive/25 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15]"
+												variant="outline"
+												class="border-primary/25 bg-primary/[0.08] px-[0.4375rem] py-[0.1875rem] text-[11.5px] font-medium leading-[1.15] text-primary dark:border-primary/35 dark:bg-primary/15"
 											>
 												{m.store_stock_out({}, { locale })}
 											</Badge>

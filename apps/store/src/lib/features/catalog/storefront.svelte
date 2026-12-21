@@ -5,13 +5,14 @@ import type { App, Category } from "@mulverse/catalog";
 import type { Component } from "svelte";
 import { onMount } from "svelte";
 import {
-  editorialMostUsedSlugs,
   filterAndSortStoreApps,
   findStoreApp,
   getEditorialMostUsedApps,
   getOrbitRows,
+  getSearchSuggestionApps,
 } from "#lib/catalog-helpers.js";
 import CatalogUnavailableNotice from "#lib/components/catalog-unavailable-notice.svelte";
+import DealsGridShowcase from "#lib/features/catalog/deals-grid-showcase.svelte";
 import EditorialShowcase from "#lib/features/catalog/editorial-showcase.svelte";
 import LogoOrbits from "#lib/features/catalog/logo-orbits.svelte";
 import TypewriterSearch from "#lib/features/catalog/typewriter-search.svelte";
@@ -61,11 +62,7 @@ const isCatalogUnavailable = $derived(
 );
 const orbitRows = $derived(getOrbitRows(apps));
 const mostUsedApps = $derived(getEditorialMostUsedApps(apps));
-const typewriterSuggestions = $derived(
-  editorialMostUsedSlugs
-    .map((slug) => findStoreApp(apps, slug))
-    .filter((entry): entry is App => entry !== undefined),
-);
+const typewriterSuggestions = $derived(getSearchSuggestionApps(apps));
 
 let locale = $state<StoreLocale>(getStoreLocale());
 const dealShowcaseApps = $derived(
@@ -75,7 +72,7 @@ const dealShowcaseApps = $derived(
     sort: "featured",
     locale,
     includeSampleOffers: isPreviewMode,
-  }).slice(0, 10),
+  }),
 );
 let heroQuery = $state("");
 let selectedSlug = $state<string | undefined>(undefined);
@@ -252,18 +249,12 @@ function submitHeroSearch(): void {
 			/>
 
 			{#if dealShowcaseApps.length > 0}
-				<EditorialShowcase
+				<DealsGridShowcase
 					sectionId="store-deals"
 					apps={dealShowcaseApps}
 					{categories}
 					{isPreviewMode}
 					{locale}
-					heading={m.store_deals_section_heading({}, { locale })}
-					subtitle={m.store_deals_category_description({}, { locale })}
-					highlightText={m.store_deals_highlight({}, { locale })}
-					ctaHref={getLocalizedStoreHref("/catalog?category=deals", locale)}
-					ctaLabel={m.store_deals_explore_all({}, { locale })}
-					showDealBadges={true}
 					showPortal={true}
 					onSelectApp={openApp}
 				/>
