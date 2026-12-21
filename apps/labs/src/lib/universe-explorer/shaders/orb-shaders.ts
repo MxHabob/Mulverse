@@ -36,6 +36,7 @@ const ORB_FRAGMENT_SHADER = /* glsl */ `
   uniform float uBreach;
   uniform float uDetail;
   uniform float uOpacity;
+  uniform float uLightMode;
   uniform sampler2D uMap;
   uniform float uHasMap;
 
@@ -74,54 +75,87 @@ const ORB_FRAGMENT_SHADER = /* glsl */ `
   }
 
   void main() {
-    // Normalized centered coordinates [-1.2, 1.2] with headroom for wispy tendrils
-    vec2 p = (vUv - 0.5) * 2.4;
+    // Normalized centered coordinates [-1.25, 1.25] leaving room for delicate dimensional wisps
+    vec2 p = (vUv - 0.5) * 2.5;
     float r = length(p);
-    if (r > 1.18) discard;
+    if (r > 1.22) discard;
 
     float t = uTime * uSpeed;
-    float angle = atan(p.y, p.x);
+    vec2 dir = r > 0.001 ? p / r : vec2(1.0, 0.0);
 
-    // Silky domain-warped smoke & outward radial wisps (per-pixel, zero polygon edges)
-    vec3 smokeCoord = vec3(p * 2.1, t * 0.28);
-    float warp = fbm(smokeCoord);
-    float smoke = fbm(smokeCoord + vec3(warp * 1.45, -warp * 1.1, t * 0.18));
+    // Per-universe unique orientation seed
+    vec2 seed = vec2(uArchetype * 1.93 + uPrimary.r * 3.1, uSecondary.b * 2.7 + uPrimary.g * 1.7);
 
-    vec3 streakCoord = vec3(cos(angle) * 2.8, sin(angle) * 2.8, r * 1.6 - t * 0.42);
-    float streaks = fbm(streakCoord + vec3(warp * 0.9));
+    // Domain-warped FBM for organic, curling dimensional smoke (not straight starburst rays)
+    vec3 warpCoord = vec3(p * 1.65 + seed * 0.25, t * 0.14);
+    float warpA = fbm(warpCoord);
+    float warpB = fbm(warpCoord + vec3(warpA * 1.35, -t * 0.18, 2.4));
 
-    // Asymmetric organic rift boundary (non-circular, smoky fade)
-    float asym = 0.08 * sin(angle * 2.0 + t * 0.3) + 0.06 * cos(angle * 3.0 - t * 0.2);
-    float portalEdge = r + asym - (smoke - 0.46) * 0.58 - (streaks - 0.45) * 0.42;
+    // Swirling, slightly outward-drifting mist
+    vec3 mistCoord = vec3(p * 2.35 - dir * (t * 0.16) + vec2(warpA - 0.5, warpB - 0.5) * 0.85, t * 0.19);
+    float mist = fbm(mistCoord);
 
-    float outerAlpha = 1.0 - smoothstep(0.42, 1.05, portalEdge);
-    outerAlpha *= 1.0 - smoothstep(0.85, 1.18, r);
+    // Localized angular sectors: only 1-2 parts of the rim peel outward into space
+    float sectorField = noise(vec3(dir * 1.25 + seed, t * 0.05));
+    float wispZone = smoothstep(0.56, 0.86, sectorField);
+
+    // Fine, fibrous tendrils & thin energy threads inside the localized sectors
+    float ridgeRaw = 1.0 - abs(fbm(vec3(dir * 4.8 + vec2(warpA, warpB) * 1.4, r * 1.6 - t * 0.42)) * 2.0 - 1.0);
+    float fineFilaments = pow(clamp(ridgeRaw, 0.0, 1.0), 3.2);
+
+    // Compact, organic rift silhouette with localized peeling wisps
+    float calmRim = (mist - 0.48) * 0.16;
+    float localizedWisp = wispZone * (0.24 * mist + 0.30 * fineFilaments);
+    float portalEdge = r - (calmRim + localizedWisp);
+
+    float outerAlpha = 1.0 - smoothstep(0.38, 0.78, portalEdge);
+    outerAlpha *= 1.0 - smoothstep(0.90, 1.22, r);
     if (outerAlpha < 0.008) discard;
 
-    // Luminous smoky energy body
-    vec3 energyColor = mix(uPrimary, uSecondary, smoothstep(0.2, 0.85, smoke * 0.75 + streaks * 0.45));
+    // Deep, velvety cinematic smoke palette (adapts to dark void or light ink-smoke space)
+    float smokeDensity = smoothstep(0.22, 0.84, mist * 0.7 + warpB * 0.35);
+    vec3 deepShadow = mix(uPrimary * 0.18, uPrimary * 0.24, uLightMode);
+    vec3 midMist = mix(
+      mix(uPrimary * 0.55, uSecondary * 0.78, smokeDensity),
+      mix(uPrimary * 0.42, uSecondary * 0.62, smokeDensity),
+      uLightMode
+    );
+    vec3 energyColor = mix(deepShadow, midMist, smoothstep(0.18, 0.82, mist));
 
-    // Universe image framed cleanly & flat inside the portal core with contrast guard
+    // Universe window recessed inside the dimensional rift
+    float windowRadius = mix(0.50, 0.82, uBreach);
+    float windowMask = 0.0;
     if (uHasMap > 0.5) {
-      float zoomScale = mix(1.65, 1.15, uBreach);
+      float zoomScale = mix(1.68, 1.16, uBreach);
       vec2 texUv = (vUv - 0.5) * zoomScale + 0.5;
       if (texUv.x > 0.0 && texUv.x < 1.0 && texUv.y > 0.0 && texUv.y < 1.0) {
         vec3 texColor = texture2D(uMap, texUv).rgb;
-        float windowRadius = mix(0.56, 0.85, uBreach);
-        float windowMask = 1.0 - smoothstep(0.18, windowRadius, portalEdge);
-        // Subtle dark vignette scrim near the image edge so bright images blend seamlessly into smoke
-        float edgeScrim = smoothstep(0.32, windowRadius, portalEdge) * 0.25;
-        vec3 guardedTex = texColor * (1.0 - edgeScrim);
-        energyColor = mix(energyColor, guardedTex, windowMask * 0.94);
+        windowMask = 1.0 - smoothstep(0.18, windowRadius, portalEdge);
+        // Subtle depth vignette at the rift border so the image feels recessed behind smoke
+        float depthVignette = smoothstep(0.24, windowRadius, portalEdge) * mix(0.42, 0.28, uLightMode);
+        vec3 recessedTex = texColor * (1.0 - depthVignette);
+        energyColor = mix(energyColor, recessedTex, windowMask * 0.94);
+
+        // Delicate foreground smoke veil overlapping the outer edge of the window
+        float rimProximity = smoothstep(0.22, windowRadius * 0.95, r);
+        float veil = rimProximity * smoothstep(0.45, 0.85, mist) * mix(0.45, 0.32, uLightMode);
+        energyColor = mix(energyColor, midMist, veil * (1.0 - uBreach * 0.65));
       }
     }
 
-    // Soft glowing rift rim & wispy highlights (clamped to prevent washout)
-    float rimBand = smoothstep(0.24, 0.56, portalEdge) * (1.0 - smoothstep(0.56, 0.98, portalEdge));
-    vec3 rimAdd = uGlow * rimBand * (smoke * 0.85 + streaks * 0.55) * (0.8 + uHover * 0.45 + uSelected * 0.35 + uBreach * 0.6);
-    energyColor += min(rimAdd, vec3(0.85));
+    // Thin, sharp energy veins & restrained rim glow (stronger only in localized wisp zones)
+    float rimBand = smoothstep(0.28, 0.48, portalEdge) * (1.0 - smoothstep(0.48, 0.78, portalEdge));
+    float veinMask = fineFilaments * (0.28 + wispZone * 1.15);
+    float interactionBoost = 0.75 + uHover * 0.45 + uSelected * 0.35 + uBreach * 0.55;
 
-    gl_FragColor = vec4(energyColor, outerAlpha * uOpacity);
+    vec3 rimTint = mix(uSecondary, uPrimary * 0.65, uLightMode);
+    vec3 veinTint = mix(uGlow, mix(uGlow * 0.75, uSecondary * 0.8, 0.5), uLightMode);
+    vec3 subtleRim = rimTint * rimBand * mist * mix(0.38, 0.24, uLightMode);
+    vec3 energyVeins = veinTint * veinMask * smoothstep(0.28, 0.58, r) * (1.0 - smoothstep(0.68, 1.16, r)) * mix(0.95, 0.68, uLightMode);
+    energyColor += min((subtleRim + energyVeins) * interactionBoost, vec3(mix(0.72, 0.48, uLightMode)));
+
+    float finalAlpha = mix(outerAlpha, smoothstep(0.0, 0.86, outerAlpha), uLightMode * 0.65);
+    gl_FragColor = vec4(energyColor, finalAlpha * uOpacity);
   }
 `;
 
@@ -149,6 +183,7 @@ export function createOrbMaterial(config: OrbConfig): THREE.ShaderMaterial {
       uBreach: { value: 0 },
       uDetail: { value: 1 },
       uOpacity: { value: 1 },
+      uLightMode: { value: 0 },
       uMap: { value: null },
       uHasMap: { value: 0 },
     },

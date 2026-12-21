@@ -292,6 +292,7 @@ function createChunk(chunk: ChunkData): void {
     const cachedPalette = paletteCache.get(item.url);
     const material = createOrbMaterial(orbEntry.orb);
     material.uniforms.uOpacity.value = 0;
+    material.uniforms.uLightMode.value = theme === "light" ? 1 : 0;
     material.uniforms.uMap.value = cachedTex;
     material.uniforms.uHasMap.value = cachedTex ? 1 : 0;
     if (cachedPalette) {
@@ -348,6 +349,9 @@ function createChunk(chunk: ChunkData): void {
       a.instanceKey,
       b.instanceKey,
     );
+    const isLight = theme === "light";
+    filament.material.uniforms.uLightMode.value = isLight ? 1 : 0;
+    filament.material.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
     scene.add(filament.mesh);
     filaments.push(filament);
     allFilaments.add(filament);
@@ -626,9 +630,24 @@ function updateCamera(delta: number): void {
 }
 
 function setBackground(): void {
-  const color = new THREE.Color(theme === "dark" ? "#000000" : "#ffffff");
+  const isLight = theme === "light";
+  const lightValue = isLight ? 1 : 0;
+  const color = new THREE.Color(isLight ? "#ffffff" : "#000000");
   scene.background = color;
   scene.fog = new THREE.Fog(color, DEPTH_FADE_START - 20, DEPTH_FADE_END + 60);
+
+  backdrop.setTheme(isLight);
+  for (const plane of allPlanes) {
+    plane.material.uniforms.uLightMode.value = lightValue;
+  }
+  const targetBlending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+  for (const filament of allFilaments) {
+    filament.material.uniforms.uLightMode.value = lightValue;
+    if (filament.material.blending !== targetBlending) {
+      filament.material.blending = targetBlending;
+      filament.material.needsUpdate = true;
+    }
+  }
 }
 
 $effect(() => {

@@ -3,6 +3,7 @@ import * as THREE from "three";
 export type SpaceBackdrop = {
   points: THREE.Points;
   update: (time: number, reducedMotion: boolean) => void;
+  setTheme: (isLight: boolean) => void;
   dispose: () => void;
 };
 
@@ -41,6 +42,7 @@ export function createSpaceBackdrop(count = 1600): SpaceBackdrop {
     vertexColors: true,
     uniforms: {
       uPixelRatio: { value: typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 2) : 1 },
+      uLightMode: { value: 0 },
     },
     vertexShader: /* glsl */ `
       uniform float uPixelRatio;
@@ -53,11 +55,16 @@ export function createSpaceBackdrop(count = 1600): SpaceBackdrop {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform float uLightMode;
       varying vec3 vColor;
       void main() {
         float d = length(gl_PointCoord - vec2(0.5));
-        float alpha = smoothstep(0.5, 0.05, d) * 0.58;
-        gl_FragColor = vec4(vColor, alpha);
+        float falloff = smoothstep(0.5, 0.05, d);
+        vec3 darkModeCol = vColor;
+        vec3 lightModeCol = mix(vec3(0.20, 0.24, 0.30), vColor * 0.36, 0.45);
+        vec3 col = mix(darkModeCol, lightModeCol, uLightMode);
+        float alpha = falloff * mix(0.58, 0.34, uLightMode);
+        gl_FragColor = vec4(col, alpha);
       }
     `,
   });
@@ -70,6 +77,14 @@ export function createSpaceBackdrop(count = 1600): SpaceBackdrop {
     update(time: number, reducedMotion: boolean) {
       if (!reducedMotion) {
         points.rotation.y = time * 0.006;
+      }
+    },
+    setTheme(isLight: boolean) {
+      material.uniforms.uLightMode.value = isLight ? 1 : 0;
+      const targetBlending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+      if (material.blending !== targetBlending) {
+        material.blending = targetBlending;
+        material.needsUpdate = true;
       }
     },
     dispose() {

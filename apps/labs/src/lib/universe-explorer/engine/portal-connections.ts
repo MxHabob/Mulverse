@@ -34,6 +34,7 @@ const FILAMENT_FRAGMENT_SHADER = /* glsl */ `
   uniform float uOpacity;
   uniform float uHighlight;
   uniform float uPhase;
+  uniform float uLightMode;
   uniform vec3 uColorA;
   uniform vec3 uColorB;
   varying vec2 vUv;
@@ -94,10 +95,13 @@ const FILAMENT_FRAGMENT_SHADER = /* glsl */ `
     float trailAlpha = 0.38 * presence;
     float waveAlpha = energyWave * 0.95 * presence;
     float alpha = crossMask * endMask * smoke * (trailAlpha + waveAlpha) * uOpacity;
+    alpha *= mix(1.0, 1.35, uLightMode);
     if (alpha < 0.006) discard;
 
-    vec3 col = mix(uColorA, uColorB, vUv.x);
-    col += col * (energyWave * 1.35 + smoke * 0.35 * uHighlight);
+    vec3 baseCol = mix(uColorA, uColorB, vUv.x);
+    vec3 darkCol = baseCol + baseCol * (energyWave * 1.35 + smoke * 0.35 * uHighlight);
+    vec3 lightCol = mix(baseCol * 0.38, baseCol * 0.78, energyWave);
+    vec3 col = mix(darkCol, lightCol, uLightMode);
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.9));
   }
 `;
@@ -170,6 +174,7 @@ export function createPortalFilament(
       uOpacity: { value: 0 },
       uHighlight: { value: 0 },
       uPhase: { value: Math.random() * Math.PI * 2 },
+      uLightMode: { value: 0 },
       uColorA: { value: colorA.clone() },
       uColorB: { value: colorB.clone() },
     },
