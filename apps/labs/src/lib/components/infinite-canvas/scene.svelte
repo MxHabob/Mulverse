@@ -51,6 +51,7 @@ type Props = {
   onTextureProgress?: (progress: number) => void;
   onHoverUniverse?: (entry: UniverseExplorerEntry | null, accentHex?: string) => void;
   onSelectUniverse?: (entry: UniverseExplorerEntry | null, accentHex?: string) => void;
+  onEnterUniverse?: (entry: UniverseExplorerEntry) => void;
   onFirstInteract?: () => void;
 };
 
@@ -105,6 +106,7 @@ let {
   onTextureProgress,
   onHoverUniverse,
   onSelectUniverse,
+  onEnterUniverse,
   onFirstInteract,
 }: Props = $props();
 const { camera, renderer, scene } = useThrelte();
@@ -816,11 +818,26 @@ onMount(() => {
     state.lastTouchDist = getTouchDistance(state.lastTouches);
     setCursor("grab");
   };
+  const onDoubleClick = (event: MouseEvent) => {
+    const hit = pickOrb(event.clientX, event.clientY);
+    if (hit) {
+      onEnterUniverse?.(hit.entry);
+    }
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
       focusedPosition = null;
       onSelectUniverse?.(null);
       return;
+    }
+    if (event.key === "Enter" && selectedUniverseId) {
+      const selected = Array.from(allPlanes).find(
+        (p) => p.entry.id === selectedUniverseId,
+      );
+      if (selected) {
+        onEnterUniverse?.(selected.entry);
+        return;
+      }
     }
     state.keys.add(event.key.toLowerCase());
   };
@@ -828,6 +845,7 @@ onMount(() => {
     state.keys.delete(event.key.toLowerCase());
 
   canvas.addEventListener("mousedown", onMouseDown);
+  canvas.addEventListener("dblclick", onDoubleClick);
   window.addEventListener("mouseup", onMouseUp);
   window.addEventListener("mousemove", onMouseMove);
   window.addEventListener("keydown", onKeyDown);
@@ -840,6 +858,7 @@ onMount(() => {
 
   return () => {
     canvas.removeEventListener("mousedown", onMouseDown);
+    canvas.removeEventListener("dblclick", onDoubleClick);
     window.removeEventListener("mouseup", onMouseUp);
     window.removeEventListener("mousemove", onMouseMove);
     window.removeEventListener("keydown", onKeyDown);

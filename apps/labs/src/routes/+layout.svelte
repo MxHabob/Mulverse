@@ -2,8 +2,6 @@
 import { page } from "$app/state";
 import { InteractionProvider } from "@mulverse/ui/interactions";
 import { onMount, setContext } from "svelte";
-import { quintOut } from "svelte/easing";
-import { fade } from "svelte/transition";
 import type { LayoutProps } from "./$types";
 import ContactDrawer from "#lib/components/contact-drawer.svelte";
 import Header from "#lib/components/header.svelte";
@@ -29,6 +27,7 @@ const labsContext = $state<LabsContext>({
   theme: { resolved: "dark" },
   archive: { hasLoaded: false },
 });
+
 const showBack = $derived(page.url.pathname !== "/");
 const description = $derived.by(() => {
   labsContext.locale.current;
@@ -105,14 +104,8 @@ onMount(() => {
     onToggleLocale={toggleLocale}
     onToggleTheme={toggleTheme}
   />
-  {#key page.url.pathname}
-    <div
-      class="relative min-h-svh"
-      in:fade={{ duration: 240, easing: quintOut }}
-      out:fade={{ duration: 160, easing: quintOut }}
-    >
-      {@render children()}
-    </div>
-  {/key}
+  <div class="relative min-h-svh">
+    {@render children()}
+  </div>
   <ContactDrawer open={contactOpen} onClose={() => (contactOpen = false)} />
 </InteractionProvider>

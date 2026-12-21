@@ -1,4 +1,5 @@
 <script lang="ts">
+import { goto } from "$app/navigation";
 import { Canvas } from "@threlte/core";
 import * as THREE from "three";
 import { getContext, onMount } from "svelte";
@@ -34,9 +35,11 @@ let hoveredAccent = $state<string | undefined>(undefined);
 let selectedUniverse = $state<UniverseExplorerEntry | null>(null);
 let selectedAccent = $state<string | undefined>(undefined);
 let jumpTargetId = $state<string | null>(null);
+let isEntering = $state(false);
 let controlsVisible = $state(true);
 
 const interactionState = $derived.by<UniverseInteractionState>(() => {
+  if (isEntering) return "entering";
   if (selectedUniverse) return "selected";
   if (hoveredUniverse) return "hover";
   return "default";
@@ -54,6 +57,13 @@ const controls = $derived.by(() => {
     zoom: m.lab_zoom(),
   };
 });
+
+function handleEnterUniverse(entry: UniverseExplorerEntry): void {
+  if (isEntering) return;
+  isEntering = true;
+  selectedUniverse = entry;
+  void goto(`/universes/${entry.id}`);
+}
 
 function handleJumpToUniverse(id: string): void {
   jumpTargetId = null;
@@ -115,6 +125,7 @@ onMount(() => {
         selectedUniverse = entry;
         selectedAccent = accent;
       }}
+      onEnterUniverse={handleEnterUniverse}
     />
   </Canvas>
 
@@ -124,6 +135,7 @@ onMount(() => {
       accentHex={selectedAccent}
       state={interactionState}
       locale={labs.locale.current}
+      onEnterUniverse={handleEnterUniverse}
       onJumpToUniverse={handleJumpToUniverse}
       onOverview={handleOverview}
     />

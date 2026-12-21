@@ -11,6 +11,7 @@ type Props = {
   accentHex?: string;
   state: UniverseInteractionState;
   locale: "en" | "ar";
+  onEnterUniverse: (entry: UniverseExplorerEntry) => void;
   onJumpToUniverse: (id: string) => void;
   onOverview: () => void;
 };
@@ -20,6 +21,7 @@ let {
   accentHex,
   state,
   locale,
+  onEnterUniverse,
   onJumpToUniverse,
   onOverview,
 }: Props = $props();
@@ -84,6 +86,16 @@ const connectedEntries = $derived.by(() =>
 
   {#if isSelected}
     <div transition:fade={{ duration: 180 }} class="mt-4 border-t border-foreground/10 pt-3">
+      <button
+        type="button"
+        onclick={() => onEnterUniverse(universe)}
+        style={`border-color: color-mix(in oklch, ${glowColor} 45%, transparent); background: color-mix(in oklch, ${glowColor} 14%, transparent);`}
+        class="mb-3 flex w-full cursor-pointer items-center justify-between border px-3 py-2 text-[11px] font-medium tracking-[0.12em] uppercase text-foreground transition-all hover:brightness-110"
+      >
+        <span>{locale === "ar" ? "دخول إلى الكون" : "Enter Realm"}</span>
+        <span>{locale === "ar" ? "←" : "→"}</span>
+      </button>
+
       {#if connectedEntries.length > 0}
         <div class="text-[9px] tracking-[0.12em] uppercase text-muted-foreground/75">
           {locale === "ar" ? "الأكوان المتصلة (انتقال عبر المسار)" : "Connected Realms"}
