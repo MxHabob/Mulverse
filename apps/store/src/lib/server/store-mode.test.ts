@@ -445,7 +445,7 @@ describe("store environment & direct live supplier sync", () => {
     // Verify obfuscated supplier codes (mulverse-<FIRST><LAST>) are attached while real supplier names, domains, keys, and Telegram links are never leaked
     const serialized = JSON.stringify(first.catalog);
     const serializedLower = serialized.toLowerCase();
-    assert.equal(serialized.includes("mulverse-CO1"), true);
+    assert.equal(serialized.includes("mulverse-RE"), true);
     assert.equal(serialized.includes("mulverse-ST"), true);
     assert.equal(serializedLower.includes("canboso"), false);
     assert.equal(serializedLower.includes("storebat"), false);
@@ -559,7 +559,7 @@ describe("store environment & direct live supplier sync", () => {
     );
     assert.equal(second.suppliersSynced, 2);
     const canbosoHealth = second.supplierHealth?.find(
-      (s) => s.code === "mulverse-CO1",
+      (s) => s.code === "mulverse-RE",
     );
     assert.equal(canbosoHealth?.ok, true);
     assert.equal(canbosoHealth?.fromCache, true);
@@ -635,8 +635,8 @@ describe("store environment & direct live supplier sync", () => {
 
     assert.equal(res.suppliersSynced, 2);
     const serialized = JSON.stringify(res.catalog);
-    assert.equal(serialized.includes("mulverse-CO4"), true);
-    assert.equal(serialized.includes("mulverse-AT"), true);
+    assert.equal(serialized.includes("mulverse-NL"), true);
+    assert.equal(serialized.includes("mulverse-AS"), true);
 
     const chatgpt = res.catalog.apps.find((a) => a.slug === "chatgpt");
     assert.ok(chatgpt);

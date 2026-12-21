@@ -117,16 +117,16 @@ function buildCacheKey(
 }
 
 const SUPPLIER_OBFUSCATED_CODES: Record<string, string> = {
-  "acc-canboso-1": "CO1",
-  "acc-canboso-2": "CO2",
+  "acc-canboso-1": "RE",
+  "acc-canboso-2": "HP",
   "acc-canboso-3": "CO3",
-  "acc-canboso-4": "CO4",
+  "acc-canboso-4": "NL",
   "acc-sajid": "SD",
   "acc-storebat": "ST",
   "acc-scoopy": "SY",
   "acc-pai-world": "PD",
   "acc-prodseller": "PR",
-  "acc-aitoolify": "AT",
+  "acc-aitoolify": "AS",
 };
 
 function formatSupplierBrandCode(accountId: string): string {
