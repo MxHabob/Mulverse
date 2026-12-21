@@ -1,0 +1,54 @@
+{
+  "universe": {
+    "code": "MV-U04",
+    "nameEn": "Chroma Toon",
+    "nameAr": "عالم الكرتون اللوني"
+  },
+  "color": {
+    "dom60": {
+      "name": "Comic Cream",
+      "hex": "#FFFBEB",
+      "rgb": "rgb(255, 251, 235)",
+      "hsl": "hsl(48, 100%, 96%)",
+      "oklch": "oklch(0.98 0.02 95)"
+    },
+    "sup30": {
+      "name": "Acid Lime",
+      "hex": "#BEF264",
+      "rgb": "rgb(190, 242, 100)",
+      "hsl": "hsl(82, 85%, 67%)",
+      "oklch": "oklch(0.89 0.18 128)"
+    },
+    "acc10": {
+      "name": "Electric Magenta",
+      "hex": "#FF2E93",
+      "rgb": "rgb(255, 46, 147)",
+      "hsl": "hsl(331, 100%, 59%)",
+      "oklch": "oklch(0.65 0.26 355)"
+    },
+    "fg": {
+      "name": "Toon Ink",
+      "hex": "#18181B",
+      "rgb": "rgb(24, 24, 27)",
+      "hsl": "hsl(240, 6%, 10%)",
+      "oklch": "oklch(0.21 0.006 285)"
+    }
+  },
+  "typography": {
+    "displayEn": "Fredoka",
+    "bodyEn": "Plus Jakarta Sans",
+    "arabic": "Cairo",
+    "mono": "JetBrains Mono"
+  },
+  "geometry": {
+    "radius": "20px / 999px pill",
+    "border": "3px solid #18181B + 6px 6px 0 #18181B"
+  },
+  "motion": {
+    "easing": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+    "fast": "140ms",
+    "base": "280ms",
+    "slow": "520ms",
+    "behavior": "Elastic cartoon squash-and-stretch overshoot."
+  }
+}

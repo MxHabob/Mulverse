@@ -1,0 +1,151 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "$description": "MULVERSE Master Brand Design Tokens — Nordic Dimensional Minimalism",
+  "brand": {
+    "name": "MULVERSE",
+    "nameAr": "مالفيرس",
+    "legalName": "MULVERSE للتقنية والابتكار",
+    "tagline": "Infinite solutions. One universe.",
+    "vision": "Limitless Possibilities.",
+    "mission": "Integrated Innovation."
+  },
+  "color": {
+    "canvas": {
+      "voidBlack": {
+        "$value": "#050507",
+        "$type": "color",
+        "rgb": "rgb(5, 5, 7)",
+        "hsl": "hsl(240, 17%, 2%)",
+        "oklch": "oklch(0.11 0.005 264)",
+        "role": "60% Primary Dark Canvas"
+      },
+      "nordicPaper": {
+        "$value": "#FAFAFA",
+        "$type": "color",
+        "rgb": "rgb(250, 250, 250)",
+        "hsl": "hsl(0, 0%, 98%)",
+        "oklch": "oklch(0.985 0 0)",
+        "role": "60% Primary Light Canvas"
+      }
+    },
+    "surface": {
+      "obsidianSlate": {
+        "$value": "#111216",
+        "$type": "color",
+        "rgb": "rgb(17, 18, 22)",
+        "hsl": "hsl(228, 13%, 8%)",
+        "oklch": "oklch(0.18 0.008 264)",
+        "role": "30% Dark Supporting Surface"
+      },
+      "graphiteGrid": {
+        "$value": "#23252D",
+        "$type": "color",
+        "rgb": "rgb(35, 37, 45)",
+        "hsl": "hsl(228, 13%, 16%)",
+        "oklch": "oklch(0.26 0.012 264)",
+        "role": "30% Dark Structural Grid & Borders"
+      },
+      "mistAsh": {
+        "$value": "#8C909C",
+        "$type": "color",
+        "rgb": "rgb(140, 144, 156)",
+        "hsl": "hsl(225, 8%, 58%)",
+        "oklch": "oklch(0.65 0.015 264)",
+        "role": "30% Secondary Text & Metadata"
+      },
+      "frostStone": {
+        "$value": "#E6E8EC",
+        "$type": "color",
+        "rgb": "rgb(230, 232, 236)",
+        "hsl": "hsl(220, 14%, 91%)",
+        "oklch": "oklch(0.93 0.005 264)",
+        "role": "30% Light Structural Grid & Borders"
+      }
+    },
+    "accent": {
+      "singularityCobalt": {
+        "$value": "#3857FF",
+        "$type": "color",
+        "rgb": "rgb(56, 87, 255)",
+        "hsl": "hsl(231, 100%, 61%)",
+        "oklch": "oklch(0.55 0.235 264)",
+        "role": "10% Primary Brand Accent"
+      },
+      "horizonEmber": {
+        "$value": "#FF4D2D",
+        "$type": "color",
+        "rgb": "rgb(255, 77, 45)",
+        "hsl": "hsl(9, 100%, 59%)",
+        "oklch": "oklch(0.66 0.22 28)",
+        "role": "10% Atmospheric Horizon Signal"
+      },
+      "nebulaViolet": {
+        "$value": "#A855F7",
+        "$type": "color",
+        "rgb": "rgb(168, 85, 247)",
+        "hsl": "hsl(271, 91%, 65%)",
+        "oklch": "oklch(0.63 0.23 302)",
+        "role": "10% Multiverse Portal Highlight"
+      }
+    },
+    "semantic": {
+      "verifiedEmerald": {
+        "$value": "#10B981",
+        "$type": "color",
+        "rgb": "rgb(16, 185, 129)",
+        "hsl": "hsl(160, 84%, 39%)",
+        "oklch": "oklch(0.70 0.15 162)"
+      },
+      "cautionAmber": {
+        "$value": "#F59E0B",
+        "$type": "color",
+        "rgb": "rgb(245, 158, 11)",
+        "hsl": "hsl(38, 92%, 50%)",
+        "oklch": "oklch(0.77 0.16 70)"
+      },
+      "criticalCrimson": {
+        "$value": "#EF4444",
+        "$type": "color",
+        "rgb": "rgb(239, 68, 68)",
+        "hsl": "hsl(0, 84%, 60%)",
+        "oklch": "oklch(0.64 0.21 25)"
+      },
+      "telemetryCyan": {
+        "$value": "#06B6D4",
+        "$type": "color",
+        "rgb": "rgb(6, 182, 212)",
+        "hsl": "hsl(189, 94%, 43%)",
+        "oklch": "oklch(0.72 0.13 210)"
+      }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "sansEn": { "$value": "'Inter Variable', 'Inter', system-ui, sans-serif", "$type": "fontFamily" },
+      "sansAr": { "$value": "'IBM Plex Sans Arabic', system-ui, sans-serif", "$type": "fontFamily" },
+      "mono": { "$value": "'JetBrains Mono', ui-monospace, monospace", "$type": "fontFamily" }
+    },
+    "scale": {
+      "displayXl": { "$value": "4.5rem", "$type": "dimension" },
+      "displayLg": { "$value": "3rem", "$type": "dimension" },
+      "h1": { "$value": "2.25rem", "$type": "dimension" },
+      "h2": { "$value": "1.5rem", "$type": "dimension" },
+      "bodyLg": { "$value": "1.125rem", "$type": "dimension" },
+      "body": { "$value": "1rem", "$type": "dimension" },
+      "caption": { "$value": "0.75rem", "$type": "dimension" }
+    }
+  },
+  "geometry": {
+    "radiusStructural": { "$value": "0px", "$type": "dimension" },
+    "radiusOrbital": { "$value": "9999px", "$type": "dimension" },
+    "gridGap": { "$value": "24px", "$type": "dimension" },
+    "hairline": { "$value": "1px", "$type": "dimension" }
+  },
+  "motion": {
+    "easeExpoOut": { "$value": "cubic-bezier(0.16, 1, 0.3, 1)", "$type": "cubicBezier" },
+    "easeExpoIn": { "$value": "cubic-bezier(0.7, 0, 0.84, 0)", "$type": "cubicBezier" },
+    "durationFast": { "$value": "120ms", "$type": "duration" },
+    "durationBase": { "$value": "240ms", "$type": "duration" },
+    "durationPortal": { "$value": "640ms", "$type": "duration" }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "universe": {
+    "code": "MV-U03",
+    "nameEn": "Monolith Mono",
+    "nameAr": "عالم المونوليث الأحادي"
+  },
+  "color": {
+    "dom60": {
+      "name": "Archival Paper",
+      "hex": "#F4F4F0",
+      "rgb": "rgb(244, 244, 240)",
+      "hsl": "hsl(60, 17%, 95%)",
+      "oklch": "oklch(0.96 0.005 100)"
+    },
+    "sup30": {
+      "name": "Concrete Ash",
+      "hex": "#D4D4CE",
+      "rgb": "rgb(212, 212, 206)",
+      "hsl": "hsl(60, 7%, 82%)",
+      "oklch": "oklch(0.86 0.006 100)"
+    },
+    "acc10": {
+      "name": "Pure Ink",
+      "hex": "#000000",
+      "rgb": "rgb(0, 0, 0)",
+      "hsl": "hsl(0, 0%, 0%)",
+      "oklch": "oklch(0 0 0)"
+    },
+    "fg": {
+      "name": "Pure Ink",
+      "hex": "#000000",
+      "rgb": "rgb(0, 0, 0)",
+      "hsl": "hsl(0, 0%, 0%)",
+      "oklch": "oklch(0 0 0)"
+    }
+  },
+  "typography": {
+    "displayEn": "IBM Plex Mono",
+    "bodyEn": "IBM Plex Mono",
+    "arabic": "IBM Plex Sans Arabic",
+    "mono": "IBM Plex Mono"
+  },
+  "geometry": {
+    "radius": "0px (strict orthogonal)",
+    "border": "2px solid #000000"
+  },
+  "motion": {
+    "easing": "steps(4, end)",
+    "fast": "80ms",
+    "base": "160ms",
+    "slow": "320ms",
+    "behavior": "Crisp mechanical step-snap with zero blur."
+  }
+}

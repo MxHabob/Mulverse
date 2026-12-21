@@ -1,0 +1,48 @@
+<svg width="1200" height="720" viewBox="0 0 1200 720" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="720" fill="#050507"/>
+  <text x="64" y="72" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="28" font-weight="600" letter-spacing="0.08em">MULVERSE // MASTER COLOR SYSTEM (60-30-10)</text>
+  <text x="64" y="100" fill="#8C909C" font-family="JetBrains Mono, monospace" font-size="13">HEX · OKLCH · ACCESSIBILITY VERIFIED</text>
+  <line x1="64" y1="124" x2="1136" y2="124" stroke="#23252D" stroke-width="1"/>
+
+  <!-- 60% -->
+  <text x="64" y="164" fill="#8C909C" font-family="JetBrains Mono, monospace" font-size="12">60% PRIMARY SPACE</text>
+  <rect x="64" y="180" width="250" height="140" fill="#050507" stroke="#23252D"/>
+  <text x="80" y="280" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="16" font-weight="600">Void Black</text>
+  <text x="80" y="302" fill="#8C909C" font-family="JetBrains Mono, monospace" font-size="11">#050507 · oklch(0.11 0.005 264)</text>
+
+  <rect x="334" y="180" width="250" height="140" fill="#FAFAFA"/>
+  <text x="350" y="280" fill="#050507" font-family="Inter, sans-serif" font-size="16" font-weight="600">Nordic Paper</text>
+  <text x="350" y="302" fill="#525663" font-family="JetBrains Mono, monospace" font-size="11">#FAFAFA · oklch(0.985 0 0)</text>
+
+  <!-- 30% -->
+  <text x="64" y="368" fill="#8C909C" font-family="JetBrains Mono, monospace" font-size="12">30% SUPPORTING STRUCTURE</text>
+  <rect x="64" y="384" width="250" height="120" fill="#111216" stroke="#23252D"/>
+  <text x="80" y="468" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="15" font-weight="600">Obsidian Slate</text>
+  <text x="80" y="488" fill="#8C909C" font-family="JetBrains Mono, monospace" font-size="11">#111216 · oklch(0.18 0.008 264)</text>
+
+  <rect x="334" y="384" width="250" height="120" fill="#23252D"/>
+  <text x="350" y="468" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="15" font-weight="600">Graphite Grid</text>
+  <text x="350" y="488" fill="#8C909C" font-family="JetBrains Mono, monospace" font-size="11">#23252D · oklch(0.26 0.012 264)</text>
+
+  <rect x="604" y="384" width="250" height="120" fill="#8C909C"/>
+  <text x="620" y="468" fill="#050507" font-family="Inter, sans-serif" font-size="15" font-weight="600">Mist Ash</text>
+  <text x="620" y="488" fill="#111216" font-family="JetBrains Mono, monospace" font-size="11">#8C909C · oklch(0.65 0.015 264)</text>
+
+  <rect x="874" y="384" width="262" height="120" fill="#E6E8EC"/>
+  <text x="890" y="468" fill="#050507" font-family="Inter, sans-serif" font-size="15" font-weight="600">Frost Stone</text>
+  <text x="890" y="488" fill="#525663" font-family="JetBrains Mono, monospace" font-size="11">#E6E8EC · oklch(0.93 0.005 264)</text>
+
+  <!-- 10% -->
+  <text x="64" y="552" fill="#8C909C" font-family="JetBrains Mono, monospace" font-size="12">10% FOCAL SIGNALS</text>
+  <rect x="64" y="568" width="340" height="104" fill="#3857FF"/>
+  <text x="80" y="636" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="16" font-weight="600">Singularity Cobalt</text>
+  <text x="80" y="656" fill="#E6E8EC" font-family="JetBrains Mono, monospace" font-size="11">#3857FF · oklch(0.55 0.235 264)</text>
+
+  <rect x="424" y="568" width="340" height="104" fill="#FF4D2D"/>
+  <text x="440" y="636" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="16" font-weight="600">Horizon Ember</text>
+  <text x="440" y="656" fill="#FFE5E0" font-family="JetBrains Mono, monospace" font-size="11">#FF4D2D · oklch(0.66 0.22 28)</text>
+
+  <rect x="784" y="568" width="352" height="104" fill="#A855F7"/>
+  <text x="800" y="636" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="16" font-weight="600">Nebula Violet</text>
+  <text x="800" y="656" fill="#F3E8FF" font-family="JetBrains Mono, monospace" font-size="11">#A855F7 · oklch(0.63 0.23 302)</text>
+</svg>
