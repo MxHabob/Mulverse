@@ -9,13 +9,7 @@ type Props = {
   onclick?: (event: MouseEvent) => void;
 };
 
-let {
-  href,
-  label,
-  target = false,
-  tone = "solid",
-  onclick,
-}: Props = $props();
+let { href, label, target = false, tone = "solid", onclick }: Props = $props();
 
 function updateHoverOrigin(event: PointerEvent): void {
   const button = event.currentTarget;

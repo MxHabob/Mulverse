@@ -161,46 +161,54 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(isAllowedReadOnlySupplierPath("scoopy", "/orders"), false);
   });
 
-  it("applies tiered base margins (<$2 -> 75% no discount, $2-$7 -> 40%, >=$7 -> unified) with 25% launch discount and zero-loss floor", () => {
+  it("applies unified markup with monotonic min-profit floor and launch discount across all price points", () => {
     const cfg = resolveLivePricingConfig({
-      MULVERSE_USD_TO_YER_RATE: "550",
-      MULVERSE_SAR_TO_YER_RATE: "140",
+      MULVERSE_USD_TO_YER_RATE: "590",
+      MULVERSE_DISPLAY_USD_TO_YER_RATE: "535",
+      MULVERSE_SAR_TO_YER_RATE: "145",
       MULVERSE_PROFIT_PERCENT: "40",
+      MULVERSE_MIN_PROFIT_YER: "150",
       MULVERSE_LAUNCH_DISCOUNT_PERCENT: "25",
     });
 
-    assert.equal(cfg.usdToYer, 550);
-    assert.equal(cfg.sarToYer, 140);
+    assert.equal(cfg.usdToYer, 590);
+    assert.equal(cfg.displayUsdToYer, 535);
+    assert.equal(cfg.sarToYer, 145);
     assert.equal(cfg.profitPercent, 40);
+    assert.equal(cfg.minNetProfitYer, 150);
     assert.equal(cfg.launchDiscountPercent, 25);
 
-    // 1. Micro tier (< $2): $1 wholesale -> +75% = 962.5 -> 1000 YER, strictly NO launch discount
-    const micro = computeLiveOfferQuote({
-      wholesaleCost: 1,
+    // 1. Very low-cost item ($0.20 = 118 YER at 590): +40% = 165.2 YER, but minNetProfitYer (150) -> 268 YER -> 300 YER
+    const tiny = computeLiveOfferQuote({
+      wholesaleCost: 0.2,
       wholesaleCurrency: "USD",
       config: cfg,
     });
-    assert.equal(micro.pricingTier, "micro");
-    assert.equal(micro.officialMarkupPercent, 75);
-    assert.equal(micro.discountApplied, false);
-    assert.equal(micro.discountPercent, 0);
-    assert.equal(micro.sellPriceYer, 1000);
-    assert.equal(micro.officialPriceYer, 1000);
+    assert.equal(tiny.pricingTier, "min-profit-floor");
+    assert.equal(tiny.officialMarkupPercent, 40);
+    assert.equal(tiny.officialPriceYer, 300);
+    assert.equal(tiny.sellPriceYer, 300);
+    assert.equal(tiny.discountApplied, false);
 
-    // 2. Mid tier ($2 to < $7): $4 wholesale -> +40% = 3080 -> 3100 YER official -> -25% = 2325 -> 2350 YER
-    const mid = computeLiveOfferQuote({
-      wholesaleCost: 4,
+    // 2. Previously "micro" boundary ($1.95 vs $2.05): monotonic ordering, no cliff inversion!
+    const belowTwo = computeLiveOfferQuote({
+      wholesaleCost: 1.95,
       wholesaleCurrency: "USD",
       config: cfg,
     });
-    assert.equal(mid.pricingTier, "mid");
-    assert.equal(mid.officialMarkupPercent, 40);
-    assert.equal(mid.discountApplied, true);
-    assert.equal(mid.officialPriceYer, 3100);
-    assert.equal(mid.sellPriceYer, 2350);
-    assert.ok(mid.sellPriceYer > mid.baseCostYer);
+    const aboveTwo = computeLiveOfferQuote({
+      wholesaleCost: 2.05,
+      wholesaleCurrency: "USD",
+      config: cfg,
+    });
+    assert.ok(belowTwo.officialPriceYer <= aboveTwo.officialPriceYer);
+    assert.ok(belowTwo.sellPriceYer <= aboveTwo.sellPriceYer);
+    assert.equal(belowTwo.discountApplied, true);
+    assert.equal(aboveTwo.discountApplied, true);
 
-    // 3. Standard tier (>= $7): $10 wholesale -> +40% = 7700 YER official -> -25% = 5775 -> 5800 YER
+    // 3. Standard item ($10 USDT = 5900 YER wholesale at 590):
+    // +40% = 8260 -> 8300 YER official; -25% = 6225 -> 6250 YER sell
+    // Display USD uses displayUsdToYer (535): 6250 / 535 = 11.682 -> 11.70 USD (preserving YER value at 535!)
     const std = computeLiveOfferQuote({
       wholesaleCost: 10,
       wholesaleCurrency: "USD",
@@ -209,15 +217,20 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(std.pricingTier, "standard");
     assert.equal(std.officialMarkupPercent, 40);
     assert.equal(std.discountApplied, true);
-    assert.equal(std.officialPriceYer, 7700);
-    assert.equal(std.sellPriceYer, 5800);
+    assert.equal(std.baseCostYer, 5900);
+    assert.equal(std.officialPriceYer, 8300);
+    assert.equal(std.sellPriceYer, 6250);
+    assert.equal(std.sellPriceUsd, 11.7);
+    assert.ok(std.sellPriceUsd * cfg.displayUsdToYer >= std.sellPriceYer);
     assert.equal(std.discountPercent, 25);
 
-    // 4. Zero-loss safety guard: even if MULVERSE_PROFIT_PERCENT=10 with 25% discount, NEVER sells below +5% net profit
+    // 4. Zero-loss safety guard: even if MULVERSE_PROFIT_PERCENT=10 with 25% discount, NEVER sells below +5% net profit or minNetProfitYer
     const lowMarginCfg = resolveLivePricingConfig({
-      MULVERSE_USD_TO_YER_RATE: "550",
-      MULVERSE_SAR_TO_YER_RATE: "140",
+      MULVERSE_USD_TO_YER_RATE: "590",
+      MULVERSE_DISPLAY_USD_TO_YER_RATE: "535",
+      MULVERSE_SAR_TO_YER_RATE: "145",
       MULVERSE_PROFIT_PERCENT: "10",
+      MULVERSE_MIN_PROFIT_YER: "150",
       MULVERSE_LAUNCH_DISCOUNT_PERCENT: "25",
     });
     const protectedQuote = computeLiveOfferQuote({
@@ -225,14 +238,16 @@ describe("store environment & direct live supplier sync", () => {
       wholesaleCurrency: "USD",
       config: lowMarginCfg,
     });
-    assert.ok(protectedQuote.sellPriceYer >= 5500 * 1.05);
+    assert.ok(protectedQuote.sellPriceYer >= 5900 * 1.05);
     assert.ok(protectedQuote.sellPriceYer <= protectedQuote.officialPriceYer);
 
-    // 5. Launch discount disabled (0): all tiers sell at exact official prices with zero discount
+    // 5. Launch discount disabled (0): all items sell at exact official prices with zero discount
     const noLaunchCfg = resolveLivePricingConfig({
-      MULVERSE_USD_TO_YER_RATE: "550",
-      MULVERSE_SAR_TO_YER_RATE: "140",
+      MULVERSE_USD_TO_YER_RATE: "590",
+      MULVERSE_DISPLAY_USD_TO_YER_RATE: "535",
+      MULVERSE_SAR_TO_YER_RATE: "145",
       MULVERSE_PROFIT_PERCENT: "40",
+      MULVERSE_MIN_PROFIT_YER: "150",
       MULVERSE_LAUNCH_DISCOUNT_PERCENT: "0",
     });
     const noPromo = computeLiveOfferQuote({
@@ -241,8 +256,8 @@ describe("store environment & direct live supplier sync", () => {
       config: noLaunchCfg,
     });
     assert.equal(noPromo.discountApplied, false);
-    assert.equal(noPromo.sellPriceYer, 7700);
-    assert.equal(noPromo.officialPriceYer, 7700);
+    assert.equal(noPromo.sellPriceYer, 8300);
+    assert.equal(noPromo.officialPriceYer, 8300);
   });
 
   it("detects visitor currency via cookie or Geo-IP with YER as the fallback default", () => {
@@ -421,7 +436,7 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(first.isPreviewMode, false);
     assert.equal(first.isCatalogUnavailable, false);
     assert.equal(first.suppliersSynced, 2);
-    assert.equal(first.fxRates.usdToYer, 550);
+    assert.equal(first.fxRates.usdToYer, 535);
     assert.equal(first.fxRates.sarToYer, 140);
     assert.equal(seenHeaders.canboso, "cb_live_secret_1");
     assert.equal(seenHeaders.storebat, "sb_live_secret_2");
@@ -643,7 +658,10 @@ describe("store environment & direct live supplier sync", () => {
     assert.ok(chatgpt);
     // Active ChatGPT Plus wins over duplicate OOS ChatGPT Plus, while distinct OOS ChatGPT Pro is preserved at the end
     assert.equal(chatgpt.subscriptions.length, 2);
-    assert.equal(chatgpt.subscriptions[0]?.stock?.kind !== "out-of-stock", true);
+    assert.equal(
+      chatgpt.subscriptions[0]?.stock?.kind !== "out-of-stock",
+      true,
+    );
     assert.equal(chatgpt.subscriptions[1]?.stock?.kind, "out-of-stock");
 
     const coursera = res.catalog.apps.find((a) => a.slug === "coursera");

@@ -1,0 +1,12 @@
+/* MV-U01 · Cryo Void Theme Tokens */
+[data-universe="01-cryo-void"] {
+  --u-bg: #040b12;
+  --u-surface: #0d2133;
+  --u-accent: #38bdf8;
+  --u-fg: #eaf7ff;
+  --u-font-display: "Space Grotesk", sans-serif;
+  --u-font-body: "Inter", sans-serif;
+  --u-font-ar: "IBM Plex Sans Arabic", sans-serif;
+  --u-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --u-duration-base: 420ms;
+}

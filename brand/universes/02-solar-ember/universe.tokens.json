@@ -1,0 +1,54 @@
+{
+  "universe": {
+    "code": "MV-U02",
+    "nameEn": "Solar Ember",
+    "nameAr": "عالم الجمر الشمسي"
+  },
+  "color": {
+    "dom60": {
+      "name": "Volcanic Obsidian",
+      "hex": "#0D0605",
+      "rgb": "rgb(13, 6, 5)",
+      "hsl": "hsl(9, 44%, 4%)",
+      "oklch": "oklch(0.13 0.02 25)"
+    },
+    "sup30": {
+      "name": "Basalt Ember",
+      "hex": "#26120E",
+      "rgb": "rgb(38, 18, 14)",
+      "hsl": "hsl(10, 46%, 10%)",
+      "oklch": "oklch(0.22 0.04 28)"
+    },
+    "acc10": {
+      "name": "Solar Flare",
+      "hex": "#FF4D2D",
+      "rgb": "rgb(255, 77, 45)",
+      "hsl": "hsl(9, 100%, 59%)",
+      "oklch": "oklch(0.66 0.22 28)"
+    },
+    "fg": {
+      "name": "Corona Cream",
+      "hex": "#FFF3EC",
+      "rgb": "rgb(255, 243, 236)",
+      "hsl": "hsl(22, 100%, 96%)",
+      "oklch": "oklch(0.97 0.02 45)"
+    }
+  },
+  "typography": {
+    "displayEn": "Syne",
+    "bodyEn": "Inter",
+    "arabic": "IBM Plex Sans Arabic",
+    "mono": "JetBrains Mono"
+  },
+  "geometry": {
+    "radius": "24px (organic fluid arcs)",
+    "border": "1px solid rgba(255, 77, 45, 0.3)"
+  },
+  "motion": {
+    "easing": "cubic-bezier(0.34, 1.2, 0.64, 1)",
+    "fast": "200ms",
+    "base": "480ms",
+    "slow": "950ms",
+    "behavior": "Fluid viscous expansion with warm corona pulse."
+  }
+}

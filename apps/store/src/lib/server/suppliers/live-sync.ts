@@ -460,9 +460,11 @@ function buildCuratedSnapshotFromOffers(params: {
     snapshot_version: 1,
     published_at: syncedAtIso,
     fx_rates: {
-      usd_to_yer: pricing.usdToYer,
+      usd_to_yer: pricing.displayUsdToYer,
       sar_to_yer: pricing.sarToYer,
-      usd_to_sar: pricing.usdToSar,
+      usd_to_sar: Number(
+        (pricing.displayUsdToYer / pricing.sarToYer).toFixed(2),
+      ),
     },
     products,
   };

@@ -1,0 +1,54 @@
+{
+  "universe": {
+    "code": "MV-U01",
+    "nameEn": "Cryo Void",
+    "nameAr": "عالم الفراغ الجليدي"
+  },
+  "color": {
+    "dom60": {
+      "name": "Arctic Abyss",
+      "hex": "#040B12",
+      "rgb": "rgb(4, 11, 18)",
+      "hsl": "hsl(210, 64%, 4%)",
+      "oklch": "oklch(0.14 0.02 240)"
+    },
+    "sup30": {
+      "name": "Glacial Slate",
+      "hex": "#0D2133",
+      "rgb": "rgb(13, 33, 51)",
+      "hsl": "hsl(208, 59%, 13%)",
+      "oklch": "oklch(0.24 0.04 240)"
+    },
+    "acc10": {
+      "name": "Laser Frost",
+      "hex": "#38BDF8",
+      "rgb": "rgb(56, 189, 248)",
+      "hsl": "hsl(199, 93%, 60%)",
+      "oklch": "oklch(0.75 0.14 225)"
+    },
+    "fg": {
+      "name": "Ice White",
+      "hex": "#EAF7FF",
+      "rgb": "rgb(234, 247, 255)",
+      "hsl": "hsl(203, 100%, 96%)",
+      "oklch": "oklch(0.97 0.02 225)"
+    }
+  },
+  "typography": {
+    "displayEn": "Space Grotesk",
+    "bodyEn": "Inter",
+    "arabic": "IBM Plex Sans Arabic",
+    "mono": "JetBrains Mono"
+  },
+  "geometry": {
+    "radius": "0px (45° chamfered corners)",
+    "border": "1px solid rgba(56, 189, 248, 0.25)"
+  },
+  "motion": {
+    "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "fast": "180ms",
+    "base": "420ms",
+    "slow": "900ms",
+    "behavior": "Slow crystalline glide with subtle frost-blur settle."
+  }
+}

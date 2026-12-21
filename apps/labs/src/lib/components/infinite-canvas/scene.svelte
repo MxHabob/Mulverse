@@ -1,5 +1,6 @@
 <script lang="ts">
 import { T, useTask, useThrelte } from "@threlte/core";
+import { prefersReducedMotion } from "@mulverse/ui";
 import * as THREE from "three";
 import { onDestroy, onMount } from "svelte";
 import {
@@ -24,12 +25,40 @@ import {
 } from "./utils";
 import type { ChunkData, MediaItem } from "./types";
 import type { LabsTheme } from "#lib/labs-context";
+import {
+  extractPaletteFromImage,
+  type ExtractedPalette,
+} from "#lib/universe-explorer/engine/color-adapter";
+import {
+  createPortalFilament,
+  type PortalFilament,
+} from "#lib/universe-explorer/engine/portal-connections";
+import { createSpaceBackdrop } from "#lib/universe-explorer/engine/space-backdrop";
+import {
+  UNIVERSE_EXPLORER_REGISTRY,
+  type UniverseExplorerEntry,
+  type UniverseInteractionState,
+} from "#lib/universe-explorer/registry/universe-registry";
+import { createOrbMaterial } from "#lib/universe-explorer/shaders/orb-shaders";
 
 type Props = {
   media: MediaItem[];
   theme: LabsTheme;
   isTouchDevice: boolean;
+  selectedUniverseId?: string | null;
+  jumpTargetId?: string | null;
+  interactionState?: UniverseInteractionState;
   onTextureProgress?: (progress: number) => void;
+  onHoverUniverse?: (
+    entry: UniverseExplorerEntry | null,
+    accentHex?: string,
+  ) => void;
+  onSelectUniverse?: (
+    entry: UniverseExplorerEntry | null,
+    accentHex?: string,
+  ) => void;
+  onEnterUniverse?: (entry: UniverseExplorerEntry) => void;
+  onFirstInteract?: () => void;
 };
 
 type CameraGridState = {
@@ -39,14 +68,20 @@ type CameraGridState = {
   camZ: number;
 };
 
-type PlaneInstance = {
-  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  material: THREE.MeshBasicMaterial;
+type OrbInstance = {
+  instanceKey: string;
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  material: THREE.ShaderMaterial;
   position: THREE.Vector3;
   url: string;
+  entry: UniverseExplorerEntry;
   chunk: ChunkData;
   opacity: number;
+  hoverTarget: number;
+  selectedTarget: number;
+  breachTarget: number;
   frame: number;
+  speed: number;
   ready: boolean;
 };
 
@@ -67,14 +102,55 @@ type ControllerState = {
   keys: Set<string>;
 };
 
-let { media, theme, isTouchDevice, onTextureProgress }: Props = $props();
+let {
+  media,
+  theme,
+  isTouchDevice,
+  selectedUniverseId = null,
+  jumpTargetId = null,
+  interactionState = "default",
+  onTextureProgress,
+  onHoverUniverse,
+  onSelectUniverse,
+  onEnterUniverse,
+  onFirstInteract,
+}: Props = $props();
 const { camera, renderer, scene } = useThrelte();
-const planeGeometry = new THREE.PlaneGeometry(1, 1);
+const orbGeometry = new THREE.PlaneGeometry(2.6, 2.6);
+const backdrop = createSpaceBackdrop(900);
 const textureLoader = new THREE.TextureLoader();
 const textureCache = new Map<string, THREE.Texture>();
+const paletteCache = new Map<string, ExtractedPalette>();
 const loadingTextures = new Map<string, Promise<THREE.Texture | undefined>>();
-const chunkPlanes = new Map<string, PlaneInstance[]>();
-const allPlanes = new Set<PlaneInstance>();
+const chunkPlanes = new Map<string, OrbInstance[]>();
+const chunkFilaments = new Map<string, PortalFilament[]>();
+const allPlanes = new Set<OrbInstance>();
+const allFilaments = new Set<PortalFilament>();
+const raycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+let hoveredInstanceKey: string | null = null;
+let focusedPosition: THREE.Vector3 | null = null;
+let focusedRadius = 0;
+let flightCurve: THREE.QuadraticBezierCurve3 | null = null;
+let flightProgress = 1;
+let flightTargetRadius = 0;
+let dragDistance = 0;
+let elapsedTime = 0;
+let interacted = false;
+
+function markInteracted(): void {
+  if (!interacted) {
+    interacted = true;
+    onFirstInteract?.();
+  }
+}
+
+function getAccentHex(plane: OrbInstance): string {
+  const pal = paletteCache.get(plane.url);
+  return pal
+    ? `#${pal.secondary.getHexString()}`
+    : plane.entry.orb.palette.secondary;
+}
 const cameraGrid: CameraGridState = {
   cx: 0,
   cy: 0,
@@ -130,6 +206,12 @@ function loadTexture(item: MediaItem): Promise<THREE.Texture | undefined> {
     const handleLoad = (texture: THREE.Texture) => {
       const configured = configureTexture(texture);
       textureCache.set(item.url, configured);
+      const img = configured.image as
+        | HTMLImageElement
+        | HTMLCanvasElement
+        | undefined;
+      const extracted = extractPaletteFromImage(img);
+      if (extracted) paletteCache.set(item.url, extracted);
       resolve(configured);
     };
 
@@ -164,10 +246,16 @@ function loadTexture(item: MediaItem): Promise<THREE.Texture | undefined> {
 }
 
 function attachTexture(url: string, texture: THREE.Texture): void {
+  const palette = paletteCache.get(url);
   for (const plane of allPlanes) {
     if (plane.url !== url) continue;
-    plane.material.map = texture;
-    plane.material.needsUpdate = true;
+    plane.material.uniforms.uMap.value = texture;
+    plane.material.uniforms.uHasMap.value = 1;
+    if (palette) {
+      plane.material.uniforms.uPrimary.value.copy(palette.primary);
+      plane.material.uniforms.uSecondary.value.copy(palette.secondary);
+      plane.material.uniforms.uGlow.value.copy(palette.glow);
+    }
     plane.ready = true;
     plane.opacity = 0;
   }
@@ -200,54 +288,113 @@ async function loadTextures(): Promise<void> {
 
 function createChunk(chunk: ChunkData): void {
   const planes = generateChunkPlanesCached(chunk.cx, chunk.cy, chunk.cz);
-  const instances: PlaneInstance[] = [];
+  const instances: OrbInstance[] = [];
 
   for (const plane of planes) {
     const item = media[plane.mediaIndex % media.length];
-    if (!item) continue;
+    const orbEntry =
+      (item
+        ? UNIVERSE_EXPLORER_REGISTRY.find((u) => u.id === item.id)
+        : undefined) ??
+      UNIVERSE_EXPLORER_REGISTRY[
+        plane.mediaIndex % UNIVERSE_EXPLORER_REGISTRY.length
+      ];
+    if (!item || !orbEntry) continue;
 
-    const material = new THREE.MeshBasicMaterial({
-      map: textureCache.get(item.url) ?? null,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(planeGeometry, material);
-    const aspect =
-      item.width > 0 && item.height > 0 ? item.width / item.height : 1;
+    const cachedTex = textureCache.get(item.url) ?? null;
+    const cachedPalette = paletteCache.get(item.url);
+    const material = createOrbMaterial(orbEntry.orb);
+    material.uniforms.uOpacity.value = 0;
+    material.uniforms.uLightMode.value = theme === "light" ? 1 : 0;
+    material.uniforms.uMap.value = cachedTex;
+    material.uniforms.uHasMap.value = cachedTex ? 1 : 0;
+    if (cachedPalette) {
+      material.uniforms.uPrimary.value.copy(cachedPalette.primary);
+      material.uniforms.uSecondary.value.copy(cachedPalette.secondary);
+      material.uniforms.uGlow.value.copy(cachedPalette.glow);
+    }
+
+    const instanceKey = `${chunk.key}:${plane.id}`;
+    const mesh = new THREE.Mesh(orbGeometry, material);
+    const radiusScale = Math.max(2.4, plane.scale.y * 0.42);
     mesh.position.copy(plane.position);
-    mesh.scale.set(plane.scale.y * aspect, plane.scale.y, 1);
+    mesh.scale.setScalar(radiusScale);
     mesh.visible = false;
+    mesh.userData.instanceKey = instanceKey;
+    mesh.userData.universeId = orbEntry.id;
     scene.add(mesh);
 
-    const instance: PlaneInstance = {
+    const instance: OrbInstance = {
+      instanceKey,
       mesh,
       material,
       position: plane.position,
       url: item.url,
+      entry: orbEntry,
       chunk,
       opacity: 0,
+      hoverTarget: 0,
+      selectedTarget: 0,
+      breachTarget: 0,
       frame: 0,
-      ready: textureCache.has(item.url),
+      speed: orbEntry.orb.distortion.speed,
+      ready: Boolean(cachedTex),
     };
     instances.push(instance);
     allPlanes.add(instance);
   }
 
   chunkPlanes.set(chunk.key, instances);
+
+  // Connect adjacent portals inside the chunk with subtle dimensional filaments
+  const filaments: PortalFilament[] = [];
+  for (let i = 0; i < instances.length; i++) {
+    const a = instances[i];
+    const b = instances[(i + 1) % instances.length];
+    if (!a || !b || a === b) continue;
+    const filament = createPortalFilament(
+      a.position,
+      b.position,
+      a.material.uniforms.uSecondary.value as THREE.Color,
+      b.material.uniforms.uSecondary.value as THREE.Color,
+      a.entry.id,
+      b.entry.id,
+      a.instanceKey,
+      b.instanceKey,
+    );
+    const isLight = theme === "light";
+    filament.material.uniforms.uLightMode.value = isLight ? 1 : 0;
+    filament.material.blending = isLight
+      ? THREE.NormalBlending
+      : THREE.AdditiveBlending;
+    scene.add(filament.mesh);
+    filaments.push(filament);
+    allFilaments.add(filament);
+  }
+  chunkFilaments.set(chunk.key, filaments);
 }
 
 function removeChunk(key: string): void {
   const instances = chunkPlanes.get(key);
-  if (!instances) return;
-
-  for (const instance of instances) {
-    scene.remove(instance.mesh);
-    instance.material.dispose();
-    allPlanes.delete(instance);
+  if (instances) {
+    for (const instance of instances) {
+      scene.remove(instance.mesh);
+      instance.material.dispose();
+      allPlanes.delete(instance);
+    }
+    chunkPlanes.delete(key);
   }
-  chunkPlanes.delete(key);
+
+  const filaments = chunkFilaments.get(key);
+  if (filaments) {
+    for (const f of filaments) {
+      scene.remove(f.mesh);
+      f.mesh.geometry.dispose();
+      f.material.dispose();
+      allFilaments.delete(f);
+    }
+    chunkFilaments.delete(key);
+  }
 }
 
 function updateChunks(cx: number, cy: number, cz: number): void {
@@ -270,7 +417,13 @@ function updateChunks(cx: number, cy: number, cz: number): void {
   }
 }
 
-function updatePlaneFades(): void {
+function updatePlaneFades(delta: number): void {
+  const reduced = prefersReducedMotion();
+  if (!reduced) {
+    elapsedTime += delta;
+  }
+  const activeCamera = camera.current;
+
   for (const plane of allPlanes) {
     const { material, mesh } = plane;
     if (!plane.ready) continue;
@@ -289,7 +442,7 @@ function updatePlaneFades(): void {
 
     if (absoluteDepth > DEPTH_FADE_END + 50) {
       plane.opacity = 0;
-      material.opacity = 0;
+      material.uniforms.uOpacity.value = 0;
       material.depthWrite = false;
       mesh.visible = false;
       continue;
@@ -320,9 +473,54 @@ function updatePlaneFades(): void {
         ? 0
         : lerp(plane.opacity, target, 0.18);
     const fullyOpaque = plane.opacity > 0.99;
-    material.opacity = fullyOpaque ? 1 : plane.opacity;
-    material.depthWrite = fullyOpaque;
+    const alpha = fullyOpaque ? 1 : plane.opacity;
+    const isHovered = plane.instanceKey === hoveredInstanceKey ? 1 : 0;
+    const isSelected = plane.entry.id === selectedUniverseId ? 1 : 0;
+    const isBreaching = isSelected && interactionState === "entering" ? 1 : 0;
+
+    plane.hoverTarget = lerp(plane.hoverTarget, isHovered, 0.16);
+    plane.selectedTarget = lerp(plane.selectedTarget, isSelected, 0.14);
+    plane.breachTarget = lerp(plane.breachTarget, isBreaching, 0.1);
+
+    material.uniforms.uOpacity.value = alpha;
+    material.uniforms.uHover.value = plane.hoverTarget;
+    material.uniforms.uSelected.value = plane.selectedTarget;
+    material.uniforms.uBreach.value = plane.breachTarget;
+    material.uniforms.uDetail.value = absoluteDepth < 75 ? 1.0 : 0.0;
+    if (!reduced && alpha > INVIS_THRESHOLD) {
+      material.uniforms.uTime.value = elapsedTime;
+    }
+    mesh.quaternion.copy(activeCamera.quaternion);
+    material.depthWrite = false;
     mesh.visible = plane.opacity > INVIS_THRESHOLD;
+  }
+
+  // Update dimensional connection filaments between portals
+  for (const filament of allFilaments) {
+    const isLit =
+      filament.fromInstanceKey === hoveredInstanceKey ||
+      filament.toInstanceKey === hoveredInstanceKey ||
+      filament.fromId === selectedUniverseId ||
+      filament.toId === selectedUniverseId
+        ? 1
+        : 0;
+    const currentLit = filament.material.uniforms.uHighlight.value as number;
+    filament.material.uniforms.uHighlight.value = lerp(currentLit, isLit, 0.12);
+    const distZ = Math.abs(filament.midZ - cameraGrid.camZ);
+    const fade =
+      distZ <= DEPTH_FADE_START
+        ? 1
+        : Math.max(
+            0,
+            1 -
+              (distZ - DEPTH_FADE_START) /
+                Math.max(DEPTH_FADE_END - DEPTH_FADE_START, 0.0001),
+          );
+    filament.material.uniforms.uOpacity.value = fade;
+    filament.mesh.visible = fade > INVIS_THRESHOLD;
+    if (!reduced && filament.mesh.visible) {
+      filament.material.uniforms.uTime.value = elapsedTime;
+    }
   }
 }
 
@@ -344,6 +542,43 @@ function updateCamera(delta: number): void {
   if (down) state.targetVel.y -= KEYBOARD_SPEED;
   if (up) state.targetVel.y += KEYBOARD_SPEED;
 
+  if (forward || backward || left || right || up || down) {
+    focusedPosition = null;
+    flightCurve = null;
+    markInteracted();
+  }
+
+  // Ride-the-filament curved Bezier flight between connected portals
+  if (flightCurve && flightProgress < 1 && !state.isDragging) {
+    flightProgress = Math.min(1, flightProgress + delta * 1.15);
+    const eased = 1 - Math.pow(1 - flightProgress, 3);
+    const pt = flightCurve.getPoint(eased);
+    state.basePos.x = pt.x;
+    state.basePos.y = pt.y;
+    state.basePos.z = pt.z;
+    if (flightProgress >= 1) {
+      flightCurve = null;
+    }
+  } else if (focusedPosition && !state.isDragging) {
+    const targetZ = focusedPosition.z + Math.max(focusedRadius * 3.4, 14);
+    state.basePos.x = lerp(state.basePos.x, focusedPosition.x, 0.08);
+    state.basePos.y = lerp(state.basePos.y, focusedPosition.y, 0.08);
+    state.basePos.z = lerp(state.basePos.z, targetZ, 0.08);
+  }
+
+  // Dynamic cinematic FOV + subtle breathing
+  const targetFov = focusedPosition ? 50 : 60;
+  if (Math.abs(activeCamera.fov - targetFov) > 0.05) {
+    activeCamera.fov = lerp(activeCamera.fov, targetFov, 0.08);
+    activeCamera.updateProjectionMatrix();
+  }
+
+  const reduced = prefersReducedMotion();
+  const breathX =
+    !reduced && !state.isDragging ? Math.sin(elapsedTime * 0.45) * 0.22 : 0;
+  const breathY =
+    !reduced && !state.isDragging ? Math.cos(elapsedTime * 0.35) * 0.16 : 0;
+
   const isZooming = Math.abs(state.velocity.z) > 0.05;
   const zoomFactor = clamp(state.basePos.z / 50, 0.3, 2);
   const driftAmount = 8 * zoomFactor;
@@ -360,7 +595,7 @@ function updateCamera(delta: number): void {
   }
 
   state.targetVel.z += state.scrollAccum;
-  state.scrollAccum *= 0.8;
+  state.scrollAccum *= 0.86;
   state.targetVel.x = clamp(state.targetVel.x, -MAX_VELOCITY, MAX_VELOCITY);
   state.targetVel.y = clamp(state.targetVel.y, -MAX_VELOCITY, MAX_VELOCITY);
   state.targetVel.z = clamp(state.targetVel.z, -MAX_VELOCITY, MAX_VELOCITY);
@@ -371,8 +606,8 @@ function updateCamera(delta: number): void {
   state.basePos.y += state.velocity.y;
   state.basePos.z += state.velocity.z;
   activeCamera.position.set(
-    state.basePos.x + state.drift.x,
-    state.basePos.y + state.drift.y,
+    state.basePos.x + state.drift.x + breathX,
+    state.basePos.y + state.drift.y + breathY,
     state.basePos.z,
   );
   state.targetVel.x *= VELOCITY_DECAY;
@@ -411,9 +646,26 @@ function updateCamera(delta: number): void {
 }
 
 function setBackground(): void {
-  const color = new THREE.Color(theme === "dark" ? "#000000" : "#ffffff");
+  const isLight = theme === "light";
+  const lightValue = isLight ? 1 : 0;
+  const color = new THREE.Color(isLight ? "#ffffff" : "#000000");
   scene.background = color;
   scene.fog = new THREE.Fog(color, DEPTH_FADE_START - 20, DEPTH_FADE_END + 60);
+
+  backdrop.setTheme(isLight);
+  for (const plane of allPlanes) {
+    plane.material.uniforms.uLightMode.value = lightValue;
+  }
+  const targetBlending = isLight
+    ? THREE.NormalBlending
+    : THREE.AdditiveBlending;
+  for (const filament of allFilaments) {
+    filament.material.uniforms.uLightMode.value = lightValue;
+    if (filament.material.blending !== targetBlending) {
+      filament.material.blending = targetBlending;
+      filament.material.needsUpdate = true;
+    }
+  }
 }
 
 $effect(() => {
@@ -421,15 +673,52 @@ $effect(() => {
   setBackground();
 });
 
+$effect(() => {
+  if (!jumpTargetId) return;
+  let nearest: OrbInstance | null = null;
+  let bestDist = Infinity;
+  const camPos = new THREE.Vector3(
+    state.basePos.x,
+    state.basePos.y,
+    state.basePos.z,
+  );
+  for (const p of allPlanes) {
+    if (p.entry.id !== jumpTargetId) continue;
+    const d = p.position.distanceTo(camPos);
+    if (d < bestDist) {
+      bestDist = d;
+      nearest = p;
+    }
+  }
+  if (nearest) {
+    const start = camPos.clone();
+    const end = new THREE.Vector3(
+      nearest.position.x,
+      nearest.position.y,
+      nearest.position.z + Math.max(nearest.mesh.scale.x * 3.4, 14),
+    );
+    const mid = start.clone().lerp(end, 0.5);
+    mid.y += start.distanceTo(end) * 0.14;
+    flightCurve = new THREE.QuadraticBezierCurve3(start, mid, end);
+    flightProgress = 0;
+    flightTargetRadius = nearest.mesh.scale.x;
+    focusedPosition = nearest.position.clone();
+    focusedRadius = flightTargetRadius;
+    onSelectUniverse?.(nearest.entry, getAccentHex(nearest));
+  }
+});
+
 useTask((delta) => {
   updateCamera(delta);
-  updatePlaneFades();
+  updatePlaneFades(delta);
+  backdrop.update(elapsedTime, prefersReducedMotion());
 });
 
 onMount(() => {
   const activeCamera = camera.current;
   activeCamera.position.set(0, 0, INITIAL_CAMERA_Z);
   state.basePos = { x: 0, y: 0, z: INITIAL_CAMERA_Z };
+  scene.add(backdrop.points);
   updateChunks(0, 0, 0);
   void loadTextures();
 
@@ -438,18 +727,53 @@ onMount(() => {
   const setCursor = (cursor: string) => {
     canvas.style.cursor = cursor;
   };
+  const pickOrb = (clientX: number, clientY: number): OrbInstance | null => {
+    pointerNdc.x = (clientX / window.innerWidth) * 2 - 1;
+    pointerNdc.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, activeCamera);
+    const meshes: THREE.Object3D[] = [];
+    for (const p of allPlanes) {
+      if (p.mesh.visible && p.opacity > 0.2) meshes.push(p.mesh);
+    }
+    const hits = raycaster.intersectObjects(meshes, false);
+    const hitKey = hits[0]?.object?.userData?.instanceKey as string | undefined;
+    if (!hitKey) return null;
+    for (const p of allPlanes) {
+      if (p.instanceKey === hitKey) return p;
+    }
+    return null;
+  };
+
   const onMouseDown = (event: MouseEvent) => {
     state.isDragging = true;
+    dragDistance = 0;
     state.lastMouse = { x: event.clientX, y: event.clientY };
     setCursor("grabbing");
   };
-  const onMouseUp = () => {
+  const onMouseUp = (event: MouseEvent) => {
+    const wasClick = state.isDragging && dragDistance < 6;
     state.isDragging = false;
     setCursor("grab");
+    if (wasClick) {
+      markInteracted();
+      const hit = pickOrb(event.clientX, event.clientY);
+      if (hit) {
+        flightCurve = null;
+        focusedPosition = hit.position.clone();
+        focusedRadius = hit.mesh.scale.x;
+        onSelectUniverse?.(hit.entry, getAccentHex(hit));
+      } else if (selectedUniverseId) {
+        focusedPosition = null;
+        flightCurve = null;
+        onSelectUniverse?.(null);
+      }
+    }
   };
   const onMouseLeave = () => {
     state.mouse = { x: 0, y: 0 };
     state.isDragging = false;
+    hoveredInstanceKey = null;
+    onHoverUniverse?.(null);
     setCursor("grab");
   };
   const onMouseMove = (event: MouseEvent) => {
@@ -457,14 +781,33 @@ onMount(() => {
       x: (event.clientX / window.innerWidth) * 2 - 1,
       y: -(event.clientY / window.innerHeight) * 2 + 1,
     };
-    if (!state.isDragging) return;
-    state.targetVel.x -= (event.clientX - state.lastMouse.x) * 0.025;
-    state.targetVel.y += (event.clientY - state.lastMouse.y) * 0.025;
-    state.lastMouse = { x: event.clientX, y: event.clientY };
+    if (state.isDragging) {
+      const dx = event.clientX - state.lastMouse.x;
+      const dy = event.clientY - state.lastMouse.y;
+      dragDistance += Math.hypot(dx, dy);
+      if (dragDistance > 6) {
+        focusedPosition = null;
+        flightCurve = null;
+        markInteracted();
+      }
+      state.targetVel.x -= dx * 0.025;
+      state.targetVel.y += dy * 0.025;
+      state.lastMouse = { x: event.clientX, y: event.clientY };
+      return;
+    }
+    const hit = pickOrb(event.clientX, event.clientY);
+    hoveredInstanceKey = hit?.instanceKey ?? null;
+    onHoverUniverse?.(hit?.entry ?? null, hit ? getAccentHex(hit) : undefined);
+    setCursor(hit ? "pointer" : "grab");
   };
   const onWheel = (event: WheelEvent) => {
     event.preventDefault();
-    state.scrollAccum += event.deltaY * 0.006;
+    focusedPosition = null;
+    flightCurve = null;
+    markInteracted();
+    const rawDelta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+    const clampedDelta = clamp(rawDelta, -120, 120);
+    state.scrollAccum += clampedDelta * 0.0085;
   };
   const onTouchStart = (event: TouchEvent) => {
     event.preventDefault();
@@ -494,12 +837,34 @@ onMount(() => {
     state.lastTouchDist = getTouchDistance(state.lastTouches);
     setCursor("grab");
   };
-  const onKeyDown = (event: KeyboardEvent) =>
+  const onDoubleClick = (event: MouseEvent) => {
+    const hit = pickOrb(event.clientX, event.clientY);
+    if (hit) {
+      onEnterUniverse?.(hit.entry);
+    }
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      focusedPosition = null;
+      onSelectUniverse?.(null);
+      return;
+    }
+    if (event.key === "Enter" && selectedUniverseId) {
+      const selected = Array.from(allPlanes).find(
+        (p) => p.entry.id === selectedUniverseId,
+      );
+      if (selected) {
+        onEnterUniverse?.(selected.entry);
+        return;
+      }
+    }
     state.keys.add(event.key.toLowerCase());
+  };
   const onKeyUp = (event: KeyboardEvent) =>
     state.keys.delete(event.key.toLowerCase());
 
   canvas.addEventListener("mousedown", onMouseDown);
+  canvas.addEventListener("dblclick", onDoubleClick);
   window.addEventListener("mouseup", onMouseUp);
   window.addEventListener("mousemove", onMouseMove);
   window.addEventListener("keydown", onKeyDown);
@@ -512,6 +877,7 @@ onMount(() => {
 
   return () => {
     canvas.removeEventListener("mousedown", onMouseDown);
+    canvas.removeEventListener("dblclick", onDoubleClick);
     window.removeEventListener("mouseup", onMouseUp);
     window.removeEventListener("mousemove", onMouseMove);
     window.removeEventListener("keydown", onKeyDown);
@@ -527,7 +893,8 @@ onMount(() => {
 onDestroy(() => {
   destroyed = true;
   for (const key of chunkPlanes.keys()) removeChunk(key);
-  planeGeometry.dispose();
+  orbGeometry.dispose();
+  backdrop.dispose();
   for (const texture of textureCache.values()) texture.dispose();
   textureCache.clear();
   loadingTextures.clear();

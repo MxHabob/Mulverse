@@ -161,7 +161,9 @@ const orderedOffers = $derived(
   sortOffersByLowestPrice(app?.subscriptions ?? []),
 );
 const availableOrderedOffers = $derived(
-  orderedOffers.filter((offer) => offer.status === "active" && isOfferInStock(offer)),
+  orderedOffers.filter(
+    (offer) => offer.status === "active" && isOfferInStock(offer),
+  ),
 );
 const outOfStockOrderedOffers = $derived(
   orderedOffers.filter((offer) => !isOfferInStock(offer)),
@@ -358,7 +360,11 @@ $effect(() => {
           (offer) => offer.id === initialOfferId && offer.status === "active",
         )
       : undefined;
-  if (matchedPreferred && !isOfferInStock(matchedPreferred) && hasMixedStockOffers) {
+  if (
+    matchedPreferred &&
+    !isOfferInStock(matchedPreferred) &&
+    hasMixedStockOffers
+  ) {
     showOutOfStockSection = true;
   }
   const defaultOffer =
@@ -593,7 +599,11 @@ async function copySharePayload(kind: "link" | "message"): Promise<void> {
 }
 
 async function triggerNativeDeviceShare(): Promise<void> {
-  if (!sharePayload || typeof navigator === "undefined" || typeof navigator.share !== "function") {
+  if (
+    !sharePayload ||
+    typeof navigator === "undefined" ||
+    typeof navigator.share !== "function"
+  ) {
     return;
   }
   try {

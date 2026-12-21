@@ -1,0 +1,51 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "universe": {
+    "code": "MV-UXX",
+    "slug": "universe-slug",
+    "name": {
+      "en": "Universe Name",
+      "ar": "اسم الكون"
+    },
+    "attribution": {
+      "en": "A MULVERSE UNIVERSE",
+      "ar": "أحد عوالم مالفيرس"
+    }
+  },
+  "color": {
+    "dominant60": {
+      "name": "Canvas",
+      "hex": "#000000",
+      "oklch": "oklch(0 0 0)"
+    },
+    "supporting30": {
+      "name": "Surface",
+      "hex": "#111111",
+      "oklch": "oklch(0.18 0 0)"
+    },
+    "accent10": {
+      "name": "Accent",
+      "hex": "#3857FF",
+      "oklch": "oklch(0.55 0.235 264)"
+    },
+    "foreground": { "name": "Ink", "hex": "#FFFFFF", "oklch": "oklch(1 0 0)" }
+  },
+  "typography": {
+    "displayEn": "Inter",
+    "bodyEn": "Inter",
+    "arabic": "IBM Plex Sans Arabic",
+    "mono": "JetBrains Mono"
+  },
+  "geometry": {
+    "radiusSm": "0px",
+    "radiusMd": "0px",
+    "radiusLg": "0px",
+    "borderWidth": "1px"
+  },
+  "motion": {
+    "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+    "durationFast": "150ms",
+    "durationBase": "320ms",
+    "durationSlow": "640ms"
+  }
+}

@@ -107,13 +107,13 @@ const filteredCapabilities = $derived(
   ),
 );
 
-const engagementModes = $derived<
-  { id: CustomEngagementMode; label: string }[]
->([
-  { id: "all", label: m.custom_mode_all() },
-  { id: "new", label: m.custom_mode_new() },
-  { id: "modernize", label: m.custom_mode_modernize() },
-]);
+const engagementModes = $derived<{ id: CustomEngagementMode; label: string }[]>(
+  [
+    { id: "all", label: m.custom_mode_all() },
+    { id: "new", label: m.custom_mode_new() },
+    { id: "modernize", label: m.custom_mode_modernize() },
+  ],
+);
 
 const journeySteps = $derived([
   {
@@ -151,7 +151,10 @@ function selectMode(mode: CustomEngagementMode): void {
   else if (mode === "modernize") selectPillar(2);
 }
 
-function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) {
+function cosmicReactor(
+  node: HTMLCanvasElement,
+  initialOptions: ReactorOptions,
+) {
   const reduced = prefersReducedMotion();
   let disposed = false;
   let frame = 0;
@@ -223,7 +226,10 @@ function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) 
       opacity: 0.18,
     });
 
-    const coreMesh = new THREE.Mesh(makeCoreGeometry(options.shape), coreMaterial);
+    const coreMesh = new THREE.Mesh(
+      makeCoreGeometry(options.shape),
+      coreMaterial,
+    );
     const cageMesh = new THREE.Mesh(coreMesh.geometry, cageMaterial);
     cageMesh.scale.setScalar(1.08);
 
@@ -297,7 +303,13 @@ function cosmicReactor(node: HTMLCanvasElement, initialOptions: ReactorOptions) 
     coreGroup.add(coreMesh, cageMesh);
 
     const reactorGroup = new THREE.Group();
-    reactorGroup.add(coreGroup, equatorRing, satelliteRing, dustPoints, shockRing);
+    reactorGroup.add(
+      coreGroup,
+      equatorRing,
+      satelliteRing,
+      dustPoints,
+      shockRing,
+    );
     reactorGroup.rotation.x = 0.22;
     scene.add(reactorGroup);
 

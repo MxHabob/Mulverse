@@ -5,9 +5,6 @@
 
 :root {
   color-scheme: light;
-  --font-sans:
-    "Inter Variable", "IBM Plex Sans Arabic", system-ui, -apple-system,
-    sans-serif;
 
   /* Mulverse Store Architectural Monochrome Surfaces + Adaptive Frosted Glass */
   --canvas: #ffffff;

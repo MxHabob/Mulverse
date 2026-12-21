@@ -57,8 +57,10 @@ describe("validateCatalog warranty", () => {
         kind: "limited",
       }),
     );
-    expect(issues.some((issue) => issue.code === "limited-warranty-missing-duration")).toBe(
-      true,
-    );
+    expect(
+      issues.some(
+        (issue) => issue.code === "limited-warranty-missing-duration",
+      ),
+    ).toBe(true);
   });
 });

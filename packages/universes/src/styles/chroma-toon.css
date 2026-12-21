@@ -1,0 +1,24 @@
+@layer universe {
+  [data-universe="chroma-toon"] {
+    color-scheme: light;
+    --background: oklch(0.98 0.02 95);
+    --foreground: oklch(0.21 0.006 285);
+    --card: oklch(0.89 0.18 128);
+    --card-foreground: oklch(0.21 0.006 285);
+    --popover: oklch(0.98 0.02 95);
+    --popover-foreground: oklch(0.21 0.006 285);
+    --primary: oklch(0.65 0.26 355);
+    --primary-foreground: oklch(0.98 0.02 95);
+    --secondary: oklch(0.89 0.18 128);
+    --secondary-foreground: oklch(0.21 0.006 285);
+    --muted: oklch(0.94 0.06 110);
+    --muted-foreground: oklch(0.32 0.02 285);
+    --accent: oklch(0.89 0.18 128);
+    --accent-foreground: oklch(0.21 0.006 285);
+    --border: oklch(0.21 0.006 285);
+    --input: oklch(0.21 0.006 285);
+    --ring: oklch(0.65 0.26 355);
+    --radius-control: 9999px;
+    --radius: 1.25rem;
+  }
+}

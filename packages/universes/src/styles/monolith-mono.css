@@ -1,0 +1,25 @@
+@layer universe {
+  [data-universe="monolith-mono"] {
+    color-scheme: light;
+    --background: oklch(0.96 0.005 100);
+    --foreground: oklch(0 0 0);
+    --card: oklch(0.86 0.006 100);
+    --card-foreground: oklch(0 0 0);
+    --popover: oklch(0.96 0.005 100);
+    --popover-foreground: oklch(0 0 0);
+    --primary: oklch(0 0 0);
+    --primary-foreground: oklch(0.96 0.005 100);
+    --secondary: oklch(0.86 0.006 100);
+    --secondary-foreground: oklch(0 0 0);
+    --muted: oklch(0.9 0.005 100);
+    --muted-foreground: oklch(0.32 0 0);
+    --accent: oklch(0.86 0.006 100);
+    --accent-foreground: oklch(0 0 0);
+    --border: oklch(0 0 0);
+    --input: oklch(0 0 0);
+    --ring: oklch(0 0 0);
+    --radius-control: 0px;
+    --radius: 0px;
+    --font-sans: "IBM Plex Mono", ui-monospace, monospace;
+  }
+}

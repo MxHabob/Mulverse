@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MULVERSE — Brand Identity Book</title>
+  <link rel="stylesheet" href="../tokens/mulverse-tokens.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--mv-void-black);
+      color: #FFFFFF;
+      font-family: var(--mv-font-sans-en);
+      line-height: 1.55;
+      padding: 48px 32px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--mv-graphite-grid);
+      padding-bottom: 24px;
+      margin-bottom: 56px;
+    }
+    .mono { font-family: var(--mv-font-mono); font-size: 12px; color: var(--mv-mist-ash); letter-spacing: 0.14em; text-transform: uppercase; }
+    .ar { font-family: var(--mv-font-sans-ar); direction: rtl; }
+    h1 { font-size: 3.5rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; margin: 16px 0; }
+    h2 { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.02em; margin: 56px 0 20px; border-top: 1px solid var(--mv-graphite-grid); padding-top: 24px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+    .card {
+      background: var(--mv-obsidian-slate);
+      border: 1px solid var(--mv-graphite-grid);
+      padding: 24px;
+    }
+    .card img { width: 100%; height: auto; display: block; border: 1px solid var(--mv-graphite-grid); }
+    .swatch { height: 96px; margin-bottom: 12px; border: 1px solid var(--mv-graphite-grid); }
+    .pill { display: inline-block; padding: 4px 10px; background: var(--mv-singularity-cobalt); font-family: var(--mv-font-mono); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="mono">MULVERSE // BRAND IDENTITY BOOK v1.0</div>
+      <h1>Infinite solutions. One universe.</h1>
+      <p class="ar" style="color: var(--mv-mist-ash); font-size: 1.25rem;">مالفيرس للتقنية والابتكار — إمكانات بلا حدود</p>
+    </div>
+    <img src="../master/logos/svg/mulverse-mark-white.svg" alt="MULVERSE Mark" style="width: 84px; height: auto;" />
+  </header>
+
+  <section>
+    <div class="mono">01 // BRAND STRATEGY</div>
+    <div class="grid-4" style="margin-top: 16px;">
+      <div class="card"><div class="mono">VISION</div><p style="margin-top:8px;font-weight:600;">Limitless Possibilities.</p></div>
+      <div class="card"><div class="mono">MISSION</div><p style="margin-top:8px;font-weight:600;">Integrated Innovation.</p></div>
+      <div class="card"><div class="mono">ESSENCE</div><p style="margin-top:8px;font-weight:600;">Progress Through Integrated Innovation.</p></div>
+      <div class="card"><div class="mono">ARCHITECTURE</div><p style="margin-top:8px;font-weight:600;">Hybrid + Creative Multiverse</p></div>
+    </div>
+  </section>
+
+  <h2>02 // Master Logo & Clear Space</h2>
+  <div class="grid-2">
+    <div class="card"><img src="../master/logos/png/mulverse-lockup-bilingual-dark.png" alt="Bilingual Lockup" /></div>
+    <div class="card"><img src="../master/logos/png/mulverse-clearspace-spec.png" alt="Clearspace Spec" /></div>
+  </div>
+
+  <h2>03 // Master Color System (60-30-10)</h2>
+  <div class="card"><img src="../master/colors/mulverse-color-palette.png" alt="Master Color System" /></div>
+
+  <h2>04 // Creative Multiverse — Independent Universes</h2>
+  <p style="color: var(--mv-mist-ash); margin-bottom: 24px;">Each Universe owns an independent visual language while anchored by the invariant MULVERSE silhouette and <code>MULVERSE // MV-UXX</code> signature strip.</p>
+  <div class="grid-4">
+    <div class="card"><div class="mono" style="margin-bottom:10px;">MV-U01 · CRYO VOID</div><img src="../universes/01-cryo-void/assets/png/poster.png" alt="Cryo Void" /></div>
+    <div class="card"><div class="mono" style="margin-bottom:10px;">MV-U02 · SOLAR EMBER</div><img src="../universes/02-solar-ember/assets/png/poster.png" alt="Solar Ember" /></div>
+    <div class="card"><div class="mono" style="margin-bottom:10px;">MV-U03 · MONOLITH MONO</div><img src="../universes/03-monolith-mono/assets/png/poster.png" alt="Monolith Mono" /></div>
+    <div class="card"><div class="mono" style="margin-bottom:10px;">MV-U04 · CHROMA TOON</div><img src="../universes/04-chroma-toon/assets/png/poster.png" alt="Chroma Toon" /></div>
+  </div>
+
+  <h2>05 // Digital & Print Applications</h2>
+  <div class="grid-2">
+    <div class="card"><div class="mono" style="margin-bottom:10px;">WEB HERO</div><img src="../master/applications/png/mulverse-app-web-hero.png" alt="Web Hero" /></div>
+    <div class="card"><div class="mono" style="margin-bottom:10px;">BUSINESS CARD</div><img src="../master/applications/png/mulverse-app-business-card.png" alt="Business Card" /></div>
+  </div>
+</body>
+</html>

@@ -163,7 +163,7 @@ onMount(() => {
     for (let i = 0; i < dustCount; i += 1) {
       const theta = ((i * 137.508) % 360) * (Math.PI / 180);
       const r = 1.2 + (((i * 29.7) % 100) / 100) * 4.4;
-      const y = ((((i * 53.3) % 100) / 100) - 0.5) * 3.0;
+      const y = (((i * 53.3) % 100) / 100 - 0.5) * 3.0;
       dustPositions[i * 3] = Math.cos(theta) * r;
       dustPositions[i * 3 + 1] = y + Math.sin(theta * 2) * 0.24;
       dustPositions[i * 3 + 2] = Math.sin(theta) * r;
