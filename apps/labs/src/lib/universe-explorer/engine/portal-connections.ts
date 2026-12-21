@@ -33,6 +33,7 @@ const FILAMENT_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uOpacity;
   uniform float uHighlight;
+  uniform float uPhase;
   uniform vec3 uColorA;
   uniform vec3 uColorB;
   varying vec2 vUv;
@@ -75,19 +76,29 @@ const FILAMENT_FRAGMENT_SHADER = /* glsl */ `
     float warp = fbm(smokeCoord);
     float smoke = fbm(smokeCoord + vec3(warp * 1.35, -warp * 0.9, t * 0.2));
 
-    // Soft Gaussian cross-section + smooth portal endpoint blend (no hard line edges)
+    // Soft Gaussian cross-section + smooth portal endpoint blend
     float distFromCenter = abs(vUv.y);
     float erodedWidth = distFromCenter - (smoke - 0.45) * 0.55;
     float crossMask = 1.0 - smoothstep(0.08, 0.92, erodedWidth);
     float endMask = smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x));
 
-    float intensity = mix(0.14, 0.78, uHighlight);
-    float alpha = crossMask * endMask * smoke * intensity * uOpacity;
+    // Reveal smoky energy stream & traveling wave ONLY when hovered or selected
+    if (uHighlight < 0.01) discard;
+    float presence = uHighlight;
+
+    // Traveling energy wave packet moving from Universe A (0.0) -> Universe B (1.0)
+    float wavePos = fract(uTime * 0.34 + uPhase * 0.159);
+    float waveDist = abs(vUv.x - wavePos);
+    float energyWave = exp(-waveDist * waveDist * 26.0);
+
+    float trailAlpha = 0.38 * presence;
+    float waveAlpha = energyWave * 0.95 * presence;
+    float alpha = crossMask * endMask * smoke * (trailAlpha + waveAlpha) * uOpacity;
     if (alpha < 0.006) discard;
 
     vec3 col = mix(uColorA, uColorB, vUv.x);
-    col += col * (smoke * 0.65 * uHighlight);
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.85));
+    col += col * (energyWave * 1.35 + smoke * 0.35 * uHighlight);
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.9));
   }
 `;
 
@@ -158,6 +169,7 @@ export function createPortalFilament(
       uTime: { value: 0 },
       uOpacity: { value: 0 },
       uHighlight: { value: 0 },
+      uPhase: { value: Math.random() * Math.PI * 2 },
       uColorA: { value: colorA.clone() },
       uColorB: { value: colorB.clone() },
     },

@@ -280,6 +280,9 @@ function createChunk(chunk: ChunkData): void {
   for (const plane of planes) {
     const item = media[plane.mediaIndex % media.length];
     const orbEntry =
+      (item
+        ? UNIVERSE_EXPLORER_REGISTRY.find((u) => u.id === item.id)
+        : undefined) ??
       UNIVERSE_EXPLORER_REGISTRY[
         plane.mediaIndex % UNIVERSE_EXPLORER_REGISTRY.length
       ];
