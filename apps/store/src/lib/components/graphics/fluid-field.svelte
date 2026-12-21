@@ -256,11 +256,11 @@ onMount(() => {
     );
     const dyeResolution = isMobile ? 64 : 256;
     const simulationResolution = isMobile ? 16 : 50;
-    const densityDissipation = isMobile ? 0.96 : 0.965;
+    const densityDissipation = isMobile ? 0.94 : 0.95;
     const force = 1;
     const swirl = 3;
     const pressure = 0;
-    const radius = isMobile ? 0.11 : 0.14;
+    const radius = isMobile ? 0.1 : 0.125;
     const pointerEvents: Splat[] = [];
     const previousPointer = new Vector2();
     const geometry = new PlaneGeometry(2, 2);
@@ -378,7 +378,7 @@ onMount(() => {
       uCurlValue: new Uniform(1),
       dt: new Uniform(0.016),
       uDissipation: new Uniform(1),
-      uIntensity: new Uniform(0.052),
+      uIntensity: new Uniform(0.015),
       uBackgroundColor: new Uniform(fluidBackground),
     };
 
