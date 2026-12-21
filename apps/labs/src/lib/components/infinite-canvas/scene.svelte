@@ -73,7 +73,7 @@ type ControllerState = {
 
 let { media, theme, isTouchDevice, onTextureProgress }: Props = $props();
 const { camera, renderer, scene } = useThrelte();
-const orbGeometry = new THREE.SphereGeometry(1, 48, 36);
+const orbGeometry = new THREE.PlaneGeometry(2.6, 2.6);
 const textureLoader = new THREE.TextureLoader();
 const textureCache = new Map<string, THREE.Texture>();
 const loadingTextures = new Map<string, Promise<THREE.Texture | undefined>>();
@@ -283,6 +283,7 @@ function updatePlaneFades(delta: number): void {
   if (!reduced) {
     elapsedTime += delta;
   }
+  const activeCamera = camera.current;
 
   for (const plane of allPlanes) {
     const { material, mesh } = plane;
@@ -339,6 +340,7 @@ function updatePlaneFades(delta: number): void {
     if (!reduced && alpha > INVIS_THRESHOLD) {
       material.uniforms.uTime.value = elapsedTime;
     }
+    mesh.quaternion.copy(activeCamera.quaternion);
     material.depthWrite = false;
     mesh.visible = plane.opacity > INVIS_THRESHOLD;
   }
