@@ -191,28 +191,28 @@ function resolveOfferSubtitle(entry: DealEntry): string {
 					aria-hidden="true"
 				></span>
 
-				<!-- Top: Transparent Brand Logo & Realm Context -->
-				<div class="relative z-[1] space-y-2.5">
-					<div class="flex items-start justify-between gap-2">
-						<div class="deals-logo shrink-0">
-							<AppLogo {app} {locale} size={36} framed={false} decorative />
-						</div>
+				<!-- Top: Transparent Brand Logo, Brand Title & Full Wrapping Category/Duration Meta -->
+				<div class="relative z-[1] space-y-2">
+					<div class="deals-logo w-fit shrink-0">
+						<AppLogo {app} {locale} size={36} framed={false} decorative />
+					</div>
 
-						<div class="flex min-w-0 items-center gap-1 pt-0.5 text-[11px] font-medium text-foreground/58 transition-colors duration-200 group-hover/deal:text-foreground sm:text-[11.5px]">
+					<div class="space-y-1">
+						<h3
+							class="deals-title text-start text-[15px] font-semibold leading-snug tracking-[-0.015em] text-foreground break-words rtl:tracking-normal sm:text-[1rem]"
+						>
+							<bdi dir="auto">{appName}</bdi>
+						</h3>
+
+						<div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-medium leading-snug text-foreground/58 transition-colors duration-200 group-hover/deal:text-foreground sm:text-[11.5px]">
 							{#if entry.category}
 								<span class="inline-flex shrink-0 text-foreground/48 transition-colors duration-200 group-hover/deal:text-foreground">
 									<AtlasGlyph categoryId={entry.category.id} size={12} />
 								</span>
 							{/if}
-							<span class="truncate">{subtitleText}</span>
+							<span>{subtitleText}</span>
 						</div>
 					</div>
-
-					<h3
-						class="deals-title truncate text-start text-[15px] font-semibold leading-snug tracking-[-0.015em] text-foreground rtl:tracking-normal sm:text-[1rem]"
-					>
-						<bdi dir="auto">{appName}</bdi>
-					</h3>
 				</div>
 
 				<!-- Footer Baseline: Unified Translucent Blue Deal Pill above Price + Monochrome Arrow -->

@@ -364,7 +364,7 @@ function updateInkOrigin(event: PointerEvent): void {
 							</div>
 
 							<div class="flex items-end justify-between gap-3">
-								<p class="line-clamp-2 flex-1 text-[13px] leading-[1.55] text-foreground/68">
+								<p class="flex-1 text-[13px] leading-[1.55] text-foreground/68">
 									{localized(app.description)}
 								</p>
 								<span
@@ -388,7 +388,7 @@ function updateInkOrigin(event: PointerEvent): void {
 
 							<div class="min-w-0 flex-1 text-start">
 								<span
-									class="roster-title block truncate text-[16px] font-semibold tracking-[-0.015em] text-foreground transition-transform duration-250 ease-out rtl:tracking-normal sm:text-[1.22rem]"
+									class="roster-title block text-[16px] font-semibold leading-snug tracking-[-0.015em] text-foreground transition-transform duration-250 ease-out rtl:tracking-normal sm:text-[1.22rem]"
 								>
 									<bdi dir="auto">{localized(app.name)}</bdi>
 								</span>

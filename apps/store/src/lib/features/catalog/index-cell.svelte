@@ -192,9 +192,9 @@ const variantPreview = $derived.by(() => {
 				<AppLogo {app} {locale} size={46} framed={false} decorative />
 			</div>
 			<div class="min-w-0 flex-1">
-				<div class="flex items-center gap-2">
+				<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
 					<h2
-						class="atlas-title truncate text-start text-[16px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal"
+						class="atlas-title text-start text-[16px] font-semibold leading-snug tracking-[-0.015em] text-foreground rtl:tracking-normal"
 					>
 						<bdi dir="auto">{appName}</bdi>
 					</h2>
@@ -215,7 +215,7 @@ const variantPreview = $derived.by(() => {
 						</span>
 					{/if}
 				</div>
-				<p class="mt-1 line-clamp-1 text-[13.5px] text-foreground/66">
+				<p class="mt-1 text-[13.5px] leading-relaxed text-foreground/66">
 					{appDescription}
 				</p>
 			</div>
@@ -223,11 +223,11 @@ const variantPreview = $derived.by(() => {
 
 		<!-- Realm + Structured Plan Tokens / API Credit Spectrum -->
 		<div class="hidden min-w-0 flex-col gap-1.5 sm:col-span-4 sm:flex">
-			<div class="flex items-center gap-2 text-[12.5px] font-medium text-foreground/64">
+			<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] font-medium text-foreground/64">
 				<span class="inline-flex shrink-0 text-foreground/55 transition-colors duration-200 group-hover/cell:text-foreground">
 					<AtlasGlyph categoryId={app.categoryId} size={14} />
 				</span>
-				<span class="truncate">{categoryName}</span>
+				<span>{categoryName}</span>
 				{#if warrantyLabel}
 					<span class="text-foreground/22" aria-hidden="true">·</span>
 					<span
@@ -421,8 +421,8 @@ const variantPreview = $derived.by(() => {
 				</div>
 			</div>
 
-			<!-- Row 2: Full-width 2-line readable description -->
-			<p class="line-clamp-2 text-[13px] leading-[1.55] text-foreground/68">
+			<!-- Row 2: Full readable description -->
+			<p class="text-[13px] leading-[1.55] text-foreground/68">
 				{appDescription}
 			</p>
 
@@ -486,7 +486,7 @@ const variantPreview = $derived.by(() => {
 									<span class="inline-flex shrink-0 text-foreground/52 transition-colors duration-200 group-hover/cell:text-foreground">
 										<AtlasGlyph categoryId={app.categoryId} size={14} />
 									</span>
-									<span class="truncate">
+									<span>
 										{metrics.isApiCategory
 											? m.catalog_api_credits_tag({}, { locale })
 											: categoryName}
@@ -504,7 +504,7 @@ const variantPreview = $derived.by(() => {
 
 							<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 								<h2
-									class="atlas-title truncate text-start text-[16.5px] font-semibold tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.45rem] sm:leading-tight"
+									class="atlas-title text-start text-[16.5px] font-semibold leading-snug tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.45rem] sm:leading-tight"
 								>
 									<bdi dir="auto">{appName}</bdi>
 								</h2>
@@ -519,21 +519,21 @@ const variantPreview = $derived.by(() => {
 							</div>
 
 							<!-- Mobile compact description & meta -->
-							<p class="mt-0.5 line-clamp-1 text-[13px] text-foreground/68 sm:hidden">
+							<p class="mt-0.5 text-[13px] leading-snug text-foreground/68 sm:hidden">
 								{appDescription}
 							</p>
-							<div class="mt-1 flex items-center gap-1.5 text-[12px] text-foreground/60 sm:hidden">
+							<div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-foreground/60 sm:hidden">
 								<span class="inline-flex shrink-0 text-foreground/52">
 									<AtlasGlyph categoryId={app.categoryId} size={12} />
 								</span>
-								<span class="truncate">
+								<span>
 									{metrics.isApiCategory
 										? (creditRangeLabel ?? m.catalog_api_credits_tag({}, { locale }))
 										: categoryName}
 								</span>
 								{#if warrantyLabel}
 									<span class="text-foreground/22" aria-hidden="true">·</span>
-									<span class="truncate font-medium text-foreground/72">
+									<span class="font-medium text-foreground/72">
 										{warrantyLabel}
 									</span>
 								{/if}
@@ -544,7 +544,7 @@ const variantPreview = $derived.by(() => {
 
 				<!-- Desktop Editorial Description & Plan Architecture Tokens -->
 				<div class="hidden flex-col gap-3 sm:flex">
-					<p class="line-clamp-2 max-w-[52ch] text-[14.5px] leading-[1.65] text-foreground/70">
+					<p class="max-w-[52ch] text-[14.5px] leading-[1.65] text-foreground/70">
 						{appDescription}
 					</p>
 
@@ -586,11 +586,11 @@ const variantPreview = $derived.by(() => {
 							</span>
 							<span class="text-foreground/22" aria-hidden="true">·</span>
 						{/if}
-						<span class="inline-flex max-w-[12rem] items-center gap-1.5 text-[12.5px] font-medium text-foreground/60 transition-colors duration-200 group-hover/cell:text-foreground">
+						<span class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-foreground/60 transition-colors duration-200 group-hover/cell:text-foreground">
 							<span class="inline-flex shrink-0 text-foreground/50 transition-colors duration-200 group-hover/cell:text-foreground">
 								<AtlasGlyph categoryId={app.categoryId} size={14} />
 							</span>
-							<span class="truncate">
+							<span>
 								{metrics.isApiCategory
 									? m.catalog_api_credits_tag({}, { locale })
 									: categoryName}
@@ -603,7 +603,7 @@ const variantPreview = $derived.by(() => {
 				<div class="min-w-0 flex-1">
 					<div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
 						<h2
-							class="atlas-title truncate text-start text-[16px] font-semibold tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.2rem] sm:leading-snug"
+							class="atlas-title text-start text-[16px] font-semibold leading-snug tracking-[-0.02em] text-foreground rtl:tracking-normal sm:text-[1.2rem] sm:leading-snug"
 						>
 							<bdi dir="auto">{appName}</bdi>
 						</h2>
@@ -617,7 +617,7 @@ const variantPreview = $derived.by(() => {
 						{/if}
 					</div>
 
-					<p class="mt-1 line-clamp-1 text-[13px] leading-[1.6] text-foreground/68 sm:mt-1.5 sm:line-clamp-2 sm:text-[13.75px]">
+					<p class="mt-1 text-[13px] leading-[1.6] text-foreground/68 sm:mt-1.5 sm:text-[13.75px]">
 						{appDescription}
 					</p>
 
@@ -636,18 +636,18 @@ const variantPreview = $derived.by(() => {
 					{/if}
 
 					<!-- Mobile Compact Meta -->
-					<div class="mt-1 flex items-center gap-1.5 text-[12px] text-foreground/60 sm:hidden">
+					<div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-foreground/60 sm:hidden">
 						<span class="inline-flex shrink-0 text-foreground/50">
 							<AtlasGlyph categoryId={app.categoryId} size={12} />
 						</span>
-						<span class="truncate">
+						<span>
 							{metrics.isApiCategory
 								? (creditRangeLabel ?? m.catalog_api_credits_tag({}, { locale }))
 								: categoryName}
 						</span>
 						{#if warrantyLabel}
 							<span class="text-foreground/22" aria-hidden="true">·</span>
-							<span class="truncate font-medium text-foreground/72">
+							<span class="font-medium text-foreground/72">
 								{warrantyLabel}
 							</span>
 						{/if}

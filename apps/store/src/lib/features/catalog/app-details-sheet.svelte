@@ -739,8 +739,8 @@ function handleDrawerTouchEnd(): void {
 										<AppLogo {app} {locale} size={34} framed={false} decorative />
 									</div>
 									<div class="min-w-0">
-										<div class="flex items-center gap-1.5">
-											<DialogTitle class="truncate text-[16.5px] font-bold leading-tight tracking-[-0.02em] text-foreground rtl:tracking-normal">
+										<div class="flex flex-wrap items-center gap-1.5">
+											<DialogTitle class="text-[16.5px] font-bold leading-tight tracking-[-0.02em] text-foreground rtl:tracking-normal">
 												<span dir="auto">{localized(app.name)}</span>
 											</DialogTitle>
 											{#if isApiCreditApp}
@@ -750,11 +750,11 @@ function handleDrawerTouchEnd(): void {
 											{/if}
 										</div>
 										{#if category}
-											<div class="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-foreground/65">
+											<div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-foreground/65">
 												<span class="inline-flex shrink-0 text-foreground">
 													<AtlasGlyph categoryId={category.id} size={12} />
 												</span>
-												<span class="truncate">{localized(category.name)}</span>
+												<span class="leading-snug">{localized(category.name)}</span>
 											</div>
 										{/if}
 									</div>
@@ -1309,11 +1309,11 @@ function handleDrawerTouchEnd(): void {
 															<Check class="size-2.5 stroke-[3]" />
 														</span>
 													</div>
-													<div class="line-clamp-1 font-mono text-[10.5px] font-semibold text-foreground/65" dir="auto">
+													<div class="font-mono text-[10.5px] font-semibold leading-snug text-foreground/65" dir="auto">
 														{apiMeta.accountLabel}
 													</div>
 													{#if apiMeta.modelsSummary}
-														<div class="line-clamp-1 text-[11px] font-medium text-foreground/58" dir="auto">
+														<div class="text-[11px] font-medium leading-snug text-foreground/58" dir="auto">
 															{apiMeta.modelsSummary}
 														</div>
 													{/if}
@@ -1334,12 +1334,12 @@ function handleDrawerTouchEnd(): void {
 														</div>
 													{/if}
 													{#if stock}
-														<div class="tabular-nums lining-nums truncate text-[11.5px] text-foreground/60">
+														<div class="tabular-nums lining-nums text-[11.5px] leading-snug text-foreground/60">
 															{stock.label}
 														</div>
 													{/if}
 													{#if tileSupplierCode}
-														<div dir="ltr" class="truncate font-mono text-[10px] font-medium text-foreground/52">
+														<div dir="ltr" class="font-mono text-[10px] font-medium text-foreground/52 break-all">
 															{tileSupplierCode}
 														</div>
 													{/if}
@@ -1848,7 +1848,7 @@ function handleDrawerTouchEnd(): void {
 												<AppLogo {app} {locale} size={34} framed={false} decorative />
 											</div>
 											<div class="min-w-0 flex-1 space-y-1">
-												<p class="truncate text-[13.5px] font-semibold text-foreground" dir="auto">
+												<p class="text-[13.5px] font-semibold leading-snug text-foreground break-words" dir="auto">
 													{sharePayload.title}
 												</p>
 												{#if sharePayload.priceText || sharePayload.durationText}
@@ -1912,7 +1912,7 @@ function handleDrawerTouchEnd(): void {
 										<div class="mt-2.5 flex items-center gap-2 rounded-md border border-border/60 bg-card px-2.5 py-1.5">
 											<span
 												dir="ltr"
-												class="min-w-0 flex-1 truncate font-mono text-[11.5px] text-foreground/78 select-all"
+												class="min-w-0 flex-1 break-all font-mono text-[11.5px] leading-snug text-foreground/78 select-all"
 											>
 												{sharePayload.displayUrl}
 											</span>

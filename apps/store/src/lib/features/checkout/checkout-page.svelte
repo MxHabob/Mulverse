@@ -605,7 +605,7 @@ function originStatusClasses(): string {
 									</div>
 									<div class="min-w-0">
 										<div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-											<h1 class="truncate text-[1.45rem] font-bold tracking-[-0.025em] text-foreground rtl:tracking-normal sm:text-[1.75rem]" dir="auto">
+											<h1 class="text-[1.45rem] font-bold leading-snug tracking-[-0.025em] text-foreground break-words rtl:tracking-normal sm:text-[1.75rem]" dir="auto">
 												{localized(app.name)}
 											</h1>
 											{#if !isPreviewMode && !eligibility.isOfferConfirmed}
@@ -1016,7 +1016,7 @@ function originStatusClasses(): string {
 																<span class="block text-[11.5px] font-medium text-foreground/55">
 																	{localized(selectedMethod.accountLabel)}
 																</span>
-																<p class="tabular-nums lining-nums mt-0.5 truncate text-[14px] font-bold text-foreground" dir="ltr">
+																<p class="tabular-nums lining-nums mt-0.5 break-all text-[14px] font-bold text-foreground" dir="ltr">
 																	{walletNumber}
 																</p>
 															</div>
@@ -1049,7 +1049,7 @@ function originStatusClasses(): string {
 																	<span class="block text-[11.5px] font-medium text-foreground/55">
 																		{localized(field.label)}
 																	</span>
-																	<p class="tabular-nums lining-nums mt-0.5 truncate text-[14px] font-bold text-foreground" dir={field.dir ?? "auto"}>
+																	<p class="tabular-nums lining-nums mt-0.5 break-words text-[14px] font-bold text-foreground" dir={field.dir ?? "auto"}>
 																		{field.value}
 																	</p>
 																</div>
@@ -1088,7 +1088,7 @@ function originStatusClasses(): string {
 																<span class="block text-[11.5px] font-medium text-foreground/55">
 																	{m.checkout_price({}, { locale })}
 																</span>
-																<p class="tabular-nums lining-nums mt-0.5 truncate text-[14px] font-bold text-foreground">
+																<p class="tabular-nums lining-nums mt-0.5 text-[14px] font-bold text-foreground">
 																	<bdi>{formattedTotal}</bdi>
 																	{#if !formattedTotal.toUpperCase().includes(upperCurrency)}
 																		{" "}<span class="text-[11.5px] font-semibold text-foreground/58 uppercase">({upperCurrency})</span>
@@ -1120,7 +1120,7 @@ function originStatusClasses(): string {
 																<span class="block text-[11.5px] font-medium text-foreground/55">
 																	{m.checkout_price({}, { locale })}
 																</span>
-																<p class="mt-0.5 truncate text-[13px] font-semibold text-foreground/65">
+																<p class="mt-0.5 text-[13px] font-semibold text-foreground/65">
 																	{m.store_price_pending({}, { locale })}
 																</p>
 															</div>
@@ -1196,8 +1196,8 @@ function originStatusClasses(): string {
 									<AppLogo {app} {locale} size={42} framed={false} decorative />
 								</div>
 								<div class="min-w-0 flex-1">
-									<div class="flex items-center justify-between gap-2">
-										<p class="truncate text-[15px] font-bold tracking-[-0.015em] text-foreground rtl:tracking-normal" dir="auto">
+									<div class="flex flex-wrap items-center justify-between gap-2">
+										<p class="text-[15px] font-bold leading-snug tracking-[-0.015em] text-foreground break-words rtl:tracking-normal" dir="auto">
 											{localized(app.name)}
 										</p>
 										{#if showSeparateDuration}
@@ -1206,7 +1206,7 @@ function originStatusClasses(): string {
 											</span>
 										{/if}
 									</div>
-									<p class="mt-0.5 truncate text-[13px] font-medium text-foreground/72" dir={getStoreDirection(locale)}>
+									<p class="mt-0.5 text-[13px] font-medium leading-snug text-foreground/72 break-words" dir={getStoreDirection(locale)}>
 										{localized(subscription.name)}
 									</p>
 								</div>
