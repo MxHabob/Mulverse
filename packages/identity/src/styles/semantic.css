@@ -1,0 +1,96 @@
+/* ==========================================================================
+   MULVERSE Design System — Layer 2: Semantic Tokens
+   Bound inside @layer tokens so Universe overrides win deterministically.
+   ========================================================================== */
+
+@layer tokens {
+  :root {
+    --background: var(--brand-foreground);
+    --foreground: var(--brand-text);
+    --card: oklch(1 0 0);
+    --card-foreground: var(--brand-text);
+    --popover: oklch(1 0 0);
+    --popover-foreground: var(--brand-text);
+    --primary: var(--brand-primary);
+    --primary-foreground: var(--brand-foreground);
+    --secondary: oklch(0.94 0 0);
+    --secondary-foreground: var(--brand-text);
+    --muted: oklch(0.955 0 0);
+    --muted-foreground: oklch(0.5 0 0);
+    --accent: color-mix(in oklch, var(--brand-primary) 12%, var(--brand-foreground));
+    --accent-foreground: var(--brand-text);
+    --destructive: oklch(0.58 0.22 27);
+    --destructive-foreground: var(--brand-foreground);
+    --border: oklch(0.68 0 0);
+    --input: oklch(0.62 0 0);
+    --ring: var(--brand-primary);
+
+    --canvas: var(--brand-foreground);
+    --foreground-inverse: var(--brand-foreground);
+    --neutral-silver: var(--brand-neutral);
+    --selection: color-mix(in oklch, var(--brand-primary) 28%, transparent);
+
+    /* Effect Tokens */
+    --effect-fluid-color: var(--brand-text);
+    --effect-fluid-background: var(--brand-background);
+    --effect-wave-primary: oklch(0.55 0 0);
+    --effect-wave-secondary: oklch(0.72 0 0);
+    --effect-wave-tertiary: oklch(0.42 0 0);
+    --effect-wave-accent: var(--brand-primary);
+    --effect-mesh-dark: var(--brand-secondary);
+    --effect-mesh-glass: oklch(0.95 0 0);
+    --effect-mesh-accent-1: var(--brand-primary);
+    --effect-mesh-accent-2: var(--brand-secondary);
+    --effect-mesh-accent-3: var(--brand-neutral);
+    --effect-mesh-accent-4: var(--brand-text);
+  }
+
+  :root[data-contrast="high"] {
+    --muted-foreground: oklch(0.32 0 0);
+    --border: oklch(0.68 0 0);
+    --input: oklch(0.62 0 0);
+    --ring: var(--brand-primary);
+  }
+
+  .dark {
+    --background: var(--brand-background);
+    --foreground: var(--brand-foreground);
+    --card: var(--brand-secondary);
+    --card-foreground: var(--brand-foreground);
+    --popover: var(--brand-secondary);
+    --popover-foreground: var(--brand-foreground);
+    --primary: var(--brand-primary);
+    --primary-foreground: var(--brand-foreground);
+    --secondary: oklch(0.16 0 0);
+    --secondary-foreground: var(--brand-foreground);
+    --muted: oklch(0.17 0 0);
+    --muted-foreground: oklch(0.74 0 0);
+    --accent: var(--brand-primary);
+    --accent-foreground: var(--brand-foreground);
+    --destructive: oklch(0.7 0.18 27);
+    --destructive-foreground: var(--brand-foreground);
+    --border: oklch(1 0 0 / 18%);
+    --input: oklch(1 0 0 / 22%);
+    --ring: var(--brand-primary);
+    --overlay: oklch(0 0 0 / 65%);
+    --shadow-sm: none;
+    --shadow-lg:
+      0 18px 48px -16px oklch(0.04 0.01 270 / 68%), 0 4px 12px -4px
+      oklch(0.04 0.01 270 / 32%);
+    --canvas: var(--brand-background);
+    --foreground-inverse: var(--brand-foreground);
+    --neutral-silver: oklch(0.34 0.008 280);
+    --selection: color-mix(in oklch, var(--brand-primary) 38%, transparent);
+    --effect-fluid-color: var(--brand-foreground);
+    --effect-wave-primary: oklch(0.28 0 0);
+    --effect-wave-secondary: oklch(0.36 0 0);
+    --effect-wave-tertiary: oklch(0.2 0 0);
+  }
+
+  .dark[data-contrast="high"] {
+    --muted-foreground: oklch(0.88 0 0);
+    --border: oklch(1 0 0 / 38%);
+    --input: oklch(1 0 0 / 48%);
+    --ring: var(--brand-primary);
+  }
+}

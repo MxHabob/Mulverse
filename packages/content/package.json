@@ -15,6 +15,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@mulverse/identity": "workspace:*"
+  },
   "devDependencies": {
     "@mulverse/tsconfig": "workspace:*",
     "vite": "^8.2.2"

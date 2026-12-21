@@ -147,14 +147,6 @@
         "vite": "^8.3.0",
       },
     },
-    "content": {
-      "name": "@mulverse/content",
-      "version": "0.1.0",
-      "devDependencies": {
-        "@mulverse/tsconfig": "workspace:*",
-        "vite": "^8.2.2",
-      },
-    },
     "packages/auth": {
       "name": "@mulverse/auth",
       "version": "1.0.0",
@@ -173,6 +165,25 @@
         "simple-icons": "15",
         "typescript": "^6.0.3",
         "vitest": "^5.1.0",
+      },
+    },
+    "packages/content": {
+      "name": "@mulverse/content",
+      "version": "0.1.0",
+      "dependencies": {
+        "@mulverse/identity": "workspace:*",
+      },
+      "devDependencies": {
+        "@mulverse/tsconfig": "workspace:*",
+        "vite": "^8.2.2",
+      },
+    },
+    "packages/identity": {
+      "name": "@mulverse/identity",
+      "version": "1.0.0",
+      "devDependencies": {
+        "@mulverse/tsconfig": "workspace:*",
+        "typescript": "^6.0.3",
       },
     },
     "packages/location": {
@@ -216,8 +227,9 @@
       "name": "@mulverse/ui",
       "version": "0.1.0",
       "dependencies": {
-        "@fontsource-variable/inter": "^5.3.0",
         "@lucide/svelte": "^1.70.0",
+        "@mulverse/identity": "workspace:*",
+        "@mulverse/universes": "workspace:*",
         "bits-ui": "^2.20.0",
         "cn": "^0.5.2",
         "tailwind-variants": "^4.0.1",
@@ -239,6 +251,17 @@
       "peerDependencies": {
         "svelte": "^5.0.0",
         "tailwindcss": "^4.3.5",
+      },
+    },
+    "packages/universes": {
+      "name": "@mulverse/universes",
+      "version": "1.0.0",
+      "dependencies": {
+        "@mulverse/identity": "workspace:*",
+      },
+      "devDependencies": {
+        "@mulverse/tsconfig": "workspace:*",
+        "typescript": "^6.0.3",
       },
     },
   },
@@ -308,8 +331,6 @@
     "@floating-ui/dom": ["@floating-ui/dom@1.8.0", "", { "dependencies": { "@floating-ui/core": "^1.8.0", "@floating-ui/utils": "^0.2.12" } }, "sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg=="],
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
-
-    "@fontsource-variable/inter": ["@fontsource-variable/inter@5.3.0", "", {}, "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="],
 
     "@hey-api/client-fetch": ["@hey-api/client-fetch@0.8.4", "", {}, "sha512-SWtUjVEFIUdiJGR2NiuF0njsSrSdTe7WHWkp3BLH3DEl2bRhiflOnBo29NSDdrY90hjtTQiTQkBxUgGOF29Xzg=="],
 
@@ -401,9 +422,11 @@
 
     "@mulverse/commerce": ["@mulverse/commerce@workspace:apps/commerce"],
 
-    "@mulverse/content": ["@mulverse/content@workspace:content"],
+    "@mulverse/content": ["@mulverse/content@workspace:packages/content"],
 
     "@mulverse/dashboard": ["@mulverse/dashboard@workspace:apps/dashboard"],
+
+    "@mulverse/identity": ["@mulverse/identity@workspace:packages/identity"],
 
     "@mulverse/labs": ["@mulverse/labs@workspace:apps/labs"],
 
@@ -418,6 +441,8 @@
     "@mulverse/tsconfig": ["@mulverse/tsconfig@workspace:packages/tsconfig"],
 
     "@mulverse/ui": ["@mulverse/ui@workspace:packages/ui"],
+
+    "@mulverse/universes": ["@mulverse/universes@workspace:packages/universes"],
 
     "@mulverse/web": ["@mulverse/web@workspace:apps/web"],
 

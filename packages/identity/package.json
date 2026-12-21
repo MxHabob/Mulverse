@@ -1,0 +1,42 @@
+{
+  "name": "@mulverse/identity",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./mark": {
+      "types": "./dist/mark.d.ts",
+      "import": "./dist/mark.js",
+      "default": "./dist/mark.js"
+    },
+    "./tokens": {
+      "types": "./dist/tokens.d.ts",
+      "import": "./dist/tokens.js",
+      "default": "./dist/tokens.js"
+    },
+    "./tokens.json": "./src/tokens.json",
+    "./fonts/*": "./src/fonts/*",
+    "./styles/fonts.css": "./src/styles/fonts.css",
+    "./styles/primitives.css": "./src/styles/primitives.css",
+    "./styles/semantic.css": "./src/styles/semantic.css",
+    "./styles/typography.css": "./src/styles/typography.css",
+    "./styles/master.css": "./src/styles/master.css"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test src/identity.test.ts"
+  },
+  "devDependencies": {
+    "@mulverse/tsconfig": "workspace:*",
+    "typescript": "^6.0.3"
+  }
+}

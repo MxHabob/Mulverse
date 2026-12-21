@@ -17,7 +17,7 @@ export default defineConfig({
           filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
       },
       files: {
-        assets: "../../content/src/products/assets",
+        assets: "../../packages/content/src/products/assets",
       },
       adapter: adapter(),
     }),

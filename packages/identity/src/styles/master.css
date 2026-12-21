@@ -1,0 +1,21 @@
+/* ==========================================================================
+   MULVERSE Master Brand Identity — Single Source of Truth
+   ========================================================================== */
+@import "./fonts.css";
+@import "./primitives.css";
+
+@layer tokens {
+  :root {
+    --brand-primary: oklch(0.55 0.235 264);
+    --brand-secondary: oklch(0.12 0 0);
+    --brand-background: oklch(0 0 0);
+    --brand-foreground: oklch(1 0 0);
+    --brand-neutral: oklch(0.86 0 0);
+    --brand-text: oklch(0.08 0 0);
+    --brand-accent-ember: oklch(0.66 0.22 28);
+    --brand-accent-violet: oklch(0.63 0.23 302);
+  }
+}
+
+@import "./semantic.css";
+@import "./typography.css";

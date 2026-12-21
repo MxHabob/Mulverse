@@ -47,7 +47,7 @@ export default defineConfig({
         runes: true,
       },
       files: {
-        assets: "../../content/src/products/assets",
+        assets: "../../packages/content/src/products/assets",
       },
       adapter: adapter(),
     }),

@@ -1,0 +1,24 @@
+@layer universe {
+  [data-universe="solar-ember"] {
+    color-scheme: dark;
+    --background: oklch(0.13 0.02 25);
+    --foreground: oklch(0.97 0.02 45);
+    --card: oklch(0.22 0.04 28);
+    --card-foreground: oklch(0.97 0.02 45);
+    --popover: oklch(0.22 0.04 28);
+    --popover-foreground: oklch(0.97 0.02 45);
+    --primary: oklch(0.66 0.22 28);
+    --primary-foreground: oklch(1 0 0);
+    --secondary: oklch(0.22 0.04 28);
+    --secondary-foreground: oklch(0.97 0.02 45);
+    --muted: oklch(0.18 0.03 26);
+    --muted-foreground: oklch(0.82 0.08 45);
+    --accent: color-mix(in oklch, oklch(0.66 0.22 28) 20%, oklch(0.13 0.02 25));
+    --accent-foreground: oklch(0.97 0.02 45);
+    --border: oklch(0.66 0.22 28 / 30%);
+    --input: oklch(0.66 0.22 28 / 36%);
+    --ring: oklch(0.66 0.22 28);
+    --radius-control: 0.75rem;
+    --radius: 1.5rem;
+  }
+}

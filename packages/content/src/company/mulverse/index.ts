@@ -1,9 +1,10 @@
+import { brandTokens } from "@mulverse/identity";
 import type { CompanyContent } from "../types";
 
 const mulverse: CompanyContent = {
   name: "Mulverse",
   category: "Technology company",
-  tagline: "Infinite solutions. One universe.",
+  tagline: brandTokens.identity.tagline,
   description:
     "Mulverse is a technology company with a bold, evolving vision: bring boundless solutions to the world and connect them in one universe.",
   vision:
