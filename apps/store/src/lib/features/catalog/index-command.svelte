@@ -705,7 +705,12 @@ onMount(() => {
 		<div class="overflow-hidden">
 			{#if activeStation.description}
 				<p class="pt-3.5 text-[14px] leading-relaxed text-foreground/68 sm:text-[14.5px]">
-					<span class="me-2 inline-block size-1.5 rotate-45 bg-foreground/75 align-middle" aria-hidden="true"></span>
+					<span
+						class={`me-2 inline-block size-1.5 rotate-45 align-middle ${
+							activeStation.id === "deals" ? "bg-primary" : "bg-foreground/75"
+						}`}
+						aria-hidden="true"
+					></span>
 					{activeStation.description}
 				</p>
 			{/if}
