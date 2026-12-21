@@ -309,11 +309,12 @@ function updateInkOrigin(event: PointerEvent): void {
 										{m.store_stock_out({}, { locale })}
 									</Badge>
 								{:else}
-									<span class="shrink-0 text-[12px] font-medium text-foreground/55">
-										{app.status === "coming-soon"
-											? m.store_coming_soon({}, { locale })
-											: m.store_price_pending({}, { locale })}
-									</span>
+									<Badge
+										variant="outline"
+										class="shrink-0 border-border/80 bg-secondary/45 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15] text-foreground/72"
+									>
+										{m.store_coming_soon({}, { locale })}
+									</Badge>
 								{/if}
 							</div>
 
@@ -379,11 +380,9 @@ function updateInkOrigin(event: PointerEvent): void {
 									{m.store_stock_out({}, { locale })}
 								</Badge>
 							{:else}
-								<span class="text-[12.5px] font-medium text-foreground/55">
-									{app.status === "coming-soon"
-										? m.store_coming_soon({}, { locale })
-										: m.store_price_pending({}, { locale })}
-								</span>
+								<Badge variant="outline" class="border-border/80 bg-secondary/45 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15] text-foreground/72">
+									{m.store_coming_soon({}, { locale })}
+								</Badge>
 							{/if}
 
 							<span
@@ -524,11 +523,9 @@ function updateInkOrigin(event: PointerEvent): void {
 											{m.store_stock_out({}, { locale })}
 										</Badge>
 									{:else}
-										<span class="text-[13px] font-medium text-foreground/58">
-											{activeApp.status === "coming-soon"
-												? m.store_coming_soon({}, { locale })
-												: m.store_price_pending({}, { locale })}
-										</span>
+										<Badge variant="outline" class="border-border/80 bg-secondary/45 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15] text-foreground/72">
+											{m.store_coming_soon({}, { locale })}
+										</Badge>
 									{/if}
 								</div>
 

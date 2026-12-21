@@ -11,7 +11,11 @@ import {
   formatStorePrice,
   resolveAppDataOrigin,
 } from "#lib/catalog-format.js";
-import { getAppMetrics, isAppOutOfStock } from "#lib/catalog-helpers.js";
+import {
+  getAppMetrics,
+  getAppSupplierDealSummary,
+  isAppOutOfStock,
+} from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import {
   type CurrencyPriceMatrix,
@@ -29,6 +33,7 @@ type Props = {
   categoryAccent: string;
   categories?: readonly Category[];
   isPreviewMode?: boolean;
+  isDealsView?: boolean;
   locale: StoreLocale;
   featured?: boolean;
   mode?: "grid" | "list";
@@ -41,6 +46,7 @@ let {
   categoryAccent,
   categories,
   isPreviewMode = false,
+  isDealsView = false,
   locale,
   featured = false,
   mode = "grid",
@@ -106,6 +112,14 @@ const discountBadgeLabel = $derived(
     : maxAppDiscountPercent > 0
       ? m.store_discount_up_to({ percent: maxAppDiscountPercent }, { locale })
       : null,
+);
+const supplierDealBadgeLabel = $derived(
+  isDealsView
+    ? (getAppSupplierDealSummary(app, locale, isPreviewMode)?.label ?? null)
+    : null,
+);
+const activeBadgeLabel = $derived(
+  isDealsView ? supplierDealBadgeLabel : discountBadgeLabel,
 );
 const creditRangeLabel = $derived.by(() => {
   if (!metrics.creditMin || !metrics.creditMax) return undefined;
@@ -243,13 +257,15 @@ const variantPreview = $derived.by(() => {
 		>
 			<div class="flex flex-col items-end">
 				{#if startingPrice}
-					{#if discountBadgeLabel}
+					{#if activeBadgeLabel}
 						<Badge
 							variant="success"
 							dir="auto"
-							class="mb-0.5 px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
+							class={isDealsView
+								? "mb-0.5 px-1.5 py-[0.1875rem] text-[10.5px] font-semibold tabular-nums lining-nums"
+								: "mb-0.5 px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"}
 						>
-							{discountBadgeLabel}
+							{activeBadgeLabel}
 						</Badge>
 					{/if}
 					<div
@@ -279,11 +295,9 @@ const variantPreview = $derived.by(() => {
 						{m.store_stock_out({}, { locale })}
 					</Badge>
 				{:else}
-					<span class="text-[12.5px] font-medium text-foreground/60">
-						{app.status === "coming-soon"
-							? m.store_coming_soon({}, { locale })
-							: m.store_price_pending({}, { locale })}
-					</span>
+					<Badge variant="outline" class="border-border/80 bg-secondary/45 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15] text-foreground/72">
+						{m.store_coming_soon({}, { locale })}
+					</Badge>
 				{/if}
 			</div>
 
@@ -360,13 +374,15 @@ const variantPreview = $derived.by(() => {
 							<span class="text-[11px] font-medium text-foreground/55">
 								{m.store_starts_from({}, { locale })}
 							</span>
-							{#if discountBadgeLabel}
+							{#if activeBadgeLabel}
 								<Badge
 									variant="success"
 									dir="auto"
-									class="px-1.5 py-[0.1875rem] font-mono tabular-nums lining-nums"
+									class={isDealsView
+										? "px-1.5 py-[0.1875rem] text-[10.5px] font-semibold tabular-nums lining-nums"
+										: "px-1.5 py-[0.1875rem] font-mono tabular-nums lining-nums"}
 								>
-									{discountBadgeLabel}
+									{activeBadgeLabel}
 								</Badge>
 							{/if}
 						</div>
@@ -388,11 +404,9 @@ const variantPreview = $derived.by(() => {
 							{m.store_stock_out({}, { locale })}
 						</Badge>
 					{:else}
-						<span class="text-[12px] font-medium text-foreground/60">
-							{app.status === "coming-soon"
-								? m.store_coming_soon({}, { locale })
-								: m.store_price_pending({}, { locale })}
-						</span>
+						<Badge variant="outline" class="border-border/80 bg-secondary/45 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15] text-foreground/72">
+							{m.store_coming_soon({}, { locale })}
+						</Badge>
 					{/if}
 				</div>
 			</div>
@@ -642,13 +656,15 @@ const variantPreview = $derived.by(() => {
 						<span class="text-[11.5px] font-medium text-foreground/58">
 							{m.store_starts_from({}, { locale })}
 						</span>
-						{#if discountBadgeLabel}
+						{#if activeBadgeLabel}
 							<Badge
 								variant="success"
 								dir="auto"
-								class="px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
+								class={isDealsView
+									? "px-1.5 py-[0.1875rem] text-[10.5px] font-semibold tabular-nums lining-nums"
+									: "px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"}
 							>
-								{discountBadgeLabel}
+								{activeBadgeLabel}
 							</Badge>
 						{/if}
 						{#if !isPreviewMode && dataOrigin === "reference"}
@@ -679,11 +695,9 @@ const variantPreview = $derived.by(() => {
 						{m.store_stock_out({}, { locale })}
 					</Badge>
 				{:else}
-					<span class="text-[12.5px] font-medium text-foreground/60">
-						{app.status === "coming-soon"
-							? m.store_coming_soon({}, { locale })
-							: m.store_price_pending({}, { locale })}
-					</span>
+					<Badge variant="outline" class="border-border/80 bg-secondary/45 px-[0.4375rem] py-[0.1875rem] text-[11.5px] leading-[1.15] text-foreground/72">
+						{m.store_coming_soon({}, { locale })}
+					</Badge>
 				{/if}
 			</div>
 

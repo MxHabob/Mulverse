@@ -2097,7 +2097,8 @@ export function normalizeAndSanitizeOffer(
   );
   const supDiscount = hasDiscount(offer);
   const supDiscountPct = computeSupplierDiscountPercent(offer);
-  const hasTempPromo = TEMP_DEAL_RX.test(combined);
+  // Match promotional keywords strictly in offer titles so setup guides in descriptions do not trigger false deals.
+  const hasTempPromo = TEMP_DEAL_RX.test(name);
   const specTag = extractOfferSpecTag(name, isApiProduct);
 
   const brandNameEn = brand

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { brandAssets } from "@mulverse/catalog/brands";
-import { hasActiveSupplierDeal } from "#lib/catalog-helpers.js";
+import {
+  getAppSupplierDealSummary,
+  hasActiveSupplierDeal,
+} from "#lib/catalog-helpers.js";
 import { withOfferDisplayCurrency } from "#lib/currency-helpers.js";
 import {
   buildCatalogWithLocalApprovedOverlay,
@@ -97,6 +100,15 @@ describe("local approved catalog overlay", () => {
     assert.equal(qwen.subscriptions[0]?.bulkDiscounts?.[0]?.minQuantity, 5);
     assert.ok(qwen.subscriptions[0]?.details?.content);
     assert.equal(hasActiveSupplierDeal(qwen), true);
+    assert.equal(
+      getAppSupplierDealSummary(qwen, "ar")?.label,
+      "عرض مورد -15%",
+    );
+    assert.equal(
+      getAppSupplierDealSummary(qwen, "en")?.label,
+      "Supplier Deal -15%",
+    );
+    assert.ok(!qwen.subscriptions[0]?.badges?.includes("new"));
 
     const sarCatalog = buildCatalogWithLocalApprovedOverlay(snapshot, "SAR");
     const qwenSar = sarCatalog.apps.find((a) => a.slug === "qwen-api");

@@ -307,8 +307,7 @@ function mapLocalPackageToSubscription(
 
   const creditAmt = pkg.credit_amount ? Number(pkg.credit_amount) : NaN;
   const badges: OfferBadgeKind[] = [];
-  if (pkg.is_deal) badges.push("new");
-  else if (compareAtPrice) badges.push("popular");
+  if (!pkg.is_deal && compareAtPrice) badges.push("popular");
 
   const attributes: Attribute[] = [];
   if (pkg.account_type?.trim()) {

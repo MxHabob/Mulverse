@@ -1309,6 +1309,8 @@ function handleDrawerTouchEnd(): void {
 											{@const isAvailable = app.status === "active" && offer.status === "active" && formattedPrice !== undefined && inStock}
 											{@const colSupplier = offer.attributes?.find((a) => a.id === "supplier-code")}
 											{@const colSupplierCode = colSupplier ? localized(colSupplier.value) : undefined}
+											{@const colDealAttr = offer.attributes?.find((a) => a.id === "deal")}
+											{@const colDealBadge = colDealAttr ? localized(colDealAttr.value).trim() : undefined}
 											<button
 												type="button"
 												role="radio"
@@ -1350,9 +1352,14 @@ function handleDrawerTouchEnd(): void {
 														</span>
 													</div>
 
-													{#if isAvailable && offer.badges?.length}
+													{#if isAvailable && (colDealBadge || offer.badges?.length)}
 														<div class="flex flex-wrap gap-2">
-															{#each offer.badges as badge (badge)}
+															{#if colDealBadge}
+																<span class="border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-foreground">
+																	{colDealBadge}
+																</span>
+															{/if}
+															{#each offer.badges ?? [] as badge (badge)}
 																<span class="border border-border bg-transparent px-2 py-0.5 text-[11px] font-medium text-foreground/78">
 																	{formatStoreOfferBadge(badge, locale)}
 																</span>

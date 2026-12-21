@@ -94,6 +94,10 @@ const supplierCode = $derived.by(() => {
   const attr = offer.attributes?.find((a) => a.id === "supplier-code");
   return attr ? getText(attr.value, locale).trim() : undefined;
 });
+const supplierDealBadge = $derived.by(() => {
+  const attr = offer.attributes?.find((a) => a.id === "deal");
+  return attr ? getText(attr.value, locale).trim() : undefined;
+});
 const savingsPercent = $derived(
   isConfirmed ? getCompareAtSavingsPercent(offer) : 0,
 );
@@ -168,6 +172,13 @@ function badgeClasses(badge: string): string {
 						<bdi dir={getStoreDirection(locale)}>{offerName}</bdi>
 					</span>
 					{#if isAvailable}
+						{#if supplierDealBadge}
+							<span
+								class="inline-flex items-center border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10.5px] font-semibold leading-none text-foreground"
+							>
+								{supplierDealBadge}
+							</span>
+						{/if}
 						{#each offer.badges ?? [] as badge (badge)}
 							<span
 								class={`inline-flex items-center px-1.5 py-0.5 text-[10.5px] font-medium leading-none ${badgeClasses(badge)}`}

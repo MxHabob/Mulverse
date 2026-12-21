@@ -269,6 +269,65 @@ export function findStoreApp(
   );
 }
 
+function scoreOfferSupplierDeal(
+  offer: Subscription,
+  locale: StoreLocale,
+): { label: string; score: number } | undefined {
+  const dealAttr = offer.attributes?.find((a) => a.id === "deal");
+  const rawLabel = dealAttr ? getText(dealAttr.value, locale).trim() : "";
+  const pctMatch = rawLabel.match(/-?\s*(\d{1,2})\s*%/);
+  const retailCutPct = pctMatch ? Number(pctMatch[1]) : 0;
+
+  let maxBulkPct = 0;
+  let hasBonusBulk = false;
+  for (const tier of offer.bulkDiscounts ?? []) {
+    if (tier.type === "percent" && tier.value > maxBulkPct) {
+      maxBulkPct = tier.value;
+    } else if (tier.type === "bonus-units" && tier.value > 0) {
+      hasBonusBulk = true;
+    }
+  }
+  const hasBulk = maxBulkPct > 0 || hasBonusBulk;
+  if (!rawLabel && !hasBulk) return undefined;
+
+  const fallbackBulkLabel =
+    locale === "ar" ? "خصم كمية / جملة" : "Bulk Discount";
+  const label = rawLabel || fallbackBulkLabel;
+
+  if (retailCutPct > 0) {
+    return { label, score: 1000 + retailCutPct };
+  }
+  if (hasBulk) {
+    return { label, score: 500 + maxBulkPct };
+  }
+  if (/كومبو|combo/i.test(label)) {
+    return { label, score: 300 };
+  }
+  return { label, score: 100 };
+}
+
+export function getAppSupplierDealSummary(
+  app: App,
+  locale: StoreLocale,
+  includeSampleOffers = false,
+): { label: string; score: number } | undefined {
+  let best: { label: string; score: number } | undefined;
+  for (const offer of app.subscriptions) {
+    if (
+      !isOfferOrderable(app, offer) ||
+      (offer.dataOrigin !== "confirmed" &&
+        !(includeSampleOffers && offer.dataOrigin === "sample"))
+    ) {
+      continue;
+    }
+    const candidate = scoreOfferSupplierDeal(offer, locale);
+    if (candidate && (!best || candidate.score > best.score)) {
+      best = candidate;
+    }
+  }
+  return best;
+}
+
 export function hasActiveSupplierDeal(
   app: App,
   includeSampleOffers = false,
@@ -344,6 +403,19 @@ export function filterAndSortStoreApps(
       }
     }
     if (options.categoryId === "deals" && sortKey === "featured") {
+      const leftDeal =
+        getAppSupplierDealSummary(
+          left,
+          options.locale,
+          options.includeSampleOffers,
+        )?.score ?? 0;
+      const rightDeal =
+        getAppSupplierDealSummary(
+          right,
+          options.locale,
+          options.includeSampleOffers,
+        )?.score ?? 0;
+      if (leftDeal !== rightDeal) return rightDeal - leftDeal;
       const leftSav = getAppMetrics(left, {
         categories: options.categories,
         includeSampleOffers: options.includeSampleOffers,

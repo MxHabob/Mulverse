@@ -429,6 +429,7 @@ function resetFilters(): void {
                       categoryAccent={category?.accent ?? "#4f6ef7"}
                       {categories}
                       {isPreviewMode}
+                      isDealsView={selectedCategory === "deals"}
                       {locale}
                       mode="list"
                       onOpen={openApp}
@@ -464,6 +465,7 @@ function resetFilters(): void {
                       categoryAccent={category?.accent ?? "#4f6ef7"}
                       {categories}
                       {isPreviewMode}
+                      isDealsView={selectedCategory === "deals"}
                       {locale}
                       mode="grid"
                       featured={isLead}
