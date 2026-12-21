@@ -366,6 +366,46 @@ impl ReleaseService {
         .with_details(format!("Published release {}", release.version));
         let _ = self.audit_repo.create(&audit).await;
 
+        // Enforce latest-3 published releases retention per channel (auto-withdraw older, never delete).
+        const MAX_ACTIVE_PUBLISHED_PER_CHANNEL: usize = 3;
+        if let Ok(channel_releases) = self
+            .release_repo
+            .list_releases_by_channel(release.channel_id)
+            .await
+        {
+            let mut published: Vec<Release> = channel_releases
+                .into_iter()
+                .filter(|r| r.status == ReleaseStatus::Published)
+                .collect();
+            published.sort_by(|a, b| {
+                b.published_at
+                    .unwrap_or(b.created_at)
+                    .cmp(&a.published_at.unwrap_or(a.created_at))
+            });
+            for mut old_release in published.into_iter().skip(MAX_ACTIVE_PUBLISHED_PER_CHANNEL) {
+                old_release.status = ReleaseStatus::Withdrawn;
+                old_release.withdrawn_at = Some(now);
+                if self.release_repo.update_release(&old_release).await.is_ok() {
+                    let _ = self
+                        .audit_repo
+                        .create(
+                            &AuditEvent::new(
+                                "RELEASE_AUTO_WITHDRAWN",
+                                "Release",
+                                old_release.id.to_string(),
+                                "WITHDRAW",
+                            )
+                            .with_application(old_release.application_id)
+                            .with_details(format!(
+                                "Auto-withdrawn release {} (exceeded latest 3 published policy)",
+                                old_release.version
+                            )),
+                        )
+                        .await;
+                }
+            }
+        }
+
         Ok(release)
     }
 

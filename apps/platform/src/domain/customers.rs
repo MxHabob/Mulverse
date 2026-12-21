@@ -28,6 +28,14 @@ pub struct CustomerProfile {
     pub city: Option<String>,
     pub latitude: Option<f64>,
     pub longitude: Option<f64>,
+    #[serde(default)]
+    pub custom_domain: Option<String>,
+    #[serde(default)]
+    pub admin_name: Option<String>,
+    #[serde(default)]
+    pub admin_email: Option<String>,
+    #[serde(default)]
+    pub admin_phone: Option<String>,
 }
 
 /// The explicit relationship between a application and an customer.

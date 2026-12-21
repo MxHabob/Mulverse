@@ -138,7 +138,7 @@ impl CustomerRepository for PgCustomerRepository {
              WHERE application_customer_id IN (
                  SELECT id FROM application_customers WHERE customer_id = $1
              )",
-            "DELETE FROM orbis_api_keys
+            "DELETE FROM service_api_keys
              WHERE customer_id = $1 OR application_customer_id IN (
                  SELECT id FROM application_customers WHERE customer_id = $1
              )",

@@ -1836,13 +1836,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Orbis API key metadata; secret values are never returned",
+            "description": "Service API key metadata; secret values are never returned",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/OrbisApiKeyInfo"
+                    "$ref": "#/components/schemas/ServiceApiKeyInfo"
                   }
                 }
               }
@@ -1884,11 +1884,11 @@
         ],
         "responses": {
           "201": {
-            "description": "One-time Orbis management key",
+            "description": "One-time Service API key",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GeneratedOrbisApiKey"
+                  "$ref": "#/components/schemas/GeneratedServiceApiKey"
                 }
               }
             }
@@ -3363,6 +3363,38 @@
         }
       }
     },
+    "/api/v1/admin/fleet": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "operationId": "get_fleet_overview",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "query",
+            "description": "Optional application filter",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Customer fleet, versions, license status, and admin contacts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetOverviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/keys/{id}": {
       "get": {
         "tags": [
@@ -4646,7 +4678,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrbisConnection"
+                  "$ref": "#/components/schemas/ServiceConnection"
                 }
               }
             }
@@ -5771,6 +5803,16 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "organization_profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CustomerProfile"
+              }
             ]
           },
           "platform": {
@@ -7550,6 +7592,24 @@
           "institution_type"
         ],
         "properties": {
+          "admin_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "admin_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "admin_phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "city": {
             "type": [
               "string",
@@ -7563,6 +7623,12 @@
             ]
           },
           "country_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "custom_domain": {
             "type": [
               "string",
               "null"
@@ -8095,6 +8161,358 @@
           "tier"
         ]
       },
+      "FleetApplicationSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "latest_published_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "latest_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "FleetCustomerItem": {
+        "type": "object",
+        "required": [
+          "customer_id",
+          "customer_name",
+          "customer_slug",
+          "customer_status",
+          "update_status",
+          "license_kind",
+          "active_installations",
+          "platforms",
+          "installations"
+        ],
+        "properties": {
+          "active_installations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "admin_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "admin_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "admin_phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "application_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "application_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "application_slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "current_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "custom_domain": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "customer_name_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_size": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_slug": {
+            "type": "string"
+          },
+          "customer_status": {
+            "type": "string"
+          },
+          "days_since_last_seen": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "educational_track": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "installations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetInstallationItem"
+            }
+          },
+          "institution_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "latest_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "license_kind": {
+            "type": "string"
+          },
+          "license_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "offline_grace_period_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "region_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "update_status": {
+            "type": "string"
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "FleetInstallationItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "installation_id",
+          "platform",
+          "status"
+        ],
+        "properties": {
+          "app_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "installation_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "machine_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "platform": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "FleetOverviewResponse": {
+        "type": "object",
+        "required": [
+          "generated_at",
+          "summary",
+          "applications",
+          "items"
+        ],
+        "properties": {
+          "applications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetApplicationSummary"
+            }
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetCustomerItem"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/FleetSummary"
+          }
+        }
+      },
+      "FleetSummary": {
+        "type": "object",
+        "required": [
+          "total_customers",
+          "licensed_customers",
+          "trial_customers",
+          "up_to_date_customers",
+          "outdated_customers",
+          "unknown_version_customers",
+          "expiring_soon_customers",
+          "offline_stale_customers"
+        ],
+        "properties": {
+          "expiring_soon_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "licensed_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "offline_stale_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "outdated_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "trial_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unknown_version_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "up_to_date_customers": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
       "GenerateKeyRequest": {
         "type": "object",
         "properties": {
@@ -8199,12 +8617,15 @@
           }
         }
       },
-      "GeneratedOrbisApiKey": {
+      "GeneratedServiceApiKey": {
         "type": "object",
         "required": [
           "id",
           "customer_id",
           "application_customer_id",
+          "name",
+          "key_prefix",
+          "scopes",
           "created_at",
           "raw_key"
         ],
@@ -8221,12 +8642,38 @@
             "type": "string",
             "format": "uuid"
           },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
           },
+          "key_prefix": {
+            "type": "string"
+          },
+          "license_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
           "raw_key": {
             "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -8393,6 +8840,40 @@
           },
           "raw_invite_token": {
             "type": "string"
+          }
+        }
+      },
+      "IssueServiceApiKeyPayload": {
+        "type": "object",
+        "properties": {
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "license_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -8866,61 +9347,6 @@
           },
           "secret": {
             "type": "string"
-          }
-        }
-      },
-      "OrbisApiKeyInfo": {
-        "type": "object",
-        "required": [
-          "id",
-          "customer_id",
-          "application_customer_id",
-          "created_at"
-        ],
-        "properties": {
-          "application_customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "revoked_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          }
-        }
-      },
-      "OrbisConnection": {
-        "type": "object",
-        "required": [
-          "connected",
-          "customer_id",
-          "application_customer_id"
-        ],
-        "properties": {
-          "application_customer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "connected": {
-            "type": "boolean"
-          },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid"
           }
         }
       },
@@ -9736,6 +10162,135 @@
           }
         }
       },
+      "ServiceApiKeyInfo": {
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "application_customer_id",
+          "name",
+          "key_prefix",
+          "scopes",
+          "created_at"
+        ],
+        "properties": {
+          "application_customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key_prefix": {
+            "type": "string"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "license_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ServiceConnection": {
+        "type": "object",
+        "required": [
+          "connected",
+          "customer_id",
+          "application_customer_id",
+          "scopes",
+          "entitlements"
+        ],
+        "properties": {
+          "application_customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceKeyEntitlementDto"
+            }
+          },
+          "license_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ServiceKeyEntitlementDto": {
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "SignedEntitlement": {
         "type": "object",
         "description": "A signed entitlement document that can be verified offline by a application.\nThis is the artifact delivered to the application runtime.",
@@ -10041,6 +10596,12 @@
       "UpdateCustomerRequest": {
         "type": "object",
         "properties": {
+          "custom_domain": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "name": {
             "type": [
               "string",
@@ -10788,6 +11349,16 @@
           "license_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "organization_profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CustomerProfile"
+              }
+            ]
           }
         }
       }

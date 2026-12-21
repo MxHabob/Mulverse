@@ -702,6 +702,9 @@ fn validate_customer_profile(mut profile: CustomerProfile) -> Result<CustomerPro
     profile.country_name = validate_bounded_optional(profile.country_name, "country_name", 100)?;
     profile.region_name = validate_bounded_optional(profile.region_name, "region_name", 100)?;
     profile.city = validate_bounded_optional(profile.city, "city", 100)?;
+    profile.admin_name = validate_bounded_optional(profile.admin_name, "admin_name", 200)?;
+    profile.admin_email = validate_bounded_optional(profile.admin_email, "admin_email", 200)?;
+    profile.admin_phone = validate_bounded_optional(profile.admin_phone, "admin_phone", 50)?;
     Ok(profile)
 }
 
@@ -892,6 +895,10 @@ mod tests {
             city: Some("Riyadh".to_owned()),
             latitude: None,
             longitude: None,
+            custom_domain: None,
+            admin_name: None,
+            admin_email: None,
+            admin_phone: None,
         };
         let mut fields = vec![
             "register".to_owned(),

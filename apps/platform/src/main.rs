@@ -4,9 +4,7 @@ use mulverse_platform::config::AppConfig;
 use mulverse_platform::http;
 use mulverse_platform::infrastructure::database;
 use mulverse_platform::infrastructure::signing::Ed25519SigningService;
-use mulverse_platform::infrastructure::storage::{
-    LocalStorageService, R2StorageService, StorageService,
-};
+use mulverse_platform::infrastructure::storage::{LocalStorageService, StorageService};
 
 #[tokio::main]
 async fn main() {
@@ -35,47 +33,11 @@ async fn main() {
 
     tracing::info!("Database initialized and migrations applied");
 
-    let storage_service: Arc<dyn StorageService> = match config.artifact_storage_provider.as_str() {
-        "local" => Arc::new(
-            LocalStorageService::new(&config.artifact_storage_dir)
-                .await
-                .expect("Failed to initialize local artifact storage"),
-        ),
-        "r2" => {
-            let account_id = config
-                .cloudflare_account_id
-                .as_deref()
-                .expect("CLOUDFLARE_ACCOUNT_ID must be set when R2 storage is enabled");
-            let bucket = config
-                .cloudflare_r2_bucket
-                .as_deref()
-                .expect("CLOUDFLARE_R2_BUCKET must be set when R2 storage is enabled");
-            let access_key_id = config
-                .cloudflare_r2_access_key_id
-                .as_deref()
-                .expect("CLOUDFLARE_R2_ACCESS_KEY_ID must be set when R2 storage is enabled");
-            let secret_access_key = config
-                .cloudflare_r2_secret_access_key
-                .as_deref()
-                .expect("CLOUDFLARE_R2_SECRET_ACCESS_KEY must be set when R2 storage is enabled");
-            Arc::new(
-                R2StorageService::new(
-                    account_id,
-                    bucket,
-                    access_key_id,
-                    secret_access_key,
-                    &config.cloudflare_r2_public_base_url,
-                    &config.artifact_staging_dir,
-                    &config.artifact_storage_dir,
-                )
-                .await
-                .expect("Failed to initialize Cloudflare R2 artifact storage"),
-            )
-        }
-        provider => panic!(
-            "Unsupported MULVERSE_ARTIFACT_STORAGE_PROVIDER value: {provider}; expected local or r2"
-        ),
-    };
+    let storage_service: Arc<dyn StorageService> = Arc::new(
+        LocalStorageService::new(&config.artifact_storage_dir)
+            .await
+            .expect("Failed to initialize local artifact storage"),
+    );
 
     // Signing service
     let signing_service = Arc::new(
@@ -147,14 +109,14 @@ async fn main() {
             audit_repo.clone(),
         ),
     );
-    let orbis_api_key_repo = Arc::new(database::orbis_api_keys_repo::PgOrbisApiKeyRepository::new(
-        db_pool.clone(),
-    ));
-    let orbis_api_key_service = Arc::new(
-        mulverse_platform::application::orbis_api_keys::OrbisApiKeyService::new(
-            orbis_api_key_repo,
+    let service_api_key_repo =
+        Arc::new(database::service_api_keys_repo::PgServiceApiKeyRepository::new(db_pool.clone()));
+    let service_api_key_service = Arc::new(
+        mulverse_platform::application::service_api_keys::ServiceApiKeyService::new(
+            service_api_key_repo,
             org_repo.clone(),
             application_repo.clone(),
+            license_repo.clone(),
             audit_repo.clone(),
         ),
     );
@@ -238,6 +200,14 @@ async fn main() {
         signing_service.clone(),
     ));
 
+    let cloudflare_dns =
+        mulverse_platform::infrastructure::dns::cloudflare::CloudflareDnsClient::from_optional(
+            config.cloudflare_api_token.clone(),
+            config.cloudflare_zone_id.clone(),
+            Some(config.orbis_lan_base_domain.clone()),
+        )
+        .map(Arc::new);
+
     // HTTP
     let app_state = http::state::AppState {
         application_service,
@@ -247,7 +217,7 @@ async fn main() {
         rbac_service,
         catalog_service,
         deployment_service,
-        orbis_api_key_service,
+        service_api_key_service,
         entitlement_service,
         application_key_service,
         license_service,
@@ -257,6 +227,8 @@ async fn main() {
         audit_service,
         signing_service,
         storage_service,
+        cloudflare_dns,
+        orbis_lan_base_domain: config.orbis_lan_base_domain,
         release_api_token: config.release_api_token,
         public_base_url: config.public_base_url,
         google_client_id: config.google_client_id,

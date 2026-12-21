@@ -13,7 +13,13 @@ import type { UpdateCustomerFormValues } from "#lib/schemas.js";
 
 type Props = {
   open: boolean;
-  customer: { id: string; name: string; slug: string; status: string };
+  customer: {
+    id: string;
+    name: string;
+    slug: string;
+    status: string;
+    custom_domain?: string | null;
+  };
   onSubmit: (id: string, values: UpdateCustomerFormValues) => Promise<void>;
   onClose: () => void;
 };

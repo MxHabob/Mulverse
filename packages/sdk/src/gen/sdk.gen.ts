@@ -180,6 +180,8 @@ import type {
   GetEntitlementResponse,
   UpdateEntitlementData,
   UpdateEntitlementResponse,
+  GetFleetOverviewData,
+  GetFleetOverviewResponse,
   GetKeyData,
   GetKeyResponse,
   UpdateKeyData,
@@ -1776,6 +1778,19 @@ export const updateEntitlement = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options?.headers,
     },
+  });
+};
+
+export const getFleetOverview = <ThrowOnError extends boolean = false>(
+  options?: Options<GetFleetOverviewData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    GetFleetOverviewResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/fleet",
+    ...options,
   });
 };
 

@@ -253,6 +253,8 @@ const createOptionsError = $derived(
           ? m.dashboard_action_failed()
           : "",
 );
+const baseOptionsLoading = $derived(createOptionsQuery.isLoading);
+const planDetailsLoading = $derived(planDetailsQuery.isLoading);
 const createOptionsLoading = $derived(
   (Boolean(
     creatableResource &&
@@ -260,11 +262,11 @@ const createOptionsLoading = $derived(
         creatableResource,
       ),
   ) &&
-    createOptionsQuery.isPending) ||
+    baseOptionsLoading) ||
     (resource === "plans" &&
       planSheetMode === "edit" &&
       Boolean(planEditTarget) &&
-      planDetailsQuery.isPending),
+      planDetailsLoading),
 );
 const rows = $derived(resourceQuery.data ?? []);
 const loading = $derived(resourceQuery.isPending);
@@ -320,6 +322,7 @@ let customerEditTarget = $state<{
   name: string;
   slug: string;
   status: string;
+  custom_domain?: string | null;
 } | null>(null);
 let customerEditOpen = $state(false);
 let departmentResourcesTarget = $state<{ id: string; name: string } | null>(
@@ -828,11 +831,20 @@ function handleGridAction(event: GridActionEvent): void {
     !applicationId &&
     (event.actionId === "edit" || isDblClick)
   ) {
+    const rawProfile = event.row.profile;
+    const customDomain =
+      rawProfile &&
+      typeof rawProfile === "object" &&
+      "custom_domain" in rawProfile &&
+      typeof rawProfile.custom_domain === "string"
+        ? rawProfile.custom_domain
+        : null;
     customerEditTarget = {
       id,
       name: textValue(event.row.name),
       slug: textValue(event.row.slug),
       status: textValue(event.row.status),
+      custom_domain: customDomain,
     };
     customerEditOpen = true;
     return;
@@ -1125,7 +1137,6 @@ function getCreatableResource(
     case "entitlements":
     case "limits":
     case "licenses":
-    case "releases":
       return value;
     default:
       return undefined;
@@ -1562,7 +1573,7 @@ function escapeCsvValue(value: string): string {
     status={trialEditTarget.status}
     customerId={trialEditTarget.customerId}
     customers={createOptions.customers.map((item) => ({ value: item.id, label: item.name }))}
-    customersLoading={createOptionsQuery.isPending}
+    customersLoading={createOptionsQuery.isLoading}
     customersError={createOptionsError}
     onUpdateStatus={updateTrialStatus}
     onUpdateCustomer={updateTrialCustomer}

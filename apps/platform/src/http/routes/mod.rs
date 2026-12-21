@@ -1,17 +1,45 @@
 use axum::Router;
+use axum::extract::DefaultBodyLimit;
+use axum::http::{HeaderValue, Method, header};
 use axum::routing::{get, post, put};
-use tower_http::cors::{Any, CorsLayer};
+use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::trace::TraceLayer;
 use utoipa::OpenApi;
 
 use crate::http::handlers::*;
 use crate::http::state::AppState;
 
+fn build_cors() -> CorsLayer {
+    let mut origins: Vec<HeaderValue> = std::env::var("CORS_ALLOWED_ORIGINS")
+        .unwrap_or_else(|_| {
+            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
+                .to_string()
+        })
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .filter_map(|s| HeaderValue::from_str(s).ok())
+        .collect();
+
+    if origins.is_empty() {
+        origins.push(HeaderValue::from_static("http://localhost:5173"));
+    }
+
+    CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origins))
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
+        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE, header::ACCEPT])
+}
+
 pub fn build_router(state: AppState) -> Router {
-    let cors = CorsLayer::new()
-        .allow_origin(Any)
-        .allow_methods(Any)
-        .allow_headers(Any);
+    let cors = build_cors();
 
     let public_routes = Router::new()
         .route("/keys/active", get(public::get_active_public_key))
@@ -19,6 +47,14 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             "/orbis-institutions",
             get(institution_directory::search_orbis_institutions),
+        )
+        .route(
+            "/orbis/lan-dns/register",
+            post(orbis_lan_dns::register_lan_dns),
+        )
+        .route(
+            "/orbis/lan-dns/acme-challenge",
+            post(orbis_lan_dns::upsert_acme_challenge).delete(orbis_lan_dns::delete_acme_challenge),
         )
         .route("/licenses/activate", post(public::public_activate))
         .route("/licenses/refresh", post(public::public_refresh))
@@ -195,6 +231,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/keys/{id}/revoke", post(application_keys::revoke_key))
         // Customers, Employees, Roles, Memberships
+        .route("/fleet", get(customers::get_fleet_overview))
         .route(
             "/customers",
             get(customers::list_customers).post(customers::create_customer),
@@ -214,10 +251,21 @@ pub fn build_router(state: AppState) -> Router {
             get(deployments::list_for_customer).post(deployments::create),
         )
         .route(
-            "/customers/{customer_id}/applications/{application_customer_id}/orbis-api-keys",
-            get(orbis::list_api_keys).post(orbis::issue_api_key),
+            "/customers/{customer_id}/applications/{application_customer_id}/service-api-keys",
+            get(service_gateway::list_api_keys).post(service_gateway::issue_api_key),
         )
-        .route("/orbis-api-keys/{id}/revoke", post(orbis::revoke_api_key))
+        .route(
+            "/customers/{customer_id}/applications/{application_customer_id}/orbis-api-keys",
+            get(service_gateway::list_api_keys).post(service_gateway::issue_api_key),
+        )
+        .route(
+            "/service-api-keys/{id}/revoke",
+            post(service_gateway::revoke_api_key),
+        )
+        .route(
+            "/orbis-api-keys/{id}/revoke",
+            post(service_gateway::revoke_api_key),
+        )
         .route("/deployments", get(deployments::list_all))
         .route(
             "/deployments/{id}",
@@ -332,18 +380,21 @@ pub fn build_router(state: AppState) -> Router {
             get(releases::list_artifacts).post(releases::add_artifact),
         );
 
-    let orbis_routes = Router::new()
-        .route("/connection", get(orbis::connection))
+    let service_routes = Router::new()
+        .route("/connection", get(service_gateway::connection))
         .route(
             "/deployments",
-            get(orbis::list_deployments).post(orbis::create_deployment),
+            get(service_gateway::list_deployments).post(service_gateway::create_deployment),
         )
-        .route("/deployments/{id}", put(orbis::update_deployment))
+        .route("/deployments/{id}", put(service_gateway::update_deployment))
         .route(
             "/deployments/{id}/endpoints",
-            get(orbis::list_endpoints).post(orbis::create_endpoint),
+            get(service_gateway::list_endpoints).post(service_gateway::create_endpoint),
         )
-        .route("/deployment-endpoints/{id}", put(orbis::update_endpoint));
+        .route(
+            "/deployment-endpoints/{id}",
+            put(service_gateway::update_endpoint),
+        );
 
     Router::new()
         .merge(utoipa_swagger_ui::SwaggerUi::new("/swagger-ui").url(
@@ -352,9 +403,19 @@ pub fn build_router(state: AppState) -> Router {
         ))
         .route("/health", get(health::health_check))
         .route("/ready", get(health::readiness_check))
-        .nest("/api/v1/public", public_routes)
+        .nest(
+            "/api/v1/public",
+            public_routes.layer(axum::middleware::from_fn(
+                crate::http::middleware::security::rate_limit_public,
+            )),
+        )
         .nest("/api/v1/admin", admin_routes.merge(release_routes))
-        .nest("/api/v1/orbis", orbis_routes)
+        .nest("/api/v1/services", service_routes.clone())
+        .nest("/api/v1/orbis", service_routes)
+        .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
+        .layer(axum::middleware::from_fn(
+            crate::http::middleware::security::security_headers,
+        ))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)

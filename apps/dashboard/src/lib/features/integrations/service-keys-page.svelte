@@ -17,6 +17,7 @@ import {
 import { Badge } from "@mulverse/ui/components/ui/badge";
 import { Button } from "@mulverse/ui/components/ui/button";
 import { Card, CardContent, CardTitle } from "@mulverse/ui/components/ui/card";
+import { Input } from "@mulverse/ui/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -54,8 +55,48 @@ const appsById = $derived(
 
 let selectedCustomerId = $state("");
 let selectedAppCustomerId = $state("");
+let keyName = $state("");
+let selectedLicenseId = $state("");
+let selectedScopes = $state<string[]>([
+  "deployments:read",
+  "deployments:write",
+  "entitlements:read",
+]);
 let issuedRawKey = $state("");
 let copiedKey = $state(false);
+
+const AVAILABLE_SCOPES = [
+  "deployments:read",
+  "deployments:write",
+  "entitlements:read",
+  "cloud_db:read",
+  "cloud_storage:write",
+  "backup:write",
+  "live:manage",
+] as const;
+
+const licensesQuery = createQuery(() => resourceQueryOptions("licenses", ""));
+const customerLicenses = $derived(
+  (licensesQuery.data ?? []).filter(
+    (lic) =>
+      String(lic.application_customer_id ?? "") === selectedAppCustomerId &&
+      String(lic.status ?? "").toLowerCase() === "active",
+  ),
+);
+const licenseItems = $derived(
+  customerLicenses.map((lic) => ({
+    value: String(lic.id),
+    label: `${String(lic.id).slice(0, 8)} (${String(lic.status)})`,
+  })),
+);
+
+function toggleScope(scope: string) {
+  if (selectedScopes.includes(scope)) {
+    selectedScopes = selectedScopes.filter((s) => s !== scope);
+  } else {
+    selectedScopes = [...selectedScopes, scope];
+  }
+}
 
 let attachOpen = $state(false);
 
@@ -115,7 +156,11 @@ async function issueKey(): Promise<void> {
     const res = await issueKeyMutation.mutateAsync({
       customerId: selectedCustomerId,
       applicationCustomerId: selectedAppCustomerId,
+      name: keyName.trim() || undefined,
+      licenseId: selectedLicenseId || null,
+      scopes: selectedScopes,
     });
+    keyName = "";
     issuedRawKey = res.raw_key;
     copiedKey = false;
     dashboard.notify(m.dashboard_service_key_created(), "success");
@@ -240,6 +285,59 @@ function formatDate(value: string): string {
   </Button>
 </div>
 
+{#if selectedCustomerId && selectedAppCustomerId}
+  <Card class="mb-5 border-border bg-card p-4">
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div>
+        <label class="mb-1 block text-xs font-medium text-muted-foreground" for="service-key-name">
+          Key Name
+        </label>
+        <Input
+          id="service-key-name"
+          type="text"
+          bind:value={keyName}
+          placeholder="Production Cloud & Live Key"
+          class="h-9 text-xs"
+        />
+      </div>
+      <div>
+        <span class="mb-1 block text-xs font-medium text-muted-foreground">
+          Bound License (Entitlements & Permissions)
+        </span>
+        <Select type="single" bind:value={selectedLicenseId} items={licenseItems} disabled={licenseItems.length === 0}>
+          <SelectTrigger class="h-9 w-full bg-background text-xs">
+            {licenseItems.find((l) => l.value === selectedLicenseId)?.label ?? "No license bound (Optional)"}
+          </SelectTrigger>
+          <SelectContent>
+            {#each licenseItems as item (item.value)}
+              <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+            {/each}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+    <div class="mt-3">
+      <span class="mb-1.5 block text-xs font-medium text-muted-foreground">
+        Service Scopes
+      </span>
+      <div class="flex flex-wrap gap-1.5">
+        {#each AVAILABLE_SCOPES as scope (scope)}
+          {@const active = selectedScopes.includes(scope)}
+          <button
+            type="button"
+            onclick={() => toggleScope(scope)}
+            class="rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors {active
+              ? 'border-primary bg-primary/10 text-primary'
+              : 'border-border bg-background text-muted-foreground hover:text-foreground'}"
+          >
+            {scope}
+          </button>
+        {/each}
+      </div>
+    </div>
+  </Card>
+{/if}
+
 {#if issuedRawKey}
   <Card class="mb-5 border-primary/40 bg-card p-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -293,16 +391,41 @@ function formatDate(value: string): string {
   <Card class="overflow-hidden border-border bg-card">
     <CardContent class="divide-y divide-border p-0">
       {#each keys as key (key.id)}
+        {@const keyRecord = key as typeof key & { name?: string; key_prefix?: string; license_id?: string | null; scopes?: string[]; last_used_at?: string | null }}
         <div class="flex items-center justify-between gap-4 px-5 py-3.5">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <code class="font-mono text-xs text-foreground">{key.id}</code>
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold text-foreground">
+                {keyRecord.name || "Platform API Key"}
+              </span>
+              {#if keyRecord.key_prefix}
+                <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                  {keyRecord.key_prefix}...
+                </code>
+              {/if}
               <Badge variant={key.revoked_at ? 'destructive' : 'lime'}>
                 {key.revoked_at ? 'Revoked' : 'Active'}
               </Badge>
+              {#if keyRecord.license_id}
+                <Badge variant="outline" class="font-mono text-[10px]">
+                  License: {keyRecord.license_id.slice(0, 8)}
+                </Badge>
+              {/if}
             </div>
-            <p class="mt-1 mb-0 text-[11px] text-muted-foreground">
+            {#if keyRecord.scopes && keyRecord.scopes.length > 0}
+              <div class="flex flex-wrap gap-1">
+                {#each keyRecord.scopes as scope (scope)}
+                  <Badge variant="secondary" class="font-mono text-[10px]">
+                    {scope}
+                  </Badge>
+                {/each}
+              </div>
+            {/if}
+            <p class="mb-0 text-[11px] text-muted-foreground">
               {formatDate(key.created_at)}
+              {#if keyRecord.last_used_at}
+                · Last used {formatDate(keyRecord.last_used_at)}
+              {/if}
             </p>
           </div>
           {#if !key.revoked_at}

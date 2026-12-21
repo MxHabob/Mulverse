@@ -30,6 +30,7 @@ const workspaceRoutes: Record<string, DashboardResource> = {
   "/keys": "keys",
   "/releases": "releases",
   "/customers": "customers",
+  "/fleet": "fleet",
   "/identity": "customers",
 };
 
@@ -74,6 +75,7 @@ export function resolveDashboardTitle(
   const titles: Record<Exclude<PageResource, "app-overview">, () => string> = {
     applications: m.dashboard_applications_title,
     customers: m.dashboard_customers,
+    fleet: m.dashboard_fleet_nav,
     editions: m.dashboard_editions,
     departments: m.dashboard_departments,
     employees: m.dashboard_employees,

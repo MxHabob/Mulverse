@@ -11,10 +11,10 @@ pub mod entities;
 pub mod entitlements_repo;
 pub mod licenses_repo;
 pub mod migrations;
-pub mod orbis_api_keys_repo;
 pub mod rbac_repo;
 pub mod releases_repo;
 pub mod seed;
+pub mod service_api_keys_repo;
 pub mod signing_repo;
 pub mod users_repo;
 

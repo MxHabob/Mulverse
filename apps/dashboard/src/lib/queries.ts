@@ -32,6 +32,7 @@ import {
   getApplicationDashboard,
   getActivePublicKey,
   getCompanyDepartmentResources,
+  getFleetOverview,
   getLicenseDetails,
   getOrganizationOverview,
   getPlan,
@@ -115,8 +116,13 @@ import {
   type Department,
   type DepartmentResources,
   type Employee,
-  type GeneratedOrbisApiKey,
-  type OrbisApiKeyInfo,
+  type FleetApplicationSummary,
+  type FleetCustomerItem,
+  type FleetInstallationItem,
+  type FleetOverviewResponse,
+  type FleetSummary,
+  type GeneratedServiceApiKey,
+  type ServiceApiKeyInfo,
   type OrganizationOverview,
   type Customer,
   type License,
@@ -170,6 +176,7 @@ import { extractErrorMessage } from "./api";
 export type DashboardResource =
   | "applications"
   | "customers"
+  | "fleet"
   | "departments"
   | "employees"
   | "plans"
@@ -215,6 +222,8 @@ export const dashboardQueryKeys = {
   overview: (applicationId: string) =>
     ["dashboard", "overview", applicationId] as const,
   organizationOverview: () => ["dashboard", "organization-overview"] as const,
+  fleet: (applicationId?: string) =>
+    ["dashboard", "fleet", applicationId ?? "all"] as const,
   deployments: () => ["dashboard", "deployments"] as const,
   companyRoles: () => ["dashboard", "company-roles"] as const,
   departmentResources: (departmentId: string) =>
@@ -1978,7 +1987,7 @@ export function serviceApiKeysQueryOptions(
       applicationCustomerId,
     ] as const,
     queryFn: () =>
-      unwrap<OrbisApiKeyInfo[]>(
+      unwrap<ServiceApiKeyInfo[]>(
         listApiKeys({
           path: {
             customer_id: customerId,
@@ -2021,16 +2030,27 @@ export function issueServiceApiKeyMutationOptions(queryClient: QueryClient) {
     mutationFn: ({
       customerId,
       applicationCustomerId,
+      name,
+      licenseId,
+      scopes,
     }: {
       customerId: string;
       applicationCustomerId: string;
+      name?: string;
+      licenseId?: string | null;
+      scopes?: string[];
     }) =>
-      unwrap<GeneratedOrbisApiKey>(
+      unwrap<GeneratedServiceApiKey>(
         issueApiKey({
           path: {
             customer_id: customerId,
             application_customer_id: applicationCustomerId,
           },
+          body: {
+            name: name?.trim() || undefined,
+            license_id: licenseId || undefined,
+            scopes: scopes && scopes.length > 0 ? scopes : undefined,
+          } as never,
         }),
         "Could not issue service API key.",
       ),
@@ -2144,4 +2164,29 @@ export function updateEditionMutationOptions(queryClient: QueryClient) {
       ),
     onSuccess: () => invalidateDashboard(queryClient),
   };
+}
+
+export type {
+  FleetApplicationSummary,
+  FleetCustomerItem,
+  FleetInstallationItem,
+  FleetOverviewResponse,
+  FleetSummary,
+};
+
+export function fleetOverviewQueryOptions(
+  token: string | null,
+  applicationId?: string,
+) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.fleet(applicationId),
+    enabled: Boolean(token),
+    queryFn: () =>
+      unwrap<FleetOverviewResponse>(
+        getFleetOverview({
+          query: applicationId ? { application_id: applicationId } : undefined,
+        }),
+        "Could not load fleet overview.",
+      ),
+  });
 }

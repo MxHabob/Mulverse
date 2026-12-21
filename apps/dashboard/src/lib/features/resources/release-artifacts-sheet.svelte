@@ -185,7 +185,7 @@ function formatSize(size: number): string {
     {#if activeTab === "artifacts"}
       <section class="grid min-h-0 flex-1 content-start gap-2 overflow-hidden px-4 py-3" aria-label={m.dashboard_release_artifacts()}>
         <h2 class="m-0 text-xs font-semibold">{m.dashboard_existing_artifacts()}</h2>
-        {#if artifactsQuery.isPending}
+        {#if artifactsQuery.isLoading}
           <div class="grid grid-cols-2 gap-2">{#each [1, 2, 3, 4] as item (item)}<Card class="h-[62px] animate-pulse border-border bg-muted/40" />{/each}</div>
         {:else if error}
           <p class="m-0 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{error}</p>

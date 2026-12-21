@@ -42,7 +42,25 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::roles::Entity);
     ensure_entity!(db, schema, entities::deployments::Entity);
     ensure_entity!(db, schema, entities::deployment_endpoints::Entity);
-    ensure_entity!(db, schema, entities::orbis_api_keys::Entity);
+    db.execute_unprepared("ALTER TABLE IF EXISTS orbis_api_keys RENAME TO service_api_keys;")
+        .await?;
+    let service_api_keys_table = schema
+        .create_table_from_entity(entities::service_api_keys::Entity)
+        .if_not_exists()
+        .to_owned();
+    db.execute(db.get_database_backend().build(&service_api_keys_table))
+        .await?;
+    db.execute_unprepared(
+        "ALTER TABLE service_api_keys
+           ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT 'Default Key',
+           ADD COLUMN IF NOT EXISTS key_prefix TEXT NOT NULL DEFAULT '',
+           ADD COLUMN IF NOT EXISTS license_id TEXT NULL,
+           ADD COLUMN IF NOT EXISTS scopes_json TEXT NOT NULL DEFAULT '[]',
+           ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ NULL,
+           ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ NULL;",
+    )
+    .await?;
+    ensure_entity!(db, schema, entities::service_api_keys::Entity);
     ensure_entity!(db, schema, entities::employees::Entity);
     ensure_entity!(db, schema, entities::permissions::Entity);
     ensure_entity!(db, schema, entities::release_channels::Entity);
@@ -160,9 +178,9 @@ async fn run_legacy_domain_renames(db: &DatabaseConnection) -> Result<(), sea_or
         ("releases", "product_id", "application_id"),
         ("audit_events", "product_id", "application_id"),
         ("audit_events", "organization_id", "customer_id"),
-        ("orbis_api_keys", "organization_id", "customer_id"),
+        ("service_api_keys", "organization_id", "customer_id"),
         (
-            "orbis_api_keys",
+            "service_api_keys",
             "product_organization_id",
             "application_customer_id",
         ),

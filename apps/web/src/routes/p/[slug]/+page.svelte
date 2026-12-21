@@ -1,6 +1,7 @@
 <script lang="ts">
 import SeoHead from "#lib/components/seo-head.svelte";
 import CtaButton from "#lib/components/portfolio/cta-button.svelte";
+import ProductDownloads from "#lib/components/portfolio/product-downloads.svelte";
 import {
   products,
   type ProductContent,
@@ -172,6 +173,7 @@ let nextProductCategory = $derived(productCopy[nextProduct.id].category());
 							{/each}
 						</div>
 					{/if}
+					<ProductDownloads applicationKey={project.id.toUpperCase()} />
 					{#if productLegalLinks.length > 0}
 						<nav class="product-legal-links" aria-label={m.product_legal_links()}>
 							{#each productLegalLinks as link (link.href)}

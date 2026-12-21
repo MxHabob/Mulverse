@@ -10,12 +10,13 @@ use crate::application::deployments::DeploymentService;
 use crate::application::employees::EmployeeService;
 use crate::application::entitlements::EntitlementService;
 use crate::application::licenses::LicenseService;
-use crate::application::orbis_api_keys::OrbisApiKeyService;
 use crate::application::rbac::RbacService;
 use crate::application::releases::ReleaseService;
+use crate::application::service_api_keys::ServiceApiKeyService;
 use crate::application::trials::TrialService;
 use crate::application::users::UserService;
 use crate::domain::signing::SigningService;
+use crate::infrastructure::dns::cloudflare::CloudflareDnsClient;
 use crate::infrastructure::storage::StorageService;
 
 #[derive(Clone)]
@@ -27,7 +28,7 @@ pub struct AppState {
     pub rbac_service: Arc<RbacService>,
     pub catalog_service: Arc<CatalogService>,
     pub deployment_service: Arc<DeploymentService>,
-    pub orbis_api_key_service: Arc<OrbisApiKeyService>,
+    pub service_api_key_service: Arc<ServiceApiKeyService>,
     pub entitlement_service: Arc<EntitlementService>,
     pub application_key_service: Arc<ApplicationKeyService>,
     pub license_service: Arc<LicenseService>,
@@ -37,6 +38,8 @@ pub struct AppState {
     pub audit_service: Arc<AuditService>,
     pub signing_service: Arc<dyn SigningService>,
     pub storage_service: Arc<dyn StorageService>,
+    pub cloudflare_dns: Option<Arc<CloudflareDnsClient>>,
+    pub orbis_lan_base_domain: String,
     pub release_api_token: Option<String>,
     pub public_base_url: String,
     pub google_client_id: Option<String>,

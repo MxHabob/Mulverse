@@ -59,9 +59,17 @@ pub async fn get_active_public_key(State(state): State<AppState>) -> Result<impl
 )]
 pub async fn public_activate(
     State(state): State<AppState>,
-    Json(req): Json<ActivateRequest>,
+    Json(mut req): Json<ActivateRequest>,
 ) -> Result<impl IntoResponse> {
+    let customer_id = req.customer_id;
+    let org_profile = req.organization_profile.take();
     let resp = state.activation_service.activate(req).await?;
+    if let Some(profile) = org_profile {
+        let _ = state
+            .org_service
+            .sync_profile_from_client(customer_id, profile)
+            .await;
+    }
     Ok((StatusCode::CREATED, Json(resp)))
 }
 
@@ -76,9 +84,16 @@ pub async fn public_activate(
 )]
 pub async fn public_refresh(
     State(state): State<AppState>,
-    Json(req): Json<VerifyOrRefreshRequest>,
+    Json(mut req): Json<VerifyOrRefreshRequest>,
 ) -> Result<impl IntoResponse> {
+    let org_profile = req.organization_profile.take();
     let resp = state.activation_service.verify_or_refresh(req).await?;
+    if let Some(profile) = org_profile {
+        let _ = state
+            .org_service
+            .sync_profile_from_client(resp.activation.customer_id, profile)
+            .await;
+    }
     Ok(Json(resp))
 }
 

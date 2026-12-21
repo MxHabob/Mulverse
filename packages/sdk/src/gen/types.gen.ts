@@ -20,6 +20,7 @@ export type ActivateRequest = {
    */
   installation_id: string;
   machine_label?: string | null;
+  organization_profile?: null | CustomerProfile;
   platform: string;
 };
 
@@ -502,9 +503,13 @@ export type CustomerMembership = {
 };
 
 export type CustomerProfile = {
+  admin_email?: string | null;
+  admin_name?: string | null;
+  admin_phone?: string | null;
   city?: string | null;
   country_code?: string | null;
   country_name?: string | null;
+  custom_domain?: string | null;
   customer_size?: string | null;
   educational_track?: string | null;
   institution_type: string;
@@ -648,6 +653,78 @@ export type EntitlementPayload = {
 
 export type EntitlementType = "boolean" | "tier";
 
+export type FleetApplicationSummary = {
+  id: string;
+  latest_published_at?: string | null;
+  latest_version?: string | null;
+  name: string;
+  slug: string;
+};
+
+export type FleetCustomerItem = {
+  active_installations: number;
+  admin_email?: string | null;
+  admin_name?: string | null;
+  admin_phone?: string | null;
+  application_id?: string | null;
+  application_name?: string | null;
+  application_slug?: string | null;
+  city?: string | null;
+  country_code?: string | null;
+  country_name?: string | null;
+  current_version?: string | null;
+  custom_domain?: string | null;
+  customer_id: string;
+  customer_name: string;
+  customer_name_ar?: string | null;
+  customer_size?: string | null;
+  customer_slug: string;
+  customer_status: string;
+  days_since_last_seen?: number | null;
+  educational_track?: string | null;
+  installations: Array<FleetInstallationItem>;
+  institution_type?: string | null;
+  last_seen_at?: string | null;
+  latest_version?: string | null;
+  license_kind: string;
+  license_status?: string | null;
+  offline_grace_period_days?: number | null;
+  platforms: Array<string>;
+  region_name?: string | null;
+  update_status: string;
+  valid_until?: string | null;
+};
+
+export type FleetInstallationItem = {
+  app_version?: string | null;
+  expires_at?: string | null;
+  id: string;
+  installation_id: string;
+  kind: string;
+  last_seen_at?: string | null;
+  machine_label?: string | null;
+  platform: string;
+  status: string;
+};
+
+export type FleetOverviewResponse = {
+  applications: Array<FleetApplicationSummary>;
+  generated_at: string;
+  items: Array<FleetCustomerItem>;
+  summary: FleetSummary;
+};
+
+export type FleetSummary = {
+  expiring_soon_customers: number;
+  licensed_customers: number;
+  offline_stale_customers: number;
+  outdated_customers: number;
+  total_customers: number;
+  trial_customers: number;
+  unknown_version_customers: number;
+  up_to_date_customers: number;
+};
+
 export type GenerateKeyRequest = {
   edition_id?: string | null;
   issued_to_customer_id?: string | null;
@@ -673,12 +750,17 @@ export type GeneratedKeyResponse = {
   raw_key: string;
 };
 
-export type GeneratedOrbisApiKey = {
+export type GeneratedServiceApiKey = {
   application_customer_id: string;
   created_at: string;
   customer_id: string;
+  expires_at?: string | null;
   id: string;
+  key_prefix: string;
+  license_id?: string | null;
+  name: string;
   raw_key: string;
+  scopes: Array<string>;
 };
 
 export type GoogleOAuthCallbackRequest = {
@@ -725,6 +807,13 @@ export type InviteMemberRequest = {
 export type InviteMemberResponse = {
   invitation: CustomerInvitation;
   raw_invite_token: string;
+};
+
+export type IssueServiceApiKeyPayload = {
+  expires_at?: string | null;
+  license_id?: string | null;
+  name?: string | null;
+  scopes?: Array<string> | null;
 };
 
 /**
@@ -869,20 +958,6 @@ export type MfaCodeRequest = {
 export type MfaSetupResponse = {
   otpauth_uri: string;
   secret: string;
-};
-
-export type OrbisApiKeyInfo = {
-  application_customer_id: string;
-  created_at: string;
-  customer_id: string;
-  id: string;
-  revoked_at?: string | null;
-};
-
-export type OrbisConnection = {
-  application_customer_id: string;
-  connected: boolean;
-  customer_id: string;
 };
 
 export type OrbisInstitution = {
@@ -1107,6 +1182,34 @@ export type Role = {
   updated_at: string;
 };
 
+export type ServiceApiKeyInfo = {
+  application_customer_id: string;
+  created_at: string;
+  customer_id: string;
+  expires_at?: string | null;
+  id: string;
+  key_prefix: string;
+  last_used_at?: string | null;
+  license_id?: string | null;
+  name: string;
+  revoked_at?: string | null;
+  scopes: Array<string>;
+};
+
+export type ServiceConnection = {
+  application_customer_id: string;
+  connected: boolean;
+  customer_id: string;
+  entitlements: Array<ServiceKeyEntitlementDto>;
+  license_id?: string | null;
+  scopes: Array<string>;
+};
+
+export type ServiceKeyEntitlementDto = {
+  key: string;
+  value?: string | null;
+};
+
 /**
  * A signed entitlement document that can be verified offline by a application.
  * This is the artifact delivered to the application runtime.
@@ -1211,6 +1314,7 @@ export type UpdateApplicationRequest = {
 };
 
 export type UpdateCustomerRequest = {
+  custom_domain?: string | null;
   name?: string | null;
   profile?: null | CustomerProfile;
   slug?: string | null;
@@ -1372,6 +1476,7 @@ export type VerifyOrRefreshRequest = {
   app_version?: string | null;
   installation_id: string;
   license_id: string;
+  organization_profile?: null | CustomerProfile;
 };
 
 export type DeactivateActivationData = {
@@ -2470,9 +2575,9 @@ export type ListApiKeysData = {
 
 export type ListApiKeysResponses = {
   /**
-   * Orbis API key metadata; secret values are never returned
+   * Service API key metadata; secret values are never returned
    */
-  200: Array<OrbisApiKeyInfo>;
+  200: Array<ServiceApiKeyInfo>;
 };
 
 export type ListApiKeysResponse =
@@ -2496,9 +2601,9 @@ export type IssueApiKeyData = {
 
 export type IssueApiKeyResponses = {
   /**
-   * One-time Orbis management key
+   * One-time Service API key
    */
-  201: GeneratedOrbisApiKey;
+  201: GeneratedServiceApiKey;
 };
 
 export type IssueApiKeyResponse =
@@ -3455,6 +3560,28 @@ export type UpdateEntitlementResponses = {
 export type UpdateEntitlementResponse =
   UpdateEntitlementResponses[keyof UpdateEntitlementResponses];
 
+export type GetFleetOverviewData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Optional application filter
+     */
+    application_id?: string;
+  };
+  url: "/api/v1/admin/fleet";
+};
+
+export type GetFleetOverviewResponses = {
+  /**
+   * Customer fleet, versions, license status, and admin contacts
+   */
+  200: FleetOverviewResponse;
+};
+
+export type GetFleetOverviewResponse =
+  GetFleetOverviewResponses[keyof GetFleetOverviewResponses];
+
 export type GetKeyData = {
   body?: never;
   path: {
@@ -4290,7 +4417,7 @@ export type ConnectionResponses = {
   /**
    * The customer key is valid
    */
-  200: OrbisConnection;
+  200: ServiceConnection;
 };
 
 export type ConnectionResponse = ConnectionResponses[keyof ConnectionResponses];
