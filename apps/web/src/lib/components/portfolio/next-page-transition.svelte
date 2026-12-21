@@ -281,6 +281,12 @@ onMount(() => {
 		transform-origin: right center;
 	}
 
+	:global(html[dir='rtl']) .next-page-prompt,
+	:global(html[dir='rtl']) .next-page-main h2,
+	:global(html[dir='rtl'] .next-page-link) {
+		letter-spacing: 0;
+	}
+
 	@media (max-width: 811px) {
 		.next-page-section {
 			min-height: clamp(18rem, 42svh, 24rem);

@@ -132,7 +132,7 @@ const checkoutHref = $derived(
 					<div class="flex items-center gap-4 border-b border-border/50 pb-5">
 						<AppLogo {app} {locale} size={52} framed={false} decorative />
 						<div class="min-w-0 flex-1">
-							<h2 class="truncate text-[1.35rem] font-bold text-foreground" dir="auto">
+							<h2 class="text-[1.35rem] font-bold leading-snug text-foreground break-words" dir="auto">
 								{localized(app.name)}
 							</h2>
 							<p class="mt-0.5 text-[14.5px] font-medium text-foreground/82" dir={getStoreDirection(locale)}>

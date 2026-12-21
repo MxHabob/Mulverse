@@ -27,7 +27,7 @@ let {
 let fullNameLine: HTMLSpanElement | undefined = $state();
 let shortName: HTMLDivElement | undefined = $state();
 let shortNameLine: HTMLSpanElement | undefined = $state();
-let counter: HTMLHeadingElement | undefined = $state();
+let counter: HTMLParagraphElement | undefined = $state();
 let progressTween: gsap.core.Tween | undefined;
 
 onMount(() => {
@@ -59,7 +59,7 @@ onMount(() => {
     value: 100,
     roundProps: "value",
     snap: { value: 1 },
-    duration: 5,
+    duration: 2.0,
     ease: "power2.inOut",
     onUpdate: () => {
       setProgress(progress.value);
@@ -73,18 +73,18 @@ onMount(() => {
 
       gsap.to(nameLine, {
         top: "-12vw",
-        duration: 1,
+        duration: 0.75,
         ease: "power4.inOut",
       });
       gsap.to(shortNameElement, { opacity: 1 });
       gsap.to(shortNameText, {
         top: "0px",
-        duration: 1,
+        duration: 0.75,
         ease: "power4.inOut",
       });
       gsap.to(counterLine, {
         top: "-12vw",
-        duration: 1,
+        duration: 0.75,
         ease: "power4.inOut",
       });
     },
@@ -96,21 +96,21 @@ onMount(() => {
 
 <div bind:this={overlay} id="loader" class="loader-overlay" aria-live="polite">
 	{#if navigating}
-		<h2 class="name-full">{m.loading_experience()}</h2>
+		<p class="name-full">{m.loading_experience()}</p>
 	{:else}
-		<h2 class="name-full">
+		<p class="name-full">
 			<span bind:this={fullNameLine} class="name-line">{mulverse.name}</span>
-		</h2>
+		</p>
 		<div bind:this={shortName} class="name-short" aria-hidden="true">
 			<span bind:this={shortNameLine} class="name-line">{m.company_tagline()}</span>
 		</div>
-		<h1
+		<p
 			bind:this={counter}
 			class="loader-counter"
 			aria-label={m.loader_progress({ percent: formatPercent(0) })}
 		>
 			{formatVisiblePercent(0)}
-		</h1>
+		</p>
 	{/if}
 </div>
 

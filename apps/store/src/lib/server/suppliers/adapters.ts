@@ -27,51 +27,60 @@ export const DEFAULT_SUPPLIER_ACCOUNTS: readonly LiveSupplierAccount[] = [
     defaultCurrency: "USD",
     envKeyName: "CANBOSO_ACCOUNT_2_KEY",
   },
+  // {
+  //   id: "acc-canboso-3",
+  //   supplierKind: "canboso",
+  //   accountLabel: "Canboso Account 3",
+  //   baseUrl: "https://canboso.com",
+  //   authMode: "header_x_buyer_key",
+  //   defaultCurrency: "VND",
+  //   envKeyName: "CANBOSO_ACCOUNT_3_KEY",
+  // },
   {
-    id: "acc-canboso-3",
+    id: "acc-canboso-4",
     supplierKind: "canboso",
-    accountLabel: "Canboso Account 3",
+    accountLabel: "Canboso Account 4",
     baseUrl: "https://canboso.com",
     authMode: "header_x_buyer_key",
-    defaultCurrency: "VND",
-    envKeyName: "CANBOSO_ACCOUNT_3_KEY",
-  },
-  {
-    id: "acc-sajid",
-    supplierKind: "sajid_official",
-    accountLabel: "Sajid Official",
-    baseUrl: "https://sajidofficial.com",
-    authMode: "header_x_api_key",
     defaultCurrency: "USD",
-    envKeyName: "SAJID_OFFICIAL_KEY",
+    envKeyName: "CANBOSO_ACCOUNT_4_KEY",
   },
+  // {
+  //   id: "acc-sajid",
+  //   supplierKind: "sajid_official",
+  //   accountLabel: "Sajid Official",
+  //   baseUrl: "https://sajidofficial.com",
+  //   authMode: "header_x_api_key",
+  //   defaultCurrency: "USD",
+  //   envKeyName: "SAJID_OFFICIAL_KEY",
+  // },
   {
     id: "acc-storebat",
     supplierKind: "store_bat",
     accountLabel: "StoreBat",
-    baseUrl: "https://batman.sarl",
+    baseUrl: "https://storebat.sarl",
     authMode: "header_x_reseller_key",
     defaultCurrency: "USD",
     envKeyName: "STOREBAT_KEY",
   },
-  {
-    id: "acc-scoopy",
-    supplierKind: "scoopy",
-    accountLabel: "Scoopy",
-    baseUrl: "https://scoopyvn.shop/api/shop/v1",
-    authMode: "header_bearer_or_x_api_key",
-    defaultCurrency: "VND",
-    envKeyName: "SCOOPY_KEY",
-  },
-  {
-    id: "acc-pai-world",
-    supplierKind: "pai_world",
-    accountLabel: "P-AI World",
-    baseUrl: "https://p-ai.world",
-    authMode: "header_x_api_key",
-    defaultCurrency: "USD",
-    envKeyName: "PAI_WORLD_KEY",
-  },
+  // {
+  //   id: "acc-scoopy",
+  //   supplierKind: "scoopy",
+  //   accountLabel: "Scoopy",
+  //   baseUrl: "https://scoopyvn.shop/api/shop/v1",
+  //   authMode: "header_bearer_or_x_api_key",
+  //   defaultCurrency: "VND",
+  //   envKeyName: "SCOOPY_KEY",
+  // },
+  // {
+  //   id: "acc-pai-world",
+  //   supplierKind: "pai_world",
+  //   accountLabel: "P-AI World",
+  //   baseUrl: "https://p-ai.world",
+  //   authMode: "header_x_api_key",
+  //   defaultCurrency: "USD",
+  //   envKeyName: "PAI_WORLD_KEY",
+  // },
   {
     id: "acc-prodseller",
     supplierKind: "prod_seller",
@@ -80,6 +89,15 @@ export const DEFAULT_SUPPLIER_ACCOUNTS: readonly LiveSupplierAccount[] = [
     authMode: "header_x_api_key",
     defaultCurrency: "USDT",
     envKeyName: "PRODSELLER_KEY",
+  },
+  {
+    id: "acc-aitoolify",
+    supplierKind: "ai_toolify",
+    accountLabel: "AIToolify Studio",
+    baseUrl: "https://bot.aitoolifystudio.io/api/reseller/v1",
+    authMode: "header_bearer_or_x_api_key",
+    defaultCurrency: "USDT",
+    envKeyName: "AITOOLIFY_KEY",
   },
 ];
 
@@ -90,6 +108,7 @@ const ALLOWED_READ_ONLY_PRODUCTS_PATH: Record<SupplierKind, string> = {
   store_bat: "/api/reseller/products",
   scoopy: "/products",
   prod_seller: "/products",
+  ai_toolify: "/products",
 };
 
 /**
@@ -379,11 +398,7 @@ function parseStoreBatOffers(
       warrantySummary:
         warDays && warDays > 0 ? `${warDays} days warranty` : null,
       activationMode:
-        deliveryType === "stock"
-          ? "instant_code"
-          : deliveryType === "activation"
-            ? "account_upgrade"
-            : "unspecified",
+        deliveryType === "activation" ? "account_upgrade" : "unspecified",
       deliveryMode: deliveryType || null,
       pricePer: 1,
       minQuantity: 1,
@@ -485,12 +500,63 @@ function parseProdSellerOffers(
       warrantyKind: null,
       warrantyDays: null,
       warrantySummary: null,
-      activationMode: requiresEmail
-        ? "email_service"
-        : deliveryType === "instant"
-          ? "instant_code"
-          : "manual",
+      activationMode: requiresEmail ? "email_service" : "manual",
       deliveryMode: deliveryType,
+      pricePer: 1,
+      minQuantity: 1,
+      maxQuantity: null,
+      promotionsJson: null,
+      rawPayloadJson: JSON.stringify(raw),
+    });
+  }
+  return out;
+}
+
+function parseAiToolifyOffers(
+  items: Record<string, unknown>[],
+): RawFetchedSupplierOffer[] {
+  const out: RawFetchedSupplierOffer[] = [];
+  for (const raw of items) {
+    const id = String(raw.id ?? "").trim();
+    const name = extractText(raw.name);
+    const cost = decString(
+      raw.your_cost ?? raw.cost ?? raw.price ?? raw.price_usdt,
+    );
+    if (!id || !name || !cost) continue;
+    const isUnlimited = raw.is_unlimited === true;
+    const qtyVal = raw.stock_quantity ?? raw.stock ?? raw.quantity;
+    const qtyRaw =
+      qtyVal !== null && qtyVal !== undefined ? Number(qtyVal) : Number.NaN;
+    const hasQty = Number.isFinite(qtyRaw) && qtyRaw >= 0;
+    const requiresEmail = raw.requires_email === true;
+    const ptype = extractText(raw.type);
+    const activationMode: ActivationMode = requiresEmail
+      ? "email_service"
+      : ptype === "slot"
+        ? "slot"
+        : "unspecified";
+    out.push({
+      externalProductId: id,
+      name,
+      description: extractText(raw.description),
+      categoryHint: ptype,
+      wholesaleCost: cost,
+      wholesaleCurrency: "USDT",
+      referenceRetailPrice: decString(raw.price_usdt),
+      stockKind: isUnlimited ? "unlimited" : hasQty ? "finite" : "on_demand",
+      stockQuantity: isUnlimited
+        ? null
+        : hasQty
+          ? Math.max(0, Math.round(qtyRaw))
+          : null,
+      isAvailable: isUnlimited || (hasQty ? qtyRaw > 0 : false),
+      durationValue: null,
+      durationUnit: null,
+      warrantyKind: null,
+      warrantyDays: null,
+      warrantySummary: null,
+      activationMode,
+      deliveryMode: ptype,
       pricePer: 1,
       minQuantity: 1,
       maxQuantity: null,
@@ -639,6 +705,9 @@ export async function fetchLiveSupplierProducts(options: {
           break;
         case "prod_seller":
           offers = parseProdSellerOffers(rawItems);
+          break;
+        case "ai_toolify":
+          offers = parseAiToolifyOffers(rawItems);
           break;
         default:
           offers = [];

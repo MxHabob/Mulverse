@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   calculateOfferTotal,
+  clampOrderQuantity,
   getApp,
+  getApplicableBulkDiscount,
+  getMaxOrderQuantity,
   getSubscription,
   type App,
   type Catalog,
@@ -17,8 +20,11 @@ import {
   type StoreOrderConfig,
 } from "../config/order-config.js";
 import {
+  editorialMostUsedSlugs,
   filterAndSortStoreApps,
   getEditorialMostUsedApps,
+  getOrbitRows,
+  getSearchSuggestionApps,
   isAppOutOfStock,
   sortOffersByLowestPrice,
 } from "../catalog-helpers.js";
@@ -767,5 +773,96 @@ describe("offer price sorting", () => {
       catalogSorted.map((a) => a.slug),
       ["chatgpt", "spotify", "netflix"],
     );
+  });
+});
+
+describe("bulk discount active tier selection and stock bounding", () => {
+  it("resolves only the single highest matching bulk tier and flags tiers above available stock", () => {
+    const bulkOffer: Subscription = {
+      ...testReferenceOffer,
+      id: "chatgpt-upi-1m",
+      status: "active",
+      stock: { kind: "limited", quantity: 18, lowStockThreshold: 5 },
+      price: { amount: 3750, currency: "YER" },
+      dataOrigin: "confirmed",
+      bulkDiscounts: [
+        { minQuantity: 5, type: "percent", value: 1.8 },
+        { minQuantity: 10, type: "percent", value: 3.6 },
+        { minQuantity: 25, type: "percent", value: 4 },
+        { minQuantity: 80, type: "percent", value: 9 },
+      ],
+    };
+
+    const maxQty = getMaxOrderQuantity(bulkOffer);
+    assert.equal(maxQty, 18);
+    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 4), undefined);
+    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 5)?.minQuantity, 5);
+    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 18)?.minQuantity, 10);
+
+    // Clamping a tier above stock bounds quantity to available stock (18) -> tier 10+ applies cleanly
+    const clampedFrom80 = clampOrderQuantity(bulkOffer, 80);
+    assert.equal(clampedFrom80, 18);
+    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, clampedFrom80)?.minQuantity, 10);
+
+    const calc = calculateOfferTotal(bulkOffer, 10);
+    assert.equal(calc?.quantity, 10);
+    assert.equal(calc?.discountAmount, 1350);
+    assert.equal(calc?.total, 36150);
+  });
+});
+
+describe("popularity sorting, Shahid placement, orbits, and search suggestions", () => {
+  it("places shahid-vip directly after canva in editorialMostUsedSlugs and sorts entertainment by fame", () => {
+    const canvaIdx = editorialMostUsedSlugs.indexOf("canva");
+    const shahidIdx = editorialMostUsedSlugs.indexOf("shahid-vip");
+    assert.ok(canvaIdx >= 0 && shahidIdx === canvaIdx + 1);
+
+    const makeEntertainment = (slug: string, order: number): App => ({
+      ...testChatgptApp,
+      id: slug,
+      slug,
+      name: { ar: slug, en: slug },
+      categoryId: "entertainment",
+      order,
+      subscriptions: [
+        {
+          ...testReferenceOffer,
+          id: `${slug}-1`,
+          status: "active",
+          stock: { kind: "available" },
+          price: { amount: 1500, currency: "YER" },
+          dataOrigin: "confirmed",
+        },
+      ],
+    });
+
+    const crunchy = makeEntertainment("crunchyroll", 40);
+    const shahid = makeEntertainment("shahid-vip", 79);
+    const prime = makeEntertainment("prime-video", 78);
+    const netflix = makeEntertainment("netflix", 14);
+    const youtube = makeEntertainment("youtube", 12);
+
+    const sorted = filterAndSortStoreApps(
+      [crunchy, shahid, prime, netflix, youtube],
+      {
+        categoryId: "entertainment",
+        sort: "featured",
+        locale: "ar",
+      },
+    );
+
+    assert.deepEqual(
+      sorted.map((a) => a.slug),
+      ["youtube", "netflix", "shahid-vip", "prime-video", "crunchyroll"],
+    );
+
+    const customNew = makeEntertainment("iqiyi", 174);
+    const rows = getOrbitRows([youtube, netflix, shahid, prime, customNew]);
+    const combinedOrbits = new Set([...rows.primary, ...rows.secondary].map((a) => a.slug));
+    assert.equal(combinedOrbits.has("shahid-vip"), true);
+    assert.equal(combinedOrbits.has("iqiyi"), true);
+
+    const suggestions = getSearchSuggestionApps([youtube, netflix, shahid, prime, customNew]);
+    assert.equal(suggestions.some((a) => a.slug === "shahid-vip"), true);
   });
 });

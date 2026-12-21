@@ -18,21 +18,21 @@ export type StorePricingConfig = PricingPolicyConfig & {
  * Central code-first pricing, FX conversion, Geo-IP currency mapping, and supplier override configuration.
  */
 export const STORE_DISPLAY_FX_DEFAULTS = {
-  usdToYer: 550,
-  sarToYer: 140,
-  usdToSar: 3.93,
+  usdToYer: 590,
+  sarToYer: 145,
+  usdToSar: 4.07,
 } as const;
 
 export const defaultStorePricingConfig: StorePricingConfig = {
   displayCurrency: "YER",
   fallbackVisitorCurrency: "USD",
   exchangeRates: {
-    USD_YER: 535,
-    USD_SAR: 3.75,
+    USD_YER: 590,
+    USD_SAR: 4.07,
     USD_AED: 3.67,
     VND_USD: 1 / 25400,
-    VND_YER: 535 / 25400,
-    VND_SAR: 3.75 / 25400,
+    VND_YER: 590 / 25400,
+    VND_SAR: 4.07 / 25400,
     VND_AED: 3.67 / 25400,
   },
   defaultMarkup: {

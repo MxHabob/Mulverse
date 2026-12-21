@@ -3,7 +3,7 @@ import type { AppInfo } from "../../shared/types.js";
 export const appInfo: AppInfo = {
   id: "youtube",
   slug: "youtube",
-  aliases: ["youtube-premium", "youtube-music", "youtube-kids"],
+  aliases: ["youtube-premium", "youtube-kids"],
   name: {
     ar: "YouTube",
     en: "YouTube",

@@ -1,44 +1,49 @@
 <script lang="ts">
-import { gsap } from "#lib/motion/gsap.js";
+import { onMount } from "svelte";
+import { products } from "@mulverse/content/products";
 import {
-  featuredProducts,
-  products,
-  type ProductId,
-} from "@mulverse/content/products";
+  PRODUCT_COPY,
+  PRODUCT_PLATFORM_LABELS,
+} from "#lib/content/product-copy.js";
+import { gsap } from "#lib/motion/gsap.js";
 import { Link, prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
+import CtaButton from "./cta-button.svelte";
 
 type Props = {
   allProjects?: boolean;
 };
 
 let { allProjects = false }: Props = $props();
-let projects = $derived(allProjects ? products : featuredProducts);
-const productCategories: Record<ProductId, () => string> = {
-  authen: () => m.authen_category(),
-  "aqar-desk": () => m.aqar_desk_category(),
-  orbis: () => m.orbis_category(),
-  pharsy: () => m.pharsy_category(),
-  safar: () => m.safar_category(),
-  painfx: () => m.painfx_category(),
-};
-let titleText = $derived(
-  allProjects ? m.projects_heading() : m.featured_work(),
+const projects = products;
+let showcaseRoot: HTMLElement | undefined = $state();
+
+const titleText = $derived(
+  allProjects ? m.projects_heading() : m.products_section_heading(),
 );
-let titleIsArabic = $derived(/[\u0600-\u06ff]/u.test(titleText));
-let projectCount = $derived(
-  new Intl.NumberFormat(titleIsArabic ? "ar" : "en", {
-    minimumIntegerDigits: 2,
-  }).format(projects.length),
-);
-let titleCharacters = $derived(
+const titleIsArabic = $derived(/[\u0600-\u06ff]/u.test(titleText));
+const titleCharacters = $derived(
   [...titleText].map((character) => (character === " " ? "\u00a0" : character)),
 );
+
 function revealTitle(node: HTMLElement) {
+  if (prefersReducedMotion()) {
+    node.classList.add("reveal-ready", "visible");
+    return;
+  }
+
   node.classList.add("reveal-ready");
   const observer = new IntersectionObserver(
-    ([entry]) => node.classList.toggle("visible", entry.isIntersecting),
-    { threshold: 0.25 },
+    ([entry]) => {
+      if (!entry) return;
+      if (
+        entry.isIntersecting ||
+        entry.boundingClientRect.top < window.innerHeight * 0.9
+      ) {
+        node.classList.add("visible");
+      }
+    },
+    { threshold: 0.1 },
   );
   observer.observe(node);
 
@@ -49,92 +54,101 @@ function revealTitle(node: HTMLElement) {
   };
 }
 
-function productTilt(node: HTMLElement) {
-  if (prefersReducedMotion()) return;
+onMount(() => {
+  if (prefersReducedMotion() || !showcaseRoot) return;
+  const scroller = document.getElementById("main-content") ?? undefined;
+  const context = gsap.context(() => {
+    const frames =
+      showcaseRoot?.querySelectorAll<HTMLElement>(".featured-image") ?? [];
+    for (const frame of frames) {
+      const inner = frame.querySelector<HTMLElement>(
+        "img, .architecture-artwork",
+      );
+      if (!inner) continue;
+      gsap.fromTo(
+        inner,
+        { yPercent: -6, scale: 1.09 },
+        {
+          yPercent: 6,
+          scale: 1.09,
+          ease: "none",
+          scrollTrigger: {
+            trigger: frame,
+            scroller,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        },
+      );
+    }
+  }, showcaseRoot);
 
-  const image = node.matches(".featured-image")
-    ? node
-    : node.querySelector<HTMLElement>(".featured-image");
-  if (!image) return;
-
-  const rotateXTo = gsap.quickTo(image, "rotationX", {
-    duration: 0.45,
-    ease: "power3.out",
-  });
-  const rotateYTo = gsap.quickTo(image, "rotationY", {
-    duration: 0.45,
-    ease: "power3.out",
-  });
-  const onPointerMove = (event: PointerEvent): void => {
-    if (event.pointerType !== "mouse") return;
-    const bounds = image.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) return;
-
-    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-    gsap.set(image, { transformPerspective: 1100 });
-    rotateYTo(x * 5);
-    rotateXTo(y * -5);
-  };
-  const resetTilt = (): void => {
-    rotateXTo(0);
-    rotateYTo(0);
-  };
-
-  image.addEventListener("pointermove", onPointerMove);
-  image.addEventListener("pointerleave", resetTilt);
-
-  return {
-    destroy() {
-      image.removeEventListener("pointermove", onPointerMove);
-      image.removeEventListener("pointerleave", resetTilt);
-      gsap.killTweensOf(image);
-      image.style.removeProperty("transform");
-    },
-  };
-}
-
-function projectButton(node: HTMLElement) {
-  if (prefersReducedMotion()) return;
-
-  const link = node.closest<HTMLAnchorElement>("a");
-  const ball = link?.querySelector<HTMLElement>(".ball");
-  if (!link || !ball) return;
-
-  let relX = 0;
-  let relY = 0;
-
-  const onMouseEnter = (event: MouseEvent): void => {
-    const bounds = link.getBoundingClientRect();
-    if (!bounds.width) return;
-
-    relY = event.clientY < bounds.top + bounds.height / 2 ? 0 : 100;
-    relX = ((event.clientX - bounds.left) / bounds.width) * 100;
-    gsap.set(ball, { top: `${relY}%`, left: `${relX}%` });
-  };
-  const onMouseLeave = (): void => {
-    gsap.to(ball, {
-      duration: 0.6,
-      top: `${relY}%`,
-      left: `${relX}%`,
-      ease: "cubic-bezier(.4,0,.1,1)",
-    });
-  };
-
-  link.addEventListener("mouseenter", onMouseEnter);
-  link.addEventListener("mouseleave", onMouseLeave);
-
-  return {
-    destroy() {
-      link.removeEventListener("mouseenter", onMouseEnter);
-      link.removeEventListener("mouseleave", onMouseLeave);
-      gsap.killTweensOf(ball);
-    },
-  };
-}
+  return () => context.revert();
+});
 </script>
 
+{#snippet productVisual(project: (typeof projects)[number], eager = false)}
+	{@const copy = PRODUCT_COPY[project.id]}
+	<div
+		class="featured-image"
+		class:is-architecture={copy.visualMode === 'architecture'}
+	>
+		{#if copy.visualMode === 'screenshot'}
+			<img
+				src={project.image}
+				alt={copy.mediaAlt?.[0]?.() ?? project.title}
+				loading={eager ? 'eager' : 'lazy'}
+			/>
+		{:else}
+			<div class="architecture-artwork" aria-hidden="true">
+				<span class="architecture-watermark">{project.title}</span>
+				<svg class="architecture-svg" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice">
+					{#if project.id === 'orbis'}
+						<g class="plate-orbis-orbit">
+							<circle cx="320" cy="200" r="168" class="svg-stroke-soft svg-dashed" />
+							<circle cx="320" cy="200" r="134" class="svg-stroke-soft" />
+							<circle cx="320" cy="200" r="88" class="svg-stroke-accent" />
+							<circle cx="224" cy="144" r="5" class="svg-dot" />
+							<circle cx="416" cy="256" r="5" class="svg-dot" />
+						</g>
+						<circle cx="320" cy="200" r="36" class="svg-stroke-soft" />
+						<line x1="150" y1="200" x2="490" y2="200" class="svg-stroke-soft" />
+						<line x1="320" y1="30" x2="320" y2="370" class="svg-stroke-soft" />
+					{:else if project.id === 'pharsy'}
+						<g transform="translate(155, 84)" class="plate-pharsy-planes">
+							<rect x="44" y="34" width="248" height="168" rx="14" class="svg-stroke-soft plane-back" />
+							<rect x="20" y="54" width="248" height="168" rx="14" class="svg-stroke-accent plane-mid" />
+							<rect x="68" y="14" width="248" height="168" rx="14" class="svg-stroke-soft plane-front" />
+							<line x1="96" y1="68" x2="288" y2="68" class="svg-stroke-soft" />
+							<line x1="96" y1="104" x2="246" y2="104" class="svg-stroke-accent" />
+							<line x1="96" y1="138" x2="210" y2="138" class="svg-stroke-soft" />
+						</g>
+					{:else if project.id === 'safar'}
+						<path d="M70 290 Q 250 70, 570 150" class="svg-stroke-accent plate-safar-arc" />
+						<path d="M110 320 Q 315 168, 525 268" class="svg-stroke-soft" />
+						<circle cx="155" cy="214" r="5" class="svg-dot plate-node" />
+						<circle cx="325" cy="142" r="6" class="svg-dot plate-node" />
+						<circle cx="496" cy="154" r="5" class="svg-dot plate-node" />
+						<circle r="4.5" class="svg-dot">
+							<animateMotion dur="7.5s" repeatCount="indefinite" path="M70 290 Q 250 70, 570 150" />
+						</circle>
+					{:else}
+						<circle cx="320" cy="200" r="142" class="svg-stroke-soft" />
+						<circle cx="320" cy="200" r="96" class="svg-stroke-soft svg-dashed" />
+						<path d="M84 205 L182 205 L218 142 L258 262 L304 152 L344 234 L386 180 L432 205 L556 205" class="svg-stroke-accent plate-painfx-wave" />
+						<circle cx="304" cy="152" r="5" class="svg-dot plate-node" />
+						<circle cx="386" cy="180" r="5" class="svg-dot plate-node" />
+					{/if}
+				</svg>
+			</div>
+		{/if}
+	</div>
+{/snippet}
+
 {#if allProjects}
+<div bind:this={showcaseRoot} class="all-projects-wrap">
 <section
 	class="titleContainer allProjectsTitleContainer layout-block-inner"
 >
@@ -142,9 +156,8 @@ function projectButton(node: HTMLElement) {
 		<h1 class="title allProjectsTitle" aria-label={titleText}>
 			{titleText}
 		</h1>
-		<div class="all-projects-index" role="img" aria-label={m.projects_count({ count: projects.length })}>
-			<span class="all-projects-count" aria-hidden="true">{projectCount}</span>
-			<svg class="all-projects-scroll-mark" viewBox="0 0 32 32" aria-hidden="true">
+		<div class="all-projects-index" aria-hidden="true">
+			<svg class="all-projects-scroll-mark" viewBox="0 0 32 32">
 				<path d="M4 4 28 28M28 28V8M28 28H8" />
 			</svg>
 		</div>
@@ -154,6 +167,7 @@ function projectButton(node: HTMLElement) {
 <section class="all-projects-section layout-block-inner">
 	<div class="all-projects-grid">
 		{#each projects as project, index (project.id)}
+			{@const copy = PRODUCT_COPY[project.id]}
 			<Link
 				class="featured-card all-project-card"
 				variant="secondary"
@@ -162,95 +176,94 @@ function projectButton(node: HTMLElement) {
 				aria-label={m.view_product({ product: project.title })}
 				data-sveltekit-reset={false}
 			>
-				<div class="featured-image" use:productTilt>
-					<img src={project.image} alt={project.title} loading={index < 2 ? 'eager' : 'lazy'} />
-				</div>
+				{@render productVisual(project, index < 2)}
 				<div class="featured-meta">
-					<p class="featured-category">{productCategories[project.id]()}</p>
+					<p class="featured-category">
+						{copy.category()} · {project.platforms.map((platform) => PRODUCT_PLATFORM_LABELS[platform]()).join(' · ')}
+					</p>
 					<h2 class="featured-name" aria-label={project.title}>
 						<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
 							<path d="M4 16h23M17 5l11 11-11 11" />
 						</svg>
-						<span class="titleReveal" use:revealTitle aria-hidden="true">
-							{#each [...project.title] as character, characterIndex (`all-${project.id}-${characterIndex}`)}
-								<span class="char" style={`--i: ${characterIndex}`}>
-									{character === ' ' ? '\u00a0' : character}
-								</span>
-							{/each}
-						</span>
+						{#if /[\u0600-\u06ff]/u.test(project.title)}
+							<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{project.title}</span>
+						{:else}
+							<span class="titleReveal" use:revealTitle aria-hidden="true">
+								{#each [...project.title] as character, characterIndex (`all-${project.id}-${characterIndex}`)}
+									<span class="char" style={`--i: ${characterIndex}`}>
+										{character === ' ' ? '\u00a0' : character}
+									</span>
+								{/each}
+							</span>
+						{/if}
 					</h2>
+					<p class="featured-summary">{copy.summary()}</p>
 				</div>
 			</Link>
 		{/each}
 	</div>
 </section>
+</div>
 {:else}
-<section class="featured-heading layout-grid-inner">
-	<h1 class="title" class:arabicTitle={titleIsArabic} aria-label={titleText}>
-		{#if titleIsArabic}
-			<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{titleText}</span>
-		{:else}
-			<span class="titleReveal" use:revealTitle aria-hidden="true">
-				{#each titleCharacters as character, index}
-					<span class="char" style={`--i: ${index}`}>{character}</span>
-				{/each}
-			</span>
-		{/if}
-	</h1>
-	<p class="featured-intro">
-		{m.featured_intro()}
-	</p>
-</section>
-
-<section class="featured-work layout-block-inner">
-	<div class="featured-grid">
-		{#each projects as project, index (project.id)}
-			<Link
-				class="featured-card"
-				variant="secondary"
-				href={`/p/${project.id}`}
-				aria-label={m.view_product({ product: project.title })}
-				data-sveltekit-reset={false}
-			>
-				<div class="featured-image" use:productTilt>
-					<img src={project.image} alt={project.title} loading="lazy" />
-				</div>
-				<div class="featured-meta">
-					<p class="featured-category">{productCategories[project.id]()}</p>
-					<h2 class="featured-name" aria-label={project.title}>
-						<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
-							<path d="M4 16h23M17 5l11 11-11 11" />
-						</svg>
-						<span class="titleReveal" use:revealTitle aria-hidden="true">
-							{#each [...project.title] as character, index (`${project.id}-${index}`)}
-								<span class="char" style={`--i: ${index}`}>
-									{character === ' ' ? '\u00a0' : character}
-								</span>
-							{/each}
-						</span>
-					</h2>
-				</div>
-			</Link>
-		{/each}
+<section id="products" class="products-showcase" bind:this={showcaseRoot}>
+	<div class="featured-heading layout-grid-inner">
+		<h2 class="title" class:arabicTitle={titleIsArabic} aria-label={titleText}>
+			{#if titleIsArabic}
+				<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{titleText}</span>
+			{:else}
+				<span class="titleReveal" use:revealTitle aria-hidden="true">
+					{#each titleCharacters as character, index}
+						<span class="char" style={`--i: ${index}`}>{character}</span>
+					{/each}
+				</span>
+			{/if}
+		</h2>
+		<p class="featured-intro">
+			{m.products_section_intro()}
+		</p>
 	</div>
 
-	<div class="buttonContainer">
-		<Link
-			class="btnPosnawr"
-			variant="secondary"
-			href="/p"
-			aria-label={m.all_projects()}
-			data-sveltekit-reset={false}
-		>
-			<span class="project-button-behavior" use:projectButton aria-hidden="true"></span>
-			<span class="labelClassic">{m.all_projects()}</span>
-			<svg class="arrowClassic" viewBox="0 0 26 27" aria-hidden="true">
-				<path
-					d="M23.2338 12.28L14.7538 20.8V0.239998H11.3538V20.76L2.87375 12.28L0.59375 14.56L13.0738 27L25.5138 14.56L23.2338 12.28Z"
-				/>
-			</svg>
-			<span class="ball" aria-hidden="true"></span>
-		</Link>
+	<div class="featured-work layout-block-inner">
+		<div class="featured-grid">
+			{#each projects as project, index (project.id)}
+				{@const copy = PRODUCT_COPY[project.id]}
+				<Link
+					class="featured-card"
+					variant="secondary"
+					href={`/p/${project.id}`}
+					aria-label={m.view_product({ product: project.title })}
+					data-sveltekit-reset={false}
+				>
+					{@render productVisual(project, index < 2)}
+					<div class="featured-meta">
+						<p class="featured-category">
+							{copy.category()} · {project.platforms.map((platform) => PRODUCT_PLATFORM_LABELS[platform]()).join(' · ')}
+						</p>
+						<h3 class="featured-name" aria-label={project.title}>
+							<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
+								<path d="M4 16h23M17 5l11 11-11 11" />
+							</svg>
+							{#if /[\u0600-\u06ff]/u.test(project.title)}
+								<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{project.title}</span>
+							{:else}
+								<span class="titleReveal" use:revealTitle aria-hidden="true">
+									{#each [...project.title] as character, index (`${project.id}-${index}`)}
+										<span class="char" style={`--i: ${index}`}>
+											{character === ' ' ? '\u00a0' : character}
+										</span>
+									{/each}
+								</span>
+							{/if}
+						</h3>
+						<p class="featured-summary">{copy.summary()}</p>
+					</div>
+				</Link>
+			{/each}
+		</div>
+
+		<div class="buttonContainer">
+			<CtaButton href="/p" label={m.all_products()} />
+		</div>
 	</div>
 </section>
 {/if}
@@ -291,6 +304,10 @@ function projectButton(node: HTMLElement) {
 		line-height: var(--leading-display);
 	}
 
+	.products-showcase {
+		background: var(--canvas);
+	}
+
 	.featured-heading {
 		align-items: end;
 		padding-top: calc(var(--layout-column-gap) * 3);
@@ -314,12 +331,19 @@ function projectButton(node: HTMLElement) {
 	.featured-intro {
 		grid-column: 11 / -1;
 		max-width: 24rem;
-		margin: 0 0 0.45vw auto;
+		margin: 0;
+		margin-inline-start: auto;
+		margin-block-end: 0.45vw;
 		font-size: var(--text-label);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-label);
 		line-height: var(--leading-copy);
 		text-transform: uppercase;
+	}
+
+	:global(html[dir='rtl']) .featured-intro,
+	:global(html[dir='rtl']) .featured-category {
+		letter-spacing: 0;
 	}
 
 	.title.allProjectsTitle {
@@ -336,15 +360,7 @@ function projectButton(node: HTMLElement) {
 	.all-projects-index {
 		display: flex;
 		flex: 0 0 auto;
-		flex-direction: column;
 		align-items: center;
-		gap: calc(var(--layout-column-gap) * 2);
-	}
-
-	.all-projects-count {
-		font-size: clamp(2rem, 4vw, 4.5rem);
-		font-weight: var(--font-weight-regular);
-		line-height: 1;
 	}
 
 	.all-projects-scroll-mark {
@@ -412,10 +428,15 @@ function projectButton(node: HTMLElement) {
 	.featured-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
 		column-gap: calc(var(--layout-column-gap) * 1.5);
-		row-gap: calc(var(--layout-column-gap) * 4);
-		perspective: 1400px;
-		perspective-origin: 50% 40%;
+		row-gap: calc(var(--layout-column-gap) * 3.5);
+	}
+
+	@media (min-width: 812px) {
+		:global(.featured-grid > .featured-card:nth-child(even)) {
+			margin-top: calc(var(--layout-column-gap) * 1.8);
+		}
 	}
 
 	:global(.featured-card) {
@@ -424,7 +445,6 @@ function projectButton(node: HTMLElement) {
 		color: var(--foreground);
 		font: inherit;
 		text-decoration: none;
-		transform-style: preserve-3d;
 	}
 
 	:global(.featured-card:hover) {
@@ -437,14 +457,162 @@ function projectButton(node: HTMLElement) {
 		overflow: hidden;
 		border-radius: calc(var(--layout-column-gap) * 0.28);
 		background: color-mix(in srgb, var(--foreground) 8%, var(--canvas));
-		transform-style: preserve-3d;
-		will-change: transform;
+	}
+
+	.featured-image.is-architecture {
+		background:
+			radial-gradient(
+				ellipse at 70% 25%,
+				color-mix(in srgb, var(--effect-mesh-accent-1) 18%, transparent),
+				transparent 48%
+			),
+			linear-gradient(
+				145deg,
+				var(--effect-wave-secondary),
+				var(--effect-wave-primary) 54%,
+				var(--effect-wave-tertiary)
+			);
+		color: var(--brand-foreground);
 	}
 
 	.featured-image img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+
+	.architecture-artwork {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		display: grid;
+		place-items: center;
+		overflow: hidden;
+	}
+
+	.architecture-watermark {
+		position: relative;
+		z-index: 1;
+		font-size: clamp(3.5rem, 8vw, 7.5rem);
+		font-weight: var(--font-weight-bold);
+		letter-spacing: var(--tracking-display);
+		line-height: 0.9;
+		color: color-mix(in srgb, var(--brand-foreground) 16%, transparent);
+		text-transform: uppercase;
+		user-select: none;
+	}
+
+	.architecture-svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.svg-stroke-soft {
+		fill: none;
+		stroke: color-mix(in srgb, var(--brand-foreground) 22%, transparent);
+		stroke-width: 1.25;
+	}
+
+	.svg-stroke-accent {
+		fill: none;
+		stroke: color-mix(in srgb, var(--brand-foreground) 65%, transparent);
+		stroke-width: 1.65;
+	}
+
+	.svg-dot {
+		fill: var(--brand-foreground);
+	}
+
+	.svg-dashed {
+		stroke-dasharray: 5 8;
+	}
+
+	.plate-orbis-orbit {
+		transform-origin: 320px 200px;
+		animation: orbis-rotate 34s linear infinite;
+	}
+
+	.plane-front {
+		animation: pharsy-float 7s ease-in-out infinite;
+	}
+
+	.plane-mid {
+		animation: pharsy-float 7s ease-in-out -3.5s infinite;
+	}
+
+	.plate-safar-arc {
+		stroke-dasharray: 10 8;
+		animation: safar-route 22s linear infinite;
+	}
+
+	.plate-painfx-wave {
+		stroke-dasharray: 760;
+		animation: painfx-pulse 6s ease-in-out infinite;
+	}
+
+	.plate-node {
+		animation: node-breathe 3.8s ease-in-out infinite;
+	}
+
+	@keyframes orbis-rotate {
+		from {
+			transform: rotate(0deg);
+		}
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	@keyframes pharsy-float {
+		0%,
+		100% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(-6px);
+		}
+	}
+
+	@keyframes safar-route {
+		from {
+			stroke-dashoffset: 180;
+		}
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+
+	@keyframes painfx-pulse {
+		0%,
+		100% {
+			opacity: 0.65;
+		}
+		50% {
+			opacity: 1;
+		}
+	}
+
+	@keyframes node-breathe {
+		0%,
+		100% {
+			opacity: 0.65;
+		}
+		50% {
+			opacity: 1;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.plate-orbis-orbit,
+		.plane-front,
+		.plane-mid,
+		.plate-safar-arc,
+		.plate-painfx-wave,
+		.plate-node {
+			animation: none;
+		}
 	}
 
 	.featured-arrow {
@@ -480,7 +648,8 @@ function projectButton(node: HTMLElement) {
 	}
 
 	.featured-category {
-		margin: 0 0 calc(var(--layout-column-gap) * 0.35);
+		margin: 0 0 calc(var(--layout-column-gap) * 0.3);
+		color: var(--muted-foreground);
 		font-size: var(--text-meta);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-label);
@@ -498,6 +667,14 @@ function projectButton(node: HTMLElement) {
 		line-height: var(--leading-display);
 	}
 
+	.featured-summary {
+		margin: 0.45rem 0 0;
+		color: var(--muted-foreground);
+		font-size: var(--text-body);
+		line-height: var(--leading-copy);
+		max-width: 34rem;
+	}
+
 	.featured-name .char {
 		transition-duration: 0.75s;
 		transition-delay: calc(34ms * var(--i));
@@ -512,103 +689,48 @@ function projectButton(node: HTMLElement) {
 	.all-projects-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
 		column-gap: calc(var(--layout-column-gap) * 1.5);
 		row-gap: calc(var(--layout-column-gap) * 4);
-		perspective: 1400px;
-		perspective-origin: 50% 40%;
+	}
+
+	@media (min-width: 812px) {
+		:global(.all-projects-grid > .featured-card:nth-child(even)) {
+			margin-top: calc(var(--layout-column-gap) * 1.8);
+		}
+	}
+
+	.featured-image::after {
+		position: absolute;
+		inset: 0;
+		content: "";
+		pointer-events: none;
+		background: linear-gradient(
+			115deg,
+			transparent 22%,
+			rgb(255 255 255 / 12%) 50%,
+			transparent 78%
+		);
+		transform: translateX(-125%);
+		transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	:global(.featured-card:hover) .featured-image::after,
+	:global(.featured-card:focus-visible) .featured-image::after {
+		transform: translateX(125%);
 	}
 
 	:global(.all-project-card .featured-image) {
-		border-radius: calc(var(--layout-column-gap) * 0.7);
-		background: #101115;
+		border-radius: calc(var(--layout-column-gap) * 0.28);
 	}
 
 	.buttonContainer {
 		display: flex;
 		width: 100%;
 		justify-content: center;
-		padding: calc(var(--layout-column-gap) * 4) 0
+		padding: calc(var(--layout-column-gap) * 3.5) 0
 			var(--layout-column-gap);
 		background-color: var(--canvas);
-		box-shadow: 0 0 0 calc(var(--layout-column-gap) * 0.07) var(--canvas);
-	}
-
-	:global(.btnPosnawr) {
-		position: relative;
-		display: flex;
-		height: 2.5vw;
-		align-items: center;
-		justify-content: center;
-		overflow: hidden;
-		gap: calc(var(--layout-column-gap) / 2);
-		border-radius: 9vw;
-		background-color: var(--card);
-		padding: 0 1.25vw;
-		color: var(--foreground);
-		text-decoration: none;
-		isolation: isolate;
-		box-shadow:
-			0 0.32vw 0.52vw rgb(0 0 0 / 4%),
-			0 0.12vw 0.22vw rgb(0 0 0 / 4%);
-	}
-
-	:global(.btnPosnawr .project-button-behavior) {
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-	}
-
-	:global(.btnPosnawr:hover) {
-		text-decoration: none;
-	}
-
-	.labelClassic {
-		z-index: 2;
-		font-size: var(--text-label);
-		font-weight: var(--font-weight-medium);
-		line-height: 1;
-		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
-	}
-
-	.arrowClassic {
-		position: absolute;
-		z-index: 2;
-		inset-inline-end: calc(var(--layout-column-gap) * -0.8);
-		width: 0.6vw;
-		height: 0.6vw;
-		fill: var(--foreground);
-		stroke: var(--foreground);
-		transform: scaleX(var(--inline-direction)) rotate(-90deg);
-		transition: all 0.6s cubic-bezier(0.4, 0, 0.1, 1);
-	}
-
-	.ball {
-		position: absolute;
-		z-index: 1;
-		display: block;
-		width: 0;
-		height: 0;
-		border-radius: 40vw;
-		background-color: var(--accent);
-		transform: translate(-50%, -50%);
-		transition:
-			width 0.6s cubic-bezier(0.4, 0, 0.1, 1),
-			height 0.6s cubic-bezier(0.4, 0, 0.1, 1);
-	}
-
-	:global(.btnPosnawr:hover .ball) {
-		z-index: 1;
-		width: 25vw;
-		height: 25vw;
-	}
-
-	:global(.btnPosnawr:hover .labelClassic) {
-		transform: translate3d(calc(var(--inline-direction) * var(--layout-column-gap) * -0.4), 0, 0);
-	}
-
-	:global(.btnPosnawr:hover .arrowClassic) {
-		transform: translate3d(calc(var(--inline-direction) * var(--layout-column-gap) * -1.3), 0, 0)
-			scaleX(var(--inline-direction)) rotate(-90deg);
 	}
 
 	@media (max-width: 811px) {
@@ -631,7 +753,7 @@ function projectButton(node: HTMLElement) {
 
 		.featured-intro {
 			grid-column: 1 / -1;
-			max-width: 70%;
+			max-width: 85%;
 			margin: 0;
 			font-size: var(--text-label);
 		}
@@ -644,21 +766,12 @@ function projectButton(node: HTMLElement) {
 		.featured-grid,
 		.all-projects-grid {
 			grid-template-columns: minmax(0, 1fr);
-			row-gap: calc(var(--layout-column-gap) * 1.5);
-		}
-
-		.all-projects-grid {
-			row-gap: calc(var(--layout-column-gap) * 2.5);
-		}
-
-		.featured-grid {
-			row-gap: calc(var(--layout-column-gap) * 2.5);
+			row-gap: calc(var(--layout-column-gap) * 2.2);
 		}
 
 		.featured-image {
 			aspect-ratio: 1.35;
 			border-radius: calc(var(--layout-column-gap) * 0.5);
-			transform: none !important;
 		}
 
 		.featured-arrow {
@@ -691,14 +804,6 @@ function projectButton(node: HTMLElement) {
 			line-height: var(--leading-display);
 		}
 
-		.all-projects-index {
-			gap: calc(var(--layout-column-gap) * 0.6);
-		}
-
-		.all-projects-count {
-			font-size: clamp(1.5rem, 7vw, 2.5rem);
-		}
-
 		.all-projects-scroll-mark {
 			width: clamp(2rem, 9vw, 3rem);
 		}
@@ -706,35 +811,6 @@ function projectButton(node: HTMLElement) {
 		:global(.all-project-card .featured-image) {
 			aspect-ratio: 1.35;
 			border-radius: calc(var(--layout-column-gap) * 0.5);
-		}
-
-		:global(.btnPosnawr) {
-			height: 9vw;
-			padding: 0 4vw;
-		}
-
-		.labelClassic {
-			font-size: var(--text-label);
-			line-height: 100%;
-		}
-
-		.arrowClassic {
-			width: 2vw;
-			height: 2vw;
-		}
-
-		:global(.btnPosnawr:hover .ball) {
-			width: 80vw;
-			height: 80vw;
-		}
-
-		:global(.btnPosnawr:hover .labelClassic) {
-			transform: translate3d(calc(var(--layout-column-gap) * -0.3), 0, 0);
-		}
-
-		:global(.btnPosnawr:hover .arrowClassic) {
-			transform: translate3d(calc(var(--layout-column-gap) * -1.2), 0, 0)
-				rotate(-90deg);
 		}
 	}
 </style>

@@ -222,6 +222,17 @@ onMount(() => {
     };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
+    const themeObserver = new MutationObserver(() => {
+      uniforms.uColor1.value.copy(readCssColor("--effect-wave-primary"));
+      uniforms.uColor2.value.copy(readCssColor("--effect-wave-secondary"));
+      uniforms.uColor3.value.copy(readCssColor("--effect-wave-tertiary"));
+      uniforms.uColorAccent.value.copy(readCssColor("--effect-wave-accent"));
+      if (!frame && !document.hidden) frame = requestAnimationFrame(render);
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
     document.addEventListener("visibilitychange", onVisibilityChange);
     resize();
     frame = requestAnimationFrame(render);
@@ -229,6 +240,7 @@ onMount(() => {
     disposeScene = () => {
       if (frame) cancelAnimationFrame(frame);
       resizeObserver.disconnect();
+      themeObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
       geometry.dispose();
       material.dispose();

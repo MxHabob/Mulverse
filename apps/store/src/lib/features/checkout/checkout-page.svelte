@@ -5,6 +5,7 @@ import type { App } from "@mulverse/catalog";
 import {
   calculateOfferTotal,
   clampOrderQuantity,
+  getApplicableBulkDiscount,
   getCompareAtSavingsPercent,
   getMaxOrderQuantity,
   getMinOrderQuantity,
@@ -353,6 +354,7 @@ $effect(() => {
   const offerIdVal = subscription.id;
   const qtyVal = quantityState;
   const curVal = displayCurrency ?? activeCurrency;
+  signedOrderUrl = null;
   const controller = new AbortController();
   const timer = window.setTimeout(() => {
     void storeClient
@@ -603,7 +605,7 @@ function originStatusClasses(): string {
 									</div>
 									<div class="min-w-0">
 										<div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-											<h1 class="truncate text-[1.45rem] font-bold tracking-[-0.025em] text-foreground rtl:tracking-normal sm:text-[1.75rem]" dir="auto">
+											<h1 class="text-[1.45rem] font-bold leading-snug tracking-[-0.025em] text-foreground break-words rtl:tracking-normal sm:text-[1.75rem]" dir="auto">
 												{localized(app.name)}
 											</h1>
 											{#if !isPreviewMode && !eligibility.isOfferConfirmed}
@@ -749,7 +751,7 @@ function originStatusClasses(): string {
 															<dd
 																class={`mt-0.5 inline-flex items-center gap-1.5 font-semibold ${
 																	selectedStockInfo.state === "out-of-stock"
-																		? "text-destructive"
+																		? "text-primary"
 																		: selectedStockInfo.state === "low-stock"
 																			? "text-primary"
 																			: "text-primary"
@@ -889,24 +891,44 @@ function originStatusClasses(): string {
 								</div>
 
 								{#if hasOrderablePrice && subscription.bulkDiscounts?.length}
-									<div class="mt-3.5 flex flex-wrap items-center gap-1.5">
-										<span class="me-1 text-[12px] font-medium text-foreground/55">
-											{m.store_bulk_heading({}, { locale })}:
-										</span>
-										{#each subscription.bulkDiscounts as tier (tier.minQuantity)}
-											{@const activeTier = (calculation?.quantity ?? quantityState) >= tier.minQuantity}
-											<Button
-												type="button"
-												variant={activeTier ? "secondary" : "ghost"}
-												size="sm"
-												aria-pressed={activeTier}
-												disabled={!eligibility.isInStock}
-												onclick={() => setTargetQuantity(tier.minQuantity)}
-												class="tabular-nums lining-nums"
-											>
-												{formatStoreBulkTier(tier, locale)}
-											</Button>
-										{/each}
+									{@const activeCheckoutTier = getApplicableBulkDiscount(
+										subscription.bulkDiscounts,
+										calculation?.quantity ?? quantityState,
+									)}
+									{@const hasLimitedBulkTiers =
+										maxQty !== undefined &&
+										subscription.bulkDiscounts.some((tier) => tier.minQuantity > maxQty)}
+									<div class="mt-3.5 space-y-1.5">
+										<div class="flex flex-wrap items-center gap-1.5">
+											<span class="me-1 text-[12px] font-medium text-foreground/55">
+												{m.store_bulk_heading({}, { locale })}:
+											</span>
+											{#each subscription.bulkDiscounts as tier (tier.minQuantity)}
+												{@const exceedsStock = maxQty !== undefined && tier.minQuantity > maxQty}
+												{@const activeTier =
+													!exceedsStock &&
+													activeCheckoutTier?.minQuantity === tier.minQuantity}
+												<Button
+													type="button"
+													variant={activeTier ? "default" : "outline"}
+													size="sm"
+													aria-pressed={activeTier}
+													disabled={!eligibility.isInStock || exceedsStock}
+													title={exceedsStock && maxQty !== undefined
+														? m.store_bulk_stock_limit({ count: maxQty }, { locale })
+														: undefined}
+													onclick={() => setTargetQuantity(tier.minQuantity)}
+													class={`tabular-nums lining-nums ${exceedsStock ? "opacity-45" : ""}`}
+												>
+													{formatStoreBulkTier(tier, locale)}
+												</Button>
+											{/each}
+										</div>
+										{#if hasLimitedBulkTiers && maxQty !== undefined}
+											<p class="text-[11px] font-medium text-foreground/50">
+												{m.store_bulk_stock_limit({ count: maxQty }, { locale })}
+											</p>
+										{/if}
 									</div>
 								{:else if subscription.creditValue !== undefined && (maxQty === undefined || maxQty >= 10)}
 									<div class="mt-3.5 flex items-center gap-1.5">
@@ -994,7 +1016,7 @@ function originStatusClasses(): string {
 																<span class="block text-[11.5px] font-medium text-foreground/55">
 																	{localized(selectedMethod.accountLabel)}
 																</span>
-																<p class="tabular-nums lining-nums mt-0.5 truncate text-[14px] font-bold text-foreground" dir="ltr">
+																<p class="tabular-nums lining-nums mt-0.5 break-all text-[14px] font-bold text-foreground" dir="ltr">
 																	{walletNumber}
 																</p>
 															</div>
@@ -1027,7 +1049,7 @@ function originStatusClasses(): string {
 																	<span class="block text-[11.5px] font-medium text-foreground/55">
 																		{localized(field.label)}
 																	</span>
-																	<p class="tabular-nums lining-nums mt-0.5 truncate text-[14px] font-bold text-foreground" dir={field.dir ?? "auto"}>
+																	<p class="tabular-nums lining-nums mt-0.5 break-words text-[14px] font-bold text-foreground" dir={field.dir ?? "auto"}>
 																		{field.value}
 																	</p>
 																</div>
@@ -1066,7 +1088,7 @@ function originStatusClasses(): string {
 																<span class="block text-[11.5px] font-medium text-foreground/55">
 																	{m.checkout_price({}, { locale })}
 																</span>
-																<p class="tabular-nums lining-nums mt-0.5 truncate text-[14px] font-bold text-foreground">
+																<p class="tabular-nums lining-nums mt-0.5 text-[14px] font-bold text-foreground">
 																	<bdi>{formattedTotal}</bdi>
 																	{#if !formattedTotal.toUpperCase().includes(upperCurrency)}
 																		{" "}<span class="text-[11.5px] font-semibold text-foreground/58 uppercase">({upperCurrency})</span>
@@ -1098,7 +1120,7 @@ function originStatusClasses(): string {
 																<span class="block text-[11.5px] font-medium text-foreground/55">
 																	{m.checkout_price({}, { locale })}
 																</span>
-																<p class="mt-0.5 truncate text-[13px] font-semibold text-foreground/65">
+																<p class="mt-0.5 text-[13px] font-semibold text-foreground/65">
 																	{m.store_price_pending({}, { locale })}
 																</p>
 															</div>
@@ -1174,8 +1196,8 @@ function originStatusClasses(): string {
 									<AppLogo {app} {locale} size={42} framed={false} decorative />
 								</div>
 								<div class="min-w-0 flex-1">
-									<div class="flex items-center justify-between gap-2">
-										<p class="truncate text-[15px] font-bold tracking-[-0.015em] text-foreground rtl:tracking-normal" dir="auto">
+									<div class="flex flex-wrap items-center justify-between gap-2">
+										<p class="text-[15px] font-bold leading-snug tracking-[-0.015em] text-foreground break-words rtl:tracking-normal" dir="auto">
 											{localized(app.name)}
 										</p>
 										{#if showSeparateDuration}
@@ -1184,7 +1206,7 @@ function originStatusClasses(): string {
 											</span>
 										{/if}
 									</div>
-									<p class="mt-0.5 truncate text-[13px] font-medium text-foreground/72" dir={getStoreDirection(locale)}>
+									<p class="mt-0.5 text-[13px] font-medium leading-snug text-foreground/72 break-words" dir={getStoreDirection(locale)}>
 										{localized(subscription.name)}
 									</p>
 								</div>

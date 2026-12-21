@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { type App, type Category, outOfStock } from "@mulverse/catalog";
 import { filterAndSortStoreApps } from "#lib/catalog-helpers.js";
+import { buildStoreProductUrl } from "#lib/config/site-config.js";
 import { getLocalizedStoreHref } from "#lib/i18n.js";
+import {
+  buildProductSharePayload,
+  buildSocialShareLinks,
+} from "#lib/share/product-share.js";
 import { resolveStoreRouteSeo } from "./resolve-route-seo.js";
 import { serializeJsonLd } from "./structured-data.js";
 
@@ -189,6 +194,123 @@ describe("Single-Layout Store SEO resolver", () => {
     assert.deepEqual(
       allVisible.map((app) => app.id),
       ["chatgpt", "cursor"],
+    );
+  });
+
+  it("cleans product share URLs, enriches offer-specific OG metadata, and builds clean social share targets without supplier leaks", () => {
+    const appWithTwoPlans: App = {
+      id: "proton",
+      slug: "proton",
+      name: { ar: "Proton", en: "Proton" },
+      description: {
+        ar: "خدمات الأمان والخصوصية من Proton.",
+        en: "Proton privacy and security suite.",
+      },
+      categoryId: "security",
+      status: "active",
+      brand: { monogram: "PR", background: "#6D4AFF", foreground: "#fff" },
+      searchTerms: ["proton"],
+      order: 1,
+      subscriptions: [
+        {
+          id: "proton-basic-1m",
+          name: { ar: "Proton Basic — 1 شهر", en: "Proton Basic — 1 Month" },
+          price: { amount: 1900, currency: "YER" },
+          duration: { value: 1, unit: "month" },
+          stock: { kind: "available" },
+          warranty: { kind: "limited", duration: { value: 25, unit: "day" } },
+          status: "active",
+          dataOrigin: "confirmed",
+          order: 1,
+        },
+        {
+          id: "proton-unlimited-1m",
+          name: {
+            ar: "Proton Unlimited — 1 شهر واحد",
+            en: "Proton Unlimited — 1 Month",
+          },
+          price: { amount: 2400, currency: "YER" },
+          compareAtPrice: { amount: 3150, currency: "YER" },
+          duration: { value: 1, unit: "month" },
+          stock: { kind: "available" },
+          warranty: { kind: "limited", duration: { value: 30, unit: "day" } },
+          status: "active",
+          dataOrigin: "confirmed",
+          attributes: [
+            {
+              id: "supplier-code",
+              label: { ar: "المزود", en: "Provider" },
+              value: { ar: "mulverse-HP", en: "mulverse-HP" },
+            },
+          ],
+          order: 2,
+        },
+      ],
+    };
+
+    // Clean canonical & package URL normalization
+    assert.equal(
+      buildStoreProductUrl(
+        "https://store.mulverse.com/ar/catalog?x=1",
+        "proton",
+        "proton-unlimited-1m",
+      ),
+      "https://store.mulverse.com/catalog?app=proton&offer=proton-unlimited-1m",
+    );
+    assert.equal(
+      buildStoreProductUrl("https://store.mulverse.com/", "proton"),
+      "https://store.mulverse.com/catalog?app=proton",
+    );
+
+    // Exact selected offer share payload & zero supplier code leak
+    const sharePayload = buildProductSharePayload({
+      app: appWithTwoPlans,
+      offer: appWithTwoPlans.subscriptions[1],
+      includeOffer: true,
+      siteOrigin: "https://store.mulverse.com",
+      locale: "ar",
+    });
+    assert.equal(
+      sharePayload.url,
+      "https://store.mulverse.com/catalog?app=proton&offer=proton-unlimited-1m",
+    );
+    assert.ok(sharePayload.title.includes("Proton Unlimited"));
+    assert.ok(sharePayload.message.includes("2,400"));
+    assert.ok(sharePayload.message.includes("24%"));
+    assert.ok(!sharePayload.message.includes("mulverse-HP"));
+
+    const socialLinks = buildSocialShareLinks(sharePayload);
+    assert.ok(socialLinks.whatsapp.startsWith("https://wa.me/?text="));
+    assert.ok(socialLinks.telegram.startsWith("https://t.me/share/url?url="));
+    assert.ok(socialLinks.x.startsWith("https://x.com/intent/tweet?url="));
+    assert.ok(
+      socialLinks.facebook.startsWith(
+        "https://www.facebook.com/sharer/sharer.php?u=",
+      ),
+    );
+    const decodedTg = new URL(socialLinks.telegram);
+    assert.equal(decodedTg.searchParams.get("url"), sharePayload.url);
+    assert.ok(!decodedTg.searchParams.get("text")?.includes("https://"));
+
+    // Crawler SEO enrichment when shared ?offer=... URL is visited
+    const offerSeo = resolveStoreRouteSeo({
+      url: new URL(
+        "https://store.mulverse.com/ar/catalog?app=proton&offer=proton-unlimited-1m&utm_source=whatsapp",
+      ),
+      locale: "ar",
+      siteOrigin: "https://store.mulverse.com",
+      apps: [appWithTwoPlans],
+      categories: sampleCategories,
+    });
+    assert.ok(offerSeo.title.includes("Proton Unlimited"));
+    assert.ok(offerSeo.description.includes("2,400"));
+    assert.equal(
+      offerSeo.canonicalUrl,
+      "https://store.mulverse.com/catalog?app=proton",
+    );
+    assert.equal(
+      offerSeo.ogUrl,
+      "https://store.mulverse.com/catalog?app=proton&offer=proton-unlimited-1m",
     );
   });
 });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
+import { brandAssets } from "@mulverse/catalog/brands";
 import { resolveVisitorDisplayCurrency } from "#lib/config/pricing-config.js";
 import {
   getActiveStoreCatalog,
@@ -12,6 +13,7 @@ import {
   isSupplierCircuitOpen,
 } from "./suppliers/adapters.js";
 import { clearLiveSupplierCache } from "./suppliers/live-sync.js";
+import { normalizeAndSanitizeOffer } from "./suppliers/normalizer.js";
 import {
   computeLiveOfferQuote,
   resolveLivePricingConfig,
@@ -45,7 +47,7 @@ describe("store environment & direct live supplier sync", () => {
     });
     assert.equal(active.isPreviewMode, false);
     assert.equal(active.allowSampleOrders, false);
-    assert.equal(active.catalog.apps.length, 151);
+    assert.equal(active.catalog.apps.length, brandAssets.length);
   });
 
   it("blocks selling default/sample plans in Vercel preview and built public environments by default", () => {
@@ -107,7 +109,7 @@ describe("store environment & direct live supplier sync", () => {
     });
     assert.equal(localDev.isPreviewMode, true);
     assert.equal(localDev.allowSampleOrders, true);
-    assert.equal(localDev.catalog.apps.length, 151);
+    assert.equal(localDev.catalog.apps.length, brandAssets.length);
 
     const localDevOptOut = getActiveStoreCatalog({
       hostname: "127.0.0.1",
@@ -366,7 +368,7 @@ describe("store environment & direct live supplier sync", () => {
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
-      if (url.includes("batman.sarl")) {
+      if (url.includes("storebat.sarl") || url.includes("batman.sarl")) {
         seenHeaders.storebat = headers.get("x-reseller-key");
         return new Response(
           JSON.stringify({
@@ -425,8 +427,12 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(seenHeaders.storebat, "sb_live_secret_2");
     assert.equal(fetchCalls, 2);
 
-    const slugs = first.catalog.apps.map((a) => a.slug).sort();
-    assert.deepEqual(slugs, ["chatgpt", "claude"]);
+    assert.equal(first.catalog.apps.length, brandAssets.length);
+    const liveSlugs = first.catalog.apps
+      .filter((a) => a.subscriptions.length > 0)
+      .map((a) => a.slug)
+      .sort();
+    assert.deepEqual(liveSlugs, ["chatgpt", "claude"]);
 
     // Verify compareAtPrice is emitted for discounted >=$2 offers
     const chatgptSub = first.catalog.apps.find((a) => a.slug === "chatgpt")
@@ -440,11 +446,12 @@ describe("store environment & direct live supplier sync", () => {
     // Verify obfuscated supplier codes (mulverse-<FIRST><LAST>) are attached while real supplier names, domains, keys, and Telegram links are never leaked
     const serialized = JSON.stringify(first.catalog);
     const serializedLower = serialized.toLowerCase();
-    assert.equal(serialized.includes("mulverse-CO1"), true);
+    assert.equal(serialized.includes("mulverse-RE"), true);
     assert.equal(serialized.includes("mulverse-ST"), true);
     assert.equal(serializedLower.includes("canboso"), false);
     assert.equal(serializedLower.includes("storebat"), false);
     assert.equal(serializedLower.includes("batman.sarl"), false);
+    assert.equal(serializedLower.includes("storebat.sarl"), false);
     assert.equal(serializedLower.includes("cb_live_secret_1"), false);
     assert.equal(serializedLower.includes("sb_live_secret_2"), false);
     assert.equal(serializedLower.includes("t.me/"), false);
@@ -462,7 +469,8 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(fetchCalls, 2);
     assert.equal(second.visitorCurrency, "SAR");
     assert.equal(
-      second.catalog.apps[0]?.subscriptions[0]?.price?.currency,
+      second.catalog.apps.find((a) => a.slug === "chatgpt")?.subscriptions[0]
+        ?.price?.currency,
       "SAR",
     );
   });
@@ -492,7 +500,7 @@ describe("store environment & direct live supplier sync", () => {
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
-      if (url.includes("batman.sarl")) {
+      if (url.includes("storebat.sarl") || url.includes("batman.sarl")) {
         return new Response(
           JSON.stringify({
             products: [
@@ -524,10 +532,13 @@ describe("store environment & direct live supplier sync", () => {
       fetchImpl: flakyFetch,
       bypassCatalogCache: true,
     });
-    assert.deepEqual(first.catalog.apps.map((a) => a.slug).sort(), [
-      "chatgpt",
-      "claude",
-    ]);
+    assert.deepEqual(
+      first.catalog.apps
+        .filter((a) => a.subscriptions.length > 0)
+        .map((a) => a.slug)
+        .sort(),
+      ["chatgpt", "claude"],
+    );
     assert.equal(first.suppliersSynced, 2);
     assert.equal(first.isCompleteSync, true);
 
@@ -540,15 +551,150 @@ describe("store environment & direct live supplier sync", () => {
       fetchImpl: flakyFetch,
       bypassCatalogCache: true,
     });
-    assert.deepEqual(second.catalog.apps.map((a) => a.slug).sort(), [
-      "chatgpt",
-      "claude",
-    ]);
+    assert.deepEqual(
+      second.catalog.apps
+        .filter((a) => a.subscriptions.length > 0)
+        .map((a) => a.slug)
+        .sort(),
+      ["chatgpt", "claude"],
+    );
     assert.equal(second.suppliersSynced, 2);
     const canbosoHealth = second.supplierHealth?.find(
-      (s) => s.code === "mulverse-CO1",
+      (s) => s.code === "mulverse-RE",
     );
     assert.equal(canbosoHealth?.ok, true);
     assert.equal(canbosoHealth?.fromCache, true);
+  });
+
+  it("syncs AIToolify Studio and preserves distinct out-of-stock plans alongside active plans", async () => {
+    clearLiveSupplierCache();
+    const oosMockFetch = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("canboso.com")) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            products: [
+              {
+                productId: "cb-gpt-plus",
+                name: "ChatGPT Plus 1 Month Private Account",
+                description: "Instant account",
+                price: { amount: 10, currency: "USD" },
+                availability: { available: 5 },
+              },
+              {
+                productId: "cb-gpt-pro-oos",
+                name: "ChatGPT Pro 1 Month Private Account",
+                description: "Currently out of stock",
+                price: { amount: 100, currency: "USD" },
+                availability: { available: 0 },
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (url.includes("aitoolifystudio.io")) {
+        return new Response(
+          JSON.stringify({
+            products: [
+              {
+                id: "at-gpt-plus-dup-oos",
+                name: "ChatGPT Plus 1 Month Private Account",
+                your_cost: "11",
+                price_usdt: "12",
+                stock_quantity: 0,
+              },
+              {
+                id: "at-coursera-1y",
+                name: "Coursera Premium 12 Months",
+                your_cost: "2.99",
+                price_usdt: "3.50",
+                stock_quantity: 10,
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("Not Found", { status: 404 });
+    }) as unknown as typeof fetch;
+
+    const res = await resolveActiveStoreCatalog({
+      hostname: "store.mulverse.com",
+      env: {
+        VERCEL: "1",
+        VERCEL_ENV: "production",
+        NODE_ENV: "production",
+        CANBOSO_ACCOUNT_4_KEY: "cb_novasub_secret",
+        AITOOLIFY_KEY: "at_live_secret",
+      },
+      isDev: false,
+      fetchImpl: oosMockFetch,
+      bypassCatalogCache: true,
+    });
+
+    assert.equal(res.suppliersSynced, 2);
+    const serialized = JSON.stringify(res.catalog);
+    assert.equal(serialized.includes("mulverse-NL"), true);
+    assert.equal(serialized.includes("mulverse-AS"), true);
+
+    const chatgpt = res.catalog.apps.find((a) => a.slug === "chatgpt");
+    assert.ok(chatgpt);
+    // Active ChatGPT Plus wins over duplicate OOS ChatGPT Plus, while distinct OOS ChatGPT Pro is preserved at the end
+    assert.equal(chatgpt.subscriptions.length, 2);
+    assert.equal(chatgpt.subscriptions[0]?.stock?.kind !== "out-of-stock", true);
+    assert.equal(chatgpt.subscriptions[1]?.stock?.kind, "out-of-stock");
+
+    const coursera = res.catalog.apps.find((a) => a.slug === "coursera");
+    assert.equal(coursera?.subscriptions.length, 1);
+    assert.equal(coursera?.subscriptions[0]?.stock?.kind, "limited");
+  });
+
+  it("classifies Proton Unlimited and Canva Admin credential accounts accurately instead of instant codes", () => {
+    const proton = normalizeAndSanitizeOffer({
+      id: "acc-aitoolify:172",
+      supplier_account_id: "acc-aitoolify",
+      external_product_id: "172",
+      name: "Proton Unlimited Bundles 1 Month FW",
+      description:
+        "Login: account.proton.me/login Full Mail Access: xxxx@proton.me DO NOT CHANGE MAIL",
+      category_hint: "digital",
+      wholesale_cost: "2.50",
+      wholesale_currency: "USDT",
+      reference_retail_price: "3.00",
+      stock_kind: "finite",
+      stock_quantity: 3,
+      is_available: true,
+      activation_mode: "unspecified",
+      delivery_mode: "digital",
+      price_per: 1,
+      min_quantity: 1,
+      is_excluded: false,
+    });
+    assert.equal(proton.matchedProductSlug, "proton");
+    assert.equal(proton.accountType, "Private Account");
+    assert.equal(proton.usageLimitAr, null);
+    assert.equal(proton.titleAr.includes("استخدام غير محدود"), false);
+
+    const canvaAdmin = normalizeAndSanitizeOffer({
+      id: "acc-prodseller:canva-admin",
+      supplier_account_id: "acc-prodseller",
+      external_product_id: "canva-admin",
+      name: "Canva Pro Admin (500 invitations)",
+      description: "Full email access provided Format: Email | Password",
+      category_hint: "design",
+      wholesale_cost: "1.99",
+      wholesale_currency: "USDT",
+      stock_kind: "on_demand",
+      is_available: true,
+      activation_mode: "manual",
+      delivery_mode: "instant",
+      price_per: 1,
+      min_quantity: 1,
+      is_excluded: false,
+    });
+    assert.equal(canvaAdmin.matchedProductSlug, "canva");
+    assert.equal(canvaAdmin.accountType, "Admin & Family Account");
   });
 });

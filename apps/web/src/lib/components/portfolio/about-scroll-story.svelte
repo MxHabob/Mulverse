@@ -100,7 +100,7 @@ onMount(() => {
 		line-height: 0.76;
 		text-transform: uppercase;
 		white-space: nowrap;
-		transform-origin: left top;
+		transform-origin: var(--inline-start) top;
 	}
 
 	.story-panel {
@@ -216,7 +216,8 @@ onMount(() => {
 	}
 
 	:global(html[dir='rtl']) .about-experience .story-statement,
-	:global(html[dir='rtl']) .about-experience .story-detail-quote {
+	:global(html[dir='rtl']) .about-experience .story-detail-quote,
+	:global(html[dir='rtl']) .about-experience .scroll-cue {
 		letter-spacing: 0;
 	}
 

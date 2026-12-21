@@ -7,6 +7,7 @@ import type {
   Price,
   QuantityConstraints,
   Stock,
+  Text,
   Warranty,
 } from "./types.js";
 import { isHexColor, isSvgMarkup } from "./assets/svg.js";
@@ -211,16 +212,28 @@ function validateDuration(
   }
 }
 
+function hasNonEmptyText(value: Text | undefined): boolean {
+  if (!value) return false;
+  if (typeof value === "string") return value.trim().length > 0;
+  return Object.values(value).some(
+    (entry) => typeof entry === "string" && entry.trim().length > 0,
+  );
+}
+
 function validateWarranty(
   warranty: Warranty,
   path: string,
   issues: Issue[],
 ): void {
-  if (warranty.kind === "limited" && !warranty.duration) {
+  if (
+    warranty.kind === "limited" &&
+    !warranty.duration &&
+    !hasNonEmptyText(warranty.label)
+  ) {
     issues.push({
       code: "limited-warranty-missing-duration",
       path: `${path}.duration`,
-      message: "A limited warranty must define a duration.",
+      message: "A limited warranty must define a duration or label.",
     });
   }
   if (warranty.duration) {

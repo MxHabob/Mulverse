@@ -14,6 +14,7 @@ import { fly } from "svelte/transition";
 import {
   filterAndSortStoreApps,
   findStoreApp,
+  getSearchSuggestionApps,
   hasActiveSupplierDeal,
   quickPickSlugs,
   type StoreSortKey,
@@ -49,6 +50,7 @@ type DetailsSheetComponent = Component<
   {
     app: App | undefined;
     categories?: readonly Category[];
+    initialOfferId?: string;
     isPreviewMode?: boolean;
     locale: StoreLocale;
     open?: boolean;
@@ -83,21 +85,7 @@ const quickPicks = $derived(
     .map((slug) => findStoreApp(apps, slug))
     .filter((entry): entry is App => entry !== undefined),
 );
-const typewriterSuggestions = $derived(
-  [
-    "chatgpt",
-    "claude",
-    "gemini",
-    "cursor",
-    "api-gpt",
-    "canva",
-    "netflix",
-    "youtube",
-    "capcut",
-  ]
-    .map((slug) => findStoreApp(apps, slug))
-    .filter((entry): entry is App => entry !== undefined),
-);
+const typewriterSuggestions = $derived(getSearchSuggestionApps(apps));
 
 const pageSize = 20;
 
@@ -109,6 +97,7 @@ let sortKey = $state<StoreSortKey>("featured");
 let viewMode = $state<CatalogViewMode>("grid");
 let renderedCount = $state(pageSize);
 let selectedSlug = $state<string | undefined>(undefined);
+let preferredOfferId = $state<string | undefined>(undefined);
 let sheetOpen = $state(false);
 let originSnapshot = $state<ModalOriginSnapshot | null>(null);
 let DetailsSheet = $state<DetailsSheetComponent | null>(null);
@@ -167,7 +156,10 @@ function syncFromUrl(
   resetMissing = false,
 ): void {
   const categoryParam = searchParams.get("category")?.trim();
-  if (categoryParam && categoryLookup.has(categoryParam)) {
+  if (
+    categoryParam &&
+    (categoryParam === "deals" || categoryLookup.has(categoryParam))
+  ) {
     selectedCategory = categoryParam;
   } else if (resetMissing) {
     selectedCategory = "";
@@ -192,9 +184,11 @@ function syncFromUrl(
   }
 
   const appSlug = searchParams.get("app")?.trim();
+  const offerId = searchParams.get("offer")?.trim() || undefined;
   if (appSlug && findStoreApp(apps, appSlug)) {
     originSnapshot = null;
     ensureDetailsSheetLoaded();
+    preferredOfferId = offerId;
     selectedSlug = appSlug;
     sheetOpen = true;
   }
@@ -256,7 +250,11 @@ function toRectBox(rect: DOMRect) {
   };
 }
 
-function openApp(app: App, originEl?: HTMLElement | null): void {
+function openApp(
+  app: App,
+  originEl?: HTMLElement | null,
+  offerId?: string,
+): void {
   if (originEl) {
     const logoEl =
       originEl.querySelector<HTMLElement>("[data-app-logo]") ??
@@ -269,6 +267,7 @@ function openApp(app: App, originEl?: HTMLElement | null): void {
     originSnapshot = null;
   }
   ensureDetailsSheetLoaded();
+  preferredOfferId = offerId;
   selectedSlug = app.slug;
   sheetOpen = true;
 }
@@ -429,6 +428,7 @@ function resetFilters(): void {
                       categoryAccent={category?.accent ?? "#4f6ef7"}
                       {categories}
                       {isPreviewMode}
+                      isDealsView={selectedCategory === "deals"}
                       {locale}
                       mode="list"
                       onOpen={openApp}
@@ -464,6 +464,7 @@ function resetFilters(): void {
                       categoryAccent={category?.accent ?? "#4f6ef7"}
                       {categories}
                       {isPreviewMode}
+                      isDealsView={selectedCategory === "deals"}
                       {locale}
                       mode="grid"
                       featured={isLead}
@@ -546,6 +547,7 @@ function resetFilters(): void {
     <DetailsSheet
       app={selectedApp}
       {categories}
+      initialOfferId={preferredOfferId}
       {isPreviewMode}
       {locale}
       bind:open={sheetOpen}

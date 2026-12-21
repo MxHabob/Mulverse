@@ -1,3 +1,4 @@
+import type { WebGLRenderTarget } from "three";
 import {
   Color,
   DynamicDrawUsage,
@@ -11,12 +12,22 @@ import {
   Quaternion,
   Scene,
   SphereGeometry,
+  SRGBColorSpace,
   Vector3,
   WebGLRenderer,
 } from "three";
-import type { WebGLRenderTarget } from "three";
-import referenceEnvironmentUrl from "#lib/assets/studio_small_09_1k.hdr?url";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import referenceEnvironmentUrl from "#lib/assets/studio_small_09_1k.hdr?url";
+import { readCssColor } from "../read-css-color.js";
+
+function readMeshTokenColor(token: string, fallbackHex: string): Color {
+  try {
+    const vec = readCssColor(token);
+    return new Color().setRGB(vec.x, vec.y, vec.z, SRGBColorSpace);
+  } catch {
+    return new Color(fallbackHex);
+  }
+}
 
 type FloatingBall = {
   position: Vector3;
@@ -71,7 +82,9 @@ export function createFloatingMeshScene(
     antialias: true,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio || 1, mobile ? 1.15 : 1.5),
+  );
   renderer.setClearColor(0x000000, 0);
   renderer.domElement.setAttribute("aria-hidden", "true");
   renderer.domElement.style.cssText =
@@ -82,14 +95,20 @@ export function createFloatingMeshScene(
   const camera = new PerspectiveCamera(20, 1, 0.1, 100);
   camera.position.set(0, 0, 20);
 
-  const count = mobile ? 12 : 18;
-  const transparentCount = mobile ? 3 : 5;
-  const accents: [Color, Color] = [new Color("#FF1493"), new Color("#DC143C")];
-  const dark = new Color("#1A1A1A");
-  const fixedDarkCount = mobile ? 4 : 7;
+  const count = mobile ? 10 : 18;
+  const transparentCount = mobile ? 2 : 5;
+  const readPalette = (): { accents: [Color, Color]; dark: Color } => ({
+    accents: [
+      readMeshTokenColor("--brand-primary", "#2f5bea"),
+      readMeshTokenColor("--effect-mesh-accent-3", "#888888"),
+    ],
+    dark: readMeshTokenColor("--effect-mesh-dark", "#1a1a1a"),
+  });
+  let { accents, dark } = readPalette();
+  const fixedDarkCount = mobile ? 3 : 7;
   const balls = createBalls(count, transparentCount, dark, accents[0], mobile);
   const normalCount = count - transparentCount;
-  const geometry = new SphereGeometry(1, 32, 16);
+  const geometry = new SphereGeometry(1, mobile ? 20 : 32, mobile ? 12 : 16);
   const normalMesh = new InstancedMesh(
     geometry,
     new MeshStandardMaterial({ roughness: 0.5, metalness: 0.2 }),
@@ -225,6 +244,22 @@ export function createFloatingMeshScene(
 
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(host);
+  const themeObserver = new MutationObserver(() => {
+    const palette = readPalette();
+    accents = palette.accents;
+    dark = palette.dark;
+    for (let index = 0; index < normalCount; index += 1) {
+      if (index < fixedDarkCount) {
+        balls[index].color.copy(dark);
+        normalMesh.setColorAt(index, balls[index].color);
+      }
+    }
+    if (normalMesh.instanceColor) normalMesh.instanceColor.needsUpdate = true;
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
   intersection = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (visible) start();
@@ -249,6 +284,7 @@ export function createFloatingMeshScene(
     disposed = true;
     if (frame) cancelAnimationFrame(frame);
     resizeObserver.disconnect();
+    themeObserver.disconnect();
     intersection?.disconnect();
     document.removeEventListener("visibilitychange", onVisibility);
     environment?.dispose();

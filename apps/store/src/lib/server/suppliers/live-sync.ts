@@ -63,12 +63,12 @@ type CachedRawSync = {
   bundlesByCurrency: Map<StoreDisplayCurrency, LiveSyncedCatalogBundle>;
 };
 
-const FRESH_TTL_MS = 5 * 60_000;
+const FRESH_TTL_MS = 2 * 60_000;
 const PARTIAL_FRESH_TTL_MS = 15_000;
 const STALE_TTL_MS = 6 * 60 * 60_000;
 const SUPPLIER_RETENTION_MS = 6 * 60 * 60_000;
 const SUPPLIER_TIMEOUT_MS = 9_500;
-const MAX_OFFERS_PER_PRODUCT = 14;
+const MAX_OFFERS_PER_PRODUCT = 500;
 const MAX_NORMALIZED_CACHE_ENTRIES = 10_000;
 
 const syncCache = new Map<string, CachedRawSync>();
@@ -79,7 +79,7 @@ const normalizedOfferCache = new Map<string, SanitizedOfferView>();
 function getMemoizedNormalizedOffer(
   offer: SupplierOfferRecord,
 ): SanitizedOfferView {
-  const key = `${offer.id}|${offer.name}|${offer.description ?? ""}|${offer.wholesale_cost}|${offer.wholesale_currency}|${offer.stock_kind}|${offer.stock_quantity ?? ""}|${offer.is_available ? "1" : "0"}|${offer.warranty_summary ?? ""}`;
+  const key = `${offer.id}|${offer.name}|${offer.description ?? ""}|${offer.wholesale_cost}|${offer.wholesale_currency}|${offer.reference_retail_price ?? ""}|${offer.promotions_json ?? ""}|${offer.stock_kind}|${offer.stock_quantity ?? ""}|${offer.is_available ? "1" : "0"}|${offer.warranty_summary ?? ""}`;
   const cached = normalizedOfferCache.get(key);
   if (cached) return cached;
   if (normalizedOfferCache.size >= MAX_NORMALIZED_CACHE_ENTRIES) {
@@ -117,14 +117,16 @@ function buildCacheKey(
 }
 
 const SUPPLIER_OBFUSCATED_CODES: Record<string, string> = {
-  "acc-canboso-1": "CO1",
-  "acc-canboso-2": "CO2",
+  "acc-canboso-1": "RE",
+  "acc-canboso-2": "HP",
   "acc-canboso-3": "CO3",
+  "acc-canboso-4": "NL",
   "acc-sajid": "SD",
   "acc-storebat": "ST",
   "acc-scoopy": "SY",
   "acc-pai-world": "PD",
   "acc-prodseller": "PR",
+  "acc-aitoolify": "AS",
 };
 
 function formatSupplierBrandCode(accountId: string): string {
@@ -195,32 +197,18 @@ function buildCuratedSnapshotFromOffers(params: {
   const products: LocalApprovedSnapshotFile["products"] = [];
 
   for (const brand of brandAssets) {
-    const liveCandidates = byProduct.get(brand.slug);
-    const oosCandidates =
-      !liveCandidates || liveCandidates.length === 0
-        ? outOfStockByProduct.get(brand.slug)
-        : undefined;
-    const candidates =
-      liveCandidates && liveCandidates.length > 0
-        ? liveCandidates
-        : oosCandidates;
-    if (!candidates || candidates.length === 0) continue;
+    const liveCandidates = byProduct.get(brand.slug) ?? [];
+    const oosRawCandidates = outOfStockByProduct.get(brand.slug) ?? [];
+    if (liveCandidates.length === 0 && oosRawCandidates.length === 0) continue;
 
-    const productLimit =
-      liveCandidates && liveCandidates.length > 0
-        ? maxPerProduct
-        : Math.min(4, maxPerProduct);
+    const productLimit = maxPerProduct;
+    type BucketCandidate = {
+      offer: SupplierOfferRecord;
+      san: SanitizedOfferView;
+      quote: LivePriceQuote;
+    };
 
-    const buckets = new Map<
-      string,
-      Array<{
-        offer: SupplierOfferRecord;
-        san: SanitizedOfferView;
-        quote: LivePriceQuote;
-      }>
-    >();
-
-    for (const c of candidates) {
+    const buildSig = (c: BucketCandidate): string => {
       const creditKey = c.san.creditAmount
         ? `${c.san.creditCurrency}:${c.san.creditAmount}`
         : "nocred";
@@ -228,69 +216,86 @@ function buildCuratedSnapshotFromOffers(params: {
         c.san.durationValue && c.san.durationUnit
           ? `${c.san.durationValue}${c.san.durationUnit}`
           : "nodur";
-      const warKey =
-        c.san.warrantyKind === "full"
-          ? "full"
-          : c.san.warrantyKind === "none"
-            ? "none"
-            : "part";
+      const warKey = `${c.san.warrantyKind}:${c.san.warrantyDays ?? "na"}`;
+      const accKey = c.san.accountType ?? "std";
       const limKey = c.san.usageLimitEn
-        ? c.san.usageLimitEn.toLowerCase().slice(0, 24)
+        ? c.san.usageLimitEn.toLowerCase().slice(0, 32)
         : "";
+      const varKey = c.san.variantKey ? c.san.variantKey.slice(0, 48) : "";
       const groupKey = c.san.groupId ?? "default";
       const titleNorm = c.san.titleEn
         .toLowerCase()
         .replace(/[^a-z0-9$]+/g, "-")
-        .slice(0, 48);
-      const sig = `${groupKey}|${creditKey}|${durKey}|${warKey}|${limKey || titleNorm}`;
-      const list = buckets.get(sig) ?? [];
+        .slice(0, 64);
+      return `${groupKey}|${accKey}|${creditKey}|${durKey}|${warKey}|${limKey}|${varKey}|${titleNorm}`;
+    };
+
+    const liveBuckets = new Map<string, BucketCandidate[]>();
+    for (const c of liveCandidates) {
+      const sig = buildSig(c);
+      const list = liveBuckets.get(sig) ?? [];
       list.push(c);
-      buckets.set(sig, list);
+      liveBuckets.set(sig, list);
     }
 
-    const winners: Array<{
-      offer: SupplierOfferRecord;
-      san: SanitizedOfferView;
-      quote: LivePriceQuote;
-    }> = [];
+    const oosBuckets = new Map<string, BucketCandidate[]>();
+    for (const c of oosRawCandidates) {
+      const sig = buildSig(c);
+      if (liveBuckets.has(sig)) continue;
+      const list = oosBuckets.get(sig) ?? [];
+      list.push(c);
+      oosBuckets.set(sig, list);
+    }
 
-    for (const group of buckets.values()) {
-      group.sort((a, b) => {
-        const stockA =
-          a.offer.stock_kind === "finite" ? (a.offer.stock_quantity ?? 0) : 999;
-        const stockB =
-          b.offer.stock_kind === "finite" ? (b.offer.stock_quantity ?? 0) : 999;
-        const lowA = stockA > 0 && stockA < 2 ? 1 : 0;
-        const lowB = stockB > 0 && stockB < 2 ? 1 : 0;
-        if (lowA !== lowB) return lowA - lowB;
+    const resolveGroupWinners = (
+      buckets: Map<string, BucketCandidate[]>,
+    ): BucketCandidate[] => {
+      const list: BucketCandidate[] = [];
+      for (const group of buckets.values()) {
+        group.sort((a, b) => {
+          const stockA =
+            a.offer.stock_kind === "finite"
+              ? (a.offer.stock_quantity ?? 0)
+              : 999;
+          const stockB =
+            b.offer.stock_kind === "finite"
+              ? (b.offer.stock_quantity ?? 0)
+              : 999;
+          const lowA = stockA > 0 && stockA < 2 ? 1 : 0;
+          const lowB = stockB > 0 && stockB < 2 ? 1 : 0;
+          if (lowA !== lowB) return lowA - lowB;
+          return a.quote.sellPriceYer - b.quote.sellPriceYer;
+        });
+        list.push(group[0]);
+      }
+      list.sort((a, b) => {
+        const gA = a.san.groupId ?? "";
+        const gB = b.san.groupId ?? "";
+        if (gA !== gB) return gA.localeCompare(gB);
+        if (
+          a.san.creditAmount &&
+          b.san.creditAmount &&
+          a.san.creditAmount !== b.san.creditAmount
+        ) {
+          return a.san.creditAmount - b.san.creditAmount;
+        }
         return a.quote.sellPriceYer - b.quote.sellPriceYer;
       });
-      winners.push(group[0]);
-    }
+      return list;
+    };
 
-    winners.sort((a, b) => {
-      const gA = a.san.groupId ?? "";
-      const gB = b.san.groupId ?? "";
-      if (gA !== gB) return gA.localeCompare(gB);
-      if (
-        a.san.creditAmount &&
-        b.san.creditAmount &&
-        a.san.creditAmount !== b.san.creditAmount
-      ) {
-        return a.san.creditAmount - b.san.creditAmount;
-      }
-      return a.quote.sellPriceYer - b.quote.sellPriceYer;
-    });
+    const liveWinners = resolveGroupWinners(liveBuckets);
+    const oosWinners = resolveGroupWinners(oosBuckets);
 
-    const winnersByGroup = new Map<string, typeof winners>();
-    for (const w of winners) {
+    const winnersByGroup = new Map<string, BucketCandidate[]>();
+    for (const w of liveWinners) {
       const g = w.san.groupId ?? "default";
       const arr = winnersByGroup.get(g) ?? [];
       arr.push(w);
       winnersByGroup.set(g, arr);
     }
 
-    const selected: typeof winners = [];
+    const selected: BucketCandidate[] = [];
     const seenRows = new Set<string>();
     const groupQueues = Array.from(winnersByGroup.values());
     let round = 0;
@@ -299,9 +304,8 @@ function buildCuratedSnapshotFromOffers(params: {
       for (const q of groupQueues) {
         if (round < q.length && selected.length < productLimit) {
           const item = q[round];
-          const rowSig = `${item.san.titleAr}|${item.quote.sellPriceYer}|${item.san.warrantyLabelAr}`;
-          if (!seenRows.has(rowSig)) {
-            seenRows.add(rowSig);
+          if (!seenRows.has(item.offer.id)) {
+            seenRows.add(item.offer.id);
             selected.push(item);
           }
           addedAny = true;
@@ -311,13 +315,21 @@ function buildCuratedSnapshotFromOffers(params: {
       round += 1;
     }
 
-    const dealWinner = winners.find((w) => w.san.isDeal);
+    const dealWinner = liveWinners.find((w) => w.san.isDeal);
     if (dealWinner && !selected.includes(dealWinner) && selected.length > 0) {
       selected[selected.length - 1] = dealWinner;
     }
 
-    // Always order offers from lowest to highest price so the most affordable
-    // package appears first in both App Details and Checkout switchers.
+    // Preserve distinct out-of-stock offers after all active in-stock plans
+    for (const item of oosWinners) {
+      if (selected.length >= productLimit) break;
+      if (!seenRows.has(item.offer.id)) {
+        seenRows.add(item.offer.id);
+        selected.push(item);
+      }
+    }
+
+    // Always order offers: available first (lowest price to highest), then out-of-stock (lowest to highest).
     selected.sort((a, b) => {
       if (a.offer.is_available !== b.offer.is_available) {
         return a.offer.is_available ? -1 : 1;
@@ -474,6 +486,7 @@ function getOrBuildCurrencyBundle(
   const built = buildLocalApprovedCatalogBundle(
     cached.snapshot,
     displayCurrency,
+    { includeUnpricedBrands: true },
   );
   const bundle: LiveSyncedCatalogBundle = {
     catalog: built.catalog,

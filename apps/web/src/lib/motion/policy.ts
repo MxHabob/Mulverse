@@ -1,6 +1,6 @@
 export type MotionPolicy = "always" | "never" | "system";
 
-export const APP_MOTION_POLICY: MotionPolicy = "always";
+export const APP_MOTION_POLICY: MotionPolicy = "system";
 
 export function applyMotionPolicy(
   policy: MotionPolicy = APP_MOTION_POLICY,
