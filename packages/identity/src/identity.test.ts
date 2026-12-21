@@ -20,7 +20,9 @@ describe("@mulverse/identity", () => {
   it("exposes layered primitive, brand, and semantic token definitions", () => {
     expect(brandTokens.identity.name).toBe("MULVERSE");
     expect(brandTokens.identity.nameAr).toBe("مالفيرس");
-    expect(primitiveTokens.colors.cobalt500.oklch).toBe("oklch(0.55 0.235 264)");
+    expect(primitiveTokens.colors.cobalt500.oklch).toBe(
+      "oklch(0.55 0.235 264)",
+    );
     expect(semanticTokenKeys).toContain("--background");
     expect(semanticTokenKeys).toContain("--primary");
   });

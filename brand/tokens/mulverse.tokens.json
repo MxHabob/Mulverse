@@ -121,9 +121,18 @@
   },
   "typography": {
     "fontFamily": {
-      "sansEn": { "$value": "'Inter Variable', 'Inter', system-ui, sans-serif", "$type": "fontFamily" },
-      "sansAr": { "$value": "'IBM Plex Sans Arabic', system-ui, sans-serif", "$type": "fontFamily" },
-      "mono": { "$value": "'JetBrains Mono', ui-monospace, monospace", "$type": "fontFamily" }
+      "sansEn": {
+        "$value": "'Inter Variable', 'Inter', system-ui, sans-serif",
+        "$type": "fontFamily"
+      },
+      "sansAr": {
+        "$value": "'IBM Plex Sans Arabic', system-ui, sans-serif",
+        "$type": "fontFamily"
+      },
+      "mono": {
+        "$value": "'JetBrains Mono', ui-monospace, monospace",
+        "$type": "fontFamily"
+      }
     },
     "scale": {
       "displayXl": { "$value": "4.5rem", "$type": "dimension" },
@@ -142,8 +151,14 @@
     "hairline": { "$value": "1px", "$type": "dimension" }
   },
   "motion": {
-    "easeExpoOut": { "$value": "cubic-bezier(0.16, 1, 0.3, 1)", "$type": "cubicBezier" },
-    "easeExpoIn": { "$value": "cubic-bezier(0.7, 0, 0.84, 0)", "$type": "cubicBezier" },
+    "easeExpoOut": {
+      "$value": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "$type": "cubicBezier"
+    },
+    "easeExpoIn": {
+      "$value": "cubic-bezier(0.7, 0, 0.84, 0)",
+      "$type": "cubicBezier"
+    },
     "durationFast": { "$value": "120ms", "$type": "duration" },
     "durationBase": { "$value": "240ms", "$type": "duration" },
     "durationPortal": { "$value": "640ms", "$type": "duration" }

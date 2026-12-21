@@ -7,7 +7,9 @@ describe("MULVERSE Labs Universe Explorer", () => {
   it("provides unique IDs, codes, positions, and distinct archetypes", () => {
     const ids = new Set(UNIVERSE_EXPLORER_REGISTRY.map((u) => u.id));
     const codes = new Set(UNIVERSE_EXPLORER_REGISTRY.map((u) => u.code));
-    const archetypes = new Set(UNIVERSE_EXPLORER_REGISTRY.map((u) => u.orb.archetype));
+    const archetypes = new Set(
+      UNIVERSE_EXPLORER_REGISTRY.map((u) => u.orb.archetype),
+    );
 
     expect(ids.size).toBe(UNIVERSE_EXPLORER_REGISTRY.length);
     expect(codes.size).toBe(UNIVERSE_EXPLORER_REGISTRY.length);

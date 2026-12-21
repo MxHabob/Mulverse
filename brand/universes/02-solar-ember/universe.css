@@ -1,12 +1,12 @@
 /* MV-U02 · Solar Ember Theme Tokens */
 [data-universe="02-solar-ember"] {
-  --u-bg: #0D0605;
-  --u-surface: #26120E;
-  --u-accent: #FF4D2D;
-  --u-fg: #FFF3EC;
-  --u-font-display: 'Syne', sans-serif;
-  --u-font-body: 'Inter', sans-serif;
-  --u-font-ar: 'IBM Plex Sans Arabic', sans-serif;
+  --u-bg: #0d0605;
+  --u-surface: #26120e;
+  --u-accent: #ff4d2d;
+  --u-fg: #fff3ec;
+  --u-font-display: "Syne", sans-serif;
+  --u-font-body: "Inter", sans-serif;
+  --u-font-ar: "IBM Plex Sans Arabic", sans-serif;
   --u-ease: cubic-bezier(0.34, 1.2, 0.64, 1);
   --u-duration-base: 480ms;
 }

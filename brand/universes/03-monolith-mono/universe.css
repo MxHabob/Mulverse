@@ -1,12 +1,12 @@
 /* MV-U03 · Monolith Mono Theme Tokens */
 [data-universe="03-monolith-mono"] {
-  --u-bg: #F4F4F0;
-  --u-surface: #D4D4CE;
+  --u-bg: #f4f4f0;
+  --u-surface: #d4d4ce;
   --u-accent: #000000;
   --u-fg: #000000;
-  --u-font-display: 'IBM Plex Mono', sans-serif;
-  --u-font-body: 'IBM Plex Mono', sans-serif;
-  --u-font-ar: 'IBM Plex Sans Arabic', sans-serif;
+  --u-font-display: "IBM Plex Mono", sans-serif;
+  --u-font-body: "IBM Plex Mono", sans-serif;
+  --u-font-ar: "IBM Plex Sans Arabic", sans-serif;
   --u-ease: steps(4, end);
   --u-duration-base: 160ms;
 }

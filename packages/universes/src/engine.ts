@@ -5,7 +5,9 @@ import type { UniverseDefinition, UniverseId } from "./types.js";
  * Resolves a UniverseDefinition into isolated CSS custom properties
  * that bind cleanly to the @mulverse/ui semantic token contract.
  */
-export function resolveUniverseCssVars(universe: UniverseDefinition): Record<string, string> {
+export function resolveUniverseCssVars(
+  universe: UniverseDefinition,
+): Record<string, string> {
   return {
     "--background": universe.colors.dominant60.oklch,
     "--foreground": universe.colors.foreground.oklch,
@@ -38,7 +40,9 @@ export function resolveUniverseCssVars(universe: UniverseDefinition): Record<str
  */
 export function applyUniverse(
   id: UniverseId,
-  target: HTMLElement | null = typeof document !== "undefined" ? document.documentElement : null,
+  target: HTMLElement | null = typeof document !== "undefined"
+    ? document.documentElement
+    : null,
 ): UniverseDefinition {
   const universe = getUniverse(id);
   if (target) {
@@ -57,7 +61,9 @@ export function applyUniverse(
 }
 
 export function clearUniverse(
-  target: HTMLElement | null = typeof document !== "undefined" ? document.documentElement : null,
+  target: HTMLElement | null = typeof document !== "undefined"
+    ? document.documentElement
+    : null,
 ): void {
   if (!target) return;
   target.removeAttribute("data-universe");

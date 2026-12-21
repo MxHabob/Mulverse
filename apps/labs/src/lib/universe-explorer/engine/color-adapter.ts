@@ -59,14 +59,26 @@ export function extractPaletteFromImage(
 
     if (count === 0) return null;
 
-    const avg = new THREE.Color(rSum / (count * 255), gSum / (count * 255), bSum / (count * 255));
+    const avg = new THREE.Color(
+      rSum / (count * 255),
+      gSum / (count * 255),
+      bSum / (count * 255),
+    );
     const primary = avg.clone().multiplyScalar(0.28);
-    const secondary = new THREE.Color(accentR / 255, accentG / 255, accentB / 255);
+    const secondary = new THREE.Color(
+      accentR / 255,
+      accentG / 255,
+      accentB / 255,
+    );
 
     // Clamp overly dark or overly bright accents so portal rims never vanish or burn out
     const hsl = { h: 0, s: 0, l: 0 };
     secondary.getHSL(hsl);
-    secondary.setHSL(hsl.h, Math.min(0.9, Math.max(0.35, hsl.s)), THREE.MathUtils.clamp(hsl.l, 0.38, 0.68));
+    secondary.setHSL(
+      hsl.h,
+      Math.min(0.9, Math.max(0.35, hsl.s)),
+      THREE.MathUtils.clamp(hsl.l, 0.38, 0.68),
+    );
 
     const glow = secondary.clone().lerp(new THREE.Color("#ffffff"), 0.42);
     return { primary, secondary, glow };

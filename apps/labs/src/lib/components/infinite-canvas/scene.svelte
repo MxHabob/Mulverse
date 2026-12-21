@@ -49,8 +49,14 @@ type Props = {
   jumpTargetId?: string | null;
   interactionState?: UniverseInteractionState;
   onTextureProgress?: (progress: number) => void;
-  onHoverUniverse?: (entry: UniverseExplorerEntry | null, accentHex?: string) => void;
-  onSelectUniverse?: (entry: UniverseExplorerEntry | null, accentHex?: string) => void;
+  onHoverUniverse?: (
+    entry: UniverseExplorerEntry | null,
+    accentHex?: string,
+  ) => void;
+  onSelectUniverse?: (
+    entry: UniverseExplorerEntry | null,
+    accentHex?: string,
+  ) => void;
   onEnterUniverse?: (entry: UniverseExplorerEntry) => void;
   onFirstInteract?: () => void;
 };
@@ -141,7 +147,9 @@ function markInteracted(): void {
 
 function getAccentHex(plane: OrbInstance): string {
   const pal = paletteCache.get(plane.url);
-  return pal ? `#${pal.secondary.getHexString()}` : plane.entry.orb.palette.secondary;
+  return pal
+    ? `#${pal.secondary.getHexString()}`
+    : plane.entry.orb.palette.secondary;
 }
 const cameraGrid: CameraGridState = {
   cx: 0,
@@ -198,7 +206,10 @@ function loadTexture(item: MediaItem): Promise<THREE.Texture | undefined> {
     const handleLoad = (texture: THREE.Texture) => {
       const configured = configureTexture(texture);
       textureCache.set(item.url, configured);
-      const img = configured.image as HTMLImageElement | HTMLCanvasElement | undefined;
+      const img = configured.image as
+        | HTMLImageElement
+        | HTMLCanvasElement
+        | undefined;
       const extracted = extractPaletteFromImage(img);
       if (extracted) paletteCache.set(item.url, extracted);
       resolve(configured);
@@ -353,7 +364,9 @@ function createChunk(chunk: ChunkData): void {
     );
     const isLight = theme === "light";
     filament.material.uniforms.uLightMode.value = isLight ? 1 : 0;
-    filament.material.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+    filament.material.blending = isLight
+      ? THREE.NormalBlending
+      : THREE.AdditiveBlending;
     scene.add(filament.mesh);
     filaments.push(filament);
     allFilaments.add(filament);
@@ -463,8 +476,7 @@ function updatePlaneFades(delta: number): void {
     const alpha = fullyOpaque ? 1 : plane.opacity;
     const isHovered = plane.instanceKey === hoveredInstanceKey ? 1 : 0;
     const isSelected = plane.entry.id === selectedUniverseId ? 1 : 0;
-    const isBreaching =
-      isSelected && interactionState === "entering" ? 1 : 0;
+    const isBreaching = isSelected && interactionState === "entering" ? 1 : 0;
 
     plane.hoverTarget = lerp(plane.hoverTarget, isHovered, 0.16);
     plane.selectedTarget = lerp(plane.selectedTarget, isSelected, 0.14);
@@ -562,8 +574,10 @@ function updateCamera(delta: number): void {
   }
 
   const reduced = prefersReducedMotion();
-  const breathX = !reduced && !state.isDragging ? Math.sin(elapsedTime * 0.45) * 0.22 : 0;
-  const breathY = !reduced && !state.isDragging ? Math.cos(elapsedTime * 0.35) * 0.16 : 0;
+  const breathX =
+    !reduced && !state.isDragging ? Math.sin(elapsedTime * 0.45) * 0.22 : 0;
+  const breathY =
+    !reduced && !state.isDragging ? Math.cos(elapsedTime * 0.35) * 0.16 : 0;
 
   const isZooming = Math.abs(state.velocity.z) > 0.05;
   const zoomFactor = clamp(state.basePos.z / 50, 0.3, 2);
@@ -642,7 +656,9 @@ function setBackground(): void {
   for (const plane of allPlanes) {
     plane.material.uniforms.uLightMode.value = lightValue;
   }
-  const targetBlending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+  const targetBlending = isLight
+    ? THREE.NormalBlending
+    : THREE.AdditiveBlending;
   for (const filament of allFilaments) {
     filament.material.uniforms.uLightMode.value = lightValue;
     if (filament.material.blending !== targetBlending) {
@@ -661,7 +677,11 @@ $effect(() => {
   if (!jumpTargetId) return;
   let nearest: OrbInstance | null = null;
   let bestDist = Infinity;
-  const camPos = new THREE.Vector3(state.basePos.x, state.basePos.y, state.basePos.z);
+  const camPos = new THREE.Vector3(
+    state.basePos.x,
+    state.basePos.y,
+    state.basePos.z,
+  );
   for (const p of allPlanes) {
     if (p.entry.id !== jumpTargetId) continue;
     const d = p.position.distanceTo(camPos);
@@ -785,8 +805,7 @@ onMount(() => {
     focusedPosition = null;
     flightCurve = null;
     markInteracted();
-    const rawDelta =
-      event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+    const rawDelta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
     const clampedDelta = clamp(rawDelta, -120, 120);
     state.scrollAccum += clampedDelta * 0.0085;
   };

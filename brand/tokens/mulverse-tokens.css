@@ -6,37 +6,38 @@
   /* 60% Primary Space */
   --mv-void-black: #050507;
   --mv-void-black-oklch: oklch(0.11 0.005 264);
-  --mv-nordic-paper: #FAFAFA;
+  --mv-nordic-paper: #fafafa;
   --mv-nordic-paper-oklch: oklch(0.985 0 0);
 
   /* 30% Supporting Structure */
   --mv-obsidian-slate: #111216;
   --mv-obsidian-slate-oklch: oklch(0.18 0.008 264);
-  --mv-graphite-grid: #23252D;
+  --mv-graphite-grid: #23252d;
   --mv-graphite-grid-oklch: oklch(0.26 0.012 264);
-  --mv-mist-ash: #8C909C;
+  --mv-mist-ash: #8c909c;
   --mv-mist-ash-oklch: oklch(0.65 0.015 264);
-  --mv-frost-stone: #E6E8EC;
+  --mv-frost-stone: #e6e8ec;
   --mv-frost-stone-oklch: oklch(0.93 0.005 264);
 
   /* 10% Focal Signals */
-  --mv-singularity-cobalt: #3857FF;
+  --mv-singularity-cobalt: #3857ff;
   --mv-singularity-cobalt-oklch: oklch(0.55 0.235 264);
-  --mv-horizon-ember: #FF4D2D;
+  --mv-horizon-ember: #ff4d2d;
   --mv-horizon-ember-oklch: oklch(0.66 0.22 28);
-  --mv-nebula-violet: #A855F7;
+  --mv-nebula-violet: #a855f7;
   --mv-nebula-violet-oklch: oklch(0.63 0.23 302);
 
   /* Semantic */
-  --mv-success: #10B981;
-  --mv-warning: #F59E0B;
-  --mv-error: #EF4444;
-  --mv-info: #06B6D4;
+  --mv-success: #10b981;
+  --mv-warning: #f59e0b;
+  --mv-error: #ef4444;
+  --mv-info: #06b6d4;
 
   /* Typography */
-  --mv-font-sans-en: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
-  --mv-font-sans-ar: 'IBM Plex Sans Arabic', system-ui, sans-serif;
-  --mv-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --mv-font-sans-en:
+    "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+  --mv-font-sans-ar: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --mv-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* Geometry */
   --mv-radius-structural: 0px;
@@ -52,19 +53,21 @@
 }
 
 /* Default Dark Mode (Master Void) */
-[data-theme="dark"], .mv-theme-dark {
+[data-theme="dark"],
+.mv-theme-dark {
   --mv-bg: var(--mv-void-black);
   --mv-surface: var(--mv-obsidian-slate);
   --mv-border: var(--mv-graphite-grid);
-  --mv-fg: #FFFFFF;
+  --mv-fg: #ffffff;
   --mv-fg-muted: var(--mv-mist-ash);
   --mv-accent: var(--mv-singularity-cobalt);
 }
 
 /* Light Mode (Nordic Paper) */
-[data-theme="light"], .mv-theme-light {
+[data-theme="light"],
+.mv-theme-light {
   --mv-bg: var(--mv-nordic-paper);
-  --mv-surface: #FFFFFF;
+  --mv-surface: #ffffff;
   --mv-border: var(--mv-frost-stone);
   --mv-fg: var(--mv-void-black);
   --mv-fg-muted: #525663;

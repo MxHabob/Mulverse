@@ -1,12 +1,15 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const sharp = require('/data/projects/Mulverse/node_modules/.bun/sharp@0.35.6+edf16661289b0c7a/node_modules/sharp');
+const sharp = require("/data/projects/Mulverse/node_modules/.bun/sharp@0.35.6+edf16661289b0c7a/node_modules/sharp");
 
-const ROOT = '/data/projects/Mulverse/brand';
-const origSvg = fs.readFileSync(path.join(ROOT, 'master/logos/svg/mulverse-mark-original.svg'), 'utf8');
+const ROOT = "/data/projects/Mulverse/brand";
+const origSvg = fs.readFileSync(
+  path.join(ROOT, "master/logos/svg/mulverse-mark-original.svg"),
+  "utf8",
+);
 const MARK_PATH = origSvg.match(/<path d="([^"]+)"/)[1];
 
 async function renderApp(name, svgContent, width) {
@@ -14,8 +17,11 @@ async function renderApp(name, svgContent, width) {
   const pngPath = path.join(ROOT, `master/applications/png/${name}.png`);
   fs.mkdirSync(path.dirname(svgPath), { recursive: true });
   fs.mkdirSync(path.dirname(pngPath), { recursive: true });
-  fs.writeFileSync(svgPath, svgContent.trim() + '\n', 'utf8');
-  await sharp(Buffer.from(svgContent), { density: 200 }).resize({ width }).png().toFile(pngPath);
+  fs.writeFileSync(svgPath, svgContent.trim() + "\n", "utf8");
+  await sharp(Buffer.from(svgContent), { density: 200 })
+    .resize({ width })
+    .png()
+    .toFile(pngPath);
 }
 
 // 1. Website Hero Mockup (1440x900)
@@ -73,7 +79,7 @@ const webHero = `<svg width="1440" height="900" viewBox="0 0 1440 900" fill="non
   <text x="80" y="838" fill="#8C909C" font-family="JetBrains Mono, monospace" font-size="12">MENA → GLOBAL · B2B / ENTERPRISE / GOV</text>
   <text x="1360" y="838" text-anchor="end" fill="#8C909C" font-family="IBM Plex Sans Arabic, sans-serif" font-size="14">مالفيرس للتقنية والابتكار</text>
 </svg>`;
-await renderApp('mulverse-app-web-hero', webHero, 1440);
+await renderApp("mulverse-app-web-hero", webHero, 1440);
 
 // 2. Social / OG Card (1200x630)
 const socialCard = `<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -97,7 +103,7 @@ const socialCard = `<svg width="1200" height="630" viewBox="0 0 1200 630" fill="
     <path d="${MARK_PATH}" fill="#FFFFFF"/>
   </g>
 </svg>`;
-await renderApp('mulverse-app-social-card', socialCard, 1200);
+await renderApp("mulverse-app-social-card", socialCard, 1200);
 
 // 3. Business Card Front & Back (1050x600)
 const bizCard = `<svg width="1050" height="600" viewBox="0 0 1050 600" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -119,6 +125,6 @@ const bizCard = `<svg width="1050" height="600" viewBox="0 0 1050 600" fill="non
   <text x="588" y="446" fill="#525663" font-family="JetBrains Mono, monospace" font-size="12">https://mulverse.com</text>
   <rect x="588" y="464" width="24" height="4" fill="#3857FF"/>
 </svg>`;
-await renderApp('mulverse-app-business-card', bizCard, 1500);
+await renderApp("mulverse-app-business-card", bizCard, 1500);
 
-console.log('Application mockups generated.');
+console.log("Application mockups generated.");

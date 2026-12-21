@@ -1,5 +1,9 @@
 <script lang="ts">
-import { applyUniverse, getUniverse, type UniverseId } from "@mulverse/universes";
+import {
+  applyUniverse,
+  getUniverse,
+  type UniverseId,
+} from "@mulverse/universes";
 import type { Snippet } from "svelte";
 import { onMount } from "svelte";
 

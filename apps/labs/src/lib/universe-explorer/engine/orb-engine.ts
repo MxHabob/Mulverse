@@ -29,7 +29,11 @@ export class OrbEngine {
 
     for (const entry of entries) {
       const group = new THREE.Group();
-      group.position.set(entry.position[0], entry.position[1], entry.position[2]);
+      group.position.set(
+        entry.position[0],
+        entry.position[1],
+        entry.position[2],
+      );
 
       const coreMat = createOrbMaterial(entry.orb);
       const coreMesh = new THREE.Mesh(this.sharedCoreGeo, coreMat);
@@ -100,14 +104,25 @@ export class OrbEngine {
     selectedId: string | null,
     reducedMotion: boolean,
   ): void {
-    this.projMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    this.projMatrix.multiplyMatrices(
+      camera.projectionMatrix,
+      camera.matrixWorldInverse,
+    );
     this.frustum.setFromProjectionMatrix(this.projMatrix);
 
     for (const node of this.nodes) {
       const isHovered = node.entry.id === hoveredId ? 1 : 0;
       const isSelected = node.entry.id === selectedId ? 1 : 0;
-      node.hoverTarget = THREE.MathUtils.lerp(node.hoverTarget, isHovered, 0.14);
-      node.selectedTarget = THREE.MathUtils.lerp(node.selectedTarget, isSelected, 0.12);
+      node.hoverTarget = THREE.MathUtils.lerp(
+        node.hoverTarget,
+        isHovered,
+        0.14,
+      );
+      node.selectedTarget = THREE.MathUtils.lerp(
+        node.selectedTarget,
+        isSelected,
+        0.12,
+      );
 
       const dist = camera.position.distanceTo(node.group.position);
       const inFrustum = this.frustum.intersectsObject(node.coreMesh);
@@ -123,12 +138,14 @@ export class OrbEngine {
         node.coreMesh.material.uniforms.uTime.value = time;
         node.coreMesh.rotation.y += dt * 0.08 * node.entry.orb.distortion.speed;
         if (dist < 52) {
-          node.particles.rotation.y += dt * node.entry.orb.particles.speed * 0.45;
+          node.particles.rotation.y +=
+            dt * node.entry.orb.particles.speed * 0.45;
           node.particles.rotation.x = Math.sin(time * 0.2) * 0.12;
         }
       }
 
-      const scaleBoost = 1 + node.hoverTarget * 0.06 + node.selectedTarget * 0.08;
+      const scaleBoost =
+        1 + node.hoverTarget * 0.06 + node.selectedTarget * 0.08;
       node.group.scale.setScalar(scaleBoost);
     }
   }

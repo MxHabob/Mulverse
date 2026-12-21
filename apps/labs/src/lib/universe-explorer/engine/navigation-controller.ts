@@ -60,7 +60,10 @@ export class NavigationController {
       const a = touches[0];
       const b = touches[1];
       if (a && b) {
-        this.pinchStartDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        this.pinchStartDist = Math.hypot(
+          a.clientX - b.clientX,
+          a.clientY - b.clientY,
+        );
       }
     }
   }
@@ -106,9 +109,17 @@ export class NavigationController {
     this.desiredDistance = 36;
   }
 
-  public update(camera: THREE.PerspectiveCamera, dt: number, reducedMotion: boolean): void {
+  public update(
+    camera: THREE.PerspectiveCamera,
+    dt: number,
+    reducedMotion: boolean,
+  ): void {
     const moveSpeed = 22 * dt;
-    const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const forward = new THREE.Vector3(
+      -Math.sin(this.yaw),
+      0,
+      -Math.cos(this.yaw),
+    );
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
 
     if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) {
@@ -134,7 +145,11 @@ export class NavigationController {
     this.target.lerp(this.desiredTarget, damping);
     this.yaw = THREE.MathUtils.lerp(this.yaw, this.desiredYaw, damping);
     this.pitch = THREE.MathUtils.lerp(this.pitch, this.desiredPitch, damping);
-    this.distance = THREE.MathUtils.lerp(this.distance, this.desiredDistance, damping);
+    this.distance = THREE.MathUtils.lerp(
+      this.distance,
+      this.desiredDistance,
+      damping,
+    );
 
     const cosPitch = Math.cos(this.pitch);
     camera.position.set(

@@ -55,7 +55,8 @@
 
     /* Typography Primitives */
     --font-sans: "Mulverse Sans", system-ui, -apple-system, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --font-mono:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --font-weight-regular: 400;
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
@@ -88,7 +89,10 @@
     --layout-margin: 5.4187192118vw;
     --layout-width: calc(100vw - (2 * var(--layout-margin)));
     --layout-column-width: calc(
-      (var(--layout-width) - ((var(--layout-columns-count) - 1) * var(--layout-column-gap))) /
+      (
+        var(--layout-width) -
+        ((var(--layout-columns-count) - 1) * var(--layout-column-gap))
+      ) /
       var(--layout-columns-count)
     );
     --layout-gutter: var(--layout-margin);
@@ -116,7 +120,10 @@
       --layout-padding-block: clamp(27px, 3.6vw, 45px);
       --layout-width: calc(100vw - (2 * var(--layout-margin)));
       --layout-column-width: calc(
-        (var(--layout-width) - ((var(--layout-columns-count) - 1) * var(--layout-column-gap))) /
+        (
+          var(--layout-width) -
+          ((var(--layout-columns-count) - 1) * var(--layout-column-gap))
+        ) /
         var(--layout-columns-count)
       );
     }

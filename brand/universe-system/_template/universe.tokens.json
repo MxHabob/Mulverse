@@ -13,9 +13,21 @@
     }
   },
   "color": {
-    "dominant60": { "name": "Canvas", "hex": "#000000", "oklch": "oklch(0 0 0)" },
-    "supporting30": { "name": "Surface", "hex": "#111111", "oklch": "oklch(0.18 0 0)" },
-    "accent10": { "name": "Accent", "hex": "#3857FF", "oklch": "oklch(0.55 0.235 264)" },
+    "dominant60": {
+      "name": "Canvas",
+      "hex": "#000000",
+      "oklch": "oklch(0 0 0)"
+    },
+    "supporting30": {
+      "name": "Surface",
+      "hex": "#111111",
+      "oklch": "oklch(0.18 0 0)"
+    },
+    "accent10": {
+      "name": "Accent",
+      "hex": "#3857FF",
+      "oklch": "oklch(0.55 0.235 264)"
+    },
     "foreground": { "name": "Ink", "hex": "#FFFFFF", "oklch": "oklch(1 0 0)" }
   },
   "typography": {

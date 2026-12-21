@@ -101,7 +101,8 @@ export const brandTokens = {
   typography: {
     fontSansEn: '"Mulverse Sans", system-ui, -apple-system, sans-serif',
     fontSansAr: '"Mulverse Sans", system-ui, sans-serif',
-    fontMono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    fontMono:
+      "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
   },
 } as const;
 

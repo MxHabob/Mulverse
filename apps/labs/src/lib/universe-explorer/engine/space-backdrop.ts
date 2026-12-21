@@ -41,7 +41,12 @@ export function createSpaceBackdrop(count = 1600): SpaceBackdrop {
     blending: THREE.AdditiveBlending,
     vertexColors: true,
     uniforms: {
-      uPixelRatio: { value: typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 2) : 1 },
+      uPixelRatio: {
+        value:
+          typeof window !== "undefined"
+            ? Math.min(window.devicePixelRatio, 2)
+            : 1,
+      },
       uLightMode: { value: 0 },
     },
     vertexShader: /* glsl */ `
@@ -81,7 +86,9 @@ export function createSpaceBackdrop(count = 1600): SpaceBackdrop {
     },
     setTheme(isLight: boolean) {
       material.uniforms.uLightMode.value = isLight ? 1 : 0;
-      const targetBlending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+      const targetBlending = isLight
+        ? THREE.NormalBlending
+        : THREE.AdditiveBlending;
       if (material.blending !== targetBlending) {
         material.blending = targetBlending;
         material.needsUpdate = true;

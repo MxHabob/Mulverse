@@ -11,9 +11,13 @@
     --primary-foreground: oklch(0.14 0.02 240);
     --secondary: oklch(0.24 0.04 240);
     --secondary-foreground: oklch(0.97 0.02 225);
-    --muted: oklch(0.20 0.03 240);
+    --muted: oklch(0.2 0.03 240);
     --muted-foreground: oklch(0.78 0.06 225);
-    --accent: color-mix(in oklch, oklch(0.75 0.14 225) 18%, oklch(0.14 0.02 240));
+    --accent: color-mix(
+      in oklch,
+      oklch(0.75 0.14 225) 18%,
+      oklch(0.14 0.02 240)
+    );
     --accent-foreground: oklch(0.97 0.02 225);
     --border: oklch(0.75 0.14 225 / 26%);
     --input: oklch(0.75 0.14 225 / 32%);

@@ -22,7 +22,9 @@ const sizeClasses = {
   lg: "h-14 w-auto",
 };
 
-const treatment = $derived(universe ? getUniverse(universe).markTreatment : null);
+const treatment = $derived(
+  universe ? getUniverse(universe).markTreatment : null,
+);
 </script>
 
 <svg

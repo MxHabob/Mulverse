@@ -1,17 +1,20 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const sharp = require('/data/projects/Mulverse/node_modules/.bun/sharp@0.35.6+edf16661289b0c7a/node_modules/sharp');
+const sharp = require("/data/projects/Mulverse/node_modules/.bun/sharp@0.35.6+edf16661289b0c7a/node_modules/sharp");
 
-const ROOT = '/data/projects/Mulverse/brand';
-const origSvg = fs.readFileSync(path.join(ROOT, 'master/logos/svg/mulverse-mark-original.svg'), 'utf8');
+const ROOT = "/data/projects/Mulverse/brand";
+const origSvg = fs.readFileSync(
+  path.join(ROOT, "master/logos/svg/mulverse-mark-original.svg"),
+  "utf8",
+);
 const MARK_PATH = origSvg.match(/<path d="([^"]+)"/)[1];
 
 async function svgToPng(svgPath, pngPath, width) {
   fs.mkdirSync(path.dirname(pngPath), { recursive: true });
-  await sharp(Buffer.from(fs.readFileSync(svgPath, 'utf8')), { density: 300 })
+  await sharp(Buffer.from(fs.readFileSync(svgPath, "utf8")), { density: 300 })
     .resize({ width })
     .png()
     .toFile(pngPath);
@@ -19,24 +22,70 @@ async function svgToPng(svgPath, pngPath, width) {
 
 const UNIVERSES = [
   {
-    dir: '01-cryo-void',
-    code: 'MV-U01',
-    nameEn: 'Cryo Void',
-    nameAr: 'عالم الفراغ الجليدي',
-    archetype: 'The Sage (60%) · The Magician (40%)',
-    premise: 'A sub-zero architectural reality of refractive glacial glass, razor-sharp 45-degree crystalline facets, and laser-frost telemetry.',
-    personality: ['Crystalline', 'Sub-Zero', 'Refractive', 'Silent', 'Hyper-Precise'],
-    markTreatment: 'Translucent glacial gradient fill (#E0F4FF to #38BDF8) with crisp 1.5px ice-rim stroke.',
+    dir: "01-cryo-void",
+    code: "MV-U01",
+    nameEn: "Cryo Void",
+    nameAr: "عالم الفراغ الجليدي",
+    archetype: "The Sage (60%) · The Magician (40%)",
+    premise:
+      "A sub-zero architectural reality of refractive glacial glass, razor-sharp 45-degree crystalline facets, and laser-frost telemetry.",
+    personality: [
+      "Crystalline",
+      "Sub-Zero",
+      "Refractive",
+      "Silent",
+      "Hyper-Precise",
+    ],
+    markTreatment:
+      "Translucent glacial gradient fill (#E0F4FF to #38BDF8) with crisp 1.5px ice-rim stroke.",
     colors: {
-      dom60: { name: 'Arctic Abyss', hex: '#040B12', rgb: 'rgb(4, 11, 18)', hsl: 'hsl(210, 64%, 4%)', oklch: 'oklch(0.14 0.02 240)' },
-      sup30: { name: 'Glacial Slate', hex: '#0D2133', rgb: 'rgb(13, 33, 51)', hsl: 'hsl(208, 59%, 13%)', oklch: 'oklch(0.24 0.04 240)' },
-      acc10: { name: 'Laser Frost', hex: '#38BDF8', rgb: 'rgb(56, 189, 248)', hsl: 'hsl(199, 93%, 60%)', oklch: 'oklch(0.75 0.14 225)' },
-      fg: { name: 'Ice White', hex: '#EAF7FF', rgb: 'rgb(234, 247, 255)', hsl: 'hsl(203, 100%, 96%)', oklch: 'oklch(0.97 0.02 225)' },
+      dom60: {
+        name: "Arctic Abyss",
+        hex: "#040B12",
+        rgb: "rgb(4, 11, 18)",
+        hsl: "hsl(210, 64%, 4%)",
+        oklch: "oklch(0.14 0.02 240)",
+      },
+      sup30: {
+        name: "Glacial Slate",
+        hex: "#0D2133",
+        rgb: "rgb(13, 33, 51)",
+        hsl: "hsl(208, 59%, 13%)",
+        oklch: "oklch(0.24 0.04 240)",
+      },
+      acc10: {
+        name: "Laser Frost",
+        hex: "#38BDF8",
+        rgb: "rgb(56, 189, 248)",
+        hsl: "hsl(199, 93%, 60%)",
+        oklch: "oklch(0.75 0.14 225)",
+      },
+      fg: {
+        name: "Ice White",
+        hex: "#EAF7FF",
+        rgb: "rgb(234, 247, 255)",
+        hsl: "hsl(203, 100%, 96%)",
+        oklch: "oklch(0.97 0.02 225)",
+      },
     },
-    contrast: '17.4:1 (WCAG AAA)',
-    fonts: { displayEn: 'Space Grotesk', bodyEn: 'Inter', arabic: 'IBM Plex Sans Arabic', mono: 'JetBrains Mono' },
-    geometry: { radius: '0px (45° chamfered corners)', border: '1px solid rgba(56, 189, 248, 0.25)' },
-    motion: { easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fast: '180ms', base: '420ms', slow: '900ms', behavior: 'Slow crystalline glide with subtle frost-blur settle.' },
+    contrast: "17.4:1 (WCAG AAA)",
+    fonts: {
+      displayEn: "Space Grotesk",
+      bodyEn: "Inter",
+      arabic: "IBM Plex Sans Arabic",
+      mono: "JetBrains Mono",
+    },
+    geometry: {
+      radius: "0px (45° chamfered corners)",
+      border: "1px solid rgba(56, 189, 248, 0.25)",
+    },
+    motion: {
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      fast: "180ms",
+      base: "420ms",
+      slow: "900ms",
+      behavior: "Slow crystalline glide with subtle frost-blur settle.",
+    },
     markSvg: `<svg width="277" height="367" viewBox="0 0 277 367" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="cryoGrad" x1="0" y1="0" x2="277" y2="367" gradientUnits="userSpaceOnUse">
@@ -82,27 +131,67 @@ const UNIVERSES = [
   <line x1="56" y1="900" x2="744" y2="900" stroke="#0D2133" stroke-width="1.5"/>
   <text x="56" y="936" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="12" letter-spacing="0.15em">A MULVERSE UNIVERSE</text>
   <text x="744" y="936" text-anchor="end" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="12">60% #040B12 · 30% #0D2133 · 10% #38BDF8</text>
-</svg>`
+</svg>`,
   },
   {
-    dir: '02-solar-ember',
-    code: 'MV-U02',
-    nameEn: 'Solar Ember',
-    nameAr: 'عالم الجمر الشمسي',
-    archetype: 'The Magician (55%) · The Creator (45%)',
-    premise: 'An organic, high-energy plasma realm inspired by solar eclipses, gravitational horizons, and living thermal currents.',
-    personality: ['Organic', 'Radiant', 'Viscous', 'Dramatic', 'Atmospheric'],
-    markTreatment: 'Molten solar gradient (#FFF1E6 -> #FF4D2D -> #9A1B0C) with soft corona bloom.',
+    dir: "02-solar-ember",
+    code: "MV-U02",
+    nameEn: "Solar Ember",
+    nameAr: "عالم الجمر الشمسي",
+    archetype: "The Magician (55%) · The Creator (45%)",
+    premise:
+      "An organic, high-energy plasma realm inspired by solar eclipses, gravitational horizons, and living thermal currents.",
+    personality: ["Organic", "Radiant", "Viscous", "Dramatic", "Atmospheric"],
+    markTreatment:
+      "Molten solar gradient (#FFF1E6 -> #FF4D2D -> #9A1B0C) with soft corona bloom.",
     colors: {
-      dom60: { name: 'Volcanic Obsidian', hex: '#0D0605', rgb: 'rgb(13, 6, 5)', hsl: 'hsl(9, 44%, 4%)', oklch: 'oklch(0.13 0.02 25)' },
-      sup30: { name: 'Basalt Ember', hex: '#26120E', rgb: 'rgb(38, 18, 14)', hsl: 'hsl(10, 46%, 10%)', oklch: 'oklch(0.22 0.04 28)' },
-      acc10: { name: 'Solar Flare', hex: '#FF4D2D', rgb: 'rgb(255, 77, 45)', hsl: 'hsl(9, 100%, 59%)', oklch: 'oklch(0.66 0.22 28)' },
-      fg: { name: 'Corona Cream', hex: '#FFF3EC', rgb: 'rgb(255, 243, 236)', hsl: 'hsl(22, 100%, 96%)', oklch: 'oklch(0.97 0.02 45)' },
+      dom60: {
+        name: "Volcanic Obsidian",
+        hex: "#0D0605",
+        rgb: "rgb(13, 6, 5)",
+        hsl: "hsl(9, 44%, 4%)",
+        oklch: "oklch(0.13 0.02 25)",
+      },
+      sup30: {
+        name: "Basalt Ember",
+        hex: "#26120E",
+        rgb: "rgb(38, 18, 14)",
+        hsl: "hsl(10, 46%, 10%)",
+        oklch: "oklch(0.22 0.04 28)",
+      },
+      acc10: {
+        name: "Solar Flare",
+        hex: "#FF4D2D",
+        rgb: "rgb(255, 77, 45)",
+        hsl: "hsl(9, 100%, 59%)",
+        oklch: "oklch(0.66 0.22 28)",
+      },
+      fg: {
+        name: "Corona Cream",
+        hex: "#FFF3EC",
+        rgb: "rgb(255, 243, 236)",
+        hsl: "hsl(22, 100%, 96%)",
+        oklch: "oklch(0.97 0.02 45)",
+      },
     },
-    contrast: '18.1:1 (WCAG AAA)',
-    fonts: { displayEn: 'Syne', bodyEn: 'Inter', arabic: 'IBM Plex Sans Arabic', mono: 'JetBrains Mono' },
-    geometry: { radius: '24px (organic fluid arcs)', border: '1px solid rgba(255, 77, 45, 0.3)' },
-    motion: { easing: 'cubic-bezier(0.34, 1.2, 0.64, 1)', fast: '200ms', base: '480ms', slow: '950ms', behavior: 'Fluid viscous expansion with warm corona pulse.' },
+    contrast: "18.1:1 (WCAG AAA)",
+    fonts: {
+      displayEn: "Syne",
+      bodyEn: "Inter",
+      arabic: "IBM Plex Sans Arabic",
+      mono: "JetBrains Mono",
+    },
+    geometry: {
+      radius: "24px (organic fluid arcs)",
+      border: "1px solid rgba(255, 77, 45, 0.3)",
+    },
+    motion: {
+      easing: "cubic-bezier(0.34, 1.2, 0.64, 1)",
+      fast: "200ms",
+      base: "480ms",
+      slow: "950ms",
+      behavior: "Fluid viscous expansion with warm corona pulse.",
+    },
     markSvg: `<svg width="277" height="367" viewBox="0 0 277 367" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <radialGradient id="emberMark" cx="50%" cy="45%" r="60%">
@@ -143,27 +232,73 @@ const UNIVERSES = [
   <line x1="56" y1="900" x2="744" y2="900" stroke="#26120E" stroke-width="1.5"/>
   <text x="56" y="936" fill="#FF4D2D" font-family="JetBrains Mono, monospace" font-size="12" letter-spacing="0.15em">A MULVERSE UNIVERSE</text>
   <text x="744" y="936" text-anchor="end" fill="#FDBA74" font-family="JetBrains Mono, monospace" font-size="12">60% #0D0605 · 30% #26120E · 10% #FF4D2D</text>
-</svg>`
+</svg>`,
   },
   {
-    dir: '03-monolith-mono',
-    code: 'MV-U03',
-    nameEn: 'Monolith Mono',
-    nameAr: 'عالم المونوليث الأحادي',
-    archetype: 'The Sage (70%) · The Creator (30%)',
-    premise: 'A stark, zero-chroma Swiss-Nordic typographic reality governed purely by ink, archival paper, and rigid architectural proportions.',
-    personality: ['Brutalist', 'Achromatic', 'Editorial', 'Disciplined', 'Timeless'],
-    markTreatment: 'Pure 1-bit wireframe outline (3px solid #000000) or solid #000000 ink on archival paper.',
+    dir: "03-monolith-mono",
+    code: "MV-U03",
+    nameEn: "Monolith Mono",
+    nameAr: "عالم المونوليث الأحادي",
+    archetype: "The Sage (70%) · The Creator (30%)",
+    premise:
+      "A stark, zero-chroma Swiss-Nordic typographic reality governed purely by ink, archival paper, and rigid architectural proportions.",
+    personality: [
+      "Brutalist",
+      "Achromatic",
+      "Editorial",
+      "Disciplined",
+      "Timeless",
+    ],
+    markTreatment:
+      "Pure 1-bit wireframe outline (3px solid #000000) or solid #000000 ink on archival paper.",
     colors: {
-      dom60: { name: 'Archival Paper', hex: '#F4F4F0', rgb: 'rgb(244, 244, 240)', hsl: 'hsl(60, 17%, 95%)', oklch: 'oklch(0.96 0.005 100)' },
-      sup30: { name: 'Concrete Ash', hex: '#D4D4CE', rgb: 'rgb(212, 212, 206)', hsl: 'hsl(60, 7%, 82%)', oklch: 'oklch(0.86 0.006 100)' },
-      acc10: { name: 'Pure Ink', hex: '#000000', rgb: 'rgb(0, 0, 0)', hsl: 'hsl(0, 0%, 0%)', oklch: 'oklch(0 0 0)' },
-      fg: { name: 'Pure Ink', hex: '#000000', rgb: 'rgb(0, 0, 0)', hsl: 'hsl(0, 0%, 0%)', oklch: 'oklch(0 0 0)' },
+      dom60: {
+        name: "Archival Paper",
+        hex: "#F4F4F0",
+        rgb: "rgb(244, 244, 240)",
+        hsl: "hsl(60, 17%, 95%)",
+        oklch: "oklch(0.96 0.005 100)",
+      },
+      sup30: {
+        name: "Concrete Ash",
+        hex: "#D4D4CE",
+        rgb: "rgb(212, 212, 206)",
+        hsl: "hsl(60, 7%, 82%)",
+        oklch: "oklch(0.86 0.006 100)",
+      },
+      acc10: {
+        name: "Pure Ink",
+        hex: "#000000",
+        rgb: "rgb(0, 0, 0)",
+        hsl: "hsl(0, 0%, 0%)",
+        oklch: "oklch(0 0 0)",
+      },
+      fg: {
+        name: "Pure Ink",
+        hex: "#000000",
+        rgb: "rgb(0, 0, 0)",
+        hsl: "hsl(0, 0%, 0%)",
+        oklch: "oklch(0 0 0)",
+      },
     },
-    contrast: '19.1:1 (WCAG AAA)',
-    fonts: { displayEn: 'IBM Plex Mono', bodyEn: 'IBM Plex Mono', arabic: 'IBM Plex Sans Arabic', mono: 'IBM Plex Mono' },
-    geometry: { radius: '0px (strict orthogonal)', border: '2px solid #000000' },
-    motion: { easing: 'steps(4, end)', fast: '80ms', base: '160ms', slow: '320ms', behavior: 'Crisp mechanical step-snap with zero blur.' },
+    contrast: "19.1:1 (WCAG AAA)",
+    fonts: {
+      displayEn: "IBM Plex Mono",
+      bodyEn: "IBM Plex Mono",
+      arabic: "IBM Plex Sans Arabic",
+      mono: "IBM Plex Mono",
+    },
+    geometry: {
+      radius: "0px (strict orthogonal)",
+      border: "2px solid #000000",
+    },
+    motion: {
+      easing: "steps(4, end)",
+      fast: "80ms",
+      base: "160ms",
+      slow: "320ms",
+      behavior: "Crisp mechanical step-snap with zero blur.",
+    },
     markSvg: `<svg width="277" height="367" viewBox="0 0 277 367" fill="none" xmlns="http://www.w3.org/2000/svg">
   <path d="${MARK_PATH}" fill="none" stroke="#000000" stroke-width="5"/>
 </svg>`,
@@ -188,27 +323,73 @@ const UNIVERSES = [
   <rect x="56" y="900" width="688" height="2" fill="#000000"/>
   <text x="56" y="936" fill="#000000" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" letter-spacing="0.15em">A MULVERSE UNIVERSE</text>
   <text x="744" y="936" text-anchor="end" fill="#000000" font-family="IBM Plex Mono, monospace" font-size="12">60% #F4F4F0 · 30% #D4D4CE · 10% #000000</text>
-</svg>`
+</svg>`,
   },
   {
-    dir: '04-chroma-toon',
-    code: 'MV-U04',
-    nameEn: 'Chroma Toon',
-    nameAr: 'عالم الكرتون اللوني',
-    archetype: 'The Creator (65%) · The Magician (35%)',
-    premise: 'A hyper-expressive cel-shaded cartoon dimension with bold 3px ink outlines, hard offset shadows, and electric pop-art pigments.',
-    personality: ['Playful', 'Cel-Shaded', 'Kinetic', 'Pop-Art', 'Unapologetic'],
-    markTreatment: 'Electric Magenta (#FF2E93) fill with bold 6px #18181B ink outline and hard +14px/+14px offset shadow.',
+    dir: "04-chroma-toon",
+    code: "MV-U04",
+    nameEn: "Chroma Toon",
+    nameAr: "عالم الكرتون اللوني",
+    archetype: "The Creator (65%) · The Magician (35%)",
+    premise:
+      "A hyper-expressive cel-shaded cartoon dimension with bold 3px ink outlines, hard offset shadows, and electric pop-art pigments.",
+    personality: [
+      "Playful",
+      "Cel-Shaded",
+      "Kinetic",
+      "Pop-Art",
+      "Unapologetic",
+    ],
+    markTreatment:
+      "Electric Magenta (#FF2E93) fill with bold 6px #18181B ink outline and hard +14px/+14px offset shadow.",
     colors: {
-      dom60: { name: 'Comic Cream', hex: '#FFFBEB', rgb: 'rgb(255, 251, 235)', hsl: 'hsl(48, 100%, 96%)', oklch: 'oklch(0.98 0.02 95)' },
-      sup30: { name: 'Acid Lime', hex: '#BEF264', rgb: 'rgb(190, 242, 100)', hsl: 'hsl(82, 85%, 67%)', oklch: 'oklch(0.89 0.18 128)' },
-      acc10: { name: 'Electric Magenta', hex: '#FF2E93', rgb: 'rgb(255, 46, 147)', hsl: 'hsl(331, 100%, 59%)', oklch: 'oklch(0.65 0.26 355)' },
-      fg: { name: 'Toon Ink', hex: '#18181B', rgb: 'rgb(24, 24, 27)', hsl: 'hsl(240, 6%, 10%)', oklch: 'oklch(0.21 0.006 285)' },
+      dom60: {
+        name: "Comic Cream",
+        hex: "#FFFBEB",
+        rgb: "rgb(255, 251, 235)",
+        hsl: "hsl(48, 100%, 96%)",
+        oklch: "oklch(0.98 0.02 95)",
+      },
+      sup30: {
+        name: "Acid Lime",
+        hex: "#BEF264",
+        rgb: "rgb(190, 242, 100)",
+        hsl: "hsl(82, 85%, 67%)",
+        oklch: "oklch(0.89 0.18 128)",
+      },
+      acc10: {
+        name: "Electric Magenta",
+        hex: "#FF2E93",
+        rgb: "rgb(255, 46, 147)",
+        hsl: "hsl(331, 100%, 59%)",
+        oklch: "oklch(0.65 0.26 355)",
+      },
+      fg: {
+        name: "Toon Ink",
+        hex: "#18181B",
+        rgb: "rgb(24, 24, 27)",
+        hsl: "hsl(240, 6%, 10%)",
+        oklch: "oklch(0.21 0.006 285)",
+      },
     },
-    contrast: '16.9:1 (WCAG AAA)',
-    fonts: { displayEn: 'Fredoka', bodyEn: 'Plus Jakarta Sans', arabic: 'Cairo', mono: 'JetBrains Mono' },
-    geometry: { radius: '20px / 999px pill', border: '3px solid #18181B + 6px 6px 0 #18181B' },
-    motion: { easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fast: '140ms', base: '280ms', slow: '520ms', behavior: 'Elastic cartoon squash-and-stretch overshoot.' },
+    contrast: "16.9:1 (WCAG AAA)",
+    fonts: {
+      displayEn: "Fredoka",
+      bodyEn: "Plus Jakarta Sans",
+      arabic: "Cairo",
+      mono: "JetBrains Mono",
+    },
+    geometry: {
+      radius: "20px / 999px pill",
+      border: "3px solid #18181B + 6px 6px 0 #18181B",
+    },
+    motion: {
+      easing: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+      fast: "140ms",
+      base: "280ms",
+      slow: "520ms",
+      behavior: "Elastic cartoon squash-and-stretch overshoot.",
+    },
     markSvg: `<svg width="295" height="385" viewBox="0 0 295 385" fill="none" xmlns="http://www.w3.org/2000/svg">
   <g transform="translate(14, 14)">
     <path d="${MARK_PATH}" fill="#18181B"/>
@@ -239,14 +420,14 @@ const UNIVERSES = [
   <rect x="48" y="896" width="240" height="46" rx="23" fill="#FF2E93" stroke="#18181B" stroke-width="3"/>
   <text x="168" y="924" text-anchor="middle" fill="#FFFBEB" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">A MULVERSE UNIVERSE</text>
   <text x="752" y="924" text-anchor="end" fill="#18181B" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">60% #FFFBEB · 30% #BEF264 · 10% #FF2E93</text>
-</svg>`
-  }
+</svg>`,
+  },
 ];
 
 for (const u of UNIVERSES) {
-  const base = path.join(ROOT, 'universes', u.dir);
-  fs.mkdirSync(path.join(base, 'assets/svg'), { recursive: true });
-  fs.mkdirSync(path.join(base, 'assets/png'), { recursive: true });
+  const base = path.join(ROOT, "universes", u.dir);
+  fs.mkdirSync(path.join(base, "assets/svg"), { recursive: true });
+  fs.mkdirSync(path.join(base, "assets/png"), { recursive: true });
 
   // 1. Identity Markdown
   const md = `# ${u.code} · ${u.nameEn} (${u.nameAr})
@@ -254,7 +435,7 @@ for (const u of UNIVERSES) {
 
 ## 1. Concept & World Laws
 - **Premise:** ${u.premise}
-- **Personality:** ${u.personality.map(p => '`' + p + '`').join(' · ')}
+- **Personality:** ${u.personality.map((p) => "`" + p + "`").join(" · ")}
 
 ## 2. Anchor Protocol Compliance
 - **Mark Treatment:** ${u.markTreatment}
@@ -282,7 +463,7 @@ for (const u of UNIVERSES) {
 - **Motion Easing:** \`${u.motion.easing}\` (${u.motion.fast} / ${u.motion.base} / ${u.motion.slow})
 - **Behavior:** ${u.motion.behavior}
 `;
-  fs.writeFileSync(path.join(base, 'universe-identity.md'), md, 'utf8');
+  fs.writeFileSync(path.join(base, "universe-identity.md"), md, "utf8");
 
   // 2. Tokens JSON & CSS
   const tokens = {
@@ -292,7 +473,11 @@ for (const u of UNIVERSES) {
     geometry: u.geometry,
     motion: u.motion,
   };
-  fs.writeFileSync(path.join(base, 'universe.tokens.json'), JSON.stringify(tokens, null, 2), 'utf8');
+  fs.writeFileSync(
+    path.join(base, "universe.tokens.json"),
+    JSON.stringify(tokens, null, 2),
+    "utf8",
+  );
 
   const css = `/* ${u.code} · ${u.nameEn} Theme Tokens */
 [data-universe="${u.dir}"] {
@@ -307,16 +492,16 @@ for (const u of UNIVERSES) {
   --u-duration-base: ${u.motion.base};
 }
 `;
-  fs.writeFileSync(path.join(base, 'universe.css'), css, 'utf8');
+  fs.writeFileSync(path.join(base, "universe.css"), css, "utf8");
 
   // 3. SVGs & PNGs
-  const markPath = path.join(base, 'assets/svg/mark.svg');
-  const posterPath = path.join(base, 'assets/svg/poster.svg');
-  fs.writeFileSync(markPath, u.markSvg, 'utf8');
-  fs.writeFileSync(posterPath, u.posterSvg, 'utf8');
+  const markPath = path.join(base, "assets/svg/mark.svg");
+  const posterPath = path.join(base, "assets/svg/poster.svg");
+  fs.writeFileSync(markPath, u.markSvg, "utf8");
+  fs.writeFileSync(posterPath, u.posterSvg, "utf8");
 
-  await svgToPng(markPath, path.join(base, 'assets/png/mark.png'), 1024);
-  await svgToPng(posterPath, path.join(base, 'assets/png/poster.png'), 1600);
+  await svgToPng(markPath, path.join(base, "assets/png/mark.png"), 1024);
+  await svgToPng(posterPath, path.join(base, "assets/png/poster.png"), 1600);
 }
 
-console.log('4 Universe Identity Kits generated successfully.');
+console.log("4 Universe Identity Kits generated successfully.");

@@ -17,7 +17,11 @@
     --secondary-foreground: var(--brand-text);
     --muted: oklch(0.955 0 0);
     --muted-foreground: oklch(0.5 0 0);
-    --accent: color-mix(in oklch, var(--brand-primary) 12%, var(--brand-foreground));
+    --accent: color-mix(
+      in oklch,
+      var(--brand-primary) 12%,
+      var(--brand-foreground)
+    );
     --accent-foreground: var(--brand-text);
     --destructive: oklch(0.58 0.22 27);
     --destructive-foreground: var(--brand-foreground);

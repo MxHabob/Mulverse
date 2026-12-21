@@ -1,35 +1,40 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const sharp = require('/data/projects/Mulverse/node_modules/.bun/sharp@0.35.6+edf16661289b0c7a/node_modules/sharp');
+const sharp = require("/data/projects/Mulverse/node_modules/.bun/sharp@0.35.6+edf16661289b0c7a/node_modules/sharp");
 
-const ROOT = '/data/projects/Mulverse/brand';
-const origSvg = fs.readFileSync(path.join(ROOT, 'master/logos/svg/mulverse-mark-original.svg'), 'utf8');
+const ROOT = "/data/projects/Mulverse/brand";
+const origSvg = fs.readFileSync(
+  path.join(ROOT, "master/logos/svg/mulverse-mark-original.svg"),
+  "utf8",
+);
 const pathMatch = origSvg.match(/<path d="([^"]+)"/);
-if (!pathMatch) throw new Error('Could not extract original logo path');
+if (!pathMatch) throw new Error("Could not extract original logo path");
 const MARK_PATH = pathMatch[1];
 
 function writeSvg(relPath, content) {
   const full = path.join(ROOT, relPath);
   fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content.trim() + '\n', 'utf8');
+  fs.writeFileSync(full, content.trim() + "\n", "utf8");
   return full;
 }
 
 async function svgToPng(svgPath, pngPath, width, flattenBg = null) {
   fs.mkdirSync(path.dirname(pngPath), { recursive: true });
-  let pipeline = sharp(Buffer.from(fs.readFileSync(svgPath, 'utf8')), { density: 300 }).resize({ width });
+  let pipeline = sharp(Buffer.from(fs.readFileSync(svgPath, "utf8")), {
+    density: 300,
+  }).resize({ width });
   if (flattenBg) pipeline = pipeline.flatten({ background: flattenBg });
   await pipeline.png().toFile(pngPath);
 }
 
 // 1. Master Mark Variants (Exact 277x367 path)
 const markVariants = [
-  { name: 'mulverse-mark-white', fill: '#FFFFFF', bg: null },
-  { name: 'mulverse-mark-black', fill: '#050507', bg: null },
-  { name: 'mulverse-mark-cobalt', fill: '#3857FF', bg: null },
+  { name: "mulverse-mark-white", fill: "#FFFFFF", bg: null },
+  { name: "mulverse-mark-black", fill: "#050507", bg: null },
+  { name: "mulverse-mark-cobalt", fill: "#3857FF", bg: null },
 ];
 
 for (const v of markVariants) {
@@ -37,12 +42,20 @@ for (const v of markVariants) {
   <path d="${MARK_PATH}" fill="${v.fill}"/>
 </svg>`;
   const svgPath = writeSvg(`master/logos/svg/${v.name}.svg`, svg);
-  await svgToPng(svgPath, path.join(ROOT, `master/logos/png/${v.name}.png`), 1024);
+  await svgToPng(
+    svgPath,
+    path.join(ROOT, `master/logos/png/${v.name}.png`),
+    1024,
+  );
 }
 
 // 2. Horizontal Lockup (Dark & Light)
-const lockupHoriz = (fg, bg, sub) => `<svg width="960" height="240" viewBox="0 0 960 240" fill="none" xmlns="http://www.w3.org/2000/svg">
-  ${bg ? `<rect width="960" height="240" fill="${bg}"/>` : ''}
+const lockupHoriz = (
+  fg,
+  bg,
+  sub,
+) => `<svg width="960" height="240" viewBox="0 0 960 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+  ${bg ? `<rect width="960" height="240" fill="${bg}"/>` : ""}
   <g transform="translate(72, 46) scale(0.403)">
     <path d="${MARK_PATH}" fill="${fg}"/>
   </g>
@@ -50,10 +63,24 @@ const lockupHoriz = (fg, bg, sub) => `<svg width="960" height="240" viewBox="0 0
   <text x="235" y="174" fill="${sub}" font-family="JetBrains Mono, monospace" font-size="14" font-weight="500" letter-spacing="0.22em">INFINITE SOLUTIONS. ONE UNIVERSE.</text>
 </svg>`;
 
-const hDark = writeSvg('master/logos/svg/mulverse-lockup-horizontal-dark.svg', lockupHoriz('#FFFFFF', '#050507', '#8C909C'));
-const hLight = writeSvg('master/logos/svg/mulverse-lockup-horizontal-light.svg', lockupHoriz('#050507', '#FAFAFA', '#525663'));
-await svgToPng(hDark, path.join(ROOT, 'master/logos/png/mulverse-lockup-horizontal-dark.png'), 1920);
-await svgToPng(hLight, path.join(ROOT, 'master/logos/png/mulverse-lockup-horizontal-light.png'), 1920);
+const hDark = writeSvg(
+  "master/logos/svg/mulverse-lockup-horizontal-dark.svg",
+  lockupHoriz("#FFFFFF", "#050507", "#8C909C"),
+);
+const hLight = writeSvg(
+  "master/logos/svg/mulverse-lockup-horizontal-light.svg",
+  lockupHoriz("#050507", "#FAFAFA", "#525663"),
+);
+await svgToPng(
+  hDark,
+  path.join(ROOT, "master/logos/png/mulverse-lockup-horizontal-dark.png"),
+  1920,
+);
+await svgToPng(
+  hLight,
+  path.join(ROOT, "master/logos/png/mulverse-lockup-horizontal-light.png"),
+  1920,
+);
 
 // 3. Stacked Lockup
 const lockupStacked = `<svg width="600" height="600" viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -64,8 +91,15 @@ const lockupStacked = `<svg width="600" height="600" viewBox="0 0 600 600" fill=
   <text x="300" y="438" text-anchor="middle" fill="#FFFFFF" font-family="Inter, -apple-system, sans-serif" font-size="44" font-weight="600" letter-spacing="0.22em">MULVERSE</text>
   <text x="300" y="476" text-anchor="middle" fill="#8C909C" font-family="IBM Plex Sans Arabic, sans-serif" font-size="22" font-weight="500">مالفيرس للتقنية والابتكار</text>
 </svg>`;
-const stackedSvg = writeSvg('master/logos/svg/mulverse-lockup-stacked-dark.svg', lockupStacked);
-await svgToPng(stackedSvg, path.join(ROOT, 'master/logos/png/mulverse-lockup-stacked-dark.png'), 1200);
+const stackedSvg = writeSvg(
+  "master/logos/svg/mulverse-lockup-stacked-dark.svg",
+  lockupStacked,
+);
+await svgToPng(
+  stackedSvg,
+  path.join(ROOT, "master/logos/png/mulverse-lockup-stacked-dark.png"),
+  1200,
+);
 
 // 4. Bilingual Lockup
 const lockupBilingual = `<svg width="1080" height="280" viewBox="0 0 1080 280" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -80,8 +114,15 @@ const lockupBilingual = `<svg width="1080" height="280" viewBox="0 0 1080 280" f
   <rect x="920" y="108" width="92" height="28" fill="#111216" stroke="#23252D"/>
   <text x="966" y="127" text-anchor="middle" fill="#3857FF" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600">MASTER</text>
 </svg>`;
-const biSvg = writeSvg('master/logos/svg/mulverse-lockup-bilingual-dark.svg', lockupBilingual);
-await svgToPng(biSvg, path.join(ROOT, 'master/logos/png/mulverse-lockup-bilingual-dark.png'), 2160);
+const biSvg = writeSvg(
+  "master/logos/svg/mulverse-lockup-bilingual-dark.svg",
+  lockupBilingual,
+);
+await svgToPng(
+  biSvg,
+  path.join(ROOT, "master/logos/png/mulverse-lockup-bilingual-dark.png"),
+  2160,
+);
 
 // 5. Clearspace & Construction Spec
 const clearspaceSvg = `<svg width="800" height="560" viewBox="0 0 800 560" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -107,8 +148,15 @@ const clearspaceSvg = `<svg width="800" height="560" viewBox="0 0 800 560" fill=
   <text x="533" y="140" text-anchor="middle" fill="#FF4D2D" font-family="JetBrains Mono, monospace" font-size="11">0.25H</text>
   <text x="400" y="518" text-anchor="middle" fill="#8C909C" font-family="JetBrains Mono, monospace" font-size="12" letter-spacing="0.1em">INVARIANT SILHOUETTE: 277×367 · CLEAR SPACE: 0.25H · MIN DIGITAL: 20PX</text>
 </svg>`;
-const csPath = writeSvg('master/logos/svg/mulverse-clearspace-spec.svg', clearspaceSvg);
-await svgToPng(csPath, path.join(ROOT, 'master/logos/png/mulverse-clearspace-spec.png'), 1600);
+const csPath = writeSvg(
+  "master/logos/svg/mulverse-clearspace-spec.svg",
+  clearspaceSvg,
+);
+await svgToPng(
+  csPath,
+  path.join(ROOT, "master/logos/png/mulverse-clearspace-spec.png"),
+  1600,
+);
 
 // 6. Master Color System Board
 const colorBoardSvg = `<svg width="1200" height="720" viewBox="0 0 1200 720" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -159,8 +207,15 @@ const colorBoardSvg = `<svg width="1200" height="720" viewBox="0 0 1200 720" fil
   <text x="800" y="636" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="16" font-weight="600">Nebula Violet</text>
   <text x="800" y="656" fill="#F3E8FF" font-family="JetBrains Mono, monospace" font-size="11">#A855F7 · oklch(0.63 0.23 302)</text>
 </svg>`;
-const cbSvg = writeSvg('master/colors/mulverse-color-palette.svg', colorBoardSvg);
-await svgToPng(cbSvg, path.join(ROOT, 'master/colors/mulverse-color-palette.png'), 2400);
+const cbSvg = writeSvg(
+  "master/colors/mulverse-color-palette.svg",
+  colorBoardSvg,
+);
+await svgToPng(
+  cbSvg,
+  path.join(ROOT, "master/colors/mulverse-color-palette.png"),
+  2400,
+);
 
 // 7. Iconography System SVG
 const iconsSvg = `<svg width="960" height="300" viewBox="0 0 960 300" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -212,7 +267,14 @@ const iconsSvg = `<svg width="960" height="300" viewBox="0 0 960 300" fill="none
     </g>
   </g>
 </svg>`;
-const icSvg = writeSvg('master/visual-elements/svg/mulverse-iconography-grid.svg', iconsSvg);
-await svgToPng(icSvg, path.join(ROOT, 'master/visual-elements/png/mulverse-iconography-grid.png'), 1920);
+const icSvg = writeSvg(
+  "master/visual-elements/svg/mulverse-iconography-grid.svg",
+  iconsSvg,
+);
+await svgToPng(
+  icSvg,
+  path.join(ROOT, "master/visual-elements/png/mulverse-iconography-grid.png"),
+  1920,
+);
 
-console.log('Master assets generated successfully.');
+console.log("Master assets generated successfully.");
