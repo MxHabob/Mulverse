@@ -1,10 +1,10 @@
 <script lang="ts">
 import { universes } from "@mulverse/content/universes";
 import { getContext } from "svelte";
-import { m } from "#lib/paraglide/messages.js";
-import InfiniteCanvas from "../lib/components/infinite-canvas/infinite-canvas.svelte";
 import PageLoader from "#lib/components/page-loader.svelte";
 import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
+import { m } from "#lib/paraglide/messages.js";
+import InfiniteCanvas from "../lib/components/infinite-canvas/infinite-canvas.svelte";
 import type { MediaItem } from "../lib/components/infinite-canvas/types";
 
 const labs = getContext<LabsContext>(LABS_CONTEXT);

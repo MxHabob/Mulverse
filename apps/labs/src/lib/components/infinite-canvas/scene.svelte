@@ -1,5 +1,6 @@
 <script lang="ts">
 import { T, useTask, useThrelte } from "@threlte/core";
+import { prefersReducedMotion } from "@mulverse/ui";
 import * as THREE from "three";
 import { onDestroy, onMount } from "svelte";
 import {
@@ -24,6 +25,8 @@ import {
 } from "./utils";
 import type { ChunkData, MediaItem } from "./types";
 import type { LabsTheme } from "#lib/labs-context";
+import { UNIVERSE_EXPLORER_REGISTRY } from "#lib/universe-explorer/registry/universe-registry";
+import { createOrbMaterial } from "#lib/universe-explorer/shaders/orb-shaders";
 
 type Props = {
   media: MediaItem[];
@@ -39,14 +42,15 @@ type CameraGridState = {
   camZ: number;
 };
 
-type PlaneInstance = {
-  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  material: THREE.MeshBasicMaterial;
+type OrbInstance = {
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  material: THREE.ShaderMaterial;
   position: THREE.Vector3;
   url: string;
   chunk: ChunkData;
   opacity: number;
   frame: number;
+  speed: number;
   ready: boolean;
 };
 
@@ -69,12 +73,13 @@ type ControllerState = {
 
 let { media, theme, isTouchDevice, onTextureProgress }: Props = $props();
 const { camera, renderer, scene } = useThrelte();
-const planeGeometry = new THREE.PlaneGeometry(1, 1);
+const orbGeometry = new THREE.SphereGeometry(1, 48, 36);
 const textureLoader = new THREE.TextureLoader();
 const textureCache = new Map<string, THREE.Texture>();
 const loadingTextures = new Map<string, Promise<THREE.Texture | undefined>>();
-const chunkPlanes = new Map<string, PlaneInstance[]>();
-const allPlanes = new Set<PlaneInstance>();
+const chunkPlanes = new Map<string, OrbInstance[]>();
+const allPlanes = new Set<OrbInstance>();
+let elapsedTime = 0;
 const cameraGrid: CameraGridState = {
   cx: 0,
   cy: 0,
@@ -166,8 +171,8 @@ function loadTexture(item: MediaItem): Promise<THREE.Texture | undefined> {
 function attachTexture(url: string, texture: THREE.Texture): void {
   for (const plane of allPlanes) {
     if (plane.url !== url) continue;
-    plane.material.map = texture;
-    plane.material.needsUpdate = true;
+    plane.material.uniforms.uMap.value = texture;
+    plane.material.uniforms.uHasMap.value = 1;
     plane.ready = true;
     plane.opacity = 0;
   }
@@ -200,28 +205,30 @@ async function loadTextures(): Promise<void> {
 
 function createChunk(chunk: ChunkData): void {
   const planes = generateChunkPlanesCached(chunk.cx, chunk.cy, chunk.cz);
-  const instances: PlaneInstance[] = [];
+  const instances: OrbInstance[] = [];
 
   for (const plane of planes) {
     const item = media[plane.mediaIndex % media.length];
-    if (!item) continue;
+    const orbEntry =
+      UNIVERSE_EXPLORER_REGISTRY[
+        plane.mediaIndex % UNIVERSE_EXPLORER_REGISTRY.length
+      ];
+    if (!item || !orbEntry) continue;
 
-    const material = new THREE.MeshBasicMaterial({
-      map: textureCache.get(item.url) ?? null,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(planeGeometry, material);
-    const aspect =
-      item.width > 0 && item.height > 0 ? item.width / item.height : 1;
+    const cachedTex = textureCache.get(item.url) ?? null;
+    const material = createOrbMaterial(orbEntry.orb);
+    material.uniforms.uOpacity.value = 0;
+    material.uniforms.uMap.value = cachedTex;
+    material.uniforms.uHasMap.value = cachedTex ? 1 : 0;
+
+    const mesh = new THREE.Mesh(orbGeometry, material);
+    const radiusScale = Math.max(2.4, plane.scale.y * 0.42);
     mesh.position.copy(plane.position);
-    mesh.scale.set(plane.scale.y * aspect, plane.scale.y, 1);
+    mesh.scale.setScalar(radiusScale);
     mesh.visible = false;
     scene.add(mesh);
 
-    const instance: PlaneInstance = {
+    const instance: OrbInstance = {
       mesh,
       material,
       position: plane.position,
@@ -229,7 +236,8 @@ function createChunk(chunk: ChunkData): void {
       chunk,
       opacity: 0,
       frame: 0,
-      ready: textureCache.has(item.url),
+      speed: orbEntry.orb.distortion.speed,
+      ready: Boolean(cachedTex),
     };
     instances.push(instance);
     allPlanes.add(instance);
@@ -270,7 +278,12 @@ function updateChunks(cx: number, cy: number, cz: number): void {
   }
 }
 
-function updatePlaneFades(): void {
+function updatePlaneFades(delta: number): void {
+  const reduced = prefersReducedMotion();
+  if (!reduced) {
+    elapsedTime += delta;
+  }
+
   for (const plane of allPlanes) {
     const { material, mesh } = plane;
     if (!plane.ready) continue;
@@ -289,7 +302,7 @@ function updatePlaneFades(): void {
 
     if (absoluteDepth > DEPTH_FADE_END + 50) {
       plane.opacity = 0;
-      material.opacity = 0;
+      material.uniforms.uOpacity.value = 0;
       material.depthWrite = false;
       mesh.visible = false;
       continue;
@@ -320,8 +333,13 @@ function updatePlaneFades(): void {
         ? 0
         : lerp(plane.opacity, target, 0.18);
     const fullyOpaque = plane.opacity > 0.99;
-    material.opacity = fullyOpaque ? 1 : plane.opacity;
-    material.depthWrite = fullyOpaque;
+    const alpha = fullyOpaque ? 1 : plane.opacity;
+    material.uniforms.uOpacity.value = alpha;
+    material.uniforms.uDetail.value = absoluteDepth < 75 ? 1.0 : 0.0;
+    if (!reduced && alpha > INVIS_THRESHOLD) {
+      material.uniforms.uTime.value = elapsedTime;
+    }
+    material.depthWrite = false;
     mesh.visible = plane.opacity > INVIS_THRESHOLD;
   }
 }
@@ -423,7 +441,7 @@ $effect(() => {
 
 useTask((delta) => {
   updateCamera(delta);
-  updatePlaneFades();
+  updatePlaneFades(delta);
 });
 
 onMount(() => {
@@ -527,7 +545,7 @@ onMount(() => {
 onDestroy(() => {
   destroyed = true;
   for (const key of chunkPlanes.keys()) removeChunk(key);
-  planeGeometry.dispose();
+  orbGeometry.dispose();
   for (const texture of textureCache.values()) texture.dispose();
   textureCache.clear();
   loadingTextures.clear();
