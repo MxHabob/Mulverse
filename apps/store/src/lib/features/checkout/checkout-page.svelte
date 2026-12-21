@@ -354,6 +354,7 @@ $effect(() => {
   const offerIdVal = subscription.id;
   const qtyVal = quantityState;
   const curVal = displayCurrency ?? activeCurrency;
+  signedOrderUrl = null;
   const controller = new AbortController();
   const timer = window.setTimeout(() => {
     void storeClient
