@@ -18,15 +18,15 @@ export const DEFAULT_SUPPLIER_ACCOUNTS: readonly LiveSupplierAccount[] = [
     envKeyName: "CANBOSO_ACCOUNT_1_KEY",
     fallbackEnvKeyName: "CANBOSO_API_KEY",
   },
-  // {
-  //   id: "acc-canboso-2",
-  //   supplierKind: "canboso",
-  //   accountLabel: "Canboso Account 2",
-  //   baseUrl: "https://canboso.com",
-  //   authMode: "header_x_buyer_key",
-  //   defaultCurrency: "USD",
-  //   envKeyName: "CANBOSO_ACCOUNT_2_KEY",
-  // },
+  {
+    id: "acc-canboso-2",
+    supplierKind: "canboso",
+    accountLabel: "Canboso Account 2",
+    baseUrl: "https://canboso.com",
+    authMode: "header_x_buyer_key",
+    defaultCurrency: "USD",
+    envKeyName: "CANBOSO_ACCOUNT_2_KEY",
+  },
   // {
   //   id: "acc-canboso-3",
   //   supplierKind: "canboso",
@@ -36,6 +36,15 @@ export const DEFAULT_SUPPLIER_ACCOUNTS: readonly LiveSupplierAccount[] = [
   //   defaultCurrency: "VND",
   //   envKeyName: "CANBOSO_ACCOUNT_3_KEY",
   // },
+  {
+    id: "acc-canboso-4",
+    supplierKind: "canboso",
+    accountLabel: "Canboso Account 4",
+    baseUrl: "https://canboso.com",
+    authMode: "header_x_buyer_key",
+    defaultCurrency: "USD",
+    envKeyName: "CANBOSO_ACCOUNT_4_KEY",
+  },
   // {
   //   id: "acc-sajid",
   //   supplierKind: "sajid_official",
@@ -81,6 +90,15 @@ export const DEFAULT_SUPPLIER_ACCOUNTS: readonly LiveSupplierAccount[] = [
     defaultCurrency: "USDT",
     envKeyName: "PRODSELLER_KEY",
   },
+  {
+    id: "acc-aitoolify",
+    supplierKind: "ai_toolify",
+    accountLabel: "AIToolify Studio",
+    baseUrl: "https://bot.aitoolifystudio.io/api/reseller/v1",
+    authMode: "header_bearer_or_x_api_key",
+    defaultCurrency: "USDT",
+    envKeyName: "AITOOLIFY_KEY",
+  },
 ];
 
 const ALLOWED_READ_ONLY_PRODUCTS_PATH: Record<SupplierKind, string> = {
@@ -90,6 +108,7 @@ const ALLOWED_READ_ONLY_PRODUCTS_PATH: Record<SupplierKind, string> = {
   store_bat: "/api/reseller/products",
   scoopy: "/products",
   prod_seller: "/products",
+  ai_toolify: "/products",
 };
 
 /**
@@ -501,6 +520,63 @@ function parseProdSellerOffers(
   return out;
 }
 
+function parseAiToolifyOffers(
+  items: Record<string, unknown>[],
+): RawFetchedSupplierOffer[] {
+  const out: RawFetchedSupplierOffer[] = [];
+  for (const raw of items) {
+    const id = String(raw.id ?? "").trim();
+    const name = extractText(raw.name);
+    const cost = decString(
+      raw.your_cost ?? raw.cost ?? raw.price ?? raw.price_usdt,
+    );
+    if (!id || !name || !cost) continue;
+    const isUnlimited = raw.is_unlimited === true;
+    const qtyVal = raw.stock_quantity ?? raw.stock ?? raw.quantity;
+    const qtyRaw =
+      qtyVal !== null && qtyVal !== undefined ? Number(qtyVal) : Number.NaN;
+    const hasQty = Number.isFinite(qtyRaw) && qtyRaw >= 0;
+    const requiresEmail = raw.requires_email === true;
+    const ptype = extractText(raw.type);
+    const activationMode: ActivationMode = requiresEmail
+      ? "email_service"
+      : ptype === "slot"
+        ? "slot"
+        : ptype === "digital"
+          ? "instant_code"
+          : "unspecified";
+    out.push({
+      externalProductId: id,
+      name,
+      description: extractText(raw.description),
+      categoryHint: ptype,
+      wholesaleCost: cost,
+      wholesaleCurrency: "USDT",
+      referenceRetailPrice: decString(raw.price_usdt),
+      stockKind: isUnlimited ? "unlimited" : hasQty ? "finite" : "on_demand",
+      stockQuantity: isUnlimited
+        ? null
+        : hasQty
+          ? Math.max(0, Math.round(qtyRaw))
+          : null,
+      isAvailable: isUnlimited || (hasQty ? qtyRaw > 0 : false),
+      durationValue: null,
+      durationUnit: null,
+      warrantyKind: null,
+      warrantyDays: null,
+      warrantySummary: null,
+      activationMode,
+      deliveryMode: ptype,
+      pricePer: 1,
+      minQuantity: 1,
+      maxQuantity: null,
+      promotionsJson: null,
+      rawPayloadJson: JSON.stringify(raw),
+    });
+  }
+  return out;
+}
+
 const CIRCUIT_COOLDOWN_MS = 2 * 60_000;
 const CIRCUIT_FAILURE_THRESHOLD = 3;
 const RETRYABLE_HTTP_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
@@ -639,6 +715,9 @@ export async function fetchLiveSupplierProducts(options: {
           break;
         case "prod_seller":
           offers = parseProdSellerOffers(rawItems);
+          break;
+        case "ai_toolify":
+          offers = parseAiToolifyOffers(rawItems);
           break;
         default:
           offers = [];

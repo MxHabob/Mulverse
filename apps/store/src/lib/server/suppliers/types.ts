@@ -4,7 +4,8 @@ export type SupplierKind =
   | "pai_world"
   | "store_bat"
   | "scoopy"
-  | "prod_seller";
+  | "prod_seller"
+  | "ai_toolify";
 
 export type SupplierAuthMode =
   | "header_x_buyer_key"

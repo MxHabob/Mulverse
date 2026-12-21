@@ -6,6 +6,7 @@ import type { Component } from "svelte";
 import { onMount } from "svelte";
 import {
   editorialMostUsedSlugs,
+  filterAndSortStoreApps,
   findStoreApp,
   getEditorialMostUsedApps,
   getOrbitRows,
@@ -67,6 +68,15 @@ const typewriterSuggestions = $derived(
 );
 
 let locale = $state<StoreLocale>(getStoreLocale());
+const dealShowcaseApps = $derived(
+  filterAndSortStoreApps(apps, {
+    categories,
+    categoryId: "deals",
+    sort: "featured",
+    locale,
+    includeSampleOffers: isPreviewMode,
+  }).slice(0, 10),
+);
 let heroQuery = $state("");
 let selectedSlug = $state<string | undefined>(undefined);
 let sheetOpen = $state(false);
@@ -107,7 +117,7 @@ $effect(() => {
     const active = document.activeElement;
     if (
       active instanceof HTMLElement &&
-      active.closest(".orbit-logo-btn, #store-featured button")
+      active.closest(".orbit-logo-btn, #store-featured button, #store-deals button")
     ) {
       active.blur();
     }
@@ -231,14 +241,33 @@ function submitHeroSearch(): void {
 				onSelect={openApp}
 			/>
 
-			<!-- Editorial Discovery Folio + Architectural Portal to /catalog -->
+			<!-- Editorial Discovery Folio + Special Offers Showcase + Architectural Portal to /catalog -->
 			<EditorialShowcase
 				apps={mostUsedApps}
 				{categories}
 				{isPreviewMode}
 				{locale}
+				showPortal={dealShowcaseApps.length === 0}
 				onSelectApp={openApp}
 			/>
+
+			{#if dealShowcaseApps.length > 0}
+				<EditorialShowcase
+					sectionId="store-deals"
+					apps={dealShowcaseApps}
+					{categories}
+					{isPreviewMode}
+					{locale}
+					heading={m.store_deals_section_heading({}, { locale })}
+					subtitle={m.store_deals_category_description({}, { locale })}
+					highlightText={m.store_deals_highlight({}, { locale })}
+					ctaHref={getLocalizedStoreHref("/catalog?category=deals", locale)}
+					ctaLabel={m.store_deals_explore_all({}, { locale })}
+					showDealBadges={true}
+					showPortal={true}
+					onSelectApp={openApp}
+				/>
+			{/if}
 		{/if}
 	</main>
 

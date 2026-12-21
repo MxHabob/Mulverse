@@ -52,6 +52,7 @@ const monochromeDarkSlugs = new Set([
   "x-premium",
   "pangram",
   "tradingview",
+  "krea",
 ]);
 
 const denseSquareSlugs = new Set([
@@ -107,6 +108,7 @@ const lightColorOverrides: Record<string, string> = {
   "x-premium": "#111216",
   pangram: "#111216",
   tradingview: "#131722",
+  krea: "#111216",
 };
 
 const darkColorOverrides: Record<string, string> = {
@@ -155,6 +157,7 @@ const darkColorOverrides: Record<string, string> = {
   "x-premium": "#F5F7FC",
   pangram: "#F5F7FC",
   tradingview: "#F5F7FC",
+  krea: "#F5F7FC",
 };
 
 const darkBrandContrastOverrides: Record<string, string> = {

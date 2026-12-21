@@ -120,11 +120,13 @@ const SUPPLIER_OBFUSCATED_CODES: Record<string, string> = {
   "acc-canboso-1": "CO1",
   "acc-canboso-2": "CO2",
   "acc-canboso-3": "CO3",
+  "acc-canboso-4": "CO4",
   "acc-sajid": "SD",
   "acc-storebat": "ST",
   "acc-scoopy": "SY",
   "acc-pai-world": "PD",
   "acc-prodseller": "PR",
+  "acc-aitoolify": "AT",
 };
 
 function formatSupplierBrandCode(accountId: string): string {
@@ -195,29 +197,18 @@ function buildCuratedSnapshotFromOffers(params: {
   const products: LocalApprovedSnapshotFile["products"] = [];
 
   for (const brand of brandAssets) {
-    const liveCandidates = byProduct.get(brand.slug);
-    const oosCandidates =
-      !liveCandidates || liveCandidates.length === 0
-        ? outOfStockByProduct.get(brand.slug)
-        : undefined;
-    const candidates =
-      liveCandidates && liveCandidates.length > 0
-        ? liveCandidates
-        : oosCandidates;
-    if (!candidates || candidates.length === 0) continue;
+    const liveCandidates = byProduct.get(brand.slug) ?? [];
+    const oosRawCandidates = outOfStockByProduct.get(brand.slug) ?? [];
+    if (liveCandidates.length === 0 && oosRawCandidates.length === 0) continue;
 
     const productLimit = maxPerProduct;
+    type BucketCandidate = {
+      offer: SupplierOfferRecord;
+      san: SanitizedOfferView;
+      quote: LivePriceQuote;
+    };
 
-    const buckets = new Map<
-      string,
-      Array<{
-        offer: SupplierOfferRecord;
-        san: SanitizedOfferView;
-        quote: LivePriceQuote;
-      }>
-    >();
-
-    for (const c of candidates) {
+    const buildSig = (c: BucketCandidate): string => {
       const creditKey = c.san.creditAmount
         ? `${c.san.creditCurrency}:${c.san.creditAmount}`
         : "nocred";
@@ -236,55 +227,75 @@ function buildCuratedSnapshotFromOffers(params: {
         .toLowerCase()
         .replace(/[^a-z0-9$]+/g, "-")
         .slice(0, 64);
-      const sig = `${groupKey}|${accKey}|${creditKey}|${durKey}|${warKey}|${limKey}|${varKey}|${titleNorm}`;
-      const list = buckets.get(sig) ?? [];
+      return `${groupKey}|${accKey}|${creditKey}|${durKey}|${warKey}|${limKey}|${varKey}|${titleNorm}`;
+    };
+
+    const liveBuckets = new Map<string, BucketCandidate[]>();
+    for (const c of liveCandidates) {
+      const sig = buildSig(c);
+      const list = liveBuckets.get(sig) ?? [];
       list.push(c);
-      buckets.set(sig, list);
+      liveBuckets.set(sig, list);
     }
 
-    const winners: Array<{
-      offer: SupplierOfferRecord;
-      san: SanitizedOfferView;
-      quote: LivePriceQuote;
-    }> = [];
+    const oosBuckets = new Map<string, BucketCandidate[]>();
+    for (const c of oosRawCandidates) {
+      const sig = buildSig(c);
+      if (liveBuckets.has(sig)) continue;
+      const list = oosBuckets.get(sig) ?? [];
+      list.push(c);
+      oosBuckets.set(sig, list);
+    }
 
-    for (const group of buckets.values()) {
-      group.sort((a, b) => {
-        const stockA =
-          a.offer.stock_kind === "finite" ? (a.offer.stock_quantity ?? 0) : 999;
-        const stockB =
-          b.offer.stock_kind === "finite" ? (b.offer.stock_quantity ?? 0) : 999;
-        const lowA = stockA > 0 && stockA < 2 ? 1 : 0;
-        const lowB = stockB > 0 && stockB < 2 ? 1 : 0;
-        if (lowA !== lowB) return lowA - lowB;
+    const resolveGroupWinners = (
+      buckets: Map<string, BucketCandidate[]>,
+    ): BucketCandidate[] => {
+      const list: BucketCandidate[] = [];
+      for (const group of buckets.values()) {
+        group.sort((a, b) => {
+          const stockA =
+            a.offer.stock_kind === "finite"
+              ? (a.offer.stock_quantity ?? 0)
+              : 999;
+          const stockB =
+            b.offer.stock_kind === "finite"
+              ? (b.offer.stock_quantity ?? 0)
+              : 999;
+          const lowA = stockA > 0 && stockA < 2 ? 1 : 0;
+          const lowB = stockB > 0 && stockB < 2 ? 1 : 0;
+          if (lowA !== lowB) return lowA - lowB;
+          return a.quote.sellPriceYer - b.quote.sellPriceYer;
+        });
+        list.push(group[0]);
+      }
+      list.sort((a, b) => {
+        const gA = a.san.groupId ?? "";
+        const gB = b.san.groupId ?? "";
+        if (gA !== gB) return gA.localeCompare(gB);
+        if (
+          a.san.creditAmount &&
+          b.san.creditAmount &&
+          a.san.creditAmount !== b.san.creditAmount
+        ) {
+          return a.san.creditAmount - b.san.creditAmount;
+        }
         return a.quote.sellPriceYer - b.quote.sellPriceYer;
       });
-      winners.push(group[0]);
-    }
+      return list;
+    };
 
-    winners.sort((a, b) => {
-      const gA = a.san.groupId ?? "";
-      const gB = b.san.groupId ?? "";
-      if (gA !== gB) return gA.localeCompare(gB);
-      if (
-        a.san.creditAmount &&
-        b.san.creditAmount &&
-        a.san.creditAmount !== b.san.creditAmount
-      ) {
-        return a.san.creditAmount - b.san.creditAmount;
-      }
-      return a.quote.sellPriceYer - b.quote.sellPriceYer;
-    });
+    const liveWinners = resolveGroupWinners(liveBuckets);
+    const oosWinners = resolveGroupWinners(oosBuckets);
 
-    const winnersByGroup = new Map<string, typeof winners>();
-    for (const w of winners) {
+    const winnersByGroup = new Map<string, BucketCandidate[]>();
+    for (const w of liveWinners) {
       const g = w.san.groupId ?? "default";
       const arr = winnersByGroup.get(g) ?? [];
       arr.push(w);
       winnersByGroup.set(g, arr);
     }
 
-    const selected: typeof winners = [];
+    const selected: BucketCandidate[] = [];
     const seenRows = new Set<string>();
     const groupQueues = Array.from(winnersByGroup.values());
     let round = 0;
@@ -304,13 +315,21 @@ function buildCuratedSnapshotFromOffers(params: {
       round += 1;
     }
 
-    const dealWinner = winners.find((w) => w.san.isDeal);
+    const dealWinner = liveWinners.find((w) => w.san.isDeal);
     if (dealWinner && !selected.includes(dealWinner) && selected.length > 0) {
       selected[selected.length - 1] = dealWinner;
     }
 
-    // Always order offers from lowest to highest price so the most affordable
-    // package appears first in both App Details and Checkout switchers.
+    // Preserve distinct out-of-stock offers after all active in-stock plans
+    for (const item of oosWinners) {
+      if (selected.length >= productLimit) break;
+      if (!seenRows.has(item.offer.id)) {
+        seenRows.add(item.offer.id);
+        selected.push(item);
+      }
+    }
+
+    // Always order offers: available first (lowest price to highest), then out-of-stock (lowest to highest).
     selected.sort((a, b) => {
       if (a.offer.is_available !== b.offer.is_available) {
         return a.offer.is_available ? -1 : 1;

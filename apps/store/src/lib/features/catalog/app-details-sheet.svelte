@@ -107,6 +107,7 @@ let reducedMotion = $state(false);
 let selectedGroupId = $state<string>("all");
 let selectedOfferId = $state<string | undefined>();
 let quantity = $state<number>(1);
+let showOutOfStockSection = $state(false);
 
 let panelEl = $state<HTMLDivElement | null>(null);
 let desktopLogoEl = $state<HTMLDivElement | null>(null);
@@ -143,19 +144,36 @@ const category = $derived(
 const orderedOffers = $derived(
   sortOffersByLowestPrice(app?.subscriptions ?? []),
 );
+const availableOrderedOffers = $derived(
+  orderedOffers.filter((offer) => offer.status === "active" && isOfferInStock(offer)),
+);
+const outOfStockOrderedOffers = $derived(
+  orderedOffers.filter((offer) => !isOfferInStock(offer)),
+);
+const hasMixedStockOffers = $derived(
+  availableOrderedOffers.length > 0 && outOfStockOrderedOffers.length > 0,
+);
+const primaryPoolOffers = $derived(
+  hasMixedStockOffers ? availableOrderedOffers : orderedOffers,
+);
 const isApiCreditApp = $derived(
-  orderedOffers.length > 0 &&
-    orderedOffers.every((offer) => offer.creditValue !== undefined),
+  primaryPoolOffers.length > 0 &&
+    primaryPoolOffers.every((offer) => offer.creditValue !== undefined),
 );
 const appDataOrigin = $derived(app ? resolveAppDataOrigin(app) : "sample");
-const offerGroups = $derived(
+const allSortedOfferGroups = $derived(
   (app?.offerGroups ?? []).toSorted((left, right) => left.order - right.order),
+);
+const offerGroups = $derived(
+  allSortedOfferGroups.filter((group) =>
+    primaryPoolOffers.some((offer) => offer.groupId === group.id),
+  ),
 );
 const hasMultipleGroups = $derived(offerGroups.length > 1);
 const visibleOffers = $derived(
   selectedGroupId === "all" || !hasMultipleGroups
-    ? orderedOffers
-    : orderedOffers.filter((offer) => offer.groupId === selectedGroupId),
+    ? primaryPoolOffers
+    : primaryPoolOffers.filter((offer) => offer.groupId === selectedGroupId),
 );
 const useComparisonColumns = $derived(
   !isApiCreditApp &&
@@ -304,10 +322,12 @@ $effect(() => {
     selectedGroupId = "all";
     selectedOfferId = undefined;
     quantity = 1;
+    showOutOfStockSection = false;
     return;
   }
 
   selectedGroupId = "all";
+  showOutOfStockSection = false;
   const defaultOffer =
     orderedOffers.find((offer) => isOfferOrderable(app, offer)) ??
     orderedOffers[0];
@@ -447,8 +467,8 @@ function selectGroup(groupId: string): void {
   selectedGroupId = groupId;
   const offersInGroup =
     groupId === "all"
-      ? orderedOffers
-      : orderedOffers.filter((offer) => offer.groupId === groupId);
+      ? primaryPoolOffers
+      : primaryPoolOffers.filter((offer) => offer.groupId === groupId);
   if (!offersInGroup.some((offer) => offer.id === selectedOfferId)) {
     const first =
       offersInGroup.find((offer) => app && isOfferOrderable(app, offer)) ??
@@ -971,7 +991,7 @@ function handleDrawerTouchEnd(): void {
 										</button>
 
 										{#each offerGroups as group (group.id)}
-											{@const hasOffersInGroup = orderedOffers.some((offer) => offer.groupId === group.id)}
+											{@const hasOffersInGroup = primaryPoolOffers.some((offer) => offer.groupId === group.id)}
 											{#if hasOffersInGroup}
 												<button
 													type="button"
@@ -1056,7 +1076,7 @@ function handleDrawerTouchEnd(): void {
 												</button>
 
 												{#each offerGroups as group (group.id)}
-													{@const hasOffersInGroup = orderedOffers.some((offer) => offer.groupId === group.id)}
+													{@const hasOffersInGroup = primaryPoolOffers.some((offer) => offer.groupId === group.id)}
 													{#if hasOffersInGroup}
 														<button
 															type="button"
@@ -1456,6 +1476,66 @@ function handleDrawerTouchEnd(): void {
 									<p class="mt-1.5 text-[13.5px] leading-relaxed text-foreground/65">
 										{m.store_no_offers_description({}, { locale })}
 									</p>
+								</div>
+							{/if}
+
+							{#if hasMixedStockOffers}
+								<div class="border-t border-border/50">
+									<button
+										type="button"
+										aria-expanded={showOutOfStockSection}
+										onclick={() => (showOutOfStockSection = !showOutOfStockSection)}
+										class="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-start text-[12.5px] font-medium text-foreground/68 transition-colors hover:bg-foreground/[0.02] hover:text-foreground sm:px-5"
+									>
+										<span class="flex items-center gap-2">
+											<span>{m.store_oos_section_toggle({}, { locale })}</span>
+											<Badge
+												variant="outline"
+												class="border-border/70 bg-secondary/40 px-1.5 py-0 font-mono text-[10.5px] text-foreground/72"
+											>
+												{outOfStockOrderedOffers.length}
+											</Badge>
+										</span>
+										<svg
+											viewBox="0 0 16 16"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="1.75"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											class={`size-4 shrink-0 text-foreground/55 transition-transform duration-200 ${
+												showOutOfStockSection ? "rotate-180" : ""
+											}`}
+											aria-hidden="true"
+										>
+											<path d="m4 6 4 4 4-4" />
+										</svg>
+									</button>
+
+									{#if showOutOfStockSection}
+										<div
+											class="border-t border-border/40 bg-foreground/[0.015]"
+											role="group"
+											aria-label={m.store_oos_section_toggle({}, { locale })}
+										>
+											{#each outOfStockOrderedOffers as offer (offer.id)}
+												<OfferCard
+													appId={app.id}
+													{offer}
+													appStatus={app.status}
+													{isPreviewMode}
+													{locale}
+													selected={selectedOffer?.id === offer.id}
+													activeQuantity={selectedOffer?.id === offer.id ? quantity : 1}
+													onSelect={() => selectOffer(offer.id)}
+													onSelectBulkQuantity={(targetQty) => selectOffer(offer.id, targetQty)}
+												/>
+												{#if selectedOffer?.id === offer.id}
+													{@render mobileInlineSelectedDetails()}
+												{/if}
+											{/each}
+										</div>
+									{/if}
 								</div>
 							{/if}
 

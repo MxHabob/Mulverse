@@ -336,6 +336,24 @@ import { appInfo as appYoutubeInfo } from "../apps/youtube-premium/app.js";
 import { logoSvg as appYoutubeLogo } from "../apps/youtube-premium/assets/logo.js";
 import { appInfo as appZoomInfo } from "../apps/zoom/app.js";
 import { logoSvg as appZoomLogo } from "../apps/zoom/assets/logo.js";
+import { appInfo as appAwsInfo } from "../apps/aws/app.js";
+import { logoSvg as appAwsLogo } from "../apps/aws/assets/logo.js";
+import { appInfo as appPixverseInfo } from "../apps/pixverse/app.js";
+import { logoSvg as appPixverseLogo } from "../apps/pixverse/assets/logo.js";
+import { appInfo as appKreaInfo } from "../apps/krea/app.js";
+import { logoSvg as appKreaLogo } from "../apps/krea/assets/logo.js";
+import { appInfo as appAkoolInfo } from "../apps/akool/app.js";
+import { logoSvg as appAkoolLogo } from "../apps/akool/assets/logo.js";
+import { appInfo as appDomoaiInfo } from "../apps/domoai/app.js";
+import { logoSvg as appDomoaiLogo } from "../apps/domoai/assets/logo.js";
+import { appInfo as appIqiyiInfo } from "../apps/iqiyi/app.js";
+import { logoSvg as appIqiyiLogo } from "../apps/iqiyi/assets/logo.js";
+import { appInfo as appVieonInfo } from "../apps/vieon/app.js";
+import { logoSvg as appVieonLogo } from "../apps/vieon/assets/logo.js";
+import { appInfo as appGalaxyPlayInfo } from "../apps/galaxy-play/app.js";
+import { logoSvg as appGalaxyPlayLogo } from "../apps/galaxy-play/assets/logo.js";
+import { appInfo as appDriverBoosterInfo } from "../apps/driver-booster/app.js";
+import { logoSvg as appDriverBoosterLogo } from "../apps/driver-booster/assets/logo.js";
 import type { AppInfo } from "../shared/types.js";
 import { categories } from "./categories.js";
 
@@ -344,7 +362,7 @@ export type BrandAsset = AppInfo & {
 };
 
 /**
- * Lightweight brand & verified SVG logo registry (169 curated brands).
+ * Lightweight brand & verified SVG logo registry (178 curated brands).
  * Intentionally excludes static subscription plans so live API catalogs
  * can reuse logos, brand colors, aliases, and categories with minimal overhead.
  */
@@ -518,6 +536,15 @@ export const brandAssets: readonly BrandAsset[] = [
   { ...appRotatingProxyInfo, logoSvg: appRotatingProxyLogo },
   { ...appCodexOtpInfo, logoSvg: appCodexOtpLogo },
   { ...appTradingviewInfo, logoSvg: appTradingviewLogo },
+  { ...appAwsInfo, logoSvg: appAwsLogo },
+  { ...appPixverseInfo, logoSvg: appPixverseLogo },
+  { ...appKreaInfo, logoSvg: appKreaLogo },
+  { ...appAkoolInfo, logoSvg: appAkoolLogo },
+  { ...appDomoaiInfo, logoSvg: appDomoaiLogo },
+  { ...appIqiyiInfo, logoSvg: appIqiyiLogo },
+  { ...appVieonInfo, logoSvg: appVieonLogo },
+  { ...appGalaxyPlayInfo, logoSvg: appGalaxyPlayLogo },
+  { ...appDriverBoosterInfo, logoSvg: appDriverBoosterLogo },
 ];
 
 export { categories as brandCategories };

@@ -1,7 +1,11 @@
 <script lang="ts">
 import { page } from "$app/state";
 import type { App, Category } from "@mulverse/catalog";
-import { getCompareAtSavingsPercent, getText } from "@mulverse/catalog";
+import {
+  getCompareAtSavingsPercent,
+  getText,
+  isOfferOrderable,
+} from "@mulverse/catalog";
 import { ArrowRight, BadgeCheck } from "@mulverse/ui/icons";
 import { Badge } from "@mulverse/ui/components/ui/badge";
 import {
@@ -93,7 +97,7 @@ const maxAppDiscountPercent = $derived.by(() => {
   if (startingDiscountPercent > 0) return startingDiscountPercent;
   let best = 0;
   for (const sub of app.subscriptions) {
-    if (sub.status !== "active") continue;
+    if (metrics.activeOfferCount > 0 ? !isOfferOrderable(app, sub) : sub.status !== "active") continue;
     const disp = withOfferDisplayCurrency({
       appId: app.id,
       offer: sub,
@@ -147,7 +151,7 @@ const variantPreview = $derived.by(() => {
   const seen = new Set<string>();
   const labels: string[] = [];
   for (const sub of app.subscriptions) {
-    if (sub.status !== "active") continue;
+    if (metrics.activeOfferCount > 0 ? !isOfferOrderable(app, sub) : sub.status !== "active") continue;
     const dur = formatStoreDuration(sub.duration, locale);
     if (dur && !seen.has(dur)) {
       seen.add(dur);

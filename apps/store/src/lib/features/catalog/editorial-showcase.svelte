@@ -10,7 +10,11 @@ import {
   formatStorePrice,
   resolveAppDataOrigin,
 } from "#lib/catalog-format.js";
-import { getAppMetrics, isAppOutOfStock } from "#lib/catalog-helpers.js";
+import {
+  getAppMetrics,
+  getAppSupplierDealSummary,
+  isAppOutOfStock,
+} from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import {
   type CurrencyPriceMatrix,
@@ -25,18 +29,34 @@ import { m } from "#lib/paraglide/messages.js";
 import { getLocalizedStoreHref } from "#lib/i18n.js";
 
 type Props = {
+  sectionId?: string;
   apps: readonly App[];
   categories: readonly Category[];
   isPreviewMode?: boolean;
   locale: StoreLocale;
+  heading?: string;
+  subtitle?: string;
+  highlightText?: string;
+  ctaHref?: string;
+  ctaLabel?: string;
+  showDealBadges?: boolean;
+  showPortal?: boolean;
   onSelectApp: (app: App, originEl?: HTMLElement | null) => void;
 };
 
 let {
+  sectionId = "store-featured",
   apps,
   categories,
   isPreviewMode = false,
   locale,
+  heading,
+  subtitle,
+  highlightText,
+  ctaHref,
+  ctaLabel,
+  showDealBadges = false,
+  showPortal = true,
   onSelectApp,
 }: Props = $props();
 
@@ -91,6 +111,18 @@ const activeCompareAt = $derived(
 );
 const activeDiscountPercent = $derived(
   activeOfferDisplay ? getCompareAtSavingsPercent(activeOfferDisplay) : 0,
+);
+const activeDealBadge = $derived(
+  showDealBadges && activeApp
+    ? getAppSupplierDealSummary(activeApp, locale, isPreviewMode)?.label
+    : undefined,
+);
+const activeBadgeLabel = $derived(
+  showDealBadges
+    ? (activeDealBadge ?? null)
+    : activeDiscountPercent > 0
+      ? `-${activeDiscountPercent}%`
+      : null,
 );
 const activeWarranty = $derived(
   activeMetrics?.startingOffer
@@ -171,42 +203,45 @@ function updateInkOrigin(event: PointerEvent): void {
 
 <!-- Editorial Discovery Folio: Architectural Roster + Living Specimen Plinth + Atlas Gateway -->
 <section
-	id="store-featured"
-	class="mx-auto w-full scroll-mt-[calc(var(--store-header-height)+1rem)] pb-14 pt-10 [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pb-20 sm:pt-16"
-	aria-labelledby="store-most-used-title"
+	id={sectionId}
+	class={`mx-auto w-full scroll-mt-[calc(var(--store-header-height)+1rem)] pt-10 [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pt-16 ${
+		showPortal ? "pb-14 sm:pb-20" : "pb-6 sm:pb-10"
+	}`}
+	aria-labelledby={`${sectionId}-title`}
 >
 	<!-- Editorial Section Masthead -->
 	<div class="mb-7 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
 		<div class="space-y-1.5">
 			<h2
-				id="store-most-used-title"
+				id={`${sectionId}-title`}
 				class="text-[clamp(1.7rem,3.2vw,2.5rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground rtl:tracking-normal"
 			>
-				{m.store_most_used_heading({}, { locale })}
+				{heading ?? m.store_most_used_heading({}, { locale })}
 			</h2>
 			<p class="text-[14px] text-foreground/65 sm:text-[15px]">
-				{m.store_most_used_subtitle({}, { locale })}
+				{subtitle ?? m.store_most_used_subtitle({}, { locale })}
 			</p>
-			{#if maxShowcaseDiscount > 0}
+			{#if highlightText ?? (maxShowcaseDiscount > 0 ? m.store_discount_up_to({ percent: maxShowcaseDiscount }, { locale }) : undefined)}
 				<p class="inline-flex items-center gap-2 pt-0.5 text-[12px] font-semibold text-primary">
 					<span class="size-1.5 rotate-45 bg-primary" aria-hidden="true"></span>
 					<span>
-						{m.store_discount_up_to(
-							{ percent: maxShowcaseDiscount },
-							{ locale },
-						)}
+						{highlightText ??
+							m.store_discount_up_to(
+								{ percent: maxShowcaseDiscount },
+								{ locale },
+							)}
 					</span>
 				</p>
 			{/if}
 		</div>
 
 		<a
-			href={getLocalizedStoreHref("/catalog", locale)}
+			href={ctaHref ?? getLocalizedStoreHref("/catalog", locale)}
 			onclick={() => pulseMascot(320)}
 			class="group inline-flex shrink-0 items-center gap-2 text-[13.5px] font-medium text-foreground/78 no-underline transition-colors hover:text-foreground sm:text-[14.5px]"
 		>
 			<span class="underline decoration-foreground/25 underline-offset-4 transition-colors group-hover:decoration-foreground/70">
-				{m.store_explore_full_catalog({}, { locale })}
+				{ctaLabel ?? m.store_explore_full_catalog({}, { locale })}
 			</span>
 			<ArrowRight
 				class="size-4 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
@@ -241,6 +276,14 @@ function updateInkOrigin(event: PointerEvent): void {
 						? formatStorePrice(displayStarting.compareAtPrice, locale)
 						: undefined}
 					{@const discountPercent = displayStarting ? getCompareAtSavingsPercent(displayStarting) : 0}
+					{@const rowDealBadge = showDealBadges
+						? (getAppSupplierDealSummary(app, locale, isPreviewMode)?.label ?? null)
+						: null}
+					{@const rowBadgeLabel = showDealBadges
+						? rowDealBadge
+						: discountPercent > 0
+							? `-${discountPercent}%`
+							: null}
 					{@const rowOutOfStock = isAppOutOfStock(app)}
 					<button
 						type="button"
@@ -280,13 +323,15 @@ function updateInkOrigin(event: PointerEvent): void {
 											<span class="text-[11px] font-medium text-foreground/52">
 												{m.store_starts_from({}, { locale })}
 											</span>
-											{#if discountPercent > 0}
+											{#if rowBadgeLabel}
 												<Badge
 													variant="success"
-													dir="ltr"
-													class="px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
+													dir="auto"
+													class={showDealBadges
+														? "px-1.5 py-[0.1875rem] text-[10.5px] font-semibold tabular-nums lining-nums"
+														: "px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"}
 												>
-													-{discountPercent}%
+													{rowBadgeLabel}
 												</Badge>
 											{/if}
 										</div>
@@ -365,13 +410,15 @@ function updateInkOrigin(event: PointerEvent): void {
 											<bdi>{compareAtPrice}</bdi>
 										</span>
 									{/if}
-									{#if discountPercent > 0}
+									{#if rowBadgeLabel}
 										<Badge
 											variant="success"
-											dir="ltr"
-											class="px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
+											dir="auto"
+											class={showDealBadges
+												? "px-1.5 py-[0.1875rem] text-[10.5px] font-semibold tabular-nums lining-nums"
+												: "px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"}
 										>
-											-{discountPercent}%
+											{rowBadgeLabel}
 										</Badge>
 									{/if}
 								</div>
@@ -492,13 +539,15 @@ function updateInkOrigin(event: PointerEvent): void {
 											<span class="text-[11.5px] font-medium text-foreground/58">
 												{m.store_starts_from({}, { locale })}
 											</span>
-											{#if activeDiscountPercent > 0}
+											{#if activeBadgeLabel}
 												<Badge
 													variant="success"
-													dir="ltr"
-													class="px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
+													dir="auto"
+													class={showDealBadges
+														? "px-1.5 py-[0.1875rem] text-[10.5px] font-semibold tabular-nums lining-nums"
+														: "px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"}
 												>
-													-{activeDiscountPercent}%
+													{activeBadgeLabel}
 												</Badge>
 											{/if}
 											{#if activeWarranty}
@@ -549,48 +598,50 @@ function updateInkOrigin(event: PointerEvent): void {
 		{/if}
 	</div>
 
-	<!-- Architectural Catalog Portal Threshold -->
-	<div class="mt-14 rounded-[24px] border border-border/50 bg-card px-6 py-9 sm:mt-20 sm:px-10 sm:py-12">
-		<div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-			<div class="max-w-xl space-y-2.5">
-				<h2 class="text-[clamp(1.6rem,3.4vw,2.65rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground rtl:tracking-normal">
-					{m.store_portal_title({}, { locale })}
-				</h2>
-				<p class="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-					{m.store_portal_description({}, { locale })}
-				</p>
+	{#if showPortal}
+		<!-- Architectural Catalog Portal Threshold -->
+		<div class="mt-14 rounded-[24px] border border-border/50 bg-card px-6 py-9 sm:mt-20 sm:px-10 sm:py-12">
+			<div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+				<div class="max-w-xl space-y-2.5">
+					<h2 class="text-[clamp(1.6rem,3.4vw,2.65rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground rtl:tracking-normal">
+						{m.store_portal_title({}, { locale })}
+					</h2>
+					<p class="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+						{m.store_portal_description({}, { locale })}
+					</p>
+				</div>
+
+				<a
+					href={getLocalizedStoreHref("/catalog", locale)}
+					onpointerenter={updateInkOrigin}
+					onclick={() => pulseMascot(400)}
+					class="mulverse-ink-pill group/portal inline-flex h-12 w-fit shrink-0 items-center gap-3 rounded-full bg-foreground px-7 text-sm font-medium text-background no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+				>
+					<span>{m.store_explore_full_catalog({}, { locale })}</span>
+					<ArrowRight
+						class="size-4 transition-transform duration-200 group-hover/portal:translate-x-0.5 rtl:rotate-180 rtl:group-hover/portal:-translate-x-0.5"
+						aria-hidden="true"
+					/>
+				</a>
 			</div>
 
-			<a
-				href={getLocalizedStoreHref("/catalog", locale)}
-				onpointerenter={updateInkOrigin}
-				onclick={() => pulseMascot(400)}
-				class="mulverse-ink-pill group/portal inline-flex h-12 w-fit shrink-0 items-center gap-3 rounded-full bg-foreground px-7 text-sm font-medium text-background no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-			>
-				<span>{m.store_explore_full_catalog({}, { locale })}</span>
-				<ArrowRight
-					class="size-4 transition-transform duration-200 group-hover/portal:translate-x-0.5 rtl:rotate-180 rtl:group-hover/portal:-translate-x-0.5"
-					aria-hidden="true"
-				/>
-			</a>
+			<!-- Direct Open Realm Doors into /catalog?category=... (Pure monochrome icon + typography) -->
+			<div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border/50 pt-6">
+				{#each categories as category (category.id)}
+					<a
+						href={getLocalizedStoreHref(`/catalog?category=${encodeURIComponent(category.id)}`, locale)}
+						onclick={() => pulseMascot(280)}
+						class="portal-door group/door inline-flex items-center gap-1.5 text-xs font-medium text-foreground/60 no-underline transition-colors duration-200 hover:text-foreground sm:text-[13px]"
+					>
+						<span class="portal-door-icon inline-flex text-foreground/50 transition-all duration-200 group-hover/door:-translate-y-0.5 group-hover/door:text-foreground">
+							<AtlasGlyph categoryId={category.id} size={15} />
+						</span>
+						<span>{localized(category.name)}</span>
+					</a>
+				{/each}
+			</div>
 		</div>
-
-		<!-- Direct Open Realm Doors into /catalog?category=... (Pure monochrome icon + typography) -->
-		<div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border/50 pt-6">
-			{#each categories as category (category.id)}
-				<a
-					href={getLocalizedStoreHref(`/catalog?category=${encodeURIComponent(category.id)}`, locale)}
-					onclick={() => pulseMascot(280)}
-					class="portal-door group/door inline-flex items-center gap-1.5 text-xs font-medium text-foreground/60 no-underline transition-colors duration-200 hover:text-foreground sm:text-[13px]"
-				>
-					<span class="portal-door-icon inline-flex text-foreground/50 transition-all duration-200 group-hover/door:-translate-y-0.5 group-hover/door:text-foreground">
-						<AtlasGlyph categoryId={category.id} size={15} />
-					</span>
-					<span>{localized(category.name)}</span>
-				</a>
-			{/each}
-		</div>
-	</div>
+	{/if}
 </section>
 
 <style>

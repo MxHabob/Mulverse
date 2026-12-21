@@ -167,7 +167,10 @@ function syncFromUrl(
   resetMissing = false,
 ): void {
   const categoryParam = searchParams.get("category")?.trim();
-  if (categoryParam && categoryLookup.has(categoryParam)) {
+  if (
+    categoryParam &&
+    (categoryParam === "deals" || categoryLookup.has(categoryParam))
+  ) {
     selectedCategory = categoryParam;
   } else if (resetMissing) {
     selectedCategory = "";

@@ -564,4 +564,89 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(canbosoHealth?.ok, true);
     assert.equal(canbosoHealth?.fromCache, true);
   });
+
+  it("syncs AIToolify Studio and preserves distinct out-of-stock plans alongside active plans", async () => {
+    clearLiveSupplierCache();
+    const oosMockFetch = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("canboso.com")) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            products: [
+              {
+                productId: "cb-gpt-plus",
+                name: "ChatGPT Plus 1 Month Private Account",
+                description: "Instant account",
+                price: { amount: 10, currency: "USD" },
+                availability: { available: 5 },
+              },
+              {
+                productId: "cb-gpt-pro-oos",
+                name: "ChatGPT Pro 1 Month Private Account",
+                description: "Currently out of stock",
+                price: { amount: 100, currency: "USD" },
+                availability: { available: 0 },
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (url.includes("aitoolifystudio.io")) {
+        return new Response(
+          JSON.stringify({
+            products: [
+              {
+                id: "at-gpt-plus-dup-oos",
+                name: "ChatGPT Plus 1 Month Private Account",
+                your_cost: "11",
+                price_usdt: "12",
+                stock_quantity: 0,
+              },
+              {
+                id: "at-coursera-1y",
+                name: "Coursera Premium 12 Months",
+                your_cost: "2.99",
+                price_usdt: "3.50",
+                stock_quantity: 10,
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("Not Found", { status: 404 });
+    }) as unknown as typeof fetch;
+
+    const res = await resolveActiveStoreCatalog({
+      hostname: "store.mulverse.com",
+      env: {
+        VERCEL: "1",
+        VERCEL_ENV: "production",
+        NODE_ENV: "production",
+        CANBOSO_ACCOUNT_4_KEY: "cb_novasub_secret",
+        AITOOLIFY_KEY: "at_live_secret",
+      },
+      isDev: false,
+      fetchImpl: oosMockFetch,
+      bypassCatalogCache: true,
+    });
+
+    assert.equal(res.suppliersSynced, 2);
+    const serialized = JSON.stringify(res.catalog);
+    assert.equal(serialized.includes("mulverse-CO4"), true);
+    assert.equal(serialized.includes("mulverse-AT"), true);
+
+    const chatgpt = res.catalog.apps.find((a) => a.slug === "chatgpt");
+    assert.ok(chatgpt);
+    // Active ChatGPT Plus wins over duplicate OOS ChatGPT Plus, while distinct OOS ChatGPT Pro is preserved at the end
+    assert.equal(chatgpt.subscriptions.length, 2);
+    assert.equal(chatgpt.subscriptions[0]?.stock?.kind !== "out-of-stock", true);
+    assert.equal(chatgpt.subscriptions[1]?.stock?.kind, "out-of-stock");
+
+    const coursera = res.catalog.apps.find((a) => a.slug === "coursera");
+    assert.equal(coursera?.subscriptions.length, 1);
+    assert.equal(coursera?.subscriptions[0]?.stock?.kind, "limited");
+  });
 });

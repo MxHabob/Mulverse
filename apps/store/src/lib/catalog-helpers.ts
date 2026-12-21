@@ -192,7 +192,9 @@ function computeAppMetrics(
     }
   }
 
-  for (const offer of app.subscriptions) {
+  const scopeOffers =
+    orderableOffers.length > 0 ? orderableOffers : app.subscriptions;
+  for (const offer of scopeOffers) {
     if (offer.status === "unavailable") continue;
     if (
       offer.dataOrigin === "confirmed" &&
