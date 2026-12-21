@@ -41,7 +41,11 @@ type Props = {
   locale: StoreLocale;
   featured?: boolean;
   mode?: "grid" | "list";
-  onOpen: (app: App, originEl?: HTMLElement | null) => void;
+  onOpen: (
+    app: App,
+    originEl?: HTMLElement | null,
+    preferredOfferId?: string,
+  ) => void;
 };
 
 let {
@@ -172,7 +176,7 @@ const variantPreview = $derived.by(() => {
 		data-api={metrics.isApiCategory ? "true" : "false"}
 		data-realm={app.categoryId}
 		data-accent={categoryAccent}
-		onclick={(event) => onOpen(app, event.currentTarget)}
+		onclick={(event) => onOpen(app, event.currentTarget, bestDealMatch?.offer.id)}
 		aria-label={`${m.store_open_details({}, { locale })} ${appName}`}
 		class="atlas-specimen atlas-list-row group/cell relative flex w-full cursor-pointer items-center justify-between gap-4 border-b border-border/50 px-3 py-4.5 text-start outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid sm:grid-cols-12 sm:items-center sm:gap-5 sm:px-5 sm:py-5"
 	>
@@ -324,7 +328,7 @@ const variantPreview = $derived.by(() => {
 		data-api={metrics.isApiCategory ? "true" : "false"}
 		data-realm={app.categoryId}
 		data-featured={featured ? "true" : "false"}
-		onclick={(event) => onOpen(app, event.currentTarget)}
+		onclick={(event) => onOpen(app, event.currentTarget, bestDealMatch?.offer.id)}
 		aria-label={`${m.store_open_details({}, { locale })} ${appName}`}
 		class={`atlas-specimen group/cell relative flex h-full w-full cursor-pointer flex-col items-stretch justify-between gap-2.5 border-b border-border/50 px-1.5 py-4 text-start outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:gap-0 sm:border-e ${
 			featured

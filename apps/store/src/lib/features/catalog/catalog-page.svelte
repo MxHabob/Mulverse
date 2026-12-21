@@ -50,6 +50,7 @@ type DetailsSheetComponent = Component<
   {
     app: App | undefined;
     categories?: readonly Category[];
+    initialOfferId?: string;
     isPreviewMode?: boolean;
     locale: StoreLocale;
     open?: boolean;
@@ -96,6 +97,7 @@ let sortKey = $state<StoreSortKey>("featured");
 let viewMode = $state<CatalogViewMode>("grid");
 let renderedCount = $state(pageSize);
 let selectedSlug = $state<string | undefined>(undefined);
+let preferredOfferId = $state<string | undefined>(undefined);
 let sheetOpen = $state(false);
 let originSnapshot = $state<ModalOriginSnapshot | null>(null);
 let DetailsSheet = $state<DetailsSheetComponent | null>(null);
@@ -182,9 +184,11 @@ function syncFromUrl(
   }
 
   const appSlug = searchParams.get("app")?.trim();
+  const offerId = searchParams.get("offer")?.trim() || undefined;
   if (appSlug && findStoreApp(apps, appSlug)) {
     originSnapshot = null;
     ensureDetailsSheetLoaded();
+    preferredOfferId = offerId;
     selectedSlug = appSlug;
     sheetOpen = true;
   }
@@ -246,7 +250,11 @@ function toRectBox(rect: DOMRect) {
   };
 }
 
-function openApp(app: App, originEl?: HTMLElement | null): void {
+function openApp(
+  app: App,
+  originEl?: HTMLElement | null,
+  offerId?: string,
+): void {
   if (originEl) {
     const logoEl =
       originEl.querySelector<HTMLElement>("[data-app-logo]") ??
@@ -259,6 +267,7 @@ function openApp(app: App, originEl?: HTMLElement | null): void {
     originSnapshot = null;
   }
   ensureDetailsSheetLoaded();
+  preferredOfferId = offerId;
   selectedSlug = app.slug;
   sheetOpen = true;
 }
@@ -538,6 +547,7 @@ function resetFilters(): void {
     <DetailsSheet
       app={selectedApp}
       {categories}
+      initialOfferId={preferredOfferId}
       {isPreviewMode}
       {locale}
       bind:open={sheetOpen}

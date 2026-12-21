@@ -98,9 +98,11 @@ function ensureDetailsSheetLoaded(): void {
 
 function syncFromUrl(searchParams: Pick<URLSearchParams, "get">): void {
   const appSlug = searchParams.get("app")?.trim();
+  const offerId = searchParams.get("offer")?.trim() || undefined;
   if (appSlug && findStoreApp(apps, appSlug)) {
     originSnapshot = null;
     ensureDetailsSheetLoaded();
+    preferredOfferId = offerId;
     selectedSlug = appSlug;
     sheetOpen = true;
   }
