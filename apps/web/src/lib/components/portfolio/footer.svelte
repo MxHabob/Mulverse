@@ -30,11 +30,6 @@ let newsletterStatus = $state<"idle" | "unavailable">("idle");
 const sitemapLinks: FooterLink[] = [
   { title: m.nav_home(), href: "/" },
   { title: m.nav_products(), href: "/p" },
-  {
-    title: m.footer_custom_software(),
-    href: "/#custom-software",
-    hash: "#custom-software",
-  },
   { title: m.nav_about(), href: "/about" },
 ];
 
@@ -325,7 +320,6 @@ onMount(() => {
 		overflow: hidden;
 		margin: 0;
 		padding: 0;
-		border-top: 1px solid var(--border);
 		background: var(--canvas);
 		color: var(--foreground);
 	}

@@ -157,12 +157,13 @@ onMount(() => {
 		position: relative;
 		padding: calc(var(--layout-column-gap) * 5) var(--layout-margin)
 			calc(var(--layout-column-gap) * 2);
-		background: var(--canvas);
-		box-shadow: 0 0 0 calc(var(--layout-column-gap) * 0.5) var(--canvas);
+		background: transparent;
 	}
 
-	.about-heading {
+	.about-heading,
+	.about-content {
 		position: relative;
+		z-index: 2;
 	}
 
 	.about-title {
