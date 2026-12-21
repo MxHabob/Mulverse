@@ -33,6 +33,7 @@ const ORB_FRAGMENT_SHADER = /* glsl */ `
   uniform float uRimIntensity;
   uniform float uHover;
   uniform float uSelected;
+  uniform float uBreach;
   uniform float uDetail;
   uniform float uOpacity;
   uniform sampler2D uMap;
@@ -100,19 +101,25 @@ const ORB_FRAGMENT_SHADER = /* glsl */ `
     // Luminous smoky energy body
     vec3 energyColor = mix(uPrimary, uSecondary, smoothstep(0.2, 0.85, smoke * 0.75 + streaks * 0.45));
 
-    // Universe image framed cleanly & flat inside the portal core
+    // Universe image framed cleanly & flat inside the portal core with contrast guard
     if (uHasMap > 0.5) {
-      vec2 texUv = (vUv - 0.5) * 1.65 + 0.5;
+      float zoomScale = mix(1.65, 1.15, uBreach);
+      vec2 texUv = (vUv - 0.5) * zoomScale + 0.5;
       if (texUv.x > 0.0 && texUv.x < 1.0 && texUv.y > 0.0 && texUv.y < 1.0) {
         vec3 texColor = texture2D(uMap, texUv).rgb;
-        float windowMask = 1.0 - smoothstep(0.18, 0.56, portalEdge);
-        energyColor = mix(energyColor, texColor, windowMask * 0.92);
+        float windowRadius = mix(0.56, 0.85, uBreach);
+        float windowMask = 1.0 - smoothstep(0.18, windowRadius, portalEdge);
+        // Subtle dark vignette scrim near the image edge so bright images blend seamlessly into smoke
+        float edgeScrim = smoothstep(0.32, windowRadius, portalEdge) * 0.25;
+        vec3 guardedTex = texColor * (1.0 - edgeScrim);
+        energyColor = mix(energyColor, guardedTex, windowMask * 0.94);
       }
     }
 
-    // Soft glowing rift rim & wispy highlights
+    // Soft glowing rift rim & wispy highlights (clamped to prevent washout)
     float rimBand = smoothstep(0.24, 0.56, portalEdge) * (1.0 - smoothstep(0.56, 0.98, portalEdge));
-    energyColor += uGlow * rimBand * (smoke * 0.9 + streaks * 0.6) * (0.85 + uHover * 0.4);
+    vec3 rimAdd = uGlow * rimBand * (smoke * 0.85 + streaks * 0.55) * (0.8 + uHover * 0.45 + uSelected * 0.35 + uBreach * 0.6);
+    energyColor += min(rimAdd, vec3(0.85));
 
     gl_FragColor = vec4(energyColor, outerAlpha * uOpacity);
   }
@@ -139,6 +146,7 @@ export function createOrbMaterial(config: OrbConfig): THREE.ShaderMaterial {
       uRimIntensity: { value: config.volumetric.rimIntensity },
       uHover: { value: 0 },
       uSelected: { value: 0 },
+      uBreach: { value: 0 },
       uDetail: { value: 1 },
       uOpacity: { value: 1 },
       uMap: { value: null },

@@ -55,6 +55,7 @@ export type UniverseExplorerEntry = {
   status: UniverseStatus;
   position: [number, number, number];
   radius: number;
+  connections: readonly string[];
   orb: OrbConfig;
   metadata: {
     category: string;
@@ -79,6 +80,7 @@ export const UNIVERSE_EXPLORER_REGISTRY: readonly UniverseExplorerEntry[] = [
     status: "active",
     position: [-14, 3.5, -6],
     radius: 3.4,
+    connections: ["nebula-core", "quantum-prism", "monolith-mono"],
     orb: {
       archetype: "cryo",
       palette: { primary: "#0B2942", secondary: "#38BDF8", glow: "#BAE6FD" },
@@ -99,6 +101,7 @@ export const UNIVERSE_EXPLORER_REGISTRY: readonly UniverseExplorerEntry[] = [
     status: "active",
     position: [12, -2.5, -10],
     radius: 4.1,
+    connections: ["nebula-core", "singularity-rift", "chroma-toon"],
     orb: {
       archetype: "solar",
       palette: { primary: "#3B0A04", secondary: "#FF4D2D", glow: "#FDBA74" },
@@ -119,6 +122,7 @@ export const UNIVERSE_EXPLORER_REGISTRY: readonly UniverseExplorerEntry[] = [
     status: "active",
     position: [1.5, 8.5, -18],
     radius: 3.1,
+    connections: ["cryo-void", "nebula-core"],
     orb: {
       archetype: "monolith",
       palette: { primary: "#09090B", secondary: "#E4E4E7", glow: "#FFFFFF" },
@@ -139,6 +143,7 @@ export const UNIVERSE_EXPLORER_REGISTRY: readonly UniverseExplorerEntry[] = [
     status: "experimental",
     position: [-18, -7.5, -22],
     radius: 3.6,
+    connections: ["solar-ember", "bio-veridian"],
     orb: {
       archetype: "toon",
       palette: { primary: "#FF2E93", secondary: "#BEF264", glow: "#FFFBEB" },
@@ -159,6 +164,7 @@ export const UNIVERSE_EXPLORER_REGISTRY: readonly UniverseExplorerEntry[] = [
     status: "active",
     position: [0, -0.5, 0],
     radius: 4.4,
+    connections: ["cryo-void", "solar-ember", "monolith-mono", "singularity-rift"],
     orb: {
       archetype: "nebula",
       palette: { primary: "#12092B", secondary: "#3857FF", glow: "#A855F7" },
@@ -179,6 +185,7 @@ export const UNIVERSE_EXPLORER_REGISTRY: readonly UniverseExplorerEntry[] = [
     status: "prototype",
     position: [20, 7, -26],
     radius: 3.3,
+    connections: ["chroma-toon", "quantum-prism"],
     orb: {
       archetype: "organic",
       palette: { primary: "#042218", secondary: "#10B981", glow: "#6EE7B7" },
@@ -199,6 +206,7 @@ export const UNIVERSE_EXPLORER_REGISTRY: readonly UniverseExplorerEntry[] = [
     status: "experimental",
     position: [-8, -11, 10],
     radius: 2.9,
+    connections: ["cryo-void", "bio-veridian"],
     orb: {
       archetype: "prism",
       palette: { primary: "#0F172A", secondary: "#06B6D4", glow: "#F472B6" },
@@ -219,6 +227,7 @@ export const UNIVERSE_EXPLORER_REGISTRY: readonly UniverseExplorerEntry[] = [
     status: "prototype",
     position: [16, -9, 12],
     radius: 3.5,
+    connections: ["solar-ember", "nebula-core"],
     orb: {
       archetype: "quantum",
       palette: { primary: "#050507", secondary: "#F59E0B", glow: "#FEF3C7" },

@@ -1,45 +1,60 @@
 <script lang="ts">
 import { fade, fly } from "svelte/transition";
-import type {
-  UniverseExplorerEntry,
-  UniverseInteractionState,
+import {
+  UNIVERSE_EXPLORER_REGISTRY,
+  type UniverseExplorerEntry,
+  type UniverseInteractionState,
 } from "../registry/universe-registry";
 
 type Props = {
   universe: UniverseExplorerEntry;
+  accentHex?: string;
   state: UniverseInteractionState;
   locale: "en" | "ar";
-  onEnter: () => void;
+  onJumpToUniverse: (id: string) => void;
   onOverview: () => void;
 };
 
-let { universe, state, locale, onEnter, onOverview }: Props = $props();
+let {
+  universe,
+  accentHex,
+  state,
+  locale,
+  onJumpToUniverse,
+  onOverview,
+}: Props = $props();
 
 const title = $derived(locale === "ar" ? universe.nameAr : universe.name);
 const description = $derived(
   locale === "ar" ? universe.descriptionAr : universe.description,
 );
-const isSelected = $derived(
-  state === "selected" || state === "focused" || state === "entering",
+const glowColor = $derived(accentHex ?? universe.orb.palette.secondary);
+const isSelected = $derived(state === "selected" || state === "focused");
+
+const connectedEntries = $derived.by(() =>
+  universe.connections
+    .map((id) => UNIVERSE_EXPLORER_REGISTRY.find((u) => u.id === id))
+    .filter((u): u is UniverseExplorerEntry => Boolean(u)),
 );
 </script>
 
 <aside
-  transition:fly={{ y: 14, duration: 240 }}
+  transition:fly={{ y: 14, duration: 260 }}
   aria-label={title}
-  class="pointer-events-auto fixed bottom-16 right-6 z-20 w-[min(360px,calc(100vw-2rem))] border border-foreground/15 bg-background/72 p-5 text-foreground backdrop-blur-xl max-[768px]:bottom-14 max-[768px]:right-4 max-[768px]:left-4 max-[768px]:w-auto"
+  style={`border-color: color-mix(in oklch, ${glowColor} 28%, transparent); box-shadow: 0 24px 64px -20px color-mix(in oklch, ${glowColor} 25%, transparent);`}
+  class="pointer-events-auto fixed bottom-16 right-6 z-20 w-[min(360px,calc(100vw-2rem))] border bg-background/60 p-5 text-foreground backdrop-blur-2xl transition-colors duration-300 max-[768px]:bottom-14 max-[768px]:right-4 max-[768px]:left-4 max-[768px]:w-auto"
 >
   <div class="flex items-center justify-between gap-2 text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
     <span class="flex items-center gap-2">
       <span
-        class="inline-block size-2 rounded-full"
-        style={`background: ${universe.orb.palette.secondary}; box-shadow: 0 0 10px ${universe.orb.palette.glow};`}
+        class="inline-block size-2 rounded-full transition-all duration-300"
+        style={`background: ${glowColor}; box-shadow: 0 0 12px ${glowColor};`}
       ></span>
       <span class="font-semibold text-foreground">MULVERSE</span>
       <span>// {universe.code}</span>
     </span>
     <span class="border border-foreground/15 px-1.5 py-0.5 text-[9px]">
-      {state === "entering" ? "ENTERING..." : universe.status}
+      {universe.status}
     </span>
   </div>
 
@@ -68,23 +83,30 @@ const isSelected = $derived(
   </div>
 
   {#if isSelected}
-    <div transition:fade={{ duration: 150 }} class="mt-4 flex items-center gap-2">
-      <button
-        type="button"
-        onclick={onEnter}
-        disabled={state === "entering"}
-        class="flex-1 cursor-pointer bg-foreground px-3 py-2 text-[11px] font-semibold tracking-[0.08em] uppercase text-background transition-opacity hover:opacity-90 disabled:opacity-60"
-      >
-        {state === "entering"
-          ? locale === "ar" ? "جارٍ الدخول..." : "Entering Portal..."
-          : locale === "ar" ? "دخول الكون" : "Enter Universe"}
-      </button>
+    <div transition:fade={{ duration: 180 }} class="mt-4 border-t border-foreground/10 pt-3">
+      {#if connectedEntries.length > 0}
+        <div class="text-[9px] tracking-[0.12em] uppercase text-muted-foreground/75">
+          {locale === "ar" ? "الأكوان المتصلة (انتقال عبر المسار)" : "Connected Realms"}
+        </div>
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          {#each connectedEntries as target (target.id)}
+            <button
+              type="button"
+              onclick={() => onJumpToUniverse(target.id)}
+              class="cursor-pointer border border-foreground/18 bg-foreground/5 px-2.5 py-1 text-[10px] tracking-[0.06em] text-foreground transition-colors hover:border-foreground/45 hover:bg-foreground/12"
+            >
+              {locale === "ar" ? target.nameAr : target.name} →
+            </button>
+          {/each}
+        </div>
+      {/if}
+
       <button
         type="button"
         onclick={onOverview}
-        class="cursor-pointer border border-foreground/20 px-3 py-2 text-[11px] tracking-[0.08em] uppercase text-foreground transition-colors hover:bg-foreground/10"
+        class="mt-3 w-full cursor-pointer border border-foreground/20 py-1.5 text-[10px] tracking-[0.1em] uppercase text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
       >
-        {locale === "ar" ? "نظرة عامة" : "Overview"}
+        {locale === "ar" ? "العودة للاستكشاف الحر (Esc)" : "Release Focus (Esc)"}
       </button>
     </div>
   {/if}
