@@ -5,6 +5,7 @@ import type { App } from "@mulverse/catalog";
 import {
   calculateOfferTotal,
   clampOrderQuantity,
+  getApplicableBulkDiscount,
   getCompareAtSavingsPercent,
   getMaxOrderQuantity,
   getMinOrderQuantity,
@@ -889,24 +890,44 @@ function originStatusClasses(): string {
 								</div>
 
 								{#if hasOrderablePrice && subscription.bulkDiscounts?.length}
-									<div class="mt-3.5 flex flex-wrap items-center gap-1.5">
-										<span class="me-1 text-[12px] font-medium text-foreground/55">
-											{m.store_bulk_heading({}, { locale })}:
-										</span>
-										{#each subscription.bulkDiscounts as tier (tier.minQuantity)}
-											{@const activeTier = (calculation?.quantity ?? quantityState) >= tier.minQuantity}
-											<Button
-												type="button"
-												variant={activeTier ? "secondary" : "ghost"}
-												size="sm"
-												aria-pressed={activeTier}
-												disabled={!eligibility.isInStock}
-												onclick={() => setTargetQuantity(tier.minQuantity)}
-												class="tabular-nums lining-nums"
-											>
-												{formatStoreBulkTier(tier, locale)}
-											</Button>
-										{/each}
+									{@const activeCheckoutTier = getApplicableBulkDiscount(
+										subscription.bulkDiscounts,
+										calculation?.quantity ?? quantityState,
+									)}
+									{@const hasLimitedBulkTiers =
+										maxQty !== undefined &&
+										subscription.bulkDiscounts.some((tier) => tier.minQuantity > maxQty)}
+									<div class="mt-3.5 space-y-1.5">
+										<div class="flex flex-wrap items-center gap-1.5">
+											<span class="me-1 text-[12px] font-medium text-foreground/55">
+												{m.store_bulk_heading({}, { locale })}:
+											</span>
+											{#each subscription.bulkDiscounts as tier (tier.minQuantity)}
+												{@const exceedsStock = maxQty !== undefined && tier.minQuantity > maxQty}
+												{@const activeTier =
+													!exceedsStock &&
+													activeCheckoutTier?.minQuantity === tier.minQuantity}
+												<Button
+													type="button"
+													variant={activeTier ? "default" : "outline"}
+													size="sm"
+													aria-pressed={activeTier}
+													disabled={!eligibility.isInStock || exceedsStock}
+													title={exceedsStock && maxQty !== undefined
+														? m.store_bulk_stock_limit({ count: maxQty }, { locale })
+														: undefined}
+													onclick={() => setTargetQuantity(tier.minQuantity)}
+													class={`tabular-nums lining-nums ${exceedsStock ? "opacity-45" : ""}`}
+												>
+													{formatStoreBulkTier(tier, locale)}
+												</Button>
+											{/each}
+										</div>
+										{#if hasLimitedBulkTiers && maxQty !== undefined}
+											<p class="text-[11px] font-medium text-foreground/50">
+												{m.store_bulk_stock_limit({ count: maxQty }, { locale })}
+											</p>
+										{/if}
 									</div>
 								{:else if subscription.creditValue !== undefined && (maxQty === undefined || maxQty >= 10)}
 									<div class="mt-3.5 flex items-center gap-1.5">

@@ -124,6 +124,7 @@
   "store_bulk_heading": "خصومات الكميات والجملة",
   "store_bulk_percent_tier": "{min}+ ← خصم {value}٪",
   "store_bulk_bonus_tier": "{min}+ ← +{value} مجانًا",
+  "store_bulk_stock_limit": "المتاح حاليًا {count} فقط — تتفعل الخصومات الأكبر عند توفر الكمية",
   "store_quantity_label": "الكمية",
   "store_quantity_decrease": "تقليل الكمية",
   "store_quantity_increase": "زيادة الكمية",

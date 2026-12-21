@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   calculateOfferTotal,
+  clampOrderQuantity,
   getApp,
+  getApplicableBulkDiscount,
+  getMaxOrderQuantity,
   getSubscription,
   type App,
   type Catalog,
@@ -767,5 +770,40 @@ describe("offer price sorting", () => {
       catalogSorted.map((a) => a.slug),
       ["chatgpt", "spotify", "netflix"],
     );
+  });
+});
+
+describe("bulk discount active tier selection and stock bounding", () => {
+  it("resolves only the single highest matching bulk tier and flags tiers above available stock", () => {
+    const bulkOffer: Subscription = {
+      ...testReferenceOffer,
+      id: "chatgpt-upi-1m",
+      status: "active",
+      stock: { kind: "limited", quantity: 18, lowStockThreshold: 5 },
+      price: { amount: 3750, currency: "YER" },
+      dataOrigin: "confirmed",
+      bulkDiscounts: [
+        { minQuantity: 5, type: "percent", value: 1.8 },
+        { minQuantity: 10, type: "percent", value: 3.6 },
+        { minQuantity: 25, type: "percent", value: 4 },
+        { minQuantity: 80, type: "percent", value: 9 },
+      ],
+    };
+
+    const maxQty = getMaxOrderQuantity(bulkOffer);
+    assert.equal(maxQty, 18);
+    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 4), undefined);
+    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 5)?.minQuantity, 5);
+    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, 18)?.minQuantity, 10);
+
+    // Clamping a tier above stock bounds quantity to available stock (18) -> tier 10+ applies cleanly
+    const clampedFrom80 = clampOrderQuantity(bulkOffer, 80);
+    assert.equal(clampedFrom80, 18);
+    assert.equal(getApplicableBulkDiscount(bulkOffer.bulkDiscounts, clampedFrom80)?.minQuantity, 10);
+
+    const calc = calculateOfferTotal(bulkOffer, 10);
+    assert.equal(calc?.quantity, 10);
+    assert.equal(calc?.discountAmount, 1350);
+    assert.equal(calc?.total, 36150);
   });
 });

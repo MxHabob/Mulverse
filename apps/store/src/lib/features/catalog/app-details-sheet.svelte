@@ -432,6 +432,7 @@ $effect(() => {
 });
 
 function selectOffer(offerId: string, nextQuantity?: number): void {
+  if (offerId === selectedOfferId && nextQuantity === undefined) return;
   selectedOfferId = offerId;
   const offer = orderedOffers.find((entry) => entry.id === offerId);
   if (!offer) return;

@@ -124,6 +124,7 @@
   "store_bulk_heading": "Volume & bulk discounts",
   "store_bulk_percent_tier": "{min}+ → {value}% off",
   "store_bulk_bonus_tier": "{min}+ → +{value} free",
+  "store_bulk_stock_limit": "Only {count} in stock — higher tiers unlock when restocked",
   "store_quantity_label": "Quantity",
   "store_quantity_decrease": "Decrease quantity",
   "store_quantity_increase": "Increase quantity",
