@@ -18,9 +18,9 @@ export type StorePricingConfig = PricingPolicyConfig & {
  * Central code-first pricing, FX conversion, Geo-IP currency mapping, and supplier override configuration.
  */
 export const STORE_DISPLAY_FX_DEFAULTS = {
-  usdToYer: 590,
+  usdToYer: 535,
   sarToYer: 145,
-  usdToSar: 4.07,
+  usdToSar: 3.69,
 } as const;
 
 export const defaultStorePricingConfig: StorePricingConfig = {

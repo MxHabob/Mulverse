@@ -176,21 +176,27 @@ export type SupplierFetchResult = {
 };
 
 export type LivePricingConfig = {
+  /** Wholesale/Binance USDT-to-YER rate used to convert supplier costs into YER (default 590). */
   usdToYer: number;
+  /** Customer-facing display USD-to-YER rate used to convert YER sell prices into USD (default 535). */
+  displayUsdToYer: number;
   sarToYer: number;
   usdToSar: number;
-  /** Unified official profit % for products with wholesale cost >= $7 (default 40%). */
+  /** Unified official profit % applied across all products. */
   profitPercent: number;
-  /** Launch campaign discount % applied to official prices for products >= $2 (0 disables). */
+  /** Minimum net profit floor in YER (protects low-cost items without price-tier cliffs). */
+  minNetProfitYer: number;
+  /** Launch campaign discount % applied to official prices (0 disables). */
   launchDiscountPercent: number;
 };
 
 export type LivePriceQuote = {
   usdToYer: number;
+  displayUsdToYer: number;
   sarToYer: number;
   baseCostUsd: number;
   baseCostYer: number;
-  pricingTier: "micro" | "mid" | "standard";
+  pricingTier: "standard" | "min-profit-floor";
   officialMarkupPercent: number;
   discountApplied: boolean;
   discountPercent: number;
