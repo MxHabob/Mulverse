@@ -43,11 +43,6 @@ let {
 const sitemapLinks: MenuLink[] = [
   { title: m.nav_home(), href: "/" },
   { title: m.nav_products(), href: "/p" },
-  {
-    title: m.nav_custom_software(),
-    href: "/#custom-software",
-    hash: "#custom-software",
-  },
   { title: m.nav_about(), href: "/about" },
   { title: m.nav_contact() },
 ];
