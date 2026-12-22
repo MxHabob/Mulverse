@@ -3,6 +3,15 @@ export type CompanySocialLink = {
   url: string;
 };
 
+export type CompanyContact = {
+  generalEmail: string;
+  businessEmail: string;
+  whatsapp: {
+    number: string;
+    url: string;
+  };
+};
+
 export type CompanyWorkCategory = {
   label: string;
   title: string;
@@ -24,5 +33,6 @@ export type CompanyContent = {
   footerInvitation: string[];
   services: CompanyWorkCategory[];
   process: CompanyWorkCategory[];
+  contact: CompanyContact;
   socialLinks: CompanySocialLink[];
 };

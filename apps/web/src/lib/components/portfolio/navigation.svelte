@@ -3,6 +3,7 @@ import { page } from "$app/state";
 import { goto } from "$app/navigation";
 import { onDestroy, onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
+import { products } from "@mulverse/content/products";
 import { Button, Link, prefersReducedMotion } from "@mulverse/ui";
 import type Lenis from "lenis";
 import { gsap } from "#lib/motion/gsap.js";
@@ -63,6 +64,11 @@ const targetLanguageName = $derived(
 );
 
 let menu = $state<HTMLElement | null>(null);
+const activeProduct = $derived(
+  page.route.id === "/p/[slug]" && page.params.slug
+    ? (products.find((item) => item.id === page.params.slug) ?? null)
+    : null,
+);
 let header = $state<HTMLElement | null>(null);
 let timeline: gsap.core.Timeline | undefined;
 let isDark = $state(false);
@@ -361,6 +367,10 @@ onDestroy(() => timeline?.kill());
 	bind:this={header}
 	class="app-header"
 	class:has-dark-backdrop={page.route.id === '/about'}
+	class:has-product-theme={Boolean(activeProduct)}
+	style={activeProduct
+		? `--header-brand-accent: ${activeProduct.primary}; --header-brand-surface: ${activeProduct.secondary};`
+		: undefined}
 >
 	<div class="inner-header">
 		<Link
@@ -373,6 +383,13 @@ onDestroy(() => timeline?.kill());
 		>
 			<h4 class="wordmark-title">{mulverse.name}</h4>
 		</Link>
+
+		{#if activeProduct}
+			<a class="header-back-pill" href="/p">
+				<span aria-hidden="true">←</span>
+				<span>{m.project_back()}</span>
+			</a>
+		{/if}
 
 		<div class="right-container">
 			<Button
@@ -387,12 +404,8 @@ onDestroy(() => timeline?.kill());
 			<AudioToggle enabled={siteAudioEnabled} onToggle={onToggleAudio} />
 			<div class="contact-cta">
 				<CtaButton
-					href="#contact"
+					href={`mailto:${mulverse.contact.businessEmail}`}
 					label={m.nav_lets_talk()}
-					onclick={(event) => {
-						event.preventDefault();
-						goToBottom();
-					}}
 				/>
 			</div>
 
@@ -431,6 +444,7 @@ onDestroy(() => timeline?.kill());
 	}
 
 	.menu {
+		--white: var(--foreground);
 		--black: var(--foreground);
 		position: fixed;
 		top: 0;
@@ -682,6 +696,70 @@ onDestroy(() => timeline?.kill());
 		border-color: var(--foreground-inverse);
 		background-color: var(--foreground-inverse);
 		color: var(--effect-fluid-background);
+	}
+
+	.header-back-pill {
+		pointer-events: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		height: clamp(2.15rem, 2.5vw, 2.75rem);
+		padding: 0 clamp(0.95rem, 1.25vw, 1.35rem);
+		border-radius: 999px;
+		background: var(--canvas);
+		color: var(--foreground);
+		border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent);
+		font-family: var(--font-mono);
+		font-size: var(--text-label);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		text-decoration: none;
+		transition:
+			background-color 0.2s ease,
+			color 0.2s ease,
+			border-color 0.2s ease,
+			transform 0.2s ease;
+	}
+
+	.header-back-pill:hover {
+		transform: translateY(-1px);
+	}
+
+	:global(html[dir='rtl']) .header-back-pill span:first-child {
+		transform: scaleX(-1);
+	}
+
+	.app-header.has-product-theme :global(.wordmark-link),
+	.app-header.has-product-theme :global(.wordmark-link:hover),
+	.app-header.has-product-theme :global(.wordmark-title) {
+		color: var(--header-brand-accent);
+		transition: color 0.3s ease;
+	}
+
+	:global(html.dark) .app-header.has-product-theme :global(.wordmark-link),
+	:global(html.dark) .app-header.has-product-theme :global(.wordmark-link:hover),
+	:global(html.dark) .app-header.has-product-theme :global(.wordmark-title) {
+		color: color-mix(in srgb, var(--header-brand-accent) 45%, #ffffff);
+	}
+
+	.app-header.has-product-theme .header-back-pill {
+		background: color-mix(in srgb, var(--header-brand-surface) 35%, var(--canvas));
+		color: var(--header-brand-accent);
+		border-color: color-mix(in srgb, var(--header-brand-accent) 22%, transparent);
+	}
+
+	.app-header.has-product-theme .header-back-pill:hover {
+		background: var(--header-brand-accent);
+		color: #ffffff;
+		border-color: var(--header-brand-accent);
+	}
+
+	.app-header.has-product-theme .contact-cta :global(.btn-posnawr) {
+		--fillColor: var(--header-brand-accent);
+		border-color: var(--header-brand-accent);
+		background-color: var(--header-brand-accent);
+		color: #ffffff;
 	}
 
 	.right-container {

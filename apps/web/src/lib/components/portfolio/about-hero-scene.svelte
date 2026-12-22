@@ -1,307 +1,257 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import * as THREE from "three";
+import { LightProbeGenerator } from "three/examples/jsm/lights/LightProbeGenerator.js";
 import { prefersReducedMotion } from "@mulverse/ui";
-import { readCssColor } from "../../graphics/read-css-color";
+import BeamCompositor from "../../graphics/volumetric/BeamCompositor.js";
+import { CameraRig } from "../../graphics/volumetric/CameraRig.js";
+import {
+  Arm,
+  BackgroundPlane,
+  FloatingObjects,
+  LightGradient,
+} from "../../graphics/volumetric/objects.js";
 
 let { sceneState }: { sceneState: { progress: number } } = $props();
 let host: HTMLDivElement;
 
 onMount(() => {
-  if (prefersReducedMotion()) return;
+  if (prefersReducedMotion() || !host) return;
 
   const mobileLayout = window.matchMedia("(max-width: 811px)").matches;
+  const pixelRatio = Math.min(
+    window.devicePixelRatio || 1,
+    mobileLayout ? 1 : 1.5,
+  );
   const targetFrameInterval = mobileLayout ? 1000 / 30 : 0;
+
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: !mobileLayout,
-      powerPreference: "low-power",
+      antialias: false,
+      powerPreference: "high-performance",
     });
   } catch (error) {
-    console.error(
-      "[AboutHeroScene] WebGL is unavailable; the gradient hero remains visible.",
-      error,
-    );
+    console.error("[AboutHeroScene] WebGL unavailable:", error);
     return;
   }
 
-  renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio || 1, mobileLayout ? 1 : 1.5),
-  );
-  renderer.setClearColor(0x000000, 0);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  let width = Math.max(1, host.clientWidth || window.innerWidth);
+  let height = Math.max(1, host.clientHeight || window.innerHeight);
+  let aspectRatio = width / height;
+
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setSize(width, height, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.0;
   host.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-  camera.position.set(0, 0, 6);
+  scene.background = new THREE.Color(0x010204);
 
-  const foregroundRgb = readCssColor("--foreground-inverse");
-  const accentRgb = readCssColor("--effect-mesh-accent-2");
-  const foreground = new THREE.Color(
-    foregroundRgb.x,
-    foregroundRgb.y,
-    foregroundRgb.z,
+  const camera = new THREE.PerspectiveCamera(45, aspectRatio, 0.1, 100);
+  camera.position.set(0, 0, 8);
+
+  const responsiveDistanceScale = () =>
+    THREE.MathUtils.clamp(1.7 / aspectRatio, 1, 1.5);
+
+  const rig = new CameraRig(camera, {
+    target: new THREE.Vector3(-0.5, 0, -1),
+    xLimit: [-1.5, 1.5],
+    yLimit: [-1, 1],
+    zLimit: [8, 6],
+    smoothTime: 0.4,
+  });
+  rig.distanceScale = responsiveDistanceScale();
+
+  // Spotlight matching three-volumetric-light
+  const spotLight = new THREE.SpotLight(0xfff2dd, 600);
+  spotLight.position.set(-10, -3.5, -1);
+  spotLight.target.position.set(9, 2.5, -1);
+  spotLight.angle = 0.225;
+  spotLight.penumbra = 0.35;
+  spotLight.decay = 2.6;
+  spotLight.distance = 40;
+  spotLight.castShadow = true;
+  const shadowSize = mobileLayout ? 512 : 768;
+  spotLight.shadow.mapSize.set(shadowSize, shadowSize);
+  spotLight.shadow.camera.near = 1;
+  spotLight.shadow.camera.far = 40;
+  spotLight.shadow.bias = -0.002;
+  scene.add(spotLight);
+  scene.add(spotLight.target);
+
+  const backgroundPlane = new BackgroundPlane();
+  backgroundPlane.update(camera);
+  scene.add(backgroundPlane.mesh);
+
+  const floatingObjects = new FloatingObjects();
+  floatingObjects.setBasePosition(-0.28, 0.32, -0.35);
+  floatingObjects.setCellScale(rig.distanceScale);
+  scene.add(floatingObjects);
+
+  const bounds = new THREE.Box3(
+    new THREE.Vector3(-8, -6, -4.5),
+    new THREE.Vector3(8, 6, 2),
   );
-  const accent = new THREE.Color(accentRgb.x, accentRgb.y, accentRgb.z);
-  scene.add(new THREE.AmbientLight(0xffffff, 1.05));
+  const compositor = new BeamCompositor(spotLight, bounds, {
+    width,
+    height,
+    pixelRatio,
+  });
+  compositor.addOccluder(backgroundPlane.mesh);
+  scene.add(compositor.particlesFine.points);
+  scene.add(compositor.particlesMedium.points);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
-  keyLight.position.set(-3, 4, 5);
-  scene.add(keyLight);
+  const lightGradient = new LightGradient(
+    spotLight,
+    compositor.beam.material.uniforms,
+    { blueSpread: 3 },
+  );
 
-  const rimLight = new THREE.PointLight(accent, 18, 12);
-  rimLight.position.set(3, -1, 2);
-  scene.add(rimLight);
+  const lightProbe = new THREE.LightProbe();
+  scene.add(lightProbe);
+  const probeRenderTarget = new THREE.WebGLCubeRenderTarget(64);
+  const probeCamera = new THREE.CubeCamera(0.1, 50, probeRenderTarget);
 
-  const horizonLight = new THREE.PointLight(foreground, 34, 14, 1.8);
-  horizonLight.position.set(0.2, 2.5, -2.2);
-  scene.add(horizonLight);
+  let armModel: Arm | null = null;
+  let disposed = false;
 
-  const dustCloud = new THREE.Group();
-  const plume = new THREE.Group();
-  const flow = new THREE.Group();
-  dustCloud.add(plume, flow);
-  scene.add(dustCloud);
-
-  const particleCount = mobileLayout ? 1800 : 3600;
-  const particlePositions = new Float32Array(particleCount * 3);
-  const random = (index: number, salt: number): number => {
-    const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
-    return value - Math.floor(value);
+  const updateLightProbe = async () => {
+    if (disposed || !armModel) return;
+    compositor.captureProbe(renderer, scene, probeCamera, [armModel]);
+    try {
+      const probe = await LightProbeGenerator.fromCubeRenderTarget(
+        renderer,
+        probeRenderTarget,
+      );
+      if (disposed) return;
+      lightProbe.sh.copy(probe.sh);
+      lightProbe.intensity = 3;
+    } catch {
+      // Ignore probe failure on restricted contexts
+    }
   };
-  for (let index = 0; index < particleCount; index += 1) {
-    const height = (random(index, 1) - 0.5) * 5.8;
-    const spread = 0.12 + Math.exp(-(height * height) * 0.085) * 0.95;
-    const angle = random(index, 2) * Math.PI * 2;
-    const radius = Math.sqrt(random(index, 3)) * spread;
-    particlePositions[index * 3] =
-      Math.sin(height * 1.1) * 0.52 + Math.cos(angle) * radius;
-    particlePositions[index * 3 + 1] =
-      height + Math.sin(angle * 1.3) * radius * 0.35;
-    particlePositions[index * 3 + 2] =
-      Math.cos(height * 0.65) * 0.32 + Math.sin(angle) * radius * 0.72 - 0.8;
-  }
 
-  const particleGeometry = new THREE.BufferGeometry();
-  particleGeometry.setAttribute(
-    "position",
-    new THREE.BufferAttribute(particlePositions, 3),
-  );
-  const particleMaterial = new THREE.PointsMaterial({
-    color: foreground,
-    size: 0.022,
-    sizeAttenuation: true,
-    transparent: true,
-    opacity: 0.46,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
+  void Arm.load("/volumetric/arm_bones.glb").then((arm) => {
+    if (disposed) return;
+    armModel = arm;
+    armModel.position.set(2, -1.75, 1.5);
+    armModel.rotation.x = 1.5;
+    armModel.rotation.y = 3.14;
+    armModel.rotation.z = -2.6;
+    armModel.scale.setScalar(3.5);
+    scene.add(armModel);
+    compositor.addOccluder(armModel);
+    probeCamera.position.copy(armModel.position);
+
+    compositor.update(0);
+    compositor.render(renderer, scene, camera);
+    compositor.update(0);
+    void updateLightProbe();
   });
-  plume.add(new THREE.Points(particleGeometry, particleMaterial));
 
-  const hazeMaterial = new THREE.PointsMaterial({
-    color: accent,
-    size: 0.075,
-    sizeAttenuation: true,
-    transparent: true,
-    opacity: 0.055,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  plume.add(new THREE.Points(particleGeometry, hazeMaterial));
-
-  const flowCount = mobileLayout ? 1100 : 2200;
-  const flowPositions = new Float32Array(flowCount * 3);
-  for (let index = 0; index < flowCount; index += 1) {
-    const t = random(index, 4);
-    const phase = (index % 4) * Math.PI * 0.5;
-    const spread = 0.08 + Math.sin(t * Math.PI) * 0.34;
-    const angle = random(index, 5) * Math.PI * 2;
-    const radius = (random(index, 6) - 0.5) * spread;
-    flowPositions[index * 3] =
-      (t - 0.5) * 10.5 + Math.sin(t * 8 + phase) * 0.16;
-    flowPositions[index * 3 + 1] =
-      Math.sin(t * Math.PI * 2.4 + phase) * 0.52 + Math.cos(angle) * radius;
-    flowPositions[index * 3 + 2] =
-      -0.8 +
-      Math.cos(t * Math.PI * 2 + phase) * 0.48 +
-      Math.sin(angle) * spread;
-  }
-
-  const flowGeometry = new THREE.BufferGeometry();
-  flowGeometry.setAttribute(
-    "position",
-    new THREE.BufferAttribute(flowPositions, 3),
-  );
-  const flowMaterial = new THREE.PointsMaterial({
-    color: foreground,
-    size: 0.019,
-    sizeAttenuation: true,
-    transparent: true,
-    opacity: 0.24,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  flow.add(new THREE.Points(flowGeometry, flowMaterial));
-
-  const sparkleCount = 180;
-  const sparklePositions = new Float32Array(sparkleCount * 3);
-  for (let index = 0; index < sparkleCount; index += 1) {
-    const particleIndex = Math.floor((index / sparkleCount) * particleCount);
-    sparklePositions[index * 3] = particlePositions[particleIndex * 3] ?? 0;
-    sparklePositions[index * 3 + 1] =
-      particlePositions[particleIndex * 3 + 1] ?? 0;
-    sparklePositions[index * 3 + 2] =
-      particlePositions[particleIndex * 3 + 2] ?? 0;
-  }
-  const sparkleGeometry = new THREE.BufferGeometry();
-  sparkleGeometry.setAttribute(
-    "position",
-    new THREE.BufferAttribute(sparklePositions, 3),
-  );
-  const sparkleMaterial = new THREE.PointsMaterial({
-    color: foreground,
-    size: 0.046,
-    sizeAttenuation: true,
-    transparent: true,
-    opacity: 0.68,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  plume.add(new THREE.Points(sparkleGeometry, sparkleMaterial));
-
-  const targetRotation = new THREE.Vector2();
-  const interactionArea =
-    host.closest<HTMLElement>(".about-experience") ?? host;
   let visible = false;
   let frame = 0;
-  let disposed = false;
-  let lastRenderAt = 0;
+  let lastNow = 0;
+  let elapsed = 0;
 
-  const render = (now: number): void => {
+  const renderLoop = (now: number): void => {
     frame = 0;
     if (disposed || !visible || document.hidden) return;
-    if (targetFrameInterval && now - lastRenderAt < targetFrameInterval) {
-      frame = window.requestAnimationFrame(render);
+    if (targetFrameInterval && now - lastNow < targetFrameInterval) {
+      frame = window.requestAnimationFrame(renderLoop);
       return;
     }
 
-    const frameScale = lastRenderAt
-      ? Math.min((now - lastRenderAt) / (1000 / 60), 2)
-      : 1;
-    lastRenderAt = now;
-    const environmentProgress = THREE.MathUtils.smoothstep(
-      sceneState.progress,
-      0.1,
-      0.76,
-    );
-    const lightReveal = 0.1 + environmentProgress * 0.9;
-    camera.position.z = 6 + environmentProgress * 2.4;
-    dustCloud.scale.set(
-      1 + environmentProgress * 0.14,
-      1,
-      1 + environmentProgress * 0.1,
-    );
-    dustCloud.position.y =
-      Math.sin(now * 0.00018) * 0.055 - environmentProgress * 0.1;
-    particleMaterial.opacity = 0.44 + environmentProgress * 0.13;
-    hazeMaterial.opacity = 0.045 + environmentProgress * 0.045;
-    flowMaterial.opacity = 0.2 + environmentProgress * 0.15;
-    sparkleMaterial.opacity = 0.58 + Math.sin(now * 0.0011) * 0.08;
-    horizonLight.intensity = 8 + lightReveal * 26;
-    horizonLight.position.x = 0.2 + targetRotation.x * 0.65;
+    const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
+    lastNow = now;
+    elapsed += dt;
 
-    dustCloud.rotation.x +=
-      (targetRotation.y * 0.52 - dustCloud.rotation.x) * 0.035 * frameScale;
-    dustCloud.rotation.y +=
-      (targetRotation.x * 0.62 - dustCloud.rotation.y) * 0.035 * frameScale +
-      0.0007 * frameScale;
-    dustCloud.rotation.z +=
-      (targetRotation.x * -0.035 - dustCloud.rotation.z) * 0.025 * frameScale;
-    plume.rotation.y += 0.00055 * frameScale;
-    flow.rotation.x +=
-      (targetRotation.y * 0.045 - flow.rotation.x) * 0.025 * frameScale;
-    flow.rotation.y +=
-      (0.04 + targetRotation.x * 0.08 - flow.rotation.y) * 0.025 * frameScale;
-    renderer.render(scene, camera);
-    frame = window.requestAnimationFrame(render);
+    // Retract ONLY the hand downward toward the camera after detailPanel exits; keep the floating emblem visible
+    const teamFade = THREE.MathUtils.smoothstep(sceneState.progress, 0.52, 0.62);
+    const retractEase = teamFade * teamFade * (3 - 2 * teamFade);
+
+    if (armModel) {
+      armModel.visible = retractEase < 0.98;
+      armModel.position.set(
+        2 + retractEase * 0.8,
+        -1.75 - retractEase * 4.5,
+        1.5 + retractEase * 4.2,
+      );
+    }
+
+    compositor.beam.material.uniforms.uIntensity.value =
+      0.7 - retractEase * 0.22;
+
+    rig.update(dt);
+    if (armModel?.visible) armModel.update(elapsed);
+    floatingObjects.update(elapsed);
+    backgroundPlane.update(camera);
+    compositor.update(elapsed);
+    compositor.render(renderer, scene, camera);
+
+    frame = window.requestAnimationFrame(renderLoop);
   };
-  const startRendering = (): void => {
-    if (visible && !document.hidden && !frame)
-      frame = window.requestAnimationFrame(render);
+
+  const start = () => {
+    if (!frame && visible && !disposed && !document.hidden) {
+      lastNow = 0;
+      frame = window.requestAnimationFrame(renderLoop);
+    }
   };
-  const resizeObserver = new ResizeObserver(([entry]) => {
-    if (!entry) return;
-    const { width, height } = entry.contentRect;
-    if (!width || !height) return;
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
+
+  const stop = () => {
+    if (frame) {
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  };
+
+  const handleResize = () => {
+    width = Math.max(1, host.clientWidth || window.innerWidth);
+    height = Math.max(1, host.clientHeight || window.innerHeight);
+    aspectRatio = width / height;
+    camera.aspect = aspectRatio;
     camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
-  });
-  resizeObserver.observe(host);
-
-  const intersectionObserver = new IntersectionObserver(([entry]) => {
-    visible = Boolean(entry?.isIntersecting);
-    if (visible) startRendering();
-    else if (frame) {
-      window.cancelAnimationFrame(frame);
-      frame = 0;
-    }
-  });
-  intersectionObserver.observe(host);
-
-  const onPointerMove = (event: PointerEvent): void => {
-    const bounds = interactionArea.getBoundingClientRect();
-    const insideHero =
-      event.clientX >= bounds.left &&
-      event.clientX <= bounds.right &&
-      event.clientY >= bounds.top &&
-      event.clientY <= bounds.bottom;
-    if (!insideHero) return;
-    targetRotation.set(
-      ((event.clientX - bounds.left) / bounds.width - 0.5) * 0.7,
-      ((event.clientY - bounds.top) / bounds.height - 0.5) * 0.45,
-    );
-    startRendering();
-  };
-  const onPointerLeave = (): void => {
-    targetRotation.set(0, 0);
-  };
-  const onVisibilityChange = (): void => {
-    if (document.hidden && frame) {
-      window.cancelAnimationFrame(frame);
-      frame = 0;
-    } else {
-      startRendering();
-    }
+    rig.distanceScale = responsiveDistanceScale();
+    floatingObjects.setCellScale(rig.distanceScale);
+    renderer.setSize(width, height, false);
+    compositor.setSize(width, height, pixelRatio);
   };
 
-  window.addEventListener("pointermove", onPointerMove, { passive: true });
-  interactionArea.addEventListener("pointerleave", onPointerLeave, {
-    passive: true,
-  });
-  document.addEventListener("visibilitychange", onVisibilityChange);
+  const handleVisibility = () => {
+    if (document.hidden) stop();
+    else start();
+  };
+
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
+      if (visible) start();
+      else stop();
+    },
+    { threshold: 0.05 },
+  );
+
+  observer.observe(host);
+  window.addEventListener("resize", handleResize, { passive: true });
+  document.addEventListener("visibilitychange", handleVisibility);
 
   return () => {
     disposed = true;
-    if (frame) window.cancelAnimationFrame(frame);
-    window.removeEventListener("pointermove", onPointerMove);
-    interactionArea.removeEventListener("pointerleave", onPointerLeave);
-    document.removeEventListener("visibilitychange", onVisibilityChange);
-    resizeObserver.disconnect();
-    intersectionObserver.disconnect();
-    particleGeometry.dispose();
-    flowGeometry.dispose();
-    sparkleGeometry.dispose();
-    particleMaterial.dispose();
-    hazeMaterial.dispose();
-    flowMaterial.dispose();
-    sparkleMaterial.dispose();
+    stop();
+    observer.disconnect();
+    window.removeEventListener("resize", handleResize);
+    document.removeEventListener("visibilitychange", handleVisibility);
+    rig.dispose();
+    backgroundPlane.dispose();
+    floatingObjects.dispose();
+    lightGradient.dispose();
+    compositor.dispose();
+    probeRenderTarget.dispose();
     renderer.dispose();
     renderer.domElement.remove();
   };
@@ -313,7 +263,6 @@ onMount(() => {
 <style>
 	.about-hero-scene {
 		position: absolute;
-		z-index: 0;
 		inset: 0;
 		overflow: hidden;
 		pointer-events: none;

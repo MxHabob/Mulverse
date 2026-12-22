@@ -3,14 +3,14 @@ import { page } from "$app/state";
 import { goto } from "$app/navigation";
 import { onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
-import { Button, Input, Link } from "@mulverse/ui";
+import { Button, Input, Link, prefersReducedMotion } from "@mulverse/ui";
 import type Lenis from "lenis";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 import CtaButton from "./cta-button.svelte";
 import { revealWords } from "./motion.js";
-import FruitNinja from "./fruit-ninja.svelte";
+import StickerCannon from "./sticker-cannon.svelte";
 
 type Props = {
   lenis: Lenis | null;
@@ -24,6 +24,8 @@ type FooterLink = {
 
 let { lenis }: Props = $props();
 let preFooter: HTMLElement;
+let preFooterStage: HTMLDivElement;
+let footerReveal: HTMLElement;
 let siteFooter: HTMLElement;
 let newsletterStatus = $state<"idle" | "unavailable">("idle");
 
@@ -67,6 +69,21 @@ function scrollToTop(): void {
   });
 }
 
+function scrollToContact(): void {
+  if (!lenis) {
+    siteFooter?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+    return;
+  }
+  lenis?.scrollTo(siteFooter, {
+    duration: 1.1,
+    force: true,
+    easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
+  });
+}
+
 function submitNewsletter(event: SubmitEvent): void {
   event.preventDefault();
   newsletterStatus = "unavailable";
@@ -77,61 +94,81 @@ function clearNewsletterStatus(): void {
 }
 
 onMount(() => {
-  let uncoverEnabled: boolean | undefined;
+  if (prefersReducedMotion()) return;
+
   let resizeFrame = 0;
   let disposed = false;
+  const scroller = document.getElementById("main-content");
   const footerContent = siteFooter.querySelectorAll<HTMLElement>(
     "[data-footer-reveal]",
   );
 
   const setupFooterReveal = (): void => {
-    const shouldUncover = siteFooter.offsetHeight <= window.innerHeight;
-    if (uncoverEnabled === shouldUncover) {
-      ScrollTrigger.refresh();
-      return;
-    }
-    uncoverEnabled = shouldUncover;
-
+    ScrollTrigger.getById("footer-pin")?.kill();
+    ScrollTrigger.getById("footer-pre-drift")?.kill();
     ScrollTrigger.getById("footer-reveal")?.kill();
-    gsap.set(siteFooter, { clearProps: "height,transform" });
+    gsap.set(preFooterStage, { clearProps: "transform,opacity,visibility" });
+    gsap.set(footerReveal, { clearProps: "marginTop" });
     gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
 
-    if (shouldUncover)
-      gsap.set(siteFooter, { yPercent: -50, height: "100.5svh" });
-    const uncover = gsap.timeline({ paused: true });
+    // Dwell on full-screen preFooter before #contact enters from the bottom
+    gsap.set(footerReveal, { marginTop: "45svh" });
 
-    if (shouldUncover) {
-      uncover.to(
-        siteFooter,
-        {
-          yPercent: 0,
-          ease: "none",
-        },
-        0,
-      );
-    }
-    uncover.fromTo(
+    ScrollTrigger.create({
+      id: "footer-pin",
+      trigger: preFooter,
+      scroller: scroller ?? undefined,
+      start: "top top",
+      endTrigger: footerReveal,
+      end: "top top",
+      pin: true,
+      pinSpacing: false,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+    });
+
+    // Drift preFooter inner content back only as #contact glides over it
+    const driftTimeline = gsap.timeline({ paused: true }).to(preFooterStage, {
+      scale: 0.88,
+      rotation: () => (document.documentElement.dir === "rtl" ? 2.5 : -2.5),
+      autoAlpha: 0.32,
+      ease: "none",
+    });
+
+    ScrollTrigger.create({
+      id: "footer-pre-drift",
+      trigger: footerReveal,
+      scroller: scroller ?? undefined,
+      start: "top bottom",
+      end: "top top",
+      scrub: true,
+      invalidateOnRefresh: true,
+      animation: driftTimeline,
+    });
+
+    const revealTimeline = gsap.timeline({ paused: true }).fromTo(
       footerContent,
-      { yPercent: 16, autoAlpha: 0 },
+      { y: 32, autoAlpha: 0 },
       {
-        yPercent: 0,
+        y: 0,
         autoAlpha: 1,
-        duration: 0.36,
+        duration: 0.45,
         ease: "power2.out",
         stagger: 0.08,
       },
-      shouldUncover ? 0.2 : 0,
     );
 
     ScrollTrigger.create({
       id: "footer-reveal",
-      trigger: preFooter,
-      start: "bottom bottom",
-      end: shouldUncover ? "+=100%" : "+=70%",
-      animation: uncover,
+      trigger: footerReveal,
+      scroller: scroller ?? undefined,
+      start: "top 88%",
+      end: "top 22%",
       scrub: true,
-      scroller: document.getElementById("main-content") ?? undefined,
+      invalidateOnRefresh: true,
+      animation: revealTimeline,
     });
+
     ScrollTrigger.refresh();
   };
   const handleResize = (): void => {
@@ -152,8 +189,11 @@ onMount(() => {
     disposed = true;
     window.removeEventListener("resize", handleResize);
     if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
+    ScrollTrigger.getById("footer-pin")?.kill();
+    ScrollTrigger.getById("footer-pre-drift")?.kill();
     ScrollTrigger.getById("footer-reveal")?.kill();
-    gsap.set(siteFooter, { clearProps: "height,transform" });
+    gsap.set(preFooterStage, { clearProps: "transform,opacity,visibility" });
+    gsap.set(footerReveal, { clearProps: "marginTop" });
     gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
   };
 });
@@ -171,26 +211,52 @@ onMount(() => {
 	bind:this={preFooter}
 	aria-labelledby="pre-footer-title"
 >
-	<div class="pre-footer-copy" use:revealWords={{ once: true }}>
-		<div id="pre-footer-title">
-			{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
-				{#if line}
-					<h2>{@render animatedWords(line)}</h2>
-				{/if}
-			{/each}
+	<div class="pre-footer-stage" bind:this={preFooterStage}>
+		<div class="pre-footer-copy" use:revealWords={{ once: true }}>
+			<div class="pre-footer-top-bar">
+				<span class="pre-footer-plus" aria-hidden="true">+</span>
+				<p class="pre-footer-eyebrow">{@render animatedWords(m.footer_invitation_eyebrow())}</p>
+				<span class="pre-footer-plus" aria-hidden="true">+</span>
+			</div>
+
+			<a
+				id="pre-footer-title"
+				class="pre-footer-headline"
+				href={`mailto:${mulverse.contact.businessEmail}`}
+				aria-label={m.footer_business_email_aria()}
+			>
+				{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
+					{#if line}
+						<span class="pre-footer-line">
+							<h2>{@render animatedWords(line)}</h2>
+						</span>
+					{/if}
+				{/each}
+			</a>
+
+			<div class="pre-footer-bottom-bar">
+				<div class="pre-footer-crosshairs" aria-hidden="true">
+					<span class="pre-footer-plus">+</span>
+					<span class="pre-footer-plus">+</span>
+					<span class="pre-footer-plus">+</span>
+				</div>
+				<div class="pre-footer-cta">
+					<CtaButton
+						href="#contact"
+						label={`${m.footer_keep_scrolling_line_one()} ${m.footer_keep_scrolling_line_two()}`}
+						onclick={(event: MouseEvent) => {
+							event.preventDefault();
+							scrollToContact();
+						}}
+					/>
+				</div>
+			</div>
 		</div>
-		<p class="pre-footer-prompt">{@render animatedWords(m.footer_products_prompt())}</p>
-		<div class="pre-footer-actions">
-			<CtaButton
-				href="mailto:business@mulverse.com"
-				label={m.prefooter_cta_project()}
-			/>
-		</div>
+		<StickerCannon />
 	</div>
-	<FruitNinja />
 </section>
 
-<footer class="footer-reveal">
+<footer class="footer-reveal" bind:this={footerReveal}>
 	<section id="contact" class="app-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
 		<div class="footer-company" data-footer-reveal>
 			<p class="footer-company-name">{mulverse.name}</p>
@@ -231,14 +297,28 @@ onMount(() => {
 			<div class="footer-contact-groups">
 				<div class="footer-contact-group">
 					<h2>{m.footer_general_enquiries()}</h2>
-					<Link class="footer-contact-link" variant="secondary" href="mailto:hello@mulverse.com" aria-label={m.footer_general_email_aria()} dir="ltr">
-						hello@mulverse.com
+					<Link class="footer-contact-link" variant="secondary" href={`mailto:${mulverse.contact.generalEmail}`} aria-label={m.footer_general_email_aria()} dir="ltr">
+						{mulverse.contact.generalEmail}
 					</Link>
 				</div>
 				<div class="footer-contact-group">
 					<h2>{m.footer_new_business()}</h2>
-					<Link class="footer-contact-link" variant="secondary" href="mailto:business@mulverse.com" aria-label={m.footer_business_email_aria()} dir="ltr">
-						business@mulverse.com
+					<Link class="footer-contact-link" variant="secondary" href={`mailto:${mulverse.contact.businessEmail}`} aria-label={m.footer_business_email_aria()} dir="ltr">
+						{mulverse.contact.businessEmail}
+					</Link>
+				</div>
+				<div class="footer-contact-group">
+					<h2>{m.footer_whatsapp()}</h2>
+					<Link
+						class="footer-contact-link"
+						variant="secondary"
+						href={mulverse.contact.whatsapp.url}
+						aria-label={m.footer_whatsapp_aria()}
+						target="_blank"
+						rel="noopener noreferrer"
+						dir="ltr"
+					>
+						{mulverse.contact.whatsapp.number}
 					</Link>
 				</div>
 			</div>
@@ -315,8 +395,10 @@ onMount(() => {
 <style>
 	.pre-footer {
 		position: relative;
+		z-index: 2;
 		width: 100%;
-		height: clamp(34rem, 78svh, 54rem);
+		height: 100svh;
+		min-height: 100svh;
 		overflow: hidden;
 		margin: 0;
 		padding: 0;
@@ -324,60 +406,122 @@ onMount(() => {
 		color: var(--foreground);
 	}
 
+	.pre-footer-stage {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		transform-origin: center top;
+		will-change: transform, opacity;
+	}
+
 	.pre-footer-copy {
 		position: relative;
-		z-index: 2;
+		z-index: 4;
 		height: 100%;
 		padding-inline: var(--layout-margin);
+		padding-block: clamp(5.5rem, 12svh, 8.5rem) clamp(2rem, 5svh, 3.5rem);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		gap: clamp(1rem, 2.2vw, 2rem);
+		justify-content: space-between;
 		pointer-events: none;
 		text-align: center;
 	}
 
+	.pre-footer-top-bar {
+		display: flex;
+		width: min(100%, 62rem);
+		align-items: center;
+		justify-content: space-between;
+		gap: 1.5rem;
+	}
+
+	.pre-footer-plus {
+		font-size: clamp(1rem, 1.4vw, 1.35rem);
+		font-weight: var(--font-weight-regular);
+		line-height: 1;
+		opacity: 0.8;
+		user-select: none;
+	}
+
+	.pre-footer-eyebrow {
+		margin: 0;
+		font-size: clamp(0.6875rem, 0.9vw, 0.875rem);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		line-height: 1.4;
+		opacity: 0.92;
+	}
+
+	:global(html[dir='rtl']) .pre-footer-eyebrow {
+		letter-spacing: 0.02em;
+	}
+
+	.pre-footer-headline {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: clamp(0.15em, 0.5vw, 0.35em);
+		color: inherit;
+		text-decoration: none;
+		pointer-events: auto;
+		transition: opacity var(--duration-normal) var(--ease-standard);
+	}
+
+	.pre-footer-headline:hover {
+		opacity: 0.88;
+	}
+
+	.pre-footer-line {
+		display: inline-block;
+		border-bottom: clamp(3px, 0.42vw, 7px) solid currentColor;
+		padding-bottom: 0.03em;
+	}
+
 	.pre-footer-copy h2 {
 		margin: 0;
-		font-size: var(--text-display);
-		font-weight: var(--font-weight-medium);
+		font-size: clamp(3.75rem, 11.2vw, 12.75rem);
+		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
-		line-height: var(--leading-display);
+		line-height: 1.04;
 	}
 
 	:global(html[dir='rtl']) .pre-footer-copy h2 {
 		letter-spacing: 0;
+		line-height: 1.15;
 	}
 
-	.pre-footer-prompt {
-		margin: 0;
-		max-width: 34rem;
-		color: var(--muted-foreground);
-		font-size: var(--text-lead);
-		font-weight: var(--font-weight-medium);
-		line-height: var(--leading-copy);
-	}
-
-	.pre-footer-actions {
+	.pre-footer-bottom-bar {
+		position: relative;
 		display: flex;
-		flex-wrap: wrap;
+		width: min(100%, 62rem);
+		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		gap: 0.85rem;
-		padding-top: 0.4rem;
+		gap: clamp(1rem, 2.2svh, 1.5rem);
+	}
+
+	.pre-footer-crosshairs {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.pre-footer-cta {
 		pointer-events: auto;
 	}
 
-	.pre-footer :global(.fruit-field) {
-		z-index: 1;
-	}
-
 	.footer-reveal {
+		position: relative;
+		z-index: 5;
 		width: 100%;
 		overflow: hidden;
+		border-radius: 0;
 		background: var(--canvas);
 		color: var(--foreground);
+		box-shadow: none;
 	}
 
 	.app-footer {
@@ -705,14 +849,12 @@ onMount(() => {
 	}
 
 	@media (max-width: 811px) {
-		.pre-footer-copy h2 {
-			font-size: var(--text-display);
-			line-height: var(--leading-display);
+		.pre-footer-copy {
+			padding-block: 5rem 2.25rem;
 		}
 
-		.pre-footer-prompt {
-			font-size: var(--text-body);
-			line-height: var(--leading-copy);
+		.pre-footer-copy h2 {
+			font-size: clamp(3rem, 15vw, 5.25rem);
 		}
 
 		.app-footer {

@@ -80,17 +80,19 @@ const fragmentShader = `
 			return fract(cos(dot(point, k1)) * 12345.6789);
 		}
 
-		vec3 fadeLine(vec2 uv, vec2 mouse, vec3 color1, vec3 color2, vec3 color3) {
+		vec3 fadeLine(vec2 uv, vec2 mouse, vec3 color1, vec3 color2, vec3 color3, vec3 colorAccent) {
 			mouse = (mouse + 1.0) * 0.5;
-			float n1 = cnoise2(uv);
-			float n2 = cnoise2(uv + uOffsetX * 20.0);
+			float n1 = cnoise2(uv + vec2(uTime * 0.03, -uTime * 0.02));
+			float n2 = cnoise2(uv + uOffsetX * 20.0 + vec2(-uTime * 0.02, uTime * 0.025));
 			float n3 = cnoise2(uv * 0.3 + uOffsetY * 10.0);
 			float noise = mix(mix(n1, n2, mouse.x), n3, mouse.y);
 			vec2 baseUv = vec2(noise + 2.05) * uBackgroundScale;
 			float firstPattern = lines(baseUv, 0.1);
 			float secondPattern = lines(baseUv, 0.2);
 			vec3 baseColor = mix(color1, color2, firstPattern);
-			return mix(baseColor, color3, secondPattern);
+			vec3 layered = mix(baseColor, color3, secondPattern);
+			float accentBand = smoothstep(0.68, 0.98, firstPattern * secondPattern) * 0.18;
+			return mix(layered, colorAccent, accentBand);
 		}
 
 		void main() {
@@ -99,7 +101,7 @@ const fragmentShader = `
 			uv.x += uOffsetX;
 			uv.x *= uPlaneRes.x / uPlaneRes.y;
 
-			vec3 finalColor = fadeLine(uv, uMouse2D, uColor1, uColor2, uColor3);
+			vec3 finalColor = fadeLine(uv, uMouse2D, uColor1, uColor2, uColor3, uColorAccent);
 			vec2 noiseUv = vUv;
 			noiseUv.y *= random(vec2(noiseUv.y, 0.5));
 			finalColor += random(noiseUv) * uNoise;
