@@ -49,7 +49,6 @@ import {
   formatOriginBadge,
   formatStoreCreditAmount,
   formatStoreDuration,
-  formatStoreOfferBadge,
   formatStorePrice,
   formatStoreSavedBadge,
   formatStoreStock,
@@ -57,7 +56,7 @@ import {
   resolveAppDataOrigin,
   resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
-import { sortOffersByLowestPrice } from "#lib/catalog-helpers.js";
+import { partitionAppOffers } from "#lib/catalog-helpers.js";
 import AppLogo from "#lib/components/app-logo.svelte";
 import MarkdownContent from "#lib/components/markdown-content.svelte";
 import {
@@ -67,7 +66,7 @@ import {
   withOfferDisplayCurrency,
 } from "#lib/currency.svelte.js";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
-import OfferCard from "#lib/features/catalog/offer-card.svelte";
+import OfferSelectorPanel from "#lib/features/catalog/offer-selector-panel.svelte";
 import {
   getLocalizedStoreHref,
   getStoreDirection,
@@ -130,10 +129,6 @@ let copiedShareKind = $state<"link" | "message" | null>(null);
 let supportsNativeShare = $state(false);
 let copiedShareTimer: number | undefined;
 
-let tabsWrapperEl = $state<HTMLDivElement | null>(null);
-let tabIndicatorStyle = $state("");
-let tabIndicatorReady = $state(false);
-
 onMount(() => {
   const media = window.matchMedia("(max-width: 767px)");
   supportsNativeShare =
@@ -157,49 +152,11 @@ onMount(() => {
 const category = $derived(
   app ? categories.find((entry) => entry.id === app.categoryId) : undefined,
 );
-const orderedOffers = $derived(
-  sortOffersByLowestPrice(app?.subscriptions ?? []),
-);
-const availableOrderedOffers = $derived(
-  orderedOffers.filter(
-    (offer) => offer.status === "active" && isOfferInStock(offer),
-  ),
-);
-const outOfStockOrderedOffers = $derived(
-  orderedOffers.filter((offer) => !isOfferInStock(offer)),
-);
-const hasMixedStockOffers = $derived(
-  availableOrderedOffers.length > 0 && outOfStockOrderedOffers.length > 0,
-);
-const primaryPoolOffers = $derived(
-  hasMixedStockOffers ? availableOrderedOffers : orderedOffers,
-);
-const isApiCreditApp = $derived(
-  primaryPoolOffers.length > 0 &&
-    primaryPoolOffers.every((offer) => offer.creditValue !== undefined),
-);
+const offerPartition = $derived(partitionAppOffers(app));
+const orderedOffers = $derived(offerPartition.orderedOffers);
+const hasMixedStockOffers = $derived(offerPartition.hasMixedStockOffers);
+const isApiCreditApp = $derived(offerPartition.isApiCreditApp);
 const appDataOrigin = $derived(app ? resolveAppDataOrigin(app) : "sample");
-const allSortedOfferGroups = $derived(
-  (app?.offerGroups ?? []).toSorted((left, right) => left.order - right.order),
-);
-const offerGroups = $derived(
-  allSortedOfferGroups.filter((group) =>
-    primaryPoolOffers.some((offer) => offer.groupId === group.id),
-  ),
-);
-const hasMultipleGroups = $derived(offerGroups.length > 1);
-const visibleOffers = $derived(
-  selectedGroupId === "all" || !hasMultipleGroups
-    ? primaryPoolOffers
-    : primaryPoolOffers.filter((offer) => offer.groupId === selectedGroupId),
-);
-const useComparisonColumns = $derived(
-  !isApiCreditApp &&
-    !hasMultipleGroups &&
-    visibleOffers.length >= 2 &&
-    visibleOffers.length <= 3 &&
-    !visibleOffers.some((offer) => (offer.bulkDiscounts?.length ?? 0) > 0),
-);
 const selectedOffer = $derived(
   orderedOffers.find((offer) => offer.id === selectedOfferId),
 );
@@ -248,11 +205,6 @@ const calculation = $derived(
     ? calculateOfferTotal(selectedCurrencyOffer, quantity)
     : undefined,
 );
-const activeGroupMeta = $derived(
-  selectedGroupId !== "all"
-    ? offerGroups.find((group) => group.id === selectedGroupId)
-    : undefined,
-);
 const selectedWarrantyText = $derived(
   isSelectedConfirmed
     ? formatStoreWarranty(selectedOffer?.warranty, locale)
@@ -288,52 +240,6 @@ const hasTermsOrDetails = $derived(
       app?.details,
   ),
 );
-
-function extractOfferApiMeta(offer: Subscription): {
-  accountLabel: string;
-  modelsSummary?: string;
-} {
-  const attr = offer.attributes?.find((a) => a.id === "account-type");
-  let accountLabel = attr ? getText(attr.value, locale).trim() : "";
-  let modelsSummary: string | undefined;
-
-  for (const feature of offer.features ?? []) {
-    const text = getText(feature, locale).trim();
-    if (!modelsSummary) {
-      const mMatch = text.match(
-        /^(?:النماذج المدعومة|Supported models)\s*:\s*(.+)$/i,
-      );
-      if (mMatch?.[1]) modelsSummary = mMatch[1].trim();
-    }
-    if (!accountLabel) {
-      const aMatch = text.match(
-        /^(?:طريقة التفعيل|نوع الحساب|Activation method|Account type)\s*:\s*(.+)$/i,
-      );
-      if (aMatch?.[1]) accountLabel = aMatch[1].trim();
-    }
-  }
-
-  if (!accountLabel) {
-    accountLabel = m.store_api_credit_key_not_subscription({}, { locale });
-  }
-  return { accountLabel, modelsSummary };
-}
-
-function updateTabIndicator(): void {
-  if (!tabsWrapperEl) return;
-  const activeTab = tabsWrapperEl.querySelector<HTMLButtonElement>(
-    `button[data-group-id="${selectedGroupId}"]`,
-  );
-  if (!activeTab) {
-    tabIndicatorReady = false;
-    return;
-  }
-  const containerRect = tabsWrapperEl.getBoundingClientRect();
-  const btnRect = activeTab.getBoundingClientRect();
-  const left = btnRect.left - containerRect.left;
-  tabIndicatorStyle = `transform:translate3d(${left}px,0,0);width:${btnRect.width}px;`;
-  tabIndicatorReady = true;
-}
 
 $effect(() => {
   void open;
@@ -373,17 +279,6 @@ $effect(() => {
     orderedOffers[0];
   selectedOfferId = defaultOffer?.id;
   quantity = defaultOffer ? getMinOrderQuantity(defaultOffer) : 1;
-});
-
-$effect(() => {
-  void open;
-  void selectedGroupId;
-  void hasMultipleGroups;
-  void locale;
-  if (!open || !hasMultipleGroups) return;
-  void tick().then(() => {
-    updateTabIndicator();
-  });
 });
 
 // Connected Geometric Portal Choreography (Origin Logo Flight + Architectural Aperture Reveal)
@@ -500,20 +395,6 @@ function selectOffer(offerId: string, nextQuantity?: number): void {
   quantity = clampOrderQuantity(offer, target);
   if (nextQuantity && nextQuantity > 1) {
     setMascotMood("wink");
-  }
-}
-
-function selectGroup(groupId: string): void {
-  selectedGroupId = groupId;
-  const offersInGroup =
-    groupId === "all"
-      ? primaryPoolOffers
-      : primaryPoolOffers.filter((offer) => offer.groupId === groupId);
-  if (!offersInGroup.some((offer) => offer.id === selectedOfferId)) {
-    const first =
-      offersInGroup.find((offer) => app && isOfferOrderable(app, offer)) ??
-      offersInGroup[0];
-    if (first) selectOffer(first.id);
   }
 }
 
@@ -1044,614 +925,108 @@ function handleDrawerTouchEnd(): void {
 
 					<!-- END WING (DESKTOP 7 cols) / MAIN BODY (MOBILE): Adaptive Plan Selector + Commercial Command Dock -->
 					<div class={isMobileViewport ? "flex min-h-0 flex-1 flex-col" : "col-span-7 flex min-h-0 flex-col bg-popover"}>
-						<!-- Desktop Sticky Selector Header + Tabs (Compact executive spacing matching 80%-zoom balance) -->
-						{#if !isMobileViewport}
-						<div class="shrink-0 border-b border-border/50 px-5 pb-2.5 pt-4">
-							<div class="flex items-center justify-between gap-3 pe-10">
-								<div>
-									<h2 id="store-offers-heading" class="text-[15px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal">
-										{isApiCreditApp
-											? m.store_credit_tiers_heading({}, { locale })
-											: m.store_offers_heading({}, { locale })}
-									</h2>
-									{#if activeGroupMeta?.description}
-										<p class="mt-0.5 text-[12px] leading-relaxed text-foreground/68">
-											{localized(activeGroupMeta.description)}
-										</p>
-									{/if}
-								</div>
-							</div>
-
-							<!-- Gliding Architectural Family Tabs (Zero pill clutter) -->
-							{#if hasMultipleGroups}
-								<div
-									class="scrollbar-none -mx-1 mt-2.5 overflow-x-auto px-1"
-									role="tablist"
-									aria-label={m.store_offers_heading({}, { locale })}
-								>
-									<div
-										bind:this={tabsWrapperEl}
-										class="relative flex w-max items-center gap-4 pb-1.5"
-									>
-										{#if tabIndicatorReady}
-											<span
-												class="pointer-events-none absolute bottom-0 left-0 z-0 h-[2px] bg-foreground transition-[transform,width] duration-260 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-												style={tabIndicatorStyle}
-												aria-hidden="true"
-											></span>
-										{/if}
-
-										<button
-											type="button"
-											role="tab"
-											data-group-id="all"
-											aria-selected={selectedGroupId === "all"}
-											onclick={() => selectGroup("all")}
-											class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-0.5 text-[12.5px] transition-colors ${
-												selectedGroupId === "all"
-													? "font-semibold text-foreground"
-													: "font-medium text-foreground/58 hover:text-foreground"
-											}`}
-										>
-											<span>{m.store_all_groups({}, { locale })}</span>
-										</button>
-
-										{#each offerGroups as group (group.id)}
-											{@const hasOffersInGroup = primaryPoolOffers.some((offer) => offer.groupId === group.id)}
-											{#if hasOffersInGroup}
-												<button
-													type="button"
-													role="tab"
-													data-group-id={group.id}
-													aria-selected={selectedGroupId === group.id}
-													onclick={() => selectGroup(group.id)}
-													class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-0.5 text-[12.5px] transition-colors ${
-														selectedGroupId === group.id
-															? "font-semibold text-foreground"
-															: "font-medium text-foreground/58 hover:text-foreground"
-													}`}
-												>
-													<span>{localized(group.label)}</span>
-												</button>
-											{/if}
-										{/each}
-									</div>
-								</div>
-							{/if}
-						</div>
-						{/if}
-
-						<!-- Scrollable Adaptive Configurator Region -->
-						<div
-							data-lenis-prevent
-							class="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
-						>
-							{#if isMobileViewport}
-								<div class="space-y-3 border-b border-border/50 px-4 pb-3 pt-3">
-									<p class="text-[12.5px] leading-[1.6] text-foreground/72">
-										{localized(app.description)}
-									</p>
-									<div class="flex flex-wrap items-center justify-between gap-2">
-										<h2 id="store-offers-heading" class="text-[14.5px] font-semibold text-foreground">
-											{isApiCreditApp
-												? m.store_credit_tiers_heading({}, { locale })
-												: m.store_offers_heading({}, { locale })}
-										</h2>
-										{#if !isPreviewMode && appDataOrigin !== "confirmed"}
-											<span class={`text-[11.5px] font-medium ${originLabelClasses()}`}>
-												{formatOriginBadge(appDataOrigin, locale)}
-											</span>
-										{/if}
-									</div>
-									{#if activeGroupMeta?.description}
-										<p class="text-[12px] leading-relaxed text-foreground/66">
-											{localized(activeGroupMeta.description)}
-										</p>
-									{/if}
-									{#if hasMultipleGroups}
-										<div
-											class="scrollbar-none -mx-1 overflow-x-auto px-1"
-											role="tablist"
-											aria-label={m.store_offers_heading({}, { locale })}
-										>
-											<div
-												bind:this={tabsWrapperEl}
-												class="relative flex w-max items-center gap-4 pb-1.5"
-											>
-												{#if tabIndicatorReady}
-													<span
-														class="pointer-events-none absolute bottom-0 left-0 z-0 h-[2px] bg-foreground transition-[transform,width] duration-260 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-														style={tabIndicatorStyle}
-														aria-hidden="true"
-													></span>
-												{/if}
-
-												<button
-													type="button"
-													role="tab"
-													data-group-id="all"
-													aria-selected={selectedGroupId === "all"}
-													onclick={() => selectGroup("all")}
-													class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-1 text-[13px] transition-colors ${
-														selectedGroupId === "all"
-															? "font-semibold text-foreground"
-															: "font-medium text-foreground/58 hover:text-foreground"
-													}`}
-												>
-													<span>{m.store_all_groups({}, { locale })}</span>
-												</button>
-
-												{#each offerGroups as group (group.id)}
-													{@const hasOffersInGroup = primaryPoolOffers.some((offer) => offer.groupId === group.id)}
-													{#if hasOffersInGroup}
-														<button
-															type="button"
-															role="tab"
-															data-group-id={group.id}
-															aria-selected={selectedGroupId === group.id}
-															onclick={() => selectGroup(group.id)}
-															class={`relative z-[1] inline-flex shrink-0 cursor-pointer items-center py-1 text-[13px] transition-colors ${
-																selectedGroupId === group.id
-																	? "font-semibold text-foreground"
-																	: "font-medium text-foreground/58 hover:text-foreground"
-															}`}
-														>
-															<span>{localized(group.label)}</span>
-														</button>
-													{/if}
-												{/each}
-											</div>
-										</div>
-									{/if}
-
-								</div>
-							{/if}
-
-							{#snippet mobileInlineSelectedDetails()}
-								{#if isMobileViewport && selectedOffer && (visibleAttributes.length > 0 || selectedOffer.features?.length || hasTermsOrDetails)}
-									{#key selectedOffer.id}
-										<div
-											data-mobile-inline-plan-details={selectedOffer.id}
-											class="border-b border-border/50 bg-card/45 px-4 py-2.5"
-										>
-											<Accordion type="single" value="" class="w-full">
-												<AccordionItem value="mobile-inline-details" class="border-b-0">
-													<AccordionTrigger class="w-full rounded-xl border border-border bg-popover px-3.5 py-2.5 text-[12.5px] font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-muted hover:text-foreground hover:no-underline">
-														<span>
-															{m.store_full_specs_how_to_activate({}, { locale })}
-														</span>
-													</AccordionTrigger>
-													<AccordionContent class="space-y-2.5 px-1 pb-1.5 pt-3 text-[12.5px] leading-[1.6] text-foreground/78">
-														{#each visibleAttributes as attr (attr.id)}
-															<div>
-																<span class="text-[11.5px] font-medium text-foreground/55">{localized(attr.label)}:</span>
-																<span class="ms-1 font-semibold text-foreground" dir="auto">{localized(attr.value)}</span>
-															</div>
-														{/each}
-														{#if selectedOffer.features?.length}
-															<ul class="space-y-1.5">
-																{#each selectedOffer.features as feature}
-																	<li class="flex items-start gap-1.5">
-																		<Check class="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-																		<span dir="auto">{localized(feature)}</span>
-																	</li>
-																{/each}
-															</ul>
-														{/if}
-														{#if selectedOffer.details}
-															<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
-														{:else if selectedOffer.fulfillment}
-															<ul class="space-y-1">
-																{#if selectedOffer.fulfillment.activation}
-																	<li>{localized(selectedOffer.fulfillment.activation)}</li>
-																{/if}
-																{#if selectedOffer.fulfillment.delivery}
-																	<li>{localized(selectedOffer.fulfillment.delivery)}</li>
-																{/if}
-															</ul>
-														{/if}
-														{#if selectedOffer.terms}
-															<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
-														{/if}
-														{#if app?.details}
-															<MarkdownContent content={app.details} {locale} hideFirstHeading />
-														{/if}
-													</AccordionContent>
-												</AccordionItem>
-											</Accordion>
-										</div>
-									{/key}
+						{#snippet mobileHeaderMeta(isApi: boolean)}
+							<p class="text-[12.5px] leading-[1.6] text-foreground/72">
+								{localized(app.description)}
+							</p>
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<h2 id="store-offers-heading" class="text-[14.5px] font-semibold text-foreground">
+									{isApi
+										? m.store_credit_tiers_heading({}, { locale })
+										: m.store_offers_heading({}, { locale })}
+								</h2>
+								{#if !isPreviewMode && appDataOrigin !== "confirmed"}
+									<span class={`text-[11.5px] font-medium ${originLabelClasses()}`}>
+										{formatOriginBadge(appDataOrigin, locale)}
+									</span>
 								{/if}
-							{/snippet}
-							{#if isApiCreditApp}
-								<!-- MODE A: API CREDITS ARCHITECTURAL SPECTRUM MATRIX -->
-								<div class="px-5 py-5 sm:px-7 sm:py-6">
+							</div>
+						{/snippet}
+
+						{#snippet mobileInlineSelectedDetails()}
+							{#if isMobileViewport && selectedOffer && (visibleAttributes.length > 0 || selectedOffer.features?.length || hasTermsOrDetails)}
+								{#key selectedOffer.id}
 									<div
-										role="radiogroup"
-										aria-labelledby="store-offers-heading"
-										class="overflow-hidden border-t border-s border-border/50 grid grid-cols-2 sm:grid-cols-4"
+										data-mobile-inline-plan-details={selectedOffer.id}
+										class="border-b border-border/50 bg-card/45 px-4 py-2.5"
 									>
-										{#each visibleOffers as offer (offer.id)}
-											{@const isSelected = selectedOffer?.id === offer.id}
-											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
-											{@const showTilePrice = isConfirmedOffer || (isPreviewMode && resolveOfferDataOrigin(offer) === "sample")}
-											{@const displayOffer = withOfferDisplayCurrency({
-												appId: app.id,
-												offer,
-												targetCurrency: activeCurrency,
-												matrix: currencyMatrix,
-												fxRates,
-											})}
-											{@const creditText = formatStoreCreditAmount(offer.creditValue, locale)}
-											{@const apiMeta = extractOfferApiMeta(offer)}
-											{@const priceText = showTilePrice ? formatStorePrice(displayOffer.price, locale) : undefined}
-											{@const compareAtText = isConfirmedOffer ? formatStorePrice(displayOffer.compareAtPrice, locale) : undefined}
-											{@const tileSavings = isConfirmedOffer ? getCompareAtSavingsPercent(displayOffer) : 0}
-											{@const stock = formatStoreStock(offer, locale)}
-											{@const tileSupplier = offer.attributes?.find((a) => a.id === "supplier-code")}
-											{@const tileSupplierCode = tileSupplier ? localized(tileSupplier.value) : undefined}
-											<button
-												type="button"
-												role="radio"
-												aria-checked={isSelected}
-												data-selected={isSelected ? "true" : "false"}
-												onclick={() => selectOffer(offer.id)}
-												class="group relative flex cursor-pointer flex-col items-start justify-between gap-2.5 border-b border-e border-border/50 bg-transparent p-4 text-start outline-none transition-[background-color] duration-180 hover:bg-foreground/[0.025] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring data-[selected=true]:bg-foreground/[0.035]"
-											>
-												<span
-													class="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] origin-left scale-x-0 bg-foreground transition-transform duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[selected=true]:scale-x-100 motion-reduce:transition-none rtl:origin-right"
-													aria-hidden="true"
-												></span>
-
-												<div class="w-full space-y-1">
-													<div class="flex w-full items-center justify-between gap-1.5">
-														<span dir="ltr" class="tabular-nums lining-nums font-mono text-[1.15rem] font-bold tracking-[-0.02em] text-foreground">
-															{creditText}
-														</span>
-														<span
-															class={`grid size-4.5 shrink-0 place-items-center rounded-full transition-all duration-180 ${
-																isSelected
-																	? "scale-100 bg-foreground text-background"
-																	: "scale-75 opacity-0"
-															}`}
-															aria-hidden="true"
-														>
-															<Check class="size-2.5 stroke-[3]" />
-														</span>
-													</div>
-													<div class="font-mono text-[10.5px] font-semibold leading-snug text-foreground/65" dir="auto">
-														{apiMeta.accountLabel}
-													</div>
-													{#if apiMeta.modelsSummary}
-														<div class="text-[11px] font-medium leading-snug text-foreground/58" dir="auto">
-															{apiMeta.modelsSummary}
-														</div>
-													{/if}
-												</div>
-
-												<div class="w-full space-y-0.5 pt-1">
-													<div dir="ltr" class="tabular-nums lining-nums text-[14px] font-semibold text-foreground">
-														<bdi>{priceText ?? m.store_price_pending({}, { locale })}</bdi>
-													</div>
-													{#if compareAtText && tileSavings > 0}
-														<div class="tabular-nums lining-nums flex items-center gap-1.5 whitespace-nowrap text-[11px]">
-															<span dir="ltr" class="text-foreground/48 line-through">
-																<bdi>{compareAtText}</bdi>
-															</span>
-															<span dir="ltr" class="font-semibold text-primary">
-																-{tileSavings}%
-															</span>
-														</div>
-													{/if}
-													{#if stock}
-														<div class="tabular-nums lining-nums text-[11.5px] leading-snug text-foreground/60">
-															{stock.label}
-														</div>
-													{/if}
-													{#if tileSupplierCode}
-														<div dir="ltr" class="font-mono text-[10px] font-medium text-foreground/52 break-all">
-															{tileSupplierCode}
-														</div>
-													{/if}
-												</div>
-											</button>
-										{/each}
-									</div>
-
-									<!-- Live Selected API Credit Summary Strip (Key/Credit Type, Supported Models, Specs & Features) -->
-									{#if selectedOffer}
-										{@const selectedApiMeta = extractOfferApiMeta(selectedOffer)}
-										{#key selectedOffer.id}
-											<div
-												class="mt-5 space-y-3 border-b border-border/50 pb-5"
-												in:fly={{
-													y: reducedMotion ? 0 : 4,
-													duration: reducedMotion ? 0 : 180,
-													easing: cubicOut,
-												}}
-											>
-												<div class="flex flex-wrap items-center gap-2">
-													<span class="rounded-md bg-foreground/[0.07] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-foreground">
-														{selectedApiMeta.accountLabel} · {m.store_not_regular_app_subscription({}, { locale })}
+										<Accordion type="single" value="" class="w-full">
+											<AccordionItem value="mobile-inline-details" class="border-b-0">
+												<AccordionTrigger class="w-full rounded-xl border border-border bg-popover px-3.5 py-2.5 text-[12.5px] font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-muted hover:text-foreground hover:no-underline">
+													<span>
+														{m.store_full_specs_how_to_activate({}, { locale })}
 													</span>
-													{#if selectedDurationText}
-														<span class="text-[12.5px] font-medium text-foreground/72">
-															· {selectedDurationText}
-														</span>
-													{/if}
-													{#if selectedWarrantyText}
-														<span class="inline-flex items-center gap-1 text-[12.5px] font-medium text-primary">
-															· <BadgeCheck class="size-3.5" aria-hidden="true" />
-															<span>{selectedWarrantyText}</span>
-														</span>
-													{/if}
-												</div>
-												{#if selectedOffer.description}
-													<p class="text-[13px] leading-[1.6] text-foreground/78">
-														{localized(selectedOffer.description)}
-													</p>
-												{/if}
-												{#if selectedOffer.features?.length}
-													<ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-														{#each selectedOffer.features as feature}
-															<li class="flex items-start gap-2 text-[12.5px] leading-[1.5] text-foreground/84">
-																<Check class="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-																<span dir="auto">{localized(feature)}</span>
-															</li>
-														{/each}
-													</ul>
-												{/if}
-											</div>
-										{/key}
-										{@render mobileInlineSelectedDetails()}
-									{/if}
-								</div>
-							{:else if useComparisonColumns}
-								<!-- MODE B: SIDE-BY-SIDE DURATION COMPARISON SPECIMEN STRIP (2-3 clean subscription tiers) -->
-								<div class="px-5 py-5 sm:px-7 sm:py-6">
-									<div
-										role="radiogroup"
-										aria-labelledby="store-offers-heading"
-										class={`overflow-hidden border-t border-s border-border/50 grid grid-cols-1 ${
-											visibleOffers.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"
-										}`}
-									>
-										{#each visibleOffers as offer (offer.id)}
-											{@const isSelected = selectedOffer?.id === offer.id}
-											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
-											{@const showColPrice = isConfirmedOffer || (isPreviewMode && resolveOfferDataOrigin(offer) === "sample")}
-											{@const displayOffer = withOfferDisplayCurrency({
-												appId: app.id,
-												offer,
-												targetCurrency: activeCurrency,
-												matrix: currencyMatrix,
-												fxRates,
-											})}
-											{@const formattedPrice = showColPrice ? formatStorePrice(displayOffer.price, locale) : undefined}
-											{@const formattedCompareAt = isConfirmedOffer ? formatStorePrice(displayOffer.compareAtPrice, locale) : undefined}
-											{@const formattedDuration = formatStoreDuration(offer.duration, locale)}
-											{@const formattedWarranty = isConfirmedOffer ? formatStoreWarranty(offer.warranty, locale) : undefined}
-											{@const savings = isConfirmedOffer ? getCompareAtSavingsPercent(displayOffer) : 0}
-											{@const inStock = isOfferInStock(offer)}
-											{@const isAvailable = app.status === "active" && offer.status === "active" && formattedPrice !== undefined && inStock}
-											{@const colSupplier = offer.attributes?.find((a) => a.id === "supplier-code")}
-											{@const colSupplierCode = colSupplier ? localized(colSupplier.value) : undefined}
-											{@const colDealAttr = offer.attributes?.find((a) => a.id === "deal")}
-											{@const colDealBadge = colDealAttr ? localized(colDealAttr.value).trim() : undefined}
-											<button
-												type="button"
-												role="radio"
-												aria-checked={isSelected}
-												data-selected={isSelected ? "true" : "false"}
-												onclick={() => selectOffer(offer.id)}
-												class={`group relative flex cursor-pointer flex-col justify-between gap-5 border-b border-e border-border/50 bg-transparent p-5 text-start outline-none transition-[background-color] duration-200 hover:bg-foreground/[0.025] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring data-[selected=true]:bg-foreground/[0.035] ${
-													!isAvailable ? "opacity-75" : ""
-												}`}
-											>
-												<span
-													class="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] origin-left scale-x-0 bg-foreground transition-transform duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[selected=true]:scale-x-100 motion-reduce:transition-none rtl:origin-right"
-													aria-hidden="true"
-												></span>
-
-												<div class="space-y-3">
-													<div class="flex items-start justify-between gap-2">
+												</AccordionTrigger>
+												<AccordionContent class="space-y-2.5 px-1 pb-1.5 pt-3 text-[12.5px] leading-[1.6] text-foreground/78">
+													{#each visibleAttributes as attr (attr.id)}
 														<div>
-															<div class="text-[16px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal" dir={getStoreDirection(locale)}>
-																<bdi dir={getStoreDirection(locale)}>{localized(offer.name)}</bdi>
-															</div>
-															{#if formattedDuration}
-																<div class="mt-0.5 text-[12.5px] font-medium text-foreground/62">
-																	{formattedDuration}
-																</div>
-															{/if}
+															<span class="text-[11.5px] font-medium text-foreground/55">{localized(attr.label)}:</span>
+															<span class="ms-1 font-semibold text-foreground" dir="auto">{localized(attr.value)}</span>
 														</div>
-														<span
-															class={`mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full border transition-all duration-200 ${
-																isSelected
-																	? "border-foreground bg-foreground text-[var(--canvas)]"
-																	: "border-border bg-transparent group-hover:border-foreground/45"
-															}`}
-															aria-hidden="true"
-														>
-															{#if isSelected}
-																<Check class="size-2.5 stroke-[3]" />
-															{/if}
-														</span>
-													</div>
-
-													{#if isAvailable && (colDealBadge || offer.badges?.length)}
-														<div class="flex flex-wrap gap-2">
-															{#if colDealBadge}
-																<span class="border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-foreground">
-																	{colDealBadge}
-																</span>
-															{/if}
-															{#each offer.badges ?? [] as badge (badge)}
-																<span class="border border-border bg-transparent px-2 py-0.5 text-[11px] font-medium text-foreground/78">
-																	{formatStoreOfferBadge(badge, locale)}
-																</span>
+													{/each}
+													{#if selectedOffer.features?.length}
+														<ul class="space-y-1.5">
+															{#each selectedOffer.features as feature}
+																<li class="flex items-start gap-1.5">
+																	<Check class="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
+																	<span dir="auto">{localized(feature)}</span>
+																</li>
 															{/each}
-														</div>
+														</ul>
 													{/if}
-
-													{#if offer.description}
-														<p class="text-[13px] leading-[1.55] text-foreground/68">
-															{localized(offer.description)}
-														</p>
-													{/if}
-												</div>
-
-												<div class="space-y-1.5 border-t border-border/50 pt-4">
-													{#if formattedPrice}
-														<div class="tabular-nums lining-nums flex flex-wrap items-baseline gap-2">
-															<span dir="ltr" class="text-[1.4rem] font-bold tracking-[-0.025em] text-foreground">
-																<bdi>{formattedPrice}</bdi>
-															</span>
-															{#if formattedCompareAt && savings > 0}
-																<span dir="ltr" class="text-[12.5px] text-foreground/45 line-through">
-																	<bdi>{formattedCompareAt}</bdi>
-																</span>
-																<Badge
-																	variant="success"
-																	dir="ltr"
-																	class="px-1.5 py-[0.1875rem] font-mono text-[10.5px] tabular-nums lining-nums"
-																>
-																	-{savings}%
-																</Badge>
+													{#if selectedOffer.details}
+														<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
+													{:else if selectedOffer.fulfillment}
+														<ul class="space-y-1">
+															{#if selectedOffer.fulfillment.activation}
+																<li>{localized(selectedOffer.fulfillment.activation)}</li>
 															{/if}
-														</div>
-														{#if savings > 0}
-															<div class="text-[12px] font-semibold text-primary">
-																{m.store_save_up_to({ percent: savings }, { locale })}
-															</div>
-														{/if}
-													{:else}
-														<div class="text-[13px] font-medium text-foreground/60">
-															{offer.status === "coming-soon"
-																? m.store_price_pending({}, { locale })
-																: m.store_unavailable({}, { locale })}
-														</div>
+															{#if selectedOffer.fulfillment.delivery}
+																<li>{localized(selectedOffer.fulfillment.delivery)}</li>
+															{/if}
+														</ul>
 													{/if}
-
-													{#if formattedWarranty}
-														<div class="flex items-center gap-1 pt-0.5 text-[12px] font-medium text-primary">
-															<BadgeCheck class="size-3.5 shrink-0" aria-hidden="true" />
-															<span>{formattedWarranty}</span>
-														</div>
+													{#if selectedOffer.terms}
+														<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
 													{/if}
-													{#if colSupplierCode}
-														<div dir="ltr" class="pt-0.5 font-mono text-[10.5px] font-medium text-foreground/52">
-															{colSupplierCode}
-														</div>
+													{#if app?.details}
+														<MarkdownContent content={app.details} {locale} hideFirstHeading />
 													{/if}
-												</div>
-											</button>
-											{#if isSelected}
-												<div class="sm:hidden">
-													{@render mobileInlineSelectedDetails()}
-												</div>
-											{/if}
-										{/each}
+												</AccordionContent>
+											</AccordionItem>
+										</Accordion>
 									</div>
-								</div>
-							{:else if visibleOffers.length > 0}
-								<!-- MODE C: MULTI-TIER / BULK ARCHITECTURAL PLAN LEDGER -->
-								<div role="radiogroup" aria-labelledby="store-offers-heading">
-									{#each visibleOffers as offer (offer.id)}
-										<OfferCard
-											appId={app.id}
-											{offer}
-											appStatus={app.status}
-											{isPreviewMode}
-											{locale}
-											selected={selectedOffer?.id === offer.id}
-											activeQuantity={selectedOffer?.id === offer.id ? quantity : 1}
-											onSelect={() => selectOffer(offer.id)}
-											onSelectBulkQuantity={(targetQty) => selectOffer(offer.id, targetQty)}
-										/>
-										{#if selectedOffer?.id === offer.id}
-											{@render mobileInlineSelectedDetails()}
-										{/if}
-									{/each}
-								</div>
-							{:else}
-								<div class="px-6 py-12 text-center">
-									<p class="text-[15px] font-semibold text-foreground">
-										{m.store_coming_soon({}, { locale })}
-									</p>
-									<p class="mt-1.5 text-[13.5px] leading-relaxed text-foreground/65">
-										{m.store_no_offers_description({}, { locale })}
-									</p>
-								</div>
+								{/key}
 							{/if}
+						{/snippet}
 
-							{#if hasMixedStockOffers}
-								<div class="border-t border-border/50">
-									<button
-										type="button"
-										aria-expanded={showOutOfStockSection}
-										onclick={() => (showOutOfStockSection = !showOutOfStockSection)}
-										class="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-start text-[12.5px] font-medium text-foreground/68 transition-colors hover:bg-foreground/[0.02] hover:text-foreground sm:px-5"
-									>
-										<span class="flex items-center gap-2">
-											<span>{m.store_oos_section_toggle({}, { locale })}</span>
-											<Badge
-												variant="outline"
-												class="border-border/70 bg-secondary/40 px-1.5 py-0 font-mono text-[10.5px] text-foreground/72"
-											>
-												{outOfStockOrderedOffers.length}
-											</Badge>
-										</span>
-										<svg
-											viewBox="0 0 16 16"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="1.75"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											class={`size-4 shrink-0 text-foreground/55 transition-transform duration-200 ${
-												showOutOfStockSection ? "rotate-180" : ""
-											}`}
-											aria-hidden="true"
-										>
-											<path d="m4 6 4 4 4-4" />
-										</svg>
-									</button>
-
-									{#if showOutOfStockSection}
-										<div
-											class="border-t border-border/40 bg-foreground/[0.015]"
-											role="group"
-											aria-label={m.store_oos_section_toggle({}, { locale })}
-										>
-											{#each outOfStockOrderedOffers as offer (offer.id)}
-												<OfferCard
-													appId={app.id}
-													{offer}
-													appStatus={app.status}
-													{isPreviewMode}
-													{locale}
-													selected={selectedOffer?.id === offer.id}
-													activeQuantity={selectedOffer?.id === offer.id ? quantity : 1}
-													onSelect={() => selectOffer(offer.id)}
-													onSelectBulkQuantity={(targetQty) => selectOffer(offer.id, targetQty)}
-												/>
-												{#if selectedOffer?.id === offer.id}
-													{@render mobileInlineSelectedDetails()}
-												{/if}
-											{/each}
-										</div>
-									{/if}
-								</div>
-							{/if}
-
-							<!-- MOBILE POLICY NOTICE FOOTER (Details moved to instant top card above plans so no long scrolling needed!) -->
+						{#snippet mobileFooterNotice()}
 							{#if isMobileViewport && selectedOffer}
 								<div class="px-5 py-3 text-[11px] leading-[1.5] text-foreground/60">
 									<p>{originNoticeText()}</p>
 								</div>
 							{/if}
-						</div>
+						{/snippet}
+
+						<OfferSelectorPanel
+							{app}
+							{selectedOfferId}
+							bind:selectedGroupId
+							bind:showOutOfStockSection
+							activeQuantity={quantity}
+							{isPreviewMode}
+							{locale}
+							{reducedMotion}
+							active={open}
+							showStickyHeader={!isMobileViewport}
+							headerClearanceEnd={!isMobileViewport}
+							autoSelectOnGroupChange={true}
+							showSelectedApiStrip={true}
+							onSelectOffer={selectOffer}
+							mobileHeaderMeta={isMobileViewport ? mobileHeaderMeta : undefined}
+							mobileInlineDetails={isMobileViewport ? mobileInlineSelectedDetails : undefined}
+							mobileFooterNotice={isMobileViewport ? mobileFooterNotice : undefined}
+						/>
 
 						<!-- PINNED COMMERCIAL COMMAND DOCK (Desktop End Wing Footer & Mobile Sticky Footer) -->
 						<footer class="shrink-0 space-y-3 bg-popover px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 sm:space-y-2.5 sm:px-5 sm:py-3.5">

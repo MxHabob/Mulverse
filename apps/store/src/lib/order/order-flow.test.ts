@@ -23,9 +23,12 @@ import {
   editorialMostUsedSlugs,
   filterAndSortStoreApps,
   getEditorialMostUsedApps,
+  getOffersForGroup,
   getOrbitRows,
   getSearchSuggestionApps,
   isAppOutOfStock,
+  partitionAppOffers,
+  shouldUseComparisonColumns,
   sortOffersByLowestPrice,
 } from "../catalog-helpers.js";
 import { createStoreClient } from "../client/store-client.js";
@@ -886,6 +889,115 @@ describe("popularity sorting, Shahid placement, orbits, and search suggestions",
     ]);
     assert.equal(
       suggestions.some((a) => a.slug === "shahid-vip"),
+      true,
+    );
+  });
+});
+
+describe("partitionAppOffers shared modal and checkout offer partitioning", () => {
+  const baseApp: App = {
+    ...testChatgptApp,
+    id: "gmail",
+    slug: "gmail",
+    name: { en: "Gmail", ar: "Gmail" },
+    categoryId: "productivity",
+    description: { en: "Email", ar: "بريد" },
+    status: "active",
+    searchTerms: ["gmail"],
+    offerGroups: [
+      { id: "private", label: { en: "Private", ar: "حساب خاص" }, order: 1 },
+      { id: "codes", label: { en: "Codes", ar: "مفاتيح وأكواد" }, order: 2 },
+      { id: "oos-only", label: { en: "Empty", ar: "مجموعة فارغة" }, order: 3 },
+    ],
+    subscriptions: [
+      {
+        ...testReferenceOffer,
+        id: "oos-cheap",
+        order: 1,
+        groupId: "oos-only",
+        name: { en: "OOS Cheap", ar: "نفد رخيص" },
+        status: "active",
+        stock: { kind: "out-of-stock" },
+        price: { amount: 150, currency: "YER" },
+        dataOrigin: "confirmed",
+      },
+      {
+        ...testReferenceOffer,
+        id: "in-stock-higher",
+        order: 2,
+        groupId: "codes",
+        name: { en: "In Stock 2", ar: "متوفر 2" },
+        status: "active",
+        stock: { kind: "limited", quantity: 10 },
+        price: { amount: 500, currency: "YER" },
+        dataOrigin: "confirmed",
+      },
+      {
+        ...testReferenceOffer,
+        id: "in-stock-cheaper",
+        order: 3,
+        groupId: "private",
+        name: { en: "In Stock 1", ar: "متوفر 1" },
+        status: "active",
+        stock: { kind: "limited", quantity: 5 },
+        price: { amount: 200, currency: "YER" },
+        dataOrigin: "confirmed",
+      },
+    ],
+  };
+
+  it("separates available offers from out-of-stock offers and keeps only non-empty active groups", () => {
+    const partition = partitionAppOffers(baseApp);
+
+    assert.deepEqual(
+      partition.orderedOffers.map((offer) => offer.id),
+      ["in-stock-cheaper", "in-stock-higher", "oos-cheap"],
+    );
+    assert.deepEqual(
+      partition.availableOrderedOffers.map((offer) => offer.id),
+      ["in-stock-cheaper", "in-stock-higher"],
+    );
+    assert.deepEqual(
+      partition.outOfStockOrderedOffers.map((offer) => offer.id),
+      ["oos-cheap"],
+    );
+    assert.equal(partition.hasMixedStockOffers, true);
+    assert.deepEqual(
+      partition.primaryPoolOffers.map((offer) => offer.id),
+      ["in-stock-cheaper", "in-stock-higher"],
+    );
+    assert.deepEqual(
+      partition.offerGroups.map((group) => group.id),
+      ["private", "codes"],
+    );
+    assert.equal(partition.hasMultipleGroups, true);
+    assert.deepEqual(
+      getOffersForGroup(partition, "codes").map((offer) => offer.id),
+      ["in-stock-higher"],
+    );
+    assert.equal(
+      shouldUseComparisonColumns(partition, partition.primaryPoolOffers),
+      false,
+    );
+  });
+
+  it("falls back to orderedOffers when all offers are out of stock", () => {
+    const allOosApp: App = {
+      ...baseApp,
+      offerGroups: undefined,
+      subscriptions: baseApp.subscriptions.map((sub) => ({
+        ...sub,
+        stock: { kind: "out-of-stock" as const },
+      })),
+    };
+
+    const partition = partitionAppOffers(allOosApp);
+    assert.equal(partition.hasMixedStockOffers, false);
+    assert.equal(partition.availableOrderedOffers.length, 0);
+    assert.equal(partition.outOfStockOrderedOffers.length, 3);
+    assert.equal(partition.primaryPoolOffers.length, 3);
+    assert.equal(
+      shouldUseComparisonColumns(partition, partition.primaryPoolOffers),
       true,
     );
   });

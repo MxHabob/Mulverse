@@ -10,6 +10,7 @@ import {
   getMaxOrderQuantity,
   getMinOrderQuantity,
   getText,
+  isOfferInStock,
   isOfferOrderable,
 } from "@mulverse/catalog";
 import { observeReducedMotion, toast } from "@mulverse/ui";
@@ -50,7 +51,11 @@ import {
   formatStoreWarranty,
   resolveOfferDataOrigin,
 } from "#lib/catalog-format.js";
-import { findStoreApp, sortOffersByLowestPrice } from "#lib/catalog-helpers.js";
+import {
+  findStoreApp,
+  partitionAppOffers,
+} from "#lib/catalog-helpers.js";
+import OfferSelectorPanel from "#lib/features/catalog/offer-selector-panel.svelte";
 import AppLogo from "#lib/components/app-logo.svelte";
 import MarkdownContent from "#lib/components/markdown-content.svelte";
 import WalletMark from "#lib/components/wallet-mark.svelte";
@@ -92,6 +97,10 @@ let locale = $state<StoreLocale>(getStoreLocale());
 let reducedMotion = $state(false);
 let selectedOfferOverride = $state<string | null>(null);
 let tierAccordionValue = $state("");
+let tierGroupId = $state("all");
+let tierShowOutOfStock = $state(false);
+let tierAccordionEl = $state<HTMLDivElement | null>(null);
+let lastTierAccordionValue = "";
 let detailsAccordionValue = $state("");
 let quantityOverride = $state<number | null>(null);
 let qtyDirection = $state<1 | -1>(1);
@@ -129,9 +138,10 @@ const currencyMatrix = $derived(
   page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
 );
 const app = $derived(appSlug ? findStoreApp(apps, appSlug) : undefined);
-const orderedOffers = $derived(
-  sortOffersByLowestPrice(app?.subscriptions ?? []),
-);
+const offerPartition = $derived(partitionAppOffers(app));
+const orderedOffers = $derived(offerPartition.orderedOffers);
+const primaryPoolOffers = $derived(offerPartition.primaryPoolOffers);
+const hasMixedStockOffers = $derived(offerPartition.hasMixedStockOffers);
 const activeOfferId = $derived(
   selectedOfferOverride ?? urlOfferId ?? orderedOffers[0]?.id,
 );
@@ -171,6 +181,40 @@ afterNavigate(() => {
   selectedOfferOverride = null;
   quantityOverride = null;
   methodOverride = null;
+  tierAccordionValue = "";
+  tierGroupId = "all";
+  tierShowOutOfStock = false;
+});
+
+$effect(() => {
+  const next = tierAccordionValue;
+  const opened =
+    next === "switch-plan" && lastTierAccordionValue !== "switch-plan";
+  lastTierAccordionValue = next;
+  if (!opened) return;
+
+  tierGroupId = "all";
+  tierShowOutOfStock = Boolean(
+    hasMixedStockOffers && subscription && !isOfferInStock(subscription),
+  );
+
+  void tick().then(() => {
+    requestAnimationFrame(() => {
+      if (!tierAccordionEl) return;
+      const rect = tierAccordionEl.getBoundingClientRect();
+      if (rect.top < 84 || rect.height >= window.innerHeight - 100) {
+        tierAccordionEl.scrollIntoView({
+          behavior: reducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      } else if (rect.bottom > window.innerHeight - 16) {
+        tierAccordionEl.scrollIntoView({
+          behavior: reducedMotion ? "auto" : "smooth",
+          block: "nearest",
+        });
+      }
+    });
+  });
 });
 
 const minQty = $derived(subscription ? getMinOrderQuantity(subscription) : 1);
@@ -469,14 +513,14 @@ function handleWhatsappInquiryClick(event: MouseEvent): void {
   openWhatsappDirect(config.whatsapp.phoneE164, whatsappInquiryMessage);
 }
 
-function switchOffer(offerId: string): void {
+function switchOffer(offerId: string, nextQuantity?: number): void {
   const target = app?.subscriptions.find((entry) => entry.id === offerId);
   if (!target) return;
   selectedOfferOverride = offerId;
   tierAccordionValue = "";
   detailsAccordionValue = "";
-  const clamped = clampOrderQuantity(target, quantityState);
-  qtyDirection = 1;
+  const clamped = clampOrderQuantity(target, nextQuantity ?? quantityState);
+  qtyDirection = clamped >= quantityState ? 1 : -1;
   quantityOverride = clamped;
   syncUrlQuery(offerId, clamped);
 }
@@ -618,7 +662,7 @@ function originStatusClasses(): string {
 											{localized(subscription.name)}
 										</p>
 
-										{#if showSeparateDuration || formattedWarranty}
+										{#if showSeparateDuration || formattedWarranty || !eligibility.isInStock}
 											<div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-foreground/65">
 												{#if showSeparateDuration}
 													<span class="font-medium">{formattedDuration}</span>
@@ -632,6 +676,15 @@ function originStatusClasses(): string {
 														<span>{formattedWarranty}</span>
 													</span>
 												{/if}
+												{#if !eligibility.isInStock}
+													{#if showSeparateDuration || formattedWarranty}
+														<span class="text-foreground/22" aria-hidden="true">·</span>
+													{/if}
+													<span class="inline-flex items-center gap-1 font-medium text-primary">
+														<CircleAlert class="size-3.75 shrink-0 bg-transparent" aria-hidden="true" />
+														<span>{m.store_stock_out({}, { locale })}</span>
+													</span>
+												{/if}
 											</div>
 										{/if}
 									</div>
@@ -641,7 +694,11 @@ function originStatusClasses(): string {
 							<!-- Plan selection and details -->
 							<div class="divide-y divide-border/60">
 								{#if orderedOffers.length > 1}
-									<div data-checkout-tier-accordion>
+									<div
+										bind:this={tierAccordionEl}
+										data-checkout-tier-accordion
+										class="scroll-mt-[calc(var(--store-header-height)+1rem)]"
+									>
 										<Accordion type="single" bind:value={tierAccordionValue}>
 											<AccordionItem value="switch-plan" class="border-b-0">
 												<AccordionTrigger class="w-full py-3.5 text-[13.5px] font-semibold text-foreground hover:text-foreground hover:no-underline">
@@ -651,58 +708,29 @@ function originStatusClasses(): string {
 															{" "}<bdi dir="auto">{localized(app.name)}</bdi>
 														</span>
 														<Badge variant="secondary" class="font-mono text-[11px]">
-															{orderedOffers.length}
+															{primaryPoolOffers.length}
 														</Badge>
 													</span>
 												</AccordionTrigger>
-												<AccordionContent class="pb-5">
-													<div class="grid grid-cols-1 gap-2">
-														{#each orderedOffers as candidate (candidate.id)}
-															{@const isSelected = candidate.id === subscription.id}
-															{@const candidateOrigin = resolveOfferDataOrigin(candidate)}
-															{@const showCandidatePrice =
-																candidate.price !== undefined &&
-																(candidateOrigin === "confirmed" ||
-																	(isPreviewMode && candidateOrigin === "sample"))}
-															{@const candidateCurrencyPrice =
-																showCandidatePrice && app
-																	? withOfferDisplayCurrency({
-																			appId: app.id,
-																			offer: candidate,
-																			targetCurrency: activeCurrency,
-																			matrix: currencyMatrix,
-																			fxRates,
-																		}).price
-																	: candidate.price}
-															{@const priceLabel = showCandidatePrice
-																? formatStorePrice(candidateCurrencyPrice, locale)
-																: undefined}
-															{@const candidateSupplier = candidate.attributes?.find((a) => a.id === "supplier-code")}
-															{@const candidateSupplierCode = candidateSupplier ? localized(candidateSupplier.value) : undefined}
-															<Button
-																type="button"
-																variant={isSelected ? "secondary" : "ghost"}
-																aria-pressed={isSelected}
-																onclick={() => switchOffer(candidate.id)}
-																class="h-auto w-full justify-between px-3.5 py-2.5 text-start text-[13px]"
-															>
-																<span class="min-w-0 flex-1 leading-snug">
-																	<span class="block" dir={getStoreDirection(locale)}>
-																		{localized(candidate.name)}
-																	</span>
-																	{#if candidateSupplierCode}
-																		<span dir="ltr" class="mt-0.5 block font-mono text-[10.5px] opacity-65">
-																			{candidateSupplierCode}
-																		</span>
-																	{/if}
-																</span>
-																{#if priceLabel}
-																	<span dir="ltr" class="tabular-nums lining-nums shrink-0 whitespace-nowrap font-semibold opacity-90">
-																		{priceLabel}
-																	</span>
-																{/if}
-															</Button>
-														{/each}
+												<AccordionContent class="pb-5 pt-1">
+													<div class="flex flex-col overflow-hidden rounded-xl border border-border bg-popover text-foreground shadow-sm">
+														<OfferSelectorPanel
+															{app}
+															selectedOfferId={subscription.id}
+															bind:selectedGroupId={tierGroupId}
+															bind:showOutOfStockSection={tierShowOutOfStock}
+															activeQuantity={calculation?.quantity ?? quantityState}
+															{isPreviewMode}
+															{locale}
+															{reducedMotion}
+															active={tierAccordionValue === "switch-plan"}
+															showStickyHeader={true}
+															autoSelectOnGroupChange={false}
+															showSelectedApiStrip={false}
+															headingId="checkout-offers-heading"
+															scrollableClass="scrollbar-none max-h-[min(60dvh,30rem)] overflow-y-auto overscroll-y-contain"
+															onSelectOffer={switchOffer}
+														/>
 													</div>
 												</AccordionContent>
 											</AccordionItem>
