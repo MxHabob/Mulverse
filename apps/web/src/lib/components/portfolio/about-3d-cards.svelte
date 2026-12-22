@@ -242,8 +242,8 @@ onMount(() => {
 		position: relative;
 		z-index: 2;
 		display: grid;
-		grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
-		align-items: end;
+		grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.55fr);
+		align-items: start;
 		gap: clamp(1.5rem, 4vw, 4rem);
 		width: 100%;
 		margin-bottom: clamp(1.5rem, 3vw, 3rem);
@@ -251,10 +251,11 @@ onMount(() => {
 
 	.expertise-heading {
 		margin: 0;
-		font-size: clamp(3rem, 7.2vw, 7.5rem);
+		font-size: clamp(3.75rem, 10.5vw, 11.75rem);
 		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
-		line-height: 0.96;
+		line-height: 0.94;
+		text-transform: uppercase;
 	}
 
 	:global(html[dir='rtl']) .expertise-heading {

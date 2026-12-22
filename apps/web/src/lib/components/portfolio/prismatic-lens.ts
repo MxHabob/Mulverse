@@ -31,6 +31,9 @@ const FRAGMENT_SHADER = `
   uniform float uVelocity;
   uniform float uRadius;
   uniform float uHasTexture;
+  uniform vec2 uTilt;
+  uniform float uFocus;
+  uniform float uBlur;
 
   varying vec2 vUv;
   varying float vScreenY;
@@ -64,7 +67,7 @@ const FRAGMENT_SHADER = `
       discard;
     }
 
-    vec2 baseUv = getCoverUv(vUv, uImageSize, uPlaneSize);
+    vec2 baseUv = getCoverUv(vUv, uImageSize, uPlaneSize) - uTilt * 0.012 * uFocus;
 
     float topLens = smoothstep(0.93, 1.0, vScreenY);
     float bottomLens = smoothstep(0.07, 0.0, vScreenY);
@@ -72,25 +75,40 @@ const FRAGMENT_SHADER = `
     float velocityBoost = clamp(abs(uVelocity) * 0.025, 0.0, 0.25);
     float lens = clamp(edgeLens + edgeLens * velocityBoost, 0.0, 1.0);
 
+    vec3 color;
     if (lens <= 0.002) {
-      vec3 crisp = texture2D(uTexture, baseUv).rgb;
-      gl_FragColor = vec4(crisp, alpha);
-      return;
+      color = texture2D(uTexture, clamp(baseUv, 0.001, 0.999)).rgb;
+    } else {
+      float gridSize = mix(95.0, 18.0, lens);
+      vec2 aspectGrid = vec2(gridSize * (uPlaneSize.x / max(uPlaneSize.y, 1.0)), gridSize);
+      vec2 mosaicUv = (floor(baseUv * aspectGrid) + 0.5) / aspectGrid;
+      vec2 sampleUv = mix(baseUv, mosaicUv, smoothstep(0.08, 0.65, lens));
+
+      float split = lens * 0.036;
+      vec2 dir = vec2(0.45, 1.0);
+
+      float r = texture2D(uTexture, clamp(sampleUv + dir * split, 0.001, 0.999)).r;
+      float g = texture2D(uTexture, clamp(sampleUv, 0.001, 0.999)).g;
+      float b = texture2D(uTexture, clamp(sampleUv - dir * split, 0.001, 0.999)).b;
+      color = vec3(r, g, b);
     }
 
-    float gridSize = mix(95.0, 18.0, lens);
-    vec2 aspectGrid = vec2(gridSize * (uPlaneSize.x / max(uPlaneSize.y, 1.0)), gridSize);
-    vec2 mosaicUv = (floor(baseUv * aspectGrid) + 0.5) / aspectGrid;
-    vec2 sampleUv = mix(baseUv, mosaicUv, smoothstep(0.08, 0.65, lens));
+    // Gentle camera rack-focus depth-of-field blur
+    if (uBlur > 0.002) {
+      float r = uBlur * 0.008;
+      vec3 acc = color * 0.2;
+      acc += texture2D(uTexture, clamp(baseUv + vec2(r, 0.0), 0.001, 0.999)).rgb * 0.1;
+      acc += texture2D(uTexture, clamp(baseUv - vec2(r, 0.0), 0.001, 0.999)).rgb * 0.1;
+      acc += texture2D(uTexture, clamp(baseUv + vec2(0.0, r), 0.001, 0.999)).rgb * 0.1;
+      acc += texture2D(uTexture, clamp(baseUv - vec2(0.0, r), 0.001, 0.999)).rgb * 0.1;
+      acc += texture2D(uTexture, clamp(baseUv + vec2(r * 0.7, r * 0.7), 0.001, 0.999)).rgb * 0.1;
+      acc += texture2D(uTexture, clamp(baseUv + vec2(-r * 0.7, r * 0.7), 0.001, 0.999)).rgb * 0.1;
+      acc += texture2D(uTexture, clamp(baseUv + vec2(r * 0.7, -r * 0.7), 0.001, 0.999)).rgb * 0.1;
+      acc += texture2D(uTexture, clamp(baseUv + vec2(-r * 0.7, -r * 0.7), 0.001, 0.999)).rgb * 0.1;
+      color = acc;
+    }
 
-    float split = lens * 0.036;
-    vec2 dir = vec2(0.45, 1.0);
-
-    float r = texture2D(uTexture, clamp(sampleUv + dir * split, 0.001, 0.999)).r;
-    float g = texture2D(uTexture, clamp(sampleUv, 0.001, 0.999)).g;
-    float b = texture2D(uTexture, clamp(sampleUv - dir * split, 0.001, 0.999)).b;
-
-    gl_FragColor = vec4(r, g, b, alpha);
+    gl_FragColor = vec4(color, alpha);
   }
 `;
 
@@ -102,12 +120,19 @@ export type PrismaticCardItem = {
 
 type CardMeshEntry = {
   element: HTMLElement;
+  cardElement: HTMLElement | null;
   src: string;
   onTextureReady?: () => void;
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   material: THREE.ShaderMaterial;
   radius: number;
   loaded: boolean;
+  targetTiltX: number;
+  targetTiltY: number;
+  smoothTiltX: number;
+  smoothTiltY: number;
+  smoothFocus: number;
+  focusPulse: number;
 };
 
 export function createPrismaticLensScene(
@@ -160,6 +185,9 @@ export function createPrismaticLensScene(
         uViewportHeight: { value: height },
         uRadius: { value: 12 },
         uHasTexture: { value: 0 },
+        uTilt: { value: new THREE.Vector2(0, 0) },
+        uFocus: { value: 0 },
+        uBlur: { value: 0 },
       },
     });
 
@@ -173,12 +201,61 @@ export function createPrismaticLensScene(
 
     entries.push({
       element: item.element,
+      cardElement: item.element.closest(".featured-card"),
       src: item.src,
       onTextureReady: item.onTextureReady,
       mesh,
       material,
       radius,
       loaded: false,
+      targetTiltX: 0,
+      targetTiltY: 0,
+      smoothTiltX: 0,
+      smoothTiltY: 0,
+      smoothFocus: 0,
+      focusPulse: 0,
+    });
+  }
+
+  let hoveredEntry: CardMeshEntry | null = null;
+  const cleanups: Array<() => void> = [];
+
+  for (const entry of entries) {
+    const hoverTarget = entry.cardElement ?? entry.element;
+    const onEnter = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      hoveredEntry = entry;
+      entry.focusPulse = 0.65;
+      scheduleFrame();
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      if (hoveredEntry !== entry) {
+        hoveredEntry = entry;
+        entry.focusPulse = 0.65;
+      }
+      const rect = entry.element.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      entry.targetTiltX =
+        ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      entry.targetTiltY =
+        ((event.clientY - rect.top) / rect.height) * 2 - 1;
+      scheduleFrame();
+    };
+    const onLeave = () => {
+      if (hoveredEntry === entry) hoveredEntry = null;
+      entry.targetTiltX = 0;
+      entry.targetTiltY = 0;
+      entry.focusPulse = 0.45;
+      scheduleFrame();
+    };
+    hoverTarget.addEventListener("pointerenter", onEnter, { passive: true });
+    hoverTarget.addEventListener("pointermove", onMove, { passive: true });
+    hoverTarget.addEventListener("pointerleave", onLeave, { passive: true });
+    cleanups.push(() => {
+      hoverTarget.removeEventListener("pointerenter", onEnter);
+      hoverTarget.removeEventListener("pointermove", onMove);
+      hoverTarget.removeEventListener("pointerleave", onLeave);
     });
   }
 
@@ -245,8 +322,27 @@ export function createPrismaticLensScene(
     }
 
     let anyVisible = false;
+    let needsMoreFrames =
+      Math.abs(smoothVelocity) > 0.01 || Math.abs(delta) > 0.1;
 
     for (const entry of entries) {
+      const targetFocus = hoveredEntry === entry ? 1 : 0;
+
+      entry.smoothTiltX += (entry.targetTiltX - entry.smoothTiltX) * 0.09;
+      entry.smoothTiltY += (entry.targetTiltY - entry.smoothTiltY) * 0.09;
+      entry.smoothFocus += (targetFocus - entry.smoothFocus) * 0.1;
+      entry.focusPulse *= 0.87;
+      if (entry.focusPulse < 0.002) entry.focusPulse = 0;
+
+      if (
+        Math.abs(entry.targetTiltX - entry.smoothTiltX) > 0.002 ||
+        Math.abs(entry.targetTiltY - entry.smoothTiltY) > 0.002 ||
+        Math.abs(targetFocus - entry.smoothFocus) > 0.002 ||
+        entry.focusPulse > 0.002
+      ) {
+        needsMoreFrames = true;
+      }
+
       const rect = entry.element.getBoundingClientRect();
       const inView =
         rect.width > 0 &&
@@ -261,15 +357,25 @@ export function createPrismaticLensScene(
 
       anyVisible = true;
       entry.mesh.visible = true;
+
       entry.mesh.scale.set(rect.width, rect.height, 1);
       entry.mesh.position.set(
-        rect.left + rect.width * 0.5 - width * 0.5,
-        -(rect.top + rect.height * 0.5 - height * 0.5),
+        rect.left + rect.width * 0.5 - width * 0.5 + entry.smoothTiltX * 5,
+        -(rect.top + rect.height * 0.5 - height * 0.5) - entry.smoothTiltY * 4,
         0,
       );
+      entry.mesh.rotation.y = entry.smoothTiltX * 0.065;
+      entry.mesh.rotation.x = -entry.smoothTiltY * 0.045;
+
       entry.material.uniforms.uPlaneSize.value.set(rect.width, rect.height);
       entry.material.uniforms.uVelocity.value = smoothVelocity;
       entry.material.uniforms.uRadius.value = entry.radius;
+      entry.material.uniforms.uTilt.value.set(
+        entry.smoothTiltX,
+        entry.smoothTiltY,
+      );
+      entry.material.uniforms.uFocus.value = entry.smoothFocus;
+      entry.material.uniforms.uBlur.value = entry.focusPulse;
     }
 
     if (anyVisible) {
@@ -278,8 +384,8 @@ export function createPrismaticLensScene(
       renderer.clear();
     }
 
-    // Keep animating only while velocity is still settling
-    if (Math.abs(smoothVelocity) > 0.01 || Math.abs(delta) > 0.1) {
+    // Keep animating while velocity or 3D hover states are settling
+    if (needsMoreFrames) {
       scheduleFrame();
     }
   };
@@ -345,6 +451,7 @@ export function createPrismaticLensScene(
 
   return () => {
     destroyed = true;
+    for (const cleanup of cleanups) cleanup();
     sectionObserver.disconnect();
     if (rafId) window.cancelAnimationFrame(rafId);
     window.removeEventListener("resize", handleResize);
