@@ -78,7 +78,19 @@ export function scrollToSection(
 
     if (lenisInstance && !reduced) {
       lenisInstance.start();
-      lenisInstance.scrollTo(element, {
+      const wrapper = owner?.wrapper ?? document.getElementById("main-content");
+      const targetPosition = wrapper
+        ? Math.min(
+            lenisInstance.limit,
+            Math.max(
+              0,
+              wrapper.scrollTop +
+                element.getBoundingClientRect().top -
+                wrapper.getBoundingClientRect().top,
+            ),
+          )
+        : element;
+      lenisInstance.scrollTo(targetPosition, {
         duration: 1.15,
         force: true,
         easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),

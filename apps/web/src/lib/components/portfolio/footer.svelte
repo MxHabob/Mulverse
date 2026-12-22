@@ -70,6 +70,7 @@ function scrollToTop(): void {
 }
 
 function scrollToContact(): void {
+  const scroller = document.getElementById("main-content");
   if (!lenis) {
     siteFooter?.scrollIntoView({
       behavior: "smooth",
@@ -77,7 +78,20 @@ function scrollToContact(): void {
     });
     return;
   }
-  lenis?.scrollTo(siteFooter, {
+  lenis.start();
+  if (scroller && siteFooter) {
+    const targetTop =
+      scroller.scrollTop +
+      siteFooter.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top;
+    lenis.scrollTo(Math.min(lenis.limit, Math.max(0, targetTop)), {
+      duration: 1.1,
+      force: true,
+      easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
+    });
+    return;
+  }
+  lenis.scrollTo(siteFooter, {
     duration: 1.1,
     force: true,
     easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
@@ -219,12 +233,7 @@ onMount(() => {
 				<span class="pre-footer-plus" aria-hidden="true">+</span>
 			</div>
 
-			<a
-				id="pre-footer-title"
-				class="pre-footer-headline"
-				href={`mailto:${mulverse.contact.businessEmail}`}
-				aria-label={m.footer_business_email_aria()}
-			>
+			<div id="pre-footer-title" class="pre-footer-headline">
 				{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
 					{#if line}
 						<span class="pre-footer-line">
@@ -232,7 +241,7 @@ onMount(() => {
 						</span>
 					{/if}
 				{/each}
-			</a>
+			</div>
 
 			<div class="pre-footer-bottom-bar">
 				<div class="pre-footer-crosshairs" aria-hidden="true">
@@ -465,13 +474,6 @@ onMount(() => {
 		justify-content: center;
 		gap: clamp(0.15em, 0.5vw, 0.35em);
 		color: inherit;
-		text-decoration: none;
-		pointer-events: auto;
-		transition: opacity var(--duration-normal) var(--ease-standard);
-	}
-
-	.pre-footer-headline:hover {
-		opacity: 0.88;
 	}
 
 	.pre-footer-line {
