@@ -11,7 +11,11 @@ import {
   isOfferOrderable,
 } from "@mulverse/catalog";
 import type { App, Category, Subscription } from "@mulverse/catalog";
-import { observeReducedMotion, prefersReducedMotion } from "@mulverse/ui";
+import {
+  observeReducedMotion,
+  prefersReducedMotion,
+  toast,
+} from "@mulverse/ui";
 import {
   Accordion,
   AccordionContent,
@@ -35,11 +39,12 @@ import {
   Info,
   Minus,
   Package,
+  Share2,
   X,
 } from "@mulverse/ui/icons";
 import { onMount, tick } from "svelte";
 import { cubicOut } from "svelte/easing";
-import { fly } from "svelte/transition";
+import { fade, fly } from "svelte/transition";
 import {
   formatOriginBadge,
   formatStoreCreditAmount,
@@ -62,14 +67,19 @@ import {
 } from "#lib/currency.svelte.js";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import OfferSelectorPanel from "#lib/features/catalog/offer-selector-panel.svelte";
-import ProductShareMenu from "#lib/features/catalog/product-share-menu.svelte";
 import {
   getLocalizedStoreHref,
   getStoreDirection,
   type StoreLocale,
 } from "#lib/i18n.js";
+import { resolvePublicShareOrigin } from "#lib/config/site-config.js";
 import { pulseMascot, setMascotMood } from "#lib/mascot.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import {
+  buildProductSharePayload,
+  buildSocialShareLinks,
+  copyShareText,
+} from "#lib/share/product-share.js";
 
 export type ModalOriginSnapshot = {
   cardRect: { left: number; top: number; width: number; height: number };
@@ -114,9 +124,15 @@ let dragStartY = 0;
 let dragStartTime = 0;
 
 let shareMenuOpen = $state(false);
+let shareIncludeOffer = $state(true);
+let copiedShareKind = $state<"link" | "message" | null>(null);
+let supportsNativeShare = $state(false);
+let copiedShareTimer: number | undefined;
 
 onMount(() => {
   const media = window.matchMedia("(max-width: 767px)");
+  supportsNativeShare =
+    typeof navigator !== "undefined" && typeof navigator.share === "function";
   const update = () => {
     isMobileViewport = media.matches;
   };
@@ -126,6 +142,7 @@ onMount(() => {
     reducedMotion = reduced;
   });
   return () => {
+    window.clearTimeout(copiedShareTimer);
     media.removeEventListener("change", update);
     stopMotionObserver();
     setMascotMood("idle");
@@ -228,6 +245,7 @@ $effect(() => {
   void open;
   if (!open) {
     shareMenuOpen = false;
+    copiedShareKind = null;
   }
   if (!app) {
     selectedGroupId = "all";
@@ -235,6 +253,8 @@ $effect(() => {
     quantity = 1;
     showOutOfStockSection = false;
     shareMenuOpen = false;
+    shareIncludeOffer = true;
+    copiedShareKind = null;
     return;
   }
 
@@ -401,6 +421,85 @@ function localized(value: Parameters<typeof getText>[0]): string {
   return getText(value, locale);
 }
 
+const sharePayload = $derived.by(() => {
+  if (!app) return undefined;
+  const browserOrigin =
+    typeof window !== "undefined" ? window.location.origin : undefined;
+  const shareOrigin = resolvePublicShareOrigin(
+    page.data.siteOrigin as string | undefined,
+    browserOrigin,
+  );
+  return buildProductSharePayload({
+    app,
+    offer: selectedCurrencyOffer ?? selectedOffer,
+    includeOffer: shareIncludeOffer && Boolean(selectedOffer),
+    siteOrigin: shareOrigin,
+    locale,
+    isPreviewMode,
+  });
+});
+
+const socialShareLinks = $derived(
+  sharePayload ? buildSocialShareLinks(sharePayload) : undefined,
+);
+
+function toggleShareMenu(): void {
+  if (!app) return;
+  pulseMascot(220);
+  if (!shareMenuOpen) {
+    shareIncludeOffer = Boolean(selectedOffer);
+    copiedShareKind = null;
+  }
+  shareMenuOpen = !shareMenuOpen;
+}
+
+function markShareCopied(kind: "link" | "message"): void {
+  copiedShareKind = kind;
+  window.clearTimeout(copiedShareTimer);
+  copiedShareTimer = window.setTimeout(() => {
+    copiedShareKind = null;
+  }, 2400);
+}
+
+async function copySharePayload(kind: "link" | "message"): Promise<void> {
+  if (!sharePayload) return;
+  const text = kind === "link" ? sharePayload.url : sharePayload.message;
+  const ok = await copyShareText(text);
+  if (!ok) {
+    toast.error(m.store_share_failed({}, { locale }));
+    return;
+  }
+  markShareCopied(kind);
+  toast.success(
+    kind === "link"
+      ? m.store_share_link_copied({}, { locale })
+      : locale === "ar"
+        ? "تم نسخ تفاصيل الباقة والرابط"
+        : "Plan details and link copied",
+  );
+}
+
+async function triggerNativeDeviceShare(): Promise<void> {
+  if (
+    !sharePayload ||
+    typeof navigator === "undefined" ||
+    typeof navigator.share !== "function"
+  ) {
+    return;
+  }
+  try {
+    await navigator.share({
+      title: sharePayload.title,
+      text: sharePayload.caption,
+      url: sharePayload.url,
+    });
+    shareMenuOpen = false;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") return;
+    await copySharePayload("message");
+  }
+}
+
 function formatMoney(amount: number, currency: string): string {
   return (
     formatStorePrice({ amount, currency }, locale) ?? `${amount} ${currency}`
@@ -552,14 +651,20 @@ function handleDrawerTouchEnd(): void {
 									</div>
 								</div>
 								<div class="flex shrink-0 items-center gap-1">
-									<ProductShareMenu
-										{app}
-										offer={selectedCurrencyOffer ?? selectedOffer}
-										{isPreviewMode}
-										{locale}
-										directNativeShare={true}
-										bind:open={shareMenuOpen}
-									/>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-expanded={shareMenuOpen}
+										aria-label={m.store_share_product({}, { locale })}
+										class={`cursor-pointer transition-all active:scale-95 ${
+											shareMenuOpen
+												? "bg-primary/12 text-primary hover:bg-primary/18"
+												: "text-foreground/75 hover:bg-secondary hover:text-foreground"
+										}`}
+										onclick={toggleShareMenu}
+									>
+										<Share2 class="size-4" aria-hidden="true" />
+									</Button>
 									<DialogClose>
 										{#snippet child({ props })}
 											<Button
@@ -622,22 +727,26 @@ function handleDrawerTouchEnd(): void {
 												</span>
 											{/if}
 										</div>
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											aria-expanded={shareMenuOpen}
+											aria-label={m.store_share_product({}, { locale })}
+											class={`mt-0.5 cursor-pointer transition-all active:scale-95 ${
+												shareMenuOpen
+													? "bg-primary/12 text-primary hover:bg-primary/18"
+													: "text-foreground/65 hover:bg-secondary hover:text-foreground"
+											}`}
+											onclick={toggleShareMenu}
+										>
+											<Share2 class="size-4" aria-hidden="true" />
+										</Button>
 									</div>
 
 									<div class="mt-3 space-y-1">
-										<div class="flex items-center justify-between gap-2">
-											<DialogTitle class="min-w-0 text-[1.35rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal">
-												<span dir="auto">{localized(app.name)}</span>
-											</DialogTitle>
-											<ProductShareMenu
-												{app}
-												offer={selectedCurrencyOffer ?? selectedOffer}
-												{isPreviewMode}
-												{locale}
-												bind:open={shareMenuOpen}
-												triggerClass="shrink-0"
-											/>
-										</div>
+										<DialogTitle class="text-[1.35rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal">
+											<span dir="auto">{localized(app.name)}</span>
+										</DialogTitle>
 										<DialogDescription class="text-[12.5px] leading-[1.5] text-foreground/72">
 											{localized(app.description)}
 										</DialogDescription>
@@ -1072,6 +1181,238 @@ function handleDrawerTouchEnd(): void {
 							</Button>
 						</footer>
 					</div>
+
+					{#if shareMenuOpen && sharePayload && socialShareLinks}
+						<!-- Interactive Social Share Drawer / Popover -->
+						<div
+							role="presentation"
+							transition:fade={{ duration: reducedMotion ? 0 : 150 }}
+							class="absolute inset-0 z-40 flex items-end justify-center bg-background/60 backdrop-blur-[2px] sm:items-center sm:p-5"
+							onclick={(event) => {
+								if (event.target === event.currentTarget) {
+									shareMenuOpen = false;
+								}
+							}}
+						>
+							<div
+								role="dialog"
+								aria-modal="true"
+								aria-label={m.store_share_product({}, { locale })}
+								transition:fly={{
+									y: reducedMotion ? 0 : 16,
+									duration: reducedMotion ? 0 : 210,
+									easing: cubicOut,
+								}}
+								class="w-full overflow-hidden rounded-t-2xl border border-border bg-card shadow-2xl sm:max-w-[27.5rem] sm:rounded-xl"
+							>
+								<!-- Share Sheet Header -->
+								<div class="flex items-center justify-between border-b border-border/60 px-4 py-3 sm:px-5">
+									<div class="flex items-center gap-2">
+										<Share2 class="size-4 text-primary" aria-hidden="true" />
+										<h3 class="text-[14px] font-semibold text-foreground">
+											{m.store_share_product({}, { locale })}
+										</h3>
+									</div>
+									<button
+										type="button"
+										class="grid size-7 cursor-pointer place-items-center rounded-md text-foreground/60 transition-colors hover:bg-secondary hover:text-foreground"
+										aria-label={m.store_close_details({}, { locale })}
+										onclick={() => {
+											shareMenuOpen = false;
+										}}
+									>
+										<X class="size-4" />
+									</button>
+								</div>
+
+								<div class="space-y-4 p-4 sm:p-5">
+									<!-- Shared Item Preview Card -->
+									<div class="rounded-lg border border-border/60 bg-background/70 p-3">
+										<div class="flex items-start gap-3">
+											<div class="shrink-0 pt-0.5">
+												<AppLogo {app} {locale} size={34} framed={false} decorative />
+											</div>
+											<div class="min-w-0 flex-1 space-y-1">
+												<p class="text-[13.5px] font-semibold leading-snug text-foreground break-words" dir="auto">
+													{sharePayload.title}
+												</p>
+												{#if sharePayload.priceText || sharePayload.durationText}
+													<div class="flex flex-wrap items-center gap-1.5 text-[12px] text-foreground/72 tabular-nums">
+														{#if sharePayload.priceText}
+															<span class="font-semibold text-foreground" dir="ltr">
+																<bdi>{sharePayload.priceText}</bdi>
+															</span>
+														{/if}
+														{#if sharePayload.compareAtText}
+															<span class="text-[11px] text-foreground/45 line-through" dir="ltr">
+																<bdi>{sharePayload.compareAtText}</bdi>
+															</span>
+														{/if}
+														{#if sharePayload.savingsPercent > 0}
+															<Badge variant="success" dir="ltr" class="px-1.5 py-0 text-[10px]">
+																-{sharePayload.savingsPercent}%
+															</Badge>
+														{/if}
+														{#if sharePayload.durationText}
+															<span class="text-foreground/55">· {sharePayload.durationText}</span>
+														{/if}
+													</div>
+												{/if}
+											</div>
+										</div>
+
+										<!-- Toggle Exact Plan vs Whole Product -->
+										{#if selectedOffer}
+											<div class="mt-2.5 grid grid-cols-2 gap-1 rounded-md bg-muted/70 p-1">
+												<button
+													type="button"
+													class={`cursor-pointer rounded px-2 py-1 text-[11.5px] font-medium transition-colors ${
+														shareIncludeOffer
+															? "bg-card text-foreground shadow-xs"
+															: "text-foreground/62 hover:text-foreground"
+													}`}
+													onclick={() => {
+														shareIncludeOffer = true;
+													}}
+												>
+													{locale === "ar" ? "الباقة المحددة الآن" : "Selected plan"}
+												</button>
+												<button
+													type="button"
+													class={`cursor-pointer rounded px-2 py-1 text-[11.5px] font-medium transition-colors ${
+														!shareIncludeOffer
+															? "bg-card text-foreground shadow-xs"
+															: "text-foreground/62 hover:text-foreground"
+													}`}
+													onclick={() => {
+														shareIncludeOffer = false;
+													}}
+												>
+													{locale === "ar" ? "صفحة المنتج عامة" : "All product plans"}
+												</button>
+											</div>
+										{/if}
+
+										<!-- Clean Normalized URL + 1-Tap Copy Link -->
+										<div class="mt-2.5 flex items-center gap-2 rounded-md border border-border/60 bg-card px-2.5 py-1.5">
+											<span
+												dir="ltr"
+												class="min-w-0 flex-1 break-all font-mono text-[11.5px] leading-snug text-foreground/78 select-all"
+											>
+												{sharePayload.displayUrl}
+											</span>
+											<button
+												type="button"
+												class={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-2 py-1 text-[11.5px] font-semibold transition-colors ${
+													copiedShareKind === "link"
+														? "bg-primary/15 text-primary"
+														: "bg-muted text-foreground hover:bg-secondary"
+												}`}
+												onclick={() => void copySharePayload("link")}
+											>
+												{#if copiedShareKind === "link"}
+													<Check class="size-3.5" aria-hidden="true" />
+													<span>{locale === "ar" ? "تم" : "Copied"}</span>
+												{:else}
+													<span>{locale === "ar" ? "نسخ الرابط" : "Copy link"}</span>
+												{/if}
+											</button>
+										</div>
+									</div>
+
+									<!-- Social Platforms Row (Clean Links & Exact Shared Offer) -->
+									<div class="grid grid-cols-4 gap-2">
+										<a
+											href={socialShareLinks.whatsapp}
+											target="_blank"
+											rel="noopener noreferrer"
+											onclick={() => pulseMascot(240)}
+											class="group flex flex-col items-center gap-1.5 rounded-lg border border-border/60 bg-background/60 px-2 py-2.5 text-center text-[11.5px] font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:bg-primary/[0.06]"
+										>
+											<span class="grid size-8 place-items-center rounded-full bg-[#25D366]/14 text-[#128C7E] dark:text-[#25D366]">
+												<svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true">
+													<path d="M12.04 2a9.9 9.9 0 0 0-8.44 15.08L2 22l5.06-1.56A9.92 9.92 0 1 0 12.04 2m5.74 14.07c-.24.68-1.42 1.29-1.97 1.37-.52.08-1.17.11-1.89-.12a17.2 17.2 0 0 1-1.72-.63c-3.03-1.31-5.01-4.38-5.16-4.58-.15-.21-1.23-1.64-1.23-3.13 0-1.48.78-2.21 1.05-2.52.27-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.54-.1.2-.15.33-.3.51-.15.18-.32.4-.46.53-.15.15-.31.32-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.06 2.18 1.39 2.48 1.54.3.15.48.13.66-.08.18-.2.75-.87.95-1.18.2-.3.4-.25.68-.15.27.1 1.75.83 2.05.98.3.15.5.22.58.35.07.13.07.75-.17 1.43" />
+												</svg>
+											</span>
+											<span>{locale === "ar" ? "واتساب" : "WhatsApp"}</span>
+										</a>
+
+										<a
+											href={socialShareLinks.telegram}
+											target="_blank"
+											rel="noopener noreferrer"
+											onclick={() => pulseMascot(240)}
+											class="group flex flex-col items-center gap-1.5 rounded-lg border border-border/60 bg-background/60 px-2 py-2.5 text-center text-[11.5px] font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:bg-primary/[0.06]"
+										>
+											<span class="grid size-8 place-items-center rounded-full bg-[#229ED9]/14 text-[#229ED9]">
+												<svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true">
+													<path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
+												</svg>
+											</span>
+											<span>{locale === "ar" ? "تيليجرام" : "Telegram"}</span>
+										</a>
+
+										<a
+											href={socialShareLinks.x}
+											target="_blank"
+											rel="noopener noreferrer"
+											onclick={() => pulseMascot(240)}
+											class="group flex flex-col items-center gap-1.5 rounded-lg border border-border/60 bg-background/60 px-2 py-2.5 text-center text-[11.5px] font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:bg-primary/[0.06]"
+										>
+											<span class="grid size-8 place-items-center rounded-full bg-foreground/10 text-foreground">
+												<svg viewBox="0 0 24 24" class="size-3.5" fill="currentColor" aria-hidden="true">
+													<path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+												</svg>
+											</span>
+											<span>X</span>
+										</a>
+
+										<a
+											href={socialShareLinks.facebook}
+											target="_blank"
+											rel="noopener noreferrer"
+											onclick={() => pulseMascot(240)}
+											class="group flex flex-col items-center gap-1.5 rounded-lg border border-border/60 bg-background/60 px-2 py-2.5 text-center text-[11.5px] font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:bg-primary/[0.06]"
+										>
+											<span class="grid size-8 place-items-center rounded-full bg-[#1877F2]/14 text-[#1877F2]">
+												<svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true">
+													<path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95" />
+												</svg>
+											</span>
+											<span>{locale === "ar" ? "فيسبوك" : "Facebook"}</span>
+										</a>
+									</div>
+
+									<!-- Structured Text Copy & Native System Share -->
+									<div class="flex flex-col gap-2 sm:flex-row">
+										<Button
+											variant="outline"
+											class="flex-1 cursor-pointer justify-center gap-2 text-[12.5px] font-semibold"
+											onclick={() => void copySharePayload("message")}
+										>
+											{#if copiedShareKind === "message"}
+												<Check class="size-4 text-primary" aria-hidden="true" />
+												<span>{locale === "ar" ? "تم نسخ التفاصيل والرابط" : "Copied invite & link"}</span>
+											{:else}
+												<span>{locale === "ar" ? "نسخ التفاصيل والرابط" : "Copy plan & link"}</span>
+											{/if}
+										</Button>
+
+										{#if supportsNativeShare}
+											<Button
+												variant="default"
+												class="flex-1 cursor-pointer justify-center gap-2 text-[12.5px] font-semibold"
+												onclick={() => void triggerNativeDeviceShare()}
+											>
+												<Share2 class="size-4" aria-hidden="true" />
+												<span>{locale === "ar" ? "تطبيقات أخرى" : "More apps"}</span>
+											</Button>
+										{/if}
+									</div>
+								</div>
+							</div>
+						</div>
+					{/if}
 				</div>
 			{/if}
 	</DialogContent>

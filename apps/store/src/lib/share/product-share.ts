@@ -28,12 +28,7 @@ export type ProductSharePayload = {
   message: string;
 };
 
-export type SocialShareTargetId =
-  | "whatsapp"
-  | "telegram"
-  | "x"
-  | "facebook"
-  | "email";
+export type SocialShareTargetId = "whatsapp" | "telegram" | "x" | "facebook";
 
 export type SocialShareLinks = Record<SocialShareTargetId, string>;
 
@@ -169,18 +164,13 @@ export function buildProductSharePayload(params: {
  * Generates clean, platform-specific share URLs without duplicate URL text.
  */
 export function buildSocialShareLinks(
-  payload: Pick<ProductSharePayload, "url" | "caption" | "message"> & {
-    title?: string;
-  },
+  payload: Pick<ProductSharePayload, "url" | "caption" | "message">,
 ): SocialShareLinks {
-  const emailSubject =
-    payload.title ?? payload.caption.split("\n")[0] ?? "Mulverse";
   return {
     whatsapp: `https://wa.me/?text=${encodeURIComponent(payload.message)}`,
     telegram: `https://t.me/share/url?url=${encodeURIComponent(payload.url)}&text=${encodeURIComponent(payload.caption)}`,
     x: `https://x.com/intent/tweet?url=${encodeURIComponent(payload.url)}&text=${encodeURIComponent(payload.caption)}`,
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(payload.url)}&quote=${encodeURIComponent(payload.caption)}`,
-    email: `mailto:?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(payload.message)}`,
   };
 }
 
