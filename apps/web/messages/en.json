@@ -952,5 +952,6 @@
   "about_card3_label": "TECH",
   "about_card3_items": "WebGL Development|Front End Development|AI & Applied Systems|Interactive Installations|Cross-Platform Apps",
   "about_card4_label": "PRODUCTION",
-  "about_card4_items": "Procedural Modeling|3D Asset Creation|3D Optimization|Animation|3D Pipeline Development"
+  "about_card4_items": "Procedural Modeling|3D Asset Creation|3D Optimization|Animation|3D Pipeline Development",
+  "brand_name": "Mulverse"
 }

@@ -60,11 +60,16 @@ onMount(() => {
 		border-radius: inherit;
 		background:
 			radial-gradient(
-				ellipse at 68% 32%,
-				color-mix(in srgb, var(--accent) 28%, transparent),
-				transparent 42%
+				ellipse 65% 58% at 52% 48%,
+				color-mix(in srgb, var(--brand-primary) 26%, transparent),
+				transparent 64%
 			),
-			linear-gradient(135deg, var(--effect-wave-secondary), var(--effect-fluid-background));
+			radial-gradient(
+				ellipse 50% 45% at 28% 76%,
+				color-mix(in srgb, var(--brand-primary) 16%, transparent),
+				transparent 68%
+			),
+			linear-gradient(170deg, #05070f 0%, #03040a 58%, #070b18 100%);
 		pointer-events: none;
 	}
 </style>
