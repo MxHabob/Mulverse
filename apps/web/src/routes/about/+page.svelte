@@ -54,8 +54,4 @@ import { m } from "#lib/paraglide/messages.js";
 		background: transparent;
 		color: var(--foreground-inverse);
 	}
-
-	:global(#mainContainer:has(.about-page) .pre-footer .pre-footer-prompt) {
-		color: color-mix(in srgb, var(--foreground-inverse) 82%, transparent);
-	}
 </style>

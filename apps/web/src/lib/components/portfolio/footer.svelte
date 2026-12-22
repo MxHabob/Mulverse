@@ -8,9 +8,8 @@ import type Lenis from "lenis";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
-import CtaButton from "./cta-button.svelte";
 import { revealWords } from "./motion.js";
-import FruitNinja from "./fruit-ninja.svelte";
+import StickerCannon from "./sticker-cannon.svelte";
 
 type Props = {
   lenis: Lenis | null;
@@ -66,6 +65,21 @@ function scrollToTop(): void {
     force: true,
     easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
     onComplete: () => lenis?.start(),
+  });
+}
+
+function scrollToContact(): void {
+  if (!lenis) {
+    siteFooter?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+    return;
+  }
+  lenis?.scrollTo(siteFooter, {
+    duration: 1.1,
+    force: true,
+    easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),
   });
 }
 
@@ -198,22 +212,49 @@ onMount(() => {
 >
 	<div class="pre-footer-stage" bind:this={preFooterStage}>
 		<div class="pre-footer-copy" use:revealWords={{ once: true }}>
-			<div id="pre-footer-title">
+			<div class="pre-footer-top-bar">
+				<span class="pre-footer-plus" aria-hidden="true">+</span>
+				<p class="pre-footer-eyebrow">{@render animatedWords(m.footer_invitation_eyebrow())}</p>
+				<span class="pre-footer-plus" aria-hidden="true">+</span>
+			</div>
+
+			<a
+				id="pre-footer-title"
+				class="pre-footer-headline"
+				href="mailto:business@mulverse.com"
+				aria-label={m.footer_business_email_aria()}
+			>
 				{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
 					{#if line}
-						<h2>{@render animatedWords(line)}</h2>
+						<span class="pre-footer-line">
+							<h2>{@render animatedWords(line)}</h2>
+						</span>
 					{/if}
 				{/each}
-			</div>
-			<p class="pre-footer-prompt">{@render animatedWords(m.footer_products_prompt())}</p>
-			<div class="pre-footer-actions">
-				<CtaButton
-					href="mailto:business@mulverse.com"
-					label={m.prefooter_cta_project()}
-				/>
+			</a>
+
+			<div class="pre-footer-bottom-bar">
+				<div class="pre-footer-crosshairs" aria-hidden="true">
+					<span class="pre-footer-plus">+</span>
+					<span class="pre-footer-plus">+</span>
+					<span class="pre-footer-plus">+</span>
+				</div>
+				<button
+					type="button"
+					class="pre-footer-scroll-pill"
+					onclick={scrollToContact}
+				>
+					<svg class="pill-spark" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+						<path d="M8 2v12M3.5 5.5 8 10l4.5-4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+					</svg>
+					<span>{m.footer_keep_scrolling_line_one()} {m.footer_keep_scrolling_line_two()}</span>
+					<svg class="pill-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+						<path d="M8 3v10m0 0-3.5-3.5M8 13l3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+					</svg>
+				</button>
 			</div>
 		</div>
-		<FruitNinja />
+		<StickerCannon />
 	</div>
 </section>
 
@@ -363,51 +404,133 @@ onMount(() => {
 
 	.pre-footer-copy {
 		position: relative;
-		z-index: 2;
+		z-index: 4;
 		height: 100%;
 		padding-inline: var(--layout-margin);
+		padding-block: clamp(5.5rem, 12svh, 8.5rem) clamp(2rem, 5svh, 3.5rem);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		gap: clamp(1rem, 2.2vw, 2rem);
+		justify-content: space-between;
 		pointer-events: none;
 		text-align: center;
 	}
 
+	.pre-footer-top-bar {
+		display: flex;
+		width: min(100%, 62rem);
+		align-items: center;
+		justify-content: space-between;
+		gap: 1.5rem;
+	}
+
+	.pre-footer-plus {
+		font-size: clamp(1rem, 1.4vw, 1.35rem);
+		font-weight: var(--font-weight-regular);
+		line-height: 1;
+		opacity: 0.8;
+		user-select: none;
+	}
+
+	.pre-footer-eyebrow {
+		margin: 0;
+		font-size: clamp(0.6875rem, 0.9vw, 0.875rem);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		line-height: 1.4;
+		opacity: 0.92;
+	}
+
+	:global(html[dir='rtl']) .pre-footer-eyebrow {
+		letter-spacing: 0.02em;
+	}
+
+	.pre-footer-headline {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: clamp(0.15em, 0.5vw, 0.35em);
+		color: inherit;
+		text-decoration: none;
+		pointer-events: auto;
+		transition: opacity var(--duration-normal) var(--ease-standard);
+	}
+
+	.pre-footer-headline:hover {
+		opacity: 0.88;
+	}
+
+	.pre-footer-line {
+		display: inline-block;
+		border-bottom: clamp(3px, 0.42vw, 7px) solid currentColor;
+		padding-bottom: 0.03em;
+	}
+
 	.pre-footer-copy h2 {
 		margin: 0;
-		font-size: var(--text-display);
-		font-weight: var(--font-weight-medium);
+		font-size: clamp(3.75rem, 11.2vw, 12.75rem);
+		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
-		line-height: var(--leading-display);
+		line-height: 1.04;
 	}
 
 	:global(html[dir='rtl']) .pre-footer-copy h2 {
 		letter-spacing: 0;
+		line-height: 1.15;
 	}
 
-	.pre-footer-prompt {
-		margin: 0;
-		max-width: 34rem;
-		color: var(--muted-foreground);
-		font-size: var(--text-lead);
-		font-weight: var(--font-weight-medium);
-		line-height: var(--leading-copy);
-	}
-
-	.pre-footer-actions {
+	.pre-footer-bottom-bar {
+		position: relative;
 		display: flex;
-		flex-wrap: wrap;
+		width: min(100%, 62rem);
+		flex-direction: column;
+		align-items: center;
+		gap: clamp(1rem, 2.2svh, 1.5rem);
+	}
+
+	.pre-footer-crosshairs {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.pre-footer-scroll-pill {
+		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 0.85rem;
-		padding-top: 0.4rem;
+		gap: 0.9rem;
+		padding: 0.85rem 1.75rem;
+		border: 0;
+		border-radius: 9999px;
+		background: var(--foreground-inverse);
+		color: var(--brand-foreground);
+		font-size: clamp(0.75rem, 0.85vw, 0.875rem);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		cursor: pointer;
 		pointer-events: auto;
+		transition:
+			transform var(--duration-normal) var(--ease-standard),
+			opacity var(--duration-normal) var(--ease-standard);
 	}
 
-	.pre-footer :global(.fruit-field) {
-		z-index: 1;
+	:global(html[dir='rtl']) .pre-footer-scroll-pill {
+		letter-spacing: 0;
+	}
+
+	.pre-footer-scroll-pill:hover {
+		transform: translateY(-2px);
+		opacity: 0.94;
+	}
+
+	.pre-footer-scroll-pill svg {
+		width: 0.95rem;
+		height: 0.95rem;
+		flex-shrink: 0;
 	}
 
 	.footer-reveal {
@@ -746,14 +869,16 @@ onMount(() => {
 	}
 
 	@media (max-width: 811px) {
-		.pre-footer-copy h2 {
-			font-size: var(--text-display);
-			line-height: var(--leading-display);
+		.pre-footer-copy {
+			padding-block: 5rem 2.25rem;
 		}
 
-		.pre-footer-prompt {
-			font-size: var(--text-body);
-			line-height: var(--leading-copy);
+		.pre-footer-copy h2 {
+			font-size: clamp(3rem, 15vw, 5.25rem);
+		}
+
+		.pre-footer-scroll-pill {
+			padding: 0.75rem 1.35rem;
 		}
 
 		.app-footer {
