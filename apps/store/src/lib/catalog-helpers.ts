@@ -1,6 +1,7 @@
 import type {
   App,
   Category,
+  OfferGroup,
   Price,
   Subscription,
   Text,
@@ -13,6 +14,7 @@ import {
   isOfferOrderable,
 } from "@mulverse/catalog";
 import type { StoreLocale } from "#lib/i18n.js";
+import { m } from "#lib/paraglide/messages.js";
 
 export type StoreSortKey = "featured" | "price-asc" | "name";
 export type StoreTypeFilter = "all" | "subscriptions" | "api";
@@ -927,4 +929,112 @@ export function getEditorialMostUsedApps(apps: readonly App[]): App[] {
   return fallbackCurated.length
     ? fallbackCurated
     : apps.filter((app) => app.status !== "draft").slice(0, 9);
+}
+
+export type PartitionedAppOffers = {
+  orderedOffers: Subscription[];
+  availableOrderedOffers: Subscription[];
+  outOfStockOrderedOffers: Subscription[];
+  hasMixedStockOffers: boolean;
+  primaryPoolOffers: Subscription[];
+  isApiCreditApp: boolean;
+  offerGroups: OfferGroup[];
+  hasMultipleGroups: boolean;
+};
+
+/**
+ * Splits an app's offers into available vs. out-of-stock pools matching the
+ * storefront plan selector so both the product modal and checkout stay aligned.
+ */
+export function partitionAppOffers(app: App | undefined): PartitionedAppOffers {
+  const orderedOffers = sortOffersByLowestPrice(app?.subscriptions ?? []);
+  const availableOrderedOffers = orderedOffers.filter(
+    (offer) => offer.status === "active" && isOfferInStock(offer),
+  );
+  const outOfStockOrderedOffers = orderedOffers.filter(
+    (offer) => !isOfferInStock(offer),
+  );
+  const hasMixedStockOffers =
+    availableOrderedOffers.length > 0 && outOfStockOrderedOffers.length > 0;
+  const primaryPoolOffers = hasMixedStockOffers
+    ? availableOrderedOffers
+    : orderedOffers;
+  const isApiCreditApp =
+    primaryPoolOffers.length > 0 &&
+    primaryPoolOffers.every((offer) => offer.creditValue !== undefined);
+  const allSortedOfferGroups = (app?.offerGroups ?? []).toSorted(
+    (left, right) => left.order - right.order,
+  );
+  const offerGroups = allSortedOfferGroups.filter((group) =>
+    primaryPoolOffers.some((offer) => offer.groupId === group.id),
+  );
+  const hasMultipleGroups = offerGroups.length > 1;
+
+  return {
+    orderedOffers,
+    availableOrderedOffers,
+    outOfStockOrderedOffers,
+    hasMixedStockOffers,
+    primaryPoolOffers,
+    isApiCreditApp,
+    offerGroups,
+    hasMultipleGroups,
+  };
+}
+
+export function getOffersForGroup(
+  partition: PartitionedAppOffers,
+  selectedGroupId: string,
+): Subscription[] {
+  return selectedGroupId === "all" || !partition.hasMultipleGroups
+    ? partition.primaryPoolOffers
+    : partition.primaryPoolOffers.filter(
+        (offer) => offer.groupId === selectedGroupId,
+      );
+}
+
+export function shouldUseComparisonColumns(
+  partition: PartitionedAppOffers,
+  visibleOffers: readonly Subscription[],
+): boolean {
+  return (
+    !partition.isApiCreditApp &&
+    !partition.hasMultipleGroups &&
+    visibleOffers.length >= 2 &&
+    visibleOffers.length <= 3 &&
+    !visibleOffers.some((offer) => (offer.bulkDiscounts?.length ?? 0) > 0)
+  );
+}
+
+export function extractOfferApiMeta(
+  offer: Subscription,
+  locale: StoreLocale,
+): {
+  accountLabel: string;
+  modelsSummary?: string;
+} {
+  const attr = offer.attributes?.find((a) => a.id === "account-type");
+  let accountLabel = attr ? getText(attr.value, locale).trim() : "";
+  let modelsSummary: string | undefined;
+
+  for (const feature of offer.features ?? []) {
+    const text = getText(feature, locale).trim();
+    if (!modelsSummary) {
+      const mMatch = text.match(
+        /^(?:النماذج المدعومة|Supported models)\s*:\s*(.+)$/i,
+      );
+      if (mMatch?.[1]) modelsSummary = mMatch[1].trim();
+    }
+    if (!accountLabel) {
+      const aMatch = text.match(
+        /^(?:طريقة التفعيل|نوع الحساب|Activation method|Account type)\s*:\s*(.+)$/i,
+      );
+      if (aMatch?.[1]) accountLabel = aMatch[1].trim();
+    }
+  }
+
+  if (!accountLabel) {
+    accountLabel = m.store_api_credit_key_not_subscription({}, { locale });
+  }
+  return { accountLabel, modelsSummary };
 }
