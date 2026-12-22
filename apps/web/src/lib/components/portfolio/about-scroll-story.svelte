@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
+import { prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
 import { setupAboutScrollStoryMotion } from "./about-scroll-story.motion.js";
 import AboutHeroScene from "./about-hero-scene.svelte";
@@ -9,6 +10,7 @@ import TeamSection from "./team-section.svelte";
 let teamActive = $state(false);
 const sceneState = { progress: 0 };
 let experience: HTMLElement;
+let mouseStage: HTMLDivElement;
 let heroTitle: HTMLDivElement;
 let statementPanel: HTMLDivElement;
 let inlineBrand: HTMLSpanElement;
@@ -31,7 +33,59 @@ onMount(() => {
     },
   });
 
-  return teardown;
+  if (prefersReducedMotion() || !mouseStage) return teardown;
+
+  let targetX = 0;
+  let targetY = 0;
+  let curX = 0;
+  let curY = 0;
+  let rafId = 0;
+
+  const updateStageParallax = () => {
+    rafId = 0;
+    curX += (targetX - curX) * 0.08;
+    curY += (targetY - curY) * 0.08;
+
+    const tx = curX * -18;
+    const ty = curY * -12;
+    const ry = curX * 2.2;
+    const rx = -curY * 1.6;
+    mouseStage.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) scale(1.03)`;
+
+    if (
+      Math.abs(targetX - curX) > 0.001 ||
+      Math.abs(targetY - curY) > 0.001
+    ) {
+      rafId = window.requestAnimationFrame(updateStageParallax);
+    }
+  };
+
+  const handlePointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === "touch") return;
+    const rect = experience.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    targetX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    targetY = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+    if (!rafId) rafId = window.requestAnimationFrame(updateStageParallax);
+  };
+
+  const handlePointerLeave = (): void => {
+    targetX = 0;
+    targetY = 0;
+    if (!rafId) rafId = window.requestAnimationFrame(updateStageParallax);
+  };
+
+  window.addEventListener("pointermove", handlePointerMove, { passive: true });
+  window.addEventListener("pointerleave", handlePointerLeave, {
+    passive: true,
+  });
+
+  return () => {
+    if (rafId) window.cancelAnimationFrame(rafId);
+    window.removeEventListener("pointermove", handlePointerMove);
+    window.removeEventListener("pointerleave", handlePointerLeave);
+    teardown();
+  };
 });
 </script>
 
@@ -41,7 +95,9 @@ onMount(() => {
 	aria-labelledby="about-title"
 >
 	<div class="hero-scene-depth">
-		<AboutHeroScene {sceneState} />
+		<div class="story-mouse-stage" bind:this={mouseStage}>
+			<AboutHeroScene {sceneState} />
+		</div>
 	</div>
 
 	<div class="brand-title" bind:this={heroTitle} aria-hidden="true">{mulverse.name}</div>
@@ -76,8 +132,18 @@ onMount(() => {
 		overflow: hidden;
 		padding: calc(var(--nav-height) + var(--layout-column-gap) * 2)
 			var(--layout-margin) calc(var(--layout-column-gap) * 1.5);
+		perspective: 1200px;
 		background: var(--effect-fluid-background);
 		color: var(--foreground-inverse);
+	}
+
+	.story-mouse-stage {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		transform: scale(1.03);
+		transform-origin: center center;
+		will-change: transform;
 	}
 
 	.hero-scene-depth {

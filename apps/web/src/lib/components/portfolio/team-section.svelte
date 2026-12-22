@@ -6,7 +6,10 @@ import { prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import MagneticNavigationButton from "./magnetic-navigation-button.svelte";
+import TeamParticlePortrait from "./team-particle-portrait.svelte";
 import TextEncoder from "./text-encoder.svelte";
+
+const teamPhotos = teamMembers.map((member) => member.photo);
 
 let { isActive = true }: { isActive?: boolean } = $props();
 
@@ -177,6 +180,7 @@ $effect(() => {
 		syncRotation();
 	}}
 >
+	<TeamParticlePortrait photos={teamPhotos} {activeIndex} {isActive} />
 	<div class="team-header">
 		<p class="team-index">
 			<span aria-hidden="true">[</span>
@@ -204,14 +208,14 @@ $effect(() => {
 			<article
 				class="team-slide"
 				in:fly={{
-					x: slideDirection * inlineDirection * 64,
-					duration: prefersReducedMotion() || !hasMounted ? 0 : 240,
-					delay: prefersReducedMotion() || !hasMounted ? 0 : 240,
+					x: slideDirection * inlineDirection * 48,
+					duration: prefersReducedMotion() || !hasMounted ? 0 : 220,
+					delay: prefersReducedMotion() || !hasMounted ? 0 : 40,
 					opacity: 0.15
 				}}
 				out:fly={{
-					x: slideDirection * inlineDirection * -64,
-					duration: prefersReducedMotion() || !hasMounted ? 0 : 240,
+					x: slideDirection * inlineDirection * -48,
+					duration: prefersReducedMotion() || !hasMounted ? 0 : 180,
 					opacity: 0.15
 				}}
 			>
@@ -245,6 +249,7 @@ $effect(() => {
 
 <style>
 	.team-section {
+		position: relative;
 		display: flex;
 		min-height: 100svh;
 		flex-direction: column;
