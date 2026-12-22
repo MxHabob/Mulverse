@@ -170,8 +170,8 @@ const talksWatermark = $derived([mulverse.name, m.company_category()]);
 	}
 
 	#talks :global(.watermark-row:last-child .watermark-text) {
-		color: color-mix(in srgb, var(--foreground-inverse) 28%, transparent);
-		-webkit-text-stroke: 0;
+		color: transparent;
+		-webkit-text-stroke: 1.5px color-mix(in srgb, var(--foreground-inverse) 14%, transparent);
 	}
 
 	.recognition-header {

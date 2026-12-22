@@ -59,6 +59,12 @@ export { Input } from "./components/ui/input";
 export { Label } from "./components/ui/label";
 export { Link, linkVariants, type LinkVariant } from "./components/ui/link";
 export {
+  PixelGlyph,
+  PIXEL_GLYPHS,
+  buildPixelGlyphLayout,
+  type PixelRect,
+} from "./components/ui/pixel-glyph";
+export {
   NavigationMenu,
   NavigationMenuContent,
   NavigationMenuIndicator,

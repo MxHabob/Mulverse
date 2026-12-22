@@ -5,6 +5,7 @@ import { gsap, ScrollTrigger } from "./gsap.js";
 let instance: Lenis | null = null;
 let onTick: ((time: number) => void) | null = null;
 let owner: { wrapper: HTMLElement; content: HTMLElement } | null = null;
+let scrollTriggerConfigured = false;
 
 export function shouldUseSmoothScroll(): boolean {
   if (typeof window === "undefined") return false;
@@ -25,13 +26,21 @@ export function initScrollManager(
     }
     return instance;
   }
+
+  if (!scrollTriggerConfigured) {
+    ScrollTrigger.config({
+      ignoreMobileResize: true,
+      limitCallbacks: true,
+    });
+    gsap.ticker.lagSmoothing(0);
+    scrollTriggerConfigured = true;
+  }
+
   if (!shouldUseSmoothScroll()) return null;
 
   instance = new Lenis({
     smoothWheel: true,
-    syncTouch: true,
-    syncTouchLerp: 0.12,
-    touchMultiplier: 1,
+    syncTouch: false,
     lerp: 0.12,
     respectReducedMotion: prefersReducedMotion(),
     wrapper,
@@ -39,6 +48,26 @@ export function initScrollManager(
   });
   owner = { wrapper, content };
   instance.stop();
+
+  ScrollTrigger.scrollerProxy(wrapper, {
+    scrollTop(value?: number) {
+      if (arguments.length && typeof value === "number") {
+        instance?.scrollTo(value, { immediate: true });
+        return value;
+      }
+      return instance ? instance.scroll : wrapper.scrollTop;
+    },
+    getBoundingClientRect() {
+      return {
+        top: 0,
+        left: 0,
+        width: window.innerWidth,
+        height: wrapper.clientHeight || window.innerHeight,
+      };
+    },
+    pinType: "transform",
+  });
+
   onTick = (time: number) => instance?.raf(time * 1000);
   gsap.ticker.add(onTick);
 
@@ -78,7 +107,19 @@ export function scrollToSection(
 
     if (lenisInstance && !reduced) {
       lenisInstance.start();
-      lenisInstance.scrollTo(element, {
+      const wrapper = owner?.wrapper ?? document.getElementById("main-content");
+      const targetPosition = wrapper
+        ? Math.min(
+            lenisInstance.limit,
+            Math.max(
+              0,
+              wrapper.scrollTop +
+                element.getBoundingClientRect().top -
+                wrapper.getBoundingClientRect().top,
+            ),
+          )
+        : element;
+      lenisInstance.scrollTo(targetPosition, {
         duration: 1.15,
         force: true,
         easing: (progress) => Math.min(1, 1.001 - 2 ** (-10 * progress)),

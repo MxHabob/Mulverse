@@ -430,7 +430,10 @@ function toggleSiteAudio(enabled: boolean): void {
 		width: 100%;
 		height: 100dvh !important;
 		max-height: 100dvh;
-		overflow: hidden;
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior-y: none;
+		-webkit-overflow-scrolling: touch;
 		transform-origin: center center;
 		touch-action: pan-y;
 	}
