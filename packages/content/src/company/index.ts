@@ -8,6 +8,7 @@ export type { PartnerBrand } from "./brands";
 export { talks } from "./talks";
 export type { CompanyTalk } from "./talks";
 export type {
+  CompanyContact,
   CompanyContent,
   CompanySocialLink,
   CompanyWorkCategory,

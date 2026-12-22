@@ -8,6 +8,7 @@ import type Lenis from "lenis";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
+import CtaButton from "./cta-button.svelte";
 import { revealWords } from "./motion.js";
 import StickerCannon from "./sticker-cannon.svelte";
 
@@ -221,7 +222,7 @@ onMount(() => {
 			<a
 				id="pre-footer-title"
 				class="pre-footer-headline"
-				href="mailto:business@mulverse.com"
+				href={`mailto:${mulverse.contact.businessEmail}`}
 				aria-label={m.footer_business_email_aria()}
 			>
 				{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
@@ -239,19 +240,16 @@ onMount(() => {
 					<span class="pre-footer-plus">+</span>
 					<span class="pre-footer-plus">+</span>
 				</div>
-				<button
-					type="button"
-					class="pre-footer-scroll-pill"
-					onclick={scrollToContact}
-				>
-					<svg class="pill-spark" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-						<path d="M8 2v12M3.5 5.5 8 10l4.5-4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-					</svg>
-					<span>{m.footer_keep_scrolling_line_one()} {m.footer_keep_scrolling_line_two()}</span>
-					<svg class="pill-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-						<path d="M8 3v10m0 0-3.5-3.5M8 13l3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-					</svg>
-				</button>
+				<div class="pre-footer-cta">
+					<CtaButton
+						href="#contact"
+						label={`${m.footer_keep_scrolling_line_one()} ${m.footer_keep_scrolling_line_two()}`}
+						onclick={(event: MouseEvent) => {
+							event.preventDefault();
+							scrollToContact();
+						}}
+					/>
+				</div>
 			</div>
 		</div>
 		<StickerCannon />
@@ -299,14 +297,28 @@ onMount(() => {
 			<div class="footer-contact-groups">
 				<div class="footer-contact-group">
 					<h2>{m.footer_general_enquiries()}</h2>
-					<Link class="footer-contact-link" variant="secondary" href="mailto:hello@mulverse.com" aria-label={m.footer_general_email_aria()} dir="ltr">
-						hello@mulverse.com
+					<Link class="footer-contact-link" variant="secondary" href={`mailto:${mulverse.contact.generalEmail}`} aria-label={m.footer_general_email_aria()} dir="ltr">
+						{mulverse.contact.generalEmail}
 					</Link>
 				</div>
 				<div class="footer-contact-group">
 					<h2>{m.footer_new_business()}</h2>
-					<Link class="footer-contact-link" variant="secondary" href="mailto:business@mulverse.com" aria-label={m.footer_business_email_aria()} dir="ltr">
-						business@mulverse.com
+					<Link class="footer-contact-link" variant="secondary" href={`mailto:${mulverse.contact.businessEmail}`} aria-label={m.footer_business_email_aria()} dir="ltr">
+						{mulverse.contact.businessEmail}
+					</Link>
+				</div>
+				<div class="footer-contact-group">
+					<h2>{m.footer_whatsapp()}</h2>
+					<Link
+						class="footer-contact-link"
+						variant="secondary"
+						href={mulverse.contact.whatsapp.url}
+						aria-label={m.footer_whatsapp_aria()}
+						target="_blank"
+						rel="noopener noreferrer"
+						dir="ltr"
+					>
+						{mulverse.contact.whatsapp.number}
 					</Link>
 				</div>
 			</div>
@@ -497,40 +509,8 @@ onMount(() => {
 		justify-content: space-between;
 	}
 
-	.pre-footer-scroll-pill {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.9rem;
-		padding: 0.85rem 1.75rem;
-		border: 0;
-		border-radius: 9999px;
-		background: var(--foreground-inverse);
-		color: var(--brand-foreground);
-		font-size: clamp(0.75rem, 0.85vw, 0.875rem);
-		font-weight: var(--font-weight-medium);
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		cursor: pointer;
+	.pre-footer-cta {
 		pointer-events: auto;
-		transition:
-			transform var(--duration-normal) var(--ease-standard),
-			opacity var(--duration-normal) var(--ease-standard);
-	}
-
-	:global(html[dir='rtl']) .pre-footer-scroll-pill {
-		letter-spacing: 0;
-	}
-
-	.pre-footer-scroll-pill:hover {
-		transform: translateY(-2px);
-		opacity: 0.94;
-	}
-
-	.pre-footer-scroll-pill svg {
-		width: 0.95rem;
-		height: 0.95rem;
-		flex-shrink: 0;
 	}
 
 	.footer-reveal {
@@ -875,10 +855,6 @@ onMount(() => {
 
 		.pre-footer-copy h2 {
 			font-size: clamp(3rem, 15vw, 5.25rem);
-		}
-
-		.pre-footer-scroll-pill {
-			padding: 0.75rem 1.35rem;
 		}
 
 		.app-footer {

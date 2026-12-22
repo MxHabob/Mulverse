@@ -99,7 +99,32 @@ onMount(() => {
   const rainPoints = new THREE.Points(rainGeo, rainMat);
   scene.add(rainPoints);
 
-  // 2. Depth-Displaced Portrait Mesh with Hexagonal Halftone Stippling, Rim Light & Topographic Isolines
+  // 2. ASCII Glyph Atlas (same visual language as the floating Mulverse emblem)
+  const GLYPHS = " .:-=+*#%@";
+  const createGlyphAtlas = (cell = 64): THREE.CanvasTexture => {
+    const canvas = document.createElement("canvas");
+    canvas.width = cell * GLYPHS.length;
+    canvas.height = cell;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#fff";
+      ctx.font = `bold ${cell * 0.8}px monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let i = 0; i < GLYPHS.length; i += 1) {
+        ctx.fillText(GLYPHS[i] ?? " ", (i + 0.5) * cell, cell * 0.55);
+      }
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    return texture;
+  };
+  const atlasTexture = createGlyphAtlas();
+
+  // 3. Depth-Displaced Portrait Mesh with ASCII Glyph Shading + Volumetric Light
   const fallbackTex = new THREE.DataTexture(
     new Uint8Array([0, 0, 0, 0]),
     1,
@@ -114,6 +139,11 @@ onMount(() => {
   const portraitUniforms = {
     uTexStart: { value: fallbackTex as THREE.Texture },
     uTexTarget: { value: fallbackTex as THREE.Texture },
+    uAtlas: { value: atlasTexture },
+    uGlyphCount: { value: GLYPHS.length },
+    uCellSize: {
+      value: (mobileLayout ? 5.5 : 6.5) * renderer.getPixelRatio(),
+    },
     uMorph: { value: 1 },
     uSlideDir: { value: 1 },
     uTime: { value: 0 },
@@ -121,10 +151,9 @@ onMount(() => {
     uTilt: { value: new THREE.Vector2(0, 0) },
     uWaveY: { value: -0.5 },
     uWaveActive: { value: 0 },
-    uGridScale: { value: mobileLayout ? 130.0 : 185.0 },
   };
 
-  const portraitGeo = new THREE.PlaneGeometry(1.65, 1.65, 64, 64);
+  const portraitGeo = new THREE.PlaneGeometry(1.95, 1.95, 64, 64);
   const portraitMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -166,15 +195,21 @@ onMount(() => {
     fragmentShader: `
       uniform sampler2D uTexStart;
       uniform sampler2D uTexTarget;
+      uniform sampler2D uAtlas;
+      uniform float uGlyphCount;
+      uniform float uCellSize;
       uniform float uMorph;
       uniform float uSlideDir;
       uniform float uTime;
       uniform vec2 uTilt;
       uniform float uWaveY;
       uniform float uWaveActive;
-      uniform float uGridScale;
 
       varying vec2 vUv;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
 
       vec4 sampleSlide(sampler2D tex, vec2 uv) {
         if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
@@ -192,23 +227,12 @@ onMount(() => {
         return dot(c.rgb, vec3(0.299, 0.587, 0.114)) * c.a;
       }
 
-      // Hexagonal grid helper returning local offset from nearest hex center and hex UV
-      vec4 hexGrid(vec2 p) {
-        vec2 r = vec2(1.0, 1.7320508);
-        vec2 h = r * 0.5;
-        vec2 a = mod(p, r) - h;
-        vec2 b = mod(p - h, r) - h;
-        vec2 gv = dot(a, a) < dot(b, b) ? a : b;
-        vec2 id = p - gv;
-        return vec4(gv, id);
-      }
-
       void main() {
         vec2 uv = vUv;
         vec4 tex = samplePortrait(uv);
         if (tex.a < 0.04) discard;
 
-        // Smooth macro-normal from wide soft samples (avoids harsh eyebrow/beard edge artifacts)
+        // Smooth macro-normal from wide soft samples
         vec2 eps = vec2(0.024, 0.028);
         float lL = lumOf(samplePortrait(uv - vec2(eps.x, 0.0)));
         float lR = lumOf(samplePortrait(uv + vec2(eps.x, 0.0)));
@@ -227,32 +251,34 @@ onMount(() => {
         float beamDist = (beamCoord - uWaveY) / 0.14;
         float lightBeam = exp(-beamDist * beamDist) * uWaveActive;
 
-        float baseLum = pow(lumOf(tex), 1.08);
-        float lit = clamp(baseLum * 0.68 + diffuse * 0.34 + rim * 0.3 + lightBeam * 0.42, 0.0, 1.0);
+        // Screen-space ASCII glyph grid matching FloatingObjects
+        vec2 cell = floor(gl_FragCoord.xy / uCellSize);
+        vec2 cellUv = fract(gl_FragCoord.xy / uCellSize);
+        float flicker = (hash(cell + floor(uTime * 6.0)) - 0.5) * 0.09;
 
-        // Fine Hexagonal Halftone Stipple Pattern
-        vec2 aspectUv = uv * uGridScale;
-        vec4 hx = hexGrid(aspectUv);
-        float distToDot = length(hx.xy);
+        float baseLum = pow(lumOf(tex), 1.05);
+        float lit = clamp(baseLum * 0.7 + diffuse * 0.32 + rim * 0.28 + lightBeam * 0.42 + flicker, 0.0, 1.0);
+
+        float glyph = floor(lit * (uGlyphCount - 1.0) + 0.5);
+        vec2 atlasUv = vec2((glyph + cellUv.x) / uGlyphCount, cellUv.y);
+        float mask = texture2D(uAtlas, atlasUv).r;
 
         // Soft bottom fade
         float bottomFade = smoothstep(0.0, 0.28, uv.y);
-        float dotRadius = mix(0.08, 0.43, lit);
-        float dotMask = smoothstep(dotRadius + 0.12, dotRadius - 0.12, distToDot);
 
         // Blend cool volumetric blue shadows with warm spotlight ivory highlights
         vec3 shadowBlue = vec3(0.24, 0.48, 0.78);
-        vec3 baseTint = vec3(0.68, 0.79, 0.94);
+        vec3 baseTint = vec3(0.75, 0.86, 1.0);
         vec3 warmBeamTint = vec3(1.0, 0.92, 0.76);
-        vec3 waveTint = vec3(0.86, 0.96, 1.0);
+        vec3 waveTint = vec3(0.88, 0.97, 1.0);
 
         vec3 color = mix(shadowBlue, baseTint, smoothstep(0.1, 0.6, lit));
         color = mix(color, warmBeamTint, clamp(diffuse * 0.55 + rim * 0.65, 0.0, 0.85));
         color = mix(color, waveTint, lightBeam * 0.75);
 
-        float alpha = dotMask * (0.14 + lit * 0.78) * bottomFade * tex.a;
-        if (alpha < 0.01) discard;
-        gl_FragColor = vec4(color, min(1.0, alpha));
+        float alpha = mask * (0.28 + lit * 0.72) * bottomFade * tex.a;
+        if (alpha < 0.02) discard;
+        gl_FragColor = vec4(color * (0.55 + 0.85 * lit), min(1.0, alpha));
       }
     `,
   });
@@ -438,6 +464,7 @@ onMount(() => {
     rainMat.dispose();
     portraitGeo.dispose();
     portraitMat.dispose();
+    atlasTexture.dispose();
     fallbackTex.dispose();
     for (const tex of textureCache.values()) {
       tex.dispose();

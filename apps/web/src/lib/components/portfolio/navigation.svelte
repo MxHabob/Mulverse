@@ -404,12 +404,8 @@ onDestroy(() => timeline?.kill());
 			<AudioToggle enabled={siteAudioEnabled} onToggle={onToggleAudio} />
 			<div class="contact-cta">
 				<CtaButton
-					href="#contact"
+					href={`mailto:${mulverse.contact.businessEmail}`}
 					label={m.nav_lets_talk()}
-					onclick={(event) => {
-						event.preventDefault();
-						goToBottom();
-					}}
 				/>
 			</div>
 

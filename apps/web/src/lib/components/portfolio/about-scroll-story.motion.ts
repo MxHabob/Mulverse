@@ -28,9 +28,10 @@ export function setupAboutScrollStoryMotion({
     const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
     const mobileLayout = window.matchMedia("(max-width: 811px)").matches;
     const scroller = document.getElementById("main-content");
-    const teamRevealAt = 1.18;
-    const teamHoldStartsAt = 1.42;
-    const teamHoldDuration = 0.6;
+    const detailExitAt = 1.12;
+    const teamRevealAt = 1.28;
+    const teamHoldStartsAt = 1.52;
+    const teamHoldDuration = 0.65;
     const timelineEnd = teamHoldStartsAt + teamHoldDuration;
 
     const context = gsap.context(() => {
@@ -99,10 +100,10 @@ export function setupAboutScrollStoryMotion({
             scroller: scroller ?? undefined,
             start: "top top",
             end: () =>
-              `+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 4.2 : 6.2)}`,
+              `+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 5 : 7.5)}`,
             pin: true,
             pinSpacing: true,
-            scrub: mobileLayout ? 0.12 : 0.55,
+            scrub: mobileLayout ? 0.14 : 0.6,
             anticipatePin: 1,
             invalidateOnRefresh: true,
             onUpdate: (trigger) => {
@@ -139,17 +140,17 @@ export function setupAboutScrollStoryMotion({
         .to(detailPanel, { xPercent: 0, autoAlpha: 1, duration: 0.14 }, 0.61)
         .to(
           detailPanel,
-          { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.08 },
-          teamRevealAt,
+          { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.12 },
+          detailExitAt,
         )
         .to(scrollCue, { autoAlpha: 0, duration: 0.025 }, 0.025)
-        .to(teamPanel, { autoAlpha: 1, duration: 0.06 }, teamRevealAt)
+        .to(teamPanel, { autoAlpha: 1, duration: 0.1 }, teamRevealAt)
         .to(
           teamTextTargets,
-          { xPercent: 0, autoAlpha: 1, duration: 0.1, stagger: 0.02 },
-          1.2,
+          { xPercent: 0, autoAlpha: 1, duration: 0.12, stagger: 0.025 },
+          teamRevealAt + 0.04,
         )
-        .to(teamPanel, { autoAlpha: 1, duration: 0.04 }, 1.38)
+        .to(teamPanel, { autoAlpha: 1, duration: 0.04 }, 1.48)
         .to(
           teamPanel,
           { autoAlpha: 1, duration: teamHoldDuration },

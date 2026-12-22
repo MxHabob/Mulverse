@@ -118,6 +118,14 @@ const mulverse: CompanyContent = {
       ],
     },
   ],
+  contact: {
+    generalEmail: "hello@mulverse.com",
+    businessEmail: "business@mulverse.com",
+    whatsapp: {
+      number: "+967 776436430",
+      url: "https://wa.me/967776436430",
+    },
+  },
   socialLinks: [
     { name: "Website", url: "https://www.mulverse.com" },
     { name: "Discord", url: "https://discord.gg/e64gRQZhP" },

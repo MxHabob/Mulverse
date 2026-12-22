@@ -13,7 +13,7 @@ const teamPhotos = teamMembers.map((member) => member.photo);
 
 let { isActive = true }: { isActive?: boolean } = $props();
 
-const rotationDuration = 3000;
+const rotationDuration = 2200;
 const progressTicks = Array.from({ length: 12 }, (_, index) => index);
 const memberNumberFormat = new Intl.NumberFormat(getLocale(), {
   minimumIntegerDigits: 2,
@@ -227,7 +227,6 @@ $effect(() => {
 					<span>{memberMark}</span>
 				</div>
 				<div class="team-member">
-					<p class="team-member-label" aria-hidden="true">{m.team_member_label()}</p>
 					<h3><TextEncoder text={activeMemberName} active={isActive} /></h3>
 					{#if activeMemberRole}
 						<p class="team-role"><TextEncoder text={activeMemberRole} active={isActive} /></p>
@@ -393,19 +392,22 @@ $effect(() => {
 
 	.team-rule {
 		position: relative;
-		width: calc(var(--layout-column-gap) * 9);
-		height: 1px;
+		width: min(100%, 16rem);
+		height: 2px;
 		overflow: hidden;
-		border-top: 1px solid color-mix(in srgb, var(--foreground-inverse) 65%, transparent);
+		border: 0;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--foreground-inverse) 18%, transparent);
 	}
 
 	.team-rule span {
 		position: absolute;
 		inset: 0;
+		border-radius: 999px;
 		background: var(--foreground-inverse);
 		transform: scaleX(0);
 		transform-origin: var(--inline-start) center;
-		animation: team-progress-fill 3000ms linear forwards;
+		animation: team-progress-fill 2200ms linear forwards;
 	}
 
 	.team-rule span.paused {
@@ -639,45 +641,33 @@ $effect(() => {
 	.team-member {
 		position: absolute;
 		z-index: 2;
-		inset-block-end: clamp(2rem, 6vh, 5rem);
-		inset-inline-start: clamp(2rem, 5vw, 5.25rem);
-		width: min(32rem, 38%);
+		inset-block-end: clamp(2rem, 6vh, 4.5rem);
+		inset-inline-start: var(--layout-margin);
+		width: min(26rem, 36%);
 		grid-column: auto;
 	}
 
-	.team-member-label {
-		margin: 0 0 0.65rem;
-		color: var(--effect-mesh-accent-2);
-		font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-		font-size: clamp(0.5625rem, 0.62vw, 0.6875rem);
-		letter-spacing: 0.08em;
-	}
-
 	.team-member h3 {
-		margin: 0;
-		font-size: clamp(0.875rem, 1.05vw, 1.125rem);
+		margin: 0 0 0.85rem;
+		font-size: clamp(1rem, 1.2vw, 1.35rem);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-heading);
-		line-height: 1.3;
+		line-height: 1.35;
 	}
 
 	.team-role {
-		margin: 0.5rem 0 0.75rem;
+		margin: -0.35rem 0 0.85rem;
 		font-size: clamp(0.5625rem, 0.65vw, 0.6875rem);
 		letter-spacing: 0.08em;
 		line-height: 1.5;
 		text-transform: uppercase;
 	}
 
-	.team-rule {
-		width: min(100%, 16rem);
-	}
-
 	.team-copy {
 		position: absolute;
 		z-index: 2;
-		inset-block-end: clamp(2rem, 6vh, 5rem);
-		inset-inline-end: clamp(2rem, 5vw, 5.25rem);
+		inset-block-end: clamp(2rem, 6vh, 4.5rem);
+		inset-inline-end: var(--layout-margin);
 		width: min(22rem, 30%);
 		margin: 0;
 		font-size: clamp(0.8125rem, 0.85vw, 0.9375rem);
@@ -742,7 +732,6 @@ $effect(() => {
 			font-size: clamp(0.875rem, 4vw, 1.125rem);
 		}
 
-		.team-member-label,
 		.team-role {
 			font-size: clamp(0.625rem, 2.5vw, 0.6875rem);
 		}
@@ -757,7 +746,6 @@ $effect(() => {
 	}
 
 	:global(html[dir='rtl']) .team-section .team-header h2,
-	:global(html[dir='rtl']) .team-section .team-member-label,
 	:global(html[dir='rtl']) .team-section .team-member h3,
 	:global(html[dir='rtl']) .team-section .team-role,
 	:global(html[dir='rtl']) .team-section .team-copy,
