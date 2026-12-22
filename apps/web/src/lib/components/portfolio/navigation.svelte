@@ -448,6 +448,7 @@ onDestroy(() => timeline?.kill());
 	}
 
 	.menu {
+		--white: var(--foreground);
 		--black: var(--foreground);
 		position: fixed;
 		top: 0;

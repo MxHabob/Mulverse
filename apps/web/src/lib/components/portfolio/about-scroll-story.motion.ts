@@ -78,14 +78,9 @@ export function setupAboutScrollStoryMotion({
         ".team-member h3",
         ".team-role",
         ".team-copy",
-      ].map((selector) => {
-        const target = teamPanel.querySelector<HTMLElement>(selector);
-        if (!target)
-          throw new Error(
-            `About scroll story target was not mounted: ${selector}`,
-          );
-        return target;
-      });
+      ]
+        .map((selector) => teamPanel.querySelector<HTMLElement>(selector))
+        .filter((target): target is HTMLElement => target !== null);
 
       getBrandTransform();
       gsap.set(detailPanel, { xPercent: inlineDirection * 105, autoAlpha: 0 });
@@ -104,10 +99,10 @@ export function setupAboutScrollStoryMotion({
             scroller: scroller ?? undefined,
             start: "top top",
             end: () =>
-              `+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 6 : 9)}`,
+              `+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 4.2 : 6.2)}`,
             pin: true,
             pinSpacing: true,
-            scrub: mobileLayout ? 0.16 : 0.8,
+            scrub: mobileLayout ? 0.12 : 0.55,
             anticipatePin: 1,
             invalidateOnRefresh: true,
             onUpdate: (trigger) => {

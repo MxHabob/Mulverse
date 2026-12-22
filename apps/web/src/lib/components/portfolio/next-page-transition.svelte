@@ -190,7 +190,7 @@ onMount(() => {
 		padding-inline: 0;
 		background: transparent;
 		box-shadow: none;
-		color: var(--foreground-inverse);
+		color: var(--foreground);
 	}
 
 	.next-page-prompt {
@@ -247,7 +247,7 @@ onMount(() => {
 		height: 0.25rem;
 		flex: 1;
 		overflow: hidden;
-		background: rgb(255 255 255 / 20%);
+		background: color-mix(in srgb, currentColor 20%, transparent);
 	}
 
 	.next-page-progress-fill {

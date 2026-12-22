@@ -109,7 +109,7 @@ onMount(() => {
   fallbackTex.needsUpdate = true;
 
   const isRtl = document.documentElement.dir === "rtl";
-  const portraitX = mobileLayout ? 0 : isRtl ? 0.36 : -0.36;
+  const portraitX = mobileLayout ? 0 : isRtl ? -1.15 : 1.15;
 
   const portraitUniforms = {
     uTexStart: { value: fallbackTex as THREE.Texture },
@@ -121,10 +121,10 @@ onMount(() => {
     uTilt: { value: new THREE.Vector2(0, 0) },
     uWaveY: { value: -0.5 },
     uWaveActive: { value: 0 },
-    uGridScale: { value: mobileLayout ? 145.0 : 215.0 },
+    uGridScale: { value: mobileLayout ? 130.0 : 185.0 },
   };
 
-  const portraitGeo = new THREE.PlaneGeometry(2.35, 2.35, 64, 64);
+  const portraitGeo = new THREE.PlaneGeometry(1.65, 1.65, 64, 64);
   const portraitMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -216,11 +216,11 @@ onMount(() => {
         float lU = lumOf(samplePortrait(uv + vec2(0.0, eps.y)));
         vec3 normal = normalize(vec3((lL - lR) * 0.85, (lD - lU) * 0.85, 0.85));
 
-        // Directional Key/Rim Light (gentle directional falloff across the face)
-        vec3 lightDir = normalize(vec3(-0.72, 0.3, 0.62));
+        // Volumetric Spotlight Key/Rim Light matching the beam coming from bottom-left (-10, -3.5)
+        vec3 lightDir = normalize(vec3(-0.82, -0.26, 0.50));
         float diffuse = max(0.0, dot(normal, lightDir));
         float sideFalloff = smoothstep(0.85, 0.15, uv.x);
-        float rim = pow(max(0.0, 1.0 - max(0.0, normal.z)), 2.2) * sideFalloff;
+        float rim = pow(max(0.0, 1.0 - max(0.0, normal.z)), 2.0) * sideFalloff;
 
         // Sweeping diagonal light beam across the portrait
         float beamCoord = uv.y * 0.85 + uv.x * 0.45;
@@ -228,7 +228,7 @@ onMount(() => {
         float lightBeam = exp(-beamDist * beamDist) * uWaveActive;
 
         float baseLum = pow(lumOf(tex), 1.08);
-        float lit = clamp(baseLum * 0.72 + diffuse * 0.24 + rim * 0.22 + lightBeam * 0.42, 0.0, 1.0);
+        float lit = clamp(baseLum * 0.68 + diffuse * 0.34 + rim * 0.3 + lightBeam * 0.42, 0.0, 1.0);
 
         // Fine Hexagonal Halftone Stipple Pattern
         vec2 aspectUv = uv * uGridScale;
@@ -240,13 +240,15 @@ onMount(() => {
         float dotRadius = mix(0.08, 0.43, lit);
         float dotMask = smoothstep(dotRadius + 0.12, dotRadius - 0.12, distToDot);
 
-        // Combine soft photographic halftone + subtle cool rim + sweeping light beam
-        vec3 baseTint = vec3(0.62, 0.71, 0.86);
-        vec3 rimTint = vec3(0.88, 0.94, 1.0);
-        vec3 beamTint = vec3(0.82, 0.96, 1.0);
+        // Blend cool volumetric blue shadows with warm spotlight ivory highlights
+        vec3 shadowBlue = vec3(0.24, 0.48, 0.78);
+        vec3 baseTint = vec3(0.68, 0.79, 0.94);
+        vec3 warmBeamTint = vec3(1.0, 0.92, 0.76);
+        vec3 waveTint = vec3(0.86, 0.96, 1.0);
 
-        vec3 color = mix(baseTint, rimTint, clamp(lit * 0.65 + rim * 0.45, 0.0, 1.0));
-        color = mix(color, beamTint, lightBeam * 0.75);
+        vec3 color = mix(shadowBlue, baseTint, smoothstep(0.1, 0.6, lit));
+        color = mix(color, warmBeamTint, clamp(diffuse * 0.55 + rim * 0.65, 0.0, 0.85));
+        color = mix(color, waveTint, lightBeam * 0.75);
 
         float alpha = dotMask * (0.14 + lit * 0.78) * bottomFade * tex.a;
         if (alpha < 0.01) discard;
@@ -256,7 +258,7 @@ onMount(() => {
   });
 
   const portraitMesh = new THREE.Mesh(portraitGeo, portraitMat);
-  portraitMesh.position.set(portraitX, 0.02, 0);
+  portraitMesh.position.set(portraitX, -0.05, 0);
   scene.add(portraitMesh);
 
   // Texture loading & caching

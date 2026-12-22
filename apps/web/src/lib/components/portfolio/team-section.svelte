@@ -42,10 +42,14 @@ const activeMember = $derived.by(() => {
 const activeMemberName = $derived(
   activeMember.placeholder
     ? m.team_member_number({ number: memberNumberFormat.format(activeIndex) })
-    : activeMember.name,
+    : getLocale() === "ar"
+      ? activeMember.nameAr
+      : activeMember.name,
 );
 const activeMemberRole = $derived(
-  activeMember.placeholder ? m.team_role_pending() : m.team_role_founder(),
+  activeMember.placeholder
+    ? m.team_role_pending()
+    : activeMember.role.trim(),
 );
 
 const memberMark = $derived(
@@ -225,7 +229,9 @@ $effect(() => {
 				<div class="team-member">
 					<p class="team-member-label" aria-hidden="true">{m.team_member_label()}</p>
 					<h3><TextEncoder text={activeMemberName} active={isActive} /></h3>
-					<p class="team-role"><TextEncoder text={activeMemberRole} active={isActive} /></p>
+					{#if activeMemberRole}
+						<p class="team-role"><TextEncoder text={activeMemberRole} active={isActive} /></p>
+					{/if}
 					<div class="team-rule" aria-hidden="true">
 						<span class:paused={pointerInside || hasFocus}></span>
 					</div>

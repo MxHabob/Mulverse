@@ -27,7 +27,7 @@ import { m } from "#lib/paraglide/messages.js";
 <style>
 	.about-page {
 		position: relative;
-		background: transparent;
+		background: var(--effect-fluid-background);
 		color: var(--foreground-inverse);
 	}
 
