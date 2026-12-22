@@ -4,6 +4,12 @@
 :root {
   color-scheme: only light;
   scroll-behavior: auto;
+  --font-sans:
+    "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui, -apple-system,
+    sans-serif;
+  --font-mono:
+    "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
 }
 
 .dark {
@@ -33,15 +39,19 @@ body {
 }
 
 html {
+  font-family: var(--font-sans);
   font-weight: var(--font-weight-regular);
   scrollbar-width: none;
   text-size-adjust: 100%;
 }
 
+body {
+  font-family: var(--font-sans);
+}
+
 :root[dir="rtl"] {
   --font-sans:
-    "Inter Variable", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma,
-    sans-serif;
+    "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
 :root[dir="rtl"] body {

@@ -1,6 +1,7 @@
 <script lang="ts">
 import SeoHead from "#lib/components/seo-head.svelte";
 import AboutSection from "#lib/components/portfolio/about-section.svelte";
+import DealerCardsSection from "#lib/components/portfolio/dealer-cards-section.svelte";
 import HomeSection from "#lib/components/portfolio/home-section.svelte";
 import PortalSection from "#lib/components/portfolio/portal-section.svelte";
 import ProjectsSection from "#lib/components/portfolio/projects-section.svelte";
@@ -20,6 +21,7 @@ import { m } from "#lib/paraglide/messages.js";
 	<HomeSection />
 	<AboutSection />
 	<QuoteSection />
+	<DealerCardsSection />
 	<ProjectsSection />
 	<PortalSection />
 </div>

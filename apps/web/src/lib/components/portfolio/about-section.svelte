@@ -177,11 +177,16 @@ onMount(() => {
 
 	:global(html[dir='rtl']) .about-title {
 		letter-spacing: 0;
+		line-height: 1.24;
 	}
 
 	.title-animation > .title-mask {
 		display: block;
 		overflow: hidden;
+		padding-top: 0.08em;
+		margin-top: -0.08em;
+		padding-bottom: 0.16em;
+		margin-bottom: -0.16em;
 	}
 
 	.title-animation > .title-mask > span {

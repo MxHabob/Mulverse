@@ -3,7 +3,7 @@ import { page } from "$app/state";
 import { goto } from "$app/navigation";
 import { onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
-import { Button, Input, Link } from "@mulverse/ui";
+import { Button, Input, Link, prefersReducedMotion } from "@mulverse/ui";
 import type Lenis from "lenis";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
@@ -24,6 +24,8 @@ type FooterLink = {
 
 let { lenis }: Props = $props();
 let preFooter: HTMLElement;
+let preFooterStage: HTMLDivElement;
+let footerReveal: HTMLElement;
 let siteFooter: HTMLElement;
 let newsletterStatus = $state<"idle" | "unavailable">("idle");
 
@@ -77,61 +79,81 @@ function clearNewsletterStatus(): void {
 }
 
 onMount(() => {
-  let uncoverEnabled: boolean | undefined;
+  if (prefersReducedMotion()) return;
+
   let resizeFrame = 0;
   let disposed = false;
+  const scroller = document.getElementById("main-content");
   const footerContent = siteFooter.querySelectorAll<HTMLElement>(
     "[data-footer-reveal]",
   );
 
   const setupFooterReveal = (): void => {
-    const shouldUncover = siteFooter.offsetHeight <= window.innerHeight;
-    if (uncoverEnabled === shouldUncover) {
-      ScrollTrigger.refresh();
-      return;
-    }
-    uncoverEnabled = shouldUncover;
-
+    ScrollTrigger.getById("footer-pin")?.kill();
+    ScrollTrigger.getById("footer-pre-drift")?.kill();
     ScrollTrigger.getById("footer-reveal")?.kill();
-    gsap.set(siteFooter, { clearProps: "height,transform" });
+    gsap.set(preFooterStage, { clearProps: "transform,opacity,visibility" });
+    gsap.set(footerReveal, { clearProps: "marginTop" });
     gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
 
-    if (shouldUncover)
-      gsap.set(siteFooter, { yPercent: -50, height: "100.5svh" });
-    const uncover = gsap.timeline({ paused: true });
+    // Dwell on full-screen preFooter before #contact enters from the bottom
+    gsap.set(footerReveal, { marginTop: "45svh" });
 
-    if (shouldUncover) {
-      uncover.to(
-        siteFooter,
-        {
-          yPercent: 0,
-          ease: "none",
-        },
-        0,
-      );
-    }
-    uncover.fromTo(
+    ScrollTrigger.create({
+      id: "footer-pin",
+      trigger: preFooter,
+      scroller: scroller ?? undefined,
+      start: "top top",
+      endTrigger: footerReveal,
+      end: "top top",
+      pin: true,
+      pinSpacing: false,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+    });
+
+    // Drift preFooter inner content back only as #contact glides over it
+    const driftTimeline = gsap.timeline({ paused: true }).to(preFooterStage, {
+      scale: 0.88,
+      rotation: () => (document.documentElement.dir === "rtl" ? 2.5 : -2.5),
+      autoAlpha: 0.32,
+      ease: "none",
+    });
+
+    ScrollTrigger.create({
+      id: "footer-pre-drift",
+      trigger: footerReveal,
+      scroller: scroller ?? undefined,
+      start: "top bottom",
+      end: "top top",
+      scrub: true,
+      invalidateOnRefresh: true,
+      animation: driftTimeline,
+    });
+
+    const revealTimeline = gsap.timeline({ paused: true }).fromTo(
       footerContent,
-      { yPercent: 16, autoAlpha: 0 },
+      { y: 32, autoAlpha: 0 },
       {
-        yPercent: 0,
+        y: 0,
         autoAlpha: 1,
-        duration: 0.36,
+        duration: 0.45,
         ease: "power2.out",
         stagger: 0.08,
       },
-      shouldUncover ? 0.2 : 0,
     );
 
     ScrollTrigger.create({
       id: "footer-reveal",
-      trigger: preFooter,
-      start: "bottom bottom",
-      end: shouldUncover ? "+=100%" : "+=70%",
-      animation: uncover,
+      trigger: footerReveal,
+      scroller: scroller ?? undefined,
+      start: "top 88%",
+      end: "top 22%",
       scrub: true,
-      scroller: document.getElementById("main-content") ?? undefined,
+      invalidateOnRefresh: true,
+      animation: revealTimeline,
     });
+
     ScrollTrigger.refresh();
   };
   const handleResize = (): void => {
@@ -152,8 +174,11 @@ onMount(() => {
     disposed = true;
     window.removeEventListener("resize", handleResize);
     if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
+    ScrollTrigger.getById("footer-pin")?.kill();
+    ScrollTrigger.getById("footer-pre-drift")?.kill();
     ScrollTrigger.getById("footer-reveal")?.kill();
-    gsap.set(siteFooter, { clearProps: "height,transform" });
+    gsap.set(preFooterStage, { clearProps: "transform,opacity,visibility" });
+    gsap.set(footerReveal, { clearProps: "marginTop" });
     gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
   };
 });
@@ -171,26 +196,28 @@ onMount(() => {
 	bind:this={preFooter}
 	aria-labelledby="pre-footer-title"
 >
-	<div class="pre-footer-copy" use:revealWords={{ once: true }}>
-		<div id="pre-footer-title">
-			{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
-				{#if line}
-					<h2>{@render animatedWords(line)}</h2>
-				{/if}
-			{/each}
+	<div class="pre-footer-stage" bind:this={preFooterStage}>
+		<div class="pre-footer-copy" use:revealWords={{ once: true }}>
+			<div id="pre-footer-title">
+				{#each [m.footer_invitation_line_one(), m.footer_invitation_line_two(), m.footer_invitation_line_three()] as line (line)}
+					{#if line}
+						<h2>{@render animatedWords(line)}</h2>
+					{/if}
+				{/each}
+			</div>
+			<p class="pre-footer-prompt">{@render animatedWords(m.footer_products_prompt())}</p>
+			<div class="pre-footer-actions">
+				<CtaButton
+					href="mailto:business@mulverse.com"
+					label={m.prefooter_cta_project()}
+				/>
+			</div>
 		</div>
-		<p class="pre-footer-prompt">{@render animatedWords(m.footer_products_prompt())}</p>
-		<div class="pre-footer-actions">
-			<CtaButton
-				href="mailto:business@mulverse.com"
-				label={m.prefooter_cta_project()}
-			/>
-		</div>
+		<FruitNinja />
 	</div>
-	<FruitNinja />
 </section>
 
-<footer class="footer-reveal">
+<footer class="footer-reveal" bind:this={footerReveal}>
 	<section id="contact" class="app-footer layout-grid-inner" bind:this={siteFooter} role="contentinfo">
 		<div class="footer-company" data-footer-reveal>
 			<p class="footer-company-name">{mulverse.name}</p>
@@ -315,13 +342,23 @@ onMount(() => {
 <style>
 	.pre-footer {
 		position: relative;
+		z-index: 2;
 		width: 100%;
-		height: clamp(34rem, 78svh, 54rem);
+		height: 100svh;
+		min-height: 100svh;
 		overflow: hidden;
 		margin: 0;
 		padding: 0;
 		background: var(--canvas);
 		color: var(--foreground);
+	}
+
+	.pre-footer-stage {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		transform-origin: center top;
+		will-change: transform, opacity;
 	}
 
 	.pre-footer-copy {
@@ -374,10 +411,14 @@ onMount(() => {
 	}
 
 	.footer-reveal {
+		position: relative;
+		z-index: 5;
 		width: 100%;
 		overflow: hidden;
+		border-radius: 0;
 		background: var(--canvas);
 		color: var(--foreground);
+		box-shadow: none;
 	}
 
 	.app-footer {

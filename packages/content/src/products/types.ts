@@ -1,7 +1,10 @@
+export type ProductMediaFrame = "standard" | "wide" | "compact";
+
 export type ProductMedia = {
   src: string;
   type: "image" | "video";
   size?: "small" | "big";
+  frame?: ProductMediaFrame;
   side?: "left" | "right";
   alt?: string;
   aspectRatio?: number;

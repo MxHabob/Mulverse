@@ -282,6 +282,7 @@ onMount(() => {
 
 	.featured-heading .title.arabicTitle {
 		letter-spacing: normal;
+		line-height: 1.2;
 	}
 
 	:global(html[dir='rtl']) .featured-category {
@@ -336,6 +337,10 @@ onMount(() => {
 	.featured-name .titleReveal {
 		overflow: hidden;
 		vertical-align: top;
+		padding-top: 0.04em;
+		margin-top: -0.04em;
+		padding-bottom: 0.14em;
+		margin-bottom: -0.14em;
 		direction: ltr;
 		unicode-bidi: isolate;
 	}
@@ -442,6 +447,7 @@ onMount(() => {
 	.featured-category {
 		margin: 0 0 calc(var(--layout-column-gap) * 0.3);
 		color: var(--muted-foreground);
+		font-family: var(--font-mono);
 		font-size: var(--text-meta);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-label);
