@@ -78,7 +78,7 @@ onMount(() => {
       stageEl.style.transform = "none";
       for (const el of cardEls) {
         if (!el) continue;
-        el.style.transform = "rotateY(180deg)";
+        el.style.transform = "none";
       }
       return;
     }
@@ -328,8 +328,8 @@ onMount(() => {
 
 	.flip-card {
 		position: absolute;
-		width: min(21vw, 17.5rem);
-		height: min(62svh, 26rem);
+		width: clamp(11.5rem, 20.5vw, 17.5rem);
+		height: clamp(20rem, 58svh, 26rem);
 		transform-style: preserve-3d;
 		will-change: transform;
 	}
@@ -466,10 +466,13 @@ onMount(() => {
 			width: 100%;
 			height: auto;
 			min-height: 19rem;
+			transform: none !important;
 		}
 
 		.card-face {
 			position: relative;
+			backface-visibility: visible;
+			-webkit-backface-visibility: visible;
 		}
 
 		.card-front {

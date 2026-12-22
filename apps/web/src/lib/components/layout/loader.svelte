@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { prefersReducedMotion } from "@mulverse/ui";
-import { mulverse } from "@mulverse/content/company";
+import { Logo } from "@mulverse/ui/components/ui/logo";
 import { gsap } from "#lib/motion/gsap.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
@@ -59,7 +59,7 @@ onMount(() => {
     value: 100,
     roundProps: "value",
     snap: { value: 1 },
-    duration: 2.0,
+    duration: 1.15,
     ease: "power2.inOut",
     onUpdate: () => {
       setProgress(progress.value);
@@ -73,19 +73,19 @@ onMount(() => {
 
       gsap.to(nameLine, {
         top: "-12vw",
-        duration: 0.75,
-        ease: "power4.inOut",
+        duration: 0.55,
+        ease: "power3.inOut",
       });
-      gsap.to(shortNameElement, { opacity: 1 });
+      gsap.to(shortNameElement, { opacity: 1, duration: 0.3 });
       gsap.to(shortNameText, {
         top: "0px",
-        duration: 0.75,
-        ease: "power4.inOut",
+        duration: 0.55,
+        ease: "power3.inOut",
       });
       gsap.to(counterLine, {
         top: "-12vw",
-        duration: 0.75,
-        ease: "power4.inOut",
+        duration: 0.55,
+        ease: "power3.inOut",
       });
     },
   });
@@ -96,10 +96,15 @@ onMount(() => {
 
 <div bind:this={overlay} id="loader" class="loader-overlay" aria-live="polite">
 	{#if navigating}
-		<p class="name-full">{m.loading_experience()}</p>
+		<div class="loader-nav-center" aria-label={m.loading_experience()}>
+			<Logo class="loader-mark loader-mark--nav" aria-hidden="true" />
+		</div>
 	{:else}
 		<p class="name-full">
-			<span bind:this={fullNameLine} class="name-line">{mulverse.name}</span>
+			<span bind:this={fullNameLine} class="name-line name-line--with-mark">
+				<Logo class="loader-mark loader-mark--intro" aria-hidden="true" />
+				<span>{m.brand_name()}</span>
+			</span>
 		</p>
 		<div bind:this={shortName} class="name-short" aria-hidden="true">
 			<span bind:this={shortNameLine} class="name-line">{m.company_tagline()}</span>
@@ -126,6 +131,24 @@ onMount(() => {
 		color: var(--foreground);
 	}
 
+	.loader-nav-center {
+		display: grid;
+		place-items: center;
+	}
+
+	:global(.loader-mark) {
+		width: auto;
+		color: var(--foreground);
+	}
+
+	:global(.loader-mark--intro) {
+		height: 0.85em;
+	}
+
+	:global(.loader-mark--nav) {
+		height: clamp(6.5rem, 14vw, 13rem);
+	}
+
 	.name-full,
 	.name-short {
 		grid-area: 1 / 1;
@@ -149,6 +172,12 @@ onMount(() => {
 	.name-line {
 		position: relative;
 		display: block;
+	}
+
+	.name-line.name-line--with-mark {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.28em;
 	}
 
 	.name-short .name-line {

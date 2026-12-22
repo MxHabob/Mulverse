@@ -105,60 +105,60 @@ onNavigate(async ({ from, to }) => {
 
   const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
   transitionPending = true;
+  routeLoading = true;
   scrollbarVisible = false;
   if (menuOpen) {
     menuOpen = false;
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 450));
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 260));
   }
 
   lenis?.stop();
+  gsap.set(loaderOverlay, {
+    xPercent: 100 * inlineDirection,
+    scale: 0.92,
+    borderRadius: "1.3888888889vw",
+    autoAlpha: 1,
+  });
 
   await new Promise<void>((resolve) => {
     gsap
       .timeline({
         onComplete: () => {
           gsap.set(mainScroller, { xPercent: 100 * inlineDirection });
-          routeLoading = true;
           lenis?.scrollTo(0, { force: true });
           resolve();
         },
-        defaults: { ease: "power2.inOut" },
+        defaults: { ease: "power3.inOut" },
       })
       .to(
         document.querySelector(".app-header"),
         {
           autoAlpha: 0,
-          duration: 0.35,
+          duration: 0.24,
           onComplete: () => {
             gsap.set(".app-header", { x: 0, top: 0, scale: 1 });
-            gsap.set(loaderOverlay, {
-              xPercent: 100 * inlineDirection,
-              scale: 0.9,
-              borderRadius: "1.3888888889vw",
-              autoAlpha: 1,
-            });
           },
           overwrite: true,
         },
         0,
       )
-      .to(stage, { height: "90svh", opacity: 1, duration: 0.35 }, 0)
+      .to(stage, { height: "90svh", opacity: 1, duration: 0.26 }, 0)
       .to(
         mainScroller,
         {
-          scale: 0.9,
+          scale: 0.92,
           border: "2px solid var(--canvas)",
           borderRadius: "1.3888888889vw",
-          duration: 0.35,
+          duration: 0.26,
         },
         0,
       )
       .to(
         mainScroller,
-        { xPercent: -100 * inlineDirection, duration: 0.38 },
-        0.32,
+        { xPercent: -100 * inlineDirection, duration: 0.3 },
+        0.2,
       )
-      .to(loaderOverlay, { xPercent: 0, duration: 0.38 }, 0.32);
+      .to(loaderOverlay, { xPercent: 0, duration: 0.3 }, 0.2);
   });
 });
 
@@ -178,7 +178,7 @@ afterNavigate(({ from, to }) => {
   const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
   gsap.set(mainScroller, {
     xPercent: 100 * inlineDirection,
-    scale: 0.9,
+    scale: 0.92,
     opacity: 1,
     height: "100%",
     border: "2px solid var(--canvas)",
@@ -188,7 +188,7 @@ afterNavigate(({ from, to }) => {
 
   gsap
     .timeline({
-      defaults: { ease: "power2.inOut" },
+      defaults: { ease: "power3.inOut" },
       onComplete: () => {
         transitionPending = false;
         routeLoading = false;
@@ -199,30 +199,30 @@ afterNavigate(({ from, to }) => {
         }
       },
     })
-    .to(overlay, { xPercent: -100 * inlineDirection, duration: 0.42 }, 0.9)
-    .to(stage, { height: "90svh", duration: 0.01 }, 0.9)
-    .to(mainScroller, { xPercent: 0, duration: 0.42 }, 0.9)
-    .to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.42 }, 1.28)
+    .to(overlay, { xPercent: -100 * inlineDirection, duration: 0.36 }, 0.28)
+    .to(stage, { height: "90svh", duration: 0.01 }, 0.28)
+    .to(mainScroller, { xPercent: 0, duration: 0.36 }, 0.28)
+    .to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.32 }, 0.6)
     .fromTo(
       document.querySelector(".app-header"),
       { autoAlpha: 0 },
-      { autoAlpha: 1, duration: 0.38 },
-      1.45,
+      { autoAlpha: 1, duration: 0.28 },
+      0.66,
     )
     .to(
       stage,
       {
         height: "100dvh",
-        duration: 0.42,
+        duration: 0.32,
       },
-      1.28,
+      0.6,
     )
     .set(
       mainScroller,
       { clearProps: "transform", border: "none", pointerEvents: "auto" },
-      1.7,
+      0.94,
     )
-    .set(overlay, { xPercent: 100 * inlineDirection, autoAlpha: 0 }, 1.28);
+    .set(overlay, { xPercent: 100 * inlineDirection, autoAlpha: 0 }, 0.6);
 });
 
 onMount(() => {
@@ -300,7 +300,7 @@ function handleIntroProgressComplete(): void {
   gsap.set(pageStage, { height: "90svh" });
   gsap.set(mainScroller, {
     xPercent: 100 * inlineDirection,
-    scale: 0.9,
+    scale: 0.92,
     opacity: 1,
     height: "100%",
     border: "2px solid var(--canvas)",
@@ -309,7 +309,7 @@ function handleIntroProgressComplete(): void {
   });
   gsap
     .timeline({
-      defaults: { ease: "power2.inOut" },
+      defaults: { ease: "power3.inOut" },
       onComplete: () => {
         introComplete = true;
         lenis?.start();
@@ -323,31 +323,31 @@ function handleIntroProgressComplete(): void {
     })
     .to(
       overlay,
-      { scale: 0.9, borderRadius: "1.3888888889vw", duration: 0.4 },
-      0.5,
+      { scale: 0.92, borderRadius: "1.3888888889vw", duration: 0.32 },
+      0.18,
     )
-    .to(overlay, { xPercent: -100 * inlineDirection, duration: 0.42 }, 1.05)
-    .to(mainScroller, { xPercent: 0, duration: 0.42 }, 1.05)
-    .to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.42 }, 1.45)
+    .to(overlay, { xPercent: -100 * inlineDirection, duration: 0.38 }, 0.52)
+    .to(mainScroller, { xPercent: 0, duration: 0.38 }, 0.52)
+    .to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.34 }, 0.86)
     .to(
       document.querySelector(".app-header"),
-      { autoAlpha: 1, duration: 0.4 },
-      1.55,
+      { autoAlpha: 1, duration: 0.3 },
+      0.92,
     )
     .to(
       stage,
       {
         height: "100dvh",
-        duration: 0.42,
+        duration: 0.34,
       },
-      1.45,
+      0.86,
     )
     .set(
       mainScroller,
       { clearProps: "transform", border: "none", pointerEvents: "auto" },
-      1.9,
+      1.22,
     )
-    .set(overlay, { autoAlpha: 0 }, 1.45);
+    .set(overlay, { autoAlpha: 0 }, 0.86);
 }
 
 function scrollToContact(): void {
@@ -393,7 +393,7 @@ function toggleSiteAudio(enabled: boolean): void {
 	<ScrollProgress progress={scrollbarProgress} visible={scrollbarVisible} />
 	<Loader
 		bind:overlay={loaderOverlay}
-		navigating={routeLoading}
+		navigating={routeLoading || introComplete}
 		onProgressComplete={handleIntroProgressComplete}
 	/>
 	<Toaster />
