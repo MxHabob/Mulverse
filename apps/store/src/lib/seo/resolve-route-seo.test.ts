@@ -288,6 +288,7 @@ describe("Single-Layout Store SEO resolver", () => {
         "https://www.facebook.com/sharer/sharer.php?u=",
       ),
     );
+    assert.ok(socialLinks.email.startsWith("mailto:?subject="));
     const decodedTg = new URL(socialLinks.telegram);
     assert.equal(decodedTg.searchParams.get("url"), sharePayload.url);
     assert.ok(!decodedTg.searchParams.get("text")?.includes("https://"));
