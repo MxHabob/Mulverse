@@ -557,6 +557,7 @@ function handleDrawerTouchEnd(): void {
 										offer={selectedCurrencyOffer ?? selectedOffer}
 										{isPreviewMode}
 										{locale}
+										directNativeShare={true}
 										bind:open={shareMenuOpen}
 									/>
 									<DialogClose>
@@ -621,20 +622,22 @@ function handleDrawerTouchEnd(): void {
 												</span>
 											{/if}
 										</div>
-										<ProductShareMenu
-											{app}
-											offer={selectedCurrencyOffer ?? selectedOffer}
-											{isPreviewMode}
-											{locale}
-											bind:open={shareMenuOpen}
-											triggerClass="mt-0.5"
-										/>
 									</div>
 
 									<div class="mt-3 space-y-1">
-										<DialogTitle class="text-[1.35rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal">
-											<span dir="auto">{localized(app.name)}</span>
-										</DialogTitle>
+										<div class="flex items-center justify-between gap-2">
+											<DialogTitle class="min-w-0 text-[1.35rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal">
+												<span dir="auto">{localized(app.name)}</span>
+											</DialogTitle>
+											<ProductShareMenu
+												{app}
+												offer={selectedCurrencyOffer ?? selectedOffer}
+												{isPreviewMode}
+												{locale}
+												bind:open={shareMenuOpen}
+												triggerClass="shrink-0"
+											/>
+										</div>
 										<DialogDescription class="text-[12.5px] leading-[1.5] text-foreground/72">
 											{localized(app.description)}
 										</DialogDescription>
