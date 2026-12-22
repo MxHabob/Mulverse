@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { MULVERSE_MARK } from "@mulverse/identity";
-import { prefersReducedMotion } from "@mulverse/ui";
+import { PixelGlyph, prefersReducedMotion } from "@mulverse/ui";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
 import { m } from "#lib/paraglide/messages.js";
 
@@ -64,7 +64,8 @@ onMount(() => {
   const pageWash = document.getElementById("about-brand-wash");
 
   const updateScene = () => {
-    const isDesktop = window.innerWidth >= 812 && !prefersReducedMotion();
+    const reduced = prefersReducedMotion();
+    const isDesktop = window.innerWidth >= 812 && !reduced;
 
     // Smooth full-page background wash from dark FluidField -> --brand-primary
     if (pageWash) {
@@ -76,9 +77,20 @@ onMount(() => {
 
     if (!isDesktop) {
       stageEl.style.transform = "none";
+      const vh = Math.max(1, window.innerHeight);
       for (const el of cardEls) {
         if (!el) continue;
-        el.style.transform = "none";
+        if (reduced) {
+          el.style.transform = "rotateY(180deg)";
+          continue;
+        }
+        const rect = el.getBoundingClientRect();
+        const cardCenter = rect.top + rect.height * 0.5;
+        // Flip smoothly from covered (0deg) to revealed (180deg) as the card enters view
+        const flipT = easeInOutCubic(
+          clamp01((vh * 0.92 - cardCenter) / (vh * 0.36)),
+        );
+        el.style.transform = `rotateY(${(flipT * 180).toFixed(2)}deg)`;
       }
       return;
     }
@@ -94,9 +106,9 @@ onMount(() => {
 
     // Phase 1 (0.08 -> 0.48): Fan out from center deck into 4 columns
     const spreadT = easeInOutCubic(clamp01((progress - 0.08) / 0.4));
-    const cardSlotW = Math.min((vw - 140) / 4, 285);
-    const gap = Math.min(vw * 0.022, 28);
-    const step = cardSlotW + gap;
+    const sampleWidth = cardEls[0]?.offsetWidth || Math.min(vw * 0.21, 288);
+    const maxGap = Math.max(10, Math.min(vw * 0.022, 28));
+    const step = Math.min(sampleWidth + maxGap, Math.max(sampleWidth + 8, (vw - 48) / 4));
     const isRtl = document.documentElement.dir === "rtl";
 
     for (let i = 0; i < cardEls.length; i += 1) {
@@ -168,7 +180,9 @@ onMount(() => {
 			<p class="expertise-subtitle">{m.about_cards_subtitle()}</p>
 			<div class="expertise-badges" aria-hidden="true">
 				{#each cards as card (card.code)}
-					<span class="expertise-badge">{card.code}</span>
+					<span class="expertise-badge">
+						<PixelGlyph value={card.code} class="expertise-badge-glyph" />
+					</span>
 				{/each}
 			</div>
 		</div>
@@ -206,7 +220,7 @@ onMount(() => {
 						<div class="card-face card-back">
 							<div class="card-back-corner">
 								<span class="card-back-title">{card.label}</span>
-								<span class="card-back-pip">{card.code}</span>
+								<PixelGlyph value={card.code} class="card-back-pip" />
 							</div>
 
 							<ul class="card-back-list">
@@ -217,7 +231,7 @@ onMount(() => {
 
 							<div class="card-back-corner is-mirrored" aria-hidden="true">
 								<span class="card-back-title">{card.label}</span>
-								<span class="card-back-pip">{card.code}</span>
+								<PixelGlyph value={card.code} class="card-back-pip" />
 							</div>
 						</div>
 					</div>
@@ -251,11 +265,12 @@ onMount(() => {
 
 	.expertise-heading {
 		margin: 0;
-		font-size: clamp(3.75rem, 10.5vw, 11.75rem);
+		font-size: clamp(2.65rem, 10.2vw, 11.75rem);
 		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
 		line-height: 0.94;
 		text-transform: uppercase;
+		overflow-wrap: break-word;
 	}
 
 	:global(html[dir='rtl']) .expertise-heading {
@@ -273,8 +288,8 @@ onMount(() => {
 	.expertise-subtitle {
 		margin: 0;
 		font-family: var(--font-mono);
-		font-size: var(--text-meta);
-		line-height: 1.5;
+		font-size: clamp(0.78rem, 0.95vw, var(--text-meta));
+		line-height: 1.55;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		color: color-mix(in srgb, var(--brand-foreground) 88%, transparent);
@@ -319,7 +334,7 @@ onMount(() => {
 		position: relative;
 		z-index: 1;
 		width: 100%;
-		height: min(68svh, 30rem);
+		height: min(70svh, 33rem);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -328,8 +343,10 @@ onMount(() => {
 
 	.flip-card {
 		position: absolute;
-		width: clamp(11.5rem, 20.5vw, 17.5rem);
-		height: clamp(20rem, 58svh, 26rem);
+		width: min(21vw, 18rem, 42svh);
+		height: auto;
+		aspect-ratio: 7 / 10;
+		container-type: inline-size;
 		transform-style: preserve-3d;
 		will-change: transform;
 	}
@@ -337,7 +354,7 @@ onMount(() => {
 	.card-face {
 		position: absolute;
 		inset: 0;
-		border-radius: 16px;
+		border-radius: clamp(14px, 5.5cqi, 24px);
 		backface-visibility: hidden;
 		-webkit-backface-visibility: hidden;
 	}
@@ -362,8 +379,8 @@ onMount(() => {
 	.card-front-mark {
 		position: relative;
 		z-index: 1;
-		width: 2.2rem;
-		height: 2.2rem;
+		width: clamp(2.1rem, 16cqi, 4.2rem);
+		height: clamp(2.1rem, 16cqi, 4.2rem);
 		color: #ffffff;
 		display: grid;
 		place-items: center;
@@ -378,7 +395,7 @@ onMount(() => {
 		transform: rotateY(180deg);
 		background: #ffffff;
 		color: #111111;
-		padding: clamp(1.1rem, 1.8vw, 1.5rem);
+		padding: clamp(1.1rem, 8.5cqi, 2.25rem) clamp(1rem, 7.5cqi, 2rem);
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;
@@ -389,7 +406,7 @@ onMount(() => {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.5rem;
+		gap: clamp(0.4rem, 3cqi, 0.85rem);
 	}
 
 	.card-back-corner.is-mirrored {
@@ -397,26 +414,26 @@ onMount(() => {
 	}
 
 	.card-back-title {
-		font-size: clamp(1rem, 1.45vw, 1.35rem);
+		font-size: clamp(1.08rem, 8.4cqi, 2.15rem);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: -0.02em;
+		line-height: 1.15;
 	}
 
 	:global(html[dir='rtl']) .card-back-title {
 		letter-spacing: normal;
 	}
 
-	.card-back-pip {
-		display: inline-grid;
-		place-items: center;
-		width: 1.45rem;
-		height: 1.45rem;
-		border-radius: 4px;
-		background: #111111;
-		color: #ffffff;
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		font-weight: var(--font-weight-bold);
+	:global(.expertise-badge-glyph) {
+		width: auto;
+		height: 0.72rem;
+	}
+
+	:global(.card-back-pip) {
+		flex-shrink: 0;
+		width: auto;
+		height: clamp(1.35rem, 10cqi, 2.35rem);
+		color: #111111;
 	}
 
 	.card-back-list {
@@ -428,9 +445,9 @@ onMount(() => {
 	}
 
 	.card-back-list li {
-		padding-block: 0.55rem;
-		font-size: clamp(0.78rem, 0.88vw, 0.9rem);
-		line-height: 1.35;
+		padding-block: clamp(0.5rem, 4cqi, 1.15rem);
+		font-size: clamp(0.84rem, 5.2cqi, 1.32rem);
+		line-height: 1.38;
 		color: #1c1e26;
 		border-bottom: 1px dotted color-mix(in srgb, var(--brand-primary) 38%, transparent);
 	}
@@ -440,8 +457,14 @@ onMount(() => {
 	}
 
 	@media (max-width: 811px) {
+		.expertise-section {
+			padding-top: calc(var(--layout-column-gap) * 2.5);
+			padding-bottom: calc(var(--layout-column-gap) * 2.5);
+		}
+
 		.expertise-header {
 			grid-template-columns: minmax(0, 1fr);
+			margin-bottom: 2rem;
 		}
 
 		.flip-spacer {
@@ -450,37 +473,33 @@ onMount(() => {
 
 		.flip-stage {
 			height: auto;
-			transform: none !important;
 			padding-inline: var(--layout-margin);
+			transform: none !important;
+			overflow: visible;
 		}
 
 		.flip-perspective {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr);
 			height: auto;
-			gap: 1.25rem;
+			gap: 1.5rem;
+			perspective: 1400px;
 		}
 
 		.flip-card {
 			position: relative;
 			width: 100%;
 			height: auto;
-			min-height: 19rem;
-			transform: none !important;
+			aspect-ratio: 7 / 10;
+			transform-style: preserve-3d;
+			will-change: transform;
 		}
+	}
 
-		.card-face {
-			position: relative;
-			backface-visibility: visible;
-			-webkit-backface-visibility: visible;
-		}
-
-		.card-front {
-			display: none;
-		}
-
-		.card-back {
-			transform: none;
+	@media (min-width: 540px) and (max-width: 811px) {
+		.flip-perspective {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 1.25rem;
 		}
 	}
 </style>

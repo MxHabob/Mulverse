@@ -93,18 +93,20 @@ export function setupAboutScrollStoryMotion({
 
       gsap
         .timeline({
-          defaults: { ease: "none" },
+          defaults: { ease: "none", force3D: true },
           scrollTrigger: {
             id: "about-scroll-story",
             trigger: experience,
             scroller: scroller ?? undefined,
             start: "top top",
             end: () =>
-              `+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 3.2 : 7.5)}`,
+              `+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 2.15 : 7.5)}`,
             pin: true,
             pinSpacing: true,
-            scrub: mobileLayout ? 0.1 : 0.6,
+            scrub: mobileLayout ? true : 0.55,
             anticipatePin: 1,
+            fastScrollEnd: true,
+            preventOverlaps: "about-story",
             invalidateOnRefresh: true,
             onUpdate: (trigger) => {
               const progress = trigger.progress;
@@ -158,6 +160,7 @@ export function setupAboutScrollStoryMotion({
         );
     }, experience);
 
+    let lastWidth = window.innerWidth;
     const refresh = (): void => {
       if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
       refreshFrame = window.requestAnimationFrame(() => {
@@ -168,12 +171,18 @@ export function setupAboutScrollStoryMotion({
       });
     };
 
+    const handleResize = (): void => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
+      refresh();
+    };
+
     refresh();
     void document.fonts.ready.then(refresh);
-    window.addEventListener("resize", refresh, { passive: true });
+    window.addEventListener("resize", handleResize, { passive: true });
 
     return () => {
-      window.removeEventListener("resize", refresh);
+      window.removeEventListener("resize", handleResize);
       if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
       ScrollTrigger.getById("about-scroll-story")?.kill();
       context.revert();

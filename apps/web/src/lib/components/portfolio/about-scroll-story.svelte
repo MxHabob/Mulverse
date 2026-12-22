@@ -167,6 +167,8 @@ onMount(() => {
 		text-transform: uppercase;
 		white-space: nowrap;
 		transform-origin: var(--inline-start) top;
+		backface-visibility: hidden;
+		will-change: transform, opacity;
 	}
 
 	.story-panel {
@@ -175,6 +177,8 @@ onMount(() => {
 		inset-inline: var(--layout-margin);
 		visibility: visible;
 		opacity: 1;
+		backface-visibility: hidden;
+		will-change: transform, opacity;
 	}
 
 	.story-panel--statement {
@@ -294,12 +298,13 @@ onMount(() => {
 
 	@media (max-width: 811px) {
 		.about-experience {
-			height: 100dvh;
-			min-height: 100dvh;
+			height: 100svh;
+			min-height: 100svh;
 			padding: calc(var(--nav-height) + var(--layout-column-gap) * 1.5)
 				var(--layout-margin) calc(var(--layout-column-gap) * 1.5);
 			overflow: hidden;
 			contain: layout paint;
+			backface-visibility: hidden;
 			will-change: transform;
 		}
 
@@ -333,8 +338,8 @@ onMount(() => {
 			position: absolute;
 			inset: 0;
 			width: 100%;
-			height: 100dvh;
-			min-height: 100dvh;
+			height: 100svh;
+			min-height: 100svh;
 		}
 
 		.story-detail-quote,
