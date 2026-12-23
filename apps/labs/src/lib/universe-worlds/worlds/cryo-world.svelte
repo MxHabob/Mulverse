@@ -1,19 +1,21 @@
 <script lang="ts">
 import type { UniverseDefinition } from "@mulverse/universes";
+import type { LabsLocale } from "#lib/labs-context";
+import { m } from "#lib/paraglide/messages.js";
 import type { UniverseExplorerEntry } from "#lib/universe-explorer/registry/universe-registry";
 
 type Props = {
   universe: UniverseExplorerEntry;
   identity: UniverseDefinition;
-  isAr: boolean;
+  locale: LabsLocale;
   connectedRealms: readonly UniverseExplorerEntry[];
 };
 
-let { universe, identity, isAr, connectedRealms }: Props = $props();
+let { universe, identity, locale, connectedRealms }: Props = $props();
 
-const title = $derived(isAr ? universe.nameAr : universe.name);
+const title = $derived(locale === "ar" ? universe.nameAr : universe.name);
 const description = $derived(
-  isAr ? universe.descriptionAr : universe.description,
+  locale === "ar" ? universe.descriptionAr : universe.description,
 );
 
 const chamferClip =
@@ -33,7 +35,7 @@ const chamferClip =
       <span class="inline-block size-2 rotate-45 bg-[#38BDF8] shadow-[0_0_12px_#38BDF8]"></span>
       <span>{universe.code}</span>
       <span>//</span>
-      <span>{isAr ? "تردد جليدي" : "SUB-ZERO TELEMETRY"}</span>
+      <span>{m.lab_world_cryo_telemetry()}</span>
     </div>
 
     <h1 class="m-0 max-w-6xl text-[clamp(3.2rem,9vw,9rem)] leading-[0.96] font-light tracking-[-0.045em] text-[#EAF7FF] uppercase rtl:tracking-normal">
@@ -58,7 +60,7 @@ const chamferClip =
       style={chamferClip}
     >
       <p class="mb-4 font-mono text-[11px] tracking-[0.18em] text-[#38BDF8] uppercase">
-        {isAr ? "البنية البلورية" : "CRYSTALLINE CONCEPT"}
+        {m.lab_world_cryo_concept()}
       </p>
       <h2 class="m-0 text-[clamp(1.8rem,4vw,3.4rem)] leading-[1.08] font-light text-[#EAF7FF]">
         {identity.creativeConcept}
@@ -70,7 +72,7 @@ const chamferClip =
       style={chamferClip}
     >
       <p class="mb-4 font-mono text-[11px] tracking-[0.18em] text-[#38BDF8] uppercase">
-        {isAr ? "بروتوكولات الانكسار" : "REFRACTION PROTOCOLS"}
+        {m.lab_world_cryo_protocols()}
       </p>
       <ul class="m-0 list-none space-y-3 p-0 text-sm text-[#EAF7FF]/80">
         {#each identity.designRules as rule (rule)}
@@ -86,7 +88,7 @@ const chamferClip =
   {#if connectedRealms.length > 0}
     <div class="mt-12">
       <p class="mb-4 font-mono text-[11px] tracking-[0.18em] text-[#38BDF8] uppercase">
-        {isAr ? "ممرات الانكسار المتصلة" : "CONNECTED REFRACTIVE GATES"}
+        {m.lab_world_cryo_gates()}
       </p>
       <div class="flex flex-wrap gap-3">
         {#each connectedRealms as realm (realm.id)}
@@ -96,7 +98,7 @@ const chamferClip =
             style={chamferClip}
           >
             <span class="inline-block size-1.5 rotate-45 bg-[#38BDF8]"></span>
-            <span>{isAr ? realm.nameAr : realm.name}</span>
+            <span>{locale === "ar" ? realm.nameAr : realm.name}</span>
             <span class="rtl:-scale-x-100" aria-hidden="true">↗</span>
           </a>
         {/each}

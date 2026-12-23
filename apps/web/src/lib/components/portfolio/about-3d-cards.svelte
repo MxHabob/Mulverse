@@ -361,8 +361,8 @@ onMount(() => {
 
 	.card-front {
 		background: var(--brand-primary);
-		color: #ffffff;
-		border: 2px solid #ffffff;
+		color: var(--foreground-inverse);
+		border: 2px solid var(--foreground-inverse);
 		display: grid;
 		place-items: center;
 		overflow: hidden;
@@ -381,7 +381,7 @@ onMount(() => {
 		z-index: 1;
 		width: clamp(2.1rem, 16cqi, 4.2rem);
 		height: clamp(2.1rem, 16cqi, 4.2rem);
-		color: #ffffff;
+		color: var(--foreground-inverse);
 		display: grid;
 		place-items: center;
 	}
@@ -393,8 +393,9 @@ onMount(() => {
 
 	.card-back {
 		transform: rotateY(180deg);
-		background: #ffffff;
-		color: #111111;
+		background: var(--card);
+		color: var(--card-foreground);
+		border: 1px solid var(--border);
 		padding: clamp(1.1rem, 8.5cqi, 2.25rem) clamp(1rem, 7.5cqi, 2rem);
 		display: flex;
 		flex-direction: column;
@@ -433,7 +434,7 @@ onMount(() => {
 		flex-shrink: 0;
 		width: auto;
 		height: clamp(1.35rem, 10cqi, 2.35rem);
-		color: #111111;
+		color: var(--card-foreground);
 	}
 
 	.card-back-list {
@@ -448,7 +449,7 @@ onMount(() => {
 		padding-block: clamp(0.5rem, 4cqi, 1.15rem);
 		font-size: clamp(0.84rem, 5.2cqi, 1.32rem);
 		line-height: 1.38;
-		color: #1c1e26;
+		color: color-mix(in srgb, var(--card-foreground) 84%, transparent);
 		border-bottom: 1px dotted color-mix(in srgb, var(--brand-primary) 38%, transparent);
 	}
 

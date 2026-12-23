@@ -13,7 +13,6 @@ type Props = {
 
 let { customer, locale }: Props = $props();
 
-const isAr = $derived(locale === "ar");
 let copiedKey = $state<string | null>(null);
 
 function formatInstitutionType(raw: string | null | undefined): string {
@@ -45,7 +44,7 @@ function licenseKindLabel(kind: string): string {
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";
   try {
-    return new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-US", {
+    return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
       year: "numeric",
       month: "short",
       day: "numeric",

@@ -33,6 +33,17 @@
     --foreground-inverse: var(--brand-foreground);
     --neutral-silver: var(--brand-neutral);
     --selection: color-mix(in oklch, var(--brand-primary) 28%, transparent);
+    --brand-accent: var(--brand-primary);
+
+    /* Surface Elevation, Hairlines & Status Tokens */
+    --surface: var(--background);
+    --surface-elevated: oklch(0.97 0 0);
+    --surface-subtle: oklch(0.945 0 0);
+    --surface-hover: oklch(0.92 0 0);
+    --hairline: oklch(0.08 0 0 / 8.5%);
+    --hairline-strong: oklch(0.08 0 0 / 16%);
+    --status-verified: oklch(0.45 0.11 156);
+    --status-signal: oklch(0.55 0.1 72);
 
     /* Effect Tokens */
     --effect-fluid-color: var(--brand-text);
@@ -85,6 +96,15 @@
     --foreground-inverse: var(--brand-foreground);
     --neutral-silver: oklch(0.34 0.008 280);
     --selection: color-mix(in oklch, var(--brand-primary) 38%, transparent);
+    --brand-accent: var(--brand-primary);
+    --surface: var(--background);
+    --surface-elevated: oklch(0.11 0.004 264);
+    --surface-subtle: oklch(0.14 0.005 264);
+    --surface-hover: oklch(0.18 0.006 264);
+    --hairline: oklch(1 0 0 / 8.5%);
+    --hairline-strong: oklch(1 0 0 / 16.5%);
+    --status-verified: oklch(0.75 0.11 156);
+    --status-signal: oklch(0.8 0.1 75);
     --effect-fluid-color: var(--brand-foreground);
     --effect-wave-primary: oklch(0.08 0.015 262);
     --effect-wave-secondary: oklch(0.14 0.032 258);

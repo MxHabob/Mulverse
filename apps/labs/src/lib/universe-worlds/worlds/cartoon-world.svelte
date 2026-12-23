@@ -2,27 +2,28 @@
 import { prefersReducedMotion } from "@mulverse/ui";
 import type { UniverseDefinition } from "@mulverse/universes";
 import { onMount } from "svelte";
+import type { LabsLocale } from "#lib/labs-context";
+import { m } from "#lib/paraglide/messages.js";
 import type { UniverseExplorerEntry } from "#lib/universe-explorer/registry/universe-registry";
 
 type Props = {
   universe: UniverseExplorerEntry;
   identity: UniverseDefinition;
-  isAr: boolean;
+  locale: LabsLocale;
   connectedRealms: readonly UniverseExplorerEntry[];
 };
 
-let { universe, identity, isAr, connectedRealms }: Props = $props();
+let { universe, identity, locale, connectedRealms }: Props = $props();
 
-const title = $derived(isAr ? universe.nameAr : universe.name);
+const title = $derived(locale === "ar" ? universe.nameAr : universe.name);
 const description = $derived(
-  isAr ? universe.descriptionAr : universe.description,
+  locale === "ar" ? universe.descriptionAr : universe.description,
 );
 
-const comicWords = $derived(
-  isAr
-    ? ["بوينغ!", "بوووم!", "زاااب!", "سبرينغ!", "واااو!"]
-    : ["BOING!", "POW!", "ZAP!", "SPROING!", "KABOOM!"],
-);
+const comicWords = $derived.by(() => {
+  locale;
+  return m.lab_world_cartoon_comic_words().split("|");
+});
 const stickerUrls = Array.from(
   { length: 13 },
   (_, index) =>
@@ -213,7 +214,7 @@ onMount(() => {
         type="button"
         onclick={triggerComicBurst}
         class="cursor-pointer border-0 bg-transparent p-0 transition-transform duration-150 hover:scale-110 hover:rotate-6 active:scale-95"
-        aria-label={isAr ? "تبديل ملصق الكرتون" : "Cycle cartoon sticker"}
+        aria-label={m.lab_world_cartoon_cycle_sticker()}
       >
         <img
           src={stickerUrls[stickerIndex]}
@@ -250,7 +251,7 @@ onMount(() => {
   <div class="grid gap-8 md:grid-cols-12">
     <div class="border-4 border-black bg-[#BEF264] p-7 text-black shadow-[8px_8px_0_#000] rounded-[24px] md:col-span-7 rotate-1">
       <span class="inline-block border-2 border-black bg-white px-2.5 py-0.5 text-xs font-black uppercase">
-        {isAr ? "قصة هذا الكون" : "EPISODE PREMISE"}
+        {m.lab_world_cartoon_premise()}
       </span>
       <h2 class="mt-4 mb-0 text-[clamp(1.8rem,4vw,3.4rem)] leading-[1.08] font-black">
         {identity.creativeConcept}
@@ -259,7 +260,7 @@ onMount(() => {
 
     <div class="flex flex-col justify-between border-4 border-black bg-[#38BDF8] p-6 text-black shadow-[8px_8px_0_#000] rounded-[24px] md:col-span-5 -rotate-1">
       <span class="inline-block self-start border-2 border-black bg-[#FACC15] px-2.5 py-0.5 text-xs font-black uppercase">
-        {isAr ? "قوانين الكرتون" : "TOON PHYSICS"}
+        {m.lab_world_cartoon_physics()}
       </span>
       <ul class="my-5 flex list-none flex-col gap-3 p-0 text-sm font-bold md:text-base">
         {#each identity.designRules as rule (rule)}
@@ -279,7 +280,7 @@ onMount(() => {
   {#if connectedRealms.length > 0}
     <div class="mt-16">
       <h3 class="mb-6 inline-block border-4 border-black bg-[#FACC15] px-4 py-1.5 text-lg font-black text-black uppercase shadow-[5px_5px_0_#000] -rotate-1">
-        {isAr ? "اقفز إلى حلقة أخرى!" : "JUMP TO NEXT EPISODE!"}
+        {m.lab_world_cartoon_jump()}
       </h3>
       <div class="flex flex-wrap gap-4">
         {#each connectedRealms as realm (realm.id)}
@@ -291,7 +292,7 @@ onMount(() => {
               class="inline-block size-3 rounded-full border-2 border-black"
               style={`background: ${realm.orb.palette.secondary};`}
             ></span>
-            <span>{isAr ? realm.nameAr : realm.name}</span>
+            <span>{locale === "ar" ? realm.nameAr : realm.name}</span>
             <span class="rtl:-scale-x-100" aria-hidden="true">↗</span>
           </a>
         {/each}

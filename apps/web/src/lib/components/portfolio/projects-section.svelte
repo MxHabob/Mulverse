@@ -76,6 +76,9 @@ onMount(() => {
       onTextureReady: () => {
         frame.dataset.webglReady = "true";
       },
+      onTextureLost: () => {
+        delete frame.dataset.webglReady;
+      },
     });
   }
 
@@ -406,7 +409,7 @@ onMount(() => {
 		aspect-ratio: 1.54;
 		overflow: hidden;
 		border-radius: calc(var(--layout-column-gap) * 0.28);
-		background: transparent;
+		background: var(--muted);
 	}
 
 	.featured-image img {

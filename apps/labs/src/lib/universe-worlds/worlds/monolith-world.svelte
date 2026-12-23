@@ -1,20 +1,22 @@
 <script lang="ts">
 import { PixelGlyph } from "@mulverse/ui";
 import type { UniverseDefinition } from "@mulverse/universes";
+import type { LabsLocale } from "#lib/labs-context";
+import { m } from "#lib/paraglide/messages.js";
 import type { UniverseExplorerEntry } from "#lib/universe-explorer/registry/universe-registry";
 
 type Props = {
   universe: UniverseExplorerEntry;
   identity: UniverseDefinition;
-  isAr: boolean;
+  locale: LabsLocale;
   connectedRealms: readonly UniverseExplorerEntry[];
 };
 
-let { universe, identity, isAr, connectedRealms }: Props = $props();
+let { universe, identity, locale, connectedRealms }: Props = $props();
 
-const title = $derived(isAr ? universe.nameAr : universe.name);
+const title = $derived(locale === "ar" ? universe.nameAr : universe.name);
 const description = $derived(
-  isAr ? universe.descriptionAr : universe.description,
+  locale === "ar" ? universe.descriptionAr : universe.description,
 );
 </script>
 
@@ -46,8 +48,8 @@ const description = $derived(
         {description}
       </p>
       <div class="flex items-center justify-between border-t-2 border-black pt-4 font-mono text-xs uppercase md:col-span-5 md:border-t-0 md:border-s-2 md:ps-6 md:pt-0">
-        <span>{isAr ? "الطراز" : "MODE"}: 0PX / 2PX INK</span>
-        <span>{isAr ? "الطاقة" : "INDEX"}: {universe.metadata.energyIndex}</span>
+        <span>{m.lab_world_monolith_mode()}: 0PX / 2PX INK</span>
+        <span>{m.lab_world_monolith_index()}: {universe.metadata.energyIndex}</span>
       </div>
     </div>
   </div>
@@ -57,7 +59,7 @@ const description = $derived(
   <div class="grid border-2 border-black bg-[#F4F4F0]/90 md:grid-cols-12">
     <div class="border-b-2 border-black p-8 md:col-span-7 md:border-e-2 md:border-b-0">
       <p class="mb-4 font-mono text-[11px] tracking-widest uppercase">
-        + {isAr ? "المبدأ المعماري" : "ARCHITECTURAL AXIOM"}
+        + {m.lab_world_monolith_axiom()}
       </p>
       <h2 class="m-0 font-mono text-[clamp(1.8rem,4vw,3.4rem)] leading-[1.08] font-bold tracking-tight">
         {identity.creativeConcept}
@@ -66,7 +68,7 @@ const description = $derived(
 
     <div class="flex flex-col justify-between p-8 md:col-span-5">
       <p class="mb-4 font-mono text-[11px] tracking-widest uppercase">
-        + {isAr ? "قواعد النظام الأحادي" : "MONOCHROME SPEC"}
+        + {m.lab_world_monolith_spec()}
       </p>
       <ul class="m-0 list-none space-y-3 p-0 font-mono text-xs md:text-sm">
         {#each identity.designRules as rule, index (rule)}
@@ -82,7 +84,7 @@ const description = $derived(
   {#if connectedRealms.length > 0}
     <div class="mt-12 border-2 border-black bg-[#F4F4F0]/90 p-6">
       <p class="mb-4 font-mono text-[11px] tracking-widest uppercase">
-        + {isAr ? "إحداثيات العبور" : "TRAVERSAL COORDINATES"}
+        + {m.lab_world_monolith_coords()}
       </p>
       <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
         {#each connectedRealms as realm (realm.id)}
@@ -90,7 +92,7 @@ const description = $derived(
             href={`/universes/${realm.id}`}
             class="flex items-center justify-between border-2 border-black bg-transparent px-4 py-3 font-mono text-xs font-bold text-black no-underline transition-colors hover:bg-black hover:text-[#F4F4F0]"
           >
-            <span>{isAr ? realm.nameAr : realm.name}</span>
+            <span>{locale === "ar" ? realm.nameAr : realm.name}</span>
             <span class="rtl:-scale-x-100" aria-hidden="true">↗</span>
           </a>
         {/each}

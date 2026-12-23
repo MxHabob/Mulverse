@@ -54,8 +54,8 @@ function updateHoverOrigin(event: PointerEvent): void {
 		overflow: hidden;
 		gap: calc(var(--layout-columns-gap) / 2);
 		padding: 0 clamp(1.1rem, 1.4vw, 1.65rem);
-		border-radius: 999px;
-		border: 1px solid var(--foreground);
+		border-radius: var(--radius-control);
+		border: 0;
 		color: var(--background);
 		background-color: var(--foreground);
 		box-shadow:
@@ -66,7 +66,7 @@ function updateHoverOrigin(event: PointerEvent): void {
 
 	:global(.btn-posnawr.btn-posnawr-outline) {
 		--black: var(--foreground);
-		border: 1px solid var(--border);
+		border: 0;
 		color: var(--foreground);
 		background-color: color-mix(in srgb, var(--canvas) 70%, transparent);
 		box-shadow: none;
@@ -74,14 +74,12 @@ function updateHoverOrigin(event: PointerEvent): void {
 
 	:global(.btn-posnawr:hover),
 	:global(.btn-posnawr:focus-visible) {
-		border-color: var(--brand-primary);
 		background-color: var(--foreground);
 		color: var(--brand-foreground);
 	}
 
 	:global(.btn-posnawr.btn-posnawr-outline:hover),
 	:global(.btn-posnawr.btn-posnawr-outline:focus-visible) {
-		border-color: var(--brand-primary);
 		background-color: transparent;
 		color: var(--brand-foreground);
 	}

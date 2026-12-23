@@ -6,18 +6,18 @@
 :root {
   color-scheme: light;
 
-  /* Commerce Surface Helpers */
+  /* Commerce Surface Helpers (aliased to @mulverse/identity surface & status tokens) */
   --effect-fluid-color: var(--brand-foreground);
-  --dash-surface: var(--background);
-  --dash-surface-elevated: #f6f6f8;
-  --dash-surface-subtle: #f0f0f3;
-  --dash-surface-hover: #e9e9ee;
-  --dash-surface-modal: #ffffff;
-  --dash-hairline: oklch(0.08 0 0 / 8.5%);
-  --dash-hairline-strong: oklch(0.08 0 0 / 16%);
-  --dash-dot-line: oklch(0.08 0 0 / 11.5%);
-  --store-verified: oklch(0.45 0.11 156);
-  --store-signal: oklch(0.55 0.1 72);
+  --dash-surface: var(--surface);
+  --dash-surface-elevated: var(--surface-elevated);
+  --dash-surface-subtle: var(--surface-subtle);
+  --dash-surface-hover: var(--surface-hover);
+  --dash-surface-modal: var(--card);
+  --dash-hairline: var(--hairline);
+  --dash-hairline-strong: var(--hairline-strong);
+  --dash-dot-line: var(--hairline);
+  --store-verified: var(--status-verified);
+  --store-signal: var(--status-signal);
 
   /* Architectural Smooth Glass Radii */
   --radius: 0.75rem;
@@ -38,16 +38,16 @@
 :root.dark {
   color-scheme: dark;
   --effect-fluid-color: var(--brand-foreground);
-  --dash-surface: var(--background);
-  --dash-surface-elevated: #08080a;
-  --dash-surface-subtle: #0c0c0f;
-  --dash-surface-hover: #121216;
-  --dash-surface-modal: #060608;
-  --dash-hairline: oklch(1 0 0 / 8.5%);
-  --dash-hairline-strong: oklch(1 0 0 / 16.5%);
-  --dash-dot-line: oklch(1 0 0 / 9%);
-  --store-verified: oklch(0.75 0.11 156);
-  --store-signal: oklch(0.8 0.1 75);
+  --dash-surface: var(--surface);
+  --dash-surface-elevated: var(--surface-elevated);
+  --dash-surface-subtle: var(--surface-subtle);
+  --dash-surface-hover: var(--surface-hover);
+  --dash-surface-modal: var(--card);
+  --dash-hairline: var(--hairline);
+  --dash-hairline-strong: var(--hairline-strong);
+  --dash-dot-line: var(--hairline);
+  --store-verified: var(--status-verified);
+  --store-signal: var(--status-signal);
 }
 
 .light {

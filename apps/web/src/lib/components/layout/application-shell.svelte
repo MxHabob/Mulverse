@@ -138,7 +138,7 @@ onNavigate(async ({ from, to }) => {
           onComplete: () => {
             gsap.set(".app-header", { x: 0, top: 0, scale: 1 });
           },
-          overwrite: true,
+          overwrite: "auto",
         },
         0,
       )
