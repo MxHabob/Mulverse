@@ -299,8 +299,8 @@ onMount(() => {
 		color: var(--card-fg);
 		border: 1px solid var(--card-border);
 		box-shadow:
-			0 24px 60px rgb(0 0 0 / 14%),
-			0 4px 16px rgb(0 0 0 / 6%);
+			0 12px 32px rgb(0 0 0 / 8%),
+			0 2px 8px rgb(0 0 0 / 4%);
 		transform-origin: center top;
 		opacity: 0;
 		will-change: transform, opacity, filter;
@@ -332,8 +332,8 @@ onMount(() => {
 
 	:global(html.dark) .dealer-card {
 		box-shadow:
-			0 24px 64px rgb(0 0 0 / 55%),
-			0 4px 16px rgb(0 0 0 / 35%);
+			0 14px 36px rgb(0 0 0 / 30%),
+			0 2px 10px rgb(0 0 0 / 18%);
 	}
 
 	.dealer-card-body {
@@ -420,6 +420,7 @@ onMount(() => {
 			grid-template-rows: auto minmax(0, 1fr);
 			gap: 1rem;
 			padding: 1.25rem;
+			box-shadow: none;
 		}
 
 		.dealer-card-body {
