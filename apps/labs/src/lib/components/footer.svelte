@@ -36,7 +36,7 @@ const experiments = $derived.by(() => {
 </script>
 
 <footer
-  class="border-t border-border/40 text-foreground"
+  class="text-foreground"
 >
   <div
     class="grid grid-cols-1 gap-y-10 px-[4.2vw] py-12 text-start md:grid-cols-3 md:gap-10 md:py-16 max-md:px-6"
@@ -88,8 +88,11 @@ const experiments = $derived.by(() => {
       </a>
     </section>
 
-    <span class="hidden md:block md:justify-self-end md:self-end" aria-hidden="true">
-      <Logo size="lg" />
+    <span
+      class="hidden md:col-start-3 md:block md:justify-self-end md:self-end"
+      aria-hidden="true"
+    >
+      <Logo size="lg" class="size-12 md:size-14" />
     </span>
   </div>
 </footer>

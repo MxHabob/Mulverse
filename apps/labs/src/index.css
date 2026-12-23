@@ -13,6 +13,18 @@
   color-scheme: only light;
 }
 
+* {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 html,
 body {
   @apply m-0 min-h-svh overflow-hidden scrollbar-none;

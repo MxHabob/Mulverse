@@ -10,7 +10,7 @@ import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 import CtaButton from "./cta-button.svelte";
 import { revealWords } from "./motion.js";
-import StickerCannon from "./sticker-cannon.svelte";
+import UniverseFoundationLeaks from "./universe-foundation-leaks.svelte";
 
 type Props = {
   lenis: Lenis | null;
@@ -261,7 +261,7 @@ onMount(() => {
 				</div>
 			</div>
 		</div>
-		<StickerCannon />
+		<UniverseFoundationLeaks />
 	</div>
 </section>
 

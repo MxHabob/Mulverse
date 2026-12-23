@@ -336,7 +336,13 @@ onMount(() => {
     }
 
     const url = photos[safeIdx];
-    if (!url) return;
+    if (!url) {
+      portraitUniforms.uTexStart.value = portraitUniforms.uTexTarget.value;
+      portraitUniforms.uTexTarget.value = fallbackTex;
+      morphProgress = 0;
+      portraitUniforms.uMorph.value = morphProgress;
+      return;
+    }
 
     void loadPortraitTexture(url).then((tex) => {
       if (disposed || !tex || currentLoadedIndex !== safeIdx) return;
@@ -356,7 +362,7 @@ onMount(() => {
 
   applyPortraitIndex(activeIndex);
   for (const url of photos) {
-    void loadPortraitTexture(url);
+    if (url) void loadPortraitTexture(url);
   }
 
   // Pointer tracking

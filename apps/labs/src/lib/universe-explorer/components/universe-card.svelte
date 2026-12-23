@@ -44,7 +44,7 @@ const connectedEntries = $derived.by(() =>
   transition:fly={{ y: 14, duration: 260 }}
   aria-label={title}
   style={`border-color: color-mix(in oklch, ${glowColor} 28%, transparent); box-shadow: 0 24px 64px -20px color-mix(in oklch, ${glowColor} 25%, transparent);`}
-  class="pointer-events-auto fixed bottom-16 right-6 z-20 w-[min(360px,calc(100vw-2rem))] border bg-background/60 p-5 text-foreground backdrop-blur-2xl transition-colors duration-300 max-[768px]:bottom-14 max-[768px]:right-4 max-[768px]:left-4 max-[768px]:w-auto"
+  class="pointer-events-auto fixed bottom-16 right-6 z-20 w-[min(360px,calc(100vw-2rem))] border bg-background/60 p-5 text-foreground backdrop-blur-2xl transition-colors duration-300 max-[768px]:bottom-4 max-[768px]:right-4 max-[768px]:left-4 max-[768px]:w-auto max-[768px]:p-3.5"
 >
   <div class="flex items-center justify-between gap-2 text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
     <span class="flex items-center gap-2">

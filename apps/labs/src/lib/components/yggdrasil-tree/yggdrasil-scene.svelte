@@ -1,0 +1,191 @@
+<script lang="ts">
+import { T, useTask, useThrelte } from "@threlte/core";
+import { prefersReducedMotion } from "@mulverse/ui";
+import * as THREE from "three";
+import { onDestroy, onMount } from "svelte";
+import type { LabsTheme } from "#lib/labs-context";
+import { createSpaceBackdrop } from "#lib/universe-explorer/engine/space-backdrop";
+import { buildYggdrasilTreeData } from "./yggdrasil-geometry";
+import {
+  createLoomHaloMaterial,
+  createNexusNodeMaterial,
+  createTemporalMotesMaterial,
+  createTimelineStrandMaterial,
+  setMaterialLightMode,
+} from "./yggdrasil-shaders";
+
+type Props = {
+  theme: LabsTheme;
+  pointerX?: number;
+  pointerY?: number;
+  scrollProgress?: number;
+  active?: boolean;
+};
+
+let {
+  theme,
+  pointerX = 0,
+  pointerY = 0,
+  scrollProgress = 0,
+  active = true,
+}: Props = $props();
+
+const { camera, scene } = useThrelte();
+
+const treeData = buildYggdrasilTreeData();
+const backdrop = createSpaceBackdrop(1400);
+backdrop.setTheme(false);
+
+const trunkMaterial = createTimelineStrandMaterial({
+  opacity: 0.96,
+  pulseIntensity: 1.35,
+});
+const canopyMaterial = createTimelineStrandMaterial({
+  opacity: 0.88,
+  pulseIntensity: 1.15,
+});
+const tendrilMaterial = createTimelineStrandMaterial({
+  opacity: 0.72,
+  pulseIntensity: 0.95,
+});
+const rootsMaterial = createTimelineStrandMaterial({
+  opacity: 0.76,
+  pulseIntensity: 0.9,
+});
+const nexusMaterial = createNexusNodeMaterial();
+const motesMaterial = createTemporalMotesMaterial();
+const haloMaterial = createLoomHaloMaterial();
+const haloGeometry = new THREE.PlaneGeometry(18, 22);
+
+const treeGroup = new THREE.Group();
+// Offset slightly toward the upper-right/center so the bottom-aligned hero title breathes
+treeGroup.position.set(1.6, 0.8, 0);
+
+const trunkMesh = new THREE.Mesh(treeData.trunkGeometry, trunkMaterial);
+const canopyMesh = new THREE.Mesh(treeData.canopyGeometry, canopyMaterial);
+const tendrilMesh = new THREE.Mesh(treeData.tendrilGeometry, tendrilMaterial);
+const rootsMesh = new THREE.Mesh(treeData.rootsGeometry, rootsMaterial);
+const nexusPoints = new THREE.Points(treeData.nexusGeometry, nexusMaterial);
+const motesPoints = new THREE.Points(treeData.motesGeometry, motesMaterial);
+const haloMesh = new THREE.Mesh(haloGeometry, haloMaterial);
+haloMesh.position.set(0, 1.5, -2.5);
+
+trunkMesh.frustumCulled = false;
+canopyMesh.frustumCulled = false;
+tendrilMesh.frustumCulled = false;
+rootsMesh.frustumCulled = false;
+nexusPoints.frustumCulled = false;
+motesPoints.frustumCulled = false;
+
+treeGroup.add(
+  haloMesh,
+  rootsMesh,
+  trunkMesh,
+  canopyMesh,
+  tendrilMesh,
+  nexusPoints,
+  motesPoints,
+);
+
+let elapsedTime = 0;
+let smoothPointerX = 0;
+let smoothPointerY = 0;
+let smoothScroll = 0;
+let reducedMotion = false;
+
+const strandMaterials = [
+  trunkMaterial,
+  canopyMaterial,
+  tendrilMaterial,
+  rootsMaterial,
+];
+
+$effect(() => {
+  const isLight = theme === "light";
+  backdrop.setTheme(isLight);
+  for (const mat of strandMaterials) {
+    setMaterialLightMode(mat, isLight);
+  }
+  setMaterialLightMode(nexusMaterial, isLight);
+  setMaterialLightMode(motesMaterial, isLight);
+  setMaterialLightMode(haloMaterial, isLight);
+});
+
+onMount(() => {
+  reducedMotion = prefersReducedMotion();
+  scene.add(backdrop.points);
+  scene.add(treeGroup);
+
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const onChange = () => {
+    reducedMotion = mq.matches;
+  };
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+});
+
+useTask((delta) => {
+  if (!active) return;
+
+  const dt = Math.min(delta, 0.05);
+  if (!reducedMotion) {
+    elapsedTime += dt;
+  }
+
+  const rmValue = reducedMotion ? 1 : 0;
+  for (const mat of strandMaterials) {
+    mat.uniforms.uTime.value = elapsedTime;
+    mat.uniforms.uReducedMotion.value = rmValue;
+  }
+  nexusMaterial.uniforms.uTime.value = elapsedTime;
+  nexusMaterial.uniforms.uReducedMotion.value = rmValue;
+  motesMaterial.uniforms.uTime.value = elapsedTime;
+  motesMaterial.uniforms.uReducedMotion.value = rmValue;
+  haloMaterial.uniforms.uTime.value = elapsedTime;
+  haloMaterial.uniforms.uReducedMotion.value = rmValue;
+
+  backdrop.update(elapsedTime, reducedMotion);
+
+  const lerpFactor = reducedMotion ? 1 : 1 - Math.exp(-dt * 4.5);
+  smoothPointerX = THREE.MathUtils.lerp(smoothPointerX, pointerX, lerpFactor);
+  smoothPointerY = THREE.MathUtils.lerp(smoothPointerY, pointerY, lerpFactor);
+  smoothScroll = THREE.MathUtils.lerp(smoothScroll, scrollProgress, lerpFactor);
+
+  // Majestic slow rotation + subtle pointer sway
+  const autoSpin = reducedMotion ? 0 : elapsedTime * 0.042;
+  treeGroup.rotation.y = autoSpin + smoothPointerX * 0.16;
+  treeGroup.rotation.x = smoothPointerY * 0.07;
+
+  const activeCamera = camera.current;
+  if (activeCamera instanceof THREE.PerspectiveCamera) {
+    const targetCamX = smoothPointerX * 1.4;
+    const targetCamY = 1.6 - smoothPointerY * 0.9 + smoothScroll * 3.8;
+    const targetCamZ = 22.5 - smoothScroll * 4.2;
+
+    activeCamera.position.set(targetCamX, targetCamY, targetCamZ);
+    activeCamera.lookAt(0.8, 1.4 + smoothScroll * 2.4, 0);
+    haloMesh.quaternion.copy(activeCamera.quaternion);
+  }
+});
+
+onDestroy(() => {
+  scene.remove(backdrop.points);
+  scene.remove(treeGroup);
+  backdrop.dispose();
+  treeData.trunkGeometry.dispose();
+  treeData.canopyGeometry.dispose();
+  treeData.tendrilGeometry.dispose();
+  treeData.rootsGeometry.dispose();
+  treeData.nexusGeometry.dispose();
+  treeData.motesGeometry.dispose();
+  haloGeometry.dispose();
+  for (const mat of strandMaterials) {
+    mat.dispose();
+  }
+  nexusMaterial.dispose();
+  motesMaterial.dispose();
+  haloMaterial.dispose();
+});
+</script>
+
+<T.PerspectiveCamera makeDefault position={[0, 1.6, 22.5]} fov={42} near={0.1} far={300} />

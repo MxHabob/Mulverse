@@ -31,4 +31,18 @@ export const teamMembers: readonly TeamMember[] = [
     role: "",
     photo: "/team/member-05.png",
   },
+  {
+    id: "abdulrahim-almuhammadi",
+    name: "Abdulrahim Al-Muhammadi",
+    nameAr: "عبدالرحيم المحمدي",
+    role: "",
+    photo: "",
+  },
+  {
+    id: "ahmed-hesham",
+    name: "Ahmed Hesham",
+    nameAr: "أحمد هشام",
+    role: "",
+    photo: "",
+  },
 ];

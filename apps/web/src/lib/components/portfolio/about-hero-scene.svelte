@@ -211,8 +211,11 @@ onMount(() => {
   };
 
   const handleResize = () => {
-    width = Math.max(1, host.clientWidth || window.innerWidth);
-    height = Math.max(1, host.clientHeight || window.innerHeight);
+    const nextWidth = Math.max(1, host.clientWidth || window.innerWidth);
+    const nextHeight = Math.max(1, host.clientHeight || window.innerHeight);
+    if (nextWidth === width && nextHeight === height) return;
+    width = nextWidth;
+    height = nextHeight;
     aspectRatio = width / height;
     camera.aspect = aspectRatio;
     camera.updateProjectionMatrix();

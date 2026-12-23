@@ -3,17 +3,34 @@ import { onMount } from "svelte";
 import { prefersReducedMotion } from "@mulverse/ui";
 import { gsap } from "#lib/motion/gsap.js";
 
-const STICKER_COUNT = 13;
-const stickerUrls = Array.from(
-  { length: STICKER_COUNT },
+const FOUNDATION_MARKS = [
+  "/universe-marks/mark-00.svg",
+  "/universe-marks/mark-01.svg",
+  "/universe-marks/mark-02.svg",
+  "/universe-marks/mark-03.svg",
+  "/universe-marks/mark-04.svg",
+];
+
+const CARTOON_STICKERS = Array.from(
+  { length: 13 },
   (_, index) =>
     `/stickers/sticker-${String(index + 1).padStart(2, "0")}.png`,
 );
 
+// Mix universe foundation logos and cartoon-world stickers as dimensional leaks
+const FOUNDATION_LEAK_URLS: string[] = [];
+for (let i = 0; i < CARTOON_STICKERS.length; i += 1) {
+  const mark = FOUNDATION_MARKS[i % FOUNDATION_MARKS.length];
+  const sticker = CARTOON_STICKERS[i];
+  if (mark) FOUNDATION_LEAK_URLS.push(mark);
+  if (sticker) FOUNDATION_LEAK_URLS.push(sticker);
+}
+
 let host: HTMLDivElement;
 
 onMount(() => {
-  if (!host || prefersReducedMotion() || stickerUrls.length === 0) return;
+  if (!host || prefersReducedMotion() || FOUNDATION_LEAK_URLS.length === 0)
+    return;
 
   const container = host.parentElement;
   if (!container) return;
@@ -23,12 +40,12 @@ onMount(() => {
   let prevX = 0;
   let prevY = 0;
   let hasMoved = false;
-  let stickerIndex = 0;
+  let leakIndex = 0;
 
-  const MAX_ACTIVE_STICKERS = 28;
+  const MAX_ACTIVE_LEAKS = 28;
   const SPAWN_DISTANCE_THRESHOLD = 48;
 
-  const spawnSticker = (
+  const spawnLeak = (
     clientX: number,
     clientY: number,
     vx: number,
@@ -39,12 +56,12 @@ onMount(() => {
     const x = clientX - rect.left;
     const y = clientY - rect.top;
 
-    if (host.childElementCount >= MAX_ACTIVE_STICKERS) {
+    if (host.childElementCount >= MAX_ACTIVE_LEAKS) {
       host.firstElementChild?.remove();
     }
 
-    const src = stickerUrls[stickerIndex % stickerUrls.length];
-    stickerIndex += 1;
+    const src = FOUNDATION_LEAK_URLS[leakIndex % FOUNDATION_LEAK_URLS.length];
+    leakIndex += 1;
     if (!src) return;
 
     const img = document.createElement("img");
@@ -52,7 +69,7 @@ onMount(() => {
     img.alt = "";
     img.draggable = false;
     img.decoding = "async";
-    img.className = "cannon-sticker";
+    img.className = "foundation-leak";
 
     const baseRotation = (Math.random() - 0.5) * 34;
     const driftRotation = (Math.random() - 0.5) * 28;
@@ -136,7 +153,7 @@ onMount(() => {
     const speed = Math.min(165, Math.max(60, moveLen * 4.5));
     const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.55;
 
-    spawnSticker(
+    spawnLeak(
       clientX,
       clientY,
       Math.cos(angle) * speed,
@@ -151,7 +168,7 @@ onMount(() => {
     for (let i = 0; i < 4; i += 1) {
       const angle = (Math.PI * 2 * i) / 4 + (Math.random() - 0.5) * 0.5;
       const speed = 75 + Math.random() * 85;
-      spawnSticker(
+      spawnLeak(
         event.clientX,
         event.clientY,
         Math.cos(angle) * speed,
@@ -176,10 +193,10 @@ onMount(() => {
 });
 </script>
 
-<div class="sticker-cannon" bind:this={host} aria-hidden="true"></div>
+<div class="universe-foundation-leaks" bind:this={host} aria-hidden="true"></div>
 
 <style>
-	.sticker-cannon {
+	.universe-foundation-leaks {
 		position: absolute;
 		inset: 0;
 		z-index: 3;
@@ -187,7 +204,7 @@ onMount(() => {
 		pointer-events: none;
 	}
 
-	.sticker-cannon :global(.cannon-sticker) {
+	.universe-foundation-leaks :global(.foundation-leak) {
 		position: absolute;
 		width: clamp(5.5rem, 8.5vw, 9.5rem);
 		height: clamp(5.5rem, 8.5vw, 9.5rem);
