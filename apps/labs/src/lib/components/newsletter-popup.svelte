@@ -53,18 +53,18 @@ function submitNewsletter(event: SubmitEvent): void {
 
 {#if visible}
   <section
-  class="fixed bottom-[11.3vh] start-1/2 z-[80] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 rtl:translate-x-1/2 max-[600px]:bottom-6"
+    class="fixed bottom-5 start-1/2 z-[80] w-[min(420px,calc(100vw-24px))] -translate-x-1/2 rtl:translate-x-1/2 max-[600px]:bottom-4"
     aria-labelledby="lab-newsletter-title"
   >
     <div
-    class="relative rounded-[22px] bg-white px-6 pt-8 pb-6 text-black shadow-[0_20px_80px_rgb(0_0_0_/_35%)] max-[600px]:px-4 max-[600px]:pt-6 max-[600px]:pb-5"
-      in:fly={{ y: 20, duration: 260 }}
-      out:fly={{ y: 12, duration: 180 }}
+      class="relative rounded-none border border-black/15 bg-white p-3.5 text-black shadow-[0_18px_48px_rgb(0_0_0_/_28%)] max-[600px]:p-3"
+      in:fly={{ y: 16, duration: 220 }}
+      out:fly={{ y: 10, duration: 160 }}
     >
       <Button
         variant="ghost"
         size="icon"
-        class="absolute top-4 end-4 h-8 w-8 border-0 bg-transparent p-0 text-2xl font-light text-black hover:bg-black/5"
+        class="absolute top-2.5 end-2.5 h-6 w-6 rounded-none border-0 bg-transparent p-0 text-lg font-light text-black hover:bg-black/5"
         type="button"
         aria-label={closeLabel}
         onclick={onClose}
@@ -72,14 +72,17 @@ function submitNewsletter(event: SubmitEvent): void {
         ×
       </Button>
 
-      <h2 id="lab-newsletter-title" class="mb-3 pe-10 text-lg font-normal uppercase">
+      <h2 id="lab-newsletter-title" class="mb-2 pe-8 text-sm font-normal uppercase">
         {title}
-        <span class="ms-2 text-xs font-normal tracking-normal text-black/70">{note}</span>
+        <span class="ms-1.5 text-[11px] font-normal tracking-normal text-black/70">{note}</span>
       </h2>
 
-      <form class="grid h-14 grid-cols-[minmax(0,1fr)_64px] items-center rounded-[9px] bg-black p-2 max-[600px]:h-12 max-[600px]:grid-cols-[minmax(0,1fr)_48px]" onsubmit={submitNewsletter}>
+      <form
+        class="grid h-10 grid-cols-[minmax(0,1fr)_32px] items-center gap-1 rounded-none bg-black p-1"
+        onsubmit={submitNewsletter}
+      >
         <Input
-          class="!h-full !min-w-0 !border-0 !bg-transparent px-3 text-lg text-white !shadow-none !outline-none placeholder:text-white/60 focus:!shadow-none focus:!outline-none focus-visible:!shadow-none focus-visible:!outline-none max-[600px]:text-base"
+          class="!h-full !min-w-0 !rounded-none !border-0 !bg-transparent px-2 text-sm text-white !shadow-none !outline-none placeholder:text-white/60 focus:!shadow-none focus:!outline-none focus-visible:!shadow-none focus-visible:!outline-none"
           bind:value={email}
           type="email"
           placeholder={emailPlaceholder}
@@ -90,15 +93,15 @@ function submitNewsletter(event: SubmitEvent): void {
           oninput={() => (newsletterUnavailable = false)}
         />
         <Button
-          class="mx-auto grid h-10 w-10 place-items-center rounded-full border-0 bg-white p-0 text-black hover:bg-white/90 max-[600px]:h-9 max-[600px]:w-9"
+          class="grid h-8 w-8 place-items-center rounded-none border-0 bg-white p-0 text-black hover:bg-white/90"
           type="submit"
           variant="ghost"
-          size="icon-lg"
+          size="icon"
           aria-label={submitLabel}
         >
           {#if email.length > 0}
             <svg
-              class="h-4 w-4 rtl:-scale-x-100"
+              class="h-3.5 w-3.5 rtl:-scale-x-100"
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="none"
@@ -112,14 +115,14 @@ function submitNewsletter(event: SubmitEvent): void {
               <path d="M22 2 11 13" />
             </svg>
           {:else}
-            <span class="h-2 w-2 rounded-full bg-black" aria-hidden="true"></span>
+            <span class="h-1.5 w-1.5 bg-black" aria-hidden="true"></span>
           {/if}
         </Button>
       </form>
 
       <p
         id="lab-newsletter-status"
-        class={`text-xs text-black/70 ${status ? "mt-3 min-h-5" : "min-h-0"}`}
+        class={`text-[11px] text-black/70 ${status ? "mt-2 min-h-4" : "m-0 min-h-0"}`}
         role="status"
         aria-live="polite"
       >

@@ -40,7 +40,11 @@ export function setupAboutScrollStoryMotion({
         x: 0,
         y: 0,
         scale: 1,
-        transformOrigin: inlineDirection === 1 ? "left top" : "right top",
+        transformOrigin: mobileLayout
+          ? "center center"
+          : inlineDirection === 1
+            ? "left top"
+            : "right top",
       });
       const getBrandTransform = () => {
         const panelX = gsap.getProperty(statementPanel, "xPercent");
@@ -83,7 +87,7 @@ export function setupAboutScrollStoryMotion({
         .map((selector) => teamPanel.querySelector<HTMLElement>(selector))
         .filter((target): target is HTMLElement => target !== null);
 
-      getBrandTransform();
+      if (!mobileLayout) getBrandTransform();
       gsap.set(detailPanel, { xPercent: inlineDirection * 105, autoAlpha: 0 });
       gsap.set(teamPanel, { autoAlpha: 0 });
       gsap.set(teamTextTargets, {
@@ -91,49 +95,73 @@ export function setupAboutScrollStoryMotion({
         autoAlpha: 0,
       });
 
-      gsap
-        .timeline({
-          defaults: { ease: "none", force3D: true },
-          scrollTrigger: {
-            id: "about-scroll-story",
-            trigger: experience,
-            scroller: scroller ?? undefined,
-            start: "top top",
-            end: () =>
-              `+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 2.15 : 7.5)}`,
-            pin: true,
-            pinSpacing: true,
-            scrub: mobileLayout ? true : 0.55,
-            anticipatePin: 1,
-            fastScrollEnd: true,
-            preventOverlaps: "about-story",
-            invalidateOnRefresh: true,
-            onUpdate: (trigger) => {
-              const progress = trigger.progress;
-              onProgress(
-                progress,
-                progress >= teamRevealAt / timelineEnd && progress < 1,
-              );
+      const timeline = gsap.timeline({
+        defaults: { ease: "none", force3D: true },
+        scrollTrigger: {
+          id: "about-scroll-story",
+          trigger: experience,
+          scroller: scroller ?? undefined,
+          start: "top top",
+          end: () =>
+            `+=${(scroller?.clientHeight ?? window.innerHeight) * (mobileLayout ? 4.0 : 7.5)}`,
+          pin: true,
+          pinSpacing: true,
+          scrub: mobileLayout ? 0.35 : 0.55,
+          anticipatePin: 1,
+          fastScrollEnd: true,
+          preventOverlaps: "about-story",
+          invalidateOnRefresh: true,
+          onUpdate: (trigger) => {
+            const progress = trigger.progress;
+            onProgress(
+              progress,
+              progress >= teamRevealAt / timelineEnd && progress < 1,
+            );
+          },
+        },
+      });
+
+      if (mobileLayout) {
+        timeline
+          .to(
+            heroTitle,
+            {
+              y: () => Math.max(56, window.innerHeight * 0.12),
+              autoAlpha: 0,
+              duration: 0.16,
+              ease: "power2.inOut",
             },
-          },
-        })
-        .to(
-          heroTitle,
-          {
-            x: () => getBrandTransform().x,
-            y: () => getBrandTransform().y,
-            scale: () => getBrandTransform().scale,
-            duration: 0.06,
-            ease: "back.inOut(1.7)",
-          },
-          0,
-        )
-        .to(
-          statementPanel,
-          { autoAlpha: 1, duration: 0.16, ease: "power2.out" },
-          0.04,
-        )
-        .to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.06)
+            0,
+          )
+          .to(
+            statementPanel,
+            { autoAlpha: 1, duration: 0.18, ease: "power2.out" },
+            0.08,
+          )
+          .to(scrollCue, { autoAlpha: 0, duration: 0.06 }, 0.02);
+      } else {
+        timeline
+          .to(
+            heroTitle,
+            {
+              x: () => getBrandTransform().x,
+              y: () => getBrandTransform().y,
+              scale: () => getBrandTransform().scale,
+              duration: 0.06,
+              ease: "back.inOut(1.7)",
+            },
+            0,
+          )
+          .to(
+            statementPanel,
+            { autoAlpha: 1, duration: 0.16, ease: "power2.out" },
+            0.04,
+          )
+          .to(heroTitle, { autoAlpha: 0, duration: 0.01 }, 0.06)
+          .to(scrollCue, { autoAlpha: 0, duration: 0.025 }, 0.025);
+      }
+
+      timeline
         .to(
           statementPanel,
           { y: -18, autoAlpha: 0, duration: 0.16, ease: "power2.inOut" },
@@ -145,7 +173,6 @@ export function setupAboutScrollStoryMotion({
           { xPercent: inlineDirection * -24, autoAlpha: 0, duration: 0.12 },
           detailExitAt,
         )
-        .to(scrollCue, { autoAlpha: 0, duration: 0.025 }, 0.025)
         .to(teamPanel, { autoAlpha: 1, duration: 0.1 }, teamRevealAt)
         .to(
           teamTextTargets,

@@ -561,8 +561,9 @@ function updateCamera(delta: number): void {
     }
   } else if (focusedPosition && !state.isDragging) {
     const targetZ = focusedPosition.z + Math.max(focusedRadius * 3.4, 14);
+    const focusOffsetY = isTouchDevice ? -Math.max(focusedRadius * 0.7, 2.2) : 0;
     state.basePos.x = lerp(state.basePos.x, focusedPosition.x, 0.08);
-    state.basePos.y = lerp(state.basePos.y, focusedPosition.y, 0.08);
+    state.basePos.y = lerp(state.basePos.y, focusedPosition.y + focusOffsetY, 0.08);
     state.basePos.z = lerp(state.basePos.z, targetZ, 0.08);
   }
 
@@ -809,32 +810,94 @@ onMount(() => {
     const clampedDelta = clamp(rawDelta, -120, 120);
     state.scrollAccum += clampedDelta * 0.0085;
   };
+  let touchDragDistance = 0;
+  let touchWasMulti = false;
+
   const onTouchStart = (event: TouchEvent) => {
     event.preventDefault();
-    state.lastTouches = Array.from(event.touches);
-    state.lastTouchDist = getTouchDistance(state.lastTouches);
-    setCursor("grabbing");
+    const touches = Array.from(event.touches);
+    state.lastTouches = touches;
+    state.lastTouchDist = getTouchDistance(touches);
+    if (touches.length === 1) {
+      touchDragDistance = 0;
+      touchWasMulti = false;
+      state.isDragging = true;
+      setCursor("grabbing");
+    } else {
+      touchWasMulti = true;
+      state.isDragging = false;
+    }
   };
   const onTouchMove = (event: TouchEvent) => {
     event.preventDefault();
     const touches = Array.from(event.touches);
-    if (touches.length === 1 && state.lastTouches.length >= 1) {
+    if (touches.length === 1 && state.lastTouches.length >= 1 && !touchWasMulti) {
       const touch = touches[0];
       const last = state.lastTouches[0];
       if (touch && last) {
-        state.targetVel.x -= (touch.clientX - last.clientX) * 0.02;
-        state.targetVel.y += (touch.clientY - last.clientY) * 0.02;
+        const dx = touch.clientX - last.clientX;
+        const dy = touch.clientY - last.clientY;
+        touchDragDistance += Math.hypot(dx, dy);
+        if (touchDragDistance > 10) {
+          focusedPosition = null;
+          flightCurve = null;
+          markInteracted();
+          state.targetVel.x -= dx * 0.032;
+          state.targetVel.y += dy * 0.032;
+        }
       }
     } else if (touches.length === 2 && state.lastTouchDist > 0) {
+      touchWasMulti = true;
+      state.isDragging = false;
+      focusedPosition = null;
+      flightCurve = null;
+      markInteracted();
       const distance = getTouchDistance(touches);
-      state.scrollAccum += (state.lastTouchDist - distance) * 0.006;
+      state.scrollAccum += (state.lastTouchDist - distance) * 0.014;
       state.lastTouchDist = distance;
     }
     state.lastTouches = touches;
   };
   const onTouchEnd = (event: TouchEvent) => {
-    state.lastTouches = Array.from(event.touches);
-    state.lastTouchDist = getTouchDistance(state.lastTouches);
+    const remainingTouches = Array.from(event.touches);
+    state.lastTouches = remainingTouches;
+    state.lastTouchDist = getTouchDistance(remainingTouches);
+    if (remainingTouches.length === 0) {
+      state.isDragging = false;
+      setCursor("grab");
+    }
+
+    if (
+      !touchWasMulti &&
+      remainingTouches.length === 0 &&
+      touchDragDistance < 12
+    ) {
+      const touch = event.changedTouches[0];
+      if (touch) {
+        markInteracted();
+        const hit = pickOrb(touch.clientX, touch.clientY);
+        if (hit) {
+          if (hit.entry.id === selectedUniverseId) {
+            onEnterUniverse?.(hit.entry);
+          } else {
+            flightCurve = null;
+            focusedPosition = hit.position.clone();
+            focusedRadius = hit.mesh.scale.x;
+            onSelectUniverse?.(hit.entry, getAccentHex(hit));
+          }
+        } else if (selectedUniverseId) {
+          focusedPosition = null;
+          flightCurve = null;
+          onSelectUniverse?.(null);
+        }
+      }
+    }
+  };
+  const onTouchCancel = () => {
+    state.lastTouches = [];
+    state.lastTouchDist = 0;
+    state.isDragging = false;
+    touchWasMulti = false;
     setCursor("grab");
   };
   const onDoubleClick = (event: MouseEvent) => {
@@ -874,6 +937,7 @@ onMount(() => {
   canvas.addEventListener("touchstart", onTouchStart, { passive: false });
   canvas.addEventListener("touchmove", onTouchMove, { passive: false });
   canvas.addEventListener("touchend", onTouchEnd, { passive: false });
+  canvas.addEventListener("touchcancel", onTouchCancel, { passive: true });
 
   return () => {
     canvas.removeEventListener("mousedown", onMouseDown);
@@ -887,6 +951,7 @@ onMount(() => {
     canvas.removeEventListener("touchstart", onTouchStart);
     canvas.removeEventListener("touchmove", onTouchMove);
     canvas.removeEventListener("touchend", onTouchEnd);
+    canvas.removeEventListener("touchcancel", onTouchCancel);
   };
 });
 

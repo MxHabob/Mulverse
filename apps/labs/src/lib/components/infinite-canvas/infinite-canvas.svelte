@@ -157,7 +157,7 @@ onMount(() => {
     </div>
   {/if}
 
-  {#if showControls}
+  {#if showControls && !selectedUniverse}
     {#if controlsVisible}
       <div
         transition:fade={{ duration: 300 }}
