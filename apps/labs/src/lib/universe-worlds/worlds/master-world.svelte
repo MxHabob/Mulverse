@@ -1,19 +1,21 @@
 <script lang="ts">
 import type { UniverseDefinition } from "@mulverse/universes";
+import type { LabsLocale } from "#lib/labs-context";
+import { m } from "#lib/paraglide/messages.js";
 import type { UniverseExplorerEntry } from "#lib/universe-explorer/registry/universe-registry";
 
 type Props = {
   universe: UniverseExplorerEntry;
   identity: UniverseDefinition;
-  isAr: boolean;
+  locale: LabsLocale;
   connectedRealms: readonly UniverseExplorerEntry[];
 };
 
-let { universe, identity, isAr, connectedRealms }: Props = $props();
+let { universe, identity, locale, connectedRealms }: Props = $props();
 
-const title = $derived(isAr ? universe.nameAr : universe.name);
+const title = $derived(locale === "ar" ? universe.nameAr : universe.name);
 const description = $derived(
-  isAr ? universe.descriptionAr : universe.description,
+  locale === "ar" ? universe.descriptionAr : universe.description,
 );
 </script>
 
@@ -31,7 +33,7 @@ const description = $derived(
       <span>·</span>
       <span>{universe.metadata.category}</span>
       <span>·</span>
-      <span>{isAr ? `البُعد ${universe.metadata.dimension}` : `Dimension ${universe.metadata.dimension}`}</span>
+      <span>{m.lab_world_master_dimension({ dimension: universe.metadata.dimension })}</span>
     </p>
 
     <h1 class="m-0 max-w-6xl text-[clamp(3.2rem,9.5vw,9.5rem)] leading-[0.98] font-normal tracking-[-0.06em] text-white uppercase rtl:tracking-normal">
@@ -52,7 +54,7 @@ const description = $derived(
   <div class="mt-14 grid gap-8 border-t border-white/15 pt-10 md:grid-cols-12">
     <div class="md:col-span-5">
       <p class="mb-4 text-[10px] tracking-[0.14em] text-white/55 uppercase">
-        {isAr ? "الهوية الأم" : "Master Reality"} · {isAr ? identity.nameAr : identity.name}
+        {m.lab_world_master_reality()} · {locale === "ar" ? identity.nameAr : identity.name}
       </p>
       <div class="grid grid-cols-3 gap-3">
         <div class="border border-white/15 p-3">
@@ -64,8 +66,8 @@ const description = $derived(
           <div class="font-mono text-xs text-white/80">#111216</div>
         </div>
         <div class="border border-white/15 p-3">
-          <div class="mb-2 h-5 w-full border border-white/15 bg-[#3857FF]"></div>
-          <div class="font-mono text-xs text-white/80">#3857FF</div>
+          <div class="mb-2 h-5 w-full border border-white/15 bg-brand-accent"></div>
+          <div class="font-mono text-xs text-white/80">var(--brand-accent)</div>
         </div>
       </div>
     </div>
@@ -82,19 +84,19 @@ const description = $derived(
   {#if connectedRealms.length > 0}
     <div class="mt-14 border-t border-white/15 pt-10">
       <p class="mb-4 text-[10px] tracking-[0.14em] text-white/55 uppercase">
-        {isAr ? "الأكوان المتصلة" : "Connected Realms"}
+        {m.lab_world_master_realms()}
       </p>
       <div class="flex flex-wrap gap-3">
         {#each connectedRealms as realm (realm.id)}
           <a
             href={`/universes/${realm.id}`}
-            class="inline-flex items-center gap-2.5 border border-white/20 px-4 py-2 text-xs text-white no-underline transition-colors hover:border-[#3857FF] hover:bg-[#3857FF]/15"
+            class="inline-flex items-center gap-2.5 border border-white/20 px-4 py-2 text-xs text-white no-underline transition-colors hover:border-brand-accent hover:bg-brand-accent/15"
           >
             <span
               class="inline-block size-2 rounded-full"
               style={`background: ${realm.orb.palette.secondary};`}
             ></span>
-            <span>{isAr ? realm.nameAr : realm.name}</span>
+            <span>{locale === "ar" ? realm.nameAr : realm.name}</span>
             <span class="rtl:-scale-x-100" aria-hidden="true">↗</span>
           </a>
         {/each}

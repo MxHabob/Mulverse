@@ -116,6 +116,7 @@ export type PrismaticCardItem = {
   element: HTMLElement;
   src: string;
   onTextureReady?: () => void;
+  onTextureLost?: () => void;
 };
 
 type CardMeshEntry = {
@@ -123,6 +124,8 @@ type CardMeshEntry = {
   cardElement: HTMLElement | null;
   src: string;
   onTextureReady?: () => void;
+  onTextureLost?: () => void;
+  readyNotified: boolean;
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   material: THREE.ShaderMaterial;
   radius: number;
@@ -141,12 +144,18 @@ export function createPrismaticLensScene(
   items: PrismaticCardItem[],
   scroller: HTMLElement | null,
 ): () => void {
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    alpha: true,
-    antialias: false,
-    powerPreference: "high-performance",
-  });
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: false,
+      powerPreference: "high-performance",
+    });
+  } catch {
+    canvas.style.visibility = "hidden";
+    return () => {};
+  }
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   canvas.style.visibility = "hidden";
@@ -204,6 +213,8 @@ export function createPrismaticLensScene(
       cardElement: item.element.closest(".featured-card"),
       src: item.src,
       onTextureReady: item.onTextureReady,
+      onTextureLost: item.onTextureLost,
+      readyNotified: false,
       mesh,
       material,
       radius,
@@ -290,7 +301,6 @@ export function createPrismaticLensScene(
           img?.naturalHeight || img?.height || 800,
         );
         entry.material.uniforms.uHasTexture.value = 1;
-        entry.onTextureReady?.();
         scheduleFrame();
       });
     }
@@ -378,10 +388,25 @@ export function createPrismaticLensScene(
       entry.material.uniforms.uBlur.value = entry.focusPulse;
     }
 
-    if (anyVisible) {
+    if (anyVisible && !renderer.getContext().isContextLost()) {
       renderer.render(scene, camera);
+      for (const entry of entries) {
+        if (entry.mesh.visible && !entry.readyNotified) {
+          entry.readyNotified = true;
+          entry.onTextureReady?.();
+        } else if (!entry.mesh.visible && entry.readyNotified) {
+          entry.readyNotified = false;
+          entry.onTextureLost?.();
+        }
+      }
     } else {
       renderer.clear();
+      for (const entry of entries) {
+        if (entry.readyNotified) {
+          entry.readyNotified = false;
+          entry.onTextureLost?.();
+        }
+      }
     }
 
     // Keep animating while velocity or 3D hover states are settling
@@ -436,12 +461,37 @@ export function createPrismaticLensScene(
           window.cancelAnimationFrame(rafId);
           rafId = 0;
         }
+        for (const entry of entries) {
+          if (entry.readyNotified) {
+            entry.readyNotified = false;
+            entry.onTextureLost?.();
+          }
+        }
         renderer.clear();
       }
     },
     { root: scroller, rootMargin: "500px 0px" },
   );
   sectionObserver.observe(root);
+
+  const onContextLost = () => {
+    for (const entry of entries) {
+      if (entry.readyNotified) {
+        entry.readyNotified = false;
+        entry.onTextureLost?.();
+      }
+    }
+    canvas.style.visibility = "hidden";
+  };
+  canvas.addEventListener("webglcontextlost", onContextLost);
+
+  const initialRect = root.getBoundingClientRect();
+  const vh = window.innerHeight || 900;
+  if (initialRect.bottom >= -500 && initialRect.top <= vh + 500) {
+    isSectionNearView = true;
+    canvas.style.visibility = "visible";
+    startTextureLoads();
+  }
 
   handleResize();
   window.addEventListener("resize", handleResize, { passive: true });
@@ -453,6 +503,7 @@ export function createPrismaticLensScene(
     destroyed = true;
     for (const cleanup of cleanups) cleanup();
     sectionObserver.disconnect();
+    canvas.removeEventListener("webglcontextlost", onContextLost);
     if (rafId) window.cancelAnimationFrame(rafId);
     window.removeEventListener("resize", handleResize);
     (scroller ?? window).removeEventListener("scroll", handleScroll);

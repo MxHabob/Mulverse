@@ -128,6 +128,15 @@ export const semanticTokenKeys = [
   "--ring",
   "--radius",
   "--radius-control",
+  "--surface",
+  "--surface-elevated",
+  "--surface-subtle",
+  "--surface-hover",
+  "--hairline",
+  "--hairline-strong",
+  "--status-verified",
+  "--status-signal",
+  "--brand-accent",
 ] as const;
 
 export type SemanticTokenKey = (typeof semanticTokenKeys)[number];

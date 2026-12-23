@@ -163,12 +163,10 @@ onDestroy(() => {
 	}
 
 	:global(.audio-toggle:hover) {
-		border-color: var(--primary);
 		background: var(--card);
 	}
 
 	:global(.audio-toggle:focus-visible) {
-		border-color: var(--ring);
 		outline: 2px solid var(--ring);
 		outline-offset: 3px;
 	}

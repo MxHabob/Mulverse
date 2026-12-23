@@ -216,24 +216,46 @@ $effect(() => {
         scrollbar,
         { opacity: 0, x: `${-inlineDirection * 45}vw`, scale: 0.9 },
         0,
-      )
-      .to(
-        header,
-        {
-          autoAlpha: 0,
-          x: `${-inlineDirection * 100}vw`,
-          top: isMobile ? "6vw" : "3vw",
-          scale: 0.9,
-          overwrite: true,
-        },
-        0,
       );
   }
 
+  const isMobile = window.matchMedia("(max-width: 811px)").matches;
+  const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
+
   if (prefersReducedMotion()) {
     timeline.progress(open ? 1 : 0).pause();
-  } else if (open) timeline.play();
-  else if (timeline.isActive() || timeline.progress() > 0) timeline.reverse();
+    gsap.set(header, {
+      autoAlpha: open ? 0 : 1,
+      x: open ? `${-inlineDirection * 100}vw` : 0,
+      top: open ? (isMobile ? "6vw" : "3vw") : 0,
+      scale: open ? 0.9 : 1,
+      pointerEvents: open ? "none" : "auto",
+    });
+  } else if (open) {
+    timeline.play();
+    gsap.killTweensOf(header);
+    gsap.to(header, {
+      autoAlpha: 0,
+      x: `${-inlineDirection * 100}vw`,
+      top: isMobile ? "6vw" : "3vw",
+      scale: 0.9,
+      pointerEvents: "none",
+      duration: 0.92,
+      ease: "expo.inOut",
+    });
+  } else if (timeline.isActive() || timeline.progress() > 0) {
+    timeline.reverse();
+    gsap.killTweensOf(header);
+    gsap.to(header, {
+      autoAlpha: 1,
+      x: 0,
+      top: 0,
+      scale: 1,
+      pointerEvents: "auto",
+      duration: 0.92,
+      ease: "expo.inOut",
+    });
+  }
 });
 
 onDestroy(() => timeline?.kill());
@@ -244,15 +266,35 @@ onDestroy(() => timeline?.kill());
 		<div class="menu-list">
 			<div class="menu-list-header">
 				<h2 class="menu-list-heading">{m.footer_sitemap()}</h2>
-				<Button
-					class="menu-close"
-					variant="outline"
-					size="icon"
-					aria-label={m.nav_close_menu()}
-					onclick={closeMenu}
-				>
-					<p>&#10005;</p>
-				</Button>
+				<div class="menu-header-actions">
+					<Button
+						class="menu-theme-toggle"
+						variant="outline"
+						size="sm"
+						aria-label={isDark ? m.nav_switch_to_light_theme() : m.nav_switch_to_dark_theme()}
+						aria-pressed={isDark}
+						onclick={toggleTheme}
+					>
+						<svg class="appearance-icon" viewBox="0 0 24 24" aria-hidden="true">
+							{#if isDark}
+								<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" />
+							{:else}
+								<circle cx="12" cy="12" r="4" />
+								<path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3-1.42-1.42" />
+							{/if}
+						</svg>
+						<span>{isDark ? m.nav_theme_dark() : m.nav_theme_light()}</span>
+					</Button>
+					<Button
+						class="menu-close"
+						variant="outline"
+						size="icon"
+						aria-label={m.nav_close_menu()}
+						onclick={closeMenu}
+					>
+						<p>&#10005;</p>
+					</Button>
+				</div>
 			</div>
 			{#each sitemapLinks as link (link.title)}
 				<div class="menu-list-item" class:menu-list-item-active={isActiveLink(link)}>
@@ -330,36 +372,6 @@ onDestroy(() => timeline?.kill());
 			{/each}
 		</div>
 
-		<div class="menu-appearance">
-			<h2 class="menu-list-heading">{m.nav_appearance()}</h2>
-			<Button
-				class="menu-appearance-toggle"
-				variant="outline"
-				size="lg"
-				aria-label={isDark ? m.nav_switch_to_light_theme() : m.nav_switch_to_dark_theme()}
-				aria-pressed={isDark}
-				onclick={toggleTheme}
-			>
-				<svg class="appearance-icon" viewBox="0 0 24 24" aria-hidden="true">
-					{#if isDark}
-						<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" />
-					{:else}
-						<circle cx="12" cy="12" r="4" />
-						<path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3-1.42-1.42" />
-					{/if}
-				</svg>
-				<span class="appearance-label">{m.nav_appearance()}</span>
-				<span class="appearance-control">
-					<span class="appearance-value">
-						{isDark ? m.nav_theme_dark() : m.nav_theme_light()}
-					</span>
-					<span class="appearance-switch" class:active={isDark} aria-hidden="true">
-						<span></span>
-					</span>
-				</span>
-			</Button>
-		</div>
-
 	</div>
 </nav>
 
@@ -392,6 +404,23 @@ onDestroy(() => timeline?.kill());
 		{/if}
 
 		<div class="right-container">
+			<Button
+				class="header-control theme-switch"
+				variant="outline"
+				size="icon"
+				aria-label={isDark ? m.nav_switch_to_light_theme() : m.nav_switch_to_dark_theme()}
+				aria-pressed={isDark}
+				onclick={toggleTheme}
+			>
+				<svg class="header-theme-icon" viewBox="0 0 24 24" aria-hidden="true">
+					{#if isDark}
+						<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" />
+					{:else}
+						<circle cx="12" cy="12" r="4" />
+						<path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3-1.42-1.42" />
+					{/if}
+				</svg>
+			</Button>
 			<Button
 				class="header-control language-switch"
 				variant="outline"
@@ -606,9 +635,9 @@ onDestroy(() => timeline?.kill());
 		height: clamp(2rem, 2.5vw, 2.75rem);
 		flex: 0 0 auto;
 		padding: 0;
-		border: 1px solid var(--white);
-		border-radius: 50%;
-		background: transparent;
+		border: 0;
+		border-radius: var(--radius-control);
+		background: color-mix(in srgb, var(--white) 12%, transparent);
 		color: var(--white);
 		cursor: pointer;
 	}
@@ -677,23 +706,21 @@ onDestroy(() => timeline?.kill());
 	}
 
 	.app-header.has-dark-backdrop :global(.header-control) {
-		border-color: color-mix(in srgb, var(--foreground-inverse) 30%, transparent);
-		background: transparent;
+		border: 0;
+		background: color-mix(in srgb, var(--foreground-inverse) 10%, transparent);
 		color: var(--foreground-inverse);
 		transition:
 			color 0.3s ease,
-			border-color 0.3s ease;
+			background-color 0.3s ease;
 	}
 
 	.app-header.has-dark-backdrop :global(.header-control:hover) {
-		border-color: var(--foreground-inverse);
-		background: color-mix(in srgb, var(--foreground-inverse) 10%, transparent);
+		background: color-mix(in srgb, var(--foreground-inverse) 18%, transparent);
 		color: var(--foreground-inverse);
 	}
 
 	.app-header.has-dark-backdrop .contact-cta :global(.btn-posnawr) {
 		--black: var(--effect-fluid-background);
-		border-color: var(--foreground-inverse);
 		background-color: var(--foreground-inverse);
 		color: var(--effect-fluid-background);
 	}
@@ -705,10 +732,10 @@ onDestroy(() => timeline?.kill());
 		gap: 0.45rem;
 		height: clamp(2.15rem, 2.5vw, 2.75rem);
 		padding: 0 clamp(0.95rem, 1.25vw, 1.35rem);
-		border-radius: 999px;
+		border-radius: var(--radius-control);
 		background: var(--canvas);
 		color: var(--foreground);
-		border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent);
+		border: 0;
 		font-family: var(--font-mono);
 		font-size: var(--text-label);
 		font-weight: var(--font-weight-medium);
@@ -771,7 +798,7 @@ onDestroy(() => timeline?.kill());
 
 	.contact-cta :global(.btn-posnawr) {
 		height: var(--nav-height);
-		border-radius: 999px;
+		border-radius: var(--radius-control);
 		padding-inline: clamp(1.25rem, 1.6vw, 1.75rem);
 		box-shadow: none;
 	}
@@ -783,7 +810,8 @@ onDestroy(() => timeline?.kill());
 	:global(.header-control) {
 		height: var(--nav-height);
 		min-height: var(--nav-height);
-		border-radius: var(--radius-full);
+		border: 0;
+		border-radius: var(--radius-control);
 	}
 
 	:global(.language-switch) {
@@ -794,113 +822,60 @@ onDestroy(() => timeline?.kill());
 		font-weight: var(--font-weight-medium);
 	}
 
-	.menu-appearance {
-		display: grid;
-		width: min(100%, 30rem);
-		align-self: flex-start;
-		gap: 0.75rem;
-		margin-block-start: auto;
-		padding-block-start: var(--layout-columns-gap);
+	:global(.theme-switch) {
+		width: var(--nav-height);
+		padding: 0;
 	}
 
-	:global(.menu-appearance-toggle) {
-		display: flex;
-		width: 100%;
-		height: auto;
-		min-height: 4.25rem;
+	:global(.header-theme-icon) {
+		width: 1.05rem;
+		height: 1.05rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 1.7;
+	}
+
+	.menu-header-actions {
+		display: inline-flex;
 		align-items: center;
-		justify-content: flex-start;
-		gap: clamp(0.7rem, 1.3vw, 1rem);
-		border-color: var(--border);
-		border-radius: var(--radius-full);
-		padding: 0.65rem 1.25rem;
-		background: linear-gradient(
-			110deg,
-			color-mix(in srgb, var(--white) 8%, transparent),
-			color-mix(in srgb, var(--white) 3%, transparent)
-		);
+		gap: 0.5rem;
+		flex: 0 0 auto;
+	}
+
+	:global(.menu-theme-toggle) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		height: clamp(2rem, 2.5vw, 2.75rem);
+		padding: 0 0.85rem;
+		border: 0;
+		border-radius: var(--radius-control);
+		background: color-mix(in srgb, var(--white) 10%, transparent);
 		color: var(--white);
-		text-align: start;
+		font-size: var(--text-meta);
+		font-weight: var(--font-weight-medium);
 		transition:
-			border-color var(--duration-normal) var(--ease-standard),
 			background-color var(--duration-normal) var(--ease-standard),
 			transform var(--duration-fast) var(--ease-standard);
 	}
 
-	:global(.menu-appearance-toggle:hover) {
-		border-color: var(--primary);
-		background: color-mix(in srgb, var(--fillColor) 10%, transparent);
+	:global(.menu-theme-toggle:hover) {
+		background: color-mix(in srgb, var(--white) 18%, transparent);
 		color: var(--white);
 	}
 
-	:global(.menu-appearance-toggle:focus-visible) {
-		outline: 2px solid var(--ring);
-		outline-offset: 3px;
-	}
-
-	:global(.menu-appearance-toggle .appearance-icon) {
-		width: 1.3rem;
-		height: 1.3rem;
+	:global(.menu-theme-toggle .appearance-icon) {
+		width: 1rem;
+		height: 1rem;
 		flex: 0 0 auto;
 		fill: none;
-		color: var(--fillColor);
+		color: currentColor;
 		stroke: currentColor;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 		stroke-width: 1.6;
-	}
-
-	:global(.menu-appearance-toggle .appearance-label) {
-		flex: 1;
-		font-size: var(--text-label);
-		font-weight: var(--font-weight-medium);
-	}
-
-	:global(.menu-appearance-toggle .appearance-control) {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		flex: 0 0 auto;
-	}
-
-	:global(.menu-appearance-toggle .appearance-value) {
-		color: color-mix(in srgb, var(--white) 65%, transparent);
-		font-size: var(--text-meta);
-	}
-
-	.appearance-switch {
-		display: flex;
-		width: 2.8rem;
-		height: 1.55rem;
-		flex: 0 0 auto;
-		align-items: center;
-		border: 1px solid var(--input);
-		border-radius: var(--radius-full);
-		padding: 2px;
-		background: color-mix(in srgb, var(--white) 12%, transparent);
-		transition:
-			background-color var(--duration-normal) var(--ease-standard),
-			border-color var(--duration-normal) var(--ease-standard);
-	}
-
-	.appearance-switch.active {
-		border-color: var(--primary);
-		background: var(--primary);
-	}
-
-	.appearance-switch span {
-		width: 1.1rem;
-		height: 1.1rem;
-		border-radius: 50%;
-		background: var(--white);
-		transform: translateX(0);
-		transition:
-			background-color var(--duration-normal) var(--ease-standard),
-			transform var(--duration-normal) var(--ease-standard);
-	}
-
-	.appearance-switch.active span {
-		transform: translateX(calc(var(--inline-direction) * 1.45rem));
 	}
 
 	:global(.lab-menu-cta) {

@@ -8,18 +8,18 @@ import type {
 } from "svelte/elements";
 
 export const buttonVariants = tv({
-  base: "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 aria-invalid:border-destructive rounded-[var(--radius-control)] border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 aria-invalid:ring-1 motion-safe:transition-[color,background-color,border-color,box-shadow,transform] motion-safe:duration-[var(--duration-fast)] motion-safe:ease-standard motion-safe:hover:-translate-y-px motion-safe:hover:shadow-sm motion-safe:active:not-aria-[haspopup]:translate-y-px motion-safe:active:not-aria-[haspopup]:scale-[.98] [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  base: "focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 rounded-[var(--radius-control)] border-0 bg-clip-padding text-sm font-medium focus-visible:ring-2 aria-invalid:ring-1 motion-safe:transition-[color,background-color,box-shadow,transform] motion-safe:duration-[var(--duration-fast)] motion-safe:ease-standard motion-safe:hover:-translate-y-px motion-safe:hover:shadow-sm motion-safe:active:not-aria-[haspopup]:translate-y-px motion-safe:active:not-aria-[haspopup]:scale-[.98] [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   variants: {
     variant: {
       default: "bg-primary text-primary-foreground hover:bg-primary/90",
       outline:
-        "border-border bg-card text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
+        "bg-secondary/75 text-foreground hover:bg-secondary aria-expanded:bg-secondary aria-expanded:text-foreground",
       secondary:
         "bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
       ghost:
         "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
       destructive:
-        "bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:ring-destructive/20 focus-visible:border-destructive/40",
+        "bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:ring-destructive/20",
       link: "text-primary underline-offset-4 hover:underline",
     },
     size: {

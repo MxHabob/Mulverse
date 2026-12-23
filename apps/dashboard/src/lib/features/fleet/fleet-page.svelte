@@ -34,7 +34,6 @@ const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
 const authState = fromStore(auth);
 
 const locale = $derived(dashboard.state.locale.current);
-const isAr = $derived(locale === "ar");
 const token = $derived(authState.current.token);
 
 let selectedAppId = $state("");
@@ -158,7 +157,7 @@ const columns = $derived<GridColumnDef[]>([
     readonly: true,
     accessor: (row) => {
       const r = row as unknown as FleetCustomerItem;
-      return isAr && r.customer_name_ar ? r.customer_name_ar : r.customer_name;
+      return locale === "ar" && r.customer_name_ar ? r.customer_name_ar : r.customer_name;
     },
   },
   {
@@ -520,7 +519,7 @@ const attentionSelectItems = $derived([
       {loading}
       height="min(74vh, calc(100dvh - 180px), 780px)"
       autoFit={true}
-      rtl={isAr}
+      rtl={locale === "ar"}
       onaction={handleAction}
     />
   </div>

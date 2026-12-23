@@ -1,19 +1,21 @@
 <script lang="ts">
 import type { UniverseDefinition } from "@mulverse/universes";
+import type { LabsLocale } from "#lib/labs-context";
+import { m } from "#lib/paraglide/messages.js";
 import type { UniverseExplorerEntry } from "#lib/universe-explorer/registry/universe-registry";
 
 type Props = {
   universe: UniverseExplorerEntry;
   identity: UniverseDefinition;
-  isAr: boolean;
+  locale: LabsLocale;
   connectedRealms: readonly UniverseExplorerEntry[];
 };
 
-let { universe, identity, isAr, connectedRealms }: Props = $props();
+let { universe, identity, locale, connectedRealms }: Props = $props();
 
-const title = $derived(isAr ? universe.nameAr : universe.name);
+const title = $derived(locale === "ar" ? universe.nameAr : universe.name);
 const description = $derived(
-  isAr ? universe.descriptionAr : universe.description,
+  locale === "ar" ? universe.descriptionAr : universe.description,
 );
 </script>
 
@@ -47,7 +49,7 @@ const description = $derived(
   <div class="grid gap-8 md:grid-cols-12">
     <div class="rounded-[1.5rem] border border-[#FF4D2D]/30 bg-[#26120E]/55 p-8 backdrop-blur-xl md:col-span-7">
       <p class="mb-4 text-xs tracking-[0.14em] text-[#FF4D2D] uppercase">
-        {isAr ? "تيارات الكسوف الحرارية" : "SOLAR ECLIPSE HORIZON"}
+        {m.lab_world_ember_horizon()}
       </p>
       <h2 class="m-0 text-[clamp(1.8rem,4vw,3.4rem)] leading-[1.08] font-medium text-[#FFF3EC]">
         {identity.creativeConcept}
@@ -56,7 +58,7 @@ const description = $derived(
 
     <div class="flex flex-col justify-between rounded-[1.5rem] border border-[#FF4D2D]/25 bg-[#0D0605]/70 p-8 backdrop-blur-xl md:col-span-5">
       <p class="mb-4 text-xs tracking-[0.14em] text-[#FF4D2D] uppercase">
-        {isAr ? "طاقة البعد" : "THERMAL LAWS"}
+        {m.lab_world_ember_laws()}
       </p>
       <ul class="m-0 list-none space-y-3 p-0 text-sm text-[#FFF3EC]/80">
         {#each identity.designRules as rule (rule)}
@@ -71,7 +73,7 @@ const description = $derived(
   {#if connectedRealms.length > 0}
     <div class="mt-12">
       <p class="mb-4 text-xs tracking-[0.14em] text-[#FF4D2D] uppercase">
-        {isAr ? "البوابات المشتعلة المتصلة" : "CONNECTED THERMAL REALMS"}
+        {m.lab_world_ember_realms()}
       </p>
       <div class="flex flex-wrap gap-3">
         {#each connectedRealms as realm (realm.id)}
@@ -83,7 +85,7 @@ const description = $derived(
               class="inline-block size-2 rounded-full"
               style={`background: ${realm.orb.palette.secondary};`}
             ></span>
-            <span>{isAr ? realm.nameAr : realm.name}</span>
+            <span>{locale === "ar" ? realm.nameAr : realm.name}</span>
             <span class="rtl:-scale-x-100" aria-hidden="true">↗</span>
           </a>
         {/each}

@@ -262,7 +262,7 @@ onMount(() => {
 	.portal-frame {
 		position: absolute;
 		z-index: 3;
-		background: #0d1017;
+		background: var(--brand-secondary);
 		box-shadow:
 			0 24px 64px rgb(0 0 0 / 28%),
 			inset 0 0 0 1px rgb(255 255 255 / 12%);

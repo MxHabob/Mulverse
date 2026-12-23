@@ -294,7 +294,7 @@ function buildWorld(id: UniverseId, orbConfig: OrbConfig): void {
     color: orbConfig.palette.secondary,
   });
   const subtleMat = new THREE.MeshBasicMaterial({
-    color: "#3857FF",
+    color: orbConfig.palette.primary,
     transparent: true,
     opacity: 0.55,
   });

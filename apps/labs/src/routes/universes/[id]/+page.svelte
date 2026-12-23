@@ -28,8 +28,8 @@ let scrollProgress = $state(0);
 
 const universe = $derived(data.universe);
 const identity = $derived(data.identity);
-const isAr = $derived(labs.locale.current === "ar");
-const title = $derived(isAr ? universe.nameAr : universe.name);
+const locale = $derived(labs.locale.current);
+const title = $derived(locale === "ar" ? universe.nameAr : universe.name);
 
 const universeCssStyle = $derived.by(() => {
   const vars = resolveUniverseCssVars(identity);
@@ -96,15 +96,15 @@ function resetPointer(): void {
 
   <div bind:this={scrollContent} class="relative z-10">
     {#if identity.id === "chroma-toon"}
-      <CartoonWorld {universe} {identity} {isAr} {connectedRealms} />
+      <CartoonWorld {universe} {identity} {locale} {connectedRealms} />
     {:else if identity.id === "monolith-mono"}
-      <MonolithWorld {universe} {identity} {isAr} {connectedRealms} />
+      <MonolithWorld {universe} {identity} {locale} {connectedRealms} />
     {:else if identity.id === "cryo-void"}
-      <CryoWorld {universe} {identity} {isAr} {connectedRealms} />
+      <CryoWorld {universe} {identity} {locale} {connectedRealms} />
     {:else if identity.id === "solar-ember"}
-      <EmberWorld {universe} {identity} {isAr} {connectedRealms} />
+      <EmberWorld {universe} {identity} {locale} {connectedRealms} />
     {:else}
-      <MasterWorld {universe} {identity} {isAr} {connectedRealms} />
+      <MasterWorld {universe} {identity} {locale} {connectedRealms} />
     {/if}
 
     <div class="relative z-10">
