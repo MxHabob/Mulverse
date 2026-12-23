@@ -1,5 +1,4 @@
 import type { Universe } from "../types";
-import { createPreviewDataUri } from "../preview";
 
 export const defenderStrangesUniverse: Universe = {
   id: "universe-03",
@@ -8,9 +7,9 @@ export const defenderStrangesUniverse: Universe = {
   description: "The collapsing reality where America Chavez is first seen.",
   source: "depicted",
   resources: {
-    image: createPreviewDataUri("#230f32", "#ef476f"),
-    width: 1200,
-    height: 700,
+    image: "/universes/defender-stranges-universe.jpg",
+    width: 900,
+    height: 600,
     palette: { background: "#230f32", accent: "#ef476f" },
   },
 };

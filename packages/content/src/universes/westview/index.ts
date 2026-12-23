@@ -1,5 +1,4 @@
 import type { Universe } from "../types";
-import { createPreviewDataUri } from "../preview";
 
 export const westview: Universe = {
   id: "universe-15",
@@ -8,9 +7,9 @@ export const westview: Universe = {
   description: "The town where Wanda Maximoff lives before the siege.",
   source: "referenced",
   resources: {
-    image: createPreviewDataUri("#f28482", "#355070"),
-    width: 1200,
-    height: 700,
+    image: "/universes/westview.jpg",
+    width: 900,
+    height: 600,
     palette: { background: "#f28482", accent: "#355070" },
   },
 };

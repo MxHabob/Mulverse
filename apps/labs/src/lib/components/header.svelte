@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import { PixelGlyph } from "@mulverse/ui";
 import { Button } from "@mulverse/ui/components/ui/button";
 import { Link } from "@mulverse/ui/components/ui/link";
 import { m } from "#lib/paraglide/messages.js";
@@ -141,12 +142,12 @@ onMount(() => {
 {/snippet}
 
 <header
-  class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-[clamp(14px,2vw,30px)] border-0 bg-transparent px-[5em] pt-[3.4em] pb-[12em] text-end text-[clamp(12px,calc(100vw/3840*32),16px)] leading-none tracking-[0.02em] text-foreground uppercase pointer-events-none min-[769px]:max-[1024px]:px-[2em] min-[769px]:max-[1024px]:py-[2em] min-[769px]:max-[1024px]:gap-[1.1vw] max-[768px]:gap-[clamp(5px,1.3vw,10px)] max-[768px]:px-[1.8em] max-[768px]:py-[2em] max-[768px]:text-[clamp(12px,calc(100vw/1125*32),16px)]"
+  class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-4 border-0 bg-transparent px-[clamp(1.25rem,4.5vw,4.75rem)] py-[clamp(1.15rem,2vw,1.85rem)] text-end text-[13px] leading-none tracking-[0.04em] text-foreground uppercase pointer-events-none md:text-[15px]"
 >
   <Link
     variant="muted"
     href="/"
-    class="group relative flex shrink-0 items-center gap-0 pointer-events-auto no-underline [--brand-size:3em] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[7px]"
+    class="group relative flex shrink-0 items-center gap-0 pointer-events-auto no-underline [--brand-size:2.55rem] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[6px]"
     aria-label={homeLabel}
     onpointerenter={() => (emphasized = true)}
     onpointerleave={() => (emphasized = false)}
@@ -154,64 +155,66 @@ onMount(() => {
     onblur={() => (emphasized = false)}
   >
     <span
-      class="relative flex h-[var(--brand-size,clamp(44px,4vw,54px))] w-[var(--brand-size,clamp(44px,4vw,54px))] flex-[0_0_auto] items-center overflow-hidden rounded-[5px] border border-[color-mix(in_srgb,var(--background)_16%,transparent)] bg-foreground [transform:rotate(0deg)] [transition:width_420ms_cubic-bezier(0.2,0.8,0.2,1),transform_240ms_cubic-bezier(0.2,0.8,0.2,1)] group-hover:w-[224px] group-focus-visible:w-[224px] max-[768px]:group-hover:w-[15em] max-[768px]:group-focus-visible:w-[15em]"
+      class="relative inline-grid h-[var(--brand-size)] grid-cols-[var(--brand-size)_0fr] items-center overflow-hidden rounded-[4px] border border-[color-mix(in_srgb,var(--background)_16%,transparent)] bg-foreground [transition:grid-template-columns_420ms_cubic-bezier(0.2,0.8,0.2,1),transform_240ms_cubic-bezier(0.2,0.8,0.2,1)] group-hover:grid-cols-[var(--brand-size)_1fr] group-focus-visible:grid-cols-[var(--brand-size)_1fr]"
     >
       <span
         bind:this={brandFace}
-        class="relative block h-[var(--brand-size,clamp(44px,4vw,54px))] w-[var(--brand-size,clamp(44px,4vw,54px))] flex-[0_0_var(--brand-size,clamp(44px,4vw,54px))] shrink-0 overflow-hidden bg-foreground"
+        class="relative block h-[var(--brand-size)] w-[var(--brand-size)] shrink-0 overflow-hidden bg-foreground"
         aria-hidden="true"
       >
         <span
-          class={`absolute start-[32%] w-[5px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-transform duration-100 ease-out ${emphasized || reacting ? "top-[34%] h-[2px]" : "top-[31%] h-[7px]"}`}
+          class={`absolute start-[32%] w-[4px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-transform duration-100 ease-out ${emphasized || reacting ? "top-[35%] h-[2px]" : "top-[31%] h-[6px]"}`}
         ></span>
         <span
-          class={`absolute end-[32%] w-[5px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-transform duration-100 ease-out ${emphasized || reacting ? "top-[34%] h-[2px]" : "top-[31%] h-[7px]"}`}
+          class={`absolute end-[32%] w-[4px] rounded-full bg-background [transform:translate(var(--look-x,0px),var(--look-y,0px))] transition-transform duration-100 ease-out ${emphasized || reacting ? "top-[35%] h-[2px]" : "top-[31%] h-[6px]"}`}
         ></span>
         <span
           class={emphasized || reacting
-            ? "absolute top-[58%] start-[calc(50%-7px)] h-[7px] w-[14px] rounded-b-full border-b-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"
-            : "absolute top-[58%] start-[calc(50%-4.5px)] h-[9px] w-[9px] rounded-full border-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"}
+            ? "absolute top-[58%] start-[calc(50%-6px)] h-[6px] w-[12px] rounded-b-full border-b-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"
+            : "absolute top-[58%] start-[calc(50%-4px)] h-[8px] w-[8px] rounded-full border-2 border-background bg-transparent transition-all duration-[220ms] ease-[ease]"}
         ></span>
       </span>
       <span
-        class="relative ms-0 flex max-w-0 flex-[0_0_auto] items-center gap-[5px] overflow-hidden whitespace-nowrap text-[1em] font-semibold tracking-[0.09em] text-background opacity-0 [transform:translateX(-5px)] rtl:[transform:translateX(5px)] [transition:max-width_360ms_ease,margin-inline-start_360ms_ease,opacity_240ms_ease,transform_300ms_ease] group-hover:ms-[6px] group-hover:max-w-[164px] group-hover:[transform:translateX(0)] group-hover:opacity-100 group-focus-visible:ms-[6px] group-focus-visible:max-w-[164px] group-focus-visible:[transform:translateX(0)] group-focus-visible:opacity-100 max-[768px]:text-[length:var(--text-label)] max-[768px]:group-hover:max-w-[12em] max-[768px]:group-focus-visible:max-w-[12em] max-[768px]:group-hover:text-[1em] max-[768px]:group-focus-visible:text-[1em] max-[380px]:text-[1em] max-[380px]:group-hover:ms-[6px] max-[380px]:group-focus-visible:ms-[6px]"
+        class="min-w-0 overflow-hidden whitespace-nowrap text-[17px] font-bold tracking-[0.06em] text-background opacity-0 [transform:translateX(-4px)] rtl:[transform:translateX(4px)] [transition:opacity_240ms_ease,transform_300ms_ease] group-hover:[transform:translateX(0)] group-hover:opacity-100 group-focus-visible:[transform:translateX(0)] group-focus-visible:opacity-100 md:text-[18px]"
         aria-hidden="true"
       >
-        <span class="inline-flex flex-[0_0_auto] items-center gap-[5px] [direction:ltr]">
-          MULVERSE<span class="font-normal text-muted-foreground">:</span>LABS
+        <span class="inline-flex items-center gap-1.5 ps-0.5 pe-3.5 [direction:ltr]">
+          <span>MULVERSE</span>
+          <span class="font-semibold opacity-75">:</span>
+          <PixelGlyph value="LABS" class="h-[0.76em] w-auto text-background" />
         </span>
       </span>
     </span>
   </Link>
 
   <nav
-    class="flex items-center gap-[clamp(14px,2vw,30px)] pointer-events-auto min-[769px]:max-[1024px]:gap-[1.1vw] min-[769px]:max-[1024px]:text-[0.8em] max-[768px]:gap-0 max-[768px]:[&>a]:hidden"
+    class="flex items-center gap-[clamp(1.25rem,2.4vw,2.5rem)] pointer-events-auto max-[768px]:gap-3"
     aria-label={navigationLabel}
   >
     {#if showBack}
       <Link
         variant="muted"
-        class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground no-underline [transition:opacity_180ms_ease,color_var(--duration-fast)_var(--ease-standard),background-color_var(--duration-fast)_var(--ease-standard),border-color_var(--duration-fast)_var(--ease-standard),box-shadow_var(--duration-fast)_var(--ease-standard),transform_var(--duration-fast)_var(--ease-standard)] hover:opacity-[0.62] max-[768px]:hidden"
+        class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] font-normal leading-none tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62]"
         href="/"
         >{@render flipText(aboutLabel)}</Link
       >
     {:else}
       <Link
         variant="muted"
-        class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground no-underline [transition:opacity_180ms_ease,color_var(--duration-fast)_var(--ease-standard),background-color_var(--duration-fast)_var(--ease-standard),border-color_var(--duration-fast)_var(--ease-standard),box-shadow_var(--duration-fast)_var(--ease-standard),transform_var(--duration-fast)_var(--ease-standard)] hover:opacity-[0.62]"
+        class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] font-normal leading-none tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62]"
         href="/about"
         >{@render flipText(aboutLabel)}</Link
       >
     {/if}
     <Button
       variant="ghost"
-      class="group/flip inline-flex items-center gap-[5px] !border-0 !bg-transparent !p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground [transition:opacity_180ms_ease,color_var(--duration-fast)_var(--ease-standard),background-color_var(--duration-fast)_var(--ease-standard),border-color_var(--duration-fast)_var(--ease-standard),box-shadow_var(--duration-fast)_var(--ease-standard),transform_var(--duration-fast)_var(--ease-standard)] hover:opacity-[0.62] max-[768px]:text-[1.34em]"
+      class="group/flip inline-flex items-center gap-[5px] !border-0 !bg-transparent !p-0 text-[1em] font-normal leading-none tracking-[0.04em] text-foreground transition-opacity duration-[180ms] hover:opacity-[0.62]"
       type="button"
       onclick={onContact}
     >{@render flipText(contactLabel)}</Button>
     <Link
       variant="muted"
-      class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1.34em] font-normal leading-none tracking-[0.02em] text-foreground no-underline transition-[opacity,color,background-color,border-color,box-shadow,transform] duration-[180ms] hover:opacity-[0.62]"
+      class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] font-normal leading-none tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] max-[768px]:hidden"
       href="https://www.mulverse.com"
       target="_blank"
       rel="noopener noreferrer"
@@ -221,11 +224,11 @@ onMount(() => {
   </nav>
 
   <div
-    class="flex shrink-0 items-center gap-[1.125em] pointer-events-auto min-[769px]:max-[1024px]:gap-[0.5em] max-[768px]:gap-[clamp(7px,2vw,12px)]"
+    class="flex shrink-0 items-center gap-4 pointer-events-auto max-[768px]:gap-2.5"
   >
     <Button
       variant="ghost"
-      class="inline-flex cursor-pointer items-center justify-center !border-0 !bg-transparent px-0 py-[6px] text-[1.34em] font-medium leading-none text-foreground transition-[opacity,color,background-color,border-color,box-shadow,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
+      class="inline-flex cursor-pointer items-center justify-center !border-0 !bg-transparent px-0 py-1 text-[1em] font-medium leading-none tracking-[0.04em] text-foreground transition-opacity duration-[var(--duration-fast)] hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
       type="button"
       aria-label={languageSwitchLabel}
       onclick={onToggleLocale}
@@ -234,7 +237,7 @@ onMount(() => {
     </Button>
     <Button
       variant="ghost"
-      class="inline-flex [direction:ltr] items-center gap-[5px] !border-0 !bg-transparent px-0 py-[6px] text-[1.34em] font-medium leading-none tracking-[0.02em] text-foreground transition-[opacity,color,background-color,border-color,box-shadow,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
+      class="inline-flex [direction:ltr] items-center gap-1.5 !border-0 !bg-transparent px-0 py-1 text-[1em] font-medium leading-none tracking-[0.04em] text-foreground transition-opacity duration-[var(--duration-fast)] hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
       type="button"
       aria-label={themeSwitchLabel}
       aria-pressed={isDark}
@@ -242,7 +245,7 @@ onMount(() => {
     >
       {isDark ? "W" : "B"}
       <span
-        class="h-[0.6em] w-[0.6em] flex-[0_0_auto] rounded-full border border-current bg-background transition-colors duration-[var(--duration-normal)]"
+        class="size-2 flex-[0_0_auto] rounded-full border border-current bg-background transition-colors duration-[var(--duration-normal)]"
         aria-hidden="true"
       ></span>
     </Button>

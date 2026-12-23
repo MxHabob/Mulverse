@@ -478,8 +478,6 @@ onMount(() => {
 
 	.pre-footer-line {
 		display: inline-block;
-		border-bottom: clamp(3px, 0.42vw, 7px) solid currentColor;
-		padding-bottom: 0.03em;
 	}
 
 	.pre-footer-copy h2 {

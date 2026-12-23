@@ -1,5 +1,4 @@
 import type { Universe } from "../types";
-import { createPreviewDataUri } from "../preview";
 
 export const incursionRuins: Universe = {
   id: "universe-20",
@@ -8,9 +7,9 @@ export const incursionRuins: Universe = {
   description: "A reality erased when two universes collide.",
   source: "referenced",
   resources: {
-    image: createPreviewDataUri("#1c1c28", "#e63946"),
-    width: 1200,
-    height: 700,
+    image: "/universes/incursion-ruins.jpg",
+    width: 900,
+    height: 600,
     palette: { background: "#1c1c28", accent: "#e63946" },
   },
 };

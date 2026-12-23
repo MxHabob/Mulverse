@@ -75,86 +75,97 @@ const ORB_FRAGMENT_SHADER = /* glsl */ `
   }
 
   void main() {
-    // Normalized centered coordinates [-1.25, 1.25] leaving room for delicate dimensional wisps
+    // Normalized centered coordinates [-1.25, 1.25]
     vec2 p = (vUv - 0.5) * 2.5;
     float r = length(p);
     if (r > 1.22) discard;
 
     float t = uTime * uSpeed;
-    vec2 dir = r > 0.001 ? p / r : vec2(1.0, 0.0);
 
-    // Per-universe unique orientation seed
-    vec2 seed = vec2(uArchetype * 1.93 + uPrimary.r * 3.1, uSecondary.b * 2.7 + uPrimary.g * 1.7);
+    // Per-universe unique orientation seed (purely Cartesian — zero polar/radial streaks)
+    vec2 seed = vec2(
+      uArchetype * 2.17 + uPrimary.r * 3.1,
+      uSecondary.b * 2.7 + uPrimary.g * 1.9
+    );
 
-    // Domain-warped FBM for organic, curling dimensional smoke (not straight starburst rays)
-    vec3 warpCoord = vec3(p * 1.65 + seed * 0.25, t * 0.14);
-    float warpA = fbm(warpCoord);
-    float warpB = fbm(warpCoord + vec3(warpA * 1.35, -t * 0.18, 2.4));
+    // Subtle rotational swirl around the portal center
+    float swirlAngle = 0.32 * (1.0 - smoothstep(0.0, 1.15, r)) + sin(t * 0.12) * 0.08;
+    float cs = cos(swirlAngle);
+    float sn = sin(swirlAngle);
+    vec2 sp = mat2(cs, -sn, sn, cs) * p;
 
-    // Swirling, slightly outward-drifting mist
-    vec3 mistCoord = vec3(p * 2.35 - dir * (t * 0.16) + vec2(warpA - 0.5, warpB - 0.5) * 0.85, t * 0.19);
-    float mist = fbm(mistCoord);
+    // Multi-layered domain-warped FBM for billowing, velvety dimensional smoke
+    vec3 qCoord = vec3(sp * 1.85 + seed, t * 0.11);
+    float qx = fbm(qCoord);
+    float qy = fbm(qCoord + vec3(5.2, 1.3, -t * 0.09));
+    vec2 warp = vec2(qx - 0.5, qy - 0.5);
 
-    // Localized angular sectors: only 1-2 parts of the rim peel outward into space
-    float sectorField = noise(vec3(dir * 1.25 + seed, t * 0.05));
-    float wispZone = smoothstep(0.56, 0.86, sectorField);
+    vec3 smokeCoord = vec3(sp * 2.6 + warp * 1.55 + seed * 0.35, t * 0.16);
+    float smoke = fbm(smokeCoord);
 
-    // Fine, fibrous tendrils & thin energy threads inside the localized sectors
-    float ridgeRaw = 1.0 - abs(fbm(vec3(dir * 4.8 + vec2(warpA, warpB) * 1.4, r * 1.6 - t * 0.42)) * 2.0 - 1.0);
-    float fineFilaments = pow(clamp(ridgeRaw, 0.0, 1.0), 3.2);
+    // Second finer smoke layer for organic curling wisps (no radial rays)
+    float fineSmoke = fbm(vec3(sp * 4.6 - warp * 1.9, t * 0.22 + 3.7));
+    float wispDensity = smoothstep(0.28, 0.85, smoke * 0.65 + fineSmoke * 0.35);
 
-    // Compact, organic rift silhouette with localized peeling wisps
-    float calmRim = (mist - 0.48) * 0.16;
-    float localizedWisp = wispZone * (0.24 * mist + 0.30 * fineFilaments);
-    float portalEdge = r - (calmRim + localizedWisp);
+    // Organic, ragged cloud silhouette like a dimensional rift
+    float cloudDisplacement = (smoke - 0.48) * 0.34 + (fineSmoke - 0.5) * 0.18;
+    float portalEdge = r - cloudDisplacement;
 
-    float outerAlpha = 1.0 - smoothstep(0.38, 0.78, portalEdge);
-    outerAlpha *= 1.0 - smoothstep(0.90, 1.22, r);
+    float outerAlpha = 1.0 - smoothstep(0.42, 0.88, portalEdge);
+    outerAlpha *= 1.0 - smoothstep(0.86, 1.20, r);
     if (outerAlpha < 0.008) discard;
 
-    // Deep, velvety cinematic smoke palette (adapts to dark void or light ink-smoke space)
-    float smokeDensity = smoothstep(0.22, 0.84, mist * 0.7 + warpB * 0.35);
-    vec3 deepShadow = mix(uPrimary * 0.18, uPrimary * 0.24, uLightMode);
+    // Deep velvety shadow + rich smoky midtones (Doctor Strange rift depth)
+    vec3 deepShadow = mix(uPrimary * 0.14, uPrimary * 0.22, uLightMode);
     vec3 midMist = mix(
-      mix(uPrimary * 0.55, uSecondary * 0.78, smokeDensity),
-      mix(uPrimary * 0.42, uSecondary * 0.62, smokeDensity),
+      mix(uPrimary * 0.52, uSecondary * 0.84, wispDensity),
+      mix(uPrimary * 0.40, uSecondary * 0.64, wispDensity),
       uLightMode
     );
-    vec3 energyColor = mix(deepShadow, midMist, smoothstep(0.18, 0.82, mist));
+    vec3 energyColor = mix(deepShadow, midMist, smoothstep(0.20, 0.82, smoke));
 
-    // Universe window recessed inside the dimensional rift
-    float windowRadius = mix(0.50, 0.82, uBreach);
+    // Universe window nestled inside the smoky rift
+    float windowRadius = mix(0.50, 0.84, uBreach);
     float windowMask = 0.0;
     if (uHasMap > 0.5) {
-      float zoomScale = mix(1.68, 1.16, uBreach);
+      float zoomScale = mix(1.58, 1.15, uBreach);
       vec2 texUv = (vUv - 0.5) * zoomScale + 0.5;
       if (texUv.x > 0.0 && texUv.x < 1.0 && texUv.y > 0.0 && texUv.y < 1.0) {
         vec3 texColor = texture2D(uMap, texUv).rgb;
-        windowMask = 1.0 - smoothstep(0.18, windowRadius, portalEdge);
-        // Subtle depth vignette at the rift border so the image feels recessed behind smoke
-        float depthVignette = smoothstep(0.24, windowRadius, portalEdge) * mix(0.42, 0.28, uLightMode);
+        // Smoke curls gently over the window border
+        float windowEdge = r - (smoke - 0.48) * 0.22;
+        windowMask = 1.0 - smoothstep(0.16, windowRadius, windowEdge);
+        float depthVignette = smoothstep(0.18, windowRadius, windowEdge) * mix(0.32, 0.20, uLightMode);
         vec3 recessedTex = texColor * (1.0 - depthVignette);
-        energyColor = mix(energyColor, recessedTex, windowMask * 0.94);
+        energyColor = mix(energyColor, recessedTex, windowMask * 0.96);
 
-        // Delicate foreground smoke veil overlapping the outer edge of the window
-        float rimProximity = smoothstep(0.22, windowRadius * 0.95, r);
-        float veil = rimProximity * smoothstep(0.45, 0.85, mist) * mix(0.45, 0.32, uLightMode);
+        // Foreground curling smoke wisps overlapping the outer rim of the portal window
+        float rimProximity = smoothstep(0.24, windowRadius * 0.98, windowEdge);
+        float veil = rimProximity * smoothstep(0.46, 0.86, fineSmoke) * mix(0.42, 0.28, uLightMode);
         energyColor = mix(energyColor, midMist, veil * (1.0 - uBreach * 0.65));
       }
     }
 
-    // Thin, sharp energy veins & restrained rim glow (stronger only in localized wisp zones)
-    float rimBand = smoothstep(0.28, 0.48, portalEdge) * (1.0 - smoothstep(0.48, 0.78, portalEdge));
-    float veinMask = fineFilaments * (0.28 + wispZone * 1.15);
-    float interactionBoost = 0.75 + uHover * 0.45 + uSelected * 0.35 + uBreach * 0.55;
+    // Soft glowing smoke pockets & periodic cosmic fog wave (strictly inside cloud alpha)
+    float smokeRim = smoothstep(0.28, 0.56, portalEdge) * (1.0 - smoothstep(0.56, 0.86, portalEdge));
+    float emberPockets = smoothstep(0.54, 0.88, fineSmoke) * smokeRim;
+    float interactionBoost = 0.88 + uHover * 0.45 + uSelected * 0.35 + uBreach * 0.55;
 
-    vec3 rimTint = mix(uSecondary, uPrimary * 0.65, uLightMode);
-    vec3 veinTint = mix(uGlow, mix(uGlow * 0.75, uSecondary * 0.8, 0.5), uLightMode);
-    vec3 subtleRim = rimTint * rimBand * mist * mix(0.38, 0.24, uLightMode);
-    vec3 energyVeins = veinTint * veinMask * smoothstep(0.28, 0.58, r) * (1.0 - smoothstep(0.68, 1.16, r)) * mix(0.95, 0.68, uLightMode);
-    energyColor += min((subtleRim + energyVeins) * interactionBoost, vec3(mix(0.72, 0.48, uLightMode)));
+    // Periodic misty cosmic wave drifting smoothly across the smoky rift
+    float waveCycle = fract(uTime * 0.14 + uArchetype * 0.31 + uPrimary.r * 0.23);
+    float waveFront = mix(-1.35, 1.35, waveCycle);
+    float waveAxis = sp.x * 0.72 + sp.y * 0.68 + warp.x * 0.45;
+    float waveDist = abs(waveAxis - waveFront);
+    float sweepBand = exp(-waveDist * waveDist * 7.5) * smoothstep(0.0, 0.18, waveCycle) * (1.0 - smoothstep(0.78, 1.0, waveCycle));
+    float mistyPulse = sweepBand * wispDensity;
 
-    float finalAlpha = mix(outerAlpha, smoothstep(0.0, 0.86, outerAlpha), uLightMode * 0.65);
+    vec3 glowTint = mix(uGlow, mix(uGlow * 0.8, uSecondary * 0.8, 0.45), uLightMode);
+    vec3 rimGlow = glowTint * emberPockets * 0.75 * mix(1.0, 0.65, uLightMode);
+    vec3 cosmicSweep = mix(uGlow, uSecondary, 0.30) * mistyPulse * (0.48 * smokeRim + 0.25 * windowMask) * mix(1.0, 0.62, uLightMode);
+
+    energyColor += min((rimGlow + cosmicSweep) * interactionBoost, vec3(mix(0.85, 0.58, uLightMode)));
+
+    float finalAlpha = mix(outerAlpha, smoothstep(0.0, 0.88, outerAlpha), uLightMode * 0.6);
     gl_FragColor = vec4(energyColor, finalAlpha * uOpacity);
   }
 `;

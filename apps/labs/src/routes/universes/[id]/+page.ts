@@ -9,7 +9,8 @@ export const load: PageLoad = ({ params }) => {
     error(404, `Universe "${params.id}" not found`);
   }
 
-  const contentEntry = universes.find((u) => u.id === params.id) ?? null;
+  const contentEntry =
+    universes.find((u) => u.id === params.id || u.slug === params.id) ?? null;
 
   return {
     universe,

@@ -1,4 +1,6 @@
 <script lang="ts">
+import { PixelGlyph } from "@mulverse/ui";
+import { Logo } from "@mulverse/ui/components/ui/logo";
 import { getContext } from "svelte";
 import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
 import { UNIVERSE_EXPLORER_REGISTRY } from "#lib/universe-explorer/registry/universe-registry";
@@ -40,8 +42,10 @@ const connectedRealms = $derived(
           class="inline-block size-2.5 rounded-full"
           style={`background: ${universe.orb.palette.secondary}; box-shadow: 0 0 14px ${universe.orb.palette.glow};`}
         ></span>
+        <Logo class="h-4 w-auto text-foreground" aria-hidden="true" />
         <span class="font-semibold text-foreground">MULVERSE</span>
-        <span>// {universe.code}</span>
+        <span>//</span>
+        <PixelGlyph value={universe.code} class="h-3.5 w-auto text-foreground/85" />
         <span class="border border-foreground/15 px-2 py-0.5 text-[9px]">
           {universe.status}
         </span>

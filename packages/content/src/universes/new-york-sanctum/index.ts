@@ -1,5 +1,4 @@
 import type { Universe } from "../types";
-import { createPreviewDataUri } from "../preview";
 
 export const newYorkSanctum: Universe = {
   id: "universe-13",
@@ -8,9 +7,9 @@ export const newYorkSanctum: Universe = {
   description: "The Earth-616 Sanctum Sanctorum and its protected city.",
   source: "depicted",
   resources: {
-    image: createPreviewDataUri("#263238", "#b56576"),
-    width: 1200,
-    height: 700,
+    image: "/universes/new-york-sanctum.jpg",
+    width: 900,
+    height: 600,
     palette: { background: "#263238", accent: "#b56576" },
   },
 };
