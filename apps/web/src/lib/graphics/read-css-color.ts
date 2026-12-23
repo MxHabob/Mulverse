@@ -12,17 +12,17 @@ export function readCssColor(name: string): Vector3 {
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error(`Unable to resolve color token: ${name}`);
 
-  context.fillStyle = "#000000";
+  context.fillStyle = "#010203";
   context.fillStyle = value;
   context.fillRect(0, 0, 1, 1);
   const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
 
   if (
-    red === 0 &&
-    green === 0 &&
-    blue === 0 &&
-    value !== "#000000" &&
-    value !== "rgb(0, 0, 0)"
+    red === 1 &&
+    green === 2 &&
+    blue === 3 &&
+    value !== "#010203" &&
+    value !== "rgb(1, 2, 3)"
   ) {
     throw new Error(`Invalid color token: ${name}`);
   }

@@ -19,7 +19,7 @@ let {
 let encodedText = $state<string | undefined>();
 
 $effect(() => {
-  const target = text;
+  const target = text ?? "";
   if (!active || prefersReducedMotion() || /[\u0600-\u06ff]/u.test(target)) {
     encodedText = target;
     return;

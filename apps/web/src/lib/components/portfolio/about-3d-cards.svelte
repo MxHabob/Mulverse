@@ -47,7 +47,7 @@ const cards = $derived<ExpertiseCard[]>([
 let section: HTMLElement;
 let spacerEl: HTMLDivElement;
 let stageEl: HTMLDivElement;
-let cardEls: Array<HTMLElement | null> = [];
+let cardEls = $state<Array<HTMLElement | null>>([]);
 
 function clamp01(val: number): number {
   return Math.min(1, Math.max(0, val));

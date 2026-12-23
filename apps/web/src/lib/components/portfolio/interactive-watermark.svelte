@@ -10,8 +10,8 @@ let {
 } = $props();
 
 let root: HTMLDivElement;
-let rowEls: Array<HTMLDivElement | null> = [];
-let textEls: Array<HTMLSpanElement | null> = [];
+let rowEls = $state<Array<HTMLDivElement | null>>([]);
+let textEls = $state<Array<HTMLSpanElement | null>>([]);
 
 onMount(() => {
   if (!root || prefersReducedMotion()) return;
