@@ -1,5 +1,4 @@
 import type { Universe } from "../types";
-import { createPreviewDataUri } from "../preview";
 
 export const waterUniverse: Universe = {
   id: "universe-08",
@@ -9,9 +8,9 @@ export const waterUniverse: Universe = {
     "A fluid, shifting reality carved from endless waves and motion.",
   source: "travel-sequence",
   resources: {
-    image: createPreviewDataUri("#12355b", "#2ec4b6"),
-    width: 1200,
-    height: 700,
+    image: "/universes/water-universe.jpg",
+    width: 900,
+    height: 600,
     palette: { background: "#12355b", accent: "#2ec4b6" },
   },
 };

@@ -1,5 +1,4 @@
 import type { Universe } from "../types";
-import { createPreviewDataUri } from "../preview";
 
 export const earth616: Universe = {
   id: "universe-01",
@@ -8,9 +7,9 @@ export const earth616: Universe = {
   description: "The primary reality and home of Doctor Strange.",
   source: "depicted",
   resources: {
-    image: createPreviewDataUri("#102a43", "#39b5a4"),
-    width: 1200,
-    height: 700,
+    image: "/universes/earth-616.jpg",
+    width: 900,
+    height: 600,
     palette: { background: "#102a43", accent: "#39b5a4" },
   },
 };

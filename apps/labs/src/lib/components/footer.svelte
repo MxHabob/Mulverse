@@ -1,5 +1,6 @@
 <script lang="ts">
 import { mulverse } from "@mulverse/content/company";
+import { Logo } from "@mulverse/ui/components/ui/logo";
 import { getContext } from "svelte";
 import { m } from "#lib/paraglide/messages.js";
 import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
@@ -88,10 +89,7 @@ const experiments = $derived.by(() => {
     </section>
 
     <span class="hidden md:block md:justify-self-end md:self-end" aria-hidden="true">
-      <span class="relative block h-8 w-7">
-        <span class="absolute top-0 start-0 h-8 w-2 bg-current"></span>
-        <span class="absolute bottom-0 start-0 h-2 w-7 bg-current"></span>
-      </span>
+      <Logo size="lg" />
     </span>
   </div>
 </footer>

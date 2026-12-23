@@ -1,5 +1,4 @@
 import type { Universe } from "../types";
-import { createPreviewDataUri } from "../preview";
 
 export const darkholdRealm: Universe = {
   id: "universe-17",
@@ -8,9 +7,9 @@ export const darkholdRealm: Universe = {
   description: "The cursed magical domain connected to the Darkhold.",
   source: "referenced",
   resources: {
-    image: createPreviewDataUri("#100b16", "#e63946"),
-    width: 1200,
-    height: 700,
+    image: "/universes/darkhold-realm.jpg",
+    width: 900,
+    height: 600,
     palette: { background: "#100b16", accent: "#e63946" },
   },
 };

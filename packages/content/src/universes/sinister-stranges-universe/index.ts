@@ -1,5 +1,4 @@
 import type { Universe } from "../types";
-import { createPreviewDataUri } from "../preview";
 
 export const sinisterStrangesUniverse: Universe = {
   id: "universe-04",
@@ -8,9 +7,9 @@ export const sinisterStrangesUniverse: Universe = {
   description: "A dead, snow-covered reality marked by an incursion.",
   source: "depicted",
   resources: {
-    image: createPreviewDataUri("#17212b", "#d14e61"),
-    width: 1200,
-    height: 700,
+    image: "/universes/sinister-stranges-universe.jpg",
+    width: 900,
+    height: 600,
     palette: { background: "#17212b", accent: "#d14e61" },
   },
 };

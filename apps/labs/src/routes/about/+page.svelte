@@ -1,4 +1,5 @@
 <script lang="ts">
+import { PixelGlyph, prefersReducedMotion } from "@mulverse/ui";
 import { getContext } from "svelte";
 import Footer from "#lib/components/footer.svelte";
 import NewsletterPopup from "#lib/components/newsletter-popup.svelte";
@@ -7,6 +8,7 @@ import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
 
 const labs = getContext<LabsContext>(LABS_CONTEXT);
 let aboutScroller: HTMLElement | undefined;
+let heroOrbLayer: HTMLDivElement | undefined;
 let newsletterVisible = $state(false);
 let newsletterDismissed = false;
 let activeFocus = $state(0);
@@ -68,6 +70,27 @@ function dismissNewsletter(): void {
   newsletterDismissed = true;
   newsletterVisible = false;
 }
+
+function handleHeroPointerMove(event: PointerEvent): void {
+  if (
+    event.pointerType === "touch" ||
+    prefersReducedMotion() ||
+    !heroOrbLayer
+  ) {
+    return;
+  }
+  const rect = heroOrbLayer.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+  heroOrbLayer.style.transform = `translate3d(${(nx * -18).toFixed(1)}px, ${(ny * -14).toFixed(1)}px, 0)`;
+}
+
+function resetHeroPointer(): void {
+  if (heroOrbLayer) {
+    heroOrbLayer.style.transform = "translate3d(0px, 0px, 0)";
+  }
+}
 </script>
 
 <svelte:head>
@@ -77,13 +100,19 @@ function dismissNewsletter(): void {
 <main
   bind:this={aboutScroller}
   onscroll={handleScroll}
-  class="fixed inset-0 z-[1] overflow-x-hidden overflow-y-auto overscroll-contain scrollbar-none bg-background text-foreground"
+  class="fixed inset-0 z-[1] overflow-x-hidden overflow-y-auto overscroll-y-none [-webkit-overflow-scrolling:touch] scrollbar-none bg-background text-foreground"
 >
   <section
-    class="relative flex min-h-[140svh] flex-col justify-end overflow-hidden bg-[#08090b] px-6 pb-[24svh] text-white md:px-[8vw] md:pb-[42svh]"
+    class="relative flex min-h-[118svh] flex-col justify-end overflow-hidden bg-[#08090b] px-6 pb-[20svh] text-white md:min-h-[130svh] md:px-[8vw] md:pb-[32svh]"
     aria-labelledby="about-title"
+    onpointermove={handleHeroPointerMove}
+    onpointerleave={resetHeroPointer}
   >
-    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div
+      bind:this={heroOrbLayer}
+      class="pointer-events-none absolute inset-0 overflow-hidden transition-transform duration-300 ease-out will-change-transform"
+      aria-hidden="true"
+    >
       <div
         class="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_38%,rgb(52_46_76_/_45%),transparent_44%),radial-gradient(ellipse_at_20%_74%,rgb(34_70_85_/_30%),transparent_38%),linear-gradient(180deg,#08090b_0%,#11121a_58%,#08090b_100%)]"
       ></div>
@@ -156,10 +185,16 @@ function dismissNewsletter(): void {
                 onclick={() => (activeFocus = index)}
                 onmouseenter={() => (activeFocus = index)}
               >
-                <span>
-                  <span class="mb-2 block text-lg md:text-xl">{item.title}</span>
-                  <span class="block max-w-[42ch] text-sm leading-relaxed text-muted-foreground">
-                    {item.description}
+                <span class="flex items-start gap-4">
+                  <PixelGlyph
+                    value={`0${index + 1}`}
+                    class="mt-1.5 h-3.5 w-auto shrink-0 text-foreground/75"
+                  />
+                  <span>
+                    <span class="mb-2 block text-lg md:text-xl">{item.title}</span>
+                    <span class="block max-w-[42ch] text-sm leading-relaxed text-muted-foreground">
+                      {item.description}
+                    </span>
                   </span>
                 </span>
                 <span class="pt-1 text-sm text-muted-foreground rtl:-scale-x-100" aria-hidden="true">↗</span>
@@ -212,8 +247,10 @@ function dismissNewsletter(): void {
       </header>
       <div class="md:col-start-6 md:col-span-7">
         {#each questions as item, index (item.question)}
-          <article class="grid gap-3 border-t border-foreground/20 py-6 md:grid-cols-[4rem_1fr] md:gap-6">
-            <span class="text-sm text-muted-foreground">0{index + 1}</span>
+          <article class="grid gap-3 border-t border-foreground/20 py-6 md:grid-cols-[5rem_1fr] md:gap-6">
+            <span class="pt-1 text-muted-foreground">
+              <PixelGlyph value={`0${index + 1}`} class="h-4 w-auto" />
+            </span>
             <div>
               <h3 class="m-0 mb-3 text-xl font-normal md:text-2xl">{item.question}</h3>
               <p class="m-0 max-w-[60ch] text-base leading-relaxed text-muted-foreground">

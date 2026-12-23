@@ -1,12 +1,23 @@
 <script lang="ts">
-import { Button } from "@mulverse/ui/components/ui/button";
-import { Input } from "@mulverse/ui/components/ui/input";
-import { Link } from "@mulverse/ui/components/ui/link";
-import { onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
-import { m } from "#lib/paraglide/messages.js";
-import { getContext } from "svelte";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Badge,
+  Button,
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle,
+  Input,
+  Link,
+  PixelGlyph,
+  X,
+} from "@mulverse/ui";
+import { Logo } from "@mulverse/ui/components/ui/logo";
+import { getContext, onMount } from "svelte";
 import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
+import { m } from "#lib/paraglide/messages.js";
 
 type Props = {
   open: boolean;
@@ -18,8 +29,6 @@ const labs = getContext<LabsContext>(LABS_CONTEXT);
 let email = $state("");
 let subscribed = $state(false);
 let time = $state(new Date());
-let panel = $state<HTMLDialogElement | null>(null);
-let closeButton = $state<HTMLButtonElement | null>(null);
 
 const socialLinks = mulverse.socialLinks.filter(
   (link) => link.name !== "Website",
@@ -27,10 +36,6 @@ const socialLinks = mulverse.socialLinks.filter(
 const closeLabel = $derived.by(() => {
   labs.locale.current;
   return m.lab_close_panel();
-});
-const drawerCloseLabel = $derived.by(() => {
-  labs.locale.current;
-  return m.lab_close_drawer();
 });
 const sectionLabel = $derived.by(() => {
   labs.locale.current;
@@ -102,200 +107,235 @@ const greeting = $derived.by(() => {
         : m.lab_greeting_night();
 });
 
-function handleKeydown(event: KeyboardEvent): void {
-  if (event.key === "Escape") {
-    onClose();
-    return;
-  }
-
-  if (!open) return;
-  if (event.key !== "Tab" || !panel) return;
-  const focusable = Array.from(
-    panel.querySelectorAll<HTMLElement>(
-      "a[href], button:not([disabled]), input:not([disabled])",
-    ),
-  );
-  const first = focusable[0];
-  const last = focusable[focusable.length - 1];
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault();
-    last?.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first?.focus();
-  }
-}
-
 function handleSubmit(event: SubmitEvent): void {
   event.preventDefault();
   if (email.trim()) subscribed = true;
 }
 
-$effect(() => {
-  if (!open || !panel) return;
-  const previousFocus =
-    document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
-  const previousOverflow = document.body.style.overflow;
-  document.body.style.overflow = "hidden";
-  closeButton?.focus();
-
-  return () => {
-    document.body.style.overflow = previousOverflow;
-    previousFocus?.focus();
-  };
-});
-
 onMount(() => {
-  window.addEventListener("keydown", handleKeydown, true);
   const timer = window.setInterval(() => {
     time = new Date();
   }, 1000);
   return () => {
-    window.removeEventListener("keydown", handleKeydown, true);
     window.clearInterval(timer);
   };
 });
 </script>
 
-<div
-  class={`fixed inset-0 z-[100] transition-[visibility] duration-[560ms] ${open ? "visible pointer-events-auto delay-0" : "invisible pointer-events-none"}`}
-  aria-hidden={!open}
-  inert={!open}
+<Drawer
+  {open}
+  direction="bottom"
+  onOpenChange={(nextOpen) => {
+    if (!nextOpen) onClose();
+  }}
 >
-  <button
-    class={`absolute inset-0 h-full w-full border-0 bg-[oklch(0.08_0.02_270_/_42%)] p-0 opacity-0 backdrop-saturate-[0.85] transition-opacity duration-[560ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] ${open ? "opacity-100" : ""}`}
-    type="button"
-    aria-label={drawerCloseLabel}
-    tabindex="-1"
-    onclick={onClose}
-  ></button>
-  <dialog
-    open
-    bind:this={panel}
-    class={`absolute inset-x-0 bottom-0 z-[1] m-0 block h-[89svh] w-full max-w-none overflow-hidden overscroll-contain border-0 bg-background px-[4.75rem] text-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-transform duration-[650ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] [@media(max-height:700px)]:pt-[28px] [@media(max-height:700px)]:pb-[18px] max-[768px]:overflow-hidden max-[768px]:px-5 max-[768px]:pt-[18px] max-[768px]:pb-3 [@media(max-width:768px)_and_(max-height:700px)]:px-4 [@media(max-width:768px)_and_(max-height:700px)]:!py-2 ${open ? "[transform:translateY(0)]" : "[transform:translateY(102%)]"}`}
-    aria-modal={open}
-    aria-labelledby="lab-drawer-title"
+  <DrawerContent
+    class="!mt-0 h-[89svh] !max-h-[89svh] rounded-none !border-0 bg-background text-foreground shadow-none [&>div:first-child]:hidden"
   >
-    <div class="static max-[768px]:flex max-[768px]:min-h-16 max-[768px]:items-center max-[768px]:justify-between [@media(max-width:768px)_and_(max-height:700px)]:!min-h-12">
-      <Link
-        variant="muted"
-        class="absolute top-[125px] start-[4.75rem] font-[Helvetica_Neue,Arial,sans-serif] text-[clamp(22px,1.25vw,24px)] leading-none font-bold tracking-[0.01em] text-foreground no-underline [direction:ltr] max-[768px]:static max-[768px]:text-[20px]"
-        href="/"
-        >MULVERSE<span class="mx-[9px] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)]">:</span>LABS</Link
-      >
-      <Button
-        bind:ref={closeButton}
-        variant="ghost"
-        size="icon"
-        class="!absolute !top-[92px] !end-[4.75rem] !z-[2] !grid !h-[28px] !w-[28px] !place-items-center !rounded-none !border-0 !bg-transparent !p-0 text-foreground cursor-pointer hover:opacity-65 [&_svg]:h-[22px] [&_svg]:w-[22px] [&_svg]:[stroke-width:1.5] max-[768px]:!static max-[768px]:!h-6 max-[768px]:!w-6"
-        type="button"
-        aria-label={closeLabel}
-        onclick={onClose}
-      >
-        ×
-      </Button>
-    </div>
-
     <div
-      class="absolute top-[92px] end-[4.75rem] bottom-[126px] start-[4.75rem] grid grid-cols-12 grid-rows-[40px_180px_minmax(120px,1fr)] gap-x-4 max-[768px]:relative max-[768px]:inset-auto max-[768px]:grid-cols-1 max-[768px]:grid-rows-[auto_auto_auto_auto] max-[768px]:min-h-0 max-[768px]:content-start max-[768px]:gap-[clamp(10px,2vh,24px)] max-[768px]:overflow-hidden [@media(max-width:768px)_and_(max-height:700px)]:gap-2"
+      class="relative flex h-full flex-col justify-between overflow-x-hidden overflow-y-auto overscroll-contain px-[clamp(1.25rem,4.5vw,4.75rem)] pt-[clamp(1.5rem,4.5vw,4.5rem)] pb-[clamp(1.25rem,3vw,2.75rem)] scrollbar-none"
     >
-      <div class="col-start-4 col-span-3 row-start-1 mb-[22px] pt-[3px] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] max-[768px]:col-start-1 max-[768px]:row-start-1 max-[768px]:m-0 max-[768px]:pt-0">
-        <span class="block text-[0.62rem] tracking-[0.16em] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] uppercase">{sectionLabel}</span>
-      </div>
-      <section class="col-start-4 col-span-4 row-start-2 pt-[10px] max-[768px]:col-start-1 max-[768px]:row-start-2 max-[768px]:m-0 max-[768px]:pt-0" aria-labelledby="lab-drawer-title">
-        <h2 class="m-0 text-[clamp(30px,1.9vw,36px)] leading-[1.02] font-normal tracking-[-0.035em] max-[768px]:text-[clamp(30px,9vw,42px)] [@media(max-width:768px)_and_(max-height:700px)]:!text-[clamp(24px,8vw,34px)]" id="lab-drawer-title">
-          {#each experiments as item (item)}
-            {item.toUpperCase()}<br />
-          {/each}
-        </h2>
-      </section>
-      <nav class="col-start-10 col-span-3 row-start-1 row-span-2 flex flex-col items-start gap-3 pt-[3px] max-[768px]:hidden" aria-label={followMulverseLabel}>
-        <span class="mb-4 block text-[0.62rem] tracking-[0.16em] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] uppercase">{followLabel}</span>
-        {#each socialLinks as link (link.name)}
+      <!-- Single unified close button (anchored at top-end, zero row height reserved) -->
+      <DrawerClose>
+        {#snippet child({ props })}
+          <Button
+            {...props}
+            variant="ghost"
+            size="icon"
+            class="absolute end-[clamp(1.25rem,4.5vw,4.75rem)] top-[clamp(1.5rem,4.5vw,4.5rem)] z-10 size-8 rounded-none text-foreground hover:bg-transparent hover:opacity-65"
+            aria-label={closeLabel}
+          >
+            <X class="size-5" />
+          </Button>
+        {/snippet}
+      </DrawerClose>
+
+      <!-- Main 3-column layout -->
+      <div class="grid grid-cols-1 gap-y-8 md:grid-cols-12 md:gap-x-4 md:gap-y-12">
+        <div class="md:col-span-3 md:pt-8">
           <Link
             variant="secondary"
-            class="inline-flex items-center text-[0.95rem] leading-none text-foreground no-underline hover:opacity-65"
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 text-[clamp(1.1rem,1.25vw,1.35rem)] leading-none font-semibold tracking-[0.04em] text-foreground no-underline hover:text-foreground hover:no-underline [direction:ltr]"
+            href="/"
           >
-            {link.name.toUpperCase()}
+            <span>MULVERSE</span>
+            <span class="font-normal text-muted-foreground">:</span>
+            <PixelGlyph value="LABS" class="h-[0.72em] w-auto text-foreground" />
           </Link>
-        {/each}
-      </nav>
-      <section class="col-start-4 col-span-4 row-start-3 self-start pt-[3px] max-[768px]:col-start-1 max-[768px]:row-start-3 max-[768px]:m-0 max-[768px]:pt-0" aria-labelledby="lab-drawer-newsletter">
-        <span class="mb-4 block text-[0.62rem] tracking-[0.16em] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] uppercase">{newsletterLabel}</span>
-        <form class="flex flex-col" onsubmit={handleSubmit}>
-          <span id="lab-drawer-newsletter" class="mt-[18px] mb-[14px] block text-[1.17rem] max-[768px]:mt-3 max-[768px]:mb-[10px] max-[768px]:text-[14px] [@media(max-width:768px)_and_(max-height:700px)]:!my-[6px] [@media(max-width:768px)_and_(max-height:700px)]:!text-[12px]">
-            {newsletterStatus}
-            {#if !subscribed}<small class="text-[0.72rem] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] max-[768px]:text-[9px]"> ({newsletterNote})</small>{/if}
-          </span>
-          <label class="grid h-16 w-[min(100%,460px)] grid-cols-[minmax(0,1fr)_68px] items-center rounded-[10px] border-[1.5px] border-current max-[768px]:h-14 max-[768px]:w-full max-[768px]:grid-cols-[minmax(0,1fr)_56px] [@media(max-width:768px)_and_(max-height:700px)]:h-12">
-            <span class="sr-only">{emailLabel}</span>
-            <Input
-              class="!h-full !w-full !rounded-[9px] !border-0 !bg-transparent px-4 py-0 text-[1.45rem] text-foreground placeholder:text-[color-mix(in_srgb,var(--foreground)_48%,transparent)] !shadow-none !outline-none focus:!shadow-none focus:!outline-none focus-visible:!shadow-none focus-visible:!outline-none max-[768px]:text-[14px]"
-              bind:value={email}
-              type="email"
-              placeholder={emailPlaceholder}
-              aria-label={emailLabel}
-              required
-            />
-            <Button
-              class="!mx-auto !grid !h-[42px] !w-[42px] !place-items-center !rounded-full !border-0 !bg-foreground !p-0 cursor-pointer max-[768px]:!h-9 max-[768px]:!w-9 [@media(max-width:768px)_and_(max-height:700px)]:!h-8 [@media(max-width:768px)_and_(max-height:700px)]:!w-8"
-              type="submit"
-              variant="ghost"
-              size="icon-lg"
-              aria-label={submitLabel}
-            >
-              {#if email.trim().length > 0}
-                <svg
-                  class="h-3 w-3 rtl:-scale-x-100"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M3 12h18" />
-                  <path d="m15 6 6 6-6 6" />
-                </svg>
-              {:else}
-                <span class="h-2 w-2 rounded-full bg-background" aria-hidden="true"></span>
-              {/if}
-            </Button>
-          </label>
-        </form>
-      </section>
-      <section class="col-start-10 col-span-3 row-start-3 self-start flex flex-col items-start gap-4 pt-[3px] max-[768px]:col-start-1 max-[768px]:row-start-4 max-[768px]:m-0 max-[768px]:gap-2 max-[768px]:pt-0 [@media(max-width:768px)_and_(max-height:700px)]:!gap-1" aria-labelledby="lab-drawer-contact">
-        <span class="mb-4 block text-[0.62rem] tracking-[0.16em] text-[color-mix(in_srgb,var(--foreground)_55%,transparent)] uppercase">{contactLabel}</span>
-        <h3 id="lab-drawer-contact" class="sr-only">{contactPrompt}</h3>
-        <Link
-          variant="secondary"
-          class="inline-flex items-center text-[0.95rem] leading-none text-foreground no-underline hover:opacity-65 max-[768px]:text-[14px]"
-          href="mailto:hello@mulverse.com"
-          >HELLO@MULVERSE.COM</Link
-        >
-      </section>
-    </div>
+        </div>
 
-    <footer class="absolute end-[4.75rem] bottom-[42px] start-[4.75rem] grid grid-cols-12 items-end gap-x-4 max-[768px]:static max-[768px]:grid-cols-[1fr_auto]">
-      <span class="col-span-3 col-start-1 self-end font-[Helvetica_Neue,Arial,sans-serif] text-[3.2rem] tracking-[-0.08em] max-[768px]:hidden">©{time.getFullYear()}</span>
-      <div class="col-start-4 col-span-6 grid gap-2 text-[0.95rem] max-[768px]:hidden">
-        <span>{divisionLabel.toUpperCase()}</span>
-        <span>{studioLabel.toUpperCase()} <b dir="ltr" class="font-normal"><span class="inline-block rtl:-scale-x-100" aria-hidden="true">↗</span> MULVERSE</b></span>
+        <!-- Middle column: Labs Area + Newsletter -->
+        <div class="flex flex-col gap-10 md:col-span-6 md:gap-14">
+          <section aria-labelledby="lab-drawer-title">
+            <span class="mb-4 block text-[11px] font-medium tracking-[0.16em] text-foreground/65 uppercase">
+              {sectionLabel}
+            </span>
+            <DrawerTitle
+              id="lab-drawer-title"
+              class="m-0 text-[clamp(1.85rem,2.2vw,2.5rem)] leading-[1.06] font-medium tracking-[-0.03em] text-foreground uppercase rtl:tracking-normal"
+            >
+              {#each experiments as item (item)}
+                <span class="block">{item}</span>
+              {/each}
+            </DrawerTitle>
+          </section>
+
+          <section aria-labelledby="lab-drawer-newsletter">
+            <span class="mb-4 block text-[11px] font-medium tracking-[0.16em] text-foreground/65 uppercase">
+              {newsletterLabel}
+            </span>
+            <form class="flex flex-col" onsubmit={handleSubmit}>
+              <span id="lab-drawer-newsletter" class="mb-3.5 block text-[1.05rem] font-medium md:text-[1.15rem]">
+                <span class="uppercase">{newsletterStatus}</span>
+                {#if !subscribed}
+                  <small class="ms-1.5 text-[0.75rem] font-normal text-foreground/70 uppercase">
+                    ({newsletterNote})
+                  </small>
+                {/if}
+              </span>
+              <label class="grid h-14 w-[min(100%,460px)] grid-cols-[minmax(0,1fr)_56px] items-center rounded-[10px] border border-foreground/80 transition-colors focus-within:border-foreground md:h-16 md:grid-cols-[minmax(0,1fr)_64px]">
+                <span class="sr-only">{emailLabel}</span>
+                <Input
+                  class="h-full w-full rounded-[9px] border-0 bg-transparent px-4 py-0 text-base text-foreground shadow-none outline-none placeholder:text-foreground/55 placeholder:uppercase focus-visible:outline-none focus-visible:ring-0 md:text-lg"
+                  bind:value={email}
+                  type="email"
+                  placeholder={emailPlaceholder}
+                  aria-label={emailLabel}
+                  required
+                />
+                <Button
+                  class="mx-auto grid size-9 place-items-center rounded-full bg-foreground p-0 text-background transition-transform hover:scale-105 hover:bg-foreground md:size-10"
+                  type="submit"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={submitLabel}
+                >
+                  {#if email.trim().length > 0}
+                    <ArrowRight class="size-4 rtl:-scale-x-100" />
+                  {:else}
+                    <span class="size-2 rounded-full bg-background" aria-hidden="true"></span>
+                  {/if}
+                </Button>
+              </label>
+            </form>
+          </section>
+        </div>
+
+        <!-- Right column: Follow + Contact -->
+        <div class="flex flex-col justify-between gap-10 md:col-span-3 md:pe-10">
+          <nav class="flex flex-col items-start gap-2.5" aria-label={followMulverseLabel}>
+            <span class="mb-2 block text-[11px] font-medium tracking-[0.16em] text-foreground/65 uppercase">
+              {followLabel}
+            </span>
+            {#each socialLinks as link (link.name)}
+              <Link
+                variant="secondary"
+                class="inline-flex items-center text-sm leading-none font-medium tracking-[0.02em] text-foreground uppercase no-underline hover:text-foreground hover:no-underline hover:opacity-65 md:text-[1rem]"
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {link.name}
+              </Link>
+            {/each}
+          </nav>
+
+          <section class="flex flex-col items-start gap-2.5" aria-labelledby="lab-drawer-contact">
+            <span class="mb-1 block text-[11px] font-medium tracking-[0.16em] text-foreground/65 uppercase">
+              {contactLabel}
+            </span>
+            <h3 id="lab-drawer-contact" class="sr-only">{contactPrompt}</h3>
+            <Link
+              variant="secondary"
+              class="inline-flex items-center text-sm leading-none font-medium text-foreground uppercase no-underline hover:text-foreground hover:no-underline hover:opacity-65 md:text-[1rem]"
+              href="mailto:hello@mulverse.com"
+            >
+              HELLO@MULVERSE.COM
+            </Link>
+          </section>
+        </div>
       </div>
-      <div class="col-start-10 col-span-2 flex items-center justify-start gap-[14px] max-[768px]:col-span-full max-[768px]:col-start-1 max-[768px]:justify-between">
-        <time class="font-[Helvetica_Neue,Arial,sans-serif] [direction:ltr] text-[1.05rem] max-[768px]:text-[14px] [@media(max-width:768px)_and_(max-height:700px)]:!text-[12px]" datetime={time.toISOString()}>
-          {time.toLocaleTimeString(labs.locale.current === "ar" ? "ar" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}
-        </time>
-        <span class="rounded-full bg-foreground px-[10px] py-[7px] text-[9px] tracking-[0.08em] text-background">{greeting.toUpperCase()}</span>
-      </div>
-      <span class="col-start-12 justify-self-end font-mono text-[34px] leading-[0.7] font-bold max-[768px]:hidden" aria-hidden="true">M</span>
-    </footer>
-  </dialog>
-</div>
+
+      <!-- Bottom bar -->
+      <footer class="mt-8 grid grid-cols-1 items-end gap-y-5 border-t border-border/25 pt-5 md:mt-0 md:grid-cols-12 md:gap-x-4 md:border-t-0 md:pt-0">
+        <span class="hidden self-end text-[clamp(2.25rem,3.6vw,3.4rem)] leading-[0.88] font-normal tracking-[-0.06em] md:col-span-3 md:block">
+          ©{time.getFullYear()}
+        </span>
+
+        <div class="hidden flex-col gap-1 text-xs font-medium tracking-[0.02em] text-foreground uppercase md:col-span-6 md:flex md:text-[0.9rem]">
+          <span>{divisionLabel}</span>
+          <div class="flex items-center gap-3.5">
+            <span>{studioLabel}</span>
+            <svg
+              class="h-3.5 w-28 shrink-0 overflow-hidden text-foreground/85"
+              viewBox="0 0 120 12"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                class="wave-path"
+                d="M0 6 Q 6 1.2, 12 6 T 24 6 T 36 6 T 48 6 T 60 6 T 72 6 T 84 6 T 96 6 T 108 6 T 120 6 T 132 6 T 144 6 T 156 6 T 168 6"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+              />
+            </svg>
+            <Link
+              variant="secondary"
+              href="https://www.mulverse.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 text-foreground no-underline hover:text-foreground hover:no-underline hover:opacity-65"
+            >
+              <ArrowUpRight class="size-3.5 rtl:-scale-x-100" />
+              <span>MULVERSE</span>
+            </Link>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-4 md:col-span-3">
+          <div class="flex items-center gap-3">
+            <time
+              class="text-sm tabular-nums [direction:ltr] md:text-[0.95rem]"
+              datetime={time.toISOString()}
+            >
+              {time.toLocaleTimeString(labs.locale.current === "ar" ? "ar" : "en-GB", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: false,
+              })}
+            </time>
+            <Badge class="rounded-full bg-foreground px-2.5 py-1 text-[9px] font-medium tracking-[0.08em] text-background uppercase hover:bg-foreground">
+              {greeting}
+            </Badge>
+          </div>
+
+          <Logo class="hidden h-14 w-auto text-foreground md:block" aria-hidden="true" />
+        </div>
+      </footer>
+    </div>
+  </DrawerContent>
+</Drawer>
+
+<style>
+  .wave-path {
+    animation: wave-flow 1.1s linear infinite;
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wave-path {
+      animation: none;
+    }
+  }
+
+  @keyframes wave-flow {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-24px);
+    }
+  }
+</style>

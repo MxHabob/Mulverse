@@ -1,5 +1,4 @@
 import type { Universe } from "../types";
-import { createPreviewDataUri } from "../preview";
 
 export const flowerUniverse: Universe = {
   id: "universe-07",
@@ -9,9 +8,9 @@ export const flowerUniverse: Universe = {
     "A botanical dimension where every bloom feels alive and watchful.",
   source: "travel-sequence",
   resources: {
-    image: createPreviewDataUri("#203a2b", "#ff7b9c"),
-    width: 1200,
-    height: 700,
+    image: "/universes/flower-universe.jpg",
+    width: 900,
+    height: 600,
     palette: { background: "#203a2b", accent: "#ff7b9c" },
   },
 };

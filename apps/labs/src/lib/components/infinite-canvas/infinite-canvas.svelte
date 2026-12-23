@@ -85,7 +85,7 @@ onMount(() => {
       "ontouchstart" in window ||
       navigator.maxTouchPoints > 0 ||
       pointer.matches;
-    dpr = Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.5);
+    dpr = Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.75);
   };
 
   updateDevice();
@@ -95,7 +95,7 @@ onMount(() => {
 </script>
 
 <div
-  class="fixed inset-0 z-[1] h-full w-full overflow-hidden touch-none bg-background [&_canvas]:block [&_canvas]:size-full [&_canvas]:touch-none"
+  class="fixed inset-0 z-[1] h-full w-full overflow-hidden overscroll-none touch-none bg-background [&_canvas]:block [&_canvas]:size-full [&_canvas]:touch-none"
 >
   <Canvas
     dpr={dpr}

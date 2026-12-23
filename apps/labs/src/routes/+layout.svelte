@@ -1,10 +1,14 @@
 <script lang="ts">
+import { afterNavigate, onNavigate } from "$app/navigation";
 import { page } from "$app/state";
+import { prefersReducedMotion } from "@mulverse/ui";
 import { InteractionProvider } from "@mulverse/ui/interactions";
 import { onMount, setContext } from "svelte";
 import type { LayoutProps } from "./$types";
 import ContactDrawer from "#lib/components/contact-drawer.svelte";
+import FluidCursor from "#lib/components/fluid-cursor.svelte";
 import Header from "#lib/components/header.svelte";
+import LabsLoader from "#lib/components/labs-loader.svelte";
 import { m } from "#lib/paraglide/messages.js";
 import {
   getLocale,
@@ -19,12 +23,35 @@ import {
 } from "#lib/labs-context";
 import "../index.css";
 
+function readInitialTheme(): {
+  mode: "system" | LabsTheme;
+  resolved: LabsTheme;
+} {
+  if (typeof document === "undefined") {
+    return { mode: "system", resolved: "dark" };
+  }
+  try {
+    const stored = localStorage.getItem("vite-ui-theme");
+    const mode =
+      stored === "light" || stored === "dark" || stored === "system"
+        ? stored
+        : "system";
+    const isDark = document.documentElement.classList.contains("dark");
+    return { mode, resolved: isDark ? "dark" : "light" };
+  } catch {
+    return { mode: "system", resolved: "dark" };
+  }
+}
+
+const initialTheme = readInitialTheme();
 let { children }: LayoutProps = $props();
 let contactOpen = $state(false);
-let theme = $state<"system" | LabsTheme>("system");
+let loaderVisible = $state(true);
+let routeNavigating = $state(false);
+let theme = $state<"system" | LabsTheme>(initialTheme.mode);
 const labsContext = $state<LabsContext>({
   locale: { current: "en" },
-  theme: { resolved: "dark" },
+  theme: { resolved: initialTheme.resolved },
   archive: { hasLoaded: false },
 });
 
@@ -68,6 +95,25 @@ $effect(() => {
   applyTheme();
 });
 
+onNavigate(async ({ from, to }) => {
+  if (!from || !to || from.url.pathname === to.url.pathname) return;
+  if (prefersReducedMotion()) return;
+
+  routeNavigating = true;
+  loaderVisible = true;
+  await new Promise<void>((resolve) => window.setTimeout(resolve, 220));
+});
+
+afterNavigate(() => {
+  if (!routeNavigating) return;
+  window.setTimeout(() => {
+    loaderVisible = false;
+    window.setTimeout(() => {
+      routeNavigating = false;
+    }, 300);
+  }, 80);
+});
+
 onMount(() => {
   const storedTheme = localStorage.getItem("vite-ui-theme");
   if (
@@ -87,7 +133,9 @@ onMount(() => {
   colorScheme.addEventListener("change", applyTheme);
   applyTheme();
 
-  return () => colorScheme.removeEventListener("change", applyTheme);
+  return () => {
+    colorScheme.removeEventListener("change", applyTheme);
+  };
 });
 </script>
 
@@ -107,5 +155,13 @@ onMount(() => {
   <div class="relative min-h-svh">
     {@render children()}
   </div>
+  <LabsLoader
+    visible={loaderVisible}
+    navigating={routeNavigating}
+    onProgressComplete={() => {
+      if (!routeNavigating) loaderVisible = false;
+    }}
+  />
   <ContactDrawer open={contactOpen} onClose={() => (contactOpen = false)} />
+  <FluidCursor />
 </InteractionProvider>

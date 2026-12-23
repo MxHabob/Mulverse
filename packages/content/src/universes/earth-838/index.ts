@@ -1,5 +1,4 @@
 import type { Universe } from "../types";
-import { createPreviewDataUri } from "../preview";
 
 export const earth838: Universe = {
   id: "universe-02",
@@ -9,9 +8,9 @@ export const earth838: Universe = {
     "A more advanced reality shaped by ambition, suffering, and cosmic scale.",
   source: "depicted",
   resources: {
-    image: createPreviewDataUri("#421d4f", "#e08c4b"),
-    width: 1200,
-    height: 700,
+    image: "/universes/earth-838.jpg",
+    width: 900,
+    height: 600,
     palette: { background: "#421d4f", accent: "#e08c4b" },
   },
 };

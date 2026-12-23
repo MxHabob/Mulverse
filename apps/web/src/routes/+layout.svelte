@@ -17,9 +17,10 @@ let { children }: LayoutProps = $props();
 </script>
 
 <svelte:head>
-	<link rel="icon" type="image/svg+xml" href="/brand/mulverse-mark-black.svg" media="(prefers-color-scheme: light)" />
-	<link rel="icon" type="image/svg+xml" href="/brand/mulverse-mark-white.svg" media="(prefers-color-scheme: dark)" />
-	<link rel="icon" type="image/png" href="/brand/mulverse-logo.png" />
+	<link rel="icon" type="image/svg+xml" href="/brand/mulverse-favicon.svg" sizes="any" />
+	<link rel="icon" type="image/png" href="/portfolio/favicon-96x96.png" sizes="96x96" />
+	<link rel="icon" type="image/png" href="/portfolio/favicon-48x48.png" sizes="48x48" />
+	<link rel="icon" type="image/x-icon" href="/portfolio/favicon.ico" sizes="32x32" />
 	<link rel="apple-touch-icon" href="/portfolio/apple-touch-icon.png" />
 	<link rel="mask-icon" href="/portfolio/safari-pinned-tab.svg" color="#050507" />
 	<link rel="manifest" href="/portfolio/site.webmanifest" />
