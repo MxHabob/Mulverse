@@ -366,7 +366,6 @@ onMount(() => {
 		display: grid;
 		place-items: center;
 		overflow: hidden;
-		box-shadow: 0 24px 60px rgb(0 0 0 / 28%);
 	}
 
 	.card-ornament {
@@ -400,7 +399,6 @@ onMount(() => {
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;
-		box-shadow: 0 28px 64px rgb(0 0 0 / 26%);
 	}
 
 	.card-back-corner {
