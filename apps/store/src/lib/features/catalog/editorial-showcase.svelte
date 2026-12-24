@@ -218,9 +218,6 @@ function updateInkOrigin(event: PointerEvent): void {
 			>
 				{heading ?? m.store_most_used_heading({}, { locale })}
 			</h2>
-			<p class="text-[14px] text-foreground/65 sm:text-[15px]">
-				{subtitle ?? m.store_most_used_subtitle({}, { locale })}
-			</p>
 			{#if highlightText ?? (maxShowcaseDiscount > 0 ? m.store_discount_up_to({ percent: maxShowcaseDiscount }, { locale }) : undefined)}
 				<p class="inline-flex items-center gap-2 pt-0.5 text-[12px] font-semibold text-primary">
 					<span class="size-1.5 rotate-45 bg-primary" aria-hidden="true"></span>
