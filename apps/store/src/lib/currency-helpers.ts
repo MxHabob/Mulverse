@@ -53,9 +53,10 @@ export function roundDisplayCurrencyAmount(
       roundMoney2(roundToStep(amount, { mode: "ceil", step })),
     );
   }
+  const step = amount < 5 ? 0.01 : 0.05;
   return Math.max(
-    0.05,
-    roundMoney2(roundToStep(amount, { mode: "ceil", step: 0.05 })),
+    step,
+    roundMoney2(roundToStep(amount, { mode: "ceil", step })),
   );
 }
 

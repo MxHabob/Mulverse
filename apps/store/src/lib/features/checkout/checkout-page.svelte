@@ -103,6 +103,7 @@ let copyResetTimer = 0;
 
 let isSubmittingOrder = $state(false);
 let signedOrderUrl = $state<string | null>(null);
+let signedOrderId = $state<string | null>(null);
 
 const appSlug = $derived(page.url.searchParams.get("app"));
 const urlOfferId = $derived(page.url.searchParams.get("offer"));
@@ -290,6 +291,7 @@ const checkoutShareUrl = $derived.by(() => {
 const whatsappMessage = $derived(
   app && (currencySubscription ?? subscription)
     ? formatOrderSummaryMessage({
+        orderId: signedOrderId ?? undefined,
         app,
         offer: (currencySubscription ?? subscription)!,
         calculation,
@@ -348,6 +350,7 @@ onMount(() => {
 $effect(() => {
   if (typeof window === "undefined" || !app || !subscription) {
     signedOrderUrl = null;
+    signedOrderId = null;
     return;
   }
   const appSlugVal = app.slug;
@@ -355,6 +358,7 @@ $effect(() => {
   const qtyVal = quantityState;
   const curVal = displayCurrency ?? activeCurrency;
   signedOrderUrl = null;
+  signedOrderId = null;
   const controller = new AbortController();
   const timer = window.setTimeout(() => {
     void storeClient
@@ -364,12 +368,14 @@ $effect(() => {
           offer: offerIdVal,
           qty: qtyVal,
           currency: curVal,
+          dispatch: false,
         },
         { signal: controller.signal },
       )
       .then((data) => {
         if (!controller.signal.aborted && data?.url) {
           signedOrderUrl = data.url;
+          signedOrderId = data.orderId ?? null;
         }
       })
       .catch(() => {});
@@ -423,23 +429,69 @@ async function openWhatsappOrder(): Promise<void> {
 
   isSubmittingOrder = true;
   try {
-    let finalOrderUrl = signedOrderUrl ?? activeOrderUrl;
-    if (!signedOrderUrl) {
+    const curVal = displayCurrency ?? activeCurrency;
+    const walletLabel = selectedMethod
+      ? getText(selectedMethod.name, "ar")
+      : undefined;
+    const dedupeKey = `mv_order_sent:${app.slug}:${currencySubscription.id}:${quantityState}:${curVal}:${selectedMethod?.id ?? ""}`;
+    let alreadyDispatched = false;
+    let cachedUrl: string | null = null;
+    let cachedOrderId: string | null = null;
+    try {
+      const raw = window.sessionStorage.getItem(dedupeKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          orderId?: string;
+          url?: string;
+          ts?: number;
+        };
+        if (parsed.ts && Date.now() - parsed.ts < 10 * 60_000 && parsed.url) {
+          alreadyDispatched = true;
+          cachedUrl = parsed.url;
+          cachedOrderId = parsed.orderId ?? null;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    let finalOrderUrl = cachedUrl ?? signedOrderUrl ?? activeOrderUrl;
+    let finalOrderId = cachedOrderId ?? signedOrderId ?? undefined;
+
+    if (!alreadyDispatched) {
       const signed = await storeClient
         .createSignedOrderLink({
           app: app.slug,
           offer: currencySubscription.id,
           qty: quantityState,
-          currency: displayCurrency ?? activeCurrency,
+          currency: curVal,
+          dispatch: true,
+          walletLabel,
+          orderId: signedOrderId ?? undefined,
         })
         .catch(() => null);
       if (signed?.url) {
         finalOrderUrl = signed.url;
+        finalOrderId = signed.orderId ?? finalOrderId;
         signedOrderUrl = signed.url;
+        signedOrderId = signed.orderId ?? signedOrderId;
+        try {
+          window.sessionStorage.setItem(
+            dedupeKey,
+            JSON.stringify({
+              orderId: finalOrderId,
+              url: finalOrderUrl,
+              ts: Date.now(),
+            }),
+          );
+        } catch {
+          // ignore storage errors
+        }
       }
     }
 
     const finalMessage = formatOrderSummaryMessage({
+      orderId: finalOrderId,
       app,
       offer: currencySubscription,
       quantity: quantityState,

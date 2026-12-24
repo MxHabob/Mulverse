@@ -1,19 +1,21 @@
 import { roundToStep } from "@mulverse/catalog";
+import { PRICING_DEFAULTS } from "#lib/config/pricing-config.js";
+import { roundDisplayCurrencyAmount } from "#lib/currency-helpers.js";
 import type { LivePriceQuote, LivePricingConfig } from "./types.js";
 
-export const DEFAULT_USD_TO_YER = 590;
-export const DEFAULT_DISPLAY_USD_TO_YER = 535;
-export const DEFAULT_SAR_TO_YER = 145;
-export const DEFAULT_PROFIT_PERCENT = 45;
-export const DEFAULT_MIN_NET_PROFIT_YER = 150;
-export const DEFAULT_LAUNCH_DISCOUNT_PERCENT = 25;
+export const DEFAULT_USD_TO_YER = PRICING_DEFAULTS.usdToYer;
+export const DEFAULT_DISPLAY_USD_TO_YER = PRICING_DEFAULTS.displayUsdToYer;
+export const DEFAULT_SAR_TO_YER = PRICING_DEFAULTS.sarToYer;
+export const DEFAULT_PROFIT_PERCENT = PRICING_DEFAULTS.profitPercent;
+export const DEFAULT_MIN_NET_PROFIT_YER = PRICING_DEFAULTS.minNetProfitYer;
+export const DEFAULT_LAUNCH_DISCOUNT_PERCENT =
+  PRICING_DEFAULTS.launchDiscountPercent;
 
 /** Hard zero-loss floor: sell price never drops below +5% net profit above wholesale cost. */
 const MIN_NET_PROFIT_FLOOR_PERCENT = 5;
-const VND_PER_USD = 25_500;
-const RUB_PER_USD = 92;
+const VND_PER_USD = PRICING_DEFAULTS.vndPerUsd;
+const RUB_PER_USD = PRICING_DEFAULTS.rubPerUsd;
 const ROUNDING_STEP_YER = 50;
-const ROUNDING_STEP_USD = 0.05;
 
 function parsePositive(raw: string | undefined): number | undefined {
   if (!raw) return undefined;
@@ -73,14 +75,11 @@ function resolveRateToUsd(currency: string, cfg: LivePricingConfig): number {
 }
 
 function roundSar(rawSar: number): number {
-  const step = rawSar < 10 ? 0.25 : 0.5;
-  return Number(roundToStep(rawSar, { mode: "ceil", step }).toFixed(2));
+  return roundDisplayCurrencyAmount(rawSar, "SAR");
 }
 
 function roundUsd(rawUsd: number): number {
-  return Number(
-    roundToStep(rawUsd, { mode: "ceil", step: ROUNDING_STEP_USD }).toFixed(2),
-  );
+  return roundDisplayCurrencyAmount(rawUsd, "USD");
 }
 
 /**

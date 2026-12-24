@@ -23,9 +23,13 @@ export type SignedOrderLinkRequest = {
   offer: string;
   qty: number;
   currency: StoreDisplayCurrency | string;
+  dispatch?: boolean;
+  walletLabel?: string;
+  orderId?: string;
 };
 
 export type SignedOrderLinkResponse = {
+  orderId?: string;
   signedPath: string;
   url: string;
 };

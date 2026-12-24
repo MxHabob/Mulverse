@@ -1,6 +1,7 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { getText } from "@mulverse/catalog";
+import { Badge } from "@mulverse/ui/components/ui/badge";
 import { Button } from "@mulverse/ui/components/ui/button";
 import {
   ArrowRight,
@@ -29,9 +30,14 @@ let { data }: { data: PageData } = $props();
 let locale = $state<StoreLocale>(getStoreLocale());
 
 const verification = $derived(data.verification);
+const certificate = $derived(data.certificate);
 const app = $derived(verification.app);
 const offer = $derived(verification.offer);
 const calculation = $derived(verification.calculation);
+
+function formatCertDate(epochSec: number): string {
+  return new Date(epochSec * 1000).toISOString().slice(0, 10);
+}
 
 function localized(value: Parameters<typeof getText>[0]): string {
   return getText(value, locale);
@@ -98,16 +104,35 @@ const checkoutHref = $derived(
 			{#if verification.validSignature && app && offer}
 				<div
 					data-verified-order="true"
-					class="flex items-start gap-3 border border-primary/20 bg-primary/10 p-4 text-primary"
+					class="flex items-start justify-between gap-3 rounded-[var(--radius-control)] border border-primary/20 bg-primary/10 p-4 text-primary"
 				>
-					<Check class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-					<div class="space-y-0.5">
-						<h1 class="text-[15px] font-bold">
-							{m.checkout_verified_order_title({}, { locale })}
-						</h1>
-						<p class="text-[12.5px] opacity-85">
-							{m.checkout_verified_order_description({}, { locale })}
-						</p>
+					<div class="flex items-start gap-3">
+						<Check class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+						<div class="space-y-1">
+							<div class="flex flex-wrap items-center gap-2">
+								<h1 class="text-[15px] font-bold">
+									{certificate
+										? locale === "ar"
+											? "طلب معتمد ومفعّل"
+											: "Approved & Activated Order"
+										: m.checkout_verified_order_title({}, { locale })}
+								</h1>
+								{#if verification.orderId}
+									<Badge variant="secondary" dir="ltr" class="font-mono text-[11px]">
+										#{verification.orderId}
+									</Badge>
+								{/if}
+							</div>
+							<p class="text-[12.5px] opacity-85">
+								{#if certificate}
+									{locale === "ar"
+										? `تم الاعتماد بتاريخ ${formatCertDate(certificate.approvedAt)}${certificate.warrantyEndsAt ? ` · الضمان ساري حتى ${formatCertDate(certificate.warrantyEndsAt)}` : ""}`
+										: `Approved on ${formatCertDate(certificate.approvedAt)}${certificate.warrantyEndsAt ? ` · Warranty valid until ${formatCertDate(certificate.warrantyEndsAt)}` : ""}`}
+								{:else}
+									{m.checkout_verified_order_description({}, { locale })}
+								{/if}
+							</p>
+						</div>
 					</div>
 				</div>
 			{:else}
@@ -142,6 +167,12 @@ const checkoutHref = $derived(
 					</div>
 
 					<dl class="mt-2 divide-y divide-border/50 text-[13.5px]">
+						{#if verification.orderId}
+							<div class="flex items-center justify-between gap-4 py-3.5">
+								<dt class="text-foreground/60">{locale === "ar" ? "رقم الطلب" : "Order ID"}</dt>
+								<dd class="font-mono text-[12.5px] font-bold text-foreground" dir="ltr">#{verification.orderId}</dd>
+							</div>
+						{/if}
 						<div class="flex items-center justify-between gap-4 py-3.5">
 							<dt class="text-foreground/60">{m.checkout_internal_offer_id({}, { locale })}</dt>
 							<dd class="font-mono text-[12px] font-semibold text-foreground" dir="ltr">{offer.id}</dd>

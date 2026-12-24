@@ -1,5 +1,6 @@
 import {
   extractOrderCurrencyFromUrl,
+  verifyApprovalCertificate,
   verifySignedOrderQuery,
 } from "#lib/server/order-signing.js";
 import { getServerEnv } from "#lib/server/server-env.js";
@@ -24,7 +25,16 @@ export const load: PageServerLoad = async ({ url, request, cookies }) => {
     env: mergedEnv,
   });
 
+  const certificate = verification.validSignature
+    ? verifyApprovalCertificate(
+        url.searchParams.get("cert"),
+        verification.orderId,
+        mergedEnv,
+      )
+    : null;
+
   return {
     verification,
+    certificate,
   };
 };

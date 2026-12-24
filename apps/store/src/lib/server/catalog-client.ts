@@ -1,8 +1,8 @@
 import type { Catalog } from "@mulverse/catalog";
 import { brandCategories } from "@mulverse/catalog/brands";
 import {
+  resolveDisplayFxRates,
   resolveStorePricingConfig,
-  STORE_DISPLAY_FX_DEFAULTS,
 } from "#lib/config/pricing-config.js";
 import type {
   CurrencyPriceMatrix,
@@ -138,7 +138,7 @@ export function createStoreCatalogClient() {
             snapshotVersion: published.snapshotVersion,
             visitorCurrency: pricingConfig.displayCurrency,
             visitorCountry: pricingConfig.visitorCountry,
-            fxRates: published.fxRates ?? STORE_DISPLAY_FX_DEFAULTS,
+            fxRates: published.fxRates ?? resolveDisplayFxRates(env),
             currencyMatrix: published.currencyMatrix ?? {},
           };
         }
@@ -153,7 +153,7 @@ export function createStoreCatalogClient() {
           isCatalogUnavailable: false,
           visitorCurrency: pricingConfig.displayCurrency,
           visitorCountry: pricingConfig.visitorCountry,
-          fxRates: STORE_DISPLAY_FX_DEFAULTS,
+          fxRates: resolveDisplayFxRates(env),
           currencyMatrix: {},
         };
       }
@@ -167,7 +167,7 @@ export function createStoreCatalogClient() {
         isCatalogUnavailable: true,
         visitorCurrency: pricingConfig.displayCurrency,
         visitorCountry: pricingConfig.visitorCountry,
-        fxRates: STORE_DISPLAY_FX_DEFAULTS,
+        fxRates: resolveDisplayFxRates(env),
         currencyMatrix: {},
       };
     },

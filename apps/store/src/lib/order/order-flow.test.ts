@@ -40,6 +40,9 @@ import {
 } from "./order-flow.js";
 import {
   buildSignedOrderPath,
+  generateOrderId,
+  signApprovalCertificate,
+  verifyApprovalCertificate,
   verifySignedOrderQuery,
 } from "../server/order-signing.js";
 
@@ -643,6 +646,94 @@ describe("signed tamper-proof order link verification", () => {
     assert.equal(capturedUrl, "https://store.mulverse.com/api/order-link");
     assert.equal(capturedMethod, "POST");
     assert.equal(res?.url, "https://store.mulverse.com/order?k=abc.sig");
+  });
+
+  it("generates MV-YYMMDD-XXXX order IDs, preserves v3 immutable price snapshots, and verifies approval certificates", () => {
+    const env = {
+      MULVERSE_ORDER_SIGNING_SECRET: "test-secret-key-mulverse-2026",
+    };
+    const orderId = generateOrderId(1700000100);
+    assert.match(orderId, /^MV-\d{6}-[A-Z0-9]{4}$/);
+
+    const confirmedOffer: Subscription = {
+      ...testReferenceOffer,
+      id: "chatgpt-plus-1m",
+      status: "active",
+      price: { amount: 1100, currency: "YER" },
+      dataOrigin: "confirmed",
+    };
+    // Even if live catalog price changes later to 2500 YER, v3 snapshot preserves 1100 YER
+    const updatedCatalog: Catalog = {
+      categories: [],
+      apps: [
+        {
+          ...testChatgptApp,
+          subscriptions: [
+            { ...confirmedOffer, price: { amount: 2500, currency: "YER" } },
+          ],
+        },
+      ],
+    };
+
+    const v3Path = buildSignedOrderPath(
+      {
+        orderId,
+        appSlug: "chatgpt",
+        offerId: confirmedOffer.id,
+        quantity: 2,
+        currency: "YER",
+        unitAmount: 1100,
+        totalAmount: 2200,
+        warrantyDays: 30,
+        supplierCode: "mulverse-NL",
+        issuedAt: 1700000100,
+      },
+      env,
+    );
+    const verified = verifySignedOrderQuery({
+      url: new URL(`https://store.mulverse.com${v3Path}`),
+      catalog: updatedCatalog,
+      env,
+    });
+    assert.equal(verified.validSignature, true);
+    assert.equal(verified.orderId, orderId);
+    assert.equal(verified.calculation?.unitPrice, 1100);
+    assert.equal(verified.calculation?.total, 2200);
+    assert.equal(verified.warrantyDays, 30);
+    assert.equal(verified.supplierCode, "mulverse-NL");
+
+    // Approval certificate signing & verification
+    const cert = signApprovalCertificate(
+      {
+        orderId,
+        status: "approved",
+        approvedAt: 1700000200,
+        warrantyEndsAt: 1700000200 + 30 * 86400,
+        adminTag: "@mohamed",
+      },
+      env,
+    );
+    const verifiedCert = verifyApprovalCertificate(cert, orderId, env);
+    assert.ok(verifiedCert);
+    assert.equal(verifiedCert.status, "approved");
+    assert.equal(verifiedCert.orderId, orderId);
+    assert.equal(verifiedCert.adminTag, "@mohamed");
+    assert.equal(
+      verifyApprovalCertificate(cert, "MV-261224-FAKE", env),
+      null,
+    );
+
+    const waMsg = formatOrderSummaryMessage({
+      orderId,
+      app: testChatgptApp,
+      offer: confirmedOffer,
+      quantity: 1,
+      calculation: calculateOfferTotal(confirmedOffer, 1),
+      method: defaultStoreOrderConfig.paymentMethods[0],
+      locale: "ar",
+      config: defaultStoreOrderConfig,
+    });
+    assert.ok(waMsg.includes(`رقم الطلب: #${orderId}`));
   });
 });
 
