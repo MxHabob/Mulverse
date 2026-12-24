@@ -122,8 +122,8 @@ const mulverse: CompanyContent = {
     generalEmail: "hello@mulverse.com",
     businessEmail: "business@mulverse.com",
     whatsapp: {
-      number: "+967 776436430",
-      url: "https://wa.me/967776436430",
+      number: "+967 772777958",
+      url: "https://wa.me/967772777958",
     },
   },
   socialLinks: [
