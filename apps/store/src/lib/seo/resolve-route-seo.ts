@@ -253,7 +253,7 @@ export function resolveStoreRouteSeo(params: {
   const finalCanonicalUrl = override?.canonicalUrl ?? canonicalUrl;
   const finalOgUrl = override?.ogUrl ?? ogUrl;
   const finalNoindex = override?.noindex ?? noindex;
-  const finalImage = override?.image;
+  const finalImage = override?.image ?? `${cleanOrigin}/brand/store-og.jpg`;
 
   return {
     title: finalTitle,

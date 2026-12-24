@@ -218,9 +218,16 @@ function formatTotalWithCurrencyCode(
   totalText: string,
   currencyCode: string,
 ): string {
-  return totalText.toUpperCase().includes(currencyCode)
-    ? totalText
-    : `${totalText} (${currencyCode})`;
+  const upper = totalText.toUpperCase();
+  if (
+    upper.includes(currencyCode) ||
+    totalText.includes("ر.ي") ||
+    totalText.includes("ر.س") ||
+    totalText.includes("$")
+  ) {
+    return totalText;
+  }
+  return `${totalText} (${currencyCode})`;
 }
 
 export function formatTransferDetailsText(params: {

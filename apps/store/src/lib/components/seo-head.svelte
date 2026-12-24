@@ -21,6 +21,9 @@ let {
 }: Props = $props();
 
 const jsonLdScript = $derived(jsonLd ? buildJsonLdScriptTag(jsonLd) : "");
+const ogImageType = $derived(
+  image && /\.(jpe?g)(?:\?|$)/i.test(image) ? "image/jpeg" : "image/png",
+);
 </script>
 
 <svelte:head>
@@ -39,7 +42,7 @@ const jsonLdScript = $derived(jsonLd ? buildJsonLdScriptTag(jsonLd) : "");
 	{#if image}
 		<meta property="og:image" content={image} />
 		<meta property="og:image:secure_url" content={image} />
-		<meta property="og:image:type" content="image/png" />
+		<meta property="og:image:type" content={ogImageType} />
 		{#if imageWidth}
 			<meta property="og:image:width" content={String(imageWidth)} />
 		{/if}

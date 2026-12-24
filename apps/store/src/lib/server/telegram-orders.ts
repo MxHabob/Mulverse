@@ -45,6 +45,7 @@ export type TelegramWebhookUpdate = {
       message_id: number;
       chat: { id: number | string };
       text?: string;
+      entities?: Array<{ type: string; url?: string }>;
     };
   };
 };
@@ -58,11 +59,23 @@ const SUPPLIER_NAME_BY_CODE: Readonly<Record<string, string>> = {
   "mulverse-AS": "AI TOOLS (AIToolify Studio)",
 };
 
-export function resolveAdminSupplierDisplay(supplierCode?: string): string | undefined {
+export function resolveAdminSupplierDisplay(
+  supplierCode?: string,
+): string | undefined {
   const code = supplierCode?.trim();
   if (!code) return undefined;
-  const realName = SUPPLIER_NAME_BY_CODE[code];
-  return realName ? `${realName} (${code})` : code;
+  return SUPPLIER_NAME_BY_CODE[code] ?? code;
+}
+
+function formatProductDisplay(appName: string, offerName: string): string {
+  const cleanApp = appName.trim();
+  const cleanOffer = offerName.trim();
+  if (!cleanApp) return cleanOffer;
+  if (!cleanOffer) return cleanApp;
+  if (cleanOffer.toLowerCase().startsWith(cleanApp.toLowerCase())) {
+    return cleanOffer;
+  }
+  return `${cleanApp} — ${cleanOffer}`;
 }
 
 function escapeHtml(value: string): string {
@@ -145,22 +158,22 @@ export async function sendOrderToTelegramAdmin(
 
   const warrantyDays = Math.max(0, Math.floor(order.warrantyDays ?? 0));
   const adminSupplier = resolveAdminSupplierDisplay(order.supplierCode);
+  const productDisplay = formatProductDisplay(order.appName, order.offerName);
   const lines = [
     `🟡 <b>طلب جديد بانتظار الإيصال</b>`,
-    `🆔 <code>#${escapeHtml(order.orderId)}</code>`,
-    `📦 <b>المنتج:</b> ${escapeHtml(order.appName)} — ${escapeHtml(order.offerName)}`,
-    adminSupplier
-      ? `🏷 <b>المزود:</b> <code>${escapeHtml(adminSupplier)}</code>`
-      : null,
+    `🆔 #<code>${escapeHtml(order.orderId)}</code>`,
+    ``,
+    `📦 <b>المنتج:</b> ${escapeHtml(productDisplay)}`,
+    adminSupplier ? `🏷 <b>المزود:</b> ${escapeHtml(adminSupplier)}` : null,
     `🔢 <b>الكمية:</b> ${order.quantity}`,
-    `💰 <b>الإجمالي:</b> <b>${escapeHtml(order.totalFormatted)}</b> (${escapeHtml(order.currency)})`,
+    `💰 <b>الإجمالي:</b> <b>${escapeHtml(order.totalFormatted)}</b>`,
     `🛡 <b>الضمان:</b> ${warrantyDays > 0 ? `${warrantyDays} يوم` : "بدون ضمان"}`,
     order.walletLabel
       ? `🏦 <b>المحفظة:</b> ${escapeHtml(order.walletLabel)}`
       : null,
     `🕒 <b>الوقت:</b> ${formatUtcDate(order.issuedAt)}`,
     `🔗 <a href="${escapeHtml(order.orderUrl)}">رابط التحقق من الإيصال</a>`,
-  ].filter(Boolean);
+  ].filter((line): line is string => line !== null);
 
   const inline_keyboard: TelegramInlineButton[][] = [
     [
@@ -203,16 +216,46 @@ export async function sendOrderToTelegramAdmin(
   }
 }
 
-function extractOrderUrlFromText(text: string): string | undefined {
+function extractOrderUrlFromMessage(
+  text: string,
+  entities?: Array<{ type: string; url?: string }>,
+): string | undefined {
+  const fromEntity = entities?.find(
+    (e) => e.type === "text_link" && e.url?.includes("/order?k="),
+  )?.url;
+  if (fromEntity) return fromEntity;
   const match = text.match(/https?:\/\/\S+\/order\?k=[^\s<>"']+/i);
   return match?.[0];
 }
 
-function replaceStatusHeader(originalText: string, newHeader: string): string {
+function formatCardLinesAsHtml(
+  originalText: string,
+  newHeader?: string,
+  orderUrl?: string,
+): string {
   const lines = originalText.split("\n");
-  if (lines.length === 0) return newHeader;
-  lines[0] = newHeader;
-  return lines.join("\n");
+  if (newHeader && lines.length > 0) {
+    lines[0] = newHeader;
+  }
+
+  return lines
+    .map((line, index) => {
+      if (index === 0) {
+        return `<b>${escapeHtml(line)}</b>`;
+      }
+      if (line.includes("رابط التحقق من الإيصال") && orderUrl) {
+        return `🔗 <a href="${escapeHtml(orderUrl)}">رابط التحقق من الإيصال</a>`;
+      }
+      const escaped = escapeHtml(line);
+      // Make order IDs copy-on-tap without the '#' prefix
+      const withCopyableId = escaped.replace(
+        /#([A-Z0-9-]{6,})/g,
+        "#<code>$1</code>",
+      );
+      // Bold Arabic field labels (e.g. "📦 المنتج: ...")
+      return withCopyableId.replace(/^([^:]{2,26}:)/, "<b>$1</b>");
+    })
+    .join("\n");
 }
 
 function isAuthorizedAdmin(
@@ -336,20 +379,26 @@ export async function handleTelegramWebhookUpdate(
       env,
     );
 
+    const baseOrderUrl = extractOrderUrlFromMessage(
+      currentText,
+      cb.message.entities,
+    );
     const updatedBody = [
-      replaceStatusHeader(currentText, "✅ معتمد ومفعّل"),
+      formatCardLinesAsHtml(currentText, "✅ معتمد ومفعّل", baseOrderUrl),
+      ``,
       `──────────────`,
-      `👮 بواسطة: ${adminTag}`,
-      `📅 وقت الاعتماد: ${formatUtcDate(nowSec)}`,
+      `👮 <b>بواسطة:</b> ${escapeHtml(adminTag)}`,
+      `📅 <b>وقت الاعتماد:</b> ${formatUtcDate(nowSec)}`,
       warrantyEndsAt
-        ? `🛡 ينتهي الضمان: ${formatUtcDate(warrantyEndsAt)}`
-        : `🛡 الضمان: بدون ضمان`,
+        ? `🛡 <b>ينتهي الضمان:</b> ${formatUtcDate(warrantyEndsAt)}`
+        : `🛡 <b>الضمان:</b> بدون ضمان`,
     ].join("\n");
 
     await callTelegramApi(cfg.botToken, "editMessageText", {
       chat_id: cb.message.chat.id,
       message_id: cb.message.message_id,
       text: updatedBody,
+      parse_mode: "HTML",
       disable_web_page_preview: true,
       reply_markup: {
         inline_keyboard: [
@@ -367,14 +416,14 @@ export async function handleTelegramWebhookUpdate(
       },
     });
 
-    const baseOrderUrl = extractOrderUrlFromText(currentText);
     if (baseOrderUrl) {
       const sep = baseOrderUrl.includes("?") ? "&" : "?";
       const certifiedUrl = `${baseOrderUrl}${sep}cert=${cert}`;
       await callTelegramApi(cfg.botToken, "sendMessage", {
         chat_id: cb.message.chat.id,
         reply_to_message_id: cb.message.message_id,
-        text: `🎓 رابط شهادة الاعتماد للعميل (#${orderId}):\n${certifiedUrl}`,
+        text: `🎓 رابط شهادة الاعتماد للعميل (#<code>${escapeHtml(orderId)}</code>):\n${escapeHtml(certifiedUrl)}`,
+        parse_mode: "HTML",
         disable_web_page_preview: true,
       });
     }
@@ -389,9 +438,13 @@ export async function handleTelegramWebhookUpdate(
   if (action === "replace") {
     const warrantyEndsAt = Number.parseInt(extra ?? "0", 10) || 0;
     const isExpired = warrantyEndsAt > 0 && nowSec > warrantyEndsAt;
-    const updatedBody = [
+    const baseOrderUrl = extractOrderUrlFromMessage(
       currentText,
-      `🔄 استبدال ضمان (${formatUtcDate(nowSec)}) بواسطة ${adminTag}${
+      cb.message.entities,
+    );
+    const updatedBody = [
+      formatCardLinesAsHtml(currentText, undefined, baseOrderUrl),
+      `🔄 <b>استبدال ضمان:</b> ${formatUtcDate(nowSec)} بواسطة ${escapeHtml(adminTag)}${
         isExpired ? " ⚠️ (بعد انتهاء الضمان)" : ""
       }`,
     ].join("\n");
@@ -400,6 +453,7 @@ export async function handleTelegramWebhookUpdate(
       chat_id: cb.message.chat.id,
       message_id: cb.message.message_id,
       text: updatedBody,
+      parse_mode: "HTML",
       disable_web_page_preview: true,
       reply_markup: {
         inline_keyboard: [
@@ -430,15 +484,20 @@ export async function handleTelegramWebhookUpdate(
         : action === "refund"
           ? "💸 مسترجع"
           : "🗑 متجاهل (لم يدفع)";
+    const baseOrderUrl = extractOrderUrlFromMessage(
+      currentText,
+      cb.message.entities,
+    );
     const updatedBody = [
-      replaceStatusHeader(currentText, header),
-      `👮 بواسطة: ${adminTag} (${formatUtcDate(nowSec)})`,
+      formatCardLinesAsHtml(currentText, header, baseOrderUrl),
+      `👮 <b>بواسطة:</b> ${escapeHtml(adminTag)} (${formatUtcDate(nowSec)})`,
     ].join("\n");
 
     await callTelegramApi(cfg.botToken, "editMessageText", {
       chat_id: cb.message.chat.id,
       message_id: cb.message.message_id,
       text: updatedBody,
+      parse_mode: "HTML",
       disable_web_page_preview: true,
     });
     await callTelegramApi(cfg.botToken, "answerCallbackQuery", {

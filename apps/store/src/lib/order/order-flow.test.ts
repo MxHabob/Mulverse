@@ -308,7 +308,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(arMessage.includes("شهر واحد"));
     assert.ok(arMessage.includes("5"));
     assert.ok(arMessage.includes("$39.60"));
-    assert.ok(arMessage.includes("USD"));
+    assert.ok(arMessage.includes("$") || arMessage.includes("USD"));
     assert.ok(arMessage.includes("الضمان"));
     assert.ok(arMessage.includes("user@example.com"));
     assert.ok(arMessage.includes(sampleSignedUrl));
@@ -513,7 +513,8 @@ describe("YER local preview catalog & isolation gatekeeping", () => {
       allowSampleOrders: true,
       locale: "ar",
     });
-    assert.ok(previewTransferText?.includes("YER"));
+    assert.ok(previewTransferText?.includes("ر.ي"));
+    assert.ok(!previewTransferText?.includes("(YER)"));
     assert.ok(previewTransferText?.includes("773871345"));
 
     const arSummary = formatOrderSummaryMessage({
@@ -527,7 +528,8 @@ describe("YER local preview catalog & isolation gatekeeping", () => {
     });
     assert.ok(arSummary.includes("طلب جديد"));
     assert.ok(!arSummary.includes("MV-"));
-    assert.ok(arSummary.includes("YER"));
+    assert.ok(arSummary.includes("ر.ي"));
+    assert.ok(!arSummary.includes("(YER)"));
     assert.ok(!arSummary.includes("773871345"));
     assert.ok(!arSummary.includes("الضمان"));
 
@@ -737,11 +739,11 @@ describe("signed tamper-proof order link verification", () => {
     assert.ok(waMsg.includes(`رقم الطلب: \`#${orderId}\``));
     assert.equal(
       resolveAdminSupplierDisplay("mulverse-NL"),
-      "NovasubGlobal (mulverse-NL)",
+      "NovasubGlobal",
     );
     assert.equal(
       resolveAdminSupplierDisplay("mulverse-RE"),
-      "Rainystore (mulverse-RE)",
+      "Rainystore",
     );
   });
 });
