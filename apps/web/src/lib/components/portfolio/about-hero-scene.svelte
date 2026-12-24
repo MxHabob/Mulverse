@@ -3,6 +3,7 @@ import { onMount } from "svelte";
 import * as THREE from "three";
 import { LightProbeGenerator } from "three/examples/jsm/lights/LightProbeGenerator.js";
 import { prefersReducedMotion } from "@mulverse/ui";
+import { registerRouteAsset } from "#lib/motion/route-assets.js";
 import BeamCompositor from "../../graphics/volumetric/BeamCompositor.js";
 import { CameraRig } from "../../graphics/volumetric/CameraRig.js";
 import {
@@ -135,23 +136,25 @@ onMount(() => {
     }
   };
 
-  void Arm.load("/volumetric/arm_bones.glb").then((arm) => {
-    if (disposed) return;
-    armModel = arm;
-    armModel.position.set(2, -1.75, 1.5);
-    armModel.rotation.x = 1.5;
-    armModel.rotation.y = 3.14;
-    armModel.rotation.z = -2.6;
-    armModel.scale.setScalar(3.5);
-    scene.add(armModel);
-    compositor.addOccluder(armModel);
-    probeCamera.position.copy(armModel.position);
+  void registerRouteAsset(
+    Arm.load("/volumetric/arm_bones.glb").then((arm) => {
+      if (disposed) return;
+      armModel = arm;
+      armModel.position.set(2, -1.75, 1.5);
+      armModel.rotation.x = 1.5;
+      armModel.rotation.y = 3.14;
+      armModel.rotation.z = -2.6;
+      armModel.scale.setScalar(3.5);
+      scene.add(armModel);
+      compositor.addOccluder(armModel);
+      probeCamera.position.copy(armModel.position);
 
-    compositor.update(0);
-    compositor.render(renderer, scene, camera);
-    compositor.update(0);
-    void updateLightProbe();
-  });
+      compositor.update(0);
+      compositor.render(renderer, scene, camera);
+      compositor.update(0);
+      void updateLightProbe();
+    }),
+  );
 
   let visible = false;
   let frame = 0;

@@ -12,6 +12,7 @@ import { projects } from "@mulverse/content/projects";
 import type Lenis from "lenis";
 import { gsap } from "#lib/motion/gsap.js";
 import { applyMotionPolicy } from "#lib/motion/policy.js";
+import { waitForRouteAssets } from "#lib/motion/route-assets.js";
 import {
   destroyScrollManager,
   initScrollManager,
@@ -82,6 +83,7 @@ let loaderOverlay = $state<HTMLDivElement | null>(null);
 let scrollbarProgress = $state(0);
 let scrollbarVisible = $state(false);
 let transitionPending = $state(false);
+let navigationToken = 0;
 let fadeTimer = 0;
 
 onNavigate(async ({ from, to }) => {
@@ -162,7 +164,7 @@ onNavigate(async ({ from, to }) => {
   });
 });
 
-afterNavigate(({ from, to }) => {
+afterNavigate(async ({ from, to }) => {
   const stage = pageStage;
   const overlay = loaderOverlay;
   if (!from || !to) return;
@@ -175,6 +177,7 @@ afterNavigate(({ from, to }) => {
     return;
   }
 
+  const currentToken = ++navigationToken;
   const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
   gsap.set(mainScroller, {
     xPercent: 100 * inlineDirection,
@@ -186,10 +189,14 @@ afterNavigate(({ from, to }) => {
     pointerEvents: "none",
   });
 
+  await waitForRouteAssets(mainContainer);
+  if (currentToken !== navigationToken) return;
+
   gsap
     .timeline({
       defaults: { ease: "power3.inOut" },
       onComplete: () => {
+        if (currentToken !== navigationToken) return;
         transitionPending = false;
         routeLoading = false;
         lenis?.start();
@@ -199,15 +206,15 @@ afterNavigate(({ from, to }) => {
         }
       },
     })
-    .to(overlay, { xPercent: -100 * inlineDirection, duration: 0.36 }, 0.28)
-    .to(stage, { height: "90svh", duration: 0.01 }, 0.28)
-    .to(mainScroller, { xPercent: 0, duration: 0.36 }, 0.28)
-    .to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.32 }, 0.6)
+    .to(overlay, { xPercent: -100 * inlineDirection, duration: 0.36 }, 0.08)
+    .to(stage, { height: "90svh", duration: 0.01 }, 0.08)
+    .to(mainScroller, { xPercent: 0, duration: 0.36 }, 0.08)
+    .to(mainScroller, { scale: 1, borderRadius: 0, duration: 0.32 }, 0.4)
     .fromTo(
       document.querySelector(".app-header"),
       { autoAlpha: 0 },
       { autoAlpha: 1, duration: 0.28 },
-      0.66,
+      0.46,
     )
     .to(
       stage,
@@ -215,7 +222,7 @@ afterNavigate(({ from, to }) => {
         height: "100dvh",
         duration: 0.32,
       },
-      0.6,
+      0.4,
     )
     .set(
       mainScroller,

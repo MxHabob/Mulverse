@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { ProjectContent } from "@mulverse/content/projects";
+import BlurImage from "#lib/components/blur-image.svelte";
 import type { UniverseExplorerEntry } from "#lib/universe-explorer/registry/universe-registry";
 
 type Props = {
@@ -19,11 +20,12 @@ const mediaTags = $derived(
   href={`/mv/${realm.id}`}
   class="explore-card group relative block aspect-[4/5] overflow-hidden rounded-2xl bg-foreground/[0.04]"
 >
-  <img
+  <BlurImage
     src={project.image}
     alt={project.title}
     loading="lazy"
-    class="explore-card-img absolute inset-0 h-full w-full object-cover"
+    wrapperClass="explore-card-img absolute inset-0 h-full w-full"
+    class="h-full w-full object-cover"
   />
 
   <div
@@ -59,7 +61,7 @@ const mediaTags = $derived(
 </a>
 
 <style>
-  .explore-card-img {
+  :global(.explore-card-img) {
     filter: grayscale(100%);
     transform: scale(1);
     transition:
@@ -67,7 +69,7 @@ const mediaTags = $derived(
       transform 1200ms cubic-bezier(0.22, 1, 0.36, 1) 0ms;
   }
 
-  .explore-card:hover .explore-card-img {
+  .explore-card:hover :global(.explore-card-img) {
     filter: grayscale(0%);
     transform: scale(1.06);
     transition:

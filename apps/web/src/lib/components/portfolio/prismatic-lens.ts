@@ -14,15 +14,23 @@ const VERTEX_SHADER = `
     vUv = uv;
     vec3 pos = vec3(position.x * uPlaneSize.x, position.y * uPlaneSize.y, position.z);
 
+    float velNorm = clamp(abs(uVelocity) / 28.0, 0.0, 1.0);
+    float velEase = velNorm * velNorm * (3.0 - 2.0 * velNorm);
+
     float worldY = uOffset + pos.y;
-    float flatHalf = uViewportHeight * 0.28;
+    float flatHalf = uViewportHeight * mix(0.28, 0.11, velEase);
     float distFromFlat = max(abs(worldY) - flatHalf, 0.0);
     float signedEdgeY = sign(worldY) * distFromFlat;
 
-    float activeCurve = uCurve * (1.0 + clamp(abs(uVelocity) * 0.008, 0.0, 0.25));
-    float angle = clamp(signedEdgeY * activeCurve, -0.55, 0.55);
+    float activeCurve = uCurve * (1.0 + velEase * 1.35);
+    float maxAngle = mix(0.52, 0.88, velEase);
+    float angle = clamp(signedEdgeY * activeCurve, -maxAngle, maxAngle);
     pos.y += (sin(angle) / activeCurve) - signedEdgeY;
     pos.z += (1.0 - cos(angle)) / activeCurve;
+
+    // Subtle directional lean driven by scroll velocity
+    float normLocalY = pos.y / max(uPlaneSize.y, 1.0);
+    pos.z -= clamp(uVelocity, -32.0, 32.0) * normLocalY * 1.15;
 
     vAngle = angle;
 
@@ -329,26 +337,36 @@ export function createPrismaticLensScene(
 
   let isSectionNearView = false;
   let lastScrollTop = scroller?.scrollTop ?? window.scrollY;
+  let lastFrameTime = performance.now();
   let targetVelocity = 0;
   let smoothVelocity = 0;
   let rafId = 0;
 
-  const renderFrame = () => {
+  const renderFrame = (now = performance.now()) => {
     rafId = 0;
     if (destroyed) return;
 
     if (!isSectionNearView) {
+      lastFrameTime = now;
       renderer.clear();
       return;
     }
+
+    const dtMs = Math.max(4, Math.min(48, now - lastFrameTime));
+    lastFrameTime = now;
+    const dtNorm = dtMs / 16.6667;
 
     const currentScrollTop = scroller?.scrollTop ?? window.scrollY;
     const delta = currentScrollTop - lastScrollTop;
     lastScrollTop = currentScrollTop;
 
-    targetVelocity = Math.max(-24, Math.min(24, delta * 0.45));
-    smoothVelocity += (targetVelocity - smoothVelocity) * 0.16;
-    if (Math.abs(smoothVelocity) < 0.01 && Math.abs(delta) < 0.1) {
+    const instantSpeed = delta / dtNorm;
+    targetVelocity = Math.max(-32, Math.min(32, instantSpeed * 0.65));
+    const lerpRate =
+      Math.abs(targetVelocity) > Math.abs(smoothVelocity) ? 0.22 : 0.1;
+    const alpha = 1 - Math.pow(1 - lerpRate, dtNorm);
+    smoothVelocity += (targetVelocity - smoothVelocity) * alpha;
+    if (Math.abs(smoothVelocity) < 0.02 && Math.abs(delta) < 0.1) {
       smoothVelocity = 0;
     }
 

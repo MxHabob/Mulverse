@@ -302,19 +302,19 @@ onMount(() => {
 	}
 
 	.featured-heading .title {
-		grid-column: 1 / 10;
+		grid-column: 1 / -1;
 		padding: 0;
 		font-family: var(--font-sans);
-		font-size: clamp(3.4rem, 11vw, var(--text-decorative));
+		font-size: clamp(2.4rem, 6.8vw, 6.5rem);
 		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
-		line-height: 0.92;
+		line-height: 1.04;
 		color: var(--foreground);
 	}
 
 	.featured-heading .title.arabicTitle {
 		letter-spacing: normal;
-		line-height: 1.2;
+		line-height: 1.18;
 	}
 
 	:global(html[dir='rtl']) .featured-category {
@@ -325,9 +325,9 @@ onMount(() => {
 		position: relative;
 		grid-column: auto;
 		width: auto;
-		font-size: clamp(7.5rem, 17vw, var(--text-decorative));
+		font-size: clamp(2.6rem, 11vw, var(--text-decorative));
 		font-weight: var(--font-weight-regular);
-		line-height: 0.82;
+		line-height: 0.9;
 		white-space: nowrap;
 		padding-bottom: 0;
 	}
@@ -575,8 +575,8 @@ onMount(() => {
 
 		.featured-heading .title {
 			grid-column: 1 / -1;
-			font-size: var(--text-display);
-			line-height: var(--leading-display);
+			font-size: clamp(2.2rem, 8.5vw, var(--text-display));
+			line-height: 1.15;
 		}
 
 		.featured-work {
