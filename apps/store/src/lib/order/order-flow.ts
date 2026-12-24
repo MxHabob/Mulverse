@@ -383,8 +383,8 @@ export function formatOrderSummaryMessage(params: {
   if (orderId?.trim()) {
     lines.push(
       locale === "ar"
-        ? `رقم الطلب: #${orderId.trim()}`
-        : `Order ID: #${orderId.trim()}`,
+        ? `رقم الطلب: \`#${orderId.trim()}\``
+        : `Order ID: \`#${orderId.trim()}\``,
     );
   }
   lines.push(m.store_wa_product({ product: appName }, { locale }));

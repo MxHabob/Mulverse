@@ -45,6 +45,7 @@ import {
   verifyApprovalCertificate,
   verifySignedOrderQuery,
 } from "../server/order-signing.js";
+import { resolveAdminSupplierDisplay } from "../server/telegram-orders.js";
 
 describe("default store order configuration", () => {
   it("configures official WhatsApp, Jaib (773871345), and Jawali (773871345) requiring only the account number", () => {
@@ -733,7 +734,15 @@ describe("signed tamper-proof order link verification", () => {
       locale: "ar",
       config: defaultStoreOrderConfig,
     });
-    assert.ok(waMsg.includes(`رقم الطلب: #${orderId}`));
+    assert.ok(waMsg.includes(`رقم الطلب: \`#${orderId}\``));
+    assert.equal(
+      resolveAdminSupplierDisplay("mulverse-NL"),
+      "NovasubGlobal (mulverse-NL)",
+    );
+    assert.equal(
+      resolveAdminSupplierDisplay("mulverse-RE"),
+      "Rainystore (mulverse-RE)",
+    );
   });
 });
 
