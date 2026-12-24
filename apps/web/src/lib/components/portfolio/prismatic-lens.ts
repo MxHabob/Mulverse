@@ -1,26 +1,36 @@
 import * as THREE from "three";
 
 const VERTEX_SHADER = `
+  uniform vec2 uPlaneSize;
+  uniform float uOffset;
+  uniform float uCurve;
   uniform float uVelocity;
   uniform float uViewportHeight;
   varying vec2 vUv;
   varying float vScreenY;
+  varying float vAngle;
 
   void main() {
     vUv = uv;
-    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vec3 pos = vec3(position.x * uPlaneSize.x, position.y * uPlaneSize.y, position.z);
+
+    float worldY = uOffset + pos.y;
+    float flatHalf = uViewportHeight * 0.28;
+    float distFromFlat = max(abs(worldY) - flatHalf, 0.0);
+    float signedEdgeY = sign(worldY) * distFromFlat;
+
+    float activeCurve = uCurve * (1.0 + clamp(abs(uVelocity) * 0.008, 0.0, 0.25));
+    float angle = clamp(signedEdgeY * activeCurve, -0.55, 0.55);
+    pos.y += (sin(angle) / activeCurve) - signedEdgeY;
+    pos.z += (1.0 - cos(angle)) / activeCurve;
+
+    vAngle = angle;
+
+    vec4 worldPos = modelMatrix * vec4(pos, 1.0);
     float normalizedY = (worldPos.y + uViewportHeight * 0.5) / max(uViewportHeight, 1.0);
     vScreenY = clamp(normalizedY, 0.0, 1.0);
 
-    float topEdge = smoothstep(0.94, 1.02, vScreenY);
-    float bottomEdge = smoothstep(0.06, -0.02, vScreenY);
-    float edge = max(topEdge, bottomEdge);
-
-    vec3 displaced = position;
-    float scrollBoost = clamp(abs(uVelocity) * 0.002, 0.0, 0.025);
-    displaced.x *= 1.0 - (edge * (0.065 + scrollBoost));
-
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
 
@@ -37,6 +47,7 @@ const FRAGMENT_SHADER = `
 
   varying vec2 vUv;
   varying float vScreenY;
+  varying float vAngle;
 
   vec2 getCoverUv(vec2 uv, vec2 imageSize, vec2 planeSize) {
     vec2 s = planeSize;
@@ -93,9 +104,9 @@ const FRAGMENT_SHADER = `
       color = vec3(r, g, b);
     }
 
-    // Gentle camera rack-focus depth-of-field blur
+    // Camera rack-focus depth-of-field blur
     if (uBlur > 0.002) {
-      float r = uBlur * 0.008;
+      float r = uBlur * 0.011;
       vec3 acc = color * 0.2;
       acc += texture2D(uTexture, clamp(baseUv + vec2(r, 0.0), 0.001, 0.999)).rgb * 0.1;
       acc += texture2D(uTexture, clamp(baseUv - vec2(r, 0.0), 0.001, 0.999)).rgb * 0.1;
@@ -107,6 +118,10 @@ const FRAGMENT_SHADER = `
       acc += texture2D(uTexture, clamp(baseUv + vec2(-r * 0.7, -r * 0.7), 0.001, 0.999)).rgb * 0.1;
       color = acc;
     }
+
+    // Gentle cylindrical depth shading as cards curve away on scroll
+    float curveShade = 0.86 + 0.14 * pow(cos(vAngle), 2.0);
+    color *= curveShade;
 
     gl_FragColor = vec4(color, alpha);
   }
@@ -164,17 +179,22 @@ export function createPrismaticLensScene(
   let width = window.innerWidth;
   let height = window.innerHeight;
 
-  const camera = new THREE.OrthographicCamera(
-    -width / 2,
-    width / 2,
-    height / 2,
-    -height / 2,
-    -100,
-    100,
-  );
-  camera.position.z = 10;
+  const FOV = 45;
+  const getCameraDistance = (h: number) =>
+    h / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+  const getDrumCurve = (h: number) =>
+    Math.min(0.001, 0.65 / Math.max(h, 520));
 
-  const geometry = new THREE.PlaneGeometry(1, 1, 16, 16);
+  const initialCameraDistance = getCameraDistance(height);
+  const camera = new THREE.PerspectiveCamera(
+    FOV,
+    width / Math.max(height, 1),
+    10,
+    initialCameraDistance + 4000,
+  );
+  camera.position.z = initialCameraDistance;
+
+  const geometry = new THREE.PlaneGeometry(1, 1, 24, 24);
   const loader = new THREE.TextureLoader();
   const textures: THREE.Texture[] = [];
   const entries: CardMeshEntry[] = [];
@@ -190,6 +210,8 @@ export function createPrismaticLensScene(
         uTexture: { value: null },
         uImageSize: { value: new THREE.Vector2(1, 1) },
         uPlaneSize: { value: new THREE.Vector2(1, 1) },
+        uOffset: { value: 0 },
+        uCurve: { value: getDrumCurve(height) },
         uVelocity: { value: 0 },
         uViewportHeight: { value: height },
         uRadius: { value: 12 },
@@ -202,6 +224,7 @@ export function createPrismaticLensScene(
 
     const mesh = new THREE.Mesh(geometry, material);
     mesh.visible = false;
+    mesh.frustumCulled = false;
     scene.add(mesh);
 
     const radius =
@@ -236,7 +259,7 @@ export function createPrismaticLensScene(
     const onEnter = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
       hoveredEntry = entry;
-      entry.focusPulse = 0.65;
+      entry.focusPulse = 0.95;
       scheduleFrame();
     };
     const onMove = (event: PointerEvent) => {
@@ -338,8 +361,8 @@ export function createPrismaticLensScene(
 
       entry.smoothTiltX += (entry.targetTiltX - entry.smoothTiltX) * 0.09;
       entry.smoothTiltY += (entry.targetTiltY - entry.smoothTiltY) * 0.09;
-      entry.smoothFocus += (targetFocus - entry.smoothFocus) * 0.1;
-      entry.focusPulse *= 0.87;
+      entry.smoothFocus += (targetFocus - entry.smoothFocus) * 0.12;
+      entry.focusPulse *= 0.9;
       if (entry.focusPulse < 0.002) entry.focusPulse = 0;
 
       if (
@@ -355,8 +378,8 @@ export function createPrismaticLensScene(
       const inView =
         rect.width > 0 &&
         rect.height > 0 &&
-        rect.bottom >= -40 &&
-        rect.top <= height + 40;
+        rect.bottom >= -240 &&
+        rect.top <= height + 240;
 
       if (!inView || entry.material.uniforms.uHasTexture.value < 0.5) {
         entry.mesh.visible = false;
@@ -366,16 +389,21 @@ export function createPrismaticLensScene(
       anyVisible = true;
       entry.mesh.visible = true;
 
-      entry.mesh.scale.set(rect.width, rect.height, 1);
+      const cardCenterX = rect.left + rect.width * 0.5 - width * 0.5;
+      const cardCenterY = rect.top + rect.height * 0.5 - height * 0.5;
+
+      entry.mesh.scale.set(1, 1, 1);
       entry.mesh.position.set(
-        rect.left + rect.width * 0.5 - width * 0.5 + entry.smoothTiltX * 5,
-        -(rect.top + rect.height * 0.5 - height * 0.5) - entry.smoothTiltY * 4,
+        cardCenterX + entry.smoothTiltX * 5,
+        -cardCenterY - entry.smoothTiltY * 4,
         0,
       );
       entry.mesh.rotation.y = entry.smoothTiltX * 0.065;
       entry.mesh.rotation.x = -entry.smoothTiltY * 0.045;
+      entry.mesh.rotation.z = 0;
 
       entry.material.uniforms.uPlaneSize.value.set(rect.width, rect.height);
+      entry.material.uniforms.uOffset.value = -cardCenterY;
       entry.material.uniforms.uVelocity.value = smoothVelocity;
       entry.material.uniforms.uRadius.value = entry.radius;
       entry.material.uniforms.uTilt.value.set(
@@ -422,18 +450,20 @@ export function createPrismaticLensScene(
     width = window.innerWidth;
     height = window.innerHeight;
     renderer.setSize(width, height, false);
-    camera.left = -width / 2;
-    camera.right = width / 2;
-    camera.top = height / 2;
-    camera.bottom = -height / 2;
+    const cameraDistance = getCameraDistance(height);
+    camera.aspect = width / Math.max(height, 1);
+    camera.far = cameraDistance + 4000;
+    camera.position.z = cameraDistance;
     camera.updateProjectionMatrix();
 
+    const drumCurve = getDrumCurve(height);
     for (const entry of entries) {
       entry.radius =
         Number.parseFloat(
           window.getComputedStyle(entry.element).borderRadius,
         ) || 12;
       entry.material.uniforms.uViewportHeight.value = height;
+      entry.material.uniforms.uCurve.value = drumCurve;
     }
     if (!isSectionNearView) {
       renderer.clear();

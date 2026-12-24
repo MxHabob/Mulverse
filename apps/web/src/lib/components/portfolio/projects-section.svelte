@@ -12,6 +12,7 @@ import {
   createPrismaticLensScene,
   type PrismaticCardItem,
 } from "./prismatic-lens.js";
+import TextEncoder from "./text-encoder.svelte";
 
 type Props = {
   allProjects?: boolean;
@@ -20,14 +21,40 @@ type Props = {
 let { allProjects = false }: Props = $props();
 let showcaseRoot: HTMLElement | undefined = $state();
 let prismaticCanvas: HTMLCanvasElement | undefined = $state();
+let visibleCards = $state<Record<string, boolean>>({});
 
 const titleText = $derived(
   allProjects ? m.projects_heading() : m.products_section_heading(),
 );
 const titleIsArabic = $derived(/[\u0600-\u06ff]/u.test(titleText));
-const titleCharacters = $derived(
-  [...titleText].map((character) => (character === " " ? "\u00a0" : character)),
-);
+const projectCountLabel = $derived(String(projects.length).padStart(2, "0"));
+
+function formatCardMeta(category: string, platforms: string[]): string {
+  const cleanCategory = category.replace(/\s*\/\s*/g, " • ");
+  return [cleanCategory, ...platforms].join(" • ");
+}
+
+function observeCard(node: HTMLElement, id: string) {
+  if (prefersReducedMotion()) {
+    visibleCards[id] = true;
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry) return;
+      visibleCards[id] = entry.isIntersecting;
+    },
+    { threshold: 0.12 },
+  );
+  observer.observe(node);
+
+  return {
+    destroy() {
+      observer.disconnect();
+    },
+  };
+}
 
 function revealTitle(node: HTMLElement) {
   if (prefersReducedMotion()) {
@@ -39,12 +66,7 @@ function revealTitle(node: HTMLElement) {
   const observer = new IntersectionObserver(
     ([entry]) => {
       if (!entry) return;
-      if (
-        entry.isIntersecting ||
-        entry.boundingClientRect.top < window.innerHeight * 0.9
-      ) {
-        node.classList.add("visible");
-      }
+      node.classList.toggle("visible", entry.isIntersecting);
     },
     { threshold: 0.1 },
   );
@@ -112,11 +134,12 @@ onMount(() => {
 	class="titleContainer allProjectsTitleContainer layout-block-inner"
 >
 	<div class="all-projects-heading">
-		<h1 class="title allProjectsTitle" aria-label={titleText}>
+		<h1 class="title allProjectsTitle" class:arabicTitle={titleIsArabic}>
 			{titleText}
 		</h1>
 		<div class="all-projects-index" aria-hidden="true">
-			<svg class="all-projects-scroll-mark" viewBox="0 0 32 32">
+			<span class="all-projects-count">{projectCountLabel}</span>
+			<svg class="all-projects-scroll-mark" viewBox="3 3 26 26">
 				<path d="M4 4 28 28M28 28V8M28 28H8" />
 			</svg>
 		</div>
@@ -136,9 +159,13 @@ onMount(() => {
 				data-sveltekit-reset={false}
 			>
 				{@render productVisual(project, index < 2)}
-				<div class="featured-meta">
+				<div class="featured-meta" use:observeCard={project.id}>
 					<p class="featured-category">
-						{copy.category()} · {project.platforms.map((platform) => PROJECT_PLATFORM_LABELS[platform]()).join(' · ')}
+						<TextEncoder
+							text={formatCardMeta(copy.category(), project.platforms.map((platform) => PROJECT_PLATFORM_LABELS[platform]()))}
+							active={visibleCards[project.id] ?? false}
+							duration={640}
+						/>
 					</p>
 					<h2 class="featured-name" aria-label={project.title}>
 						<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
@@ -166,16 +193,8 @@ onMount(() => {
 <section id="products" class="products-showcase" bind:this={showcaseRoot}>
 	<canvas bind:this={prismaticCanvas} class="prismatic-canvas" aria-hidden="true"></canvas>
 	<div class="featured-heading layout-grid-inner">
-		<h2 class="title" class:arabicTitle={titleIsArabic} aria-label={titleText}>
-			{#if titleIsArabic}
-				<span class="titleReveal arabicTitleReveal" use:revealTitle aria-hidden="true">{titleText}</span>
-			{:else}
-				<span class="titleReveal" use:revealTitle aria-hidden="true">
-					{#each titleCharacters as character, index}
-						<span class="char" style={`--i: ${index}`}>{character}</span>
-					{/each}
-				</span>
-			{/if}
+		<h2 class="title" class:arabicTitle={titleIsArabic}>
+			{titleText}
 		</h2>
 	</div>
 
@@ -191,9 +210,13 @@ onMount(() => {
 					data-sveltekit-reset={false}
 				>
 					{@render productVisual(project, index < 2)}
-					<div class="featured-meta">
+					<div class="featured-meta" use:observeCard={project.id}>
 						<p class="featured-category">
-							{copy.category()} · {project.platforms.map((platform) => PROJECT_PLATFORM_LABELS[platform]()).join(' · ')}
+							<TextEncoder
+								text={formatCardMeta(copy.category(), project.platforms.map((platform) => PROJECT_PLATFORM_LABELS[platform]()))}
+								active={visibleCards[project.id] ?? false}
+								duration={640}
+							/>
 						</p>
 						<h3 class="featured-name" aria-label={project.title}>
 							<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
@@ -244,7 +267,7 @@ onMount(() => {
 
 	.all-projects-heading {
 		display: flex;
-		align-items: flex-start;
+		align-items: stretch;
 		justify-content: space-between;
 		gap: var(--layout-column-gap);
 	}
@@ -281,10 +304,12 @@ onMount(() => {
 	.featured-heading .title {
 		grid-column: 1 / 10;
 		padding: 0;
-		font-size: var(--text-display);
+		font-family: var(--font-sans);
+		font-size: clamp(3.4rem, 11vw, var(--text-decorative));
 		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
-		line-height: 0.98;
+		line-height: 0.92;
+		color: var(--foreground);
 	}
 
 	.featured-heading .title.arabicTitle {
@@ -309,12 +334,30 @@ onMount(() => {
 
 	.all-projects-index {
 		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		justify-content: space-between;
+		align-self: stretch;
+		padding-top: 0.15rem;
+		padding-bottom: 0.15rem;
 		flex: 0 0 auto;
-		align-items: center;
+	}
+
+	:global(html[dir='rtl']) .all-projects-index {
+		padding-top: 1.25rem;
+		padding-bottom: 1.15rem;
+	}
+
+	.all-projects-count {
+		font-family: var(--font-sans);
+		font-size: clamp(2.1rem, 4vw, 4.25rem);
+		font-weight: var(--font-weight-regular);
+		line-height: 0.9;
+		color: var(--foreground);
 	}
 
 	.all-projects-scroll-mark {
-		width: clamp(2.75rem, 4vw, 4.5rem);
+		width: clamp(3.25rem, 5.2vw, 5.75rem);
 		aspect-ratio: 1;
 		fill: none;
 		stroke: currentColor;
@@ -392,8 +435,8 @@ onMount(() => {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-items: start;
-		column-gap: calc(var(--layout-column-gap) * 1.5);
-		row-gap: calc(var(--layout-column-gap) * 3.5);
+		column-gap: clamp(1.25rem, 2.2vw, 2.5rem);
+		row-gap: clamp(2.5rem, 4.5vw, 4.5rem);
 	}
 
 	:global(.featured-card) {
@@ -410,17 +453,23 @@ onMount(() => {
 
 	.featured-image {
 		position: relative;
-		aspect-ratio: 1.54;
+		aspect-ratio: 1.5;
 		overflow: hidden;
-		border-radius: calc(var(--layout-column-gap) * 0.28);
-		background: var(--muted);
+		border-radius: clamp(0.75rem, 1.05vw, 1.05rem);
+		background: transparent;
 	}
 
 	.featured-image img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: opacity 0.25s ease;
+		transition:
+			opacity 0.25s ease,
+			transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	:global(.featured-card:hover) .featured-image img {
+		transform: scale(1.045);
 	}
 
 	.featured-image:global([data-webgl-ready='true']) img {
@@ -448,16 +497,16 @@ onMount(() => {
 	}
 
 	.featured-meta {
-		padding-top: calc(var(--layout-column-gap) * 0.55);
+		padding-top: clamp(0.75rem, 1.1vw, 1.05rem);
 	}
 
 	.featured-category {
-		margin: 0 0 calc(var(--layout-column-gap) * 0.3);
+		margin: 0 0 0.4rem;
 		color: var(--muted-foreground);
 		font-family: var(--font-mono);
-		font-size: var(--text-meta);
+		font-size: clamp(0.62rem, 0.72vw, 0.74rem);
 		font-weight: var(--font-weight-medium);
-		letter-spacing: var(--tracking-label);
+		letter-spacing: 0.06em;
 		line-height: var(--leading-copy);
 		text-transform: uppercase;
 	}
@@ -466,10 +515,11 @@ onMount(() => {
 		display: flex;
 		align-items: center;
 		margin: 0;
-		font-size: var(--text-card);
-		font-weight: var(--font-weight-regular);
+		font-family: var(--font-sans);
+		font-size: clamp(1.75rem, 2.75vw, 2.95rem);
+		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-heading);
-		line-height: var(--leading-display);
+		line-height: 1.12;
 	}
 
 	.featured-name .char {
@@ -478,7 +528,7 @@ onMount(() => {
 	}
 
 	.all-projects-section {
-		padding-top: calc(var(--layout-column-gap) * 2.5);
+		padding-top: calc(var(--layout-column-gap) * 2);
 		padding-bottom: calc(var(--layout-column-gap) * 4);
 		background: var(--canvas);
 	}
@@ -487,18 +537,12 @@ onMount(() => {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-items: start;
-		column-gap: calc(var(--layout-column-gap) * 1.5);
-		row-gap: calc(var(--layout-column-gap) * 4);
-	}
-
-	@media (min-width: 812px) {
-		:global(.all-projects-grid > .featured-card:nth-child(even)) {
-			margin-top: calc(var(--layout-column-gap) * 1.8);
-		}
+		column-gap: clamp(1.25rem, 2.2vw, 2.5rem);
+		row-gap: clamp(2.5rem, 4.5vw, 4.5rem);
 	}
 
 	:global(.all-project-card .featured-image) {
-		border-radius: calc(var(--layout-column-gap) * 0.28);
+		border-radius: clamp(0.75rem, 1.05vw, 1.05rem);
 	}
 
 	.buttonContainer {

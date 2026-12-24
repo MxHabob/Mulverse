@@ -13,15 +13,12 @@ const cacBank: ProjectContent = {
   vision:
     "To set a modern standard for institutional transparency—turning annual financial reporting into an accessible, data-driven digital experience.",
   company: "Mulverse",
-  image: "/projects/cac-bank/e-banking.png",
+  image: "/projects/cac-bank/hero.png",
   primary: "#0f4c81",
   secondary: "#e8f1fa",
   platforms: ["Web", "Mobile"],
   liveLink: "https://cac-bank.vercel.app",
-  links: [
-    { href: "https://cac-bank.vercel.app", label: "LIVE REPORT" },
-    { href: "https://github.com/MxHabob/CAC-Bank", label: "GITHUB" },
-  ],
+  links: [{ href: "https://cac-bank.vercel.app", label: "LIVE REPORT" }],
   description: [
     "The CAC Bank Annual Report platform presents multi-year financial performance, organizational structure, management commentary, and digital banking services in an interactive web portal.",
     "Equipped with dynamic annual report charts and structured section publishing, stakeholders can inspect bank metrics effortlessly across devices.",
@@ -45,6 +42,13 @@ const cacBank: ProjectContent = {
   ],
   media: [
     {
+      src: "/projects/cac-bank/hero.png",
+      type: "image",
+      frame: "wide",
+      alt: "CAC Bank Annual Report interactive cover and 3D hero",
+      aspectRatio: 1919 / 920,
+    },
+    {
       src: "/projects/cac-bank/e-banking.png",
       type: "image",
       frame: "wide",
@@ -57,6 +61,34 @@ const cacBank: ProjectContent = {
       frame: "standard",
       alt: "CAC Bank mobile banking services presentation",
       aspectRatio: 1080 / 686,
+    },
+    {
+      src: "/projects/cac-bank/leadership.png",
+      type: "image",
+      frame: "wide",
+      alt: "CAC Bank Board of Directors and executive leadership gallery",
+      aspectRatio: 1280 / 571,
+    },
+    {
+      src: "/projects/cac-bank/governance.png",
+      type: "image",
+      frame: "wide",
+      alt: "CAC Bank executive management and governance structure",
+      aspectRatio: 1280 / 576,
+    },
+    {
+      src: "/projects/cac-bank/acknowledgment.png",
+      type: "image",
+      frame: "standard",
+      alt: "CAC Bank external auditor acknowledgment and signatures",
+      aspectRatio: 1280 / 578,
+    },
+    {
+      src: "/projects/cac-bank/timeline.png",
+      type: "image",
+      frame: "standard",
+      alt: "CAC Bank annual report production and audit timeline",
+      aspectRatio: 1280 / 568,
     },
   ],
 };
