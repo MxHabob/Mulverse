@@ -236,10 +236,10 @@ onMount(() => {
 				}`}
 				aria-hidden="true"
 			>
-				<span class="inline-flex items-center gap-1.5 ps-0.5 pe-3.5 [direction:ltr]">
-					<span>MULVERSE</span>
-					<span class="font-semibold opacity-75">:</span>
-					<PixelGlyph value="STORE" class="h-[0.76em] w-auto text-background" />
+				<span class="inline-flex items-center gap-2 px-3 leading-none [direction:ltr]">
+					<span class="inline-flex items-center leading-none">MULVERSE</span>
+					<span class="inline-flex items-center font-semibold leading-none opacity-75">:</span>
+					<PixelGlyph value="STORE" class="block h-[0.72em] w-auto text-background" />
 				</span>
 			</span>
 		</span>
