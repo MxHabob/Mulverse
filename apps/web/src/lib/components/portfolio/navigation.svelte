@@ -178,83 +178,169 @@ function isActiveLink(link: { href?: string }): boolean {
   return page.url.pathname === link.href;
 }
 
+let hasOpened = false;
+
 $effect(() => {
   if (!menu || !header || !stage || !ready) return;
 
-  if (!timeline) {
-    const menuItems = menu.querySelectorAll<HTMLElement>(
-      ".menu-list, .menu-list-item, .menu-appearance",
-    );
-    const fluidCanvas = document.getElementById("fluidCanvas");
-    const scrollbar = document.getElementById("scrollbar");
-    const isMobile = window.matchMedia("(max-width: 811px)").matches;
-    const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
-
-    gsap.set(menu, { pointerEvents: "none", autoAlpha: 0 });
-    gsap.set(menuItems, { xPercent: -inlineDirection * 100 });
-    timeline = gsap
-      .timeline({
-        paused: true,
-        defaults: { duration: 0.92, ease: "expo.inOut" },
-      })
-      .to(menu, { autoAlpha: 1, stagger: 0.01, pointerEvents: "auto" }, 0)
-      .to(fluidCanvas, { duration: 0, opacity: 0 }, 0)
-      .to(menuItems, { xPercent: 0, stagger: 0.016, pointerEvents: "auto" }, 0)
-      .to(
-        "main",
-        {
-          borderRadius: "1.3888888889vw",
-          border: "2px solid var(--canvas)",
-          scale: 0.9,
-          pointerEvents: "none",
-          x: `${-inlineDirection * 40}vw`,
-        },
-        0,
-      )
-      .to(stage, { opacity: isMobile ? 0.05 : 0.3, height: "90svh" }, 0)
-      .to(
-        scrollbar,
-        { opacity: 0, x: `${-inlineDirection * 45}vw`, scale: 0.9 },
-        0,
-      );
+  if (!open && !hasOpened) {
+    gsap.set(menu, { autoAlpha: 0, pointerEvents: "none" });
+    return;
+  }
+  if (open) {
+    hasOpened = true;
   }
 
+  const mainEl = document.querySelector<HTMLElement>("main");
+  const fluidCanvas = document.getElementById("fluidCanvas");
+  const scrollbar = document.getElementById("scrollbar");
+  const menuItems = menu.querySelectorAll<HTMLElement>(
+    ".menu-list-header, .menu-list-item, .lab-menu-cta, .menu-appearance",
+  );
   const isMobile = window.matchMedia("(max-width: 811px)").matches;
   const inlineDirection = document.documentElement.dir === "rtl" ? -1 : 1;
 
+  timeline?.kill();
+  gsap.killTweensOf([
+    menu,
+    menuItems,
+    mainEl,
+    stage,
+    header,
+    fluidCanvas,
+    scrollbar,
+  ]);
+
   if (prefersReducedMotion()) {
-    timeline.progress(open ? 1 : 0).pause();
+    gsap.set(menu, {
+      autoAlpha: open ? 1 : 0,
+      pointerEvents: open ? "auto" : "none",
+    });
+    gsap.set(menuItems, { xPercent: 0, clearProps: "willChange" });
     gsap.set(header, {
       autoAlpha: open ? 0 : 1,
-      x: open ? `${-inlineDirection * 100}vw` : 0,
-      top: open ? (isMobile ? "6vw" : "3vw") : 0,
-      scale: open ? 0.9 : 1,
       pointerEvents: open ? "none" : "auto",
+      clearProps: "transform,willChange",
     });
-  } else if (open) {
-    timeline.play();
-    gsap.killTweensOf(header);
-    gsap.to(header, {
-      autoAlpha: 0,
-      x: `${-inlineDirection * 100}vw`,
-      top: isMobile ? "6vw" : "3vw",
-      scale: 0.9,
-      pointerEvents: "none",
-      duration: 0.92,
-      ease: "expo.inOut",
+    if (mainEl) {
+      gsap.set(mainEl, {
+        x: open ? `${-inlineDirection * 40}vw` : 0,
+        scale: open ? 0.92 : 1,
+        pointerEvents: open ? "none" : "auto",
+        clearProps: open ? "willChange" : "transform,willChange,pointerEvents",
+      });
+    }
+    gsap.set(stage, { opacity: open ? (isMobile ? 0.08 : 0.35) : 1 });
+    if (fluidCanvas) gsap.set(fluidCanvas, { opacity: open ? 0 : 1 });
+    if (scrollbar) gsap.set(scrollbar, { opacity: open ? 0 : 1 });
+    return;
+  }
+
+  if (open) {
+    gsap.set(menu, { autoAlpha: 0, pointerEvents: "auto" });
+    gsap.set(menuItems, {
+      xPercent: -inlineDirection * 32,
+      opacity: 0,
+      force3D: true,
     });
-  } else if (timeline.isActive() || timeline.progress() > 0) {
-    timeline.reverse();
-    gsap.killTweensOf(header);
-    gsap.to(header, {
-      autoAlpha: 1,
-      x: 0,
-      top: 0,
-      scale: 1,
-      pointerEvents: "auto",
-      duration: 0.92,
-      ease: "expo.inOut",
-    });
+    if (mainEl) gsap.set(mainEl, { willChange: "transform", force3D: true });
+
+    timeline = gsap
+      .timeline({
+        defaults: { duration: 0.52, ease: "power3.out" },
+      })
+      .to(menu, { autoAlpha: 1, duration: 0.28 }, 0)
+      .to(fluidCanvas, { opacity: 0, duration: 0.2 }, 0)
+      .to(
+        menuItems,
+        {
+          xPercent: 0,
+          opacity: 1,
+          stagger: 0.025,
+          force3D: true,
+          clearProps: "willChange",
+        },
+        0.04,
+      )
+      .to(
+        mainEl,
+        {
+          scale: 0.92,
+          x: `${-inlineDirection * 40}vw`,
+          pointerEvents: "none",
+          force3D: true,
+        },
+        0,
+      )
+      .to(stage, { opacity: isMobile ? 0.08 : 0.35, duration: 0.4 }, 0)
+      .to(
+        scrollbar,
+        { opacity: 0, x: `${-inlineDirection * 40}vw`, duration: 0.35 },
+        0,
+      )
+      .to(
+        header,
+        {
+          autoAlpha: 0,
+          x: `${-inlineDirection * 24}vw`,
+          pointerEvents: "none",
+          force3D: true,
+          duration: 0.35,
+        },
+        0,
+      );
+  } else {
+    timeline = gsap
+      .timeline({
+        defaults: { duration: 0.42, ease: "power3.out" },
+        onComplete: () => {
+          gsap.set(menu, { autoAlpha: 0, pointerEvents: "none" });
+          if (mainEl) {
+            gsap.set(mainEl, {
+              clearProps: "transform,willChange,pointerEvents",
+            });
+          }
+          gsap.set(header, { clearProps: "transform,willChange" });
+          gsap.set(stage, { clearProps: "opacity" });
+          if (scrollbar) gsap.set(scrollbar, { clearProps: "transform" });
+        },
+      })
+      .to(
+        menuItems,
+        {
+          xPercent: -inlineDirection * 24,
+          opacity: 0,
+          stagger: 0.015,
+          duration: 0.24,
+          force3D: true,
+        },
+        0,
+      )
+      .to(menu, { autoAlpha: 0, pointerEvents: "none", duration: 0.28 }, 0.08)
+      .to(
+        mainEl,
+        {
+          scale: 1,
+          x: 0,
+          pointerEvents: "auto",
+          force3D: true,
+        },
+        0,
+      )
+      .to(stage, { opacity: 1, duration: 0.36 }, 0)
+      .to(fluidCanvas, { opacity: 1, duration: 0.32 }, 0.1)
+      .to(scrollbar, { opacity: 1, x: 0, duration: 0.32 }, 0)
+      .to(
+        header,
+        {
+          autoAlpha: 1,
+          x: 0,
+          pointerEvents: "auto",
+          force3D: true,
+          duration: 0.38,
+        },
+        0.04,
+      );
   }
 });
 

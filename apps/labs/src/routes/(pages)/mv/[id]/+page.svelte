@@ -1,6 +1,7 @@
 <script lang="ts">
 import { prefersReducedMotion } from "@mulverse/ui";
 import { getContext, onMount } from "svelte";
+import BlurImage from "#lib/components/blur-image.svelte";
 import Footer from "#lib/components/footer.svelte";
 import ProjectLogo from "#lib/components/project-logo.svelte";
 import ExploreMoreSection from "#lib/components/universe-detail/explore-more-section.svelte";
@@ -203,11 +204,14 @@ function resetPointer(): void {
                   style={heroMedia.aspectRatio ? `aspect-ratio: ${heroMedia.aspectRatio};` : ""}
                 ></video>
               {:else}
-                <img
+                <BlurImage
                   src={heroMedia.src}
                   alt={heroMedia.alt}
+                  loading="eager"
+                  fetchpriority="high"
+                  wrapperClass="w-full"
                   class="w-full object-cover"
-                  style={heroMedia.aspectRatio ? `aspect-ratio: ${heroMedia.aspectRatio};` : ""}
+                  style={heroMedia.aspectRatio ? `aspect-ratio: ${heroMedia.aspectRatio};` : "min-height: 220px;"}
                 />
               {/if}
             </div>
@@ -259,13 +263,15 @@ function resetPointer(): void {
                     : "w-full object-cover"}
                 ></video>
               {:else}
-                <img
+                <BlurImage
                   src={primaryGalleryMedia.src}
                   alt={primaryGalleryMedia.alt}
                   loading="lazy"
+                  wrapperClass={isPortraitMedia(primaryGalleryMedia) ? "inline-flex justify-center" : "w-full"}
                   class={isPortraitMedia(primaryGalleryMedia)
                     ? "max-h-[68vh] w-auto rounded-xl object-contain"
                     : "w-full object-cover"}
+                  style={isPortraitMedia(primaryGalleryMedia) ? "" : "min-height: 200px;"}
                 />
               {/if}
             </figure>
@@ -294,11 +300,13 @@ function resetPointer(): void {
                   class="w-full object-cover"
                 ></video>
               {:else}
-                <img
+                <BlurImage
                   src={remainingDesktopMedia[0].src}
                   alt={remainingDesktopMedia[0].alt}
                   loading="lazy"
+                  wrapperClass="w-full"
                   class="w-full object-cover"
+                  style="min-height: 200px;"
                 />
               {/if}
             </figure>
@@ -327,11 +335,13 @@ function resetPointer(): void {
                   class="w-full object-cover"
                 ></video>
               {:else}
-                <img
+                <BlurImage
                   src={remainingDesktopMedia[1].src}
                   alt={remainingDesktopMedia[1].alt}
                   loading="lazy"
+                  wrapperClass="w-full"
                   class="w-full object-cover"
+                  style="min-height: 200px;"
                 />
               {/if}
             </figure>
@@ -374,11 +384,13 @@ function resetPointer(): void {
                       class="w-full object-cover"
                     ></video>
                   {:else}
-                    <img
+                    <BlurImage
                       src={mediaItem.src}
                       alt={mediaItem.alt}
                       loading="lazy"
+                      wrapperClass="w-full"
                       class="w-full object-cover"
+                      style="min-height: 200px;"
                     />
                   {/if}
                 </figure>
@@ -405,10 +417,11 @@ function resetPointer(): void {
                         class="max-h-[56vh] w-auto rounded-xl object-contain"
                       ></video>
                     {:else}
-                      <img
+                      <BlurImage
                         src={mediaItem.src}
                         alt={mediaItem.alt}
                         loading="lazy"
+                        wrapperClass="inline-flex justify-center"
                         class="max-h-[56vh] w-auto rounded-xl object-contain"
                       />
                     {/if}

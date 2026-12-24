@@ -1,10 +1,10 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import { MULVERSE_MARK } from "@mulverse/identity";
 import { prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
 import { gsap } from "#lib/motion/gsap.js";
 import CtaButton from "./cta-button.svelte";
-import PortraitUniverse from "./portrait-universe.svelte";
 
 let section: HTMLElement;
 let quote: HTMLParagraphElement;
@@ -140,7 +140,14 @@ onMount(() => {
 			<span class="title-mask"><span>{m.about_quote()}</span></span>
 		</p>
 		<div class="portrait" bind:this={portraitFrame} role="img" aria-label={m.orbit_label()}>
-			<PortraitUniverse />
+			<svg
+				class="portrait-logo"
+				viewBox={MULVERSE_MARK.viewBox}
+				fill="currentColor"
+				aria-hidden="true"
+			>
+				<path d={MULVERSE_MARK.path} />
+			</svg>
 		</div>
 		<div class="about-description">
 			<p>{m.about_description()}</p>
@@ -227,6 +234,9 @@ onMount(() => {
 	.portrait {
 		position: relative;
 		grid-column: 9 / 17;
+		display: flex;
+		align-items: center;
+		justify-content: center;
 		overflow: hidden;
 		aspect-ratio: 16 / 9;
 		border-radius: var(--layout-column-gap);
@@ -247,6 +257,12 @@ onMount(() => {
 				var(--effect-wave-primary) 54%,
 				var(--effect-wave-tertiary)
 			);
+	}
+
+	.portrait-logo {
+		width: clamp(4.5rem, 8.5vw, 8rem);
+		height: auto;
+		color: var(--primary);
 	}
 
 	.about-description {

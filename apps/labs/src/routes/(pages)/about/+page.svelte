@@ -119,13 +119,13 @@ function resetPointer(): void {
   <div bind:this={scrollContent} class="relative z-10">
 
   <section
-    class="relative z-10 flex min-h-[105svh] flex-col justify-end px-6 pb-[16svh] md:min-h-[115svh] md:px-[8vw] md:pb-[22svh]"
+    class="relative z-10 flex min-h-[100svh] flex-col justify-end px-6 pt-28 pb-[12svh] md:px-[8vw] md:pt-36 md:pb-[16svh]"
     aria-labelledby="about-title"
   >
     <div class="mx-auto w-full max-w-[1500px]">
       <h1
         id="about-title"
-        class="m-0 max-w-6xl text-[clamp(3.2rem,10vw,10rem)] leading-[1.08] font-normal tracking-[-0.065em] uppercase rtl:tracking-normal"
+        class="m-0 max-w-6xl text-[clamp(2.8rem,8.5vw,8.5rem)] leading-[1.04] font-normal tracking-[-0.055em] uppercase rtl:tracking-normal"
       >
         {#each title as line, index (line)}
           <TextReveal

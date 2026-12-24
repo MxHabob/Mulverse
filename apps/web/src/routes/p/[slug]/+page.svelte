@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
+import BlurMedia from "#lib/components/portfolio/blur-media.svelte";
 import CtaButton from "#lib/components/portfolio/cta-button.svelte";
 import ProductDownloads from "#lib/components/portfolio/product-downloads.svelte";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
@@ -297,13 +298,13 @@ onMount(() => {
 								class="hero-frame"
 								style={heroMedia.aspectRatio ? `aspect-ratio: ${heroMedia.aspectRatio}` : undefined}
 							>
-								{#if heroMedia.type === 'video'}
-									<video autoplay loop muted playsinline aria-label={heroMedia.alt}>
-										<source src={heroMedia.src} type="video/mp4" />
-									</video>
-								{:else}
-									<img src={heroMedia.src} alt={heroMedia.alt ?? localizedProject.title} />
-								{/if}
+								<BlurMedia
+									type={heroMedia.type === 'video' ? 'video' : 'image'}
+									src={heroMedia.src}
+									alt={heroMedia.alt ?? localizedProject.title}
+									loading="eager"
+									fetchpriority="high"
+								/>
 								<div class="scroll-hint" aria-hidden="true">
 									<span>{m.project_scroll_continue()}</span>
 								</div>
@@ -355,23 +356,14 @@ onMount(() => {
 								? `aspect-ratio: ${item.aspectRatio}`
 								: undefined}
 						>
-							{#if item.type === 'video'}
-								<video
-									autoplay
-									loop
-									muted
-									playsinline
-									aria-label={m.product_video_alt({ product: localizedProject.title, number: index + 2 })}
-								>
-									<source src={item.src} type="video/mp4" />
-								</video>
-							{:else}
-								<img
-									src={item.src}
-									alt={item.alt ?? m.product_image_alt({ product: localizedProject.title, number: index + 2 })}
-									loading="lazy"
-								/>
-							{/if}
+							<BlurMedia
+								type={item.type === 'video' ? 'video' : 'image'}
+								src={item.src}
+								alt={item.type === 'video'
+									? (item.alt ?? m.product_video_alt({ product: localizedProject.title, number: index + 2 }))
+									: (item.alt ?? m.product_image_alt({ product: localizedProject.title, number: index + 2 }))}
+								loading="lazy"
+							/>
 						</div>
 					</div>
 				{/each}
@@ -628,14 +620,6 @@ onMount(() => {
 		box-shadow: 0 24px 56px rgb(0 0 0 / 16%);
 	}
 
-	.hero-frame img,
-	.hero-frame video {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
-	}
-
 	.scroll-hint {
 		position: absolute;
 		bottom: 1rem;
@@ -689,14 +673,6 @@ onMount(() => {
 		overflow: hidden;
 		background: transparent;
 		box-shadow: 0 24px 56px rgb(0 0 0 / 16%);
-	}
-
-	.gallery-frame img,
-	.gallery-frame video {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
 	}
 
 	.cinematic-reveal {
@@ -933,8 +909,8 @@ onMount(() => {
 			border-radius: 14px;
 		}
 
-		.gallery-frame img,
-		.gallery-frame video {
+		.gallery-frame :global(.blur-media),
+		.gallery-frame :global(.blur-media-el) {
 			height: auto;
 		}
 	}
