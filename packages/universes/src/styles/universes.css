@@ -1,8 +1,0 @@
-/* ==========================================================================
-   MULVERSE Universe Isolation Stylesheet (Combined Entry)
-   For tree-shaking, apps may also import @mulverse/universes/styles/<id>.css
-   ========================================================================== */
-@import "./cryo-void.css";
-@import "./solar-ember.css";
-@import "./monolith-mono.css";
-@import "./chroma-toon.css";

@@ -2,10 +2,13 @@
 import { T, useTask, useThrelte } from "@threlte/core";
 import { prefersReducedMotion } from "@mulverse/ui";
 import * as THREE from "three";
-import { onDestroy, onMount } from "svelte";
+import { onDestroy, onMount, untrack } from "svelte";
 import type { LabsTheme } from "#lib/labs-context";
 import { createSpaceBackdrop } from "#lib/universe-explorer/engine/space-backdrop";
-import { buildYggdrasilTreeData } from "./yggdrasil-geometry";
+import {
+  buildSacredBranchData,
+  buildYggdrasilTreeData,
+} from "./yggdrasil-geometry";
 import {
   createLoomHaloMaterial,
   createNexusNodeMaterial,
@@ -20,6 +23,10 @@ type Props = {
   pointerY?: number;
   scrollProgress?: number;
   active?: boolean;
+  mode?: "tree" | "branch";
+  accentColor?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
 };
 
 let {
@@ -28,11 +35,23 @@ let {
   pointerY = 0,
   scrollProgress = 0,
   active = true,
+  mode = "tree",
+  accentColor,
+  primaryColor,
+  secondaryColor,
 }: Props = $props();
 
 const { camera, scene } = useThrelte();
 
-const treeData = buildYggdrasilTreeData();
+const initialMode = untrack(() => mode);
+const initialAccent = untrack(() => accentColor);
+const initialPrimary = untrack(() => primaryColor);
+const initialSecondary = untrack(() => secondaryColor);
+
+const treeData =
+  initialMode === "branch"
+    ? buildSacredBranchData(initialAccent, initialPrimary, initialSecondary)
+    : buildYggdrasilTreeData();
 const backdrop = createSpaceBackdrop(1400);
 backdrop.setTheme(false);
 
@@ -54,12 +73,19 @@ const rootsMaterial = createTimelineStrandMaterial({
 });
 const nexusMaterial = createNexusNodeMaterial();
 const motesMaterial = createTemporalMotesMaterial();
-const haloMaterial = createLoomHaloMaterial();
+const haloMaterial =
+  initialMode === "branch"
+    ? createLoomHaloMaterial(initialPrimary ?? initialAccent, initialAccent)
+    : createLoomHaloMaterial();
 const haloGeometry = new THREE.PlaneGeometry(18, 22);
 
 const treeGroup = new THREE.Group();
-// Offset slightly toward the upper-right/center so the bottom-aligned hero title breathes
-treeGroup.position.set(1.6, 0.8, 0);
+// Offset slightly toward the upper-right/center in tree mode; center in branch mode
+treeGroup.position.set(
+  initialMode === "branch" ? 0 : 1.6,
+  initialMode === "branch" ? 0 : 0.8,
+  0,
+);
 
 const trunkMesh = new THREE.Mesh(treeData.trunkGeometry, trunkMaterial);
 const canopyMesh = new THREE.Mesh(treeData.canopyGeometry, canopyMaterial);
@@ -151,16 +177,29 @@ useTask((delta) => {
   smoothPointerY = THREE.MathUtils.lerp(smoothPointerY, pointerY, lerpFactor);
   smoothScroll = THREE.MathUtils.lerp(smoothScroll, scrollProgress, lerpFactor);
 
-  // Majestic slow rotation + subtle pointer sway
-  const autoSpin = reducedMotion ? 0 : elapsedTime * 0.042;
-  treeGroup.rotation.y = autoSpin + smoothPointerX * 0.16;
-  treeGroup.rotation.x = smoothPointerY * 0.07;
+  // Majestic slow rotation in tree mode; cinematic breathing sway in branch mode
+  if (initialMode === "branch") {
+    const sway = reducedMotion ? 0 : Math.sin(elapsedTime * 0.25) * 0.18;
+    treeGroup.rotation.y = sway + smoothPointerX * 0.28;
+    treeGroup.rotation.x = smoothPointerY * 0.09;
+    treeGroup.rotation.z = smoothPointerX * -0.04;
+  } else {
+    const autoSpin = reducedMotion ? 0 : elapsedTime * 0.042;
+    treeGroup.rotation.y = autoSpin + smoothPointerX * 0.16;
+    treeGroup.rotation.x = smoothPointerY * 0.07;
+  }
 
   const activeCamera = camera.current;
   if (activeCamera instanceof THREE.PerspectiveCamera) {
-    const targetCamX = smoothPointerX * 1.4;
-    const targetCamY = 1.6 - smoothPointerY * 0.9 + smoothScroll * 3.8;
-    const targetCamZ = 22.5 - smoothScroll * 4.2;
+    const targetCamX = smoothPointerX * (initialMode === "branch" ? 1.8 : 1.4);
+    const targetCamY =
+      initialMode === "branch"
+        ? 4.2 - smoothPointerY * 1.1 - smoothScroll * 8.4
+        : 1.6 - smoothPointerY * 0.9 + smoothScroll * 3.8;
+    const targetCamZ =
+      initialMode === "branch"
+        ? 15.5 - smoothScroll * 2.4
+        : 22.5 - smoothScroll * 4.2;
 
     activeCamera.position.set(targetCamX, targetCamY, targetCamZ);
     activeCamera.lookAt(0.8, 1.4 + smoothScroll * 2.4, 0);

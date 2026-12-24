@@ -5,6 +5,7 @@ const pharsy: ProjectContent = {
   title: "Pharsy",
   logo: "/projects/pharsy/logo.svg",
   category: "ERP / Enterprise Operations",
+  tags: ["Product", "ERP", "Operations"],
   tagline: "Precision control across every branch and ledger.",
   summary:
     "A modular ERP platform unifying inventory, purchasing, sales, accounting, and multi-branch permissions in one responsive workspace.",

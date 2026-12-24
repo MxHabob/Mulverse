@@ -43,6 +43,7 @@ export type ProjectContent = {
   title: string;
   logo: string;
   category: string;
+  tags?: readonly string[];
   tagline: string;
   summary: string;
   story: string;
@@ -53,6 +54,7 @@ export type ProjectContent = {
   secondary: string;
   platforms: ProjectPlatform[];
   liveLink?: string;
+  xPostUrl?: string;
   links?: ProjectLink[];
   legalLinks?: ProjectLegalLinks;
   description: string[];

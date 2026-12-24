@@ -30,10 +30,6 @@
       "svelte": "./dist/components/*/index.js",
       "default": "./dist/components/*/index.js"
     },
-    "./brand": {
-      "types": "./dist/components/brand/index.d.ts",
-      "svelte": "./dist/components/brand/index.js"
-    },
     "./icons": {
       "types": "./dist/icons/index.d.ts",
       "svelte": "./dist/icons/index.js"
@@ -66,7 +62,6 @@
   "dependencies": {
     "@lucide/svelte": "^1.70.0",
     "@mulverse/identity": "workspace:*",
-    "@mulverse/universes": "workspace:*",
     "bits-ui": "^2.20.0",
     "cn": "^0.5.2",
     "tailwind-variants": "^4.0.1",

@@ -131,13 +131,13 @@ const ORB_FRAGMENT_SHADER = /* glsl */ `
       float zoomScale = mix(1.58, 1.15, uBreach);
       vec2 texUv = (vUv - 0.5) * zoomScale + 0.5;
       if (texUv.x > 0.0 && texUv.x < 1.0 && texUv.y > 0.0 && texUv.y < 1.0) {
-        vec3 texColor = texture2D(uMap, texUv).rgb;
+        vec4 texSample = texture2D(uMap, texUv);
         // Smoke curls gently over the window border
         float windowEdge = r - (smoke - 0.48) * 0.22;
         windowMask = 1.0 - smoothstep(0.16, windowRadius, windowEdge);
-        float depthVignette = smoothstep(0.18, windowRadius, windowEdge) * mix(0.32, 0.20, uLightMode);
-        vec3 recessedTex = texColor * (1.0 - depthVignette);
-        energyColor = mix(energyColor, recessedTex, windowMask * 0.96);
+        float depthVignette = smoothstep(0.18, windowRadius, windowEdge) * mix(0.28, 0.16, uLightMode);
+        vec3 recessedTex = texSample.rgb * (1.0 - depthVignette);
+        energyColor = mix(energyColor, recessedTex, windowMask * texSample.a * 0.98);
 
         // Foreground curling smoke wisps overlapping the outer rim of the portal window
         float rimProximity = smoothstep(0.24, windowRadius * 0.98, windowEdge);

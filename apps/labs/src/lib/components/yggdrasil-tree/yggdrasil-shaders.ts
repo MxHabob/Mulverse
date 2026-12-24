@@ -302,6 +302,8 @@ const LOOM_HALO_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uReducedMotion;
   uniform float uLightMode;
+  uniform vec3 uHaloPrimary;
+  uniform vec3 uHaloSecondary;
   varying vec2 vUv;
 
   void main() {
@@ -315,10 +317,8 @@ const LOOM_HALO_FRAGMENT_SHADER = /* glsl */ `
     float glow = exp(-r * r * 4.2) * 0.42 * breathe;
     float inner = exp(-r * r * 14.0) * 0.35;
 
-    vec3 emerald = vec3(0.06, 0.72, 0.50);
-    vec3 gold = vec3(0.96, 0.78, 0.32);
-    vec3 darkCol = mix(emerald, gold, inner * 1.6);
-    vec3 lightCol = mix(vec3(0.05, 0.48, 0.35), vec3(0.75, 0.52, 0.12), inner * 1.6);
+    vec3 darkCol = mix(uHaloPrimary, uHaloSecondary, inner * 1.6);
+    vec3 lightCol = mix(uHaloPrimary * 0.65, uHaloSecondary * 0.75, inner * 1.6);
     vec3 col = mix(darkCol, lightCol, uLightMode);
 
     float alpha = clamp((glow + inner) * mix(1.0, 0.32, uLightMode), 0.0, 0.65);
@@ -326,7 +326,17 @@ const LOOM_HALO_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-export function createLoomHaloMaterial(): THREE.ShaderMaterial {
+export function createLoomHaloMaterial(
+  primaryHex?: string,
+  secondaryHex?: string,
+): THREE.ShaderMaterial {
+  const primary = primaryHex
+    ? new THREE.Color(primaryHex)
+    : new THREE.Color(0.06, 0.72, 0.5);
+  const secondary = secondaryHex
+    ? new THREE.Color(secondaryHex)
+    : new THREE.Color(0.96, 0.78, 0.32);
+
   return new THREE.ShaderMaterial({
     vertexShader: LOOM_HALO_VERTEX_SHADER,
     fragmentShader: LOOM_HALO_FRAGMENT_SHADER,
@@ -337,6 +347,8 @@ export function createLoomHaloMaterial(): THREE.ShaderMaterial {
       uTime: { value: 0 },
       uReducedMotion: { value: 0 },
       uLightMode: { value: 0 },
+      uHaloPrimary: { value: primary },
+      uHaloSecondary: { value: secondary },
     },
   });
 }

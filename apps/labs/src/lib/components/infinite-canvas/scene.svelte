@@ -220,21 +220,54 @@ function loadTexture(item: MediaItem): Promise<THREE.Texture | undefined> {
       resolve(undefined);
     };
 
-    if (item.url.startsWith("data:image/svg+xml")) {
+    if (item.url.startsWith("data:image/svg+xml") || item.url.endsWith(".svg")) {
+      const size = 512;
       const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, item.width);
-      canvas.height = Math.max(1, item.height);
+      canvas.width = size;
+      canvas.height = size;
       const texture = configureTexture(new THREE.CanvasTexture(canvas));
-      const image = new Image();
-      image.onload = () => {
-        canvas
-          .getContext("2d")
-          ?.drawImage(image, 0, 0, canvas.width, canvas.height);
-        texture.needsUpdate = true;
-        handleLoad(texture);
+
+      const drawSvgSource = (srcUrl: string) => {
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.onload = () => {
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            const natW = image.naturalWidth || size;
+            const natH = image.naturalHeight || size;
+            const maxDim = size * 0.56;
+            const scale = Math.min(maxDim / natW, maxDim / natH);
+            const drawW = natW * scale;
+            const drawH = natH * scale;
+            const offsetX = (size - drawW) / 2;
+            const offsetY = (size - drawH) / 2;
+            ctx.clearRect(0, 0, size, size);
+            ctx.drawImage(image, offsetX, offsetY, drawW, drawH);
+          }
+          texture.needsUpdate = true;
+          handleLoad(texture);
+        };
+        image.onerror = handleError;
+        image.src = srcUrl;
       };
-      image.onerror = handleError;
-      image.src = item.url;
+
+      if (item.url.startsWith("data:image/svg+xml")) {
+        drawSvgSource(item.url);
+      } else {
+        fetch(item.url)
+          .then((res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.text();
+          })
+          .then((svgText) => {
+            const tinted = svgText.replaceAll("currentColor", "#ffffff");
+            const encoded = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(tinted)}`;
+            drawSvgSource(encoded);
+          })
+          .catch(() => {
+            drawSvgSource(item.url);
+          });
+      }
       return;
     }
 

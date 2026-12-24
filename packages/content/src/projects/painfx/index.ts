@@ -5,6 +5,7 @@ const painfx: ProjectContent = {
   title: "PainFX",
   logo: "/projects/painfx/logo.svg",
   category: "Healthcare / Real-Time Care",
+  tags: ["Product", "Healthcare", "Mobile"],
   tagline: "Clinical communication at the speed of care.",
   summary:
     "A dedicated healthcare communication platform uniting secure messaging with real-time voice and video consultations.",

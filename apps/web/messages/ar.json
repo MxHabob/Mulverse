@@ -76,6 +76,7 @@
   "lab_loaded_worlds": "تم تحميل {loaded} من أصل {total} عالمًا",
   "lab_drag": "اسحب",
   "lab_explore": "للاستكشاف",
+  "lab_view_live": "معاينة مباشرة",
   "lab_move": "للتحرك",
   "lab_vertical": "عموديًا",
   "lab_scroll": "مرّر",

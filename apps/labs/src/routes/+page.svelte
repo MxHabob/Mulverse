@@ -1,5 +1,5 @@
 <script lang="ts">
-import { universes } from "@mulverse/content/universes";
+import { projects } from "@mulverse/content/projects";
 import { getContext } from "svelte";
 import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
 import { m } from "#lib/paraglide/messages.js";
@@ -7,12 +7,14 @@ import InfiniteCanvas from "../lib/components/infinite-canvas/infinite-canvas.sv
 import type { MediaItem } from "../lib/components/infinite-canvas/types";
 
 const labs = getContext<LabsContext>(LABS_CONTEXT);
-const media: MediaItem[] = universes.map(({ resources, ...universe }) => ({
-  id: universe.id,
-  url: resources.image,
-  width: resources.width,
-  height: resources.height,
-}));
+const media: MediaItem[] = projects.map((project) => {
+  return {
+    id: project.id,
+    url: project.logo ?? project.image,
+    width: 512,
+    height: 512,
+  };
+});
 const pageTitle = $derived.by(() => {
   labs.locale.current;
   return m.lab_page_title();

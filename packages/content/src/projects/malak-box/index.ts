@@ -5,6 +5,7 @@ const malakBox: ProjectContent = {
   title: "Malak Box",
   logo: "/projects/malak-box/logo.svg",
   category: "E-Commerce / Curated Gifting",
+  tags: ["Brand", "Commerce", "Web"],
   tagline: "Thoughtful gift boxes, curated and delivered effortlessly.",
   summary:
     "A curated gift-box e-commerce platform built with Next.js, blending boutique brand storytelling with seamless collection discovery.",

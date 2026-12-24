@@ -5,6 +5,7 @@ const safar: ProjectContent = {
   title: "Safar",
   logo: "/projects/safar/logo.svg",
   category: "AI / Travel & Discovery",
+  tags: ["AI", "Travel", "Mobile"],
   tagline: "Your digital passport to intentional travel.",
   summary:
     "An AI travel companion that turns inspiration into structured itineraries, curated stays, and live map discovery.",
