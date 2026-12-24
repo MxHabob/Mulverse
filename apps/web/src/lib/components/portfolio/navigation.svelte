@@ -270,7 +270,7 @@ onDestroy(() => timeline?.kill());
 					<Button
 						class="menu-theme-toggle"
 						variant="outline"
-						size="sm"
+						size="icon"
 						aria-label={isDark ? m.nav_switch_to_light_theme() : m.nav_switch_to_dark_theme()}
 						aria-pressed={isDark}
 						onclick={toggleTheme}
@@ -283,7 +283,6 @@ onDestroy(() => timeline?.kill());
 								<path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3-1.42-1.42" />
 							{/if}
 						</svg>
-						<span>{isDark ? m.nav_theme_dark() : m.nav_theme_light()}</span>
 					</Button>
 					<Button
 						class="menu-close"
@@ -404,23 +403,6 @@ onDestroy(() => timeline?.kill());
 		{/if}
 
 		<div class="right-container">
-			<Button
-				class="header-control theme-switch"
-				variant="outline"
-				size="icon"
-				aria-label={isDark ? m.nav_switch_to_light_theme() : m.nav_switch_to_dark_theme()}
-				aria-pressed={isDark}
-				onclick={toggleTheme}
-			>
-				<svg class="header-theme-icon" viewBox="0 0 24 24" aria-hidden="true">
-					{#if isDark}
-						<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" />
-					{:else}
-						<circle cx="12" cy="12" r="4" />
-						<path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3-1.42-1.42" />
-					{/if}
-				</svg>
-			</Button>
 			<Button
 				class="header-control language-switch"
 				variant="outline"
@@ -631,8 +613,8 @@ onDestroy(() => timeline?.kill());
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: clamp(2rem, 2.5vw, 2.75rem);
-		height: clamp(2rem, 2.5vw, 2.75rem);
+		width: clamp(2.25rem, 2.5vw, 2.75rem);
+		height: clamp(2.25rem, 2.5vw, 2.75rem);
 		flex: 0 0 auto;
 		padding: 0;
 		border: 0;
@@ -822,21 +804,6 @@ onDestroy(() => timeline?.kill());
 		font-weight: var(--font-weight-medium);
 	}
 
-	:global(.theme-switch) {
-		width: var(--nav-height);
-		padding: 0;
-	}
-
-	:global(.header-theme-icon) {
-		width: 1.05rem;
-		height: 1.05rem;
-		fill: none;
-		stroke: currentColor;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-		stroke-width: 1.7;
-	}
-
 	.menu-header-actions {
 		display: inline-flex;
 		align-items: center;
@@ -847,15 +814,15 @@ onDestroy(() => timeline?.kill());
 	:global(.menu-theme-toggle) {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
-		height: clamp(2rem, 2.5vw, 2.75rem);
-		padding: 0 0.85rem;
+		justify-content: center;
+		width: clamp(2.25rem, 2.5vw, 2.75rem);
+		height: clamp(2.25rem, 2.5vw, 2.75rem);
+		flex: 0 0 auto;
+		padding: 0;
 		border: 0;
 		border-radius: var(--radius-control);
 		background: color-mix(in srgb, var(--white) 10%, transparent);
 		color: var(--white);
-		font-size: var(--text-meta);
-		font-weight: var(--font-weight-medium);
 		transition:
 			background-color var(--duration-normal) var(--ease-standard),
 			transform var(--duration-fast) var(--ease-standard);
@@ -1057,9 +1024,10 @@ onDestroy(() => timeline?.kill());
 			line-height: var(--leading-heading);
 		}
 
-		:global(.menu-close) {
-			width: 6vw;
-			height: 6vw;
+		:global(.menu-close),
+		:global(.menu-theme-toggle) {
+			width: 2.5rem;
+			height: 2.5rem;
 		}
 
 		:global(.menu-close) p {
