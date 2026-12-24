@@ -6,7 +6,6 @@ import { InteractionProvider } from "@mulverse/ui/interactions";
 import { onMount, setContext } from "svelte";
 import type { LayoutProps } from "./$types";
 import ContactDrawer from "#lib/components/contact-drawer.svelte";
-import FluidCursor from "#lib/components/fluid-cursor.svelte";
 import Header from "#lib/components/header.svelte";
 import LabsLoader from "#lib/components/labs-loader.svelte";
 import { m } from "#lib/paraglide/messages.js";
@@ -163,5 +162,4 @@ onMount(() => {
     }}
   />
   <ContactDrawer open={contactOpen} onClose={() => (contactOpen = false)} />
-  <FluidCursor />
 </InteractionProvider>

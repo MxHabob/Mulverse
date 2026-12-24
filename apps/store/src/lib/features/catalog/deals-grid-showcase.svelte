@@ -124,9 +124,6 @@ function resolveOfferSubtitle(entry: DealEntry): string {
 			>
 				{m.store_deals_section_heading({}, { locale })}
 			</h2>
-			<p class="text-[14px] text-foreground/65 sm:text-[15px]">
-				{m.store_deals_category_description({}, { locale })}
-			</p>
 			<p class="inline-flex items-center gap-2 pt-0.5 text-[12px] font-semibold text-primary">
 				<span class="size-1.5 rotate-45 bg-primary" aria-hidden="true"></span>
 				<span>{m.store_deals_highlight({}, { locale })}</span>

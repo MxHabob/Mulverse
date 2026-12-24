@@ -17,7 +17,7 @@ const mlivent: ProjectContent = {
   primary: "#121214",
   secondary: "#eceef2",
   platforms: ["Web", "Desktop"],
-  links: [{ href: "https://github.com/MxHabob/Mlivent", label: "GITHUB" }],
+  links: [],
   description: [
     "Mlivent unites financial analytics, profit-and-loss tracking, transaction intelligence, and AI-assisted project collaboration inside one cohesive workspace.",
     "Available across web and Tauri desktop, it empowers companies and financial specialists to collaborate remotely with full clarity.",

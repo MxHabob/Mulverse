@@ -13,7 +13,7 @@ const malakBox: ProjectContent = {
   vision:
     "To turn everyday moments into memorable unboxing experiences through an intuitive, high-converting digital boutique.",
   company: "Mulverse",
-  image: "/projects/malak-box/cover.png",
+  image: "/projects/malak-box/desktop-featured.png",
   primary: "#9b5663",
   secondary: "#f9ecef",
   platforms: ["Web", "Mobile"],
@@ -40,6 +40,20 @@ const malakBox: ProjectContent = {
     },
   ],
   media: [
+    {
+      src: "/projects/malak-box/desktop-featured.png",
+      type: "image",
+      frame: "wide",
+      alt: "Malak Box desktop featured showcase and latest drop",
+      aspectRatio: 1349 / 636,
+    },
+    {
+      src: "/projects/malak-box/desktop-shop.png",
+      type: "image",
+      frame: "wide",
+      alt: "Malak Box desktop catalog with category filters",
+      aspectRatio: 1351 / 615,
+    },
     {
       src: "/projects/malak-box/cover.png",
       type: "image",

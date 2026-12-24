@@ -265,25 +265,30 @@ onMount(() => {
 									</ul>
 								</div>
 
-								{#if projectLinks.length > 0 || productLegalLinks.length > 0}
-									<div class="meta-group">
-										<p class="meta-label">{m.project_links_label()}</p>
-										<ul class="meta-list meta-links">
-											{#each projectLinks as link}
-												<li>
-													<a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
-												</li>
-											{/each}
-											{#each productLegalLinks as link (link.href)}
-												<li>
-													<a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
-												</li>
-											{/each}
-										</ul>
-									</div>
-								{/if}
+								<div class="meta-group">
+									<p class="meta-label">{m.project_links_label()}</p>
+									<ul class="meta-list meta-links">
+										{#each projectLinks as link}
+											<li>
+												<a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
+											</li>
+										{/each}
+										{#each productLegalLinks as link (link.href)}
+											<li>
+												<a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
+											</li>
+										{/each}
+										<li>
+											<a href="https://cal.com/mulverse/30min" target="_blank" rel="noopener noreferrer">
+												{m.contact_founder_cta()}
+											</a>
+										</li>
+									</ul>
+								</div>
 							</div>
 						</div>
+
+						<ProductDownloads applicationKey={project.id.toUpperCase()} />
 					</div>
 
 					<div class="intro-showcase">
@@ -371,10 +376,22 @@ onMount(() => {
 					</div>
 				{/each}
 
-				<!-- Optional Downloads Panel -->
-				<div class="downloads-panel">
-					<ProductDownloads applicationKey={project.id.toUpperCase()} />
-				</div>
+				<!-- Closing Chapter: Direct Founder Call CTA -->
+				<section class="closing-panel cinematic-reveal" use:revealBlock style="--reveal-delay: 0ms">
+					<h2 class="closing-title">
+						{m.project_closing_title()}
+					</h2>
+					<p class="closing-desc">
+						{m.project_closing_desc({ project: localizedProject.title })}
+					</p>
+					<div class="closing-cta">
+						<CtaButton
+							href="https://cal.com/mulverse/30min"
+							label={m.contact_founder_cta()}
+							target
+						/>
+					</div>
+				</section>
 			</div>
 		</div>
 	</div>
@@ -795,14 +812,47 @@ onMount(() => {
 		color: var(--project-ink-muted);
 	}
 
-	.downloads-panel {
+	.closing-panel {
 		flex: 0 0 auto;
+		width: min(38rem, 84vw);
 		display: flex;
-		align-items: center;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 1.1rem;
+		padding-inline-end: clamp(1rem, 3vw, 3rem);
 	}
 
-	.downloads-panel:empty {
-		display: none;
+	.closing-title {
+		margin: 0;
+		font-size: clamp(2rem, 3.6vw, 3.4rem);
+		font-weight: var(--font-weight-regular);
+		line-height: 1.15;
+		letter-spacing: var(--tracking-display);
+		color: var(--project-ink);
+	}
+
+	:global(html[dir='rtl']) .closing-title {
+		letter-spacing: normal;
+		line-height: 1.25;
+	}
+
+	.closing-desc {
+		margin: 0;
+		max-width: 34ch;
+		font-size: clamp(1rem, 1.2vw, 1.18rem);
+		line-height: 1.6;
+		color: var(--project-ink-muted);
+	}
+
+	.closing-cta {
+		margin-top: 0.5rem;
+	}
+
+	.closing-cta :global(.btn-posnawr) {
+		--fillColor: var(--project-accent);
+		border-color: var(--project-accent);
+		background-color: var(--project-accent);
+		color: #ffffff;
 	}
 
 	@media (max-width: 811px) {
@@ -855,6 +905,12 @@ onMount(() => {
 		.capabilities-grid {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 1.5rem;
+		}
+
+		.closing-panel {
+			width: 100%;
+			padding-top: 1.25rem;
+			padding-inline-end: 0;
 		}
 
 		.scroll-hint {

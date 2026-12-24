@@ -49,6 +49,22 @@ export type TelegramWebhookUpdate = {
   };
 };
 
+const SUPPLIER_NAME_BY_CODE: Readonly<Record<string, string>> = {
+  "mulverse-RE": "Rainystore",
+  "mulverse-HP": "HitMeow Shop",
+  "mulverse-NL": "NovasubGlobal",
+  "mulverse-ST": "StoreBat",
+  "mulverse-PR": "ProdSeller",
+  "mulverse-AS": "AI TOOLS (AIToolify Studio)",
+};
+
+export function resolveAdminSupplierDisplay(supplierCode?: string): string | undefined {
+  const code = supplierCode?.trim();
+  if (!code) return undefined;
+  const realName = SUPPLIER_NAME_BY_CODE[code];
+  return realName ? `${realName} (${code})` : code;
+}
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
@@ -128,12 +144,13 @@ export async function sendOrderToTelegramAdmin(
   if (!cfg) return { ok: false, skipped: true };
 
   const warrantyDays = Math.max(0, Math.floor(order.warrantyDays ?? 0));
+  const adminSupplier = resolveAdminSupplierDisplay(order.supplierCode);
   const lines = [
     `🟡 <b>طلب جديد بانتظار الإيصال</b>`,
     `🆔 <code>#${escapeHtml(order.orderId)}</code>`,
     `📦 <b>المنتج:</b> ${escapeHtml(order.appName)} — ${escapeHtml(order.offerName)}`,
-    order.supplierCode
-      ? `🏷 <b>المزود:</b> <code>${escapeHtml(order.supplierCode)}</code>`
+    adminSupplier
+      ? `🏷 <b>المزود:</b> <code>${escapeHtml(adminSupplier)}</code>`
       : null,
     `🔢 <b>الكمية:</b> ${order.quantity}`,
     `💰 <b>الإجمالي:</b> <b>${escapeHtml(order.totalFormatted)}</b> (${escapeHtml(order.currency)})`,
