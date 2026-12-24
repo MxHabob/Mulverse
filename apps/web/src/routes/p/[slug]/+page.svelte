@@ -284,6 +284,8 @@ onMount(() => {
 								{/if}
 							</div>
 						</div>
+
+						<ProductDownloads applicationKey={project.id.toUpperCase()} />
 					</div>
 
 					<div class="intro-showcase">
@@ -370,11 +372,6 @@ onMount(() => {
 						</div>
 					</div>
 				{/each}
-
-				<!-- Optional Downloads Panel -->
-				<div class="downloads-panel">
-					<ProductDownloads applicationKey={project.id.toUpperCase()} />
-				</div>
 			</div>
 		</div>
 	</div>
@@ -793,16 +790,6 @@ onMount(() => {
 		font-size: clamp(0.9rem, 1vw, 1rem);
 		line-height: 1.6;
 		color: var(--project-ink-muted);
-	}
-
-	.downloads-panel {
-		flex: 0 0 auto;
-		display: flex;
-		align-items: center;
-	}
-
-	.downloads-panel:empty {
-		display: none;
 	}
 
 	@media (max-width: 811px) {
