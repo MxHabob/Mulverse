@@ -43,6 +43,7 @@ pub struct CreateArtifactRequest {
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct CheckUpdateRequest {
     pub application_key: String,
     pub channel: Option<String>,
@@ -83,6 +84,7 @@ pub struct PublicUpdateArtifact {
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct TauriUpdateRequest {
     pub application_key: String,
     pub channel: Option<String>,
