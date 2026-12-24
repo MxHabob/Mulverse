@@ -54,6 +54,7 @@ const treeData =
     : buildYggdrasilTreeData();
 const backdrop = createSpaceBackdrop(1400);
 backdrop.setTheme(false);
+scene.add(backdrop.points);
 
 const trunkMaterial = createTimelineStrandMaterial({
   opacity: 0.96,
@@ -112,6 +113,7 @@ treeGroup.add(
   nexusPoints,
   motesPoints,
 );
+scene.add(treeGroup);
 
 let elapsedTime = 0;
 let smoothPointerX = 0;
@@ -139,8 +141,6 @@ $effect(() => {
 
 onMount(() => {
   reducedMotion = prefersReducedMotion();
-  scene.add(backdrop.points);
-  scene.add(treeGroup);
 
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
   const onChange = () => {
@@ -202,6 +202,7 @@ useTask((delta) => {
         : 22.5 - smoothScroll * 4.2;
 
     activeCamera.position.set(targetCamX, targetCamY, targetCamZ);
+    backdrop.points.position.copy(activeCamera.position);
     activeCamera.lookAt(0.8, 1.4 + smoothScroll * 2.4, 0);
     haloMesh.quaternion.copy(activeCamera.quaternion);
   }

@@ -34,11 +34,21 @@ onMount(() => {
   }
 
   const scroller = document.getElementById("main-content");
-  const sceneCtrl: PortalSceneController = createPortalScene(canvasEl, section);
+  let sceneCtrl: PortalSceneController | null = null;
+  let lastSceneProgress = 0;
+  let lastCanvasWidth = 492;
+  let lastCanvasHeight = 332;
   let slotLeft = 0;
   let slotTop = 0;
   let slotWidth = 520;
   let slotHeight = 360;
+
+  const ensureScene = () => {
+    if (sceneCtrl) return;
+    sceneCtrl = createPortalScene(canvasEl, section);
+    sceneCtrl.setProgress(lastSceneProgress);
+    sceneCtrl.resize(lastCanvasWidth, lastCanvasHeight);
+  };
 
   const measureSlot = () => {
     const rect = slotEl.getBoundingClientRect();
@@ -66,8 +76,11 @@ onMount(() => {
       frameEl.style.height = `${slotHeight}px`;
       frameEl.style.borderRadius = "26px";
       frameEl.style.padding = "14px";
-      sceneCtrl.setProgress(0);
-      sceneCtrl.resize(slotWidth - 28, slotHeight - 28);
+      lastSceneProgress = 0;
+      lastCanvasWidth = slotWidth - 28;
+      lastCanvasHeight = slotHeight - 28;
+      sceneCtrl?.setProgress(lastSceneProgress);
+      sceneCtrl?.resize(lastCanvasWidth, lastCanvasHeight);
       return;
     }
 
@@ -77,7 +90,8 @@ onMount(() => {
       1,
       Math.max(0, (progress - 0.16) / (1 - 0.16)),
     );
-    sceneCtrl.setProgress(sceneProgress);
+    lastSceneProgress = sceneProgress;
+    sceneCtrl?.setProgress(sceneProgress);
 
     const expand = smoothstep(0.05, 0.45, progress);
     const textFade = 1 - smoothstep(0.02, 0.25, progress);
@@ -101,7 +115,9 @@ onMount(() => {
     frameEl.style.borderRadius = `${curRadius}px`;
     frameEl.style.padding = `${curPad}px`;
 
-    sceneCtrl.resize(curWidth - curPad * 2, curHeight - curPad * 2);
+    lastCanvasWidth = curWidth - curPad * 2;
+    lastCanvasHeight = curHeight - curPad * 2;
+    sceneCtrl?.resize(lastCanvasWidth, lastCanvasHeight);
   };
 
   const handleResize = () => {
@@ -134,6 +150,16 @@ onMount(() => {
     });
   }, section);
 
+  const initObserver = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry?.isIntersecting) return;
+      ensureScene();
+      initObserver.disconnect();
+    },
+    { root: scroller, rootMargin: "900px 0px" },
+  );
+  initObserver.observe(section);
+
   const observer = new ResizeObserver(handleResize);
   observer.observe(slotEl);
   observer.observe(stickyEl);
@@ -146,11 +172,12 @@ onMount(() => {
 
   return () => {
     if (rafPending) window.cancelAnimationFrame(rafPending);
+    initObserver.disconnect();
     observer.disconnect();
     (scroller ?? window).removeEventListener("scroll", scheduleUpdate);
     window.removeEventListener("resize", handleResize);
     context.revert();
-    sceneCtrl.destroy();
+    sceneCtrl?.destroy();
   };
 });
 </script>

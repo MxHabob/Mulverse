@@ -104,12 +104,26 @@ onMount(() => {
   }
 
   if (!items.length) return;
-  return createPrismaticLensScene(
-    prismaticCanvas,
-    showcaseRoot,
-    items,
-    scroller,
+  let cleanupScene: (() => void) | null = null;
+  const initObserver = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry?.isIntersecting || !prismaticCanvas || !showcaseRoot) return;
+      cleanupScene = createPrismaticLensScene(
+        prismaticCanvas,
+        showcaseRoot,
+        items,
+        scroller,
+      );
+      initObserver.disconnect();
+    },
+    { root: scroller, rootMargin: "900px 0px" },
   );
+  initObserver.observe(showcaseRoot);
+
+  return () => {
+    initObserver.disconnect();
+    cleanupScene?.();
+  };
 });
 </script>
 
@@ -559,12 +573,6 @@ onMount(() => {
 		min-height: 2.85rem;
 		padding: 0 clamp(1.75rem, 2.2vw, 2.5rem);
 		box-shadow: 0 10px 28px rgb(0 0 0 / 12%);
-	}
-
-	@media (max-width: 811px), (pointer: coarse) {
-		.prismatic-canvas {
-			display: none;
-		}
 	}
 
 	@media (max-width: 811px) {
