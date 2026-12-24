@@ -178,10 +178,10 @@ onMount(() => {
         class="min-w-0 overflow-hidden whitespace-nowrap text-[17px] font-bold tracking-[0.06em] text-background opacity-0 [transform:translateX(-4px)] rtl:[transform:translateX(4px)] [transition:opacity_240ms_ease,transform_300ms_ease] group-hover:[transform:translateX(0)] group-hover:opacity-100 group-focus-visible:[transform:translateX(0)] group-focus-visible:opacity-100 md:text-[18px]"
         aria-hidden="true"
       >
-        <span class="inline-flex items-center gap-1.5 ps-0.5 pe-3.5 [direction:ltr]">
-          <span>MULVERSE</span>
-          <span class="font-semibold opacity-75">:</span>
-          <PixelGlyph value="LABS" class="h-[0.76em] w-auto text-background" />
+        <span class="inline-flex items-center gap-2 px-3 leading-none [direction:ltr]">
+          <span class="inline-flex items-center leading-none">MULVERSE</span>
+          <span class="inline-flex items-center font-semibold leading-none opacity-75">:</span>
+          <PixelGlyph value="LABS" class="block h-[0.72em] w-auto text-background" />
         </span>
       </span>
     </span>

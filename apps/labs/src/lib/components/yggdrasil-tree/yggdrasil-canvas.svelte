@@ -10,6 +10,10 @@ type Props = {
   pointerX?: number;
   pointerY?: number;
   scrollProgress?: number;
+  mode?: "tree" | "branch";
+  accentColor?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
   class?: string;
 };
 
@@ -18,6 +22,10 @@ let {
   pointerX = 0,
   pointerY = 0,
   scrollProgress = 0,
+  mode = "tree",
+  accentColor,
+  primaryColor,
+  secondaryColor,
   class: className = "absolute inset-0",
 }: Props = $props();
 
@@ -85,6 +93,10 @@ onMount(() => {
         {pointerX}
         {pointerY}
         {scrollProgress}
+        {mode}
+        {accentColor}
+        {primaryColor}
+        {secondaryColor}
         active={isVisible}
       />
     </Canvas>

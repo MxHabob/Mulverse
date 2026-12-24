@@ -5,6 +5,7 @@ const orbis: ProjectContent = {
   title: "Orbis",
   logo: "/projects/orbis/logo.svg",
   category: "Education / Institutional Ecosystem",
+  tags: ["Product", "AI", "Ecosystem"],
   tagline:
     "The next generation of high-performance learning systems — Education as it should be.",
   summary:

@@ -5,6 +5,7 @@ const cacBank: ProjectContent = {
   title: "CAC Bank Annual Report",
   logo: "/projects/cac-bank/logo.svg",
   category: "FinTech / Interactive Annual Report",
+  tags: ["Brand", "Interactive", "Web"],
   tagline: "Interactive digital annual report & banking performance portal.",
   summary:
     "An interactive digital annual report platform for CAC Bank—transforming financial statements, governance structure, and e-banking milestones into a live web experience.",

@@ -1,5 +1,4 @@
 export { Badge, badgeVariants, type BadgeVariant } from "./components/ui/badge";
-export { BrandMark, UniverseBadge, UniverseProvider } from "./components/brand";
 export { default as ScrollProgress } from "./components/scroll-progress.svelte";
 export { Button, buttonVariants } from "./components/ui/button";
 export type {

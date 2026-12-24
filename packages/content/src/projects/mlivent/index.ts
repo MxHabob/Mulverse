@@ -5,6 +5,7 @@ const mlivent: ProjectContent = {
   title: "Mlivent",
   logo: "/projects/mlivent/logo.svg",
   category: "AI / Financial Collaboration",
+  tags: ["AI", "FinTech", "Product"],
   tagline: "AI-powered marketplace for specialized financial collaboration.",
   summary:
     "An independent, AI-powered financial marketplace connecting top financial professionals with companies seeking specialized financial services.",

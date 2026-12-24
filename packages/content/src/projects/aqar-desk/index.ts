@@ -5,6 +5,7 @@ const aqarDesk: ProjectContent = {
   title: "AqarDesk",
   logo: "/projects/aqar-desk/logo.svg",
   category: "Real Estate / Property Operations",
+  tags: ["Product", "Desktop", "CRM"],
   tagline: "One place to manage your properties.",
   summary:
     "A unified real-estate platform connecting public property discovery with office management for properties, units, tenants, owners, contracts, and payments.",

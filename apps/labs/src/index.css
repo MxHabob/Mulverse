@@ -28,6 +28,11 @@ textarea,
 html,
 body {
   @apply m-0 min-h-svh overflow-hidden scrollbar-none;
+  font-family: var(--font-sans);
+}
+
+:root[dir="rtl"] body {
+  font-feature-settings: "kern" 1;
 }
 
 body {

@@ -5,6 +5,7 @@ const authen: ProjectContent = {
   title: "Authen",
   logo: "/projects/authen/logo.svg",
   category: "AI / Media Verification",
+  tags: ["AI", "Product", "Security"],
   tagline: "See beyond the fake.",
   summary:
     "An AI deepfake detection and digital identity verification platform distinguishing real people and authentic media from synthetic manipulation.",

@@ -62,7 +62,7 @@ function handleEnterUniverse(entry: UniverseExplorerEntry): void {
   if (isEntering) return;
   isEntering = true;
   selectedUniverse = entry;
-  void goto(`/universes/${entry.id}`);
+  void goto(`/mv/${entry.id}`);
 }
 
 function handleJumpToUniverse(id: string): void {

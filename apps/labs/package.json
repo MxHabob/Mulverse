@@ -21,7 +21,6 @@
   "dependencies": {
     "@mulverse/content": "workspace:*",
     "@mulverse/ui": "workspace:*",
-    "@mulverse/universes": "workspace:*",
     "@threlte/core": "^8.3.0",
     "lenis": "^1.3.27",
     "three": "^0.187.0"

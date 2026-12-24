@@ -387,3 +387,186 @@ export function buildYggdrasilTreeData(): YggdrasilTreeData {
     motesGeometry,
   };
 }
+
+/**
+ * Builds a single sweeping Sacred Timeline branch with delicate diverging wisps,
+ * glowing nexus points, and drifting temporal dust for universe detail pages.
+ */
+export function buildSacredBranchData(
+  accentHex?: string,
+  primaryHex?: string,
+  secondaryHex?: string,
+): YggdrasilTreeData {
+  const rand = mulberry32(420616);
+  const accent = accentHex
+    ? new THREE.Color(accentHex)
+    : PALETTE.astralCyan.clone();
+  const primaryCol = primaryHex
+    ? new THREE.Color(primaryHex).lerp(accent, 0.35)
+    : accent.clone().multiplyScalar(0.75);
+  const secondaryCol = secondaryHex
+    ? new THREE.Color(secondaryHex).lerp(accent, 0.45)
+    : accent.clone().lerp(new THREE.Color("#ffffff"), 0.35);
+  const warmAccent = accent.clone().lerp(secondaryCol, 0.4);
+  const softAccent = accent.clone().lerp(new THREE.Color("#ffffff"), 0.42);
+
+  const trunkStrands: StrandSpec[] = [];
+  const canopyStrands: StrandSpec[] = [];
+  const tendrilStrands: StrandSpec[] = [];
+  const nexusPositions: number[] = [];
+  const nexusSizes: number[] = [];
+  const nexusColors: number[] = [];
+  const nexusPhases: number[] = [];
+
+  // 1. Vertical sweeping Sacred Timeline braid (from bottom to top of viewport)
+  for (let i = 0; i < 3; i++) {
+    const phase = (i / 3) * Math.PI * 2;
+    const pts: THREE.Vector3[] = [];
+    const steps = 14;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const y = -15 + t * 30;
+      const x =
+        Math.sin(t * Math.PI * 1.5 + phase * 0.35) * 1.85 +
+        Math.cos(t * Math.PI * 2.8 + phase) * 0.26;
+      const z = -1.2 + Math.sin(t * Math.PI * 2.2 + phase) * 0.65;
+      pts.push(new THREE.Vector3(x, y, z));
+    }
+    trunkStrands.push({
+      curve: new THREE.CatmullRomCurve3(pts),
+      segments: 108,
+      widthStart: i === 0 ? 0.24 : 0.14,
+      widthEnd: i === 0 ? 0.2 : 0.11,
+      seed: rand(),
+      colorA: i === 0 ? accent : i === 1 ? primaryCol : secondaryCol,
+      colorB: i === 0 ? softAccent : warmAccent,
+    });
+  }
+
+  // 2. Two delicate diverging vertical offshoots branching out cinematically
+  const branchConfigs = [
+    { startT: 0.28, dirX: 1, dirZ: 0.8, reachX: 6.5, reachY: 7.5 },
+    { startT: 0.58, dirX: -1, dirZ: -0.6, reachX: -6.2, reachY: 6.8 },
+  ];
+
+  for (const cfg of branchConfigs) {
+    const originPt = trunkStrands[0].curve.getPoint(cfg.startT);
+    const p0 = originPt.clone();
+    const p1 = new THREE.Vector3(
+      originPt.x + cfg.reachX * 0.35,
+      originPt.y + cfg.reachY * 0.32,
+      -0.6 + cfg.dirZ * 0.6,
+    );
+    const p2 = new THREE.Vector3(
+      originPt.x + cfg.reachX * 0.72,
+      originPt.y + cfg.reachY * 0.68,
+      -0.4 + cfg.dirZ * 1.1,
+    );
+    const p3 = new THREE.Vector3(
+      originPt.x + cfg.reachX,
+      originPt.y + cfg.reachY,
+      -0.8 + cfg.dirZ * 1.4,
+    );
+
+    const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+    canopyStrands.push({
+      curve,
+      segments: 64,
+      widthStart: 0.13,
+      widthEnd: 0.025,
+      seed: rand(),
+      colorA: accent,
+      colorB: softAccent,
+    });
+
+    const tip = curve.getPoint(0.95);
+    nexusPositions.push(tip.x, tip.y, tip.z);
+    nexusSizes.push(30 + rand() * 14);
+    nexusColors.push(softAccent.r, softAccent.g, softAccent.b);
+    nexusPhases.push(rand() * Math.PI * 2);
+
+    // Fine glowing tendril curving upward off the branch
+    const mid = curve.getPoint(0.5);
+    tendrilStrands.push({
+      curve: new THREE.CatmullRomCurve3([
+        mid,
+        mid.clone().add(new THREE.Vector3(cfg.dirX * 1.5, 2.2, 0.5)),
+        mid.clone().add(new THREE.Vector3(cfg.dirX * 2.8, 4.4, 0.9)),
+      ]),
+      segments: 40,
+      widthStart: 0.075,
+      widthEnd: 0.012,
+      seed: rand(),
+      colorA: warmAccent,
+      colorB: softAccent,
+    });
+  }
+
+  // 3. Nexus nodes along the vertical main branch
+  for (let i = 0; i < 6; i++) {
+    const t = 0.15 + (i / 5) * 0.72;
+    const pt = trunkStrands[0].curve.getPoint(t);
+    nexusPositions.push(pt.x, pt.y, pt.z);
+    nexusSizes.push(24 + rand() * 18);
+    const col = i % 2 === 0 ? softAccent : warmAccent;
+    nexusColors.push(col.r, col.g, col.b);
+    nexusPhases.push(rand() * Math.PI * 2);
+  }
+
+  const nexusGeometry = new THREE.BufferGeometry();
+  nexusGeometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(nexusPositions, 3),
+  );
+  nexusGeometry.setAttribute(
+    "aSize",
+    new THREE.Float32BufferAttribute(nexusSizes, 1),
+  );
+  nexusGeometry.setAttribute(
+    "aColor",
+    new THREE.Float32BufferAttribute(nexusColors, 3),
+  );
+  nexusGeometry.setAttribute(
+    "aPhase",
+    new THREE.Float32BufferAttribute(nexusPhases, 1),
+  );
+
+  // 4. Drifting Temporal Motes
+  const moteCount = 460;
+  const motePos = new Float32Array(moteCount * 3);
+  const moteSize = new Float32Array(moteCount);
+  const moteColor = new Float32Array(moteCount * 3);
+  const motePhase = new Float32Array(moteCount);
+  const moteSpeed = new Float32Array(moteCount);
+
+  for (let i = 0; i < moteCount; i++) {
+    motePos[i * 3] = -10 + rand() * 20;
+    motePos[i * 3 + 1] = -15 + rand() * 30;
+    motePos[i * 3 + 2] = -4 + rand() * 5;
+    moteSize[i] = 1.2 + rand() * 2.4;
+    motePhase[i] = rand() * Math.PI * 2;
+    moteSpeed[i] = 0.35 + rand() * 0.85;
+
+    const col =
+      rand() > 0.65 ? warmAccent : rand() > 0.3 ? softAccent : accent;
+    moteColor[i * 3] = col.r;
+    moteColor[i * 3 + 1] = col.g;
+    moteColor[i * 3 + 2] = col.b;
+  }
+
+  const motesGeometry = new THREE.BufferGeometry();
+  motesGeometry.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
+  motesGeometry.setAttribute("aSize", new THREE.BufferAttribute(moteSize, 1));
+  motesGeometry.setAttribute("aColor", new THREE.BufferAttribute(moteColor, 3));
+  motesGeometry.setAttribute("aPhase", new THREE.BufferAttribute(motePhase, 1));
+  motesGeometry.setAttribute("aSpeed", new THREE.BufferAttribute(moteSpeed, 1));
+
+  return {
+    trunkGeometry: buildMergedRibbonGeometry(trunkStrands),
+    canopyGeometry: buildMergedRibbonGeometry(canopyStrands),
+    tendrilGeometry: buildMergedRibbonGeometry(tendrilStrands),
+    rootsGeometry: buildMergedRibbonGeometry([]),
+    nexusGeometry,
+    motesGeometry,
+  };
+}

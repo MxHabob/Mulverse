@@ -9,8 +9,7 @@
     "./people": "./src/people/index.ts",
     "./people/*": "./src/people/*/index.ts",
     "./projects": "./src/projects/index.ts",
-    "./projects/*": "./src/projects/*/index.ts",
-    "./universes": "./src/universes/index.ts"
+    "./projects/*": "./src/projects/*/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

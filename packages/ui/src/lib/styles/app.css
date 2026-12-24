@@ -1,7 +1,6 @@
 @import "tw-animate-css";
 @import "tailwindcss";
 @import "@mulverse/identity/styles/master.css";
-@import "@mulverse/universes/styles/universes.css";
 
 @custom-variant dark (&:is(.dark *));
 @source "../**/*.{svelte,ts,js}";

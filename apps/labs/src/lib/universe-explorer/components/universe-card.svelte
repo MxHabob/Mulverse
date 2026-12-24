@@ -1,5 +1,6 @@
 <script lang="ts">
 import { fade, fly } from "svelte/transition";
+import ProjectLogo from "#lib/components/project-logo.svelte";
 import {
   UNIVERSE_EXPLORER_REGISTRY,
   type UniverseExplorerEntry,
@@ -60,27 +61,30 @@ const connectedEntries = $derived.by(() =>
     </span>
   </div>
 
-  <div class="mt-3 flex items-baseline justify-between gap-3">
-    <h2 class="text-xl font-semibold tracking-tight text-foreground">{title}</h2>
-    <span class="text-[11px] text-muted-foreground">{universe.metadata.dimension}</span>
+  <div class="mt-3 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <ProjectLogo
+        src={`/projects/${universe.id}/logo.svg`}
+        alt={title}
+        class="h-6 w-auto shrink-0"
+      />
+      <h2 class="text-xl font-semibold tracking-tight text-foreground truncate">{title}</h2>
+    </div>
+    <span class="shrink-0 text-[11px] text-muted-foreground">{universe.metadata.mediaCount} {locale === "ar" ? "مشاهد" : "views"}</span>
   </div>
 
   <p class="mt-2 text-xs leading-relaxed text-muted-foreground">
     {description}
   </p>
 
-  <div class="mt-4 grid grid-cols-3 gap-2 border-t border-foreground/10 pt-3 text-[10px]">
+  <div class="mt-4 grid grid-cols-2 gap-2 border-t border-foreground/10 pt-3 text-[10px]">
     <div>
-      <div class="text-muted-foreground/70 uppercase">Archetype</div>
+      <div class="text-muted-foreground/70 uppercase">{locale === "ar" ? "التخصص" : "Domain"}</div>
       <div class="mt-0.5 font-medium text-foreground truncate">{universe.metadata.category}</div>
     </div>
     <div>
-      <div class="text-muted-foreground/70 uppercase">Identity</div>
-      <div class="mt-0.5 font-medium text-foreground truncate">{universe.identityRef}</div>
-    </div>
-    <div>
-      <div class="text-muted-foreground/70 uppercase">Energy</div>
-      <div class="mt-0.5 font-medium text-foreground">{universe.metadata.energyIndex}</div>
+      <div class="text-muted-foreground/70 uppercase">{locale === "ar" ? "المنصات" : "Platforms"}</div>
+      <div class="mt-0.5 font-medium text-foreground truncate">{universe.metadata.platforms}</div>
     </div>
   </div>
 
