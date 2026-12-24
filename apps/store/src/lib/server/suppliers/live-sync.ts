@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Catalog } from "@mulverse/catalog";
 import { brandAssets } from "@mulverse/catalog/brands";
 import type {
@@ -15,7 +16,10 @@ import {
   resolveConfiguredSupplierAccounts,
 } from "./adapters.js";
 import { normalizeAndSanitizeOffer } from "./normalizer.js";
-import { computeLiveOfferQuote, resolveLivePricingConfig } from "./pricing.js";
+import {
+  resolveLivePricingConfig,
+  tryComputeLiveOfferQuote,
+} from "./pricing.js";
 import type {
   LivePriceQuote,
   LivePricingConfig,
@@ -75,6 +79,82 @@ const syncCache = new Map<string, CachedRawSync>();
 const perSupplierCache = new Map<string, CachedSupplierSlot>();
 const inflightSyncs = new Map<string, Promise<CachedRawSync | null>>();
 const normalizedOfferCache = new Map<string, SanitizedOfferView>();
+const liveOfferEconomics = new Map<
+  string,
+  { baseCostYer: number; landedCostYer: number; netProfitYer: number }
+>();
+
+export function getLiveOfferEconomics(
+  appSlug: string,
+  offerId: string,
+): { baseCostYer: number; landedCostYer: number; netProfitYer: number } | undefined {
+  return liveOfferEconomics.get(`${appSlug.trim().toLowerCase()}::${offerId.trim()}`);
+}
+
+function buildStablePackageKey(
+  brandSlug: string,
+  offer: SupplierOfferRecord,
+  usedIds: Set<string>,
+): { id: string; slug: string } {
+  const extClean = offer.external_product_id
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 18);
+  const hash = createHash("sha256")
+    .update(`${offer.supplier_account_id}|${offer.external_product_id}|${offer.id}`)
+    .digest("hex")
+    .slice(0, 6);
+  const baseId = `live-${brandSlug}-${extClean ? `${extClean}-` : ""}${hash}`;
+  let id = baseId;
+  let counter = 2;
+  while (usedIds.has(id)) {
+    id = `${baseId}-${counter++}`;
+  }
+  usedIds.add(id);
+  return { id, slug: id };
+}
+
+function sanitizeBulkDiscountsWithFloor(
+  bulkDiscounts: SanitizedOfferView["bulkDiscounts"],
+  quote: LivePriceQuote,
+): Array<{ min_quantity: number; percent?: number; bonus_units?: number }> {
+  if (!bulkDiscounts.length || quote.sellPriceYer <= quote.minFloorYer) {
+    return [];
+  }
+  const maxSafePercent = Math.floor(
+    ((quote.sellPriceYer - quote.minFloorYer) / quote.sellPriceYer) * 100,
+  );
+  const result: Array<{
+    min_quantity: number;
+    percent?: number;
+    bonus_units?: number;
+  }> = [];
+
+  for (const b of bulkDiscounts) {
+    if (b.discountPercent && b.discountPercent > 0) {
+      const safePercent = Math.min(b.discountPercent, maxSafePercent);
+      if (safePercent >= 1) {
+        result.push({
+          min_quantity: b.minQuantity,
+          percent: safePercent,
+        });
+      }
+      continue;
+    }
+    if (b.bonusUnits && b.bonusUnits > 0 && b.minQuantity > 0) {
+      const effectiveUnitYer =
+        quote.sellPriceYer * (b.minQuantity / (b.minQuantity + b.bonusUnits));
+      if (effectiveUnitYer >= quote.minFloorYer) {
+        result.push({
+          min_quantity: b.minQuantity,
+          bonus_units: b.bonusUnits,
+        });
+      }
+    }
+  }
+  return result;
+}
 
 function getMemoizedNormalizedOffer(
   offer: SupplierOfferRecord,
@@ -95,6 +175,7 @@ export function clearLiveSupplierCache(): void {
   perSupplierCache.clear();
   inflightSyncs.clear();
   normalizedOfferCache.clear();
+  liveOfferEconomics.clear();
   clearSupplierCircuitBreaker();
 }
 
@@ -174,13 +255,13 @@ function buildCuratedSnapshotFromOffers(params: {
     const san = getMemoizedNormalizedOffer(offer);
     if (san.offerCategory === "excluded" || !san.matchedProductSlug) continue;
 
-    const quote = computeLiveOfferQuote({
+    const quote = tryComputeLiveOfferQuote({
       wholesaleCost: Number(offer.wholesale_cost),
       wholesaleCurrency: offer.wholesale_currency,
       pricePer: offer.price_per,
       config: pricing,
     });
-    if (quote.sellPriceYer <= 0) continue;
+    if (!quote || quote.sellPriceYer <= 0) continue;
 
     const entry = { offer, san, quote };
     if (offer.is_available) {
@@ -356,6 +437,7 @@ function buildCuratedSnapshotFromOffers(params: {
 
     const packages: LocalApprovedSnapshotFile["products"][number]["packages"] =
       [];
+    const usedPackageIds = new Set<string>();
 
     for (let idx = 0; idx < selected.length; idx++) {
       const { offer, san, quote } = selected[idx];
@@ -371,13 +453,19 @@ function buildCuratedSnapshotFromOffers(params: {
         }
       }
 
-      const pkgSlug =
-        `${brand.slug}-${san.groupId ?? "plan"}-${idx + 1}-${offer.external_product_id.slice(0, 12)}`
-          .toLowerCase()
-          .replace(/[^a-z0-9-]+/g, "-");
+      const { id: pkgId, slug: pkgSlug } = buildStablePackageKey(
+        brand.slug,
+        offer,
+        usedPackageIds,
+      );
+      liveOfferEconomics.set(`${brand.slug.toLowerCase()}::${pkgId}`, {
+        baseCostYer: quote.baseCostYer,
+        landedCostYer: quote.landedCostYer,
+        netProfitYer: quote.netProfitYer,
+      });
 
       packages.push({
-        id: `live-${brand.slug}-${idx + 1}`,
+        id: pkgId,
         slug: pkgSlug,
         group_id: san.groupId,
         name_ar: san.titleAr,
@@ -433,13 +521,7 @@ function buildCuratedSnapshotFromOffers(params: {
         deal_badge_ar: san.dealBadgeAr,
         deal_badge_en: san.dealBadgeEn,
         supplier_code: formatSupplierBrandCode(offer.supplier_account_id),
-        bulk_discounts: san.bulkDiscounts
-          .filter((b) => b.discountPercent || b.bonusUnits)
-          .map((b) => ({
-            min_quantity: b.minQuantity,
-            percent: b.discountPercent,
-            bonus_units: b.bonusUnits,
-          })),
+        bulk_discounts: sanitizeBulkDiscountsWithFloor(san.bulkDiscounts, quote),
       });
     }
 

@@ -21,13 +21,25 @@ export const PRICING_DEFAULTS = {
   usdToYer: 590,
   displayUsdToYer: 590,
   sarToYer: 145,
-  usdToSar: Number((590 / 145).toFixed(2)),
-  displayUsdToSar: Number((590 / 145).toFixed(2)),
-  profitPercent: 45,
-  minNetProfitYer: 150,
-  launchDiscountPercent: 25,
+  usdToSar: 590 / 145,
+  displayUsdToSar: 590 / 145,
+  /** Operational/payment/FX/warranty reserve percentage added to wholesale cost. */
+  opFeePercent: 3,
+  /** Fixed per-unit operational fee in YER. */
+  opFeeFixedYer: 0,
+  /** Multiplier on the progressive profit curve (1.0 = standard). */
+  profitScale: 1,
+  /** Minimum net profit floor in YER (protects small-ticket orders). */
+  minNetProfitYer: 300,
+  /** Maximum net profit cap in YER per unit (0 disables cap; keeps large orders fair). */
+  maxNetProfitYer: 9000,
+  /** Launch/compare-at discount percentage shown above the fair sell price (0 disables). */
+  launchDiscountPercent: 15,
   vndPerUsd: 25_500,
   rubPerUsd: 92,
+  aedPerUsd: 3.67,
+  eurPerUsd: 0.92,
+  gbpPerUsd: 0.79,
 } as const;
 
 export const STORE_DISPLAY_FX_DEFAULTS = {
@@ -50,7 +62,7 @@ export const defaultStorePricingConfig: StorePricingConfig = {
   },
   defaultMarkup: {
     kind: "percent",
-    value: PRICING_DEFAULTS.profitPercent,
+    value: 20,
   },
   minProfit: PRICING_DEFAULTS.minNetProfitYer,
   rounding: {
@@ -59,21 +71,15 @@ export const defaultStorePricingConfig: StorePricingConfig = {
   },
   currencyProfiles: {
     YER: { rounding: { step: 50, mode: "ceil" }, minProfit: PRICING_DEFAULTS.minNetProfitYer },
-    SAR: { rounding: { step: 0.25, mode: "ceil" }, minProfit: 1 },
-    USD: { rounding: { step: 0.01, mode: "ceil" }, minProfit: 0.25 },
+    SAR: { rounding: { step: 0.25, mode: "ceil" }, minProfit: 2 },
+    USD: { rounding: { step: 0.01, mode: "ceil" }, minProfit: 0.5 },
   },
   countryCurrencyMap: {
     YE: "YER",
     SA: "SAR",
   },
-  tiers: [
-    // Example: smaller-ticket items get a slightly higher margin or fixed buffer
-    // { maxCost: 3, markup: { kind: "percent-plus-fixed", percent: 12, fixed: 100 } },
-  ],
-  categoryOverrides: {
-    // Example:
-    // api: { markup: { kind: "percent", value: 8 } },
-  },
+  tiers: [],
+  categoryOverrides: {},
   productOverrides: {},
 };
 

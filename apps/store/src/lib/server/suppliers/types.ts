@@ -176,18 +176,29 @@ export type SupplierFetchResult = {
 };
 
 export type LivePricingConfig = {
-  /** Wholesale/Binance USDT-to-YER rate used to convert supplier costs into YER (default 590). */
+  /** Wholesale/USDT-to-YER rate used to convert supplier costs into YER. */
   usdToYer: number;
-  /** Customer-facing display USD-to-YER rate used to convert YER sell prices into USD (default 535). */
+  /** Customer-facing display USD-to-YER rate used to convert YER sell prices into USD. */
   displayUsdToYer: number;
   sarToYer: number;
   usdToSar: number;
-  /** Unified official profit % applied across all products. */
-  profitPercent: number;
-  /** Minimum net profit floor in YER (protects low-cost items without price-tier cliffs). */
+  /** Operational/payment/FX/warranty reserve % added to wholesale cost. */
+  opFeePercent: number;
+  /** Fixed per-unit operational fee in YER. */
+  opFeeFixedYer: number;
+  /** Global multiplier on the progressive profit curve (1.0 = default). */
+  profitScale: number;
+  /** Minimum net profit floor in YER (protects small-ticket orders). */
   minNetProfitYer: number;
-  /** Launch campaign discount % applied to official prices (0 disables). */
+  /** Maximum net profit cap in YER per unit (0 = uncapped). */
+  maxNetProfitYer: number;
+  /** Launch/compare-at discount % shown above the fair sell price (0 disables). */
   launchDiscountPercent: number;
+  vndPerUsd: number;
+  rubPerUsd: number;
+  aedPerUsd: number;
+  eurPerUsd: number;
+  gbpPerUsd: number;
 };
 
 export type LivePriceQuote = {
@@ -196,7 +207,15 @@ export type LivePriceQuote = {
   sarToYer: number;
   baseCostUsd: number;
   baseCostYer: number;
-  pricingTier: "standard" | "min-profit-floor";
+  /** True landed cost in YER (wholesale + operational/payment/FX reserve fees). */
+  landedCostYer: number;
+  /** Guaranteed minimum sell price in YER (landedCost + minNetProfit floor). */
+  minFloorYer: number;
+  /** Expected net profit in YER above landedCostYer. */
+  netProfitYer: number;
+  /** Expected net profit margin % of sellPriceYer. */
+  netMarginPercent: number;
+  pricingTier: "min-profit-floor" | "progressive" | "profit-cap";
   officialMarkupPercent: number;
   discountApplied: boolean;
   discountPercent: number;

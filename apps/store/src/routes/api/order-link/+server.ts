@@ -4,7 +4,7 @@ import {
   getApp,
   getSubscription,
   getText,
-  type App,
+  isOfferOrderable,
   type Subscription,
 } from "@mulverse/catalog";
 import { json, type RequestHandler } from "@sveltejs/kit";
@@ -18,11 +18,32 @@ import {
   generateOrderId,
 } from "#lib/server/order-signing.js";
 import { getServerEnv } from "#lib/server/server-env.js";
-import {
-  getStoreSiteOrigin,
-  resolveActiveStoreCatalog,
-} from "#lib/server/store-mode.js";
+import { resolveActiveStoreCatalog, getStoreSiteOrigin } from "#lib/server/store-mode.js";
+import { getLiveOfferEconomics } from "#lib/server/suppliers/live-sync.js";
 import { sendOrderToTelegramAdmin } from "#lib/server/telegram-orders.js";
+
+const DISPATCH_WINDOW_MS = 60_000;
+const DISPATCH_MAX_PER_WINDOW = 12;
+const dispatchRateMap = new Map<string, number[]>();
+
+function isDispatchRateLimited(ipKey: string, nowMs = Date.now()): boolean {
+  const cutoff = nowMs - DISPATCH_WINDOW_MS;
+  const timestamps = (dispatchRateMap.get(ipKey) ?? []).filter(
+    (ts) => ts > cutoff,
+  );
+  if (timestamps.length >= DISPATCH_MAX_PER_WINDOW) {
+    dispatchRateMap.set(ipKey, timestamps);
+    return true;
+  }
+  timestamps.push(nowMs);
+  dispatchRateMap.set(ipKey, timestamps);
+  if (dispatchRateMap.size > 5_000) {
+    for (const [key, list] of dispatchRateMap) {
+      if (list.every((ts) => ts <= cutoff)) dispatchRateMap.delete(key);
+    }
+  }
+  return false;
+}
 
 function resolveWarrantyDays(offer: Subscription | undefined): number {
   const duration = offer?.warranty?.duration;
@@ -36,7 +57,11 @@ function resolveWarrantyDays(offer: Subscription | undefined): number {
   return 0;
 }
 
-export const POST: RequestHandler = async ({ request, url }) => {
+export const POST: RequestHandler = async ({
+  request,
+  url,
+  getClientAddress,
+}) => {
   let body: {
     app?: string;
     offer?: string;
@@ -44,7 +69,6 @@ export const POST: RequestHandler = async ({ request, url }) => {
     currency?: string;
     dispatch?: boolean;
     walletLabel?: string;
-    orderId?: string;
   } = {};
   try {
     body = (await request.json()) as typeof body;
@@ -56,6 +80,23 @@ export const POST: RequestHandler = async ({ request, url }) => {
   const offerId = typeof body.offer === "string" ? body.offer.trim() : "";
   if (!appSlug || !offerId) {
     return json({ error: "Missing app or offer identifier" }, { status: 400 });
+  }
+
+  if (body.dispatch === true) {
+    let clientIp = "unknown";
+    try {
+      clientIp = getClientAddress();
+    } catch {
+      clientIp =
+        request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+        "unknown";
+    }
+    if (isDispatchRateLimited(clientIp)) {
+      return json(
+        { error: "Too many order requests, please wait a moment." },
+        { status: 429 },
+      );
+    }
   }
 
   const currency = normalizeStoreDisplayCurrency(body.currency);
@@ -74,6 +115,13 @@ export const POST: RequestHandler = async ({ request, url }) => {
     return json({ error: "Product or package not found" }, { status: 404 });
   }
 
+  if (!isOfferOrderable(app, baseOffer) || !baseOffer.price || baseOffer.price.amount <= 0) {
+    return json(
+      { error: "This package is currently unavailable for ordering." },
+      { status: 409 },
+    );
+  }
+
   const offer = withOfferDisplayCurrency({
     appId: app.id,
     offer: baseOffer,
@@ -90,21 +138,23 @@ export const POST: RequestHandler = async ({ request, url }) => {
   const calculation = calculateOfferTotal(offer, quantity);
   const unitAmount = calculation?.unitPrice ?? offer.price?.amount ?? 0;
   const totalAmount = calculation?.total ?? unitAmount * quantity;
+  if (totalAmount <= 0) {
+    return json({ error: "Invalid calculated order total" }, { status: 409 });
+  }
+
   const issuedAt = Math.floor(Date.now() / 1000);
   const supplierAttr = offer.attributes?.find((a) => a.id === "supplier-code");
   const supplierCode = supplierAttr
     ? getText(supplierAttr.value, "en").trim()
     : undefined;
   const warrantyDays = resolveWarrantyDays(offer);
-  const requestedOrderId =
-    typeof body.orderId === "string" && /^MV-\d{6}-[A-Z0-9]{4}$/.test(body.orderId.trim())
-      ? body.orderId.trim()
-      : generateOrderId(issuedAt);
+  // Always generate a fresh server-controlled order ID so callers cannot bind an existing cert to a new product.
+  const orderId = generateOrderId(issuedAt);
 
   const mergedEnv = getServerEnv();
   const signedPath = buildSignedOrderPath(
     {
-      orderId: requestedOrderId,
+      orderId,
       appSlug: app.slug,
       offerId: offer.id,
       quantity,
@@ -121,19 +171,33 @@ export const POST: RequestHandler = async ({ request, url }) => {
   const siteOrigin = getStoreSiteOrigin(url.origin);
   const fullUrl = `${siteOrigin}${signedPath}`;
 
+  let telegramDispatched = false;
   if (body.dispatch === true) {
     const totalFormatted =
       formatStorePrice({ amount: totalAmount, currency }, "ar") ??
       `${totalAmount} ${currency}`;
-    await sendOrderToTelegramAdmin(
+    const unitEconomics = getLiveOfferEconomics(app.slug, offer.id);
+    const landedCostYer = unitEconomics
+      ? unitEconomics.landedCostYer * quantity
+      : undefined;
+    const netProfitYer =
+      unitEconomics && currency === "YER"
+        ? Math.round(totalAmount - unitEconomics.landedCostYer * quantity)
+        : unitEconomics
+          ? unitEconomics.netProfitYer * quantity
+          : undefined;
+
+    const tgResult = await sendOrderToTelegramAdmin(
       {
-        orderId: requestedOrderId,
+        orderId,
         appName: getText(app.name, "ar"),
         offerName: getText(offer.name, "ar"),
         supplierCode,
         quantity,
         totalFormatted,
         currency,
+        landedCostYer,
+        netProfitYer,
         warrantyDays,
         walletLabel:
           typeof body.walletLabel === "string" ? body.walletLabel.trim() : undefined,
@@ -141,12 +205,14 @@ export const POST: RequestHandler = async ({ request, url }) => {
         issuedAt,
       },
       mergedEnv,
-    ).catch(() => null);
+    ).catch(() => ({ ok: false as const }));
+    telegramDispatched = tgResult.ok;
   }
 
   return json({
-    orderId: requestedOrderId,
+    orderId,
     signedPath,
     url: fullUrl,
+    telegramDispatched,
   });
 };

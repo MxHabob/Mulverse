@@ -1,4 +1,5 @@
 import {
+  computeOrderSnapshotDigest,
   extractOrderCurrencyFromUrl,
   verifyApprovalCertificate,
   verifySignedOrderQuery,
@@ -25,11 +26,28 @@ export const load: PageServerLoad = async ({ url, request, cookies }) => {
     env: mergedEnv,
   });
 
+  const expectedDigest =
+    verification.validSignature &&
+    verification.orderId &&
+    verification.app &&
+    verification.offer &&
+    verification.calculation
+      ? computeOrderSnapshotDigest({
+          orderId: verification.orderId,
+          appSlug: verification.app.slug,
+          offerId: verification.offer.id,
+          quantity: verification.quantity,
+          currency: verification.currency,
+          totalAmount: verification.calculation.total,
+        })
+      : undefined;
+
   const certificate = verification.validSignature
     ? verifyApprovalCertificate(
         url.searchParams.get("cert"),
         verification.orderId,
         mergedEnv,
+        expectedDigest,
       )
     : null;
 
