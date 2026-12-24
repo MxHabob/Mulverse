@@ -67,7 +67,7 @@ describe("Single-Layout Store SEO resolver", () => {
     );
   });
 
-  it("resolves the home route without a default share image", () => {
+  it("resolves the home route with the default store share image", () => {
     const seo = resolveStoreRouteSeo({
       url: new URL("https://store.mulverse.com/ar"),
       locale: "ar",
@@ -77,9 +77,9 @@ describe("Single-Layout Store SEO resolver", () => {
     });
 
     assert.equal(seo.canonicalUrl, "https://store.mulverse.com/");
-    assert.equal(seo.image, undefined);
-    assert.equal(seo.imageWidth, undefined);
-    assert.equal(seo.imageHeight, undefined);
+    assert.equal(seo.image, "https://store.mulverse.com/brand/store-og.jpg");
+    assert.equal(seo.imageWidth, 1200);
+    assert.equal(seo.imageHeight, 630);
     assert.ok(seo.robots.includes("index, follow"));
     assert.ok(seo.jsonLd);
     const serialized = serializeJsonLd(seo.jsonLd!);
@@ -106,7 +106,8 @@ describe("Single-Layout Store SEO resolver", () => {
     );
     assert.equal(seo.ogUrl, seo.canonicalUrl);
     assert.equal(seo.ogType, "product");
-    assert.equal(seo.image, undefined);
+    assert.equal(seo.image, "https://store.mulverse.com/brand/store-og.jpg");
+    assert.equal(seo.imageAlt, "ChatGPT");
     assert.ok(seo.robots.includes("index, follow"));
     assert.ok(seo.jsonLd);
     const serialized = serializeJsonLd(seo.jsonLd!);
