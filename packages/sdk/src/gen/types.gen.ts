@@ -5053,7 +5053,7 @@ export type PublicCheckUpdatesData = {
   path?: never;
   query: {
     application_key: string;
-    channel?: string | null;
+    channel?: string;
     current_version: string;
     platform: string;
     architecture: string;
@@ -5073,14 +5073,14 @@ export type PublicCheckUpdatesResponse =
 
 export type PublicCheckTauriUpdatesData = {
   body?: never;
-  path: {
+  path?: never;
+  query: {
     application_key: string;
-    channel: string | null;
+    channel?: string;
     current_version: string;
     target: string;
     arch: string;
   };
-  query?: never;
   url: "/api/v1/public/updates/tauri";
 };
 
