@@ -739,11 +739,11 @@ describe("signed tamper-proof order link verification", () => {
     assert.ok(waMsg.includes(`رقم الطلب: \`#${orderId}\``));
     assert.equal(
       resolveAdminSupplierDisplay("mulverse-NL"),
-      "NovasubGlobal",
+      "@Novasubglo_bot",
     );
     assert.equal(
       resolveAdminSupplierDisplay("mulverse-RE"),
-      "Rainystore",
+      "@Rainnystorebot",
     );
   });
 });

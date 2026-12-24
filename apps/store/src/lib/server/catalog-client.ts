@@ -138,7 +138,12 @@ export function createStoreCatalogClient() {
             snapshotVersion: published.snapshotVersion,
             visitorCurrency: pricingConfig.displayCurrency,
             visitorCountry: pricingConfig.visitorCountry,
-            fxRates: published.fxRates ?? resolveDisplayFxRates(env),
+            fxRates:
+              env.MULVERSE_DISPLAY_USD_TO_YER_RATE ||
+              env.MULVERSE_USD_TO_YER_RATE ||
+              env.MULVERSE_SAR_TO_YER_RATE
+                ? resolveDisplayFxRates(env)
+                : (published.fxRates ?? resolveDisplayFxRates(env)),
             currencyMatrix: published.currencyMatrix ?? {},
           };
         }

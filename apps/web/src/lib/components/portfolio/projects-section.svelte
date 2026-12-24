@@ -561,6 +561,12 @@ onMount(() => {
 		box-shadow: 0 10px 28px rgb(0 0 0 / 12%);
 	}
 
+	@media (max-width: 811px), (pointer: coarse) {
+		.prismatic-canvas {
+			display: none;
+		}
+	}
+
 	@media (max-width: 811px) {
 		.title {
 			grid-column: 1 / 7;

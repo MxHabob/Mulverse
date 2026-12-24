@@ -51,12 +51,12 @@ export type TelegramWebhookUpdate = {
 };
 
 const SUPPLIER_NAME_BY_CODE: Readonly<Record<string, string>> = {
-  "mulverse-RE": "Rainystore",
-  "mulverse-HP": "HitMeow Shop",
-  "mulverse-NL": "NovasubGlobal",
-  "mulverse-ST": "StoreBat",
-  "mulverse-PR": "ProdSeller",
-  "mulverse-AS": "AI TOOLS (AIToolify Studio)",
+  "mulverse-RE": "@Rainnystorebot",
+  "mulverse-HP": "@PremiKeyBot",
+  "mulverse-NL": "@Novasubglo_bot",
+  "mulverse-ST": "@storeBatmanBot",
+  "mulverse-PR": "@ProdSellerBot",
+  "mulverse-AS": "@aitoolify_bot",
 };
 
 export function resolveAdminSupplierDisplay(

@@ -22,15 +22,15 @@ const VERTEX_SHADER = `
     float distFromFlat = max(abs(worldY) - flatHalf, 0.0);
     float signedEdgeY = sign(worldY) * distFromFlat;
 
-    float activeCurve = uCurve * (1.0 + velEase * 1.35);
-    float maxAngle = mix(0.52, 0.88, velEase);
+    float activeCurve = uCurve * (1.0 + velEase * 1.15);
+    float maxAngle = mix(0.46, 0.74, velEase);
     float angle = clamp(signedEdgeY * activeCurve, -maxAngle, maxAngle);
     pos.y += (sin(angle) / activeCurve) - signedEdgeY;
     pos.z += (1.0 - cos(angle)) / activeCurve;
 
     // Subtle directional lean driven by scroll velocity
     float normLocalY = pos.y / max(uPlaneSize.y, 1.0);
-    pos.z -= clamp(uVelocity, -32.0, 32.0) * normLocalY * 1.15;
+    pos.z -= clamp(uVelocity, -28.0, 28.0) * normLocalY * 0.65;
 
     vAngle = angle;
 
@@ -167,6 +167,13 @@ export function createPrismaticLensScene(
   items: PrismaticCardItem[],
   scroller: HTMLElement | null,
 ): () => void {
+  if (
+    window.matchMedia("(max-width: 811px), (pointer: coarse)").matches
+  ) {
+    canvas.style.display = "none";
+    return () => {};
+  }
+
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({
@@ -464,9 +471,20 @@ export function createPrismaticLensScene(
     rafId = window.requestAnimationFrame(renderFrame);
   }
 
+  let sizedOnce = false;
   const handleResize = () => {
-    width = window.innerWidth;
-    height = window.innerHeight;
+    const nextWidth = canvas.clientWidth || window.innerWidth;
+    const nextHeight = canvas.clientHeight || window.innerHeight;
+    if (
+      sizedOnce &&
+      Math.abs(nextWidth - width) < 2 &&
+      Math.abs(nextHeight - height) < 2
+    ) {
+      return;
+    }
+    sizedOnce = true;
+    width = nextWidth;
+    height = nextHeight;
     renderer.setSize(width, height, false);
     const cameraDistance = getCameraDistance(height);
     camera.aspect = width / Math.max(height, 1);
